@@ -22,6 +22,7 @@ import { AUSBAU_BASES, AUSBAU_STEPS, AUSBAU_PRICE, AUSBAU_RANK } from "../ausbau
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
 import { Built } from "./built";
 import { diagnose } from "./diagnose";
+import { investmentNeed } from "../resources";
 import { COAST_AREA_SINCE, coastAreaCfg } from "../world";
 
 const DAY = 86400000;
@@ -146,7 +147,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   if (cfg.built) B = new Built({ seed, way, reserve: P.reserve, balance: () => balance, credit, pay, buy: (item, cost) => buy(item, cost),
     mark: (item, at) => { seed.bought!.push({ item, at }); } }, cfg.built === true ? {} : cfg.built);
   const rep: Record<string, number> = {}, repAt: Record<string, number> = {}; let lastTax = 0;
-  const monPart: Record<string, number> = {};
+  const monPart: Record<string, number> = {}, monMat = { kontor: 0, wood: 0, stone: 0 };
   let saturation: number | null = null, unlockedDone: number | null = null, pop = 0, hh = 0;
 
   for (day = 1; day <= days; day++) {
@@ -181,15 +182,17 @@ function simulateRun(cfg: SimConfig): SimResult {
       // SCRATCH (Preisprogression, nicht für main): with a monument plan the monuments are handled below, not here
       chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy });
       if (cfg.monumentPlan && P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
-        if (rank < MONUMENTS[m].rank) continue;
+        if (rank < MONUMENTS[m].rank || cfg.monumentPlan.skip?.includes(m)) continue;
         const i = MONUMENTS[m].prices.findIndex((_, j) => !owned.has(`${m}${j + 1}`)); if (i < 0) continue;
         const item = `${m}${i + 1}`, price = cfg.monumentPlan.prices[item] ?? MONUMENTS[m].prices[i]!;
         if (!cfg.monumentPlan.instalments) { if (!buy(item, price)) break; continue; }
         // instalments (as a Gemeindebau stage): every login pays what lies above the reserve; the step stands once paid
-        const mat = B ? B.material(item, now) : null, total = price + (mat?.cost ?? 0), paid = monPart[item] ?? 0;
-        const amount = Math.min(total - paid, Math.max(0, balance - P.reserve));
+        const need = cfg.monumentPlan.materialScaled ? investmentNeed(price) : null;
+        const mat = B ? (need ? B.materialNeed(need, now) : B.material(item, now)) : null, total = price + (mat?.cost ?? 0), paid = monPart[item] ?? 0;
+        const amount = Math.min(total - paid, Math.floor(Math.max(0, balance - P.reserve) * (cfg.monumentPlan.share ?? 1)));
         if (amount > 0) { pay(`mon:${item}`, amount); monPart[item] = paid + amount; }
         if ((monPart[item] ?? 0) < total) break;
+        monMat.kontor += mat?.cost ?? 0; if (need) { monMat.wood += need.wood; monMat.stone += need.stone; }
         mat?.apply(); owned.add(item); seed.bought!.push({ item, at: now }); bought.push({ item, day, cost: total });
       }
       // Gemeindevorhaben (vorhaben.ts) — ASSUMPTION: profiles with repeat=true pay each one as soon as its pause is over
@@ -236,7 +239,7 @@ function simulateRun(cfg: SimConfig): SimResult {
     taxShare: +((bySource["tax"] ?? 0) / gross).toFixed(3), lostShare: +(lost / gross).toFixed(3), bySource, bought,
     remaining: all.filter((o) => !owned.has(o.item)).map((o) => o.item),
     phases: [phase("bis Hansestadt", 1, h), phase("Hansestadt bis Sättigung", h + 1, Math.max(h, s)), phase("nach Sättigung", Math.max(h, s) + 1, days)],
-    daily, ledger, ...(B ? { built: B.result() } : {}), ...(cfg.track ? { track } : {}), ...(cfg.monumentPlan ? { monPart } : {}),
+    daily, ledger, ...(B ? { built: B.result() } : {}), ...(cfg.track ? { track } : {}), ...(cfg.monumentPlan ? { monPart, monMat } : {}),
     ...(cfg.diagnoseAt ? { diagnosis: [...diagnosis, ...(diagnosis.at(-1)?.day === daily.at(-1)!.day ? [] : [diagnose(seed, [...seeds], c0 + daily.at(-1)!.day * DAY, daily.at(-1)!.day)])] } : {}) };
 }
 

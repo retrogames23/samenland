@@ -41,9 +41,11 @@ export type BuiltOptions = {
   stiftShare?: number;
   /** Buy the Steingrube and the Marktbrunnen steps when affordable (default true). */
   extras?: boolean;
+  /** SCRATCH: endow only these Bauten (default both). */
+  stiftOnly?: readonly ("spital" | "waage")[];
 };
 export const BUILT_DEFAULTS: Required<BuiltOptions> = {
-  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true,
+  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true, stiftOnly: ["waage", "spital"],
 };
 
 /** What the model needs from the engine: the chest and the village. */
@@ -106,6 +108,12 @@ export class Built {
     } };
   }
 
+  /** SCRATCH: material for an explicit need (price-scaled monuments). */
+  materialNeed(need: Stock, now: number) {
+    const q = kontorQuote(need, this.stock, this.h.way, waageFactor(this.h.seed, now));
+    return { cost: q.cost, apply: () => { this.stock.wood -= need.wood - q.missing.wood; this.stock.stone -= need.stone - q.missing.stone; this.r.kontor.purchases += q.cost; } };
+  }
+
   /** The day start `d0` as DB resource_refresh_at books it: production, Ankauf, quota, material pull of the open site. */
   dayStart(day: number, d0: number) {
     const no = Math.floor((d0 - EPOCH) / DAY), rates = resourceRates(this.ownedAt(d0), this.h.way), over: Stock = { wood: 0, stone: 0 };
@@ -160,7 +168,7 @@ export class Built {
       if (pay >= 1) { this.h.pay(`${site.item}:r`, pay); site.paid += pay; if (site.paid >= site.price) { site.fundedAt = now; site.fundedDay = day; } }
     }
     // --- Stiftungen (P4)
-    if (this.o.stiften) for (const bau of ["waage", "spital"] as const) this.stiftStep(bau, day, now, lastTax);
+    if (this.o.stiften) for (const bau of ["waage", "spital"] as const) if (this.o.stiftOnly.includes(bau)) this.stiftStep(bau, day, now, lastTax);
     // --- Steingrube, Marktbrunnen
     if (this.o.extras) {
       this.h.buy(STEINGRUBE, STEINGRUBE_PRICE);
