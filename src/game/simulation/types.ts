@@ -48,6 +48,8 @@ export type SimConfig = {
   /** Force the coastal shape rule for this run: "legacy" = land-share stretch, "area" = equal-area stretch; absent =
    *  by founding date (COAST_AREA_SINCE), as in the game. */
   coastRule?: "legacy" | "area";
+  /** SCRATCH (Preisprogression): monument step prices for this run and whether a step is paid in instalments. */
+  monumentPlan?: { prices: Record<string, number>; instalments: boolean };
   /** Growth diagnosis (diagnose.ts) on these days and on the last day. */
   diagnoseAt?: number[];
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
@@ -99,6 +101,7 @@ export type SimResult = {
   track?: { day: number; rank: number; ways: number }[];
   /** only with SimConfig.built */
   built?: BuiltResult;
+  monPart?: Record<string, number>;
   /** only with SimConfig.diagnoseAt */
   diagnosis?: import("./diagnose").Diagnosis[];
 };
