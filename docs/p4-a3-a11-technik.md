@@ -15,6 +15,17 @@ Prüfungen liefen lokal (PostgreSQL 16, vollständiges Schema, Wegwerf-Datenbank
 
 Kein Fehler in den Datenbankfunktionen gefunden. Regeln, Werte und Migrationen sind unverändert.
 
+## Testklärung vor dem Merge (28.11.2026, 16:15–16:24 UTC)
+
+- Die sechs Fehlschläge des Gesamtlaufs – `civic.pg.test.ts` (5) und `resources.pg.test.ts` (1) – wurden auf
+  unverändertem `main` (cc01895) dreimal und auf dem PR-Stand dreimal ausgeführt: jedes Mal dieselben sechs Tests mit
+  derselben Fehlermeldung. Der PR ändert weder diese Tests noch Code, den sie ausführen. Keiner ist PR-bedingt.
+- F1 abgesichert: Kartentest (schlägt mit dem alten Text fehl) und Sprachtest für alle acht Sprachen.
+- F2 abgesichert: `stiftAttempt` (Erfolg, Ablehnung, Fehler), die Verdrahtung in `Game.tsx` (Quelltextprüfung, schlägt
+  mit der alten Verdrahtung fehl) und der Datenbanktest zum offenen Tag. Nicht automatisiert prüfbar bleibt das Bild im
+  Browser.
+- F3 abgesichert: L1 schlägt auf `main` fehl und besteht auf dem PR-Stand.
+
 ## Je Abnahmepunkt
 
 | Nr. | Implementierung | Vorhandene Tests | Neu ergänzt | Live noch nötig |
