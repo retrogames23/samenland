@@ -30,6 +30,8 @@ export type StiftText = {
   planStore: string;
   close: (cost: string | null) => string;
   confirm: (kw: number, ks: number, cost: string, days: number) => string;
+  /** the question before a Stiftung taken entirely from the store (no Kontor share, the chest pays nothing) */
+  confirmStore: (days: number) => string;
   confirmYes: string;
   confirmNo: string;
   short: (w: number, s: number, rw: number, rs: number) => string;
@@ -87,6 +89,8 @@ const de: StiftText = {
   close: (cost) => (cost ? `Stiften … (${cost} an das Kontor)` : "Stiften …"),
   confirm: (kw, ks, cost, d) =>
     `Jetzt stiften? Das Kontor liefert ${kw} 🪵 und ${ks} 🪨 für ${cost}, sofort aus der Kasse bezahlt. Danach ist der Bau ${d} Tage gestiftet.`,
+  confirmStore: (d) =>
+    `Jetzt stiften? Das ganze Material kommt aus dem Lager, die Kasse zahlt nichts. Danach ist der Bau ${d} Tage gestiftet.`,
   confirmYes: "Jetzt stiften",
   confirmNo: "Abbrechen",
   short: (w, s, rw, rs) =>
@@ -149,6 +153,8 @@ const en: StiftText = {
   close: (cost) => (cost ? `Endow … (${cost} to the Kontor)` : "Endow …"),
   confirm: (kw, ks, cost, d) =>
     `Endow now? The Kontor delivers ${kw} 🪵 and ${ks} 🪨 for ${cost}, paid from the chest at once. The building is then endowed for ${d} days.`,
+  confirmStore: (d) =>
+    `Endow now? All material comes from the store; the chest pays nothing. The building is then endowed for ${d} days.`,
   confirmYes: "Endow now",
   confirmNo: "Cancel",
   short: (w, s, rw, rs) =>
@@ -212,6 +218,8 @@ const fr: StiftText = {
   close: (cost) => (cost ? `Doter … (${cost} au comptoir)` : "Doter …"),
   confirm: (kw, ks, cost, d) =>
     `Doter maintenant ? Le comptoir livre ${kw} 🪵 et ${ks} 🪨 pour ${cost}, payés aussitôt par la caisse. L'ouvrage est ensuite doté pour ${d} jours.`,
+  confirmStore: (d) =>
+    `Doter maintenant ? Tout le matériau vient de l'entrepôt, la caisse ne paie rien. L'ouvrage est ensuite doté pour ${d} jours.`,
   confirmYes: "Doter maintenant",
   confirmNo: "Annuler",
   short: (w, s, rw, rs) =>
@@ -275,6 +283,8 @@ const es: StiftText = {
   close: (cost) => (cost ? `Dotar … (${cost} al depósito)` : "Dotar …"),
   confirm: (kw, ks, cost, d) =>
     `¿Dotar ahora? El depósito entrega ${kw} 🪵 y ${ks} 🪨 por ${cost}, pagados al instante de la caja. Después la obra queda dotada ${d} días.`,
+  confirmStore: (d) =>
+    `¿Dotar ahora? Todo el material sale del almacén; la caja no paga nada. Después la obra queda dotada ${d} días.`,
   confirmYes: "Dotar ahora",
   confirmNo: "Cancelar",
   short: (w, s, rw, rs) =>
@@ -336,6 +346,8 @@ const ar: StiftText = {
   close: (cost) => (cost ? `أوقِف … (${cost} للمخزن)` : "أوقِف …"),
   confirm: (kw, ks, cost, d) =>
     `الوقف الآن؟ يورّد المخزن ${kw} 🪵 و${ks} 🪨 مقابل ${cost} تُدفع فورًا من الخزينة. بعدها يبقى المبنى موقوفًا له ${d} يومًا.`,
+  confirmStore: (d) =>
+    `الوقف الآن؟ كل المواد تأتي من المستودع ولا تدفع الخزينة شيئًا. بعدها يبقى المبنى موقوفًا له ${d} يومًا.`,
   confirmYes: "أوقِف الآن",
   confirmNo: "إلغاء",
   short: (w, s, rw, rs) =>
@@ -396,6 +408,8 @@ const hi: StiftText = {
   close: (cost) => (cost ? `दान करें … (कोठी को ${cost})` : "दान करें …"),
   confirm: (kw, ks, cost, d) =>
     `अभी दान करें? कोठी ${kw} 🪵 और ${ks} 🪨 ${cost} में देती है, तुरंत कोष से भुगतान। इसके बाद निर्माण की दान-अवधि ${d} दिन होगी।`,
+  confirmStore: (d) =>
+    `अभी दान करें? सारी सामग्री भंडार से आती है, कोष से कुछ नहीं जाता। इसके बाद निर्माण की दान-अवधि ${d} दिन होगी।`,
   confirmYes: "अभी दान करें",
   confirmNo: "रद्द करें",
   short: (w, s, rw, rs) =>
@@ -453,6 +467,8 @@ const zh: StiftText = {
   close: (cost) => (cost ? `捐助 …（付给商栈 ${cost}）` : "捐助 …"),
   confirm: (kw, ks, cost, d) =>
     `现在捐助？商栈提供 ${kw} 🪵 和 ${ks} 🪨，共 ${cost}，立即从金库支付。之后该工程的捐助期为 ${d} 天。`,
+  confirmStore: (d) =>
+    `现在捐助？全部材料取自仓库，金库无需支付。之后该工程的捐助期为 ${d} 天。`,
   confirmYes: "立即捐助",
   confirmNo: "取消",
   short: (w, s, rw, rs) =>
@@ -513,6 +529,8 @@ const ja: StiftText = {
   close: (cost) => (cost ? `寄進する …（商館へ ${cost}）` : "寄進する …"),
   confirm: (kw, ks, cost, d) =>
     `いま寄進しますか？商館が ${kw} 🪵 と ${ks} 🪨 を ${cost} で納め、すぐに金庫から支払います。その後、建物の寄進期間は ${d} 日になります。`,
+  confirmStore: (d) =>
+    `いま寄進しますか？材料はすべて倉庫から出し、金庫からの支払いはありません。その後、建物の寄進期間は ${d} 日になります。`,
   confirmYes: "いま寄進する",
   confirmNo: "やめる",
   short: (w, s, rw, rs) =>

@@ -149,7 +149,7 @@ export function StiftungCard(p: {
                 <div>
                   {kontor
                     ? t.confirm(pl.kontor.wood, pl.kontor.stone, p.taler(pl.cost), after)
-                    : `${t.planStore} ${t.done(after)}`}
+                    : t.confirmStore(after)}
                 </div>
                 <div className="flex gap-1">
                   <Button
