@@ -36,6 +36,11 @@ export type SimConfig = {
   /** Rank is recounted every n days until Hansestadt (townRank is expensive). */
   rankEvery?: number;
   start?: string;
+  /** Validation set-ups (Masterplan V1–V4) — all optional, default = the run as always:
+   *  no Freibrief; no login at all; logins only up to this day; number of neighbour towns with a trade road (0–2,
+   *  default 2); record the true settlement rank and the counted trade ways every `rankEvery` days; stop this many
+   *  days after Hansestadt. */
+  noCharter?: boolean; passive?: boolean; loginUntil?: number; neighbours?: 0 | 1 | 2; track?: boolean; stopAfterHanse?: number;
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */
   built?: BuiltOptions | true;
@@ -81,6 +86,8 @@ export type SimResult = {
   phases: { name: string; from: number; to: number; incomePerDay: number; spentPerDay: number; lostShare: number; balanceEnd: number }[];
   daily: DayRow[];
   ledger: Booking[];
+  /** only with SimConfig.track: the settlement rank as counted that day (0 = below Weiler; may fall) and the trade ways (roads + sea ways) */
+  track?: { day: number; rank: number; ways: number }[];
   /** only with SimConfig.built */
   built?: BuiltResult;
 };

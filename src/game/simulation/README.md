@@ -36,6 +36,11 @@ First picture (regelmäßig, 365 days; `nur Geld` = without `built`):
 
 The rank days and the population are the same in both models in these runs; the built rules take up most of the Mark that the money-only model loses at the chest cap. This is a first run of the tool, not the validation V1–V4 of the Masterplan.
 
+## Validierung V1–V4 (validierung.ts)
+
+`tsx src/game/simulation/validierung.ts <V1|V2|V3|V4|GELD|id,…|liste>` writes one summary JSON per run to `$SIM_OUT` (default /tmp/validierung); existing files are skipped (`FORCE=1` reruns, `REVERSE=1` starts from the other end for a second worker). Extra runs: `V2:<id>:<location>:<charter>:<loginUntil>[:<base64 BuiltOptions>]`, `X:<id>:<profile>:<location>:<charter>[:geld]`, `B:<id>:<location>:<charter>:<base64 BuiltOptions>`.
+Set-ups come from optional `SimConfig` fields (`passive`, `noCharter`, `loginUntil`, `neighbours`, `track`, `stopAfterHanse`); without them a run is byte-identical. Report of 28.11.2026: `docs/validierung/v1-v4-bericht_2026-11-28.md`.
+
 ## Model C (voluntary municipal projects)
 `bun src/game/simulation/model-c.ts <profile|all> <charter|all> <location|base> [tax_only|surplus_only|hybrid|all] [rate|all] [days]`
 Replays the base run's daily rows (real residentTax, chest caps) and adds a voluntary tax diversion (default 0 %, only from Handelsstadt, only while a project is chosen) and/or manual donations: on login days from Handelsstadt, 50 % of the balance above the profile reserve after regular purchases (rounded down), capped by the open local project amount. Prints CSV; the `errors` column counts days where a balance identity failed (must be 0). Catalog: 12 projects, 374,500 Mark local share, 490,000 Mark total value.
