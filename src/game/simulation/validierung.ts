@@ -14,6 +14,13 @@ import type { SimConfig, SimResult } from "./types";
 type Scen = { id: string; test: string; cfg: SimConfig; note?: string };
 const P = PROFILES, CH: CharterPath[] = ["farm", "craft", "trade", "culture"];
 const S: Scen[] = [];
+/**
+ * Korrektur vom 28.11.2026 (docs/validierung): Die Standardläufe der Simulation stellen zwei Nachbardörfer in 15 Feldern
+ * Abstand auf. Das Spiel selbst erlaubt keine Gründung näher als MIN_SEED_DISTANCE = 40; in 15 Feldern nehmen die
+ * Nachbarn dem Dorf drei Viertel seines Baulands. Die Validierungsläufe V3, V4 und der Geldmodell-Vergleich stehen
+ * deshalb auf 40 Feldern und gründen am 30.11.2026 (ab dann gilt die neue Küstenform, COAST_AREA_SINCE).
+ */
+const NEU = { start: "2026-11-30T00:00:00Z", neighbourDistance: 40 } as const;
 // V1: kein Login, kein Kauf, keine Entscheidung, kein Freibrief; Binnenland, Hügel, Küste; verbunden und isoliert; 730 Tage.
 // ANNAHME: "verbunden" = zwei Nachbardörfer in 15 Feldern Abstand, aber keine eigene Handelsstraße (eine Straße ist eine
 // Spielerentscheidung); "isoliert" = kein Nachbardorf.
@@ -21,18 +28,18 @@ for (const l of ["grain", "workshop", "gateway"]) for (const nb of [2, 0] as con
   S.push({ id: `V1-${l}-${nb ? "verbunden" : "isoliert"}`, test: "V1", cfg: { profile: P.regelmaessig, charter: "farm", location: l, days: 730, passive: true, noCharter: true, neighbours: nb, track: true, built: true } });
 // V4: alle Standorttypen × alle Freibriefe, verbunden, regelmäßig; bis Hansestadt + 60, spätestens Tag 800.
 for (const l of Object.keys(LOCATIONS)) for (const c of CH)
-  S.push({ id: `V4-${l}-${c}`, test: "V4", cfg: { profile: P.regelmaessig, charter: c, location: l, days: 800, stopAfterHanse: 60, track: true, built: true } });
+  S.push({ id: `V4-${l}-${c}`, test: "V4", cfg: { ...NEU, profile: P.regelmaessig, charter: c, location: l, days: 800, stopAfterHanse: 60, track: true, built: true } });
 // Vergleich mit dem Geldmodell (ohne built): Basisstandorte × Freibriefe, sonst gleich.
 for (const l of ["grain", "workshop", "gateway"]) for (const c of CH)
-  S.push({ id: `GELD-${l}-${c}`, test: "GELD", cfg: { profile: P.regelmaessig, charter: c, location: l, days: 800, stopAfterHanse: 60, track: true } });
+  S.push({ id: `GELD-${l}-${c}`, test: "GELD", cfg: { ...NEU, profile: P.regelmaessig, charter: c, location: l, days: 800, stopAfterHanse: 60, track: true } });
 // V3: aktives (regelmäßiges) Profil; (i) kein Handelsweg, (ii) zwei Straßen, (iii) genau ein Weg, (iv) Küste ohne
 // Landnachbarn, (v) Küste mit einer Straße. ANNAHME: Binnenland = Standort grain mit Bauernsatzung, Küste = Standort
 // gateway mit Handelssatzung; Seewege entstehen nur aus den Käufen des Profils (Leuchtturm, Salzkai/Räucherei, Fischerhütte).
-S.push({ id: "V3-i-binnen-0", test: "V3", cfg: { profile: P.regelmaessig, charter: "farm", location: "grain", days: 800, stopAfterHanse: 60, neighbours: 0, track: true, built: true } });
-S.push({ id: "V3-ii-binnen-2", test: "V3", cfg: { profile: P.regelmaessig, charter: "farm", location: "grain", days: 800, stopAfterHanse: 60, neighbours: 2, track: true, built: true } });
-S.push({ id: "V3-iii-binnen-1", test: "V3", cfg: { profile: P.regelmaessig, charter: "farm", location: "grain", days: 800, stopAfterHanse: 60, neighbours: 1, track: true, built: true } });
-S.push({ id: "V3-iv-kueste-0", test: "V3", cfg: { profile: P.regelmaessig, charter: "trade", location: "gateway", days: 800, stopAfterHanse: 60, neighbours: 0, track: true, built: true } });
-S.push({ id: "V3-v-kueste-1", test: "V3", cfg: { profile: P.regelmaessig, charter: "trade", location: "gateway", days: 800, stopAfterHanse: 60, neighbours: 1, track: true, built: true } });
+S.push({ id: "V3-i-binnen-0", test: "V3", cfg: { ...NEU, profile: P.regelmaessig, charter: "farm", location: "grain", days: 800, stopAfterHanse: 60, neighbours: 0, track: true, built: true } });
+S.push({ id: "V3-ii-binnen-2", test: "V3", cfg: { ...NEU, profile: P.regelmaessig, charter: "farm", location: "grain", days: 800, stopAfterHanse: 60, neighbours: 2, track: true, built: true } });
+S.push({ id: "V3-iii-binnen-1", test: "V3", cfg: { ...NEU, profile: P.regelmaessig, charter: "farm", location: "grain", days: 800, stopAfterHanse: 60, neighbours: 1, track: true, built: true } });
+S.push({ id: "V3-iv-kueste-0", test: "V3", cfg: { ...NEU, profile: P.regelmaessig, charter: "trade", location: "gateway", days: 800, stopAfterHanse: 60, neighbours: 0, track: true, built: true } });
+S.push({ id: "V3-v-kueste-1", test: "V3", cfg: { ...NEU, profile: P.regelmaessig, charter: "trade", location: "gateway", days: 800, stopAfterHanse: 60, neighbours: 1, track: true, built: true } });
 // V2 and the extra profiles of V4 depend on the V4 results: given on the command line as
 //   V2:<id>:<location>:<charter>:<loginUntil>   and   X:<id>:<profile>:<location>:<charter>[:geld]
 for (const a of process.argv.slice(2).flatMap((x) => x.split(","))) {
