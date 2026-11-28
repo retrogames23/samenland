@@ -10,6 +10,7 @@ import { hasTrait } from "./traits";
 import { pathHeading } from "./motion";
 import { courtSolid } from "./court";
 import { HOME_SIZES, townTiles, occupiedHomes } from "./households";
+import { newcomerNames } from "./moving-family";
 import { dwellingKey, dwellingTile } from "./density";
 export { foodCapacity, FEED_BASE, WILD_MAX, FEED_FIELD, FEED_GARDEN, FEED_PASTURE, FEED_FOOD_ITEM, FEED_HEALTH_ITEM, FEED_WINTER } from "./households";
 import { fires, floods, floodFront, fireRackUp } from "./disasters";
@@ -239,6 +240,8 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   }
   const households = occupiedHomes(s, seeds, now, byKind);
   const homes = households.map(h => h.home);
+  // families that moved here along a road keep the name they came with (the house they founded, see moving-family.ts)
+  const newcomers = newcomerNames(s, seeds, now, households.filter((h) => !h.unit).map((h) => h.home));
 
   const hofs = byKind.get("beginenhof") ?? [];
   const begine = (at: Tile) => hofs.some((b) => Math.abs(at[0] - b[0]) + Math.abs(at[1] - b[1]) <= 3);
@@ -251,7 +254,7 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   for (const { home, size, unit = 0 } of households) {
     const key = dwellingKey(home[0], home[1], unit);
     const hh = (i: number) => hash(home[0], home[1], 400 + i + unit * 40);
-    const last = pick(S, hh(1));
+    const last = (unit === 0 ? newcomers.get(`${home[0]},${home[1]}`) : undefined) ?? pick(S, hh(1));
     // household founders cluster young (median ~30), older heads are the exception
     const pa = 22 + Math.floor(hh(2) ** 1.8 * 30);
     const yrs = (now - created) / 3.15576e10;
@@ -308,7 +311,7 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   // first names go out in founding order (oldest house first, then id), so a newly built house never shifts an existing resident's name
   const order = people.map((p) => ({ p, b: bornAt(p.home[0], p.home[1], s, seeds) })).sort((a, b) => a.b - b.b || a.p.id - b.p.id);
   for (const { p } of order) p.first = pickFree(p.sex === "f" ? F : M, hash(p.id, 77, 10), taken);
-  const weddings = marry(s, people, seeds, now);
+  const weddings = marry(s, people, seeds, now, newcomers);
   // the Dom is identified by its own bought site (specialTile), never by the first generic "factory" tile
   const domSteps = cathedralDone(s, now), domT = domSteps >= 2 ? specialTile(s, "factory") : null;
   falls(s, people, now, byKind.get("beginenhof")?.[0] ?? null, domSteps >= 4 ? specialTile(s, "factory") : null);
@@ -583,7 +586,7 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
  * journeymen, maids) from different households whose homes already stood that day. The bride moves
  * into the groom's family home and takes his name; her parents' house stays with the rest of her family.
  */
-function marry(s: Seed, people: Person[], seeds: Seed[], now: number): Wedding[] {
+function marry(s: Seed, people: Person[], seeds: Seed[], now: number, newcomers: Map<string, string> = new Map()): Wedding[] {
   const out: Wedding[] = [];
   const heads = new Map<number, Person>();
   for (const p of people) if (p.role === "head") heads.set(p.hh!, p);
@@ -608,7 +611,8 @@ function marry(s: Seed, people: Person[], seeds: Seed[], now: number): Wedding[]
     for (const h of homes) {
       const sp = people.find((q) => q.hh === h.hh && q.role === "spouse");
       const older = [...heads.values()].filter((o) => o.hh !== h.hh && o.age >= h.age + 18 && bornAt(o.home[0], o.home[1], s, seeds) < bornAt(h.home[0], h.home[1], s, seeds));
-      if (!sp || !older.length) continue;
+      // a family that moved here along a road is no child of two village families: it keeps the name it came with
+      if (!sp || !older.length || newcomers.has(`${h.home[0]},${h.home[1]}`)) continue;
       const pa = older[Math.floor(hash(k, s.x, 992) * older.length)]!, pbList = older.filter((o) => o.last !== pa.last);
       if (!pbList.length) continue;
       const pb = pbList[Math.floor(hash(k, s.y, 993) * pbList.length)]!;
