@@ -18,6 +18,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 import { SETTLEMENT_PENDING } from "./settlement-pending";
+import { Built } from "@/game/simulation/built";
 import { CLIENT_PROTOCOL } from "./client-protocol";
 import { countsAsBuilding, kontorCost, type CivicRow } from "@/game/civic";
 import { sickChance } from "@/game/sickness";
@@ -1129,6 +1130,53 @@ d("P4 Stiftungen – Regeln, Stiftungszeit und Hochzeitspaket (vollständiges Sc
     expect(res).toBe("price changed");
     expect(fresh.cost).toBeGreaterThan(0);
     expect(await close(v, "waage", fresh.cost)).toMatchObject({ kontor: fresh.cost, store: fresh.store, bought: fresh.kontor });
+  });
+
+  // ====================================================================================================================
+  // Modell ↔ Datenbank: the offline model of the built rules (src/game/simulation/built.ts) books the same days as
+  // resource_refresh_at / civic_day — production, quota, material pull from store and Kontor, completion.
+  // ====================================================================================================================
+  it("Modell ↔ Datenbank: zehn offene Tage mit einer voll bezahlten Gemeindebaustufe – Lager, Kontingent, Materialstand, Kontorzeilen und Fertigstellung sind in Modell und Datenbank gleich", async () => {
+    for (const [budget, cash] of [[300, 6000], [120, 6000], [0, 6000], [300, 40]] as const) {
+      const v = await village({ wood: 90, stone: 90, cash });
+      const day0 = Math.floor(Date.now() / D) * D;                              // today's UTC day start
+      await replica(async (tx) => {
+        await tx`insert into public.civic_stages (seed_id, item, price, budget, need_wood, need_stone, build_days, wood_got, stone_got, kontor_spent, opened_at, funded_at)
+          values (${v.id}, 'spital2', 500, ${budget}, 90, 60, 35, 0, 0, 0, ${iso(day0 - 13 * D)}, ${iso(day0 - 12 * D)})`;
+        // the fixture's correcting store rows are dated now(): move them before the ten days, so the store is 90/90 at their start
+        await tx`update public.resource_ledger set at = at - interval '11 days' where seed_id = ${v.id} and ref like 'test-%'`;
+        await tx`update public.resource_state set through_day = through_day - 10 where seed_id = ${v.id}`;
+        await tx`update public.civic_quota set wood = 10, stone = 5, through_day = through_day - 10 where seed_id = ${v.id}`;
+      });
+      // the model: the same village, the same ten day starts
+      const seed = await seedOf(v), pays: [string, number][] = [];
+      let chest = cash;
+      const b = new Built({ seed, way: "grain", reserve: 0, balance: () => chest, credit: (_s, a) => { chest += a; }, pay: (src, a) => { pays.push([src, a]); chest -= a; },
+        buy: () => false, mark: (item, at) => { seed.bought!.push({ item, at }); } }, { stiften: false, extras: false });
+      b.stock = { wood: 90, stone: 90 }; b.quota = { wood: 10, stone: 5 };
+      b.civic.push({ item: "spital2", price: 500, paid: 500, budget, need: { wood: 90, stone: 60 }, got: { wood: 0, stone: 0 }, kontor: 0, openedDay: -13, fundedDay: -12,
+        fundedAt: day0 - 12 * D, materialDay: null, doneDay: null, doneAt: null });
+      for (let i = 9; i >= 0; i--) b.dayStart(-i, day0 - i * D);
+      // the database: the same ten days in one refresh
+      expect(await refresh(v)).not.toBe(PENDING);
+      const st = (await sql`select wood_got, stone_got, kontor_spent, material_at, done_at from public.civic_stages where seed_id = ${v.id}`)[0]!;
+      const rows = (await sql`select item, cost from public.purchases where seed_id = ${v.id} and item like 'spital2:k%' order by item`).map((r) => r["cost"] as number);
+      const m = b.civic[0]!, label = `budget ${budget}, cash ${cash}`;
+      expect({ w: b.stock.wood, s: b.stock.stone }, label).toEqual(await stock(v));
+      expect(b.quota, label).toEqual(await quota(v));
+      expect({ wood_got: m.got.wood, stone_got: m.got.stone, kontor_spent: m.kontor }, label).toEqual({ wood_got: st["wood_got"], stone_got: st["stone_got"], kontor_spent: st["kontor_spent"] });
+      expect(pays.map(([, a]) => a), label).toEqual(rows);
+      expect(chest, label).toBe(await balance(v));
+      expect(m.kontor).toBeLessThanOrEqual(budget);
+      // the four cases really differ: full limit buys at the Kontor and completes, limit 0 never buys, a small chest buys less
+      if (budget === 300 && cash === 6000) { expect(rows.length).toBeGreaterThan(0); expect(m.doneAt).not.toBeNull(); }
+      if (budget === 0) { expect(rows).toEqual([]); expect(m.doneAt).toBeNull(); }
+      if (budget === 120) expect(m.kontor).toBeGreaterThan(0);
+      if (cash === 40) expect(m.kontor).toBeLessThanOrEqual(40 + 0);
+      expect(m.doneAt, label).toBe(st["done_at"] ? (st["done_at"] as Date).getTime() : null);
+      expect(m.materialDay === null, label).toBe(st["material_at"] === null);
+      if (m.doneAt !== null) expect((await sql`select created_at from public.purchases where seed_id = ${v.id} and item = 'spital2'`)[0]!["created_at"]).toEqual(new Date(m.doneAt));
+    }
   });
 });
 

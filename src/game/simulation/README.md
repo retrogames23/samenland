@@ -11,6 +11,31 @@
 
 **Saturation states:** 1 `strategyDoneDay` (profile's last purchase), 2 `unlockedDoneDay` (everything unlocked at the current rank bought), 3 `saturationDay` (every legal investment of the town bought) with `idleDays` until the end.
 
+## Modell der gebauten Regeln (built.ts) – Wirtschaftsumbau P1–P3b und P4
+
+`BUILT=1 bun src/game/simulation/run.ts <profile|all> <charter|all> <location|base|probes|all> [days]` (files get the suffix `-built`), or `simulate({ …, built: true })`.
+Without `built` the engine is byte-identical to the money-only model (checked against `main` for three scenarios).
+
+**Game rules (imported unchanged):** start stock, production and storage (`resourceRates`, `resourceDay`), material of every purchase and the Kontor (`materialOf`, `kontorQuote`), Ankauf (`ankaufMark`), Gemeindebauten (`CIVIC`, `civicNeed`, `civicLock`, `civicBudgetMax`, `kontorCost`, quota 4/3 a day up to 120/90, store kept 40/30), Marktbrunnen steps (`FOUNTAIN_PRICE`, `fountainDone`), Stiftungen (`stiftOpenLock`, `stiftPlan`, `stiftFreeQuota`, `stiftExtend`, `stiftCloseAllowed`, `stiftUntil`), the Waage and Stiftung factors (`waageFactor`). Effects act through the marker rows in `Seed.bought`, read by the game's own code (sickness, Kontor price, production, storage). The daily order follows DB `resource_refresh_at` / `civic_day`: production, Ankauf, quota, material pull.
+
+**Checked against the database:** `src/lib/stiftung.pg.test.ts` "Modell ↔ Datenbank" books ten days with a fully paid stage in the real schema and in the model (four limit/chest cases): store, quota, material, every daily Kontor row, chest and completion are equal.
+
+**Model assumptions (`BuiltOptions`, defaults in `BUILT_DEFAULTS`):** stage order Waage 1, Spital 1, Waage 2, Spital 2, Spital 3; Kontor limit = the full material price; on a login day half of the Mark above the reserve goes into the open stage before ordinary purchases; every standing Bau is endowed whenever allowed, with half of the Mark above the reserve; Steingrube and Marktbrunnen steps are bought when affordable (a Brunnen step only after the previous one is finished).
+**Not modelled:** the map switches (`resources_since`, `ankauf_since`, `stift_since` — the rules act from the founding, as after a public activation), the Hochzeitspaket pending rule, raising a Kontor limit later, the player placing the site (G0), deposits in several instalments per day. Saturation states and `volume` still count only the money-only offer list.
+
+First picture (regelmäßig, 365 days; `nur Geld` = without `built`):
+
+| Standort / Satzung | Modell | Rang 2 / 3 / 4 / 5 (Tag) | Bürger | ausgegeben | verfallen | Anteil verfallen | Gemeindebauten fertig (Tag) | Stiftungen Spital + Waage | Ankauf (Mark) | Kontor Käufe / Bau / Stiftung |
+|---|---|---|---|---|---|---|---|---|---|---|
+| grain / farm | nur Geld | 30 / 110 / 360 / – | 2158 | 36080 | 478190 | 0.915 | – | – | – | – |
+| grain / farm | gebaute Regeln | 30 / 110 / 360 / – | 2158 | 379413 | 141908 | 0.271 | waage1 84, spital1 118, waage2 161, spital2 207, spital3 260 | 16 + 20 | 15 | 1194 / 397 / 803 |
+| workshop / craft | nur Geld | 30 / 140 / – / – | 1475 | 15330 | 433543 | 0.943 | – | – | – | – |
+| workshop / craft | gebaute Regeln | 30 / 140 / – / – | 1475 | 328792 | 122218 | 0.266 | waage1 79, spital1 115, waage2 184, spital2 231, spital3 287 | 18 + 20 | 366 | 0 / 0 / 0 |
+| gateway / trade | nur Geld | 20 / 250 / 360 / – | 1927 | 36180 | 358159 | 0.894 | – | – | – | – |
+| gateway / trade | gebaute Regeln | 20 / 250 / 360 / – | 1927 | 308475 | 89784 | 0.225 | waage1 70, spital1 107, waage2 290, spital2 335 | 18 + 20 | 0 | 1806 / 1301 / 2469 |
+
+The rank days and the population are the same in both models in these runs; the built rules take up most of the Mark that the money-only model loses at the chest cap. This is a first run of the tool, not the validation V1–V4 of the Masterplan.
+
 ## Model C (voluntary municipal projects)
 `bun src/game/simulation/model-c.ts <profile|all> <charter|all> <location|base> [tax_only|surplus_only|hybrid|all] [rate|all] [days]`
 Replays the base run's daily rows (real residentTax, chest caps) and adds a voluntary tax diversion (default 0 %, only from Handelsstadt, only while a project is chosen) and/or manual donations: on login days from Handelsstadt, 50 % of the balance above the profile reserve after regular purchases (rounded down), capped by the open local project amount. Prints CSV; the `errors` column counts days where a balance identity failed (must be 0). Catalog: 12 projects, 374,500 Mark local share, 490,000 Mark total value.
