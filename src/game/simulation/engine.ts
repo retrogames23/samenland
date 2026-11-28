@@ -21,6 +21,8 @@ import type { Booking, DayRow, Profile, SimConfig, SimResult } from "./types";
 import { AUSBAU_BASES, AUSBAU_STEPS, AUSBAU_PRICE, AUSBAU_RANK } from "../ausbau";
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
 import { Built } from "./built";
+import { diagnose } from "./diagnose";
+import { COAST_AREA_SINCE, coastAreaCfg } from "../world";
 
 const DAY = 86400000;
 /** Quest index → town rank the quest's milestone needs (assumption: other quest conditions are met by then). */
@@ -84,6 +86,12 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
 }
 
 export function simulate(cfg: SimConfig): SimResult {
+  // validation only: force one coastal shape rule for this run (world.ts test hook); always restored
+  if (!cfg.coastRule) return simulateRun(cfg);
+  coastAreaCfg.since = cfg.coastRule === "area" ? 0 : Infinity;
+  try { return simulateRun(cfg); } finally { coastAreaCfg.since = COAST_AREA_SINCE; }
+}
+function simulateRun(cfg: SimConfig): SimResult {
   setRealm("europe");
   const days = cfg.days ?? 730, every = cfg.rankEvery ?? 10, P = cfg.profile;
   const c0 = Date.parse(cfg.start ?? "2026-11-12T00:00:00Z");
@@ -92,9 +100,11 @@ export function simulate(cfg: SimConfig): SimResult {
   const seed: Seed = { id: `00000000-sim-${P.key}-${cfg.charter}-${cfg.location}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim",
     created_at: new Date(c0).toISOString(), ...(cfg.noCharter ? {} : { charter: { path: cfg.charter, at: c0 + DAY } }), bought: [], roads: [], civicRoads: [] };
   const nb = (id: string, dx: number): Seed => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(c0 - 60 * DAY).toISOString() });
+  const ND = cfg.neighbourDistance ?? 15;
   // validation set-ups (SimConfig.neighbours): fewer neighbour towns and roads; default two, as always
-  const NB = cfg.neighbours ?? 2;
-  const seeds = [seed, ...(NB >= 1 ? [nb("nb1", 15)] : []), ...(NB >= 2 ? [nb("nb2", -15)] : [])];
+  const NB = cfg.neighbourTowns ?? cfg.neighbours ?? 2, ROADS = Math.min(NB, cfg.roads ?? cfg.neighbours ?? 2);
+  const seeds = [seed, ...(NB >= 1 ? [nb("nb1", ND)] : []), ...(NB >= 2 ? [nb("nb2", -ND)] : [])];
+  const diagnosis: NonNullable<SimResult["diagnosis"]> = [];
   const track: NonNullable<SimResult["track"]> = [];
   const all = offerFor(cfg.charter, way), volume = all.reduce((a, o) => a + o.cost, 0);
 
@@ -141,8 +151,8 @@ export function simulate(cfg: SimConfig): SimResult {
   for (day = 1; day <= days; day++) {
     const now = c0 + day * DAY;
     dayIncome = dayTax = dayBooked = dayLost = daySpent = dayRaid = 0;
-    if (day === 14 && NB >= 1 && !cfg.passive) { seed.roads!.push({ target: "nb1", at: now }); seed.civicRoads!.push({ at: now }); }
-    if (day === 45 && NB >= 2 && !cfg.passive) { seed.roads!.push({ target: "nb2", at: now }); seed.civicRoads!.push({ at: now }); }
+    if (day === 14 && ROADS >= 1 && !cfg.passive) { seed.roads!.push({ target: "nb1", at: now }); seed.civicRoads!.push({ at: now }); }
+    if (day === 45 && ROADS >= 2 && !cfg.passive) { seed.roads!.push({ target: "nb2", at: now }); seed.civicRoads!.push({ at: now }); }
     if (cfg.track && (day % every === 0 || day === 1)) track.push({ day, rank: townRank(seed, [...seeds], now), ways: roadsFor(seed, [...seeds], now) });
     if (hanse === null && (day % every === 0 || day === 1)) {
       const r = townRank(seed, [...seeds], now);
@@ -187,6 +197,7 @@ export function simulate(cfg: SimConfig): SimResult {
     if (unlockedDone === null && openUnlocked === 0) unlockedDone = day;
     if (saturation === null && open.length === 0) saturation = day;
     B?.dayEnd(day);
+    if (cfg.diagnoseAt?.includes(day)) diagnosis.push(diagnose(seed, [...seeds], now, day));
     if (cfg.stopAfterHanse != null && hanse !== null && day >= hanse + cfg.stopAfterHanse) { daily.push({ day, rank, population: pop, households: hh, balance, cap: caps[chest]!, income: dayIncome, tax: dayTax, booked: dayBooked, lost: dayLost, spent: daySpent, raid: dayRaid, invested, open: open.length, openUnlocked }); break; }
     daily.push({ day, rank, population: pop, households: hh, balance, cap: caps[chest]!, income: dayIncome, tax: dayTax, booked: dayBooked, lost: dayLost, spent: daySpent, raid: dayRaid, invested, open: open.length, openUnlocked });
   }
@@ -211,7 +222,8 @@ export function simulate(cfg: SimConfig): SimResult {
     taxShare: +((bySource["tax"] ?? 0) / gross).toFixed(3), lostShare: +(lost / gross).toFixed(3), bySource, bought,
     remaining: all.filter((o) => !owned.has(o.item)).map((o) => o.item),
     phases: [phase("bis Hansestadt", 1, h), phase("Hansestadt bis Sättigung", h + 1, Math.max(h, s)), phase("nach Sättigung", Math.max(h, s) + 1, days)],
-    daily, ledger, ...(B ? { built: B.result() } : {}), ...(cfg.track ? { track } : {}) };
+    daily, ledger, ...(B ? { built: B.result() } : {}), ...(cfg.track ? { track } : {}),
+    ...(cfg.diagnoseAt ? { diagnosis: [...diagnosis, ...(diagnosis.at(-1)?.day === daily.at(-1)!.day ? [] : [diagnose(seed, [...seeds], c0 + daily.at(-1)!.day * DAY, daily.at(-1)!.day)])] } : {}) };
 }
 
 /** Report only (final day): physical dwellings, households per building kind, dwellings by number of families. */

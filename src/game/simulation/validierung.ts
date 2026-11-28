@@ -39,6 +39,8 @@ for (const a of process.argv.slice(2).flatMap((x) => x.split(","))) {
   const p = a.split(":");
   if (p[0] === "V2") S.push({ id: p[1]!, test: "V2", cfg: { profile: P.regelmaessig, charter: p[3] as CharterPath, location: p[2]!, days: +p[4]! + 180, loginUntil: +p[4]!, track: true, built: p[5] ? JSON.parse(Buffer.from(p[5], "base64").toString()) : true } });
   if (p[0] === "X") S.push({ id: p[1]!, test: "V4x", cfg: { profile: P[p[2] as keyof typeof P], charter: p[4] as CharterPath, location: p[3]!, days: 800, stopAfterHanse: 60, track: true, ...(p[5] === "geld" ? {} : { built: true as const }) } });
+  // J:<id>:<base64 JSON>: any run — {profile, charter, location, …SimConfig fields}; `built` defaults to true
+  if (p[0] === "J") { const j = JSON.parse(Buffer.from(p[2]!, "base64").toString()); S.push({ id: p[1]!, test: j.test ?? "J", cfg: { days: 800, stopAfterHanse: 60, track: true, built: true, ...j, profile: P[(j.profile ?? "regelmaessig") as keyof typeof P] } }); }
   if (p[0] === "B") S.push({ id: p[1]!, test: "ANNAHME", cfg: { profile: P.regelmaessig, charter: p[3] as CharterPath, location: p[2]!, days: 800, stopAfterHanse: 60, track: true, built: JSON.parse(Buffer.from(p[4]!, "base64").toString()) } });
 }
 
@@ -69,6 +71,8 @@ function summary(s: Scen, r: SimResult, secs: number) {
     // per 200-day block: income, lost at the cap, spent
     blocks: [0, 200, 400, 600].map((f) => ({ from: f + 1, income: sum(f + 1, f + 200, (q) => q.income), lost: sum(f + 1, f + 200, (q) => q.lost), spent: sum(f + 1, f + 200, (q) => q.spent) })),
     loginUntil: s.cfg.loginUntil ?? null,
+    start: s.cfg.start ?? "2026-11-12T00:00:00Z", setup: { neighbourTowns: s.cfg.neighbourTowns ?? s.cfg.neighbours ?? 2, roads: Math.min(s.cfg.neighbourTowns ?? s.cfg.neighbours ?? 2, s.cfg.roads ?? s.cfg.neighbours ?? 2), neighbourDistance: s.cfg.neighbourDistance ?? 15, coastRule: s.cfg.coastRule ?? "date", days: s.cfg.days ?? 730 },
+    diagnosis: r.diagnosis ?? null,
     built_: b ? { options: b.options, stock: b.stock, quota: b.quota, ankauf: b.ankauf, kontor: b.kontor, produced: b.produced,
       civic: b.civic.map((c) => ({ item: c.item, opened: c.openedDay, funded: c.fundedDay, material: c.materialDay, done: c.doneDay, paid: c.paid, price: c.price, kontor: c.kontor, budget: c.budget, got: c.got, need: c.need })),
       stift: { closes: b.stift.closes, deposits: b.stift.deposits, endowedDays: b.stift.endowedDays, open: b.stift.rows.filter((q) => !q.done_at).map((q) => ({ bau: q.bau, nr: q.nr, price: q.price, paid: q.paid, opened: q.opened_at })),
@@ -79,8 +83,8 @@ function summary(s: Scen, r: SimResult, secs: number) {
       fountain: r.bought.filter((q) => q.item.startsWith("fountain")).map((q) => `${q.item}@${q.day}`), steingrube: r.bought.find((q) => q.item === "steingrube")?.day ?? null } : null };
 }
 
-const want = process.argv.slice(2).flatMap((x) => x.split(",")).filter((a) => !/^(V2|X|B):/.test(a));
-const pick = S.filter((s) => want.includes(s.id) || want.includes(s.test) || /^(V2|V4x|ANNAHME)$/.test(s.test));
+const want = process.argv.slice(2).flatMap((x) => x.split(",")).filter((a) => !/^(V2|X|B|J):/.test(a));
+const pick = S.filter((s) => want.includes(s.id) || want.includes(s.test) || /^(V2|V4x|ANNAHME)$/.test(s.test) || process.argv.slice(2).some((a) => a.startsWith(`J:${s.id}:`)));
 if (want.includes("liste")) { for (const s of S) console.log(s.id); process.exit(0); }
 if (process.env["REVERSE"] === "1") pick.reverse();                              // a second worker from the other end
 const out = process.env["SIM_OUT"] ?? "/tmp/validierung";

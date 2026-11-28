@@ -41,6 +41,15 @@ export type SimConfig = {
    *  default 2); record the true settlement rank and the counted trade ways every `rankEvery` days; stop this many
    *  days after Hansestadt. */
   noCharter?: boolean; passive?: boolean; loginUntil?: number; neighbours?: 0 | 1 | 2; track?: boolean; stopAfterHanse?: number;
+  /** Neighbour towns and trade roads set apart (`neighbours` sets both): how many neighbour towns stand, how many of
+   *  them get a road (never more than towns), and how far away they stand (default 15 tiles — NOTE: the game itself
+   *  allows no founding closer than MIN_SEED_DISTANCE = 40). */
+  neighbourTowns?: 0 | 1 | 2; roads?: 0 | 1 | 2; neighbourDistance?: number;
+  /** Force the coastal shape rule for this run: "legacy" = land-share stretch, "area" = equal-area stretch; absent =
+   *  by founding date (COAST_AREA_SINCE), as in the game. */
+  coastRule?: "legacy" | "area";
+  /** Growth diagnosis (diagnose.ts) on these days and on the last day. */
+  diagnoseAt?: number[];
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */
   built?: BuiltOptions | true;
@@ -90,4 +99,6 @@ export type SimResult = {
   track?: { day: number; rank: number; ways: number }[];
   /** only with SimConfig.built */
   built?: BuiltResult;
+  /** only with SimConfig.diagnoseAt */
+  diagnosis?: import("./diagnose").Diagnosis[];
 };
