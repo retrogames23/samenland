@@ -98,7 +98,7 @@ import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
-import { useStiftung } from "@/components/hooks/useStiftung";
+import { stiftAttempt, useStiftung } from "@/components/hooks/useStiftung";
 import { StiftungCard } from "@/components/hud/StiftungCard";
 import { waageFactor, type StiftBau } from "@/game/stiftung";
 import { STIFT_T, stiftErrorText } from "@/game/lang/stiftung";
@@ -2482,7 +2482,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const stiftDo = async (run: () => Promise<boolean>) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
-    try { tap(); if (await run()) { jingle("coins"); await refreshResources(); await refreshCivic(); await refreshStiftung(); } } finally { civicBusy.current = false; }
+    // read the card again after a refusal too (stiftAttempt): resources first — that books the open days — then the overview
+    try { tap(); await stiftAttempt(run, () => jingle("coins"), async () => { await refreshResources(); await refreshCivic(); await refreshStiftung(); }); } finally { civicBusy.current = false; }
   };
   const stiftOpenNow = (bau: StiftBau) => stiftDo(async () => {
     const { error } = await stiftOpen(bau);

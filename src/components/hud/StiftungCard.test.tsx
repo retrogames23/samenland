@@ -99,8 +99,39 @@ describe("Stiftungskarte: genau ein Zustand mit Grund, Betrag oder Datum", () =>
     const v = show(ov({ spital: bau({ lock: "open", stage: paid, plan: plan({ store: { wood: 30, stone: 20 }, kontor: { wood: 0, stone: 0 }, cost: 0 }) }) }));
     expect(v.spital).toContain("Das ganze Material kommt aus dem Lager");
     fireEvent.click(v.getByText("Stiften …"));
+    // the question before the click: it must not read as if the Stiftung had already happened
+    expect(v.container.textContent).toContain("Jetzt stiften? Das ganze Material kommt aus dem Lager, die Kasse zahlt nichts. Danach ist der Bau 14 Tage gestiftet.");
+    expect(v.container.textContent).not.toContain("Gestiftet!");
+    expect(v.onClose).not.toHaveBeenCalled();
     fireEvent.click(v.getByText("Jetzt stiften"));
     expect(v.onClose).toHaveBeenCalledWith("spital", 0);
+    // with 10 days left the question names the 24 days after it; cancelling stifts nothing
+    const w = show(ov({ spital: bau({ lock: "open", stage: paid, endowed: true, until: at(10), plan: plan({ store: { wood: 30, stone: 20 }, kontor: { wood: 0, stone: 0 }, cost: 0 }) }) }));
+    fireEvent.click(w.getAllByText("Stiften …").pop()!);
+    expect(w.container.textContent).toContain("Danach ist der Bau 24 Tage gestiftet.");
+    fireEvent.click(w.getByText("Abbrechen"));
+    expect(w.onClose).not.toHaveBeenCalled();
+  });
+  it("Stiften mit Kontoranteil über dem Kassenstand: die Bestätigung ist gesperrt und nennt den Grund", () => {
+    const v = show(ov({ spital: bau({ lock: "open", stage: paid, plan: plan() }) }), { cash: 100 });
+    fireEvent.click(v.getByText("Stiften … (143 Mark an das Kontor)"));
+    expect((v.getByText("Jetzt stiften") as HTMLButtonElement).disabled).toBe(true);
+    expect(v.container.textContent).toContain("Dafür reicht die Kasse nicht.");
+    fireEvent.click(v.getByText("Jetzt stiften"));
+    expect(v.onClose).not.toHaveBeenCalled();
+    // all material from the store costs nothing: an empty chest does not block it
+    const w = show(ov({ spital: bau({ lock: "open", stage: paid, plan: plan({ store: { wood: 30, stone: 20 }, kontor: { wood: 0, stone: 0 }, cost: 0 }) }) }), { cash: 0 });
+    fireEvent.click(w.getAllByText("Stiften …").pop()!);
+    expect((w.getAllByText("Jetzt stiften").pop() as HTMLButtonElement).disabled).toBe(false);
+  });
+  it("nach dem Stiften: «Gestiftet: noch 14 Tage (bis …)» und «Nächste Stufe ab …»; eine nie gestiftete, voll bezahlte Stufe (full = null) ist stiftbar", () => {
+    const v = show(ov({ spital: bau({ endowed: true, until: at(14), lock: "pause", lock_from: at(6) }) }));
+    expect(v.spital).toMatch(/Gestiftet: noch 14 Tage \(bis /);
+    expect(v.spital).toMatch(/Nächste Stufe ab /);
+    expect(v.container.querySelectorAll("li")[0]!.querySelectorAll("button").length).toBe(0);
+    const w = show(ov({ spital: bau({ lock: "open", stage: paid, plan: plan({ full: null }) }) }));
+    expect(w.spital).not.toContain("Vorrat voll");
+    expect(w.getAllByText("Stiften … (143 Mark an das Kontor)").length).toBeGreaterThan(0);
   });
   it("Material fehlt: «Es fehlen 8 Stein; 60 Stein im Kontingent sind für die Baustelle reserviert»", () => {
     const v = show(ov({ reserved: { wood: 90, stone: 60 }, spital: bau({ lock: "open", stage: paid, plan: plan({ short: { wood: 0, stone: 8 } }) }) }));

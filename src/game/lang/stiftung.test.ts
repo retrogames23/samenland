@@ -91,6 +91,17 @@ describe("Stiftungstexte in acht Sprachen", () => {
     expect(t.errors.soon).toContain(String(STIFT_PAUSE_DAYS));
     expect(t.errors.full).toContain(String(STIFT_OPEN_REST_DAYS));
   });
+  it("the question before a Stiftung from the store alone is a question, names the days and never the done message", () => {
+    for (const l of LANGS) {
+      const t = STIFT_T[l], q = t.confirmStore(24);
+      expect(q, l).toContain("24");
+      expect(q, l).not.toBe(t.done(24));
+      expect(q.includes(t.done(24)), l).toBe(false);
+      expect(/[?？؟]/.test(q), l).toBe(true);
+      expect(/[?？؟]/.test(t.confirm(30, 8, "143", 24)), l).toBe(true);
+    }
+    expect(STIFT_T.de.confirmStore(14)).toBe("Jetzt stiften? Das ganze Material kommt aus dem Lager, die Kasse zahlt nichts. Danach ist der Bau 14 Tage gestiftet.");
+  });
   it("German wording of the brief: the examples of the state card", () => {
     const t = STIFT_T.de;
     expect(t.lockVorrang("den Krankensaal", "3.400 Mark")).toBe("Ruht: erst den Krankensaal bezahlen, noch 3.400 Mark");

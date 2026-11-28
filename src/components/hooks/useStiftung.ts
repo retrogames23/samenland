@@ -27,7 +27,8 @@ export type StiftBauView = {
     kontor: { wood: number; stone: number };
     short: { wood: number; stone: number };
     cost: number;
-    full: boolean;
+    /** more than 14 days of Stiftungszeit left; null while the Bau was never endowed */
+    full: boolean | null;
   } | null;
 };
 export type StiftOverview = {
@@ -70,6 +71,24 @@ export type StiftCloseResult = {
   kontor: number;
   rows: PurchaseRow[];
 };
+
+/**
+ * One Stiftung action from the card. Whatever the answer, the card is read again afterwards: a refusal ("price changed",
+ * "material short", "store full", "civic site first") means the village is not as the card showed it — without a fresh
+ * overview the same stale offer would be confirmed, and refused, again and again. `refresh` must book the open days
+ * first (resource overview) and read the Stiftung overview after it: stift_overview itself is read-only, and a refused
+ * stift_close rolls its own day booking back.
+ */
+export async function stiftAttempt(run: () => Promise<boolean>, onOk: () => void, refresh: () => Promise<unknown>): Promise<boolean> {
+  let ok = false;
+  try {
+    ok = await run();
+    if (ok) onOk();
+  } finally {
+    await refresh();
+  }
+  return ok;
+}
 
 // the stift_* functions (migration 0165) are not in the generated types yet: one narrow untyped door
 const rpc = (fn: string, args: object) =>

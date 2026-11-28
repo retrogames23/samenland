@@ -90,7 +90,11 @@ d("P4 Schritt 2b – Lab-Aktivierung (0169): nur lab ist aktiv, jede andere Welt
   afterAll(async () => { await sql.end(); await dropDatabase(BASE!, A); });
 
   it("L1 Schalter im Auslieferungszustand: lab = 28.11.2026 00:00 UTC; europe, us-west, us-east, asia und alle Überlaufkarten = 04.01.2100; Datenbank und TypeScript gleich", async () => {
-    expect(journalTags().slice(-2)).toEqual([TAG, COMPANION]);
+    // 0169 directly followed by its companion; later migrations (Lovable's own companion 0171, …) may follow
+    const tags = journalTags(), at = tags.indexOf(TAG);
+    expect(at).toBeGreaterThan(0);
+    expect(tags[at + 1]).toBe(COMPANION);
+    for (const later of tags.slice(at + 2)) expect(migration(later).includes("stift_since"), later).toBe(false);   // nothing after it touches the switch
     expect(migration(COMPANION)).toBe("SELECT 1;");
     expect(await since(sql, "lab")).toBe(LAB);
     expect(iso(stiftSince("lab"))).toBe(LAB);

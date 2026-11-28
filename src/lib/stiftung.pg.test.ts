@@ -1004,6 +1004,132 @@ d("P4 Stiftungen – Regeln, Stiftungszeit und Hochzeitspaket (vollständiges Sc
     expect(measured["stood-3"]).toBe(3); expect(measured["stood-12"]).toBe(12); expect(measured["stood-40"]).toBe(40);
     console.log("H-G7 gemessen (Tage Stillstand der Materialphase = Tage bis zur Abrechnung):", JSON.stringify({ "3": measured["stood-3"], "12": measured["stood-12"], "40": measured["stood-40"] }));
   });
+
+  // ====================================================================================================================
+  // Abnahme A3–A11 (docs/p4-lab-aktivierung-lovable.md): what the card is given (stift_overview) is exactly what the
+  // action then does. The browser acceptance checks the picture; these tests check that the picture is true.
+  // ====================================================================================================================
+  it("A3/A4 Öffnen: die Übersicht nennt den Preis 4 × letzte Tagessteuer; Öffnen kostet nichts, bucht keine Zeile und legt genau diesen Preis fest; kein zweites Öffnen", async () => {
+    const v = await village({ tax: 731 });
+    const o = await overview(v);
+    expect(o).toMatchObject({ active: true, tax: 731, price: 2924 });
+    expect(o["spital"]).toMatchObject({ built: true, lock: null, stage: null, plan: null, endowed: false, until: null });
+    const cash = await balance(v), rows = (await sql`select count(*)::int c from public.purchases where seed_id = ${v.id}`)[0]!["c"];
+    expect(await open(v, "spital")).toEqual({ bau: "spital", nr: 1, price: 2924 });
+    expect(await balance(v)).toBe(cash);
+    expect((await sql`select count(*)::int c from public.purchases where seed_id = ${v.id}`)[0]!["c"]).toBe(rows);
+    expect(await err(open(v, "spital"))).toBe("stage open");
+    const o2 = await overview(v);
+    expect(o2["spital"]).toMatchObject({ lock: "open", plan: null });
+    expect(o2["spital"]!["stage"]).toMatchObject({ nr: 1, price: 2924, paid: 0, funded_at: null, deposits: 0 });
+    expect(o2["waage"]).toMatchObject({ lock: null, stage: null });            // the other Bau is untouched
+    // without a booked daily tax there is no price and no opening
+    const w = await village({ tax: null });
+    expect(await overview(w)).toMatchObject({ tax: null, price: 0 });
+    expect((await overview(w))["spital"]).toMatchObject({ lock: "tax" });
+    expect(await err(open(w, "spital"))).toBe("no tax yet");
+  });
+
+  it("A3 Randfall: wird zwischen Anzeige und Öffnen ein neuer Steuertag gebucht, gilt der neue Preis – die geöffnete Stufe zeigt ihn sofort", async () => {
+    const v = await village({ tax: 500 });
+    expect((await overview(v))["price"]).toBe(2000);                           // what the button shows
+    await setTax(v, 540, 101);                                                  // the next day's tax is booked meanwhile
+    expect(await open(v, "spital")).toMatchObject({ price: 2160 });            // the price is fixed at the opening, from the latest day
+    expect((await overview(v))["spital"]!["stage"]).toMatchObject({ price: 2160, paid: 0 });
+    // from here on the price never moves again
+    await setTax(v, 900, 102);
+    expect((await overview(v))["spital"]!["stage"]).toMatchObject({ price: 2160 });
+  });
+
+  it("A5/A6 Einzahlen: die Kasse sinkt genau um den Betrag, die Übersicht zählt mit; eine abgelehnte Einzahlung ändert weder Kasse noch Übersicht", async () => {
+    const v = await village({ cash: 1500 });
+    await open(v, "spital");
+    const strip = (o: Record<string, unknown>) => { const { now: _n, ...rest } = o; return rest; };
+    expect(await deposit(v, "spital", 1, 700)).toMatchObject({ paid: 700, price: 2000, funded: false });
+    expect(await balance(v)).toBe(800);
+    const o = await overview(v);
+    expect(o["spital"]!["stage"]).toMatchObject({ paid: 700, deposits: 1, funded_at: null });
+    expect(o["spital"]).toMatchObject({ plan: null });
+    for (const [m, amount, why] of [[2, 0, "bad amount"], [2, -1, "bad amount"], [2, 1301, "bad amount"], [2, 801, "not enough money"], [1, 10, "previous step open"], [3, 10, "previous step open"]] as const) {
+      expect(await err(deposit(v, "spital", m, amount)), `${m}/${amount}`).toBe(why);
+      expect(await balance(v)).toBe(800);
+      expect(strip(await overview(v))).toEqual(strip(o));
+    }
+    // the last Mark of the chest may be paid in; the next deposit number is the one the overview counts
+    expect(await deposit(v, "spital", 2, 800)).toMatchObject({ paid: 1500, funded: false });
+    expect(await balance(v)).toBe(0);
+    expect((await overview(v))["spital"]!["stage"]).toMatchObject({ paid: 1500, deposits: 2 });
+  });
+
+  it("A7–A9 Stiften: der Plan der Übersicht (Lager, Kontor, Betrag) ist für jeden Lagerstand genau das, was der Abschluss bucht; das Lager fällt nie unter 40/30", async () => {
+    for (const [wood, stone, sw, ss] of [[100, 100, 30, 20], [70, 50, 30, 20], [55, 37, 15, 7], [41, 31, 1, 1], [40, 30, 0, 0], [12, 5, 0, 0], [100, 30, 30, 0]] as const) {
+      const v = await village({ wood, stone, cash: 4000 });
+      await open(v, "waage");
+      await deposit(v, "waage", 1, 2000);
+      const o = await overview(v), plan = o["waage"]!["plan"] as { store: J; kontor: J; short: J; cost: number; full: boolean | null };
+      expect(plan.store, `${wood}/${stone}`).toEqual({ wood: sw, stone: ss });
+      expect(plan.kontor).toEqual({ wood: 30 - sw, stone: 20 - ss });
+      expect(plan.short).toEqual({ wood: 0, stone: 0 });
+      expect(plan.full).toBeNull();                                             // never endowed: no end to compare (the card reads it as "not full")
+      expect(plan.cost).toBe(await kontorAt(v, 30 - sw, 20 - ss, await dbNow()));
+      expect(plan.cost > 0).toBe(sw < 30 || ss < 20);
+      const q0 = await quota(v), opened = (await stages(v, "waage"))[0]!.opened_at.getTime();
+      // one Mark less than shown is refused (the confirmed amount binds), exactly the shown amount goes through
+      if (plan.cost > 0) expect(await err(close(v, "waage", plan.cost - 1))).toBe("price changed");
+      const r = await close(v, "waage", plan.cost);
+      expect(r).toMatchObject({ kontor: plan.cost, store: plan.store, bought: plan.kontor });
+      expect(await balance(v)).toBe(2000 - plan.cost);
+      const st = await stock(v);
+      expect(st).toEqual({ w: wood - sw, s: stone - ss });
+      if (sw > 0) expect(st.w).toBeGreaterThanOrEqual(40);
+      if (ss > 0) expect(st.s).toBeGreaterThanOrEqual(30);
+      expect(await quota(v)).toEqual({ wood: q0.wood - (30 - sw), stone: q0.stone - (20 - ss) });
+      // the card afterwards: endowed for exactly 14 days, the next stage from 7 days after the opening
+      const a = await overview(v), w = a["waage"] as J;
+      expect(w).toMatchObject({ endowed: true, stage: null, plan: null, lock: "pause" });
+      expect(Date.parse(w["until"] as string) - Date.parse(r["done"] as string)).toBe(14 * D);
+      expect(Date.parse(w["lock_from"] as string)).toBe(opened + 7 * D);
+      expect(a["spital"]).toMatchObject({ endowed: false, lock: null });       // the other Bau is not endowed by it
+    }
+  });
+
+  it("A8 Material fehlt: die Übersicht nennt die fehlende Menge, der Abschluss wird ohne Buchung abgelehnt; mit dem Kontingent von morgen geht es", async () => {
+    const v = await village({ wood: 40, stone: 30 });
+    await setQuota(v, 26, 12);                                                  // 4 wood and 8 stone short of 30/20
+    await open(v, "spital"); await deposit(v, "spital", 1, 2000);
+    const o = await overview(v);
+    expect(o).toMatchObject({ free: { wood: 26, stone: 12 }, reserved: { wood: 0, stone: 0 } });
+    expect((o["spital"]!["plan"] as J)["short"]).toEqual({ wood: 4, stone: 8 });
+    const before = await snapshot();
+    expect(await err(close(v, "spital"))).toBe("material short");
+    expect(await snapshot()).toBe(before);
+    await setQuota(v, 30, 20);
+    expect(((await overview(v))["spital"]!["plan"] as J)["short"]).toEqual({ wood: 0, stone: 0 });
+    expect(await close(v, "spital")).toMatchObject({ bought: { wood: 30, stone: 20 } });
+    expect(await quota(v)).toEqual({ wood: 0, stone: 0 });
+  });
+
+  it("A8 Randfall offener Tag: die Übersicht liest nur; bucht der Abschluss erst einen offenen Tag (Materialzug der Baustelle), wird der veraltete Betrag abgelehnt – nach der Ressourcenübersicht stimmt der Plan wieder", async () => {
+    const v = await village({ wood: 100, stone: 100 });
+    await open(v, "waage"); await deposit(v, "waage", 1, 2000);
+    // a fully paid Gemeindebau stage that still needs 50 wood and 40 stone, and one day not yet booked
+    await replica(async (tx) => {
+      await tx`insert into public.civic_stages (seed_id, item, price, budget, need_wood, need_stone, build_days, wood_got, stone_got, kontor_spent, opened_at, funded_at)
+        values (${v.id}, 'spital2', 500, 0, 50, 40, 35, 0, 0, 0, ${iso(NOW - 4 * D)}, ${iso(NOW - 3 * D)})`;
+      await tx`update public.resource_state set through_day = through_day - 1 where seed_id = ${v.id}`;
+    });
+    const stale = (await overview(v))["waage"]!["plan"] as { store: J; kontor: J; cost: number };
+    expect(stale).toMatchObject({ store: { wood: 30, stone: 20 }, kontor: { wood: 0, stone: 0 }, cost: 0 });   // what the card shows
+    const before = await snapshot();
+    const res = await err(close(v, "waage", stale.cost));
+    expect(await snapshot()).toBe(before);                                      // refused: nothing booked, the day stays open
+    expect(((await overview(v))["waage"]!["plan"] as J)["cost"]).toBe(0);       // the read-only overview alone stays stale
+    await resOverview(v);                                                       // what the client reads after a refusal: books the day
+    const fresh = (await overview(v))["waage"]!["plan"] as { store: J; kontor: J; short: J; cost: number };
+    expect(res).toBe("price changed");
+    expect(fresh.cost).toBeGreaterThan(0);
+    expect(await close(v, "waage", fresh.cost)).toMatchObject({ kontor: fresh.cost, store: fresh.store, bought: fresh.kontor });
+  });
 });
 
 // ======================================================================================================================
