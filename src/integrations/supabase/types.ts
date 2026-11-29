@@ -1966,6 +1966,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      monument_base_price: { Args: { _item: string }; Returns: number }
+      monument_deposit_price: {
+        Args: { _amount: number; _item: string; _seed: string }
+        Returns: number
+      }
+      monument_new_price: { Args: { _item: string }; Returns: number }
+      monument_paid: { Args: { _item: string; _seed: string }; Returns: number }
+      monument_price_since: { Args: { _realm: string }; Returns: string }
+      monument_step_price: {
+        Args: { _item: string; _seed: string }
+        Returns: number
+      }
       move_price: { Args: { _item: string }; Returns: number }
       princely_audience: { Args: { _seed: string }; Returns: string }
       princely_errand: {
