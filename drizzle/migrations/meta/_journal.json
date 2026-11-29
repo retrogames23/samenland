@@ -1205,6 +1205,20 @@
       "when": 1795873740802,
       "tag": "0171_begleitmigration_0171",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1795911508723,
+      "tag": "0172_monumentpreise_d15",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1795911509723,
+      "tag": "0173_begleitmigration_0173",
+      "breakpoints": true
     }
   ]
 }

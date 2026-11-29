@@ -12,7 +12,7 @@ import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGe
 import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
 import { tileHits, canBurn } from "./disasters";
-import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook } from "./prosperity";
+import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook } from "./prosperity";
 import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 // Pure, deterministic world + town growth logic (shared by every player).
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
@@ -2570,5 +2570,6 @@ export const CHARTER_FIT: Record<Character, CharterPath> = { plains: "farm", for
 export const charterReady = (createdAt: string, now: number) => (now - Date.parse(createdAt)) / 3.6e6 >= CHARTER_FROM;
 export const charterFits = (c: Character, p: CharterPath) => CHARTER_FIT[c] === p;
 setMonumentHook((s, at, key) => monumentProgress(s, at, key as MonumentKey) >= 1);
+setUniversityHook((s, at) => universityDone(s, at));
 /** Test-only read access to two internal functions (twin regression tests compare against the pre-P.8d reference). Never call from game code. */
 export const __twinTestHooks = { effAgeBase, twinHours };

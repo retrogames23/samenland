@@ -16,6 +16,7 @@
  *     purchase row `<stage>` (cost 0) dated at completion. Nothing was prepaid, so nothing is refunded.
  * Effects read only that marker (bought row with at <= now), so nothing acts before the stage really stands.
  */
+import { isMonumentInstalment } from "./monument-price";
 import type { Seed } from "./world";
 import { KONTOR_PRICE, SITE_KONTOR, WAAGE_DISCOUNT, isAnkauf, kontorFactor, type Stock } from "./resources";
 import type { TownWay } from "./character";
@@ -80,7 +81,7 @@ export const isStiftRow = (item: string) => STIFT_ROW_RE.test(item);
  * (`spitalN`/`waageN`); its instalments and daily Kontor rows and every Ankauf credit (P1) do not.
  */
 export const countsAsBuilding = (item: string) =>
-  !isAnkauf(item) && !isCivicMoney(item) && !isStiftRow(item);
+  !isAnkauf(item) && !isCivicMoney(item) && !isStiftRow(item) && !isMonumentInstalment(item);
 /** Instalment rows only (`<stage>:r<n>`) — they pay the building price, never the Kontor. */
 export const isCivicInstalment = (stage: CivicStage, item: string) =>
   new RegExp(`^${stage}:r[1-9][0-9]*$`).test(item);
