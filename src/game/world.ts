@@ -2162,11 +2162,15 @@ export function tradePartners(s: Seed, seeds: Seed[], now: number) {
     };
   });
 }
-/** Imports nobody delivers yet, with the nearest town (any distance) that could. */
+/** Imports nobody delivers yet — neither a direct road nor transit trade through a neighbour (transitRoutes) —
+ *  with the nearest town a new road could really reach (roadCandidates), else null. Display only. */
 export function tradeHints(s: Seed, seeds: Seed[], now: number) {
+  const mine = tradeProfile(s, now).imports;
   const got = new Set(tradePartners(s, seeds, now).flatMap((p) => p.buy));
-  return tradeProfile(s, now).imports.filter((g) => !got.has(g)).map((g) => {
-    const o = seeds.filter((x) => x.id !== s.id && TRADE_TABLE[characterOf(x.x, x.y)].exports.includes(g))
+  for (const r of transitRoutes(s, seeds)) if (now > r.since) for (const g of tradeProfile(r.to, now).exports) if (mine.includes(g)) got.add(g);
+  const reach = mine.some((g) => !got.has(g)) ? roadCandidates(s, seeds) : [];
+  return mine.filter((g) => !got.has(g)).map((g) => {
+    const o = reach.filter((x) => TRADE_TABLE[characterOf(x.x, x.y)].exports.includes(g))
       .sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y))[0];
     return { good: g, from: o ?? null };
   });
