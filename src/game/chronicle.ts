@@ -15,6 +15,7 @@ import { isAusbau } from "./ausbau";
 import { isNothilfe } from "./nothilfe";
 import { isCivicMoney, isStiftRow } from "./civic";
 import { isAnkauf } from "./resources";
+import { isMonumentInstalment } from "./monument-price";
 
 export type ChronEvent =
   | { at: number; code: "stage"; stage: number }
@@ -127,7 +128,7 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
   }
   for (const b of s.bought ?? []) {
     // treasury and guild upgrades are no buildings – no completion feast
-    if (/^(chest|rank|fountain)\d$/.test(b.item) || /^(freimarkt|bauhuette|armen|fest|pflaster)\d+$/.test(b.item) || isAusbau(b.item) || isNothilfe(b.item) || isCivicMoney(b.item) || isStiftRow(b.item) || isAnkauf(b.item)) continue;
+    if (/^(chest|rank|fountain)\d$/.test(b.item) || /^(freimarkt|bauhuette|armen|fest|pflaster)\d+$/.test(b.item) || isAusbau(b.item) || isNothilfe(b.item) || isCivicMoney(b.item) || isStiftRow(b.item) || isAnkauf(b.item) || isMonumentInstalment(b.item)) continue;
     // monuments are celebrated once, when the last paid step is finished
     const mk = monumentOf(b.item);
     if (mk && b.item !== `${mk}${MONUMENT_DEFS[mk].n}`) continue;

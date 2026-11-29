@@ -1,4 +1,5 @@
 import type { Seed, Kind } from "./world";
+import { monumentEffects, UNIVERSITY_PROSPER } from "./monument-price";
 
 /** Civic prosperity is deliberately independent of population, stocks and world geometry.
  * The database mirrors this ledger, so a building never earns taxes before it was paid for.
@@ -45,6 +46,9 @@ export const PROSPER_WORKS: Record<string, number> = {
 };
 let monumentStands: ((s: Seed, at: number, key: string) => boolean) | null = null;
 export const setMonumentHook = (f: typeof monumentStands) => { monumentStands = f; };
+/** Finished Universität steps (world.ts universityDone), registered by world.ts — D15: lecturers and chancery raise Wohlstand. */
+let universitySteps: ((s: Seed, at: number) => number) | null = null;
+export const setUniversityHook = (f: typeof universitySteps) => { universitySteps = f; };
 /** Final steps of all ten monuments (seven general + three way monuments); each counts as two works once it stands.
  *  Separate from PRESTIGE_BONUS, which stays the DB-mirrored legacy civicWealth list. */
 export const PROSPER_MONUMENTS = [...Object.keys(PRESTIGE_BONUS), "harvest3", "guildtower3", "lighthouse3"];
@@ -58,7 +62,10 @@ export function prosperityAt(s: Seed, at: number, citizens: number): number {
   // monuments count as two works each once they physically stand (registered by world.ts)
   for (const item of PROSPER_MONUMENTS) if (own.has(item) && monumentStands?.(s, at - (MATURE_AFTER_DONE.has(item) ? MATURE_MS : 0), item.replace(/\d+$/, ""))) w += 2;
   const dev = citizens / (citizens + CIT_HALF), civ = Math.min(1, w / WORKS_FULL);
-  return 100 * (0.7 * dev + 0.3 * civ);
+  // D15 (from monumentSince): the Universität educates the town — Wohlstand points by finished steps on top of the
+  // works (which are capped at WORKS_FULL): 1 lecturers +2, 2 chancery and messengers +2, 4 doctorate +2; at most 100.
+  const uni = monumentEffects(s.realm, at) && own.has("university1") ? UNIVERSITY_PROSPER[Math.min(4, universitySteps?.(s, at) ?? 0)]! : 0;
+  return Math.min(100, 100 * (0.7 * dev + 0.3 * civ) + uni);
 }
 /** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. */
 export function sharesFromProsperity(p: number) {
