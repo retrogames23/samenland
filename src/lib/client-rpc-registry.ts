@@ -57,7 +57,6 @@ export const CLIENT_TABLE_WRITES: Record<string, ClientPath> = {
   gifts: { geld: "ausgabe", pending: true, schutz: "gift_guard → wedding_money_check; Client: prepareSpend" },
   twin_works: { geld: "ausgabe", pending: true, schutz: "twin_work_guard → wedding_money_check; Client: prepareSpend" },
   building_moves: { geld: "ausgabe", pending: true, schutz: "building_move_guard → wedding_money_check; Client: prepareSpend" },
-  market_sales: { geld: "einnahme", pending: false, schutz: "market_guard; Einnahme ohne Kassenprüfung, kein pending" },
   quest_claims: { geld: "einnahme", pending: false, schutz: "quest_guard; Einnahme ohne Kassenprüfung, kein pending" },
   seeds: { geld: "keins", pending: false, schutz: "RLS auth.uid() = user_id; Gründung" },
   charters: { geld: "keins", pending: false, schutz: "charter_guard (keine Kassenbuchung)" },

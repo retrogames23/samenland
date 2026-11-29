@@ -52,6 +52,7 @@ import { scribeGreeting } from "@/lib/chronicle.functions";
 import { deleteAccount } from "@/lib/account.functions";
 import { certifyMyRank, callNothilfe } from "@/lib/treasury.functions";
 import { decideEncounter } from "@/lib/encounter.functions";
+import { holdMarketSale } from "@/lib/market.functions";
 import { retryOnPending, dbPending, codePending, isSettlementPending } from "@/lib/settlement-pending";
 import { SETTLEMENT_T } from "@/game/lang/settlement";
 import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
@@ -1690,6 +1691,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
   const my = seeds.find((s) => s.id === mine);
   const certifyFn = fresh(useServerFn(certifyMyRank));
+  const marketFn = useServerFn(holdMarketSale);
   const nothilfeFn = fresh(useServerFn(callNothilfe));
   const decideFn = fresh(useServerFn(decideEncounter));
   const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [purchases, gifts, claims, encounters, works, moves]);
@@ -2366,8 +2368,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   const holdMarket = async (small: boolean) => {
     if (!my || !userId) return;
-    const { data, error } = await supabase.from("market_sales").insert({ seed_id: my.id, user_id: userId, small }).select("id, seed_id, day, reward, created_at").single();
-    if (error || !data) return setMsg(t.goods.marketFail);
+    const res = await marketFn({ data: { seed: my.id, small } }).catch(() => null);
+    if (!res || !res.ok) return setMsg(res?.code === "nosurplus" ? t.goods.marketNeed : t.goods.marketFail);
+    const data = res.row;
     setClaims((c) => [...c, { id: data.id, seed_id: data.seed_id, quest: `market:${data.day}`, reward: data.reward, created_at: data.created_at } as QuestClaim]);
     jingle("coins"); setMsg(t.goods.marketGot(data.reward));
   };
