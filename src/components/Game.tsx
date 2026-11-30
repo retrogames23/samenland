@@ -98,6 +98,8 @@ import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
+import { ECONOMY } from "@/game/lang/economy-guide";
+import { ECONOMY_NOTICE_KEY, economyChapter, economyNotice, economyNoticeDue } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
@@ -461,6 +463,30 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [imprint, setImprint] = useState(false);
   const [thanks, setThanks] = useState(false);
   // feast-day parchment: once per feast and game year (receipt in this browser), derived from the realm clock
+  // One-time notice about the Wirtschaftsumbau (economy-notice.ts): shown once per account, receipt only after it was closed.
+  const [econNotice, setEconNotice] = useState<"auto" | "again" | null>(null);
+  useEffect(() => {
+    if (!mine || !userId) return;
+    let alive = true;
+    const check = async () => {
+      const my = seeds.find((x) => x.id === mine); if (!my || !economyNoticeDue(my.realm, my.created_at, clock())) return;
+      const k = `samenland:notice:${userId}:${ECONOMY_NOTICE_KEY}`;
+      try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
+      const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", ECONOMY_NOTICE_KEY).maybeSingle();
+      if (!alive || error) return;   // unknown receipt state: rather ask again later than show twice
+      if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
+      setEconNotice((v) => v ?? "auto");
+    };
+    void check(); const id = setInterval(() => void check(), 60000); return () => { alive = false; clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine, userId]);
+  const closeEconNotice = () => {
+    if (econNotice === "auto" && userId) {
+      try { localStorage.setItem(`samenland:notice:${userId}:${ECONOMY_NOTICE_KEY}`, "1"); } catch { /* private mode */ }
+      void supabase.from("feast_reads").upsert({ user_id: userId, feast: ECONOMY_NOTICE_KEY }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
+    }
+    setEconNotice(null);
+  };
   const [feast, setFeast] = useState<FeastCode | null>(null);
   useEffect(() => {
     if (!mine || !userId) return;
@@ -3226,7 +3252,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   {(() => { const p = tc.parts; const chips = [
                     p.bless > 0.005 && t.blessBonus(Math.round(p.bless * 100)),
                     p.trade > 0.005 && t.tradeBonus(Math.round(p.trade * 100)) + (p.raw - p.trade > 0.005 ? ` (${t.tradeCap(Math.round(p.raw * 100), Math.round(p.cap * 100))})` : ""),
-                    p.toll > 0 && t.tollBonus(p.toll),
                     p.farm > 0.005 && t.farmBonus(Math.round(p.farm * 100)),
                   ].filter(Boolean) as string[]; return chips.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1">{chips.map((c) => <span key={c} className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-[11px] text-primary">{c}</span>)}</span>
@@ -3807,6 +3832,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         </Parchment>
       )}
+      {econNotice && !introOpen && !feast && (() => {
+        const et = ECONOMY[lang], rm = seeds.find((x) => x.id === mine)?.realm ?? realm;
+        return (
+          <Parchment wide image={ART["guide"]} title={et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
+            <p className="text-sm">{et.notice.intro}</p>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {economyNotice(lang, rm, now).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
+            </ul>
+            <p className="mt-3 text-sm text-muted-foreground">{et.notice.guide}</p>
+          </Parchment>
+        );
+      })()}
       {feast && (() => {
         const ft = FEAST_TEXT[lang], [title, text] = ft.days[feast];
         const show = () => {
@@ -4004,7 +4041,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <ol className="list-decimal space-y-1 ps-5 text-sm">
             {book.first.rules.map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
-          {book.chapters.map(([h, items], ci) => (
+          {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
             <section key={h} className="mt-4">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
@@ -4012,6 +4049,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </ul>
             </section>
           ))}
+          {economyNotice(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now).length > 0 && (
+            <div className="mt-4 flex justify-center">
+              <Button size="sm" variant="secondary" onClick={() => { setGuideOpen(false); setEconNotice("again"); }}>{ECONOMY[lang].notice.again}</Button>
+            </div>
+          )}
         </Parchment>
       )}
 
