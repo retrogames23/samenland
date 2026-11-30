@@ -1,7 +1,8 @@
 /**
  * D15 – Monumentpreise bis zur Hansestadt (Wirtschaftsumbau, migration 0172). No imports: every module may use it.
  *
- * From monumentSince(realm) (lab 2026-12-01; public maps keep the placeholder until P6/D7):
+ * From monumentSince(realm): 2026-12-01 00:00 UTC on EVERY map, lab and public alike (migration 0176; a seed without a
+ * realm — test fixtures, the offline simulation — keeps the placeholder and so the old rules):
  * - Prices: a monument BEGUN from the cut-over on (its step 1 row is dated at or after it) costs MONUMENT_PRICES_NEW.
  *   A monument begun earlier is finished at the old prices (MONUMENT_PRICES_OLD = economy.ts MONUMENTS); steps already
  *   bought keep their row and are never recomputed. The Oper (Hansestadt phase) and the Glockenturm keep their prices,
@@ -12,8 +13,11 @@
  * - Effects of Dom, Universität and Klostergarten (monumentEffects): see sickness.ts, households.ts, prosperity.ts.
  */
 export const MONUMENT_LAB_SINCE = Date.UTC(2026, 11, 1);
+/** Public maps: the same instant as lab (0176). */
+export const MONUMENT_PUBLIC_SINCE = MONUMENT_LAB_SINCE;
+/** No realm (fixtures, simulation): never. */
 export const MONUMENT_SINCE = Date.UTC(2100, 0, 4);
-export const monumentSince = (realm: string | null | undefined) => (realm === "lab" ? MONUMENT_LAB_SINCE : MONUMENT_SINCE);
+export const monumentSince = (realm: string | null | undefined) => (realm === "lab" ? MONUMENT_LAB_SINCE : realm ? MONUMENT_PUBLIC_SINCE : MONUMENT_SINCE);
 /** New effects of Dom, Universität and Klostergarten count at instant `at` (never for an earlier instant). */
 export const monumentEffects = (realm: string | null | undefined, at: number) => at >= monumentSince(realm);
 
