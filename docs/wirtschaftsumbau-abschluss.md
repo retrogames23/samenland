@@ -7,7 +7,7 @@ Aktivierung), `docs/gebaeude-wirkungen.md` (Inventar der Wirkungen), `docs/asset
 
 | Regelpaket | Lab | Öffentliche Karten |
 |---|---|---|
-| D15: Monumentpreise, Raten, Wirkungen von Dom, Universität, Klostergarten; Windmühlenreihe, Hammerwerk, Marktbrunnen 3 | ab 01.12.2026 00:00 UTC | **ab 01.12.2026 00:00 UTC, sobald Migration 0176 eingespielt und veröffentlicht ist** |
+| D15: Monumentpreise, Raten, Wirkungen von Dom, Universität, Klostergarten; Windmühlenreihe, Hammerwerk, Marktbrunnen 3 | ab 01.12.2026 00:00 UTC | ab 01.12.2026 00:00 UTC (Migration 0176, eingespielt und veröffentlicht am 30.11.2026) |
 | Gemeinwesen „2 aus 5“, Badestube im Winter | aktiv | nicht aktiv (Schalter 2100) |
 | Holz, Stein, Kontor, Ankauf, Gemeindebauten | aktiv | nicht aktiv (Schalter 2100) |
 | Stiftungen | aktiv | nicht aktiv (Schalter 2100) |
