@@ -11,7 +11,7 @@ import { FEED_FOOD_ITEM, FEED_HEALTH_ITEM } from "./households";
 import { STIFT_DAYS, STIFT_MAX_DAYS } from "./stiftungszeit";
 
 const S = MONUMENT_LAB_SINCE, DAY = 864e5;
-const digits = (s: string) => s.replace(/[\s.,  ]/g, "");
+const digits = (s: string) => s.replace(/[\s.,]/g, "");
 
 describe("Hinweis zum Wirtschaftsumbau: wann, für wen, was", () => {
   it("fällig nur nach dem Stichtag der Karte und nur für Dörfer, die es vorher schon gab", () => {
