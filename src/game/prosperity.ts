@@ -59,7 +59,7 @@ const WORKS_FULL = 20, CIT_HALF = 1500;
 export function prosperityAt(s: Seed, at: number, citizens: number): number {
   const own = new Set((s.bought ?? []).filter((b) => b.at <= at).map((b) => b.item));
   let w = 0; for (const [item, n] of Object.entries(PROSPER_WORKS)) if (own.has(item)) w += n;
-  // from monumentSince: Windmühlenreihe and Hammerwerk count as civic works too (WAY_WORKS)
+  // D10b/K1, from monumentSince: Windmühlenreihe and Hammerwerk count as one civic work each (WAY_WORKS)
   if (monumentEffects(s.realm, at)) for (const [item, n] of Object.entries(WAY_WORKS)) if (own.has(item)) w += n;
   // monuments count as two works each once they physically stand (registered by world.ts)
   for (const item of PROSPER_MONUMENTS) if (own.has(item) && monumentStands?.(s, at - (MATURE_AFTER_DONE.has(item) ? MATURE_MS : 0), item.replace(/\d+$/, ""))) w += 2;
