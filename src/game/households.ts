@@ -25,10 +25,10 @@ function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: numbe
   // Gemeinwesen unit, the finished Klostergarten feeds like a quarter food building. Finished steps only, never by payment.
   const d15 = monumentEffects(s.realm, now);
   const food = ["fisher", "hunter", "granary", "dairy", "markethall", "guildhall"].filter(i => own.has(i)).length
-    + (d15 && own.has("orangery3") && stepsDone(s, "orangery", now) >= 3 ? ORANGERY_FOOD : 0)
-    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD : 0);   // D5/K3a: the finished Brunnensäule counts as a supply building here (FOUNTAIN_FOOD)
+    + (d15 && own.has("orangery3") && stepsDone(s, "orangery", now) >= 3 ? ORANGERY_FOOD * ((globalThis as { __CAP?: number }).__CAP ?? 1) : 0)
+    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD * ((globalThis as { __FOUNT?: number }).__FOUNT ?? 1) : 0);   // D5/K3a: the finished Brunnensäule counts as a supply building here (FOUNTAIN_FOOD)
   const health = gemeinwesenCapacity(s.realm, own, now) // series 1/1/0.25/0.25 + library from the cut-over (gemeinwesen.ts)
-    + (d15 && own.has("cathedral4") && cathedralDone(s, now) >= 4 ? DOM_CAPACITY : 0);
+    + (d15 && own.has("cathedral4") && cathedralDone(s, now) >= 4 ? DOM_CAPACITY * ((globalThis as { __CAP?: number }).__CAP ?? 1) : 0);
   // System B (household capacity): long-term carrying limit, year-round and independent of the momentary larder.
   // Winter acts only on larder stock and sickness — never on this capacity or on growth (FEED_WINTER is unused here).
   const w = 1;

@@ -11,14 +11,15 @@ import { PROFILES } from "./profiles";
 import { MONUMENTS, MONUMENT_PRICE } from "../economy";
 import { MONUMENT_PRICES_NEW } from "../monument-price";
 
-const [pk, mode, variant] = process.argv.slice(2) as [keyof typeof PROFILES, "public" | "lab", "alt" | "neu"];
-const id = `${pk}-${mode}-${variant}`, out = process.env["SIM_OUT"] ?? "/tmp/preis3";
+const [pk, mode, variant, extra = ""] = process.argv.slice(2) as [keyof typeof PROFILES, "public" | "lab", "alt" | "neu", string?];
+for (const e of extra.split(",")) { const [k, v] = e.split("="); if (k === "CAP") (globalThis as { __CAP?: number }).__CAP = +v!; if (k === "FOUNT") (globalThis as { __FOUNT?: number }).__FOUNT = +v!; }
+const id = `${pk}-${mode}-${variant}${extra ? "-" + extra.replace(/[=,]/g, "") : ""}`, out = process.env["SIM_OUT"] ?? "/tmp/preis3";
 mkdirSync(out, { recursive: true });
 if (existsSync(`${out}/${id}.json`) && process.env["FORCE"] !== "1") process.exit(0);
 if (variant === "alt") (globalThis as { __D15_OFF?: boolean }).__D15_OFF = true;
 const t0 = Date.now(), days = 730, MON = Object.keys(MONUMENTS) as (keyof typeof MONUMENTS)[];
 const prices = Object.fromEntries(MON.flatMap((m) => MONUMENTS[m].prices.map((_, i) => [`${m}${i + 1}`, MONUMENT_PRICES_NEW[m]![i]!])));
-const r = simulate({ profile: PROFILES[pk], charter: "farm", location: "grain", days, start: "2026-12-01T00:00:00Z", neighbourDistance: 40, track: true, realm: mode === "lab" ? "lab" : "europe",
+const r = simulate({ profile: extra.includes("M") ? { ...PROFILES[pk], monumentsFrom: 90 } : PROFILES[pk], charter: "farm", location: "grain", days, start: "2026-12-01T00:00:00Z", neighbourDistance: 40, track: true, realm: mode === "lab" ? "lab" : "europe",
   ...(mode === "lab" ? { built: { stiften: true } } : {}), ...(variant === "neu" ? { monumentPlan: { prices, instalments: true } } : {}) });
 const isMon = (s: string) => s.startsWith("mon:") || s in MONUMENT_PRICE;
 const cat = (s: string) => isMon(s) ? "monumente" : /^stift:/.test(s) ? "stiftungen" : /^(spital|waage)[0-9]:[rk]$/.test(s) ? "gemeindebauten" : "sonstiges";
