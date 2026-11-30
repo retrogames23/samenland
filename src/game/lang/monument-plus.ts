@@ -49,15 +49,15 @@ export const MONUMENT_PLUS: Record<Lang, Text> = {
   },
 };
 
-/** Buildings that had no rule effect until the switch (monument-price.ts WAY_WORKS = D10b/K1, FOUNTAIN_FOOD = D5/K3a): shown under their description where it counts. */
-type More = { millrow: string; hammerworks: string; fountain: string };
+/** Marktbrunnen 3 had no rule effect until the switch (monument-price.ts FOUNTAIN_FOOD, D5): shown under its description where it counts. */
+type More = { fountain: string };
 export const BUILDING_PLUS: Record<Lang, More> = {
-  de: { millrow: "Dazu: +1 Bürgerwerk für den Wohlstand.", hammerworks: "Dazu: +1 Bürgerwerk für den Wohlstand.", fountain: "Dazu: Die fertige Brunnensäule (Abschnitt 3) bringt sauberes Wasser auf den Markt: mehr Platz für Haushalte, wie ein Versorgungsbau." },
-  en: { millrow: "In addition: +1 civic work toward prosperity.", hammerworks: "In addition: +1 civic work toward prosperity.", fountain: "In addition: the finished fountain column (stage 3) brings clean water to the market: more room for households, like a supply building." },
-  fr: { millrow: "En plus : +1 ouvrage civique pour la prospérité.", hammerworks: "En plus : +1 ouvrage civique pour la prospérité.", fountain: "En plus : la colonne de la fontaine achevée (étape 3) amène de l'eau pure au marché : plus de place pour les foyers, comme un bâtiment d'approvisionnement." },
-  es: { millrow: "Además: +1 obra cívica para la prosperidad.", hammerworks: "Además: +1 obra cívica para la prosperidad.", fountain: "Además: la columna de la fuente terminada (fase 3) lleva agua limpia al mercado: más sitio para hogares, como un edificio de abastecimiento." },
-  ar: { millrow: "إضافةً: +1 عمل أهلي للرخاء.", hammerworks: "إضافةً: +1 عمل أهلي للرخاء.", fountain: "إضافةً: عمود النافورة بعد اكتماله (المرحلة 3) يجلب ماءً نقيًا إلى السوق: متسع أكبر للأسر، مثل مبنى تموين." },
-  hi: { millrow: "साथ ही: समृद्धि के लिए +1 नागरिक निर्माण।", hammerworks: "साथ ही: समृद्धि के लिए +1 नागरिक निर्माण।", fountain: "साथ ही: पूरा बना फव्वारा-स्तंभ (चरण 3) बाज़ार में साफ़ पानी लाता है: परिवारों के लिए अधिक जगह, आपूर्ति-भवन की तरह।" },
-  zh: { millrow: "此外：繁荣计入1项公共建设。", hammerworks: "此外：繁荣计入1项公共建设。", fountain: "此外：建成的喷泉立柱（第3期）为集市带来净水：可容纳更多住户，如同一座供给建筑。" },
-  ja: { millrow: "さらに：繁栄のための市民事業+1。", hammerworks: "さらに：繁栄のための市民事業+1。", fountain: "さらに：完成した噴水の柱（第3段階）が市場に清らかな水をもたらします：供給の建物と同じように、より多くの世帯が住めます。" },
+  de: { fountain: "Dazu: Die fertige Brunnensäule (Abschnitt 3) bringt sauberes Wasser auf den Markt: mehr Platz für Haushalte, wie ein Viertel eines Versorgungsbaus." },
+  en: { fountain: "In addition: the finished fountain column (stage 3) brings clean water to the market: more room for households, like a quarter of a supply building." },
+  fr: { fountain: "En plus : la colonne de la fontaine achevée (étape 3) amène de l'eau pure au marché : plus de place pour les foyers, comme un quart de bâtiment d'approvisionnement." },
+  es: { fountain: "Además: la columna de la fuente terminada (fase 3) lleva agua limpia al mercado: más sitio para hogares, como un cuarto de edificio de abastecimiento." },
+  ar: { fountain: "إضافةً: عمود النافورة بعد اكتماله (المرحلة 3) يجلب ماءً نقيًا إلى السوق: متسع أكبر للأسر، مثل ربع مبنى تموين." },
+  hi: { fountain: "साथ ही: पूरा बना फव्वारा-स्तंभ (चरण 3) बाज़ार में साफ़ पानी लाता है: परिवारों के लिए अधिक जगह, चौथाई आपूर्ति-भवन की तरह।" },
+  zh: { fountain: "此外：建成的喷泉立柱（第3期）为集市带来净水：可容纳更多住户，相当于四分之一座供给建筑。" },
+  ja: { fountain: "さらに：完成した噴水の柱（第3段階）が市場に清らかな水をもたらします：供給の建物の4分の1に相当する分、より多くの世帯が住めます。" },
 };

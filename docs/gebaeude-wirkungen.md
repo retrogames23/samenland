@@ -41,8 +41,8 @@ Tagessteuer um Risiko × 0,4.
 | Großspeicher `bigstore` (Kornkammer) | 380 · Weiler | 1 Werk | `prosperity.ts` | schwach, billig |
 | Steinmetzhütte `stonemason` (Werkbank) | 380 · Weiler | 1 Werk | `prosperity.ts` | schwach, billig |
 | Fischhalle & Räucherei `smokehouse` (Tor zur Welt) | 380 · Weiler | 1 Werk, Seeweg für den Rang | `seaWays` | sinnvoll |
-| Windmühlenreihe `millrow` (Kornkammer) | 700 · Kleinstadt | bisher nur Müller und Aufgabenzähler → **neu ab Stichtag: 1 Werk** (D10b/K1) | `prosperity.ts` `WAY_WORKS` | **Lücke geschlossen** |
-| Hammerwerk `hammerworks` (Werkbank) | 700 · Kleinstadt | bisher nur Schmiede und Aufgabenzähler → **neu ab Stichtag: 1 Werk** (D10b/K1) | `prosperity.ts` `WAY_WORKS` | **Lücke geschlossen** |
+| Windmühlenreihe `millrow` (Kornkammer) | 700 · Kleinstadt | zwei Müller, Aufgabenzähler „Kornkrone des Landes“; **keine Rechenwirkung** | `people.ts`, Aufgaben | offen (D10b) |
+| Hammerwerk `hammerworks` (Werkbank) | 700 · Kleinstadt | zwei Schmiede, Aufgabenzähler „Hammer der Berge“; **keine Rechenwirkung** | `people.ts`, Aufgaben | offen (D10b) |
 | Salzkontor `saltquay` (Tor zur Welt) | 700 · Kleinstadt | Seeweg für den Rang | `seaWays` | sinnvoll (Hansestadt braucht zwei Wege) |
 
 ## Ausbaustufen (Backhaus, Herberge, Kornspeicher, je zwei Stufen, 400–1.100)
@@ -72,23 +72,19 @@ Nutzen, ehrlich beschrieben.
 |---|---|---|---|---|
 | Marktbrunnen 1 Brunnenkump | 4.000 · Handelsstadt | brennende Dächer im Marktkern halbiert | `civic-fountain.ts`, `disasters.ts` | sinnvoll |
 | Marktbrunnen 2 Wasserkunst | 8.000 | Brände im Marktkern 25 % kürzer | wie oben | sinnvoll |
-| Marktbrunnen 3 Brunnensäule | 12.000 | bisher nur Nachtlicht → **neu ab Stichtag: zählt in der Haushaltskapazität als Versorgungsbau** (D5/K3a) | `households.ts` `FOUNTAIN_FOOD` | **Lücke geschlossen** |
+| Marktbrunnen 3 Brunnensäule | 12.000 | bisher nur Nachtlicht → **neu ab Stichtag: zählt in der Haushaltskapazität als Viertel Versorgungsbau** (D5) | `households.ts` `FOUNTAIN_FOOD = 0.25` | **Lücke geschlossen** |
 | Spital 1–3, Waage 1–2 (nur Lab) | 10.000–22.000 · Dorf/Kleinstadt | Krankheit × 0,85 / × 0,90, Holz und Stein, Kontor −15 %, Lager +100 | `civic.ts`, `sickness.ts`, `resources.ts` | sinnvoll; öffentlich noch nicht aktiv |
 | Steingrube (nur Lab) | 150 | mehr Stein je Tag | `resources.ts` | sinnvoll; öffentlich noch nicht aktiv |
 
-## Was in diesem Abschluss geändert wurde – und worauf es sich stützt
+## Was in diesem Abschluss geändert wurde – und was offen bleibt
 
-Für beide Punkte gab es **keine Entscheidung**, sondern offene Fragen mit dokumentierten Kandidaten. Die Umsetzung folgt
-den Kandidaten wörtlich und erfindet keine eigene Größe. Mit dem Merge dieses PR wird die jeweilige Frage entschieden.
+| Frage | Fundstelle (Masterplan v7.1) | Stand |
+|---|---|---|
+| **D5** Marktbrunnen 3 | 4.2 Entscheidungsregister, Zeile D5; 4.1 Marktbrunnen („Stufe 3 hat derzeit nur das Nachtlicht“, „Stufen 1 und 2 werden nicht umgedeutet“); Kandidat Audit K3a „zählt als Versorgung für die Haushaltskapazität“ | **Entschieden von Stephan am 30.11.2026:** Die fertige Brunnensäule zählt in der Haushaltskapazität als **¼ Versorgungsbau** (`FOUNTAIN_FOOD = 0.25`, `households.ts`) – dieselbe Größe wie der vollendete Klostergarten. Ausschließlich Haushaltskapazität, **keine** Wirkung auf die Versorgungsstufe; Stufen 1 und 2 unverändert. Gilt ab dem D15-Stichtag, erst für die fertig gebaute Säule. Die Alternative „Marktkern 8 Felder“ ist nicht umgesetzt. |
+| **D10b** Windmühlenreihe, Hammerwerk, Ausbaustufen | 4.2 Entscheidungsregister, Zeile D10b; Abschnitt 8 „Offen: D10b mechanischer Gegenwert …“; Kandidat Audit K1 „je Bau bzw. Stufe als Gemeinwerk zählen“, Gegenempfehlung der Zweitbewertung: nicht einführen | **Weiterhin offene Designentscheidung.** Dieser PR enthält keine neue Wirkung und entscheidet D10b nicht. Windmühlenreihe und Hammerwerk behalten ihre Arbeiter und ihre Aufgabenzähler; ihre Beschreibungen nennen keine Rechenwirkung. |
 
-| Frage | Fundstelle (Masterplan v7.1) | Wortlaut des Kandidaten | Umsetzung | Abweichung |
-|---|---|---|---|---|
-| **D10b** | 4.2 Entscheidungsregister, Zeile D10b; Abschnitt 8 „Offen: D10b mechanischer Gegenwert für Windmühlenreihe, Hammerwerk und Ausbaustufen (K1/K2)“ | Audit: „je Bau bzw. Stufe als Gemeinwerk zählen“ | Windmühlenreihe und Hammerwerk zählen je **ein** Bürgerwerk (`WAY_WORKS`, `prosperity.ts`) – dieselbe Zählung wie Großspeicher, Steinmetzhütte, Räucherei | Die **Ausbaustufen** (K2) sind nicht umgesetzt: Masterplan 4.1 führt „Ausbau-2-Wirkungen“ als gestrichen, `ausbau.ts` schließt Wachstum, Haushalte und Steuer aus. Die Zweitbewertung empfahl, D10b **nicht** einzuführen und nur die Texte zu berichtigen (mit T1 erledigt) – diese Gegenempfehlung ist mit der Umsetzung nicht befolgt. |
-| **D5** | 4.2 Entscheidungsregister, Zeile D5; 4.1 Marktbrunnen („Stufe 3 hat derzeit nur das Nachtlicht“, „eigene Versorgungsfunktion in einem späteren Paket“, „Stufen 1 und 2 werden nicht umgedeutet“) | Audit K3a: „zählt als Versorgung für die Haushaltskapazität“; Alternative der Zweitbewertung: Marktkern 6 → 8 Felder | Die fertige Brunnensäule zählt in der Haushaltskapazität als **ein Versorgungsbau** (`FOUNTAIN_FOOD = 1`, `households.ts`): +15 % des Landertrags, rund +7 % Haushalte. Die Größe nennt K3a nicht; laut Simulation (`docs/geldschwemme-d15.md`) ist ein voller Versorgungsbau sehr stark (Hansestadt bis zu 100 Tage früher), ¼ wäre verhältnismäßig – Entscheidung offen. Nicht in der Versorgungsstufe; Stufen 1 und 2 unverändert | Die Alternative „Marktkern 8 Felder“ ist nicht umgesetzt. |
-
-Beide Wirkungen gelten ab dem D15-Stichtag (`monument-price.ts`), nur für fertige bzw. gekaufte Bauten, und sind in
-`src/game/monument-d15.test.ts` gezeigt (ein Werk = dieselbe Wirkung wie ein Großspeicher; Brunnen 3 = dieselbe
-Kapazität wie ein weiterer Versorgungsbau).
+Die Brunnen-Wirkung ist in `src/game/monument-d15.test.ts` gezeigt (Viertel eines Versorgungsbaus, erst fertig gebaut,
+Versorgungsstufe unverändert; Windmühlenreihe und Hammerwerk ohne Bürgerwerk).
 
 Bewusst **nicht** geändert: abgeschlossene Wirkungen (alle übrigen Zeilen), Ausbaustufen, HUD-Kopfwerte, die Oper.
 

@@ -26,7 +26,7 @@ function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: numbe
   const d15 = monumentEffects(s.realm, now);
   const food = ["fisher", "hunter", "granary", "dairy", "markethall", "guildhall"].filter(i => own.has(i)).length
     + (d15 && own.has("orangery3") && stepsDone(s, "orangery", now) >= 3 ? ORANGERY_FOOD : 0)
-    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD : 0);   // D5/K3a: the finished Brunnensäule counts as a supply building here (FOUNTAIN_FOOD)
+    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD : 0);   // D5: the finished Brunnensäule counts as a quarter supply building here (FOUNTAIN_FOOD), not in the care gate
   const health = gemeinwesenCapacity(s.realm, own, now) // series 1/1/0.25/0.25 + library from the cut-over (gemeinwesen.ts)
     + (d15 && own.has("cathedral4") && cathedralDone(s, now) >= 4 ? DOM_CAPACITY : 0);
   // System B (household capacity): long-term carrying limit, year-round and independent of the momentary larder.

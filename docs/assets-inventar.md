@@ -133,7 +133,16 @@ längste Kante bringen, freistellen und als WebP ablegen.
 Danach je Bild (außer Steingrube, bewusst unbeleuchtet): Nachtmaske mit `derive-night-mask.py` nach
 `src/assets/sprites/cohesive/night/<gleicher Name>.webp`; Sichtprüfung Tag, Maske, Überlagerung.
 
-### Was danach noch zu bauen ist (eigener PR, sobald die Bilder vorliegen)
+### Folgepaket „Gemeindebau-Grafiken und Platzierung“ (nicht Teil von PR #87)
+
+Bewusst **nicht** in PR #87: die sechs Bilder, Platzhaltergrafiken jeder Art und eine vorweggenommene
+G0-Implementierung. Offen und Voraussetzung für das Folgepaket:
+- die sechs Tagesbilder (Auftrag oben),
+- die **noch nicht freigegebene Platzierungsentscheidung** (G0),
+- danach erst **P6** – die öffentliche Aktivierung von Gemeindebauten und Stiftungen. P6 ist **offen** und mit
+  diesem PR weder begonnen noch abgeschlossen.
+
+Schritte des Folgepakets, sobald Bilder und Entscheidung vorliegen:
 
 1. **Registrierung:** Einträge in `building-sprites.ts` (`url`, `night`, `crop` = Bildmaße, `width` 22–26, `base` 4),
    Kartenobjekte für Spital und Waage in `world.ts`, Lock-Einträge.
