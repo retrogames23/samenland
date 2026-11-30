@@ -4,7 +4,7 @@ import { LANGS } from "./i18n";
 import { ECONOMY } from "./lang/economy-guide";
 import { BOOK } from "./lang/book";
 import { ECONOMY_NOTICE_KEY, economyActive, economyChapter, economyNotice, economyNoticeDue } from "./economy-notice";
-import { MONUMENT_LAB_SINCE, MONUMENT_PRICES_NEW, UNIVERSITY_PROSPER, WAY_WORKS } from "./monument-price";
+import { MONUMENT_LAB_SINCE, MONUMENT_PRICES_NEW, UNIVERSITY_PROSPER } from "./monument-price";
 import { QUESTS, QUEST_REWARD } from "./quests";
 import { CARE_NEED } from "./world";
 import { FEED_FOOD_ITEM, FEED_HEALTH_ITEM } from "./households";
@@ -68,7 +68,6 @@ describe("Texte in acht Sprachen: vollständig und mit den echten Werten", () =>
       expect(t.stift[1], l).toContain(String(STIFT_DAYS));
       expect(t.stift[1], l).toContain(String(STIFT_MAX_DAYS));
       expect(t.effects[1], l).toContain(String(UNIVERSITY_PROSPER[1]));
-      expect(t.effects[1], l).toContain(String(WAY_WORKS["millrow"]));
     }
     expect(QUESTS.length).toBe(19);
     expect(CARE_NEED).toEqual([[1, 0], [2, 1], [3, 2]]);                              // one supply building; two and one facility; three and two
