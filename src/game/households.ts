@@ -2,7 +2,9 @@ import { townCharacter } from "./character";
 import { dwellingSlots, MAX_SLOTS } from "./density";
 import { leaversOf } from "./wander";
 import { gemeinwesenCapacity } from "./gemeinwesen";
-import { hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind } from "./world";
+import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
+import { fountainDone } from "./civic-fountain";
+import { cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -19,8 +21,14 @@ export const foodCatchment = (r: number) => Math.ceil(Math.PI * r * r);
 function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: number, catchment: (r: number) => number) {
   if (!s.user_id) return Infinity;
   const own = new Set((s.bought ?? []).filter(b => b.at <= now).map(b => b.item));
-  const food = ["fisher", "hunter", "granary", "dairy", "markethall", "guildhall"].filter(i => own.has(i)).length;
-  const health = gemeinwesenCapacity(s.realm, own, now); // series 1/1/0.25/0.25 + library from the cut-over (gemeinwesen.ts)
+  // D15 (from monumentSince, monument-price.ts): the finished Domspital (Dom step 4) carries households like half a
+  // Gemeinwesen unit, the finished Klostergarten feeds like a quarter food building. Finished steps only, never by payment.
+  const d15 = monumentEffects(s.realm, now);
+  const food = ["fisher", "hunter", "granary", "dairy", "markethall", "guildhall"].filter(i => own.has(i)).length
+    + (d15 && own.has("orangery3") && stepsDone(s, "orangery", now) >= 3 ? ORANGERY_FOOD : 0)
+    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD : 0);   // Brunnensäule: clean water (FOUNTAIN_FOOD)
+  const health = gemeinwesenCapacity(s.realm, own, now) // series 1/1/0.25/0.25 + library from the cut-over (gemeinwesen.ts)
+    + (d15 && own.has("cathedral4") && cathedralDone(s, now) >= 4 ? DOM_CAPACITY : 0);
   // System B (household capacity): long-term carrying limit, year-round and independent of the momentary larder.
   // Winter acts only on larder stock and sickness — never on this capacity or on growth (FEED_WINTER is unused here).
   const w = 1;

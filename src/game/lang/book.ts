@@ -44,7 +44,7 @@ const de: Book = {
       ["Pfade im Dorf", "Wege innerhalb des Ortes entstehen ganz von selbst. Wo Bewohner täglich zwischen Haustür, Brunnen, Acker und Werkstatt laufen, treten sie mit der Zeit sichtbare Trampelpfade und Gassen in den Boden."],
       ["Handelsstraßen nach außen", "Straßen zu Nachbardörfern entstehen dagegen nicht von allein. Du musst sie im Bau-Menü als Schulze förmlich beschließen. Der Bau dauert je nach Entfernung einige Stunden oder Tage. Baut das Nachbardorf von seiner Seite aus mit, halbiert sich die verbleibende Bauzeit. Jede fertige Straße hebt außerdem den Wohlstand deines Ortes."],
       ["Handelsnetze & Umschlagplätze", "Du musst nicht zu jedem Nachbarn eine eigene Schneise durch den Wald schlagen. Fertige Straßen leiten den Handel weiter: Ist dein Dorf mit einem Nachbarn verbunden und dieser wiederum mit einem dritten Ort, handelst du über ihn auch mit diesem – mit drei Vierteln des Ertrags einer direkten Straße. Der Ort in der Mitte wird zum Umschlagplatz und wächst durch den Durchgangshandel ein wenig schneller. Eine eigene Direktstraße bringt den vollen Ertrag, lohnt sich aber meist nur, wenn der Umweg groß ist."],
-      ["Grenzen des Handels & Wegezoll", "Handel beschleunigt das Wachstum, aber kein Ort wächst schneller, als er Häuser und Brot schaffen kann. Bis +35 % zählt jeder Handelsweg voll. Darüber wirkt zusätzlicher Handel immer schwächer und nähert sich nur noch der Obergrenze des Ortes: +40 % für jedes Dorf, +5 % mehr für das Tor zur Welt, +10 % mit der Handels-Charta und +5 % mit der Markthalle (höchstens +60 %). Was das Wachstum nicht mehr aufnehmen kann, verfällt nicht: Als Wegezoll bringt jede 10 % Überschuss +5 Wohlstand, bis zu +20. In der Dorfliste siehst du beides – den Straßenwert und was davon wirklich wirkt."],
+      ["Grenzen des Handels", "Handel beschleunigt das Wachstum, aber kein Ort wächst schneller, als er Häuser und Brot schaffen kann. Bis +35 % zählt jeder Handelsweg voll. Darüber wirkt zusätzlicher Handel immer schwächer und nähert sich nur noch der Obergrenze des Ortes: +40 % für jedes Dorf, +5 % mehr für das Tor zur Welt, +10 % mit der Handels-Charta und +5 % mit der Markthalle (höchstens +60 %). Was darüber hinausgeht, beschleunigt das Wachstum nicht weiter. In der Dorfliste siehst du beides – den Straßenwert und was davon wirklich wirkt."],
       ["Markttage & Fuhrwerke", "Steht die Straße, rollen Fuhrwerke, Wandergesellen kehren ein und samstags findet der gemeinsame Wochenmarkt statt."],
     ]],
     ["Ressourcen, Handwerk & wofür alles dient", [
@@ -57,7 +57,7 @@ const de: Book = {
     ]],
     ["Wohlstand, Bürgerstände & Steuern", [
       ["Drei Bürgerstände", "Jeder Haushalt gehört einem Stand an: Einfache Bürger zahlen täglich eine Lübische Mark Steuer, Zunfthandwerker zwei und wohlhabende Bürger drei. Ein armes Dorf besteht fast nur aus einfachen Leuten – in einer wohlhabenden Stadt gleicher Größe fließt pro Kopf beinahe doppelt so viel Steuer in die Schatzkammer."],
-      ["Wohlstand mehren", "Wohlstand entsteht durch Investitionen, die bleiben: fertige Handelsstraßen, Bildung und Bürgerbauten wie Schule, Zunfthaus, Markthalle und Bibliothek sowie prächtige Prestigebauten. Mit dem Wohlstand steigen nach und nach mehr Haushalte auf. Volle Speicher machen satt und gesund, lassen aber niemanden dauerhaft in einen höheren Stand aufsteigen."],
+      ["Wohlstand mehren", "Wohlstand entsteht aus der Größe des Ortes und aus Bürgerwerken: Fast jeder gekaufte Bau zählt als ein Werk, die Schule als drei, Zunftbauten als zwei, jeder vollendete Prestigebau als zwei; mit 20 Werken ist dieser Teil voll. Mit dem Wohlstand steigen nach und nach mehr Haushalte auf. Volle Speicher machen satt und gesund, lassen aber niemanden dauerhaft in einen höheren Stand aufsteigen."],
       ["Sichtbarer Aufstieg", "Den Aufstieg siehst du im Stadtbild: Aus schlichten Katen werden Fachwerk- und Handwerkerhäuser, aus ihnen stattliche Patrizierhäuser. Tippst du einen Bürger oder ein Haus an, zeigt dir das Pergament Stand, Beruf und täglichen Steuerbeitrag."],
       ["Wofür die Lübische Mark dient", "Mit Steuern, Mitgiften und Geschenken finanzierst du neue Gewerbe, Bürger- und Prestigebauten sowie Schutzbauten – und mehrst damit wiederum den Wohlstand."],
     ]],
@@ -109,7 +109,7 @@ const en: Book = {
       ["Paths in the village", "Paths inside the settlement appear by themselves. Where villagers walk daily between door, well, field and workshop, they tread visible trails and lanes into the ground over time."],
       ["Trade roads to the outside", "Roads to neighbouring villages don't appear by themselves. As headman you must formally decide on them in the build menu. Building takes a few hours or days depending on distance. If the neighbour builds from their side too, the remaining time is halved. Every finished road also raises your settlement's prosperity."],
       ["Trade networks & hubs", "You don't have to cut your own road through the forest to every neighbour. Finished roads pass trade on: if your village is linked to a neighbour and that neighbour to a third place, you also trade with it through them – at three quarters of what a direct road yields. The place in the middle becomes a trading hub and grows a little faster from the passing trade. A direct road of your own brings the full yield, but is usually only worth it when the detour is long."],
-      ["Limits of trade & road tolls", "Trade speeds up growth, but no town grows faster than it can raise houses and bread. Up to +35 % every trade road counts in full. Beyond that, extra trade works ever more weakly and only approaches the town's ceiling: +40 % for every village, +5 % more for a Gateway to the World, +10 % with the trade charter and +5 % with the market hall (at most +60 %). What growth cannot absorb is not lost: as road toll, every 10 % of surplus brings +5 prosperity, up to +20. The village list shows both – the road value and what really takes effect."],
+      ["Limits of trade", "Trade speeds up growth, but no town grows faster than it can raise houses and bread. Up to +35 % every trade road counts in full. Beyond that, extra trade works ever more weakly and only approaches the town's ceiling: +40 % for every village, +5 % more for a Gateway to the World, +10 % with the trade charter and +5 % with the market hall (at most +60 %). Anything beyond that does not speed growth further. The village list shows both – the road value and what really takes effect."],
       ["Market days & carts", "Once the road stands, carts roll, journeymen stop by and on Saturdays the shared weekly market takes place."],
     ]],
     ["Resources, crafts & what they're for", [
@@ -122,7 +122,7 @@ const en: Book = {
     ]],
     ["Prosperity, estates & taxes", [
       ["Three estates", "Every household belongs to an estate: ordinary citizens pay one mark of tax a day, skilled workers two and wealthy citizens three. A poor village consists almost only of ordinary folk – a wealthy town of the same size brings in nearly twice as much tax per head."],
-      ["Growing prosperity", "Prosperity comes from investments that last: finished trade roads, education and civic buildings such as school, guild hall, market hall and library, and splendid prestige buildings. As prosperity rises, more households gradually move up. Full stores keep people fed and healthy, but promote no one lastingly."],
+      ["Growing prosperity", "Prosperity comes from the size of the place and from civic works: almost every bought building counts as one work, the school as three, guild buildings as two, every completed prestige building as two; with 20 works this part is full. As prosperity rises, more households gradually move up. Full stores keep people fed and healthy, but promote no one lastingly."],
       ["Visible rise", "You see the rise in the townscape: simple cottages become timber-framed and craftsmen's houses, and those become stately patrician homes. Tap a citizen or a house and the parchment shows estate, trade and daily tax."],
       ["What mark are for", "With taxes, dowries and gifts you fund new crafts, civic and prestige buildings and protection – which in turn increase prosperity."],
     ]],
@@ -174,7 +174,7 @@ const fr: Book = {
       ["Sentiers du village", "Les chemins dans le bourg naissent d'eux-mêmes, là où les habitants marchent chaque jour entre porte, puits, champ et atelier."],
       ["Routes commerciales", "Les routes vers les voisins ne naissent pas seules : tu dois les décider dans le menu de construction. Les travaux durent quelques heures ou jours selon la distance ; si le voisin construit aussi de son côté, le temps restant est divisé par deux. Chaque route achevée accroît aussi la prospérité de ton bourg."],
       ["Réseaux commerciaux & relais", "Inutile de tailler ta propre route à travers la forêt vers chaque voisin. Les routes achevées relaient le commerce : si ton village est relié à un voisin, lui-même relié à un troisième bourg, tu commerces aussi avec ce dernier à travers lui – aux trois quarts du gain d'une route directe. Le bourg du milieu devient un relais marchand et grandit un peu plus vite grâce au commerce de passage. Une route directe rapporte le gain entier, mais ne vaut d'ordinaire la peine que si le détour est long."],
-      ["Limites du négoce & péage", "Le négoce accélère la croissance, mais aucun lieu ne grandit plus vite qu'il ne peut bâtir maisons et pain. Jusqu'à +35 %, chaque route compte pleinement. Au-delà, le surplus agit de plus en plus faiblement et ne fait qu'approcher le plafond du lieu : +40 % pour chaque village, +5 % de plus pour la Porte du monde, +10 % avec la charte marchande et +5 % avec la halle (au plus +60 %). Ce que la croissance ne peut absorber n'est pas perdu : en péage, chaque tranche de 10 % de surplus donne +5 prospérité, jusqu'à +20. La liste des villages montre les deux valeurs."],
+      ["Limites du négoce", "Le négoce accélère la croissance, mais aucun lieu ne grandit plus vite qu'il ne peut bâtir maisons et pain. Jusqu'à +35 %, chaque route compte pleinement. Au-delà, le surplus agit de plus en plus faiblement et ne fait qu'approcher le plafond du lieu : +40 % pour chaque village, +5 % de plus pour la Porte du monde, +10 % avec la charte marchande et +5 % avec la halle (au plus +60 %). Ce qui dépasse n'accélère plus la croissance. La liste des villages montre les deux valeurs."],
       ["Jours de marché & charrettes", "Une fois la route prête, les charrettes roulent, les compagnons font halte et le samedi se tient le marché commun."],
     ]],
     ["Ressources, métiers & leur utilité", [
@@ -187,7 +187,7 @@ const fr: Book = {
     ]],
     ["Prospérité, conditions & impôts", [
       ["Trois conditions", "Chaque foyer appartient à une condition : les gens simples paient un mark d'impôt par jour, les artisans qualifiés deux et les bourgeois aisés trois. Un village pauvre ne compte presque que des gens simples – une ville prospère de même taille rapporte près de deux fois plus d'impôt par tête."],
-      ["Accroître la prospérité", "La prospérité naît d'investissements durables : routes achevées, instruction et bâtiments civiques comme l'école, la maison des corporations, la halle et la bibliothèque, ainsi que de splendides monuments. Peu à peu, davantage de foyers s'élèvent. Des greniers pleins nourrissent et soignent, mais n'élèvent personne durablement."],
+      ["Accroître la prospérité", "La prospérité naît de la taille du lieu et des ouvrages civiques : presque chaque bâtiment acheté compte pour un ouvrage, l'école pour trois, les bâtiments de corporation pour deux, chaque monument achevé pour deux ; à 20 ouvrages, cette part est pleine. Peu à peu, davantage de foyers s'élèvent. Des greniers pleins nourrissent et soignent, mais n'élèvent personne durablement."],
       ["Une ascension visible", "Tu vois l'ascension dans la ville : les chaumières deviennent maisons à colombages et d'artisans, puis demeures patriciennes. Touche un habitant ou une maison pour voir sa condition, son métier et son impôt du jour."],
       ["À quoi servent les marks", "Impôts, dots et cadeaux financent métiers, bâtiments civiques, monuments et protections – qui accroissent à leur tour la prospérité."],
     ]],
@@ -239,7 +239,7 @@ const es: Book = {
       ["Senderos en la aldea", "Los caminos dentro del pueblo surgen solos, donde los vecinos andan cada día entre puerta, pozo, campo y taller."],
       ["Caminos comerciales", "Los caminos a los vecinos no surgen solos: debes decidirlos en el menú de construcción. Tardan horas o días según la distancia; si el vecino construye desde su lado, el tiempo restante se reduce a la mitad. Cada camino terminado también aumenta la prosperidad de tu pueblo."],
       ["Redes comerciales y plazas de paso", "No hace falta abrir tu propio camino por el bosque hacia cada vecino. Los caminos terminados transmiten el comercio: si tu aldea está unida a un vecino y este a un tercer lugar, comercias también con él a través del vecino, con tres cuartas partes del rendimiento de un camino directo. El lugar del medio se convierte en plaza de paso y crece algo más rápido gracias al comercio de tránsito. Un camino directo propio da el rendimiento completo, pero solo suele merecer la pena si el rodeo es largo."],
-      ["Límites del comercio y peaje", "El comercio acelera el crecimiento, pero ningún lugar crece más rápido de lo que puede levantar casas y pan. Hasta +35 % cada camino cuenta por completo. Por encima, el comercio extra actúa cada vez más débil y solo se acerca al techo del lugar: +40 % para cada aldea, +5 % más para la Puerta al mundo, +10 % con la carta comercial y +5 % con la lonja (como máximo +60 %). Lo que el crecimiento no absorbe no se pierde: como peaje, cada 10 % de excedente da +5 de prosperidad, hasta +20. La lista de aldeas muestra ambos valores."],
+      ["Límites del comercio", "El comercio acelera el crecimiento, pero ningún lugar crece más rápido de lo que puede levantar casas y pan. Hasta +35 % cada camino cuenta por completo. Por encima, el comercio extra actúa cada vez más débil y solo se acerca al techo del lugar: +40 % para cada aldea, +5 % más para la Puerta al mundo, +10 % con la carta comercial y +5 % con la lonja (como máximo +60 %). Lo que excede ya no acelera el crecimiento. La lista de aldeas muestra ambos valores."],
       ["Días de mercado y carros", "Con el camino listo, ruedan carros, llegan oficiales errantes y los sábados se celebra el mercado común."],
     ]],
     ["Recursos, oficios y su utilidad", [
@@ -252,7 +252,7 @@ const es: Book = {
     ]],
     ["Prosperidad, estamentos e impuestos", [
       ["Tres estamentos", "Cada hogar pertenece a un estamento: la gente sencilla paga un marco de impuesto al día, los artesanos cualificados dos y los ciudadanos acomodados tres. Una aldea pobre es casi solo gente sencilla; una ciudad próspera del mismo tamaño recauda casi el doble por cabeza."],
-      ["Aumentar la prosperidad", "La prosperidad nace de inversiones duraderas: caminos terminados, educación y edificios cívicos como escuela, casa gremial, lonja y biblioteca, y espléndidos monumentos. Poco a poco ascienden más hogares. Los graneros llenos alimentan y dan salud, pero no hacen ascender a nadie de forma duradera."],
+      ["Aumentar la prosperidad", "La prosperidad nace del tamaño del lugar y de las obras cívicas: casi cada edificio comprado cuenta como una obra, la escuela como tres, los edificios gremiales como dos, cada monumento terminado como dos; con 20 obras esta parte está completa. Poco a poco ascienden más hogares. Los graneros llenos alimentan y dan salud, pero no hacen ascender a nadie de forma duradera."],
       ["Ascenso visible", "Ves el ascenso en la ciudad: las chozas se vuelven casas de entramado y de artesanos, y estas, mansiones patricias. Toca a un vecino o una casa para ver su estamento, oficio e impuesto diario."],
       ["Para qué sirven los marcos", "Con impuestos, dotes y regalos financias oficios, edificios cívicos, monumentos y defensas, que a su vez aumentan la prosperidad."],
     ]],
@@ -304,7 +304,7 @@ const ar: Book = {
       ["دروب القرية", "تنشأ الدروب داخل البلدة وحدها حيث يمشي الأهالي يومياً بين الباب والبئر والحقل والورشة."],
       ["طرق التجارة", "أما الطرق إلى الجيران فلا تنشأ وحدها، بل تقررها في قائمة البناء. يستغرق بناؤها ساعات أو أياماً حسب المسافة، وإن بنى الجار من جهته انتصف الوقت المتبقي. وكل طريق مكتمل يرفع رخاء بلدتك أيضاً."],
       ["شبكات التجارة ومحطات العبور", "لا حاجة إلى شق طريق خاص عبر الغابة إلى كل جار. الطرق المكتملة تنقل التجارة: إذا اتصلت قريتك بجار، واتصل هو بمكان ثالث، فإنك تتاجر مع ذلك المكان عبره أيضا، بثلاثة أرباع عائد الطريق المباشر. ويصبح المكان الأوسط محطة عبور تنمو أسرع قليلا بفضل تجارة المرور. الطريق المباشر يمنح العائد كاملا، لكنه لا يستحق العناء عادة إلا إذا كان الالتفاف طويلا."],
-      ["حدود التجارة ورسوم الطريق", "التجارة تسرّع النمو، لكن لا يكبر مكان أسرع مما يستطيع أن يبني من بيوت وخبز. حتى +35 % يُحتسب كل طريق تجاري كاملاً. وما زاد على ذلك يضعف أثره تدريجياً ولا يقترب إلا من سقف المكان: +40 % لكل قرية، و+5 % إضافية لبوابة العالم، و+10 % مع ميثاق التجارة، و+5 % مع قاعة السوق (بحد أقصى +60 %). وما لا يستوعبه النمو لا يضيع: كرسوم طريق يجلب كل 10 % من الفائض +5 رخاء، حتى +20. تُظهر قائمة القرى القيمتين."],
+      ["حدود التجارة", "التجارة تسرّع النمو، لكن لا يكبر مكان أسرع مما يستطيع أن يبني من بيوت وخبز. حتى +35 % يُحتسب كل طريق تجاري كاملاً. وما زاد على ذلك يضعف أثره تدريجياً ولا يقترب إلا من سقف المكان: +40 % لكل قرية، و+5 % إضافية لبوابة العالم، و+10 % مع ميثاق التجارة، و+5 % مع قاعة السوق (بحد أقصى +60 %). وما زاد على ذلك لا يسرّع النمو أكثر. تُظهر قائمة القرى القيمتين."],
       ["أيام السوق والعربات", "حين يكتمل الطريق تسير العربات ويحل الصنّاع الجوّالون، ويقام السوق المشترك كل سبت."],
     ]],
     ["الموارد والحِرف وفائدتها", [
@@ -317,7 +317,7 @@ const ar: Book = {
     ]],
     ["الرخاء والطبقات والضرائب", [
       ["ثلاث طبقات", "ينتمي كل بيت إلى طبقة: العامة يدفعون ماركاً واحداً يومياً، والحرفيون المهرة اثنين، والميسورون ثلاثة. القرية الفقيرة تكاد تكون من العامة وحدهم، بينما تجبي مدينة مزدهرة بالحجم نفسه نحو ضعف الضريبة للفرد."],
-      ["زيادة الرخاء", "ينشأ الرخاء من استثمارات باقية: طرق مكتملة، وتعليم ومبانٍ مدنية كالمدرسة ودار النقابة والسوق المسقوف والمكتبة، ومعالم فاخرة. ومع الرخاء ترتقي بيوت أكثر شيئاً فشيئاً. المخازن الممتلئة تُشبع وتُصحّ لكنها لا ترفع أحداً إلى طبقة أعلى بشكل دائم."],
+      ["زيادة الرخاء", "ينشأ الرخاء من حجم المكان ومن الأعمال الأهلية: كل مبنى مُشترى تقريباً يُحتسب عملاً واحداً، والمدرسة ثلاثة، ومباني النقابات اثنين، وكل معلم مكتمل اثنين؛ وعند 20 عملاً يكتمل هذا الجزء. ومع الرخاء ترتقي بيوت أكثر شيئاً فشيئاً. المخازن الممتلئة تُشبع وتُصحّ لكنها لا ترفع أحداً إلى طبقة أعلى بشكل دائم."],
       ["ارتقاء مرئي", "ترى الارتقاء في صورة البلدة: الأكواخ البسيطة تصير بيوتاً خشبية وبيوت حرفيين، ثم دوراً أرستقراطية فخمة. المس أحد الأهالي أو بيتاً لترى طبقته وحرفته وضريبته اليومية."],
       ["فيمَ تُنفق الماركات", "بالضرائب والمهور والهدايا تموّل الحِرف والمباني المدنية والمعالم والتحصينات، فيزداد الرخاء بدوره."],
     ]],
@@ -369,7 +369,7 @@ const hi: Book = {
       ["गाँव की पगडंडियाँ", "बस्ती के भीतर रास्ते अपने आप बनते हैं, जहाँ लोग रोज़ दरवाज़े, कुएँ, खेत और कार्यशाला के बीच चलते हैं।"],
       ["व्यापार मार्ग", "पड़ोसियों तक सड़कें अपने आप नहीं बनतीं: तुम्हें निर्माण मेनू में इन्हें तय करना होता है। दूरी के अनुसार घंटे या दिन लगते हैं; पड़ोसी भी बनाए तो बचा समय आधा हो जाता है। हर पूरी सड़क तुम्हारी बस्ती की समृद्धि भी बढ़ाती है।"],
       ["व्यापार जाल और पड़ाव", "हर पड़ोसी तक जंगल से अपनी अलग सड़क काटने की ज़रूरत नहीं। पूरी बनी सड़कें व्यापार आगे बढ़ाती हैं: यदि तुम्हारा गाँव किसी पड़ोसी से जुड़ा है और वह किसी तीसरे स्थान से, तो उसके रास्ते तुम उस स्थान से भी व्यापार करते हो – सीधी सड़क की तीन-चौथाई आय के साथ। बीच वाला स्थान व्यापारिक पड़ाव बनता है और गुज़रते व्यापार से थोड़ा तेज़ बढ़ता है। अपनी सीधी सड़क पूरी आय देती है, पर आमतौर पर तभी लाभदायक है जब घुमावदार रास्ता लंबा हो।"],
-      ["व्यापार की सीमा और मार्ग-कर", "व्यापार विकास को तेज़ करता है, पर कोई जगह उतनी ही तेज़ी से बढ़ती है जितने घर और रोटी वह जुटा सके। +35 % तक हर व्यापार मार्ग पूरा गिना जाता है। उससे ऊपर अतिरिक्त व्यापार धीरे-धीरे कमज़ोर होता है और केवल जगह की सीमा तक पहुँचता है: हर गाँव के लिए +40 %, विश्व-द्वार के लिए +5 % और, व्यापार चार्टर के साथ +10 % और बाज़ार भवन के साथ +5 % (अधिकतम +60 %)। जो विकास नहीं सोख पाता वह खोता नहीं: मार्ग-कर के रूप में हर 10 % अधिशेष +5 समृद्धि देता है, अधिकतम +20। गाँवों की सूची दोनों मान दिखाती है।"],
+      ["व्यापार की सीमा", "व्यापार विकास को तेज़ करता है, पर कोई जगह उतनी ही तेज़ी से बढ़ती है जितने घर और रोटी वह जुटा सके। +35 % तक हर व्यापार मार्ग पूरा गिना जाता है। उससे ऊपर अतिरिक्त व्यापार धीरे-धीरे कमज़ोर होता है और केवल जगह की सीमा तक पहुँचता है: हर गाँव के लिए +40 %, विश्व-द्वार के लिए +5 % और, व्यापार चार्टर के साथ +10 % और बाज़ार भवन के साथ +5 % (अधिकतम +60 %)। इससे ऊपर का व्यापार विकास को और तेज़ नहीं करता। गाँवों की सूची दोनों मान दिखाती है।"],
       ["बाज़ार के दिन और गाड़ियाँ", "सड़क तैयार होते ही गाड़ियाँ चलती हैं, घुमंतू कारीगर आते हैं और शनिवार को साझा हाट लगता है।"],
     ]],
     ["संसाधन, धंधे और उनका उपयोग", [
@@ -382,7 +382,7 @@ const hi: Book = {
     ]],
     ["समृद्धि, वर्ग और कर", [
       ["तीन वर्ग", "हर घर एक वर्ग का होता है: आम नागरिक रोज़ एक तालर कर देते हैं, कुशल कारीगर दो और धनी नागरिक तीन। ग़रीब गाँव में लगभग सब आम लोग हैं – उतने ही बड़े समृद्ध शहर में प्रति व्यक्ति लगभग दोगुना कर आता है।"],
-      ["समृद्धि बढ़ाना", "समृद्धि टिकाऊ निवेश से आती है: पूरी सड़कें, शिक्षा और विद्यालय, शिल्प-संघ भवन, बाज़ार भवन व पुस्तकालय जैसी नागरिक इमारतें, और शानदार प्रतिष्ठा भवन। समृद्धि के साथ धीरे-धीरे ज़्यादा घर ऊपर उठते हैं। भरे भंडार पेट भरते और स्वस्थ रखते हैं, पर किसी को स्थायी रूप से ऊँचे वर्ग में नहीं ले जाते।"],
+      ["समृद्धि बढ़ाना", "समृद्धि जगह के आकार और नागरिक निर्माणों से आती है: लगभग हर ख़रीदी इमारत एक निर्माण गिनी जाती है, पाठशाला तीन, श्रेणी-भवन दो, और हर पूरा प्रतिष्ठा भवन दो; 20 निर्माणों पर यह हिस्सा पूरा हो जाता है। समृद्धि के साथ धीरे-धीरे ज़्यादा घर ऊपर उठते हैं। भरे भंडार पेट भरते और स्वस्थ रखते हैं, पर किसी को स्थायी रूप से ऊँचे वर्ग में नहीं ले जाते।"],
       ["दिखता उत्थान", "उत्थान नगर में दिखता है: साधारण झोपड़ियाँ लकड़ी-ढाँचे और कारीगरों के घर बनती हैं, फिर भव्य कुलीन हवेलियाँ। किसी नागरिक या घर को छूकर उसका वर्ग, धंधा और रोज़ का कर देखो।"],
       ["तालर किसलिए", "कर, दहेज और उपहारों से तुम धंधे, नागरिक व प्रतिष्ठा भवन और सुरक्षा बनाते हो – जो बदले में समृद्धि बढ़ाते हैं।"],
     ]],
@@ -434,7 +434,7 @@ const zh: Book = {
       ["村中小径", "聚落内的道路会自行形成，村民每天在门口、水井、田地和作坊之间往来，踏出小径。"],
       ["对外商路", "通往邻村的道路不会自行出现：你必须在建造菜单中正式决定。按距离需要数小时或数天；若邻村也从另一端修建，剩余时间减半。每条建成的道路还会提升你聚落的繁荣。"],
       ["商路网络与中转集镇", "不必向每个邻居都单独穿林开路。建成的道路会转运贸易：若你的村庄与一位邻居相连，而他又与第三个地方相连，你便能经由他与那里通商，收益为直达道路的四分之三。居中的地方成为中转集镇，因过往贸易而成长得稍快。自建直达道路可得全部收益，但通常只有绕路很远时才值得。"],
-      ["商贸上限与路税", "商贸能加快成长，但没有哪个地方能比它建造房屋、供应面包的速度长得更快。+35% 以内，每条商路都全额计算。超过之后，额外的商贸效果越来越弱，只会逐渐接近该地的上限：每个村庄 +40%，通商门户再 +5%，商贸宪章 +10%，市集大厅 +5%（最高 +60%）。成长吸收不了的部分不会浪费：作为路税，每 10% 的盈余带来 +5 繁荣，最多 +20。村庄列表会同时显示两个数值。"],
+      ["商贸上限", "商贸能加快成长，但没有哪个地方能比它建造房屋、供应面包的速度长得更快。+35% 以内，每条商路都全额计算。超过之后，额外的商贸效果越来越弱，只会逐渐接近该地的上限：每个村庄 +40%，通商门户再 +5%，商贸宪章 +10%，市集大厅 +5%（最高 +60%）。超出的部分不会再加快成长。村庄列表会同时显示两个数值。"],
       ["集市日与马车", "道路建成后，马车往来，游方工匠到访，每逢星期六举行共同的集市。"],
     ]],
     ["资源、手艺及其用途", [
@@ -447,7 +447,7 @@ const zh: Book = {
     ]],
     ["繁荣、阶层与税收", [
       ["三个阶层", "每户人家属于一个阶层：平民每天缴一马克税，熟练工匠两马克，富裕市民三马克。贫穷的村庄几乎全是平民——同等规模的繁荣城镇，人均税收几乎翻倍。"],
-      ["增进繁荣", "繁荣来自持久的投资：建成的商路、教育以及学校、行会会馆、市场大厅和图书馆等公共建筑，还有壮丽的荣耀建筑。随着繁荣提升，越来越多的人家逐步上升。满仓让人吃饱、健康，但不会让任何人长久地升入更高阶层。"],
+      ["增进繁荣", "繁荣来自聚落的规模和公共建设：几乎每座购买的建筑算一项，学堂算三项，行会建筑算两项，每座竣工的荣耀建筑算两项；满20项时这一部分即告圆满。随着繁荣提升，越来越多的人家逐步上升。满仓让人吃饱、健康，但不会让任何人长久地升入更高阶层。"],
       ["看得见的上升", "上升体现在城貌中：简陋的小屋变成木构房与工匠屋，再变成气派的贵族宅邸。点一下村民或房屋，羊皮纸会显示其阶层、职业和每日税额。"],
       ["马克的用处", "用税收、嫁妆和礼物资助新行业、公共与荣耀建筑以及防护设施——它们又反过来提升繁荣。"],
     ]],
@@ -499,7 +499,7 @@ const ja: Book = {
       ["村の小道", "集落の中の道は、村人が毎日戸口、井戸、畑、作業場を行き来するうちに自然とできます。"],
       ["外への交易路", "隣村への道は自然にはできません。村長として建設メニューで正式に決めます。距離に応じて数時間から数日かかり、隣村も向こうから建てれば残り時間は半分になります。完成した道はそれぞれ集落の豊かさも高めます。"],
       ["交易網と中継地", "隣村ごとに森を切り開いて専用の道を造る必要はありません。完成した道は交易を中継します。あなたの村が隣村とつながり、その隣村がさらに別の地とつながっていれば、隣村を経てその地とも交易でき、直通路の四分の三の実りが得られます。中間の地は中継地となり、通過する交易で少し早く育ちます。直通路は実りをすべてもたらしますが、遠回りが長いときだけ価値があることが多いです。"],
-      ["交易の上限と通行税", "交易は成長を速めますが、家とパンを用意できる以上の速さで育つ町はありません。+35 %までは、どの交易路も満額で数えられます。それを超える交易は次第に弱まり、町の上限に近づくだけです：どの村も+40 %、世界への門はさらに+5 %、交易憲章で+10 %、市場ホールで+5 %（最大+60 %）。成長が吸収しきれない分は失われません：通行税として、余剰10 %ごとに繁栄+5、最大+20。村の一覧で両方の値を確認できます。"],
+      ["交易の上限", "交易は成長を速めますが、家とパンを用意できる以上の速さで育つ町はありません。+35 %までは、どの交易路も満額で数えられます。それを超える交易は次第に弱まり、町の上限に近づくだけです：どの村も+40 %、世界への門はさらに+5 %、交易憲章で+10 %、市場ホールで+5 %（最大+60 %）。それを超える分は成長をこれ以上速めません。村の一覧で両方の値を確認できます。"],
       ["市の日と荷車", "道ができれば荷車が行き交い、遍歴職人が立ち寄り、土曜には共同の市が開かれます。"],
     ]],
     ["資源、手仕事とその役割", [
@@ -512,7 +512,7 @@ const ja: Book = {
     ]],
     ["豊かさ、身分、税", [
       ["三つの身分", "どの世帯もいずれかの身分に属します。庶民は毎日1マルク、熟練職人は2、裕福な市民は3の税を納めます。貧しい村はほぼ庶民ばかりですが、同じ大きさの豊かな町は一人あたりほぼ倍の税を集めます。"],
-      ["豊かさを高める", "豊かさは残る投資から生まれます。完成した交易路、教育、学校・ギルド会館・市場ホール・図書館などの公共建築、そして壮麗な威信建築。豊かさが増すと、少しずつ多くの世帯が上の身分へ上がります。満ちた蔵は腹を満たし健康を保ちますが、誰かを長く上の身分に上げることはありません。"],
+      ["豊かさを高める", "豊かさは町の大きさと市民事業から生まれます。購入した建物のほとんどは一つ、学校は三つ、ギルドの建物は二つ、完成した威信建築は二つに数えられ、20で満たされます。豊かさが増すと、少しずつ多くの世帯が上の身分へ上がります。満ちた蔵は腹を満たし健康を保ちますが、誰かを長く上の身分に上げることはありません。"],
       ["目に見える出世", "出世は町並みに表れます。素朴な小屋が木組みの家や職人の家に、さらに堂々たる貴族の館になります。村人や家をタップすると、羊皮紙に身分、職業、日々の税が表示されます。"],
       ["マルクの使い道", "税、持参金、贈り物で新しい生業、公共・威信建築、防備をまかない、それがまた豊かさを高めます。"],
     ]],

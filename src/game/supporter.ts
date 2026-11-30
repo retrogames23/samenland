@@ -49,7 +49,10 @@ for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; 
 
 const WIDE = new Set<RewardKey>(["fountain", "linden", "rosearch", "beegarden"]);
 const NEIGH: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]];
-const OPEN = new Set<string>(["street", "path", "square", "field", "garden", "pasture"]);
+const OPEN = new Set<string>(["street", "path", "square", "field", "garden", "pasture", "hay", "fence"]);
+/** Open ground a decoration may stand on: the tree/statue takes the tile over (display only — the acre still counts for households and tax),
+ *  so a growing village never pushes the decoration out of the seat ring. */
+export const DECOR_GROUND: ReadonlySet<string> = new Set(["square", "field", "garden", "pasture", "hay", "fence"]);
 let cache: { key: string; map: Map<number, RewardKey> } | null = null;
 /** tile index (y*MAP+x) -> decoration, for every village with granted rewards. Recomputed at most every 10 minutes. */
 export function decorMap(seeds: Seed[], owned: Map<string, Set<string>>, now: number, MAP: number): Map<number, RewardKey> {
@@ -65,7 +68,8 @@ export function decorMap(seeds: Seed[], owned: Map<string, Set<string>>, now: nu
       if (!mine.has(k)) continue;
       while (ri < RING.length) {
         const [dx, dy] = RING[ri++]!, x = sx + dx, y = sy + dy;
-        if (map.has(y * MAP + x) || !buildable(terrain(x, y)) || structureAt(x, y, seeds, now)) continue;
+        if (map.has(y * MAP + x) || !buildable(terrain(x, y))) continue;
+        const here = structureAt(x, y, seeds, now); if (here && !DECOR_GROUND.has(here.kind)) continue;
         // larger pieces need free neighbours too, so they never press into a house or yard
         if (WIDE.has(k) && NEIGH.some(([i, j]) => { const n = structureAt(x + i, y + j, seeds, now); return (n && !OPEN.has(n.kind)) || map.has((y + j) * MAP + x + i); })) continue;
         map.set(y * MAP + x, k); break;

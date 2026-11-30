@@ -52,6 +52,7 @@ import { scribeGreeting } from "@/lib/chronicle.functions";
 import { deleteAccount } from "@/lib/account.functions";
 import { certifyMyRank, callNothilfe } from "@/lib/treasury.functions";
 import { decideEncounter } from "@/lib/encounter.functions";
+import { holdMarketSale } from "@/lib/market.functions";
 import { retryOnPending, dbPending, codePending, isSettlementPending } from "@/lib/settlement-pending";
 import { SETTLEMENT_T } from "@/game/lang/settlement";
 import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
@@ -96,6 +97,10 @@ import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
+import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
+import { ECONOMY } from "@/game/lang/economy-guide";
+import { ECONOMY_NOTICE_KEY, economyChapter, economyNotice, economyNoticeDue } from "@/game/economy-notice";
+import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
 import { stiftAttempt, useStiftung } from "@/components/hooks/useStiftung";
@@ -123,6 +128,7 @@ import { RENAME } from "@/game/lang/rename";
 import { renameDaysLeft, renameReadyAt } from "@/game/rename";
 import { paymentsEnvOrNull } from "@/lib/stripe";
 import { PRINCELY } from "@/game/lang/princely";
+import { FIRE_HIT } from "@/game/lang/fire-name";
 import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS } from "@/game/lang/edicts";
 import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMet, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind } from "@/game/princely";
 import { courtPoses, courtCenter, atCourt, audienceHost, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
@@ -457,6 +463,30 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [imprint, setImprint] = useState(false);
   const [thanks, setThanks] = useState(false);
   // feast-day parchment: once per feast and game year (receipt in this browser), derived from the realm clock
+  // One-time notice about the Wirtschaftsumbau (economy-notice.ts): shown once per account, receipt only after it was closed.
+  const [econNotice, setEconNotice] = useState<"auto" | "again" | null>(null);
+  useEffect(() => {
+    if (!mine || !userId) return;
+    let alive = true;
+    const check = async () => {
+      const my = seeds.find((x) => x.id === mine); if (!my || !economyNoticeDue(my.realm, my.created_at, clock())) return;
+      const k = `samenland:notice:${userId}:${ECONOMY_NOTICE_KEY}`;
+      try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
+      const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", ECONOMY_NOTICE_KEY).maybeSingle();
+      if (!alive || error) return;   // unknown receipt state: rather ask again later than show twice
+      if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
+      setEconNotice((v) => v ?? "auto");
+    };
+    void check(); const id = setInterval(() => void check(), 60000); return () => { alive = false; clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine, userId]);
+  const closeEconNotice = () => {
+    if (econNotice === "auto" && userId) {
+      try { localStorage.setItem(`samenland:notice:${userId}:${ECONOMY_NOTICE_KEY}`, "1"); } catch { /* private mode */ }
+      void supabase.from("feast_reads").upsert({ user_id: userId, feast: ECONOMY_NOTICE_KEY }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
+    }
+    setEconNotice(null);
+  };
   const [feast, setFeast] = useState<FeastCode | null>(null);
   useEffect(() => {
     if (!mine || !userId) return;
@@ -1688,6 +1718,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
   const my = seeds.find((s) => s.id === mine);
   const certifyFn = fresh(useServerFn(certifyMyRank));
+  const marketFn = useServerFn(holdMarketSale);
   const nothilfeFn = fresh(useServerFn(callNothilfe));
   const decideFn = fresh(useServerFn(decideEncounter));
   const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [purchases, gifts, claims, encounters, works, moves]);
@@ -1886,8 +1917,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const rankRef = useRef(0);
   const itemName = (item: string) => { if (item === STEINGRUBE) return RESOURCE_T[lang].quarry; if (isCivicStage(item)) return CIVIC_T[lang].stages[item][0]; if (/^title[1-3]$/.test(item)) return titleName(+item.slice(5) - 1); const mk = monumentOf(item); return t.items[item]?.[0] ?? (mk ? t.items[`${mk}1`]![0] : item); };
   /** List price of a placeable purchase (bought building, monument step or Steingrube), without Kontor material. */
-  const placePrice = (item: string) => item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] ?? ITEMS[item as Item]);
-  const chronLine = (e: ChronEvent) => e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
+  /** D15: full price of a monument step for this village and what its instalments (`<step>:r<n>`) have already paid. */
+  const monPrice = (step: string) => monumentStepPrice(step, my?.bought, my?.realm, clock());
+  const monPaid = (step: string) => monumentPaid(purchases.filter((p) => p.seed_id === my?.id), step);
+  const monRest = (step: string) => Math.max(0, monPrice(step) - monPaid(step).paid);
+  const placePrice = (item: string) => item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
+  const fireName = (e: ChronEvent) => e.code === "fire" && e.kind ? " " + FIRE_HIT[lang][e.guarded ? "saved" : "hit"](t.kind[e.kind] ?? (t.kinds as Record<string, string>)[e.kind] ?? e.kind) : "";
+  const chronLine = (e: ChronEvent) => e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) + fireName(e) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
   useEffect(() => {
     if (!owner || !my || seeds.length === 0 || chronDone.current === my.id) return;
     chronDone.current = my.id;
@@ -1996,7 +2032,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (fresh.length) { setClaims((c) => [...c, ...princelyClaims(fresh)]); jingle("coins"); }
     const open = openTaskOf(rows, seedId), last = [...rows].sort((a, b) => b.step - a.step)[0];
     const txt = (k: string) => (open && k === open.task && k !== "court" ? edictText(lang, open.step) : null) ?? P.task[k as PrincelyKind] ?? k;
-    setDecree(data === "done" ? P.done(last?.reward ?? 0) : data === "new" && open ? P.newTask(txt(open.task), open.reward) : data === "open" && open ? P.open(txt(open.task)) : data === "all" ? P.all : P.rest);
+    setDecree(data === "done" ? P.done(last?.reward ?? 0) : data === "new" && open ? P.newTask(txt(open.task), open.reward) : data === "open" && open ? P.open(txt(open.task)) : data === "all" ? (knights.current.has(seedId) ? P.knighted : P.all) : P.rest);
     if (data === "done" || data === "new") bumpHerald((n) => n + 1);
   };
   const swapDecree = async (seedId: string) => {
@@ -2192,7 +2228,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const festArt = (e: ChronEvent) => e.code === "fire" ? ART["fire"] : e.code === "flood" ? ART["flood"] : e.code === "raid" ? ART["robber"] : e.code === "wedding" ? ART["wedding"] : e.code === "house" ? ART["topping"] : e.code === "family" ? ART["newcomers"] : e.code === "road" ? ART["roadopen"] : e.code === "twin" || (e.code === "bought" && /^title[1-3]$/.test(e.item)) ? ART["charter"] : ART["fair"];
   const festText = (e: ChronEvent): [string, string] => {
     const n = festSeed?.name ?? "";
-    if (e.code === "fire") return e.guarded ? [t.woe.fireGuarded[0], t.woe.fireGuarded[1](n)] : [t.woe.fire[0], t.woe.fire[1](n, e.water, e.dead) + (e.order ? ` ${t.woe.fireOrder}` : "")];
+    if (e.code === "fire") return e.guarded ? [t.woe.fireGuarded[0], t.woe.fireGuarded[1](n) + fireName(e)] : [t.woe.fire[0], t.woe.fire[1](n, e.water, e.dead) + (e.order ? ` ${t.woe.fireOrder}` : "") + fireName(e)];
     if (e.code === "flood") return [t.woe.flood[0], t.woe.flood[1](n)];
     if (e.code === "raid") return e.caught ? [t.woe.caught[0], t.woe.caught[1](n)] : [t.woe.raid[0], t.woe.raid[1](n, e.loss)];
     if (e.code === "wedding") return [t.fest.wedding, t.fest.wedBody(e.a, e.b, e.dowry) + (e.alliance ? " " + t.fest.wedAlliance : "")];
@@ -2360,8 +2396,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   const holdMarket = async (small: boolean) => {
     if (!my || !userId) return;
-    const { data, error } = await supabase.from("market_sales").insert({ seed_id: my.id, user_id: userId, small }).select("id, seed_id, day, reward, created_at").single();
-    if (error || !data) return setMsg(t.goods.marketFail);
+    const res = await marketFn({ data: { seed: my.id, small } }).catch(() => null);
+    if (!res || !res.ok) return setMsg(res?.code === "nosurplus" ? t.goods.marketNeed : t.goods.marketFail);
+    const data = res.row;
     setClaims((c) => [...c, { id: data.id, seed_id: data.seed_id, quest: `market:${data.day}`, reward: data.reward, created_at: data.created_at } as QuestClaim]);
     jingle("coins"); setMsg(t.goods.marketGot(data.reward));
   };
@@ -2440,6 +2477,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // the player's own choices: Kontor limit before opening, instalment amount while funding (never "all the cash")
   const [civicBudget, setCivicBudget] = useState<Partial<Record<CivicStage, number>>>({});
   const [civicRate, setCivicRate] = useState("");
+  const [monRate, setMonRate] = useState<Record<string, string>>({});
   const [civicRaise, setCivicRaise] = useState("");
   const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
   /** Raise the Kontor limit of the open stage (DB civic_raise_budget books the open days with the old limit first). */
@@ -2475,6 +2513,22 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (error || !data) return civicErr(error?.message ?? "");
       setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
       setCivicRate(""); jingle("coins"); await refreshCivic();
+    } finally { civicBusy.current = false; }
+  };
+  /** D15: one instalment towards a monument step — a deliberate click, any amount up to the rest (DB monument_deposit_price). */
+  const monPay = async (step: string, amount: number) => {
+    if (!my || civicBusy.current || amount < 1) return;
+    civicBusy.current = true;
+    try {
+      tap();
+      if (!await prepareSpend()) return;
+      // step 1 needs the settlement rank like the purchase itself: the server certifies it before the guard reads it
+      if (needRankOf(step) > 0) { try { await certifyFn({ data: { seed: my.id } }); } catch { return setMsg(t.buyFail); } }
+      const n = monPaid(step).n + 1;
+      const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: monumentDeposit(step, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
+      if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("rank too low") ? t.needStage(t.stages[needRankOf(step)] ?? "") : m.includes("not enough money") ? t.poor : t.buyFail); }
+      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
+      setMonRate((r) => ({ ...r, [step]: "" })); jingle("coins");
     } finally { civicBusy.current = false; }
   };
   /** Stiftungen (P4): every payment is this deliberate click — the database books nothing on its own (stift_deposit, stift_close). */
@@ -2745,6 +2799,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   <span className="text-xs text-muted-foreground">{t.taler(ITEMS[it])}</span>
                 </div>
                 <div className="text-xs text-muted-foreground">{t.items[it]![1]}</div>
+                {(it === "millrow" || it === "hammerworks") && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{BUILDING_PLUS[lang][it]}</div>}
                 {GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{GEMEINWESEN_T[lang]}</div>}
                 {it === "badestube" && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{BADESTUBE_WINTER_T[lang]}</div>}
                 {!at.has(it) && <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />}
@@ -2805,6 +2860,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <div className="flex items-center gap-2"><span className="flex-1 font-semibold">⛲ {ft.title}</span>{next && !locked && <span className="text-xs text-muted-foreground">{t.taler(FOUNTAIN_PRICE[next])}</span>}</div>
                 <div className="text-xs text-muted-foreground">{ft.intro}</div>
                 <div className="mt-1 text-xs">{ft.benefit}</div>
+                {monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs">{BUILDING_PLUS[lang].fountain}</div>}
                 {locked ? <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[FOUNTAIN_RANK] ?? "")}</div> : <>
                   <ol className="mt-1 space-y-0.5 text-xs">
                     {FOUNTAIN_STEPS.map((k, i) => { const c = chain[i]; const st = !c ? "" : c.done <= now ? ` · ✓ ${ft.ready}` : now >= c.start ? ` · ${ft.building(Math.ceil((c.done - now) / 864e5))}` : "";
@@ -2904,6 +2960,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <span className="flex-1 font-semibold">{t.monuments[key]!.title}</span>
               </div>
               <div className="text-xs text-muted-foreground">{t.items[`${key}1`]![1]}</div>
+              {(MONUMENT_PLUS[lang] as Record<string, string>)[key] && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{(MONUMENT_PLUS[lang] as Record<string, string>)[key]}</div>}
               <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
             </div>
           ))}
@@ -2913,22 +2970,38 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             const next = nextMonumentStep(paid.map((p) => p.item), key);
             const prog = monumentProgress(my, now, key), n = steps.length, i = paid.length;
             const kind = MONUMENT_DEFS[key].kind, first = `${key}1`;
+            const plus = (MONUMENT_PLUS[lang] as Record<string, string>)[key];
+            // D15: instalments in free amounts; the step itself then costs the rest (DB monument_step_price − paid)
+            const total = next ? monPrice(next) : 0, got = next ? monPaid(next).paid : 0, rest = total - got;
+            const amount = next ? Math.floor(+(monRate[next] ?? "") || 0) : 0, rateOk = amount >= 1 && amount <= rest && amount <= cash;
             return (
               <div key={key} className="rounded-md border border-brass/60 bg-brass/10 p-2">
                 <div className="flex items-center gap-2">
                   {spriteUrl(kind) && <img src={spriteUrl(kind)} alt="" loading="lazy" className="h-14 w-12 shrink-0 object-contain drop-shadow" />}
                   <span className="flex-1 font-semibold">{mt.title}</span>
-                  {next && <span className="text-xs text-muted-foreground">{t.taler(MONUMENT_PRICE[next]!)}</span>}
+                  {next && <span className="text-xs text-muted-foreground">{t.taler(monPrice(next))}</span>}
                 </div>
                 <div className="text-xs text-muted-foreground">{t.items[first]![1]}</div>
+                {plus && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{plus}</div>}
                 <div className="mt-1 h-1.5 overflow-hidden rounded bg-ink/15"><div className="h-full bg-brass" style={{ width: `${100 * prog}%` }} /></div>
                 <ol className="mt-1 space-y-0.5 text-xs">
                   {mt.steps.map((name, k) => <li key={k} className={k < i ? "text-primary" : k === i ? "font-semibold" : "opacity-60"}>{k < i ? "✓" : `${k + 1}.`} {name}</li>)}
                 </ol>
                 {next && <MaterialLine q={matQuote(next)} lang={lang} taler={t.taler} />}
+                {next && monumentInstalments(my.realm, now) && (
+                  <div className="mt-1 space-y-1 text-xs">
+                    {got > 0 && <div className="text-muted-foreground">{CIVIC_T[lang].paid(t.taler(got), t.taler(total))}</div>}
+                    {rest > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Input type="number" inputMode="numeric" className="h-7 min-w-[7rem] flex-1 text-xs" min={1} max={Math.min(rest, Math.max(0, cash))} placeholder={CIVIC_T[lang].rate} aria-label={CIVIC_T[lang].rate} value={monRate[next] ?? ""} onChange={(e) => setMonRate((r) => ({ ...r, [next]: e.target.value.replace(/[^0-9]/g, "") }))} />
+                        <Button size="sm" variant="outline" className="h-7" disabled={!rateOk} onClick={() => void monPay(next, amount)}>{CIVIC_T[lang].pay(t.taler(rateOk ? amount : 0))}</Button>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className="mt-1.5">
                   {!next ? <span className="text-xs font-semibold text-primary">{prog >= 1 ? mt.done : t.monument.building}</span>
-                    : <Button size="sm" className="h-7 w-full" disabled={cash < MONUMENT_PRICE[next]! + kontorOf(next)} onClick={() => {
+                    : <Button size="sm" className="h-7 w-full" disabled={cash < rest + kontorOf(next)} onClick={() => {
                         if (next === first) { setPlacing(first); setTab(null); setMsg(t.place.pick(t.items[first]![0])); focus(my.x, my.y); }
                         else void buy(next);
                       }}>{t.monument.step(i + 1, n)} · {t.monument.pay}</Button>}
@@ -3179,7 +3252,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   {(() => { const p = tc.parts; const chips = [
                     p.bless > 0.005 && t.blessBonus(Math.round(p.bless * 100)),
                     p.trade > 0.005 && t.tradeBonus(Math.round(p.trade * 100)) + (p.raw - p.trade > 0.005 ? ` (${t.tradeCap(Math.round(p.raw * 100), Math.round(p.cap * 100))})` : ""),
-                    p.toll > 0 && t.tollBonus(p.toll),
                     p.farm > 0.005 && t.farmBonus(Math.round(p.farm * 100)),
                   ].filter(Boolean) as string[]; return chips.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1">{chips.map((c) => <span key={c} className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-[11px] text-primary">{c}</span>)}</span>
@@ -3760,6 +3832,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         </Parchment>
       )}
+      {econNotice && !introOpen && !feast && (() => {
+        const et = ECONOMY[lang], rm = seeds.find((x) => x.id === mine)?.realm ?? realm;
+        return (
+          <Parchment wide image={ART["guide"]} title={et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
+            <p className="text-sm">{et.notice.intro}</p>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {economyNotice(lang, rm, now).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
+            </ul>
+            <p className="mt-3 text-sm text-muted-foreground">{et.notice.guide}</p>
+          </Parchment>
+        );
+      })()}
       {feast && (() => {
         const ft = FEAST_TEXT[lang], [title, text] = ft.days[feast];
         const show = () => {
@@ -3957,7 +4041,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <ol className="list-decimal space-y-1 ps-5 text-sm">
             {book.first.rules.map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
-          {book.chapters.map(([h, items], ci) => (
+          {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
             <section key={h} className="mt-4">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
@@ -3965,6 +4049,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </ul>
             </section>
           ))}
+          {economyNotice(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now).length > 0 && (
+            <div className="mt-4 flex justify-center">
+              <Button size="sm" variant="secondary" onClick={() => { setGuideOpen(false); setEconNotice("again"); }}>{ECONOMY[lang].notice.again}</Button>
+            </div>
+          )}
         </Parchment>
       )}
 
@@ -4124,6 +4213,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {chronOpen && chron && my && (
         <Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
           {!chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.away(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
+          {chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.recent(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {!chron.manual && <p className="mt-3 text-center font-display text-xl leading-snug text-ink">{scribe === undefined ? <span className="animate-pulse text-ink/60">{t.chron.writing}</span> : scribe ?? addr(t.chron.greet)}</p>}
           <div className="mt-4 flex justify-center gap-4 font-display text-lg text-ink">
             <span>{t.chron.pop(chron.popFrom, chron.popTo)}</span><span>{t.chron.taler(chron.taler)}</span>

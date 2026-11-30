@@ -6,7 +6,8 @@ import { effAge, stageOf, landmarkSpots, specialDone, specialTile, SPECIAL_KIND,
 import { townRank, seatKindForRank } from "./rank";
 import { taxBetween } from "./economy";
 import { dowryEarned } from "./weddings";
-import { fires, floods, floodFront, raids, raidLoss } from "./disasters";
+import { fires, floods, floodFront, raids, raidLoss, canBurn, type Fire } from "./disasters";
+import { MAP } from "./world";
 import { townOf, citizensOf } from "./people";
 import { journeymenTo, bridesOf, movesOf, letterArrives } from "./wander";
 import { seasonAt, type Season } from "./season";
@@ -15,6 +16,7 @@ import { isAusbau } from "./ausbau";
 import { isNothilfe } from "./nothilfe";
 import { isCivicMoney, isStiftRow } from "./civic";
 import { isAnkauf } from "./resources";
+import { isMonumentInstalment } from "./monument-price";
 
 export type ChronEvent =
   | { at: number; code: "stage"; stage: number }
@@ -28,7 +30,7 @@ export type ChronEvent =
   | { at: number; code: "houses"; n: number }
   | { at: number; code: "families"; n: number }
   | { at: number; code: "wedding"; a: string; b: string; alliance: boolean; dowry: number; grand: boolean; x: number; y: number }
-  | { at: number; code: "fire"; guarded: boolean; water: boolean; order?: boolean; dead: boolean; x: number; y: number }
+  | { at: number; code: "fire"; guarded: boolean; water: boolean; order?: boolean; dead: boolean; x: number; y: number; kind?: Kind }
   | { at: number; code: "flood"; x: number; y: number }
   | { at: number; code: "raid"; loss: number; caught: boolean; x: number; y: number }
   | { at: number; code: "journeyman"; name: string; craft: string; sex: "f" | "m"; other: string }
@@ -127,7 +129,7 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
   }
   for (const b of s.bought ?? []) {
     // treasury and guild upgrades are no buildings – no completion feast
-    if (/^(chest|rank|fountain)\d$/.test(b.item) || /^(freimarkt|bauhuette|armen|fest|pflaster)\d+$/.test(b.item) || isAusbau(b.item) || isNothilfe(b.item) || isCivicMoney(b.item) || isStiftRow(b.item) || isAnkauf(b.item)) continue;
+    if (/^(chest|rank|fountain)\d$/.test(b.item) || /^(freimarkt|bauhuette|armen|fest|pflaster)\d+$/.test(b.item) || isAusbau(b.item) || isNothilfe(b.item) || isCivicMoney(b.item) || isStiftRow(b.item) || isAnkauf(b.item) || isMonumentInstalment(b.item)) continue;
     // monuments are celebrated once, when the last paid step is finished
     const mk = monumentOf(b.item);
     if (mk && b.item !== `${mk}${MONUMENT_DEFS[mk].n}`) continue;
@@ -155,7 +157,7 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
   for (const w of tw.weddings) if (w.at > from && w.at <= to)
     // the place of the ceremony: the church portal (the couple's new home when the village has no church)
     ev.push({ at: w.at, code: "wedding", a: `${w.a.first} ${w.a.last}`, b: `${w.b.first} ${w.b.maiden ?? w.b.last}`, alliance: w.alliance, dowry: w.dowry, grand: w.grand, x: (tw.church ?? w.a.home)[0], y: (tw.church ?? w.a.home)[1] });
-  for (const f of fires(s, to)) if (f.at > from) ev.push({ at: f.at, code: "fire", guarded: f.guarded, water: f.water, order: !!f.order, dead: f.dead, x: f.x, y: f.y });
+  for (const f of fires(s, to)) if (f.at > from) { const k = fireKind(s, seeds, f); ev.push({ at: f.at, code: "fire", guarded: f.guarded, water: f.water, order: !!f.order, dead: f.dead, x: f.x, y: f.y, ...(k ? { kind: k } : {}) }); }
   for (const f of floods(s, to)) if (f.at > from) { const fr = floodFront(f); ev.push({ at: f.at, code: "flood", x: Math.round(fr.x), y: Math.round(fr.y) }); }
   for (const r of raids(s, to)) if (r.at > from) ev.push({ at: r.at, code: "raid", loss: r.loss, caught: r.caught, x: s.x, y: s.y });
   const jm = journeymenTo(s, seeds, from, to);
@@ -175,6 +177,14 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
   for (const o of orphanStays(s.decisions ?? [])) if (o.until > from && o.until <= to) ev.push({ at: o.until, code: "orphan", choice: o.choice });
   ev.sort((a, b) => a.at - b.at);
   return { from, to, events: ev };
+}
+/** The building a fire struck: the first burnable structure of this village on its tiles just before it broke out (display only). */
+export function fireKind(s: Seed, seeds: Seed[], f: Fire): Kind | undefined {
+  for (const t of f.tiles) {
+    const st = structureAt(t % MAP, Math.floor(t / MAP), seeds, f.at - 1);
+    if (st && st.seed.id === s.id && st.build == null && canBurn(st.kind)) return st.kind;
+  }
+  return undefined;
 }
 const chronFrom = (s: Seed, from: number, to: number) => Math.max(from, to - CHRON_MAX, Date.parse(s.created_at));
 
