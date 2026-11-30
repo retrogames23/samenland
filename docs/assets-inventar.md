@@ -77,6 +77,12 @@ falsche Zuordnung und wurde nicht vorgenommen. Zusätzlich fehlt die Platzierung
 
 ## Asset-Spezifikation für F1–F6 (nach den Konventionen der vorhandenen Bilder)
 
+> **Ersetzt (30.11.2026):** Maßgeblich ist `docs/designrichtlinien-gebaeudegrafiken.md`. Korrekturen gegenüber der
+> Kurzspezifikation unten: (1) Bildbreite einheitlich 480 px, `width` 26 (Spital) bzw. 24 (Waage, Steingrube), alle
+> Stufen einer Kette auf derselben Leinwand; (2) keine eigenen Baustellenbilder – der Renderer legt das Tagesbild von
+> unten frei; (3) Steingrube als Findlingsplatz ohne Abbruchwand, Mulde und Kran; (4) Waagehaus ohne Wappentafel und
+> ohne Kranbalken; (5) kein gemalter Boden, auch nicht im Wirtschaftshof.
+
 Gemeinsam für alle sechs:
 - **Format:** WebP mit Transparenz, 2:1-isometrische Ansicht wie die übrigen `cohesive`-Bilder, Licht von links oben,
   Tür zur Straße; längere Kante 480 px (Vorbilder: `infirmary.webp` 442×480, `granary.webp` 408×480).
@@ -114,6 +120,10 @@ Was ohne neue Malerei bereits vorhanden ist bzw. automatisch entsteht:
   Tagesbilds ab (gleiche Maße); danach Sichtvermerk mit `scripts/night-masks-approve.ts`.
 
 ### Auftrag an Lovable: sechs Tagesbilder erzeugen (Bildgenerator)
+
+> **Ersetzt (30.11.2026):** Die Bildbeschreibungen unten sind überholt; es gelten die Einzelbeschreibungen in
+> `docs/designrichtlinien-gebaeudegrafiken.md`, Abschnitt 5. Noch keine Bilder erzeugen, bevor die Richtlinie
+> freigegeben ist.
 
 Je Bild: ein einzelnes Gebäude, freigestellt auf transparentem Grund, 2:1-isometrische Schrägansicht von vorn links,
 Licht von links oben, gemalter Stil wie die Vorlagen, Norddeutschland um 1500 (Backsteingotik, Fachwerk), keine
