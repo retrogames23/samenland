@@ -98,3 +98,49 @@ Gemeinsam für alle sechs:
 
 Je Objekt zusätzlich ein **Baustellenzustand** (Gerüst am Bau bzw. am Anbau); das vorhandene Gerüst-Requisit ist auf
 Eignung zu prüfen. Jede Grafik braucht Stephans optische Freigabe im Spiel (Tag, Nacht, Baustelle, mehrere Zoomstufen).
+
+## Stand der Umsetzung (30.11.2026) und Auftrag zur Bilderzeugung
+
+**Die sechs Bilder sind nicht erzeugt.** Grund, exakt: Die Gebäudebilder des Spiels sind gemalte Rastergrafiken aus
+einem Bildgenerator mit Nachbearbeitung. In Claudes Arbeitsumgebung gibt es kein Werkzeug zur Bilderzeugung; mit Code
+gezeichnete Flächen wären Platzhalter in fremdem Stil und nach den Projektregeln nicht zulässig („no flat vector
+figures next to painted art“). Vorhandene Bilder anderer Gebäude wurden nicht umgewidmet.
+
+Was ohne neue Malerei bereits vorhanden ist bzw. automatisch entsteht:
+- **Baustellenzustände:** Der Renderer zeichnet jede Baustelle aus dem Tagesbild selbst (abgestecktes Grundstück →
+  aufsteigende Mauern im Holzgerüst → fertig; `render.ts`, Baustellenfunktion mit Gerüst-Requisit). Eigene Baustellenbilder
+  sind nicht nötig, sobald das Tagesbild registriert ist.
+- **Nachtmasken:** `scripts/derive-night-mask.py TAG.webp NACHT.webp` leitet die Lichtebene aus den Fensterscheiben des
+  Tagesbilds ab (gleiche Maße); danach Sichtvermerk mit `scripts/night-masks-approve.ts`.
+
+### Auftrag an Lovable: sechs Tagesbilder erzeugen (Bildgenerator)
+
+Je Bild: ein einzelnes Gebäude, freigestellt auf transparentem Grund, 2:1-isometrische Schrägansicht von vorn links,
+Licht von links oben, gemalter Stil wie die Vorlagen, Norddeutschland um 1500 (Backsteingotik, Fachwerk), keine
+Figuren, kein Text, kein Bodenstück über den Sockel hinaus. Als Stilvorlagen mitgeben:
+`src/assets/sprites/cohesive/infirmary.webp`, `granary.webp`, `exchange.webp`, `chapel.webp`. Ergebnis auf 480 px
+längste Kante bringen, freistellen und als WebP ablegen.
+
+| Datei | Bildbeschreibung |
+|---|---|
+| `src/assets/sprites/cohesive/spital1.webp` | Mittelalterlicher Krankensaal: langgestreckter Backsteinbau mit steilem Ziegeldach, Reihe hoher Spitzbogenfenster, kleiner Dachreiter, schlichtes Portal an der Giebelseite |
+| `src/assets/sprites/cohesive/spital2.webp` | Derselbe Krankensaal, an der Stirnseite eine kleine Spitalkapelle mit polygonalem Chor, Maßwerkfenster und Glockentürmchen |
+| `src/assets/sprites/cohesive/spital3.webp` | Krankensaal mit Kapelle wie zuvor, seitlich ein ummauerter Wirtschaftshof mit offenem Schuppen, gestapeltem Brennholz und behauenen Steinquadern |
+| `src/assets/sprites/cohesive/waage1.webp` | Stadtwaage: Giebelhaus aus Backstein mit offener Erdgeschosshalle auf Bögen, darin eine große hölzerne Balkenwaage mit Schalen, Gewichte am Boden, Wappentafel am Giebel |
+| `src/assets/sprites/cohesive/waage2.webp` | Dieselbe Stadtwaage, an der Seite ein hölzerner Tretradkran mit Ausleger und Seil auf festem Boden (kein Wasser, kein Kai), daneben Fässer und Ballen |
+| `src/assets/sprites/cohesive/quarry.webp` (ersetzt die Collage, Maße 480×397 beibehalten) | Steingrube: gestufte Abbruchwand aus hellem Bruchstein in einer flachen Mulde, hölzerner Hebebaum, zweirädriger Karren, Stapel behauener Blöcke, Leiter |
+
+Danach je Bild (außer Steingrube, bewusst unbeleuchtet): Nachtmaske mit `derive-night-mask.py` nach
+`src/assets/sprites/cohesive/night/<gleicher Name>.webp`; Sichtprüfung Tag, Maske, Überlagerung.
+
+### Was danach noch zu bauen ist (eigener PR, sobald die Bilder vorliegen)
+
+1. **Registrierung:** Einträge in `building-sprites.ts` (`url`, `night`, `crop` = Bildmaße, `width` 22–26, `base` 4),
+   Kartenobjekte für Spital und Waage in `world.ts`, Lock-Einträge.
+2. **Platzierung nach G0:** Der Spieler wählt beim Öffnen der Baustelle eine 1×1-Kachel; ein Standort je Kette (Spital,
+   Waage), die Ausbaustufen wechseln nur das Bild. Das braucht eine Migration (Kachel an `civic_open`, serverseitiges
+   Platzierungszertifikat, Prüfpaket) – bisher im Masterplan ausdrücklich nicht freigegeben.
+3. **Steingrube:** nur Dateitausch und neuer Lock-Vermerk.
+
+Die Registrierung wurde nicht vorab eingebaut, weil ein Eintrag ohne Bilddatei den Build bricht und die Platzierung ohne
+sichtbares Bild nicht geprüft werden kann.
