@@ -63,14 +63,10 @@ export const monumentInstalments = (realm: string | null | undefined, now: numbe
 export const DOM_CAPACITY = 0.5;
 /** Klostergarten (all three steps finished): household capacity like a quarter food building (households.ts). */
 export const ORANGERY_FOOD = 0.25;
-/** D10b (Masterplan 4.2, audit proposal K1: "je Bau als Gemeinwerk zählen"): Windmühlenreihe and Hammerwerk count as one
- *  civic work each from the switch (prosperity.ts), exactly like the other way buildings (Großspeicher, Steinmetzhütte,
- *  Räucherei) — until then they only had workers and a task counter. The Ausbaustufen named in the same proposal stay
- *  untouched (ausbau.ts: never growth, households or tax). The Salzkontor, their coastal sibling, has its sea way. */
-export const WAY_WORKS: Record<string, number> = {};
-/** D5 (Masterplan 4.2, audit candidate K3a: "zählt als Versorgung für die Haushaltskapazität"): the finished Marktbrunnen
- *  step 3 (Brunnensäule) counts as one supply building in the household capacity (households.ts) — only there, not in the
- *  care gate; until then the step only had its night light. Steps 1 and 2 (fire protection) are not reinterpreted. */
+/** D5 (Masterplan 4.2), set by Stephan on 30.11.2026: the finished Marktbrunnen step 3 (Brunnensäule) counts as a quarter
+ *  supply building in the household capacity (households.ts) — only there, never in the care gate; until the switch the
+ *  step only had its night light. Steps 1 and 2 (fire protection) are not reinterpreted.
+ *  D10b (a rule effect for Windmühlenreihe, Hammerwerk and the Ausbaustufen) is still an open design decision: nothing here. */
 export const FOUNTAIN_FOOD = 0.25;
 /** Universität: Wohlstand points by finished steps — 1 lecturers, 2 chancery and messengers, 4 doctorate (prosperity.ts). */
 export const UNIVERSITY_PROSPER = [0, 2, 4, 4, 6] as const;

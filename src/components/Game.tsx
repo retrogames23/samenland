@@ -376,6 +376,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const tRef = useRef(t);
   tRef.current = t;
   const [inviteOpen, setInviteOpen] = useState(false);
+  // secret, unguessable invite code of the own village (DB referral_code, owner only)
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (!inviteOpen || !home || inviteCode) return;
+    let live = true;
+    void supabase.rpc("referral_code", { _seed: home.id }).then(({ data }) => { if (live && typeof data === "string") setInviteCode(data); });
+    return () => { live = false; };
+  }, [inviteOpen, home, inviteCode]);
   useEffect(() => { document.title = t.docTitle; }, [t]);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -952,7 +960,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       location.replace("https://samenland.app" + location.pathname + location.search + location.hash);
     }
     // friend invite: remember the inviting village until the newcomer plants
-    try { const ref = new URLSearchParams(location.search).get("ref"); if (ref && /^[0-9a-f-]{36}$/i.test(ref)) localStorage.setItem("samenland-ref", ref); } catch { /* ignore */ }
+    try { const ref = new URLSearchParams(location.search).get("ref"); if (ref && /^[0-9a-f]{24}$/i.test(ref)) localStorage.setItem("samenland-ref", ref); } catch { /* ignore */ }
     // local session first: a slow/offline network (iPhone waking up) must never look like a logout
     supabase.auth.getSession().then(({ data }) => { if (data.session) setUserId(data.session.user.id); });
     // only an explicit sign-out clears the user: in the editor preview the session arrives
@@ -1707,10 +1715,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const ref = localStorage.getItem("samenland-ref");
     if (ref) {
       localStorage.removeItem("samenland-ref");
-      const { error: re } = await supabase.rpc("claim_referral", { _seed: data.id, _ref: ref });
-      if (!re) {
+      const { data: refSeed, error: re } = await supabase.rpc("claim_invite", { _seed: data.id, _code: ref });
+      if (!re && refSeed) {
         const now0 = new Date().toISOString();
-        setClaims((c) => [...c, ...referralClaims([{ id: `local-${data.id}`, referrer_seed: ref, referee_seed: data.id, reward: 50, created_at: now0 }])]);
+        setClaims((c) => [...c, ...referralClaims([{ id: `local-${data.id}`, referrer_seed: "", referee_seed: data.id, reward: 50, created_at: now0 }])]);
         setMsg(`${t.planted(data.name)} ${t.quests.got(50)}`); setTimeout(() => jingle("coins"), 900);
       }
     }
@@ -2799,7 +2807,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   <span className="text-xs text-muted-foreground">{t.taler(ITEMS[it])}</span>
                 </div>
                 <div className="text-xs text-muted-foreground">{t.items[it]![1]}</div>
-                {(it === "millrow" || it === "hammerworks") && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{BUILDING_PLUS[lang][it]}</div>}
                 {GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{GEMEINWESEN_T[lang]}</div>}
                 {it === "badestube" && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{BADESTUBE_WINTER_T[lang]}</div>}
                 {!at.has(it) && <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />}
@@ -3906,8 +3913,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
       {inviteOpen && home && (() => {
-        const ok = clock() - Date.parse(home.created_at) >= 24 * 3600e3;
-        const link = `https://samenland.app/?ref=${home.id}`;
+        const ok = clock() - Date.parse(home.created_at) >= 24 * 3600e3 && !!inviteCode;
+        const link = inviteCode ? `https://samenland.app/?ref=${inviteCode}` : "";
         const n = claims.filter((c) => c.seed_id === home.id && c.quest.startsWith("ref:")).length;
         return (
           <Parchment image={ART["surveyor"]} title={t.invite.title} later={t.cancel} onLater={() => setInviteOpen(false)}>

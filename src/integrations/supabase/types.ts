@@ -1066,6 +1066,32 @@ export type Database = {
           },
         ]
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          seed_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          seed_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          seed_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_codes_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: true
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referrals: {
         Row: {
           created_at: string
@@ -1946,6 +1972,7 @@ export type Database = {
         Args: { _budget: number; _client: number; _item: string; _seed: string }
         Returns: Json
       }
+      claim_invite: { Args: { _code: string; _seed: string }; Returns: number }
       claim_referral: { Args: { _ref: string; _seed: string }; Returns: number }
       claim_visit: {
         Args: { _seed: string; _visited: string }
@@ -2011,6 +2038,7 @@ export type Database = {
       }
       ratsbuch_since: { Args: never; Returns: string }
       realm_day_start: { Args: { _seed: string }; Returns: string }
+      referral_code: { Args: { _seed: string }; Returns: string }
       rename_seed: {
         Args: { p_name: string; p_seed: string }
         Returns: undefined

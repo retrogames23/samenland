@@ -1,3 +1,4 @@
+import { careStage } from "./world";
 // D15 – Monumentpreise bis zur Hansestadt: price rule, instalments and the new effects of Dom, Universität and
 // Klostergarten (monument-price.ts, sickness.ts, households.ts, prosperity.ts). The database side: monument-d15.pg.test.ts.
 import { describe, it, expect } from "vitest";
@@ -15,7 +16,7 @@ import { MONUMENT_PLUS, BUILDING_PLUS } from "./lang/monument-plus";
 import { fountainDone } from "./civic-fountain";
 import {
   MONUMENT_LAB_SINCE, MONUMENT_SINCE, MONUMENT_PRICES_NEW, MONUMENT_PRICES_OLD, monumentSince, monumentEffects, monumentStepPrice, monumentOldPrice,
-  monumentPaid, monumentDeposit, isMonumentInstalment, monumentInstalments, DOM_CAPACITY, ORANGERY_FOOD, UNIVERSITY_PROSPER, WAY_WORKS, FOUNTAIN_FOOD,
+  monumentPaid, monumentDeposit, isMonumentInstalment, monumentInstalments, DOM_CAPACITY, ORANGERY_FOOD, UNIVERSITY_PROSPER, FOUNTAIN_FOOD,
 } from "./monument-price";
 
 const DAY = 864e5, S = MONUMENT_LAB_SINCE, T = Date.parse("2027-06-02T06:00:00Z");   // summer, well after the cut-over
@@ -159,29 +160,21 @@ describe("D15 Wirkungen von Dom, Klostergarten und Universität (ab Stichtag, nu
       expect(prosperityAt(s, T, 2500)).toBe(prosperityAt(ref, T, 2500));
     }
   });
-  it("D10b/K1: Windmühlenreihe und Hammerwerk je ein Bürgerwerk ab dem Stichtag; D5/K3a: Marktbrunnen 3 zählt für die Haushalte als Versorgungsbau, erst fertig gebaut", () => {
-    expect(WAY_WORKS).toEqual({ millrow: 1, hammerworks: 1 });
-    expect(FOUNTAIN_FOOD).toBe(1);
+  it("D5: Marktbrunnen 3 zählt für die Haushalte als Viertel Versorgungsbau, erst fertig gebaut und nicht in der Versorgungsstufe; D10b bleibt offen – Windmühlenreihe und Hammerwerk ohne Bürgerwerk", () => {
+    expect(FOUNTAIN_FOOD).toBe(0.25);
     const few: [string, number][] = [["herbs", T - 900 * DAY], ["hunter", T - 900 * DAY]];
-    for (const it of ["millrow", "hammerworks"]) {
-      const with_ = town([...few, [it, T - 100 * DAY]]), without = town(few);
-      // one work of twenty, weighted 0.3 of a hundred points — the same as Großspeicher or Steinmetzhütte
-      expect(prosperityAt(with_, T, 800) - prosperityAt(without, T, 800)).toBeCloseTo(100 * 0.3 * 1 / 20, 10);
-      expect(prosperityAt(with_, T, 800)).toBeCloseTo(prosperityAt(town([...few, [it === "millrow" ? "bigstore" : "stonemason", T - 100 * DAY]]), T, 800), 10);
-      expect(prosperityAt(town([...few, [it, T - 100 * DAY]], NONE), T, 800)).toBe(prosperityAt(town(few, NONE), T, 800));   // before the switch: nothing
-      expect(prosperityAt(with_, S - 1, 800)).toBe(prosperityAt(without, S - 1, 800));
-    }
-    // the coastal sibling keeps its own effect (sea way) and gets no works
-    expect(prosperityAt(town([...few, ["saltquay", T - 100 * DAY]]), T, 800)).toBe(prosperityAt(town(few), T, 800));
+    for (const it of ["millrow", "hammerworks", "saltquay"]) for (const realm of ["lab", NONE])
+      expect(prosperityAt(town([...few, [it, T - 100 * DAY]], realm), T, 800)).toBe(prosperityAt(town(few, realm), T, 800));
     const land = 8 + 0.25 * 2000, none = town(BASE);
     const fountain = (at: number, realm: string | null = "lab") => town([...BASE, ["fountain1", at], ["fountain2", at + 1], ["fountain3", at + 2]], realm);
     expect(fountainDone(fountain(T - 200 * DAY), T)).toBe(3);
     expect(foodCapacity(fountain(T - 200 * DAY), LAND, T) - foodCapacity(none, LAND, T)).toBe(Math.floor(land * FEED_FOOD_ITEM * FOUNTAIN_FOOD));
-    expect(foodCapacity(fountain(T - 200 * DAY), LAND, T)).toBe(foodCapacity(town([...BASE, ["dairy", T - 900 * DAY]]), LAND, T));   // = one more supply building
+    expect(FOUNTAIN_FOOD).toBe(ORANGERY_FOOD);                                       // the same size as the finished Klostergarten
+    expect(careStage(fountain(T - 200 * DAY), T)).toBe(careStage(none, T));          // household capacity only, never the care gate
     expect(fountainDone(fountain(T - 40 * DAY), T)).toBe(2);                         // 14 + 21 days done, the column still building
     expect(foodCapacity(fountain(T - 40 * DAY), LAND, T)).toBe(foodCapacity(none, LAND, T));
     expect(foodCapacity(fountain(T - 200 * DAY, NONE), LAND, T)).toBe(foodCapacity(town(BASE, NONE), LAND, T));
-    for (const l of LANGS) for (const k of ["millrow", "hammerworks", "fountain"] as const) expect(BUILDING_PLUS[l][k].length, `${l}.${k}`).toBeGreaterThan(8);
+    for (const l of LANGS) expect(BUILDING_PLUS[l].fountain.length, l).toBeGreaterThan(8);
   });
   it("Texte: die drei Zusatzwirkungen stehen in allen acht Sprachen", () => {
     for (const l of LANGS) for (const k of ["cathedral", "university", "orangery"] as const) expect(MONUMENT_PLUS[l][k].length, `${l}.${k}`).toBeGreaterThan(40);

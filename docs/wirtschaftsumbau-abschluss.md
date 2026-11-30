@@ -7,7 +7,7 @@ Aktivierung), `docs/gebaeude-wirkungen.md` (Inventar der Wirkungen), `docs/asset
 
 | Regelpaket | Lab | Öffentliche Karten |
 |---|---|---|
-| D15: Monumentpreise, Raten, Wirkungen von Dom, Universität, Klostergarten; Windmühlenreihe, Hammerwerk, Marktbrunnen 3 | ab 01.12.2026 00:00 UTC | **ab 01.12.2026 00:00 UTC, sobald Migration 0176 eingespielt und veröffentlicht ist** |
+| D15: Monumentpreise, Raten, Wirkungen von Dom, Universität, Klostergarten; Marktbrunnen 3 (¼ Versorgungsbau für die Haushalte) | ab 01.12.2026 00:00 UTC | ab 01.12.2026 00:00 UTC (Migration 0176, eingespielt und veröffentlicht am 30.11.2026) |
 | Gemeinwesen „2 aus 5“, Badestube im Winter | aktiv | nicht aktiv (Schalter 2100) |
 | Holz, Stein, Kontor, Ankauf, Gemeindebauten | aktiv | nicht aktiv (Schalter 2100) |
 | Stiftungen | aktiv | nicht aktiv (Schalter 2100) |
@@ -47,4 +47,14 @@ Anleitung und Hinweis zeigen je Karte nur, was dort gilt (`src/game/economy-noti
 | H3 | Anleitung öffnen, ganz unten den Knopf drücken | Hinweis erscheint erneut |
 | H4 | Anleitung, letztes Kapitel „Wirtschaft“ | Abschnitte wie oben; Kapitel „Wege & Handel“ ohne Wegezoll-Wohlstand |
 | H5 | Sprache wechseln (alle acht) | Hinweis und Kapitel in der gewählten Sprache |
-| H6 | Windmühlenreihe bzw. Hammerwerk im Baumenü; Marktbrunnen-Karte | Zusatzzeile „Dazu: …“ |
+| H6 | Marktbrunnen-Karte | Zusatzzeile „Dazu: … wie ein Viertel eines Versorgungsbaus“; Windmühlenreihe und Hammerwerk ohne Zusatzzeile |
+
+## Offen nach diesem PR
+
+| Paket | Stand |
+|---|---|
+| D10b: Rechenwirkung für Windmühlenreihe, Hammerwerk, Ausbaustufen | offene Designentscheidung; in diesem PR keine Wirkung |
+| Grafiken der Gemeindebauten (fünf Objekte) und einheitliches Steingruben-Bild | fehlen; Bildauftrag in `docs/assets-inventar.md` |
+| Platzierung der Gemeindebauten (G0) | nicht freigegeben, nicht umgesetzt |
+| P6: Gemeindebauten und Stiftungen öffentlich | offen; setzt Grafiken, Platzierung und Stiftungs-Gegenwert voraus |
+| Geldschwemme | bis zur Hansestadt für Monumentkäufer deutlich reduziert, sonst nicht – siehe `docs/geldschwemme-d15.md` |
