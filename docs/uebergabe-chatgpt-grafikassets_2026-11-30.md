@@ -280,6 +280,8 @@ erteilt und zurückgestellt; Claude hat ihn entgegengenommen.
 | Gebäudewirkungen | `docs/gebaeude-wirkungen.md` (`main`) | was jedes Gebäude rechnerisch bewirkt; D5, D10b |
 | Geldschwemme nach D15 | `docs/geldschwemme-d15.md` (`main`) | 730-Tage-Simulation, fünf Spielertypen |
 | P4 Stiftungen | `docs/p4-stiftungen.md`, `docs/p4-abnahmeprotokoll.md` (`main`) | Regeln, Nachweise, Abnahme |
+| Übergabe für Claude | `docs/uebergabe-claude_2026-11-30.md` (dieser PR) | Rolle, Regeln und nächste Aufgaben der Claude-Instanz |
+| Simulationswerkzeug Geldschwemme | Zweig `sim/geldschwemme-d15`, `docs/geldschwemme-werkzeug.md` – **kein PR, nie mergen** | gesichertes Offline-Werkzeug für neue Läufe |
 | Projektregeln für Code | `AGENTS.md`, `src/game/AGENTS.md` (`main`) | Gegenwert-Grundsatz, Architekturregeln |
 | Renderpfad | `src/game/building-sprites.ts`, `src/game/render.ts`, `src/game/night-masks.lock.json`, `scripts/derive-night-mask.py` | Register, Zeichnen, Nachtmasken |
 
