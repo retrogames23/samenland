@@ -106,6 +106,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   const seeds = [seed, ...(NB >= 1 ? [nb("nb1", ND)] : []), ...(NB >= 2 ? [nb("nb2", -ND)] : [])];
   const diagnosis: NonNullable<SimResult["diagnosis"]> = [];
   const track: NonNullable<SimResult["track"]> = [];
+  const monPart: Record<string, number> = {};
   const all = offerFor(cfg.charter, way), volume = all.reduce((a, o) => a + o.cost, 0);
 
   let balance = START_TALER, chest = 0, rank = 1, hanse: number | null = null, invested = 0;
@@ -177,7 +178,20 @@ function simulateRun(cfg: SimConfig): SimResult {
 
       B?.login(day, now, rank, lastTax);
       const before = bought.length;
-      chest = attemptPurchases({ day, rank, chest, profile: P, charter: cfg.charter, way, owned, buy });
+      // with a monument plan (D15) the monuments are paid below, not in the purchase round
+      chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy });
+      if (cfg.monumentPlan && P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
+        if (rank < MONUMENTS[m].rank) continue;
+        const i = MONUMENTS[m].prices.findIndex((_, j) => !owned.has(`${m}${j + 1}`)); if (i < 0) continue;
+        const item = `${m}${i + 1}`, price = cfg.monumentPlan.prices[item] ?? MONUMENTS[m].prices[i]!;
+        if (!cfg.monumentPlan.instalments) { if (!buy(item, price)) break; continue; }
+        // instalments: every login pays what lies above the reserve; the step stands once price and material are paid
+        const mat = B ? B.material(item, now) : null, total = price + (mat?.cost ?? 0), paid = monPart[item] ?? 0;
+        const amount = Math.min(total - paid, Math.floor(Math.max(0, balance - P.reserve)));
+        if (amount > 0) { pay(`mon:${item}`, amount); monPart[item] = paid + amount; }
+        if ((monPart[item] ?? 0) < total) break;
+        mat?.apply(); owned.add(item); seed.bought!.push({ item, at: now }); bought.push({ item, day, cost: total });
+      }
       // Gemeindevorhaben (vorhaben.ts) — ASSUMPTION: profiles with repeat=true pay each one as soon as its pause is over
       // and the reserve allows; Bauhütte only on a day with a fresh build, paving only for finished roads.
       if (P.repeat) for (const k of VORHABEN_KEYS) {

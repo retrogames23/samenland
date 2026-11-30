@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { simulate } from "./engine";
 import { PROFILES, LOCATIONS } from "./profiles";
+import { MONUMENT_PRICES_NEW } from "../monument-price";
 import { foundingIsolated } from "../founding-roads";
 import type { CharterPath } from "../world";
 import type { SimConfig, SimResult } from "./types";
@@ -20,7 +21,12 @@ const S: Scen[] = [];
  * Nachbarn dem Dorf drei Viertel seines Baulands. Die Validierungsläufe V3, V4 und der Geldmodell-Vergleich stehen
  * deshalb auf 40 Feldern und gründen am 30.11.2026 (ab dann gilt die neue Küstenform, COAST_AREA_SINCE).
  */
-const NEU = { start: "2026-11-30T00:00:00Z", neighbourDistance: 40 } as const;
+/**
+ * Stand 30.11.2026 (main mit D15, öffentlich ab 01.12.2026): Die Läufe zahlen die Monumente zu den D15-Preisen in Raten
+ * (monumentPlan); die D15-Wirkungen rechnet das Spiel ab dem Stichtag ohnehin. D15=0 lässt die Katalogpreise stehen.
+ */
+const D15 = process.env["D15"] === "0" ? {} : { monumentPlan: { instalments: true, prices: Object.fromEntries(Object.entries(MONUMENT_PRICES_NEW).flatMap(([m, ps]) => ps.map((p, i) => [`${m}${i + 1}`, p]))) } };
+const NEU = { start: "2026-11-30T00:00:00Z", neighbourDistance: 40, ...D15 } as const;
 // V1: kein Login, kein Kauf, keine Entscheidung, kein Freibrief; Binnenland, Hügel, Küste; verbunden und isoliert; 730 Tage.
 // ANNAHME: "verbunden" = zwei Nachbardörfer in 15 Feldern Abstand, aber keine eigene Handelsstraße (eine Straße ist eine
 // Spielerentscheidung); "isoliert" = kein Nachbardorf.
@@ -47,7 +53,7 @@ for (const a of process.argv.slice(2).flatMap((x) => x.split(","))) {
   if (p[0] === "V2") S.push({ id: p[1]!, test: "V2", cfg: { profile: P.regelmaessig, charter: p[3] as CharterPath, location: p[2]!, days: +p[4]! + 180, loginUntil: +p[4]!, track: true, built: p[5] ? JSON.parse(Buffer.from(p[5], "base64").toString()) : true } });
   if (p[0] === "X") S.push({ id: p[1]!, test: "V4x", cfg: { profile: P[p[2] as keyof typeof P], charter: p[4] as CharterPath, location: p[3]!, days: 800, stopAfterHanse: 60, track: true, ...(p[5] === "geld" ? {} : { built: true as const }) } });
   // J:<id>:<base64 JSON>: any run — {profile, charter, location, …SimConfig fields}; `built` defaults to true
-  if (p[0] === "J") { const j = JSON.parse(Buffer.from(p[2]!, "base64").toString()); S.push({ id: p[1]!, test: j.test ?? "J", cfg: { days: 800, stopAfterHanse: 60, track: true, built: true, ...j, profile: P[(j.profile ?? "regelmaessig") as keyof typeof P] } }); }
+  if (p[0] === "J") { const j = JSON.parse(Buffer.from(p[2]!, "base64").toString()); S.push({ id: p[1]!, test: j.test ?? "J", cfg: { days: 800, stopAfterHanse: 60, track: true, built: true, ...D15, ...j, profile: P[(j.profile ?? "regelmaessig") as keyof typeof P] } }); }
   if (p[0] === "B") S.push({ id: p[1]!, test: "ANNAHME", cfg: { profile: P.regelmaessig, charter: p[3] as CharterPath, location: p[2]!, days: 800, stopAfterHanse: 60, track: true, built: JSON.parse(Buffer.from(p[4]!, "base64").toString()) } });
 }
 

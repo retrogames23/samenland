@@ -48,6 +48,10 @@ export type SimConfig = {
   /** Force the coastal shape rule for this run: "legacy" = land-share stretch, "area" = equal-area stretch; absent =
    *  by founding date (COAST_AREA_SINCE), as in the game. */
   coastRule?: "legacy" | "area";
+  /** D15 (monument-price.ts, in the game from 2026-12-01): monument step prices for this run (item → Mark; missing =
+   *  catalogue price) and whether a step is paid in instalments at every login. Absent = the catalogue prices in one
+   *  payment, as always. NOTE: the D15 effects themselves follow the game rules by date and map, with or without this. */
+  monumentPlan?: { prices: Record<string, number>; instalments: boolean };
   /** Growth diagnosis (diagnose.ts) on these days and on the last day. */
   diagnoseAt?: number[];
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
