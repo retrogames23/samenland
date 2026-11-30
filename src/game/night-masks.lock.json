@@ -647,6 +647,30 @@
   "decision": "approved",
   "note": "2026-11-10: Gruppe F: im echten Spiel-Renderpfad geprüft, unverändert"
  },
+ "spital1": {
+  "day": "7e13559621076470",
+  "night": "c4093d15012c28f9",
+  "technical": "pass",
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-11-30: Spital-Kette: Tagesgrafik von Stephan Dörner freigegeben (01.12.2026); Maske technisch geprüft, Sichtprüfung der Maske im Spiel durch Lovable steht aus"
+ },
+ "spital2": {
+  "day": "8589a6be411d6f77",
+  "night": "b317e066f4a23759",
+  "technical": "pass",
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-11-30: Spital-Kette: Tagesgrafik von Stephan Dörner freigegeben (01.12.2026); Maske technisch geprüft, Sichtprüfung der Maske im Spiel durch Lovable steht aus"
+ },
+ "spital3": {
+  "day": "e67e5bf93469c269",
+  "night": "b317e066f4a23759",
+  "technical": "pass",
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-11-30: Spital-Kette: Tagesgrafik von Stephan Dörner freigegeben (01.12.2026); Maske technisch geprüft, Sichtprüfung der Maske im Spiel durch Lovable steht aus"
+ },
  "stall": {
   "day": "7a38f874cc62ef48",
   "night": null,
