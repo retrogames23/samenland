@@ -17,7 +17,7 @@ export const MONUMENT_LAB_SINCE = Date.UTC(2026, 11, 1);
 export const MONUMENT_PUBLIC_SINCE = MONUMENT_LAB_SINCE;
 /** No realm (fixtures, simulation): never. */
 export const MONUMENT_SINCE = Date.UTC(2100, 0, 4);
-export const monumentSince = (realm: string | null | undefined) => (realm === "lab" ? MONUMENT_LAB_SINCE : realm ? MONUMENT_PUBLIC_SINCE : MONUMENT_SINCE);
+export const monumentSince = (realm: string | null | undefined) => (globalThis as { __D15_OFF?: boolean }).__D15_OFF ? MONUMENT_SINCE : (realm === "lab" ? MONUMENT_LAB_SINCE : realm ? MONUMENT_PUBLIC_SINCE : MONUMENT_SINCE);
 /** New effects of Dom, Universität and Klostergarten count at instant `at` (never for an earlier instant). */
 export const monumentEffects = (realm: string | null | undefined, at: number) => at >= monumentSince(realm);
 

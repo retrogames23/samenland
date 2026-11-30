@@ -98,7 +98,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   const c0 = Date.parse(cfg.start ?? "2026-11-12T00:00:00Z");
   const [x, y] = LOCATIONS[cfg.location]!.at;
   const way = townCharacter({ x, y }).main;
-  const seed: Seed = { id: `00000000-sim-${P.key}-${cfg.charter}-${cfg.location}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim",
+  const seed: Seed = { id: `00000000-sim-${P.key}-${cfg.charter}-${cfg.location}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: (cfg.realm ?? "europe") as Seed["realm"], user_id: "sim",
     created_at: new Date(c0).toISOString(), ...(cfg.noCharter ? {} : { charter: { path: cfg.charter, at: c0 + DAY } }), bought: [], roads: [], civicRoads: [] };
   const nb = (id: string, dx: number): Seed => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(c0 - 60 * DAY).toISOString() });
   const ND = cfg.neighbourDistance ?? 15;

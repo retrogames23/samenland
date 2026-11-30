@@ -49,6 +49,8 @@ export type SimConfig = {
    *  by founding date (COAST_AREA_SINCE), as in the game. */
   coastRule?: "legacy" | "area";
   /** SCRATCH (Preisprogression): monument step prices for this run and whether a step is paid in instalments. */
+  /** SCRATCH: map of the simulated village (default europe). */
+  realm?: string;
   monumentPlan?: { prices: Record<string, number>; instalments: boolean; share?: number; skip?: string[]; materialScaled?: boolean };
   /** Growth diagnosis (diagnose.ts) on these days and on the last day. */
   diagnoseAt?: number[];
