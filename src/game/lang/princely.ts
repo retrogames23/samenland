@@ -8,6 +8,8 @@ type Text = {
   done: (reward: number) => string;
   rest: string;
   all: string;
+  /** After all 12 decrees once the mayor is already knighted: no more decrees. */
+  knighted: string;
   favour: (n: number, of: number) => string;
   ask: string;
   fail: string;
@@ -38,6 +40,7 @@ export const PRINCELY: Record<Lang, Text> = {
     done: (r) => `„Wohlgetan! Nehmt ${r} Mark aus Unserer Schatulle und Unsere Gunst.“`,
     rest: "„Ruht Euch aus. Morgen haben Wir einen neuen Auftrag für Euch.“",
     all: "„Ihr habt Uns treu gedient. Bald werden Wir Euch zum Ritter schlagen.“",
+    knighted: "„Seid gegrüßt, edler Ritter! Ihr habt all Unsere Erlasse treu erfüllt und tragt Unser Schwert mit Ehre. Weitere Aufträge hat der Hof derzeit nicht für Euch.“",
     favour: (n, of) => `Fürstliche Gunst: ${n} von ${of} Erlassen erfüllt`,
     ask: "Nach Erlassen fragen", fail: "Der Hof konnte Euch gerade nicht anhören.",
     swap: 'Um einen anderen Erlass bitten', swapped: '„Nun gut, dient Uns stattdessen bei Hofe: Sucht den Hofgärtner im Rosengarten und den Stallmeister am Marstall auf. Danach tretet wieder vor Uns.“', wait: '„Ihr habt heute schon um einen anderen Auftrag gebeten.“',
@@ -52,6 +55,7 @@ export const PRINCELY: Record<Lang, Text> = {
     done: (r) => `"Well done! Take ${r} Mark from Our coffer, and Our favour."`,
     rest: "\"Rest now. Tomorrow We shall have a new task for you.\"",
     all: "\"You have served Us faithfully. Soon We shall knight you.\"",
+    knighted: "\"Greetings, noble knight! You have fulfilled all Our decrees and bear Our sword with honour. The court has no further tasks for you at present.\"",
     favour: (n, of) => `Princely favour: ${n} of ${of} decrees fulfilled`,
     ask: "Ask for decrees", fail: "The court could not hear you just now.",
     swap: 'Ask for another decree', swapped: '"Very well, serve Us at court instead: find the gardener in the rose garden and the groom at the stables. Then come before Us again."', wait: '"You already asked for another task today."',
@@ -66,6 +70,7 @@ export const PRINCELY: Record<Lang, Text> = {
     done: (r) => `« Bien joué ! Prenez ${r} marks de Notre cassette, et Notre faveur. »`,
     rest: "« Reposez-vous. Demain Nous aurons une nouvelle mission. »",
     all: "« Vous Nous avez fidèlement servi. Bientôt Nous vous adouberons. »",
+    knighted: "« Salut à vous, noble chevalier ! Vous avez accompli tous Nos décrets et portez Notre épée avec honneur. La cour n'a pas d'autre mission pour vous pour l'instant. »",
     favour: (n, of) => `Faveur princière : ${n} décrets sur ${of} accomplis`,
     ask: "Demander des décrets", fail: "La cour n'a pu vous entendre pour l'instant.",
     swap: 'Demander un autre décret', swapped: '« Soit, servez-Nous plutôt à la cour : trouvez le jardinier dans la roseraie et le palefrenier aux écuries. Puis revenez devant Nous. »', wait: "« Vous avez déjà demandé une autre mission aujourd'hui. »",
@@ -80,6 +85,7 @@ export const PRINCELY: Record<Lang, Text> = {
     done: (r) => `«¡Bien hecho! Tomad ${r} marcos de Nuestro cofre y Nuestro favor.»`,
     rest: "«Descansad. Mañana tendremos una nueva tarea para vos.»",
     all: "«Nos habéis servido con lealtad. Pronto os armaremos caballero.»",
+    knighted: "«¡Salud, noble caballero! Habéis cumplido todos Nuestros decretos y portáis Nuestra espada con honor. Por ahora la corte no tiene más encargos para vos.»",
     favour: (n, of) => `Favor del príncipe: ${n} de ${of} decretos cumplidos`,
     ask: "Pedir decretos", fail: "La corte no pudo oíros ahora.",
     swap: 'Pedir otro decreto', swapped: '«Sea, servidnos en la corte: buscad al jardinero en el rosal y al mozo en las caballerizas. Luego volved ante Nos.»', wait: '«Ya pedisteis otra tarea hoy.»',
@@ -94,6 +100,7 @@ export const PRINCELY: Record<Lang, Text> = {
     done: (r) => `«أحسنت! خذ ${r} مارك من خزانتنا، ولك رضانا.»`,
     rest: "«استرح الآن. غدًا لدينا مهمة جديدة لك.»",
     all: "«لقد خدمتنا بإخلاص. قريبًا نقلّدك الفروسية.»",
+    knighted: "«مرحبًا أيها الفارس النبيل! لقد أنجزت جميع مراسيمنا وتحمل سيفنا بشرف. ليس لدى البلاط مهام أخرى لك في الوقت الحالي.»",
     favour: (n, of) => `رضا الأمير: ${n} من ${of} مراسيم منجزة`,
     ask: "اسأل عن المراسيم", fail: "تعذّر على البلاط سماعك الآن.",
     swap: 'اطلب مرسومًا آخر', swapped: '«حسنًا، اخدمنا في البلاط بدلًا من ذلك: ابحث عن البستاني في حديقة الورد والسائس عند الإسطبل، ثم عُد إلينا.»', wait: '«لقد طلبت مهمة أخرى اليوم بالفعل.»',
@@ -108,6 +115,7 @@ export const PRINCELY: Record<Lang, Text> = {
     done: (r) => `"शाबाश! हमारे ख़ज़ाने से ${r} मार्क और हमारी कृपा लें।"`,
     rest: "\"अब विश्राम करें। कल हमारे पास नया कार्य होगा।\"",
     all: "\"आपने निष्ठा से सेवा की। जल्द ही हम आपको नाइट बनाएँगे।\"",
+    knighted: "\"स्वागत है, कुलीन नाइट! आपने हमारे सभी फ़रमान पूरे किए हैं और सम्मान से हमारी तलवार धारण करते हैं। अभी दरबार के पास आपके लिए और कोई काम नहीं है।\"",
     favour: (n, of) => `राजकृपा: ${of} में से ${n} फ़रमान पूरे`,
     ask: "फ़रमान पूछें", fail: "दरबार अभी आपकी बात नहीं सुन सका।",
     swap: 'दूसरा फ़रमान माँगें', swapped: '"ठीक है, इसके बजाय दरबार में सेवा करें: गुलाब-बाग़ में माली और अस्तबल पर साईस को खोजें। फिर हमारे सामने आएँ।"', wait: '"आप आज पहले ही दूसरा काम माँग चुके हैं।"',
@@ -122,6 +130,7 @@ export const PRINCELY: Record<Lang, Text> = {
     done: (r) => `"干得好！从本王金库领取 ${r} 马克，并受本王恩宠。"`,
     rest: "\"先歇息吧。明日本王另有差遣。\"",
     all: "\"你忠心效力。不久本王将封你为骑士。\"",
+    knighted: "\"欢迎你，高贵的骑士！你已完成本王所有谕令，荣耀地佩着本王之剑。宫廷目前没有新的差事给你。\"",
     favour: (n, of) => `亲王恩宠：已完成 ${n}/${of} 道谕令`,
     ask: "询问谕令", fail: "宫廷此刻无法接见你。",
     swap: '请求另一道诏令', swapped: '"好吧，那就在宫廷为朕效力：去玫瑰园找园丁，去马厩找马夫。然后再来见朕。"', wait: '"你今天已经请求过换一项任务了。"',
@@ -136,6 +145,7 @@ export const PRINCELY: Record<Lang, Text> = {
     done: (r) => `「見事であった！我が金庫より${r}マルクと我が寵愛を授ける。」`,
     rest: "「今は休め。明日、新たな務めを与えよう。」",
     all: "「よく仕えてくれた。まもなくそなたを騎士に叙そう。」",
+    knighted: "「よく来た、高潔なる騎士よ。そなたは我が勅令をすべて果たし、名誉をもって我が剣を帯びている。今は宮廷からそなたに託す務めはない。」",
     favour: (n, of) => `領主の寵愛：勅令 ${n}/${of} 達成`,
     ask: "勅令を尋ねる", fail: "宮廷は今そなたの話を聞けぬ。",
     swap: '別の勅令を願う', swapped: '「よかろう、代わりに宮廷に仕えよ。バラ園の庭師と厩舎の馬丁を訪ね、その後また我が前に参れ。」', wait: '「今日はすでに別の任務を願い出ている。」',

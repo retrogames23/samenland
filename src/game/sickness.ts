@@ -1,4 +1,5 @@
-import { stepsPaid, stepsDone, cathedralDone, CATHEDRAL_WINTER, ORANGERY_SICK, type Seed } from "./world";
+import { stepsPaid, stepsDone, cathedralDone, CATHEDRAL_WINTER, CATHEDRAL_SICK, ORANGERY_SICK, type Seed } from "./world";
+import { monumentEffects } from "./monument-price";
 import { seasonAt } from "./season";
 import { festJoy } from "./weddings";
 import { CULTURE_SICK, BEGINEN_SICK } from "./prosperity";
@@ -20,6 +21,7 @@ export const SPITAL2_SICK = 0.9;
  * Binding sickness chance per household, shared by the live villagers (people.ts sickRate)
  * and the new daily resident tax (resident-tax.ts). Legacy tax before the cutover keeps
  * prosperity.ts sickTaxRate unchanged.
+ *   D15: Klostergarten step 2 counts beside a herb hut, Domspital (Dom step 4) −CATHEDRAL_SICK — both from monumentSince.
  *   risk = (SICK_BASE + SICK_WINTER·winter·(harvest step 3 ? ½ : 1)·(Badestube from gemeinwesenSince ? ½ : 1)·(Dom step 5 ? ⅔ : 1)) · Π(1 − cutᵢ),  cutᵢ = boonᵢ / SICK_BASE
  * Each care factor removes the share of risk it removes from plain summer risk; factors multiply,
  * so every further investment still lowers sickness (no floor that swallows it). Wedding joy: 0.
@@ -28,8 +30,13 @@ export function sickChance(s: Seed, at: number): number {
   if (festJoy(s, at)) return 0;
   const own = (i: string) => (s.bought ?? []).some((b) => b.item === i && b.at <= at);
   const st = (k: Parameters<typeof stepsPaid>[1]) => stepsPaid(s, k, at);
+  // D15 (from monumentSince): the Klostergarten heals beside a herb hut too (its own HERBS_SICK from step 2), and the
+  // finished Domspital (Dom step 4) nurses all year (CATHEDRAL_SICK). Before the cut-over both read exactly as before.
+  const d15 = monumentEffects(s.realm, at);
   const boons = [
-    own("herbs") || st("orangery") >= 2 ? HERBS_SICK : 0,
+    d15 ? (own("herbs") ? HERBS_SICK : 0) : own("herbs") || st("orangery") >= 2 ? HERBS_SICK : 0,
+    d15 && st("orangery") >= 2 ? HERBS_SICK : 0,
+    d15 && cathedralDone(s, at) >= 4 ? CATHEDRAL_SICK : 0,
     own("healer") || own("infirmary") ? HEALER_SICK : 0,
     s.charter?.path === "culture" && s.charter.at <= at ? CULTURE_SICK : 0,
     own("beginen") ? BEGINEN_SICK : 0,

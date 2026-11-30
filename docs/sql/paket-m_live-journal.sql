@@ -1,4 +1,6 @@
 -- Masterplan Wirtschaftsumbau v7.0, Paket M – die eine noch fehlende lesende Abfrage.
+-- AUSGEFÜHRT von Lovable am 28.11.2026, 23:39:31 UTC: alle sechs eingespielt, Hash und Zeit gleich (IDs 161–165 und 170).
+-- Ergebnis: docs/hochzeitspaket-betrieb.md. Muss nicht erneut laufen.
 -- NUR LESEND (READ ONLY, endet mit ROLLBACK). Führt nichts aus, ändert nichts.
 -- Liest die Einträge von 0159–0163 und 0168 aus drizzle.__drizzle_migrations und vergleicht sie mit den Dateien in
 -- `main` (SHA-256 der Migrationsdatei = hash; `when` im Migrationsjournal = created_at).
