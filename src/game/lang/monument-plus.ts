@@ -48,3 +48,16 @@ export const MONUMENT_PLUS: Record<Lang, Text> = {
     orangery: "さらに：第2段階を支払うと、薬草小屋があっても庭園が病を癒やします――病気の危険が4分の1減ります。完成すると、より多くの世帯を養います――食料の建物の4分の1に相当します。",
   },
 };
+
+/** Marktbrunnen 3 had no rule effect until the switch (monument-price.ts FOUNTAIN_FOOD, D5): shown under its description where it counts. */
+type More = { fountain: string };
+export const BUILDING_PLUS: Record<Lang, More> = {
+  de: { fountain: "Dazu: Die fertige Brunnensäule (Abschnitt 3) bringt sauberes Wasser auf den Markt: mehr Platz für Haushalte, wie ein Viertel eines Versorgungsbaus." },
+  en: { fountain: "In addition: the finished fountain column (stage 3) brings clean water to the market: more room for households, like a quarter of a supply building." },
+  fr: { fountain: "En plus : la colonne de la fontaine achevée (étape 3) amène de l'eau pure au marché : plus de place pour les foyers, comme un quart de bâtiment d'approvisionnement." },
+  es: { fountain: "Además: la columna de la fuente terminada (fase 3) lleva agua limpia al mercado: más sitio para hogares, como un cuarto de edificio de abastecimiento." },
+  ar: { fountain: "إضافةً: عمود النافورة بعد اكتماله (المرحلة 3) يجلب ماءً نقيًا إلى السوق: متسع أكبر للأسر، مثل ربع مبنى تموين." },
+  hi: { fountain: "साथ ही: पूरा बना फव्वारा-स्तंभ (चरण 3) बाज़ार में साफ़ पानी लाता है: परिवारों के लिए अधिक जगह, चौथाई आपूर्ति-भवन की तरह।" },
+  zh: { fountain: "此外：建成的喷泉立柱（第3期）为集市带来净水：可容纳更多住户，相当于四分之一座供给建筑。" },
+  ja: { fountain: "さらに：完成した噴水の柱（第3段階）が市場に清らかな水をもたらします：供給の建物の4分の1に相当する分、より多くの世帯が住めます。" },
+};

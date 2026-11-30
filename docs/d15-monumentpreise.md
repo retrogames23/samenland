@@ -2,8 +2,11 @@
 
 Stand: 29.11.2026. Entscheidung von Stephan (D15): höhere Monumentpreise nach Variante F; Dom, Universität und
 Klostergarten (Orangerie) erhalten einen tatsächlichen Nutzen; Ziel ist die Entwicklung bis zur Hansestadt.
-**Status (30.11.2026): PR #85 gemergt (`f903e1d`); 0172–0174 eingespielt und veröffentlicht (Angabe Stephan, Live-Stand
-`df6f08e`). Öffentliche Aktivierung: Migration 0176 im PR – nicht gemergt, nicht eingespielt, nicht veröffentlicht.**
+**Status (30.11.2026): PR #85 gemergt (`f903e1d`); 0172–0174 eingespielt und veröffentlicht. Öffentliche Aktivierung:
+PR #86 gemergt (`554a64e`); 0176, 0177 und die Begleitmigration 0178 eingespielt (Live-IDs 178, 179, 180; Hash und
+Zeitstempel von 0176/0177 wie in `main`), Vorher-Prüfung 6/6 (11:18 UTC), Nachher-Prüfung 6/6 (11:20 UTC), Bestand
+unverändert (1.509 Kaufzeilen, Summe 417.660), veröffentlicht 11:20:59 UTC (Bericht Lovable). Nicht erneut einspielen.
+Die Prüfskripte liefen in Einzelteilen, weil der Lesezugang `monument_price_since` nicht ausführen darf.**
 
 ## Was gilt ab wann
 
@@ -12,7 +15,7 @@ Ein Schalter für alles: `monumentSince(realm)` (TypeScript) = `monument_price_s
 | Karte | Stichtag |
 |---|---|
 | `lab` | 01.12.2026, 00:00 UTC (0172) |
-| `europe`, `us-west`, `us-east`, `asia` und alle Überlaufkarten | **derselbe Stichtag, 01.12.2026, 00:00 UTC** (Migration 0176; bis sie eingespielt ist: Platzhalter 04.01.2100) |
+| `europe`, `us-west`, `us-east`, `asia` und alle Überlaufkarten | **derselbe Stichtag, 01.12.2026, 00:00 UTC** (Migration 0176, eingespielt) |
 | ohne Karte (Test-Fixtures, Offline-Simulation) | nie (Platzhalter) |
 
 Vor dem Stichtag rechnet jeder Kauf und jede Wirkung exakt wie bisher.
