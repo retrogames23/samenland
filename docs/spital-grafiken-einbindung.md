@@ -16,7 +16,7 @@ sichtbar**: Ein Gemeindebau hat bisher kein Kartenobjekt, und sein Standort ist 
 | Implementierung | dieser PR: Dateien, Register, Lock, Tests. **Nicht gemergt** |
 | Migration | keine |
 | Publish / Aktivierung | keine; Gemeindebauten bleiben öffentlich nicht aktiv (P6 offen) |
-| Abnahme | Tagesgrafiken visuell von Stephan freigegeben. Sichtprüfung der Masken und der Darstellung im Spiel: offen (Lovable) |
+| Abnahme | Alle drei Tagesgrafiken und alle drei Nachtmasken von Stephan ausdrücklich freigegeben (01.12.2026). Sichtprüfung der Nachtmasken durch Lovable am 30.11.2026 ohne Befund abgeschlossen. Darstellung auf der Karte: offen, erst mit G0 prüfbar |
 
 ## 2. Asset-Inventar
 
@@ -44,17 +44,22 @@ Datei, weil der Maskentest eine Maske nie zwei Tagesbildern zuordnet.
 - **Bewusst getrennt von der Karten-Tabelle `sprites`:** Eine Spitalstufe ist kein `Kind`. Sie wird nicht platziert,
   nicht gezeichnet und nicht vorgeladen. So lädt kein Spieler 370 kB für Bauten, die er nicht sehen kann, und die
   G0-Umsetzung bleibt frei, wie eine Stufe auf die Kachel kommt.
-- **Lock** (`src/game/night-masks.lock.json`): drei Einträge mit `technical: pass`, `visual: uninspected`,
-  `decision: open`. Auf `approved` setzt sie erst ein Mensch, der Tagesbild, Maske und Überlagerung im Spiel bzw. im
-  Figuren-Labor gesehen hat (`bun scripts/night-masks-approve.ts spital1 approved "<Vermerk>"`).
+- **Lock** (`src/game/night-masks.lock.json`): drei Einträge mit `technical: pass`, `visual: inspected`,
+  `decision: approved`, gesetzt mit `scripts/night-masks-approve.ts`. Grundlage: die Sichtprüfung der Nachtmasken durch
+  Lovable (30.11.2026, ohne Befund) und Stephans ausdrückliche Freigabe aller drei Tagesgrafiken und Nachtmasken
+  (01.12.2026). Die Sichtprüfung hat Stephan mitgeteilt; ein eigener Prüfbericht von Lovable liegt diesem PR nicht bei.
 - **Regeln:** eine Zeile in `src/assets/sprites/AGENTS.md`; `docs/assets-inventar.md` fortgeschrieben.
 
-## 4. Sichtprüfung durch Lovable
+## 4. Sichtprüfung und Freigabe
 
-Auf der Karte ist nichts zu sehen. Prüfbar sind die Bilder im Figuren-Labor: Spiel mit `?figs` öffnen, Taste **P**,
-Karte **Nachtmasken**, Suche `spital`. Dort stehen je Stufe Tagesbild, Maske und Überlagerung mit Zoom bis 8-fach.
-Die Prüfung im echten Kartenrenderer (Größe neben Nachbarbauten, Kontaktschatten, Baustelle, Zoomstufen, Mobil) ist erst
-mit der G0-Umsetzung möglich.
+- **Nachtmasken:** menschliche Sichtprüfung durch Lovable am 30.11.2026 für alle drei Stufen vollständig und ohne
+  Befund abgeschlossen (Mitteilung von Stephan, 01.12.2026).
+- **Freigabe:** Stephan hat am 01.12.2026 alle drei Tagesgrafiken und alle drei Nachtmasken ausdrücklich freigegeben.
+- **Weiter offen:** Auf der Karte ist nichts zu sehen. Die Prüfung im echten Kartenrenderer (Größe neben Nachbarbauten,
+  Kontaktschatten, Baustelle, Zoomstufen, Mobil) ist erst mit der G0-Umsetzung möglich.
+
+Die Paare lassen sich jederzeit im Figuren-Labor ansehen: Spiel mit `?figs` öffnen, Taste **P**, Karte **Nachtmasken**,
+Suche `spital`. Dort stehen je Stufe Tagesbild, Maske und Überlagerung mit Zoom bis 8-fach.
 
 ## 5. Verbindliche Entscheidungen von Stephan zu dieser Kette
 
