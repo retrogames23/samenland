@@ -2,7 +2,8 @@
 
 Stand: 29.11.2026. Entscheidung von Stephan (D15): höhere Monumentpreise nach Variante F; Dom, Universität und
 Klostergarten (Orangerie) erhalten einen tatsächlichen Nutzen; Ziel ist die Entwicklung bis zur Hansestadt.
-**Status: Code und Migration im PR; nicht gemergt, nicht eingespielt, nicht veröffentlicht.**
+**Status (30.11.2026): PR #85 gemergt (`f903e1d`); 0172–0174 eingespielt und veröffentlicht (Angabe Stephan, Live-Stand
+`df6f08e`). Öffentliche Aktivierung: Migration 0176 im PR – nicht gemergt, nicht eingespielt, nicht veröffentlicht.**
 
 ## Was gilt ab wann
 
@@ -10,10 +11,29 @@ Ein Schalter für alles: `monumentSince(realm)` (TypeScript) = `monument_price_s
 
 | Karte | Stichtag |
 |---|---|
-| `lab` | 01.12.2026, 00:00 UTC |
-| `europe`, `us-west`, `us-east`, `asia` und alle Überlaufkarten | Platzhalter 04.01.2100 (öffentliche Aktivierung: eigene Migration mit eigener Freigabe, P6 / D7) |
+| `lab` | 01.12.2026, 00:00 UTC (0172) |
+| `europe`, `us-west`, `us-east`, `asia` und alle Überlaufkarten | **derselbe Stichtag, 01.12.2026, 00:00 UTC** (Migration 0176; bis sie eingespielt ist: Platzhalter 04.01.2100) |
+| ohne Karte (Test-Fixtures, Offline-Simulation) | nie (Platzhalter) |
 
-Vor dem Stichtag und auf jeder öffentlichen Karte rechnet jeder Kauf und jede Wirkung exakt wie bisher.
+Vor dem Stichtag rechnet jeder Kauf und jede Wirkung exakt wie bisher.
+
+### Öffentliche Aktivierung (Migration 0176)
+
+- Setzt nur `monument_price_since` für jede Karte auf den Lab-Stichtag; TypeScript: `monumentSince` (`MONUMENT_PUBLIC_SINCE`
+  = `MONUMENT_LAB_SINCE`). Keine Preisliste, keine Regel, keine Zeile, kein Kontostand, kein Steuerbeleg wird angefasst.
+- **Warum 01.12.2026, 00:00 UTC der früheste sichere Zeitpunkt ist:** (1) Datenbank und Client müssen den Stichtag
+  beide kennen, bevor er eintritt – sonst zeigt der Client Preise, die die Datenbank nicht bucht, oder Spieler kaufen
+  nach dem Stichtag noch zum alten Preis. (2) Er fällt auf einen UTC-Tageswechsel: Jeder Steuertag rechnet ganz nach
+  der alten oder ganz nach der neuen Regel. (3) Lab und öffentliche Welten haben damit denselben Stichtag, ohne dass
+  der bereits eingespielte Lab-Schalter verschoben wird. Der nächste Tageswechsel nach dem 30.11. ist genau dieser.
+- **Vorprüfung in der Migration** (Abbruch ohne Änderung): 0172 eingespielt; lab auf dem Stichtag; jede vorhandene
+  öffentliche Karte noch auf dem Platzhalter; seit dem Stichtag auf keiner öffentlichen Karte eine Monumentstufe zum
+  alten Preis gekauft; keine öffentliche Ratenzeile.
+- **Reihenfolge für Lovable (vor dem 01.12., 00:00 UTC):** `docs/sql/0176/01_vorher.sql` (6 Prüfungen) → `0176` und
+  `0177` einspielen → `docs/sql/0176/02_nachher.sql` (6 Prüfungen) → Publish. Erwarteter Hash 0176: `1f654866797d73118b50de65edde3e71977856a531389ae0160b47a1fa69e809`.
+  Wird erst nach dem Stichtag eingespielt und meldet die Vorprüfung einen Kauf seit dem Stichtag: nicht einspielen, melden.
+- **Bestandsschutz:** unverändert die Regel aus 0172 – ein Monument, dessen Stufe 1 vor dem Stichtag gekauft wurde,
+  wird zu alten Preisen fertig. `01_vorher.sql` listet je Welt die begonnenen Monumente.
 
 ## Preise (für Monumente, deren erste Stufe ab dem Stichtag gekauft wird)
 

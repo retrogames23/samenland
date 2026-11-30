@@ -66,8 +66,10 @@ d("D15 Monumentpreise, Raten, Bestandsschutz, Material (0172, complete schema)",
   });
   const balance = async (v: V) => (await sql`select public.village_balance(${v.id}) b`)[0]!["b"] as number;
   const stock = async (v: V) => (await sql`select public.resource_stock(${v.id}, 'wood') w, public.resource_stock(${v.id}, 'stone') s`)[0] as unknown as { w: number; s: number };
-  const activateLab = () => sql.unsafe(`CREATE OR REPLACE FUNCTION public.monument_price_since(_realm text) RETURNS timestamptz LANGUAGE sql IMMUTABLE SET search_path TO 'public'
-    AS $$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2026-11-20 00:00:00+00' ELSE timestamptz '2100-01-04 00:00:00+00' END $$`);
+  /** The clock cannot be moved, so the test moves the switch: every map on one instant, in the past (active) or far ahead (before the cut-over). */
+  const setSince = (ts: string) => sql.unsafe(`CREATE OR REPLACE FUNCTION public.monument_price_since(_realm text) RETURNS timestamptz LANGUAGE sql IMMUTABLE SET search_path TO 'public'
+    AS $$ SELECT CASE WHEN _realm IS NULL OR _realm = '' THEN timestamptz '2100-01-04 00:00:00+00' ELSE timestamptz '${ts}' END $$`);
+  const activateLab = () => setSince("2026-11-20 00:00:00+00");
 
   it("D0 Prüfpaket: 01_vorher auf dem Stand vor 0172 und 02_nachher auf dem vollständigen Stand zeigen nur ok; die Migration lässt sich wiederholen", async () => {
     const before = `${DB}_vor`;
@@ -90,14 +92,79 @@ d("D15 Monumentpreise, Raten, Bestandsschutz, Material (0172, complete schema)",
     } finally { await q.end(); await dropDatabase(BASE!, before); }
   }, 180000);
 
-  it("D1 Auslieferung: Schalter lab = 01.12.2026, öffentlich = 04.01.2100; Begleitmigration; Preislisten in Datenbank und TypeScript gleich der Tabelle", async () => {
+  it("D6 Migration 0176 (öffentliche Aktivierung): prüft vor der Änderung, bricht bei Abweichung ohne Änderung ab, lässt sich wiederholen; Prüfpaket", async () => {
+    const name = `${DB}_pub`;
+    const q = postgres(await buildFullSchema(BASE!, name, "0175_market_sales_server_only"), { max: 1, onnotice: () => {} });
+    const since = async (r: string) => ((await q`select public.monument_price_since(${r}) t`)[0]!["t"] as Date).toISOString();
+    const M = migration("0176_monumentpreise_oeffentlich"), PH = "2100-01-04T00:00:00.000Z", CUT = "2026-12-01T00:00:00.000Z";
+    const paket = async (file: string) => {
+      const text = readFileSync(new globalThis.URL(`../../docs/sql/0176/${file}`, import.meta.url), "utf8");
+      expect(text).toMatch(/^BEGIN TRANSACTION READ ONLY;$/m);
+      expect(text.trimEnd().endsWith("ROLLBACK;")).toBe(true);
+      expect(text).toContain(createHash("sha256").update(M).digest("hex"));
+      return ((await q.unsafe(text)) as unknown as Record<string, unknown>[][]).flat().filter((r) => r["art"] === "pruefung") as { pruefung: string; ok: boolean }[];
+    };
+    try {
+      const tags = journalTags();
+      await journal(q, tags.slice(0, tags.indexOf("0176_monumentpreise_oeffentlich")));
+      expect([await since("lab"), await since("europe")]).toEqual([CUT, PH]);
+      const id = uid(), owner = uid();
+      const seed = async (realm: string) => { const sid = uid(); await q.begin(async (tx) => { await tx`set local session_replication_role = replica`;
+        await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm) values (${sid}, ${uid()}, 'T', ${"P" + n}, ${100 + (n % 80) * 5}, 300, ${realm})`; }); return sid; };
+      const row = (sid: string, item: string, at: string) => q.begin(async (tx) => { await tx`set local session_replication_role = replica`;
+        await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${sid}, ${owner}, ${item}, 800, ${at})`; });
+      void id;
+      const eu = await seed("europe-2"), lab = await seed("lab");
+      // allowed and untouched: old public purchases before the cut-over, and lab purchases after it
+      await row(eu, "cathedral1", "2026-11-30T23:59:59Z"); await row(lab, "theater1", "2026-12-02T00:00:00Z");
+      const vor = await paket("01_vorher.sql");
+      expect(vor.length).toBeGreaterThanOrEqual(6);
+      expect(vor.filter((r) => !r.ok)).toEqual([]);
+      // a) a public monument step bought at the old price after the cut-over: abort, nothing changed
+      await row(eu, "cathedral2", "2026-12-01T00:00:00Z");
+      expect(await err(q.unsafe(M))).toMatch(/D15 0176: nach dem Stichtag/);
+      expect((await paket("01_vorher.sql")).filter((r) => !r.ok).length).toBe(1);
+      expect([await since("lab"), await since("europe"), await since("europe-2")]).toEqual([CUT, PH, PH]);
+      await q`delete from public.purchases where seed_id = ${eu} and item = 'cathedral2'`;
+      // b) a public instalment row already exists: abort
+      await row(eu, "cathedral2:r1", "2026-11-30T12:00:00Z");
+      expect(await err(q.unsafe(M))).toMatch(/D15 0176: auf einer öffentlichen Karte existiert bereits eine Monumentrate/);
+      await q`delete from public.purchases where seed_id = ${eu} and item = 'cathedral2:r1'`;
+      // c) lab not on the expected date: abort
+      await q.unsafe(`CREATE OR REPLACE FUNCTION public.monument_price_since(_realm text) RETURNS timestamptz LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2026-12-05 00:00:00+00' ELSE timestamptz '2100-01-04 00:00:00+00' END $$`);
+      expect(await err(q.unsafe(M))).toMatch(/D15 0176: lab steht nicht auf dem Stichtag/);
+      await q.unsafe(migration("0172_monumentpreise_d15").match(/CREATE OR REPLACE FUNCTION public\.monument_price_since[\s\S]*?END \$\$;/)![0]);
+      expect([await since("lab"), await since("europe")]).toEqual([CUT, PH]);
+      // success: every map on the cut-over; no row and no balance touched; a second run changes nothing
+      const snap = async () => (await q`select md5(coalesce(string_agg(id::text || item || cost::text || created_at::text, ',' order by id), '')) h, count(*)::int c from public.purchases`)[0];
+      const before = await snap();
+      await q.unsafe(M); await q.unsafe(migration("0177_begleitmigration_0177"));
+      for (const r of ["lab", "europe", "us-west", "us-east", "asia", "europe-2", "asia-7"]) expect(await since(r), r).toBe(CUT);
+      expect(await snap()).toEqual(before);
+      const def = async () => (await q`select md5(pg_get_functiondef('public.monument_price_since(text)'::regprocedure)) h`)[0]!["h"];
+      const once = await def();
+      await q.unsafe(M);
+      expect(await def()).toBe(once);
+      expect(await q`select has_function_privilege('authenticated', 'public.monument_price_since(text)', 'EXECUTE') a, has_function_privilege('service_role', 'public.monument_price_since(text)', 'EXECUTE') s`).toEqual([{ a: false, s: true }]);
+      await journal(q, ["0176_monumentpreise_oeffentlich", "0177_begleitmigration_0177"]);
+      const nach = await paket("02_nachher.sql");
+      expect(nach.length).toBeGreaterThanOrEqual(6);
+      expect(nach.filter((r) => !r.ok)).toEqual([]);
+    } finally { await q.end(); await dropDatabase(BASE!, name); }
+  }, 180000);
+
+  it("D1 Auslieferung: Schalter 01.12.2026 auf jeder Karte (0176: öffentlich = lab); Begleitmigrationen; Preislisten in Datenbank und TypeScript gleich der Tabelle", async () => {
     const tags = journalTags(), at = tags.indexOf("0172_monumentpreise_d15");
     expect(tags[at + 1]).toBe("0173_begleitmigration_0173");
     expect(migration("0173_begleitmigration_0173")).toBe("SELECT 1;");
     const since = async (r: string) => ((await sql`select public.monument_price_since(${r}) t`)[0]!["t"] as Date).getTime();
     expect(await since("lab")).toBe(MONUMENT_LAB_SINCE);
     expect(MONUMENT_LAB_SINCE).toBe(Date.UTC(2026, 11, 1));
-    for (const r of ["europe", "us-west", "us-east", "asia", "europe-2", "asia-2"]) { expect(await since(r)).toBe(MONUMENT_SINCE); expect(monumentSince(r)).toBe(MONUMENT_SINCE); }
+    expect(tags[tags.indexOf("0176_monumentpreise_oeffentlich") + 1]).toBe("0177_begleitmigration_0177");
+    expect(migration("0177_begleitmigration_0177")).toBe("SELECT 1;");
+    for (const r of ["europe", "us-west", "us-east", "asia", "europe-2", "us-west-2", "us-east-2", "asia-2"]) { expect(await since(r), r).toBe(MONUMENT_LAB_SINCE); expect(monumentSince(r), r).toBe(MONUMENT_LAB_SINCE); }
+    expect(((await sql`select public.monument_price_since(null) t`)[0]!["t"] as Date).getTime()).toBe(MONUMENT_SINCE);
+    expect(monumentSince(null)).toBe(MONUMENT_SINCE);
     // the binding table of the order (D15, Variante F), step by step
     const TABLE: Record<string, number[]> = {
       belfry: [400, 500, 600, 700], harvest: [4500, 6000, 7500], guildtower: [4500, 6000, 7500], lighthouse: [450, 6000, 7500], theater: [5000, 7000, 9000],
@@ -115,7 +182,8 @@ d("D15 Monumentpreise, Raten, Bestandsschutz, Material (0172, complete schema)",
     expect((await sql`select public.monument_base_price('hunter') p`)[0]!["p"]).toBeNull();
   });
 
-  it("D2 öffentliche Karte (Schalter 2100): alter Preis, kein Ratenweg, nichts ändert sich", async () => {
+  it("D2 vor dem Stichtag (jede Karte): alter Preis, kein Ratenweg, nichts ändert sich", async () => {
+    await setSince("2099-01-01 00:00:00+00");
     const v = await village({ realm: "europe" });
     const b0 = await balance(v);
     expect((await buy(v, "cathedral1", null, true)).cost).toBe(800);
@@ -204,5 +272,11 @@ d("D15 Monumentpreise, Raten, Bestandsschutz, Material (0172, complete schema)",
     // begun exactly at the cut-over instant: new price
     const edge = await village({ had: [["theater1", "2026-11-20T00:00:00Z"]] });
     expect((await buy(edge, "theater2")).cost).toBe(7000);
+    // a public map counts exactly like lab: old monument old price, new monument new price, instalments open
+    const pub = await village({ realm: "europe", had: [["cathedral1", "2026-11-10T00:00:00Z"]] });
+    expect((await buy(pub, "cathedral2")).cost).toBe(1000);
+    expect((await buy(pub, "theater1:r1", 1000)).cost).toBe(1000);
+    expect((await buy(pub, "theater1", null, true)).cost).toBe(4000);
+    expect((await buy(pub, "exchange1", null, true)).cost).toBe(24500);
   });
 });

@@ -18,7 +18,9 @@ import {
 } from "./monument-price";
 
 const DAY = 864e5, S = MONUMENT_LAB_SINCE, T = Date.parse("2027-06-02T06:00:00Z");   // summer, well after the cut-over
-const town = (items: [string, number][], realm: string | undefined = "lab", id = "d15"): Seed => ({ id, name: "D", owner: "o", hue: 1, x: 400, y: 540, user_id: "u", realm,
+/** No realm: the old rules (fixtures, simulation). town(…, NONE) is the reference for "as before". */
+const NONE = null;
+const town = (items: [string, number][], realm: string | null | undefined = "lab", id = "d15"): Seed => ({ id, name: "D", owner: "o", hue: 1, x: 400, y: 540, user_id: "u", realm,
   created_at: "2025-01-01T00:00:00Z", bought: items.map(([item, at]) => ({ item, at, ...(/^(cathedral|university|orangery)1$/.test(item) ? { x: 404, y: 543 } : {}) })) } as Seed);
 const steps = (key: string, n: number, at: number): [string, number][] => Array.from({ length: n }, (_, i) => [`${key}${i + 1}`, at + i] as [string, number]);
 const BASE: [string, number][] = [["herbs", T - 900 * DAY], ["healer", T - 900 * DAY], ["fisher", T - 900 * DAY], ["hunter", T - 900 * DAY], ["granary", T - 900 * DAY]];
@@ -26,13 +28,16 @@ const doneAt = (s: Seed, key: "cathedral" | "university" | "orangery", i: number
 const LAND = new Map<Kind, unknown[]>([["field", Array.from({ length: 2000 })]]);
 
 describe("D15 Preise, Stichtag, Bestandsschutz", () => {
-  it("Schalter: lab 01.12.2026, jede andere Karte Platzhalter 2100", () => {
+  it("Schalter: 01.12.2026 auf jeder Karte (lab und öffentlich); ohne Karte (Fixtures, Simulation) nie", () => {
     expect(S).toBe(Date.UTC(2026, 11, 1));
     expect(monumentSince("lab")).toBe(S);
-    for (const r of ["europe", "us-west", "us-east", "asia", "europe-2", undefined, null]) expect(monumentSince(r)).toBe(MONUMENT_SINCE);
+    for (const r of ["europe", "us-west", "us-east", "asia", "europe-2", "us-west-2", "asia-3"]) expect(monumentSince(r)).toBe(S);   // 0176: public = lab
+    for (const r of [undefined, null, ""]) expect(monumentSince(r)).toBe(MONUMENT_SINCE);
     expect(monumentEffects("lab", S - 1)).toBe(false);
     expect(monumentEffects("lab", S)).toBe(true);
-    expect(monumentEffects("europe", T)).toBe(false);
+    expect(monumentEffects("europe", S - 1)).toBe(false);
+    expect(monumentEffects("europe", S)).toBe(true);
+    expect(monumentEffects(undefined, T)).toBe(false);
   });
   it("alte Preisliste = MONUMENTS (Materialbasis); neue Liste = Variante F; Glockenturm, Leuchtturm 1 und Oper unverändert", () => {
     for (const [k, m] of Object.entries(MONUMENTS)) expect(MONUMENT_PRICES_OLD[k]).toEqual(m.prices);
@@ -42,7 +47,7 @@ describe("D15 Preise, Stichtag, Bestandsschutz", () => {
     expect(MONUMENT_PRICES_NEW["cathedral"]).toEqual([28000, 35000, 42000, 49000, 56000]);
     expect(MONUMENT_PRICES_NEW["orangery"]).toEqual([17500, 24500, 31500]);
   });
-  it("neu begonnen nach dem Stichtag: neuer Preis; vorher begonnen: alter Preis bis zur letzten Stufe; öffentlich: immer alt", () => {
+  it("neu begonnen nach dem Stichtag: neuer Preis; vorher begonnen: alter Preis bis zur letzten Stufe; öffentlich wie lab", () => {
     expect(monumentStepPrice("cathedral1", [], "lab", S - 1)).toBe(800);
     expect(monumentStepPrice("cathedral1", [], "lab", S)).toBe(28000);
     const old = [{ item: "cathedral1", at: S - 1 }], neu = [{ item: "cathedral1", at: S }];
@@ -50,7 +55,9 @@ describe("D15 Preise, Stichtag, Bestandsschutz", () => {
     expect(monumentOldPrice("cathedral5", old, "lab", T)).toBe(true);
     expect(monumentStepPrice("cathedral5", neu, "lab", T)).toBe(56000);
     expect(monumentStepPrice("university2", old, "lab", T)).toBe(31500);        // another monument, not begun: new
-    expect(monumentStepPrice("cathedral3", neu, "europe", T)).toBe(1200);
+    expect(monumentStepPrice("cathedral3", neu, "europe", T)).toBe(42000);
+    expect(monumentStepPrice("cathedral3", old, "europe", T)).toBe(1200);
+    expect(monumentStepPrice("cathedral3", neu, undefined, T)).toBe(1200);
     expect(monumentStepPrice("lighthouse1", [], "lab", T)).toBe(450);
     expect(monumentStepPrice("hunter", [], "lab", T)).toBeNaN();
   });
@@ -69,7 +76,8 @@ describe("D15 Preise, Stichtag, Bestandsschutz", () => {
     expect(countsAsBuilding("cathedral2:r1")).toBe(false);
     expect(monumentInstalments("lab", S - 1)).toBe(false);
     expect(monumentInstalments("lab", S)).toBe(true);
-    expect(monumentInstalments("europe", T)).toBe(false);
+    expect(monumentInstalments("europe", T)).toBe(true);
+    expect(monumentInstalments(undefined, T)).toBe(false);
     const s = town([...BASE, ["cathedral1", T - 5 * DAY], ["cathedral2:r1", T - 4 * DAY]]);
     const ev = chronicleEvents(s, [s], T - 6 * DAY, T).events;
     expect(ev.some((e) => e.code === "bought" && e.item === "cathedral2:r1")).toBe(false);
@@ -86,8 +94,8 @@ describe("D15 Wirkungen von Dom, Klostergarten und Universität (ab Stichtag, nu
     const paidOnly = town([...BASE, ...steps("cathedral", 4, T - 1)]);
     expect(cathedralDone(paidOnly, T)).toBeLessThan(4);
     expect(sickChance(paidOnly, T)).toBeCloseTo(plain, 12);
-    const pub = town([...BASE, ...steps("cathedral", 4, T - 600 * DAY)], "europe");
-    expect(sickChance(pub, T)).toBeCloseTo(sickChance(town(BASE, "europe"), T), 12);
+    const pub = town([...BASE, ...steps("cathedral", 4, T - 600 * DAY)], NONE);
+    expect(sickChance(pub, T)).toBeCloseTo(sickChance(town(BASE, NONE), T), 12);
     const early = town([...BASE, ...steps("cathedral", 4, S - 400 * DAY)]);
     expect(cathedralDone(early, S - DAY)).toBe(4);
     expect(sickChance(early, S - DAY)).toBeCloseTo(sickChance(town(BASE), S - DAY), 12);
@@ -99,7 +107,9 @@ describe("D15 Wirkungen von Dom, Klostergarten und Universität (ab Stichtag, nu
     expect(foodCapacity(s, LAND, T) - foodCapacity(none, LAND, T)).toBe(Math.floor(land * FEED_HEALTH_ITEM * DOM_CAPACITY));
     expect(foodCapacity(s, LAND, T) / foodCapacity(none, LAND, T)).toBeGreaterThan(1.03);
     expect(foodCapacity(town([...BASE, ...steps("cathedral", 4, T - 1)]), LAND, T)).toBe(foodCapacity(none, LAND, T));          // paid, not built
-    expect(foodCapacity(town([...BASE, ...steps("cathedral", 4, T - 600 * DAY)], "europe"), LAND, T)).toBe(foodCapacity(town(BASE, "europe"), LAND, T));
+    expect(foodCapacity(town([...BASE, ...steps("cathedral", 4, T - 600 * DAY)], NONE), LAND, T)).toBe(foodCapacity(town(BASE, NONE), LAND, T));
+    // public maps count exactly like lab
+    expect(foodCapacity(town([...BASE, ...steps("cathedral", 4, T - 600 * DAY)], "europe"), LAND, T)).toBe(foodCapacity(s, LAND, T));
   });
   it("Klostergarten: heilt ab Bezahlung von Abschnitt 2 auch neben einer Kräuterhütte (ein Viertel weniger); vollendet ernährt er Haushalte wie ein Viertel Nahrungsgebäude", () => {
     const plain = sickChance(town(BASE), T);
@@ -108,8 +118,9 @@ describe("D15 Wirkungen von Dom, Klostergarten und Universität (ab Stichtag, nu
     // without a herb hut it still replaces one, exactly as before
     const noHerbs = BASE.filter(([i]) => i !== "herbs");
     expect(sickChance(town([...noHerbs, ...steps("orangery", 2, T - 1)]), T)).toBeCloseTo(plain, 12);
-    // public maps: beside a herb hut nothing changes (old rule)
-    expect(sickChance(town([...BASE, ...steps("orangery", 2, T - 1)], "europe"), T)).toBeCloseTo(sickChance(town(BASE, "europe"), T), 12);
+    // without a realm (old rule): beside a herb hut nothing changes; a public map counts like lab
+    expect(sickChance(town([...BASE, ...steps("orangery", 2, T - 1)], NONE), T)).toBeCloseTo(sickChance(town(BASE, NONE), T), 12);
+    expect(sickChance(town([...BASE, ...steps("orangery", 2, T - 1)], "asia"), T)).toBeCloseTo(sickChance(two, T), 12);
     const full = town([...BASE, ...steps("orangery", 3, T - 600 * DAY)]), none = town(BASE), land = 8 + 0.25 * 2000;
     expect(stepsDone(full, "orangery", T)).toBe(3);
     expect(foodCapacity(full, LAND, T) - foodCapacity(none, LAND, T)).toBe(Math.floor(land * FEED_FOOD_ITEM * ORANGERY_FOOD));
@@ -125,7 +136,8 @@ describe("D15 Wirkungen von Dom, Klostergarten und Universität (ab Stichtag, nu
       const s = town([...BASE, ...steps("university", k, T - 900 * DAY)]);
       expect(universityDone(s, T)).toBe(k);
       // step 4 also brings its two civic works (unchanged rule), so compare against the same town before the cut-over
-      const legacy = prosperityAt(town([...BASE, ...steps("university", k, T - 900 * DAY)], "europe"), T, cit);
+      const legacy = prosperityAt(town([...BASE, ...steps("university", k, T - 900 * DAY)], NONE), T, cit);
+      expect(prosperityAt(town([...BASE, ...steps("university", k, T - 900 * DAY)], "us-east"), T, cit)).toBe(prosperityAt(s, T, cit));
       expect(prosperityAt(s, T, cit) - legacy).toBeCloseTo(UNIVERSITY_PROSPER[k]!, 10);
       expect(legacy).toBeGreaterThanOrEqual(p0);
     }
@@ -138,9 +150,9 @@ describe("D15 Wirkungen von Dom, Klostergarten und Universität (ab Stichtag, nu
     expect(ta.households).toBe(tb.households);
     expect(ta.income).toBeGreaterThan(tb.income);
   });
-  it("keine Rückwirkung auf andere Regeln: ohne die drei Bauten und auf öffentlichen Karten rechnet alles wie zuvor", () => {
+  it("keine Rückwirkung auf andere Regeln: ohne die drei Bauten rechnet auf jeder Karte alles wie zuvor", () => {
     for (const realm of ["lab", "europe"]) {
-      const s = town([...BASE, ...steps("belfry", 4, T - 600 * DAY), ...steps("exchange", 4, T - 600 * DAY)], realm), ref = town([...BASE, ...steps("belfry", 4, T - 600 * DAY), ...steps("exchange", 4, T - 600 * DAY)], undefined);
+      const s = town([...BASE, ...steps("belfry", 4, T - 600 * DAY), ...steps("exchange", 4, T - 600 * DAY)], realm), ref = town([...BASE, ...steps("belfry", 4, T - 600 * DAY), ...steps("exchange", 4, T - 600 * DAY)], NONE);
       expect(sickChance(s, T)).toBe(sickChance(ref, T));
       expect(foodCapacity(s, LAND, T)).toBe(foodCapacity(ref, LAND, T));
       expect(prosperityAt(s, T, 2500)).toBe(prosperityAt(ref, T, 2500));
