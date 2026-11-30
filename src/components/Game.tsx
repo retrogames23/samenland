@@ -98,7 +98,7 @@ import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
-import { MONUMENT_PLUS } from "@/game/lang/monument-plus";
+import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
 import { stiftAttempt, useStiftung } from "@/components/hooks/useStiftung";
@@ -2773,6 +2773,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   <span className="text-xs text-muted-foreground">{t.taler(ITEMS[it])}</span>
                 </div>
                 <div className="text-xs text-muted-foreground">{t.items[it]![1]}</div>
+                {(it === "millrow" || it === "hammerworks") && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{BUILDING_PLUS[lang][it]}</div>}
                 {GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{GEMEINWESEN_T[lang]}</div>}
                 {it === "badestube" && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{BADESTUBE_WINTER_T[lang]}</div>}
                 {!at.has(it) && <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />}
@@ -2833,6 +2834,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <div className="flex items-center gap-2"><span className="flex-1 font-semibold">⛲ {ft.title}</span>{next && !locked && <span className="text-xs text-muted-foreground">{t.taler(FOUNTAIN_PRICE[next])}</span>}</div>
                 <div className="text-xs text-muted-foreground">{ft.intro}</div>
                 <div className="mt-1 text-xs">{ft.benefit}</div>
+                {monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs">{BUILDING_PLUS[lang].fountain}</div>}
                 {locked ? <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[FOUNTAIN_RANK] ?? "")}</div> : <>
                   <ol className="mt-1 space-y-0.5 text-xs">
                     {FOUNTAIN_STEPS.map((k, i) => { const c = chain[i]; const st = !c ? "" : c.done <= now ? ` · ✓ ${ft.ready}` : now >= c.start ? ` · ${ft.building(Math.ceil((c.done - now) / 864e5))}` : "";

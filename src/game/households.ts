@@ -2,7 +2,8 @@ import { townCharacter } from "./character";
 import { dwellingSlots, MAX_SLOTS } from "./density";
 import { leaversOf } from "./wander";
 import { gemeinwesenCapacity } from "./gemeinwesen";
-import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD } from "./monument-price";
+import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
+import { fountainDone } from "./civic-fountain";
 import { cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind } from "./world";
 
 export type HomeTile = [number, number];
@@ -24,7 +25,8 @@ function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: numbe
   // Gemeinwesen unit, the finished Klostergarten feeds like a quarter food building. Finished steps only, never by payment.
   const d15 = monumentEffects(s.realm, now);
   const food = ["fisher", "hunter", "granary", "dairy", "markethall", "guildhall"].filter(i => own.has(i)).length
-    + (d15 && own.has("orangery3") && stepsDone(s, "orangery", now) >= 3 ? ORANGERY_FOOD : 0);
+    + (d15 && own.has("orangery3") && stepsDone(s, "orangery", now) >= 3 ? ORANGERY_FOOD : 0)
+    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD : 0);   // Brunnensäule: clean water (FOUNTAIN_FOOD)
   const health = gemeinwesenCapacity(s.realm, own, now) // series 1/1/0.25/0.25 + library from the cut-over (gemeinwesen.ts)
     + (d15 && own.has("cathedral4") && cathedralDone(s, now) >= 4 ? DOM_CAPACITY : 0);
   // System B (household capacity): long-term carrying limit, year-round and independent of the momentary larder.

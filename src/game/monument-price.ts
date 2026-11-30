@@ -63,5 +63,11 @@ export const monumentInstalments = (realm: string | null | undefined, now: numbe
 export const DOM_CAPACITY = 0.5;
 /** Klostergarten (all three steps finished): household capacity like a quarter food building (households.ts). */
 export const ORANGERY_FOOD = 0.25;
+/** Windmühlenreihe and Hammerwerk (way buildings from Kleinstadt): civic works each from the switch (prosperity.ts) —
+ *  until then they only had workers and a task counter. The Salzkontor, their coastal sibling, has its sea way. */
+export const WAY_WORKS: Record<string, number> = { millrow: 2, hammerworks: 2 };
+/** Marktbrunnen step 3 (Brunnensäule, finished): clean water feeds households like a quarter food building (households.ts) —
+ *  until then the step only had its night light. Steps 1 and 2 (fire protection) are untouched. */
+export const FOUNTAIN_FOOD = 0.25;
 /** Universität: Wohlstand points by finished steps — 1 lecturers, 2 chancery and messengers, 4 doctorate (prosperity.ts). */
 export const UNIVERSITY_PROSPER = [0, 2, 4, 4, 6] as const;

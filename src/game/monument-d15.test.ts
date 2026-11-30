@@ -11,10 +11,11 @@ import { materialOf } from "./resources";
 import { countsAsBuilding } from "./civic";
 import { chronicleEvents } from "./chronicle";
 import { LANGS } from "./i18n";
-import { MONUMENT_PLUS } from "./lang/monument-plus";
+import { MONUMENT_PLUS, BUILDING_PLUS } from "./lang/monument-plus";
+import { fountainDone } from "./civic-fountain";
 import {
   MONUMENT_LAB_SINCE, MONUMENT_SINCE, MONUMENT_PRICES_NEW, MONUMENT_PRICES_OLD, monumentSince, monumentEffects, monumentStepPrice, monumentOldPrice,
-  monumentPaid, monumentDeposit, isMonumentInstalment, monumentInstalments, DOM_CAPACITY, ORANGERY_FOOD, UNIVERSITY_PROSPER,
+  monumentPaid, monumentDeposit, isMonumentInstalment, monumentInstalments, DOM_CAPACITY, ORANGERY_FOOD, UNIVERSITY_PROSPER, WAY_WORKS, FOUNTAIN_FOOD,
 } from "./monument-price";
 
 const DAY = 864e5, S = MONUMENT_LAB_SINCE, T = Date.parse("2027-06-02T06:00:00Z");   // summer, well after the cut-over
@@ -157,6 +158,27 @@ describe("D15 Wirkungen von Dom, Klostergarten und Universität (ab Stichtag, nu
       expect(foodCapacity(s, LAND, T)).toBe(foodCapacity(ref, LAND, T));
       expect(prosperityAt(s, T, 2500)).toBe(prosperityAt(ref, T, 2500));
     }
+  });
+  it("Windmühlenreihe und Hammerwerk: je +2 Bürgerwerke ab dem Stichtag; Marktbrunnen 3: Haushalte wie ein Viertel Nahrungsgebäude, erst fertig gebaut", () => {
+    expect(WAY_WORKS).toEqual({ millrow: 2, hammerworks: 2 });
+    const few: [string, number][] = [["herbs", T - 900 * DAY], ["hunter", T - 900 * DAY]];
+    for (const it of ["millrow", "hammerworks"]) {
+      const with_ = town([...few, [it, T - 100 * DAY]]), without = town(few);
+      // two works of twenty, weighted 0.3 of a hundred points
+      expect(prosperityAt(with_, T, 800) - prosperityAt(without, T, 800)).toBeCloseTo(100 * 0.3 * 2 / 20, 10);
+      expect(prosperityAt(town([...few, [it, T - 100 * DAY]], NONE), T, 800)).toBe(prosperityAt(town(few, NONE), T, 800));   // before the switch: nothing
+      expect(prosperityAt(with_, S - 1, 800)).toBe(prosperityAt(without, S - 1, 800));
+    }
+    // the coastal sibling keeps its own effect (sea way) and gets no works
+    expect(prosperityAt(town([...few, ["saltquay", T - 100 * DAY]]), T, 800)).toBe(prosperityAt(town(few), T, 800));
+    const land = 8 + 0.25 * 2000, none = town(BASE);
+    const fountain = (at: number, realm: string | null = "lab") => town([...BASE, ["fountain1", at], ["fountain2", at + 1], ["fountain3", at + 2]], realm);
+    expect(fountainDone(fountain(T - 200 * DAY), T)).toBe(3);
+    expect(foodCapacity(fountain(T - 200 * DAY), LAND, T) - foodCapacity(none, LAND, T)).toBe(Math.floor(land * FEED_FOOD_ITEM * FOUNTAIN_FOOD));
+    expect(fountainDone(fountain(T - 40 * DAY), T)).toBe(2);                         // 14 + 21 days done, the column still building
+    expect(foodCapacity(fountain(T - 40 * DAY), LAND, T)).toBe(foodCapacity(none, LAND, T));
+    expect(foodCapacity(fountain(T - 200 * DAY, NONE), LAND, T)).toBe(foodCapacity(town(BASE, NONE), LAND, T));
+    for (const l of LANGS) for (const k of ["millrow", "hammerworks", "fountain"] as const) expect(BUILDING_PLUS[l][k].length, `${l}.${k}`).toBeGreaterThan(8);
   });
   it("Texte: die drei Zusatzwirkungen stehen in allen acht Sprachen", () => {
     for (const l of LANGS) for (const k of ["cathedral", "university", "orangery"] as const) expect(MONUMENT_PLUS[l][k].length, `${l}.${k}`).toBeGreaterThan(40);

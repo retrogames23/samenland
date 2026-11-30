@@ -48,3 +48,16 @@ export const MONUMENT_PLUS: Record<Lang, Text> = {
     orangery: "さらに：第2段階を支払うと、薬草小屋があっても庭園が病を癒やします――病気の危険が4分の1減ります。完成すると、より多くの世帯を養います――食料の建物の4分の1に相当します。",
   },
 };
+
+/** Buildings that had no rule effect until the switch (monument-price.ts WAY_WORKS, FOUNTAIN_FOOD): shown under their description where it counts. */
+type More = { millrow: string; hammerworks: string; fountain: string };
+export const BUILDING_PLUS: Record<Lang, More> = {
+  de: { millrow: "Dazu: +2 Bürgerwerke für den Wohlstand.", hammerworks: "Dazu: +2 Bürgerwerke für den Wohlstand.", fountain: "Dazu: Die fertige Brunnensäule (Abschnitt 3) bringt sauberes Wasser auf den Markt und versorgt zusätzliche Haushalte – wie ein Viertel Nahrungsgebäude." },
+  en: { millrow: "In addition: +2 civic works toward prosperity.", hammerworks: "In addition: +2 civic works toward prosperity.", fountain: "In addition: the finished fountain column (stage 3) brings clean water to the market and supports more households – like a quarter of a food building." },
+  fr: { millrow: "En plus : +2 ouvrages civiques pour la prospérité.", hammerworks: "En plus : +2 ouvrages civiques pour la prospérité.", fountain: "En plus : la colonne de la fontaine achevée (étape 3) amène de l'eau pure au marché et fait vivre davantage de foyers – comme un quart de bâtiment de vivres." },
+  es: { millrow: "Además: +2 obras cívicas para la prosperidad.", hammerworks: "Además: +2 obras cívicas para la prosperidad.", fountain: "Además: la columna de la fuente terminada (fase 3) lleva agua limpia al mercado y sostiene más hogares, como un cuarto de edificio de víveres." },
+  ar: { millrow: "إضافةً: +2 من الأعمال الأهلية للرخاء.", hammerworks: "إضافةً: +2 من الأعمال الأهلية للرخاء.", fountain: "إضافةً: عمود النافورة بعد اكتماله (المرحلة 3) يجلب ماءً نقيًا إلى السوق ويعيل أسرًا أكثر – مثل ربع مبنى غذاء." },
+  hi: { millrow: "साथ ही: समृद्धि के लिए +2 नागरिक निर्माण।", hammerworks: "साथ ही: समृद्धि के लिए +2 नागरिक निर्माण।", fountain: "साथ ही: पूरा बना फव्वारा-स्तंभ (चरण 3) बाज़ार में साफ़ पानी लाता है और अधिक परिवारों को सँभालता है – चौथाई खाद्य भवन की तरह।" },
+  zh: { millrow: "此外：繁荣计入2项公共建设。", hammerworks: "此外：繁荣计入2项公共建设。", fountain: "此外：建成的喷泉立柱（第3期）为集市带来净水，供养更多住户——相当于四分之一座食物建筑。" },
+  ja: { millrow: "さらに：繁栄のための市民事業+2。", hammerworks: "さらに：繁栄のための市民事業+2。", fountain: "さらに：完成した噴水の柱（第3段階）が市場に清らかな水をもたらし、より多くの世帯を支えます――食料の建物の4分の1に相当します。" },
+};
