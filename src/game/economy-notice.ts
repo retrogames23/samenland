@@ -16,6 +16,8 @@ import { gemeinwesenSince } from "./gemeinwesen";
 import { resourcesSince } from "./resources";
 import { stiftSince } from "./stiftungszeit";
 
+/** Kill switch for the automatic one-time notices (d15 and p6): held back until the release; the guide chapter stays. */
+export const ECONOMY_NOTICE_ENABLED = false;
 /** Receipt key in feast_reads (at most 40 characters) and in localStorage (`samenland:notice:<user>:<key>`). */
 export const ECONOMY_NOTICE_KEY = "notice:wirtschaft-2026-12";
 type Pair = [string, string];

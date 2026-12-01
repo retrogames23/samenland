@@ -99,7 +99,7 @@ import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
-import { ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
+import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
@@ -488,6 +488,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!mine || !userId) return;
     let alive = true;
     const check = async () => {
+      if (!ECONOMY_NOTICE_ENABLED) return;   // held back until released (economy-notice.ts)
       const my = seeds.find((x) => x.id === mine); if (!my) return;
       const kind = economyNoticeKind(my.realm, my.created_at, clock()); if (!kind) return;
       const key = kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY;
