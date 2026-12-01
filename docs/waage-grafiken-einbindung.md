@@ -11,7 +11,7 @@ Stand 01.12.2026, Prüfbasis `main` = `63da7f7` (mit der Steingrube aus PR #93; 
 | Implementierung / Merge | dieser PR: Dateien, Registereintrag, Lock-Einträge, Tests. Nicht gemergt. |
 | Migration / Einspielung | keine |
 | Publish / Aktivierung | keine; Gemeindebauten sind öffentlich nicht aktiv (P6 offen) |
-| Abnahme | Tagesbilder von Stephan gewählt. Sichtprüfung der Nachtmasken durch einen Menschen und Prüfung im Spiel: **offen** (Lovable) |
+| Abnahme | Tagesbilder und Nachtmasken von Stephan am 01.12.2026 freigegeben, einschließlich dreier Ausnahmen (Abschnitt 8). Prüfung im Spiel auf der Karte: offen, erst mit der Platzierung (G0, PR #92) möglich |
 
 ## 2. Was dieser PR tut
 
@@ -21,8 +21,8 @@ Stand 01.12.2026, Prüfbasis `main` = `63da7f7` (mit der Steingrube aus PR #93; 
   - `src/assets/sprites/cohesive/night/waage1.webp` und `night/waage2.webp` – bytegleich, sha256 `59fa82e3…5d3cb3`
 - **Register** (`building-sprites.ts`, `civicPaintings`): `waage1`, `waage2` mit `crop` 480 × 361, `width` 24, `base` 4.
   Wie die Spitalstufen sind sie **kein Kartenobjekt**: kein `Kind`, kein Zeichenaufruf, kein Vorladen.
-- **Lock** (`night-masks.lock.json`): zwei Einträge mit `technical: pass`, `visual: uninspected`, `decision: open`.
-  Auf `approved` setzt sie erst ein Mensch, der Tagesbild, Maske und Überlagerung gesehen hat.
+- **Lock** (`night-masks.lock.json`): zwei Einträge mit `technical: pass`, `visual: inspected`, `decision: approved`
+  (seit der Freigabe vom 01.12.2026, Abschnitt 8; zuvor `uninspected` / `open`).
 - **Tests** (`waage-grafiken.test.ts`): Fingerabdrücke, Register, kein Kartenobjekt, verlustfrei und bündig, Pixelidentität
   des Waagehauses zwischen den Stufen, gemeinsame Maske ohne Licht am Kran. `spital-grafiken.test.ts` prüft seine
   Registerzeile jetzt nur noch für die Spital-Schlüssel; sonst unverändert.
@@ -47,7 +47,7 @@ Stand 01.12.2026, Prüfbasis `main` = `63da7f7` (mit der Steingrube aus PR #93; 
 | Halbtransparente Pixel | 1,34 % (`waage1`), 1,84 % (`waage2`) |
 | Maske | 885 Pixel mit Alpha > 0, davon 625 über der Lichtschwelle des Audits; keines am Kran, keines außerhalb der Silhouette; 1,10 % (`waage1`) bzw. 0,92 % (`waage2`) der Silhouette |
 
-## 5. Abweichungen von der Richtlinie (PR #88) – mit der Bildwahl hingenommen
+## 5. Abweichungen von der Richtlinie (PR #88) – Stand der Genehmigung in Abschnitt 8
 
 - **Konstruktion:** Die am 01.12.2026 beschlossenen Konstruktionskoordinaten des Hauses gelten für dieses Bild nicht; es steht
   gedreht wie der Krankensaal, nicht exakt 2:1.
@@ -85,6 +85,35 @@ und `waage2`.
 Aus den Pixeln nicht entscheidbar und deshalb Sache der Sichtprüfung: ob Haus und Kran am Boden über die hintere
 Kachelhälfte hinausstehen, und ob die Lichtfelder optisch auf Fenstern und Laterne sitzen.
 
-**Status:** technisch geprüft, **visuell offen**. Lock `waage1`/`waage2`: `visual: uninspected`, `decision: open`.
-Noch nötig: (1) Lovable prüft im Figuren-Labor Tagesbild, Maske und Überlagerung beider Stufen; (2) Stephan bestätigt
-die Abnahme; erst dann werden die Lock-Einträge auf `approved` gesetzt.
+**Status zum Zeitpunkt dieser Nachprüfung:** technisch geprüft, visuell offen (`uninspected` / `open`). Die Abnahme
+ist danach erfolgt: Abschnitt 8.
+
+## 8. Abnahme und genehmigte Ausnahmen (01.12.2026)
+
+Stephan Dörner hat die Waage-Grafiken am 01.12.2026 abgenommen und angewiesen, die Lock-Einträge `waage1` und `waage2`
+auf `approved` zu setzen. Dabei hat er drei Abweichungen von der Grafikrichtlinie (PR #88) **ausdrücklich genehmigt**.
+Sie gelten für genau diese beiden Bilder und sind kein neuer Maßstab für künftige Grafiken.
+
+| Ausnahme | Vorgabe der Richtlinie | Ist | Begründung der Genehmigung |
+|---|---|---|---|
+| **T10 Bodenanker** | vorderster Bodenpunkt an der Unterkante bei 40–60 % der Bildbreite | 36,9 % (x = 172–182, also 35,8–37,9 %) | genehmigt |
+| **V2 Perspektive** | 2:1-Schrägansicht, waagerechte Kanten steigen mit 1:2 | abweichende Perspektivwinkel (das Haus steht gedreht, nicht exakt 2:1) | akzeptiert entsprechend dem bereits freigegebenen Spital 1 |
+| **T15 Fenster für die Maske** | dunkle Scheiben (Helligkeit unter 92), heller Rahmen (über 150) | abweichende Scheiben- und Rahmenluminanz | die manuell definierten Lichtfelder (Abschnitt 3) erfüllen das visuelle Ziel |
+
+Weitere dokumentierte Abweichungen, die **nicht** zu diesen drei Ausnahmen gehören:
+
+- **T6 Dateigröße** (151 und 159 kB statt 55–95 kB): verlustfrei, von Stephan am 01.12.2026 bereits zugelassen.
+- **V5** (im Tor ein kleines Stück gemalter Fußboden): dokumentiert, in der Freigabe nicht eigens genannt; mit der
+  Abnahme des Bildes hingenommen.
+
+**Lovable-Prüfung.** Die Sichtprüfung der Nachtmasken im Figuren-Labor lag bei Lovable. Die Kennungen T10, V2 und T15
+stammen aus dieser Prüfung, wie Stephan sie am 01.12.2026 mitgeteilt hat. **Der Prüfbericht selbst lag Claude beim
+Schreiben dieses Abschnitts nicht vor** (nicht im Repository, nicht im PR, nicht als Datei). Deshalb stehen hier nur
+die von Stephan mitgeteilten Ergebnisse; Wortlaut, Datum und Fundstelle des Berichts sind nachzutragen, sobald er
+vorliegt. Claude hat weder Maske noch Überlagerung im Figuren-Labor oder im Spiel gesehen.
+
+**Lock:** `waage1` und `waage2` stehen auf `technical: pass`, `visual: inspected`, `decision: approved`; Fingerabdrücke
+der Dateien unverändert. Die vier Bilddateien wurden nicht angefasst.
+
+**Weiter offen (nicht Teil dieses PR):** Darstellung auf der Karte (Größe bei Breite 24, Stand auf der Kachel,
+Baustelle, Nacht im Spiel) – möglich erst mit der Platzierung aus PR #92.

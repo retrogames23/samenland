@@ -779,17 +779,17 @@
   "day": "45f63dde729fc547",
   "night": "59fa82e3cc8eafba",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-01: Waage-Kette: ChatGPT-Waagehaus von Stephan Dörner am 01.12.2026 gewählt („ChatGPT-Haus nehmen“, „Gerne einbauen“); Nachtmaske technisch abgeleitet, Sichtprüfung durch einen Menschen steht aus"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-01: Waage-Kette: Tagesbild und Nachtmaske von Stephan Dörner am 01.12.2026 ausdrücklich freigegeben, einschließlich der Ausnahmen T10, V2 und T15 (docs/waage-grafiken-einbindung.md, Abschnitt 8). Sichtprüfung der Nachtmaske durch Lovable laut Mitteilung von Stephan abgeschlossen; der Lovable-Prüfbericht lag Claude beim Eintrag nicht vor"
  },
  "waage2": {
   "day": "ec6c1d3fd22a6f84",
   "night": "59fa82e3cc8eafba",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-01: Waage-Kette: Tretradkran als Modul neben dem unveränderten Waagehaus; Maske bytegleich zu waage1, Kran unbeleuchtet; Sichtprüfung durch einen Menschen steht aus"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-01: Waage-Kette: Tagesbild und Nachtmaske von Stephan Dörner am 01.12.2026 ausdrücklich freigegeben, einschließlich der Ausnahmen T10, V2 und T15 (docs/waage-grafiken-einbindung.md, Abschnitt 8). Sichtprüfung der Nachtmaske durch Lovable laut Mitteilung von Stephan abgeschlossen; der Lovable-Prüfbericht lag Claude beim Eintrag nicht vor"
  },
  "warehouse": {
   "day": "631badada0b91302",

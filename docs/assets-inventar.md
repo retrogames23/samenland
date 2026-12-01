@@ -66,8 +66,8 @@ Feuerordnung und Steingrube sind im Lock bewusst unbeleuchtet (offene Schuppen b
 | F1 | **Krankensaal (Spital 1)** | Kartenplatz und Baustellenzustand. Tagesbild und Nachtmaske liegen seit 01.12.2026 vor (`spital1.webp`, registriert, nicht platziert) | nur Lab (Gemeindebauten öffentlich nicht aktiv) |
 | F2 | **Kapelle (Spital 2)** | wie F1; Tagesbild und Nachtmaske liegen vor (`spital2.webp`) | nur Lab |
 | F3 | **Wirtschaftshof (Spital 3)** | wie F1; Tagesbild und Nachtmaske liegen vor (`spital3.webp`) | nur Lab |
-| F4 | **Waagehaus (Waage 1)** | wie F1; Tagesbild und Nachtmaske liegen seit 01.12.2026 vor (`waage1.webp`, registriert, nicht platziert) | nur Lab |
-| F5 | **Tretradkran (Waage 2)** | wie F1; Tagesbild und Nachtmaske liegen vor (`waage2.webp`) | nur Lab |
+| F4 | **Waagehaus (Waage 1)** | wie F1; Tagesbild und Nachtmaske liegen seit 01.12.2026 vor und sind von Stephan freigegeben (`waage1.webp`, registriert, nicht platziert; `docs/waage-grafiken-einbindung.md`, Abschnitt 8) | nur Lab |
+| F5 | **Tretradkran (Waage 2)** | wie F1; Tagesbild und Nachtmaske liegen vor und sind von Stephan freigegeben (`waage2.webp`) | nur Lab |
 | F6 | **Steingrube** | Tagesbild erledigt: Findlingsfeld, von Stephan am 01.12.2026 freigegeben, in `main` seit PR #93. Offen: Sichtprüfung im Spiel und im Figuren-Labor (`docs/steingrube-grafik-einbindung.md`) | nur Lab |
 
 **Stand 01.12.2026:** Die drei Spitalstufen sind als freigegebene Bilder mit Nachtmasken im Repository und in
