@@ -178,6 +178,7 @@ import {
   roadIncoming,
   type Seed,
   canPlaceSpecial,
+  CIVIC_SITE_KIND,
   SPECIAL_KIND,
   CHARTER_PATHS,
   charterReady,
@@ -204,6 +205,8 @@ import { CHEST } from "@/game/lang/chest";
 import { FOUNDING } from "@/game/lang/founding";
 import { foundingCheck } from "@/game/founding-roads";
 import { seedMove } from "@/game/economy-world";
+import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
+import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
 import { titleOfSeed, TITLE_PRICE, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, treasury, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, choiceOf, saplingsOwed, type Decision } from "@/game/encounters";
@@ -306,6 +309,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [encounters, setEncounters] = useState<EncRow[]>([]);
   const [votes, setVotes] = useState<{ id: string; seed_id: string; partner_id: string; pact: string; created_at: string }[]>([]);
   const [moves, setMoves] = useState<MoveRow[]>([]);
+  // Gemeindebau tiles of the loaded map (G0, DB civic_sites): public, like relocations
+  const [civicSites, setCivicSites] = useState<CivicSiteRow[]>([]);
+  /** the stage (and its Kontor limit) waiting for a tile while the player picks one on the map */
+  const civicPending = useRef<{ stage: CivicStage; budget: number } | null>(null);
   const [works, setWorks] = useState<{ id: string; seed_id: string; partner_id: string | null; work: string; cost: number; created_at: string }[]>([]);
   const [pactOpen, setPactOpen] = useState(false);
   const [pactPick, setPactPick] = useState<PactKind | null>(null);
@@ -349,9 +356,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const mo = new Map<string, NonNullable<Seed["moves"]>>();
     for (const m of moves) { if (!mo.has(m.seed_id)) mo.set(m.seed_id, []); mo.get(m.seed_id)!.push(seedMove(m)); }
     const civic = civicRoadsOf(rawSeeds, firstRoads);
+    const cs = new Map<string, CivicSiteRow[]>();
+    for (const c of civicSites) { if (!cs.has(c.seed_id)) cs.set(c.seed_id, []); cs.get(c.seed_id)!.push(c); }
     return rawSeeds.map((s0) => {
-      const v0 = vo.get(s0.id), w0 = wo.get(s0.id), m0 = mo.get(s0.id);
-      const s: Seed = v0 || w0 || m0 ? { ...s0, ...(v0 ? { votes: v0 } : {}), ...(w0 ? { works: w0 } : {}), ...(m0 ? { moves: m0 } : {}) } : s0;
+      const v0 = vo.get(s0.id), w0 = wo.get(s0.id), m0 = mo.get(s0.id), c0 = cs.get(s0.id);
+      const s: Seed = v0 || w0 || m0 || c0 ? { ...s0, ...(v0 ? { votes: v0 } : {}), ...(w0 ? { works: w0 } : {}), ...(m0 ? { moves: m0 } : {}), ...(c0 ? { civic: civicSitesAt(c0) } : {}) } : s0;
       const bl = by.get(s.id), bo = buys.get(s.id), ch = charters.find((c) => c.seed_id === s.id), fr0 = firstRoads.filter((f) => f.seed_id === s.id), fr = fr0.length ? fr0 : null, de = decs.get(s.id);
       if (!bl && !bo && !ch && !fr && !de) return s;
       return { ...s, ...(bl ? { blessed: bl.sort((a, b) => a - b) } : {}), ...(bo ? { bought: bo.sort((a, b) => a.at - b.at) } : {}), ...(ch ? { charter: { path: ch.path as CharterPath, at: Date.parse(ch.created_at) } } : {}), ...(fr ? { roads: fr.map((f) => ({ target: f.target_id, at: Date.parse(f.created_at) })).sort((a, b) => a.at - b.at) } : {}), ...(de ? { decisions: de.sort((a, b) => a.at - b.at) } : {}) };
@@ -364,7 +373,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const aid = gifts.filter((g) => g.to_seed === s.id && g.kind === "aid").map((g) => Date.parse(g.created_at));
       return sent.length || aid.length ? { ...s, ...(sent.length ? { sent } : {}), ...(aid.length ? { aid } : {}) } : s;
     });
-  }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves]);
+  }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites]);
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
@@ -401,8 +410,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => {
     const own = placing ? seeds.find((x) => x.id === mine) : undefined;
     if (!placing || !own) { st.current.spots = []; return; }
-    const now = clock(), chk = treeGuard(moving ? canMoveTo : canPlaceSpecial, plantings);
-    st.current.spots = goodSpots(placing, own, seeds, now, (x, y) => chk(placing, x, y, own, seeds, now) === null);
+    const now = clock();
+    st.current.spots = goodSpots(placing, own, seeds, now, (x, y) => placeErr(placing, moving, plantings, x, y, own, seeds, now) === null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placing, moving, mine, seeds]);
   const [hover, setHover] = useState<[number, number] | null>(null);
@@ -590,6 +599,21 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const ids = mapIds.current; if (!ids.length) { setMoves([]); return; }
     let dead = false;
     void mapRows(ids, (c) => supabase.from("building_moves").select("id, seed_id, item, x, y, cost, created_at").in("seed_id", c)).then((rows) => { if (!dead) setMoves(rows as MoveRow[]); });
+    return () => { dead = true; };
+  }, [mapGen]);
+  // Gemeindebau tiles of the loaded map; before migration 0180 the table is missing and the map simply has none
+  useEffect(() => {
+    const ids = mapIds.current; if (!ids.length) { setCivicSites([]); return; }
+    let dead = false;
+    void (async () => {
+      const out: CivicSiteRow[] = [];
+      for (let i = 0; i < ids.length; i += 150) {
+        const { data, error } = await (supabase as unknown as { from: (t: string) => { select: (c: string) => { in: (c: string, v: string[]) => Promise<{ data: CivicSiteRow[] | null; error: unknown }> } } }).from("civic_sites").select("seed_id, chain, x, y, created_at, stage, build_from, build_until").in("seed_id", ids.slice(i, i + 150));
+        if (error || !data) return;
+        out.push(...data);
+      }
+      if (!dead) setCivicSites(out);
+    })();
     return () => { dead = true; };
   }, [mapGen]);
   const [quitOpen, setQuitOpen] = useState(false);
@@ -1182,6 +1206,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         const n = p.new as MoveRow; if (!onMap(n.seed_id)) return;
         setMoves((s) => (s.some((x) => x.id === n.id) ? s : [...s, n]));
       }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "civic_sites" }, held((p) => {
+        const n = p.new as CivicSiteRow | undefined; if (!n?.seed_id || !onMap(n.seed_id)) return;
+        setCivicSites((s) => [...s.filter((x) => !(x.seed_id === n.seed_id && x.chain === n.chain)), n]);
+      }))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "purchases" }, held((p) => {
         const n = p.new as Purchase; if (!onMap(n.seed_id)) return;
         setPurchases((s) => (s.some((x) => x.id === n.id) ? s : [...s, n]));
@@ -1365,12 +1393,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const gh = s.ghost ?? h;
       if (s.placing && gh && own) {
         // SimCity-style ghost: the building floats over the tile, tinted by whether it may stand there
-        const good = treeGuard(s.moving ? canMoveTo : canPlaceSpecial, s.plantings)(s.placing, gh[0], gh[1], own, s.seeds, clock()) === null;
+        const good = placeErr(s.placing, s.moving, s.plantings, gh[0], gh[1], own, s.seeds, clock()) === null;
         const z = c.zoom * dpr.current, [gx, gy] = iso(gh[0], gh[1]);
         ctx.save();
         ctx.setTransform(z, 0, 0, z, cv.width / 2 - c.x * z, cv.height / 2 - c.y * z);
         // 2×2 ensembles: show the whole four-tile footprint and draw at the same lifted anchor as the finished building
-        const big = FOOT2.has(SPECIAL_KIND[s.placing]!), ay = big ? gy - 8 : gy, hw = big ? 32 : 16, hh = big ? 16 : 8;
+        const big = FOOT2.has(placeKind(s.placing)!), ay = big ? gy - 8 : gy, hw = big ? 32 : 16, hh = big ? 16 : 8;
         const diamond = (x: number, y: number) => { const [px, py] = iso(x, y); ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px + 16, py); ctx.lineTo(px, py + 8); ctx.lineTo(px - 16, py); ctx.closePath(); };
         // good spots nearby: a faint green wash so the player sees at a glance where the building may go
         ctx.fillStyle = "rgba(90,190,90,0.16)";
@@ -1385,7 +1413,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         ctx.beginPath(); ctx.moveTo(gx, ay - hh); ctx.lineTo(gx + hw, ay); ctx.lineTo(gx, ay + hh); ctx.lineTo(gx - hw, ay); ctx.closePath();
         // a bold rim (constant ~2.5 screen px) so the footprint reads even under roofs
         ctx.lineWidth = 2.5 / Math.max(0.5, c.zoom); ctx.strokeStyle = good ? "rgba(30,110,30,0.95)" : "rgba(150,30,25,0.95)"; ctx.stroke();
-        const kind = SPECIAL_KIND[s.placing]!, gw = GHOST_WIDTH[kind];
+        const kind = placeKind(s.placing)!, gw = GHOST_WIDTH[kind];
         // a thin prop (the fire rack) is painted almost opaque so its buckets and ladder read over the footprint
         ctx.globalAlpha = gw ? (good ? 0.95 : 0.8) : good ? 0.55 + 0.15 * pulse : 0.4;
         drawBuildingSprite(ctx, kind, gx, ay, 0.5, 1, false, undefined, gw);
@@ -1923,13 +1951,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   /** Address the player's own head by gender and real settlement rank (display only). */
   const addr = (x: string) => addressMayor(x, lang, my?.mayor_gender as "m" | "w" | "d" | null, rankRef.current);
   const rankRef = useRef(0);
-  const itemName = (item: string) => { if (item === STEINGRUBE) return RESOURCE_T[lang].quarry; if (isCivicStage(item)) return CIVIC_T[lang].stages[item][0]; if (/^title[1-3]$/.test(item)) return titleName(+item.slice(5) - 1); const mk = monumentOf(item); return t.items[item]?.[0] ?? (mk ? t.items[`${mk}1`]![0] : item); };
+  const itemName = (item: string) => { if (item === STEINGRUBE) return RESOURCE_T[lang].quarry; if (isCivicChain(item)) return CIVIC_T[lang].stages[civicPending.current?.stage ?? civicStagesOf(item)[0]!][0]; if (isCivicStage(item)) return CIVIC_T[lang].stages[item][0]; if (/^title[1-3]$/.test(item)) return titleName(+item.slice(5) - 1); const mk = monumentOf(item); return t.items[item]?.[0] ?? (mk ? t.items[`${mk}1`]![0] : item); };
   /** List price of a placeable purchase (bought building, monument step or Steingrube), without Kontor material. */
   /** D15: full price of a monument step for this village and what its instalments (`<step>:r<n>`) have already paid. */
   const monPrice = (step: string) => monumentStepPrice(step, my?.bought, my?.realm, clock());
   const monPaid = (step: string) => monumentPaid(purchases.filter((p) => p.seed_id === my?.id), step);
   const monRest = (step: string) => Math.max(0, monPrice(step) - monPaid(step).paid);
-  const placePrice = (item: string) => item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
+  const placePrice = (item: string) => isCivicChain(item) ? 0 : item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
   const fireName = (e: ChronEvent) => e.code === "fire" && e.kind ? " " + FIRE_HIT[lang][e.guarded ? "saved" : "hit"](t.kind[e.kind] ?? (t.kinds as Record<string, string>)[e.kind] ?? e.kind) : "";
   const chronLine = (e: ChronEvent) => e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) + fireName(e) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
   useEffect(() => {
@@ -2487,7 +2515,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [civicRate, setCivicRate] = useState("");
   const [monRate, setMonRate] = useState<Record<string, string>>({});
   const [civicRaise, setCivicRaise] = useState("");
-  const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
+  const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("place missing") || m.includes("place expired") || m.includes("place taken") ? ct.place : m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
   /** Raise the Kontor limit of the open stage (DB civic_raise_budget books the open days with the old limit first). */
   const civicRaiseBudget = async (stage: CivicStage, budget: number) => {
     if (!my || civicBusy.current) return;
@@ -2508,6 +2536,52 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const { error } = await (supabase.rpc as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_open", { _seed: my.id, _item: stage, _budget: budget });
       if (error) return civicErr(error.message ?? "");
       jingle("coins"); await refreshCivic();
+    } finally { civicBusy.current = false; }
+  };
+  /** G0: a chain stands on a tile the player chooses. Opening a stage of a chain without a tile first asks for it on
+   *  the map; the server certifies the tile (civic-place.server.ts) and civic_open / civic_place redeem the certificate. */
+  const civicPlaceFn = fresh(useServerFn(certifyMyCivicPlace));
+  const refreshCivicSites = async () => {
+    if (!my) return;
+    const { data, error } = await (supabase as unknown as { from: (t: string) => { select: (c: string) => { eq: (c: string, v: string) => Promise<{ data: CivicSiteRow[] | null; error: unknown }> } } }).from("civic_sites").select("seed_id, chain, x, y, created_at, stage, build_from, build_until").eq("seed_id", my.id);
+    if (error || !data) return;
+    setCivicSites((s) => [...s.filter((x) => x.seed_id !== my.id), ...data]);
+  };
+  const civicPickSite = (chain: CivicChain, pending: { stage: CivicStage; budget: number } | null) => {
+    if (!my) return;
+    civicPending.current = pending;
+    setPlacing(chain); setTab(null); setMsg(t.place.pick(CIVIC_T[lang].stages[pending?.stage ?? civicStagesOf(chain)[0]!][0])); focus(my.x, my.y);
+  };
+  /** Start opening a stage: with a tile already claimed for its chain straight away, otherwise via the map. */
+  const civicStart = (stage: CivicStage, budget: number) => {
+    if (!my) return;
+    const chain = civicChainOf(stage);
+    if (civicSiteOf(my, chain)) return void civicOpen(stage, budget);
+    civicPickSite(chain, { stage, budget });
+  };
+  const civicPlaceAt = async (chain: CivicChain, x: number, y: number) => {
+    if (!my || civicBusy.current) return;
+    const local = placeErr(chain, false, plantings, x, y, my, seeds, clock());
+    if (local) return setMsg((t.place as unknown as Record<string, string>)[local] ?? t.place.ground);
+    civicBusy.current = true;
+    try {
+      tap(); setPlacing(null);
+      const pend = civicPending.current; civicPending.current = null;
+      let cert: Awaited<ReturnType<typeof civicPlaceFn>>;
+      try { cert = await civicPlaceFn({ data: { seed: my.id, chain, x, y } }); } catch { return civicErr(""); }
+      if (!cert.ok) return setMsg((t.place as unknown as Record<string, string>)[cert.error === "placed" ? "taken" : cert.error] ?? t.place.ground);
+      const rpc = supabase.rpc as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>;
+      // a chain opened before G0 already has stages: the tile is stored on its own; a first stage stores it while opening
+      if (civic.some((r) => civicChainOf(r.item) === chain)) {
+        const { error } = await rpc("civic_place", { _seed: my.id, _chain: chain });
+        if (error) return civicErr(error.message ?? "");
+      }
+      if (pend) {
+        try { await certifyFn({ data: { seed: my.id } }); } catch { return civicErr(""); }
+        const { error } = await rpc("civic_open", { _seed: my.id, _item: pend.stage, _budget: pend.budget });
+        if (error) { await refreshCivicSites(); return civicErr(error.message ?? ""); }
+      }
+      jingle("coins"); await refreshCivic(); await refreshCivicSites();
     } finally { civicBusy.current = false; }
   };
   const civicPay = async (stage: CivicStage, amount: number) => {
@@ -2894,6 +2968,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div key="civic" className={`rounded-md border border-brass/60 bg-brass/10 p-2 ${locked ? "opacity-60" : ""}`}>
                 <div className="font-semibold">🏛 {ct.title}</div>
                 <div className="text-xs text-muted-foreground">{ct.intro}</div>
+                {(["spital", "waage"] as const).filter((ch) => civic.some((r) => civicChainOf(r.item) === ch) && !civicSiteOf(my, ch)).map((ch) => (
+                  // a chain opened before G0 has no tile yet: the owner chooses it now (DB civic_place)
+                  <div key={ch} className="mt-1 rounded border border-ink/15 p-1.5 text-xs">
+                    <div className="font-semibold">{ct.stages[civicStagesOf(ch)[0]!][0]}</div>
+                    <div className="text-muted-foreground">{ct.siteHint}</div>
+                    <Button size="sm" className="mt-1 h-7 w-full" onClick={() => civicPickSite(ch, null)}>{ct.site}</Button>
+                  </div>
+                ))}
                 {locked ? <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[CIVIC_MIN_RANK] ?? "")}</div> : (
                   <ul className="mt-1 space-y-1.5">
                     {CIVIC_STAGES.map((stage) => {
@@ -2926,7 +3008,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                                 <Input type="number" inputMode="numeric" className="h-7 w-20 text-xs" min={0} max={max} value={Math.min(max, civicBudget[stage] ?? 0)} onChange={(e) => setCivicBudget({ ...civicBudget, [stage]: Math.max(0, Math.min(max, Math.floor(+e.target.value || 0))) })} />
                               </div>
                               <div className="text-[10px] text-muted-foreground">{ct.budgetHint}</div>
-                              <Button size="sm" className="h-7 w-full" onClick={() => void civicOpen(stage, Math.min(max, civicBudget[stage] ?? 0))}>{ct.open(name)}</Button>
+                              <Button size="sm" className="h-7 w-full" onClick={() => civicStart(stage, Math.min(max, civicBudget[stage] ?? 0))}>{ct.open(name)}</Button>
                             </div>
                           )) : phase === "funding" ? (() => {
                             const amount = Math.floor(+civicRate || 0), ok = amount >= 1 && amount <= rest && amount <= cash;
@@ -3499,7 +3581,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             lastTap.current = { t: nowT, x: e.clientX, y: e.clientY };
           }
           if (d && !d.moved) {
-            if (placing) { const [px, py] = tileAt(e); return moving ? relocate(placing, px, py) : buy(placing, px, py); }
+            if (placing) { const [px, py] = tileAt(e); return isCivicChain(placing) ? civicPlaceAt(placing, px, py) : moving ? relocate(placing, px, py) : buy(placing, px, py); }
             if (walk) {
               // stroll mode: tapping a person or house talks to them; elsewhere the mayor walks there
               if (heraldHit(e)) { openHerald(); return; }
@@ -4286,13 +4368,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       <div className="pointer-events-none absolute bottom-[calc(var(--dock-bottom)+4.5rem)] left-[var(--safe-l)] right-[var(--safe-r)] z-40 flex flex-col items-end space-y-2 text-sm md:bottom-52 ltr:md:left-auto ltr:md:right-3 rtl:md:right-auto rtl:md:left-3 md:w-80">
         {placing && coarse && ghost && (() => {
           const own = seeds.find((s) => s.id === mine);
-          const err = own ? treeGuard(moving ? canMoveTo : canPlaceSpecial, plantings)(placing, ghost[0], ghost[1], own, seeds, clock()) as keyof typeof t.place | null : "ground";
+          const err = own ? placeErr(placing, moving, plantings, ghost[0], ghost[1], own, seeds, clock()) as keyof typeof t.place | null : "ground";
           const nudge = (dx: number, dy: number) => { const g: [number, number] = [ghost[0] + dx, ghost[1] + dy]; setGhost(g); placeFocus(g[0], g[1]); };
           const price = moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing);
           return (
             <div ref={placeBox} className="pointer-events-auto w-full space-y-2 rounded-md border-2 border-wood bg-card p-2 text-foreground shadow-[var(--shadow-panel)]">
               <div className="flex items-center gap-2">
-                {spriteUrl(SPECIAL_KIND[placing]!) && <img src={spriteUrl(SPECIAL_KIND[placing]!)} alt="" className="h-10 w-10 shrink-0 object-contain" />}
+                {spriteUrl(placeKind(placing)!) && <img src={spriteUrl(placeKind(placing)!)} alt="" className="h-10 w-10 shrink-0 object-contain" />}
                 <div className="min-w-0 flex-1 text-xs"><div className="truncate font-semibold">{itemName(placing)}</div>
                   <div className={err ? "text-destructive" : "text-primary"}>{err ? `✕ ${(t.place[err] as string) ?? t.place.ground}` : `✓ ${t.place.drag}`}</div></div>
                 <div className="grid shrink-0 grid-cols-3 gap-0.5">
@@ -4304,22 +4386,22 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" className="h-11 flex-1" onClick={() => { setPlacing(null); setMsg(null); }}>{t.cancel}</Button>
-                <Button className="h-11 flex-[2]" disabled={!!err || cash < price} onClick={() => moving ? relocate(placing, ghost[0], ghost[1]) : buy(placing, ghost[0], ghost[1])}>{moving ? RELOCATE[lang].here : t.place.here} · {t.taler(price)}</Button>
+                <Button className="h-11 flex-[2]" disabled={!!err || cash < price} onClick={() => isCivicChain(placing) ? civicPlaceAt(placing, ghost[0], ghost[1]) : moving ? relocate(placing, ghost[0], ghost[1]) : buy(placing, ghost[0], ghost[1])}>{moving ? RELOCATE[lang].here : t.place.here}{isCivicChain(placing) ? "" : ` · ${t.taler(price)}`}</Button>
               </div>
             </div>
           );
         })()}
         {placing && !(coarse && ghost) && (
           <div className="pointer-events-auto flex w-full max-w-xs items-center gap-2 rounded-md border-2 border-wood bg-card px-3 py-2 text-foreground shadow-[var(--shadow-panel)]">
-            {spriteUrl(SPECIAL_KIND[placing]!) && <img src={spriteUrl(SPECIAL_KIND[placing]!)} alt="" className="h-10 w-10 object-contain" />}
-            <div className="flex-1 text-xs"><div className="font-semibold">{itemName(placing)} · {t.taler(moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing))}</div>{moving ? RELOCATE[lang].hint : t.place.hint}</div>
+            {spriteUrl(placeKind(placing)!) && <img src={spriteUrl(placeKind(placing)!)} alt="" className="h-10 w-10 object-contain" />}
+            <div className="flex-1 text-xs"><div className="font-semibold">{itemName(placing)}{isCivicChain(placing) ? "" : ` · ${t.taler(moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing))}`}</div>{moving ? RELOCATE[lang].hint : t.place.hint}</div>
             <Button size="sm" variant="secondary" onClick={() => { setPlacing(null); setMsg(null); }}>{t.cancel}</Button>
           </div>
         )}
         {placing && !coarse && hover && ptr && (() => {
           const own = seeds.find((s) => s.id === mine);
           if (!own) return null;
-          const err = treeGuard(moving ? canMoveTo : canPlaceSpecial, plantings)(placing, hover[0], hover[1], own, seeds, clock()) as keyof typeof t.place | null;
+          const err = placeErr(placing, moving, plantings, hover[0], hover[1], own, seeds, clock()) as keyof typeof t.place | null;
           const txt = err ? (t.place[err] as string) ?? t.place.ground : moving ? RELOCATE[lang].hint : t.place.hint;
           return (
             <div className="pointer-events-none fixed z-50 max-w-[16rem] rounded-md border-2 border-wood bg-card px-2 py-1 text-xs text-foreground shadow-[var(--shadow-panel)]" ref={tipRef} style={{ left: (ptrRef.current ?? ptr)[0] + 18, top: (ptrRef.current ?? ptr)[1] + 18 }}>
@@ -4483,6 +4565,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
 // The data API returns at most 1000 rows per request — page through growing tables so no claim is ever missed.
 const mapRows = allIn;
+/** Placement check of the build preview: a bought building (or its relocation), or the tile of a Gemeindebau chain (G0). */
+function placeErr(item: string, moving: boolean, planted: Parameters<typeof treeGuard>[1], x: number, y: number, own: Seed, seeds: Seed[], now: number): string | null {
+  if (isCivicChain(item)) { const e = canPlaceCivic(item, x, y, own, seeds, now, planted); return e === "placed" ? "taken" : e; }
+  return treeGuard(moving ? canMoveTo : canPlaceSpecial, planted)(item, x, y, own, seeds, now);
+}
+/** Map kind of what is being placed (a Gemeindebau chain shows its first stage). */
+const placeKind = (item: string) => SPECIAL_KIND[item] ?? (isCivicChain(item) ? CIVIC_SITE_KIND[item] : undefined);
 /** Mounted with the guestbook: asks for the texts of the entries it lists (only those still missing). */
 function EnsureBodies({ ids, ensure }: { ids: string[]; ensure: (ids: string[]) => void }) {
   const key = ids.join(",");

@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { CivicSiteRow } from "@/game/civic-site";
 import { economyWorldAt, type EconomyWorld } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
 import type { Seed } from "@/game/world";
@@ -58,7 +59,34 @@ export async function loadEconomyInput(realm: string, opts: { moves?: boolean } 
     byId("Gifts", () => db.from("gifts").select("id,from_seed,to_seed,kind,created_at").in("to_seed", ids)),
   ]);
   const moves = opts.moves ? await chrono("Moves", () => db.from("building_moves").select("id,seed_id,item,x,y,cost,created_at").in("seed_id", ids)) : undefined;
-  return { seeds: raw, purchases, blessings, charters, encounters, roads, votes, works, gifts, ...(moves ? { moves } : {}) } as unknown as EconomyWorld;
+  const civic = await loadCivicSites(realm);
+  return { seeds: raw, purchases, blessings, charters, encounters, roads, votes, works, gifts, ...(moves ? { moves } : {}), ...(civic.length ? { civic } : {}) } as unknown as EconomyWorld;
+}
+
+/**
+ * Gemeindebau tiles of a map (G0, migration 0180 civic_sites): read for tax, rank and placement alike, so the server
+ * sees the same claimed tiles as the player. Before the migration is applied the table does not exist — only that one
+ * answer counts as "no sites"; every other error fails the caller, never a silently different world.
+ */
+export async function loadCivicSites(realm: string): Promise<CivicSiteRow[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabaseAdmin as any;
+  const out: CivicSiteRow[] = [];
+  // keyset pages by village (a village has at most two rows): a full page ends on a whole village, the next starts there
+  for (let after: string | null = null; ; ) {
+    let q = db.from("civic_sites").select("seed_id,chain,x,y,created_at,stage,build_from,build_until").eq("realm", realm);
+    if (after !== null) q = q.gte("seed_id", after);
+    const { data, error } = await q.order("seed_id").order("chain").limit(PAGE);
+    if (error) {
+      if (error.code === "42P01" || error.code === "PGRST205") return [];
+      throw new Error("Civic sites unavailable");
+    }
+    if (!data) throw new Error("Civic sites unavailable");
+    const rows = data as CivicSiteRow[];
+    if (rows.length < PAGE) { out.push(...rows); return out; }
+    after = rows[rows.length - 1]!.seed_id;
+    out.push(...rows.filter((r) => r.seed_id !== after));
+  }
 }
 
 /** Settlement rank judged on the server from real citizens, homes and roads; stored briefly for the purchase guard. */

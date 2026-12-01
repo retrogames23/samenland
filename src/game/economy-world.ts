@@ -1,4 +1,5 @@
 import { roadDone, type Seed, type CharterPath, type PactKind, type WorkKind } from "./world";
+import { civicSitesAt, type CivicSiteRow } from "./civic-site";
 
 type Dated = { seed_id: string; created_at: string };
 export type EconomyWorld = {
@@ -14,6 +15,9 @@ export type EconomyWorld = {
   /** Relocations (Umsetzen). Only loaded for rank certification, so the server sees the same village as the
    *  player; tax assessment never loads them (paid receipts must not change). Absent = no `moves` field at all. */
   moves?: (Dated & { item: string; x: number; y: number; cost?: number | null })[];
+  /** Gemeindebau tiles (G0, DB civic_sites). Loaded for every use — tax, rank and placement see the same claimed tiles
+   *  as the player; a claim only exists from its created_at on, so no assessed day before it changes. */
+  civic?: CivicSiteRow[];
 };
 
 /** Rows grouped by seed id, keeping input order inside each group (local to one call, never shared). */
@@ -39,6 +43,12 @@ function movesOf(m: Map<string, NonNullable<EconomyWorld["moves"]>> | null, id: 
   return rows.length ? { moves: rows.map(seedMove) } : {};
 }
 
+/** The village's Gemeindebau tiles claimed by `at`; field only set when there are any. */
+function civicOf(m: Map<string, CivicSiteRow[]> | null, id: string, at: number): Pick<Seed, "civic"> {
+  const sites = m ? civicSitesAt(m.get(id) ?? NONE, at) : NONE;
+  return sites.length ? { civic: sites } : {};
+}
+
 /** Rebuild only inputs that existed on the assessed day; later villages/buildings must not rewrite the past. */
 export function economyWorldAt(input: EconomyWorld, at: number): Seed[] {
   const sid = (r: Dated) => r.seed_id;
@@ -46,6 +56,7 @@ export function economyWorldAt(input: EconomyWorld, at: number): Seed[] {
   const encounters = groupBy(input.encounters, sid), roads = groupBy(input.roads, sid), votes = groupBy(input.votes, sid), works = groupBy(input.works, sid);
   const aid = groupBy(input.gifts, g => g.kind === "aid" ? g.to_seed : null);
   const moves = input.moves ? groupBy(input.moves, sid) : null;
+  const civic = input.civic?.length ? groupBy(input.civic, sid) : null;
   const own = <T extends { created_at: string }>(m: Map<string, T[]>, id: string) => (m.get(id) ?? NONE).filter(r => Date.parse(r.created_at) <= at);
   const seeds: Seed[] = input.seeds.filter(s => Date.parse(s.created_at) <= at).map(s => {
     const charter = own(charters, s.id)[0];
@@ -61,6 +72,7 @@ export function economyWorldAt(input: EconomyWorld, at: number): Seed[] {
     works: own(works, s.id).map(w => ({ partner: w.partner_id, work: w.work as WorkKind, cost: w.cost, at: Date.parse(w.created_at) })),
     aid: own(aid, s.id).map(g => Date.parse(g.created_at)),
     ...movesOf(moves, s.id, at),
+    ...civicOf(civic, s.id, at),
   }); });
   // roadDone(s, o) is null unless one side decided a road towards the other by `at`: only those pairs are evaluated, in the same seed order.
   const decided = new Set<string>();

@@ -328,13 +328,13 @@ const sprites: Partial<Record<Kind, Sprite>> = {
 };
 
 /** Gemeindebau paintings of the Spital chain (Krankensaal, + Kapelle, + Wirtschaftshof) and the Waage chain
- *  (Waagehaus, + Tretradkran), keyed by civic stage.
- *  Registered for the mask audit (nightPairs, night-masks.lock.json) and the Figure-Lab card only: a stage is NOT a
- *  map Kind — nothing here is placed, drawn on the map or preloaded. How a stage reaches a tile is the open placement
- *  decision (G0, docs/spital-grafiken-einbindung.md); until then these entries change no rule and no other painting.
- *  One canvas per chain: every stage is 480 px wide with the same ground anchor (bottom edge), the hall stays at the
- *  same pixels and later stages only grow upwards — so one width and base fit a whole chain (spital-grafiken.test.ts,
- *  waage-grafiken.test.ts; Waage: docs/waage-grafiken-einbindung.md). */
+ *  (Waagehaus, + Tretradkran), keyed by civic stage — since G0 each stage is also the map Kind of its picture: the
+ *  chain stands on the tile its player chose (world.ts civicView, civic-site.ts) and shows the stage that stands; a
+ *  stage under construction is this painting revealed from the bottom (E7). They are kept apart from `sprites` so they
+ *  are not preloaded for every visitor: the image is loaded when a Gemeindebau is first drawn.
+ *  One canvas per chain: every stage is 480 px wide with the same ground anchor (bottom edge), the first stage stays at
+ *  the same pixels and later stages only add their part — so one width and base fit a whole chain and a later stage
+ *  can be revealed over the standing one (spital-grafiken.test.ts, waage-grafiken.test.ts). */
 export type CivicPainting = "spital1" | "spital2" | "spital3" | "waage1" | "waage2";
 export const civicPaintings: Record<CivicPainting, Omit<Sprite, "image">> = {
   spital1: { url: spital1, night: spital1Light, crop: [0, 0, 480, 265], width: 26, base: 4 },
@@ -352,9 +352,10 @@ export const civicPaintings: Record<CivicPainting, Omit<Sprite, "image">> = {
 export const GHOST_WIDTH: Partial<Record<Kind, number>> = { firerack: 18 };
 
 const nightImages: Partial<Record<Kind, HTMLImageElement>> = {};
-export const hasNightSprite = (kind: Kind) => Boolean(sprites[kind]?.night);
+export const hasNightSprite = (kind: Kind) => Boolean(spriteOf(kind)?.night);
 
-const spriteOf = (kind: Kind, _style?: HouseStyle) => sprites[kind];
+/** Painting of a kind; the Gemeindebau stages (kinds spital1…waage2) live in civicPaintings and are loaded on first use. */
+const spriteOf = (kind: Kind, _style?: HouseStyle): Sprite | undefined => sprites[kind] ?? (civicPaintings as Partial<Record<Kind, Sprite>>)[kind];
 const draftStyle = (_kind: Kind, style: HouseStyle | undefined, _variant: number) => style;
 
 /** Town-character house styles (stone hill towns, brick harbour towns); same width, base and night framing as the base kind,
@@ -400,7 +401,7 @@ const load = (url: string) => {
 const ready = (im?: HTMLImageElement) => !!(im?.complete && im.naturalWidth);
 
 /** Image URL of a building, for previews in menus. */
-export const spriteUrl = (kind: Kind) => sprites[kind]?.url;
+export const spriteUrl = (kind: Kind) => spriteOf(kind)?.url;
 /** Browser images are created only when the canvas draws, never during SSR. */
 /** Drawn width/height and ground offset of a building sprite (null while unknown). */
 const HOME_SIZE: ReadonlySet<string> = new Set(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb"]);
@@ -540,7 +541,7 @@ export function drawBuildingNight(c: CanvasRenderingContext2D, kind: Kind, x: nu
   const own = !!st && ready(st.image) && ready(st.light);
   if (st && !own) return; // never pair a variant's walls with another painting's windows
   if (!own && !ready(spriteOf(kind, style)?.image)) return; // never light windows before their walls are painted
-  if (!own && !nightImages[kind] && sprites[kind]?.night) nightImages[kind] = load(sprites[kind]!.night!);
+  if (!own && !nightImages[kind] && spriteOf(kind)?.night) nightImages[kind] = load(spriteOf(kind)!.night!);
   const image = own ? st?.light : nightImages[kind], box = spriteBox(kind, variant, own ? style : undefined);
   if (!image?.complete || !image.naturalWidth || !box) return;
   if (own && st?.mirror) flip = !flip;

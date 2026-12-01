@@ -18,7 +18,7 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[] };
+export type Seed = { civicRoads?: CivicRoad[]; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
 export type CivicRoad = { at: number };
 
@@ -461,10 +461,13 @@ export type Kind =
   | "patrician" | "villa" | "tenement" | "townhouse2" | "fachwerk" | "steinhaus" | "handwerker"
   | "fishery" | "granary" | "infirmary" | "school" | "markethall" | "guildhall" | "library" | "dairy" | "firehouse" | "firerack" | "guardhouse" | "lodge" | "herbhut" | "woodcamp" | "quarry" | "belfry"
   | "backhaus" | "herberge" | "beginenhof" | "badestube" | "bigstore" | "millrow" | "stonemason" | "hammerworks" | "smokehouse" | "saltquay"
-  | "theater" | "opera" | "university" | "exchange" | "orangery" | "harvesthall" | "guildtower" | "lighthouse" | "seat1" | "seat2" | "seat3";
+  | "theater" | "opera" | "university" | "exchange" | "orangery" | "harvesthall" | "guildtower" | "lighthouse" | "seat1" | "seat2" | "seat3"
+  // Gemeindebauten on the map (G0): one tile per chain, the kind is the stage whose painting stands (civic-site.ts)
+  | "spital1" | "spital2" | "spital3" | "waage1" | "waage2";
 /** build < 1: still a construction site (0 = staked out, 1 = finished). doneAt: real ms when it stands (estimate for organic growth). */
 /** `burnt`: a site that is a rebuild after a fire (paint only: soot and charred beams, see burnt-site.ts). */
-export type Structure = { kind: Kind; seed: Seed; v: number; build?: number; doneAt?: number | undefined; fire?: boolean; burnt?: true; flood?: boolean; wet?: number; silt?: number; levee?: number; homeKind?: Kind };
+/** `next`: a Gemeindebau stage rising on the standing complex (the next stage's painting, revealed bottom-up by p). */
+export type Structure = { kind: Kind; seed: Seed; v: number; build?: number; doneAt?: number | undefined; next?: { kind: Kind; p: number }; fire?: boolean; burnt?: true; flood?: boolean; wet?: number; silt?: number; levee?: number; homeKind?: Kind };
 /** Construction time (in growth hours) before a building at birth age `at` is finished. */
 export const buildTime = (at: number) => Math.min(96, Math.max(1.5, at * 0.06));
 /** Ordinary homes, barns and workshops take a fixed short site phase (growth hours, ≈1.7 real h at base pace):
@@ -1162,6 +1165,33 @@ export const FARM_BONUS = 0.05;
 export const SPECIAL_BUILD = 6 * 3600000;
 const CORE_SPOTS = new Set([...Object.keys(CORE), ...LANDMARKS.map((l) => `${l.dx},${l.dy}`), "0,0"]);
 /** A bought site; `until` = moved away at that time, `mv` = rebuilt here by a relocation (plain build phase). */
+/** The player-chosen tile of a Gemeindebau chain (G0, DB civic_sites): a real 1×1 claim from `at` on. `stage`/`from`/
+ *  `until` name the stage whose material is complete and its building time (public, kept by a DB trigger); they only
+ *  drive the picture — every effect keeps reading the completion marker in `bought` (civic.ts). */
+export type CivicSite = { chain: "spital" | "waage"; x: number; y: number; at: number; stage?: string | null; from?: number | null; until?: number | null };
+/** Site kind of a chain: its first stage (structureAt turns it into the stage that stands). */
+export const CIVIC_SITE_KIND = { spital: "spital1", waage: "waage1" } as const satisfies Record<CivicSite["chain"], Kind>;
+const CIVIC_CHAIN_KINDS: Record<CivicSite["chain"], readonly Kind[]> = { spital: ["spital1", "spital2", "spital3"], waage: ["waage1", "waage2"] };
+export const isCivicKind = (k: Kind) => k === "spital1" || k === "spital2" || k === "spital3" || k === "waage1" || k === "waage2";
+const civicChainOf = (k: Kind): CivicSite["chain"] => (k.startsWith("spital") ? "spital" : "waage");
+/**
+ * What stands on a Gemeindebau tile at `now`: the highest stage whose completion marker is booked (or whose building
+ * time has run out — the marker follows with the next booked day), a first stage still to rise (`build` < 1: 0 while
+ * money and material are gathered) or a later stage rising on the standing complex (`next`). Pure.
+ */
+export function civicView(s: Seed, site: CivicSite, now: number): { kind: Kind; build?: number; doneAt?: number; next?: { kind: Kind; p: number } } {
+  const kinds = CIVIC_CHAIN_KINDS[site.chain];
+  let done = 0;
+  for (let i = 0; i < kinds.length; i++) if ((s.bought ?? []).some((b) => b.item === kinds[i] && b.at <= now)) done = i + 1;
+  const bi = site.stage ? kinds.indexOf(site.stage as Kind) : -1;
+  const from = site.from ?? null, until = site.until ?? null;
+  // the stage in its building time; finished by the clock counts as standing even before the marker row is booked
+  if (bi >= 0 && bi >= done && from != null && until != null && now >= until) done = bi + 1;
+  const rising = bi >= 0 && bi === done && from != null && until != null && now < until;
+  const p = rising ? Math.max(0, Math.min(1, (now - from!) / Math.max(1, until! - from!))) : 0;
+  if (done === 0) return { kind: kinds[0]!, build: p, ...(rising ? { doneAt: until! } : {}) };
+  return { kind: kinds[done - 1]!, ...(rising ? { next: { kind: kinds[done]!, p }, doneAt: until! } : {}) };
+}
 export type Site = { kind: Kind; at: number; until?: number; mv?: true; auto?: true };
 const siteCache = new Map<string, Map<number, Site>>();
 /** Ensembles painted as whole complexes (courtyards, wings) stand on 2×2 tiles: the sprite sits on the
@@ -1175,13 +1205,14 @@ function coverBack(out: Map<number, Site>, x: number, y: number, at: number, unt
  * Where each bought building stands: a pure function of the seed and its purchases. The fishery
  * looks for the shore, the healer for the forest edge, the school for the village core, the granary for the fields.
  */
-const siteQuick = new WeakMap<object, { id: string; x: number; y: number; mv: unknown; m: Map<number, Site> }>();
+const siteQuick = new WeakMap<object, { id: string; x: number; y: number; mv: unknown; cv: unknown; m: Map<number, Site> }>();
+const NO_BOUGHT: NonNullable<Seed["bought"]> = [];
 export function specialSites(s: Seed): Map<number, Site> {
   const quick = s.bought ? siteQuick.get(s.bought) : undefined;
-  if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && quick.mv === s.moves) return quick.m;
+  if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && quick.mv === s.moves && quick.cv === s.civic) return quick.m;
   const items = (s.bought ?? []).filter((b) => SPECIAL_KIND[b.item]);
-  const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}`;
-  const hit = siteCache.get(key); if (hit) { if (s.bought) siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, mv: s.moves, m: hit }); return hit; }
+  const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}|${(s.civic ?? []).map((c) => `${c.chain}${c.at}@${c.x},${c.y}`).join(",")}`;
+  const hit = siteCache.get(key); if (hit) { if (s.bought) siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, mv: s.moves, cv: s.civic, m: hit }); return hit; }
   const out = new Map<number, Site>();
   // relocations (Umsetzen): original sites are placed exactly as before (no auto spot ever shifts), moves overlay them afterwards
   const ms = (s.moves ?? []).filter((m) => SPECIAL_KIND[m.item] && items.some((b) => b.item === m.item)).sort((a, c) => a.at - c.at);
@@ -1230,9 +1261,12 @@ export function specialSites(s: Seed): Map<number, Site> {
     out.set(m.y * MAP + m.x, { kind, at: m.at, mv: true, ...(next ? { until: next.at } : {}) });
     if (FOOT2.has(kind)) for (const [i2, j] of FOOT2_BACK) out.set((m.y + j) * MAP + m.x + i2, { kind: "square", at: m.at, ...(next ? { until: next.at } : {}) });
   }
+  // Gemeindebauten (G0): the certified tile was free when it was claimed, and nothing is placed on it afterwards
+  // (canPlaceSpecial sees it as taken). Added last and only on a free key, so no earlier site ever shifts.
+  for (const c of s.civic ?? []) { const k = c.y * MAP + c.x; if (!out.has(k)) out.set(k, { kind: CIVIC_SITE_KIND[c.chain], at: c.at }); }
   if (siteCache.size > 200) siteCache.clear();
   siteCache.set(key, out);
-  if (s.bought) siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, mv: s.moves, m: out });
+  if (s.bought) siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, mv: s.moves, cv: s.civic, m: out });
   return out;
 }
 /** Spot for a Steingrube bought without a position (migration 0143, lab only): the nearest buildable tile just outside
@@ -1268,6 +1302,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.moves?.map((m) => `${m.item}@${m.at}@${m.x}.${m.y}`)),
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
   tup(s.civicRoads?.map((c) => String(c.at))),
+  tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
 ].join(":")).join(";");
 
 /** Growth hour at which the building on this tile is finished (0 for the founding core). */
@@ -1335,7 +1370,7 @@ function picksOf(seeds: Seed[], now: number): Pick {
   const i = slots.findIndex((c) => c.now === now);
   if (i >= 0) { const c = slots[i]!; if (i > 0) { slots.splice(i, 1); slots.unshift(c); } return c; }
   const sites = new Map<number, number[]>();
-  seeds.forEach((s, i) => { if (s.bought?.length) for (const k of specialSites(s).keys()) { const a = sites.get(k); if (a) a.push(i); else sites.set(k, [i]); } });
+  seeds.forEach((s, i) => { if (s.bought?.length || s.civic?.length) for (const k of specialSites(s).keys()) { const a = sites.get(k); if (a) a.push(i); else sites.set(k, [i]); } });
   const p: Pick = { now, sites, grid: null, rb: null };
   slots.unshift(p); while (slots.length > Math.max(1, pickCfg.slots)) slots.pop();
   return p;
@@ -1384,11 +1419,17 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
   for (const si of pick.sites.get(ck) ?? NO_PICK) {
     const s = seeds[si]!;
     if (now < Date.parse(s.created_at)) continue;
-    if (!s.bought?.length) continue;
+    if (!s.bought?.length && !s.civic?.length) continue;
     const sp = specialSites(s).get(ck);
     if (!sp || now < sp.at || (sp.until != null && now >= sp.until)) continue;
+    // a Gemeindebau tile shows the stage that stands or rises (civicView); no build bonus or work clock applies
+    if (isCivicKind(sp.kind)) {
+      const site = (s.civic ?? []).find((c) => c.y * MAP + c.x === ck);
+      if (site) { best = { seed: s, v: hash(x, y, 5), ...civicView(s, site, now) }; scache.set(ck, best); return best; }
+      continue;
+    }
     // the fire-order rack gives way once the fire-hook shed is bought
-    if (sp.kind === "firerack" && s.bought.some((b) => b.item === "firehouse" && b.at <= now)) continue;
+    if (sp.kind === "firerack" && (s.bought ?? NO_BOUGHT).some((b) => b.item === "firehouse" && b.at <= now)) continue;
     if (sp.kind === "square") { best = { kind: "square", seed: s, v: hash(x, y, 5) }; scache.set(ck, best); return best; }
     const mk = sp.mv ? undefined : MONUMENT_BY_KIND.get(sp.kind);
     const mill = sawmillUp(s, seeds, now);
@@ -2431,7 +2472,8 @@ export function signTile(seeds: Seed[], fromId: string, toId: string, now = cloc
  * Free ground means buildable, not forest, no path and no standing building; fields and meadows may be built over.
  */
 export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, seeds: Seed[], now: number): string | null {
-  const kind = SPECIAL_KIND[item]; if (!kind) return "ground";
+  // a Gemeindebau chain (G0: "spital" | "waage") is placed like a plain 1×1 bought building; its further rules: civic-site.ts
+  const kind = SPECIAL_KIND[item] ?? (item === "spital" || item === "waage" ? CIVIC_SITE_KIND[item] : undefined); if (!kind) return "ground";
   const d = townDist(x, y, s);
   // the fisher walks to the shore, so his hut may stand well outside the village
   const reach = radiusOf(effAge(s, seeds, now)) + 2;
@@ -2483,7 +2525,7 @@ function bigClash(kind: Kind, x: number, y: number, seeds: Seed[]): boolean {
   const big = FOOT2.has(kind);
   const x0 = big ? x - 2 : x - 1, y0 = big ? y - 2 : y - 1, x1 = x + 1, y1 = y + 1;
   for (const o of seeds) {
-    if (!o.bought?.length) continue;
+    if (!o.bought?.length && !o.civic?.length) continue;
     for (const [k, v] of specialSites(o)) {
       if (v.until != null || v.kind === kind) continue;
       const sx = k % MAP, sy = Math.floor(k / MAP);

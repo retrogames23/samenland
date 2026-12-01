@@ -108,6 +108,7 @@ import courtGroomU from "@/assets/sprites/court/groom.webp";
 import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { drawBurntSite } from "./burnt-site";
+import { isCivicKind } from "./world";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, isTwin, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
 
 export const TW = 32, TH = 16;
@@ -271,6 +272,9 @@ const roofHue = (s: Structure, slate = false) => slate ? [215, 12, 46] : [12 + s
 
 /** Construction site: staked plot with materials → rising walls in a timber scaffold → finished. */
 function drawSite(c: C, s: Structure, cx: number, cy: number, t: number, detail: boolean) {
+  // Gemeindebau (E7): the building progress is shown only by the finished painting rising from the bottom — no
+  // scaffold, no material piles. The staked plot marks the claimed tile while money and material are gathered (p = 0).
+  const civic = isCivicKind(s.kind);
   const p = s.build ?? 1, sd = Math.floor(s.v * 9973);
   const box = spriteBox(s.kind, s.v);
   const w = Math.min(FOOT2.has(s.kind) ? 60 : 30, (box?.w ?? 24) * 0.75), hw = w / 2, hh = w / 4;
@@ -294,21 +298,22 @@ function drawSite(c: C, s: Structure, cx: number, cy: number, t: number, detail:
     if (f > 0) { c.strokeStyle = `rgba(150,140,125,${f})`; c.lineWidth = 1.6; c.stroke(); c.strokeStyle = `rgba(60,52,44,${0.6 * f})`; c.lineWidth = 0.35; c.stroke(); }
   }
   // walls rise from the ground up
-  if (p > 0.35 && box) {
+  if (civic) { if (p > 0 && box) drawBuildingSprite(c, s.kind, cx, cy, s.v, Math.min(1, p)); }
+  else if (p > 0.35 && box) {
     c.globalAlpha = 0.95;
     drawBuildingSprite(c, s.kind, cx, cy, s.v, Math.min(1, 0.12 + (p - 0.35) / 0.65 * 0.95));
     c.globalAlpha = 1;
   }
   c.restore();
   // material piles: full timber stack and stone blocks delivered at once, used up as the house grows
-  const left = Math.max(0, 1 - p);
+  const left = civic ? 0 : Math.max(0, 1 - p);
   if (left > 0) {
     prop(c, "logs", cx + hw * 0.95, cy + hh * 0.6, 5 + 5 * left);
     prop(c, "blocks", cx - hw * 0.95, cy + hh * 0.55, 4 + 4.5 * left);
   }
   if (!detail) return;
   // timber scaffold around the rising house
-  if (p > 0.25 && p < 0.97) {
+  if (!civic && p > 0.25 && p < 0.97) {
     const im = folkImage("scaffold");
     if (im) { const sw = w * 1.05, sh = (sw * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx - sw / 2, cy + hh * 1.1 - sh, sw, sh); }
   }
@@ -794,6 +799,8 @@ function drawStructureBase(c: C, s: Structure, cx: number, cy: number, x: number
   if (s.flood && !FLAT.has(s.kind)) drawReflection(c, s, cx, cy, t, flip, style);
   if (s.fire) drawBlazeBehind(c, s, cx, cy, flip, style, t, sd);
   if (drawBuildingSprite(c, s.kind, cx, cy, s.v, 1, flip, style)) {
+    // Gemeindebau: the next stage rises on the standing complex — same canvas and anchor, revealed from the bottom (E7)
+    if (s.next) drawBuildingSprite(c, s.next.kind, cx, cy, s.v, s.next.p, flip, style);
     // window light lives on its own layer: every building drawn later (in front) erases the lights behind it
     if (lit) { lit.c.setTransform(c.getTransform()); lit.c.globalCompositeOperation = "destination-out"; drawBuildingSprite(lit.c, s.kind, cx, cy, s.v, 1, flip, style); }
     if (s.kind === "campfire") {
@@ -1903,7 +1910,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
         if (st.kind === "field") { g.fillStyle = texture(g, fieldTex(x, y, st.seed, now)) ?? "#c9b46a"; diamond(g, cx, cy, step); g.fill(); }
         else if (PATHLIKE.has(st.kind) || st.kind === "square") { g.fillStyle = texture(g, st.kind === "street" || st.kind === "square" ? "cobble" : "dirt") ?? "#bfa47a"; diamond(g, cx, cy, step * 0.8); g.fill(); }
         else if (st.build !== undefined) drawSite(g, st, cx, cy, 0, false);
-        else if (!FLAT.has(st.kind)) drawBuildingSprite(g, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v);
+        else if (!FLAT.has(st.kind)) { drawBuildingSprite(g, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v); if (st.next) drawBuildingSprite(g, st.next.kind, cx, cy, st.v, st.next.p); }
       }
     };
     if (!drawOverviewTown(c, s, Ri, step, z, ix, iy, now, maxEntries, paint)) paint(c);
@@ -4934,7 +4941,7 @@ export function draw(
     if (st?.kind === "avenue" && hash(x,y,92)>0.5) drawNature(c,"oak",cx+9,cy+2,0.22);
     if (!detail) {
       if (st?.build !== undefined) drawSite(c, st, cx, cy, t, false);
-      else if (st && !FLAT.has(st.kind)) drawBuildingSprite(c, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v);
+      else if (st && !FLAT.has(st.kind)) { drawBuildingSprite(c, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v); if (st.next) drawBuildingSprite(c, st.next.kind, cx, cy, st.v, st.next.p); }
       continue; // forests and crags are baked into the ground chunks
     }
     if (!st && !fountains?.has(y * MAP + x) && (sharp || nearTown(x, y)) && !(outDone.has(((y / CH) | 0) * 4096 + ((x / CH) | 0)) && outskirt(x, y))) natureAt(c, x, y, cx, cy, t, !roofInFront(x, y, seeds, now), false, z); // turf already lies in the flat pass

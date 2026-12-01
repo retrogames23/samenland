@@ -52,10 +52,10 @@ describe("Spital paintings", () => {
     expect(pairs.map((p) => p.key).sort()).toEqual([...KEYS].sort());
   });
 
-  it("are not map objects: no Kind, no sprite, no night layer of the map registry", () => {
+  it("are the map pictures of their stage (G0): each stage is a Kind with its painting and its night mask", () => {
     for (const k of KEYS) {
-      expect(spriteUrl(k as unknown as Kind)).toBeUndefined();
-      expect(hasNightSprite(k as unknown as Kind)).toBe(false);
+      expect(spriteUrl(k as Kind)).toBe(civicPaintings[k].url);
+      expect(hasNightSprite(k as Kind)).toBe(true);
     }
   });
 
