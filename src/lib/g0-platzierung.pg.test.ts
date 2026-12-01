@@ -92,7 +92,7 @@ d("G0 – Standort und Platzierungszertifikat der Gemeindebauten (0180)", () => 
   beforeAll(async () => {
     const tags = journalTags(), at = tags.indexOf(TAG);
     expect(at).toBeGreaterThan(0);
-    expect(tags.slice(at)).toEqual([TAG, COMPANION]);   // the last two entries; nothing after them yet
+    expect(tags.slice(at, at + 2)).toEqual([TAG, COMPANION]);
     expect(migration(COMPANION)).toBe("SELECT 1;");
     sql = postgres(await buildFullSchema(BASE!, DB, tags[at - 1]), { max: 6, onnotice: () => {} });
     await journal(tags.slice(0, at));

@@ -3,6 +3,7 @@
  * import cycle (resources.ts → world.ts → … → sickness.ts). Rules and wording: see stiftung.ts.
  */
 import type { Seed } from "./world";
+import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "./economy-since";
 
 const STIFT_ROW = /^stift:(spital|waage):[1-9][0-9]*(:r[1-9][0-9]*|:k)?$/;
 export const STIFT_BAUTEN = ["spital", "waage"] as const;
@@ -31,14 +32,14 @@ export const STIFT_MS = STIFT_DAYS * DAY,
   STIFT_PAUSE_MS = STIFT_PAUSE_DAYS * DAY;
 
 /**
- * Start of Stiftungen per map (DB stift_since, migrations 0165 and 0169). Only the admin test map `lab` is active
- * (P4 Schritt 2b, migration 0169: 2026-11-28 00:00 UTC). Every other map — europe, us-west, us-east, asia and their
- * overflow maps — stays on the placeholder: no public date is decided (D7); a real date is its own later migration and
- * decision. Stiftungen never act backwards (every row is a player action), so a start in the past books nothing.
+ * Start of Stiftungen per map (DB stift_since, migrations 0165, 0169 and 0182). The admin test map `lab` since
+ * 2026-11-28 00:00 UTC (0169); every public map — europe, us-west, us-east, asia and their overflow maps — from the
+ * common start of the new economy (P6, economy-since.ts, migration 0182; D7 and D8 decided by Stephan 2026-12-01).
+ * Stiftungen never act backwards (every row is a player action), so a start in the past books nothing.
  */
-export const STIFT_SINCE = Date.UTC(2100, 0, 4);
+export const STIFT_SINCE = ECONOMY_PUBLIC_SINCE;
 export const STIFT_SINCE_LAB = Date.UTC(2026, 10, 28);
-export const stiftSince = (realm: string | null | undefined) => (realm === "lab" ? STIFT_SINCE_LAB : STIFT_SINCE);
+export const stiftSince = (realm: string | null | undefined) => (realm === "lab" ? STIFT_SINCE_LAB : realm ? STIFT_SINCE : ECONOMY_NEVER);
 
 /** Row names (DB purchase_guard, migration 0165). */
 export const stiftMarker = (bau: StiftBau, n: number) => `stift:${bau}:${n}`;

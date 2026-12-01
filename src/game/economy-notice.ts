@@ -2,7 +2,7 @@
  * Wirtschaftsumbau – what the guide chapter and the one-time notice show (texts: lang/economy-guide.ts).
  * A section appears only where its rule is active for the reader's map at `now`, so nobody reads about a rule that does
  * not count for their village: D15 from monumentSince, Gemeinwesen / wood and stone with Gemeindebauten / Stiftungen
- * from their own switches (today the lab map only).
+ * from their own switches (the lab map earlier, every public map from ECONOMY_PUBLIC_SINCE).
  *
  * The notice is shown once per account to players whose village existed before the D15 cut-over (to them something
  * changed; later founders simply find the rules in the guide). The receipt is a feast_reads row (owner-only, like the
@@ -36,6 +36,20 @@ export function economyChapter(lang: Lang, realm: string | null | undefined, now
 export function economyNotice(lang: Lang, realm: string | null | undefined, now: number): Pair[] {
   const t = ECONOMY[lang], a = economyActive(realm, now);
   return [...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? [t.works] : []), ...(a.stift ? [t.stift] : [])];
+}
+/** Receipt key of the second notice: the public start of wood and stone, Gemeindebauten, Gemeinwesen and Stiftungen (P6). */
+export const ECONOMY_NOTICE_P6_KEY = "notice:wirtschaft-2026-12-p6";
+/** Due on a public map for a village founded before the start of the new economy, once that start has passed
+ *  (the lab map had these rules step by step and gets no second notice). */
+export const economyNoticeP6Due = (realm: string | null | undefined, createdAt: string, now: number) =>
+  !!realm && realm !== "lab" && now >= resourcesSince(realm) && Date.parse(createdAt) < resourcesSince(realm);
+/** Which notice a player is due: the newer one first (closing it also settles the older one — its rules are listed too). */
+export const economyNoticeKind = (realm: string | null | undefined, createdAt: string, now: number): "p6" | "d15" | null =>
+  economyNoticeP6Due(realm, createdAt, now) ? "p6" : economyNoticeDue(realm, createdAt, now) ? "d15" : null;
+/** Body of the second notice: what happens to the village, the rules that are active, what to mind. */
+export function economyNoticeP6(lang: Lang, realm: string | null | undefined, now: number): Pair[] {
+  const t = ECONOMY[lang], a = economyActive(realm, now);
+  return [t.notice2.village, ...(a.works ? [t.works] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.stift ? [t.stift] : []), t.notice2.todo];
 }
 /** The notice is due for a village founded before the D15 cut-over of its map, once that cut-over has passed. */
 export const economyNoticeDue = (realm: string | null | undefined, createdAt: string, now: number) =>

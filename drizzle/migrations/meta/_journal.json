@@ -1275,6 +1275,20 @@
       "when": 1796148045689,
       "tag": "0181_begleitmigration_0181",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1796161442240,
+      "tag": "0182_wirtschaft_oeffentlich",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1796161443240,
+      "tag": "0183_begleitmigration_0183",
+      "breakpoints": true
     }
   ]
 }

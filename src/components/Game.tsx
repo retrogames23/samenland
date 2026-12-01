@@ -99,7 +99,7 @@ import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
-import { ECONOMY_NOTICE_KEY, economyChapter, economyNotice, economyNoticeDue } from "@/game/economy-notice";
+import { ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
@@ -482,16 +482,21 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // feast-day parchment: once per feast and game year (receipt in this browser), derived from the realm clock
   // One-time notice about the Wirtschaftsumbau (economy-notice.ts): shown once per account, receipt only after it was closed.
   const [econNotice, setEconNotice] = useState<"auto" | "again" | null>(null);
+  // which notice is shown: the Dec-1 prices ("d15") or the public start of the new economy ("p6")
+  const [econKind, setEconKind] = useState<"d15" | "p6">("d15");
   useEffect(() => {
     if (!mine || !userId) return;
     let alive = true;
     const check = async () => {
-      const my = seeds.find((x) => x.id === mine); if (!my || !economyNoticeDue(my.realm, my.created_at, clock())) return;
-      const k = `samenland:notice:${userId}:${ECONOMY_NOTICE_KEY}`;
+      const my = seeds.find((x) => x.id === mine); if (!my) return;
+      const kind = economyNoticeKind(my.realm, my.created_at, clock()); if (!kind) return;
+      const key = kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY;
+      const k = `samenland:notice:${userId}:${key}`;
       try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
-      const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", ECONOMY_NOTICE_KEY).maybeSingle();
+      const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", key).maybeSingle();
       if (!alive || error) return;   // unknown receipt state: rather ask again later than show twice
       if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
+      setEconKind(kind);
       setEconNotice((v) => v ?? "auto");
     };
     void check(); const id = setInterval(() => void check(), 60000); return () => { alive = false; clearInterval(id); };
@@ -499,8 +504,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   }, [mine, userId]);
   const closeEconNotice = () => {
     if (econNotice === "auto" && userId) {
-      try { localStorage.setItem(`samenland:notice:${userId}:${ECONOMY_NOTICE_KEY}`, "1"); } catch { /* private mode */ }
-      void supabase.from("feast_reads").upsert({ user_id: userId, feast: ECONOMY_NOTICE_KEY }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
+      // the newer notice names the older rules too (they stand in the guide): closing it settles both receipts
+      for (const key of econKind === "p6" ? [ECONOMY_NOTICE_P6_KEY, ECONOMY_NOTICE_KEY] : [ECONOMY_NOTICE_KEY]) {
+        try { localStorage.setItem(`samenland:notice:${userId}:${key}`, "1"); } catch { /* private mode */ }
+        void supabase.from("feast_reads").upsert({ user_id: userId, feast: key }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
+      }
     }
     setEconNotice(null);
   };
@@ -3924,10 +3932,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {econNotice && !introOpen && !feast && (() => {
         const et = ECONOMY[lang], rm = seeds.find((x) => x.id === mine)?.realm ?? realm;
         return (
-          <Parchment wide image={ART["guide"]} title={et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
-            <p className="text-sm">{et.notice.intro}</p>
+          <Parchment wide image={ART["guide"]} title={econKind === "p6" ? et.notice2.title : et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
+            <p className="text-sm">{econKind === "p6" ? et.notice2.intro : et.notice.intro}</p>
             <ul className="mt-2 space-y-1.5 text-sm">
-              {economyNotice(lang, rm, now).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
+              {(econKind === "p6" ? economyNoticeP6(lang, rm, now) : economyNotice(lang, rm, now)).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
             </ul>
             <p className="mt-3 text-sm text-muted-foreground">{et.notice.guide}</p>
           </Parchment>
@@ -4140,7 +4148,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           ))}
           {economyNotice(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now).length > 0 && (
             <div className="mt-4 flex justify-center">
-              <Button size="sm" variant="secondary" onClick={() => { setGuideOpen(false); setEconNotice("again"); }}>{ECONOMY[lang].notice.again}</Button>
+              <Button size="sm" variant="secondary" onClick={() => { const rm = seeds.find((x) => x.id === mine)?.realm ?? realm; setEconKind(rm !== "lab" && economyActive(rm, clock()).works ? "p6" : "d15"); setGuideOpen(false); setEconNotice("again"); }}>{ECONOMY[lang].notice.again}</Button>
             </div>
           )}
         </Parchment>
