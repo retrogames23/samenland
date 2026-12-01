@@ -775,6 +775,22 @@
   "decision": "approved",
   "note": "2026-11-09: Gruppe C visuell abgenommen"
  },
+ "waage1": {
+  "day": "45f63dde729fc547",
+  "night": "59fa82e3cc8eafba",
+  "technical": "pass",
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-01: Waage-Kette: ChatGPT-Waagehaus von Stephan Dörner am 01.12.2026 gewählt („ChatGPT-Haus nehmen“, „Gerne einbauen“); Nachtmaske technisch abgeleitet, Sichtprüfung durch einen Menschen steht aus"
+ },
+ "waage2": {
+  "day": "ec6c1d3fd22a6f84",
+  "night": "59fa82e3cc8eafba",
+  "technical": "pass",
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-01: Waage-Kette: Tretradkran als Modul neben dem unveränderten Waagehaus; Maske bytegleich zu waage1, Kran unbeleuchtet; Sichtprüfung durch einen Menschen steht aus"
+ },
  "warehouse": {
   "day": "631badada0b91302",
   "night": "39687acedc9f71de",

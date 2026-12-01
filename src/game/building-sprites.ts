@@ -239,6 +239,11 @@ import spital2 from "@/assets/sprites/cohesive/spital2.webp";
 import spital2Light from "@/assets/sprites/cohesive/night/spital2.webp";
 import spital3 from "@/assets/sprites/cohesive/spital3.webp";
 import spital3Light from "@/assets/sprites/cohesive/night/spital3.webp";
+// Waage (Gemeindebau, two stages on one canvas): Waagehaus, + Tretradkran; registered below in civicPaintings
+import waage1 from "@/assets/sprites/cohesive/waage1.webp";
+import waage1Light from "@/assets/sprites/cohesive/night/waage1.webp";
+import waage2 from "@/assets/sprites/cohesive/waage2.webp";
+import waage2Light from "@/assets/sprites/cohesive/night/waage2.webp";
 
 
 /** `night`: aligned light-only mask (same crop) or null = deliberately unlit. Single source of day/night pairs. */
@@ -322,18 +327,23 @@ const sprites: Partial<Record<Kind, Sprite>> = {
   dairy: { url: dairy, night: dairyLight, crop: [0, 0, 480, 391], width: 24, base: 4 },
 };
 
-/** Gemeindebau paintings of the Spital chain (Krankensaal, + Kapelle, + Wirtschaftshof), keyed by civic stage.
+/** Gemeindebau paintings of the Spital chain (Krankensaal, + Kapelle, + Wirtschaftshof) and the Waage chain
+ *  (Waagehaus, + Tretradkran), keyed by civic stage.
  *  Registered for the mask audit (nightPairs, night-masks.lock.json) and the Figure-Lab card only: a stage is NOT a
  *  map Kind — nothing here is placed, drawn on the map or preloaded. How a stage reaches a tile is the open placement
  *  decision (G0, docs/spital-grafiken-einbindung.md); until then these entries change no rule and no other painting.
  *  One canvas per chain: every stage is 480 px wide with the same ground anchor (bottom edge), the hall stays at the
- *  same pixels and later stages only grow upwards — so one width and base fit all three (spital-grafiken.test.ts). */
-export type CivicPainting = "spital1" | "spital2" | "spital3";
+ *  same pixels and later stages only grow upwards — so one width and base fit a whole chain (spital-grafiken.test.ts,
+ *  waage-grafiken.test.ts; Waage: docs/waage-grafiken-einbindung.md). */
+export type CivicPainting = "spital1" | "spital2" | "spital3" | "waage1" | "waage2";
 export const civicPaintings: Record<CivicPainting, Omit<Sprite, "image">> = {
   spital1: { url: spital1, night: spital1Light, crop: [0, 0, 480, 265], width: 26, base: 4 },
   spital2: { url: spital2, night: spital2Light, crop: [0, 0, 480, 277], width: 26, base: 4 },
   // the yard is unlit: its mask is the stage-2 mask, kept as an own file (a mask never serves two paintings)
   spital3: { url: spital3, night: spital3Light, crop: [0, 0, 480, 277], width: 26, base: 4 },
+  waage1: { url: waage1, night: waage1Light, crop: [0, 0, 480, 361], width: 24, base: 4 },
+  // the crane is unlit: its mask is the stage-1 mask, kept as an own file (a mask never serves two paintings)
+  waage2: { url: waage2, night: waage2Light, crop: [0, 0, 480, 361], width: 24, base: 4 },
 };
 
 /** Placement preview sizing: a thin prop (the fire rack) would disappear over the pulsing footprint
