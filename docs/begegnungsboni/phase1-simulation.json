@@ -1,0 +1,1757 @@
+[
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "variante": "heute",
+  "besucher": 92,
+  "wachstumsbesucher": 29,
+  "boni": 29,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 1055,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 67,
+   "steuerOhne": 170,
+   "steuerMit": 170,
+   "vorsprungTage": 1.2
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 135,
+   "steuerOhne": 346,
+   "steuerMit": 375,
+   "vorsprungTage": 3.3
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 176,
+   "steuerOhne": 496,
+   "steuerMit": 509,
+   "vorsprungTage": 5.6
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 302,
+   "steuerOhne": 1018,
+   "steuerMit": 1036,
+   "vorsprungTage": 11.2
+  },
+  "mehrsteuerJahrMark": 7365
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "variante": "rate x2",
+  "besucher": 92,
+  "wachstumsbesucher": 29,
+  "boni": 29,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 1055,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 68,
+   "steuerOhne": 170,
+   "steuerMit": 173,
+   "vorsprungTage": 2.4
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 138,
+   "steuerOhne": 346,
+   "steuerMit": 386,
+   "vorsprungTage": 6.6
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 179,
+   "steuerOhne": 496,
+   "steuerMit": 518,
+   "vorsprungTage": 11.2
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 306,
+   "steuerOhne": 1018,
+   "steuerMit": 1057,
+   "vorsprungTage": 22.5
+  },
+  "mehrsteuerJahrMark": 10860
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "variante": "rate x3",
+  "besucher": 92,
+  "wachstumsbesucher": 29,
+  "boni": 29,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 1055,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 69,
+   "steuerOhne": 170,
+   "steuerMit": 175,
+   "vorsprungTage": 3.7
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 138,
+   "steuerOhne": 346,
+   "steuerMit": 386,
+   "vorsprungTage": 9.9
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 181,
+   "steuerOhne": 496,
+   "steuerMit": 524,
+   "vorsprungTage": 16.8
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 310,
+   "steuerOhne": 1018,
+   "steuerMit": 1072,
+   "vorsprungTage": 33.7
+  },
+  "mehrsteuerJahrMark": 18075
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "variante": "rate x2, dauer x2",
+  "besucher": 92,
+  "wachstumsbesucher": 29,
+  "boni": 29,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 1055,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 70,
+   "steuerOhne": 170,
+   "steuerMit": 179,
+   "vorsprungTage": 4.8
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 141,
+   "steuerOhne": 346,
+   "steuerMit": 393,
+   "vorsprungTage": 12.5
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 181,
+   "steuerOhne": 496,
+   "steuerMit": 524,
+   "vorsprungTage": 21.2
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 317,
+   "steuerOhne": 1018,
+   "steuerMit": 1100,
+   "vorsprungTage": 44.7
+  },
+  "mehrsteuerJahrMark": 21585
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "variante": "rate x3, dauer x2",
+  "besucher": 92,
+  "wachstumsbesucher": 29,
+  "boni": 29,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 1055,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 73,
+   "steuerOhne": 170,
+   "steuerMit": 185,
+   "vorsprungTage": 7.2
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 145,
+   "steuerOhne": 346,
+   "steuerMit": 406,
+   "vorsprungTage": 18.7
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 186,
+   "steuerOhne": 496,
+   "steuerMit": 536,
+   "vorsprungTage": 31.8
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 319,
+   "steuerOhne": 1018,
+   "steuerMit": 1104,
+   "vorsprungTage": 67
+  },
+  "mehrsteuerJahrMark": 32175
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "variante": "heute",
+  "besucher": 365,
+  "wachstumsbesucher": 104,
+  "boni": 103,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3740,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 68,
+   "steuerOhne": 170,
+   "steuerMit": 173,
+   "vorsprungTage": 3.1
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 141,
+   "steuerOhne": 346,
+   "steuerMit": 393,
+   "vorsprungTage": 12.6
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 183,
+   "steuerOhne": 496,
+   "steuerMit": 529,
+   "vorsprungTage": 23
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 315,
+   "steuerOhne": 1018,
+   "steuerMit": 1093,
+   "vorsprungTage": 42.1
+  },
+  "mehrsteuerJahrMark": 21285
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "variante": "rate x2",
+  "besucher": 365,
+  "wachstumsbesucher": 104,
+  "boni": 103,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3740,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 72,
+   "steuerOhne": 170,
+   "steuerMit": 183,
+   "vorsprungTage": 6.3
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 147,
+   "steuerOhne": 346,
+   "steuerMit": 411,
+   "vorsprungTage": 25.1
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 194,
+   "steuerOhne": 496,
+   "steuerMit": 560,
+   "vorsprungTage": 46
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 322,
+   "steuerOhne": 1018,
+   "steuerMit": 1116,
+   "vorsprungTage": 84.2
+  },
+  "mehrsteuerJahrMark": 41385
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "variante": "rate x3",
+  "besucher": 365,
+  "wachstumsbesucher": 104,
+  "boni": 103,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3740,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 74,
+   "steuerOhne": 170,
+   "steuerMit": 187,
+   "vorsprungTage": 9.4
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 151,
+   "steuerOhne": 346,
+   "steuerMit": 423,
+   "vorsprungTage": 37.7
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 209,
+   "steuerOhne": 496,
+   "steuerMit": 611,
+   "vorsprungTage": 68.9
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 334,
+   "steuerOhne": 1018,
+   "steuerMit": 1160,
+   "vorsprungTage": 126.4
+  },
+  "mehrsteuerJahrMark": 56340
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "variante": "rate x2, dauer x2",
+  "besucher": 365,
+  "wachstumsbesucher": 104,
+  "boni": 103,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3740,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 76,
+   "steuerOhne": 170,
+   "steuerMit": 192,
+   "vorsprungTage": 11.5
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 160,
+   "steuerOhne": 346,
+   "steuerMit": 448,
+   "vorsprungTage": 49.4
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 268,
+   "steuerOhne": 496,
+   "steuerMit": 907,
+   "vorsprungTage": 91.1
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 337,
+   "steuerOhne": 1018,
+   "steuerMit": 1428,
+   "vorsprungTage": 167.7
+  },
+  "mehrsteuerJahrMark": 74655
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "variante": "rate x3, dauer x2",
+  "besucher": 365,
+  "wachstumsbesucher": 104,
+  "boni": 103,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3740,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 80,
+   "steuerOhne": 170,
+   "steuerMit": 201,
+   "vorsprungTage": 17.3
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 165,
+   "steuerOhne": 346,
+   "steuerMit": 473,
+   "vorsprungTage": 74.2
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 291,
+   "steuerOhne": 496,
+   "steuerMit": 1001,
+   "vorsprungTage": 136.6
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 430,
+   "steuerOhne": 1018,
+   "steuerMit": 1967,
+   "vorsprungTage": 251.5
+  },
+  "mehrsteuerJahrMark": 140520
+ },
+ {
+  "ort": "grain",
+  "spieler": "vielspieler",
+  "variante": "heute",
+  "besucher": 1095,
+  "wachstumsbesucher": 330,
+  "boni": 186,
+  "wegenObergrenzeVerpasst": 144,
+  "kostenMark": 6910,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 73,
+   "steuerOhne": 170,
+   "steuerMit": 185,
+   "vorsprungTage": 6.4
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 145,
+   "steuerOhne": 346,
+   "steuerMit": 406,
+   "vorsprungTage": 19.2
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 194,
+   "steuerOhne": 496,
+   "steuerMit": 560,
+   "vorsprungTage": 38.3
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 320,
+   "steuerOhne": 1018,
+   "steuerMit": 1110,
+   "vorsprungTage": 74.8
+  },
+  "mehrsteuerJahrMark": 33915
+ },
+ {
+  "ort": "grain",
+  "spieler": "vielspieler",
+  "variante": "rate x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 330,
+  "boni": 186,
+  "wegenObergrenzeVerpasst": 144,
+  "kostenMark": 6910,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 77,
+   "steuerOhne": 170,
+   "steuerMit": 194,
+   "vorsprungTage": 12.7
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 152,
+   "steuerOhne": 346,
+   "steuerMit": 425,
+   "vorsprungTage": 38.4
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 211,
+   "steuerOhne": 496,
+   "steuerMit": 619,
+   "vorsprungTage": 76.6
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 336,
+   "steuerOhne": 1018,
+   "steuerMit": 1166,
+   "vorsprungTage": 149.6
+  },
+  "mehrsteuerJahrMark": 60675
+ },
+ {
+  "ort": "grain",
+  "spieler": "vielspieler",
+  "variante": "rate x3",
+  "besucher": 1095,
+  "wachstumsbesucher": 330,
+  "boni": 186,
+  "wegenObergrenzeVerpasst": 144,
+  "kostenMark": 6910,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 82,
+   "steuerOhne": 170,
+   "steuerMit": 209,
+   "vorsprungTage": 19.1
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 161,
+   "steuerOhne": 346,
+   "steuerMit": 451,
+   "vorsprungTage": 57.6
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 282,
+   "steuerOhne": 496,
+   "steuerMit": 966,
+   "vorsprungTage": 114.9
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 422,
+   "steuerOhne": 1018,
+   "steuerMit": 1933,
+   "vorsprungTage": 224.4
+  },
+  "mehrsteuerJahrMark": 114045
+ },
+ {
+  "ort": "grain",
+  "spieler": "vielspieler",
+  "variante": "rate x2, dauer x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 330,
+  "boni": 186,
+  "wegenObergrenzeVerpasst": 144,
+  "kostenMark": 6910,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 84,
+   "steuerOhne": 170,
+   "steuerMit": 214,
+   "vorsprungTage": 23.2
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 165,
+   "steuerOhne": 346,
+   "steuerMit": 473,
+   "vorsprungTage": 74.8
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 291,
+   "steuerOhne": 496,
+   "steuerMit": 1001,
+   "vorsprungTage": 151.3
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 443,
+   "steuerOhne": 1018,
+   "steuerMit": 2016,
+   "vorsprungTage": 297
+  },
+  "mehrsteuerJahrMark": 158730
+ },
+ {
+  "ort": "grain",
+  "spieler": "vielspieler",
+  "variante": "rate x3, dauer x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 330,
+  "boni": 186,
+  "wegenObergrenzeVerpasst": 144,
+  "kostenMark": 6910,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 88,
+   "steuerOhne": 170,
+   "steuerMit": 230,
+   "vorsprungTage": 34.9
+  },
+  "tag90": {
+   "haushalteOhne": 128,
+   "haushalteMit": 182,
+   "steuerOhne": 346,
+   "steuerMit": 526,
+   "vorsprungTage": 112.3
+  },
+  "tag180": {
+   "haushalteOhne": 173,
+   "haushalteMit": 317,
+   "steuerOhne": 496,
+   "steuerMit": 1114,
+   "vorsprungTage": 227
+  },
+  "tag360": {
+   "haushalteOhne": 299,
+   "haushalteMit": 468,
+   "steuerOhne": 1018,
+   "steuerMit": 2158,
+   "vorsprungTage": 445.4
+  },
+  "mehrsteuerJahrMark": 241830
+ },
+ {
+  "ort": "workshop",
+  "spieler": "gelegenheit",
+  "variante": "heute",
+  "besucher": 92,
+  "wachstumsbesucher": 23,
+  "boni": 23,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 940,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 68,
+   "steuerOhne": 172,
+   "steuerMit": 174,
+   "vorsprungTage": 1
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 121,
+   "steuerOhne": 340,
+   "steuerMit": 340,
+   "vorsprungTage": 2.5
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 165,
+   "steuerOhne": 488,
+   "steuerMit": 488,
+   "vorsprungTage": 4.8
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 237,
+   "steuerOhne": 744,
+   "steuerMit": 761,
+   "vorsprungTage": 9.3
+  },
+  "mehrsteuerJahrMark": 3705
+ },
+ {
+  "ort": "workshop",
+  "spieler": "gelegenheit",
+  "variante": "rate x2",
+  "besucher": 92,
+  "wachstumsbesucher": 23,
+  "boni": 23,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 940,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 68,
+   "steuerOhne": 172,
+   "steuerMit": 174,
+   "vorsprungTage": 1.9
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 122,
+   "steuerOhne": 340,
+   "steuerMit": 343,
+   "vorsprungTage": 5.1
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 167,
+   "steuerOhne": 488,
+   "steuerMit": 493,
+   "vorsprungTage": 9.6
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 240,
+   "steuerOhne": 744,
+   "steuerMit": 773,
+   "vorsprungTage": 18.6
+  },
+  "mehrsteuerJahrMark": 5640
+ },
+ {
+  "ort": "workshop",
+  "spieler": "gelegenheit",
+  "variante": "rate x3",
+  "besucher": 92,
+  "wachstumsbesucher": 23,
+  "boni": 23,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 940,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 69,
+   "steuerOhne": 172,
+   "steuerMit": 177,
+   "vorsprungTage": 2.9
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 124,
+   "steuerOhne": 340,
+   "steuerMit": 350,
+   "vorsprungTage": 7.6
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 168,
+   "steuerOhne": 488,
+   "steuerMit": 499,
+   "vorsprungTage": 14.4
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 240,
+   "steuerOhne": 744,
+   "steuerMit": 773,
+   "vorsprungTage": 28
+  },
+  "mehrsteuerJahrMark": 9315
+ },
+ {
+  "ort": "workshop",
+  "spieler": "gelegenheit",
+  "variante": "rate x2, dauer x2",
+  "besucher": 92,
+  "wachstumsbesucher": 23,
+  "boni": 23,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 940,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 70,
+   "steuerOhne": 172,
+   "steuerMit": 179,
+   "vorsprungTage": 3.6
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 126,
+   "steuerOhne": 340,
+   "steuerMit": 356,
+   "vorsprungTage": 10.2
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 174,
+   "steuerOhne": 488,
+   "steuerMit": 514,
+   "vorsprungTage": 19.2
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 241,
+   "steuerOhne": 744,
+   "steuerMit": 775,
+   "vorsprungTage": 37.3
+  },
+  "mehrsteuerJahrMark": 10830
+ },
+ {
+  "ort": "workshop",
+  "spieler": "gelegenheit",
+  "variante": "rate x3, dauer x2",
+  "besucher": 92,
+  "wachstumsbesucher": 23,
+  "boni": 23,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 940,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 72,
+   "steuerOhne": 172,
+   "steuerMit": 187,
+   "vorsprungTage": 5.4
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 127,
+   "steuerOhne": 340,
+   "steuerMit": 363,
+   "vorsprungTage": 15.2
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 178,
+   "steuerOhne": 488,
+   "steuerMit": 525,
+   "vorsprungTage": 28.9
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 245,
+   "steuerOhne": 744,
+   "steuerMit": 789,
+   "vorsprungTage": 55.9
+  },
+  "mehrsteuerJahrMark": 16740
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "variante": "heute",
+  "besucher": 365,
+  "wachstumsbesucher": 99,
+  "boni": 98,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3635,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 70,
+   "steuerOhne": 172,
+   "steuerMit": 179,
+   "vorsprungTage": 3.5
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 126,
+   "steuerOhne": 340,
+   "steuerMit": 356,
+   "vorsprungTage": 10.5
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 174,
+   "steuerOhne": 488,
+   "steuerMit": 516,
+   "vorsprungTage": 20.3
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 242,
+   "steuerOhne": 744,
+   "steuerMit": 778,
+   "vorsprungTage": 39.8
+  },
+  "mehrsteuerJahrMark": 11130
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "variante": "rate x2",
+  "besucher": 365,
+  "wachstumsbesucher": 99,
+  "boni": 98,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3635,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 72,
+   "steuerOhne": 172,
+   "steuerMit": 188,
+   "vorsprungTage": 7.1
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 131,
+   "steuerOhne": 340,
+   "steuerMit": 377,
+   "vorsprungTage": 20.9
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 184,
+   "steuerOhne": 488,
+   "steuerMit": 544,
+   "vorsprungTage": 40.6
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 247,
+   "steuerOhne": 744,
+   "steuerMit": 794,
+   "vorsprungTage": 79.6
+  },
+  "mehrsteuerJahrMark": 20700
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "variante": "rate x3",
+  "besucher": 365,
+  "wachstumsbesucher": 99,
+  "boni": 98,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3635,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 75,
+   "steuerOhne": 172,
+   "steuerMit": 193,
+   "vorsprungTage": 10.6
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 138,
+   "steuerOhne": 340,
+   "steuerMit": 398,
+   "vorsprungTage": 31.4
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 190,
+   "steuerOhne": 488,
+   "steuerMit": 561,
+   "vorsprungTage": 61
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 256,
+   "steuerOhne": 744,
+   "steuerMit": 825,
+   "vorsprungTage": 119.4
+  },
+  "mehrsteuerJahrMark": 30960
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "variante": "rate x2, dauer x2",
+  "besucher": 365,
+  "wachstumsbesucher": 99,
+  "boni": 98,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3635,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 75,
+   "steuerOhne": 172,
+   "steuerMit": 193,
+   "vorsprungTage": 12.9
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 144,
+   "steuerOhne": 340,
+   "steuerMit": 415,
+   "vorsprungTage": 40.7
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 217,
+   "steuerOhne": 488,
+   "steuerMit": 700,
+   "vorsprungTage": 80.2
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 268,
+   "steuerOhne": 744,
+   "steuerMit": 861,
+   "vorsprungTage": 158.4
+  },
+  "mehrsteuerJahrMark": 39945
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "variante": "rate x3, dauer x2",
+  "besucher": 365,
+  "wachstumsbesucher": 99,
+  "boni": 98,
+  "wegenObergrenzeVerpasst": 1,
+  "kostenMark": 3635,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 81,
+   "steuerOhne": 172,
+   "steuerMit": 210,
+   "vorsprungTage": 19.3
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 152,
+   "steuerOhne": 340,
+   "steuerMit": 445,
+   "vorsprungTage": 61.1
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 229,
+   "steuerOhne": 488,
+   "steuerMit": 734,
+   "vorsprungTage": 120.4
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 349,
+   "steuerOhne": 744,
+   "steuerMit": 1500,
+   "vorsprungTage": 237.7
+  },
+  "mehrsteuerJahrMark": 80070
+ },
+ {
+  "ort": "workshop",
+  "spieler": "vielspieler",
+  "variante": "heute",
+  "besucher": 1095,
+  "wachstumsbesucher": 290,
+  "boni": 180,
+  "wegenObergrenzeVerpasst": 110,
+  "kostenMark": 6615,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 72,
+   "steuerOhne": 172,
+   "steuerMit": 188,
+   "vorsprungTage": 6.1
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 130,
+   "steuerOhne": 340,
+   "steuerMit": 371,
+   "vorsprungTage": 18.5
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 182,
+   "steuerOhne": 488,
+   "steuerMit": 534,
+   "vorsprungTage": 36.1
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 246,
+   "steuerOhne": 744,
+   "steuerMit": 792,
+   "vorsprungTage": 73.1
+  },
+  "mehrsteuerJahrMark": 19245
+ },
+ {
+  "ort": "workshop",
+  "spieler": "vielspieler",
+  "variante": "rate x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 290,
+  "boni": 180,
+  "wegenObergrenzeVerpasst": 110,
+  "kostenMark": 6615,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 75,
+   "steuerOhne": 172,
+   "steuerMit": 193,
+   "vorsprungTage": 12.1
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 144,
+   "steuerOhne": 340,
+   "steuerMit": 415,
+   "vorsprungTage": 37
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 191,
+   "steuerOhne": 488,
+   "steuerMit": 564,
+   "vorsprungTage": 72.3
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 264,
+   "steuerOhne": 744,
+   "steuerMit": 848,
+   "vorsprungTage": 146.2
+  },
+  "mehrsteuerJahrMark": 34320
+ },
+ {
+  "ort": "workshop",
+  "spieler": "vielspieler",
+  "variante": "rate x3",
+  "besucher": 1095,
+  "wachstumsbesucher": 290,
+  "boni": 180,
+  "wegenObergrenzeVerpasst": 110,
+  "kostenMark": 6615,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 81,
+   "steuerOhne": 172,
+   "steuerMit": 210,
+   "vorsprungTage": 18.2
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 148,
+   "steuerOhne": 340,
+   "steuerMit": 431,
+   "vorsprungTage": 55.5
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 224,
+   "steuerOhne": 488,
+   "steuerMit": 720,
+   "vorsprungTage": 108.4
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 345,
+   "steuerOhne": 744,
+   "steuerMit": 1480,
+   "vorsprungTage": 219.3
+  },
+  "mehrsteuerJahrMark": 71985
+ },
+ {
+  "ort": "workshop",
+  "spieler": "vielspieler",
+  "variante": "rate x2, dauer x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 290,
+  "boni": 180,
+  "wegenObergrenzeVerpasst": 110,
+  "kostenMark": 6615,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 82,
+   "steuerOhne": 172,
+   "steuerMit": 213,
+   "vorsprungTage": 22.2
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 156,
+   "steuerOhne": 340,
+   "steuerMit": 454,
+   "vorsprungTage": 71.5
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 231,
+   "steuerOhne": 488,
+   "steuerMit": 741,
+   "vorsprungTage": 142.2
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 355,
+   "steuerOhne": 744,
+   "steuerMit": 1524,
+   "vorsprungTage": 290.7
+  },
+  "mehrsteuerJahrMark": 106035
+ },
+ {
+  "ort": "workshop",
+  "spieler": "vielspieler",
+  "variante": "rate x3, dauer x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 290,
+  "boni": 180,
+  "wegenObergrenzeVerpasst": 110,
+  "kostenMark": 6615,
+  "tag30": {
+   "haushalteOhne": 67,
+   "haushalteMit": 90,
+   "steuerOhne": 172,
+   "steuerMit": 238,
+   "vorsprungTage": 33.3
+  },
+  "tag90": {
+   "haushalteOhne": 121,
+   "haushalteMit": 173,
+   "steuerOhne": 340,
+   "steuerMit": 512,
+   "vorsprungTage": 107.2
+  },
+  "tag180": {
+   "haushalteOhne": 165,
+   "haushalteMit": 241,
+   "steuerOhne": 488,
+   "steuerMit": 784,
+   "vorsprungTage": 213.3
+  },
+  "tag360": {
+   "haushalteOhne": 233,
+   "haushalteMit": 391,
+   "steuerOhne": 744,
+   "steuerMit": 1698,
+   "vorsprungTage": 436
+  },
+  "mehrsteuerJahrMark": 171345
+ },
+ {
+  "ort": "gateway",
+  "spieler": "gelegenheit",
+  "variante": "heute",
+  "besucher": 92,
+  "wachstumsbesucher": 24,
+  "boni": 24,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 885,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 80,
+   "steuerOhne": 212,
+   "steuerMit": 220,
+   "vorsprungTage": 1.3
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 136,
+   "steuerOhne": 388,
+   "steuerMit": 391,
+   "vorsprungTage": 3.5
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 182,
+   "steuerOhne": 530,
+   "steuerMit": 530,
+   "vorsprungTage": 5.6
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 250,
+   "steuerOhne": 847,
+   "steuerMit": 853,
+   "vorsprungTage": 9.8
+  },
+  "mehrsteuerJahrMark": 4635
+ },
+ {
+  "ort": "gateway",
+  "spieler": "gelegenheit",
+  "variante": "rate x2",
+  "besucher": 92,
+  "wachstumsbesucher": 24,
+  "boni": 24,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 885,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 81,
+   "steuerOhne": 212,
+   "steuerMit": 224,
+   "vorsprungTage": 2.6
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 141,
+   "steuerOhne": 388,
+   "steuerMit": 407,
+   "vorsprungTage": 7
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 184,
+   "steuerOhne": 530,
+   "steuerMit": 539,
+   "vorsprungTage": 11.2
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 253,
+   "steuerOhne": 847,
+   "steuerMit": 870,
+   "vorsprungTage": 19.7
+  },
+  "mehrsteuerJahrMark": 7080
+ },
+ {
+  "ort": "gateway",
+  "spieler": "gelegenheit",
+  "variante": "rate x3",
+  "besucher": 92,
+  "wachstumsbesucher": 24,
+  "boni": 24,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 885,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 83,
+   "steuerOhne": 212,
+   "steuerMit": 228,
+   "vorsprungTage": 3.9
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 143,
+   "steuerOhne": 388,
+   "steuerMit": 411,
+   "vorsprungTage": 10.6
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 187,
+   "steuerOhne": 530,
+   "steuerMit": 554,
+   "vorsprungTage": 16.9
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 254,
+   "steuerOhne": 847,
+   "steuerMit": 882,
+   "vorsprungTage": 29.5
+  },
+  "mehrsteuerJahrMark": 11835
+ },
+ {
+  "ort": "gateway",
+  "spieler": "gelegenheit",
+  "variante": "rate x2, dauer x2",
+  "besucher": 92,
+  "wachstumsbesucher": 24,
+  "boni": 24,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 885,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 84,
+   "steuerOhne": 212,
+   "steuerMit": 236,
+   "vorsprungTage": 5.1
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 149,
+   "steuerOhne": 388,
+   "steuerMit": 430,
+   "vorsprungTage": 14.1
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 189,
+   "steuerOhne": 530,
+   "steuerMit": 562,
+   "vorsprungTage": 22.5
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 256,
+   "steuerOhne": 847,
+   "steuerMit": 886,
+   "vorsprungTage": 38.3
+  },
+  "mehrsteuerJahrMark": 14415
+ },
+ {
+  "ort": "gateway",
+  "spieler": "gelegenheit",
+  "variante": "rate x3, dauer x2",
+  "besucher": 92,
+  "wachstumsbesucher": 24,
+  "boni": 24,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 885,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 84,
+   "steuerOhne": 212,
+   "steuerMit": 237,
+   "vorsprungTage": 7.7
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 150,
+   "steuerOhne": 388,
+   "steuerMit": 432,
+   "vorsprungTage": 21.1
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 193,
+   "steuerOhne": 530,
+   "steuerMit": 570,
+   "vorsprungTage": 33.7
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 262,
+   "steuerOhne": 847,
+   "steuerMit": 904,
+   "vorsprungTage": 57.5
+  },
+  "mehrsteuerJahrMark": 21045
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "variante": "heute",
+  "besucher": 365,
+  "wachstumsbesucher": 109,
+  "boni": 109,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 3870,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 83,
+   "steuerOhne": 212,
+   "steuerMit": 228,
+   "vorsprungTage": 3.8
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 145,
+   "steuerOhne": 388,
+   "steuerMit": 415,
+   "vorsprungTage": 11.7
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 189,
+   "steuerOhne": 530,
+   "steuerMit": 562,
+   "vorsprungTage": 22.4
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 258,
+   "steuerOhne": 847,
+   "steuerMit": 895,
+   "vorsprungTage": 43.1
+  },
+  "mehrsteuerJahrMark": 13980
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "variante": "rate x2",
+  "besucher": 365,
+  "wachstumsbesucher": 109,
+  "boni": 109,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 3870,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 84,
+   "steuerOhne": 212,
+   "steuerMit": 237,
+   "vorsprungTage": 7.6
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 153,
+   "steuerOhne": 388,
+   "steuerMit": 443,
+   "vorsprungTage": 23.4
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 194,
+   "steuerOhne": 530,
+   "steuerMit": 573,
+   "vorsprungTage": 44.9
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 269,
+   "steuerOhne": 847,
+   "steuerMit": 929,
+   "vorsprungTage": 86.1
+  },
+  "mehrsteuerJahrMark": 28155
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "variante": "rate x3",
+  "besucher": 365,
+  "wachstumsbesucher": 109,
+  "boni": 109,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 3870,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 87,
+   "steuerOhne": 212,
+   "steuerMit": 246,
+   "vorsprungTage": 11.5
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 158,
+   "steuerOhne": 388,
+   "steuerMit": 459,
+   "vorsprungTage": 35.1
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 199,
+   "steuerOhne": 530,
+   "steuerMit": 588,
+   "vorsprungTage": 67.3
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 285,
+   "steuerOhne": 847,
+   "steuerMit": 979,
+   "vorsprungTage": 129.2
+  },
+  "mehrsteuerJahrMark": 40845
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "variante": "rate x2, dauer x2",
+  "besucher": 365,
+  "wachstumsbesucher": 109,
+  "boni": 109,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 3870,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 89,
+   "steuerOhne": 212,
+   "steuerMit": 252,
+   "vorsprungTage": 13.8
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 162,
+   "steuerOhne": 388,
+   "steuerMit": 475,
+   "vorsprungTage": 45.4
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 230,
+   "steuerOhne": 530,
+   "steuerMit": 774,
+   "vorsprungTage": 88.6
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 314,
+   "steuerOhne": 847,
+   "steuerMit": 1306,
+   "vorsprungTage": 170.2
+  },
+  "mehrsteuerJahrMark": 55485
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "variante": "rate x3, dauer x2",
+  "besucher": 365,
+  "wachstumsbesucher": 109,
+  "boni": 109,
+  "wegenObergrenzeVerpasst": 0,
+  "kostenMark": 3870,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 94,
+   "steuerOhne": 212,
+   "steuerMit": 265,
+   "vorsprungTage": 20.8
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 177,
+   "steuerOhne": 388,
+   "steuerMit": 515,
+   "vorsprungTage": 68.1
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 238,
+   "steuerOhne": 530,
+   "steuerMit": 812,
+   "vorsprungTage": 132.9
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 396,
+   "steuerOhne": 847,
+   "steuerMit": 1808,
+   "vorsprungTage": 255.2
+  },
+  "mehrsteuerJahrMark": 114195
+ },
+ {
+  "ort": "gateway",
+  "spieler": "vielspieler",
+  "variante": "heute",
+  "besucher": 1095,
+  "wachstumsbesucher": 333,
+  "boni": 183,
+  "wegenObergrenzeVerpasst": 150,
+  "kostenMark": 6775,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 84,
+   "steuerOhne": 212,
+   "steuerMit": 237,
+   "vorsprungTage": 7.2
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 150,
+   "steuerOhne": 388,
+   "steuerMit": 432,
+   "vorsprungTage": 19.4
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 193,
+   "steuerOhne": 530,
+   "steuerMit": 570,
+   "vorsprungTage": 36.8
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 267,
+   "steuerOhne": 847,
+   "steuerMit": 921,
+   "vorsprungTage": 74.3
+  },
+  "mehrsteuerJahrMark": 23250
+ },
+ {
+  "ort": "gateway",
+  "spieler": "vielspieler",
+  "variante": "rate x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 333,
+  "boni": 183,
+  "wegenObergrenzeVerpasst": 150,
+  "kostenMark": 6775,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 89,
+   "steuerOhne": 212,
+   "steuerMit": 252,
+   "vorsprungTage": 14.3
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 159,
+   "steuerOhne": 388,
+   "steuerMit": 462,
+   "vorsprungTage": 38.9
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 203,
+   "steuerOhne": 530,
+   "steuerMit": 600,
+   "vorsprungTage": 73.6
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 290,
+   "steuerOhne": 847,
+   "steuerMit": 1002,
+   "vorsprungTage": 148.6
+  },
+  "mehrsteuerJahrMark": 43995
+ },
+ {
+  "ort": "gateway",
+  "spieler": "vielspieler",
+  "variante": "rate x3",
+  "besucher": 1095,
+  "wachstumsbesucher": 333,
+  "boni": 183,
+  "wegenObergrenzeVerpasst": 150,
+  "kostenMark": 6775,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 94,
+   "steuerOhne": 212,
+   "steuerMit": 265,
+   "vorsprungTage": 21.5
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 174,
+   "steuerOhne": 388,
+   "steuerMit": 508,
+   "vorsprungTage": 58.3
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 236,
+   "steuerOhne": 530,
+   "steuerMit": 799,
+   "vorsprungTage": 110.5
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 386,
+   "steuerOhne": 847,
+   "steuerMit": 1755,
+   "vorsprungTage": 222.9
+  },
+  "mehrsteuerJahrMark": 89415
+ },
+ {
+  "ort": "gateway",
+  "spieler": "vielspieler",
+  "variante": "rate x2, dauer x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 333,
+  "boni": 183,
+  "wegenObergrenzeVerpasst": 150,
+  "kostenMark": 6775,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 97,
+   "steuerOhne": 212,
+   "steuerMit": 271,
+   "vorsprungTage": 26.3
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 178,
+   "steuerOhne": 388,
+   "steuerMit": 518,
+   "vorsprungTage": 76.3
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 241,
+   "steuerOhne": 530,
+   "steuerMit": 827,
+   "vorsprungTage": 144.9
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 405,
+   "steuerOhne": 847,
+   "steuerMit": 1854,
+   "vorsprungTage": 294.5
+  },
+  "mehrsteuerJahrMark": 131265
+ },
+ {
+  "ort": "gateway",
+  "spieler": "vielspieler",
+  "variante": "rate x3, dauer x2",
+  "besucher": 1095,
+  "wachstumsbesucher": 333,
+  "boni": 183,
+  "wegenObergrenzeVerpasst": 150,
+  "kostenMark": 6775,
+  "tag30": {
+   "haushalteOhne": 77,
+   "haushalteMit": 103,
+   "steuerOhne": 212,
+   "steuerMit": 289,
+   "vorsprungTage": 39.5
+  },
+  "tag90": {
+   "haushalteOhne": 135,
+   "haushalteMit": 189,
+   "steuerOhne": 388,
+   "steuerMit": 562,
+   "vorsprungTage": 114.4
+  },
+  "tag180": {
+   "haushalteOhne": 182,
+   "haushalteMit": 254,
+   "steuerOhne": 530,
+   "steuerMit": 893,
+   "vorsprungTage": 217.4
+  },
+  "tag360": {
+   "haushalteOhne": 248,
+   "haushalteMit": 443,
+   "steuerOhne": 847,
+   "steuerMit": 2077,
+   "vorsprungTage": 441.7
+  },
+  "mehrsteuerJahrMark": 212640
+ }
+]
