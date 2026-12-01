@@ -232,6 +232,13 @@ import gatewayPatrician2 from "@/assets/sprites/cohesive/gateway-patrician-2.web
 import gatewayPatrician2Light from "@/assets/sprites/cohesive/night/gateway-patrician-2.webp";
 import gatewayPatrician3 from "@/assets/sprites/cohesive/gateway-patrician-3.webp";
 import gatewayPatrician3Light from "@/assets/sprites/cohesive/night/gateway-patrician-3.webp";
+// Spital (Gemeindebau, three stages on one canvas): approved paintings, registered below in civicPaintings
+import spital1 from "@/assets/sprites/cohesive/spital1.webp";
+import spital1Light from "@/assets/sprites/cohesive/night/spital1.webp";
+import spital2 from "@/assets/sprites/cohesive/spital2.webp";
+import spital2Light from "@/assets/sprites/cohesive/night/spital2.webp";
+import spital3 from "@/assets/sprites/cohesive/spital3.webp";
+import spital3Light from "@/assets/sprites/cohesive/night/spital3.webp";
 
 
 /** `night`: aligned light-only mask (same crop) or null = deliberately unlit. Single source of day/night pairs. */
@@ -313,6 +320,20 @@ const sprites: Partial<Record<Kind, Sprite>> = {
   guildhall: { url: guildhall, night: guildhallLight, crop: [0, 0, 339, 480], width: 21, base: 4 },
   library: { url: library, night: libraryLight, crop: [0, 0, 429, 480], width: 26, base: 4 },
   dairy: { url: dairy, night: dairyLight, crop: [0, 0, 480, 391], width: 24, base: 4 },
+};
+
+/** Gemeindebau paintings of the Spital chain (Krankensaal, + Kapelle, + Wirtschaftshof), keyed by civic stage.
+ *  Registered for the mask audit (nightPairs, night-masks.lock.json) and the Figure-Lab card only: a stage is NOT a
+ *  map Kind — nothing here is placed, drawn on the map or preloaded. How a stage reaches a tile is the open placement
+ *  decision (G0, docs/spital-grafiken-einbindung.md); until then these entries change no rule and no other painting.
+ *  One canvas per chain: every stage is 480 px wide with the same ground anchor (bottom edge), the hall stays at the
+ *  same pixels and later stages only grow upwards — so one width and base fit all three (spital-grafiken.test.ts). */
+export type CivicPainting = "spital1" | "spital2" | "spital3";
+export const civicPaintings: Record<CivicPainting, Omit<Sprite, "image">> = {
+  spital1: { url: spital1, night: spital1Light, crop: [0, 0, 480, 265], width: 26, base: 4 },
+  spital2: { url: spital2, night: spital2Light, crop: [0, 0, 480, 277], width: 26, base: 4 },
+  // the yard is unlit: its mask is the stage-2 mask, kept as an own file (a mask never serves two paintings)
+  spital3: { url: spital3, night: spital3Light, crop: [0, 0, 480, 277], width: 26, base: 4 },
 };
 
 /** Placement preview sizing: a thin prop (the fire rack) would disappear over the pulsing footprint
@@ -523,10 +544,11 @@ export function drawBuildingNight(c: CanvasRenderingContext2D, kind: Kind, x: nu
 }
 
 /** Every day painting with its night mask (or null = deliberately unlit) — read by the mask audit test and the Figure-Lab. */
-export type NightPair = { key: string; kind: Kind; style: "grain" | HouseStyle; slot: number; day: string; night: string | null; crop: [number, number, number, number]; mirror: boolean };
+export type NightPair = { key: string; kind: Kind | CivicPainting; style: "grain" | HouseStyle; slot: number; day: string; night: string | null; crop: [number, number, number, number]; mirror: boolean };
 export function nightPairs(): NightPair[] {
   const out: NightPair[] = [];
   for (const [k, sp] of Object.entries(sprites)) if (sp) out.push({ key: k, kind: k as Kind, style: "grain", slot: 0, day: sp.url, night: sp.night, crop: sp.crop, mirror: false });
+  for (const [k, sp] of Object.entries(civicPaintings)) out.push({ key: k, kind: k as CivicPainting, style: "grain", slot: 0, day: sp.url, night: sp.night, crop: sp.crop, mirror: false });
   for (const [style, set] of Object.entries(styled)) for (const [k, v] of Object.entries(set)) out.push({ key: `${style}-${k}`, kind: k as Kind, style: style as HouseStyle, slot: 0, day: v.day, night: v.night, crop: v.crop, mirror: !!v.mirror });
   for (const [k, sets] of Object.entries(variants)) for (const [style, list] of Object.entries(sets)) list.forEach((v, i) => out.push({ key: `${style}-${k}-${i + 2}`, kind: k as Kind, style: style as "grain" | HouseStyle, slot: i + 1, day: v.day, night: v.night, crop: v.crop, mirror: !!v.mirror }));
   return out;
