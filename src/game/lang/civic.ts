@@ -22,6 +22,9 @@ type Text = {
   building: (days: number) => string;
   ready: string;
   busy: string;
+  /** G0: choose the tile of a chain on the map (first stage, or later for a chain opened before G0) */
+  site: string;
+  siteHint: string;
   locked: string;
   /** lock of a later stage while its previous stage does not stand yet */
   after: (name: string) => string;
@@ -34,6 +37,8 @@ type Text = {
     busy: string;
     money: string;
     fail: string;
+    /** G0: the certified tile is gone or the choice is older than 15 minutes */
+    place: string;
     budget: string;
     done: string;
   };
@@ -78,6 +83,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     building: (d) => `Im Bau – noch ${d} Tage`,
     ready: "Steht und wirkt",
     busy: "Erst wenn die laufende Baustelle fertig ist",
+    site: "Platz auf der Karte wählen",
+    siteHint: "Dieser Bau hat noch keinen Platz auf der Karte. Wähle eine freie Kachel in deinem Dorf.",
     locked: "Ab Dorf",
     after: (n) => `Erst wenn ${n} steht`,
     raise: (a) => `Limit auf ${a} erhöhen`,
@@ -89,6 +96,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       busy: "Es läuft schon eine Gemeindebaustelle.",
       money: "Nicht genug Geld in der Truhe.",
       fail: "Das hat nicht geklappt.",
+      place: "Der Platz ist nicht mehr frei oder die Wahl ist zu alt. Bitte wähle den Platz neu.",
       budget: "Das Limit kann nur steigen, höchstens bis zum vollen Kontorpreis.",
       done: "Das Material ist schon vollständig.",
     },
@@ -134,6 +142,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     building: (d) => `Under construction – ${d} days left`,
     ready: "Standing and in effect",
     busy: "Only once the current site is finished",
+    site: "Choose a spot on the map",
+    siteHint: "This building has no spot on the map yet. Choose a free tile in your village.",
     locked: "From village",
     after: (n) => `Only once ${n} stands`,
     raise: (a) => `Raise limit to ${a}`,
@@ -145,6 +155,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       busy: "A municipal site is already running.",
       money: "Not enough money in the chest.",
       fail: "That did not work.",
+      place: "The spot is no longer free or the choice is too old. Please choose the spot again.",
       budget: "The limit can only go up, at most to the full Kontor price.",
       done: "The material is already complete.",
     },
@@ -190,6 +201,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     building: (d) => `En chantier – encore ${d} jours`,
     ready: "Achevé et actif",
     busy: "Seulement quand le chantier en cours est fini",
+    site: "Choisir un emplacement sur la carte",
+    siteHint: "Ce bâtiment n'a pas encore d'emplacement sur la carte. Choisis une case libre dans ton village.",
     locked: "Dès le village",
     after: (n) => `Seulement après : ${n}`,
     raise: (a) => `Relever la limite à ${a}`,
@@ -201,6 +214,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       busy: "Un chantier communal est déjà en cours.",
       money: "Pas assez d'argent dans le coffre.",
       fail: "Cela n'a pas marché.",
+      place: "L'emplacement n'est plus libre ou le choix est trop ancien. Choisis de nouveau l'emplacement.",
       budget: "La limite ne peut que monter, au plus jusqu’au prix complet du comptoir.",
       done: "Les matériaux sont déjà complets.",
     },
@@ -245,6 +259,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     building: (d) => `En obras – faltan ${d} días`,
     ready: "En pie y activa",
     busy: "Solo cuando termine la obra en curso",
+    site: "Elegir un lugar en el mapa",
+    siteHint: "Este edificio aún no tiene lugar en el mapa. Elige una casilla libre de tu aldea.",
     locked: "Desde pueblo",
     after: (n) => `Solo después de: ${n}`,
     raise: (a) => `Subir el límite a ${a}`,
@@ -256,6 +272,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       busy: "Ya hay una obra municipal en curso.",
       money: "No hay bastante dinero en el arca.",
       fail: "No ha funcionado.",
+      place: "El lugar ya no está libre o la elección es demasiado antigua. Elige el lugar de nuevo.",
       budget: "El límite solo puede subir, como mucho hasta el precio completo del depósito.",
       done: "El material ya está completo.",
     },
@@ -293,6 +310,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     building: (d) => `قيد البناء – بقي ${d} يومًا`,
     ready: "قائم وفعّال",
     busy: "فقط بعد انتهاء الورشة الحالية",
+    site: "اختر موقعًا على الخريطة",
+    siteHint: "لا يملك هذا المبنى موقعًا على الخريطة بعد. اختر خانة فارغة في قريتك.",
     locked: "من القرية",
     after: (n) => `فقط بعد: ${n}`,
     raise: (a) => `رفع الحد إلى ${a}`,
@@ -304,6 +323,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       busy: "هناك ورشة بلدية جارية بالفعل.",
       money: "لا يكفي المال في الخزينة.",
       fail: "لم ينجح ذلك.",
+      place: "الموقع لم يعد فارغًا أو أن الاختيار قديم جدًا. اختر الموقع من جديد.",
       budget: "يمكن رفع الحد فقط، وبحد أقصى سعر المخزن الكامل.",
       done: "المواد مكتملة بالفعل.",
     },
@@ -343,6 +363,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     building: (d) => `निर्माणाधीन – ${d} दिन बाकी`,
     ready: "खड़ा है और प्रभावी है",
     busy: "चालू निर्माण पूरा होने के बाद ही",
+    site: "नक्शे पर जगह चुनें",
+    siteHint: "इस भवन की अभी नक्शे पर कोई जगह नहीं है। अपने गाँव में एक खाली खाना चुनें।",
     locked: "गाँव से",
     after: (n) => `केवल इसके बाद: ${n}`,
     raise: (a) => `सीमा ${a} तक बढ़ाएँ`,
@@ -354,6 +376,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       busy: "एक नगर-निर्माण पहले से चल रहा है।",
       money: "खज़ाने में पर्याप्त पैसा नहीं।",
       fail: "यह नहीं हुआ।",
+      place: "जगह अब खाली नहीं है या चुनाव बहुत पुराना है। कृपया जगह फिर से चुनें।",
       budget: "सीमा केवल बढ़ सकती है, अधिकतम कोठी के पूरे दाम तक।",
       done: "सामग्री पहले ही पूरी है।",
     },
@@ -385,6 +408,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     building: (d) => `建造中——还需 ${d} 天`,
     ready: "已建成并生效",
     busy: "需等当前工地完工",
+    site: "在地图上选择位置",
+    siteHint: "这座建筑在地图上还没有位置。请在你的村庄里选一块空地。",
     locked: "村庄起",
     after: (n) => `须先建成：${n}`,
     raise: (a) => `把上限提高到 ${a}`,
@@ -396,6 +421,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       busy: "已有一处公共工地在建。",
       money: "金库里的钱不够。",
       fail: "没有成功。",
+      place: "该位置已被占用，或选择已过期。请重新选择位置。",
       budget: "上限只能提高，最多到商栈全价。",
       done: "材料已经齐全。",
     },
@@ -433,6 +459,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     building: (d) => `建設中——残り ${d} 日`,
     ready: "完成し効果あり",
     busy: "今の現場が終わってから",
+    site: "地図で場所を選ぶ",
+    siteHint: "この建物にはまだ地図上の場所がありません。村の空いているマスを選んでください。",
     locked: "村から",
     after: (n) => `先に完成が必要：${n}`,
     raise: (a) => `上限を ${a} に引き上げる`,
@@ -444,6 +472,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       busy: "すでに公共建築の現場があります。",
       money: "金庫のお金が足りません。",
       fail: "うまくいきませんでした。",
+      place: "その場所はもう空いていないか、選択が古すぎます。もう一度場所を選んでください。",
       budget: "上限は引き上げのみ、最大で商館の全額までです。",
       done: "資材はすでにそろっています。",
     },
