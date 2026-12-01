@@ -576,12 +576,12 @@
   "note": "2026-11-10: Gruppe G: gezielt korrigiert, im echten Spiel-Renderpfad geprüft"
  },
  "quarry": {
-  "day": "6abe298bec54160c",
+  "day": "664c46b3eb1a340a",
   "night": null,
   "technical": "pass",
   "visual": "inspected",
   "decision": "unlit",
-  "note": "2026-11-24: Steingrube: offene Grube ohne Fenster, bewusst unbeleuchtet (Freigabe Stephan Dörner 24.11.); Tagesbild ist noch die vorläufige Collage"
+  "note": "2026-12-01: Steingrube: endgültiges Tagesbild (Findlingsfeld) von Stephan Dörner am 01.12.2026 ausdrücklich visuell freigegeben; ohne Fenster, bewusst unbeleuchtet, keine Nachtmaske. Keine Prüfung im Figuren-Labor oder im Spiel erfolgt (offen, Lovable)"
  },
  "saltquay": {
   "day": "d4d2cae0b4620a66",
@@ -779,17 +779,17 @@
   "day": "45f63dde729fc547",
   "night": "59fa82e3cc8eafba",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-01: Waage-Kette: ChatGPT-Waagehaus von Stephan Dörner am 01.12.2026 gewählt („ChatGPT-Haus nehmen“, „Gerne einbauen“); Nachtmaske technisch abgeleitet, Sichtprüfung durch einen Menschen steht aus"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-01: Waage-Kette: Tagesbild und Nachtmaske von Stephan Dörner am 01.12.2026 ausdrücklich freigegeben, einschließlich der Ausnahmen T10, V2 und T15 (docs/waage-grafiken-einbindung.md, Abschnitt 8). Sichtprüfung der Nachtmaske durch Lovable laut Mitteilung von Stephan abgeschlossen; der Lovable-Prüfbericht lag Claude beim Eintrag nicht vor"
  },
  "waage2": {
   "day": "ec6c1d3fd22a6f84",
   "night": "59fa82e3cc8eafba",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-01: Waage-Kette: Tretradkran als Modul neben dem unveränderten Waagehaus; Maske bytegleich zu waage1, Kran unbeleuchtet; Sichtprüfung durch einen Menschen steht aus"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-01: Waage-Kette: Tagesbild und Nachtmaske von Stephan Dörner am 01.12.2026 ausdrücklich freigegeben, einschließlich der Ausnahmen T10, V2 und T15 (docs/waage-grafiken-einbindung.md, Abschnitt 8). Sichtprüfung der Nachtmaske durch Lovable laut Mitteilung von Stephan abgeschlossen; der Lovable-Prüfbericht lag Claude beim Eintrag nicht vor"
  },
  "warehouse": {
   "day": "631badada0b91302",

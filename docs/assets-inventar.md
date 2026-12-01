@@ -35,7 +35,7 @@ Ausrichtung auf der Karte) – das ist eine Sichtprüfung und liegt bei Lovable 
 | Windmühlenreihe | `millrow` | `millrow.webp` 480×377 | `night/millrow.webp` | Maske abgenommen | – |
 | Hammerwerk | `hammerworks` | `hammerworks.webp` 414×480 | `night/hammerworks.webp` | Maske abgenommen | – |
 | Salzkontor | `saltquay` | `saltquay.webp` 472×480 | `night/saltquay.webp` | Maske abgenommen | – |
-| Steingrube | `quarry` | `quarry.webp` 480×397 | – | bewusst unbeleuchtet | vorläufiges Tagesbild (Collage) |
+| Steingrube | `quarry` | `quarry.webp` 480×397 | – | bewusst unbeleuchtet | endgültiges Tagesbild (Findlingsfeld), von Stephan am 01.12.2026 freigegeben; Sichtprüfung im Spiel offen (`docs/steingrube-grafik-einbindung.md`) |
 | Stadtturm | `belfry` | `belfry.webp` 195×480 | `night/belfry.webp` | Maske abgenommen | – |
 | Tanzhaus | `theater` | `theater.webp` 466×480 | `night/theater.webp` | Maske abgenommen | – |
 | Dom | `factory` | `cathedral.webp` 480×474 | `night/cathedral.webp` | Maske abgenommen | – |
@@ -66,15 +66,16 @@ Feuerordnung und Steingrube sind im Lock bewusst unbeleuchtet (offene Schuppen b
 | F1 | **Krankensaal (Spital 1)** | Kartenplatz und Baustellenzustand. Tagesbild und Nachtmaske liegen seit 01.12.2026 vor (`spital1.webp`, registriert, nicht platziert) | nur Lab (Gemeindebauten öffentlich nicht aktiv) |
 | F2 | **Kapelle (Spital 2)** | wie F1; Tagesbild und Nachtmaske liegen vor (`spital2.webp`) | nur Lab |
 | F3 | **Wirtschaftshof (Spital 3)** | wie F1; Tagesbild und Nachtmaske liegen vor (`spital3.webp`) | nur Lab |
-| F4 | **Waagehaus (Waage 1)** | wie F1; Tagesbild und Nachtmaske liegen seit 01.12.2026 vor (`waage1.webp`, registriert, nicht platziert) | nur Lab |
-| F5 | **Tretradkran (Waage 2)** | wie F1; Tagesbild und Nachtmaske liegen vor (`waage2.webp`) | nur Lab |
-| F6 | **Steingrube** | endgültiges Tagesbild (derzeit vorläufige Collage laut Lock-Vermerk vom 24.11.) | nur Lab |
+| F4 | **Waagehaus (Waage 1)** | wie F1; Tagesbild und Nachtmaske liegen seit 01.12.2026 vor und sind von Stephan freigegeben (`waage1.webp`, registriert, nicht platziert; `docs/waage-grafiken-einbindung.md`, Abschnitt 8) | nur Lab |
+| F5 | **Tretradkran (Waage 2)** | wie F1; Tagesbild und Nachtmaske liegen vor und sind von Stephan freigegeben (`waage2.webp`) | nur Lab |
+| F6 | **Steingrube** | Tagesbild erledigt: Findlingsfeld, von Stephan am 01.12.2026 freigegeben, in `main` seit PR #93. Offen: Sichtprüfung im Spiel und im Figuren-Labor (`docs/steingrube-grafik-einbindung.md`) | nur Lab |
 
 **Stand 01.12.2026:** Die drei Spitalstufen sind als freigegebene Bilder mit Nachtmasken im Repository und in
 `building-sprites.ts` (`civicPaintings`) registriert, aber noch kein Kartenobjekt – Bericht und Inventar:
 `docs/spital-grafiken-einbindung.md`. Dasselbe gilt seit 01.12.2026 für die zwei Waagestufen
 (`docs/waage-grafiken-einbindung.md`; die Beschreibung der Waage weiter unten ist durch die gewählten Bilder überholt).
-Für die Steingrube (F6) gilt der Text unten unverändert.
+Die Steingrube (F6) ist seit PR #93 mit dem endgültigen Bild eingebunden (`docs/steingrube-grafik-einbindung.md`); ihre
+Beschreibung weiter unten ist überholt.
 
 Stand bei Erstellung dieses Inventars (30.11.2026): F1–F5 lassen sich nicht aus vorhandenen Dateien beheben: Im
 Repository liegt kein Bild für Spital oder Waage, und `building-sprites.ts` hat keinen Eintrag. Eine Zuordnung zu fremden Bildern (Heiler, Lagerhaus, Kapelle) wäre eine
@@ -100,7 +101,7 @@ Gemeinsam für alle sechs:
 | `spital3.webp` | Saal, Kapelle und Wirtschaftshof mit Holzstapel und Steinlager | Holz- und Steinbezug sichtbar | wie Stufe 2, Hof dunkel |
 | `waage1.webp` | Waagehaus: Giebelhaus mit offener Halle und großer Balkenwaage | öffentliche Stadtwaage, kein Lagerhaus | zwei Fenster, Laterne am Tor |
 | `waage2.webp` | Waagehaus mit hölzernem Tretradkran an der Seite | ohne Wasser und Kai (steht auch im Binnenland); anders als der Kran am Salzkontor | wie Stufe 1 |
-| `quarry.webp` (Ersatz) | Steingrube: gestufte Abbruchwand, Hebebaum, Karren, behauene Blöcke | ein einheitlich gemaltes Bild statt Collage; Maße 480×397 beibehalten | keines (bewusst unbeleuchtet) |
+| `quarry.webp` (Ersatz) | Steingrube: ~~gestufte Abbruchwand, Hebebaum, Karren, behauene Blöcke~~ – **erledigt 01.12.2026** als Findlingsfeld ohne Wand und Kran (`docs/steingrube-grafik-einbindung.md`) | ein einheitlich gemaltes Bild statt Collage; Maße 480×397 beibehalten | keines (bewusst unbeleuchtet) |
 
 Je Objekt zusätzlich ein **Baustellenzustand** (Gerüst am Bau bzw. am Anbau); das vorhandene Gerüst-Requisit ist auf
 Eignung zu prüfen. Jede Grafik braucht Stephans optische Freigabe im Spiel (Tag, Nacht, Baustelle, mehrere Zoomstufen).
@@ -134,7 +135,7 @@ längste Kante bringen, freistellen und als WebP ablegen.
 | `src/assets/sprites/cohesive/spital3.webp` | Krankensaal mit Kapelle wie zuvor, seitlich ein ummauerter Wirtschaftshof mit offenem Schuppen, gestapeltem Brennholz und behauenen Steinquadern |
 | `src/assets/sprites/cohesive/waage1.webp` | Stadtwaage: Giebelhaus aus Backstein mit offener Erdgeschosshalle auf Bögen, darin eine große hölzerne Balkenwaage mit Schalen, Gewichte am Boden, Wappentafel am Giebel |
 | `src/assets/sprites/cohesive/waage2.webp` | Dieselbe Stadtwaage, an der Seite ein hölzerner Tretradkran mit Ausleger und Seil auf festem Boden (kein Wasser, kein Kai), daneben Fässer und Ballen |
-| `src/assets/sprites/cohesive/quarry.webp` (ersetzt die Collage, Maße 480×397 beibehalten) | Steingrube: gestufte Abbruchwand aus hellem Bruchstein in einer flachen Mulde, hölzerner Hebebaum, zweirädriger Karren, Stapel behauener Blöcke, Leiter |
+| `src/assets/sprites/cohesive/quarry.webp` (ersetzt die Collage, Maße 480×397 beibehalten) | **Erledigt 01.12.2026** (Findlingsfeld, von Stephan freigegeben; `docs/steingrube-grafik-einbindung.md`). Ursprüngliche Beschreibung, überholt: gestufte Abbruchwand aus hellem Bruchstein in einer flachen Mulde, hölzerner Hebebaum, zweirädriger Karren, Stapel behauener Blöcke, Leiter |
 
 Danach je Bild (außer Steingrube, bewusst unbeleuchtet): Nachtmaske mit `derive-night-mask.py` nach
 `src/assets/sprites/cohesive/night/<gleicher Name>.webp`; Sichtprüfung Tag, Maske, Überlagerung.

@@ -108,7 +108,7 @@ import smokehouseLight from "@/assets/sprites/cohesive/night/smokehouse.webp";
 import saltquayImg from "@/assets/sprites/cohesive/saltquay.webp";
 import saltquayLight from "@/assets/sprites/cohesive/night/saltquay.webp";
 import woodcamp from "@/assets/sprites/cohesive/woodcamp.webp";
-// Steingrube: PROVISIONAL composite draft (rock face, blocks, hoist from existing art) until the painted asset is approved
+// Steingrube: the painted field of boulders (approved by Stephan 2026-12-01; docs/steingrube-grafik-einbindung.md); no windows, deliberately unlit
 import quarryImg from "@/assets/sprites/cohesive/quarry.webp";
 import lodgeLight from "@/assets/sprites/cohesive/night/lodge.webp";
 import herbhutLight from "@/assets/sprites/cohesive/night/herbhut.webp";
