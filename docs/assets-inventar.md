@@ -66,13 +66,16 @@ Feuerordnung und Steingrube sind im Lock bewusst unbeleuchtet (offene Schuppen b
 | F1 | **Krankensaal (Spital 1)** | Kartenplatz und Baustellenzustand. Tagesbild und Nachtmaske liegen seit 01.12.2026 vor (`spital1.webp`, registriert, nicht platziert) | nur Lab (Gemeindebauten öffentlich nicht aktiv) |
 | F2 | **Kapelle (Spital 2)** | wie F1; Tagesbild und Nachtmaske liegen vor (`spital2.webp`) | nur Lab |
 | F3 | **Wirtschaftshof (Spital 3)** | wie F1; Tagesbild und Nachtmaske liegen vor (`spital3.webp`) | nur Lab |
-| F4 | **Waagehaus (Waage 1)** | wie F1 | nur Lab |
-| F5 | **Tretradkran (Waage 2)** | wie F1, als Ausbau am Waagehaus | nur Lab |
-| F6 | **Steingrube** | endgültiges Tagesbild (derzeit vorläufige Collage laut Lock-Vermerk vom 24.11.) | nur Lab |
+| F4 | **Waagehaus (Waage 1)** | wie F1; Tagesbild und Nachtmaske liegen seit 01.12.2026 vor und sind von Stephan freigegeben (`waage1.webp`, registriert, nicht platziert; `docs/waage-grafiken-einbindung.md`, Abschnitt 8) | nur Lab |
+| F5 | **Tretradkran (Waage 2)** | wie F1; Tagesbild und Nachtmaske liegen vor und sind von Stephan freigegeben (`waage2.webp`) | nur Lab |
+| F6 | **Steingrube** | Tagesbild erledigt: Findlingsfeld, von Stephan am 01.12.2026 freigegeben, in `main` seit PR #93. Offen: Sichtprüfung im Spiel und im Figuren-Labor (`docs/steingrube-grafik-einbindung.md`) | nur Lab |
 
 **Stand 01.12.2026:** Die drei Spitalstufen sind als freigegebene Bilder mit Nachtmasken im Repository und in
 `building-sprites.ts` (`civicPaintings`) registriert, aber noch kein Kartenobjekt – Bericht und Inventar:
-`docs/spital-grafiken-einbindung.md`. Für die Waage (F4, F5) und die Steingrube (F6) gilt der Text unten unverändert.
+`docs/spital-grafiken-einbindung.md`. Dasselbe gilt seit 01.12.2026 für die zwei Waagestufen
+(`docs/waage-grafiken-einbindung.md`; die Beschreibung der Waage weiter unten ist durch die gewählten Bilder überholt).
+Die Steingrube (F6) ist seit PR #93 mit dem endgültigen Bild eingebunden (`docs/steingrube-grafik-einbindung.md`); ihre
+Beschreibung weiter unten ist überholt.
 
 Stand bei Erstellung dieses Inventars (30.11.2026): F1–F5 lassen sich nicht aus vorhandenen Dateien beheben: Im
 Repository liegt kein Bild für Spital oder Waage, und `building-sprites.ts` hat keinen Eintrag. Eine Zuordnung zu fremden Bildern (Heiler, Lagerhaus, Kapelle) wäre eine

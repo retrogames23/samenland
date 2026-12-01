@@ -9,8 +9,10 @@ import { civicPaintings, nightPairs, spriteUrl, hasNightSprite, type CivicPainti
 import { CIVIC_STAGES } from "./civic";
 import type { Kind } from "./world";
 
+/** The Spital stages among the civic paintings (the Waage chain has its own file, waage-grafiken.test.ts). */
+type SpitalPainting = Extract<CivicPainting, `spital${string}`>;
 const DIR = path.resolve(process.cwd(), "src/assets/sprites/cohesive");
-const day = (k: CivicPainting) => path.join(DIR, `${k}.webp`), night = (k: CivicPainting) => path.join(DIR, "night", `${k}.webp`);
+const day = (k: SpitalPainting) => path.join(DIR, `${k}.webp`), night = (k: SpitalPainting) => path.join(DIR, "night", `${k}.webp`);
 const sha256 = (f: string) => createHash("sha256").update(readFileSync(f)).digest("hex");
 type Px = { w: number; h: number; d: Buffer };
 const px = async (f: string): Promise<Px> => { const { data, info } = await sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: info.width, h: info.height, d: data }; };
@@ -18,12 +20,12 @@ const alpha = (p: Px, x: number, y: number) => p.d[(y * p.w + x) * 4 + 3]!;
 const same = (a: Px, ax: number, ay: number, b: Px, bx: number, by: number) => { const i = (ay * a.w + ax) * 4, j = (by * b.w + bx) * 4; return a.d[i] === b.d[j] && a.d[i + 1] === b.d[j + 1] && a.d[i + 2] === b.d[j + 2] && a.d[i + 3] === b.d[j + 3]; };
 
 /** The files Stephan approved (2026-12-01). A changed fingerprint means a changed painting: review it, never just update the hash. */
-const APPROVED: Record<CivicPainting, { day: string; night: string; size: [number, number] }> = {
+const APPROVED: Record<SpitalPainting, { day: string; night: string; size: [number, number] }> = {
   spital1: { day: "7e1355962107647019c9baff31ded36069b95c33b33d6feca8b91c52c4b42fc4", night: "c4093d15012c28f98d8cc2f1c93add37da55ab4afc97ac61639e09a7f579e17c", size: [480, 265] },
   spital2: { day: "8589a6be411d6f770988b3a00a31a06a479d5880e7266eb0d0aea82c5034d980", night: "b317e066f4a23759cc863988f5c2c935a48d202b09d366ea936674da137fccc5", size: [480, 277] },
   spital3: { day: "e67e5bf93469c2692dcd0e9896b7b927baab001e24c8bd367fc55bcf05e1e4ee", night: "b317e066f4a23759cc863988f5c2c935a48d202b09d366ea936674da137fccc5", size: [480, 277] },
 };
-const KEYS = Object.keys(APPROVED) as CivicPainting[];
+const KEYS = Object.keys(APPROVED) as SpitalPainting[];
 /** Stages 2 and 3 are 12 px taller than stage 1; the ground anchor is the bottom edge, so stage 1 sits 12 px lower in them. */
 const RISE = 12;
 /** Where the Wirtschaftshof may cover stage 2 (its module rectangle on the 480 × 277 canvas). */
@@ -38,7 +40,7 @@ describe("Spital paintings", () => {
   });
 
   it("are registered with the chain's canvas, width and base, for civic stages only", () => {
-    expect(Object.keys(civicPaintings).sort()).toEqual([...KEYS].sort());
+    expect(Object.keys(civicPaintings).filter((k) => k.startsWith("spital")).sort()).toEqual([...KEYS].sort());
     for (const k of KEYS) {
       expect(CIVIC_STAGES as readonly string[]).toContain(k);
       const s = civicPaintings[k];
