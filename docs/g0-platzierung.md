@@ -1,6 +1,6 @@
 # G0 – Gemeindebauten auf der Karte (Spital und Waage)
 
-Stand 01.12.2026 · Branch `claude/g0-platzierung` · Migration 0180 (+ Begleitmigration 0181) **vorbereitet, nicht eingespielt**.
+Stand 01.12.2026 · Branch `claude/g0-platzierung` (auf `main` `4602d4d`) · Migration 0180 (+ Begleitmigration 0181) **vorbereitet, nicht eingespielt**.
 Grundlage: Masterplan v7.2, G0-Entscheidung vom 27.11.2026 (Modell A), E6/E7, Freigabe der Umsetzung am 01.12.2026.
 
 ## Was das Paket tut
@@ -92,7 +92,7 @@ SQL-Stichprobe (nur lesend): `SELECT * FROM public.civic_sites ORDER BY created_
 
 ## Bekannte Grenzen (bewusst, keine Blocker)
 
-- **Abhängigkeit:** Der Branch baut auf PR #91 (Waage-Grafiken) auf. PR #91 muss zuerst gemergt werden.
+- **Abhängigkeit erledigt:** PR #91 (Waage-Grafiken) und PR #93 (Steingrube) sind in `main` (`4602d4d`); der Branch enthält diesen Stand.
 - **Naturwunder-Abstand:** Wunderkachel plus acht Nachbarn; gemeldet wird „belegt“. Der Abstand ist eine Festlegung
   dieser Umsetzung und mit einer Zeile änderbar (`nearWonder`).
 - **Gewöhnliche Käufe:** Dass kein anderes Gebäude auf eine Gemeindebau-Kachel gesetzt wird, prüft – wie bei allen
