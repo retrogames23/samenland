@@ -52,7 +52,7 @@ Stand 01.12.2026, Prüfbasis `main` = `63da7f7` (mit der Steingrube aus PR #93; 
 - **Konstruktion:** Die am 01.12.2026 beschlossenen Konstruktionskoordinaten des Hauses gelten für dieses Bild nicht; es steht
   gedreht wie der Krankensaal, nicht exakt 2:1.
 - **T10:** vorderster Bodenpunkt bei x = 172–182 statt 192–288.
-- **V5:** im Tor ist ein kleines Stück gemalter Fußboden zu sehen (nicht separat freigegeben, Abschnitt 8).
+- **V5:** im Tor ist ein kleines Stück gemalter Fußboden zu sehen (seit 01.12.2026 als Ausnahme akzeptiert, Abschnitt 8).
 - **T6:** Dateien über 95 kB (verlustfrei; von Stephan am 01.12.2026 zugelassen).
 - **T15:** Scheiben nicht dunkel; die Maske entsteht über benannte Felder.
 
@@ -103,7 +103,7 @@ Sie gelten für genau diese beiden Bilder und sind kein neuer Maßstab für kün
 Weitere dokumentierte Abweichungen, die **nicht** zu diesen drei Ausnahmen gehören:
 
 - **T6 Dateigröße** (151 und 159 kB statt 55–95 kB): verlustfrei, von Stephan am 01.12.2026 bereits zugelassen.
-- **V5 – gemalter Fußboden im Tor: bestehende Abweichung, NICHT separat freigegeben.**
+- **V5 – gemalter Fußboden im Tor: bestehende Abweichung, zunächst nicht separat freigegeben, seit 01.12.2026 akzeptiert.**
   - *Befund am Bild* (`waage1.webp`, in `waage2.webp` pixelgleich): In der Toröffnung ist unter dem Sockel der
     Balkenwaage ein brauner, gemalter Hallenboden zu sehen, etwa bei x = 83–151, y = 327–348. Er liegt innerhalb der
     Toröffnung und endet an der Linie zwischen den Fußpunkten der beiden Torgewände; über den Umriss des Hauses reicht
@@ -111,10 +111,10 @@ Weitere dokumentierte Abweichungen, die **nicht** zu diesen drei Ausnahmen gehö
   - *Vorgabe:* Richtlinie (PR #88) V5: „Transparenter Hintergrund. Keine Wege, Straßen, Pflasterflächen, Erdflecken,
     Rasenstücke oder gemalten Geländeplatten“. Abschnitt 5.4 (Waagehaus) nennt die Balkenwaage im Tor, aber keinen
     Boden.
-  - *Status:* Abweichung von V5. Stephan hat sie **nicht** ausdrücklich freigegeben; sie gehört **nicht** zu den drei
-    genehmigten Ausnahmen T10, V2 und T15 und wird durch sie auch nicht mit abgedeckt. Die Freigabe der Bilder und der
-    Lock-Status `approved` sagen über diesen Punkt nichts aus. Offen für eine eigene Entscheidung von Stephan
-    (freigeben oder das Bild ändern lassen); bis dahin bleibt die Grafik unverändert.
+  - *Status:* Abweichung von V5. **Von Stephan am 01.12.2026 als eng begrenzte Ausnahme akzeptiert** (Entscheidungs-
+    und Abschlussauftrag Wirtschaftsrelease): nur dieser kleine Hallenboden innerhalb des Tors, nur für diese beiden
+    Bilder. Damit bestehen vier genehmigte Ausnahmen: T10, V2, T15 und V5 (Hallenboden). Keine weiteren Änderungen an
+    den freigegebenen Grafiken.
 
 **Lovable-Prüfung.** Die Sichtprüfung der Nachtmasken im Figuren-Labor lag bei Lovable. Die Kennungen T10, V2 und T15
 stammen aus dieser Prüfung, wie Stephan sie am 01.12.2026 mitgeteilt hat. **Der Prüfbericht selbst lag Claude beim

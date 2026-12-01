@@ -8,15 +8,16 @@ import { ITEMS, MONUMENT_PRICE, RANK_PRICE, TITLE_PRICE } from "./economy";
 import { AUSBAU_PRICE } from "./ausbau";
 import { FOUNTAIN_PRICE, isFountain } from "./civic-fountain";
 import type { TownWay } from "./character";
+import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "./economy-since";
 
 export const RESOURCES = ["wood", "stone"] as const;
 export type Resource = (typeof RESOURCES)[number];
 
-/** DB resources_since(realm): the admin test map "lab" from 2026-11-23, every public map from the far future. */
+/** DB resources_since(realm): the admin test map "lab" from 2026-11-23, every public map from ECONOMY_PUBLIC_SINCE. */
 export const RESOURCES_LAB_SINCE = Date.UTC(2026, 10, 23);
-export const RESOURCES_SINCE = Date.UTC(2100, 0, 4);
-export const resourcesSince = (realm: string) =>
-  realm === "lab" ? RESOURCES_LAB_SINCE : RESOURCES_SINCE;
+export const RESOURCES_SINCE = ECONOMY_PUBLIC_SINCE;
+export const resourcesSince = (realm: string | null | undefined) =>
+  realm === "lab" ? RESOURCES_LAB_SINCE : realm ? RESOURCES_SINCE : ECONOMY_NEVER;
 
 /** Start stock booked once when a village's resources begin (Variante D). */
 export const RESOURCE_START: Record<Resource, number> = { wood: 60, stone: 30 };
