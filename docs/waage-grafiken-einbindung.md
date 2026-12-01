@@ -1,6 +1,6 @@
 # Waage-Grafiken: Einbindung der zwei Stufen
 
-Stand 01.12.2026, Prüfbasis `main` = `4eab8f9`. Dieser Bericht folgt dem Muster von `docs/spital-grafiken-einbindung.md`.
+Stand 01.12.2026, Prüfbasis `main` = `63da7f7` (mit der Steingrube aus PR #93; Abschnitt 7). Dieser Bericht folgt dem Muster von `docs/spital-grafiken-einbindung.md`.
 
 ## 1. Sechs Ebenen
 
@@ -45,7 +45,7 @@ Stand 01.12.2026, Prüfbasis `main` = `4eab8f9`. Dieser Bericht folgt dem Muster
 | Kranmodul | 15.361 Pixel, x = 348–463; kleinster Abstand zum Haus 7 px |
 | Unterste Zeile | belegt bei x = 172–182 (Gewichtssteine) |
 | Halbtransparente Pixel | 1,34 % (`waage1`), 1,84 % (`waage2`) |
-| Maske | 625 Lichtpixel, keines am Kran, keines außerhalb der Silhouette |
+| Maske | 885 Pixel mit Alpha > 0, davon 625 über der Lichtschwelle des Audits; keines am Kran, keines außerhalb der Silhouette; 1,10 % (`waage1`) bzw. 0,92 % (`waage2`) der Silhouette |
 
 ## 5. Abweichungen von der Richtlinie (PR #88) – mit der Bildwahl hingenommen
 
@@ -59,3 +59,32 @@ Stand 01.12.2026, Prüfbasis `main` = `4eab8f9`. Dieser Bericht folgt dem Muster
 ## 6. Nicht in diesem PR
 
 Platzierung auf der Karte, Baustellenzustände, Migration, Aktivierung, Steingrube, Änderungen an Spielregeln.
+
+## 7. Nachprüfung auf `main` = `63da7f7` (01.12.2026)
+
+`main` (mit PR #93, Steingrube) wurde konfliktfrei in den Branch geholt (Merge, kein Rebase). Keine Grafikdatei wurde
+neu erzeugt, verändert oder komprimiert. Die Steingruben-Dateien (`quarry.webp`, Test, Notiz, Lock-Eintrag `quarry`,
+`GROUNDED`-Eintrag) sind bytegleich zu `main`; alle Lock-Einträge aus `main` sind unverändert, neu sind nur `waage1`
+und `waage2`.
+
+| Vorgabe (Richtlinie PR #88) | `waage1` | `waage2` |
+|---|---|---|
+| T1 WebP mit Alpha, verlustfrei | VP8L, RGBA | VP8L, RGBA |
+| T2/T3 480 px breit, höchstens 480 px hoch | 480 × 361 | 480 × 361 |
+| T4 Rand (T7 geht vor) | links 16, rechts 128 (Platz für den Kran), oben und unten 0 | links 16, rechts 16, oben und unten 0 |
+| T5 Halbtransparenz unter 3 % | 1,3 % | 1,8 % |
+| T6 Dateigröße 55–95 kB | **150.558 Byte** | **159.358 Byte** |
+| T7 eine Leinwand, Kernbau pixelgleich | – | 0 von 80.800 Hauspixeln verändert; Kran x = 348–463 |
+| T8 `width` 24, `base` 4 | erfüllt | erfüllt |
+| T10 Bodenanker 40–60 % der Breite | **35,8–37,9 %** (x = 172–182) | wie `waage1` |
+| T11 Footprint | untere Kontur innerhalb der vorderen Kachelkanten (kleinster Abstand 13 px) | ebenso, auch mit Kran, Last und Fässern |
+| T12/T13 nicht in `GROUNDED`, nicht gespiegelt | erfüllt | erfüllt |
+| T14 Dateinamen | erfüllt | erfüllt |
+| T16 Maske: gleiche Maße, verlustfrei, kein Licht außerhalb, unter 2,5 % | 1,10 % | 0,92 %; Kran unbeleuchtet |
+
+Aus den Pixeln nicht entscheidbar und deshalb Sache der Sichtprüfung: ob Haus und Kran am Boden über die hintere
+Kachelhälfte hinausstehen, und ob die Lichtfelder optisch auf Fenstern und Laterne sitzen.
+
+**Status:** technisch geprüft, **visuell offen**. Lock `waage1`/`waage2`: `visual: uninspected`, `decision: open`.
+Noch nötig: (1) Lovable prüft im Figuren-Labor Tagesbild, Maske und Überlagerung beider Stufen; (2) Stephan bestätigt
+die Abnahme; erst dann werden die Lock-Einträge auf `approved` gesetzt.
