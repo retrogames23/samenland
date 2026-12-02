@@ -1,6 +1,7 @@
 /** Economy simulation types (offline analysis tool, never imported by the live game). */
 import type { CharterPath } from "../world";
 import type { BuiltOptions, BuiltResult } from "./built";
+import type { EncounterOptions, EncounterResult } from "./encounter-sim";
 
 export type ProfileKey = "gelegenheit" | "regelmaessig" | "optimierer" | "vielspieler" | "sparsam";
 export type LocationKey = string;
@@ -39,6 +40,8 @@ export type SimConfig = {
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */
   built?: BuiltOptions | true;
+  /** Begegnungen (encounter-sim.ts, analysis of the Begegnungsboni): absent = no visitor is answered, as before. */
+  encounters?: EncounterOptions;
 };
 
 export type Booking = {
@@ -83,4 +86,5 @@ export type SimResult = {
   ledger: Booking[];
   /** only with SimConfig.built */
   built?: BuiltResult;
+  encounters?: EncounterResult;
 };

@@ -1,0 +1,2012 @@
+[
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "ohne Begegnungen",
+  "tage": 730,
+  "sekunden": 113,
+  "hansestadtTag": 650,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 370,
+   "5": 650
+  },
+  "haushalte": [
+   252,
+   403,
+   756
+  ],
+  "steuerSumme": 2156131,
+  "steuerAmEnde": 5219,
+  "einnahmen": 2191098,
+  "verfall": 801201,
+  "ausgaben": 1369154,
+  "kasseEnde": 20079,
+  "investiert": 1369154,
+  "vermoegen": 1389233,
+  "ueberlaufTage": 268,
+  "kontor": {
+   "purchases": 1599,
+   "civic": 515,
+   "stift": 1666
+  },
+  "ankauf": {
+   "mark": 57,
+   "days": 6,
+   "wood": 0,
+   "stone": 19
+  },
+  "lager": {
+   "wood": 363,
+   "stone": 246
+  },
+  "begegnungen": null
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "nur kostenlose Antworten",
+  "tage": 730,
+  "sekunden": 116,
+  "hansestadtTag": 650,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 370,
+   "5": 650
+  },
+  "haushalte": [
+   252,
+   403,
+   756
+  ],
+  "steuerSumme": 2156131,
+  "steuerAmEnde": 5219,
+  "einnahmen": 2191098,
+  "verfall": 801201,
+  "ausgaben": 1369154,
+  "kasseEnde": 20079,
+  "investiert": 1369154,
+  "vermoegen": 1389233,
+  "ueberlaufTage": 268,
+  "kontor": {
+   "purchases": 1599,
+   "civic": 515,
+   "stift": 1666
+  },
+  "ankauf": {
+   "mark": 57,
+   "days": 6,
+   "wood": 0,
+   "stone": 19
+  },
+  "lager": {
+   "wood": 363,
+   "stone": 246
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 209,
+   "taken": {
+    "growth": 0,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 209,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 0,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "elf Boni, 100 %",
+  "tage": 730,
+  "sekunden": 118,
+  "hansestadtTag": 590,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 350,
+   "5": 590
+  },
+  "haushalte": [
+   252,
+   609,
+   780
+  ],
+  "steuerSumme": 2270858,
+  "steuerAmEnde": 5417,
+  "einnahmen": 2305801,
+  "verfall": 844817,
+  "ausgaben": 1451020,
+  "kasseEnde": 9315,
+  "investiert": 1443590,
+  "vermoegen": 1452905,
+  "ueberlaufTage": 240,
+  "kontor": {
+   "purchases": 1955,
+   "civic": 469,
+   "stift": 1376
+  },
+  "ankauf": {
+   "mark": 36,
+   "days": 4,
+   "wood": 0,
+   "stone": 12
+  },
+  "lager": {
+   "wood": 369,
+   "stone": 250
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 209,
+   "taken": {
+    "growth": 209,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 7430,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "elf Boni, 50 %",
+  "tage": 730,
+  "sekunden": 114,
+  "hansestadtTag": 610,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 360,
+   "5": 610
+  },
+  "haushalte": [
+   252,
+   603,
+   762
+  ],
+  "steuerSumme": 2203959,
+  "steuerAmEnde": 5294,
+  "einnahmen": 2238914,
+  "verfall": 809407,
+  "ausgaben": 1403843,
+  "kasseEnde": 25000,
+  "investiert": 1400553,
+  "vermoegen": 1425553,
+  "ueberlaufTage": 267,
+  "kontor": {
+   "purchases": 1693,
+   "civic": 515,
+   "stift": 1643
+  },
+  "ankauf": {
+   "mark": 48,
+   "days": 5,
+   "wood": 0,
+   "stone": 16
+  },
+  "lager": {
+   "wood": 369,
+   "stone": 250
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 209,
+   "taken": {
+    "growth": 95,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 114,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 3290,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "elf Boni, 25 %",
+  "tage": 730,
+  "sekunden": 115,
+  "hansestadtTag": 630,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 360,
+   "5": 630
+  },
+  "haushalte": [
+   252,
+   603,
+   762
+  ],
+  "steuerSumme": 2192179,
+  "steuerAmEnde": 5294,
+  "einnahmen": 2227134,
+  "verfall": 814291,
+  "ausgaben": 1392182,
+  "kasseEnde": 19997,
+  "investiert": 1389792,
+  "vermoegen": 1409789,
+  "ueberlaufTage": 269,
+  "kontor": {
+   "purchases": 1790,
+   "civic": 515,
+   "stift": 1573
+  },
+  "ankauf": {
+   "mark": 48,
+   "days": 5,
+   "wood": 0,
+   "stone": 16
+  },
+  "lager": {
+   "wood": 375,
+   "stone": 254
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 209,
+   "taken": {
+    "growth": 67,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 142,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 2390,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "Gesamtpaket, 100 %",
+  "tage": 730,
+  "sekunden": 117,
+  "hansestadtTag": 590,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 350,
+   "5": 590
+  },
+  "haushalte": [
+   252,
+   609,
+   780
+  ],
+  "steuerSumme": 2273843,
+  "steuerAmEnde": 5417,
+  "einnahmen": 2309999,
+  "verfall": 834989,
+  "ausgaben": 1449401,
+  "kasseEnde": 24960,
+  "investiert": 1437591,
+  "vermoegen": 1462551,
+  "ueberlaufTage": 268,
+  "kontor": {
+   "purchases": 458,
+   "civic": 0,
+   "stift": 339
+  },
+  "ankauf": {
+   "mark": 1249,
+   "days": 74,
+   "wood": 275,
+   "stone": 233
+  },
+  "lager": {
+   "wood": 544,
+   "stone": 344
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 310,
+   "taken": {
+    "growth": 224,
+    "health": 12,
+    "resources": 74
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 11810,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 1100,
+    "stone": 550
+   },
+   "forfeited": {
+    "wood": 36,
+    "stone": 18
+   },
+   "healthDays": 137,
+   "healthSaved": 46,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "Gesamtpaket, 50 %",
+  "tage": 730,
+  "sekunden": 117,
+  "hansestadtTag": 610,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 360,
+   "5": 610
+  },
+  "haushalte": [
+   252,
+   603,
+   771
+  ],
+  "steuerSumme": 2207042,
+  "steuerAmEnde": 5352,
+  "einnahmen": 2242208,
+  "verfall": 810838,
+  "ausgaben": 1405726,
+  "kasseEnde": 24980,
+  "investiert": 1400176,
+  "vermoegen": 1425156,
+  "ueberlaufTage": 264,
+  "kontor": {
+   "purchases": 652,
+   "civic": 197,
+   "stift": 1209
+  },
+  "ankauf": {
+   "mark": 256,
+   "days": 21,
+   "wood": 41,
+   "stone": 58
+  },
+  "lager": {
+   "wood": 544,
+   "stone": 344
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 308,
+   "taken": {
+    "growth": 103,
+    "health": 6,
+    "resources": 38
+   },
+   "declined": 161,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 5550,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 576,
+    "stone": 288
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 61,
+   "healthSaved": 12,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "Gesamtpaket, 25 %",
+  "tage": 730,
+  "sekunden": 116,
+  "hansestadtTag": 630,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 360,
+   "5": 630
+  },
+  "haushalte": [
+   252,
+   603,
+   762
+  ],
+  "steuerSumme": 2192334,
+  "steuerAmEnde": 5294,
+  "einnahmen": 2227339,
+  "verfall": 817647,
+  "ausgaben": 1399518,
+  "kasseEnde": 9510,
+  "investiert": 1395743,
+  "vermoegen": 1405253,
+  "ueberlaufTage": 239,
+  "kontor": {
+   "purchases": 933,
+   "civic": 455,
+   "stift": 1005
+  },
+  "ankauf": {
+   "mark": 98,
+   "days": 9,
+   "wood": 4,
+   "stone": 30
+  },
+  "lager": {
+   "wood": 453,
+   "stone": 286
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 310,
+   "taken": {
+    "growth": 69,
+    "health": 6,
+    "resources": 25
+   },
+   "declined": 210,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 3775,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 372,
+    "stone": 186
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 69,
+   "healthSaved": 14,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "nur neue Felder, 50 %",
+  "tage": 730,
+  "sekunden": 115,
+  "hansestadtTag": 650,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 370,
+   "5": 650
+  },
+  "haushalte": [
+   252,
+   403,
+   756
+  ],
+  "steuerSumme": 2156778,
+  "steuerAmEnde": 5219,
+  "einnahmen": 2192181,
+  "verfall": 801405,
+  "ausgaben": 1370077,
+  "kasseEnde": 20035,
+  "investiert": 1367942,
+  "vermoegen": 1387977,
+  "ueberlaufTage": 266,
+  "kontor": {
+   "purchases": 504,
+   "civic": 183,
+   "stift": 1317
+  },
+  "ankauf": {
+   "mark": 502,
+   "days": 30,
+   "wood": 98,
+   "stone": 102
+  },
+  "lager": {
+   "wood": 473,
+   "stone": 294
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 98,
+   "taken": {
+    "growth": 5,
+    "health": 5,
+    "resources": 38
+   },
+   "declined": 50,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 2135,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 568,
+    "stone": 286
+   },
+   "forfeited": {
+    "wood": 8,
+    "stone": 2
+   },
+   "healthDays": 57,
+   "healthSaved": 13,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "regelmaessig",
+  "szenario": "elf Boni, 100 %, Preis nach Steuer",
+  "tage": 730,
+  "sekunden": 123,
+  "hansestadtTag": 590,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 350,
+   "5": 590
+  },
+  "haushalte": [
+   252,
+   609,
+   780
+  ],
+  "steuerSumme": 2270897,
+  "steuerAmEnde": 5417,
+  "einnahmen": 2305840,
+  "verfall": 783631,
+  "ausgaben": 1513900,
+  "kasseEnde": 7660,
+  "investiert": 1442801,
+  "vermoegen": 1450461,
+  "ueberlaufTage": 208,
+  "kontor": {
+   "purchases": 1755,
+   "civic": 593,
+   "stift": 1454
+  },
+  "ankauf": {
+   "mark": 36,
+   "days": 4,
+   "wood": 0,
+   "stone": 12
+  },
+  "lager": {
+   "wood": 399,
+   "stone": 270
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 209,
+   "taken": {
+    "growth": 209,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 71099,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "szenario": "ohne Begegnungen",
+  "tage": 730,
+  "sekunden": 134,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 250,
+   "4": 360
+  },
+  "haushalte": [
+   210,
+   521,
+   616
+  ],
+  "steuerSumme": 1749324,
+  "steuerAmEnde": 4113,
+  "einnahmen": 1783475,
+  "verfall": 631862,
+  "ausgaben": 1125949,
+  "kasseEnde": 25000,
+  "investiert": 1125949,
+  "vermoegen": 1150949,
+  "ueberlaufTage": 294,
+  "kontor": {
+   "purchases": 3323,
+   "civic": 1301,
+   "stift": 4671
+  },
+  "ankauf": {
+   "mark": 0,
+   "days": 0,
+   "wood": 0,
+   "stone": 0
+  },
+  "lager": {
+   "wood": 280,
+   "stone": 38
+  },
+  "begegnungen": null
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "szenario": "elf Boni, 100 %",
+  "tage": 730,
+  "sekunden": 142,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 240,
+   "4": 340
+  },
+  "haushalte": [
+   210,
+   533,
+   630
+  ],
+  "steuerSumme": 1825850,
+  "steuerAmEnde": 4187,
+  "einnahmen": 1860037,
+  "verfall": 685660,
+  "ausgaben": 1156968,
+  "kasseEnde": 16800,
+  "investiert": 1150018,
+  "vermoegen": 1166818,
+  "ueberlaufTage": 270,
+  "kontor": {
+   "purchases": 3165,
+   "civic": 1547,
+   "stift": 4908
+  },
+  "ankauf": {
+   "mark": 0,
+   "days": 0,
+   "wood": 0,
+   "stone": 0
+  },
+  "lager": {
+   "wood": 265,
+   "stone": 36
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 191,
+   "taken": {
+    "growth": 191,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 6950,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "szenario": "elf Boni, 50 %",
+  "tage": 730,
+  "sekunden": 134,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 240,
+   "4": 350
+  },
+  "haushalte": [
+   210,
+   524,
+   626
+  ],
+  "steuerSumme": 1791050,
+  "steuerAmEnde": 4103,
+  "einnahmen": 1825237,
+  "verfall": 658902,
+  "ausgaben": 1160366,
+  "kasseEnde": 5320,
+  "investiert": 1156621,
+  "vermoegen": 1161941,
+  "ueberlaufTage": 273,
+  "kontor": {
+   "purchases": 3183,
+   "civic": 1334,
+   "stift": 4904
+  },
+  "ankauf": {
+   "mark": 0,
+   "days": 0,
+   "wood": 0,
+   "stone": 0
+  },
+  "lager": {
+   "wood": 285,
+   "stone": 34
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 191,
+   "taken": {
+    "growth": 103,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 88,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 3745,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "szenario": "Gesamtpaket, 100 %",
+  "tage": 730,
+  "sekunden": 141,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 240,
+   "4": 340
+  },
+  "haushalte": [
+   210,
+   533,
+   630
+  ],
+  "steuerSumme": 1826183,
+  "steuerAmEnde": 4187,
+  "einnahmen": 1860834,
+  "verfall": 652579,
+  "ausgaben": 1199266,
+  "kasseEnde": 8380,
+  "investiert": 1187826,
+  "vermoegen": 1196206,
+  "ueberlaufTage": 262,
+  "kontor": {
+   "purchases": 2338,
+   "civic": 601,
+   "stift": 2465
+  },
+  "ankauf": {
+   "mark": 494,
+   "days": 52,
+   "wood": 247,
+   "stone": 0
+  },
+  "lager": {
+   "wood": 505,
+   "stone": 30
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 302,
+   "taken": {
+    "growth": 207,
+    "health": 16,
+    "resources": 79
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 11440,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 1161,
+    "stone": 586
+   },
+   "forfeited": {
+    "wood": 11,
+    "stone": 0
+   },
+   "healthDays": 199,
+   "healthSaved": 36,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "gateway",
+  "spieler": "regelmaessig",
+  "szenario": "Gesamtpaket, 50 %",
+  "tage": 730,
+  "sekunden": 140,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 240,
+   "4": 350
+  },
+  "haushalte": [
+   210,
+   527,
+   626
+  ],
+  "steuerSumme": 1791378,
+  "steuerAmEnde": 4103,
+  "einnahmen": 1825815,
+  "verfall": 642978,
+  "ausgaben": 1165209,
+  "kasseEnde": 16979,
+  "investiert": 1158874,
+  "vermoegen": 1175853,
+  "ueberlaufTage": 263,
+  "kontor": {
+   "purchases": 2663,
+   "civic": 1004,
+   "stift": 3333
+  },
+  "ankauf": {
+   "mark": 280,
+   "days": 30,
+   "wood": 140,
+   "stone": 0
+  },
+  "lager": {
+   "wood": 515,
+   "stone": 36
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 302,
+   "taken": {
+    "growth": 106,
+    "health": 12,
+    "resources": 51
+   },
+   "declined": 133,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 6335,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 730,
+    "stone": 374
+   },
+   "forfeited": {
+    "wood": 18,
+    "stone": 0
+   },
+   "healthDays": 147,
+   "healthSaved": 32,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "szenario": "ohne Begegnungen",
+  "tage": 730,
+  "sekunden": 116,
+  "hansestadtTag": 550,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 150,
+   "4": 370,
+   "5": 550
+  },
+  "haushalte": [
+   230,
+   429,
+   804
+  ],
+  "steuerSumme": 2205528,
+  "steuerAmEnde": 5298,
+  "einnahmen": 2232294,
+  "verfall": 898434,
+  "ausgaben": 1321356,
+  "kasseEnde": 11840,
+  "investiert": 1321356,
+  "vermoegen": 1333196,
+  "ueberlaufTage": 297,
+  "kontor": {
+   "purchases": 168,
+   "civic": 0,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 1177,
+   "days": 82,
+   "wood": 134,
+   "stone": 303
+  },
+  "lager": {
+   "wood": 550,
+   "stone": 350
+  },
+  "begegnungen": null
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "szenario": "elf Boni, 100 %",
+  "tage": 730,
+  "sekunden": 119,
+  "hansestadtTag": 540,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 150,
+   "4": 360,
+   "5": 540
+  },
+  "haushalte": [
+   230,
+   639,
+   804
+  ],
+  "steuerSumme": 2234266,
+  "steuerAmEnde": 5298,
+  "einnahmen": 2260936,
+  "verfall": 892635,
+  "ausgaben": 1342637,
+  "kasseEnde": 25000,
+  "investiert": 1340702,
+  "vermoegen": 1365702,
+  "ueberlaufTage": 293,
+  "kontor": {
+   "purchases": 168,
+   "civic": 0,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 1081,
+   "days": 78,
+   "wood": 110,
+   "stone": 287
+  },
+  "lager": {
+   "wood": 544,
+   "stone": 346
+  },
+  "begegnungen": {
+   "visitors": 183,
+   "offered": 53,
+   "taken": {
+    "growth": 53,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 1935,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "szenario": "elf Boni, 50 %",
+  "tage": 730,
+  "sekunden": 114,
+  "hansestadtTag": 540,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 150,
+   "4": 370,
+   "5": 540
+  },
+  "haushalte": [
+   230,
+   429,
+   804
+  ],
+  "steuerSumme": 2221299,
+  "steuerAmEnde": 5298,
+  "einnahmen": 2248065,
+  "verfall": 893402,
+  "ausgaben": 1336018,
+  "kasseEnde": 17981,
+  "investiert": 1334918,
+  "vermoegen": 1352899,
+  "ueberlaufTage": 306,
+  "kontor": {
+   "purchases": 168,
+   "civic": 0,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 1177,
+   "days": 82,
+   "wood": 134,
+   "stone": 303
+  },
+  "lager": {
+   "wood": 550,
+   "stone": 350
+  },
+  "begegnungen": {
+   "visitors": 183,
+   "offered": 53,
+   "taken": {
+    "growth": 32,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 21,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 1100,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "szenario": "Gesamtpaket, 100 %",
+  "tage": 730,
+  "sekunden": 117,
+  "hansestadtTag": 540,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 150,
+   "4": 360,
+   "5": 540
+  },
+  "haushalte": [
+   230,
+   639,
+   804
+  ],
+  "steuerSumme": 2234520,
+  "steuerAmEnde": 5298,
+  "einnahmen": 2261576,
+  "verfall": 892259,
+  "ausgaben": 1343653,
+  "kasseEnde": 25000,
+  "investiert": 1340778,
+  "vermoegen": 1365778,
+  "ueberlaufTage": 294,
+  "kontor": {
+   "purchases": 120,
+   "civic": 0,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 1467,
+   "days": 98,
+   "wood": 252,
+   "stone": 321
+  },
+  "lager": {
+   "wood": 544,
+   "stone": 346
+  },
+  "begegnungen": {
+   "visitors": 183,
+   "offered": 91,
+   "taken": {
+    "growth": 57,
+    "health": 20,
+    "resources": 14
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 2875,
+   "material": {
+    "wood": 40,
+    "stone": 50
+   },
+   "granted": {
+    "wood": 194,
+    "stone": 84
+   },
+   "forfeited": {
+    "wood": 6,
+    "stone": 16
+   },
+   "healthDays": 143,
+   "healthSaved": 261,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "gelegenheit",
+  "szenario": "Gesamtpaket, 50 %",
+  "tage": 730,
+  "sekunden": 120,
+  "hansestadtTag": 540,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 150,
+   "4": 370,
+   "5": 540
+  },
+  "haushalte": [
+   230,
+   429,
+   804
+  ],
+  "steuerSumme": 2221383,
+  "steuerAmEnde": 5298,
+  "einnahmen": 2248535,
+  "verfall": 893290,
+  "ausgaben": 1336600,
+  "kasseEnde": 17981,
+  "investiert": 1334930,
+  "vermoegen": 1352911,
+  "ueberlaufTage": 306,
+  "kontor": {
+   "purchases": 168,
+   "civic": 0,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 1563,
+   "days": 94,
+   "wood": 258,
+   "stone": 349
+  },
+  "lager": {
+   "wood": 550,
+   "stone": 350
+  },
+  "begegnungen": {
+   "visitors": 183,
+   "offered": 92,
+   "taken": {
+    "growth": 32,
+    "health": 6,
+    "resources": 10
+   },
+   "declined": 44,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 1670,
+   "material": {
+    "wood": 20,
+    "stone": 10
+   },
+   "granted": {
+    "wood": 144,
+    "stone": 56
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 16
+   },
+   "healthDays": 42,
+   "healthSaved": 84,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "szenario": "ohne Begegnungen",
+  "tage": 730,
+  "sekunden": 122,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 180,
+   "4": 360
+  },
+  "haushalte": [
+   222,
+   555,
+   654
+  ],
+  "steuerSumme": 2005657,
+  "steuerAmEnde": 4433,
+  "einnahmen": 2043107,
+  "verfall": 750701,
+  "ausgaben": 1266742,
+  "kasseEnde": 25000,
+  "investiert": 1266742,
+  "vermoegen": 1291742,
+  "ueberlaufTage": 285,
+  "kontor": {
+   "purchases": 392,
+   "civic": 0,
+   "stift": 328
+  },
+  "ankauf": {
+   "mark": 3209,
+   "days": 156,
+   "wood": 754,
+   "stone": 567
+  },
+  "lager": {
+   "wood": 550,
+   "stone": 350
+  },
+  "begegnungen": null
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "szenario": "elf Boni, 100 %",
+  "tage": 730,
+  "sekunden": 131,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 170,
+   "4": 340
+  },
+  "haushalte": [
+   222,
+   570,
+   657
+  ],
+  "steuerSumme": 2082862,
+  "steuerAmEnde": 4462,
+  "einnahmen": 2120421,
+  "verfall": 780721,
+  "ausgaben": 1326541,
+  "kasseEnde": 12550,
+  "investiert": 1319206,
+  "vermoegen": 1331756,
+  "ueberlaufTage": 279,
+  "kontor": {
+   "purchases": 840,
+   "civic": 0,
+   "stift": 326
+  },
+  "ankauf": {
+   "mark": 3437,
+   "days": 166,
+   "wood": 814,
+   "stone": 603
+  },
+  "lager": {
+   "wood": 550,
+   "stone": 350
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 203,
+   "taken": {
+    "growth": 203,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 7335,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "szenario": "elf Boni, 50 %",
+  "tage": 730,
+  "sekunden": 129,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 170,
+   "4": 350
+  },
+  "haushalte": [
+   222,
+   561,
+   654
+  ],
+  "steuerSumme": 2045440,
+  "steuerAmEnde": 4438,
+  "einnahmen": 2083021,
+  "verfall": 769082,
+  "ausgaben": 1300740,
+  "kasseEnde": 12550,
+  "investiert": 1297255,
+  "vermoegen": 1309805,
+  "ueberlaufTage": 283,
+  "kontor": {
+   "purchases": 507,
+   "civic": 0,
+   "stift": 304
+  },
+  "ankauf": {
+   "mark": 3331,
+   "days": 158,
+   "wood": 785,
+   "stone": 587
+  },
+  "lager": {
+   "wood": 544,
+   "stone": 345
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 203,
+   "taken": {
+    "growth": 98,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 105,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 3485,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "szenario": "Gesamtpaket, 100 %",
+  "tage": 730,
+  "sekunden": 128,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 170,
+   "4": 340
+  },
+  "haushalte": [
+   222,
+   570,
+   657
+  ],
+  "steuerSumme": 2084344,
+  "steuerAmEnde": 4462,
+  "einnahmen": 2123628,
+  "verfall": 780384,
+  "ausgaben": 1330085,
+  "kasseEnde": 12550,
+  "investiert": 1319670,
+  "vermoegen": 1332220,
+  "ueberlaufTage": 280,
+  "kontor": {
+   "purchases": 0,
+   "civic": 0,
+   "stift": 86
+  },
+  "ankauf": {
+   "mark": 5159,
+   "days": 232,
+   "wood": 1357,
+   "stone": 815
+  },
+  "lager": {
+   "wood": 550,
+   "stone": 350
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 297,
+   "taken": {
+    "growth": 230,
+    "health": 14,
+    "resources": 53
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 10415,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 692,
+    "stone": 348
+   },
+   "forfeited": {
+    "wood": 56,
+    "stone": 26
+   },
+   "healthDays": 158,
+   "healthSaved": 72,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "workshop",
+  "spieler": "regelmaessig",
+  "szenario": "Gesamtpaket, 50 %",
+  "tage": 730,
+  "sekunden": 130,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 170,
+   "4": 350
+  },
+  "haushalte": [
+   222,
+   561,
+   654
+  ],
+  "steuerSumme": 2046076,
+  "steuerAmEnde": 4438,
+  "einnahmen": 2084689,
+  "verfall": 769497,
+  "ausgaben": 1301993,
+  "kasseEnde": 12550,
+  "investiert": 1296778,
+  "vermoegen": 1309328,
+  "ueberlaufTage": 285,
+  "kontor": {
+   "purchases": 152,
+   "civic": 0,
+   "stift": 182
+  },
+  "ankauf": {
+   "mark": 4366,
+   "days": 197,
+   "wood": 1097,
+   "stone": 724
+  },
+  "lager": {
+   "wood": 544,
+   "stone": 345
+  },
+  "begegnungen": {
+   "visitors": 730,
+   "offered": 298,
+   "taken": {
+    "growth": 111,
+    "health": 8,
+    "resources": 28
+   },
+   "declined": 151,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 5215,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 390,
+    "stone": 195
+   },
+   "forfeited": {
+    "wood": 18,
+    "stone": 9
+   },
+   "healthDays": 95,
+   "healthSaved": 48,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "sparsam",
+  "szenario": "ohne Begegnungen",
+  "tage": 730,
+  "sekunden": 106,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 30,
+   "3": 140,
+   "4": 370
+  },
+  "haushalte": [
+   250,
+   349,
+   705
+  ],
+  "steuerSumme": 1486430,
+  "steuerAmEnde": 3662,
+  "einnahmen": 1510025,
+  "verfall": 1341867,
+  "ausgaben": 165614,
+  "kasseEnde": 1200,
+  "investiert": 165614,
+  "vermoegen": 166814,
+  "ueberlaufTage": 684,
+  "kontor": {
+   "purchases": 12,
+   "civic": 108,
+   "stift": 10
+  },
+  "ankauf": {
+   "mark": 5661,
+   "days": 521,
+   "wood": 0,
+   "stone": 1887
+  },
+  "lager": {
+   "wood": 304,
+   "stone": 350
+  },
+  "begegnungen": null
+ },
+ {
+  "ort": "grain",
+  "spieler": "sparsam",
+  "szenario": "elf Boni, 100 %",
+  "tage": 730,
+  "sekunden": 115,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 140,
+   "4": 360
+  },
+  "haushalte": [
+   250,
+   501,
+   705
+  ],
+  "steuerSumme": 1525985,
+  "steuerAmEnde": 3654,
+  "einnahmen": 1549580,
+  "verfall": 1378154,
+  "ausgaben": 168882,
+  "kasseEnde": 1200,
+  "investiert": 165212,
+  "vermoegen": 166412,
+  "ueberlaufTage": 683,
+  "kontor": {
+   "purchases": 12,
+   "civic": 140,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 5661,
+   "days": 521,
+   "wood": 0,
+   "stone": 1887
+  },
+  "lager": {
+   "wood": 309,
+   "stone": 350
+  },
+  "begegnungen": {
+   "visitors": 365,
+   "offered": 102,
+   "taken": {
+    "growth": 102,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 3670,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "sparsam",
+  "szenario": "elf Boni, 50 %",
+  "tage": 730,
+  "sekunden": 112,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 140,
+   "4": 360
+  },
+  "haushalte": [
+   250,
+   497,
+   705
+  ],
+  "steuerSumme": 1512211,
+  "steuerAmEnde": 3653,
+  "einnahmen": 1535809,
+  "verfall": 1364820,
+  "ausgaben": 168445,
+  "kasseEnde": 1200,
+  "investiert": 166330,
+  "vermoegen": 167530,
+  "ueberlaufTage": 683,
+  "kontor": {
+   "purchases": 12,
+   "civic": 140,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 5664,
+   "days": 520,
+   "wood": 0,
+   "stone": 1888
+  },
+  "lager": {
+   "wood": 311,
+   "stone": 350
+  },
+  "begegnungen": {
+   "visitors": 365,
+   "offered": 102,
+   "taken": {
+    "growth": 59,
+    "health": 0,
+    "resources": 0
+   },
+   "declined": 43,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 2115,
+   "material": {
+    "wood": 0,
+    "stone": 0
+   },
+   "granted": {
+    "wood": 0,
+    "stone": 0
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 0
+   },
+   "healthDays": 0,
+   "healthSaved": 0,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "sparsam",
+  "szenario": "Gesamtpaket, 100 %",
+  "tage": 730,
+  "sekunden": 109,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 140,
+   "4": 360
+  },
+  "haushalte": [
+   250,
+   501,
+   705
+  ],
+  "steuerSumme": 1527635,
+  "steuerAmEnde": 3654,
+  "einnahmen": 1551715,
+  "verfall": 1379822,
+  "ausgaben": 169349,
+  "kasseEnde": 1200,
+  "investiert": 163669,
+  "vermoegen": 164869,
+  "ueberlaufTage": 683,
+  "kontor": {
+   "purchases": 0,
+   "civic": 0,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 6146,
+   "days": 521,
+   "wood": 289,
+   "stone": 1856
+  },
+  "lager": {
+   "wood": 350,
+   "stone": 350
+  },
+  "begegnungen": {
+   "visitors": 365,
+   "offered": 175,
+   "taken": {
+    "growth": 112,
+    "health": 35,
+    "resources": 28
+   },
+   "declined": 0,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 5680,
+   "material": {
+    "wood": 30,
+    "stone": 80
+   },
+   "granted": {
+    "wood": 400,
+    "stone": 50
+   },
+   "forfeited": {
+    "wood": 8,
+    "stone": 154
+   },
+   "healthDays": 212,
+   "healthSaved": 461,
+   "cashIn": 0
+  }
+ },
+ {
+  "ort": "grain",
+  "spieler": "sparsam",
+  "szenario": "Gesamtpaket, 50 %",
+  "tage": 730,
+  "sekunden": 112,
+  "hansestadtTag": null,
+  "rangTage": {
+   "1": 0,
+   "2": 20,
+   "3": 140,
+   "4": 360
+  },
+  "haushalte": [
+   250,
+   497,
+   705
+  ],
+  "steuerSumme": 1512552,
+  "steuerAmEnde": 3653,
+  "einnahmen": 1536370,
+  "verfall": 1364820,
+  "ausgaben": 169006,
+  "kasseEnde": 1200,
+  "investiert": 165731,
+  "vermoegen": 166931,
+  "ueberlaufTage": 683,
+  "kontor": {
+   "purchases": 12,
+   "civic": 0,
+   "stift": 0
+  },
+  "ankauf": {
+   "mark": 5884,
+   "days": 520,
+   "wood": 158,
+   "stone": 1856
+  },
+  "lager": {
+   "wood": 350,
+   "stone": 350
+  },
+  "begegnungen": {
+   "visitors": 365,
+   "offered": 179,
+   "taken": {
+    "growth": 64,
+    "health": 23,
+    "resources": 17
+   },
+   "declined": 75,
+   "unaffordable": 0,
+   "blockedByLimit": 0,
+   "mark": 3275,
+   "material": {
+    "wood": 20,
+    "stone": 60
+   },
+   "granted": {
+    "wood": 252,
+    "stone": 28
+   },
+   "forfeited": {
+    "wood": 0,
+    "stone": 98
+   },
+   "healthDays": 166,
+   "healthSaved": 326,
+   "cashIn": 0
+  }
+ }
+]

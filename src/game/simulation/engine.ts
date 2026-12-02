@@ -20,6 +20,7 @@ import { LOCATIONS, VISIT_GIFT, WONDER_FIND } from "./profiles";
 import type { Booking, DayRow, Profile, SimConfig, SimResult } from "./types";
 import { AUSBAU_BASES, AUSBAU_STEPS, AUSBAU_PRICE, AUSBAU_RANK } from "../ausbau";
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
+import { EncounterSim } from "./encounter-sim";
 import { Built } from "./built";
 
 const DAY = 86400000;
@@ -132,6 +133,11 @@ export function simulate(cfg: SimConfig): SimResult {
   };
   if (cfg.built) B = new Built({ seed, way, reserve: P.reserve, balance: () => balance, credit, pay, buy: (item, cost) => buy(item, cost),
     mark: (item, at) => { seed.bought!.push({ item, at }); } }, cfg.built === true ? {} : cfg.built);
+  // Begegnungen (encounter-sim.ts): only with cfg.encounters; a fee is spent money but no investment
+  const fee = (source: string, amount: number) => { balance -= amount; spent += amount; daySpent += amount;
+    ledger.push({ day, kind: "debit", source, amount, booked: -amount, lost: 0, balance, cap: caps[chest]! }); };
+  const E = cfg.encounters ? new EncounterSim({ seed, way, reserve: P.reserve, balance: () => balance, fee, credit, stock: () => B?.stock ?? null,
+    owned: (at) => new Set(seed.bought!.filter((b) => b.at <= at).map((b) => b.item)) }, cfg.encounters) : null;
   const rep: Record<string, number> = {}, repAt: Record<string, number> = {}; let lastTax = 0;
   let saturation: number | null = null, unlockedDone: number | null = null, pop = 0, hh = 0;
 
@@ -148,7 +154,8 @@ export function simulate(cfg: SimConfig): SimResult {
     }
     const t = residentTax(seed, [...seeds], now);
     pop = t.population; hh = t.households;
-    credit("tax", t.income); lastTax = t.income;
+    const taxOfDay = E ? E.income(t, now) : t.income;
+    credit("tax", taxOfDay); lastTax = taxOfDay;
     const weds = weddingDates(seed, now);
     for (const w of weds.slice(wedSeen)) credit("dowry", w.dowry);
     wedSeen = weds.length;
@@ -161,6 +168,7 @@ export function simulate(cfg: SimConfig): SimResult {
       for (let i = 0; i < Math.min(3 * P.loginEvery, perDay(P.wondersPerWeek)); i++) credit("wonder", WONDER_FIND);
       for (let i = 0; i < perDay(P.visitsPerWeek); i++) credit("visit", VISIT_GIFT);
 
+      E?.login(day, now, lastTax);
       B?.login(day, now, rank, lastTax);
       const before = bought.length;
       chest = attemptPurchases({ day, rank, chest, profile: P, charter: cfg.charter, way, owned, buy });
@@ -206,7 +214,7 @@ export function simulate(cfg: SimConfig): SimResult {
     taxShare: +((bySource["tax"] ?? 0) / gross).toFixed(3), lostShare: +(lost / gross).toFixed(3), bySource, bought,
     remaining: all.filter((o) => !owned.has(o.item)).map((o) => o.item),
     phases: [phase("bis Hansestadt", 1, h), phase("Hansestadt bis Sättigung", h + 1, Math.max(h, s)), phase("nach Sättigung", Math.max(h, s) + 1, days)],
-    daily, ledger, ...(B ? { built: B.result() } : {}) };
+    daily, ledger, ...(B ? { built: B.result() } : {}), ...(E ? { encounters: E.r } : {}) };
 }
 
 /** Report only (final day): physical dwellings, households per building kind, dwellings by number of families. */
