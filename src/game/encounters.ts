@@ -211,7 +211,7 @@ export function pendingEncounter(seed: Pick<Seed, "id" | "created_at"> & Partial
  *  B) three more growth answers and C) two resource answers, PACK_ANSWERS, with a price from that instant on.
  * Before the instant these five answers are without effect. A pack answer counts as a boon or a resource deal only when
  * it was given FROM the instant of its map on AND paid (cost ≥ its price) — packCounts. Nothing acts backwards: stored
- * rows of these five answers that carry a price from earlier price lists (74 on live, 2026-12-02) stay as they are and
+ * rows of these five answers that carry a price from earlier price lists (115 on live in the read-only check of 2026-12-02 13:58 UTC; their number is no rule) stay as they are and
  * count for nothing, whatever they cost.
  * Keep prices, effects and dates equal to the migration (begegnungspaket.pg.test.ts).
  * Dates (Stephan, 2026-12-02): public maps 2026-12-04 00:00 UTC — the common go-live with P6 (economy-since.ts) — and

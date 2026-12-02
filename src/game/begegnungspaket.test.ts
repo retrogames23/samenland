@@ -90,7 +90,8 @@ describe("Begegnungspaket: neue Antworten (B, C)", () => {
 });
 
 describe("Begegnungspaket: Altbestand mit Preis aus früheren Preislisten", () => {
-  // live carries 74 stored rows of the five pack answers with cost <> 0, all from before the pack (read-only check 2026-12-02)
+  // live carries stored rows of the five pack answers with cost <> 0, all from before the pack (115 in the read-only check of
+  // 2026-12-02 13:58 UTC — a finding, not a rule: nothing here depends on their number)
   const old = (at: number) => [d("merchant", "inn", at, 15), d("merchant", "inn", at, 400), d("fair", "visit", at, 20), d("harvest", "feast", at, 250), d("merchant", "market", at, 60), d("fair", "stall", at, 500), d("merchant", "market", at, -30)];
   it("zählt weder als Wachstumsbonus noch als Rohstoffgeschäft, gleich wie hoch der Preis war – bis zum letzten Augenblick vor dem Paketstart der Karte", () => {
     for (const [realm, start] of [["europe", PUB], ["asia-2", PUB], ["lab", LAB]] as const) for (const at of [start - 400 * DAY, start - DAY, start - 1]) {
