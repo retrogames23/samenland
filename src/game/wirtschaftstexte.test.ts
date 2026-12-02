@@ -9,6 +9,7 @@ import { economyChapter, economyNotice, economyNoticeP6 } from "./economy-notice
 import { ECONOMY_PUBLIC_SINCE } from "./economy-since";
 import { ANKAUF_PRICE, KONTOR_PRICE, RESOURCE_START, SITE_KONTOR, SITE_STONE, SITE_WOOD, STEINGRUBE, STEINGRUBE_PRICE, STEINGRUBE_WOOD, STONE_FROM_PRICE, WAAGE2_STORE, WAAGE_DISCOUNT, SPITAL3_RATE, fountainNeed, investmentNeed, kontorQuote, materialNeed, resourceRates } from "./resources";
 import { CIVIC, CIVIC_KEEP, CIVIC_QUOTA, CIVIC_QUOTA_DAYS, CIVIC_QUOTA_MAX, CIVIC_STAGES, CIVIC_STONE_PER, CIVIC_WOOD_PER, civicNeed } from "./civic";
+import { TIMBER_BUILD, WOODCAMP_BUILD, specialBuild, type Seed } from "./world";
 import { STIFT_DAYS, STIFT_FACTOR, STIFT_MAX_DAYS, STIFT_NEED, STIFT_OPEN_REST_DAYS, STIFT_PAUSE_DAYS, STIFT_TAX_DAYS } from "./stiftungszeit";
 
 /** The numbers a text names, whatever the language writes them like: 10.000 / 10,000 / 10 000 → 10000; 0,5 / 0.5 → 0.5. */
@@ -97,6 +98,29 @@ describe("Wirtschaftstexte: die Werte sind die der Regeln", () => {
   it("Stiftungen", () => {
     expect([STIFT_TAX_DAYS, STIFT_NEED, STIFT_DAYS, STIFT_MAX_DAYS, STIFT_OPEN_REST_DAYS, STIFT_PAUSE_DAYS, STIFT_FACTOR]).toEqual([4, { wood: 30, stone: 20 }, 14, 28, 14, 7, 0.85]);
     for (const l of LANGS) expect(nums(ECONOMY[l].stift[1]), l).toEqual([STIFT_PAUSE_DAYS, STIFT_DAYS, STIFT_NEED.stone, STIFT_MAX_DAYS, STIFT_NEED.wood, CIVIC_KEEP.wood, STIFT_FACTOR * 100]);
+  });
+});
+
+describe("Wirtschaftstexte: Standortfeststellung und Bauzeit", () => {
+  it("jede Sprache sagt, dass bis zur einmaligen Standortfeststellung die Binnenland-Werte angezeigt werden", () => {
+    // DB resource_refresh_at (0143): the start stock is booked at once, production days only once village_sites has the
+    // row — and then every open day; resource_rate shows an uncertified village as inland (resourceRates site = null)
+    expect(resourceRates(new Set(["woodcamp", STEINGRUBE]), null)).toEqual(resourceRates(new Set(["woodcamp", STEINGRUBE]), "grain"));
+    const inland: Record<Lang, string> = { de: "Binnenland", en: "inland", fr: "intérieur des terres", es: "interior", ar: "الداخل", hi: "भीतरी", zh: "内陆", ja: "内陸" };
+    const server: Record<Lang, string> = { de: "Server", en: "server", fr: "serveur", es: "servidor", ar: "الخادم", hi: "सर्वर", zh: "服务器", ja: "サーバー" };
+    for (const l of LANGS) {
+      const text = ECONOMY[l].resources[1];
+      expect(text.split(inland[l]).length - 1, l).toBeGreaterThanOrEqual(2);   // once in the table of locations, once for the display
+      expect(text, l).toContain(server[l]);
+    }
+  });
+  it("das Handbuch darf sagen, dass Holzfällerlager und Sägewerk Bauten schneller fertig werden lassen: die Regel gibt es", () => {
+    // world.ts buildWith: a woodcutters' camp ×0.75 and the town's own sawmill ×0.85 on the build time of bought buildings
+    expect([WOODCAMP_BUILD, TIMBER_BUILD]).toEqual([0.75, 0.85]);
+    const base: Seed = { id: "v", name: "V", owner: "o", x: 500, y: 500, hue: 0, created_at: "2026-01-01T00:00:00Z" } as Seed;
+    const camp = { ...base, bought: [{ item: "woodcamp", at: 0 }] } as Seed;
+    expect(specialBuild(camp) / specialBuild(base)).toBeCloseTo(WOODCAMP_BUILD, 10);
+    expect(specialBuild(base, true) / specialBuild(base)).toBeCloseTo(TIMBER_BUILD, 10);
   });
 });
 
