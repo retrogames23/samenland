@@ -45,8 +45,8 @@ describe("P6 Anleitung und Hinweis", () => {
       const t = ECONOMY[l];
       const before = economyChapter(l, "europe", CUT - 1)[1], after = economyChapter(l, "europe", CUT)[1];
       for (const sec of [t.gemeinwesen, t.works, t.stift]) { expect(before).not.toContain(sec); expect(after).toContain(sec); }
-      // three sections of the new economy and, at the same instant, the section of the Begegnungspaket (encounters.ts)
-      expect(after.length).toBe(before.length + 4);
+      // Gemeinwesen, the six sections on wood and stone, Stiftungen and, at the same instant, the section of the Begegnungspaket (encounters.ts)
+      expect(after.length).toBe(before.length + 9);
     }
   });
   it("der Hinweis ist fällig für öffentliche Dörfer, die vor dem Stichtag bestanden – nicht davor, nicht für spätere Gründer, nicht im Lab", () => {
@@ -69,7 +69,7 @@ describe("P6 Anleitung und Hinweis", () => {
       const t = ECONOMY[l], body = economyNoticeP6(l, "europe", CUT);
       expect(body[0]).toBe(t.notice2.village);
       expect(body.at(-1)).toBe(t.notice2.todo);
-      expect(body).toEqual([t.notice2.village, t.works, t.gemeinwesen, t.stift, t.notice2.todo]);
+      expect(body).toEqual([t.notice2.village, t.notice2.old, t.resources, t.material, t.kontor, t.ankauf, t.works, t.quota, t.gemeinwesen, t.stift, t.notice2.todo]);
       for (const v of [t.notice2.title, t.notice2.intro, ...t.notice2.village, ...t.notice2.todo]) expect(v.length, l).toBeGreaterThan(3);
       // the real start stock is named (60 wood, 30 stone) and the notice makes no promise about money
       expect(t.notice2.village[1], l).toMatch(/60/);
