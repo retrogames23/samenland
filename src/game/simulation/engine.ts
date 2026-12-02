@@ -21,6 +21,7 @@ import type { Booking, DayRow, Profile, SimConfig, SimResult } from "./types";
 import { AUSBAU_BASES, AUSBAU_STEPS, AUSBAU_PRICE, AUSBAU_RANK } from "../ausbau";
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
 import { EncounterSim } from "./encounter-sim";
+import { effAge } from "../world";
 import { Built } from "./built";
 
 const DAY = 86400000;
@@ -137,7 +138,7 @@ export function simulate(cfg: SimConfig): SimResult {
   const fee = (source: string, amount: number) => { balance -= amount; spent += amount; daySpent += amount;
     ledger.push({ day, kind: "debit", source, amount, booked: -amount, lost: 0, balance, cap: caps[chest]! }); };
   const E = cfg.encounters ? new EncounterSim({ seed, way, reserve: P.reserve, balance: () => balance, fee, credit, stock: () => B?.stock ?? null,
-    owned: (at) => new Set(seed.bought!.filter((b) => b.at <= at).map((b) => b.item)) }, cfg.encounters) : null;
+    owned: (at) => new Set(seed.bought!.filter((b) => b.at <= at).map((b) => b.item)), growthH: (at) => effAge(seed, [...seeds], at), rank: () => rank }, cfg.encounters) : null;
   const rep: Record<string, number> = {}, repAt: Record<string, number> = {}; let lastTax = 0;
   let saturation: number | null = null, unlockedDone: number | null = null, pop = 0, hh = 0;
 

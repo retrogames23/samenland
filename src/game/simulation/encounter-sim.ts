@@ -6,8 +6,9 @@
  *    health as a factor on the sickness chance of the day's tax, resources as a credit to the store up to its cap.
  * Who accepts what is a MODEL ASSUMPTION (EncounterOptions); nothing here is a game rule.
  */
-import { BOON_LIMIT, ENCOUNTERS, choiceOf, choicesOf, pendingEncounter, type Decision, type EventKey } from "../encounters";
+import { BOON_LIMIT, COMMONS_KEYS, ENCOUNTERS, choiceOf, choicesOf, pendingEncounter, type Decision, type EventKey } from "../encounters";
 import { sickChance } from "../sickness";
+import { pendingAll } from "../commons";
 import { sickLoss } from "../prosperity";
 import { resourceRates, type Stock } from "../resources";
 import type { TownWay } from "../character";
@@ -23,6 +24,10 @@ export type EncounterOptions = {
   perLogin?: number;
   /** Comparison only: Mark prices of growth answers scale with the day's tax (price × max(1, tax / this)). */
   priceByTax?: number;
+  /** Also the Allmende and town-life questions (commons.ts pendingAll), three of which carry a growth boon. */
+  commons?: boolean;
+  /** Resource answers of the revised proposal (v2: amounts near the Kontor price, storm: salvage wood). */
+  v2?: boolean;
 };
 type Res = { wood: number; stone: number };
 /** Proposed answers (Phase 2). cost in Mark, `mat` paid from the store, health = factor on the sickness chance for `days`. */
@@ -33,6 +38,12 @@ export const PROPOSED: Record<string, Record<string, { cost?: number; mat?: Res;
   storm: { repair: { mat: { wood: 10, stone: 0 }, health: { factor: 0.85, days: 7 } } },
   well: { dig: { mat: { wood: 0, stone: 10 }, health: { factor: 0.85, days: 10 } } },
   fair: { stall: { cost: 80, res: { wood: 20, stone: 10 } }, visit: { cost: 20, growth: true } },
+};
+/** Revised resource answers (after Phase 3): Kontor value 84 / 70 Mark for 60 / 50 Mark; the storm's second answer salvages wood. */
+export const PROPOSED_V2: typeof PROPOSED = {
+  merchant: { market: { cost: 60, res: { wood: 12, stone: 6 } } },
+  fair: { stall: { cost: 50, res: { wood: 10, stone: 5 } } },
+  storm: { together: { res: { wood: 6, stone: 0 } } },
 };
 /** The proposed extra growth answers use the lowest existing value: +5 % for 3 days. Set once for the analysis run. */
 export const NEW_GROWTH = { h: 72, growth: 0.05 };
@@ -45,32 +56,40 @@ export function installProposedGrowth() {
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 
 export type EncounterHost = { seed: Seed; way: TownWay; reserve: number; balance: () => number; fee: (source: string, amount: number) => void; credit: (source: string, amount: number) => void;
-  stock: () => Stock | null; owned: (at: number) => Set<string> };
+  stock: () => Stock | null; owned: (at: number) => Set<string>; growthH: (at: number) => number; rank: () => number };
 export type EncounterResult = { visitors: number; offered: number; taken: Record<"growth" | "health" | "resources", number>; declined: number; unaffordable: number; blockedByLimit: number;
-  mark: number; material: Res; granted: Res; forfeited: Res; healthDays: number; healthSaved: number; cashIn: number };
+  mark: number; material: Res; granted: Res; forfeited: Res; healthDays: number; healthSaved: number; cashIn: number;
+  /** Tax lost to sickness over the whole run (the ceiling of any health effect) and the tax it is a share of. */ sickLoss: number; assessed: number;
+  /** Resource answers and their amounts in the first 180 days. */ early: { deals: number; wood: number; stone: number; mark: number }; commons: number };
 
 export class EncounterSim {
   decisions: Decision[] = [];
   private health: { factor: number; until: number } | null = null;
-  r: EncounterResult = { visitors: 0, offered: 0, taken: { growth: 0, health: 0, resources: 0 }, declined: 0, unaffordable: 0, blockedByLimit: 0, mark: 0, material: { wood: 0, stone: 0 }, granted: { wood: 0, stone: 0 }, forfeited: { wood: 0, stone: 0 }, healthDays: 0, healthSaved: 0, cashIn: 0 };
+  r: EncounterResult = { visitors: 0, offered: 0, taken: { growth: 0, health: 0, resources: 0 }, declined: 0, unaffordable: 0, blockedByLimit: 0, mark: 0, material: { wood: 0, stone: 0 }, granted: { wood: 0, stone: 0 }, forfeited: { wood: 0, stone: 0 }, healthDays: 0, healthSaved: 0, cashIn: 0, sickLoss: 0, assessed: 0, early: { deals: 0, wood: 0, stone: 0, mark: 0 }, commons: 0 };
+  private t0 = 0;
   constructor(private h: EncounterHost, private o: EncounterOptions) { h.seed.decisions = this.decisions; }
   private activeGrowth(t: number) { return this.decisions.filter((d) => { const fx = choiceOf(d.event, d.choice)?.fx; return fx?.growth && fx.h && d.at <= t && t < d.at + fx.h * H; }).length; }
   /** Tax of the day with the proposed health effect (the game's own sickness chance × the active factor). */
   income(t: { assessed: number; income: number }, now: number) {
+    const c = sickChance(this.h.seed, now);
+    this.r.sickLoss += sickLoss(t.assessed, c); this.r.assessed += t.assessed;
     if (!this.health || now >= this.health.until) return t.income;
-    const c = sickChance(this.h.seed, now), gain = sickLoss(t.assessed, c) - sickLoss(t.assessed, c * this.health.factor);
+    const gain = sickLoss(t.assessed, c) - sickLoss(t.assessed, c * this.health.factor);
     this.r.healthDays++; this.r.healthSaved += gain;
     return t.income + gain;
   }
   login(day: number, now: number, lastTax: number) {
+    if (!this.t0) this.t0 = now - day * DAY;
     for (let k = 0; k < (this.o.perLogin ?? 1); k++) this.answer(now + k * 7 * H, lastTax);
   }
   private answer(t: number, lastTax: number) {
-    const s = this.h.seed, e = pendingEncounter(s, this.decisions, t) as EventKey | null;
+    const s = this.h.seed;
+    const e = (this.o.commons ? pendingAll(s, this.decisions, t, this.h.growthH(t), this.h.rank()) : pendingEncounter(s, this.decisions, t)) as EventKey | null;
     if (!e) return;
+    if ((COMMONS_KEYS as readonly string[]).includes(e)) this.r.commons++;
     this.r.visitors++;
     const T = ENCOUNTERS as unknown as Record<string, Record<string, { cost: number; fx: { h?: number; growth?: number } }>>;
-    const prop = PROPOSED[e] ?? {};
+    const prop = this.o.v2 ? PROPOSED_V2[e] ?? {} : PROPOSED[e] ?? {};
     // the effect answers on offer, in the order a sensible player weighs them
     type Opt = { c: string; field: "growth" | "health" | "resources"; cost: number; mat: Res; apply: () => void };
     const opts: Opt[] = [];
@@ -83,6 +102,7 @@ export class EncounterSim {
         const fit = { wood: Math.min(p.res.wood, room("wood")), stone: Math.min(p.res.stone, room("stone")) };
         if (fit.wood + fit.stone >= (p.res.wood + p.res.stone) / 2) opts.push({ c, field: "resources", cost: p.cost ?? 0, mat: { wood: 0, stone: 0 }, apply: () => {
           stock.wood += fit.wood; stock.stone += fit.stone; this.r.granted.wood += fit.wood; this.r.granted.stone += fit.stone;
+          if (t - this.t0 < 180 * DAY) { this.r.early.deals++; this.r.early.wood += fit.wood; this.r.early.stone += fit.stone; this.r.early.mark += p.cost ?? 0; }
           this.r.forfeited.wood += p.res!.wood - fit.wood; this.r.forfeited.stone += p.res!.stone - fit.stone; } });
       } else if (p?.health && this.o.health) {
         const mat = p.mat ?? { wood: 0, stone: 0 }, price = (p.cost ?? 0) + mat.wood * 4 + mat.stone * 6;
