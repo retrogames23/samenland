@@ -7,6 +7,8 @@ export const deleteAccount = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const uid = context.userId;
+    const { purgeBugShots } = await import("./bug-shots.server");
+    if (!(await purgeBugShots(supabaseAdmin as unknown as import("@supabase/supabase-js").SupabaseClient, uid))) return { ok: false };
     const { error: e1 } = await supabaseAdmin.rpc("purge_user_data", { _uid: uid });
     if (e1) { console.error("purge failed", e1); return { ok: false }; }
     // purge is idempotent and the caller is still signed in, so a failed login removal can simply be retried
