@@ -9,6 +9,8 @@
  * feast parchments) merged with this browser's key; it is written when the shown notice is closed, never before.
  * Nothing here touches a village, a balance or a booking.
  */
+import { encounterPack } from "./encounters";
+import { ENCOUNTER_PACK } from "./lang/encounter-pack";
 import type { Lang } from "./i18n";
 import { ECONOMY } from "./lang/economy-guide";
 import { monumentSince } from "./monument-price";
@@ -32,7 +34,9 @@ export const economyActive = (realm: string | null | undefined, now: number): Ec
 /** Guide chapter: the always-true sections, then what is active on this map. */
 export function economyChapter(lang: Lang, realm: string | null | undefined, now: number): [string, Pair[]] {
   const t = ECONOMY[lang], a = economyActive(realm, now);
-  return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? [t.works] : []), ...(a.stift ? [t.stift] : [])]];
+  // Begegnungspaket (encounters.ts): its section from the pack's own instant on this map
+  const pack: Pair[] = encounterPack(realm, now) ? [[...ENCOUNTER_PACK[lang].guide] as unknown as Pair] : [];
+  return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? [t.works] : []), ...(a.stift ? [t.stift] : []), ...pack]];
 }
 /** Notice body: only what changed and is active on this map. */
 export function economyNotice(lang: Lang, realm: string | null | undefined, now: number): Pair[] {

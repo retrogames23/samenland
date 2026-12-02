@@ -45,7 +45,8 @@ describe("P6 Anleitung und Hinweis", () => {
       const t = ECONOMY[l];
       const before = economyChapter(l, "europe", CUT - 1)[1], after = economyChapter(l, "europe", CUT)[1];
       for (const sec of [t.gemeinwesen, t.works, t.stift]) { expect(before).not.toContain(sec); expect(after).toContain(sec); }
-      expect(after.length).toBe(before.length + 3);
+      // three sections of the new economy and, at the same instant, the section of the Begegnungspaket (encounters.ts)
+      expect(after.length).toBe(before.length + 4);
     }
   });
   it("der Hinweis ist fällig für öffentliche Dörfer, die vor dem Stichtag bestanden – nicht davor, nicht für spätere Gründer, nicht im Lab", () => {

@@ -1289,6 +1289,20 @@
       "when": 1796161443240,
       "tag": "0183_begleitmigration_0183",
       "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1796203333967,
+      "tag": "0184_begegnungspaket",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1796203334967,
+      "tag": "0185_begleitmigration_0185",
+      "breakpoints": true
     }
   ]
 }
