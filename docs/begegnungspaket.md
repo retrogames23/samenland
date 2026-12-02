@@ -6,11 +6,20 @@ eingespielt**. Freigabe: Stephan, 02.12.2026 (A, B, C). Analyse und Rohdaten: Br
 
 ## Was das Paket tut
 
-Alles hängt an einem Schalter je Karte (`encounter_pack_since` ↔ `encounterPackSince`):
-**lab 05.12.2026 00:00 UTC, jede öffentliche Karte 09.12.2026 00:00 UTC – beide Termine VORLÄUFIG.** Stephan hat sie noch
-nicht bestätigt. Bis dahin: kein Merge, keine Migration, kein Publish. Werden sie geändert, dann in Migration 0184, in
-`src/game/encounters.ts` und im Prüfpaket (Hash) gemeinsam – Migration und Code müssen dieselben Werte tragen. Davor
-verhält sich jede Begegnung wie bisher.
+Alles hängt an einem Schalter je Karte (`encounter_pack_since` ↔ `encounterPackSince`). Stichtage, von Stephan am
+02.12.2026 entschieden:
+
+- **öffentliche Karten: 04.12.2026 00:00 UTC** (01:00 Uhr deutscher Zeit) – derselbe Zeitpunkt wie der öffentliche
+  Start der neuen Wirtschaft (P6, Migration 0182, `economy-since.ts`);
+- **lab: 03.12.2026 00:00 UTC** – die Lab-Ausnahme: einen Tag früher, damit das Paket vor dem öffentlichen Start im
+  Lab geprüft werden kann.
+
+Migration, Code, Prüfpaket, Tests und Dokumentation tragen dieselben Werte; Änderungen nur gemeinsam. Vor dem Stichtag
+einer Karte verhält sich dort jede Begegnung wie bisher.
+
+**Lab-Ausnahme beim Einspielen:** Wird 0184 erst nach dem Lab-Stichtag eingespielt, gilt das Paket im Lab ab dem
+Einspielen. Rückwirkend entsteht dabei nichts, weil nur bezahlte Antworten zählen und vor dem Einspielen keine bezahlt
+sein kann. Nach dem **öffentlichen** Stichtag bricht die Migration in einer Datenbank mit öffentlichen Dörfern ab.
 
 **A – Obergrenze.** Laufen sechs Wachstumsboni eines Dorfes, ist jede weitere Antwort mit Wachstumsbonus gesperrt:
 bezahlte, kostenlose und solche, die Geld bringen – ausdrücklich auch Lichtstube: Reigen, Störer: dulden und Gast: frei.
@@ -71,7 +80,7 @@ aus:
 |---|---|---|
 | 1 | 0180 `g0_platzierung` | G0 – Gemeindebauten auf der Karte |
 | 2 | 0181 Begleitmigration | G0 |
-| 3 | 0182 `wirtschaft_oeffentlich` | P6 – öffentliche Aktivierung (Stichtag 03.12.2026 00:00 UTC) |
+| 3 | 0182 `wirtschaft_oeffentlich` | P6 – öffentliche Aktivierung (Stichtag 04.12.2026 00:00 UTC) |
 | 4 | 0183 Begleitmigration | P6 |
 | 5 | 0184 `begegnungspaket` | Begegnungspaket (dieser PR) |
 | 6 | 0185 Begleitmigration | Begegnungspaket |
@@ -81,9 +90,9 @@ Folgen:
 - **0184 lässt sich mit dem heutigen Verfahren nicht einzeln einspielen.** Liegt dieser PR in `main`, bevor 0180–0183
   live sind, läuft 0184 im selben Durchgang mit.
 - Jede Migration prüft ihre eigenen Voraussetzungen und bricht sonst ohne Änderung ab: 0182 verlangt 0180 und einen
-  Zeitpunkt vor dem 03.12.2026 00:00 UTC; 0184 verlangt einen Zeitpunkt vor dem (vorläufigen) Lab-Stichtag.
-- **Dieser PR darf deshalb erst gemergt werden, wenn (a) die Stichtage bestätigt sind und (b) klar ist, ob 0184
-  zusammen mit 0180–0183 oder in einem späteren Durchgang eingespielt wird.** Bleibt er bis nach dem Einspielen von
+  Zeitpunkt vor dem 04.12.2026 00:00 UTC; 0184 verlangt ebenfalls einen Zeitpunkt vor dem 04.12.2026 00:00 UTC.
+- **Dieser PR baut auf dem Stichtags-PR #96 auf (dessen Fassung von 0182) und darf erst nach ihm nach `main`; zu
+  entscheiden bleibt, ob 0184 zusammen mit 0180–0183 oder in einem späteren Durchgang eingespielt wird.** Bleibt er bis nach dem Einspielen von
   0180–0183 außerhalb von `main`, läuft 0184 später allein.
 - **Keine Umgehung:** keine manuellen Einträge im Journal, kein Umnummerieren, kein Entfernen oder Zurückhalten von
   Migrationsdateien, kein Einspielen von SQL von Hand an der Reihenfolge vorbei.
@@ -95,16 +104,16 @@ Folgen:
    Ratsbuch-Stichtag live dem Repository-Stand entsprechen, dass keine gespeicherte Paketantwort einen Preis trägt,
    und meldet die Zahl der Dörfer mit mehr als sechs laufenden Boni. Jede Prüfung muss `ok = true` zeigen; sonst nicht
    einspielen und den Befund melden.
-2. Migration 0184 und 0185 einspielen – **vor dem 05.12.2026 00:00 UTC**; später bricht die Migration ab, dann sind
-   neue Stichtage nötig.
+2. Migration 0184 und 0185 einspielen – **vor dem 04.12.2026 00:00 UTC** (öffentlicher Stichtag); später bricht die
+   Migration ab. Für einen vollen Tag Lab-Test: vor dem 03.12.2026 00:00 UTC.
 3. `docs/sql/0184/02_nachher.sql` – jede Prüfung `ok = true`.
 4. Code veröffentlichen.
-5. **Lab, ab 05.12.:** (a) Händler: „Markt halten“ kostet 60 Mark, Lager +12 Holz und +6 Stein; danach beim Jahrmarkt
+5. **Lab, ab 03.12. (bzw. ab dem Einspielen):** (a) Händler: „Markt halten“ kostet 60 Mark, Lager +12 Holz und +6 Stein; danach beim Jahrmarkt
    „Stand mieten“ gesperrt mit Restzeit der Pause; „bewirten“ und „besuchen“ bleiben offen. (b) Volles Lager: Hinweis
    vor der Antwort, Teilmenge oder Sperre. (c) Sechs laufende Boni: jede Wachstumsantwort gesperrt, auch Reigen,
    dulden und frei; Ablehnungen offen; Liste „6 von 6“ mit Restzeiten. (d) Erntefest 20 Mark, Wachstum +5 % für
    3 Tage. (e) Anleitung zeigt den Abschnitt „Begegnungen“. Desktop und Mobil.
-6. **Öffentlich, ab 09.12.:** dieselben Punkte mit einem echten Bestandskonto; vor dem 09.12. sind die fünf Antworten
+6. **Öffentlich, ab 04.12. 01:00 Uhr MEZ:** dieselben Punkte mit einem echten Bestandskonto; vor dem Stichtag sind die fünf Antworten
    dort weiter kostenlos und ohne Wirkung.
 
 ## Tests
@@ -119,9 +128,6 @@ Folgen:
 
 ## Offene Punkte und Grenzen
 
-- **Stichtage** (05.12. lab, 09.12. öffentlich) sind von Claude gesetzt, damit Lab-Prüfung vor dem öffentlichen Start
-  möglich ist; sie sind zu bestätigen oder zu ändern (zwei Zeilen im Code, drei in der Migration, Hash im Prüfpaket).
 - **Nicht geprüft:** Darstellung im Spiel, Live-Datenbank, Übersetzungen durch Muttersprachler.
-- **Offener technischer Punkt außerhalb dieses Pakets:** Migration 0182 ist in einer neu aufgebauten Datenbank nicht
-  einspielbar – eigenes Dokument `docs/offen-p6-neuaufbau.md`. Die Test-Fixture in diesem PR simuliert nur den
-  historischen Live-Zustand; sie behebt das Problem nicht.
+- **Neuaufbau und Migration 0182:** behoben im Stichtags-PR #96 (Vorprüfung von 0182; Live-Pfad und vollständiger
+  Neuaufbau getestet). Die frühere Test-Fixture dieses PR ist entfernt; `docs/offen-p6-neuaufbau.md` hält den Verlauf fest.

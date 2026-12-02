@@ -91,7 +91,7 @@ d("Begegnungspaket (0184)", () => {
   afterAll(async () => { await sql?.end(); await dropDatabase(BASE!, DB); });
 
   it("M1 Migration: Schalter, Wirkungstabelle, nur der Wächter und active_boons ändern sich; zweimal einspielbar; Prüfpaket", async () => {
-    expect(delivered).toEqual({ lab: "2026-12-05T00:00:00.000Z", europe: "2026-12-09T00:00:00.000Z", "asia-2": "2026-12-09T00:00:00.000Z", null: "2100-01-04T00:00:00.000Z" });
+    expect(delivered).toEqual({ lab: "2026-12-03T00:00:00.000Z", europe: "2026-12-04T00:00:00.000Z", "asia-2": "2026-12-04T00:00:00.000Z", null: "2100-01-04T00:00:00.000Z" });
     expect([...before].filter(([f, h]) => after.get(f) !== h).map(([f]) => f).sort()).toEqual(["active_boons(uuid,timestamp with time zone)", "encounter_guard()"]);
     expect([...after.keys()].filter((f) => !before.has(f)).sort()).toEqual(["encounter_pack_since(text)", "encounter_resources(uuid,text,integer,integer)"]);
     const fx = (await sql`select event, choice, growth::float8 g, hours, min_cost from public.boon_effects order by event, choice`).map((r) => `${r["event"]}:${r["choice"]}:${r["g"]}:${r["hours"]}:${r["min_cost"]}`);
@@ -101,8 +101,8 @@ d("Begegnungspaket (0184)", () => {
     expect(eleven.length).toBe(11);
     expect(fx).toEqual([...eleven, ...three].sort());
     expect(vorher.length).toBeGreaterThanOrEqual(5);
-    // (once the lab instant has passed, the package says so — the only check that may then be false)
-    expect(vorher.filter((c) => c["ok"] !== true).map((c) => c["pruefung"])).toEqual(Date.now() >= Date.parse("2026-12-05T00:00:00Z") ? ["der Stichtag für lab, 05.12.2026 00:00 UTC, liegt noch in der Zukunft"] : []);
+    // (once the public instant has passed, the package says so — the only check that may then be false)
+    expect(vorher.filter((c) => c["ok"] !== true).map((c) => c["pruefung"])).toEqual(Date.now() >= Date.parse("2026-12-04T00:00:00Z") ? ["der öffentliche Stichtag, 04.12.2026 00:00 UTC, liegt noch in der Zukunft"] : []);
     const nach = nachher;
     expect(nach.length).toBeGreaterThanOrEqual(8);
     expect(nach.filter((c) => c["ok"] !== true).map((c) => `${c["pruefung"]} / ${c["befund"]}`)).toEqual([]);
@@ -257,4 +257,28 @@ d("Begegnungspaket (0184)", () => {
     }
     expect(await ledger(v)).toEqual([]);
   });
+
+  it("G1 Einspielsperre: nach dem öffentlichen Stichtag bricht die Migration mit öffentlichen Dörfern ab; nur mit Lab-Dörfern (Lab-Ausnahme) lässt sie sich einspielen", async () => {
+    // the delivered text, with the public instant moved into the past (now() cannot be moved)
+    const PUB = "DECLARE pub constant timestamptz := timestamptz '2026-12-04 00:00:00+00';";
+    expect(migration(TAG).split(PUB).length).toBe(2);
+    const late = migration(TAG).replace(PUB, "DECLARE pub constant timestamptz := timestamptz '2020-01-01 00:00:00+00';");
+    const tags = journalTags(), name = `${DB}_g`;
+    const q = postgres(await buildFullSchema(BASE!, name, tags[tags.indexOf(TAG) - 1]), { max: 1, onnotice: () => {} });
+    try {
+      const seed = (realm: string) => q.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`;
+        await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${uid()}, ${uid()}, 'T', ${"Dorf " + realm}, 300, 300, ${realm}, '2026-11-01T00:00:00Z')`;
+      });
+      await seed("lab"); await seed("europe");
+      const fnsBefore = await fns(q);
+      expect(await q.unsafe(late).then(() => "", (e: Error) => e.message)).toMatch(/öffentliche Stichtag 2026-12-04 00:00 UTC ist erreicht/);
+      expect(await fns(q)).toEqual(fnsBefore);
+      // lab villages alone do not stop it: the pack then simply acts on lab from the moment it is applied
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where realm is distinct from 'lab'`; });
+      await q.unsafe(late);
+      expect(((await q`select public.encounter_pack_since('lab') t`)[0]!["t"] as Date).toISOString()).toBe("2026-12-03T00:00:00.000Z");
+      expect(((await q`select public.encounter_pack_since('europe') t`)[0]!["t"] as Date).toISOString()).toBe("2026-12-04T00:00:00.000Z");
+    } finally { await q.end(); await dropDatabase(BASE!, name); }
+  }, 240000);
 });

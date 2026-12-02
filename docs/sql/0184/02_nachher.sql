@@ -8,11 +8,11 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0184 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '02260f7a15ae1c6b92e56b91069cda3f3f4c19b6c440cd25b97932e83c4076b3') AS ok, '-' AS befund
+  SELECT '0184 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'bd09f827972c6df17858fc17ffe082cfe2154506a6b6a76ecd9bece3b856fd1f') AS ok, '-' AS befund
   UNION ALL
-  SELECT 'Schalter: lab 05.12.2026, öffentliche Karten 09.12.2026, Dorf ohne Karte nie',
-         public.encounter_pack_since('lab') = timestamptz '2026-12-05 00:00:00+00' AND public.encounter_pack_since('europe') = timestamptz '2026-12-09 00:00:00+00'
-         AND public.encounter_pack_since('asia-2') = timestamptz '2026-12-09 00:00:00+00' AND public.encounter_pack_since(NULL) = timestamptz '2100-01-04 00:00:00+00', '-'
+  SELECT 'Schalter: lab 03.12.2026, öffentliche Karten 04.12.2026, Dorf ohne Karte nie',
+         public.encounter_pack_since('lab') = timestamptz '2026-12-03 00:00:00+00' AND public.encounter_pack_since('europe') = timestamptz '2026-12-04 00:00:00+00'
+         AND public.encounter_pack_since('asia-2') = timestamptz '2026-12-04 00:00:00+00' AND public.encounter_pack_since(NULL) = timestamptz '2100-01-04 00:00:00+00', '-'
   UNION ALL
   SELECT 'Wirkungstabelle: elf bestehende Boni unverändert (Schwelle 0), drei neue mit ihrem Preis als Schwelle',
          (SELECT count(*) = 14 AND count(*) FILTER (WHERE b.min_cost = 0) = 11 FROM public.boon_effects b)
@@ -38,10 +38,10 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
   UNION ALL
   SELECT 'Rohstoffbuch kennt die Buchungsart encounter; noch keine solche Buchung vor dem Stichtag',
          EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conname = 'resource_ledger_kind_check' AND pg_get_constraintdef(c.oid) LIKE '%encounter%')
-         AND (now() >= timestamptz '2026-12-05 00:00:00+00' OR NOT EXISTS (SELECT 1 FROM public.resource_ledger l WHERE l.kind = 'encounter')), '-'
+         AND (now() >= timestamptz '2026-12-03 00:00:00+00' OR NOT EXISTS (SELECT 1 FROM public.resource_ledger l WHERE l.kind = 'encounter')), '-'
   UNION ALL
   SELECT 'keine gespeicherte Antwort wurde verändert: vor dem Stichtag trägt keine Antwort des Pakets einen Preis',
-         now() >= timestamptz '2026-12-05 00:00:00+00' OR NOT EXISTS (SELECT 1 FROM public.encounters e WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))), '-'
+         now() >= timestamptz '2026-12-03 00:00:00+00' OR NOT EXISTS (SELECT 1 FROM public.encounters e WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))), '-'
   UNION ALL
   SELECT 'der Ratsbuch-Stichtag steht unverändert auf 04.01.2100', public.ratsbuch_since() = timestamptz '2100-01-04 00:00:00+00', '-'
 ) p;

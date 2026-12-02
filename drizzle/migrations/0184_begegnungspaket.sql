@@ -3,12 +3,14 @@
 -- Spiegel: src/game/encounters.ts (ENCOUNTER_PACK_*, PACK_ANSWERS, boonOf, RES_PAUSE_DAYS). Test: src/lib/begegnungspaket.pg.test.ts.
 -- Prüfpaket: docs/sql/0184. Notizen: docs/begegnungspaket.md.
 --
--- STICHTAGE VORLÄUFIG: 05.12.2026 (lab) und 09.12.2026 (öffentliche Karten) sind von Stephan NOCH NICHT bestätigt.
--- Diese Datei darf erst eingespielt werden, wenn die Termine bestätigt sind; werden sie geändert, dann hier, in
--- src/game/encounters.ts und im Prüfpaket (Hash) gemeinsam – Migration und Code müssen dieselben Werte tragen.
+-- Stichtage (Entscheidung Stephan 02.12.2026): öffentliche Karten 04.12.2026 00:00 UTC – der gemeinsame Start mit P6
+-- (0182) –, lab einen Tag früher, 03.12.2026 00:00 UTC, für den Lab-Test. Änderungen nur gemeinsam mit
+-- src/game/encounters.ts und dem Prüfpaket (Hash).
+-- Lab-Ausnahme: Wird die Migration erst nach dem Lab-Stichtag eingespielt, gilt das Paket im Lab ab dem Einspielen.
+-- Rückwirkend entsteht dabei nichts (nur bezahlte Antworten zählen). Nach dem ÖFFENTLICHEN Stichtag bricht sie ab.
 --
--- Alles hängt an EINEM Schalter encounter_pack_since(realm): lab 05.12.2026 00:00 UTC, jede öffentliche Karte
--- 09.12.2026 00:00 UTC, ein Dorf ohne Karte nie. Vor dem Zeitpunkt verhält sich jede Begegnung wie bisher.
+-- Alles hängt an EINEM Schalter encounter_pack_since(realm): lab 03.12.2026 00:00 UTC, jede öffentliche Karte
+-- 04.12.2026 00:00 UTC, ein Dorf ohne Karte nie. Vor dem Zeitpunkt verhält sich jede Begegnung wie bisher.
 -- Ab dem Zeitpunkt:
 --  A) Sind sechs Wachstumsboni eines Dorfes aktiv, lehnt der Wächter JEDE weitere Antwort mit Wachstumsbonus ab
 --     ('boons full') – bezahlte, kostenlose und solche, die Geld bringen (alle Zeilen von boon_effects, also auch
@@ -22,7 +24,7 @@
 -- Unverändert: Preise und Wirkungen der elf bestehenden Boni, Krankheitsmodell, Ratsbuch (weiter 2100), P6-Schalter.
 
 DO $do$
-DECLARE lab constant timestamptz := timestamptz '2026-12-05 00:00:00+00';
+DECLARE pub constant timestamptz := timestamptz '2026-12-04 00:00:00+00';
 BEGIN
   IF to_regprocedure('public.encounter_guard()') IS NULL OR to_regprocedure('public.active_boons(uuid,timestamptz)') IS NULL
      OR to_regclass('public.boon_effects') IS NULL OR to_regprocedure('public.resource_refresh_try(uuid,date)') IS NULL
@@ -30,8 +32,8 @@ BEGIN
     RAISE EXCEPTION 'Begegnungspaket 0184: Voraussetzung fehlt (0140, 0141, 0142 oder 0162 nicht eingespielt)'; END IF;
   IF to_regprocedure('public.encounter_pack_since(text)') IS NOT NULL THEN RETURN; END IF;   -- erneuter Lauf
   -- nichts darf rückwirkend beginnen (eine Datenbank ohne Dörfer hat nichts, das rückwirkend werden könnte)
-  IF now() >= lab AND EXISTS (SELECT 1 FROM public.seeds) THEN
-    RAISE EXCEPTION 'Begegnungspaket 0184: der Stichtag 2026-12-05 00:00 UTC (lab) ist erreicht (jetzt %) – neue Stichtage festlegen', now(); END IF;
+  IF now() >= pub AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.realm IS DISTINCT FROM 'lab') THEN
+    RAISE EXCEPTION 'Begegnungspaket 0184: der öffentliche Stichtag 2026-12-04 00:00 UTC ist erreicht (jetzt %) – neuen Stichtag festlegen', now(); END IF;
   -- die fünf Antworten des Pakets haben bisher keinen Preis: keine gespeicherte Zeile darf einen tragen
   IF EXISTS (SELECT 1 FROM public.encounters e WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))) THEN
     RAISE EXCEPTION 'Begegnungspaket 0184: gespeicherte Antworten des Pakets tragen schon einen Preis'; END IF;
@@ -39,9 +41,9 @@ END $do$;
 
 CREATE OR REPLACE FUNCTION public.encounter_pack_since(_realm text) RETURNS timestamptz
  LANGUAGE sql IMMUTABLE SET search_path TO 'public'
-AS $$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2026-12-05 00:00:00+00'
+AS $$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2026-12-03 00:00:00+00'
   WHEN _realm IS NULL OR _realm = '' THEN timestamptz '2100-01-04 00:00:00+00'
-  ELSE timestamptz '2026-12-09 00:00:00+00' END $$;
+  ELSE timestamptz '2026-12-04 00:00:00+00' END $$;
 REVOKE ALL ON FUNCTION public.encounter_pack_since(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.encounter_pack_since(text) TO service_role;
 

@@ -108,7 +108,7 @@ d("P4 Schritt 2b – Lab-Aktivierung (0169): nur lab ist aktiv, jede andere Welt
     expect(await since(sql, null)).toBe(OFF);
     expect(iso(stiftSince(null))).toBe(OFF);
     // TypeScript names the public start set by P6 (0182); until that instant a public village stays inactive in both
-    expect(STIFT_SINCE).toBe(Date.parse("2026-12-03T00:00:00Z"));
+    expect(STIFT_SINCE).toBe(Date.parse("2026-12-04T00:00:00Z"));
     // every realm the client knows (time.ts REALM_NEXT chains) except lab is off in the database too
     const realms = (await import("@/game/time")) as unknown as { REALM_NEXT?: Record<string, string> };
     const chain = new Set<string>(Object.entries(realms.REALM_NEXT ?? {}).flat());

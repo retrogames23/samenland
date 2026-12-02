@@ -1,6 +1,11 @@
 # Offener technischer Punkt: Migration 0182 und der Neuaufbau einer Datenbank
 
-Stand 02.12.2026 · **offen, nicht behoben** · kein Auftrag zur Änderung erteilt · Migration 0182 ist unverändert.
+Stand 02.12.2026 · **behoben im Stichtags-PR #96** (Auftrag Stephan vom 02.12.2026) · gilt, sobald PR #96 in `main` ist.
+
+**Behebung:** Die Vorprüfung von 0182 lässt in einer Datenbank ohne Dörfer einen Lab-Ankauf am oder nach dem Stichtag
+zu und lässt ihn unverändert; mit Dörfern bleibt sie streng. Getestet sind der historische Live-Pfad und der
+vollständige Neuaufbau ohne Hilfe (`p6-aktivierung.pg.test.ts`, A1–A4, N1, N2). Die Test-Fixture aus einer früheren
+Fassung des Begegnungspakets ist entfernt. Der Rest dieses Dokuments beschreibt den Befund, wie er vor der Behebung war.
 
 ## Befund
 

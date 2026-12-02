@@ -20,14 +20,14 @@ const ELEVEN: [string, string, number, number, number][] = [
   ["lichtstube", "reigen", 0, 0.05, 120], ["stoerer", "dulden", -10, 0.03, 96], ["gast", "frei", 0, 0.04, 96]];
 
 describe("Begegnungspaket: Schalter", () => {
-  it("lab 05.12.2026, öffentliche Karten 09.12.2026, je 00:00 UTC; ein Dorf ohne Karte nie; Migration und Code gleich", () => {
-    expect(new Date(LAB).toISOString()).toBe("2026-12-05T00:00:00.000Z");
-    expect(new Date(PUB).toISOString()).toBe("2026-12-09T00:00:00.000Z");
+  it("lab 03.12.2026, öffentliche Karten 04.12.2026, je 00:00 UTC; ein Dorf ohne Karte nie; Migration und Code gleich", () => {
+    expect(new Date(LAB).toISOString()).toBe("2026-12-03T00:00:00.000Z");
+    expect(new Date(PUB).toISOString()).toBe("2026-12-04T00:00:00.000Z");
     expect([encounterPackSince("lab"), encounterPackSince("europe"), encounterPackSince("asia-2")]).toEqual([LAB, PUB, PUB]);
     for (const r of [null, undefined, ""]) expect(encounterPackSince(r)).toBe(Date.UTC(2100, 0, 4));
     expect([encounterPack("europe", PUB - 1), encounterPack("europe", PUB), encounterPack("lab", LAB - 1), encounterPack("lab", LAB)]).toEqual([false, true, false, true]);
-    expect(SQL).toContain("WHEN _realm = 'lab' THEN timestamptz '2026-12-05 00:00:00+00'");
-    expect(SQL).toContain("ELSE timestamptz '2026-12-09 00:00:00+00' END");
+    expect(SQL).toContain("WHEN _realm = 'lab' THEN timestamptz '2026-12-03 00:00:00+00'");
+    expect(SQL).toContain("ELSE timestamptz '2026-12-04 00:00:00+00' END");
     expect(LAB % DAY + PUB % DAY).toBe(0);
   });
 });

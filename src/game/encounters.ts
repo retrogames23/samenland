@@ -212,11 +212,12 @@ export function pendingEncounter(seed: Pick<Seed, "id" | "created_at"> & Partial
  * Before the instant these five answers are free and without effect, exactly as stored rows show them: a pack answer
  * counts as a boon or a resource deal only when it was paid (cost ≥ its price) — nothing acts backwards.
  * Keep prices, effects and dates equal to the migration (begegnungspaket.pg.test.ts).
- * THE TWO DATES ARE PROVISIONAL: Stephan has not confirmed them yet. Nothing may be applied or published before he
- * does; if they change, change them here and in migration 0184 together (and the hash in docs/sql/0184).
+ * Dates (Stephan, 2026-12-02): public maps 2026-12-04 00:00 UTC — the common go-live with P6 (economy-since.ts) — and
+ * the lab map one day earlier, 2026-12-03 00:00 UTC, so the pack can be tested there first. Change them only together
+ * with migration 0184 (and the hash in docs/sql/0184).
  */
-export const ENCOUNTER_PACK_LAB_SINCE = Date.UTC(2026, 11, 5);
-export const ENCOUNTER_PACK_SINCE = Date.UTC(2026, 11, 9);
+export const ENCOUNTER_PACK_LAB_SINCE = Date.UTC(2026, 11, 3);
+export const ENCOUNTER_PACK_SINCE = Date.UTC(2026, 11, 4);
 export const encounterPackSince = (realm: string | null | undefined) => (realm === "lab" ? ENCOUNTER_PACK_LAB_SINCE : realm ? ENCOUNTER_PACK_SINCE : Date.UTC(2100, 0, 4));
 export const encounterPack = (realm: string | null | undefined, at: number) => at >= encounterPackSince(realm);
 export type Boon = { h: number; growth: number };
