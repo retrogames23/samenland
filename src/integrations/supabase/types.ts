@@ -22,6 +22,7 @@ export type Database = {
           seed_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -52,25 +53,29 @@ export type Database = {
           event: string
           growth: number
           hours: number
+          min_cost: number
         }
+        ComputedFields: never
         Insert: {
           choice: string
           event: string
           growth: number
           hours: number
+          min_cost?: number
         }
         Update: {
           choice?: string
           event?: string
           growth?: number
           hours?: number
+          min_cost?: number
         }
         Relationships: []
       }
       bug_reports: {
         Row: {
           body: string
-          context: Json
+          context: NonNullable<Json>
           created_at: string
           id: string
           kind: string
@@ -78,9 +83,10 @@ export type Database = {
           shots: string[]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
-          context?: Json
+          context?: NonNullable<Json>
           created_at?: string
           id?: string
           kind?: string
@@ -90,7 +96,7 @@ export type Database = {
         }
         Update: {
           body?: string
-          context?: Json
+          context?: NonNullable<Json>
           created_at?: string
           id?: string
           kind?: string
@@ -107,6 +113,7 @@ export type Database = {
           lang: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enabled?: boolean
@@ -136,6 +143,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           claim_token?: string | null
@@ -177,6 +185,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           cost?: number
           created_at?: string
@@ -215,6 +224,7 @@ export type Database = {
           seed_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -246,6 +256,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -271,6 +282,7 @@ export type Database = {
           sender_id: string
           sender_seed: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -307,6 +319,7 @@ export type Database = {
           seen_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           channel: string
           seen_at?: string
@@ -327,6 +340,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           lang?: string
@@ -343,6 +357,45 @@ export type Database = {
         }
         Relationships: []
       }
+      civic_place_certs: {
+        Row: {
+          chain: string
+          issued_at: string
+          realm: string
+          seed_id: string
+          user_id: string
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          chain: string
+          issued_at?: string
+          realm: string
+          seed_id: string
+          user_id: string
+          x: number
+          y: number
+        }
+        Update: {
+          chain?: string
+          issued_at?: string
+          realm?: string
+          seed_id?: string
+          user_id?: string
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "civic_place_certs_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: false
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       civic_quota: {
         Row: {
           seed_id: string
@@ -350,6 +403,7 @@ export type Database = {
           through_day: string
           wood: number
         }
+        ComputedFields: never
         Insert: {
           seed_id: string
           stone: number
@@ -372,6 +426,58 @@ export type Database = {
           },
         ]
       }
+      civic_sites: {
+        Row: {
+          build_from: string | null
+          build_until: string | null
+          chain: string
+          created_at: string
+          realm: string
+          seed_id: string
+          stage: string | null
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          build_from?: string | null
+          build_until?: string | null
+          chain: string
+          created_at?: string
+          realm: string
+          seed_id: string
+          stage?: string | null
+          x: number
+          y: number
+        }
+        Update: {
+          build_from?: string | null
+          build_until?: string | null
+          chain?: string
+          created_at?: string
+          realm?: string
+          seed_id?: string
+          stage?: string | null
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "civic_sites_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: false
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "civic_sites_stage_fkey"
+            columns: ["stage"]
+            isOneToOne: false
+            referencedRelation: "civic_stage_defs"
+            referencedColumns: ["item"]
+          },
+        ]
+      }
       civic_stage_defs: {
         Row: {
           after_item: string | null
@@ -382,6 +488,7 @@ export type Database = {
           price: number
           step: number
         }
+        ComputedFields: never
         Insert: {
           after_item?: string | null
           build_days: number
@@ -427,6 +534,7 @@ export type Database = {
           stone_got: number
           wood_got: number
         }
+        ComputedFields: never
         Insert: {
           budget: number
           build_days: number
@@ -487,6 +595,7 @@ export type Database = {
           seed_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           choice: string
           cost?: number
@@ -530,6 +639,7 @@ export type Database = {
           read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           feast: string
           read_at?: string
@@ -550,6 +660,7 @@ export type Database = {
           target_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -587,6 +698,7 @@ export type Database = {
           read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           gift_id: string
           read_at?: string
@@ -618,6 +730,7 @@ export type Database = {
           to_seed: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -660,6 +773,7 @@ export type Database = {
           created_at: string
           seed_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           seed_id: string
@@ -685,6 +799,7 @@ export type Database = {
           recipient_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           letter_id: string
@@ -715,6 +830,7 @@ export type Database = {
           to_seed: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_seed: string
@@ -756,6 +872,7 @@ export type Database = {
           small: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day?: string
@@ -793,6 +910,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -827,6 +945,7 @@ export type Database = {
           seed_id: string
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           errand: string
@@ -869,6 +988,7 @@ export type Database = {
           swapped_at: string | null
           task: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           done_at?: string | null
@@ -912,6 +1032,7 @@ export type Database = {
           x: number | null
           y: number | null
         }
+        ComputedFields: never
         Insert: {
           cost?: number
           created_at?: string
@@ -955,6 +1076,7 @@ export type Database = {
           seed_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -989,6 +1111,7 @@ export type Database = {
           seed_id: string
           ways: number
         }
+        ComputedFields: never
         Insert: {
           certified_at?: string
           citizens?: number
@@ -1015,6 +1138,7 @@ export type Database = {
           seed_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           created_at?: string
@@ -1048,6 +1172,7 @@ export type Database = {
           seed_id: string
           through_day: string
         }
+        ComputedFields: never
         Insert: {
           seed_id: string
           through_day: string
@@ -1072,6 +1197,7 @@ export type Database = {
           created_at: string
           seed_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1101,6 +1227,7 @@ export type Database = {
           referrer_seed: string | null
           reward: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1145,6 +1272,7 @@ export type Database = {
           resource: string
           seed_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           at: string
@@ -1180,6 +1308,7 @@ export type Database = {
           seed_id: string
           through_day: string
         }
+        ComputedFields: never
         Insert: {
           seed_id: string
           through_day: string
@@ -1214,6 +1343,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hue?: number
@@ -1255,6 +1385,7 @@ export type Database = {
           target_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1303,6 +1434,7 @@ export type Database = {
           until_at: string | null
           wood_store: number | null
         }
+        ComputedFields: never
         Insert: {
           bau: string
           done_at?: string | null
@@ -1351,6 +1483,7 @@ export type Database = {
           seed_id: string
           stripe_session_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -1381,7 +1514,7 @@ export type Database = {
       }
       survey_answers: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           created_at: string
           lang: string
           status: string
@@ -1389,8 +1522,9 @@ export type Database = {
           user_id: string
           wish: string
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           created_at?: string
           lang?: string
           status: string
@@ -1399,7 +1533,7 @@ export type Database = {
           wish?: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           created_at?: string
           lang?: string
           status?: string
@@ -1414,6 +1548,7 @@ export type Database = {
           at: string
           singleton: boolean
         }
+        ComputedFields: never
         Insert: {
           at?: string
           singleton?: boolean
@@ -1434,6 +1569,7 @@ export type Database = {
           seed_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           assessed_at: string
           day: number
@@ -1471,6 +1607,7 @@ export type Database = {
           seed_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1514,6 +1651,7 @@ export type Database = {
           user_id: string
           work: string
         }
+        ComputedFields: never
         Insert: {
           cost?: number
           created_at?: string
@@ -1556,6 +1694,7 @@ export type Database = {
           user_id: string
           warning_sent_at: string | null
         }
+        ComputedFields: never
         Insert: {
           lang?: string
           last_active_at?: string
@@ -1575,6 +1714,7 @@ export type Database = {
           day: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           user_id: string
@@ -1591,6 +1731,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1609,6 +1750,7 @@ export type Database = {
           seed_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           name: string
           seed_id: string
@@ -1635,6 +1777,7 @@ export type Database = {
           seed_id: string
           way: string
         }
+        ComputedFields: never
         Insert: {
           certified_at?: string
           seed_id: string
@@ -1664,6 +1807,7 @@ export type Database = {
           visited_seed: string | null
           visitor_seed: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1699,7 +1843,7 @@ export type Database = {
       }
       wedding_quarantine: {
         Row: {
-          details: Json
+          details: NonNullable<Json>
           detected_at: string
           id: number
           indices: number[]
@@ -1708,8 +1852,9 @@ export type Database = {
           released_at: string | null
           seed_id: string
         }
+        ComputedFields: never
         Insert: {
-          details?: Json
+          details?: NonNullable<Json>
           detected_at?: string
           id?: number
           indices?: number[]
@@ -1719,7 +1864,7 @@ export type Database = {
           seed_id: string
         }
         Update: {
-          details?: Json
+          details?: NonNullable<Json>
           detected_at?: string
           id?: number
           indices?: number[]
@@ -1749,6 +1894,7 @@ export type Database = {
           version: number
           wedding_index: number
         }
+        ComputedFields: never
         Insert: {
           dowry: number
           is_grand: boolean
@@ -1787,6 +1933,7 @@ export type Database = {
           settled_through: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           anchor_index: number
           quiet_until: string
@@ -1821,6 +1968,7 @@ export type Database = {
           seed_id: string
           site: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           first?: boolean
@@ -1863,6 +2011,7 @@ export type Database = {
           x: number
           y: number
         }
+        ComputedFields: never
         Insert: {
           key: string
           kind: string
@@ -1964,6 +2113,11 @@ export type Database = {
         Args: { _budget: number; _item: string; _seed: string }
         Returns: Json
       }
+      civic_place: { Args: { _chain: string; _seed: string }; Returns: Json }
+      civic_place_redeem: {
+        Args: { _chain: string; _seed: string }
+        Returns: undefined
+      }
       civic_raise_budget: {
         Args: { _budget: number; _item: string; _seed: string }
         Returns: Json
@@ -1979,9 +2133,14 @@ export type Database = {
         Returns: number
       }
       claim_wonder: { Args: { _seed: string; _site: string }; Returns: number }
-      client_gate_lead: { Args: never; Returns: string }
+      client_gate_lead: { Args: Record<PropertyKey, never>; Returns: string }
       client_gate_open: { Args: { _seed: string }; Returns: boolean }
-      client_protocol_min: { Args: never; Returns: number }
+      client_protocol_min: { Args: Record<PropertyKey, never>; Returns: number }
+      encounter_pack_since: { Args: { _realm: string }; Returns: string }
+      encounter_resources: {
+        Args: { _ref: string; _seed: string; _stone: number; _wood: number }
+        Returns: undefined
+      }
       estate_assessment: {
         Args: { _pop: number; _wealth: number }
         Returns: number
@@ -2036,7 +2195,7 @@ export type Database = {
         Args: { _seed: string; _today: string }
         Returns: number
       }
-      ratsbuch_since: { Args: never; Returns: string }
+      ratsbuch_since: { Args: Record<PropertyKey, never>; Returns: string }
       realm_day_start: { Args: { _seed: string }; Returns: string }
       referral_code: { Args: { _seed: string }; Returns: string }
       rename_seed: {
@@ -2143,12 +2302,12 @@ export type Database = {
         Returns: string
       }
       stift_vorrang: { Args: { _seed: string }; Returns: string }
-      survey_open: { Args: never; Returns: boolean }
+      survey_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       survey_submit: {
         Args: { _answers: Json; _lang: string; _status: string; _wish: string }
         Returns: boolean
       }
-      tax_receipt_start: { Args: never; Returns: string }
+      tax_receipt_start: { Args: Record<PropertyKey, never>; Returns: string }
       touch_activity: { Args: { _lang?: string }; Returns: undefined }
       update_mayor: {
         Args: {
@@ -2251,7 +2410,7 @@ export type Database = {
       }
       visit_reward: { Args: { _age_hours: number }; Returns: number }
       wedding_activation_inventory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           abweichungen: number
           anker_naechste: string
@@ -2267,7 +2426,7 @@ export type Database = {
         }[]
       }
       wedding_anchor_inventory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           alt_abweichend: number
           anker_bei: string
@@ -2311,7 +2470,7 @@ export type Database = {
         }[]
       }
       wedding_receipt_inventory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           belege: number
           doppelt: number
