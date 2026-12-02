@@ -32,8 +32,8 @@ describe("boon_effects mirrors ENCOUNTERS", () => {
     for (const g of growth) {
       const [event, choice] = g.key.split(":") as [string, string];
       const d = [{ event, choice, cost: 0, at: t0 }];
-      expect(boonHours(d, t0 + g.hours * H)).toBeCloseTo(g.growth * g.hours, 9);
-      expect(boonHours(d, t0 + (g.hours + 10) * H)).toBeCloseTo(g.growth * g.hours, 9); // nothing after the end
+      expect(boonHours(d, t0 + g.hours * H, null)).toBeCloseTo(g.growth * g.hours, 9);
+      expect(boonHours(d, t0 + (g.hours + 10) * H, null)).toBeCloseTo(g.growth * g.hours, 9); // nothing after the end
     }
   });
 });

@@ -36,7 +36,7 @@ export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, 
   // Begegnungspaket: price and effect as offered to this village now (encounters.ts answerAt), the limit of six
   // running boons and the pause between resource deals — the same refusals the server and the database give
   const nowE = clock(), pt = ENCOUNTER_PACK[lang], ds = my.decisions ?? [];
-  const full = boonsFull(ds, my.realm, nowE), pauseUntil = resourcePauseUntil(ds, nowE), running = activeBoons(ds, nowE);
+  const full = boonsFull(ds, my.realm, nowE), pauseUntil = resourcePauseUntil(ds, my.realm, nowE), running = activeBoons(ds, my.realm, nowE);
   const fxText = (e: string, c: string) => {
     const a = answerAt(e, c, my.realm, nowE)!;
     if (a.res) return pt.res(a.res.wood, a.res.stone);
@@ -104,7 +104,7 @@ export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, 
         <div className="font-semibold text-wood">{encounterPack(my.realm, nowE) ? pt.running(running.length, BOON_LIMIT) : pt.running(running.length, running.length)}</div>
         {running.length === 0 ? <div className="text-muted-foreground">{pt.none}</div> : (
           <ul className="mt-1 space-y-0.5 text-muted-foreground">
-            {running.map((d) => { const b = boonOf(d)!; return (
+            {running.map((d) => { const b = boonOf(d, my.realm)!; return (
               <li key={d.at}>{t.enc.choices[`${d.event}:${d.choice}`]}: {t.enc.growth(Math.round(b.growth * 100))} · {pt.left((d.at + b.h * 3.6e6 - nowE) / 3.6e6)}</li>
             ); })}
           </ul>

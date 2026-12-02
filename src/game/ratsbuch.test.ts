@@ -195,12 +195,12 @@ describe("P2-R: Ratsbuch rows stay outside the visitor rhythm", () => {
     const b: Decision = { event: "monk", choice: "copy", cost: 45, at: t + H };
     const c: Decision = { event: "wedding", choice: "feast", cost: 60, at: t + 2 * H };
     const now = t + 50 * H;
-    expect(boonHours([a, b, c], now)).toBeCloseTo(
-      boonHours([a], now) + boonHours([b], now) + boonHours([c], now),
+    expect(boonHours([a, b, c], now, null)).toBeCloseTo(
+      boonHours([a], now, null) + boonHours([b], now, null) + boonHours([c], now, null),
       9,
     );
-    expect(boonHours([a], now)).toBeCloseTo(50 * 0.15, 9);
-    expect(boonHours([{ ...a, request: null }], now)).toBe(boonHours([a], now));
+    expect(boonHours([a], now, null)).toBeCloseTo(50 * 0.15, 9);
+    expect(boonHours([{ ...a, request: null }], now, null)).toBe(boonHours([a], now, null));
     // seven boons in parallel add up without any further cap
     const seven = Array.from({ length: 7 }, (_, i): Decision => ({
       event: "ruin",
@@ -208,7 +208,7 @@ describe("P2-R: Ratsbuch rows stay outside the visitor rhythm", () => {
       cost: 60,
       at: t + i,
     }));
-    expect(boonHours(seven, t + 200 * H)).toBeCloseTo(7 * 120 * 0.1, 6);
+    expect(boonHours(seven, t + 200 * H, null)).toBeCloseTo(7 * 120 * 0.1, 6);
   });
 });
 

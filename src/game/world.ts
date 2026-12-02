@@ -1978,7 +1978,7 @@ export function linksOfSeed(seeds: Seed[], id: string): Link[] {
  *    the younger founding and every vote/work row of the pair (twinSince, pact `at` and work done are never earlier). */
 export function effAgeBound(s: Seed, seeds: Seed[], now: number) {
   const age = ageHours(s, now), bless = blessHours(s, now);
-  let base = age + bless + boonHours(s.decisions ?? [], now);
+  let base = age + bless + boonHours(s.decisions ?? [], now, s.realm);
   if (s.charter?.path === "farm" && now > s.charter.at) base += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const ceil = Math.max(TRADE_CAP, ...OPERA_CEIL_MAX);
   let h = base + Math.max(0, base) * ceil + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
@@ -2024,7 +2024,7 @@ function effAgeBase(s: Seed, seeds: Seed[], now: number) {
   return v;
 }
 function effAgeBaseRaw(s: Seed, seeds: Seed[], now: number) {
-  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now);
+  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm);
   if (s.charter?.path === "farm" && now > s.charter.at) h += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const base = h;
   for (const l of links(seeds)) {

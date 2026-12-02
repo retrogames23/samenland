@@ -56,17 +56,20 @@ d("Begegnungspaket (0184)", () => {
     await sql.unsafe("create schema if not exists drizzle; create table if not exists drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint)");
     for (const t of tags) await sql`insert into drizzle.__drizzle_migrations (hash, created_at) values (${createHash("sha256").update(migration(t)).digest("hex")}, ${Date.now()})`;
   };
-  const paket = async (file: string) => {
+  /** Every row a check file returns; `map` moves instants in its text (controlled dates instead of the calendar). */
+  const paketRows = async (file: string, map: (text: string) => string = (x) => x) => {
     const text = readFileSync(new globalThis.URL(`../../docs/sql/0184/${file}`, import.meta.url), "utf8");
     expect(text).toMatch(/^BEGIN TRANSACTION READ ONLY;$/m);
     expect(text.trimEnd().endsWith("ROLLBACK;")).toBe(true);
     expect(text.replace(/--.*$/gm, "").replace(/'[^']*'/g, "''")).not.toMatch(/\b(insert|update|delete|create|alter|drop|grant|revoke|truncate|commit)\b/i);
     expect(text).toContain(createHash("sha256").update(migration(TAG)).digest("hex"));
+    const run = map(text);
     const conn = await sql.reserve();
     let sets: J[][];
-    try { sets = (await conn.unsafe(text).simple()) as unknown as J[][]; } finally { conn.release(); }
-    return sets.flat().filter((r) => r && typeof r === "object" && r["art"] === "pruefung");
+    try { sets = (await conn.unsafe(run).simple()) as unknown as J[][]; } finally { conn.release(); }
+    return sets.flat().filter((r) => r && typeof r === "object" && typeof r["art"] === "string");
   };
+  const paket = async (file: string) => (await paketRows(file)).filter((r) => r["art"] === "pruefung");
 
   beforeAll(async () => {
     const tags = journalTags(), at = tags.indexOf(TAG);
@@ -287,7 +290,7 @@ d("Begegnungspaket (0184)", () => {
     //   window: lab instant long past (2020-01-01), public instant far ahead (2099-01-01)
     //   late:   both instants past (2020-01-01, 2020-01-02)
     const LAB_AT = "2026-12-03 00:00:00+00", PUB_AT = "2026-12-04 00:00:00+00";
-    expect(migration(TAG).split(LAB_AT).length).toBe(2);   // the switch
+    expect(migration(TAG).split(LAB_AT).length).toBe(3);   // the guard and the switch
     expect(migration(TAG).split(PUB_AT).length).toBe(3);   // the guard and the switch
     const moved = (lab: string, pub: string) => migration(TAG).replaceAll(LAB_AT, lab).replaceAll(PUB_AT, pub);
     const windowText = moved("2020-01-01 00:00:00+00", "2099-01-01 00:00:00+00"), lateText = moved("2020-01-01 00:00:00+00", "2020-01-02 00:00:00+00");
@@ -331,4 +334,102 @@ d("Begegnungspaket (0184)", () => {
       expect(await rows(P)).toBe(3);
     } finally { sql = main; await q.end(); await dropDatabase(BASE!, name); }
   }, 240000);
+
+  it("H1 Altbestand: 74 gespeicherte Antworten der fünf Paketwahlen mit Preis blockieren die Migration nicht, bleiben unverändert und zählen weder als Bonus noch als Rohstoffgeschäft; neue bezahlte Antworten zählen", async () => {
+    // Controlled instants (never the calendar): the delivered texts with both instants moved.
+    const LAB_AT = "2026-12-03 00:00:00+00", PUB_AT = "2026-12-04 00:00:00+00";
+    const moved = (lab: string, pub: string) => (text: string) => text.replaceAll(LAB_AT, lab).replaceAll(PUB_AT, pub);
+    const ahead = moved("2099-01-01 00:00:00+00", "2099-01-02 00:00:00+00");          // every stored row lies before its map's instant
+    const labPast = moved("2020-01-01 00:00:00+00", "2099-01-02 00:00:00+00");        // lab rows lie after lab's instant
+    const tags = journalTags(), at = tags.indexOf(TAG), name = `${DB}_h`, main = sql;
+    const q = postgres(await buildFullSchema(BASE!, name, tags[at - 1]), { max: 2, onnotice: () => {} });
+    sql = q;   // the helpers above work on this database for the length of this test
+    try {
+      await journal(tags.slice(0, at));
+      // --- the stock as live shows it: 74 rows of the five answers with a price from earlier price lists, lab and public
+      const E = await village("europe"), L = await village("lab"), VB = await village("lab"), VP = await village("lab"), VE = await village("europe");
+      const FIVE = [["merchant", "market"], ["merchant", "inn"], ["fair", "stall"], ["fair", "visit"], ["harvest", "feast"]] as const;
+      const PRICES = [15, 20, 50, 60, 400, -30];
+      for (let i = 0; i < 60; i++) { const [e, c] = FIVE[i % 5]!; await stored(E, e, c, PRICES[i % PRICES.length]!, 24 * (30 + i * 4)); }
+      for (let i = 0; i < 4; i++) { const [e, c] = FIVE[i]!; await stored(L, e, c, PRICES[i]!, 24 * (40 + i)); }
+      // would run as boons today if they counted (inside 72 hours, far above the pack's price)
+      await stored(VB, "merchant", "inn", 400, 7); await stored(VB, "fair", "visit", 300, 7); await stored(VB, "harvest", "feast", 250, 7);
+      // would start the pause today if they counted (inside 14 days, paid)
+      await stored(VP, "merchant", "market", 60, 96); await stored(VP, "fair", "stall", 500, 120);
+      // exactly the pack's own prices, on a public map
+      await stored(VE, "merchant", "inn", 15, 7); await stored(VE, "fair", "visit", 20, 7); await stored(VE, "harvest", "feast", 20, 7); await stored(VE, "merchant", "market", 60, 7); await stored(VE, "fair", "stall", 50, 7);
+      // five of the eleven existing boons run in VB
+      for (const [i, [e, c]] of ([["journeyman", "settle"], ["widow", "shelter"], ["surveyor", "map"], ["orphan", "adopt"], ["monk", "copy"]] as const).entries()) await stored(VB, e, c, choiceOf(e, c)!.cost, 8 + i);
+      // and plenty of the same answers without a price (the ordinary case)
+      await stored(E, "merchant", "inn", 0, 9000); await stored(L, "fair", "visit", 0, 9000);
+      const old = (await q`select id from public.encounters where cost <> 0 and (event, choice) in (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))`).map((r) => r["id"] as string);
+      expect(old.length).toBe(74);
+      const snap = async (withTime: boolean) => (await q`select md5(string_agg(e.id::text || ':' || e.seed_id::text || ':' || e.user_id::text || ':' || e.event || ':' || e.choice || ':' || e.cost::text || ${withTime}::text || case when ${withTime} then e.created_at::text else '' end, ',' order by e.id)) h, count(*)::int n, sum(e.cost)::int s from public.encounters e where e.id = any(${old})`)[0]!;
+      const bestand = async () => (await q`select count(*)::int n, coalesce(sum(cost), 0)::int s, md5(coalesce(string_agg(id::text || ':' || cost::text, ',' order by id), '')) h from public.encounters`)[0]!;
+      const s0 = await snap(true), b0 = await bestand(), f0 = await fns(q);
+
+      // --- the read-only pre-check names the 74 rows as stock and is green
+      const vor = await paketRows("01_vorher.sql", ahead);
+      expect(vor.filter((r) => r["art"] === "pruefung" && r["ok"] !== true).map((r) => r["pruefung"])).toEqual([]);
+      expect(vor.filter((r) => r["art"] === "pruefung").map((r) => r["befund"])).toContain("74 Zeilen Altbestand mit Preis vor dem Paketzeitpunkt");
+      const ges = vor.find((r) => r["art"] === "altbestand_gesamt")!;
+      expect([Number(ges["zeilen"]), Number(ges["summe_cost"])]).toEqual([74, s0["s"]]);
+      const groups = vor.filter((r) => r["art"] === "altbestand");
+      expect(groups.reduce((a, r) => a + Number(r["zeilen"]), 0)).toBe(74);
+      expect([...new Set(groups.map((r) => r["welt"]))].sort()).toEqual(["europe", "lab"]);
+      expect([await snap(true), await bestand()]).toEqual([s0, b0]);   // the check itself changes nothing
+
+      // --- a priced row ON OR AFTER its map's instant still stops the migration (here: lab's instant moved before lab's rows)
+      expect(await q.unsafe(labPast(migration(TAG))).then(() => "", (e: Error) => e.message)).toMatch(/seit dem Paketzeitpunkt ihrer Karte tragen gespeicherte Antworten des Pakets schon einen Preis/);
+      expect((await paketRows("01_vorher.sql", labPast)).filter((r) => r["art"] === "pruefung" && r["ok"] !== true).map((r) => r["pruefung"])).toEqual(["seit dem Paketzeitpunkt ihrer Karte trägt keine Antwort des Pakets einen Preis (Altbestand davor ist zulässig, siehe altbestand)"]);
+      expect([await snap(true), await bestand(), await fns(q)]).toEqual([s0, b0, f0]);
+
+      // --- with every row before its instant the migration applies, and no stored row changes
+      await q.unsafe(ahead(migration(TAG)));
+      await q.unsafe(migration(COMPANION));
+      await journal([TAG, COMPANION]);
+      expect([await snap(true), await bestand()]).toEqual([s0, b0]);
+      const nach = await paketRows("02_nachher.sql", ahead);
+      expect(nach.filter((r) => r["art"] === "pruefung" && r["ok"] !== true).map((r) => r["pruefung"])).toEqual([]);
+      const gesN = nach.find((r) => r["art"] === "altbestand_gesamt")!;
+      expect([Number(gesN["zeilen"]), Number(gesN["summe_cost"]), gesN["pruefsumme"]]).toEqual([74, s0["s"], ges["pruefsumme"]]);
+
+      // --- the pack starts one hour ago on every map: every stored row is older, some by hours only
+      const start = async (back: string) => {
+        const S = ((await q.unsafe(`select (now() - interval '${back}')::text t`))[0]!["t"]) as string;
+        await q.unsafe(`create or replace function public.encounter_pack_since(_realm text) returns timestamptz language sql immutable set search_path to 'public'
+          as $f$ select case when _realm is null or _realm = '' then timestamptz '2100-01-04 00:00:00+00' else timestamptz '${S}' end $f$`);
+      };
+      await start("1 hour");
+      // stock with a high price is no boon: VB runs its five existing boons and nothing else, VE none
+      expect([await boons(VB), await boons(VE), await boons(E), await boons(L)]).toEqual([5, 0, 0, 0]);
+      // so the sixth boon is still free to take — and then the limit of six holds
+      expect(await book(VB, "journeyman", "host")).toBe(30);
+      expect(await boons(VB)).toBe(6);
+      await pass(VB, 7);
+      for (const [e, c] of [["merchant", "inn"], ["fair", "visit"], ["gast", "frei"]] as const) expect(await book(VB, e, c), `${e}:${c}`).toMatch(/boons full/);
+      // a new paid answer of the pack counts as a boon, on a public map too
+      expect(await book(VE, "merchant", "inn")).toBe(15);
+      expect(await boons(VE)).toBe(1);
+
+      // --- the pack starts three days ago: VP's paid market (4 days) and stall (5 days) are stock inside the 14 days
+      await start("3 days");
+      await q`select public.resource_refresh_try(${VP.id}, (now() at time zone 'utc')::date)`;
+      const [w0, st0] = (await stock(VP)) as [number, number];
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${VP.id}, 'wood', ${-Math.min(w0, 40)}, 'build', 'h1', now()), (${VP.id}, 'stone', ${-Math.min(st0, 20)}, 'build', 'h1', now())`; });
+      const [w1, st1] = (await stock(VP)) as [number, number];
+      expect(await book(VP, "merchant", "market")).toBe(60);              // no pause from the stock
+      expect(await stock(VP)).toEqual([w1 + 12, st1 + 6]);
+      expect(await ledger(VP)).toEqual(["wood:12", "stone:6"]);
+      await pass(VP, 7);
+      // the new deal starts the shared pause: the fair's stall is closed, and so is the market
+      expect(await book(VP, "fair", "stall")).toMatch(/resource pause/);
+      expect(await book(VP, "merchant", "market")).toMatch(/resource pause/);
+      expect(await ledger(VP)).toEqual(["wood:12", "stone:6"]);
+
+      // --- the 74 rows are what they were: same ids, villages, answers and prices (their time was only moved by this test's own clock)
+      const s1 = await snap(false);
+      expect([s1["n"], s1["s"]]).toEqual([74, s0["s"]]);
+    } finally { sql = main; await q.end(); await dropDatabase(BASE!, name); }
+  }, 300000);
 });

@@ -19,12 +19,15 @@
 --  C) merchant:market 60 Mark: 12 Holz und 6 Stein; fair:stall 50 Mark: 10 Holz und 5 Stein – nur bis zur Lagergrenze
 --     (was nicht passt, verfällt), nur wo Holz und Stein laufen, nie Ankauf, und frühestens 14 Tage nach dem letzten
 --     erfolgreichen Rohstoffgeschäft desselben Dorfes (gemeinsam für Händler und Jahrmarkt; Ablehnungen zählen nicht).
--- Nichts wirkt rückwirkend: Die neuen Antworten zählen als Bonus bzw. Rohstoffgeschäft nur, wenn sie bezahlt wurden
--- (cost >= min_cost) – das trifft auf keine vor dem Zeitpunkt gespeicherte Zeile zu (dort ist cost = 0).
+-- Nichts wirkt rückwirkend: Die neuen Antworten zählen als Bonus bzw. Rohstoffgeschäft nur, wenn sie AB dem Zeitpunkt
+-- ihrer Karte entstanden sind (created_at >= encounter_pack_since(realm)) UND bezahlt wurden (cost >= min_cost).
+-- Altbestand: Aus früheren Preislisten tragen gespeicherte Antworten dieser fünf Wahlen teils einen Preis (live 74
+-- Zeilen, Lesecheck 02.12.2026). Sie bleiben unverändert und zählen wegen der Zeitbedingung weder als Bonus noch als
+-- Rohstoffgeschäft. Die Migration bricht nur ab, wenn eine solche Zeile mit Preis AB dem Zeitpunkt ihrer Karte liegt.
 -- Unverändert: Preise und Wirkungen der elf bestehenden Boni, Krankheitsmodell, Ratsbuch (weiter 2100), P6-Schalter.
 
 DO $do$
-DECLARE pub constant timestamptz := timestamptz '2026-12-04 00:00:00+00';
+DECLARE pub constant timestamptz := timestamptz '2026-12-04 00:00:00+00'; lab constant timestamptz := timestamptz '2026-12-03 00:00:00+00';
 BEGIN
   IF to_regprocedure('public.encounter_guard()') IS NULL OR to_regprocedure('public.active_boons(uuid,timestamptz)') IS NULL
      OR to_regclass('public.boon_effects') IS NULL OR to_regprocedure('public.resource_refresh_try(uuid,date)') IS NULL
@@ -34,9 +37,12 @@ BEGIN
   -- nichts darf rückwirkend beginnen (eine Datenbank ohne Dörfer hat nichts, das rückwirkend werden könnte)
   IF now() >= pub AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.realm IS DISTINCT FROM 'lab') THEN
     RAISE EXCEPTION 'Begegnungspaket 0184: der öffentliche Stichtag 2026-12-04 00:00 UTC ist erreicht (jetzt %) – neuen Stichtag festlegen', now(); END IF;
-  -- die fünf Antworten des Pakets haben bisher keinen Preis: keine gespeicherte Zeile darf einen tragen
-  IF EXISTS (SELECT 1 FROM public.encounters e WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))) THEN
-    RAISE EXCEPTION 'Begegnungspaket 0184: gespeicherte Antworten des Pakets tragen schon einen Preis'; END IF;
+  -- Altbestand mit Preis (frühere Preislisten) bleibt, wie er ist, und blockiert nicht. Abbruch nur, wenn eine der fünf
+  -- Antworten AB dem Paketzeitpunkt ihrer Karte schon einen Preis trägt (gleiche Zeitpunkte wie encounter_pack_since unten).
+  IF EXISTS (SELECT 1 FROM public.encounters e LEFT JOIN public.seeds s ON s.id = e.seed_id
+              WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))
+                AND e.created_at >= CASE WHEN s.realm = 'lab' THEN lab WHEN s.realm IS NULL OR s.realm = '' THEN timestamptz '2100-01-04 00:00:00+00' ELSE pub END) THEN
+    RAISE EXCEPTION 'Begegnungspaket 0184: seit dem Paketzeitpunkt ihrer Karte tragen gespeicherte Antworten des Pakets schon einen Preis'; END IF;
 END $do$;
 
 CREATE OR REPLACE FUNCTION public.encounter_pack_since(_realm text) RETURNS timestamptz
@@ -47,7 +53,8 @@ AS $$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2026-12-03 00:00:00+00'
 REVOKE ALL ON FUNCTION public.encounter_pack_since(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.encounter_pack_since(text) TO service_role;
 
--- Wirkungstabelle: eine Zeile zählt nur, wenn die Antwort mindestens min_cost gekostet hat (0 = immer, wie bisher)
+-- Wirkungstabelle: min_cost = 0 zählt immer, wie bisher (die elf bestehenden Boni). min_cost > 0 (Paket) zählt nur, wenn
+-- die Antwort ab dem Paketzeitpunkt ihrer Karte entstand und mindestens min_cost gekostet hat.
 ALTER TABLE public.boon_effects ADD COLUMN IF NOT EXISTS min_cost integer NOT NULL DEFAULT 0;
 INSERT INTO public.boon_effects (event, choice, growth, hours, min_cost) VALUES
   ('merchant', 'inn', 0.05, 72, 15),
@@ -61,7 +68,8 @@ AS $function$
   SELECT count(*)::integer FROM public.encounters e
   JOIN public.boon_effects b ON b.event = e.event AND b.choice = e.choice
   WHERE e.seed_id = _seed AND e.created_at <= _at AND _at < e.created_at + make_interval(hours => b.hours)
-    AND (b.min_cost = 0 OR e.cost >= b.min_cost)
+    AND (b.min_cost = 0 OR (e.cost >= b.min_cost
+         AND e.created_at >= public.encounter_pack_since((SELECT s.realm FROM public.seeds s WHERE s.id = _seed))))
 $function$;
 
 -- Rohstoffgeschäft einer Begegnung: nur aus dem Wächter heraus (kein eigenes Recht), in dessen Transaktion.
@@ -72,8 +80,10 @@ DECLARE rm text; st text; gw integer; gs integer;
 BEGIN
   SELECT s.realm INTO rm FROM public.seeds s WHERE s.id = _seed;
   IF now() < public.resources_since(rm) THEN RAISE EXCEPTION 'not now'; END IF;
-  -- gemeinsame Pause: das letzte bezahlte Rohstoffgeschäft des Dorfes, gleich bei welchem Besucher
+  -- gemeinsame Pause: das letzte bezahlte Rohstoffgeschäft des Dorfes, gleich bei welchem Besucher – nur Geschäfte des
+  -- Pakets (ab dem Paketzeitpunkt der Karte); bezahlter Altbestand derselben Wahlen löst keine Pause aus
   IF EXISTS (SELECT 1 FROM public.encounters e WHERE e.seed_id = _seed AND e.cost > 0 AND e.created_at > now() - interval '14 days'
+              AND e.created_at >= public.encounter_pack_since(rm)
               AND (e.event, e.choice) IN (('merchant','market'),('fair','stall'))) THEN RAISE EXCEPTION 'resource pause'; END IF;
   -- offene Tage zuerst buchen, damit Bestand und Lagergrenze stimmen
   st := public.resource_refresh_try(_seed, (now() AT TIME ZONE 'UTC')::date);
