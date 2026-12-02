@@ -80,6 +80,8 @@ werde nichts angezeigt, war falsch.)
 
 - `src/game/begegnungspaket.test.ts` – Schalter, elf Boni unverändert, neue Antworten, keine Rückwirkung, Obergrenze,
   Pause, Texte in acht Sprachen, Anleitung.
+- `src/game/begegnungspaket-verify.test.ts` – die Ablehnung des Servers vor der Buchung: volle Grenze für alle
+  vierzehn Antworten mit Wachstumsbonus, gemeinsame Pause, offene Ablehnungen.
 - `src/lib/begegnungspaket.pg.test.ts` – echte PostgreSQL mit vollständigem Schema: Migration (nur Wächter und
   `active_boons` ändern sich), Prüfpaket, vor und nach dem Stichtag, Obergrenze, laufende Boni, Rohstoffgeschäft,
   Pause, Lagergrenze, Rechte.
@@ -88,8 +90,6 @@ werde nichts angezeigt, war falsch.)
 
 - **Stichtage** (05.12. lab, 09.12. öffentlich) sind von Claude gesetzt, damit Lab-Prüfung vor dem öffentlichen Start
   möglich ist; sie sind zu bestätigen oder zu ändern (zwei Zeilen im Code, drei in der Migration, Hash im Prüfpaket).
-- **Server-Naht nicht eigens getestet:** Die Ablehnungen „full“ und „pause“ in `verifyEncounterChoice` sind über ihre
-  Bausteine (`boonsFull`, `resourcePauseUntil`) und über die Datenbank getestet, nicht als eigener Servertest.
 - **Nicht geprüft:** Darstellung im Spiel, Live-Datenbank, Übersetzungen durch Muttersprachler.
 - **Befund außerhalb dieses Pakets (P6, nicht geändert):** Migration 0182 lässt sich in einer **neu aufgebauten**
   Datenbank nicht mehr einspielen, weil 0151 dort den Lab-Ankauf auf „morgen“ setzt und 0182 das als unerwartet
