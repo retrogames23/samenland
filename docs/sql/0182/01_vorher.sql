@@ -9,14 +9,14 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0182 noch nicht im Live-Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3400be4bb40f7bcfe6fbfd6f8e84559636086d3dd381ac5bc45478007261e464') AS ok, '-' AS befund
+  SELECT '0182 noch nicht im Live-Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '95ebb6af60f2d207c30b87ecb919b75879bb227bf0ea1f9f07ac5af0afde5f35') AS ok, '-' AS befund
   UNION ALL
-  SELECT 'der Stichtag 03.12.2026 00:00 UTC liegt noch in der Zukunft', now() < timestamptz '2026-12-03 00:00:00+00', now()::text
+  SELECT 'der Stichtag 04.12.2026 00:00 UTC liegt noch in der Zukunft', now() < timestamptz '2026-12-04 00:00:00+00', now()::text
   UNION ALL
   SELECT 'G0 (0180) ist eingespielt', to_regclass('public.civic_sites') IS NOT NULL AND to_regprocedure('public.civic_place_redeem(uuid,text)') IS NOT NULL, '-'
   UNION ALL
   SELECT 'lab: Rohstoffe seit 23.11.2026, Stiftungen seit 28.11.2026, Ankauf vor dem Stichtag',
-         public.resources_since('lab') = timestamptz '2026-11-23 00:00:00+00' AND public.stift_since('lab') = timestamptz '2026-11-28 00:00:00+00' AND public.ankauf_since('lab') < timestamptz '2026-12-03 00:00:00+00',
+         public.resources_since('lab') = timestamptz '2026-11-23 00:00:00+00' AND public.stift_since('lab') = timestamptz '2026-11-28 00:00:00+00' AND public.ankauf_since('lab') < timestamptz '2026-12-04 00:00:00+00',
          public.ankauf_since('lab')::text
   UNION ALL
   SELECT 'jede öffentliche Karte steht bei allen drei Schaltern auf dem Platzhalter 04.01.2100',

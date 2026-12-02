@@ -17,7 +17,7 @@ const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: P6 DB tests must run");
 const d = BASE ? describe : describe.skip;
 const TAG = "0182_wirtschaft_oeffentlich", COMPANION = "0183_begleitmigration_0183";
-const CUT = "2026-12-03T00:00:00.000Z", OFF = "2100-01-04T00:00:00.000Z";
+const CUT = "2026-12-04T00:00:00.000Z", OFF = "2100-01-04T00:00:00.000Z";
 const PUBLIC = ["europe", "us-west", "us-east", "asia", "europe-2", "europe-3", "us-west-2", "us-east-2", "asia-2"];
 type J = Record<string, unknown>;
 const iso = (v: unknown) => (v as Date).toISOString();
@@ -55,6 +55,10 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     expect(migration(COMPANION)).toBe("SELECT 1;");
     sql = postgres(await buildFullSchema(BASE!, DB, tags[at - 1]), { max: 4, onnotice: () => {} });
     await journal(tags.slice(0, at));
+    // the historical live path: 0151 ran in November 2026, so the live lab Ankauf start lies before the public instant
+    // (a database built today would carry "tomorrow" — that path is test N1/N2 below)
+    // (written exactly as 0151 writes it, so the Rücknahme test below can compare definitions)
+    await sql.unsafe("CREATE OR REPLACE FUNCTION public.ankauf_since(_realm text)\n RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'\nAS $b$ SELECT CASE WHEN _realm = 'lab' THEN '2026-11-27 00:00:00+00'::timestamptz ELSE '2100-01-04 00:00:00+00'::timestamptz END $b$");
     await sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
       for (const [id, realm] of [[pub, "europe"], [lab, "lab"]] as const)
@@ -69,7 +73,7 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
   it("A1 Vorprüfung: eine öffentliche Rohstoffbuchung, Gemeindebaustufe oder Kaufzeile der neuen Wirtschaft stoppt die Migration ohne Änderung", async () => {
     // the pre-check package is green on the untouched database (unless the instant has passed: then it says so)
     const late = Date.now() >= Date.parse(CUT);
-    expect(vorher.filter((c) => c["ok"] !== true).map((c) => c["pruefung"])).toEqual(late ? ["der Stichtag 03.12.2026 00:00 UTC liegt noch in der Zukunft"] : []);
+    expect(vorher.filter((c) => c["ok"] !== true).map((c) => c["pruefung"])).toEqual(late ? ["der Stichtag 04.12.2026 00:00 UTC liegt noch in der Zukunft"] : []);
     const bad = async (ins: (tx: postgres.TransactionSql) => Promise<unknown>, del: string, msg: RegExp) => {
       await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await ins(tx); });
       if (!late) expect(await err(sql.unsafe(migration(TAG)))).toMatch(msg);
@@ -88,7 +92,7 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     if (late) {
       // after the instant a database with public villages is refused (nothing may start backwards); the rest of this
       // test then runs on the database without its public village, as a fresh environment would be
-      expect(await err(sql.unsafe(migration(TAG)))).toMatch(/Stichtag 2026-12-03 00:00 UTC ist erreicht/);
+      expect(await err(sql.unsafe(migration(TAG)))).toMatch(/Stichtag 2026-12-04 00:00 UTC ist erreicht/);
       await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where id = ${pub}`; });
     }
     await sql.unsafe(migration(TAG));
@@ -103,7 +107,7 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     expect([...(await fns(sql))].map(([f, v]) => f + v.h + v.a).sort()).toEqual([...after].map(([f, v]) => f + v.h + v.a).sort());
   });
 
-  it("A3 Schalter: jede öffentliche Karte 03.12.2026 00:00 UTC, lab unverändert, Dorf ohne Karte nie; Datenbank und TypeScript gleich", async () => {
+  it("A3 Schalter: jede öffentliche Karte 04.12.2026 00:00 UTC, lab unverändert, Dorf ohne Karte nie; Datenbank und TypeScript gleich", async () => {
     expect(new Date(ECONOMY_PUBLIC_SINCE).toISOString()).toBe(CUT);
     expect(new Date(ECONOMY_NEVER).toISOString()).toBe(OFF);
     expect([RESOURCES_SINCE, GEMEINWESEN_SINCE, STIFT_SINCE]).toEqual([ECONOMY_PUBLIC_SINCE, ECONOMY_PUBLIC_SINCE, ECONOMY_PUBLIC_SINCE]);
@@ -122,6 +126,86 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     // a UTC day start: every tax and resource day runs entirely under one rule set
     expect(ECONOMY_PUBLIC_SINCE % 864e5).toBe(0);
   });
+
+  it("N1 Neuaufbau: alle Migrationen des Journals lassen sich auf einer leeren Datenbank der Reihe nach einspielen – ohne jede Hilfe", async () => {
+    const name = `${DB}_neu`;
+    const u = await buildFullSchema(BASE!, name);   // every journal migration, files unchanged, no fixture
+    const q = postgres(u, { max: 1, onnotice: () => {} });
+    try {
+      const at = async (f: string, r: string) => ((await q.unsafe(`select public.${f}($1) t`, [r]))[0]!["t"] as Date).toISOString();
+      for (const f of ["resources_since", "ankauf_since", "stift_since"]) expect(await at(f, "europe")).toBe(CUT);
+      // the lab Ankauf start is whatever 0151 gave this fresh database (the UTC day start after it ran): kept as it is
+      const lab = Date.parse(await at("ankauf_since", "lab"));
+      expect(lab % 864e5).toBe(0);
+      expect(lab).toBeGreaterThan(Date.now());
+      expect(lab - Date.now()).toBeLessThanOrEqual(864e5);
+      expect(await at("resources_since", "lab")).toBe(new Date(RESOURCES_LAB_SINCE).toISOString());
+    } finally { await q.end(); await dropDatabase(BASE!, name); }
+  }, 240000);
+
+  it("N2 Neuaufbau nach dem Stichtag: eine leere Datenbank darf einen Lab-Ankauf am oder nach dem Stichtag tragen und behält ihn; mit Dörfern bleibt die Prüfung streng", async () => {
+    const tags = journalTags(), name = `${DB}_spaet`;
+    const u = await buildFullSchema(BASE!, name, tags[tags.indexOf(TAG) - 1]);
+    const q = postgres(u, { max: 1, onnotice: () => {} });
+    try {
+      // as 0151 would leave it in a database built in 2027
+      await q.unsafe(`create or replace function public.ankauf_since(_realm text) returns timestamptz language sql stable set search_path to 'public'
+        as $f$ select case when _realm = 'lab' then '2027-03-10 00:00:00+00'::timestamptz else '2100-01-04 00:00:00+00'::timestamptz end $f$`);
+      // with a village the strict check holds: such a value is not the live state
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${lab}, ${lab}, 'T', 'Lab', 300, 300, 'lab', '2026-11-01T00:00:00Z')`; });
+      expect(await err(q.unsafe(migration(TAG)))).toMatch(/ankauf_since\(lab\) steht unerwartet/);
+      expect(((await q`select public.resources_since('europe') t`)[0]!["t"] as Date).toISOString()).toBe(OFF);
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds`; });
+      // empty: the migration applies and the lab value stays exactly as it was
+      await q.unsafe(migration(TAG));
+      expect(((await q`select public.ankauf_since('lab') t`)[0]!["t"] as Date).toISOString()).toBe("2027-03-10T00:00:00.000Z");
+      for (const f of ["resources_since", "ankauf_since", "stift_since"]) expect(((await q.unsafe(`select public.${f}('europe') t`))[0]!["t"] as Date).toISOString()).toBe(CUT);
+      expect(((await q`select public.ankauf_since('') t`)[0]!["t"] as Date).toISOString()).toBe(OFF);
+      await q.unsafe(migration(TAG));   // and again
+      expect(((await q`select public.ankauf_since('lab') t`)[0]!["t"] as Date).toISOString()).toBe("2027-03-10T00:00:00.000Z");
+    } finally { await q.end(); await dropDatabase(BASE!, name); }
+  }, 240000);
+
+  it("T1 UTC-Tagesgrenze: vor dem Stichtag bucht kein Aufrufer der Rohstoffbuchung etwas; am Stichtag der Startvorrat genau einmal, die erste Förderung am UTC-Tag danach", async () => {
+    // an own database whose public instant is set by the test: "tomorrow 00:00 UTC" (ahead), then "today 00:00 UTC" (reached)
+    const tags = journalTags(), name = `${DB}_tag`;
+    const u = await buildFullSchema(BASE!, name);
+    const q = postgres(u, { max: 2, onnotice: () => {} });
+    const since = (day: string) => q.unsafe(`create or replace function public.resources_since(_realm text) returns timestamptz language sql stable set search_path to 'public'
+      as $f$ select case when _realm = 'lab' then '2026-11-23 00:00:00+00'::timestamptz when _realm is null or _realm = '' then '2100-01-04 00:00:00+00'::timestamptz else (${day})::timestamptz end $f$`);
+    const v = "00000000-0000-0000-0000-0000000a0009";
+    const led = async () => (await q`select resource, kind, amount::float8 a, (at at time zone 'utc')::date::text d from public.resource_ledger where seed_id = ${v} order by at, resource`).map((r) => `${r["d"]} ${r["kind"]} ${r["resource"]} ${r["a"]}`);
+    const today = new Date().toISOString().slice(0, 10), day = (n: number) => new Date(Date.parse(today) + n * 864e5).toISOString().slice(0, 10);
+    try {
+      expect(tags.includes(TAG)).toBe(true);
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`;
+        await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${v}, ${v}, 'T', 'Dorf', 300, 300, 'europe', '2026-10-01T00:00:00Z')`;
+        await tx`insert into public.village_sites (seed_id, way, certified_at) values (${v}, 'grain', '2026-10-02T00:00:00Z')`; });
+      // instant ahead (tomorrow's UTC day start): every caller leaves the ledger empty, today and asked for later days alike
+      await since(`'${day(1)} 00:00:00+00'`);
+      expect((await q`select public.resource_refresh_try(${v}, ${today}::date) r`)[0]!["r"]).toBe("inactive");
+      await q`select public.resource_refresh_at(${v}, ${today}::date)`;
+      await q.begin(async (tx) => { await tx`select set_config('test.uid', ${v}, true), set_config('test.role', 'authenticated', true)`; await tx.unsafe("set local role authenticated");
+        const o = (await tx`select public.resource_overview_v2(${v}, 999) o`)[0]!["o"] as { active: boolean }; expect(o.active).toBe(false); });
+      expect(await led()).toEqual([]);
+      // instant reached (today's UTC day start): the start stock once, dated at the instant; no production for the day of the instant
+      await since(`'${today} 00:00:00+00'`);
+      await q`select public.resource_refresh_try(${v}, ${today}::date)`;
+      await q`select public.resource_refresh_try(${v}, ${today}::date)`;
+      await q`select public.resource_refresh_at(${v}, ${today}::date)`;
+      expect(await led()).toEqual([`${today} start stone 30`, `${today} start wood 60`]);
+      // the first production is the UTC day after the instant; repeated and parallel calls never double a day
+      await Promise.all([q`select public.resource_refresh_at(${v}, ${day(1)}::date)`, q`select public.resource_refresh_at(${v}, ${day(1)}::date)`]);
+      await q`select public.resource_refresh_at(${v}, ${day(1)}::date)`;
+      const rows = await led();
+      expect(rows.filter((r) => r.includes(" start "))).toEqual([`${today} start stone 30`, `${today} start wood 60`]);
+      const prod = rows.filter((r) => r.includes(" prod "));
+      expect(prod.length).toBeGreaterThanOrEqual(1);
+      expect(prod.every((r) => r.startsWith(day(1)))).toBe(true);   // none for the day of the instant itself
+      expect(prod.filter((r) => r.includes(" wood ")).length).toBe(1);   // one booking per resource and day, however often asked
+      expect(prod.filter((r) => r.includes(" stone ")).length).toBeLessThanOrEqual(1);
+    } finally { await q.end(); await dropDatabase(BASE!, name); }
+  }, 240000);
 
   it("A4 Prüfpaket nachher: jede Prüfung ok; das Vorher-Paket lehnt die eingespielte Datenbank ab; Rücknahmeskript nur vor dem Stichtag", async () => {
     const nach = await paket("02_nachher.sql");
