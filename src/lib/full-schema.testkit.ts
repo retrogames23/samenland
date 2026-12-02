@@ -41,6 +41,12 @@ export function journalTags(): string[] {
 }
 export const migration = (tag: string) => readFileSync(new globalThis.URL(`${tag}.sql`, DIR), "utf8");
 
+/** The lab Ankauf start as the live database had it before 0182 (a database built later would get "tomorrow"). */
+export const AS_LIVE_BEFORE_0182 = `DO $d$ BEGIN
+  IF public.ankauf_since('lab') >= timestamptz '2026-12-03 00:00:00+00' THEN
+    CREATE OR REPLACE FUNCTION public.ankauf_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'
+    AS $f$ SELECT CASE WHEN _realm = 'lab' THEN '2026-11-27 00:00:00+00'::timestamptz ELSE '2100-01-04 00:00:00+00'::timestamptz END $f$;
+  END IF; END $d$;`;
 /** Creates `name` from scratch and applies every journal migration (optionally only up to and including `upTo`). */
 export async function buildFullSchema(adminUrl: string, name: string, upTo?: string): Promise<string> {
   const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });
@@ -53,6 +59,10 @@ export async function buildFullSchema(adminUrl: string, name: string, upTo?: str
   try {
     await sql.unsafe(PLATFORM);
     for (const tag of journalTags()) {
+      // The live database got its lab Ankauf start when 0151 ran in November 2026; a database built today would get
+      // "tomorrow", which 0182 (public activation) rightly refuses as unexpected. Give the test database the state the
+      // live one had when 0182 was written. The migration files themselves stay unchanged.
+      if (tag === "0182_wirtschaft_oeffentlich") await sql.unsafe(AS_LIVE_BEFORE_0182);
       try { await sql.unsafe(migration(tag)); } catch (e) { throw new Error(`migration ${tag}: ${(e as Error).message}`); }
       if (tag === upTo) break;
     }

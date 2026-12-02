@@ -1,0 +1,98 @@
+# Begegnungspaket – Obergrenze, neue Wachstumsantworten, Rohstoffantworten
+
+Stand 02.12.2026 · Branch `claude/begegnungspaket` · Migration 0184 (+ Begleitmigration 0185) **vorbereitet, nicht
+eingespielt**. Freigabe: Stephan, 02.12.2026 (A, B, C). Analyse und Rohdaten: Branch `claude/begegnungsboni`,
+`docs/begegnungsboni/`.
+
+## Was das Paket tut
+
+Alles hängt an einem Schalter je Karte (`encounter_pack_since` ↔ `encounterPackSince`):
+**lab 05.12.2026 00:00 UTC, jede öffentliche Karte 09.12.2026 00:00 UTC.** Davor verhält sich jede Begegnung wie bisher.
+
+**A – Obergrenze.** Laufen sechs Wachstumsboni eines Dorfes, ist jede weitere Antwort mit Wachstumsbonus gesperrt:
+bezahlte, kostenlose und solche, die Geld bringen – ausdrücklich auch Lichtstube: Reigen, Störer: dulden und Gast: frei.
+Ablehnungen und erzählerische Antworten bleiben möglich. Laufende Boni werden nie gekürzt; wer am Stichtag mehr als
+sechs hat, behält alle bis zum Ablauf.
+
+**B – drei neue Wachstumsantworten**, je Wachstum +5 % für 3 Tage: Händler „bewirten“ 15 Mark, Jahrmarkt „besuchen“
+20 Mark, Ernte „Erntefest“ 20 Mark.
+
+**C – zwei Rohstoffantworten:** Händler „Markt halten“ 60 Mark für 12 Holz und 6 Stein, Jahrmarkt „Stand mieten“
+50 Mark für 10 Holz und 5 Stein. Nur bis zur Lagergrenze (der Rest verfällt, die Anzeige sagt es vorher), nur wo Holz
+und Stein laufen, nie Ankauf. **Eine gemeinsame Pause von 14 Tagen** je Dorf für Händler und Jahrmarkt; sie beginnt
+nur mit einem erfolgreichen, bezahlten Rohstoffgeschäft – nicht mit Ablehnungen, Wachstumsantworten oder anderen
+Begegnungen.
+
+**Unverändert:** Preise und Wirkungen der elf bestehenden Boni, Krankheitsmodell, Ratsbuch (Stichtag weiter 2100),
+P6-Schalter und -Migration.
+
+## Die beiden bestätigten Details
+
+1. **Sechsergrenze lückenlos.** Datenbank: Der Wächter sperrt jede Antwort, die in der Wirkungstabelle `boon_effects`
+   steht; dort stehen alle elf bestehenden und die drei neuen. Gezählt wird mit `active_boons` über dieselbe Tabelle.
+   Server: `verifyEncounterChoice` lehnt mit demselben Kriterium ab, bevor gebucht wird. Oberfläche: Die Antwort ist
+   gesperrt und nennt den Grund; die Liste der laufenden Boni zeigt „x von 6“. Test: `A1`, `A2`
+   (`begegnungspaket.pg.test.ts`), „Obergrenze von sechs“ (`begegnungspaket.test.ts`).
+2. **Gemeinsame Pause.** Simulation: ein Zeitstempel je Dorf, gesetzt nur beim erfolgreichen Rohstoffgeschäft, geprüft
+   bei Händler und Jahrmarkt (`encounter-sim.ts`, `lastRes`). Umsetzung: Die Datenbank sucht das letzte **bezahlte**
+   Rohstoffgeschäft des Dorfes bei beiden Besuchern; ein abgelehntes oder gescheitertes Geschäft hinterlässt keine
+   Zeile und startet keine Pause. Test: `C1`, `C2`, `C3`.
+
+## Nichts wirkt rückwirkend
+
+Die fünf Antworten des Pakets waren bisher kostenlos und ohne Wirkung. Als Bonus oder Rohstoffgeschäft zählt eine
+solche Antwort nur, wenn sie bezahlt wurde (`cost` mindestens der Paketpreis; `boon_effects.min_cost`, `boonOf`). Das
+trifft auf keine vor dem Stichtag gespeicherte Zeile zu. Keine gespeicherte Zeile wird geändert.
+
+## Technik
+
+| Ebene | Inhalt |
+|---|---|
+| Datenbank | `encounter_pack_since(realm)`; `boon_effects.min_cost` und drei neue Zeilen; `active_boons` zählt Paketantworten nur bezahlt; `encounter_resources` (Pause, Lagergrenze, Buchungsart `encounter`); vier Einfügungen in `encounter_guard` (Preise, Bonus-Erkennung, Grenze ab dem Schalter, Rohstoffgeschäft) |
+| Regeln | `src/game/encounters.ts`: `PACK_ANSWERS`, `answerAt`, `boonOf`, `activeBoons`, `boonsFull`, `resourcePauseUntil`; `boonHours` liest `boonOf` |
+| Server | `encounter-verify.ts` (Ablehnung „full“, „pause“), `encounter.server.ts` (Codes „pause“, „store“) |
+| Oberfläche | Begegnungsfenster: Preis und Wirkung je Antwort aus `answerAt`, Material mit Lagerhinweis, Sperrgrund, Liste laufender Boni mit Restzeit; Lager wird nach einem Rohstoffgeschäft neu geladen |
+| Texte | `src/game/lang/encounter-pack.ts` (acht Sprachen), Abschnitt „Begegnungen“ in der Anleitung ab dem Stichtag |
+
+Hinweis zur Sichtbarkeit: Preis, Stärke und Dauer der Wachstumsantworten zeigt das Begegnungsfenster bereits heute.
+Neu sind die Liste der laufenden Boni, die Sperrgründe und die Materialanzeige. (Die frühere Aussage, vor der Antwort
+werde nichts angezeigt, war falsch.)
+
+## Auftrag an Lovable
+
+1. **Vor allem anderen, nur lesend:** `docs/sql/0184/01_vorher.sql`. Es prüft, dass Wächter, Wirkungstabelle und
+   Ratsbuch-Stichtag live dem Repository-Stand entsprechen, dass keine gespeicherte Paketantwort einen Preis trägt,
+   und meldet die Zahl der Dörfer mit mehr als sechs laufenden Boni. Jede Prüfung muss `ok = true` zeigen; sonst nicht
+   einspielen und den Befund melden.
+2. Migration 0184 und 0185 einspielen – **vor dem 05.12.2026 00:00 UTC**; später bricht die Migration ab, dann sind
+   neue Stichtage nötig.
+3. `docs/sql/0184/02_nachher.sql` – jede Prüfung `ok = true`.
+4. Code veröffentlichen.
+5. **Lab, ab 05.12.:** (a) Händler: „Markt halten“ kostet 60 Mark, Lager +12 Holz und +6 Stein; danach beim Jahrmarkt
+   „Stand mieten“ gesperrt mit Restzeit der Pause; „bewirten“ und „besuchen“ bleiben offen. (b) Volles Lager: Hinweis
+   vor der Antwort, Teilmenge oder Sperre. (c) Sechs laufende Boni: jede Wachstumsantwort gesperrt, auch Reigen,
+   dulden und frei; Ablehnungen offen; Liste „6 von 6“ mit Restzeiten. (d) Erntefest 20 Mark, Wachstum +5 % für
+   3 Tage. (e) Anleitung zeigt den Abschnitt „Begegnungen“. Desktop und Mobil.
+6. **Öffentlich, ab 09.12.:** dieselben Punkte mit einem echten Bestandskonto; vor dem 09.12. sind die fünf Antworten
+   dort weiter kostenlos und ohne Wirkung.
+
+## Tests
+
+- `src/game/begegnungspaket.test.ts` – Schalter, elf Boni unverändert, neue Antworten, keine Rückwirkung, Obergrenze,
+  Pause, Texte in acht Sprachen, Anleitung.
+- `src/lib/begegnungspaket.pg.test.ts` – echte PostgreSQL mit vollständigem Schema: Migration (nur Wächter und
+  `active_boons` ändern sich), Prüfpaket, vor und nach dem Stichtag, Obergrenze, laufende Boni, Rohstoffgeschäft,
+  Pause, Lagergrenze, Rechte.
+
+## Offene Punkte und Grenzen
+
+- **Stichtage** (05.12. lab, 09.12. öffentlich) sind von Claude gesetzt, damit Lab-Prüfung vor dem öffentlichen Start
+  möglich ist; sie sind zu bestätigen oder zu ändern (zwei Zeilen im Code, drei in der Migration, Hash im Prüfpaket).
+- **Server-Naht nicht eigens getestet:** Die Ablehnungen „full“ und „pause“ in `verifyEncounterChoice` sind über ihre
+  Bausteine (`boonsFull`, `resourcePauseUntil`) und über die Datenbank getestet, nicht als eigener Servertest.
+- **Nicht geprüft:** Darstellung im Spiel, Live-Datenbank, Übersetzungen durch Muttersprachler.
+- **Befund außerhalb dieses Pakets (P6, nicht geändert):** Migration 0182 lässt sich in einer **neu aufgebauten**
+  Datenbank nicht mehr einspielen, weil 0151 dort den Lab-Ankauf auf „morgen“ setzt und 0182 das als unerwartet
+  ablehnt. Die Live-Datenbank ist nicht betroffen (dort stammt der Wert aus dem November). Der Testaufbau
+  (`full-schema.testkit.ts`) stellt deshalb vor 0182 den Live-Zustand her; die Migrationsdatei ist unverändert. Für
+  eine neue Umgebung wäre eine Korrektur an 0182 nötig – nur auf ausdrückliche Anweisung.

@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { AS_LIVE_BEFORE_0182, buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "@/game/economy-since";
 import { RESOURCES_LAB_SINCE, RESOURCES_SINCE, resourcesSince } from "@/game/resources";
 import { GEMEINWESEN_LAB_SINCE, GEMEINWESEN_SINCE, gemeinwesenSince } from "@/game/gemeinwesen";
@@ -55,6 +55,7 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     expect(migration(COMPANION)).toBe("SELECT 1;");
     sql = postgres(await buildFullSchema(BASE!, DB, tags[at - 1]), { max: 4, onnotice: () => {} });
     await journal(tags.slice(0, at));
+    await sql.unsafe(AS_LIVE_BEFORE_0182);   // the state of the live database when 0182 was written (see the test kit)
     await sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
       for (const [id, realm] of [[pub, "europe"], [lab, "lab"]] as const)

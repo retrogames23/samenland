@@ -1,0 +1,260 @@
+// Begegnungspaket (migration 0184) against a throw-away PostgreSQL with the COMPLETE schema (full-schema.testkit.ts).
+// BUILD_MAIL_TEST_PG=postgres://… ; own database, dropped afterwards. The switch compares with now(): the test database
+// overrides encounter_pack_since AFTER the migration ran (lab: long active, europe: not yet) so both sides of the
+// instant are tested at any date; the delivered dates themselves are pinned in M1 and in begegnungspaket.test.ts.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { ENCOUNTERS, PACK_ANSWERS, RES_PAUSE_DAYS, choiceOf, choicesOf, type EventKey } from "@/game/encounters";
+
+const BASE = process.env["BUILD_MAIL_TEST_PG"];
+if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: Begegnungspaket DB tests must run");
+const d = BASE ? describe : describe.skip;
+const TAG = "0184_begegnungspaket", COMPANION = "0185_begleitmigration_0185";
+type J = Record<string, unknown>;
+type V = { id: string; owner: string };
+let n = 0;
+const uid = () => `00000000-0000-0000-0000-${(0xb00000 + ++n).toString(16).padStart(12, "0")}`;
+const fns = async (q: postgres.Sql) => new Map((await q`select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) || '|' || coalesce(p.proacl::text, '') h
+  from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace where ns.nspname = 'public' and p.prokind = 'f'`).map((r) => [r["f"] as string, r["h"] as string]));
+
+d("Begegnungspaket (0184)", () => {
+  const DB = `bp_${process.pid}_${Date.now()}`;
+  let sql: postgres.Sql;
+  let before = new Map<string, string>(), after = new Map<string, string>();
+  let vorher: J[] = [], nachher: J[] = [], delivered: Record<string, string> = {};
+
+  const village = async (realm: string, rank = 5): Promise<V> => {
+    const id = uid(), owner = uid();
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${id}, ${owner}, 'T', ${"Dorf " + n}, ${100 + n}, 300, ${realm}, now() - interval '100 days')`;
+      await tx`insert into public.village_sites (seed_id, way, certified_at) values (${id}, 'grain', now() - interval '99 days')`;
+      await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${id}, ${owner}, 'test_money', -5000, now() - interval '90 days')`;
+      await tx`insert into public.rank_certificates (seed_id, rank, citizens, ways, certified_at) values (${id}, ${rank}, 0, 0, now())`;
+    });
+    return { id, owner };
+  };
+  /** One answer as the trusted server books it; returns the booked cost or the guard's message. */
+  const book = (v: V, event: string, choice: string) => sql.begin(async (tx) => {
+    await tx`select set_config('test.role', 'service_role', true)`;
+    return Number((await tx`insert into public.encounters (seed_id, user_id, event, choice) values (${v.id}, ${v.owner}, ${event}, ${choice}) returning cost`)[0]!["cost"]);
+  }).then((c) => c as number | string, (e: Error) => e.message);
+  /** Let `hours` pass for the village's stored answers (the visitor gap is six hours). */
+  const pass = (v: V, hours: number) => sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`update public.encounters set created_at = created_at - make_interval(hours => ${hours}) where seed_id = ${v.id}`; });
+  /** An answer stored earlier (before the pack), as it lies in the table. */
+  const stored = (v: V, event: string, choice: string, cost: number, hoursAgo: number) => sql.begin(async (tx) => { await tx`set local session_replication_role = replica`;
+    await tx`insert into public.encounters (seed_id, user_id, event, choice, cost, created_at) values (${v.id}, ${v.owner}, ${event}, ${choice}, ${cost}, now() - make_interval(hours => ${hoursAgo}))`; });
+  const boons = async (v: V) => Number((await sql`select public.active_boons(${v.id}, clock_timestamp()) c`)[0]!["c"]);
+  const rows = async (v: V) => Number((await sql`select count(*) c from public.encounters where seed_id = ${v.id}`)[0]!["c"]);
+  const stock = async (v: V) => { const r = (await sql`select public.resource_stock(${v.id}, 'wood') w, public.resource_stock(${v.id}, 'stone') s`)[0]!; return [Number(r["w"]), Number(r["s"])]; };
+  const ledger = async (v: V) => (await sql`select resource, amount from public.resource_ledger where seed_id = ${v.id} and kind = 'encounter' order by at, resource desc`).map((r) => `${r["resource"]}:${r["amount"]}`);
+  const spent = async (v: V) => Number((await sql`select coalesce(sum(cost), 0) c from public.encounters where seed_id = ${v.id}`)[0]!["c"]);
+  const journal = async (tags: string[]) => {
+    await sql.unsafe("create schema if not exists drizzle; create table if not exists drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint)");
+    for (const t of tags) await sql`insert into drizzle.__drizzle_migrations (hash, created_at) values (${createHash("sha256").update(migration(t)).digest("hex")}, ${Date.now()})`;
+  };
+  const paket = async (file: string) => {
+    const text = readFileSync(new globalThis.URL(`../../docs/sql/0184/${file}`, import.meta.url), "utf8");
+    expect(text).toMatch(/^BEGIN TRANSACTION READ ONLY;$/m);
+    expect(text.trimEnd().endsWith("ROLLBACK;")).toBe(true);
+    expect(text.replace(/--.*$/gm, "").replace(/'[^']*'/g, "''")).not.toMatch(/\b(insert|update|delete|create|alter|drop|grant|revoke|truncate|commit)\b/i);
+    expect(text).toContain(createHash("sha256").update(migration(TAG)).digest("hex"));
+    const conn = await sql.reserve();
+    let sets: J[][];
+    try { sets = (await conn.unsafe(text).simple()) as unknown as J[][]; } finally { conn.release(); }
+    return sets.flat().filter((r) => r && typeof r === "object" && r["art"] === "pruefung");
+  };
+
+  beforeAll(async () => {
+    const tags = journalTags(), at = tags.indexOf(TAG);
+    expect(at).toBeGreaterThan(0);
+    expect(tags.slice(at, at + 2)).toEqual([TAG, COMPANION]);
+    expect(migration(COMPANION)).toBe("SELECT 1;");
+    sql = postgres(await buildFullSchema(BASE!, DB, tags[at - 1]), { max: 6, onnotice: () => {} });
+    await journal(tags.slice(0, at));
+    before = await fns(sql);
+    vorher = await paket("01_vorher.sql");
+    await sql.unsafe(migration(TAG));
+    await sql.unsafe(migration(COMPANION));
+    await journal([TAG, COMPANION]);
+    after = await fns(sql);
+    for (const r of ["lab", "europe", "asia-2"]) delivered[r] = ((await sql`select public.encounter_pack_since(${r}) t`)[0]!["t"] as Date).toISOString();
+    nachher = await paket("02_nachher.sql");
+    delivered["null"] = ((await sql`select public.encounter_pack_since(null) t`)[0]!["t"] as Date).toISOString();
+    // from here on: lab is long past its instant, europe has not reached it (see the header)
+    await sql.unsafe(`create or replace function public.encounter_pack_since(_realm text) returns timestamptz language sql immutable set search_path to 'public'
+      as $f$ select case when _realm = 'lab' then timestamptz '2026-01-01 00:00:00+00' else timestamptz '2100-01-04 00:00:00+00' end $f$`);
+  }, 240000);
+  afterAll(async () => { await sql?.end(); await dropDatabase(BASE!, DB); });
+
+  it("M1 Migration: Schalter, Wirkungstabelle, nur der Wächter und active_boons ändern sich; zweimal einspielbar; Prüfpaket", async () => {
+    expect(delivered).toEqual({ lab: "2026-12-05T00:00:00.000Z", europe: "2026-12-09T00:00:00.000Z", "asia-2": "2026-12-09T00:00:00.000Z", null: "2100-01-04T00:00:00.000Z" });
+    expect([...before].filter(([f, h]) => after.get(f) !== h).map(([f]) => f).sort()).toEqual(["active_boons(uuid,timestamp with time zone)", "encounter_guard()"]);
+    expect([...after.keys()].filter((f) => !before.has(f)).sort()).toEqual(["encounter_pack_since(text)", "encounter_resources(uuid,text,integer,integer)"]);
+    const fx = (await sql`select event, choice, growth::float8 g, hours, min_cost from public.boon_effects order by event, choice`).map((r) => `${r["event"]}:${r["choice"]}:${r["g"]}:${r["hours"]}:${r["min_cost"]}`);
+    // the eleven of the table (min_cost 0, unchanged) and the three new answers with their price as threshold
+    const eleven = (Object.keys(ENCOUNTERS) as EventKey[]).flatMap((e) => choicesOf(e).map((c) => ({ e, c, f: choiceOf(e, c)!.fx as { h?: number; growth?: number } })).filter((x) => x.f.growth).map((x) => `${x.e}:${x.c}:${x.f.growth}:${x.f.h}:0`));
+    const three = Object.entries(PACK_ANSWERS).flatMap(([e, cs]) => Object.entries(cs).filter(([, p]) => p.fx).map(([c, p]) => `${e}:${c}:${p.fx!.growth}:${p.fx!.h}:${p.cost}`));
+    expect(eleven.length).toBe(11);
+    expect(fx).toEqual([...eleven, ...three].sort());
+    expect(vorher.length).toBeGreaterThanOrEqual(5);
+    // (once the lab instant has passed, the package says so — the only check that may then be false)
+    expect(vorher.filter((c) => c["ok"] !== true).map((c) => c["pruefung"])).toEqual(Date.now() >= Date.parse("2026-12-05T00:00:00Z") ? ["der Stichtag für lab, 05.12.2026 00:00 UTC, liegt noch in der Zukunft"] : []);
+    const nach = nachher;
+    expect(nach.length).toBeGreaterThanOrEqual(8);
+    expect(nach.filter((c) => c["ok"] !== true).map((c) => `${c["pruefung"]} / ${c["befund"]}`)).toEqual([]);
+    // the migration applied again changes nothing (it returns early and re-states the same definitions)
+    const guard = (await sql`select md5(pg_get_functiondef('public.encounter_guard()'::regprocedure)) h`)[0]!["h"];
+    await sql.unsafe(migration(TAG));
+    expect((await sql`select md5(pg_get_functiondef('public.encounter_guard()'::regprocedure)) h`)[0]!["h"]).toBe(guard);
+    await sql.unsafe(`create or replace function public.encounter_pack_since(_realm text) returns timestamptz language sql immutable set search_path to 'public'
+      as $f$ select case when _realm = 'lab' then timestamptz '2026-01-01 00:00:00+00' else timestamptz '2100-01-04 00:00:00+00' end $f$`);
+  });
+
+  it("V1 vor dem Stichtag: die fünf Antworten kosten nichts und wirken nicht; keine Obergrenze; kein Rohstoffgeschäft", async () => {
+    const v = await village("europe");
+    for (const [e, c] of [["merchant", "inn"], ["fair", "visit"], ["harvest", "feast"], ["merchant", "market"], ["fair", "stall"]] as const) {
+      expect(await book(v, e, c), `${e}:${c}`).toBe(0);
+      await pass(v, 7);
+    }
+    expect(await boons(v)).toBe(0);
+    expect(await ledger(v)).toEqual([]);
+    // seven boons at once: nothing is refused before the instant
+    for (const [e, c] of [["journeyman", "settle"], ["widow", "shelter"], ["surveyor", "map"], ["orphan", "adopt"], ["monk", "copy"], ["ruin", "shrine"], ["journeyman", "host"]] as const) {
+      expect(typeof (await book(v, e, c)), `${e}:${c}`).toBe("number");
+      await pass(v, 7);
+    }
+    expect(await boons(v)).toBe(7);
+  });
+
+  it("B1 ab dem Stichtag: Preise der fünf Antworten; die drei Wachstumsantworten zählen als Bonus; Ablehnungen bleiben kostenlos", async () => {
+    const v = await village("lab");
+    for (const [e, c, cost] of [["merchant", "inn", 15], ["fair", "visit", 20], ["harvest", "feast", 20]] as const) {
+      expect(await book(v, e, c), `${e}:${c}`).toBe(cost);
+      await pass(v, 7);
+    }
+    expect(await boons(v)).toBe(3);
+    for (const [e, c] of [["merchant", "pass"], ["fair", "stay"], ["harvest", "store"]] as const) { expect(await book(v, e, c)).toBe(0); await pass(v, 7); }
+    expect(await boons(v)).toBe(3);
+    // 72 hours: after three days the first of them has ended
+    await pass(v, 72 - 6 * 7 + 1);
+    expect(await boons(v)).toBe(2);
+    // the eleven keep their prices
+    expect(await book(v, "journeyman", "host")).toBe(30);
+    // a stored free answer from before the instant is no boon (nothing acts backwards)
+    const o = await village("lab");
+    await stored(o, "merchant", "inn", 0, 10); await stored(o, "harvest", "feast", 0, 20); await stored(o, "fair", "visit", 0, 30);
+    expect(await boons(o)).toBe(0);
+  });
+
+  it("A1 Obergrenze: bei sechs laufenden Boni ist jede Antwort mit Wachstumsbonus gesperrt – bezahlt, kostenlos oder mit Geld; Ablehnungen und Rohstoffe bleiben offen", async () => {
+    const v = await village("lab");
+    for (const [e, c] of [["journeyman", "settle"], ["widow", "shelter"], ["surveyor", "map"], ["orphan", "adopt"], ["monk", "copy"]] as const) { expect(typeof (await book(v, e, c))).toBe("number"); await pass(v, 7); }
+    expect(await book(v, "merchant", "inn")).toBe(15);   // the sixth: a new answer counts like the old ones
+    await pass(v, 7);
+    expect(await boons(v)).toBe(6);
+    const n0 = await rows(v), m0 = await spent(v);
+    for (const [e, c] of [["journeyman", "host"], ["ruin", "shrine"], ["fair", "visit"], ["harvest", "feast"], ["gast", "frei"], ["stoerer", "dulden"], ["lichtstube", "reigen"], ["wedding", "feast"]] as const)
+      expect(await book(v, e, c), `${e}:${c}`).toMatch(/boons full|no wedding|too soon|not now/);
+    // the three answers named in the release are refused for the limit itself
+    for (const [e, c] of [["gast", "frei"], ["stoerer", "dulden"], ["journeyman", "host"], ["fair", "visit"]] as const) expect(await book(v, e, c), `${e}:${c}`).toMatch(/boons full/);
+    expect([await rows(v), await spent(v)]).toEqual([n0, m0]);
+    // refusals and narrative answers stay open, and so does a resource deal
+    expect(await book(v, "journeyman", "pass")).toBe(0); await pass(v, 7);
+    expect(await book(v, "gast", "streng")).toBe(0); await pass(v, 7);
+    expect(await book(v, "merchant", "market")).toBe(60); await pass(v, 7);
+    expect(await boons(v)).toBe(6);
+    // a place frees itself when a boon ends: merchant:inn runs 72 hours
+    await pass(v, 72 - 4 * 7 + 1);
+    expect(await boons(v)).toBe(5);
+    expect(await book(v, "journeyman", "host")).toBe(30);
+  });
+
+  it("A2 laufende Boni werden nicht gekürzt: acht Boni aus der Zeit vor dem Stichtag zählen weiter, nur neue sind gesperrt", async () => {
+    const v = await village("lab");
+    for (const [e, c, cost] of [["journeyman", "settle", 80], ["widow", "shelter", 40], ["surveyor", "map", 40], ["orphan", "adopt", 20], ["monk", "copy", 45], ["ruin", "shrine", 60], ["lichtstube", "reigen", 0], ["stoerer", "dulden", -10]] as const)
+      await stored(v, e, c, cost, 10);
+    expect(await boons(v)).toBe(8);
+    expect(await book(v, "journeyman", "host")).toMatch(/boons full/);
+    expect(await rows(v)).toBe(8);   // nothing removed, nothing changed
+    expect(await boons(v)).toBe(8);
+    await pass(v, 111);   // 121 hours: monk, ruin, lichtstube (120 h) and stoerer (96 h) have ended
+    expect(await boons(v)).toBe(4);
+    expect(await book(v, "journeyman", "host")).toBe(30);
+  });
+
+  it("C1 Rohstoffgeschäft: Preis, Gutschrift ins Lager, gemeinsame Pause von 14 Tagen für Händler und Jahrmarkt", async () => {
+    const v = await village("lab");
+    await sql`select public.resource_refresh_try(${v.id}, (now() at time zone 'utc')::date)`;
+    const [w0, s0] = (await stock(v)) as [number, number];
+    // spend some stock first so the delivery fits whatever the production of 100 days filled
+    await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${v.id}, 'wood', ${-Math.min(w0, 40)}, 'build', 't1', now()), (${v.id}, 'stone', ${-Math.min(s0, 20)}, 'build', 't1', now())`; });
+    const [w1, s1] = (await stock(v)) as [number, number];
+    expect(await book(v, "merchant", "market")).toBe(60);
+    expect(await stock(v)).toEqual([w1 + 12, s1 + 6]);
+    expect(await ledger(v)).toEqual(["wood:12", "stone:6"]);
+    await pass(v, 7);
+    // the fair inside the pause: refused, nothing booked, no money
+    const m0 = await spent(v), n0 = await rows(v);
+    expect(await book(v, "fair", "stall")).toMatch(/resource pause/);
+    expect(await book(v, "merchant", "market")).toMatch(/resource pause/);
+    expect([await spent(v), await rows(v), (await ledger(v)).length]).toEqual([m0, n0, 2]);
+    // the growth answers of both visitors stay open during the pause
+    expect(await book(v, "fair", "visit")).toBe(20); await pass(v, 7);
+    expect(await book(v, "merchant", "inn")).toBe(15);
+    // one hour before the pause ends still refused, afterwards the fair delivers
+    await pass(v, RES_PAUSE_DAYS * 24 - 7 - 7 - 1);
+    expect(await book(v, "fair", "stall")).toMatch(/resource pause/);
+    await pass(v, 2);
+    expect(await book(v, "fair", "stall")).toBe(50);
+    expect(await ledger(v)).toEqual(["wood:12", "stone:6", "wood:10", "stone:5"]);
+    expect(await stock(v)).toEqual([w1 + 22, s1 + 11]);
+    // never an Ankauf from a delivery
+    expect(Number((await sql`select count(*) c from public.purchases where seed_id = ${v.id} and item like 'ankauf:%' and created_at > now() - interval '1 hour'`)[0]!["c"])).toBe(0);
+  });
+
+  it("C2 die Pause beginnt nur mit einem bezahlten Geschäft: Ablehnung, Wachstumsantwort und eine frühere kostenlose Antwort lösen sie nicht aus", async () => {
+    const v = await village("lab");
+    await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${v.id}, 'wood', -30, 'build', 't1', now()), (${v.id}, 'stone', -15, 'build', 't1', now())`; }).catch(() => {});
+    await stored(v, "merchant", "market", 0, 48);   // before the pack: free, no deal
+    await stored(v, "fair", "stall", 0, 40);
+    expect(await book(v, "merchant", "pass")).toBe(0); await pass(v, 7);
+    expect(await book(v, "fair", "stay")).toBe(0); await pass(v, 7);
+    expect(await book(v, "merchant", "inn")).toBe(15); await pass(v, 7);
+    expect(await book(v, "fair", "stall")).toBe(50);
+    await pass(v, 7);
+    expect(await book(v, "merchant", "market")).toMatch(/resource pause/);
+  });
+
+  it("C3 Lagergrenze: nur was hineinpasst wird gutgeschrieben; passt nichts, wird nichts gebucht und keine Pause beginnt", async () => {
+    const v = await village("lab");
+    await sql`select public.resource_refresh_try(${v.id}, (now() at time zone 'utc')::date)`;
+    const cap = async (r: string) => Number((await sql`select public.resource_cap(${v.id}, ${r}, now()) c`)[0]!["c"]);
+    const fill = async (wood: number, stone: number) => { const [w, s] = (await stock(v)) as [number, number], cw = await cap("wood"), cs = await cap("stone");
+      await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${v.id}, 'wood', ${Math.floor(cw) - wood - w}, 'build', ${"f" + ++n}, now()), (${v.id}, 'stone', ${Math.floor(cs) - stone - s}, 'build', ${"g" + n}, now())`; }); };
+    await fill(0, 0);   // full to the brim
+    const n0 = await rows(v);
+    expect(await book(v, "merchant", "market")).toMatch(/store full/);
+    expect([await rows(v), (await ledger(v)).length]).toEqual([n0, 0]);
+    await fill(4, 20);   // room for 4 wood and 20 stone
+    expect(await book(v, "merchant", "market")).toBe(60);   // no pause had begun
+    expect(await ledger(v)).toEqual(["wood:4", "stone:6"]);
+    const [w, s] = await stock(v);
+    expect([w, s]).toEqual([Math.floor(await cap("wood")), Math.floor(await cap("stone")) - 14]);
+  });
+
+  it("R1 Rechte: Spieler rufen weder den Schalter noch das Rohstoffgeschäft auf und buchen keine Antwort selbst", async () => {
+    const v = await village("lab");
+    const tryAs = (role: string, q: string) => sql.begin(async (tx) => { await tx`select set_config('test.uid', ${v.owner}, true), set_config('test.role', ${role}, true)`; await tx.unsafe(`set local role ${role}`); return tx.unsafe(q); }).then(() => "ok", (e: Error) => e.message);
+    for (const role of ["anon", "authenticated"]) {
+      expect(await tryAs(role, `select public.encounter_resources('${v.id}', 'x', 12, 6)`), role).toMatch(/permission denied/);
+      expect(await tryAs(role, `select public.encounter_pack_since('lab')`), role).toMatch(/permission denied/);
+      expect(await tryAs(role, `insert into public.encounters (seed_id, user_id, event, choice) values ('${v.id}', '${v.owner}', 'merchant', 'market')`), role).toMatch(/server only|permission denied|row-level security/);
+      expect(await tryAs(role, `select public.active_boons('${v.id}', now())`), role).toMatch(/permission denied/);
+    }
+    expect(await ledger(v)).toEqual([]);
+  });
+});

@@ -16,13 +16,16 @@ export type DecideResult = { ok: true; row: EncounterRow } | { ok: false; code: 
 /** "full": six growth boons are active (M1 Paket 2b) — the growth answer is refused, the others stay open. */
 /** "pending" (Paket B): the wedding settlement is not proven complete and the booked chest does not cover the price —
  *  nothing was booked; the client syncs and retries once. Never shown as a lack of money. */
-export type DecideCode = "already" | "stale" | "poor" | "full" | "fail" | "pending";
+/** "pause": the 14-day pause between resource deals still runs. "store": nothing of the delivery fits into the store. */
+export type DecideCode = "already" | "stale" | "poor" | "full" | "fail" | "pending" | "pause" | "store";
 
 /** Guard messages → result codes, shared by bookEncounter and the Ratsbuch (ratsbuch.server.ts). */
 export function guardCode(m: string): DecideCode {
   if (isSettlementPending(m)) return "pending";
   if (m.includes("not enough money")) return "poor";
   if (m.includes("boons full")) return "full";
+  if (m.includes("resource pause")) return "pause";
+  if (m.includes("store full")) return "store";
   if (
     m.includes("too soon") ||
     m.includes("already") ||

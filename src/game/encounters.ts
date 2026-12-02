@@ -203,12 +203,63 @@ export function pendingEncounter(seed: Pick<Seed, "id" | "created_at"> & Partial
   return eventOf(seed.id, past.length, ctx, from >= since || now >= since + RATSBUCH_GRACE ? EVENT_KEYS_RB : EVENT_KEYS);
 }
 
+/**
+ * Begegnungspaket (migration 0184, released by Stephan 2026-12-02; docs/begegnungspaket.md). From
+ * encounterPackSince(realm) ↔ DB encounter_pack_since:
+ *  A) at most BOON_LIMIT growth boons run at once — every answer with a growth boon is refused while six run, paid,
+ *     free or paying alike (DB encounter_guard 'boons full'); running boons are never cut;
+ *  B) three more growth answers and C) two resource answers, PACK_ANSWERS, with a price from that instant on.
+ * Before the instant these five answers are free and without effect, exactly as stored rows show them: a pack answer
+ * counts as a boon or a resource deal only when it was paid (cost ≥ its price) — nothing acts backwards.
+ * Keep prices, effects and dates equal to the migration (begegnungspaket.pg.test.ts).
+ */
+export const ENCOUNTER_PACK_LAB_SINCE = Date.UTC(2026, 11, 5);
+export const ENCOUNTER_PACK_SINCE = Date.UTC(2026, 11, 9);
+export const encounterPackSince = (realm: string | null | undefined) => (realm === "lab" ? ENCOUNTER_PACK_LAB_SINCE : realm ? ENCOUNTER_PACK_SINCE : Date.UTC(2100, 0, 4));
+export const encounterPack = (realm: string | null | undefined, at: number) => at >= encounterPackSince(realm);
+export type Boon = { h: number; growth: number };
+export type PackAnswer = { cost: number; fx?: Boon; res?: { wood: number; stone: number } };
+export const PACK_ANSWERS: Readonly<Record<string, Readonly<Record<string, PackAnswer>>>> = {
+  merchant: { market: { cost: 60, res: { wood: 12, stone: 6 } }, inn: { cost: 15, fx: { h: 72, growth: 0.05 } } },
+  fair: { stall: { cost: 50, res: { wood: 10, stone: 5 } }, visit: { cost: 20, fx: { h: 72, growth: 0.05 } } },
+  harvest: { feast: { cost: 20, fx: { h: 72, growth: 0.05 } } },
+};
+/** Days between two resource deals of one village — one pause for merchant and fair together; only a booked deal starts it. */
+export const RES_PAUSE_DAYS = 14;
+export const packAnswer = (event: string, choice: string): PackAnswer | undefined => PACK_ANSWERS[event]?.[choice];
+/** Price and effect of an answer as offered to a village at a moment (the pack answers only from their instant). */
+export function answerAt(event: string, choice: string, realm: string | null | undefined, at: number): { cost: number; fx: Boon | null; res: { wood: number; stone: number } | null } | undefined {
+  const c = choiceOf(event, choice); if (!c) return undefined;
+  const p = encounterPack(realm, at) ? packAnswer(event, choice) : undefined;
+  const fx = c.fx as { h?: number; growth?: number };
+  return { cost: p ? p.cost : c.cost, fx: p ? p.fx ?? null : fx.growth && fx.h ? { h: fx.h, growth: fx.growth } : null, res: p?.res ?? null };
+}
+/** The growth boon a stored decision carries: the table's, or a pack answer's when it was paid. */
+export function boonOf(d: Pick<Decision, "event" | "choice" | "cost">): Boon | null {
+  const fx = choiceOf(d.event, d.choice)?.fx as { h?: number; growth?: number } | undefined;
+  if (fx?.growth && fx.h) return { h: fx.h, growth: fx.growth };
+  const p = packAnswer(d.event, d.choice);
+  return p?.fx && d.cost >= p.cost ? p.fx : null;
+}
+/** The growth boons running at `now`, oldest first (DB active_boons counts the same rows). */
+export const activeBoons = (decisions: Decision[], now: number) =>
+  decisions.filter((d) => { const b = boonOf(d); return !!b && d.at <= now && now < d.at + b.h * 3.6e6; }).sort((x, y) => x.at - y.at);
+/** Six boons run and the limit is in force: no further answer with a growth boon may be taken. */
+export const boonsFull = (decisions: Decision[], realm: string | null | undefined, now: number) => encounterPack(realm, now) && activeBoons(decisions, now).length >= BOON_LIMIT;
+/** The moment the village may strike its next resource deal (null: at once) — the pause after the last PAID deal, at merchant or fair alike. */
+export function resourcePauseUntil(decisions: Decision[], now: number): number | null {
+  let last = -Infinity;
+  for (const d of decisions) { const p = packAnswer(d.event, d.choice); if (p?.res && d.cost >= p.cost && d.at <= now && d.at > last) last = d.at; }
+  const until = last + RES_PAUSE_DAYS * 864e5;
+  return until > now ? until : null;
+}
+
 /** Extra growth hours accumulated from encounter boons (monotonic, like the blessing). */
 export function boonHours(decisions: Decision[], now: number) {
   let h = 0;
   for (const d of decisions) {
-    const fx = choiceOf(d.event, d.choice)?.fx;
-    if (!fx?.growth || !fx.h || d.at > now) continue;
+    const fx = boonOf(d);
+    if (!fx || d.at > now) continue;
     h += Math.min(now - d.at, fx.h * 3.6e6) / 3.6e6 * fx.growth;
   }
   return h;

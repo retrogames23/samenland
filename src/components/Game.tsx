@@ -209,7 +209,8 @@ import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, 
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
 import { titleOfSeed, TITLE_PRICE, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, treasury, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
-import { ENCOUNTERS, choiceOf, saplingsOwed, type Decision } from "@/game/encounters";
+import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
+import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
 import { COMMONS_TEXT } from "@/game/lang/commons";
 import { fillLife } from "@/game/lang/village-life";
@@ -1855,12 +1856,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       { const ids = mapIds.current; refreshMap(rtGate.current, () => mapRows(ids, (c) => supabase.from("encounters").select("*").in("seed_id", c)) as Promise<EncRow[]>,
         (rows) => setEncounters(snapRows(rows, (x) => onIds(mapIds.current, x.seed_id)))); }
       // poor or still pending: the question stays open for a later answer
-      if (r?.code === "poor" || r?.code === "pending") setEncOpen(true);
+      if (r?.code === "poor" || r?.code === "pending" || r?.code === "full" || r?.code === "pause" || r?.code === "store") setEncOpen(true);
       // the short code tells the cases apart for support: auth / net / server (the call threw) or the server's refusal code
+      { const pt = ENCOUNTER_PACK[lang];
+        if (r?.code === "full") return setMsg(pt.full);
+        if (r?.code === "store") return setMsg(pt.storeFull);
+        if (r?.code === "pause") { const u = resourcePauseUntil(my.decisions ?? [], clock()); return setMsg(pt.pause(u ? Math.max(1, Math.ceil((u - clock()) / 864e5)) : RES_PAUSE_DAYS)); } }
       return setMsg(r?.code === "pending" ? pendingMsg() : r?.code === "poor" ? t.poor : `${t.enc.fail} (${r?.code ?? fault ?? "server"})`);
     }
     const data = r.row;
     setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
+    // Begegnungspaket: a paid resource answer was booked into the store by the database
+    if (packAnswer(event, choice)?.res && data.cost > 0) void refreshResources();
     if (event === "nursery" && choice !== "pass") { startSapling(); } else setMsg(t.enc.done);
   };
   const twinsOfMine = my ? twinLinks(my, seeds, clock()).map((l) => (l.a.id === my.id ? l.b : l.a)) : [];
@@ -4082,7 +4089,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         </Parchment>
       )}
-      {encOpen && my && <EncounterDialog t={t} lang={lang} my={my} seeds={seeds} slow={slow} cash={cash} later={later} decide={decide} focus={(x, y) => glideTo(x, y, LOOK_PERSON)} setWho={setWho} />}
+      {encOpen && my && <EncounterDialog t={t} lang={lang} my={my} seeds={seeds} slow={slow} cash={cash} store={res?.active ? { wood: Math.floor(res.wood.cap - res.wood.stock), stone: Math.floor(res.stone.cap - res.stone.stock) } : null} later={later} decide={decide} focus={(x, y) => glideTo(x, y, LOOK_PERSON)} setWho={setWho} />}
       {roadOpen && my && <RoadDialog t={t} lang={lang} my={my} seeds={seeds} now={now} charters={charters} pick={roadPick} setPick={setRoadPick} later={later} focus={(x, y) => glideTo(x, y, LOOK_TOWN)} seal={sealRoad} />}
 
       {pactOpen && my && pactPartner && <PactDialog t={t} my={my} partner={pactPartner} pick={pactPick} setPick={setPactPick} later={later} seal={sealPact} />}
