@@ -74,11 +74,11 @@ describe("P4 Stiftungen – Grundwerte und Zeilenmuster", () => {
     expect(stiftSince("lab")).toBe(Date.parse("2026-11-28T00:00:00Z"));
     expect(STIFT_SINCE_LAB).toBe(Date.parse("2026-11-28T00:00:00Z"));
     // the four public time zones, their overflow maps, anything unknown and no realm at all: off
-    // P6 (migration 0182): every named map except lab starts 2026-12-03 00:00 UTC; no map at all never
+    // P6 (migration 0182): every named map except lab starts 2026-12-04 00:00 UTC; no map at all never
     for (const r of ["europe", "us-west", "us-east", "asia", "europe-2", "europe-3", "us-west-2", "us-east-2", "asia-2", "Lab", "LAB", "lab ", "lab-2", "unknown"])
-      expect(stiftSince(r), String(r)).toBe(Date.UTC(2026, 11, 3));
+      expect(stiftSince(r), String(r)).toBe(Date.UTC(2026, 11, 4));
     for (const r of ["", null, undefined]) expect(stiftSince(r), String(r)).toBe(Date.UTC(2100, 0, 4));
-    expect(STIFT_SINCE).toBe(Date.UTC(2026, 11, 3));
+    expect(STIFT_SINCE).toBe(Date.UTC(2026, 11, 4));
     // the opening rule follows the switch: lab may open now, a public village with the same state may not
     const now = Date.parse("2026-11-28T10:00:00Z");
     const s = seed([{ item: "spital1", at: now - 30 * DAY }]);

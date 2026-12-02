@@ -8,19 +8,19 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0182 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3400be4bb40f7bcfe6fbfd6f8e84559636086d3dd381ac5bc45478007261e464') AS ok, '-' AS befund
+  SELECT '0182 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '95ebb6af60f2d207c30b87ecb919b75879bb227bf0ea1f9f07ac5af0afde5f35') AS ok, '-' AS befund
   UNION ALL
-  SELECT 'jede öffentliche Karte (auch jede Überlaufkarte) steht bei allen drei Schaltern auf 03.12.2026 00:00 UTC',
-         (SELECT bool_and(public.resources_since(w.welt) = timestamptz '2026-12-03 00:00:00+00' AND public.ankauf_since(w.welt) = timestamptz '2026-12-03 00:00:00+00' AND public.stift_since(w.welt) = timestamptz '2026-12-03 00:00:00+00') FROM (SELECT DISTINCT realm AS welt FROM public.seeds WHERE realm IS NOT NULL AND realm <> '' AND realm <> 'lab' UNION SELECT welt FROM (VALUES ('europe'), ('us-west'), ('us-east'), ('asia'), ('europe-2'), ('us-west-2'), ('us-east-2'), ('asia-2')) v(welt)) w), '-'
+  SELECT 'jede öffentliche Karte (auch jede Überlaufkarte) steht bei allen drei Schaltern auf 04.12.2026 00:00 UTC',
+         (SELECT bool_and(public.resources_since(w.welt) = timestamptz '2026-12-04 00:00:00+00' AND public.ankauf_since(w.welt) = timestamptz '2026-12-04 00:00:00+00' AND public.stift_since(w.welt) = timestamptz '2026-12-04 00:00:00+00') FROM (SELECT DISTINCT realm AS welt FROM public.seeds WHERE realm IS NOT NULL AND realm <> '' AND realm <> 'lab' UNION SELECT welt FROM (VALUES ('europe'), ('us-west'), ('us-east'), ('asia'), ('europe-2'), ('us-west-2'), ('us-east-2'), ('asia-2')) v(welt)) w), '-'
   UNION ALL
   SELECT 'lab unverändert: Rohstoffe 23.11.2026, Stiftungen 28.11.2026, Ankauf vor dem Stichtag',
-         public.resources_since('lab') = timestamptz '2026-11-23 00:00:00+00' AND public.stift_since('lab') = timestamptz '2026-11-28 00:00:00+00' AND public.ankauf_since('lab') < timestamptz '2026-12-03 00:00:00+00',
+         public.resources_since('lab') = timestamptz '2026-11-23 00:00:00+00' AND public.stift_since('lab') = timestamptz '2026-11-28 00:00:00+00' AND public.ankauf_since('lab') < timestamptz '2026-12-04 00:00:00+00',
          public.ankauf_since('lab')::text
   UNION ALL
   SELECT 'ein Dorf ohne Karte bleibt abgeschaltet', public.resources_since(NULL) = timestamptz '2100-01-04 00:00:00+00' AND public.ankauf_since('') = timestamptz '2100-01-04 00:00:00+00' AND public.stift_since(NULL) = timestamptz '2100-01-04 00:00:00+00', '-'
   UNION ALL
   SELECT 'vor dem Stichtag ist auf öffentlichen Karten weiter nichts gebucht (nach dem Stichtag entfällt diese Prüfung)',
-         now() >= timestamptz '2026-12-03 00:00:00+00' OR (NOT EXISTS (SELECT 1 FROM public.resource_ledger l JOIN public.seeds s ON s.id = l.seed_id WHERE s.realm IS DISTINCT FROM 'lab')
+         now() >= timestamptz '2026-12-04 00:00:00+00' OR (NOT EXISTS (SELECT 1 FROM public.resource_ledger l JOIN public.seeds s ON s.id = l.seed_id WHERE s.realm IS DISTINCT FROM 'lab')
            AND NOT EXISTS (SELECT 1 FROM public.civic_stages c JOIN public.seeds s ON s.id = c.seed_id WHERE s.realm IS DISTINCT FROM 'lab')), now()::text
   UNION ALL
   SELECT 'Rechte unverändert: stift_since und ankauf_since nicht für Spieler ausführbar',

@@ -3,7 +3,7 @@
 -- Test: src/lib/p6-aktivierung.pg.test.ts. Prüfpaket: docs/sql/0182. Notizen: docs/p6-aktivierung.md.
 --
 -- EINZIGE ÄNDERUNG: Die drei Schalter resources_since, ankauf_since und stift_since geben für JEDE öffentliche Karte
--- (europe, us-west, us-east, asia und sämtliche Überlaufkarten) den gemeinsamen Stichtag 03.12.2026 00:00 UTC zurück.
+-- (europe, us-west, us-east, asia und sämtliche Überlaufkarten) den gemeinsamen Stichtag 04.12.2026 00:00 UTC zurück.
 -- lab behält seine eigenen, früheren Zeitpunkte; ein Dorf ohne Karte (NULL, '') bleibt auf dem Platzhalter.
 -- Keine Regel, kein Preis, keine Tabelle, keine Zeile, kein Kontostand, kein Recht und keine andere Funktion wird
 -- angefasst. CREATE OR REPLACE erhält Eigentümer und Rechte jeder der drei Funktionen unverändert.
@@ -15,7 +15,7 @@
 -- Warum nichts rückwirkend oder doppelt gebucht wird: Der Stichtag ist ein UTC-Tageswechsel, der beim Einspielen noch
 -- in der Zukunft liegen MUSS – sonst bricht die Migration ohne Änderung ab. Bis dahin lehnen alle Funktionen weiter mit
 -- 'not now' ab bzw. buchen nichts (sie vergleichen now() mit dem Schalter). Der Startvorrat (60 Holz, 30 Stein) wird je
--- Dorf genau einmal gebucht (Schlüssel 'start'), die erste Tagesförderung gilt dem 04.12.2026, der erste mögliche
+-- Dorf genau einmal gebucht (Schlüssel 'start'), die erste Tagesförderung gilt dem 05.12.2026, der erste mögliche
 -- Ankauf ebenfalls. Auf keiner öffentlichen Karte existiert vorher eine Rohstoff-, Gemeindebau-, Stiftungs- oder
 -- Ankaufzeile – das wird vor der Änderung geprüft.
 --
@@ -23,7 +23,7 @@
 -- zurück). Nach dem Stichtag sind Startvorrat und Buchungen entstanden; dann nur noch vorwärts korrigieren.
 
 DO $do$
-DECLARE cut constant timestamptz := timestamptz '2026-12-03 00:00:00+00'; ph constant timestamptz := timestamptz '2100-01-04 00:00:00+00';
+DECLARE cut constant timestamptz := timestamptz '2026-12-04 00:00:00+00'; ph constant timestamptz := timestamptz '2100-01-04 00:00:00+00';
   ak_lab timestamptz; bad text; n bigint;
 BEGIN
   IF to_regprocedure('public.resources_since(text)') IS NULL OR to_regprocedure('public.ankauf_since(text)') IS NULL
@@ -34,14 +34,20 @@ BEGIN
   IF public.resources_since('europe') = cut AND public.ankauf_since('europe') = cut AND public.stift_since('europe') = cut THEN RETURN; END IF;
   -- (eine Datenbank ohne öffentliche Dörfer – Testaufbau, neue Umgebung – hat nichts, das rückwirkend werden könnte)
   IF now() >= cut AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.realm IS DISTINCT FROM 'lab') THEN
-    RAISE EXCEPTION 'P6 0182: der Stichtag 2026-12-03 00:00 UTC ist erreicht (jetzt %) – nicht rückwirkend einspielen, neuen Stichtag festlegen', now(); END IF;
+    RAISE EXCEPTION 'P6 0182: der Stichtag 2026-12-04 00:00 UTC ist erreicht (jetzt %) – nicht rückwirkend einspielen, neuen Stichtag festlegen', now(); END IF;
   IF public.resources_since('lab') <> timestamptz '2026-11-23 00:00:00+00' THEN
     RAISE EXCEPTION 'P6 0182: resources_since(lab) steht unerwartet auf %', public.resources_since('lab'); END IF;
   IF public.stift_since('lab') <> timestamptz '2026-11-28 00:00:00+00' THEN
     RAISE EXCEPTION 'P6 0182: stift_since(lab) steht unerwartet auf %', public.stift_since('lab'); END IF;
   ak_lab := public.ankauf_since('lab');
-  IF ak_lab IS NULL OR ak_lab >= cut OR ak_lab < timestamptz '2026-11-23 00:00:00+00' OR ak_lab <> date_trunc('day', ak_lab AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' THEN
+  -- Der Lab-Ankauf beginnt am UTC-Tageswechsel nach dem Einspielen von 0151. In der Live-Datenbank war das im
+  -- November 2026, der Wert liegt also vor dem Stichtag. Nur eine von Grund auf NEU aufgebaute Datenbank (keine
+  -- Dörfer) bekommt von 0151 "morgen" – dort darf der Wert am oder nach dem Stichtag liegen und bleibt, wie er ist.
+  IF ak_lab IS NULL OR ak_lab < timestamptz '2026-11-23 00:00:00+00' OR ak_lab <> date_trunc('day', ak_lab AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+     OR (ak_lab >= cut AND EXISTS (SELECT 1 FROM public.seeds)) THEN
     RAISE EXCEPTION 'P6 0182: ankauf_since(lab) steht unerwartet auf %', ak_lab; END IF;
+  -- für die Nachprüfung unten: der Lab-Wert muss genau dieser bleiben
+  PERFORM set_config('samenland.p6_ak_lab', ak_lab::text, true);
   -- jede öffentliche Karte (auch Überlaufkarten) steht bei allen drei Schaltern noch auf dem Platzhalter
   SELECT string_agg(w.realm, ', ') INTO bad
     FROM (SELECT DISTINCT realm FROM public.seeds WHERE realm IS NOT NULL AND realm <> '' AND realm <> 'lab'
@@ -63,31 +69,32 @@ BEGIN
  RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'
 AS $b$ SELECT CASE WHEN _realm = 'lab' THEN %L::timestamptz
   WHEN _realm IS NULL OR _realm = '' THEN '2100-01-04 00:00:00+00'::timestamptz
-  ELSE '2026-12-03 00:00:00+00'::timestamptz END $b$$f$, to_char(ak_lab AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') || '+00');
+  ELSE '2026-12-04 00:00:00+00'::timestamptz END $b$$f$, to_char(ak_lab AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') || '+00');
 END $do$;
 
 CREATE OR REPLACE FUNCTION public.resources_since(_realm text)
  RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'
 AS $function$ SELECT CASE WHEN _realm = 'lab' THEN '2026-11-23 00:00:00+00'::timestamptz
   WHEN _realm IS NULL OR _realm = '' THEN '2100-01-04 00:00:00+00'::timestamptz
-  ELSE '2026-12-03 00:00:00+00'::timestamptz END $function$;
+  ELSE '2026-12-04 00:00:00+00'::timestamptz END $function$;
 
 CREATE OR REPLACE FUNCTION public.stift_since(_realm text) RETURNS timestamptz
  LANGUAGE sql IMMUTABLE SET search_path TO 'public'
 AS $$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2026-11-28 00:00:00+00'
   WHEN _realm IS NULL OR _realm = '' THEN timestamptz '2100-01-04 00:00:00+00'
-  ELSE timestamptz '2026-12-03 00:00:00+00' END $$;
+  ELSE timestamptz '2026-12-04 00:00:00+00' END $$;
 
 -- Nachprüfung in derselben Transaktion
 DO $$
-DECLARE cut constant timestamptz := timestamptz '2026-12-03 00:00:00+00'; r text;
+DECLARE cut constant timestamptz := timestamptz '2026-12-04 00:00:00+00'; r text;
 BEGIN
   FOREACH r IN ARRAY ARRAY['europe', 'us-west', 'us-east', 'asia', 'europe-2', 'us-west-2', 'us-east-2', 'asia-2'] LOOP
     IF public.resources_since(r) <> cut OR public.ankauf_since(r) <> cut OR public.stift_since(r) <> cut THEN
       RAISE EXCEPTION 'P6 0182: % steht nicht auf dem Stichtag', r; END IF;
   END LOOP;
   IF public.resources_since('lab') <> timestamptz '2026-11-23 00:00:00+00' OR public.stift_since('lab') <> timestamptz '2026-11-28 00:00:00+00'
-     OR public.ankauf_since('lab') >= cut THEN RAISE EXCEPTION 'P6 0182: lab wurde verändert'; END IF;
+     OR (nullif(current_setting('samenland.p6_ak_lab', true), '') IS NOT NULL
+         AND public.ankauf_since('lab') <> current_setting('samenland.p6_ak_lab', true)::timestamptz) THEN RAISE EXCEPTION 'P6 0182: lab wurde verändert'; END IF;
   IF public.resources_since(NULL) <> timestamptz '2100-01-04 00:00:00+00' OR public.ankauf_since('') <> timestamptz '2100-01-04 00:00:00+00'
      OR public.stift_since(NULL) <> timestamptz '2100-01-04 00:00:00+00' THEN RAISE EXCEPTION 'P6 0182: Dorf ohne Karte wäre aktiviert'; END IF;
 END $$;

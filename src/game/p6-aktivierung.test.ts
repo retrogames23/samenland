@@ -11,7 +11,7 @@ import { ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapte
 import { ECONOMY } from "./lang/economy-guide";
 import type { Lang } from "./i18n";
 
-const CUT = Date.parse("2026-12-03T00:00:00Z");
+const CUT = Date.parse("2026-12-04T00:00:00Z");
 const PUBLIC = ["europe", "us-west", "us-east", "asia", "europe-2", "us-west-2", "us-east-2", "asia-2"];
 const LANGS = Object.keys(ECONOMY) as Lang[];
 const SQL = readFileSync(new globalThis.URL("../../drizzle/migrations/0182_wirtschaft_oeffentlich.sql", import.meta.url), "utf8");
@@ -20,8 +20,8 @@ describe("P6 Stichtag", () => {
   it("ein gemeinsamer Zeitpunkt, ein UTC-Tageswechsel; Migration und TypeScript nennen denselben", () => {
     expect(ECONOMY_PUBLIC_SINCE).toBe(CUT);
     expect(CUT % 864e5).toBe(0);
-    expect(SQL.match(/2026-12-03 00:00:00\+00/g)!.length).toBeGreaterThanOrEqual(5);
-    expect(SQL).not.toMatch(/2026-12-0[^3] /);
+    expect(SQL.match(/2026-12-04 00:00:00\+00/g)!.length).toBeGreaterThanOrEqual(5);
+    expect(SQL).not.toMatch(/2026-12-0[^4] /);
     for (const r of PUBLIC) expect([resourcesSince(r), gemeinwesenSince(r), stiftSince(r)], r).toEqual([CUT, CUT, CUT]);
   });
   it("lab behält seine früheren Zeitpunkte; ein Dorf ohne Karte schaltet nie", () => {

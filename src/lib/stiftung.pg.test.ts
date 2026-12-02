@@ -225,7 +225,7 @@ d("P4 Stiftungen – Regeln, Stiftungszeit und Hochzeitspaket (vollständiges Sc
     // the delivered switch, read from the migration file itself (this database overrides it for the tests)
     const file = migration(journalTags().find((t) => t.startsWith("0165_"))!);
     expect(file).toContain("SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2100-01-04 00:00:00+00' ELSE timestamptz '2100-01-04 00:00:00+00' END");
-    expect(STIFT_SINCE).toBe(Date.parse("2026-12-03T00:00:00Z"));   // public start since P6 (0182); 0165 itself delivered the placeholder
+    expect(STIFT_SINCE).toBe(Date.parse("2026-12-04T00:00:00Z"));   // public start since P6 (0182); 0165 itself delivered the placeholder
     expect(journalTags()).toEqual(expect.arrayContaining(["0165_stiftungen_p4", "0166_begleitmigration_0166"]));
     expect(migration("0166_begleitmigration_0166")).toBe("SELECT 1;");
     const src = async (f: string) => (await sql`select pg_get_functiondef(${f}::regprocedure) s`)[0]!["s"] as string;
