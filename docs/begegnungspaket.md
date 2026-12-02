@@ -58,15 +58,31 @@ P6-Schalter und -Migration.
 
 ## Nichts wirkt rückwirkend
 
-Die fünf Antworten des Pakets waren bisher kostenlos und ohne Wirkung. Als Bonus oder Rohstoffgeschäft zählt eine
-solche Antwort nur, wenn sie bezahlt wurde (`cost` mindestens der Paketpreis; `boon_effects.min_cost`, `boonOf`). Das
-trifft auf keine vor dem Stichtag gespeicherte Zeile zu. Keine gespeicherte Zeile wird geändert.
+Als Bonus oder Rohstoffgeschäft zählt eine der fünf Paketantworten nur, wenn sie **ab dem Paketzeitpunkt ihrer Karte**
+entstanden ist (`created_at >= encounter_pack_since(realm)`) **und** bezahlt wurde (`cost` mindestens der Paketpreis).
+Datenbank: `active_boons`, `encounter_resources`; Code: `packCounts`, `boonOf`, `resourcePauseUntil` in
+`src/game/encounters.ts`. Keine gespeicherte Zeile wird geändert.
+
+### Altbestand mit Preis (Befund vom 02.12.2026)
+
+Lovables Lesecheck fand live 74 gespeicherte Zeilen der fünf Paketantworten mit `cost <> 0` – Preise aus früheren
+Preislisten. Die erste Fassung von 0184 nahm an, solche Zeilen gebe es nicht: Ihre Vorprüfung brach deshalb ab, und
+die Zählung hing allein am Preis, sodass eine alte Zeile mit ausreichend hohem Preis als Paketbonus oder als
+Rohstoffgeschäft (Pause) gezählt hätte. Korrigiert (0184 war live nicht eingespielt, die Datei wurde direkt geändert):
+
+- Die Vorprüfung der Migration und `docs/sql/0184/01_vorher.sql` brechen nur noch ab, wenn eine der fünf Antworten
+  **ab dem Paketzeitpunkt ihrer Karte** einen Preis trägt (lab und öffentliche Karten getrennt). Altbestand davor wird
+  als `altbestand` und `altbestand_gesamt` ausgewiesen (Zeilen, Summe, Prüfsumme), nicht als Fehler.
+- `active_boons` und die Pause in `encounter_resources` verlangen zusätzlich den Paketzeitpunkt der Karte. Die elf
+  bestehenden Boni (Schwelle 0) sind davon unberührt.
+- Die 74 Zeilen werden weder gelöscht noch umgeschrieben noch neu bepreist. Test: H1 in
+  `src/lib/begegnungspaket.pg.test.ts`.
 
 ## Technik
 
 | Ebene | Inhalt |
 |---|---|
-| Datenbank | `encounter_pack_since(realm)`; `boon_effects.min_cost` und drei neue Zeilen; `active_boons` zählt Paketantworten nur bezahlt; `encounter_resources` (Pause, Lagergrenze, Buchungsart `encounter`); vier Einfügungen in `encounter_guard` (Preise, Bonus-Erkennung, Grenze ab dem Schalter, Rohstoffgeschäft) |
+| Datenbank | `encounter_pack_since(realm)`; `boon_effects.min_cost` und drei neue Zeilen; `active_boons` zählt Paketantworten nur ab dem Paketzeitpunkt der Karte und bezahlt; `encounter_resources` (Pause, Lagergrenze, Buchungsart `encounter`); vier Einfügungen in `encounter_guard` (Preise, Bonus-Erkennung, Grenze ab dem Schalter, Rohstoffgeschäft) |
 | Regeln | `src/game/encounters.ts`: `PACK_ANSWERS`, `answerAt`, `boonOf`, `activeBoons`, `boonsFull`, `resourcePauseUntil`; `boonHours` liest `boonOf` |
 | Server | `encounter-verify.ts` (Ablehnung „full“, „pause“), `encounter.server.ts` (Codes „pause“, „store“) |
 | Oberfläche | Begegnungsfenster: Preis und Wirkung je Antwort aus `answerAt`, Material mit Lagerhinweis, Sperrgrund, Liste laufender Boni mit Restzeit; Lager wird nach einem Rohstoffgeschäft neu geladen |

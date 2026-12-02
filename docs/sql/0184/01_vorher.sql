@@ -9,7 +9,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0184 noch nicht im Live-Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'bd09f827972c6df17858fc17ffe082cfe2154506a6b6a76ecd9bece3b856fd1f') AS ok, '-' AS befund
+  SELECT '0184 noch nicht im Live-Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'a0b8d4e687d7320fe32af39d4d983efa3945d24887437e0b26a13e8d3c48719b') AS ok, '-' AS befund
   UNION ALL
   SELECT 'der öffentliche Stichtag, 04.12.2026 00:00 UTC, liegt noch in der Zukunft', now() < timestamptz '2026-12-04 00:00:00+00', now()::text
   UNION ALL
@@ -27,12 +27,27 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
              AND position('IF boon AND now() >= since AND public.active_boons(NEW.seed_id, clock_timestamp()) >= 6 THEN' in d) > 0
             FROM (SELECT pg_get_functiondef('public.encounter_guard()'::regprocedure) AS d) q), '-'
   UNION ALL
-  SELECT 'keine gespeicherte Antwort des Pakets trägt schon einen Preis',
-         NOT EXISTS (SELECT 1 FROM public.encounters e WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))), '-'
+  SELECT 'seit dem Paketzeitpunkt ihrer Karte trägt keine Antwort des Pakets einen Preis (Altbestand davor ist zulässig, siehe altbestand)',
+         NOT EXISTS (SELECT 1 FROM public.encounters e LEFT JOIN public.seeds s ON s.id = e.seed_id WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))
+                      AND e.created_at >= CASE WHEN s.realm = 'lab' THEN timestamptz '2026-12-03 00:00:00+00' WHEN s.realm IS NULL OR s.realm = '' THEN timestamptz '2100-01-04 00:00:00+00' ELSE timestamptz '2026-12-04 00:00:00+00' END),
+         (SELECT count(*)::text || ' Zeilen Altbestand mit Preis vor dem Paketzeitpunkt' FROM public.encounters e LEFT JOIN public.seeds s ON s.id = e.seed_id WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))
+            AND e.created_at < CASE WHEN s.realm = 'lab' THEN timestamptz '2026-12-03 00:00:00+00' WHEN s.realm IS NULL OR s.realm = '' THEN timestamptz '2100-01-04 00:00:00+00' ELSE timestamptz '2026-12-04 00:00:00+00' END)
   UNION ALL
   SELECT 'der Ratsbuch-Stichtag steht unverändert auf 04.01.2100', public.ratsbuch_since() = timestamptz '2100-01-04 00:00:00+00', public.ratsbuch_since()::text
 ) p;
 
+-- ALTBESTAND (gehört ins Protokoll): gespeicherte Antworten der fünf Paketwahlen, die aus früheren Preislisten einen Preis
+-- tragen und VOR dem Paketzeitpunkt ihrer Karte liegen. Kein Fehler: Sie bleiben unverändert und zählen nach 0184 weder
+-- als Wachstumsbonus noch als Rohstoffgeschäft (Zeitbedingung in active_boons und encounter_resources).
+SELECT 'altbestand' AS art, coalesce(s.realm, '(ohne Karte)') AS welt, e.event || ':' || e.choice AS antwort, count(*) AS zeilen, sum(e.cost) AS summe_cost,
+       min(e.cost) AS kleinster_preis, max(e.cost) AS groesster_preis, min(e.created_at) AS frueheste, max(e.created_at) AS spaeteste,
+       count(*) FILTER (WHERE e.created_at > now() - interval '14 days') AS davon_letzte_14_tage
+  FROM public.encounters e LEFT JOIN public.seeds s ON s.id = e.seed_id
+ WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast')) AND e.created_at < CASE WHEN s.realm = 'lab' THEN timestamptz '2026-12-03 00:00:00+00' WHEN s.realm IS NULL OR s.realm = '' THEN timestamptz '2100-01-04 00:00:00+00' ELSE timestamptz '2026-12-04 00:00:00+00' END
+ GROUP BY 2, 3 ORDER BY 2, 3;
+SELECT 'altbestand_gesamt' AS art, count(*) AS zeilen, coalesce(sum(e.cost), 0) AS summe_cost, md5(coalesce(string_agg(e.id::text || ':' || e.cost::text || ':' || e.created_at::text, ',' ORDER BY e.id), '')) AS pruefsumme
+  FROM public.encounters e LEFT JOIN public.seeds s ON s.id = e.seed_id
+ WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast')) AND e.created_at < CASE WHEN s.realm = 'lab' THEN timestamptz '2026-12-03 00:00:00+00' WHEN s.realm IS NULL OR s.realm = '' THEN timestamptz '2100-01-04 00:00:00+00' ELSE timestamptz '2026-12-04 00:00:00+00' END;
 -- BESTAND für den Vergleich (gehört ins Protokoll).
 SELECT 'bestand' AS art, count(*) AS antworten, coalesce(sum(cost), 0) AS summe_cost, md5(coalesce(string_agg(id::text || ':' || cost::text, ',' ORDER BY id), '')) AS pruefsumme FROM public.encounters;
 -- Dörfer mit mehr als sechs laufenden Wachstumsboni (sie behalten alle; neue sind ab dem Stichtag gesperrt, bis weniger als sechs laufen).

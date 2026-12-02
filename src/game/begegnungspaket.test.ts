@@ -75,25 +75,61 @@ describe("Begegnungspaket: neue Antworten (B, C)", () => {
   });
   it("nichts wirkt rückwirkend: eine früher kostenlos gegebene Antwort ist kein Bonus und kein Rohstoffgeschäft", () => {
     const old = [d("merchant", "inn", PUB - 40 * DAY, 0), d("harvest", "feast", PUB - 20 * DAY, 0), d("fair", "visit", PUB - DAY, 0), d("merchant", "market", PUB - 2 * DAY, 0)];
-    for (const x of old) expect(boonOf(x)).toBeNull();
-    expect(boonHours(old, PUB + 30 * DAY)).toBe(0);
-    expect(activeBoons(old, PUB)).toEqual([]);
-    expect(resourcePauseUntil(old, PUB)).toBeNull();
+    for (const x of old) expect(boonOf(x, "europe")).toBeNull();
+    expect(boonHours(old, PUB + 30 * DAY, "europe")).toBe(0);
+    expect(activeBoons(old, "europe", PUB)).toEqual([]);
+    expect(resourcePauseUntil(old, "europe", PUB)).toBeNull();
     // the same answers, paid from the instant on, count
-    expect(boonOf(d("merchant", "inn", PUB, 15))).toEqual({ h: 72, growth: 0.05 });
-    expect(boonHours([d("merchant", "inn", PUB, 15)], PUB + 10 * DAY)).toBeCloseTo(72 * 0.05, 10);
-    expect(boonHours([d("harvest", "feast", PUB, 20)], PUB + 36 * H)).toBeCloseTo(36 * 0.05, 10);
+    expect(boonOf(d("merchant", "inn", PUB, 15), "europe")).toEqual({ h: 72, growth: 0.05 });
+    expect(boonHours([d("merchant", "inn", PUB, 15)], PUB + 10 * DAY, "europe")).toBeCloseTo(72 * 0.05, 10);
+    expect(boonHours([d("harvest", "feast", PUB, 20)], PUB + 36 * H, "europe")).toBeCloseTo(36 * 0.05, 10);
     // and the eleven keep counting exactly as before, whatever their stored cost
-    expect(boonHours([d("journeyman", "host", PUB - 100 * DAY)], PUB)).toBeCloseTo(72 * 0.15, 10);
-    expect(boonOf(d("stoerer", "dulden", PUB, -10))).toEqual({ h: 96, growth: 0.03 });
+    expect(boonHours([d("journeyman", "host", PUB - 100 * DAY)], PUB, "europe")).toBeCloseTo(72 * 0.15, 10);
+    expect(boonOf(d("stoerer", "dulden", PUB, -10), "europe")).toEqual({ h: 96, growth: 0.03 });
+  });
+});
+
+describe("Begegnungspaket: Altbestand mit Preis aus früheren Preislisten", () => {
+  // live carries 74 stored rows of the five pack answers with cost <> 0, all from before the pack (read-only check 2026-12-02)
+  const old = (at: number) => [d("merchant", "inn", at, 15), d("merchant", "inn", at, 400), d("fair", "visit", at, 20), d("harvest", "feast", at, 250), d("merchant", "market", at, 60), d("fair", "stall", at, 500), d("merchant", "market", at, -30)];
+  it("zählt weder als Wachstumsbonus noch als Rohstoffgeschäft, gleich wie hoch der Preis war – bis zum letzten Augenblick vor dem Paketstart der Karte", () => {
+    for (const [realm, start] of [["europe", PUB], ["asia-2", PUB], ["lab", LAB]] as const) for (const at of [start - 400 * DAY, start - DAY, start - 1]) {
+      const ds = old(at);
+      for (const x of ds) expect(boonOf(x, realm), `${realm} ${x.event}:${x.choice} ${x.cost}`).toBeNull();
+      expect(activeBoons(ds, realm, at + H)).toEqual([]);
+      expect(boonHours(ds, start + 30 * DAY, realm)).toBe(0);
+      expect(resourcePauseUntil(ds, realm, at + H)).toBeNull();
+      expect(resourcePauseUntil(ds, realm, start + H)).toBeNull();
+      expect(boonsFull([...ds, ...ds], realm, start + H)).toBe(false);
+    }
+    // a village without a map: never
+    for (const x of old(PUB + DAY)) expect(boonOf(x, null)).toBeNull();
+    expect(resourcePauseUntil(old(PUB + DAY), null, PUB + 2 * DAY)).toBeNull();
+  });
+  it("dieselben Antworten ab dem Paketstart, bezahlt: sie zählen; lab und öffentliche Karten je nach ihrem eigenen Zeitpunkt", () => {
+    expect(boonOf(d("merchant", "inn", PUB, 15), "europe")).toEqual({ h: 72, growth: 0.05 });
+    expect(resourcePauseUntil([d("fair", "stall", PUB, 50)], "europe", PUB + DAY)).toBe(PUB + 14 * DAY);
+    // between the two instants: lab counts, a public map does not yet
+    const mid = LAB + 6 * H;
+    expect(boonOf(d("fair", "visit", mid, 20), "lab")).toEqual({ h: 72, growth: 0.05 });
+    expect(boonOf(d("fair", "visit", mid, 20), "europe")).toBeNull();
+    expect(resourcePauseUntil([d("merchant", "market", mid, 60)], "lab", mid + DAY)).toBe(mid + 14 * DAY);
+    expect(resourcePauseUntil([d("merchant", "market", mid, 60)], "europe", mid + DAY)).toBeNull();
+    // the eleven existing boons never depend on the pack's instant or on a map
+    expect(boonOf(d("journeyman", "host", PUB - 400 * DAY), null)).toEqual({ h: 72, growth: 0.15 });
+    expect(boonHours([d("journeyman", "host", PUB - 400 * DAY)], PUB, null)).toBeCloseTo(72 * 0.15, 10);
+    // the migration carries the same rule in both places
+    expect(SQL).toContain("AND e.created_at >= public.encounter_pack_since((SELECT s.realm FROM public.seeds s WHERE s.id = _seed))))");
+    expect(SQL).toContain("AND e.created_at >= public.encounter_pack_since(rm)");
   });
 });
 
 describe("Begegnungspaket: Obergrenze von sechs (A)", () => {
   const six = (t: number) => [d("journeyman", "settle", t - 5 * H), d("widow", "shelter", t - 4 * H), d("surveyor", "map", t - 3 * H), d("orphan", "adopt", t - 2 * H), d("lichtstube", "reigen", t - H), d("gast", "frei", t - H / 2)];
   it("zählt alle laufenden Wachstumsboni – bezahlte, kostenlose und solche, die Geld bringen", () => {
-    const ds = [...six(PUB), d("stoerer", "dulden", PUB - H / 4, -10), d("merchant", "inn", PUB - H / 8, 15)];
-    expect(activeBoons(ds, PUB).map((x) => `${x.event}:${x.choice}`)).toEqual(["journeyman:settle", "widow:shelter", "surveyor:map", "orphan:adopt", "lichtstube:reigen", "gast:frei", "stoerer:dulden", "merchant:inn"]);
+    const T = PUB + H;   // the paid pack answer lies after the instant; the others may lie on either side of it
+    const ds = [...six(T), d("stoerer", "dulden", T - H / 4, -10), d("merchant", "inn", T - H / 8, 15)];
+    expect(activeBoons(ds, "europe", T).map((x) => `${x.event}:${x.choice}`)).toEqual(["journeyman:settle", "widow:shelter", "surveyor:map", "orphan:adopt", "lichtstube:reigen", "gast:frei", "stoerer:dulden", "merchant:inn"]);
     expect(BOON_LIMIT).toBe(6);
   });
   it("gilt erst ab dem Stichtag der Karte; davor ist auch mit sechs laufenden Boni nichts gesperrt", () => {
@@ -105,14 +141,14 @@ describe("Begegnungspaket: Obergrenze von sechs (A)", () => {
   });
   it("laufende Boni werden nie gekürzt: mehr als sechs aus der Zeit davor laufen bis zum Ende weiter", () => {
     const before = [...six(PUB - H), d("stoerer", "dulden", PUB - H, -10), d("monk", "copy", PUB - H)];   // eight, taken before the instant
-    const withLimit = boonHours(before, PUB + 30 * DAY);
-    const each = before.reduce((a, x) => a + boonOf(x)!.h * boonOf(x)!.growth, 0);
+    const withLimit = boonHours(before, PUB + 30 * DAY, "europe");
+    const each = before.reduce((a, x) => a + boonOf(x, "europe")!.h * boonOf(x, "europe")!.growth, 0);
     expect(withLimit).toBeCloseTo(each, 10);
-    expect(activeBoons(before, PUB + H).length).toBe(8);
+    expect(activeBoons(before, "europe", PUB + H).length).toBe(8);
     expect(boonsFull(before, "europe", PUB + H)).toBe(true);
     // a place frees itself when a boon ends: gast:frei and stoerer:dulden run 96 h
-    expect(activeBoons(before, PUB + 96 * H).length).toBe(6);
-    expect(activeBoons(before, PUB + 121 * H).length).toBe(4);
+    expect(activeBoons(before, "europe", PUB + 96 * H).length).toBe(6);
+    expect(activeBoons(before, "europe", PUB + 121 * H).length).toBe(4);
     expect(boonsFull(before, "europe", PUB + 121 * H)).toBe(false);
   });
 });
@@ -120,19 +156,19 @@ describe("Begegnungspaket: Obergrenze von sechs (A)", () => {
 describe("Begegnungspaket: gemeinsame Pause der Rohstoffgeschäfte (C)", () => {
   it("beginnt mit einem bezahlten Geschäft, gilt für Händler und Jahrmarkt gemeinsam, 14 Tage", () => {
     const t = PUB + DAY;
-    expect(resourcePauseUntil([], t)).toBeNull();
+    expect(resourcePauseUntil([], "europe", t)).toBeNull();
     const deal = [d("merchant", "market", t, 60)];
-    expect(resourcePauseUntil(deal, t + 1)).toBe(t + 14 * DAY);
-    expect(resourcePauseUntil(deal, t + 14 * DAY - 1)).toBe(t + 14 * DAY);
-    expect(resourcePauseUntil(deal, t + 14 * DAY)).toBeNull();
+    expect(resourcePauseUntil(deal, "europe", t + 1)).toBe(t + 14 * DAY);
+    expect(resourcePauseUntil(deal, "europe", t + 14 * DAY - 1)).toBe(t + 14 * DAY);
+    expect(resourcePauseUntil(deal, "europe", t + 14 * DAY)).toBeNull();
     // the fair's deal starts the same pause; the later of two deals counts
-    expect(resourcePauseUntil([d("fair", "stall", t, 50)], t + DAY)).toBe(t + 14 * DAY);
-    expect(resourcePauseUntil([...deal, d("fair", "stall", t + 20 * DAY, 50)], t + 21 * DAY)).toBe(t + 34 * DAY);
+    expect(resourcePauseUntil([d("fair", "stall", t, 50)], "europe", t + DAY)).toBe(t + 14 * DAY);
+    expect(resourcePauseUntil([...deal, d("fair", "stall", t + 20 * DAY, 50)], "europe", t + 21 * DAY)).toBe(t + 34 * DAY);
   });
   it("Ablehnungen, Wachstumsantworten und andere Begegnungen lösen sie nicht aus", () => {
     const t = PUB + DAY;
     const ds = [d("merchant", "pass", t), d("merchant", "inn", t + H, 15), d("fair", "visit", t + 2 * H, 20), d("fair", "stay", t + 3 * H), d("harvest", "feast", t + 4 * H, 20), d("journeyman", "host", t + 5 * H), d("merchant", "market", t - 30 * DAY, 0)];
-    expect(resourcePauseUntil(ds, t + 6 * H)).toBeNull();
+    expect(resourcePauseUntil(ds, "europe", t + 6 * H)).toBeNull();
   });
 });
 

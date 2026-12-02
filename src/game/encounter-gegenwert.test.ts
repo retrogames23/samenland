@@ -15,7 +15,7 @@ const all = Object.entries(
 const H = 3600e3,
   t0 = Date.UTC(2026, 3, 1, 6);
 const realHours = (ev: string, c: string) =>
-  boonHours([{ event: ev, choice: c, cost: 0, at: t0 }], t0 + 1000 * H);
+  boonHours([{ event: ev, choice: c, cost: 0, at: t0 }], t0 + 1000 * H, null);
 
 describe("paid encounter options have a real effect", () => {
   it("every option that costs Mark gives real growth hours", () => {

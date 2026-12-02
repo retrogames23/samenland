@@ -61,7 +61,7 @@ export function verifyEncounterChoice(
       // Begegnungspaket: the same refusals the DB guard gives, answered before anything is booked
       const a = answerAt(event, choice, seed.realm, now), ds = seed.decisions ?? [];
       if (a?.fx && boonsFull(ds, seed.realm, now)) return "full";
-      if (a?.res && resourcePauseUntil(ds, now) !== null) return "pause";
+      if (a?.res && resourcePauseUntil(ds, seed.realm, now) !== null) return "pause";
       return null;
     }
   return "stale";

@@ -8,7 +8,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0184 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'bd09f827972c6df17858fc17ffe082cfe2154506a6b6a76ecd9bece3b856fd1f') AS ok, '-' AS befund
+  SELECT '0184 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'a0b8d4e687d7320fe32af39d4d983efa3945d24887437e0b26a13e8d3c48719b') AS ok, '-' AS befund
   UNION ALL
   SELECT 'Schalter: lab 03.12.2026, öffentliche Karten 04.12.2026, Dorf ohne Karte nie',
          public.encounter_pack_since('lab') = timestamptz '2026-12-03 00:00:00+00' AND public.encounter_pack_since('europe') = timestamptz '2026-12-04 00:00:00+00'
@@ -40,21 +40,32 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
          EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conname = 'resource_ledger_kind_check' AND pg_get_constraintdef(c.oid) LIKE '%encounter%')
          AND (now() >= timestamptz '2026-12-03 00:00:00+00' OR NOT EXISTS (SELECT 1 FROM public.resource_ledger l WHERE l.kind = 'encounter')), '-'
   UNION ALL
-  SELECT 'keine gespeicherte Antwort wurde verändert: vor dem Stichtag trägt keine Antwort des Pakets einen Preis',
-         now() >= timestamptz '2026-12-03 00:00:00+00' OR NOT EXISTS (SELECT 1 FROM public.encounters e WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))), '-'
+  SELECT 'Altbestand zählt nicht: Bonuszählung und Rohstoffpause verlangen den Paketzeitpunkt der Karte',
+         position('e.created_at >= public.encounter_pack_since((SELECT s.realm FROM public.seeds s WHERE s.id = _seed))' in pg_get_functiondef('public.active_boons(uuid,timestamptz)'::regprocedure)) > 0
+         AND position('AND e.created_at >= public.encounter_pack_since(rm)' in pg_get_functiondef('public.encounter_resources(uuid,text,integer,integer)'::regprocedure)) > 0, '-'
+  UNION ALL
+  SELECT 'kein Altbestand der Paketwahlen läuft als Wachstumsbonus',
+         NOT EXISTS (SELECT 1 FROM public.encounters e JOIN public.boon_effects b ON b.event = e.event AND b.choice = e.choice AND b.min_cost > 0 JOIN public.seeds s ON s.id = e.seed_id
+                      WHERE e.created_at < public.encounter_pack_since(s.realm) AND public.active_boons(e.seed_id, e.created_at)
+                            <> (SELECT count(*) FROM public.encounters o JOIN public.boon_effects ob ON ob.event = o.event AND ob.choice = o.choice AND ob.min_cost = 0
+                                 WHERE o.seed_id = e.seed_id AND o.created_at <= e.created_at AND e.created_at < o.created_at + make_interval(hours => ob.hours))), '-'
   UNION ALL
   SELECT 'der Ratsbuch-Stichtag steht unverändert auf 04.01.2100', public.ratsbuch_since() = timestamptz '2100-01-04 00:00:00+00', '-'
 ) p;
 
+-- ALTBESTAND (gehört ins Protokoll; Zeilen, Summe und Prüfsumme müssen der VORHER-Prüfung gleichen, solange keine Karte ihren Paketzeitpunkt erreicht hat).
+SELECT 'altbestand_gesamt' AS art, count(*) AS zeilen, coalesce(sum(e.cost), 0) AS summe_cost, md5(coalesce(string_agg(e.id::text || ':' || e.cost::text || ':' || e.created_at::text, ',' ORDER BY e.id), '')) AS pruefsumme
+  FROM public.encounters e LEFT JOIN public.seeds s ON s.id = e.seed_id
+ WHERE e.cost <> 0 AND (e.event, e.choice) IN (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast')) AND e.created_at < public.encounter_pack_since(s.realm);
 -- BESTAND für den Vergleich (gehört ins Protokoll).
 SELECT 'bestand' AS art, count(*) AS antworten, coalesce(sum(cost), 0) AS summe_cost, md5(coalesce(string_agg(id::text || ':' || cost::text, ',' ORDER BY id), '')) AS pruefsumme FROM public.encounters;
 -- Dörfer mit mehr als sechs laufenden Wachstumsboni (sie behalten alle; neue sind ab dem Stichtag gesperrt, bis weniger als sechs laufen).
 SELECT 'ueber_sechs' AS art, s.realm AS welt, count(*) AS doerfer FROM (
-  SELECT e.seed_id FROM public.encounters e JOIN public.boon_effects b ON b.event = e.event AND b.choice = e.choice
-   WHERE e.created_at <= now() AND now() < e.created_at + make_interval(hours => b.hours) GROUP BY e.seed_id HAVING count(*) > 6) q
+  SELECT e.seed_id FROM public.encounters e JOIN public.boon_effects b ON b.event = e.event AND b.choice = e.choice JOIN public.seeds s ON s.id = e.seed_id
+   WHERE e.created_at <= now() AND now() < e.created_at + make_interval(hours => b.hours) AND (b.min_cost = 0 OR (e.cost >= b.min_cost AND e.created_at >= public.encounter_pack_since(s.realm))) GROUP BY e.seed_id HAVING count(*) > 6) q
   JOIN public.seeds s ON s.id = q.seed_id GROUP BY s.realm ORDER BY s.realm;
 SELECT 'laufende_boni' AS art, s.realm AS welt, count(*) AS boni, count(DISTINCT e.seed_id) AS doerfer FROM public.encounters e
   JOIN public.boon_effects b ON b.event = e.event AND b.choice = e.choice JOIN public.seeds s ON s.id = e.seed_id
- WHERE e.created_at <= now() AND now() < e.created_at + make_interval(hours => b.hours) GROUP BY s.realm ORDER BY s.realm;
+ WHERE e.created_at <= now() AND now() < e.created_at + make_interval(hours => b.hours) AND (b.min_cost = 0 OR (e.cost >= b.min_cost AND e.created_at >= public.encounter_pack_since(s.realm))) GROUP BY s.realm ORDER BY s.realm;
 
 ROLLBACK;

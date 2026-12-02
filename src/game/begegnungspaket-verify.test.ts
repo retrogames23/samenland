@@ -11,7 +11,7 @@ import { verifyEncounterChoice } from "./encounter-verify";
 import { ENCOUNTER_PACK_SINCE, choiceOf, type Decision } from "./encounters";
 import type { Seed } from "./world";
 
-const H = 3.6e6, DAY = 24 * H, T = ENCOUNTER_PACK_SINCE + 3 * DAY;
+const H = 3.6e6, DAY = 24 * H, T = ENCOUNTER_PACK_SINCE + 20 * DAY;   // far enough behind the instant that a deal 13 days back is a deal of the pack
 const d = (event: string, choice: string, at: number, cost = choiceOf(event, choice)!.cost): Decision => ({ event, choice, at, cost });
 const six = (t: number) => [d("journeyman", "settle", t - 5 * H), d("widow", "shelter", t - 4 * H), d("surveyor", "map", t - 3 * H), d("orphan", "adopt", t - 2 * H), d("lichtstube", "reigen", t - H), d("gast", "frei", t - H / 2)];
 const seed = (decisions: Decision[], realm: string | null = "europe"): Seed => ({ id: "v", name: "V", owner: "o", x: 500, y: 500, hue: 0, realm, created_at: new Date(T - 200 * DAY).toISOString(), decisions }) as Seed;
@@ -47,6 +47,18 @@ describe("Begegnungspaket: Ablehnung durch den Server", () => {
       expect(ask(s, "merchant", "pass")).toBeNull();
     }
     expect(ask(seed([d("merchant", "market", T - 14 * DAY, 60)]), "fair", "stall")).toBeNull();   // the pause is over
+  });
+  it("Altbestand: bezahlte Markt- und Standantworten aus der Zeit vor dem Paketstart lösen keine Pause aus und zählen nicht zur Obergrenze", () => {
+    const now = ENCOUNTER_PACK_SINCE + 2 * DAY, before = ENCOUNTER_PACK_SINCE - 1;
+    const s = seed([d("merchant", "market", before, 60), d("fair", "stall", before - DAY, 500), d("merchant", "inn", before, 400), d("fair", "visit", before, 20), d("harvest", "feast", before, 250),
+      d("merchant", "inn", before - H, 15), d("fair", "visit", before - H, 300), d("harvest", "feast", before - H, 20)]);
+    expect(ask(s, "merchant", "market", now)).toBeNull();
+    expect(ask(s, "fair", "stall", now)).toBeNull();
+    expect(ask(s, "merchant", "inn", now)).toBeNull();
+    expect(ask(s, "journeyman", "host", now)).toBeNull();
+    // the same deal given at the instant closes both
+    const p = seed([d("merchant", "market", ENCOUNTER_PACK_SINCE, 60)]);
+    expect(ask(p, "fair", "stall", now)).toBe("pause");
   });
   it("nur ein bezahltes Geschäft löst die Pause aus: Ablehnung, Wachstumsantwort und frühere kostenlose Antworten nicht", () => {
     const s = seed([d("merchant", "pass", T - DAY), d("merchant", "inn", T - 2 * DAY, 15), d("fair", "visit", T - 2 * DAY, 20), d("fair", "stay", T - DAY), d("merchant", "market", T - 5 * DAY, 0), d("fair", "stall", T - 6 * DAY, 0)]);
