@@ -21,6 +21,12 @@ einer Karte verhält sich dort jede Begegnung wie bisher.
 Einspielen. Rückwirkend entsteht dabei nichts, weil nur bezahlte Antworten zählen und vor dem Einspielen keine bezahlt
 sein kann. Nach dem **öffentlichen** Stichtag bricht die Migration in einer Datenbank mit öffentlichen Dörfern ab.
 
+Von Stephan am 02.12.2026 ausdrücklich bestätigt: Vom 03.12.2026 00:00 UTC bis unmittelbar vor dem 04.12.2026 00:00 UTC
+darf 0184 auch dann eingespielt werden, wenn öffentliche Dörfer existieren (die Live-Datenbank enthält Lab- und
+öffentliche Dörfer zugleich); öffentliche Dörfer bleiben bis zum 04.12.2026 00:00 UTC unverändert. Tests: G1
+(Abbruch nach dem öffentlichen Stichtag; nur Lab-Dörfer) und G2 (Einspielen im Fenster mit Lab- und öffentlichen
+Dörfern, mit verschobenen Stichtagen statt Systemzeit) in `src/lib/begegnungspaket.pg.test.ts`.
+
 **A – Obergrenze.** Laufen sechs Wachstumsboni eines Dorfes, ist jede weitere Antwort mit Wachstumsbonus gesperrt:
 bezahlte, kostenlose und solche, die Geld bringen – ausdrücklich auch Lichtstube: Reigen, Störer: dulden und Gast: frei.
 Ablehnungen und erzählerische Antworten bleiben möglich. Laufende Boni werden nie gekürzt; wer am Stichtag mehr als

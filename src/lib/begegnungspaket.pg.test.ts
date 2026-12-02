@@ -281,4 +281,54 @@ d("Begegnungspaket (0184)", () => {
       expect(((await q`select public.encounter_pack_since('europe') t`)[0]!["t"] as Date).toISOString()).toBe("2026-12-04T00:00:00.000Z");
     } finally { await q.end(); await dropDatabase(BASE!, name); }
   }, 240000);
+
+  it("G2 Einspielen im Fenster zwischen Lab-Stichtag und öffentlichem Stichtag, mit Lab- und öffentlichen Dörfern: läuft durch, lab wirkt ab dem Einspielen, öffentliche Dörfer bleiben unverändert; nach dem öffentlichen Stichtag Abbruch", async () => {
+    // Controlled instants instead of the system clock: the delivered text with both instants moved.
+    //   window: lab instant long past (2020-01-01), public instant far ahead (2099-01-01)
+    //   late:   both instants past (2020-01-01, 2020-01-02)
+    const LAB_AT = "2026-12-03 00:00:00+00", PUB_AT = "2026-12-04 00:00:00+00";
+    expect(migration(TAG).split(LAB_AT).length).toBe(2);   // the switch
+    expect(migration(TAG).split(PUB_AT).length).toBe(3);   // the guard and the switch
+    const moved = (lab: string, pub: string) => migration(TAG).replaceAll(LAB_AT, lab).replaceAll(PUB_AT, pub);
+    const windowText = moved("2020-01-01 00:00:00+00", "2099-01-01 00:00:00+00"), lateText = moved("2020-01-01 00:00:00+00", "2020-01-02 00:00:00+00");
+    const tags = journalTags(), name = `${DB}_w`, main = sql;
+    const q = postgres(await buildFullSchema(BASE!, name, tags[tags.indexOf(TAG) - 1]), { max: 2, onnotice: () => {} });
+    sql = q;   // the helpers above work on this database for the length of this test
+    try {
+      const L = await village("lab"), P = await village("europe");
+      // both carry an answer from before the pack: free then, one of the pack's answers now
+      await stored(L, "merchant", "inn", 0, 10); await stored(P, "merchant", "inn", 0, 10);
+      const snap = async (v: V) => (await q`select md5(coalesce((select jsonb_agg(to_jsonb(s) order by s.id)::text from public.seeds s where s.id = ${v.id}), '') ||
+        coalesce((select jsonb_agg(to_jsonb(e) order by e.created_at, e.event)::text from public.encounters e where e.seed_id = ${v.id}), '') ||
+        coalesce((select jsonb_agg(to_jsonb(x) order by x.created_at, x.item)::text from public.purchases x where x.seed_id = ${v.id}), '') ||
+        coalesce((select jsonb_agg(to_jsonb(l) order by l.at, l.resource)::text from public.resource_ledger l where l.seed_id = ${v.id}), '') ||
+        coalesce((select jsonb_agg(to_jsonb(c) order by c.rank)::text from public.rank_certificates c where c.seed_id = ${v.id}), '')) h`)[0]!["h"] as string;
+      const before = { fns: await fns(q), L: await snap(L), P: await snap(P) };
+
+      // after the public instant, with a public village: refused, nothing changed
+      expect(await q.unsafe(lateText).then(() => "", (e: Error) => e.message)).toMatch(/öffentliche Stichtag 2026-12-04 00:00 UTC ist erreicht/);
+      expect({ fns: await fns(q), L: await snap(L), P: await snap(P) }).toEqual(before);
+
+      // in the window, with lab AND public villages: it applies
+      await q.unsafe(windowText);
+      const since = async (r: string) => ((await q`select public.encounter_pack_since(${r}) t`)[0]!["t"] as Date).toISOString();
+      expect([await since("lab"), await since("europe"), await since("asia-2")]).toEqual(["2020-01-01T00:00:00.000Z", "2099-01-01T00:00:00.000Z", "2099-01-01T00:00:00.000Z"]);
+      // no stored row of either village changed, and the earlier free answers count for nothing
+      expect({ L: await snap(L), P: await snap(P) }).toEqual({ L: before.L, P: before.P });
+      expect([await boons(L), await boons(P)]).toEqual([0, 0]);
+
+      // lab: the pack acts from the moment it was applied — the next answer costs the pack price and counts as a boon
+      await pass(L, 7); await pass(P, 7);
+      expect(await book(L, "fair", "visit")).toBe(20);
+      expect(await boons(L)).toBe(1);
+      // public village: exactly as before — free, no boon, no resource deal, nothing else booked
+      expect(await book(P, "fair", "visit")).toBe(0);
+      expect(await boons(P)).toBe(0);
+      await pass(P, 7);
+      expect(await book(P, "merchant", "market")).toBe(0);
+      expect(await ledger(P)).toEqual([]);
+      expect(await spent(P)).toBe(0);
+      expect(await rows(P)).toBe(3);
+    } finally { sql = main; await q.end(); await dropDatabase(BASE!, name); }
+  }, 240000);
 });
