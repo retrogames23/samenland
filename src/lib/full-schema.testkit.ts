@@ -41,7 +41,7 @@ export function journalTags(): string[] {
 }
 export const migration = (tag: string) => readFileSync(new globalThis.URL(`${tag}.sql`, DIR), "utf8");
 
-/** The lab Ankauf start as the live database had it before 0182 (a database built later would get "tomorrow"). */
+/** Test fixture: simulates the lab Ankauf start the live database had before 0182. Not a repair of 0182 (docs/offen-p6-neuaufbau.md). */
 export const AS_LIVE_BEFORE_0182 = `DO $d$ BEGIN
   IF public.ankauf_since('lab') >= timestamptz '2026-12-03 00:00:00+00' THEN
     CREATE OR REPLACE FUNCTION public.ankauf_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'
@@ -59,9 +59,10 @@ export async function buildFullSchema(adminUrl: string, name: string, upTo?: str
   try {
     await sql.unsafe(PLATFORM);
     for (const tag of journalTags()) {
-      // The live database got its lab Ankauf start when 0151 ran in November 2026; a database built today would get
-      // "tomorrow", which 0182 (public activation) rightly refuses as unexpected. Give the test database the state the
-      // live one had when 0182 was written. The migration files themselves stay unchanged.
+      // TEST FIXTURE ONLY — NOT A FIX. The live database got its lab Ankauf start when 0151 ran in November 2026; a
+      // database built today gets "tomorrow", and 0182 (public activation) then refuses to run. This line only SIMULATES
+      // the historical live state so the tests can build a schema. A real new environment still cannot apply 0182:
+      // that is an open technical point (docs/offen-p6-neuaufbau.md) and needs its own order. Migration files unchanged.
       if (tag === "0182_wirtschaft_oeffentlich") await sql.unsafe(AS_LIVE_BEFORE_0182);
       try { await sql.unsafe(migration(tag)); } catch (e) { throw new Error(`migration ${tag}: ${(e as Error).message}`); }
       if (tag === upTo) break;

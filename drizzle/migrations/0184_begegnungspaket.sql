@@ -3,6 +3,10 @@
 -- Spiegel: src/game/encounters.ts (ENCOUNTER_PACK_*, PACK_ANSWERS, boonOf, RES_PAUSE_DAYS). Test: src/lib/begegnungspaket.pg.test.ts.
 -- Prüfpaket: docs/sql/0184. Notizen: docs/begegnungspaket.md.
 --
+-- STICHTAGE VORLÄUFIG: 05.12.2026 (lab) und 09.12.2026 (öffentliche Karten) sind von Stephan NOCH NICHT bestätigt.
+-- Diese Datei darf erst eingespielt werden, wenn die Termine bestätigt sind; werden sie geändert, dann hier, in
+-- src/game/encounters.ts und im Prüfpaket (Hash) gemeinsam – Migration und Code müssen dieselben Werte tragen.
+--
 -- Alles hängt an EINEM Schalter encounter_pack_since(realm): lab 05.12.2026 00:00 UTC, jede öffentliche Karte
 -- 09.12.2026 00:00 UTC, ein Dorf ohne Karte nie. Vor dem Zeitpunkt verhält sich jede Begegnung wie bisher.
 -- Ab dem Zeitpunkt:

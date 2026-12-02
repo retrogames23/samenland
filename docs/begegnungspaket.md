@@ -7,7 +7,10 @@ eingespielt**. Freigabe: Stephan, 02.12.2026 (A, B, C). Analyse und Rohdaten: Br
 ## Was das Paket tut
 
 Alles hängt an einem Schalter je Karte (`encounter_pack_since` ↔ `encounterPackSince`):
-**lab 05.12.2026 00:00 UTC, jede öffentliche Karte 09.12.2026 00:00 UTC.** Davor verhält sich jede Begegnung wie bisher.
+**lab 05.12.2026 00:00 UTC, jede öffentliche Karte 09.12.2026 00:00 UTC – beide Termine VORLÄUFIG.** Stephan hat sie noch
+nicht bestätigt. Bis dahin: kein Merge, keine Migration, kein Publish. Werden sie geändert, dann in Migration 0184, in
+`src/game/encounters.ts` und im Prüfpaket (Hash) gemeinsam – Migration und Code müssen dieselben Werte tragen. Davor
+verhält sich jede Begegnung wie bisher.
 
 **A – Obergrenze.** Laufen sechs Wachstumsboni eines Dorfes, ist jede weitere Antwort mit Wachstumsbonus gesperrt:
 bezahlte, kostenlose und solche, die Geld bringen – ausdrücklich auch Lichtstube: Reigen, Störer: dulden und Gast: frei.
@@ -58,6 +61,34 @@ Hinweis zur Sichtbarkeit: Preis, Stärke und Dauer der Wachstumsantworten zeigt 
 Neu sind die Liste der laufenden Boni, die Sperrgründe und die Materialanzeige. (Die frühere Aussage, vor der Antwort
 werde nichts angezeigt, war falsch.)
 
+## Migrationsreihenfolge – das Paket kann nicht isoliert live gehen
+
+Stand der Mitteilung vom 02.12.2026: Das Live-Journal steht bei **ID 181**. Die nächste Migration, die das
+Lovable-Verfahren ausführt, ist damit 0180; es führt alle noch nicht eingespielten Journal-Einträge **der Reihe nach**
+aus:
+
+| Reihenfolge | Migration | Paket |
+|---|---|---|
+| 1 | 0180 `g0_platzierung` | G0 – Gemeindebauten auf der Karte |
+| 2 | 0181 Begleitmigration | G0 |
+| 3 | 0182 `wirtschaft_oeffentlich` | P6 – öffentliche Aktivierung (Stichtag 03.12.2026 00:00 UTC) |
+| 4 | 0183 Begleitmigration | P6 |
+| 5 | 0184 `begegnungspaket` | Begegnungspaket (dieser PR) |
+| 6 | 0185 Begleitmigration | Begegnungspaket |
+
+Folgen:
+
+- **0184 lässt sich mit dem heutigen Verfahren nicht einzeln einspielen.** Liegt dieser PR in `main`, bevor 0180–0183
+  live sind, läuft 0184 im selben Durchgang mit.
+- Jede Migration prüft ihre eigenen Voraussetzungen und bricht sonst ohne Änderung ab: 0182 verlangt 0180 und einen
+  Zeitpunkt vor dem 03.12.2026 00:00 UTC; 0184 verlangt einen Zeitpunkt vor dem (vorläufigen) Lab-Stichtag.
+- **Dieser PR darf deshalb erst gemergt werden, wenn (a) die Stichtage bestätigt sind und (b) klar ist, ob 0184
+  zusammen mit 0180–0183 oder in einem späteren Durchgang eingespielt wird.** Bleibt er bis nach dem Einspielen von
+  0180–0183 außerhalb von `main`, läuft 0184 später allein.
+- **Keine Umgehung:** keine manuellen Einträge im Journal, kein Umnummerieren, kein Entfernen oder Zurückhalten von
+  Migrationsdateien, kein Einspielen von SQL von Hand an der Reihenfolge vorbei.
+- Die Vorher-Prüfungen der drei Pakete (`docs/sql/0180`, `0182`, `0184`) gehören jeweils unmittelbar vor ihre Migration.
+
 ## Auftrag an Lovable
 
 1. **Vor allem anderen, nur lesend:** `docs/sql/0184/01_vorher.sql`. Es prüft, dass Wächter, Wirkungstabelle und
@@ -91,8 +122,6 @@ werde nichts angezeigt, war falsch.)
 - **Stichtage** (05.12. lab, 09.12. öffentlich) sind von Claude gesetzt, damit Lab-Prüfung vor dem öffentlichen Start
   möglich ist; sie sind zu bestätigen oder zu ändern (zwei Zeilen im Code, drei in der Migration, Hash im Prüfpaket).
 - **Nicht geprüft:** Darstellung im Spiel, Live-Datenbank, Übersetzungen durch Muttersprachler.
-- **Befund außerhalb dieses Pakets (P6, nicht geändert):** Migration 0182 lässt sich in einer **neu aufgebauten**
-  Datenbank nicht mehr einspielen, weil 0151 dort den Lab-Ankauf auf „morgen“ setzt und 0182 das als unerwartet
-  ablehnt. Die Live-Datenbank ist nicht betroffen (dort stammt der Wert aus dem November). Der Testaufbau
-  (`full-schema.testkit.ts`) stellt deshalb vor 0182 den Live-Zustand her; die Migrationsdatei ist unverändert. Für
-  eine neue Umgebung wäre eine Korrektur an 0182 nötig – nur auf ausdrückliche Anweisung.
+- **Offener technischer Punkt außerhalb dieses Pakets:** Migration 0182 ist in einer neu aufgebauten Datenbank nicht
+  einspielbar – eigenes Dokument `docs/offen-p6-neuaufbau.md`. Die Test-Fixture in diesem PR simuliert nur den
+  historischen Live-Zustand; sie behebt das Problem nicht.

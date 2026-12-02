@@ -8,7 +8,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0184 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'f31ac2f36945b2eff925b9f3830a8a21682b895ea2d79f39f69ed7520e26eab3') AS ok, '-' AS befund
+  SELECT '0184 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '02260f7a15ae1c6b92e56b91069cda3f3f4c19b6c440cd25b97932e83c4076b3') AS ok, '-' AS befund
   UNION ALL
   SELECT 'Schalter: lab 05.12.2026, öffentliche Karten 09.12.2026, Dorf ohne Karte nie',
          public.encounter_pack_since('lab') = timestamptz '2026-12-05 00:00:00+00' AND public.encounter_pack_since('europe') = timestamptz '2026-12-09 00:00:00+00'

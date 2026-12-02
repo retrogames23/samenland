@@ -212,6 +212,8 @@ export function pendingEncounter(seed: Pick<Seed, "id" | "created_at"> & Partial
  * Before the instant these five answers are free and without effect, exactly as stored rows show them: a pack answer
  * counts as a boon or a resource deal only when it was paid (cost ≥ its price) — nothing acts backwards.
  * Keep prices, effects and dates equal to the migration (begegnungspaket.pg.test.ts).
+ * THE TWO DATES ARE PROVISIONAL: Stephan has not confirmed them yet. Nothing may be applied or published before he
+ * does; if they change, change them here and in migration 0184 together (and the hash in docs/sql/0184).
  */
 export const ENCOUNTER_PACK_LAB_SINCE = Date.UTC(2026, 11, 5);
 export const ENCOUNTER_PACK_SINCE = Date.UTC(2026, 11, 9);
