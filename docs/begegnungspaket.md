@@ -65,8 +65,14 @@ Datenbank: `active_boons`, `encounter_resources`; Code: `packCounts`, `boonOf`, 
 
 ### Altbestand mit Preis (Befund vom 02.12.2026)
 
-Lovables Lesecheck fand live 74 gespeicherte Zeilen der fünf Paketantworten mit `cost <> 0` – Preise aus früheren
-Preislisten. Die erste Fassung von 0184 nahm an, solche Zeilen gebe es nicht: Ihre Vorprüfung brach deshalb ab, und
+Lovables Lesecheck fand live gespeicherte Zeilen der fünf Paketantworten mit `cost <> 0` – Preise aus früheren
+Preislisten. **Live-Befund vom 02.12.2026, 13:58 UTC: 115 Zeilen, Summe 4.090 Mark, Prüfsumme
+`512885f12e4aae5dd0864a84bfa65513`; alle vor dem Lab-Stichtag (03.12.) und dem öffentlichen Stichtag (04.12.); die
+sieben Vorprüfungen grün.** 115 ist ein Befund, keine Sollzahl: Regel und Tests hängen nicht an der Anzahl.
+
+**Berichtigung:** Eine frühere Fassung dieses Dokuments, von `AGENTS.md`, des Tests H1 und der Kopfkommentar von
+Migration 0184 nannten 74 Zeilen. Diese Zahl war falsch. Im Kopfkommentar von 0184 steht sie weiter, weil die
+Migrationsdatei nicht mehr geändert wird (ihr Hash steht im Prüfpaket); sie hat dort keine Wirkung. Die erste Fassung von 0184 nahm an, solche Zeilen gebe es nicht: Ihre Vorprüfung brach deshalb ab, und
 die Zählung hing allein am Preis, sodass eine alte Zeile mit ausreichend hohem Preis als Paketbonus oder als
 Rohstoffgeschäft (Pause) gezählt hätte. Korrigiert (0184 war live nicht eingespielt, die Datei wurde direkt geändert):
 
@@ -75,7 +81,7 @@ Rohstoffgeschäft (Pause) gezählt hätte. Korrigiert (0184 war live nicht einge
   als `altbestand` und `altbestand_gesamt` ausgewiesen (Zeilen, Summe, Prüfsumme), nicht als Fehler.
 - `active_boons` und die Pause in `encounter_resources` verlangen zusätzlich den Paketzeitpunkt der Karte. Die elf
   bestehenden Boni (Schwelle 0) sind davon unberührt.
-- Die 74 Zeilen werden weder gelöscht noch umgeschrieben noch neu bepreist. Test: H1 in
+- Keine dieser Zeilen wird gelöscht, umgeschrieben oder neu bepreist – gleich wie viele es sind. Test: H1 in
   `src/lib/begegnungspaket.pg.test.ts`.
 
 ## Technik

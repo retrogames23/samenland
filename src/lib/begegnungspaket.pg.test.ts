@@ -335,7 +335,7 @@ d("Begegnungspaket (0184)", () => {
     } finally { sql = main; await q.end(); await dropDatabase(BASE!, name); }
   }, 240000);
 
-  it("H1 Altbestand: 74 gespeicherte Antworten der fünf Paketwahlen mit Preis blockieren die Migration nicht, bleiben unverändert und zählen weder als Bonus noch als Rohstoffgeschäft; neue bezahlte Antworten zählen", async () => {
+  it("H1 Altbestand: gespeicherte Antworten der fünf Paketwahlen mit Preis – gleich wie viele – blockieren die Migration nicht, bleiben unverändert und zählen weder als Bonus noch als Rohstoffgeschäft; neue bezahlte Antworten zählen", async () => {
     // Controlled instants (never the calendar): the delivered texts with both instants moved.
     const LAB_AT = "2026-12-03 00:00:00+00", PUB_AT = "2026-12-04 00:00:00+00";
     const moved = (lab: string, pub: string) => (text: string) => text.replaceAll(LAB_AT, lab).replaceAll(PUB_AT, pub);
@@ -346,36 +346,43 @@ d("Begegnungspaket (0184)", () => {
     sql = q;   // the helpers above work on this database for the length of this test
     try {
       await journal(tags.slice(0, at));
-      // --- the stock as live shows it: 74 rows of the five answers with a price from earlier price lists, lab and public
+      // --- stock of the kind live shows: rows of the five answers with a price from earlier price lists, lab and public.
+      // Their number is no rule (live: 115 on 2026-12-02 13:58 UTC): the test counts what it stores itself and holds for any number.
       const E = await village("europe"), L = await village("lab"), VB = await village("lab"), VP = await village("lab"), VE = await village("europe");
       const FIVE = [["merchant", "market"], ["merchant", "inn"], ["fair", "stall"], ["fair", "visit"], ["harvest", "feast"]] as const;
       const PRICES = [15, 20, 50, 60, 400, -30];
-      for (let i = 0; i < 60; i++) { const [e, c] = FIVE[i % 5]!; await stored(E, e, c, PRICES[i % PRICES.length]!, 24 * (30 + i * 4)); }
-      for (let i = 0; i < 4; i++) { const [e, c] = FIVE[i]!; await stored(L, e, c, PRICES[i]!, 24 * (40 + i)); }
+      let pricedRows = 0;
+      const priced = async (v: V, event: string, choice: string, cost: number, hoursAgo: number) => { expect(cost).not.toBe(0); await stored(v, event, choice, cost, hoursAgo); pricedRows++; };
+      const BULK = 97;   // any number: nothing below names the total
+      for (let i = 0; i < BULK; i++) { const [e, c] = FIVE[i % 5]!; await priced(E, e, c, PRICES[i % PRICES.length]!, 24 * (30 + i * 4)); }
+      for (let i = 0; i < 4; i++) { const [e, c] = FIVE[i]!; await priced(L, e, c, PRICES[i]!, 24 * (40 + i)); }
       // would run as boons today if they counted (inside 72 hours, far above the pack's price)
-      await stored(VB, "merchant", "inn", 400, 7); await stored(VB, "fair", "visit", 300, 7); await stored(VB, "harvest", "feast", 250, 7);
+      await priced(VB, "merchant", "inn", 400, 7); await priced(VB, "fair", "visit", 300, 7); await priced(VB, "harvest", "feast", 250, 7);
       // would start the pause today if they counted (inside 14 days, paid)
-      await stored(VP, "merchant", "market", 60, 96); await stored(VP, "fair", "stall", 500, 120);
+      await priced(VP, "merchant", "market", 60, 96); await priced(VP, "fair", "stall", 500, 120);
       // exactly the pack's own prices, on a public map
-      await stored(VE, "merchant", "inn", 15, 7); await stored(VE, "fair", "visit", 20, 7); await stored(VE, "harvest", "feast", 20, 7); await stored(VE, "merchant", "market", 60, 7); await stored(VE, "fair", "stall", 50, 7);
+      await priced(VE, "merchant", "inn", 15, 7); await priced(VE, "fair", "visit", 20, 7); await priced(VE, "harvest", "feast", 20, 7); await priced(VE, "merchant", "market", 60, 7); await priced(VE, "fair", "stall", 50, 7);
       // five of the eleven existing boons run in VB
       for (const [i, [e, c]] of ([["journeyman", "settle"], ["widow", "shelter"], ["surveyor", "map"], ["orphan", "adopt"], ["monk", "copy"]] as const).entries()) await stored(VB, e, c, choiceOf(e, c)!.cost, 8 + i);
       // and plenty of the same answers without a price (the ordinary case)
       await stored(E, "merchant", "inn", 0, 9000); await stored(L, "fair", "visit", 0, 9000);
       const old = (await q`select id from public.encounters where cost <> 0 and (event, choice) in (('merchant','market'),('merchant','inn'),('fair','stall'),('fair','visit'),('harvest','feast'))`).map((r) => r["id"] as string);
-      expect(old.length).toBe(74);
+      const N = old.length;
+      expect(N).toBe(pricedRows);            // exactly the priced rows this test stored, whatever their number
+      expect(N).toBeGreaterThan(0);
       const snap = async (withTime: boolean) => (await q`select md5(string_agg(e.id::text || ':' || e.seed_id::text || ':' || e.user_id::text || ':' || e.event || ':' || e.choice || ':' || e.cost::text || ${withTime}::text || case when ${withTime} then e.created_at::text else '' end, ',' order by e.id)) h, count(*)::int n, sum(e.cost)::int s from public.encounters e where e.id = any(${old})`)[0]!;
       const bestand = async () => (await q`select count(*)::int n, coalesce(sum(cost), 0)::int s, md5(coalesce(string_agg(id::text || ':' || cost::text, ',' order by id), '')) h from public.encounters`)[0]!;
       const s0 = await snap(true), b0 = await bestand(), f0 = await fns(q);
+      const snapAt0 = snap(false);   // ids, villages, answers and prices before anything ran
 
-      // --- the read-only pre-check names the 74 rows as stock and is green
+      // --- the read-only pre-check names every one of these rows as stock and is green
       const vor = await paketRows("01_vorher.sql", ahead);
       expect(vor.filter((r) => r["art"] === "pruefung" && r["ok"] !== true).map((r) => r["pruefung"])).toEqual([]);
-      expect(vor.filter((r) => r["art"] === "pruefung").map((r) => r["befund"])).toContain("74 Zeilen Altbestand mit Preis vor dem Paketzeitpunkt");
+      expect(vor.filter((r) => r["art"] === "pruefung").map((r) => r["befund"])).toContain(`${N} Zeilen Altbestand mit Preis vor dem Paketzeitpunkt`);
       const ges = vor.find((r) => r["art"] === "altbestand_gesamt")!;
-      expect([Number(ges["zeilen"]), Number(ges["summe_cost"])]).toEqual([74, s0["s"]]);
+      expect([Number(ges["zeilen"]), Number(ges["summe_cost"])]).toEqual([N, s0["s"]]);
       const groups = vor.filter((r) => r["art"] === "altbestand");
-      expect(groups.reduce((a, r) => a + Number(r["zeilen"]), 0)).toBe(74);
+      expect(groups.reduce((a, r) => a + Number(r["zeilen"]), 0)).toBe(N);
       expect([...new Set(groups.map((r) => r["welt"]))].sort()).toEqual(["europe", "lab"]);
       expect([await snap(true), await bestand()]).toEqual([s0, b0]);   // the check itself changes nothing
 
@@ -392,7 +399,7 @@ d("Begegnungspaket (0184)", () => {
       const nach = await paketRows("02_nachher.sql", ahead);
       expect(nach.filter((r) => r["art"] === "pruefung" && r["ok"] !== true).map((r) => r["pruefung"])).toEqual([]);
       const gesN = nach.find((r) => r["art"] === "altbestand_gesamt")!;
-      expect([Number(gesN["zeilen"]), Number(gesN["summe_cost"]), gesN["pruefsumme"]]).toEqual([74, s0["s"], ges["pruefsumme"]]);
+      expect([Number(gesN["zeilen"]), Number(gesN["summe_cost"]), gesN["pruefsumme"]]).toEqual([N, s0["s"], ges["pruefsumme"]]);
 
       // --- the pack starts one hour ago on every map: every stored row is older, some by hours only
       const start = async (back: string) => {
@@ -427,9 +434,10 @@ d("Begegnungspaket (0184)", () => {
       expect(await book(VP, "merchant", "market")).toMatch(/resource pause/);
       expect(await ledger(VP)).toEqual(["wood:12", "stone:6"]);
 
-      // --- the 74 rows are what they were: same ids, villages, answers and prices (their time was only moved by this test's own clock)
+      // --- every stored row is what it was: same ids, villages, answers and prices (their time was only moved by this test's own clock)
       const s1 = await snap(false);
-      expect([s1["n"], s1["s"]]).toEqual([74, s0["s"]]);
+      expect([s1["n"], s1["s"]]).toEqual([N, s0["s"]]);
+      expect(s1["h"]).toBe((await snapAt0)["h"]);
     } finally { sql = main; await q.end(); await dropDatabase(BASE!, name); }
   }, 300000);
 });
