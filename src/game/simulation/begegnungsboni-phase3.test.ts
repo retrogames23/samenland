@@ -28,6 +28,12 @@ const SCEN: Record<string, EncounterOptions | null> = {
   "elf Boni + Allmende, 100 %": { accept: 1, growth: true, commons: true },
   "elf Boni + Allmende, 50 %": { accept: 0.5, growth: true, commons: true },
   "Krankheit messen (nur kostenlose Antworten)": { accept: 0, growth: true },
+  "Rohstoffe v3 ohne Pause, 100 %": { accept: 1, growth: true, resources: true, v3: true },
+  "Rohstoffe v3 Pause 14, 100 %": { accept: 1, growth: true, resources: true, v3: true, resPause: 14 },
+  "Rohstoffe v3 ohne Pause, 50 %": { accept: 0.5, growth: true, resources: true, v3: true },
+  "Rohstoffe v3 Pause 14, 50 %": { accept: 0.5, growth: true, resources: true, v3: true, resPause: 14 },
+  "Paket final, 100 %": { accept: 1, growth: true, newGrowth: true, resources: true, v3: true, resPause: 14, commons: true },
+  "Paket final, 50 %": { accept: 0.5, growth: true, newGrowth: true, resources: true, v3: true, resPause: 14, commons: true },
 };
 it("Begegnungsboni Phase 3: vollständiges Modell", () => {
   const only = (process.env["BONI_ONLY"] ?? "").split(",").filter(Boolean);
