@@ -56,8 +56,9 @@ describe("P6 Anleitung und Hinweis", () => {
     expect(economyNoticeP6Due("europe", fresh, CUT + 864e5 * 5)).toBe(false);
     expect(economyNoticeP6Due("lab", old, CUT + 1)).toBe(false);
     expect(economyNoticeP6Due(null, old, CUT + 1)).toBe(false);
-    // before the instant the older notice (prices of 1 December) is the one due; from it the newer one comes first
-    expect(economyNoticeKind("europe", old, CUT - 1)).toBe("d15");
+    // before the instant nothing pops up on a public map; from it the newer notice comes first
+    expect(economyNoticeKind("europe", old, CUT - 1)).toBeNull();     // public maps: no automatic notice before the instant
+    for (const r of PUBLIC) expect(economyNoticeKind(r, old, CUT - 1), r).toBeNull();
     expect(economyNoticeKind("europe", old, CUT)).toBe("p6");
     expect(economyNoticeKind("europe", fresh, CUT + 864e5 * 5)).toBeNull();
     expect(economyNoticeKind("lab", old, CUT + 1)).toBe("d15");

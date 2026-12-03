@@ -19,7 +19,7 @@ import { resourcesSince } from "./resources";
 import { stiftSince } from "./stiftungszeit";
 
 /** Kill switch for the automatic one-time notices (d15 and p6): held back until the release; the guide chapter stays. */
-export const ECONOMY_NOTICE_ENABLED = false;
+export const ECONOMY_NOTICE_ENABLED = true;
 /** Receipt key in feast_reads (at most 40 characters) and in localStorage (`samenland:notice:<user>:<key>`). */
 export const ECONOMY_NOTICE_KEY = "notice:wirtschaft-2026-12";
 type Pair = [string, string];
@@ -53,7 +53,10 @@ export const economyNoticeP6Due = (realm: string | null | undefined, createdAt: 
   !!realm && realm !== "lab" && now >= resourcesSince(realm) && Date.parse(createdAt) < resourcesSince(realm);
 /** Which notice a player is due: the newer one first (closing it also settles the older one — its rules are listed too). */
 export const economyNoticeKind = (realm: string | null | undefined, createdAt: string, now: number): "p6" | "d15" | null =>
-  economyNoticeP6Due(realm, createdAt, now) ? "p6" : economyNoticeDue(realm, createdAt, now) ? "d15" : null;
+  economyNoticeP6Due(realm, createdAt, now) ? "p6"
+  // public maps: nothing automatic before the public start of the new economy (the P6 notice names every rule)
+  : realm && realm !== "lab" && now < resourcesSince(realm) ? null
+  : economyNoticeDue(realm, createdAt, now) ? "d15" : null;
 /** Body of the second notice: what happens to the village, how earlier purchases and begun projects are treated, the
  *  rules that are active, what to mind. */
 export function economyNoticeP6(lang: Lang, realm: string | null | undefined, now: number): Pair[] {
