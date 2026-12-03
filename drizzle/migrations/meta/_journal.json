@@ -1310,6 +1310,13 @@
       "when": 1796236388380,
       "tag": "0186_begleitmigration_0186",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1796305613758,
+      "tag": "0187_revoke_princely_task_met_client",
+      "breakpoints": true
     }
   ]
 }
