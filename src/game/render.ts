@@ -70,7 +70,7 @@ import { townRank, seatKindForRank } from "./rank";
 import { sacksAt, breadOut, ovenLit, fishingNow, workshopCraft, workshopOpen } from "./crafts";
 import { fieldLook, sheafDays, farmTask, type Look } from "./rotation";
 import { wayTexture } from "./winter-way";
-import { sheavesOn, woodpileLevel, frost, waySnow, strawOn, springWork, laundryOut, dryingSmoke } from "./seasonal-props";
+import { sheavesOn, woodpileLevel, frost, waySnow, pondIce, strawOn, springWork, laundryOut, dryingSmoke } from "./seasonal-props";
 import { pealPause } from "./time";
 import { isRestDay, bonfireLit, christmasNight, feastOn, FEASTS, type FeastCode } from "./feasts";
 import { oxWalk, martinWalk, herdsmanWalk, type Walk } from "./feast-walkers";
@@ -4273,17 +4273,17 @@ function sparePlanted(x: number, y: number, st: Structure | null): Structure | n
   if (!st || KEEP_KINDS.has(st.kind)) return st;
   return isPlantedRare(plantedNow, x, y) ? null : st;
 }
-/** Dug carp pond beside a dry-land fishery: earthen dam rim, sluice board, reeds, carp; frozen with snow in winter.
+/** Dug carp pond beside a dry-land fishery: earthen dam rim, sluice board, reeds, carp; frozen with a snowy rim while snow lies (pondIce).
  *  The art is a 2:1 footprint (480x239) drawn exactly one tile wide, so the rim never leaves its tile. */
 function drawPond(c: C, x: number, y: number, cx: number, cy: number) {
   const im = huntIm("pond", pondUrl);
   if (im) {
     const w = TW, h = (w * im.naturalHeight) / im.naturalWidth, fl = hash(x, y, 91) < 0.5, top = cy - h * 0.56;
-    const sw = seasonAt(renderNow), ice = huntIm("pondWinter", pondWinterUrl);
+    const frozen = pondIce(renderNow), ice = huntIm("pondWinter", pondWinterUrl);
     const B = c.getTransform();
     if (fl) { c.translate(cx * 2, 0); c.scale(-1, 1); }
     c.drawImage(seasonalImage(im, "ground"), cx - w / 2, top, w, h);
-    if (ice && sw.winter > 0.02) { const a = c.globalAlpha; c.globalAlpha = a * Math.min(1, sw.winter * 1.4); c.drawImage(ice, cx - w / 2, top, w, h); c.globalAlpha = a; }
+    if (ice && frozen > 0) { const a = c.globalAlpha; c.globalAlpha = a * frozen; c.drawImage(ice, cx - w / 2, top, w, h); c.globalAlpha = a; }
     c.setTransform(B); return;
   }
   const rx = TW * 0.4, ry = TH * 0.4;

@@ -38,6 +38,16 @@ export function waySnow(now: number): 0 | 1 | 2 | 3 {
   if (c < 0.3 && s < 0.55) return 1;
   return s > 0.55 || c > 0.75 ? 3 : 2;
 }
+/**
+ * How strongly the carp pond shows its winter picture (ice with a snowy rim), 0…1. The picture carries snow, so it
+ * follows the snow actually lying, like the ways (waySnow): a winter without cover leaves the pond open water. Before
+ * this it followed the calendar alone and stood frozen and snow-rimmed in a green December.
+ */
+export function pondIce(now: number): number {
+  const w = seasonAt(now).winter, c = snowCoverAt(now);
+  if (w <= 0.02 || c <= 0.05) return 0;
+  return Math.min(1, w * 1.4) * Math.min(1, (c - 0.05) / 0.3);
+}
 /** Straw mantles go round young fruit trees from November till March. */
 export const strawOn = (now: number) => { const d = doy(now); return d >= 305 || d < 80; };
 
