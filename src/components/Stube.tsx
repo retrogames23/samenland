@@ -193,7 +193,7 @@ function place(lay: StubeLayoutKey, pl: StubePlace, key: string, url: string, h:
   const furn = FURNITURE[lay][pl.spot as Exclude<StubePlace["spot"], "out">]?.[pl.slot];
   const body = BODY_ANCHORS[key];
   if (!furn || !body) return null;
-  return { url, x: anchorX(furn, body, h, flip, lay === "tall" ? 1.5 : 2 / 3), y: anchorBottom(furn, body, h), h, flip, anim, ph, furn, body };
+  return { url, x: anchorX(furn, body, h, flip, lay === "tall" || lay === "pat" ? 1.5 : 2 / 3), y: anchorBottom(furn, body, h), h, flip, anim, ph, furn, body };
 }
 const ageH = (adult: number, kidH: number, p: Person) => (p.age < 14 ? kidH * Math.min(1, 0.6 + p.age / 30) : adult);
 
@@ -208,20 +208,25 @@ export function figOf(pl: StubePlace): Fig | null {
   return null;
 }
 
-/** Merchant's town house, cut open top to bottom (fractions of the 1024×1536 picture): bedchamber, Dornse, Diele. */
-export function tallFigOf(pl: StubePlace): Fig | null {
-  const { p, spot, slot } = pl, kid = p.age < 14, small = p.age < SWADDLE_AGE, ph = (p.id % 97) / 97 * 6.28;
+/** Tall 2:3 cross-sections (fractions of the 1024×1536 picture). "tall": bedchamber, Dornse, Diele (town houses, patrician hill/coast pictures).
+ *  "pat": the merchant's house seen from the courtyard – hearth on the left, so cook and writer are mirrored to face left; narrower box beds. */
+function tallSeat(lay: "tall" | "pat", pl: StubePlace): Fig | null {
+  const { p, spot, slot } = pl, kid = p.age < 14, small = p.age < SWADDLE_AGE, ph = (p.id % 97) / 97 * 6.28, left = lay === "pat";
   const key = stubeFigureKey(pl, true), figure = FIGURES[key] ?? manUrl;
-  if (spot === "bed") return place("tall", pl, small ? "sleep-child" : "sleep", small ? sleepChildUrl : sleepUrl, small ? 0.028 : 0.04 * (kid ? 0.8 : 1), false, "sleep", ph);
-  if (spot === "hearth") return place("tall", pl, key, figure, 0.12 * (kid ? 0.7 : 1), false, "stir", ph);
-  if (spot === "fire") return place("tall", pl, key, figure, 0.09 * (kid ? 0.75 : 1), false, "warm", ph);
-  if (spot === "desk") return place("tall", pl, key, figure, 0.1, false, "write", ph);
-  if (spot === "table") return place("tall", pl, key, figure, ageH(0.1, 0.08, p), slot % 2 !== 0, "eat", ph);
+  if (spot === "bed") return place(lay, pl, small ? "sleep-child" : "sleep", small ? sleepChildUrl : sleepUrl, small ? (left ? 0.022 : 0.028) : (left ? 0.03 : 0.04) * (kid ? 0.8 : 1), false, "sleep", ph);
+  if (spot === "hearth") return place(lay, pl, key, figure, 0.12 * (kid ? 0.7 : 1), left, "stir", ph);
+  if (spot === "fire") return place(lay, pl, key, figure, 0.09 * (kid ? 0.75 : 1), false, "warm", ph); // fireside figures are painted facing left
+  if (spot === "desk") return place(lay, pl, key, figure, 0.1, left, "write", ph);
+  if (spot === "table") return place(lay, pl, key, figure, left ? ageH(0.088, 0.072, p) : ageH(0.1, 0.08, p), slot % 2 !== 0, "eat", ph); // the painted living room is lower than the old Dornse
   return null;
 }
+export const tallFigOf = (pl: StubePlace): Fig | null => tallSeat("tall", pl);
+export const patFigOf = (pl: StubePlace): Fig | null => tallSeat("pat", pl);
 type Layout = { w: number; h: number; seat: (pl: StubePlace) => Fig | null; slots: typeof STUBE_SLOTS; glow: [number, number, number, number][]; floors?: [keyof typeof STUBE.de.floors, number][] };
 const WIDE: Layout = { w: 1536, h: 1024, seat: figOf, slots: STUBE_SLOTS, glow: [[0.42, 0.71, 0.38, 1]] };
 const TALL: Layout = { w: 1024, h: 1536, seat: tallFigOf, slots: PATRICIAN_SLOTS, glow: [[0.26, 0.84, 0.32, 1], [0.39, 0.6, 0.2, 0.5], [0.62, 0.36, 0.12, 0.35]], floors: [["loft", 0.04], ["chamber", 0.3], ["dornse", 0.495], ["diele", 0.685]] };
+/** Merchant's house from the courtyard (patrician-room.webp): storage lofts, living room and bedchamber, Diele with hearth and Dornse. */
+const PAT: Layout = { w: 1024, h: 1536, seat: patFigOf, slots: PATRICIAN_SLOTS, glow: [[0.132, 0.866, 0.32, 1], [0.3, 0.84, 0.12, 0.4], [0.25, 0.573, 0.14, 0.4]], floors: [["loft", 0.04], ["chamber", 0.49], ["diele", 0.66]] };
 /** Coastal craftsman's Hanseatic gable house (1536×1024): chamber upstairs, Diele workshop with hearth below. */
 export function coastCraftFigOf(pl: StubePlace): Fig | null {
   const { p, spot, slot } = pl, kid = p.age < 14, small = p.age < SWADDLE_AGE, f = p.sex === "f", ph = (p.id % 97) / 97 * 6.28;
@@ -233,7 +238,7 @@ export function coastCraftFigOf(pl: StubePlace): Fig | null {
   return null;
 }
 const COAST_CRAFT: Layout = { w: 1536, h: 1024, seat: coastCraftFigOf, slots: STUBE_SLOTS, glow: [[0.62, 0.76, 0.2, 1]] };
-const layoutOf = (k: StubeKind, way?: string) => (k === "patrician" || k === "townhouse" || k === "townhouse2" ? TALL : k === "handwerker" && way === "gateway" ? COAST_CRAFT : WIDE);
+const layoutOf = (k: StubeKind, way?: string) => (k === "patrician" && way !== "workshop" && way !== "gateway" ? PAT : k === "patrician" || k === "townhouse" || k === "townhouse2" ? TALL : k === "handwerker" && way === "gateway" ? COAST_CRAFT : WIDE);
 
 /** Farmhouse diorama: the painted room with exactly those residents the derived routine keeps at home. */
 export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang, onClose }: { seed: Seed; seeds: Seed[]; residents: Person[]; family: string; lang: Lang; onClose: () => void; kind?: StubeKind }) {

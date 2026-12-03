@@ -83,7 +83,7 @@ export const BODY_ANCHORS: Record<string, BodyAnchor> = {
 /** One place in a room picture (fractions of its width/height): floor line, and the seat top for seats.
  *  bench/chair are painted into the room; stool is the separate stool sprite standing on the floor. */
 export type Furniture = { x: number; floor: number; kind: "bench" | "stool" | "chair" | "floor" | "bed"; seat?: number };
-export type StubeLayoutKey = "wide" | "tall" | "coast";
+export type StubeLayoutKey = "wide" | "tall" | "coast" | "pat";
 const stool = (x: number, floor: number, seatH: number): Furniture => ({ x, floor, kind: "stool", seat: floor - seatH });
 export const FURNITURE: Record<StubeLayoutKey, Partial<Record<Exclude<StubeSpot, "out">, Furniture[]>>> = {
   wide: {
@@ -99,6 +99,16 @@ export const FURNITURE: Record<StubeLayoutKey, Partial<Record<Exclude<StubeSpot,
     desk: [{ x: 0.6, floor: 0.895, kind: "chair", seat: 0.859 }],
     // painted benches of the Dornse: front bench (0.61–0.80), short side bench left of the table
     table: [0.66, 0.76, 0.55, 0.71].map((x, i): Furniture => ({ x, floor: i === 2 ? 0.652 : 0.656, kind: "bench", seat: i === 2 ? 0.618 : 0.622 })),
+  },
+  // merchant's house, cross-section seen from the courtyard (patrician-room.webp, measured on the picture):
+  // Diele with hearth and Dornse on the ground floor, living room and bedchamber on the first storage floor
+  pat: {
+    bed: [{ x: 0.63, floor: 0.5814, kind: "bed" }, { x: 0.659, floor: 0.62, kind: "bed" }], // box bed (Butze), bedstead in front of it
+    hearth: [{ x: 0.21, floor: 0.93, kind: "floor" }], // beside the raised hearth, facing the cauldron
+    fire: [stool(0.42, 0.94, 0.0333)], // stool in the Diele, turned towards the hearth
+    desk: [{ x: 0.345, floor: 0.901, kind: "bench", seat: 0.8704 }], // painted bench at the desk in the Dornse
+    // in front of the family table: seat height chosen so the painted figures' feet stand on the floor line
+    table: [0.25, 0.39, 0.17, 0.33].map((x): Furniture => ({ x, floor: 0.6302, kind: "bench", seat: 0.5976 })),
   },
   coast: {
     bed: [{ x: 0.415, floor: 0.47, kind: "bed" }, { x: 0.455, floor: 0.47, kind: "bed" }],
