@@ -226,7 +226,7 @@ type Layout = { w: number; h: number; seat: (pl: StubePlace) => Fig | null; slot
 const WIDE: Layout = { w: 1536, h: 1024, seat: figOf, slots: STUBE_SLOTS, glow: [[0.42, 0.71, 0.38, 1]] };
 const TALL: Layout = { w: 1024, h: 1536, seat: tallFigOf, slots: PATRICIAN_SLOTS, glow: [[0.26, 0.84, 0.32, 1], [0.39, 0.6, 0.2, 0.5], [0.62, 0.36, 0.12, 0.35]], floors: [["loft", 0.04], ["chamber", 0.3], ["dornse", 0.495], ["diele", 0.685]] };
 /** Merchant's house from the courtyard (patrician-room.webp): storage lofts, living room and bedchamber, Diele with hearth and Dornse. */
-const PAT: Layout = { w: 1024, h: 1536, seat: patFigOf, slots: PATRICIAN_SLOTS, glow: [[0.132, 0.866, 0.32, 1], [0.3, 0.84, 0.12, 0.4], [0.25, 0.573, 0.14, 0.4]], floors: [["loft", 0.04], ["chamber", 0.49], ["diele", 0.66]] };
+const PAT: Layout = { w: 1024, h: 1536, seat: patFigOf, slots: PATRICIAN_SLOTS, glow: [[0.132, 0.866, 0.32, 1], [0.3, 0.84, 0.12, 0.4], [0.25, 0.573, 0.14, 0.4]], floors: [["loft", 0.04], ["living", 0.49], ["diele", 0.66]] };
 /** Coastal craftsman's Hanseatic gable house (1536×1024): chamber upstairs, Diele workshop with hearth below. */
 export function coastCraftFigOf(pl: StubePlace): Fig | null {
   const { p, spot, slot } = pl, kid = p.age < 14, small = p.age < SWADDLE_AGE, f = p.sex === "f", ph = (p.id % 97) / 97 * 6.28;
