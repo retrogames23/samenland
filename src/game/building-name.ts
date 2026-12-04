@@ -6,6 +6,7 @@ import { isCivicStage } from "./civic";
 import { DICT, type Lang } from "./i18n";
 import { AUSBAU } from "./lang/ausbau";
 import { CIVIC_T } from "./lang/civic";
+import { MONUMENT_STAGE } from "./lang/monument-stages";
 import { MONUMENT_BY_KIND, monumentChain, type Seed } from "./world";
 
 type Names = {
@@ -35,7 +36,8 @@ function monumentStepAt(seed: Seed, kind: string, now: number): { key: string; i
 /**
  * Display name of the building of `kind`. With the village and the time given, a building with stages names its stage:
  *  - Gemeindebauten: the kind is the stage ("spital2" → "Spital: Kapelle"), no village needed;
- *  - Prestigebauten: the step under construction, else the last finished one ("Dom: Chorbau & Hochaltar");
+ *  - Prestigebauten: the step under construction, else the last finished one ("Dom: Chorbau & Hochaltar"), named as
+ *    a thing ("Stadtturm: Fundament", lang/monument-stages.ts) where the build menu names the work ("Fundament legen");
  *  - Ausbaustufen (Backhaus, Herberge, Speicher): the highest paid step; the plain building has no stage name.
  * Without a stage (or without the village) it is the plain name; an unknown kind is returned as it is.
  */
@@ -49,7 +51,9 @@ export function buildingName(lang: Lang, kind: string, seed?: Seed | null, now =
   if (!seed) return base;
   const { sep } = split(lang, "spital1");
   const step = monumentStepAt(seed, kind, now),
-    stepName = step ? t.monuments[step.key]?.steps[step.i] : undefined;
+    stepName = step
+      ? (MONUMENT_STAGE[lang][step.key]?.[step.i] ?? t.monuments[step.key]?.steps[step.i])
+      : undefined;
   if (stepName) return `${base}${sep}${stepName}`;
   if ((AUSBAU_BASES as readonly string[]).includes(kind)) {
     const level = ausbauLevel(seed, kind as AusbauBase, now),

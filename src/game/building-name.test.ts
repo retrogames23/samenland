@@ -9,6 +9,7 @@ import { CHAINS } from "./goods";
 import { DICT, LANGS } from "./i18n";
 import { AUSBAU } from "./lang/ausbau";
 import { CIVIC_T } from "./lang/civic";
+import { MONUMENT_STAGE } from "./lang/monument-stages";
 import { MONUMENT_DEFS, MONUMENT_KEYS, monumentChain, type Seed } from "./world";
 
 const H = 3.6e6,
@@ -64,16 +65,14 @@ describe("Gebäudenamen im Baufenster, in der Kurzinfo und in der Warenkette", (
       b = chain[1]!;
     expect(b.start).toBe(a.done);
     // step 1 under construction
-    expect(buildingName("de", "belfry", s, a.done - 1)).toBe("Stadtturm: Fundament legen");
+    expect(buildingName("de", "belfry", s, a.done - 1)).toBe("Stadtturm: Fundament");
     // step 2 under construction from the moment step 1 stands
-    expect(buildingName("de", "belfry", s, a.done)).toBe("Stadtturm: Mauerwerk hochziehen");
-    expect(buildingName("de", "belfry", s, b.done - 1)).toBe("Stadtturm: Mauerwerk hochziehen");
+    expect(buildingName("de", "belfry", s, a.done)).toBe("Stadtturm: Mauerwerk");
+    expect(buildingName("de", "belfry", s, b.done - 1)).toBe("Stadtturm: Mauerwerk");
     // both stand, the third is not paid: the last finished step
-    expect(buildingName("de", "belfry", s, b.done + 30 * 24 * H)).toBe(
-      "Stadtturm: Mauerwerk hochziehen",
-    );
+    expect(buildingName("de", "belfry", s, b.done + 30 * 24 * H)).toBe("Stadtturm: Mauerwerk");
     // before the second step was paid, only the first counts
-    expect(buildingName("de", "belfry", s, T + H - 1)).toBe("Stadtturm: Fundament legen");
+    expect(buildingName("de", "belfry", s, T + H - 1)).toBe("Stadtturm: Fundament");
     // no step paid (a village without the monument), or no village given: the plain name
     expect(buildingName("de", "belfry", town([]), T)).toBe("Stadtturm");
     expect(buildingName("de", "belfry")).toBe("Stadtturm");
@@ -133,6 +132,88 @@ describe("Gebäudenamen im Baufenster, in der Kurzinfo und in der Warenkette", (
         `${buildingName(lang, "backhaus")}${sep}${AUSBAU[lang].steps["backhaus2"]![0]}`,
       );
     }
+  });
+
+  it("Abschnitte der Prestigebauten als Sache: „Stadtturm: Fundament“ statt „Fundament legen“; das Baumenü behält seine Texte", () => {
+    const de = DICT.de as unknown as { monuments: Record<string, { steps: string[] }> };
+    // the build menu is untouched
+    expect(de.monuments["belfry"]!.steps).toEqual([
+      "Fundament legen",
+      "Mauerwerk hochziehen",
+      "Glockenstube zimmern",
+      "Glocke weihen",
+    ]);
+    const at = (key: string, kind: string, i: number, lang: "de" | "en" = "de") => {
+      const s = town(
+        Array.from({ length: i + 1 }, (_, j) => ({
+          item: `${key}${j + 1}`,
+          at: T + j,
+          ...(j ? {} : { x: 303, y: 302 }),
+        })),
+      );
+      // at the moment step i+1 starts to rise (the steps before it stand)
+      return buildingName(
+        lang,
+        kind,
+        s,
+        monumentChain(s, key as keyof typeof MONUMENT_DEFS)[i]!.start,
+      );
+    };
+    expect([0, 1, 2, 3].map((i) => at("belfry", "belfry", i))).toEqual([
+      "Stadtturm: Fundament",
+      "Stadtturm: Mauerwerk",
+      "Stadtturm: Glockenstube",
+      "Stadtturm: Glockenweihe",
+    ]);
+    expect(DICT.de.site(at("belfry", "belfry", 0))).toBe("Stadtturm: Fundament im Bau");
+    expect([0, 1, 2].map((i) => at("theater", "theater", i))).toEqual([
+      "Tanzhaus: Fundament & Diele",
+      "Tanzhaus: Galerien",
+      "Tanzhaus: Dach & Spielmannsbühne",
+    ]);
+    expect([0, 1, 2, 3].map((i) => at("university", "university", i))).toEqual([
+      "Universität: Grundstein",
+      "Universität: Hörsäle",
+      "Universität: Arkadenhof & Bibliothek",
+      "Universität: Uhrturm & Promotion",
+    ]);
+    expect([0, 1, 2].map((i) => at("orangery", "orangery", i))).toEqual([
+      "Klostergarten: Beete",
+      "Klostergarten: Kreuzgang",
+      "Klostergarten: Brunnen & Heilkräuter",
+    ]);
+    expect([0, 1, 2].map((i) => at("harvest", "harvesthall", i))).toEqual([
+      "Erntedankhalle: Tenne",
+      "Erntedankhalle: Fachwerk",
+      "Erntedankhalle: Erntekrone",
+    ]);
+    expect([0, 1, 2].map((i) => at("guildtower", "guildtower", i))).toEqual([
+      "Zunftturm: Sockel",
+      "Zunftturm: Turmschaft",
+      "Zunftturm: Schieferhaube",
+    ]);
+    expect([0, 1, 2].map((i) => at("lighthouse", "lighthouse", i))).toEqual([
+      "Leuchtfeuerturm: Kaimauer",
+      "Leuchtfeuerturm: Turm",
+      "Leuchtfeuerturm: Leuchtfeuer",
+    ]);
+    // steps that already are things keep the menu text
+    expect(at("exchange", "exchange", 1)).toBe("Schütting: Arkadenhalle");
+    expect(at("cathedral", "factory", 1)).toBe("Dom: Chorbau & Hochaltar");
+    expect(at("belfry", "belfry", 0, "en")).toBe("Town tower: Foundation");
+    // the table fits the monuments: known keys only, one entry per step, a text or null
+    for (const lang of LANGS)
+      for (const [key, steps] of Object.entries(MONUMENT_STAGE[lang])) {
+        expect(MONUMENT_KEYS as string[], `${lang} ${key}`).toContain(key);
+        expect(steps, `${lang} ${key}`).toHaveLength(
+          MONUMENT_DEFS[key as keyof typeof MONUMENT_DEFS].n,
+        );
+        for (const st of steps)
+          expect(st === null || st.trim().length > 0, `${lang} ${key}`).toBe(true);
+        expect(Object.keys(MONUMENT_STAGE[lang]).sort(), lang).toEqual(
+          Object.keys(MONUMENT_STAGE.de).sort(),
+        );
+      }
   });
 
   it("Warenkette: die Weide heißt „Weide“, keine Art der Ketten erscheint als Kennung", () => {
