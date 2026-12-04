@@ -7,6 +7,7 @@ import { maxZoom } from "@/game/camera";
 import { personHit } from "@/game/hit";
 import { CharacterBadge, CharacterDetails } from "./hud/CharacterBadge";
 import { tileHits } from "@/game/disasters";
+import { GenderMark } from "@/components/gender-mark";
 import { BOOK } from "@/game/lang/book";
 import { PROSPERITY } from "@/game/lang/prosperity";
 import { ESTATE_TAX } from "@/game/prosperity";
@@ -3308,7 +3309,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <div className="space-y-1">
             <span className="block text-xs font-semibold text-foreground">{t.gender.label}</span>
             <div className="flex gap-1" role="radiogroup" aria-label={t.gender.label}>
-              {(["m", "w", "d"] as const).map((g) => <Button key={g} type="button" size="sm" className="flex-1 px-1" variant={form.gender === g ? "default" : "outline"} aria-pressed={form.gender === g} onClick={() => setForm({ ...form, gender: g })}>{t.gender[g]}</Button>)}
+              {(["m", "w", "d"] as const).map((g) => <Button key={g} type="button" size="sm" className="flex-1 gap-1 px-1" variant={form.gender === g ? "default" : "outline"} aria-pressed={form.gender === g} onClick={() => setForm({ ...form, gender: g })}><GenderMark g={g} />{t.gender[g]}</Button>)}
             </div>
             <span className="block text-[11px] leading-snug text-muted-foreground">{t.gender.hint}</span>
           </div>
