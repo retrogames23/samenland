@@ -8,7 +8,7 @@ import { personHit } from "@/game/hit";
 import { CharacterBadge, CharacterDetails } from "./hud/CharacterBadge";
 import { tileHits } from "@/game/disasters";
 import { GenderMark } from "@/components/gender-mark";
-import { BOOK } from "@/game/lang/book";
+import { BOOK, firstRules } from "@/game/lang/book";
 import { PROSPERITY } from "@/game/lang/prosperity";
 import { ESTATE_TAX } from "@/game/prosperity";
 import { AID_TALER, GIFT_TALER, sentToday, thankable, type Gift, type GiftKind } from "@/game/gifts";
@@ -4164,7 +4164,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {introOpen && (
         <Parchment image={ART["guide"]} title={book.first.title} later={book.first.go} onLater={() => setIntroOpen(false)}>
           <ol className="list-decimal space-y-2 ps-5 text-sm">
-            {book.first.rules.map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
+            {firstRules(book, (my ?? home)?.mayor_gender).map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
           <div className="mt-4 flex justify-center">
             <Button size="sm" variant="secondary" onClick={() => { setIntroOpen(false); setGuideOpen(true); }}>{book.first.more}</Button>
@@ -4174,7 +4174,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {guideOpen && (
         <Parchment wide image={ART["guide"]} title={book.title} later={t.guide.close} onLater={() => setGuideOpen(false)}>
           <ol className="list-decimal space-y-1 ps-5 text-sm">
-            {book.first.rules.map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
+            {firstRules(book, (my ?? home)?.mayor_gender).map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
           {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
             <section key={h} className="mt-4">
