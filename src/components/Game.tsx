@@ -3768,6 +3768,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         {settings && <div className="fixed inset-0 -z-10" aria-hidden onClick={() => setSettings(false)} />}
         {settings && (
           <Panel className="absolute end-0 top-full mt-2 w-64" inner="space-y-2 p-3 text-sm">
+            {/* its own close button: tapping the gear again also closes the menu, but not everyone finds that */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-sm text-foreground">{t.hud.settings}</span>
+              <button type="button" data-testid="settings-close" aria-label={t.hud.close} title={t.hud.close} onClick={() => setSettings(false)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+            </div>
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               {t.hud.language}
               <select value={lang} aria-label={t.hud.language} onChange={(e) => switchLang(e.target.value as Lang)}
