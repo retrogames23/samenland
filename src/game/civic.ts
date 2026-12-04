@@ -6,7 +6,8 @@
  *
  * A stage runs in three phases, one site per village at a time:
  *  1. Funding: the player opens the stage and confirms a Kontor budget — only a spending limit (the most Mark the
- *     material may cost at the Kontor), never paid or reserved in advance and never raised later. Then the player pays
+ *     material may cost at the Kontor), never paid or reserved in advance; it may be raised later, never lowered
+ *     (civic_raise_budget, migration 0155). Then the player pays
  *     the building price alone in instalments of their choice (purchase rows `<stage>:r<n>`). Money paid in is final.
  *  2. Material: from the first UTC day start after full funding, each day takes wood/stone from the store above
  *     CIVIC_KEEP, then from the shared daily quota (4 wood + 3 stone a day, saved up to 30 days) at the Kontor price,
@@ -136,6 +137,38 @@ export type CivicRow = {
   material_at: string | null;
   done_at: string | null;
 };
+/**
+ * The player's answer to "buy material at the Kontor?" when opening a stage — display only. What is stored is still one
+ * number, the limit (DB civic_open _budget): none = 0, full = civicBudgetMax, own = the typed amount (1 … max).
+ * null = no answer yet or an amount outside the range: the stage cannot be started.
+ */
+export type KontorChoice = "none" | "full" | "own";
+export const kontorChoiceBudget = (choice: KontorChoice | null | undefined, own: number, max: number): number | null =>
+  choice === "none" ? 0 : choice === "full" ? max : choice === "own" && Number.isInteger(own) && own >= 1 && own <= max ? own : null;
+
+/**
+ * Why the Kontor delivers nothing more to an open stage right now — display only, and only the cases that are certain
+ * from what the client sees (DB civic_day): no purchase chosen (limit 0), the building price not fully paid yet, the
+ * rest of the limit or the chest too small for one missing unit, the quota empty for everything that is missing.
+ * null: nothing is known to stop it (or no material is missing).
+ */
+export type KontorStop = "none" | "unpaid" | "limit" | "cash" | "quota";
+export function civicKontorStop(
+  row: Pick<CivicRow, "budget" | "kontor_spent" | "need_wood" | "need_stone" | "wood_got" | "stone_got" | "funded_at" | "material_at">,
+  site: TownWay | null, waage: boolean | number, quota: { wood: number; stone: number } | null, cash: number,
+): KontorStop | null {
+  const wood = row.need_wood - row.wood_got, stone = row.need_stone - row.stone_got;
+  if (row.material_at || (wood <= 0 && stone <= 0)) return null;
+  if (row.budget === 0) return "none";
+  if (!row.funded_at) return "unpaid";
+  // the cheapest single unit that is still missing, at today's Kontor price
+  const unit = Math.min(wood > 0 ? kontorCost({ wood: 1, stone: 0 }, site, waage) : Infinity, stone > 0 ? kontorCost({ wood: 0, stone: 1 }, site, waage) : Infinity);
+  if (row.budget - row.kontor_spent < unit) return "limit";
+  if (cash < unit) return "cash";
+  if (quota && (wood <= 0 || quota.wood <= 0) && (stone <= 0 || quota.stone <= 0)) return "quota";
+  return null;
+}
+
 export type CivicPhase = "funding" | "material" | "building" | "done";
 export function civicPhase(r: CivicRow, now: number): CivicPhase {
   if (!r.funded_at) return "funding";
