@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { applyMigration, buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "@/game/economy-since";
 import { RESOURCES_LAB_SINCE, RESOURCES_SINCE, resourcesSince } from "@/game/resources";
 import { GEMEINWESEN_LAB_SINCE, GEMEINWESEN_SINCE, gemeinwesenSince } from "@/game/gemeinwesen";
@@ -90,12 +90,14 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
   it("A2 Migration: genau die drei Schalter ändern ihre Definition; Rechte, Eigentümer und alle anderen Funktionen bleiben; zweimal einspielbar", async () => {
     const late = Date.now() >= Date.parse(CUT);
     if (late) {
-      // after the instant a database with public villages is refused (nothing may start backwards); the rest of this
-      // test then runs on the database without its public village, as a fresh environment would be
+      // after the instant a database with public villages is refused (nothing may start backwards) — and every database
+      // built from the journal has public villages (the three sample villages of migration 0000, see
+      // full-schema.pg.test.ts). The rest of this test then applies it the way it ran live, before the instant
+      // (test setup only: full-schema.testkit applyMigration), with the public village still in place.
       expect(await err(sql.unsafe(migration(TAG)))).toMatch(/Stichtag 2026-12-04 00:00 UTC ist erreicht/);
-      await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where id = ${pub}`; });
-    }
-    await sql.unsafe(migration(TAG));
+      expect(await since("resources_since", "europe")).toBe(OFF);
+      await applyMigration(sql, TAG);
+    } else await sql.unsafe(migration(TAG));
     await sql.unsafe(migration(COMPANION));
     await journal([TAG, COMPANION]);
     after = await fns(sql);
@@ -127,9 +129,11 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     expect(ECONOMY_PUBLIC_SINCE % 864e5).toBe(0);
   });
 
-  it("N1 Neuaufbau: alle Migrationen des Journals lassen sich auf einer leeren Datenbank der Reihe nach einspielen – ohne jede Hilfe", async () => {
+  it("N1 Neuaufbau: alle Migrationen des Journals lassen sich auf einer leeren Datenbank der Reihe nach einspielen (0182 und 0184 wie live vor dem Stichtag)", async () => {
     const name = `${DB}_neu`;
-    const u = await buildFullSchema(BASE!, name);   // every journal migration, files unchanged, no fixture
+    // every journal migration, files unchanged. Since the instant has passed, the kit applies 0182 and 0184 as they ran
+    // live — before it (applyMigration; why a plain rebuild stops at 0182 is shown in full-schema.pg.test.ts)
+    const u = await buildFullSchema(BASE!, name);
     const q = postgres(u, { max: 1, onnotice: () => {} });
     try {
       const at = async (f: string, r: string) => ((await q.unsafe(`select public.${f}($1) t`, [r]))[0]!["t"] as Date).toISOString();
@@ -148,6 +152,8 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     const u = await buildFullSchema(BASE!, name, tags[tags.indexOf(TAG) - 1]);
     const q = postgres(u, { max: 1, onnotice: () => {} });
     try {
+      // this test is about a database WITHOUT public villages: the journal's own sample villages (migration 0000) go first
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where realm is distinct from 'lab'`; });
       // as 0151 would leave it in a database built in 2027
       await q.unsafe(`create or replace function public.ankauf_since(_realm text) returns timestamptz language sql stable set search_path to 'public'
         as $f$ select case when _realm = 'lab' then '2027-03-10 00:00:00+00'::timestamptz else '2100-01-04 00:00:00+00'::timestamptz end $f$`);

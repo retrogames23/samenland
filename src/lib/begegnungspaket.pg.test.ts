@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { applyMigration, buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 import { ENCOUNTERS, PACK_ANSWERS, RES_PAUSE_DAYS, choiceOf, choicesOf, type EventKey } from "@/game/encounters";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
@@ -80,7 +80,8 @@ d("Begegnungspaket (0184)", () => {
     await journal(tags.slice(0, at));
     before = await fns(sql);
     vorher = await paket("01_vorher.sql");
-    await sql.unsafe(migration(TAG));
+    // as it ran live, before its public instant (test setup: the database holds the journal's sample public villages)
+    await applyMigration(sql, TAG);
     await sql.unsafe(migration(COMPANION));
     await journal([TAG, COMPANION]);
     after = await fns(sql);
