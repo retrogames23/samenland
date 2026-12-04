@@ -3686,11 +3686,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         }}
         onPointerLeave={(e) => { st.current.hover = null; setHover(null); if (e.pointerType === "mouse" && tileInfoRef.current) tileInfoRef.current.style.display = "none"; }}
       />
-      {/* top bar */}
-      <div ref={barRef} className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]">
+      {/* top bar. What it shows depends on the bar's own width (container queries, @[…]:), not on the window: when it
+          gets tight the least important parts drop out one by one — big attribute bars, chest limit, date, daily tax,
+          resident count — instead of wrapping into several lines or squeezing the village name and the buttons. */}
+      <div ref={barRef} className="@container pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]">
         <Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5">
           {my && <CharacterBadge seed={my} lang={lang} />}
-          <div className="min-w-0 shrink">
+          <div className="min-w-0 shrink @[44rem]:min-w-[5.5rem]">
             <div title={my ? TOWN_CHARACTER[lang].land[wayOf(my)] : undefined} className="-my-[0.34em] truncate py-[0.34em] ps-0.5 pe-1 font-display text-lg leading-none text-wood md:pe-3 md:text-2xl">{my ? my.name : "Samenland"}{my && <span className="ms-1.5 hidden text-sm text-muted-foreground sm:inline md:text-base">{onIsland(lang, realm)}</span>}</div>
             {my && <div className="truncate ps-0.5 text-[10px] leading-tight text-muted-foreground sm:hidden">{onIsland(lang, realm)}</div>}
             <div className="hidden truncate text-xs text-muted-foreground sm:block">
@@ -3702,7 +3704,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums md:gap-2 md:text-sm">
                 {(() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return (
                 <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${Math.max(0, cash)} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
-                  <span aria-hidden className="hidden h-4 w-4 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] md:grid md:h-5 md:w-5">
+                  <span aria-hidden className="hidden h-5 w-5 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] @[69rem]:grid">
                     {/* stylised Lübeck mark: the double-headed eagle */}
                     <svg viewBox="0 0 20 20" className="h-[78%] w-[78%]" fill="currentColor">
                       <circle cx="6.6" cy="4.6" r="1.6" /><circle cx="13.4" cy="4.6" r="1.6" />
@@ -3710,13 +3712,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       <path d="M8 6.2h4l.6 2.4 5.6-1.8-1.2 2.6 1 .4-2.2 1.6.6.6-3.2.8-.8 2.4 1.6 2.6h-1.6L10 15.8l-1.4 2H7l1.6-2.6-.8-2.4-3.2-.8.6-.6-2.2-1.6 1-.4-1.2-2.6 5.6 1.8z" />
                     </svg>
                   </span>
-                  {Math.max(0, cash).toLocaleString(LOCALE[lang])}<span className="font-normal text-muted-foreground"><span className="md:hidden"> {t.talerShort}</span><span className="hidden md:inline">/</span><span className="hidden md:inline"> {t.taler(cap)}</span></span>
+                  {Math.max(0, cash).toLocaleString(LOCALE[lang])}<span className="font-normal text-muted-foreground"><span className="@[69rem]:hidden"> {t.talerShort}</span><span className="hidden @[69rem]:inline">/</span><span className="hidden @[69rem]:inline"> {t.taler(cap)}</span></span>
                 </span>); })()}
                 <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} />
-                <span className="hidden text-xs font-normal text-primary sm:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
+                <span className="hidden whitespace-nowrap text-xs font-normal text-primary @[55rem]:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
               </div>
-              <div className="hidden text-sm sm:block">{t.people(residents)}</div>
-              <button type="button" title={t.goods.larder} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setLarderOpen(true)} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted lg:hidden md:px-1">
+              <div className="hidden whitespace-nowrap text-sm @[50rem]:block">{t.people(residents)}</div>
+              <button type="button" title={t.goods.larder} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setLarderOpen(true)} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted md:px-1 @[86rem]:hidden">
                 {(["food", "health", "wealth"] as const).map((k) => {
                   const Icon = k === "food" ? Wheat : k === "health" ? Heart : Coins;
                   return (
@@ -3727,8 +3729,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   );
                 })}
               </button>
-              {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="lg:hidden" />}
-              <div className="hidden gap-3 lg:flex">
+              {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="@[86rem]:hidden" />}
+              <div className="hidden shrink-0 gap-3 @[86rem]:flex">
                 {(["food", "health", "wealth"] as const).map((k) => (
                   <div key={k} className="w-24 text-xs" title={k === "food" && larder ? t.goods.food(larder.food, residents) : undefined}>
                     <div className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></div>
@@ -3741,11 +3743,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           ) : !userId ? (
             <Button size="sm" onClick={() => setAuthOpen(true)}><LogIn className="mr-1 h-4 w-4" />{t.signIn}</Button>
           ) : null}
-          <div className="ms-auto hidden text-end text-xs text-muted-foreground md:block">
+          <div className="ms-auto hidden shrink-0 whitespace-nowrap text-end text-xs text-muted-foreground @[60rem]:block">
             <div>{gameDate(now, LOCALE[lang])}</div>
             <div>{t.seasons[season]} · {new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}</div>
           </div>
-          <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
+          <div className="ms-auto flex shrink-0 items-center gap-1 @[60rem]:ms-0">
             <button type="button" aria-label={sound ? t.soundOff : t.soundOn} title={sound ? t.soundOff : t.soundOn} onClick={toggleSound} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
               {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
