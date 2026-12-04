@@ -652,3 +652,12 @@ export const CIVIC_T: Record<Lang, Text> = {
     },
   },
 };
+
+/** Name of the building a Gemeindebau stage belongs to — "Spital" for spital1…3, "Ratswaage" for waage1…2 — or null for
+ *  any other kind. It is the part before the colon of the chain's first stage name ("Spital: Krankensaal"); the tile
+ *  card and the tile strip show it instead of the raw kind. */
+export const civicKindName = (lang: Lang, kind: string): string | null => {
+  const m = /^(spital|waage)[1-9][0-9]*$/.exec(kind);
+  const first = m && (CIVIC_T[lang].stages as Record<string, [string, string] | undefined>)[`${m[1]}1`];
+  return first ? first[0].split(/\s*[:：]\s*/)[0]! : null;
+};

@@ -96,7 +96,7 @@ import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
-import { CIVIC_T } from "@/game/lang/civic";
+import { CIVIC_T, civicKindName } from "@/game/lang/civic";
 import { KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
@@ -424,7 +424,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const showTileInfo = (nt: [number, number], fade?: number) => {
     const box = tileInfoRef.current; if (!box || openCard.current) return;
     const f = tileFacts(nt[0], nt[1], st.current.seeds, clock(), isPlantedRare(st.current.plantings, nt[0], nt[1])), ti = TILEINFO[lang];
-    const head = f.kind ? `${t.kind[f.kind] ?? (t.kinds as Record<string, string>)[f.kind] ?? f.kind}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
+    const head = f.kind ? `${t.kind[f.kind] ?? (t.kinds as Record<string, string>)[f.kind] ?? civicKindName(lang, f.kind) ?? f.kind}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
     const parts = [head, ...(f.kind ? [t.terrain[f.terrain]] : []), ...f.animals.map((a) => ti.animals[a])];
     // a rebuild after fire or flood takes far longer than an ordinary site: say so, with the time left
     const eta = (ms: number) => (ms >= 3.6e6 ? t.etaH(Math.ceil(ms / 3.6e6)) : t.etaM(Math.max(1, Math.ceil(ms / 6e4))));
@@ -4504,7 +4504,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         })()}
         {place && (() => {
           const ins = inspectAt(place.x, place.y, seeds, clock()) ?? place;
-          const name = t.kind[ins.kind] ?? (t.kinds as Record<string, string>)[ins.kind] ?? ins.kind;
+          const name = t.kind[ins.kind] ?? (t.kinds as Record<string, string>)[ins.kind] ?? civicKindName(lang, ins.kind) ?? ins.kind;
           const list = (ps: Person[]) => ps.length ? (
             <ul className="mt-0.5 space-y-0.5">
               {ps.slice(0, 6).map((p) => (
