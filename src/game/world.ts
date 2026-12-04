@@ -1254,7 +1254,8 @@ export function specialSites(s: Seed): Map<number, Site> {
     if (best >= 0) { out.set(best, site(b.at)); if (big) coverBack(out, best % MAP, Math.floor(best / MAP), b.at, until); }
   }
   // auto: structureAt shows it only on a tile nothing else claims (it cannot see neighbouring villages from here)
-  if (oldQuarry) { const k = oldQuarrySpot(s, oldQuarry.at, out); if (k >= 0) out.set(k, { kind: "quarry", at: oldQuarry.at, auto: true }); }
+  // (once it is moved — Umsetzen, migration 0188 — the auto site ends like any other original site)
+  if (oldQuarry) { const k = oldQuarrySpot(s, oldQuarry.at, out), until = moved.has("steingrube") ? firstMove("steingrube") : undefined; if (k >= 0) out.set(k, { kind: "quarry", at: oldQuarry.at, auto: true, ...(until != null ? { until } : {}) }); }
   for (let i = 0; i < ms.length; i++) {
     const m = ms[i]!, kind = SPECIAL_KIND[m.item]!;
     const next = ms.slice(i + 1).find((o) => o.item === m.item);
