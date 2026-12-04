@@ -3,16 +3,23 @@
 -- Stellt den Zustand vor 0188 wieder her: entfernt Buchungs-Trigger, Tabellen und Funktionen der Variante C, setzt
 -- tax_spend_lock auf die Fassung aus 0052 zurück (Trigger nur BEFORE INSERT auf den fünf Ausgabetabellen) und stellt die
 -- Dorfsperre der sieben Funktionen wieder auf FOR UPDATE. Die Fachtabellen (purchases, gifts, …) werden nicht berührt;
--- verloren gehen nur die Schattendaten (village_accounts, village_money_events, village_reservations), die sich jederzeit
--- neu aufbauen lassen. Der Journal-Eintrag von 0188 bleibt stehen (wie bei den anderen Rücknahmen des Projekts).
--- Geprüft durch src/lib/variante-c.pg.test.ts ("Rücknahme"): danach gleicht jede Funktion, jeder Trigger und jede Tabelle
--- dem Schema ohne 0188.
+-- verloren gehen nur die Schattendaten (village_accounts, village_money_events), die sich jederzeit neu aufbauen lassen.
+--
+-- WIEDERHOLBAR: jede Anweisung ist für sich wiederholbar. Ein zweiter Lauf – oder ein Lauf in einer Datenbank, in der
+-- 0188 nie eingespielt war – ändert nichts. Deshalb taugt derselbe Inhalt (ohne die Zeilen BEGIN; und COMMIT;, weil
+-- drizzle jede Migration selbst in eine Transaktion legt) unverändert als Folgemigration.
+--
+-- JOURNAL: Dieses Skript fasst drizzle.__drizzle_migrations NICHT an. Der Eintrag von 0188 bleibt stehen und darf nicht
+-- gelöscht werden: drizzle vergleicht nur den JÜNGSTEN Eintrag mit dem `when` der Dateien; ist 0188 der jüngste und wird
+-- gelöscht, spielt der nächste Migrationslauf 0188 stillschweigend wieder ein. Der vollständige, umkehrbare Weg steht in
+-- docs/variante-c-schattenbetrieb.md, Abschnitt 6.
+-- Geprüft durch src/lib/variante-c.pg.test.ts (S4, S6): danach gleicht jede Funktion, jeder Trigger und jede Tabelle
+-- dem Schema ohne 0188; zweiter Lauf und Lauf ohne 0188 ändern nichts; 0188 lässt sich danach erneut einspielen.
 BEGIN;
 
 DO $do$
 DECLARE t text;
 BEGIN
-  IF to_regclass('public.village_money_events') IS NULL THEN RAISE EXCEPTION 'Variante C (0188) ist in dieser Datenbank nicht eingespielt'; END IF;
   FOREACH t IN ARRAY ARRAY['purchases','encounters','twin_works','building_moves','gifts','quest_claims','market_sales','referrals',
                            'village_visits','wonder_finds','princely_tasks','tax_receipts'] LOOP
     EXECUTE format('DROP TRIGGER IF EXISTS zz_money_book ON public.%I', t);
@@ -48,12 +55,14 @@ BEGIN
     IF oid_ IS NULL THEN RAISE EXCEPTION 'Rücknahme 0188: Funktion % fehlt', f.sig; END IF;
     nku := replace(f.stmt, 'FOR UPDATE;', 'FOR NO KEY UPDATE;');
     d := pg_get_functiondef(oid_);
+    -- schon zurückgestellt (oder 0188 nie eingespielt): die alte Anweisung steht genau einmal da, die neue nicht
+    IF position(nku in d) = 0 AND (length(d) - length(replace(d, f.stmt, ''))) / length(f.stmt) = 1 THEN CONTINUE; END IF;
     IF (length(d) - length(replace(d, nku, ''))) / length(nku) <> 1 THEN RAISE EXCEPTION 'Rücknahme 0188: Sperranweisung in % nicht genau einmal gefunden', f.sig; END IF;
     EXECUTE replace(d, nku, f.stmt);
   END LOOP;
 END $do$;
 
-DROP TABLE public.village_reservations, public.village_money_events, public.village_accounts;
+DROP TABLE IF EXISTS public.village_money_events, public.village_accounts;
 DO $do$
 DECLARE f record;
 BEGIN

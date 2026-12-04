@@ -11,10 +11,10 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0188 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '4afa35cc078c619179a6aac929e33e3e87d90e0eff1cba60c66469be8e8d032d') AS ok, '-' AS befund
+  SELECT '0188 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '92c30812133690306940b8bfb359df00c86c8b4e580029099469574a39ace7ae') AS ok, '-' AS befund
   UNION ALL
   SELECT 'die neuen Tabellen und Funktionen existieren noch nicht',
-         to_regclass('public.village_money_events') IS NULL AND to_regclass('public.village_accounts') IS NULL AND to_regclass('public.village_reservations') IS NULL
+         to_regclass('public.village_money_events') IS NULL AND to_regclass('public.village_accounts') IS NULL
          AND NOT EXISTS (SELECT 1 FROM pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace WHERE n.nspname = 'public' AND (f.proname LIKE 'money\_%' OR f.proname IN ('civic_cash_from_v2', 'village_money_events_keep'))),
          coalesce((SELECT string_agg(f.proname, ',') FROM pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace WHERE n.nspname = 'public' AND (f.proname LIKE 'money\_%' OR f.proname IN ('civic_cash_from_v2', 'village_money_events_keep'))), '-')
   UNION ALL

@@ -18,6 +18,7 @@
 // can be chosen freely; the lock and booking triggers of 0188 stay on. The session time zone is UTC: the existing chest
 // walk orders tax days by `created_at + make_interval(days => d)`, which depends on the session time zone across a
 // clock change (finding, docs/variante-c-schattenbetrieb.md) — under UTC, as on the hosted database, old and new agree.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -399,7 +400,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
   it("S2 Schattenbetrieb: keine bestehende Funktion liest oder schreibt die neuen Tabellen oder ruft die neuen Funktionen auf – Wächter und Lesefunktionen rechnen wie zuvor", async () => {
     const users = (
       await main`select p.oid::regprocedure::text s from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.prosrc ~ '(village_accounts|village_money_events|village_reservations|\\mmoney_[a-z_]+\\(|civic_cash_from_v2)'`
+      where n.nspname = 'public' and p.prosrc ~ '(village_accounts|village_money_events|\\mmoney_[a-z_]+\\(|civic_cash_from_v2)'`
     ).map((r) => r["s"] as string);
     expect(
       users.every((s) =>
@@ -443,6 +444,30 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       )[0]!["n"];
       expect(first, table).toBe("a_tax_spend_lock");
     }
+    // for INSERT, UPDATE and DELETE separately, on each of the twelve tables: the lock trigger is the first BEFORE ROW
+    // trigger and the booking trigger the last AFTER ROW trigger (PostgreSQL fires same-kind triggers in name order);
+    // there is no statement-level, INSTEAD OF or TRUNCATE trigger that could run around them
+    const order = await main`
+      select c.relname r, ev.name ev, (t.tgtype & 2) = 2 before, array_agg(t.tgname::text order by t.tgname) names
+        from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace ns on ns.oid = c.relnamespace,
+             (values ('INSERT', 4), ('DELETE', 8), ('UPDATE', 16)) ev(name, bit)
+       where ns.nspname = 'public' and not t.tgisinternal and c.relname = any (${MONEY_TABLES}) and (t.tgtype & ev.bit) = ev.bit
+       group by 1, 2, 3`;
+    expect(order).toHaveLength(MONEY_TABLES.length * 3 * 2);
+    for (const o of order) {
+      const names = o["names"] as string[];
+      if (o["before"]) expect(names[0], `${o["r"]} BEFORE ${o["ev"]}`).toBe("a_tax_spend_lock");
+      else expect(names[names.length - 1], `${o["r"]} AFTER ${o["ev"]}`).toBe("zz_money_book");
+      // for UPDATE and DELETE no other BEFORE trigger exists at all: nothing can alter the row after the lock was taken
+      if (o["before"] && o["ev"] !== "INSERT")
+        expect(names, `${o["r"]} BEFORE ${o["ev"]}`).toEqual(["a_tax_spend_lock"]);
+    }
+    expect(
+      (
+        await main`select count(*)::int n from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace ns on ns.oid = c.relnamespace
+          where ns.nspname = 'public' and not t.tgisinternal and c.relname = any (${MONEY_TABLES}) and ((t.tgtype & 1) = 0 or (t.tgtype & 64) = 64 or (t.tgtype & 32) = 32)`
+      )[0]!["n"],
+    ).toBe(0);
   });
 
   it("S4 Rücknahme: docs/sql/0188/03_ruecknahme.sql stellt jede Funktion (Definition, Rechte, Eigentümer), jeden Trigger und jede Tabelle des Schemas ohne 0188 wieder her; die Fachtabellen bleiben unberührt", async () => {
@@ -474,6 +499,55 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     // and booking works again as before
     await book(sql, v, "gift", now - H, 25, { other: w });
     expect((await sql`select count(*)::int n from public.gifts`)[0]!["n"]).toBe(2);
+  });
+
+  it("S6 Rücknahme ist wiederholbar und als Folgemigration tauglich: ein zweiter Lauf und ein Lauf in einer Datenbank ohne 0188 ändern nichts; danach lässt sich 0188 erneut einspielen und rechnet wie der Bestand", async () => {
+    const undo = readFileSync(
+      new globalThis.URL("../../docs/sql/0188/03_ruecknahme.sql", import.meta.url),
+      "utf8",
+    );
+    // as a migration: the same statements without the BEGIN; / COMMIT; lines, inside the migrator's own transaction
+    const asMigration = undo.replace(/^BEGIN;$/m, "").replace(/^COMMIT;$/m, "");
+    expect(asMigration).not.toMatch(/^(BEGIN|COMMIT);$/m);
+    expect(undo).not.toMatch(/^[^-\n]*__drizzle_migrations/m); // the journal is never touched (only named in comments)
+    const { sql } = await fresh("rueck2", PREV);
+    const before = await facts(sql),
+      now = await nowOf(sql);
+    await sql.begin((tx) => tx.unsafe(asMigration)); // never applied: no change
+    expect(await facts(sql)).toEqual(before);
+    await sql.unsafe(migration(TAG));
+    const v = await village(sql, now - 20 * D);
+    for (let i = 0; i < 8; i++)
+      await book(sql, v, i % 2 ? "purchase" : "quest", now - (10 - i) * D, 30 + i);
+    await sql.begin((tx) => tx.unsafe(asMigration));
+    expect(await facts(sql)).toEqual(before);
+    await sql.unsafe(undo); // second run
+    expect(await facts(sql)).toEqual(before);
+    await sql.unsafe(migration(TAG)); // re-entry
+    expect(await compare(sql, v, rng(41), now)).toEqual([]);
+  });
+
+  it("S7 Prüfpakete passen zur Migrationsdatei: der Journal-Hash (sha256 der Datei) steht in 01 und 02, die Rumpf-Hashes der acht Funktionen in 02 sind die der eingespielten Datenbank, die in 01 die des Schemas ohne 0188", async () => {
+    const read = (f: string) =>
+      readFileSync(new globalThis.URL("../../" + f, import.meta.url), "utf8");
+    const sha = createHash("sha256")
+      .update(read(`drizzle/migrations/${TAG}.sql`))
+      .digest("hex");
+    const pre = read("docs/sql/0188/01_vorher.sql"),
+      post = read("docs/sql/0188/02_nachher.sql");
+    expect(pre).toContain(sha);
+    expect(post).toContain(sha);
+    const { sql: old } = await fresh("alt2", PREV);
+    for (const [db, file] of [
+      [old, pre],
+      [main, post],
+    ] as const)
+      for (const f of [...LOCK_FUNCTIONS, "tax_spend_lock()"]) {
+        const md5 = (
+          await db`select md5(p.prosrc) m from pg_proc p where p.oid = to_regprocedure(${"public." + f})`
+        )[0]!["m"] as string;
+        expect(file, f).toContain(`'${md5}'`);
+      }
   });
 
   it("S5 Wiederholung: ein zweites Einspielen von 0188 wird abgelehnt und ändert nichts", async () => {
@@ -635,7 +709,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     ).rejects.toThrow(/immutable/);
     expect(await compare(main, v, rng(8), NOW)).toEqual([]);
   });
-  it("G4/T8 Suffix-Minimum und Reservierung: 500 → −450 → +400 ergibt bei t0 frei 50 (wie civic_cash_from); 30 reserviert → 20; Überreservierung abgelehnt; Wiederholung und Freigabe", async () => {
+  it("G4 Suffix-Minimum: 500 → −450 → +400 ergibt bei t0 frei 50, nach dem Tiefpunkt 450 – wie civic_cash_from; die Lesefunktionen des Bestands bleiben unberührt", async () => {
     const v = await young();
     await book(main, v, "quest", v.t(1), 340);
     await book(main, v, "purchase", v.t(3), 450);
@@ -646,26 +720,8 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
         await main`select public.civic_cash_from_v2(${v.id}, ${iso(v.t(h))}) c, public.civic_cash_from(${v.id}, ${iso(v.t(h))}) o`
       )[0]!;
     expect(await at(2)).toMatchObject({ c: 50, o: 50 });
-    expect((await main`select public.money_reserve(${v.id}, 30, 'test', 'r1') r`)[0]!["r"]).toBe(
-      true,
-    );
-    expect((await main`select public.money_reserve(${v.id}, 30, 'test', 'r1') r`)[0]!["r"]).toBe(
-      false,
-    );
-    expect(
-      (
-        await main`select balance, reserved, public.money_available(${v.id}) frei from public.village_accounts where seed_id = ${v.id}`
-      )[0],
-    ).toMatchObject({ balance: 450, reserved: 30, frei: 420 });
-    expect((await at(2))["c"]).toBe(20);
-    expect((await at(6))["c"]).toBe(420);
-    await expect(main`select public.money_reserve(${v.id}, 421, 'test', 'r2')`).rejects.toThrow(
-      /not enough money/,
-    );
-    expect((await main`select public.money_release(${v.id}, 'test', 'r1') r`)[0]!["r"]).toBe(true);
-    expect((await main`select public.money_available(${v.id}) f`)[0]!["f"]).toBe(450);
+    expect(await at(6)).toMatchObject({ c: 450, o: 450 });
     expect(await main`select * from public.money_verify(${v.id})`).toEqual([]);
-    // the old readers know nothing of reservations: shadow only
     expect((await main`select public.village_balance(${v.id}) b`)[0]!["b"]).toBe(450);
   });
   it("G3 Überfall-Untergrenze (unverändert wie im Bestand: bis null, nie darunter): bei 5 Mark in der Kasse ist der wirksame Verlust 5; nach einer rückdatierten Einnahme davor der volle", async () => {
@@ -704,6 +760,549 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       )[0]!["n"],
     ).toBe(0);
     expect(await compare(main, b, rng(11), NOW)).toEqual([]);
+  });
+
+  // ================================================================ U – UPDATE und DELETE ===================================
+  // Every money table, and above all the two-village tables gifts and referrals: a changed amount, instant or village and
+  // a deleted row. Proven each time: (1) which village rows the statement holds (asked from a second connection with
+  // NOWAIT while the transaction is open), (2) the old event is voided and the new one is the only live one,
+  // (3) balance, balance at sampled instants and civic_cash_from of every village involved equal the existing walk.
+  let u: Sql, uName: string, uNow: number, uHold: Sql, uProbe: Sql;
+  const uVillage = async (ageDays = 1.5) => {
+    const v = await village(u, uNow - ageDays * D);
+    return Object.assign(v, { t: (h: number) => v.created + h * H });
+  };
+  type Ev = { amount: number; at: number; live: boolean };
+  const hist = async (seed: string, key: string): Promise<Ev[]> =>
+    (
+      await u`select amount, occurred_at, voided_at is null live from public.village_money_events where seed_id = ${seed} and event_key = ${key} order by id`
+    ).map((r) => ({
+      amount: r["amount"] as number,
+      at: (r["occurred_at"] as Date).getTime(),
+      live: r["live"] as boolean,
+    }));
+  const liveOf = async (seed: string, key: string) => (await hist(seed, key)).filter((e) => e.live);
+  /** Runs one statement in an open transaction and reports which of the villages it holds locked, then commits. */
+  const holding = async (stmt: (c: Sql) => Promise<unknown>, vs: V[]): Promise<number[]> => {
+    const held: number[] = [];
+    await uHold.unsafe("begin");
+    try {
+      await stmt(uHold);
+      for (const v of vs) {
+        try {
+          await uProbe.begin(async (tx) => {
+            await tx`select 1 from public.seeds where id = ${v.id} for no key update nowait`;
+          });
+        } catch (e) {
+          if ((e as { code?: string }).code === "55P03") held.push(v.n);
+          else throw e;
+        }
+      }
+      await uHold.unsafe("commit");
+    } catch (e) {
+      await uHold.unsafe("rollback").catch(() => {});
+      throw e;
+    }
+    return held;
+  };
+  const agree = async (vs: V[], label: string) => {
+    let bad: string[] = [];
+    for (const v of vs)
+      bad = bad.concat(await compare(u, v, rng(v.n * 31 + label.length), uNow, 6));
+    expect(bad, label).toEqual([]);
+  };
+  const balances = async (vs: V[]) => {
+    const out: number[] = [];
+    for (const v of vs) out.push(await settle(u, v));
+    return out;
+  };
+  const ns = (...vs: V[]) => vs.map((v) => v.n).sort((x, y) => x - y);
+
+  describe("U UPDATE und DELETE auf den Geldtabellen", () => {
+    beforeAll(async () => {
+      ({ sql: u, name: uName } = await fresh("u"));
+      uNow = Math.floor(await nowOf(u));
+      uHold = connect(uName);
+      uProbe = connect(uName);
+      // the two clean-up triggers of 0159 stay ON here: they are part of what an UPDATE on gifts and referrals fires
+      await u.unsafe(
+        "alter table public.gifts enable trigger gifts_orphan_cleanup; alter table public.referrals enable trigger referrals_orphan_cleanup",
+      );
+    }, 600000);
+
+    it("U1 gifts: Betrag, Zeitpunkt, Empfänger, Absender, alles zugleich, zurück auf den Ausgangsstand, Absender NULL, Löschen – OLD- und NEW-Dörfer gesperrt, alte Ereignisse storniert, alle Projektionen wie der Bestand", async () => {
+      const a = await uVillage(),
+        b = await uVillage(),
+        c = await uVillage(),
+        e = await uVillage();
+      const all = [a, b, c, e];
+      const id = (await book(u, a, "gift", a.t(3), 40, { other: b }))!,
+        key = "g" + id;
+      expect(await balances(all)).toEqual([120, 200, 160, 160]);
+      await agree(all, "Ausgang");
+
+      // amount: both villages of the row are held; the old event of each is voided, the new one is the only live one
+      expect(
+        await holding((x) => x`update public.gifts set amount = 25 where id = ${id}`, all),
+      ).toEqual(ns(a, b));
+      expect(await balances(all)).toEqual([135, 185, 160, 160]);
+      expect(await hist(a.id, key)).toEqual([
+        { amount: -40, at: a.t(3), live: false },
+        { amount: -25, at: a.t(3), live: true },
+      ]);
+      expect(await hist(b.id, key)).toEqual([
+        { amount: 40, at: a.t(3), live: false },
+        { amount: 25, at: a.t(3), live: true },
+      ]);
+      await agree(all, "Betrag");
+
+      // instant
+      expect(
+        await holding(
+          (x) => x`update public.gifts set created_at = ${iso(a.t(1))} where id = ${id}`,
+          all,
+        ),
+      ).toEqual(ns(a, b));
+      expect(await liveOf(a.id, key)).toEqual([{ amount: -25, at: a.t(1), live: true }]);
+      expect(await liveOf(b.id, key)).toEqual([{ amount: 25, at: a.t(1), live: true }]);
+      expect((await hist(b.id, key)).filter((x) => !x.live)).toHaveLength(2);
+      await agree(all, "Zeitpunkt");
+
+      // receiver B → C: sender, old receiver and new receiver are held; B loses the booking, C gets it
+      expect(
+        await holding((x) => x`update public.gifts set to_seed = ${c.id} where id = ${id}`, all),
+      ).toEqual(ns(a, b, c));
+      expect(await balances(all)).toEqual([135, 160, 185, 160]);
+      expect(await liveOf(b.id, key)).toEqual([]);
+      expect(await liveOf(c.id, key)).toEqual([{ amount: 25, at: a.t(1), live: true }]);
+      await agree(all, "Empfänger");
+
+      // sender A → E
+      expect(
+        await holding((x) => x`update public.gifts set from_seed = ${e.id} where id = ${id}`, all),
+      ).toEqual(ns(a, c, e));
+      expect(await balances(all)).toEqual([160, 160, 185, 135]);
+      expect(await liveOf(a.id, key)).toEqual([]);
+      expect(await liveOf(e.id, key)).toEqual([{ amount: -25, at: a.t(1), live: true }]);
+      await agree(all, "Absender");
+
+      // everything in one statement: both villages, amount and instant — all four villages are held
+      expect(
+        await holding(
+          (x) =>
+            x`update public.gifts set from_seed = ${b.id}, to_seed = ${a.id}, amount = 40, created_at = ${iso(a.t(5))} where id = ${id}`,
+          all,
+        ),
+      ).toEqual(ns(a, b, c, e));
+      expect(await balances(all)).toEqual([200, 120, 160, 160]);
+      expect(await liveOf(c.id, key)).toEqual([]);
+      expect(await liveOf(e.id, key)).toEqual([]);
+      await agree(all, "alles zugleich");
+
+      // back to the very first state: a key that was voided before becomes live again, exactly once per village
+      await u`update public.gifts set from_seed = ${a.id}, to_seed = ${b.id}, created_at = ${iso(a.t(3))} where id = ${id}`;
+      expect(await balances(all)).toEqual([120, 200, 160, 160]);
+      expect(await liveOf(a.id, key)).toEqual([{ amount: -40, at: a.t(3), live: true }]);
+      expect(await liveOf(b.id, key)).toEqual([{ amount: 40, at: a.t(3), live: true }]);
+      await agree(all, "zurück");
+
+      // an UPDATE that moves no money (the note) takes no lock and books nothing
+      const before = JSON.stringify([await hist(a.id, key), await hist(b.id, key)]);
+      expect(
+        await holding((x) => x`update public.gifts set kind = 'aid' where id = ${id}`, all),
+      ).toEqual([]);
+      expect(JSON.stringify([await hist(a.id, key), await hist(b.id, key)])).toBe(before);
+
+      // sender set to NULL while the village still exists: the sender's booking goes, the receiver keeps it
+      expect(
+        await holding((x) => x`update public.gifts set from_seed = null where id = ${id}`, all),
+      ).toEqual(ns(a, b));
+      expect(await balances(all)).toEqual([160, 200, 160, 160]);
+      await agree(all, "Absender NULL");
+
+      // delete
+      expect(await holding((x) => x`delete from public.gifts where id = ${id}`, all)).toEqual(
+        ns(b),
+      );
+      expect(await balances(all)).toEqual([160, 160, 160, 160]);
+      for (const v of all) expect(await liveOf(v.id, key), "Dorf " + v.n).toEqual([]);
+      await agree(all, "gelöscht");
+    });
+
+    it("U2 referrals: Betrag, Zeitpunkt, Werber, Geworbener, Geworbener NULL, Löschen – beide Seiten erhalten die Prämie; OLD- und NEW-Dörfer gesperrt, alte Ereignisse storniert, Projektionen wie der Bestand", async () => {
+      const a = await uVillage(),
+        b = await uVillage(),
+        c = await uVillage(),
+        e = await uVillage();
+      const all = [a, b, c, e];
+      const id = (await book(u, a, "referral", a.t(2), 50, { other: b }))!,
+        key = "f" + id;
+      expect(await balances(all)).toEqual([210, 210, 160, 160]);
+      await agree(all, "Ausgang");
+
+      expect(
+        await holding((x) => x`update public.referrals set reward = 30 where id = ${id}`, all),
+      ).toEqual(ns(a, b));
+      expect(await balances(all)).toEqual([190, 190, 160, 160]);
+      for (const v of [a, b])
+        expect(await hist(v.id, key)).toEqual([
+          { amount: 50, at: a.t(2), live: false },
+          { amount: 30, at: a.t(2), live: true },
+        ]);
+      await agree(all, "Betrag");
+
+      expect(
+        await holding(
+          (x) => x`update public.referrals set created_at = ${iso(a.t(4))} where id = ${id}`,
+          all,
+        ),
+      ).toEqual(ns(a, b));
+      for (const v of [a, b])
+        expect(await liveOf(v.id, key)).toEqual([{ amount: 30, at: a.t(4), live: true }]);
+      await agree(all, "Zeitpunkt");
+
+      expect(
+        await holding(
+          (x) => x`update public.referrals set referrer_seed = ${c.id} where id = ${id}`,
+          all,
+        ),
+      ).toEqual(ns(a, b, c));
+      expect(await balances(all)).toEqual([160, 190, 190, 160]);
+      expect(await liveOf(a.id, key)).toEqual([]);
+      await agree(all, "Werber");
+
+      expect(
+        await holding(
+          (x) => x`update public.referrals set referee_seed = ${e.id} where id = ${id}`,
+          all,
+        ),
+      ).toEqual(ns(b, c, e));
+      expect(await balances(all)).toEqual([160, 160, 190, 190]);
+      expect(await liveOf(b.id, key)).toEqual([]);
+      await agree(all, "Geworbener");
+
+      expect(
+        await holding(
+          (x) =>
+            x`update public.referrals set referrer_seed = ${a.id}, referee_seed = ${b.id}, reward = 45, created_at = ${iso(a.t(6))} where id = ${id}`,
+          all,
+        ),
+      ).toEqual(ns(a, b, c, e));
+      expect(await balances(all)).toEqual([205, 205, 160, 160]);
+      await agree(all, "alles zugleich");
+
+      expect(
+        await holding(
+          (x) => x`update public.referrals set referee_seed = null where id = ${id}`,
+          all,
+        ),
+      ).toEqual(ns(a, b));
+      expect(await balances(all)).toEqual([205, 160, 160, 160]);
+      await agree(all, "Geworbener NULL");
+
+      expect(await holding((x) => x`delete from public.referrals where id = ${id}`, all)).toEqual(
+        ns(a),
+      );
+      expect(await balances(all)).toEqual([160, 160, 160, 160]);
+      for (const v of all) expect(await liveOf(v.id, key), "Dorf " + v.n).toEqual([]);
+      await agree(all, "gelöscht");
+    });
+
+    type Case = {
+      kind: Kind;
+      table: string;
+      prefix: string;
+      amount: string;
+      sign: 1 | -1;
+      time: string;
+      seed: string;
+    };
+    const CASES: Case[] = [
+      {
+        kind: "purchase",
+        table: "purchases",
+        prefix: "p",
+        amount: "cost",
+        sign: -1,
+        time: "created_at",
+        seed: "seed_id",
+      },
+      {
+        kind: "encounter",
+        table: "encounters",
+        prefix: "e",
+        amount: "cost",
+        sign: -1,
+        time: "created_at",
+        seed: "seed_id",
+      },
+      {
+        kind: "twin",
+        table: "twin_works",
+        prefix: "t",
+        amount: "cost",
+        sign: -1,
+        time: "created_at",
+        seed: "seed_id",
+      },
+      {
+        kind: "move",
+        table: "building_moves",
+        prefix: "b",
+        amount: "cost",
+        sign: -1,
+        time: "created_at",
+        seed: "seed_id",
+      },
+      {
+        kind: "quest",
+        table: "quest_claims",
+        prefix: "q",
+        amount: "reward",
+        sign: 1,
+        time: "created_at",
+        seed: "seed_id",
+      },
+      {
+        kind: "market",
+        table: "market_sales",
+        prefix: "m",
+        amount: "reward",
+        sign: 1,
+        time: "created_at",
+        seed: "seed_id",
+      },
+      {
+        kind: "visit",
+        table: "village_visits",
+        prefix: "v",
+        amount: "reward",
+        sign: 1,
+        time: "created_at",
+        seed: "visitor_seed",
+      },
+      {
+        kind: "wonder",
+        table: "wonder_finds",
+        prefix: "o",
+        amount: "reward",
+        sign: 1,
+        time: "created_at",
+        seed: "seed_id",
+      },
+      {
+        kind: "princely",
+        table: "princely_tasks",
+        prefix: "z",
+        amount: "reward",
+        sign: 1,
+        time: "done_at",
+        seed: "seed_id",
+      },
+    ];
+    for (const k of CASES)
+      it(`U3 ${k.table}: Betrag, Zeitpunkt und Dorf geändert, Zeile gelöscht – Sperren, Storno und Projektion`, async () => {
+        const v = await uVillage(6.5),
+          w = await uVillage(6.5),
+          other = await uVillage(6.5);
+        const all = [v, w, other];
+        const t0 = v.t(30),
+          id = (await book(u, v, k.kind, t0, 40, { other }))!,
+          key = k.prefix + id;
+        expect(await liveOf(v.id, key)).toEqual([{ amount: k.sign * 40, at: t0, live: true }]);
+        await agree(all, "angelegt");
+
+        expect(
+          await holding(
+            (x) => x.unsafe(`update public.${k.table} set ${k.amount} = 47 where id = '${id}'`),
+            all,
+          ),
+        ).toEqual(ns(v));
+        expect(await hist(v.id, key)).toEqual([
+          { amount: k.sign * 40, at: t0, live: false },
+          { amount: k.sign * 47, at: t0, live: true },
+        ]);
+        await agree(all, "Betrag");
+
+        const t1 = v.t(50);
+        expect(
+          await holding(
+            (x) =>
+              x.unsafe(`update public.${k.table} set ${k.time} = '${iso(t1)}' where id = '${id}'`),
+            all,
+          ),
+        ).toEqual(ns(v));
+        expect(await liveOf(v.id, key)).toEqual([{ amount: k.sign * 47, at: t1, live: true }]);
+        await agree(all, "Zeitpunkt");
+
+        expect(
+          await holding(
+            (x) =>
+              x.unsafe(`update public.${k.table} set ${k.seed} = '${w.id}' where id = '${id}'`),
+            all,
+          ),
+        ).toEqual(ns(v, w));
+        expect(await liveOf(v.id, key)).toEqual([]);
+        expect(await liveOf(w.id, key)).toEqual([{ amount: k.sign * 47, at: t1, live: true }]);
+        await agree(all, "Dorf");
+
+        expect(
+          await holding((x) => x.unsafe(`delete from public.${k.table} where id = '${id}'`), all),
+        ).toEqual(ns(w));
+        expect(await liveOf(w.id, key)).toEqual([]);
+        expect((await hist(w.id, key)).filter((x) => !x.live)).toHaveLength(1);
+        await agree(all, "gelöscht");
+      });
+
+    it("U3 tax_receipts: Betrag, Steuertag und Dorf geändert, Beleg gelöscht – Sperren, Storno und Projektion", async () => {
+      const v = await uVillage(6.5),
+        w = await uVillage(6.5);
+      const all = [v, w],
+        key = (day: number) => "d" + String(day).padStart(6, "0");
+      await book(u, v, "tax", 0, 40, { day: 2 });
+      expect(await liveOf(v.id, key(2))).toEqual([
+        { amount: 40, at: v.created + 2 * D, live: true },
+      ]);
+      await agree(all, "angelegt");
+      expect(
+        await holding(
+          (x) => x`update public.tax_receipts set income = 47 where seed_id = ${v.id} and day = 2`,
+          all,
+        ),
+      ).toEqual(ns(v));
+      expect(await hist(v.id, key(2))).toEqual([
+        { amount: 40, at: v.created + 2 * D, live: false },
+        { amount: 47, at: v.created + 2 * D, live: true },
+      ]);
+      await agree(all, "Betrag");
+      expect(
+        await holding(
+          (x) => x`update public.tax_receipts set day = 4 where seed_id = ${v.id} and day = 2`,
+          all,
+        ),
+      ).toEqual(ns(v));
+      expect(await liveOf(v.id, key(2))).toEqual([]);
+      expect(await liveOf(v.id, key(4))).toEqual([
+        { amount: 47, at: v.created + 4 * D, live: true },
+      ]);
+      await agree(all, "Steuertag");
+      expect(
+        await holding(
+          (x) =>
+            x`update public.tax_receipts set seed_id = ${w.id} where seed_id = ${v.id} and day = 4`,
+          all,
+        ),
+      ).toEqual(ns(v, w));
+      expect(await liveOf(v.id, key(4))).toEqual([]);
+      expect(await liveOf(w.id, key(4))).toEqual([
+        { amount: 47, at: w.created + 4 * D, live: true },
+      ]);
+      await agree(all, "Dorf");
+      expect(
+        await holding(
+          (x) => x`delete from public.tax_receipts where seed_id = ${w.id} and day = 4`,
+          all,
+        ),
+      ).toEqual(ns(w));
+      expect(await liveOf(w.id, key(4))).toEqual([]);
+      await agree(all, "gelöscht");
+    });
+
+    it("U4 Gebäudekäufe wirken über ihren Preis hinaus: eine Truhe (auch mit Preis 0, also ohne Geldereignis) rückdatiert, umdatiert, einem anderen Dorf zugeordnet, gelöscht – der Deckel beider Dörfer folgt; ebenso eine Wache (Überfälle)", async () => {
+      const v = await uVillage(),
+        w = await uVillage();
+      await book(u, v, "quest", v.t(2), 2000);
+      await book(u, w, "quest", w.t(4), 3000);
+      expect(await balances([v, w])).toEqual([1200, 1200]);
+      const chest = (await book(u, v, "purchase", v.t(1), 0, { item: "chest2" }))!;
+      expect(await balances([v, w])).toEqual([2160, 1200]);
+      await agree([v, w], "Truhe rückdatiert");
+      expect(
+        await holding(
+          (x) => x`update public.purchases set created_at = ${iso(v.t(3))} where id = ${chest}`,
+          [v, w],
+        ),
+      ).toEqual(ns(v));
+      expect(await balances([v, w])).toEqual([1200, 1200]);
+      await agree([v, w], "Truhe umdatiert");
+      expect(
+        await holding(
+          (x) =>
+            x`update public.purchases set seed_id = ${w.id}, user_id = ${w.user} where id = ${chest}`,
+          [v, w],
+        ),
+      ).toEqual(ns(v, w));
+      expect(await balances([v, w])).toEqual([1200, 3160]);
+      await agree([v, w], "Truhe anderes Dorf");
+      expect(
+        await holding((x) => x`delete from public.purchases where id = ${chest}`, [v, w]),
+      ).toEqual(ns(w));
+      expect(await balances([v, w])).toEqual([1200, 1200]);
+      await agree([v, w], "Truhe gelöscht");
+
+      // a guard halves raid losses from its purchase on: moving it to another village changes the raids of BOTH
+      const g = await village(u, SINCE_MS - 30 * D),
+        h = await village(u, SINCE_MS - 30 * D);
+      await settle(u, g);
+      await settle(u, h);
+      const raids = async (x: V) =>
+        (
+          await u`select coalesce(sum(amount), 0)::int s from public.village_money_events where seed_id = ${x.id} and kind = 'raid' and voided_at is null`
+        )[0]!["s"] as number;
+      const [g0, h0] = [await raids(g), await raids(h)];
+      expect(g0).toBeGreaterThan(0);
+      expect(h0).toBeGreaterThan(0);
+      const guard = (await book(u, g, "purchase", SINCE_MS + H, 80, { item: "guard" }))!;
+      expect(await raids(g)).toBeLessThan(g0);
+      await agree([g, h], "Wache rückdatiert");
+      await u`update public.purchases set seed_id = ${h.id}, user_id = ${h.user} where id = ${guard}`;
+      expect(await raids(g)).toBe(g0);
+      expect(await raids(h)).toBeLessThan(h0);
+      await agree([g, h], "Wache anderes Dorf");
+      await u`delete from public.purchases where id = ${guard}`;
+      expect([await raids(g), await raids(h)]).toEqual([g0, h0]);
+      await agree([g, h], "Wache gelöscht");
+    });
+
+    it("U5 Dorf aufgegeben (Fremdschlüssel-Folgen von 0159: Absender, Werber, besuchtes Dorf, Partner werden NULL): die Buchungen des anderen Dorfes bleiben, und das Aufgeben wartet NICHT auf dessen Sperre; sind beide Seiten fort, räumt 0159 die Zeile ab", async () => {
+      const a = await uVillage(),
+        b = await uVillage();
+      const g1 = (await book(u, a, "gift", a.t(3), 40, { other: b }))!;
+      const g2 = (await book(u, b, "gift", a.t(4), 25, { other: a }))!;
+      await book(u, a, "referral", a.t(5), 50, { other: b });
+      await book(u, b, "visit", a.t(6), 12, { other: a });
+      await book(u, b, "twin", a.t(7), 30, { other: a });
+      expect(await balances([a, b])).toEqual([160 - 40 + 25 + 50, 160 + 40 - 25 + 50 + 12 - 30]);
+      await agree([a, b], "vorher");
+      // another transaction holds B's village lock for the whole time
+      await uHold.unsafe("begin");
+      await uHold`select public.money_lock(${b.id})`;
+      try {
+        await uProbe.begin(async (tx) => {
+          await tx.unsafe("set local lock_timeout = '3s'");
+          await tx`delete from public.seeds where id = ${a.id}`;
+        });
+      } finally {
+        await uHold.unsafe("rollback");
+      }
+      expect((await u`select count(*)::int n from public.seeds where id = ${a.id}`)[0]!["n"]).toBe(
+        0,
+      );
+      expect(await balances([b])).toEqual([207]);
+      expect(
+        (
+          await u`select count(*)::int n from public.village_money_events where seed_id = ${a.id}`
+        )[0]!["n"],
+      ).toBe(0);
+      expect(
+        (await u`select count(*)::int n from public.gifts where id in (${g1}, ${g2})`)[0]!["n"],
+      ).toBe(2);
+      await agree([b], "nach dem Aufgeben");
+      await u`delete from public.seeds where id = ${b.id}`;
+      expect(
+        (await u`select count(*)::int n from public.gifts where id in (${g1}, ${g2})`)[0]!["n"],
+      ).toBe(0);
+    });
   });
 
   // ================================================================ I – Idempotenz, Abbruch ==================================
@@ -1097,19 +1696,14 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
         "authenticated",
         `insert into public.village_money_events (seed_id, seq, occurred_at, rank, event_key, kind, amount) values ('${v.id}', 999, now(), 2, 'x', 'x', 5000)`,
       ],
-      [
-        "authenticated",
-        `insert into public.village_reservations (seed_id, amount, purpose, ref) values ('${v.id}', 1, 'x', 'y')`,
-      ],
       ["authenticated", `select public.money_put('${v.id}', 'x', 'x', now(), 2, 5000)`],
-      ["authenticated", `select public.money_reserve('${w.id}', 10, 'x', 'y')`],
       ["authenticated", `select public.civic_cash_from_v2('${w.id}', now())`],
       ["authenticated", `select public.money_project('${v.id}', now())`],
       ["authenticated", `select public.money_import('${w.id}')`],
       ["authenticated", `select public.money_settle('${v.id}')`],
       ["authenticated", `select public.money_fingerprint('${w.id}', true)`],
       ["anon", "select * from public.village_accounts"],
-      ["anon", `select public.money_available('${v.id}')`],
+      ["anon", `select public.money_balance_at('${v.id}', now())`],
       ["anon", "select * from public.village_money_events"],
     ] as const)
       expect(await as(role, v.user, q), q).toMatch(/^DENIED .*permission denied/);
@@ -1125,7 +1719,14 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     const fns =
       await main`select p.proname, coalesce(p.proconfig::text, '') cfg, pg_get_userbyid(p.proowner) owner, has_function_privilege('anon', p.oid, 'execute') anon, has_function_privilege('authenticated', p.oid, 'execute') auth
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'money\\_%' or p.proname in ('civic_cash_from_v2', 'tax_spend_lock', 'village_money_events_keep'))`;
-    expect(fns.length).toBeGreaterThanOrEqual(20);
+    expect(fns.length).toBe(19); // 18 new functions + tax_spend_lock
+    // the reservation mechanic belongs to the later market package and is not part of this migration
+    expect(
+      (
+        await main`select (to_regclass('public.village_reservations') is null and not exists (select 1 from pg_proc where proname in ('money_reserve', 'money_release', 'money_available'))
+          and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'village_accounts' and column_name = 'reserved')) ok`
+      )[0]!["ok"],
+    ).toBe(true);
     expect(
       fns
         .filter(
@@ -1136,8 +1737,8 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     expect(new Set(fns.map((f) => f["owner"])).size).toBe(1);
     expect(
       (
-        await main`select relname from pg_class where relname in ('village_accounts', 'village_money_events', 'village_reservations') and relrowsecurity`
+        await main`select relname from pg_class where relname in ('village_accounts', 'village_money_events') and relrowsecurity`
       ).length,
-    ).toBe(3);
+    ).toBe(2);
   });
 });

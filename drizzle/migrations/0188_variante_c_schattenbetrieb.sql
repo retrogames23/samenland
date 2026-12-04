@@ -37,7 +37,6 @@ CREATE TABLE public.village_accounts (
   seed_id         uuid PRIMARY KEY REFERENCES public.seeds(id) ON DELETE CASCADE,
   balance         integer NOT NULL DEFAULT 0,          -- Kontostand = greatest(0, raw_balance), wie village_balance
   raw_balance     integer NOT NULL DEFAULT 0,          -- Stand des Kassengangs ohne Schluss-Untergrenze
-  reserved        integer NOT NULL DEFAULT 0 CHECK (reserved >= 0),
   last_seq        bigint  NOT NULL DEFAULT 0,          -- Zähler je Dorf; die Zeile ist zugleich die Sequenzsperre
   imported_at     timestamptz,                         -- Altbestand übernommen (money_import)
   derived_through timestamptz,                         -- Überfälle und Mitgiften bis hierhin abgeglichen
@@ -71,30 +70,17 @@ CREATE UNIQUE INDEX village_money_events_live_key ON public.village_money_events
 -- Reihenfolge des Kassengangs (ORDER BY t, r, k in 0118)
 CREATE INDEX village_money_events_order ON public.village_money_events (seed_id, occurred_at, rank, event_key) WHERE voided_at IS NULL;
 
-CREATE TABLE public.village_reservations (
-  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  seed_id     uuid NOT NULL REFERENCES public.seeds(id) ON DELETE CASCADE,
-  amount      integer NOT NULL CHECK (amount > 0),
-  purpose     text NOT NULL,
-  ref         text NOT NULL,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  released_at timestamptz,
-  UNIQUE (seed_id, purpose, ref)
-);
-
 ALTER TABLE public.village_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.village_money_events ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.village_reservations ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.village_accounts, public.village_money_events, public.village_reservations FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON public.village_accounts, public.village_money_events, public.village_reservations TO authenticated;
-GRANT ALL ON public.village_accounts, public.village_money_events, public.village_reservations TO service_role;
+REVOKE ALL ON public.village_accounts, public.village_money_events FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.village_accounts, public.village_money_events TO authenticated;
+GRANT ALL ON public.village_accounts, public.village_money_events TO service_role;
 REVOKE ALL ON SEQUENCE public.village_money_events_id_seq FROM PUBLIC, anon, authenticated;
 CREATE POLICY "Owners read their account" ON public.village_accounts FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.seeds s WHERE s.id = village_accounts.seed_id AND s.user_id = auth.uid()));
 CREATE POLICY "Owners read their money events" ON public.village_money_events FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.seeds s WHERE s.id = village_money_events.seed_id AND s.user_id = auth.uid()));
-CREATE POLICY "Owners read their reservations" ON public.village_reservations FOR SELECT TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.seeds s WHERE s.id = village_reservations.seed_id AND s.user_id = auth.uid()));
+
 
 -- Eingangsdaten eines Ereignisses sind unveränderlich; nur Projektion und Storno dürfen geschrieben werden.
 CREATE FUNCTION public.village_money_events_keep() RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public' AS $$
@@ -414,6 +400,18 @@ END $$;
 CREATE OR REPLACE FUNCTION public.tax_spend_lock() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE j jsonb; ids uuid[] := '{}'; s uuid;
 BEGIN
+  -- Eine Änderung, die kein Geld bewegt, sperrt nichts (wie vor 0188, als es für UPDATE keinen Sperr-Trigger gab). Das
+  -- betrifft vor allem die Fremdschlüssel-Folgen beim Aufgeben eines Dorfes (0159: from_seed/to_seed, referrer_seed/
+  -- referee_seed, visited_seed, partner_id werden NULL): die Buchung des ANDEREN Dorfes bleibt, wie sie ist. Ohne diese
+  -- Ausnahme nähme das Aufgeben eines Dorfes die Sperren aller Dörfer, mit denen es je zu tun hatte, in beliebiger
+  -- Reihenfolge. Geld bewegt eine Änderung, wenn sich die Geldereignisse der Zeile (money_rows) oder ihr Anteil am
+  -- Eröffnungswert (money_early) unterscheiden, und immer, wenn sie einen Gebäudekauf betrifft (Truhen, Wache, Versorgung).
+  IF TG_OP = 'UPDATE' AND NOT (TG_TABLE_NAME = 'purchases' AND position(':' in coalesce(to_jsonb(OLD)->>'item', ':')) * position(':' in coalesce(to_jsonb(NEW)->>'item', ':')) = 0)
+     AND NOT EXISTS ((SELECT * FROM public.money_rows(TG_TABLE_NAME, to_jsonb(OLD)) EXCEPT SELECT * FROM public.money_rows(TG_TABLE_NAME, to_jsonb(NEW)))
+                     UNION ALL (SELECT * FROM public.money_rows(TG_TABLE_NAME, to_jsonb(NEW)) EXCEPT SELECT * FROM public.money_rows(TG_TABLE_NAME, to_jsonb(OLD))))
+     AND NOT EXISTS (SELECT public.money_early(TG_TABLE_NAME, to_jsonb(OLD)) UNION SELECT public.money_early(TG_TABLE_NAME, to_jsonb(NEW))) THEN
+    RETURN NEW;
+  END IF;
   FOREACH j IN ARRAY ARRAY[CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) END, CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) END] LOOP
     IF j IS NULL THEN CONTINUE; END IF;
     ids := ids || CASE TG_TABLE_NAME
@@ -435,7 +433,7 @@ REVOKE ALL ON FUNCTION public.tax_spend_lock() FROM PUBLIC, anon, authenticated;
 -- NACH der Zeile: die Geldereignisse der Zeile auf Soll bringen und neu projizieren.
 CREATE FUNCTION public.money_book() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE o jsonb := CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) END; nw jsonb := CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) END;
-  x record; h timestamptz; hits jsonb := '{}'; k text;
+  x record; h timestamptz; h0 timestamptz; hits jsonb := '{}'; k text;
 BEGIN
   -- Ereignisse, die es nach der Änderung nicht mehr gibt
   FOR x IN SELECT m.seed, m.key FROM public.money_rows(TG_TABLE_NAME, o) m
@@ -458,14 +456,19 @@ BEGIN
   END LOOP;
   -- Ein Gebäudekauf, der nicht "jetzt" datiert ist oder geändert/gelöscht wird, kann Mitgiften und Überfälle der
   -- Vergangenheit ändern (Wache, Versorgungsbauten, Wohlstand). Reine Geldzeilen (ankauf:…, …:k…, …:r…, stift:…) nicht.
-  IF TG_TABLE_NAME = 'purchases' AND position(':' in coalesce(nw, o)->>'item') = 0
+  IF TG_TABLE_NAME = 'purchases' AND (position(':' in coalesce(o->>'item', ':')) = 0 OR position(':' in coalesce(nw->>'item', ':')) = 0)
      AND (TG_OP <> 'INSERT' OR (nw->>'created_at')::timestamptz < now()) THEN
-    k := coalesce(nw, o)->>'seed_id';
-    IF EXISTS (SELECT 1 FROM public.village_accounts a WHERE a.seed_id = k::uuid) THEN
-      UPDATE public.village_accounts SET derived_next = NULL, derived_through = NULL WHERE seed_id = k::uuid;
-      h := public.money_sync_derived(k::uuid);
-      IF h IS NOT NULL THEN hits := hits || jsonb_build_object(k, least(h, (hits->>k)::timestamptz)); END IF;
-    END IF;
+    -- jedes beteiligte Dorf (bei einer Änderung der Dorfzuordnung das alte UND das neue); gerechnet wird ab dem frühesten
+    -- betroffenen Zeitpunkt, weil ein Truhenkauf den Deckel aller späteren Einnahmen ändert – auch mit Preis 0, also ohne
+    -- eigenes Geldereignis
+    h0 := least((o->>'created_at')::timestamptz, (nw->>'created_at')::timestamptz);
+    FOR k IN SELECT DISTINCT u FROM unnest(ARRAY[o->>'seed_id', nw->>'seed_id']) u WHERE u IS NOT NULL ORDER BY 1 LOOP
+      IF EXISTS (SELECT 1 FROM public.village_accounts a WHERE a.seed_id = k::uuid) THEN
+        UPDATE public.village_accounts SET derived_next = NULL, derived_through = NULL WHERE seed_id = k::uuid;
+        h := least(public.money_sync_derived(k::uuid), greatest(h0, public.money_since()));
+        hits := hits || jsonb_build_object(k, least(h, (hits->>k)::timestamptz));
+      END IF;
+    END LOOP;
   END IF;
   FOR k IN SELECT jsonb_object_keys(hits) ORDER BY 1 LOOP PERFORM public.money_project(k::uuid, (hits->>k)::timestamptz); END LOOP;
   RETURN NULL;
@@ -530,19 +533,15 @@ CREATE FUNCTION public.money_balance_at(_seed uuid, _t timestamptz) RETURNS inte
       WHERE e.seed_id = _seed AND e.voided_at IS NULL AND e.occurred_at <= _t
       ORDER BY e.occurred_at DESC, e.rank DESC, e.event_key DESC LIMIT 1), 0)) END $$;
 
--- Frei verfügbares Guthaben: Kontostand abzüglich Reservierungen.
-CREATE FUNCTION public.money_available(_seed uuid) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT greatest(0, a.balance - a.reserved) FROM public.village_accounts a WHERE a.seed_id = _seed $$;
-
 -- Nachfolger von civic_cash_from: das Geld, das bei _t in der Truhe lag, an keinem späteren Zeitpunkt unterschritten
--- wurde und heute noch frei ist. Das Minimum läuft über ALLE späteren Stände (Suffix-Minimum), nicht nur über
+-- wurde. (Reservierungen gehören zum späteren Markt-Arbeitspaket und sind hier bewusst nicht enthalten.) Das Minimum läuft über ALLE späteren Stände (Suffix-Minimum), nicht nur über
 -- Anfang und Ende. Voraussetzung: money_settle(_seed) lief in dieser Transaktion (macht der Sperr-Trigger bzw. der Aufrufer).
 CREATE FUNCTION public.civic_cash_from_v2(_seed uuid, _t timestamptz) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT greatest(0, least(
       (SELECT a.balance FROM public.village_accounts a WHERE a.seed_id = _seed),
       public.money_balance_at(_seed, _t),
       (SELECT min(e.balance_after) FROM public.village_money_events e WHERE e.seed_id = _seed AND e.voided_at IS NULL AND e.occurred_at > _t)
-    ) - coalesce((SELECT a.reserved FROM public.village_accounts a WHERE a.seed_id = _seed), 0)) $$;
+    )) $$;
 
 -- Prüfwerkzeug: rechnet die Projektion unabhängig aus den Eingangsdaten nach und vergleicht mit dem Gespeicherten
 -- und mit dem bisherigen Kassengang. Leeres Ergebnis = alles stimmt.
@@ -561,8 +560,6 @@ BEGIN
   END LOOP;
   SELECT * INTO a FROM public.village_accounts WHERE seed_id = _seed;
   IF a.raw_balance IS DISTINCT FROM bal OR a.balance IS DISTINCT FROM greatest(0, bal) THEN problem := 'account'; detail := format('account %s/%s, events %s', a.balance, a.raw_balance, bal); RETURN NEXT; END IF;
-  IF a.reserved IS DISTINCT FROM coalesce((SELECT sum(r.amount)::integer FROM public.village_reservations r WHERE r.seed_id = _seed AND r.released_at IS NULL), 0) THEN
-    problem := 'reserved'; detail := format('account says %s', a.reserved); RETURN NEXT; END IF;
   IF NOT public.money_in_step(_seed) THEN problem := 'sources'; detail := 'Fachtabellen und Ereignisse stimmen nicht überein (money_in_step)'; RETURN NEXT; END IF;
   IF NOT a.opening_dirty AND (a.derived_through = now() OR now() < a.derived_next) THEN   -- Konto ist auf dem Stand von jetzt
     old := public.village_balance_walk(_seed, public.money_since(), now());   -- der bisherige Kassengang, unabhängig von einer späteren Umschaltung
@@ -571,30 +568,7 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- TEIL 7 – Reservierungen (Mechanik; ob und wofür reserviert wird, ist eine offene Produktentscheidung)
--- ---------------------------------------------------------------------------------------------------------------------
-CREATE FUNCTION public.money_reserve(_seed uuid, _amount integer, _purpose text, _ref text) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
-BEGIN
-  PERFORM public.money_settle(_seed);
-  IF EXISTS (SELECT 1 FROM public.village_reservations r WHERE r.seed_id = _seed AND r.purpose = _purpose AND r.ref = _ref) THEN RETURN false; END IF;  -- Wiederholung
-  IF _amount IS NULL OR _amount <= 0 THEN RAISE EXCEPTION 'bad amount'; END IF;
-  IF public.money_available(_seed) < _amount THEN RAISE EXCEPTION 'not enough money'; END IF;
-  INSERT INTO public.village_reservations (seed_id, amount, purpose, ref) VALUES (_seed, _amount, _purpose, _ref);
-  UPDATE public.village_accounts SET reserved = reserved + _amount WHERE seed_id = _seed;
-  RETURN true;
-END $$;
-CREATE FUNCTION public.money_release(_seed uuid, _purpose text, _ref text) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
-DECLARE amt integer;
-BEGIN
-  PERFORM public.money_lock(_seed);
-  UPDATE public.village_reservations SET released_at = now() WHERE seed_id = _seed AND purpose = _purpose AND ref = _ref AND released_at IS NULL RETURNING amount INTO amt;
-  IF amt IS NULL THEN RETURN false; END IF;
-  UPDATE public.village_accounts SET reserved = reserved - amt WHERE seed_id = _seed;
-  RETURN true;
-END $$;
-
--- ---------------------------------------------------------------------------------------------------------------------
--- TEIL 8 – Rechte: nichts davon ist für Clients aufrufbar. Fachfunktionen (Geschenk, Markt) kämen später als eigene,
+-- TEIL 7 – Rechte: nichts davon ist für Clients aufrufbar. Fachfunktionen (Geschenk, Markt) kämen später als eigene,
 -- einzeln freigegebene RPCs mit eigener Besitzprüfung (auth.uid() gegen seeds.user_id).
 -- ---------------------------------------------------------------------------------------------------------------------
 DO $do$
