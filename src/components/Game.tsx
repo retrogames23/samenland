@@ -59,7 +59,7 @@ import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
 import { fresh } from "@/lib/fresh-auth";
 import { callFault, type CallFault } from "@/lib/server-call";
 import { useTreasurySync } from "@/components/hooks/useTreasurySync";
-import { confirmedBalance } from "@/lib/treasury-confirmed";
+import { confirmedBalance, paysFromChest } from "@/lib/treasury-confirmed";
 import { useResources } from "@/components/hooks/useResources";
 import { ResourceBar, MaterialLine } from "@/components/hud/ResourceBar";
 import { RESOURCE_T } from "@/game/lang/resources";
@@ -1843,13 +1843,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setFirstRoads((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
     setMsg(t.road.sealed(seeds.find((s) => s.id === roadPick)?.name ?? ""));
   };
-  const decide = async (event: string, choice: string) => {
+  const decide = async (event: string, choice: string, cost: number) => {
     if (!my || !userId || encSaving.current) return;
-    // instant feedback: bell and close at once; the server confirms (or we reopen on a money refusal)
     encSaving.current = true;
+    // a paid answer needs a confirmed, settled chest first (prepareSpend); free and gaining answers never wait for it
+    if (paysFromChest(cost) && !await prepareSpend()) { encSaving.current = false; setEncOpen(true); return; }
+    // instant feedback: bell and close at once; the server confirms (or we reopen on a money refusal)
     bell(0); setEncOpen(false);
     // book outstanding tax first, but let the server guard judge the price — free choices must never be blocked here
-    await refreshTreasury().catch(() => false);
+    if (!paysFromChest(cost)) await refreshTreasury().catch(() => false);
     // the trusted server recomputes the open encounter and books the answer (M1: clients never insert encounters)
     // a thrown call (timeout, network) is never retried: its outcome is unknown; only a pending answer is
     // an auth refusal alone is retried once with a refreshed session (fresh): it is refused before anything is booked

@@ -18,3 +18,8 @@ export function confirmedBalance(
   if (!a || !seed || a.seed !== seed || !a.settled || a.pending) return null;
   return Number.isFinite(a.balance) ? a.balance : null;
 }
+
+/** A decision answer that costs chest money (cost > 0) must pass the confirmed-balance gate first; free (0) and gaining (< 0) answers never wait for the chest. */
+export function paysFromChest(cost: number): boolean {
+  return cost > 0;
+}

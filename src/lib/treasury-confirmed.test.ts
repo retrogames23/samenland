@@ -1,6 +1,6 @@
 // Kassenstand: only a settled, pending-free server answer for this village is spendable money.
 import { describe, expect, it } from "vitest";
-import { confirmedBalance, type ConfirmedTreasury } from "./treasury-confirmed";
+import { confirmedBalance, paysFromChest, type ConfirmedTreasury } from "./treasury-confirmed";
 
 const ok = (o: Partial<ConfirmedTreasury> = {}): ConfirmedTreasury => ({
   seed: "village-a",
@@ -33,5 +33,18 @@ describe("confirmedBalance", () => {
   });
   it("a non-finite balance is never spendable", () => {
     expect(confirmedBalance(ok({ balance: Number.NaN }), "village-a")).toBeNull();
+  });
+});
+
+describe("paysFromChest", () => {
+  it("a paid answer must pass the confirmed-balance gate", () => {
+    expect(paysFromChest(1)).toBe(true);
+    expect(paysFromChest(40)).toBe(true);
+  });
+  it("a free answer never waits for the chest", () => {
+    expect(paysFromChest(0)).toBe(false);
+  });
+  it("a gaining answer never waits for the chest", () => {
+    expect(paysFromChest(-15)).toBe(false);
   });
 });
