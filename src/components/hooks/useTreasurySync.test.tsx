@@ -71,3 +71,47 @@ describe("useTreasurySync", () => {
     expect(confirmedBalance(result.current.accounting, "village-a")).toBeNull();
   });
 });
+
+describe("useTreasurySync, Dorfwechsel und parallele Abgleiche", () => {
+  it("an answer that arrives after switching to another village never confirms the new one", async () => {
+    let release!: (v: unknown) => void;
+    settle.mockReturnValueOnce(
+      new Promise((r) => {
+        release = r;
+      }),
+    );
+    const { result, rerender } = renderHook(
+      ({ v }: { v: Seed }) => useTreasurySync(v, "user-1", []),
+      { initialProps: { v: my } },
+    );
+    const other = { id: "village-b", user_id: "user-1" } as Seed;
+    rerender({ v: other });
+    await act(async () => {
+      release(answer({ seed: "village-a" }));
+    });
+    expect(confirmedBalance(result.current.accounting, "village-b")).toBeNull();
+    expect(confirmedBalance(result.current.accounting, "village-a")).toBeNull();
+  });
+
+  it("a purchase waiting behind a failing refresh gets no confirmed money", async () => {
+    settle.mockResolvedValueOnce(answer()); // mount
+    const { result } = renderHook(() => useTreasurySync(my, "user-1", []));
+    await waitFor(() => expect(confirmedBalance(result.current.accounting, "village-a")).toBe(120));
+    let release!: (v: unknown) => void;
+    settle.mockReturnValueOnce(
+      new Promise((r) => {
+        release = r;
+      }),
+    ); // running refresh
+    settle.mockRejectedValueOnce(new Error("timeout")); // the coalesced follow-up that a purchase waits for
+    let running: Promise<unknown> | undefined, waiting: Promise<unknown> | undefined;
+    await act(async () => {
+      running = result.current.refreshAccounting();
+      waiting = result.current.refreshAccounting();
+      release(answer());
+      expect(await waiting).toBeNull();
+    });
+    expect(await running).toMatchObject({ seed: "village-a" });
+    expect(confirmedBalance(result.current.accounting, "village-a")).toBeNull();
+  });
+});
