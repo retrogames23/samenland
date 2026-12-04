@@ -2538,7 +2538,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     civicBusy.current = true;
     try {
       tap();
-      const { error } = await retryOnPending(() => (supabase.rpc as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_raise_budget_v2", { _seed: my.id, _item: stage, _budget: budget, _client: CLIENT_PROTOCOL }), dbPending, syncSettlement);
+      const { error } = await retryOnPending(() => (supabase.rpc.bind(supabase) as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_raise_budget_v2", { _seed: my.id, _item: stage, _budget: budget, _client: CLIENT_PROTOCOL }), dbPending, syncSettlement);
       if (error) return civicErr(error.message ?? "");
       setCivicRaise(""); jingle("coins"); await refreshResources(); await refreshCivic();
     } finally { civicBusy.current = false; }
@@ -2549,7 +2549,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     try {
       tap();
       try { await certifyFn({ data: { seed: my.id } }); } catch { return civicErr(""); }
-      const { error } = await (supabase.rpc as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_open", { _seed: my.id, _item: stage, _budget: budget });
+      const { error } = await (supabase.rpc.bind(supabase) as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_open", { _seed: my.id, _item: stage, _budget: budget });
       if (error) return civicErr(error.message ?? "");
       jingle("coins"); await refreshCivic();
     } finally { civicBusy.current = false; }
@@ -2586,18 +2586,20 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       let cert: Awaited<ReturnType<typeof civicPlaceFn>>;
       try { cert = await civicPlaceFn({ data: { seed: my.id, chain, x, y } }); } catch { return civicErr(""); }
       if (!cert.ok) return setMsg((t.place as unknown as Record<string, string>)[cert.error === "placed" ? "taken" : cert.error] ?? t.place.ground);
-      const rpc = supabase.rpc as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>;
+      const rpc = supabase.rpc.bind(supabase) as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>;
       // a chain opened before G0 already has stages: the tile is stored on its own; a first stage stores it while opening
       if (civic.some((r) => civicChainOf(r.item) === chain)) {
-        const { error } = await rpc("civic_place", { _seed: my.id, _chain: chain });
+        let error: { message?: string } | null;
+        try { ({ error } = await rpc("civic_place", { _seed: my.id, _chain: chain })); } catch { return civicErr(""); }
         if (error) return civicErr(error.message ?? "");
       }
       if (pend) {
         try { await certifyFn({ data: { seed: my.id } }); } catch { return civicErr(""); }
-        const { error } = await rpc("civic_open", { _seed: my.id, _item: pend.stage, _budget: pend.budget });
+        let error: { message?: string } | null;
+        try { ({ error } = await rpc("civic_open", { _seed: my.id, _item: pend.stage, _budget: pend.budget })); } catch { await refreshCivicSites(); return civicErr(""); }
         if (error) { await refreshCivicSites(); return civicErr(error.message ?? ""); }
       }
-      jingle("coins"); await refreshCivic(); await refreshCivicSites();
+      setMsg(null); jingle("coins"); await refreshCivic(); await refreshCivicSites();
     } finally { civicBusy.current = false; }
   };
   const civicPay = async (stage: CivicStage, amount: number) => {
