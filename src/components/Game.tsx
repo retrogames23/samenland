@@ -67,7 +67,7 @@ import { kontorQuote, materialOf, STEINGRUBE, STEINGRUBE_PRICE, SITE_STONE } fro
 import { GEMEINWESEN, gemeinwesenActive } from "@/game/gemeinwesen";
 import { GEMEINWESEN_T, BADESTUBE_WINTER_T } from "@/game/lang/gemeinwesen";
 const GEMEINWESEN_ALL: readonly string[] = GEMEINWESEN;
-import { civicRoadsOf } from "@/game/civic-roads";
+import { civicRoadsOf, sameArchivedRoads, withArchivedRoads } from "@/game/civic-roads";
 import { useServerFn } from "@tanstack/react-start";
 import { BookOpen, ScrollText, MoreHorizontal, Feather } from "lucide-react";
 import logoUrl from "@/assets/logo-keimling.png";
@@ -308,6 +308,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [charters, setCharters] = useState<{ id: string; seed_id: string; path: string; created_at: string }[]>([]);
   const [charterOpen, setCharterOpen] = useState(false);
   const [firstRoads, setFirstRoads] = useState<{ id: string; seed_id: string; target_id: string; created_at: string }[]>([]);
+  // migration 0189: the own village's roads to neighbours deleted since, from the treasury answer (kept until a new answer differs)
+  const [ownRoads, setOwnRoads] = useState<{ seed: string; roads: { at: number; until?: number }[] } | null>(null);
   const [roadOpen, setRoadOpen] = useState(false);
   type EncRow = { id: string; seed_id: string; event: string; choice: string; cost: number; created_at: string; request_id?: string | null };
   const [encounters, setEncounters] = useState<EncRow[]>([]);
@@ -369,7 +371,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (!bl && !bo && !ch && !fr && !de) return s;
       return { ...s, ...(bl ? { blessed: bl.sort((a, b) => a - b) } : {}), ...(bo ? { bought: bo.sort((a, b) => a.at - b.at) } : {}), ...(ch ? { charter: { path: ch.path as CharterPath, at: Date.parse(ch.created_at) } } : {}), ...(fr ? { roads: fr.map((f) => ({ target: f.target_id, at: Date.parse(f.created_at) })).sort((a, b) => a.at - b.at) } : {}), ...(de ? { decisions: de.sort((a, b) => a.at - b.at) } : {}) };
     }).map((s, i) => {
-      s = { ...s, civicRoads: civic[i]! };
+      s = { ...s, civicRoads: ownRoads && ownRoads.seed === s.id ? withArchivedRoads(civic[i]!, ownRoads.roads) : civic[i]! };
       const lt = letters.filter((g) => g.from_seed === s.id).map((g) => ({ id: g.id, to: g.to_seed, at: Date.parse(g.created_at) }));
       return lt.length ? { ...s, letters: lt } : s;
     }).map((s) => {
@@ -377,7 +379,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const aid = gifts.filter((g) => g.to_seed === s.id && g.kind === "aid").map((g) => Date.parse(g.created_at));
       return sent.length || aid.length ? { ...s, ...(sent.length ? { sent } : {}), ...(aid.length ? { aid } : {}) } : s;
     });
-  }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites]);
+  }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites, ownRoads]);
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
@@ -1771,6 +1773,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const nothilfeFn = fresh(useServerFn(callNothilfe));
   const decideFn = fresh(useServerFn(decideEncounter));
   const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [purchases, gifts, claims, encounters, works, moves]);
+  useEffect(() => {
+    // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
+    if (!accounting || !my || accounting.seed !== my.id) return;
+    const roads = accounting.roadArchive ?? [];
+    setOwnRoads((prev) => (sameArchivedRoads(prev && prev.seed === accounting.seed ? prev.roads : [], roads) && (prev === null || prev.seed === accounting.seed) ? prev : { seed: accounting.seed, roads }));
+  }, [accounting, my]);
   // Wirtschaft Paket 1: wood and stone as the database books them; the quote only shows what the guard will charge
   const { res, refreshResources } = useResources(my, userId, [purchases]);
   // Gemeindebauten (P2): stages and quota as the database books them; refreshed with every resource booking

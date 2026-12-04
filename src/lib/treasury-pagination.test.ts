@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db: { calls: string[]; refresh: string; tables: any; fail?: { table: string; from: number } | undefined; nullData?: string | undefined; ranges: string[]; onPage?: ((table: string, n: number) => void) | undefined } = { calls: [], refresh: "current", tables: {}, ranges: [] };
+const db: { calls: string[]; refresh: string; tables: any; fail?: { table: string; from: number } | undefined; nullData?: string | undefined; ranges: string[]; onPage?: ((table: string, n: number) => void) | undefined; rpcFail?: ((fn: string) => string | null) | undefined; noTable?: string[] | undefined } = { calls: [], refresh: "current", tables: {}, ranges: [] };
 const cmp = (a: unknown, b: unknown) => String(a).localeCompare(String(b), undefined, { numeric: true });
 
 // Minimal PostgREST stand-in: eq/in/gte/gt/or(keyset) filters, multi-key order, limit pages, upsert with unique key.
@@ -11,9 +11,22 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     // Hochzeitspaket: the treasury sync first asks the database for the wedding switch (fails closed otherwise)
     // Paket B: the settlement proof (wedding_settle), the checked balance and the resource booking with its result
-    rpc: (fn: string) => (db.calls.push(`rpc:${fn}`), Promise.resolve({ data: fn === "wedding_switch_since" ? "2100-01-04T00:00:00+00:00" : fn === "village_balance" ? 0
-      : fn === "village_balance_checked" ? { balance: 0, settled: true } : fn === "resource_refresh_try" ? db.refresh : fn === "wedding_settle" ? { inserted: 0, already: 0, marked: false }
-      : (db.tables.tax_receipts ?? []).reduce((a: number, r: Row) => a + (r.income as number), 0), error: null })),
+    // Migration 0189: the checked calls (…_v2, tax_receipts_book) with the world revision, and the integrity log
+    rpc: (fn: string, args?: Row) => {
+      db.calls.push(`rpc:${fn}`);
+      const refused = db.rpcFail?.(fn);
+      if (refused) return Promise.resolve({ data: null, error: { message: refused } });
+      if (fn === "tax_receipts_book") {
+        const t = (db.tables.tax_receipts ??= []);
+        let inserted = 0;
+        for (const r of args._rows as Row[]) if (!t.some((x: Row) => x.seed_id === args._seed && x.day === r.day)) { t.push({ seed_id: args._seed, ...r }); inserted++; }
+        return Promise.resolve({ data: { inserted, already: (args._rows as Row[]).length - inserted, deferred: 0 }, error: null });
+      }
+      return Promise.resolve({ data: fn === "wedding_switch_since" ? "2100-01-04T00:00:00+00:00" : fn === "village_balance" ? 0
+      : fn === "village_balance_checked" ? { balance: 0, settled: true } : fn === "resource_refresh_try" ? db.refresh
+      : fn === "wedding_settle" || fn === "wedding_settle_v2" ? { inserted: 0, already: 0, marked: false } : fn === "integrity_event" ? 1
+      : (db.tables.tax_receipts ?? []).reduce((a: number, r: Row) => a + (r.income as number), 0), error: null });
+    },
     from: (table: string) => {
       const filters: ((r: Row) => boolean)[] = [], orders: [string, boolean][] = [];
       let lim = Infinity, head = false;
@@ -23,6 +36,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
         return r;
       };
       const run = () => {
+        if (db.noTable?.includes(table)) return { data: null, error: { code: "PGRST205", message: "Could not find the table" } };
         if (head) return { count: rows().length, error: null };
         if (lim === 1000) {
           const n = db.ranges.filter(r => r.startsWith(table + ":")).length * 1000;
@@ -61,10 +75,13 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 // Tax formulas are out of scope here: one Mark per day, so double bookings would show in the total.
 vi.mock("@/game/resident-tax", () => ({ residentTax: () => ({ population: 1, households: 1, income: 1 }) }));
-vi.mock("@/game/economy-world", () => ({ economyWorldAt: (w: { seeds: unknown[] }) => w.seeds }));
+// the village's world revision travels on the seed as in the real builder (0 = never lost a road; absent before migration 0189)
+vi.mock("@/game/economy-world", async (orig) => ({ ...(await orig<typeof import("@/game/economy-world")>()),
+  economyWorldAt: (w: { seeds: Row[]; worldRev?: { seed_id: string; rev: number }[] }) =>
+    w.worldRev ? w.seeds.map((s) => ({ ...s, worldRev: w.worldRev!.find((r) => r.seed_id === s.id)?.rev ?? 0 })) : w.seeds }));
 
 const empty = () => ({ seeds: [], purchases: [], blessings: [], charters: [], encounters: [], first_roads: [], twin_votes: [], twin_works: [], gifts: [], tax_receipts: [] }) as Record<string, Row[]>;
-beforeEach(() => { db.calls = []; db.refresh = "current"; db.tables = empty(); db.fail = undefined; db.nullData = undefined; db.onPage = undefined; db.ranges = []; });
+beforeEach(() => { db.calls = []; db.refresh = "current"; db.tables = empty(); db.fail = undefined; db.nullData = undefined; db.onPage = undefined; db.ranges = []; db.rpcFail = undefined; db.noTable = undefined; });
 
 describe("treasury pagination", () => {
   it("loads building_moves only when asked (rank certification), never for tax", async () => {
@@ -136,10 +153,13 @@ describe("treasury pagination", () => {
     db.refresh = "booked";
     const r = await calculateTreasury("00000000-0000-0000-0000-00000000b0b0", "lab");
     const at = (k: string) => db.calls.indexOf(k);
-    expect(at("rpc:wedding_settle")).toBeGreaterThan(at("rpc:wedding_switch_since"));
-    expect(at("rpc:resource_refresh_try")).toBeGreaterThan(at("rpc:wedding_settle"));
-    expect(at("upsert:tax_receipts")).toBeGreaterThan(at("rpc:resource_refresh_try"));
-    expect(at("rpc:village_balance_checked")).toBeGreaterThan(at("upsert:tax_receipts"));
+    expect(at("rpc:wedding_settle_v2")).toBeGreaterThan(at("rpc:wedding_switch_since"));
+    expect(at("rpc:resource_refresh_try")).toBeGreaterThan(at("rpc:wedding_settle_v2"));
+    expect(at("rpc:tax_receipts_book")).toBeGreaterThan(at("rpc:resource_refresh_try"));
+    expect(at("rpc:village_balance_checked")).toBeGreaterThan(at("rpc:tax_receipts_book"));
+    // migration 0189: only the checked calls — never the unchecked booking or a direct tax upsert
+    expect(db.calls).not.toContain("rpc:wedding_settle");
+    expect(db.calls).not.toContain("upsert:tax_receipts");
     expect(db.calls).not.toContain("rpc:resource_refresh");                 // never the variant without a result
     expect(db.ranges.filter((x) => x.startsWith("seeds")).length).toBe(2);   // the resource booking booked: input read again
     expect(r).toMatchObject({ pending: false });
@@ -151,6 +171,78 @@ describe("treasury pagination", () => {
     db.tables.tax_cutover = [{ at: new Date(created).toISOString(), singleton: true }];
     db.refresh = "pending";
     expect(await calculateTreasury("00000000-0000-0000-0000-00000000b0b1", "lab")).toMatchObject({ pending: true });
+  });
+  // ---- Migration 0189: Weltstand-Marke (Buchungssicherheit) ----
+  const village = (id: string, days = 40) => {
+    const created = Date.now() - days * 86400000;
+    db.tables.seeds = [{ id, user_id: "u", realm: "lab", x: 0, y: 0, created_at: new Date(created).toISOString() }];
+    db.tables.tax_cutover = [{ at: new Date(Date.now() - 3 * 86400000 - 1000).toISOString(), singleton: true }];
+  };
+  const V = "00000000-0000-0000-0000-0000000189a0";
+  it("0189: the revision is read before the inputs and again after them; a change in between reads everything again", async () => {
+    const { loadEconomyInput } = await import("./treasury.server");
+    village(V);
+    let reads = 0;
+    db.onPage = (table) => { if (table === "village_world_rev" && ++reads === 1) db.tables.village_world_rev = [{ seed_id: V, rev: 1 }]; };
+    const w = await loadEconomyInput("lab");
+    expect(db.ranges[0]).toBe("village_world_rev:0");                                   // first of all
+    expect(db.ranges.filter((r) => r.startsWith("seeds")).length).toBe(2);              // changed during the first read: read again
+    expect(w.worldRev).toEqual([{ seed_id: V, rev: 1 }]);
+    expect(db.ranges.indexOf("road_archive:0")).toBeGreaterThan(db.ranges.indexOf("first_roads:0")); // archive after the living roads
+  });
+  it("0189: a tax booking refused for an outdated world is repeated once with freshly read inputs and then stands", async () => {
+    const { calculateTreasury } = await import("./treasury.server");
+    village(V);
+    let refused = 0;
+    db.rpcFail = (fn) => (fn === "tax_receipts_book" && refused++ === 0 ? "economy world stale" : null);
+    const r = await calculateTreasury(V, "lab");
+    expect(refused).toBe(2);                                                            // refused once, booked on the second call
+    expect(db.tables.tax_receipts.map((x: Row) => x.day).sort()).toEqual([37, 38, 39, 40].sort());
+    expect(new Set(db.tables.tax_receipts.map((x: Row) => x.day)).size).toBe(db.tables.tax_receipts.length); // nothing twice
+    expect(db.ranges.filter((x) => x.startsWith("seeds")).length).toBe(2);              // the inputs were read again
+    expect(db.calls).toContain("rpc:integrity_event");                                  // noted for the administration
+    expect(r).toMatchObject({ seed: V, settled: true });
+  });
+  it("0189: a wedding booking refused for an outdated world books no tax day; a second refusal fails the sync", async () => {
+    const { calculateTreasury, WeddingSettlementError } = await import("./treasury.server");
+    village(V);
+    db.rpcFail = (fn) => (fn === "wedding_settle_v2" ? "economy world stale" : null);
+    const e = await calculateTreasury(V, "lab").then(() => null, (x: unknown) => x);
+    expect(e).toBeInstanceOf(WeddingSettlementError);
+    expect((e as InstanceType<typeof WeddingSettlementError>).reason).toBe("world_stale");
+    expect(db.calls.filter((c) => c === "rpc:wedding_settle_v2").length).toBe(2);       // tried again once, not more
+    expect(db.calls).not.toContain("rpc:tax_receipts_book");
+    expect(db.tables.tax_receipts).toEqual([]);
+  });
+  it("0189: a village that the database holds in quarantine books no tax day (database refusal)", async () => {
+    const { calculateTreasury, WeddingSettlementError } = await import("./treasury.server");
+    village(V);
+    db.rpcFail = (fn) => (fn === "tax_receipts_book" ? "wedding settlement quarantined" : null);
+    const e = await calculateTreasury(V, "lab").then(() => null, (x: unknown) => x);
+    expect(e).toBeInstanceOf(WeddingSettlementError);
+    expect((e as InstanceType<typeof WeddingSettlementError>).reason).toBe("quarantined");
+    expect(db.tables.tax_receipts).toEqual([]);
+  });
+  it("0189: a database before the migration (no revision table) keeps the former calls unchanged", async () => {
+    const { calculateTreasury } = await import("./treasury.server");
+    village(V);
+    db.noTable = ["village_world_rev", "road_archive"];
+    const r = await calculateTreasury(V, "lab");
+    expect(db.calls).toContain("rpc:wedding_settle");
+    expect(db.calls).toContain("upsert:tax_receipts");
+    expect(db.calls).not.toContain("rpc:wedding_settle_v2");
+    expect(db.calls).not.toContain("rpc:tax_receipts_book");
+    expect(r).toMatchObject({ seed: V, roadArchive: [] });
+  });
+  it("0189: the treasury answer carries the village's own archived roads and nobody else's", async () => {
+    const { calculateTreasury } = await import("./treasury.server");
+    village(V);
+    db.tables.road_archive = [
+      { id: 1, seed_id: V, done_at: "2026-11-20T10:00:00.000+00:00", ended_at: "2026-11-30T08:00:00.123+00:00" },
+      { id: 2, seed_id: "other", done_at: "2026-11-21T10:00:00.000+00:00", ended_at: "2026-11-30T08:00:00.123+00:00" },
+    ];
+    const r = await calculateTreasury(V, "lab");
+    expect(r.roadArchive).toEqual([{ at: Date.parse("2026-11-20T10:00:00.000Z"), until: Date.parse("2026-11-30T08:00:00.123Z") }]);
   });
   it("data null without an error aborts instead of counting as an empty page", async () => {
     const { loadEconomyInput } = await import("./treasury.server");

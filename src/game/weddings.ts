@@ -100,7 +100,7 @@ const chainKey = (s: Seed) =>
   (s.bought ?? []).some((b) => MONUMENT_STAGE.test(b.item))
     ? `|${(s.blessed ?? []).join(",")}|${(s.decisions ?? []).map((d) => d.event + d.at).join(",")}|${(s.aid ?? []).join(",")}`
     : "";
-const keyOf = (s: Seed) => `${s.id}|${s.realm ?? ""}|${s.created_at}|${s.user_id ?? ""}|${(s.bought ?? []).map((b) => b.item + "@" + b.at).join(",")}|${s.charter ? s.charter.path + s.charter.at : ""}|${(s.civicRoads ?? []).map((r) => r.at).join(",")}${chainKey(s)}`;
+const keyOf = (s: Seed) => `${s.id}|${s.realm ?? ""}|${s.created_at}|${s.user_id ?? ""}|${(s.bought ?? []).map((b) => b.item + "@" + b.at).join(",")}|${s.charter ? s.charter.path + s.charter.at : ""}|${(s.civicRoads ?? []).map((r) => (r.until === undefined ? r.at : `${r.at}-${r.until}`)).join(",")}${chainKey(s)}`;
 /** One step of the calendar: the wedding at `t` with index `k` and the instant of the next one. The rule itself
  *  (wedStage, wedPop, wedGapHours, dowryAt) is unchanged; the reference calendar and the anchored continuation
  *  (Paket A2) use exactly this step. */

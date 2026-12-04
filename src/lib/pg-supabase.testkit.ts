@@ -1,0 +1,94 @@
+// Test support: a PostgREST stand-in over postgres.js for the trusted server's database client (supabaseAdmin), so the
+// real server code (loadEconomyInput, settleWeddings, calculateTreasury, the wedding audit) runs against a real
+// PostgreSQL. Every statement runs as the role `service_role` in its own transaction — exactly the rights the server
+// has, so a missing GRANT fails here as it would in production. Rows come back as PostgREST renders them (to_jsonb:
+// timestamps as ISO strings with microseconds). Only what the server code uses is implemented; anything else throws.
+// Never point this at a shared or production database.
+import type postgres from "postgres";
+
+type Result = { data: unknown; error: { message: string; code?: string } | null; count?: number | null };
+const ident = (s: string) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`bad identifier ${s}`); return s; };
+
+export function pgSupabase(pg: { sql: postgres.Sql }, role = "service_role") {
+  const run = async (text: string, params: unknown[]): Promise<{ rows: Record<string, unknown>[] } | { error: { message: string; code?: string } }> => {
+    try {
+      const rows = await pg.sql.begin(async (tx) => {
+        await tx.unsafe(`set local role ${ident(role)}`);
+        return tx.unsafe(text, params as never[]);
+      });
+      return { rows: rows as unknown as Record<string, unknown>[] };
+    } catch (e) {
+      const err = e as { message: string; code?: string };
+      // PostgREST reports an unknown table from its schema cache; PostgreSQL itself says 42P01 — both mean "not there"
+      return { error: { message: err.message, ...(err.code ? { code: err.code } : {}) } };
+    }
+  };
+
+  const from = (table: string) => {
+    const where: string[] = [], params: unknown[] = [], orders: string[] = [];
+    let cols = "*", limit = "", single: "maybe" | "one" | null = null, head = false;
+    const p = (v: unknown) => { params.push(v); return `$${params.length}`; };
+    const q = {
+      select(c = "*", o?: { count?: string; head?: boolean }) {
+        cols = c.trim() === "*" ? "*" : c.split(",").map((x) => ident(x.trim())).join(", ");
+        head = !!o?.head;
+        return q;
+      },
+      eq(k: string, v: unknown) { where.push(`${ident(k)}::text = ${p(String(v))}`); return q; },
+      gt(k: string, v: unknown) { where.push(typeof v === "number" ? `${ident(k)} > ${p(v)}::numeric` : `${ident(k)}::text > ${p(String(v))}`); return q; },
+      gte(k: string, v: unknown) { where.push(typeof v === "number" ? `${ident(k)} >= ${p(v)}::numeric` : `${ident(k)}::text >= ${p(String(v))}`); return q; },
+      in(k: string, v: unknown[]) { where.push(v.length ? `${ident(k)}::text in (${v.map((x) => p(String(x))).join(", ")})` : "false"); return q; },
+      is(k: string, v: null) { if (v !== null) throw new Error("is: only null"); where.push(`${ident(k)} is null`); return q; },
+      or(f: string) {
+        // the keyset cursor of treasury.server.ts afterChrono: (created_at, id) strictly after the last row read
+        const m = /^created_at\.gt\."(.*)",and\(created_at\.eq\."(.*)",id\.gt\."(.*)"\)$/.exec(f);
+        if (!m) throw new Error("unexpected or filter " + f);
+        const t = p(m[1]), id = p(m[3]);
+        where.push(`(created_at > ${t}::timestamptz or (created_at = ${t}::timestamptz and id::text > ${id}))`);
+        return q;
+      },
+      order(k: string, o?: { ascending?: boolean }) { orders.push(`${ident(k)}${o?.ascending === false ? " desc" : ""}`); return q; },
+      limit(n: number) { limit = ` limit ${Math.floor(n)}`; return q; },
+      maybeSingle() { single = "maybe"; return q; },
+      single() { single = "one"; return q; },
+      async exec(): Promise<Result> {
+        const tail = `${where.length ? " where " + where.join(" and ") : ""}`;
+        if (head) {
+          const r = await run(`select count(*)::int as n from public.${ident(table)}${tail}`, params);
+          return "error" in r ? { data: null, error: r.error, count: null } : { data: null, error: null, count: r.rows[0]!["n"] as number };
+        }
+        // (the alias must not be a column name of any table: seeds has x and y)
+        const r = await run(`select to_jsonb(row_) as j from (select ${cols} from public.${ident(table)}${tail}${orders.length ? " order by " + orders.join(", ") : ""}${limit}) row_`, params);
+        if ("error" in r) return { data: null, error: r.error };
+        const out = r.rows.map((x) => x["j"]);
+        if (single === "one" && out.length !== 1) return { data: null, error: { message: "JSON object requested, multiple (or no) rows returned", code: "PGRST116" } };
+        return { data: single ? out[0] ?? null : out, error: null };
+      },
+      then<A, B>(ok?: ((v: Result) => A) | null, bad?: ((e: unknown) => B) | null) { return q.exec().then(ok, bad); },
+    };
+    return q;
+  };
+
+  const rpc = async (fn: string, args: Record<string, unknown> = {}): Promise<Result> => {
+    const keys = Object.keys(args);
+    const found = await run(
+      `select p.proretset as set, p.proargnames as names, (select array_agg(format_type(t, null) order by o) from unnest(p.proargtypes) with ordinality u(t, o)) as types
+         from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = $1`, [fn]);
+    if ("error" in found) return { data: null, error: found.error };
+    const sig = found.rows.find((r) => {
+      const names = ((r["names"] as string[] | null) ?? []).slice(0, ((r["types"] as string[] | null) ?? []).length);
+      return names.length === keys.length && keys.every((k) => names.includes(k));
+    });
+    if (!sig) return { data: null, error: { message: `Could not find the function public.${fn}(${keys.join(", ")}) in the schema cache`, code: "PGRST202" } };
+    const names = sig["names"] as string[] | null, types = sig["types"] as string[] | null;
+    const cast = (k: string) => types![names!.indexOf(k)]!;
+    // postgres.js learns the parameter types from the casts and serializes jsonb, arrays and timestamps itself
+    const vals = keys.map((k) => args[k] ?? null);
+    const call = `public.${ident(fn)}(${keys.map((k, i) => `${ident(k)} := $${i + 1}::${cast(k)}`).join(", ")})`;
+    const r = await run(`select to_jsonb(res_) as j from ${call} res_`, vals);
+    if ("error" in r) return { data: null, error: r.error };
+    return { data: sig["set"] ? r.rows.map((x) => x["j"]) : r.rows[0]?.["j"] ?? null, error: null };
+  };
+
+  return { supabaseAdmin: { from, rpc } };
+}

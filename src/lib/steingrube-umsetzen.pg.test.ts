@@ -63,7 +63,7 @@ d("Steingrube umsetzen (0188)", () => {
 
   beforeAll(async () => {
     const tags = journalTags();
-    expect(tags[tags.length - 1]).toBe(TAG);
+    expect(tags).toContain(TAG); // the schema is built up to the migration before it; later migrations (0189 …) follow in the journal
     sql = postgres(await buildFullSchema(BASE!, DB, tags[tags.indexOf(TAG) - 1]), {
       max: 2,
       onnotice: () => {},

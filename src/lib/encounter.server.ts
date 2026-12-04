@@ -90,7 +90,8 @@ export async function bookEncounter(
       if (problem) {
         // the wedding answer needs its own booked wedding: a quarantine or divergence refuses it (fail-closed, as before);
         // a call that failed (e.g. a parallel settlement) is transient — pending, the client syncs and retries once
-        const lasting = problem instanceof WeddingSettlementError && problem.reason !== "booking_failed";
+        // (also a booking refused for an outdated world, migration 0189: the next sync reads the inputs again)
+        const lasting = problem instanceof WeddingSettlementError && problem.reason !== "booking_failed" && problem.reason !== "world_stale";
         if (event === "wedding") return { ok: false, code: lasting ? "fail" : "pending" };
         // every other answer: the database judges the price against the booked lower bound (pending when it falls short)
       }
