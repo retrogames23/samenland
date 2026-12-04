@@ -71,7 +71,10 @@ SELECT 'befund' AS art,
        (SELECT count(*) FROM public.wedding_audit_retry) AS offene_wiederholungen;
 
 -- Befund: Dörfer, deren Hochzeitsprüfung fehlschlug und die der nächste Prüflauf zuerst wiederholt (leer = nichts offen)
-SELECT 'wiederholung' AS art, r.seed_id, r.realm, r.attempts AS versuche, r.message AS meldung, r.first_failed AS zuerst, r.last_failed AS zuletzt
+--   ohne_besitzer = true: das Dorf hat keinen Besitzer mehr und wird deshalb nicht geprüft; der Vermerk bleibt stehen
+--   und wird wieder wirksam, sobald das Dorf einen Besitzer hat.
+SELECT 'wiederholung' AS art, r.seed_id, r.realm, r.attempts AS versuche, r.message AS meldung, r.first_failed AS zuerst, r.last_failed AS zuletzt,
+       (SELECT s.user_id IS NULL FROM public.seeds s WHERE s.id = r.seed_id) AS ohne_besitzer
   FROM public.wedding_audit_retry r ORDER BY r.last_failed;
 
 -- Befund: das Protokoll (neueste zuerst)

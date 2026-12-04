@@ -526,6 +526,85 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
     } finally { await holder.end(); await deleter.end(); }
   });
 
+  // ---- deletions of neighbouring villages at the same time: every table and trigger of the deletion functions ----
+  /** waits until `n` sessions of this database wait for a lock */
+  const blocked = async (n: number) => {
+    for (let i = 0; i < 500; i++) {
+      const c = Number((await sql`select count(*) c from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`)[0]!["c"]);
+      if (c >= n) return;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw new Error(`never saw ${n} waiting sessions`);
+  };
+  it("A15 two neighbours of one village deleted at the same time, one having visited the other: PostgreSQL may stop ONE deletion as a deadlock — it is rolled back whole, the other is archived exactly, and the repetition succeeds", async () => {
+    // S has a finished road to X1 and to X2; X1 and X2 have no road to each other; X2 once visited X1.
+    const s = await k.village({ ageDays: 6 }), x1 = await k.neighbour(s, 5, 0), x2 = await k.neighbour(s, 0, 5);
+    await k.road(x1, s, s.created + H); await k.road(s, x2, s.created + 2 * H);
+    await sql`insert into public.village_visits (visitor_seed, visited_seed) values (${x2.id}, ${x1.id})`;
+    const done = [(await k.roadDoneSql(s, x1))!, (await k.roadDoneSql(s, x2))!];
+    const h = postgres(url(DB), { max: 1, onnotice: () => {} }), a = postgres(url(DB), { max: 1, onnotice: () => {} }), b = postgres(url(DB), { max: 1, onnotice: () => {} });
+    try {
+      // The interleaving, made deterministic with S's village lock held by a third session:
+      //   deletion 1 (X1) stops in the archive trigger; deletion 2 (X2) has by then deleted its visit rows (first
+      //   statement of abandon_village) and stops in the trigger behind it; released, deletion 1 goes on to delete the
+      //   village row X1 — whose foreign key (village_visits.visited_seed, ON DELETE SET NULL) needs the visit row that
+      //   deletion 2 holds, while deletion 2 waits for the village lock that deletion 1 holds.
+      let release!: () => void; const held = new Promise<void>((r) => { release = r; });
+      let ready!: () => void; const locked = new Promise<void>((r) => { ready = r; });
+      const holding = h.begin(async (tx) => { await tx`select pg_advisory_xact_lock(public.wedding_lock_key(${s.id}))`; ready(); await held; });
+      await locked;
+      const d1 = err(a.begin((tx) => k.abandon(x1, tx)));
+      await blocked(1);
+      const d2 = err(b.begin((tx) => k.abandon(x2, tx)));
+      await blocked(2);
+      release(); await holding;
+      const out = await Promise.all([d1, d2]);
+      expect([...out].sort()[0]).toMatch(/deadlock detected/);                         // exactly one is stopped …
+      expect(out.filter((m) => m === "ok").length).toBe(1);                            // … the other one goes through
+      const gone = out[0] === "ok" ? x1 : x2, kept = out[0] === "ok" ? x2 : x1, i = out[0] === "ok" ? 0 : 1;
+      // nothing half done: the stopped deletion left every row of its village, the other one is archived exactly once
+      expect((await sql`select count(*) c from public.seeds where id in (${x1.id}, ${x2.id})`)[0]!["c"]).toBe("1");
+      expect((await k.archive(s)).map((r) => r.done)).toEqual([done[i]]);
+      expect(await k.rev(s)).toBe(1);
+      expect(await k.roadDoneSql(s, kept)).toBe(done[1 - i]);                          // the other road still lives
+      expect(Number((await sql`select count(*) c from public.road_archive where seed_id = ${gone.id}`)[0]!["c"])).toBe(0);
+      expect(Number((await sql`select count(*) c from public.village_visits where visitor_seed = ${x2.id}`)[0]!["c"])).toBe(kept.id === x2.id ? 1 : 0);
+      for (const [name, bad] of Object.entries(await k.integrity())) expect(bad, name).toBe(0);
+      // the player (or tomorrow's idle sweep) simply repeats the stopped deletion
+      await k.abandon(kept);
+      expect((await k.archive(s)).map((r) => r.done).sort()).toEqual([...done].sort());
+      expect(await k.rev(s)).toBe(2);
+      for (const [name, bad] of Object.entries(await k.integrity())) expect(bad, name).toBe(0);
+    } finally { await h.end(); await a.end(); await b.end(); }
+  });
+
+  it("A16 a road decided towards a village while it is being deleted: the deletion fails on the foreign key and is rolled back whole — no archive row, no revision, every road still there", async () => {
+    const s = await k.village({ ageDays: 6 }), x = await k.neighbour(s, 5, 0), late = await k.neighbour(s, 5, 5);
+    await k.road(x, s, s.created + H);
+    const state = async () => [await k.rowsOf("first_roads", `where '${x.id}' in (seed_id::text, target_id::text)`), await k.archive(s), await k.rev(s), await k.rev(late)];
+    const h = postgres(url(DB), { max: 1, onnotice: () => {} }), a = postgres(url(DB), { max: 1, onnotice: () => {} });
+    try {
+      let release!: () => void; const held = new Promise<void>((r) => { release = r; });
+      let ready!: () => void; const locked = new Promise<void>((r) => { ready = r; });
+      const holding = h.begin(async (tx) => { await tx`select pg_advisory_xact_lock(public.wedding_lock_key(${s.id}))`; ready(); await held; });
+      await locked;
+      const deletion = err(a.begin((tx) => k.abandon(x, tx)));                         // has deleted X's roads, waits in the archive trigger
+      await blocked(1);
+      await k.road(late, x, Date.now() - MIN);                                         // a neighbour decides a road to X and commits
+      const during = await state();
+      release(); await holding;
+      expect(await deletion).toMatch(/violates foreign key constraint "first_roads_target_id_fkey"/);
+      expect(await state()).toEqual(during);                                           // X, its old road and the new one: all there
+      expect(await k.archive(s)).toEqual([]);
+      expect([await k.rev(s), await k.rev(late)]).toEqual([0, 0]);
+      for (const [name, bad] of Object.entries(await k.integrity())) expect(bad, name).toBe(0);
+      await k.abandon(x);                                                              // repeated: both roads go as whole pairs, the finished one is archived
+      expect((await k.archive(s)).length).toBe(1);
+      expect(await k.archive(late)).toEqual([]);
+      expect([await k.rev(s), await k.rev(late)]).toEqual([1, 1]);
+    } finally { await h.end(); await a.end(); }
+  });
+
   const settle = async (v: V) => {
     const now = Date.now(), seed = await k.tsSeed(v, now);
     const r = await settleWeddings(seed, now);
@@ -1110,16 +1189,22 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
     expect((await retryRows(R)).map((x) => x[0])).toEqual([v1.id, v3.id]);
     await k.abandon(v3);                                                              // a noted village that is deleted takes its note along
     expect((await retryRows(R)).map((x) => x[0])).toEqual([v1.id]);
-    // a noted village that lost its owner is not audited any more: the next run drops the note instead of carrying it forever
+    // a noted village that lost its owner (possible only by a manual change) is not audited — but its note is kept
     const ghost = await k.village({ realm: R, ageDays: 5 });
     await sql`select public.wedding_audit_retry_set(${ghost.id}, ${R}, 'x')`;
-    await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`update public.seeds set user_id = null where id = ${ghost.id}`; });
+    const owner = async (id: string | null) => sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`update public.seeds set user_id = ${id} where id = ${ghost.id}`; });
+    await owner(null);
     broken = false;
     const r3 = await auditWeddings({ realm: R, apply: true });
     expect(r3.retried).toEqual([v1.id]);
-    expect(await retryRows(R)).toEqual([]);
+    expect(await retryRows(R)).toEqual([[ghost.id, 1, "x"]]);                         // v1 is off the list; the ownerless village's note stays untouched
+    expect(seen.get(ghost.id)).toBeUndefined();
     expect([seen.get(v0.id), seen.get(v2.id)]).toEqual([2, 2]);                       // two rounds, one successful check each: never repeated within a round
     expect((await cursorOf(R))![1]).toBe(rounds0 + 2);
+    await owner(ghost.owner);                                                         // it has an owner again: the next run repeats it first, and the note goes
+    const r4 = await auditWeddings({ realm: R, apply: true });
+    expect([r4.retried, r4.pending]).toEqual([[ghost.id], []]);
+    expect(await retryRows(R)).toEqual([]);
   });
 
   it("C9 two audit runs at the same time: both start from the same cursor, only one moves it, no village is skipped, and one run's failure stays noted", async () => {
@@ -1427,11 +1512,13 @@ d("0189 Migration: Bestand unverändert, Prüfung der Live-Definitionen, sichere
   }, 120000);
 
   /** Runs a read-only check script of docs/sql/0189 as it is (one connection, statement by statement); rows by their `art`. */
-  const runScript = async (sql: postgres.Sql, file: string) => {
+  const runScript = async (sql: postgres.Sql, file: string, readOnly = true) => {
     const text = readFileSync(join(__dirname, "..", "..", "docs", "sql", "0189", file), "utf8").split("\n").filter((l) => !l.trimStart().startsWith("--")).join("\n");
     const statements = text.split(/;\s*\n/).map((x) => x.trim()).filter(Boolean);
     expect(statements[0]).toBe("BEGIN TRANSACTION READ ONLY");
     expect(statements[statements.length - 1]!.replace(/;$/, "")).toBe("ROLLBACK");
+    // a read-only script has exactly one transaction, and it is read-only
+    if (readOnly) expect(statements.filter((x) => /^(BEGIN|COMMIT|UPDATE|INSERT|DELETE|ALTER|DROP|CREATE)\b/i.test(x))).toEqual(["BEGIN TRANSACTION READ ONLY"]);
     const out: Record<string, Record<string, unknown>[]> = {};
     const c = await sql.reserve();
     try {
@@ -1520,6 +1607,164 @@ d("0189 Migration: Bestand unverändert, Prüfung der Live-Definitionen, sichere
       expect(await check(calm)).toEqual({ state: "clean" });
       for (const v of [known.nb, maybe.nb, c17, c101, c20]) expect(await check(v)).toEqual({ state: "clean" });
       expect(await k.snapshot(tables)).toBe(rows);                                // a dry run: nothing recorded, nothing booked, nothing changed
+    } finally { await sql.end(); }
+  }, 120000);
+
+  /** Runs a whole script of docs/sql/0189 that contains a DO block as one batch on one connection. */
+  const runWhole = async (sql: postgres.Sql, file: string): Promise<string> => {
+    const text = readFileSync(join(__dirname, "..", "..", "docs", "sql", "0189", file), "utf8");
+    const c = await sql.reserve();
+    try { await c.unsafe(text); return "ok"; }
+    catch (e) { await c.unsafe("rollback"); return (e as Error).message; }
+    finally { c.release(); }
+  };
+
+  it("M6 baseline without 0189: two villages that visited each other, deleted at the same time, already deadlock today — one deletion is stopped and rolled back whole, the repetition succeeds", async () => {
+    const sql = await fresh("m6"), name = `sa189_m6_${process.pid}`;
+    const h = postgres(url(name), { max: 1, onnotice: () => {} }), a = postgres(url(name), { max: 1, onnotice: () => {} }), b = postgres(url(name), { max: 1, onnotice: () => {} });
+    try {
+      expect((await sql`select to_regclass('public.road_archive') r`)[0]!["r"]).toBeNull();     // a database before the migration
+      const k = kit(sql), x1 = await k.village({ ageDays: 6 }), x2 = await k.village({ ageDays: 6 });
+      await sql`insert into public.village_visits (visitor_seed, visited_seed) values (${x1.id}, ${x2.id}), (${x2.id}, ${x1.id})`;
+      await k.buy(x1, "library", x1.created + D);
+      const waiting = async (n: number) => {
+        for (let i = 0; i < 500; i++) {
+          if (Number((await sql`select count(*) c from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`)[0]!["c"]) >= n) return;
+          await new Promise((r) => setTimeout(r, 10));
+        }
+        throw new Error("never blocked");
+      };
+      // deletion 1 is held at its purchases (after it deleted its own visit rows); deletion 2 runs up to its village row,
+      // whose foreign key needs the visit row deletion 1 holds; released, deletion 1 needs the visit row deletion 2 holds
+      let release!: () => void; const held = new Promise<void>((r) => { release = r; });
+      let ready!: () => void; const locked = new Promise<void>((r) => { ready = r; });
+      const holding = h.begin(async (tx) => { await tx`select 1 from public.purchases where seed_id = ${x1.id} for update`; ready(); await held; });
+      await locked;
+      const d1 = err(a.begin((tx) => k.abandon(x1, tx)));
+      await waiting(1);
+      const d2 = err(b.begin((tx) => k.abandon(x2, tx)));
+      await waiting(2);
+      release(); await holding;
+      const out = await Promise.all([d1, d2]);
+      expect([...out].sort()[0]).toMatch(/deadlock detected/);
+      expect(out.filter((m) => m === "ok").length).toBe(1);
+      const kept = out[0] === "ok" ? x2 : x1;
+      expect((await sql`select id from public.seeds where id in (${x1.id}, ${x2.id})`).map((r) => r["id"])).toEqual([kept.id]);
+      await k.abandon(kept);
+      expect((await sql`select count(*) c from public.seeds where id in (${x1.id}, ${x2.id})`)[0]!["c"]).toBe("0");
+
+      // The constellation of A15 (common road neighbour, only ONE of the two visited the other) does NOT deadlock
+      // before 0189, in the same interleaving: deletion 2 needs nothing deletion 1 holds. With 0189 it can (A15).
+      const s = await k.village({ ageDays: 6 }), y1 = await k.neighbour(s, 5, 0), y2 = await k.neighbour(s, 0, 5);
+      await k.road(y1, s, s.created + H); await k.road(s, y2, s.created + 2 * H);
+      await sql`insert into public.village_visits (visitor_seed, visited_seed) values (${y2.id}, ${y1.id})`;
+      await k.buy(y1, "library", y1.created + D);
+      let release2!: () => void; const held2 = new Promise<void>((r) => { release2 = r; });
+      let ready2!: () => void; const locked2 = new Promise<void>((r) => { ready2 = r; });
+      const holding2 = h.begin(async (tx) => { await tx`select 1 from public.purchases where seed_id = ${y1.id} for update`; ready2(); await held2; });
+      await locked2;
+      const e1 = err(a.begin((tx) => k.abandon(y1, tx)));
+      await waiting(1);
+      expect(await err(b.begin((tx) => k.abandon(y2, tx)))).toBe("ok");                // runs through while deletion 1 is still held
+      release2(); await holding2;
+      expect(await e1).toBe("ok");
+    } finally { await h.end(); await a.end(); await b.end(); await sql.end(); }
+  });
+
+  it("M7 rollback of the server (03_rollback_server.sql): until the switch is reset the former calls stay closed; after it they work again, bookings of the new calls stand, and exactly the villages the script names fall into quarantine with the former code", async () => {
+    const sql = await fresh("m7");
+    try {
+      const k = kit(sql);
+      await sql.unsafe("insert into public.tax_cutover (singleton, at) values (true, now() - interval '3 days') on conflict do nothing");
+      await apply(sql);
+      pg.sql = sql; resetWeddingSwitchCache();
+      const a = await k.village({ ageDays: 12 }), na = await k.neighbour(a, 3, 4), b = await k.village({ ageDays: 12 });
+      await k.road(a, na, a.created + 3 * H);
+      // the new server works: checked bookings (the switch is set), then A's neighbour is deleted and archived
+      const ra = await calculateTreasury(a.id, a.realm), rb = await calculateTreasury(b.id, b.realm);
+      expect((await sql`select strict_since from public.economy_sync_state`)[0]!["strict_since"]).not.toBeNull();
+      await k.abandon(na);
+      expect((await calculateTreasury(a.id, a.realm)).balance).toBe(ra.balance);                 // with the archive nothing moves
+      const tables = ["wedding_receipts", "tax_receipts", "purchases"];
+      const booked = await k.snapshot(tables), receiptsA = await bookedReceipts(a.id), receiptsB = await bookedReceipts(b.id);
+      expect(receiptsA.length).toBeGreaterThan(0);
+      /** the village as the FORMER server code computes it: no archive, no revision */
+      const former = async (v: V): Promise<Seed> => {
+        const { worldRev: _rev, ...seed } = await k.tsSeed(v);
+        void _rev;
+        return { ...seed, civicRoads: (seed.civicRoads ?? []).filter((r) => r.until === undefined) };
+      };
+      // step 2 of the instruction (former server published, switch not yet reset): it books nothing, changes nothing
+      const closed = await settleWeddings(await former(b), Date.now()).then((r) => weddingSettlementProblem(r)?.reason ?? "booked", (e: unknown) => (e as Error).message);
+      expect(closed).not.toBe("booked");
+      expect(await k.asServer((tx) => tx`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${b.id}, 99, 1, 1, 1, now())`)).toMatch(/server outdated/);
+      expect(await k.snapshot(tables)).toBe(booked);
+
+      // steps 3–5: the script
+      const run = await runScript(sql, "03_rollback_server.sql", false);
+      expect(run["lage"]![0]!["strikt_seit"]).not.toBeNull();
+      expect([Number(run["lage"]![0]!["archivzeilen"]), Number(run["lage"]![0]!["doerfer_mit_archiv"])]).toEqual([1, 1]);
+      expect(run["rollback_quarantaene"]!.map((r) => [r["dorf"], Number(r["archivierte_strassen"]), Number(r["betroffene_belege"]) > 0, r["schon_in_quarantaene"]])).toEqual([[a.id, 1, true, false]]);
+      expect(run["kontrolle"]![0]).toMatchObject({ strikt_seit: null, alte_wege_offen: true });
+      expect(await k.snapshot(tables)).toBe(booked);                                             // the reset touches no booking
+      expect([await k.balance(a), await k.balance(b)]).toEqual([ra.balance, rb.balance]);
+
+      // the former calls work again and continue what the new calls booked
+      const okB = await settleWeddings(await former(b), Date.now());
+      expect(weddingSettlementProblem(okB)).toBeNull();
+      expect(await bookedReceipts(b.id)).toEqual(receiptsB);
+      expect(await k.asServer((tx) => tx`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${b.id}, 99, 1, 1, 1, now())`)).toBe("ok");
+      // the limit the script names: A lost a neighbour after the migration; the former code does not know the archive
+      const badA = await settleWeddings(await former(a), Date.now());
+      expect(badA.quarantine).toMatchObject({ reason: "legacy_divergent", recorded: true });
+      expect((await activeQuarantine(a.id))?.reason).toBe("legacy_divergent");
+      expect(await bookedReceipts(a.id)).toEqual(receiptsA);                                     // held, not changed
+      expect(await k.balance(a)).toBe(ra.balance);
+      expect(await activeQuarantine(b.id)).toBeNull();
+
+      // forward again: the first checked booking of the new server closes the former calls by itself; the quarantine stays
+      await calculateTreasury(b.id, b.realm);
+      expect((await sql`select strict_since from public.economy_sync_state`)[0]!["strict_since"]).not.toBeNull();
+      expect(await k.asServer((tx) => tx.unsafe(`select public.wedding_settle($1, '[]'::jsonb, now())`, [b.id] as never[]))).toMatch(/server outdated/);
+      await expect(calculateTreasury(a.id, a.realm)).rejects.toMatchObject({ reason: "quarantined" });
+    } finally { await sql.end(); }
+  }, 120000);
+
+  it("M8 rollback of the migration (04_rollback_migration.sql): refused once the switch is set or a road is archived; otherwise the schema is exactly the one before 0189, no row is touched, and the migration can be applied again", async () => {
+    // ---- the guards ----
+    const g = await fresh("m8g");
+    try {
+      const k = kit(g), { villages } = await populate(g);
+      await apply(g);
+      const cat = await catalog(g), s = villages[0]!, n1 = villages[1]!;
+      expect(await k.asServer((tx) => tx.unsafe(`select public.wedding_settle_v2($1, '[]'::jsonb, now(), 0)`, [s.id] as never[]))).toBe("ok");
+      expect(await runWhole(g, "04_rollback_migration.sql")).toMatch(/strict_since ist gesetzt/);
+      await g`update public.economy_sync_state set strict_since = null`;
+      await k.abandon(n1);                                                                       // a finished road is archived
+      expect(await runWhole(g, "04_rollback_migration.sql")).toMatch(/road_archive enthält 1 Straße\(n\) – gesperrt/);
+      expect(await catalog(g)).toBe(cat);                                                        // both refusals changed nothing
+      expect((await k.archive(s)).length).toBe(1);
+    } finally { await g.end(); }
+    // ---- the rollback itself ----
+    const sql = await fresh("m8");
+    try {
+      const { k, villages } = await populate(sql);
+      const tables = ["purchases", "tax_receipts", "wedding_receipts", "wedding_settlement", "wedding_quarantine", "first_roads", "seeds", "charters"];
+      const cat0 = await catalog(sql), rows0 = await k.snapshot(tables), state0 = await state(sql, k, villages);
+      await apply(sql);
+      const cat1 = await catalog(sql);
+      expect(cat1).not.toBe(cat0);
+      expect(await runWhole(sql, "04_rollback_migration.sql")).toBe("ok");
+      expect(await catalog(sql)).toBe(cat0);                                                     // functions, rights, constraints, triggers, tables: as before 0189
+      expect(await k.snapshot(tables)).toBe(rows0);
+      expect(await state(sql, k, villages)).toBe(state0);
+      const s = villages[0]!;
+      expect(await k.asServer((tx) => tx.unsafe(`select public.wedding_settle($1, '[]'::jsonb, now())`, [s.id] as never[]))).toBe("ok");   // the former calls, without any gate
+      expect(await runWhole(sql, "04_rollback_migration.sql")).toMatch(/nicht \(vollständig\) eingespielt/);   // a second run finds nothing to roll back
+      const proof = await k.rowsOf("wedding_settlement");
+      await apply(sql);                                                                          // and forward again
+      expect(await catalog(sql)).toBe(cat1);
+      expect(await k.rowsOf("wedding_settlement")).toBe(proof);
     } finally { await sql.end(); }
   }, 120000);
 

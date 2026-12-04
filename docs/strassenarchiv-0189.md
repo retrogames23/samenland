@@ -194,7 +194,7 @@ Server und Spielregeln: `src/game/world.ts` (`roadHours`, `isqrt`, `roadKinetics
 `src/game/civic-roads.ts`, `src/lib/treasury.server.ts`, `src/lib/wedding-audit.server.ts`,
 `src/routes/api/public/wedding-audit.ts`, `src/lib/encounter.server.ts`, `src/components/Game.tsx`.
 
-Tests: `src/lib/strassenarchiv-0189.pg.test.ts` (echtes PostgreSQL, 48 Tests), `src/game/strassenarchiv.test.ts`,
+Tests: `src/lib/strassenarchiv-0189.pg.test.ts` (echtes PostgreSQL, 53 Tests), `src/game/strassenarchiv.test.ts`,
 `src/lib/wedding-audit.test.ts`, `src/lib/booking-paths.test.ts`, `src/lib/treasury-pagination.test.ts`,
 `src/lib/pg-supabase.testkit.ts`.
 
@@ -207,8 +207,11 @@ Die Nachbesserung vor der Abnahme ist mit diesen Datenbanktests belegt:
 | Mehrfachlöschung | A11 (ein DELETE über zwei Dörfer und neun Straßen), A12 (Teil-Löschung im Sammel-DELETE abgelehnt), A13 (acht Runden gleichzeitiger Löschungen und Buchungen), A14 (Sperrreihenfolge direkt beobachtet) |
 | Alle Buchungswege | B13 (Katalog aller Schreiber, Rechte, alte und neue Aufrufe), B14 (Rechnung ohne Marke), M5 (alte und neue Wege buchen identisch) |
 | Bauzeit und Veröffentlichungsschutz | D3 (beide Prüfskripte gegen nachgebaute Fälle; der neue Server findet genau die genannten Dörfer; keine Buchung geändert) |
+| Gleichzeitige Löschungen | A15 (neue Deadlock-Konstellation: eine Löschung sauber abgebrochen, Wiederholung gelingt), A16 (Straßenentscheidung während der Löschung), M6 (Vergleich ohne 0189) |
+| Rollback | M7 (Server-Rollback mit `03_rollback_server.sql`), M8 (Migrations-Rollback mit `04_rollback_migration.sql`, Katalog identisch, Sperren) |
 
-Prüfpaket: `docs/sql/0189/01_vorher.sql`, `docs/sql/0189/02_nachher.sql` (beide nur lesend).
+Prüfpaket: `docs/sql/0189/01_vorher.sql`, `docs/sql/0189/02_nachher.sql` (beide nur lesend). Rollback:
+`docs/sql/0189/03_rollback_server.sql`, `docs/sql/0189/04_rollback_migration.sql` (schreibend, nur für den Rollback).
 
 Die generierten Supabase-Typen (`src/integrations/supabase/types.ts`) sind nicht von Hand geändert; die neuen Tabellen
 und Funktionen ruft nur der Server auf (untypisiert, wie schon `wedding_quarantine`). Lovable erzeugt die Typen nach
@@ -239,8 +242,116 @@ Zwischen den Schritten läuft nie eine unverträgliche Kombination:
 - **Neuer Server, alte Datenbank** (falls der Code doch zuerst käme): Der Server erkennt die fehlende Tabelle
   `village_world_rev` und arbeitet wie bisher (alte Wege, kein Archiv). Der Prüflauf meldet dann einen Fehler statt
   eines Ergebnisses.
-- **Rollback des Servers** nach Schritt 4: vorher von Hand `UPDATE economy_sync_state SET strict_since = NULL` (nur mit
-  Freigabe), sonst bucht die alte Fassung nichts mehr.
+- **Rollback des Servers** nach Schritt 4: siehe Abschnitt „Rollback“. Ohne das Zurücksetzen von `strict_since` bucht
+  die alte Fassung nichts mehr.
+
+## Rollback
+
+Zwei Stufen. Stufe 1 genügt in jedem realistischen Fall; Stufe 2 ist nur möglich, solange die Migration noch nicht
+gewirkt hat. Beide Skripte liegen in `docs/sql/0189` und sind gegen echtes PostgreSQL getestet (M7, M8). Ausführen nur
+durch Stephan.
+
+### Stufe 1: Server zurücknehmen (`03_rollback_server.sql`)
+
+Die Datenbank bleibt auf dem Stand von 0189. Die alte Server-Fassung arbeitet mit ihr wie bisher, sobald der Schalter
+`economy_sync_state.strict_since` leer ist.
+
+Reihenfolge (zwingend):
+
+1. Prüflauf-Cron abschalten.
+2. Vorherige Server-Fassung veröffentlichen. Abwarten, bis keine Instanz der neuen Fassung mehr antwortet. In dieser
+   Zeit bucht niemand: die alte Fassung bekommt `server outdated`, der Kassenabgleich schlägt fehl, der Client zeigt
+   keinen Kassenstand. Es geht kein Geld verloren.
+3. Teil A des Skripts (nur lesend): Lage und Liste `rollback_quarantaene`.
+4. Teil B: `UPDATE economy_sync_state SET strict_since = NULL`. Die eine schreibende Anweisung; sie ändert keinen
+   Beleg, keinen Steuertag und keinen Kassenstand.
+5. Teil C (nur lesend): `strikt_seit` muss leer sein und leer bleiben. Ist es nach einigen Minuten wieder gesetzt,
+   antwortet noch eine neue Instanz: zurück zu Schritt 2.
+
+Wird Teil B vor Schritt 2 ausgeführt, setzt die nächste geprüfte Buchung des neuen Servers den Schalter sofort wieder.
+Alte und neue Fassung buchen deshalb nie nebeneinander.
+
+Grenzen nach Buchungen über die neuen Funktionen:
+
+- Diese Buchungen bleiben bestehen. Belege, Steuertage und Nachweise stehen in denselben Tabellen und im selben Format;
+  die alte Fassung setzt die Kette fort (M5, M7). Nichts wird umgebucht.
+- Die alte Fassung kennt das Straßenarchiv nicht. Jedes Dorf, das seit der Migration einen Straßennachbarn verloren hat
+  und einen gebuchten Beleg im Zeitraum der archivierten Straße besitzt, rechnet sie zehn Wohlstandspunkte zu niedrig.
+  Beim nächsten Kassenabgleich setzt sie es in die Quarantäne (`legacy_divergent`). Das ist der ursprüngliche Fehler,
+  für genau die Dörfer der Liste `rollback_quarantaene`. Kein Geld ändert sich. Die Quarantäne bleibt auch nach einer
+  erneuten Veröffentlichung, bis sie von Hand freigegeben wird.
+- Die alte Fassung rechnet die Bauzeit wieder mit `Math.hypot`. Belege, die der neue Server im Fenster einer
+  betroffenen Straße gebucht hat, führen bei ihr ebenfalls zur Quarantäne.
+- Der Schutz vor Buchungen mit überholtem Weltstand entfällt wieder.
+- Archiv, Marken, Protokoll und Prüfstand bleiben; der Trigger pflegt Archiv und Marken weiter. Quarantänen mit dem
+  Grund `sql_divergent` bleiben bestehen und sperren auch bei der alten Fassung.
+
+Erneut vorwärts: neuen Server wieder veröffentlichen. Seine erste geprüfte Buchung setzt den Schalter von selbst.
+
+### Stufe 2: Migration zurücknehmen (`04_rollback_migration.sql`)
+
+Stellt das Schema auf den Stand vor 0189 zurück: `road_done` (0029), der Straßenterm in `village_civic_wealth` (0046),
+die drei alten Buchungsfunktionen ohne Sperre, der Quarantänegrund-Check ohne `sql_divergent`; alle Tabellen,
+Funktionen und Trigger von 0189 entfallen. Im Test ist der Katalog danach identisch mit dem vor der Migration
+(Funktionstexte, Rechte, Constraints, Trigger, Tabellen), und kein Datensatz ist berührt.
+
+Voraussetzungen (V2 bis V5 prüft das Skript selbst und bricht sonst ab, ohne etwas zu ändern):
+
+| | Voraussetzung |
+|---|---|
+| V1 | alte Server-Fassung veröffentlicht, Prüflauf-Cron abgeschaltet |
+| V2 | `strict_since` ist leer (sonst zuerst Stufe 1) |
+| V3 | `road_archive` ist leer |
+| V4 | keine Quarantäne mit dem Grund `sql_divergent` |
+| V5 | Kasse und SQL-Hochzeitskalender jedes Dorfs mit einer Straße sind danach dieselben wie davor |
+
+**Grenze:** Sobald eine Straße archiviert ist, ist Stufe 2 gesperrt. Mit dem Archiv ginge die Straße endgültig
+verloren, und das überlebende Dorf fiele in den ursprünglichen Fehler zurück. Dann bleibt nur der Weg nach vorn oder
+die Wiederherstellung einer Datenbanksicherung, die auch alle Buchungen seit der Sicherung verwirft.
+
+Verloren gehen bei Stufe 2 das Protokoll `integrity_events`, der Prüfstand und die Weltstand-Marken (bei Bedarf vorher
+exportieren). Der Eintrag im Drizzle-Journal der Datenbank bleibt stehen; für ein erneutes Einspielen die
+Migrationsdatei von Hand ausführen (sie ist wiederholbar, M8).
+
+## Gleichzeitige Löschungen
+
+Geprüft sind `abandon_village` und `purge_user_data` mit allen Tabellen, die sie löschen, den Fremdschlüsseln auf
+`seeds` (`CASCADE`, `SET NULL`, ohne Aktion) und den Triggern auf diesen Tabellen.
+
+- **Dorfsperren:** Der Archiv-Trigger nimmt sie in aufsteigender Reihenfolge der IDs, alle vor dem ersten Schreiben.
+  Untereinander können sie nicht verklemmen (A14). Buchungen nehmen immer nur die Sperre eines Dorfs.
+- **Inkonsistente Archivierung:** nicht möglich gefunden. Archiv und Marke entstehen in der Lösch-Transaktion; bricht
+  sie ab, entfällt beides mit ihr. Je Paar gilt die früheste Entscheidung jeder Richtung, unabhängig von der
+  Reihenfolge. Löschen zwei Nachbarn gleichzeitig, wartet der zweite an den gemeinsamen Straßenzeilen und sieht sie
+  danach nicht mehr; sein Dorf nimmt die inzwischen angelegten Archivzeilen per `CASCADE` mit (A7, A11, A13).
+- **Deadlock, schon heute möglich:** Zwei Dörfer, die einander besucht haben, werden gleichzeitig gelöscht. Jede
+  Löschung löscht zuerst ihre Besuchszeilen und braucht am Ende die der anderen (`village_visits.visited_seed`,
+  `ON DELETE SET NULL`). PostgreSQL bricht eine der beiden nach einer Sekunde ab (M6, ohne 0189).
+- **Deadlock, neu mit 0189:** Zwei Dörfer ohne Straße zueinander, aber mit einem gemeinsamen Straßennachbarn, von
+  denen nur eines das andere besucht hat. Die zweite Löschung wartet im Trigger auf die Dorfsperre des gemeinsamen
+  Nachbarn, die die erste hält; die erste braucht am Ende die Besuchszeile der zweiten (A15). Vor 0189 lief diese
+  Konstellation durch (M6).
+- **Folge in beiden Fällen:** Eine Löschung wird als Ganzes zurückgerollt, die andere läuft durch und archiviert
+  korrekt. Die abgebrochene lässt nichts zurück und gelingt bei der Wiederholung. Alle drei Aufrufer behandeln den
+  Fehler: Der Client meldet ihn, die Kontolöschung antwortet mit einem Fehler, der `idle-sweep` wiederholt am nächsten
+  Tag. Der `idle-sweep` löscht nacheinander; gleichzeitig laufen Löschungen nur, wenn zwei Spieler im selben Moment
+  aufgeben oder einer während des Sweeps.
+- **Straßenentscheidung während einer Löschung:** Die Löschung scheitert am Fremdschlüssel und wird ganz
+  zurückgerollt (A16), wie bisher.
+- **Mögliche Härtung (nicht umgesetzt, Entscheidung offen):** eine gemeinsame Sperre als erste Anweisung beider
+  Löschfunktionen. Sie würde Löschungen nacheinander ausführen und beide Deadlock-Fälle beseitigen, ändert aber die
+  Löschfunktionen.
+
+## Besitzerlose Dörfer im Prüflauf
+
+- `seeds.user_id` darf leer sein (Dörfer aus der Zeit vor der Besitzbindung, Migration 0002). Kein Weg im Code setzt
+  einen Besitzer nachträglich oder entfernt ihn: Ein Dorf entsteht mit Besitzer (Richtlinie) und verschwindet mit der
+  Löschung als Zeile. Clients können `seeds` nicht ändern (keine UPDATE-Richtlinie), die Funktionen `rename_seed` und
+  `update_mayor` ändern den Besitzer nicht. Ein Besitzerwechsel ist nur durch einen Handeingriff in der Datenbank möglich.
+- Prüflauf und Sweep prüfen nur Dörfer mit Besitzer (wie schon der Sweep vor 0189).
+- Ein Vermerk in `wedding_audit_retry` für ein Dorf ohne Besitzer wird **nicht gelöscht**. Er ruht, solange das Dorf
+  keinen Besitzer hat, und wirkt wieder, sobald es einen bekommt (C8). `02_nachher.sql` zeigt solche Vermerke mit
+  `ohne_besitzer = true`. `01_vorher.sql` zählt besitzerlose Dörfer und solche mit Hochzeitsbelegen.
 
 ## Die vier historischen Fälle
 
@@ -287,7 +398,9 @@ Wert wie in der Produktion, Befund, Sperre, Protokoll — und danach unveränder
   (Versuche zählen hoch) und wird bei jedem Lauf wieder geprüft. Es gibt keine automatische Eskalation; der Lauf
   antwortet mit 409 und `02_nachher.sql` zeigt die offenen Vermerke.
 - **Rang-Zertifikate** tragen keine Weltstand-Marke (siehe „Alle Buchungswege“).
-- **Sperren:** Die Sperrreihenfolge der Dorfsperren ist aufsteigend nach ID (A14). Nicht untersucht sind Zeilensperren
-  anderer Tabellen zwischen zwei gleichzeitigen Löschungen benachbarter Dörfer; daran ändert 0189 nichts.
+- **Gleichzeitige Löschungen:** 0189 fügt eine Deadlock-Konstellation hinzu (gemeinsamer Straßennachbar, einseitiger
+  Besuch). Folge ist eine sauber abgebrochene Löschung, keine Inkonsistenz. Siehe „Gleichzeitige Löschungen“.
+- **Rollback:** Nach der ersten archivierten Straße lässt sich die Migration nicht mehr zurücknehmen; ein
+  Server-Rollback setzt die betroffenen Dörfer in Quarantäne. Siehe „Rollback“.
 - **Datenbanktests außerhalb dieser Änderung:** Auf `main` (`1123053`) schlagen drei Datenbanktests ohne diese Änderung
   genauso fehl (`paket-c.pg.test.ts` C-R, `stiftung.pg.test.ts` S4 und K5). Sie sind hier nicht behoben.

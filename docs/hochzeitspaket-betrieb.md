@@ -214,4 +214,5 @@ Für den Betrieb des Prüflaufs: Die Antwort nennt `retried` (Dörfer, deren fr�
 wiederholt wurde), `pending` (weiter offen, im nächsten Lauf zuerst dran) und `halted` (`switch_mismatch`,
 `world_stale`, `retry_unrecorded`). Status 409 heißt: etwas ist offen oder der Lauf hat gehalten; der nächste Lauf
 holt es von selbst nach. Offene Vermerke zeigt `docs/sql/0189/02_nachher.sql` (Liste `wiederholung`). Vor der
-Veröffentlichung gelten die Stopp-Regeln S1 bis S5 aus `docs/strassenarchiv-0189.md`.
+Veröffentlichung gelten die Stopp-Regeln S1 bis S5 aus `docs/strassenarchiv-0189.md`. Für einen Rollback gilt
+ausschließlich der Abschnitt „Rollback“ dort (`03_rollback_server.sql`, `04_rollback_migration.sql`).

@@ -209,9 +209,8 @@ export async function auditWeddings(opts: AuditOptions = {}): Promise<AuditRepor
   }
   setRealm(realm as import("@/game/time").Realm);
   const seeds = economyWorldAt(input, now);
-  // a noted village that has no owner any more is no longer part of the audit: its note is dropped, not carried forever
-  const owned = new Set(seeds.filter((s) => !!s.user_id).map((s) => s.id));
-  for (const id of retries) if (!owned.has(id)) await auditRetryClear(id);
+  // A noted village without an owner is not audited (as every ownerless village) and its note is KEPT: nothing of the
+  // check history is deleted here. Should the village get an owner again, the next run repeats it first.
   const report = await runAudit(seeds, (s) => auditVillage(s, now, apply), { realm, apply, after, retries, ...(opts.limit !== undefined ? { limit: opts.limit } : {}) }, now, {
     onError: async (seed, message) => { await logIntegrity("audit_error", seed, message.slice(0, 120), { realm, message }); },
     ...(stored ? { noteRetry: (seed: string, message: string) => auditRetrySet(seed, realm, message), clearRetry: auditRetryClear } : {}),

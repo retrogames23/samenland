@@ -170,6 +170,9 @@ SELECT 'befund' AS art,
        (SELECT count(*) FROM public.first_roads) AS strassenzeilen,
        (SELECT count(DISTINCT v) FROM (SELECT seed_id AS v FROM public.first_roads UNION SELECT target_id FROM public.first_roads) q) AS doerfer_mit_strasse,
        (SELECT count(*) FROM public.wedding_receipts) AS hochzeitsbelege,
-       (SELECT count(*) FROM public.wedding_quarantine WHERE released_at IS NULL) AS aktive_quarantaenen;
+       (SELECT count(*) FROM public.wedding_quarantine WHERE released_at IS NULL) AS aktive_quarantaenen,
+       -- Dörfer ohne Besitzer prüft weder der Prüflauf noch der Sweep (wie bisher). Erwartet: 0 mit Belegen.
+       (SELECT count(*) FROM public.seeds WHERE user_id IS NULL) AS doerfer_ohne_besitzer,
+       (SELECT count(*) FROM public.seeds s WHERE s.user_id IS NULL AND EXISTS (SELECT 1 FROM public.wedding_receipts w WHERE w.seed_id = s.id)) AS davon_mit_hochzeitsbelegen;
 
 ROLLBACK;
