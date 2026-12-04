@@ -7,7 +7,8 @@ import { maxZoom } from "@/game/camera";
 import { personHit } from "@/game/hit";
 import { CharacterBadge, CharacterDetails } from "./hud/CharacterBadge";
 import { tileHits } from "@/game/disasters";
-import { BOOK } from "@/game/lang/book";
+import { GenderMark } from "@/components/gender-mark";
+import { BOOK, firstRules } from "@/game/lang/book";
 import { PROSPERITY } from "@/game/lang/prosperity";
 import { ESTATE_TAX } from "@/game/prosperity";
 import { AID_TALER, GIFT_TALER, sentToday, thankable, type Gift, type GiftKind } from "@/game/gifts";
@@ -3293,7 +3294,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           {home.realm === realm && <Button size="sm" variant="secondary" className="w-full" onClick={() => glideTo(home.x, home.y, LOOK_TOWN)}>{t.hasTown.look}</Button>}
         </div>
       ) : (
-        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); startSeedMode(); }}>
+        <form className="space-y-2" onSubmit={(e) => {
+          e.preventDefault();
+          startSeedMode();
+          // the panel has done its job: close it so the map is free for choosing the spot. Name, mayor and address stay
+          // in the form; the banner on the map says what to do next and offers the way back (no "X" needed to go on).
+          if (!home) setTab(null);
+        }}>
           <label className="block space-y-1">
             <span className="block text-xs font-semibold text-foreground">{t.townName}</span>
             <span className="flex items-center gap-1.5">
@@ -3310,7 +3317,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <div className="space-y-1">
             <span className="block text-xs font-semibold text-foreground">{t.gender.label}</span>
             <div className="flex gap-1" role="radiogroup" aria-label={t.gender.label}>
-              {(["m", "w", "d"] as const).map((g) => <Button key={g} type="button" size="sm" className="flex-1 px-1" variant={form.gender === g ? "default" : "outline"} aria-pressed={form.gender === g} onClick={() => setForm({ ...form, gender: g })}>{t.gender[g]}</Button>)}
+              {(["m", "w", "d"] as const).map((g) => <Button key={g} type="button" size="sm" className="flex-1 gap-1 px-1" variant={form.gender === g ? "default" : "outline"} aria-pressed={form.gender === g} onClick={() => setForm({ ...form, gender: g })}><GenderMark g={g} />{t.gender[g]}</Button>)}
             </div>
             <span className="block text-[11px] leading-snug text-muted-foreground">{t.gender.hint}</span>
           </div>
@@ -3688,11 +3695,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         }}
         onPointerLeave={(e) => { st.current.hover = null; setHover(null); if (e.pointerType === "mouse" && tileInfoRef.current) tileInfoRef.current.style.display = "none"; }}
       />
-      {/* top bar */}
-      <div ref={barRef} className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]">
+      {/* top bar. What it shows depends on the bar's own width (container queries, @[…]:), not on the window: when it
+          gets tight the least important parts drop out one by one — big attribute bars, chest limit, date, daily tax,
+          resident count — instead of wrapping into several lines or squeezing the village name and the buttons. */}
+      <div ref={barRef} className="@container pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]">
         <Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5">
           {my && <CharacterBadge seed={my} lang={lang} />}
-          <div className="min-w-0 shrink">
+          <div className="min-w-0 shrink @[44rem]:min-w-[5.5rem]">
             <div title={my ? TOWN_CHARACTER[lang].land[wayOf(my)] : undefined} className="-my-[0.34em] truncate py-[0.34em] ps-0.5 pe-1 font-display text-lg leading-none text-wood md:pe-3 md:text-2xl">{my ? my.name : "Samenland"}{my && <span className="ms-1.5 hidden text-sm text-muted-foreground sm:inline md:text-base">{onIsland(lang, realm)}</span>}</div>
             {my && <div className="truncate ps-0.5 text-[10px] leading-tight text-muted-foreground sm:hidden">{onIsland(lang, realm)}</div>}
             <div className="hidden truncate text-xs text-muted-foreground sm:block">
@@ -3704,7 +3713,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums md:gap-2 md:text-sm">
                 {(() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return (
                 <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${Math.max(0, cash)} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
-                  <span aria-hidden className="hidden h-4 w-4 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] md:grid md:h-5 md:w-5">
+                  <span aria-hidden className="hidden h-5 w-5 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] @[69rem]:grid">
                     {/* stylised Lübeck mark: the double-headed eagle */}
                     <svg viewBox="0 0 20 20" className="h-[78%] w-[78%]" fill="currentColor">
                       <circle cx="6.6" cy="4.6" r="1.6" /><circle cx="13.4" cy="4.6" r="1.6" />
@@ -3712,13 +3721,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       <path d="M8 6.2h4l.6 2.4 5.6-1.8-1.2 2.6 1 .4-2.2 1.6.6.6-3.2.8-.8 2.4 1.6 2.6h-1.6L10 15.8l-1.4 2H7l1.6-2.6-.8-2.4-3.2-.8.6-.6-2.2-1.6 1-.4-1.2-2.6 5.6 1.8z" />
                     </svg>
                   </span>
-                  {Math.max(0, cash).toLocaleString(LOCALE[lang])}<span className="font-normal text-muted-foreground"><span className="md:hidden"> {t.talerShort}</span><span className="hidden md:inline">/</span><span className="hidden md:inline"> {t.taler(cap)}</span></span>
+                  {Math.max(0, cash).toLocaleString(LOCALE[lang])}<span className="font-normal text-muted-foreground"><span className="@[69rem]:hidden"> {t.talerShort}</span><span className="hidden @[69rem]:inline">/</span><span className="hidden @[69rem]:inline"> {t.taler(cap)}</span></span>
                 </span>); })()}
                 <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} />
-                <span className="hidden text-xs font-normal text-primary sm:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
+                <span className="hidden whitespace-nowrap text-xs font-normal text-primary @[55rem]:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
               </div>
-              <div className="hidden text-sm sm:block">{t.people(residents)}</div>
-              <button type="button" title={t.goods.larder} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setLarderOpen(true)} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted lg:hidden md:px-1">
+              <div className="hidden whitespace-nowrap text-sm @[50rem]:block">{t.people(residents)}</div>
+              <button type="button" title={t.goods.larder} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setLarderOpen(true)} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted md:px-1 @[86rem]:hidden">
                 {(["food", "health", "wealth"] as const).map((k) => {
                   const Icon = k === "food" ? Wheat : k === "health" ? Heart : Coins;
                   return (
@@ -3729,8 +3738,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   );
                 })}
               </button>
-              {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="lg:hidden" />}
-              <div className="hidden gap-3 lg:flex">
+              {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="@[86rem]:hidden" />}
+              <div className="hidden shrink-0 gap-3 @[86rem]:flex">
                 {(["food", "health", "wealth"] as const).map((k) => (
                   <div key={k} className="w-24 text-xs" title={k === "food" && larder ? t.goods.food(larder.food, residents) : undefined}>
                     <div className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></div>
@@ -3743,11 +3752,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           ) : !userId ? (
             <Button size="sm" onClick={() => setAuthOpen(true)}><LogIn className="mr-1 h-4 w-4" />{t.signIn}</Button>
           ) : null}
-          <div className="ms-auto hidden text-end text-xs text-muted-foreground md:block">
+          <div className="ms-auto hidden shrink-0 whitespace-nowrap text-end text-xs text-muted-foreground @[60rem]:block">
             <div>{gameDate(now, LOCALE[lang])}</div>
             <div>{t.seasons[season]} · {new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}</div>
           </div>
-          <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
+          <div className="ms-auto flex shrink-0 items-center gap-1 @[60rem]:ms-0">
             <button type="button" aria-label={sound ? t.soundOff : t.soundOn} title={sound ? t.soundOff : t.soundOn} onClick={toggleSound} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
               {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
@@ -3770,6 +3779,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         {settings && <div className="fixed inset-0 -z-10" aria-hidden onClick={() => setSettings(false)} />}
         {settings && (
           <Panel className="absolute end-0 top-full mt-2 w-64" inner="space-y-2 p-3 text-sm">
+            {/* its own close button: tapping the gear again also closes the menu, but not everyone finds that */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-sm text-foreground">{t.hud.settings}</span>
+              <button type="button" data-testid="settings-close" aria-label={t.hud.close} title={t.hud.close} onClick={() => setSettings(false)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+            </div>
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               {t.hud.language}
               <select value={lang} aria-label={t.hud.language} onChange={(e) => switchLang(e.target.value as Lang)}
@@ -4158,7 +4172,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {introOpen && (
         <Parchment image={ART["guide"]} title={book.first.title} later={book.first.go} onLater={() => setIntroOpen(false)}>
           <ol className="list-decimal space-y-2 ps-5 text-sm">
-            {book.first.rules.map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
+            {firstRules(book, (my ?? home)?.mayor_gender).map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
           <div className="mt-4 flex justify-center">
             <Button size="sm" variant="secondary" onClick={() => { setIntroOpen(false); setGuideOpen(true); }}>{book.first.more}</Button>
@@ -4168,7 +4182,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {guideOpen && (
         <Parchment wide image={ART["guide"]} title={book.title} later={t.guide.close} onLater={() => setGuideOpen(false)}>
           <ol className="list-decimal space-y-1 ps-5 text-sm">
-            {book.first.rules.map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
+            {firstRules(book, (my ?? home)?.mayor_gender).map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
           {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
             <section key={h} className="mt-4">
@@ -4436,6 +4450,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             {spriteUrl(placeKind(placing)!) && <img src={spriteUrl(placeKind(placing)!)} alt="" className="h-10 w-10 object-contain" />}
             <div className="flex-1 text-xs"><div className="font-semibold">{itemName(placing)}{isCivicChain(placing) ? "" : ` · ${t.taler(moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing))}`}</div>{moving ? RELOCATE[lang].hint : t.place.hint}</div>
             <Button size="sm" variant="secondary" onClick={() => { setPlacing(null); setMsg(null); }}>{t.cancel}</Button>
+          </div>
+        )}
+        {mode === "seed" && !plantAsk && tab !== "plant" && (
+          <div data-testid="seed-banner" className="pointer-events-auto flex w-full max-w-xs items-center gap-2 rounded-md border-2 border-wood bg-card px-3 py-2 text-foreground shadow-[var(--shadow-panel)]">
+            <Sprout className="h-6 w-6 shrink-0 text-primary" />
+            <div className="flex-1 text-xs"><div className="font-semibold">{form.name.trim()}</div>{t.clickLand}</div>
+            <Button size="sm" variant="secondary" onClick={() => { setMode("look"); setPlantAsk(null); setPtr(null); setTab("plant"); }}>{t.cancel}</Button>
           </div>
         )}
         {placing && !coarse && hover && ptr && (() => {
