@@ -119,24 +119,7 @@ describe("Model C own purchases", () => {
   });
 });
 
-describe("Model C on real 730-day base runs", () => {
-  for (const key of ["regelmaessig", "optimierer"] as const) it(`${key}: no negatives, no cap overrun, ledger closes`, () => {
-    const r = simulate({ profile: PROFILES[key], charter: "trade", location: BASE_LOCATIONS[0]!, days: 730 });
-    for (const strategy of ["tax_only", "surplus_only", "hybrid"] as const) {
-      const m = modelC(r.daily, START_TALER, { profile: PROFILES[key], strategy, taxRate: 0.2, order: PROJECTS.map((p) => p.key), charter: "trade", way: r.way as never });
-      expect(m.errors).toEqual([]); expect(m.days).toHaveLength(730);
-      let previous = START_TALER;
-      for (const d of m.days) {
-        expect(d.balance).toBeGreaterThanOrEqual(0); expect(d.balance).toBeLessThanOrEqual(d.cap);
-        expect(d.grossTax + d.otherIncome).toBe(d.taxToProjects + d.toChestGross);
-        expect(d.booked + d.lost).toBe(d.toChestGross);
-        expect(d.balance).toBe(previous + d.booked - d.spent - d.manual - d.raid);
-        previous = d.balance;
-      }
-      expect(new Set(m.bought.map((b) => b.item)).size).toBe(m.bought.length);
-    }
-  }, 14_400_000);
-});
+// The two real 730-day base runs live in model-c-730-*.test.ts: one file each, so they run side by side.
 
 describe("Model C own raids", () => {
   const passive = { ...PROFILES.sparsam, reserve: 1200, loginEvery: 1 };
