@@ -1,5 +1,8 @@
 -- P6, Migration 0182 (öffentliche Aktivierung der neuen Wirtschaft) – 02 NACHHER-Prüfung. NUR LESEND.
 -- Ausführen unmittelbar NACH dem Einspielen von 0182/0183. Jede Zeile der Art "pruefung" muss ok = true zeigen.
+-- Hash: Die Migrationsdatei wurde am 04.12.2026 präzisiert (Besitzerprüfung der Kalenderprüfungen, siehe Kopf der
+-- Datei). Ein Journal trägt den Hash der Datei, wie sie eingespielt wurde: eine neue Umgebung den heutigen (erster
+-- Wert), die Live-Datenbank den der Fassung vom Einspielen (zweiter Wert). Beide gelten.
 BEGIN TRANSACTION READ ONLY;
 
 SELECT 'identitaet' AS art, current_database() AS datenbank,
@@ -8,7 +11,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0182 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '95ebb6af60f2d207c30b87ecb919b75879bb227bf0ea1f9f07ac5af0afde5f35') AS ok, '-' AS befund
+  SELECT '0182 steht im Journal (Hash der heutigen Datei oder der Fassung vom Live-Einspielen)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('18adaf1026340eb62b725c2220436213f3ba3db4ad0d1298e2fe5bd8906edaef', '95ebb6af60f2d207c30b87ecb919b75879bb227bf0ea1f9f07ac5af0afde5f35')) AS ok, '-' AS befund
   UNION ALL
   SELECT 'jede öffentliche Karte (auch jede Überlaufkarte) steht bei allen drei Schaltern auf 04.12.2026 00:00 UTC',
          (SELECT bool_and(public.resources_since(w.welt) = timestamptz '2026-12-04 00:00:00+00' AND public.ankauf_since(w.welt) = timestamptz '2026-12-04 00:00:00+00' AND public.stift_since(w.welt) = timestamptz '2026-12-04 00:00:00+00') FROM (SELECT DISTINCT realm AS welt FROM public.seeds WHERE realm IS NOT NULL AND realm <> '' AND realm <> 'lab' UNION SELECT welt FROM (VALUES ('europe'), ('us-west'), ('us-east'), ('asia'), ('europe-2'), ('us-west-2'), ('us-east-2'), ('asia-2')) v(welt)) w), '-'

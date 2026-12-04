@@ -25,6 +25,12 @@
 -- Zeilen, Lesecheck 02.12.2026). Sie bleiben unverändert und zählen wegen der Zeitbedingung weder als Bonus noch als
 -- Rohstoffgeschäft. Die Migration bricht nur ab, wenn eine solche Zeile mit Preis AB dem Zeitpunkt ihrer Karte liegt.
 -- Unverändert: Preise und Wirkungen der elf bestehenden Boni, Krankheitsmodell, Ratsbuch (weiter 2100), P6-Schalter.
+--
+-- Besitzerprüfung (Entscheidung Stephan 04.12.2026, Datei nach dem Einspielen in Live präzisiert; Live führt sie nicht
+-- erneut aus): Die Stichtagsprüfung zählt nur öffentliche Dörfer MIT Besitzer (user_id IS NOT NULL) – rückwirkend
+-- betroffen sein kann nur ein Spieler, und jede aus dem Journal gebaute Datenbank enthält die drei besitzerlosen
+-- Beispieldörfer aus Migration 0000. Die Prüfung auf Antworten mit Preis ab dem Paketzeitpunkt fragt bewusst NICHT
+-- nach dem Besitzer: Sie stoppt die Migration bei jedem Dorf.
 
 DO $do$
 DECLARE pub constant timestamptz := timestamptz '2026-12-04 00:00:00+00'; lab constant timestamptz := timestamptz '2026-12-03 00:00:00+00';
@@ -34,8 +40,8 @@ BEGIN
      OR to_regprocedure('public.resources_since(text)') IS NULL THEN
     RAISE EXCEPTION 'Begegnungspaket 0184: Voraussetzung fehlt (0140, 0141, 0142 oder 0162 nicht eingespielt)'; END IF;
   IF to_regprocedure('public.encounter_pack_since(text)') IS NOT NULL THEN RETURN; END IF;   -- erneuter Lauf
-  -- nichts darf rückwirkend beginnen (eine Datenbank ohne Dörfer hat nichts, das rückwirkend werden könnte)
-  IF now() >= pub AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.realm IS DISTINCT FROM 'lab') THEN
+  -- nichts darf rückwirkend beginnen (eine Datenbank ohne öffentliches Dorf mit Besitzer hat nichts, das rückwirkend werden könnte)
+  IF now() >= pub AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.realm IS DISTINCT FROM 'lab' AND s.user_id IS NOT NULL) THEN
     RAISE EXCEPTION 'Begegnungspaket 0184: der öffentliche Stichtag 2026-12-04 00:00 UTC ist erreicht (jetzt %) – neuen Stichtag festlegen', now(); END IF;
   -- Altbestand mit Preis (frühere Preislisten) bleibt, wie er ist, und blockiert nicht. Abbruch nur, wenn eine der fünf
   -- Antworten AB dem Paketzeitpunkt ihrer Karte schon einen Preis trägt (gleiche Zeitpunkte wie encounter_pack_since unten).

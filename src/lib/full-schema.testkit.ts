@@ -41,37 +41,8 @@ export function journalTags(): string[] {
 }
 export const migration = (tag: string) => readFileSync(new globalThis.URL(`${tag}.sql`, DIR), "utf8");
 
-/**
- * Migrations whose pre-checks depend on the calendar and on the villages a database holds: 0182 (P6) and 0184
- * (Begegnungspaket). Live they ran before their public instant, 2026-12-04 00:00 UTC. A database built from the journal
- * always holds villages — migration 0000 inserts the three sample villages Moosbach, Lindenau and Kleeheim, 0012 puts
- * them on "europe" — and so a plain rebuild stops at 0182:
- *   - from 2026-12-03 00:00 UTC: 0151 gives a fresh database a lab Ankauf start of "tomorrow", which 0182 accepts at or
- *     after the instant only in a database without villages;
- *   - from 2026-12-04 00:00 UTC: 0182 (and 0184) refuse a database with public villages once the instant has passed.
- */
-export const CALENDAR_GUARDED: readonly string[] = ["0182_wirtschaft_oeffentlich", "0184_begegnungspaket"];
-
-/**
- * Applies one journal migration, file unchanged. TEST SETUP ONLY, not a fix of anything: a calendar-guarded migration
- * (CALENDAR_GUARDED) is applied as on a database without villages — the case its own pre-check allows at any date: the
- * rows of public.seeds are set aside for the length of that one statement and put back row for row right after (also
- * when the migration fails; triggers and cascades are off meanwhile, so no other table is touched). The migration text
- * is the file's and the result is the database a rebuild produced before the instant. The guards stay as strict as they
- * are: a test that wants to see one refuse applies `migration(tag)` directly.
- */
-export async function applyMigration(sql: postgres.Sql, tag: string): Promise<void> {
-  if (!CALENDAR_GUARDED.includes(tag)) { await sql.unsafe(migration(tag)); return; }
-  const conn = await sql.reserve();
-  try {
-    await conn.unsafe("set session_replication_role = replica; create temp table kit_seeds as table public.seeds; delete from public.seeds;");
-    try { await conn.unsafe(migration(tag)); }
-    finally { await conn.unsafe("insert into public.seeds select * from kit_seeds; drop table kit_seeds; set session_replication_role = origin;"); }
-  } finally { conn.release(); }
-}
-
-/** Creates `name` from scratch and applies every journal migration (optionally only up to and including `upTo`);
- *  calendar-guarded migrations as applyMigration describes. */
+/** Creates `name` from scratch and applies every journal migration (optionally only up to and including `upTo`):
+ *  every file unchanged, in journal order, with no special handling of any migration. */
 export async function buildFullSchema(adminUrl: string, name: string, upTo?: string): Promise<string> {
   const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });
   try {
@@ -83,11 +54,24 @@ export async function buildFullSchema(adminUrl: string, name: string, upTo?: str
   try {
     await sql.unsafe(PLATFORM);
     for (const tag of journalTags()) {
-      try { await applyMigration(sql, tag); } catch (e) { throw new Error(`migration ${tag}: ${(e as Error).message}`); }
+      try { await sql.unsafe(migration(tag)); } catch (e) { throw new Error(`migration ${tag}: ${(e as Error).message}`); }
       if (tag === upTo) break;
     }
   } finally { await sql.end(); }
   return u.toString();
+}
+/** The UTC day start after `ms` — what migration 0151 gives a database as the lab Ankauf start when it runs at `ms`. */
+export const nextUtcDayStart = (ms: number) => (Math.floor(ms / 864e5) + 1) * 864e5;
+/** Is `lab` the lab Ankauf start of a build in which 0151 ran somewhere between `before` and `after`? It is an exact
+ *  UTC day start, and the one after the moment 0151 ran. That moment is only known to lie in the span, so a build that
+ *  crosses a UTC midnight has two right answers: the midnight it crossed (0151 ran before it) or the one after. The
+ *  current time plays no part — a check made after midnight may well find a start that has already passed. */
+export const ankaufStartFits = (lab: number, before: number, after: number) =>
+  lab % 864e5 === 0 && before <= after && lab >= nextUtcDayStart(before) && lab <= nextUtcDayStart(after);
+/** The database server's clock in ms (migrations use the server's now(), not the test host's clock). */
+export async function dbClock(adminUrl: string): Promise<number> {
+  const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });
+  try { return Math.floor(Number((await admin`select extract(epoch from clock_timestamp()) * 1000 as ms`)[0]!["ms"])); } finally { await admin.end(); }
 }
 export async function dropDatabase(adminUrl: string, name: string) {
   const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });

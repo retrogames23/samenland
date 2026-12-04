@@ -41,15 +41,37 @@ Die erste Fassung von 0182 ließ sich in einer von Grund auf neu aufgebauten Dat
 dort den Lab-Ankauf auf „morgen“, und 0182 lehnte jeden Lab-Wert am oder nach dem Stichtag ab. Behoben in dieser
 Fassung, eng begrenzt auf die Vorprüfung:
 
-- Enthält die Datenbank **Dörfer** (Live-Pfad), gilt die strenge Prüfung unverändert: Der Lab-Ankauf muss vor dem
-  Stichtag liegen.
-- Enthält sie **keine Dörfer** (Neuaufbau), darf der Lab-Wert am oder nach dem Stichtag liegen; er bleibt genau, wie
-  0151 ihn gesetzt hat.
+- Enthält die Datenbank **ein Dorf mit Besitzer** (Live-Pfad), gilt die strenge Prüfung unverändert: Der Lab-Ankauf
+  muss vor dem Stichtag liegen.
+- Enthält sie **kein Dorf mit Besitzer** (Neuaufbau), darf der Lab-Wert am oder nach dem Stichtag liegen; er bleibt
+  genau, wie 0151 ihn gesetzt hat.
 - Die Nachprüfung in derselben Transaktion verlangt in beiden Fällen, dass der Lab-Wert unverändert ist.
 
-Getestet sind beide Pfade (`p6-aktivierung.pg.test.ts`): der historische Live-Pfad mit Dörfern und einem Lab-Wert aus
-dem November, und der vollständige Neuaufbau aller Migrationen ohne jede Hilfe – auch mit einem Lab-Wert weit nach dem
-Stichtag. Jede Datenbanktest-Datei mit vollständigem Schema baut zudem selbst neu auf.
+### Besitzerprüfung (Entscheidung Stephan, 04.12.2026)
+
+Die Annahme „eine neu aufgebaute Datenbank hat keine Dörfer“ war falsch: Migration 0000 legt die drei Beispieldörfer
+Moosbach, Lindenau und Kleeheim an, 0012 stellt sie auf die Karte `europe`. Sie haben keinen Besitzer
+(`user_id IS NULL`). Seit dem Stichtag endete ein Neuaufbau deshalb bei 0182. Die Datei wurde nach ihrem Einspielen in
+Live präzisiert; Live führt sie nicht erneut aus, Migration 0000 und Live-Daten bleiben unberührt.
+
+| Prüfung in 0182 | Bedingung | fragt nach Besitzer? |
+|---|---|---|
+| Stichtag erreicht | `now() >= Stichtag` **und** es gibt ein öffentliches Dorf mit `user_id IS NOT NULL` | **ja** |
+| Lab-Ankauf am oder nach dem Stichtag | lehnt ab, wenn es irgendein Dorf mit `user_id IS NOT NULL` gibt | **ja** |
+| Lab-Ankauf fehlt, liegt vor dem 23.11.2026 oder ist kein UTC-Tagesbeginn | lehnt immer ab | nein |
+| Rohstoffbuchungen, Gemeindebaustufen, Stiftungsstufen, Kaufzeilen der neuen Wirtschaft auf öffentlichen Karten | lehnt immer ab | **nein** |
+
+Warum der Unterschied: Die beiden Kalenderprüfungen sollen verhindern, dass die Wirtschaft für Spieler rückwirkend
+beginnt – das kann nur ein Dorf mit Besitzer treffen, und in einer neuen Umgebung gibt es keines. Die Bestandsprüfungen
+schützen dagegen vorhandene Wirtschaftsdaten vor einem zweiten Start; solche Daten wären in jedem Dorf ein Fehler, auch
+in einem ohne Besitzer.
+
+Getestet (`full-schema.pg.test.ts`, `p6-aktivierung.pg.test.ts`): der vollständige Neuaufbau nach dem Stichtag in
+Journalreihenfolge, jede Datei unverändert, ohne dass das Test-Setup Dörfer beiseitelegt – die drei Beispieldörfer
+bleiben in jeder Spalte gleich; ein öffentliches Dorf mit Besitzer löst die Stichtagssperre aus; ein besitzerloses Dorf
+mit Wirtschaftsbuchungen stoppt die Migration; ein Lab-Ankauf am oder nach dem Stichtag wird mit einem Dorf mit
+Besitzer abgelehnt. Die Prüfpakete `docs/sql/0182` nennen zwei Hashes: den der heutigen Datei (neue Umgebung) und den
+der Fassung, die in Live eingespielt wurde.
 
 ## Bestandsschutz
 

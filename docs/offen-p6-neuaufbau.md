@@ -1,8 +1,20 @@
 # Offener technischer Punkt: Migration 0182 und der Neuaufbau einer Datenbank
 
-Stand 02.12.2026 · **behoben im Stichtags-PR #96** (Auftrag Stephan vom 02.12.2026) · gilt, sobald PR #96 in `main` ist.
+Stand 04.12.2026 · **behoben mit der Besitzerprüfung** (Option A1, Entscheidung Stephan vom 04.12.2026).
 
-**Behebung:** Die Vorprüfung von 0182 lässt in einer Datenbank ohne Dörfer einen Lab-Ankauf am oder nach dem Stichtag
+**Verlauf, ehrlich:** PR #96 meldete den Neuaufbau als behoben. Das stimmte nicht. Die Behebung dort setzte „eine neue
+Datenbank hat keine Dörfer“ voraus; tatsächlich legt Migration 0000 drei Beispieldörfer an (Moosbach, Lindenau,
+Kleeheim; öffentlich, ohne Besitzer). Ab dem 03.12.2026 scheiterte der Neuaufbau deshalb wieder an 0182 (Lab-Ankauf),
+ab dem 04.12.2026 zusätzlich an den Stichtagssperren von 0182 und 0184. PR #104 half nur dem Test-Setup, indem es die
+Dörfer für diese beiden Migrationen beiseitelegte – keine Behebung für echte Umgebungen.
+
+**Behebung jetzt:** Die Stichtagssperren von 0182 und 0184 und die Lab-Ankauf-Prüfung von 0182 zählen nur noch Dörfer
+mit Besitzer (`user_id IS NOT NULL`). Die Bestandsprüfungen (Rohstoffbuchungen, Gemeindebau- und Stiftungsstufen,
+Kaufzeilen, Antworten mit Preis) fragen weiterhin nicht nach dem Besitzer. Migration 0000 ist unverändert, der Umweg im
+Test-Setup ist entfernt. Einzelheiten: `docs/p6-aktivierung.md` (Abschnitt Besitzerprüfung), `docs/begegnungspaket.md`.
+Nachweis: `src/lib/full-schema.pg.test.ts`.
+
+**Stand nach PR #96 (überholt):** Die Vorprüfung von 0182 lässt in einer Datenbank ohne Dörfer einen Lab-Ankauf am oder nach dem Stichtag
 zu und lässt ihn unverändert; mit Dörfern bleibt sie streng. Getestet sind der historische Live-Pfad und der
 vollständige Neuaufbau ohne Hilfe (`p6-aktivierung.pg.test.ts`, A1–A4, N1, N2). Die Test-Fixture aus einer früheren
 Fassung des Begegnungspakets ist entfernt. Der Rest dieses Dokuments beschreibt den Befund, wie er vor der Behebung war.
