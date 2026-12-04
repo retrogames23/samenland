@@ -34,13 +34,20 @@ d("Ressourcen 0142 (real PostgreSQL)", () => {
   const admin = postgres(BASE!, { max: 1, onnotice: () => {} });
   let sql: ReturnType<typeof postgres>;
 
+  /**
+   * Times are anchored to the database's UTC day start, never to "some hours ago": the resource booking counts UTC days,
+   * so a village created "now − 4.8 hours" lies on the previous day whenever the suite runs before 04:48 UTC and gets
+   * one production day more. `ageDays` / `daysAgo` therefore count whole UTC days back from today's day start
+   * (0.2 or 0.5 = today, at 00:00 UTC — no production day yet; 3 = three production days: the two before today and today).
+   */
+  const day0 = () => sql`(date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')`;
   /** A village; "lab" is live from 2026-11-23, every public map only from 2100. */
   const seed = async (
     o: { realm?: string; ageDays?: number; user?: string; money?: number } = {},
   ) => {
     const id = nextSeed();
     await sql`insert into public.seeds (id, user_id, realm, created_at)
-      values (${id}, ${o.user ?? OWNER}, ${o.realm ?? "lab"}, now() - make_interval(secs => ${(o.ageDays ?? 30) * 86400}))`;
+      values (${id}, ${o.user ?? OWNER}, ${o.realm ?? "lab"}, ${day0()} - make_interval(days => ${Math.floor(o.ageDays ?? 30)}))`;
     if (o.money != null) await sql`insert into public.test_balance values (${id}, ${o.money})`;
     return id;
   };
@@ -49,7 +56,7 @@ d("Ressourcen 0142 (real PostgreSQL)", () => {
     sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
       await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at)
-        values (${id}, ${OWNER}, ${item}, ${PRICES[item] ?? 0}, now() - make_interval(secs => ${daysAgo * 86400}))`;
+        values (${id}, ${OWNER}, ${item}, ${PRICES[item] ?? 0}, ${day0()} - make_interval(days => ${Math.floor(daysAgo)}))`;
     });
   type Bought = { ok: true; cost: number; material: unknown } | { ok: false; msg: string };
   const buy = (id: string, item: string, kontorMax: number | null = null): Promise<Bought> =>
@@ -194,7 +201,9 @@ d("Ressourcen 0142 (real PostgreSQL)", () => {
     expect(await ledger(a)).toEqual(once);
     await refreshTo(a, 10);
     expect(await ledger(a)).toEqual(once);
-    const p = await seed({ ageDays: 20 });
+    // a village founded today (not "20 days ago": an older lab village starts at the fixed lab date 2026-11-23, so its
+    // number of production days would grow with the calendar): exactly the five days after today
+    const p = await seed({ ageDays: 0.2 });
     await Promise.all(Array.from({ length: 6 }, () => refreshTo(p, 5)));
     const [c] =
       await sql`select count(*)::int as n, count(distinct ref)::int as refs from public.resource_ledger where seed_id = ${p} and kind = 'prod' and resource = 'wood'`;
