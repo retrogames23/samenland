@@ -54,10 +54,19 @@ d("Gemeindebauten P2 (0147, real guard, real PostgreSQL)", () => {
   let oldSeed = "";
   let oldRows: unknown = [];
 
+  // Calendar anchors in UTC, as the bookkeeping counts (resource_refresh_at: the first booked day is the UTC day AFTER
+  // the founding; civic_day and with it the civic_quota row exist only for booked days). Nothing below may depend on
+  // the time of day or on the session's time zone (current_date is the session's local date).
+  /** start of the current UTC day */
+  const day0 = () => sql`(date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')`;
+  /** the current UTC date */
+  const today = () => sql`((now() at time zone 'UTC')::date)`;
   const seed = async (o: { realm?: string; money?: number; rank?: number; site?: string } = {}) => {
     const id = nextSeed();
+    // founded yesterday (UTC), 21:00 — so today is the village's first booked day at every time of day. Before, it
+    // was "5 hours ago": yesterday only until 05:00 UTC, after that today, and then today was not booked.
     await sql`insert into public.seeds (id, user_id, realm, x, y, created_at)
-      values (${id}, ${OWNER}, ${o.realm ?? "lab"}, 500, 340, now() - interval '5 hours')`;
+      values (${id}, ${OWNER}, ${o.realm ?? "lab"}, 500, 340, ${day0()} - interval '3 hours')`;
     await sql`insert into public.rank_certificates (seed_id, rank, citizens, ways, certified_at) values (${id}, ${o.rank ?? 2}, 0, 0, now())`;
     await sql`insert into public.test_balance values (${id}, ${o.money ?? 30000})`;
     await sql`insert into public.village_sites (seed_id, way) values (${id}, ${o.site ?? "grain"})`;
@@ -81,7 +90,7 @@ d("Gemeindebauten P2 (0147, real guard, real PostgreSQL)", () => {
       (e: Error) => ({ ok: false as const, msg: e.message }),
     );
   const day = (id: string, k: number) =>
-    sql`select public.resource_refresh_at(${id}, current_date + ${k}::int)`;
+    sql`select public.resource_refresh_at(${id}, ${today()} + ${k}::int)`;
   const stage = async (id: string, item: string) =>
     (await sql`select * from public.civic_stages where seed_id = ${id} and item = ${item}`)[0];
   const quota = async (id: string) =>
@@ -416,7 +425,7 @@ d("Gemeindebauten P2 (0147, real guard, real PostgreSQL)", () => {
   /** Day k's booking time as civic_day uses it (UTC day start + 1 s). */
   const tOf = async (k: number) =>
     (
-      await sql`select ((current_date + ${k}::int)::timestamp at time zone 'UTC') + interval '1 second' as t`
+      await sql`select ((${today()} + ${k}::int)::timestamp at time zone 'UTC') + interval '1 second' as t`
     )[0]!["t"] as Date;
 
   it("0148: money that came in later never pays an earlier day's Kontor purchase", async () => {
