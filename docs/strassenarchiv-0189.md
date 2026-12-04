@@ -245,6 +245,25 @@ Zwischen den Schritten läuft nie eine unverträgliche Kombination:
 - **Rollback des Servers** nach Schritt 4: siehe Abschnitt „Rollback“. Ohne das Zurücksetzen von `strict_since` bucht
   die alte Fassung nichts mehr.
 
+## 730-Tage-Simulationen (Testebene 3)
+
+Gelaufen auf dem Stand dieses PR und auf unverändertem `main` (`1123053`), gleiche Maschine:
+
+| Lauf | PR | main | Vergleich |
+|---|---|---|---|
+| `npm run test:sim` (5 Dateien) | 59 von 59 | 59 von 59 | gleich |
+| Geldmodell, 730 Tage, alle 5 Profile × 4 Satzungen × 3 Standorte (60 Szenarien) | 60 Dateien | 60 Dateien | alle 60 Ergebnisdateien byteidentisch |
+| Modell der gebauten Regeln, 730 Tage, Profil „Regelmäßig“ × 4 Satzungen × 3 Standorte (12 Szenarien) | 12 Dateien | 12 Dateien | alle 12 byteidentisch |
+
+Jede Ergebnisdatei enthält die Tageszeilen und das vollständige Kassenbuch (jede Steuer-, Mitgift- und Kaufbuchung).
+Über die 60 Szenarien sind das 102.684.782 Mark Steuer und 17.124 Hochzeiten mit 1.284.369 Mark Mitgift; es gibt
+**keine einzige Abweichung** zwischen PR und `main`.
+
+Grenze dieser Aussage: Das Simulationsmodell hat ein Dorf mit zwei Straßen zu Nachbarn in 15 Kacheln Entfernung und
+löscht nie ein Dorf. Es zeigt, dass die Änderung die laufende Wirtschaft nicht bewegt. Archivierte Straßen und die
+geänderte Bauzeit (ganze ungerade Entfernungen ab 17 Kacheln) kommen darin nicht vor; dafür stehen die Datenbanktests.
+Nicht gelaufen ist das Modell der gebauten Regeln für die übrigen vier Profile.
+
 ## Rollback
 
 Zwei Stufen. Stufe 1 genügt in jedem realistischen Fall; Stufe 2 ist nur möglich, solange die Migration noch nicht
