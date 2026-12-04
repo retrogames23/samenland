@@ -96,7 +96,8 @@ import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
-import { CIVIC_T, civicKindName } from "@/game/lang/civic";
+import { CIVIC_T } from "@/game/lang/civic";
+import { buildingName } from "@/game/building-name";
 import { KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
@@ -424,7 +425,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const showTileInfo = (nt: [number, number], fade?: number) => {
     const box = tileInfoRef.current; if (!box || openCard.current) return;
     const f = tileFacts(nt[0], nt[1], st.current.seeds, clock(), isPlantedRare(st.current.plantings, nt[0], nt[1])), ti = TILEINFO[lang];
-    const head = f.kind ? `${t.kind[f.kind] ?? (t.kinds as Record<string, string>)[f.kind] ?? civicKindName(lang, f.kind) ?? f.kind}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
+    const head = f.kind ? `${buildingName(lang, f.kind)}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
     const parts = [head, ...(f.kind ? [t.terrain[f.terrain]] : []), ...f.animals.map((a) => ti.animals[a])];
     // a rebuild after fire or flood takes far longer than an ordinary site: say so, with the time left
     const eta = (ms: number) => (ms >= 3.6e6 ? t.etaH(Math.ceil(ms / 3.6e6)) : t.etaM(Math.max(1, Math.ceil(ms / 6e4))));
@@ -4504,7 +4505,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         })()}
         {place && (() => {
           const ins = inspectAt(place.x, place.y, seeds, clock()) ?? place;
-          const name = t.kind[ins.kind] ?? (t.kinds as Record<string, string>)[ins.kind] ?? civicKindName(lang, ins.kind) ?? ins.kind;
+          const name = buildingName(lang, ins.kind, ins.seed, clock());
           const list = (ps: Person[]) => ps.length ? (
             <ul className="mt-0.5 space-y-0.5">
               {ps.slice(0, 6).map((p) => (
@@ -4568,7 +4569,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                             <button type="button" disabled={!c.tile || c.here} title={c.tile ? undefined : t.goods.missing}
                               className={c.here ? "rounded bg-primary/15 px-1 font-semibold" : c.tile ? "rounded px-1 underline-offset-2 hover:underline" : "rounded px-1 text-muted-foreground line-through"}
                               onClick={() => { if (c.tile) { glideTo(c.tile[0], c.tile[1], LOOK_BUILDING); setPlace({ ...ins, x: c.tile[0], y: c.tile[1], kind: c.kind }); } }}>
-                              {t.kind[c.kind] ?? c.kind}
+                              {buildingName(lang, c.kind)}
                             </button>
                           </span>))}</div></div>}
                     </>);
