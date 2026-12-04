@@ -59,6 +59,7 @@ import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
 import { fresh } from "@/lib/fresh-auth";
 import { callFault, type CallFault } from "@/lib/server-call";
 import { useTreasurySync } from "@/components/hooks/useTreasurySync";
+import { confirmedBalance, paysFromChest } from "@/lib/treasury-confirmed";
 import { useResources } from "@/components/hooks/useResources";
 import { ResourceBar, MaterialLine } from "@/components/hud/ResourceBar";
 import { RESOURCE_T } from "@/game/lang/resources";
@@ -210,7 +211,7 @@ import { seedMove } from "@/game/economy-world";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
-import { titleOfSeed, TITLE_PRICE, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, treasury, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
+import { titleOfSeed, TITLE_PRICE, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
@@ -1787,11 +1788,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
    *  nothing else is ever retried here, so an action with an unknown outcome (timeout) is never sent twice. */
   const syncSettlement = () => refreshAccounting();
   const pendingMsg = () => SETTLEMENT_T[lang].pending;
+  /** Every money action passes here: it books outstanding tax first and releases the action only with a confirmed,
+   *  settled server balance for this village. No answer, a failed sync or an open settlement blocks it (the server guard
+   *  still judges the price itself). */
   const prepareSpend = async () => {
-    // always book outstanding daily tax first — right after load `accounting` is still unknown
-    if (await refreshTreasury()) return true;
-    if (!accounting?.active) return true;
-    setMsg(t.buyFail); return false;
+    const r = await refreshAccounting();
+    if (confirmedBalance(r, my?.id) != null) return true;
+    setMsg(r?.pending ? pendingMsg() : t.buyFail); return false;
   };
   const startWalk = () => { if (!my) return; setTab(null); setWho(null); setPlace(null); setPlacing(null); setWalk(true); };
   const wasWalk = useRef(false);
@@ -1840,13 +1843,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setFirstRoads((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
     setMsg(t.road.sealed(seeds.find((s) => s.id === roadPick)?.name ?? ""));
   };
-  const decide = async (event: string, choice: string) => {
+  const decide = async (event: string, choice: string, cost: number) => {
     if (!my || !userId || encSaving.current) return;
-    // instant feedback: bell and close at once; the server confirms (or we reopen on a money refusal)
     encSaving.current = true;
+    // a paid answer needs a confirmed, settled chest first (prepareSpend); free and gaining answers never wait for it
+    if (paysFromChest(cost) && !await prepareSpend()) { encSaving.current = false; setEncOpen(true); return; }
+    // instant feedback: bell and close at once; the server confirms (or we reopen on a money refusal)
     bell(0); setEncOpen(false);
     // book outstanding tax first, but let the server guard judge the price — free choices must never be blocked here
-    await refreshTreasury().catch(() => false);
+    if (!paysFromChest(cost)) await refreshTreasury().catch(() => false);
     // the trusted server recomputes the open encounter and books the answer (M1: clients never insert encounters)
     // a thrown call (timeout, network) is never retried: its outcome is unknown; only a pending answer is
     // an auth refusal alone is retried once with a refreshed session (fresh): it is refused before anything is booked
@@ -2352,9 +2357,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     return () => { dead = true; clearTimeout(timer); };
   }, [tab, seeds, townsTick]);
   const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint } = useMemo(() => {
-    // accounting.balance (DB village_balance) is authoritative; the local value is only a forecast, using booked receipts where known
-    const own = accounting?.seed === my?.id ? accounting : null;
-    const cash = my ? (own?.active ? own.balance : treasury(my, purchases, slow, gifts, claims, undefined, seeds, own?.receipts)) : 0;
+    // accounting.balance (DB village_balance) is the only spendable money; without a settled, confirmed answer it is 0
+    // (never a local forecast), so every purchase control stays disabled until the server has answered
+    const cash = my ? (confirmedBalance(accounting, my.id) ?? 0) : 0;
     const myRank = my ? townRank(my, seeds, slow) : 0;
     // shop/monuments: the earned rank alone — the server re-counts it before every rank-gated purchase
     const myStage = myRank;
@@ -2373,7 +2378,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const parts = need ? [need.citizens > 0 ? t.needCitizens(need.citizens) : "", need.homes > 0 ? t.needHomes(need.homes) : "", need.roads > 0 ? t.needRoads(need.roads) : ""].filter(Boolean) : [];
     const rankHint = need && parts.length ? t.nextRank(t.stages[myRank + 1] ?? "", parts) : "";
     return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint };
-  }, [my, seeds, purchases, gifts, claims, slow, accounting, t]);
+  }, [my, seeds, purchases, slow, accounting, t]);
   const [larderOpen, setLarderOpen] = useState(false);
   // "come back later": purse too thin for anything new while builders still work — say so once per session
   const [waitShut, setWaitShut] = useState(false);
@@ -2542,6 +2547,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     civicBusy.current = true;
     try {
       tap();
+      if (!await prepareSpend()) return;
       const { error } = await retryOnPending(() => (supabase.rpc.bind(supabase) as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_raise_budget_v2", { _seed: my.id, _item: stage, _budget: budget, _client: CLIENT_PROTOCOL }), dbPending, syncSettlement);
       if (error) return civicErr(error.message ?? "");
       setCivicRaise(""); jingle("coins"); await refreshResources(); await refreshCivic();
@@ -2552,6 +2558,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     civicBusy.current = true;
     try {
       tap();
+      if (!await prepareSpend()) return;
       try { await certifyFn({ data: { seed: my.id } }); } catch { return civicErr(""); }
       const { error } = await (supabase.rpc.bind(supabase) as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_open", { _seed: my.id, _item: stage, _budget: budget });
       if (error) return civicErr(error.message ?? "");
@@ -2585,6 +2592,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (local) return setMsg((t.place as unknown as Record<string, string>)[local] ?? t.place.ground);
     civicBusy.current = true;
     try {
+      if (!await prepareSpend()) return;
       tap(); setPlacing(null);
       const pend = civicPending.current; civicPending.current = null;
       let cert: Awaited<ReturnType<typeof civicPlaceFn>>;
@@ -2644,6 +2652,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     try { tap(); await stiftAttempt(run, () => jingle("coins"), async () => { await refreshResources(); await refreshCivic(); await refreshStiftung(); }); } finally { civicBusy.current = false; }
   };
   const stiftOpenNow = (bau: StiftBau) => stiftDo(async () => {
+    if (!await prepareSpend()) return false;
     const { error } = await stiftOpen(bau);
     if (error) { stiftErr(error.message ?? ""); return false; }
     return true;
