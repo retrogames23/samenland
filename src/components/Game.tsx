@@ -3285,7 +3285,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           {home.realm === realm && <Button size="sm" variant="secondary" className="w-full" onClick={() => glideTo(home.x, home.y, LOOK_TOWN)}>{t.hasTown.look}</Button>}
         </div>
       ) : (
-        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); startSeedMode(); }}>
+        <form className="space-y-2" onSubmit={(e) => {
+          e.preventDefault();
+          startSeedMode();
+          // the panel has done its job: close it so the map is free for choosing the spot. Name, mayor and address stay
+          // in the form; the banner on the map says what to do next and offers the way back (no "X" needed to go on).
+          if (!home) setTab(null);
+        }}>
           <label className="block space-y-1">
             <span className="block text-xs font-semibold text-foreground">{t.townName}</span>
             <span className="flex items-center gap-1.5">
@@ -4428,6 +4434,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             {spriteUrl(placeKind(placing)!) && <img src={spriteUrl(placeKind(placing)!)} alt="" className="h-10 w-10 object-contain" />}
             <div className="flex-1 text-xs"><div className="font-semibold">{itemName(placing)}{isCivicChain(placing) ? "" : ` · ${t.taler(moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing))}`}</div>{moving ? RELOCATE[lang].hint : t.place.hint}</div>
             <Button size="sm" variant="secondary" onClick={() => { setPlacing(null); setMsg(null); }}>{t.cancel}</Button>
+          </div>
+        )}
+        {mode === "seed" && !plantAsk && tab !== "plant" && (
+          <div data-testid="seed-banner" className="pointer-events-auto flex w-full max-w-xs items-center gap-2 rounded-md border-2 border-wood bg-card px-3 py-2 text-foreground shadow-[var(--shadow-panel)]">
+            <Sprout className="h-6 w-6 shrink-0 text-primary" />
+            <div className="flex-1 text-xs"><div className="font-semibold">{form.name.trim()}</div>{t.clickLand}</div>
+            <Button size="sm" variant="secondary" onClick={() => { setMode("look"); setPlantAsk(null); setPtr(null); setTab("plant"); }}>{t.cancel}</Button>
           </div>
         )}
         {placing && !coarse && hover && ptr && (() => {
