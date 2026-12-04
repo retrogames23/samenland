@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
-import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { ankaufStartFits, buildFullSchema, dbClock, dropDatabase, journalTags, migration, nextUtcDayStart } from "./full-schema.testkit";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: full-schema DB tests must run");
@@ -51,17 +51,23 @@ d("Neuaufbau aus dem Journal und die Besitzerprüfung von 0182 / 0184", () => {
   });
 
   it("1 vollständiger Neuaufbau nach dem Stichtag: alle Migrationen laufen regulär durch, die drei besitzerlosen Beispieldörfer bleiben", async () => {
+    // the server clock around the whole build: 0151 ran somewhere in between
+    const t0 = await dbClock(BASE!);
     const q = await open(`${DB}_voll`);
+    const t1 = await dbClock(BASE!);
     try {
       const rows = await seeds(q);
       expect(rows.map((r) => r["name"])).toEqual(SAMPLES);
       expect(rows.map((r) => [r["realm"], r["user_id"]])).toEqual(SAMPLES.map(() => ["europe", null]));
       for (const f of ["resources_since", "ankauf_since", "stift_since", "encounter_pack_since"]) expect(await since(q, f, "europe"), f).toBe(CUT);
       expect(await since(q, "encounter_pack_since", "lab")).toBe("2026-12-03T00:00:00.000Z");
-      // the lab Ankauf start is what 0151 gave this fresh database (the next UTC day start) — on or after the instant,
-      // accepted because no village has an owner, and kept as it is
+      // the lab Ankauf start is what 0151 gave this fresh database: an exact UTC day start, the one after the moment
+      // 0151 ran — on or after the instant, accepted because no village has an owner, and kept as it is. Measured
+      // against the span of the build, never against the time of this check: the build may end after a UTC midnight
+      // (test "0151 über UTC-Mitternacht" below)
       const lab = Date.parse(await since(q, "ankauf_since", "lab"));
-      expect(lab % 864e5).toBe(0); expect(lab).toBeGreaterThan(Date.now()); expect(lab - Date.now()).toBeLessThanOrEqual(864e5);
+      expect(lab % 864e5).toBe(0);
+      expect(ankaufStartFits(lab, t0, t1), `lab ${new Date(lab).toISOString()}, build ${new Date(t0).toISOString()} … ${new Date(t1).toISOString()}`).toBe(true);
       expect(lab).toBeGreaterThanOrEqual(Date.parse(CUT));
       // no village row is changed from 0182 to the end of the journal: a build up to 0181, then the remaining
       // migrations one by one (files unchanged) — every column of every village as before
@@ -151,6 +157,48 @@ d("Neuaufbau aus dem Journal und die Besitzerprüfung von 0182 / 0184", () => {
       expect(await err(r.unsafe(migration(P6)))).toMatch(/P6 0182: ankauf_since\(lab\) steht unerwartet/);
     } finally { await r.end(); }
   }, 360000);
+
+  it("0151 über UTC-Mitternacht: der Lab-Ankauf ist der UTC-Tagesbeginn nach der Ausführung von 0151; ein Aufbau, der über Mitternacht läuft, wird nicht fälschlich abgelehnt", async () => {
+    const ms = (iso: string) => Date.parse(iso), M = ms("2026-12-05T00:00:00Z"), DAY = 864e5;
+    // 1) the rule of 0151, from the file itself, evaluated by the database at fixed moments instead of now()
+    const RULE = "date_trunc('day', now() AT TIME ZONE 'UTC') + interval '1 day'";
+    expect(migration("0151_ankauf").split(RULE).length).toBe(2);
+    const admin = postgres(BASE!, { max: 1, onnotice: () => {} });
+    try {
+      const expr = `to_char((${RULE.replace("now()", "$1::timestamptz")}), 'YYYY-MM-DD HH24:MI:SS') || '+00'`;
+      for (const [ran, start] of [
+        ["2026-12-04T00:00:00Z", "2026-12-05T00:00:00Z"], ["2026-12-04T02:19:41Z", "2026-12-05T00:00:00Z"],
+        ["2026-12-04T23:59:59.999Z", "2026-12-05T00:00:00Z"], ["2026-12-05T00:00:00Z", "2026-12-06T00:00:00Z"],
+        ["2026-12-05T00:00:00.001Z", "2026-12-06T00:00:00Z"], ["2026-12-31T23:59:59Z", "2027-01-01T00:00:00Z"],
+      ] as const) {
+        // in a session on another time zone, as the hosted database may be: the rule is in UTC whatever the session says
+        const got = await admin.begin(async (tx) => { await tx`set local time zone 'Europe/Berlin'`; return ((await tx.unsafe(`select (${expr})::timestamptz t`, [ran]))[0]!["t"] as Date).getTime(); });
+        expect(new Date(got).toISOString(), ran).toBe(new Date(ms(start)).toISOString());
+        expect(nextUtcDayStart(ms(ran)), ran).toBe(got);
+      }
+    } finally { await admin.end(); }
+    // 2) the check used on a rebuild (test 1, p6-aktivierung N1), with a build that crosses the midnight M
+    const before = M - 40_000, after = M + 50_000;
+    // 0151 ran before midnight: the start is M — already PAST when the build ends. Right, and accepted
+    expect(ankaufStartFits(M, before, after)).toBe(true);
+    expect(M).toBeLessThan(after);
+    // 0151 ran after midnight: the start is the next midnight. Right, and accepted
+    expect(ankaufStartFits(M + DAY, before, after)).toBe(true);
+    // everything else is refused: a day too early or too late, and a start that is no exact UTC day start
+    for (const bad of [M - DAY, M + 2 * DAY, M + 1, M - 1, M + 36e5, M + DAY - 1]) expect(ankaufStartFits(bad, before, after), String(bad)).toBe(false);
+    // a build within one UTC day has exactly one right answer
+    const a = ms("2026-12-04T02:09:00Z"), b = ms("2026-12-04T02:11:00Z");
+    expect(ankaufStartFits(M, a, b)).toBe(true);
+    for (const bad of [M - DAY, M + DAY, M + 1]) expect(ankaufStartFits(bad, a, b)).toBe(false);
+    // the edges: a build that ends exactly at midnight, one that starts exactly at midnight
+    expect(ankaufStartFits(M, M - 1000, M - 1)).toBe(true);
+    expect(ankaufStartFits(M + DAY, M - 1000, M - 1)).toBe(false);
+    expect(ankaufStartFits(M + DAY, M - 1000, M)).toBe(true);
+    expect(ankaufStartFits(M, M, M + 1000)).toBe(false);
+    expect(ankaufStartFits(M + DAY, M, M + 1000)).toBe(true);
+    // the earlier form of the check ("the start lies ahead of the time of the check") refused the first case
+    expect(M > after).toBe(false);
+  });
 
   it("die Prüfpakete nennen den Hash der heutigen Datei und den der Fassung vom Live-Einspielen", () => {
     for (const [tag, dir, live] of [[P6, "0182", "95ebb6af60f2d207c30b87ecb919b75879bb227bf0ea1f9f07ac5af0afde5f35"], [PACK, "0184", "a0b8d4e687d7320fe32af39d4d983efa3945d24887437e0b26a13e8d3c48719b"]] as const) {

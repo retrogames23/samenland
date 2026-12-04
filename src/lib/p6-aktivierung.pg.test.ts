@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { ankaufStartFits, buildFullSchema, dbClock, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "@/game/economy-since";
 import { RESOURCES_LAB_SINCE, RESOURCES_SINCE, resourcesSince } from "@/game/resources";
 import { GEMEINWESEN_LAB_SINCE, GEMEINWESEN_SINCE, gemeinwesenSince } from "@/game/gemeinwesen";
@@ -148,16 +148,19 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
   it("N1 Neuaufbau: alle Migrationen des Journals lassen sich auf einer leeren Datenbank der Reihe nach einspielen – ohne jede Hilfe, auch nach dem Stichtag", async () => {
     const name = `${DB}_neu`;
     // every journal migration, files unchanged, in journal order, nothing set aside (full-schema.testkit buildFullSchema)
+    const t0 = await dbClock(BASE!);
     const u = await buildFullSchema(BASE!, name);
+    const t1 = await dbClock(BASE!);
     const q = postgres(u, { max: 1, onnotice: () => {} });
     try {
       const at = async (f: string, r: string) => ((await q.unsafe(`select public.${f}($1) t`, [r]))[0]!["t"] as Date).toISOString();
       for (const f of ["resources_since", "ankauf_since", "stift_since"]) expect(await at(f, "europe")).toBe(CUT);
-      // the lab Ankauf start is whatever 0151 gave this fresh database (the UTC day start after it ran): kept as it is
+      // the lab Ankauf start is whatever 0151 gave this fresh database (the UTC day start after it ran): kept as it is.
+      // Measured against the span of the build, not the time of this check — the build may cross a UTC midnight
+      // (full-schema.pg.test.ts "0151 über UTC-Mitternacht")
       const lab = Date.parse(await at("ankauf_since", "lab"));
       expect(lab % 864e5).toBe(0);
-      expect(lab).toBeGreaterThan(Date.now());
-      expect(lab - Date.now()).toBeLessThanOrEqual(864e5);
+      expect(ankaufStartFits(lab, t0, t1)).toBe(true);
       expect(await at("resources_since", "lab")).toBe(new Date(RESOURCES_LAB_SINCE).toISOString());
     } finally { await q.end(); await dropDatabase(BASE!, name); }
   }, 240000);
