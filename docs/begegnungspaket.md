@@ -71,8 +71,8 @@ Preislisten. **Live-Befund vom 02.12.2026, 13:58 UTC: 115 Zeilen, Summe 4.090 Ma
 sieben Vorprüfungen grün.** 115 ist ein Befund, keine Sollzahl: Regel und Tests hängen nicht an der Anzahl.
 
 **Berichtigung:** Eine frühere Fassung dieses Dokuments, von `AGENTS.md`, des Tests H1 und der Kopfkommentar von
-Migration 0184 nannten 74 Zeilen. Diese Zahl war falsch. Im Kopfkommentar von 0184 steht sie weiter, weil die
-Migrationsdatei nicht mehr geändert wird (ihr Hash steht im Prüfpaket); sie hat dort keine Wirkung. Die erste Fassung von 0184 nahm an, solche Zeilen gebe es nicht: Ihre Vorprüfung brach deshalb ab, und
+Migration 0184 nannten 74 Zeilen. Diese Zahl war falsch. Im Kopfkommentar von 0184 steht sie weiter; sie hat dort keine Wirkung
+(die Datei wurde am 04.12.2026 nur für die Besitzerprüfung ihrer Stichtagssperre präzisiert, siehe unten). Die erste Fassung von 0184 nahm an, solche Zeilen gebe es nicht: Ihre Vorprüfung brach deshalb ab, und
 die Zählung hing allein am Preis, sodass eine alte Zeile mit ausreichend hohem Preis als Paketbonus oder als
 Rohstoffgeschäft (Pause) gezählt hätte. Korrigiert (0184 war live nicht eingespielt, die Datei wurde direkt geändert):
 
@@ -157,5 +157,11 @@ Folgen:
 ## Offene Punkte und Grenzen
 
 - **Nicht geprüft:** Darstellung im Spiel, Live-Datenbank, Übersetzungen durch Muttersprachler.
-- **Neuaufbau und Migration 0182:** behoben im Stichtags-PR #96 (Vorprüfung von 0182; Live-Pfad und vollständiger
-  Neuaufbau getestet). Die frühere Test-Fixture dieses PR ist entfernt; `docs/offen-p6-neuaufbau.md` hält den Verlauf fest.
+- **Neuaufbau und Migration 0182:** `docs/offen-p6-neuaufbau.md` hält den Verlauf fest.
+- **Besitzerprüfung der Stichtagssperre (Entscheidung Stephan, 04.12.2026):** Nach dem öffentlichen Stichtag lehnt
+  0184 nur noch ab, wenn es ein öffentliches Dorf **mit Besitzer** (`user_id IS NOT NULL`) gibt. Grund: Jede aus dem
+  Journal gebaute Datenbank enthält die drei besitzerlosen Beispieldörfer aus Migration 0000; rückwirkend betroffen
+  sein kann nur ein Spieler. Die Prüfung auf Antworten mit Preis ab dem Paketzeitpunkt fragt weiterhin **nicht** nach
+  dem Besitzer – sie stoppt die Migration bei jedem Dorf. Die Datei wurde nach dem Einspielen in Live präzisiert; Live
+  führt sie nicht erneut aus. Das Prüfpaket `docs/sql/0184` nennt deshalb zwei Hashes (heutige Datei, Fassung vom
+  Live-Einspielen). Tests: `full-schema.pg.test.ts` (3), `begegnungspaket.pg.test.ts` (G1, G3).

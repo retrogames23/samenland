@@ -1,6 +1,9 @@
 -- Begegnungspaket, Migration 0184 – 01 VORHER-Prüfung. NUR LESEND.
 -- Ausführen unmittelbar VOR dem Einspielen von 0184/0185. Jede Zeile der Art "pruefung" muss ok = true zeigen.
 -- Bei ok = false: nicht einspielen, nichts reparieren, Befund melden.
+-- Hash: Die Migrationsdatei wurde am 04.12.2026 präzisiert (Besitzerprüfung der Kalenderprüfungen, siehe Kopf der
+-- Datei). Ein Journal trägt den Hash der Datei, wie sie eingespielt wurde: eine neue Umgebung den heutigen (erster
+-- Wert), die Live-Datenbank den der Fassung vom Einspielen (zweiter Wert). Beide gelten.
 BEGIN TRANSACTION READ ONLY;
 
 SELECT 'identitaet' AS art, current_database() AS datenbank,
@@ -9,7 +12,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0184 noch nicht im Live-Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'a0b8d4e687d7320fe32af39d4d983efa3945d24887437e0b26a13e8d3c48719b') AS ok, '-' AS befund
+  SELECT '0184 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('654a926818b8d6e8cd3e4bb816c7ce5c206dc9cfc1a39822aeb71cb47b8f15fa', 'a0b8d4e687d7320fe32af39d4d983efa3945d24887437e0b26a13e8d3c48719b')) AS ok, '-' AS befund
   UNION ALL
   SELECT 'der öffentliche Stichtag, 04.12.2026 00:00 UTC, liegt noch in der Zukunft', now() < timestamptz '2026-12-04 00:00:00+00', now()::text
   UNION ALL

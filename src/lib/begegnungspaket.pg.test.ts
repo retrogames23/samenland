@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applyMigration, buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 import { ENCOUNTERS, PACK_ANSWERS, RES_PAUSE_DAYS, choiceOf, choicesOf, type EventKey } from "@/game/encounters";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
@@ -80,8 +80,9 @@ d("Begegnungspaket (0184)", () => {
     await journal(tags.slice(0, at));
     before = await fns(sql);
     vorher = await paket("01_vorher.sql");
-    // as it ran live, before its public instant (test setup: the database holds the journal's sample public villages)
-    await applyMigration(sql, TAG);
+    // the file as it is, on the database as the journal builds it: its three sample villages are public but have no
+    // owner, so the public instant (passed) does not stop it
+    await sql.unsafe(migration(TAG));
     await sql.unsafe(migration(COMPANION));
     await journal([TAG, COMPANION]);
     after = await fns(sql);
@@ -278,11 +279,39 @@ d("Begegnungspaket (0184)", () => {
       const fnsBefore = await fns(q);
       expect(await q.unsafe(late).then(() => "", (e: Error) => e.message)).toMatch(/öffentliche Stichtag 2026-12-04 00:00 UTC ist erreicht/);
       expect(await fns(q)).toEqual(fnsBefore);
-      // lab villages alone do not stop it: the pack then simply acts on lab from the moment it is applied
-      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where realm is distinct from 'lab'`; });
+      // the unchanged file refuses it just the same once the real instant has passed (a public village WITH an owner)
+      if (Date.now() >= Date.parse("2026-12-04T00:00:00Z")) {
+        expect(await q.unsafe(migration(TAG)).then(() => "", (e: Error) => e.message)).toMatch(/öffentliche Stichtag 2026-12-04 00:00 UTC ist erreicht/);
+        expect(await fns(q)).toEqual(fnsBefore);
+      }
+      // without the owned public village it applies: the lab village and the journal's three ownerless sample villages
+      // (public, on "europe") do not stop it — the pack then simply acts on lab from the moment it is applied
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where realm is distinct from 'lab' and user_id is not null`; });
+      expect((await q`select count(*)::int n from public.seeds where realm is distinct from 'lab' and user_id is null`)[0]!["n"]).toBe(3);
       await q.unsafe(late);
       expect(((await q`select public.encounter_pack_since('lab') t`)[0]!["t"] as Date).toISOString()).toBe("2026-12-03T00:00:00.000Z");
       expect(((await q`select public.encounter_pack_since('europe') t`)[0]!["t"] as Date).toISOString()).toBe("2026-12-04T00:00:00.000Z");
+    } finally { await q.end(); await dropDatabase(BASE!, name); }
+  }, 240000);
+
+  it("G3 Die Prüfung auf Antworten mit Preis fragt nicht nach dem Besitzer: auch ein besitzerloses Dorf stoppt die Migration", async () => {
+    // public instant moved into the past, so the calendar check is passed for want of an owned public village — the
+    // stock check then finds a priced answer of the pack on an OWNERLESS public village, dated after that instant
+    const PUB_AT = "2026-12-04 00:00:00+00";
+    const past = migration(TAG).replaceAll(PUB_AT, "2020-01-02 00:00:00+00");
+    const tags = journalTags(), name = `${DB}_o`;
+    const q = postgres(await buildFullSchema(BASE!, name, tags[tags.indexOf(TAG) - 1]), { max: 1, onnotice: () => {} });
+    try {
+      const sample = (await q`select id from public.seeds where user_id is null and realm = 'europe' order by name limit 1`)[0]!["id"] as string;
+      expect((await q`select count(*)::int n from public.seeds where user_id is not null`)[0]!["n"]).toBe(0);
+      const fnsBefore = await fns(q);
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.encounters (seed_id, user_id, event, choice, cost, created_at) values (${sample}, ${uid()}, 'merchant', 'inn', 15, now())`; });
+      expect(await q.unsafe(past).then(() => "", (e: Error) => e.message)).toMatch(/seit dem Paketzeitpunkt ihrer Karte tragen gespeicherte Antworten des Pakets schon einen Preis/);
+      expect(await fns(q)).toEqual(fnsBefore);
+      // the same answer without a price is no obstacle
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`update public.encounters set cost = 0 where seed_id = ${sample}`; });
+      await q.unsafe(past);
+      expect(((await q`select public.encounter_pack_since('europe') t`)[0]!["t"] as Date).toISOString()).toBe("2020-01-02T00:00:00.000Z");
     } finally { await q.end(); await dropDatabase(BASE!, name); }
   }, 240000);
 

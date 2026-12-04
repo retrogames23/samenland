@@ -21,6 +21,15 @@
 --
 -- Rücknahme: nur VOR dem Stichtag sauber möglich (docs/sql/0182/03_ruecknahme_vor_stichtag.sql setzt die drei Schalter
 -- zurück). Nach dem Stichtag sind Startvorrat und Buchungen entstanden; dann nur noch vorwärts korrigieren.
+--
+-- Besitzerprüfung (Entscheidung Stephan 04.12.2026, Datei nach dem Einspielen in Live präzisiert; Live führt sie nicht
+-- erneut aus): Die beiden Kalenderprüfungen – Stichtag erreicht, Lab-Ankauf am oder nach dem Stichtag – zählen nur
+-- Dörfer MIT Besitzer (user_id IS NOT NULL). Rückwirkend betroffen sein kann nur ein Spieler. Jede aus dem Journal
+-- gebaute Datenbank enthält die drei besitzerlosen Beispieldörfer aus Migration 0000 (Moosbach, Lindenau, Kleeheim,
+-- Karte europe seit 0012); ohne diese Unterscheidung ließe sich nach dem Stichtag keine neue Umgebung mehr aufbauen.
+-- Die Bestandsprüfungen weiter unten (Rohstoffbuchungen, Gemeindebaustufen, Stiftungsstufen, Kaufzeilen der neuen
+-- Wirtschaft auf öffentlichen Karten) fragen bewusst NICHT nach dem Besitzer: Solche Zeilen dürfte es vor der
+-- Aktivierung bei keinem Dorf geben, auch bei einem besitzerlosen nicht – sie stoppen die Migration immer.
 
 DO $do$
 DECLARE cut constant timestamptz := timestamptz '2026-12-04 00:00:00+00'; ph constant timestamptz := timestamptz '2100-01-04 00:00:00+00';
@@ -32,8 +41,8 @@ BEGIN
     RAISE EXCEPTION 'P6 0182: Voraussetzung fehlt (0142, 0151, 0165 oder G0 0180 nicht eingespielt)'; END IF;
   -- schon eingespielt: nichts erneut prüfen, unten werden dieselben Definitionen gesetzt
   IF public.resources_since('europe') = cut AND public.ankauf_since('europe') = cut AND public.stift_since('europe') = cut THEN RETURN; END IF;
-  -- (eine Datenbank ohne öffentliche Dörfer – Testaufbau, neue Umgebung – hat nichts, das rückwirkend werden könnte)
-  IF now() >= cut AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.realm IS DISTINCT FROM 'lab') THEN
+  -- (eine Datenbank ohne öffentliches Dorf mit Besitzer – Testaufbau, neue Umgebung – hat nichts, das rückwirkend werden könnte)
+  IF now() >= cut AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.realm IS DISTINCT FROM 'lab' AND s.user_id IS NOT NULL) THEN
     RAISE EXCEPTION 'P6 0182: der Stichtag 2026-12-04 00:00 UTC ist erreicht (jetzt %) – nicht rückwirkend einspielen, neuen Stichtag festlegen', now(); END IF;
   IF public.resources_since('lab') <> timestamptz '2026-11-23 00:00:00+00' THEN
     RAISE EXCEPTION 'P6 0182: resources_since(lab) steht unerwartet auf %', public.resources_since('lab'); END IF;
@@ -41,10 +50,10 @@ BEGIN
     RAISE EXCEPTION 'P6 0182: stift_since(lab) steht unerwartet auf %', public.stift_since('lab'); END IF;
   ak_lab := public.ankauf_since('lab');
   -- Der Lab-Ankauf beginnt am UTC-Tageswechsel nach dem Einspielen von 0151. In der Live-Datenbank war das im
-  -- November 2026, der Wert liegt also vor dem Stichtag. Nur eine von Grund auf NEU aufgebaute Datenbank (keine
-  -- Dörfer) bekommt von 0151 "morgen" – dort darf der Wert am oder nach dem Stichtag liegen und bleibt, wie er ist.
+  -- November 2026, der Wert liegt also vor dem Stichtag. Nur eine von Grund auf NEU aufgebaute Datenbank (kein Dorf
+  -- mit Besitzer) bekommt von 0151 "morgen" – dort darf der Wert am oder nach dem Stichtag liegen und bleibt, wie er ist.
   IF ak_lab IS NULL OR ak_lab < timestamptz '2026-11-23 00:00:00+00' OR ak_lab <> date_trunc('day', ak_lab AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
-     OR (ak_lab >= cut AND EXISTS (SELECT 1 FROM public.seeds)) THEN
+     OR (ak_lab >= cut AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.user_id IS NOT NULL)) THEN
     RAISE EXCEPTION 'P6 0182: ankauf_since(lab) steht unerwartet auf %', ak_lab; END IF;
   -- für die Nachprüfung unten: der Lab-Wert muss genau dieser bleiben
   PERFORM set_config('samenland.p6_ak_lab', ak_lab::text, true);

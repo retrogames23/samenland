@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applyMigration, buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "@/game/economy-since";
 import { RESOURCES_LAB_SINCE, RESOURCES_SINCE, resourcesSince } from "@/game/resources";
 import { GEMEINWESEN_LAB_SINCE, GEMEINWESEN_SINCE, gemeinwesenSince } from "@/game/gemeinwesen";
@@ -61,8 +61,10 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     await sql.unsafe("CREATE OR REPLACE FUNCTION public.ankauf_since(_realm text)\n RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'\nAS $b$ SELECT CASE WHEN _realm = 'lab' THEN '2026-11-27 00:00:00+00'::timestamptz ELSE '2100-01-04 00:00:00+00'::timestamptz END $b$");
     await sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
-      for (const [id, realm] of [[pub, "europe"], [lab, "lab"]] as const)
-        await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${id}, ${id}, 'T', ${"Dorf " + realm}, 300, 300, ${realm}, '2026-11-01T00:00:00Z')`;
+      // the public village has NO owner (like the journal's three sample villages), the lab village has one: with the
+      // instant passed, an OWNED public village would stop the migration (test B1) — these do not
+      for (const [id, realm, owner] of [[pub, "europe", null], [lab, "lab", lab]] as const)
+        await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${id}, ${owner}, 'T', ${"Dorf " + realm}, 300, 300, ${realm}, '2026-11-01T00:00:00Z')`;
     });
     before = await fns(sql);
     labAnkauf = await since("ankauf_since", "lab");
@@ -70,34 +72,46 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
   }, 240000);
   afterAll(async () => { await sql?.end(); await dropDatabase(BASE!, DB); });
 
-  it("A1 Vorprüfung: eine öffentliche Rohstoffbuchung, Gemeindebaustufe oder Kaufzeile der neuen Wirtschaft stoppt die Migration ohne Änderung", async () => {
+  it("A1 Vorprüfung: eine öffentliche Rohstoffbuchung, Gemeindebaustufe, Stiftungsstufe oder Kaufzeile der neuen Wirtschaft stoppt die Migration ohne Änderung – auch bei einem Dorf ohne Besitzer", async () => {
     // the pre-check package is green on the untouched database (unless the instant has passed: then it says so)
     const late = Date.now() >= Date.parse(CUT);
     expect(vorher.filter((c) => c["ok"] !== true).map((c) => c["pruefung"])).toEqual(late ? ["der Stichtag 04.12.2026 00:00 UTC liegt noch in der Zukunft"] : []);
+    // `pub` is a public village WITHOUT an owner: the calendar check does not count it, the stock checks do
+    expect((await sql`select user_id from public.seeds where id = ${pub}`)[0]!["user_id"]).toBeNull();
     const bad = async (ins: (tx: postgres.TransactionSql) => Promise<unknown>, del: string, msg: RegExp) => {
       await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await ins(tx); });
-      if (!late) expect(await err(sql.unsafe(migration(TAG)))).toMatch(msg);
-      else expect(await err(sql.unsafe(migration(TAG)))).toMatch(/P6 0182/);
+      expect(await err(sql.unsafe(migration(TAG)))).toMatch(msg);
       await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx.unsafe(del); });
       expect(await since("resources_since", "europe")).toBe(OFF);
     };
     await bad((tx) => tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${pub}, 'wood', 1, 'prod', 'x', now())`, `delete from public.resource_ledger where seed_id = '${pub}'`, /Rohstoffbuchungen auf öffentlichen Karten/);
-    await bad((tx) => tx`insert into public.purchases (seed_id, user_id, item, cost) values (${pub}, ${pub}, 'steingrube', 150)`, `delete from public.purchases where seed_id = '${pub}'`, /Kaufzeilen der neuen Wirtschaft/);
+    await bad((tx) => tx`insert into public.civic_stages (seed_id, item, price, budget, need_wood, need_stone, build_days) values (${pub}, 'spital1', 10000, 0, 50, 33, 21)`, `delete from public.civic_stages where seed_id = '${pub}'`, /Gemeindebaustufen auf öffentlichen Karten/);
+    await bad((tx) => tx`insert into public.stift_stages (seed_id, bau, nr, price) values (${pub}, 'spital', 1, 100)`, `delete from public.stift_stages where seed_id = '${pub}'`, /Stiftungsstufen auf öffentlichen Karten/);
+    for (const item of ["steingrube", "ankauf:20261205", "stift:spital:1", "spital1"])
+      await bad((tx) => tx`insert into public.purchases (seed_id, user_id, item, cost) values (${pub}, ${lab}, ${item}, 0)`, `delete from public.purchases where seed_id = '${pub}'`, /Kaufzeilen der neuen Wirtschaft/);
     // the same rows on lab do not stop it (lab is active already)
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${lab}, 'wood', 1, 'prod', 'x', now())`; });
   });
 
+  it("B1 Besitzerprüfung: ein öffentliches Dorf MIT Besitzer löst die Stichtagssperre aus, sobald der Stichtag erreicht ist; ohne Besitzer nicht", async () => {
+    const late = Date.now() >= Date.parse(CUT), owned = "00000000-0000-0000-0000-0000000a0003";
+    await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`;
+      await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${owned}, ${owned}, 'T', 'Spielerdorf', 310, 300, 'europe', '2026-11-01T00:00:00Z')`; });
+    const res = await err(sql.unsafe(migration(TAG)));
+    // (before the instant the migration would simply apply; the suite runs after it)
+    expect(late).toBe(true);
+    expect(res).toMatch(/P6 0182: der Stichtag 2026-12-04 00:00 UTC ist erreicht/);
+    for (const f of ["resources_since", "ankauf_since", "stift_since"]) expect(await since(f, "europe"), f).toBe(OFF);
+    expect([...(await fns(sql))].map(([f, v]) => f + v.h + v.a).sort()).toEqual([...before].map(([f, v]) => f + v.h + v.a).sort());
+    // the test's own negative case is removed again; the migration is then applied in A2 on what is left
+    await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where id = ${owned}`; });
+    // what remains public has no owner: the journal's three sample villages and `pub`
+    expect((await sql`select count(*)::int n, count(user_id)::int owned from public.seeds where realm is distinct from 'lab'`)[0]).toMatchObject({ n: 4, owned: 0 });
+  });
+
   it("A2 Migration: genau die drei Schalter ändern ihre Definition; Rechte, Eigentümer und alle anderen Funktionen bleiben; zweimal einspielbar", async () => {
-    const late = Date.now() >= Date.parse(CUT);
-    if (late) {
-      // after the instant a database with public villages is refused (nothing may start backwards) — and every database
-      // built from the journal has public villages (the three sample villages of migration 0000, see
-      // full-schema.pg.test.ts). The rest of this test then applies it the way it ran live, before the instant
-      // (test setup only: full-schema.testkit applyMigration), with the public village still in place.
-      expect(await err(sql.unsafe(migration(TAG)))).toMatch(/Stichtag 2026-12-04 00:00 UTC ist erreicht/);
-      expect(await since("resources_since", "europe")).toBe(OFF);
-      await applyMigration(sql, TAG);
-    } else await sql.unsafe(migration(TAG));
+    // the unchanged file on the database as it stands — public villages without an owner, the instant passed
+    await sql.unsafe(migration(TAG));
     await sql.unsafe(migration(COMPANION));
     await journal([TAG, COMPANION]);
     after = await fns(sql);
@@ -107,6 +121,8 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     expect([...after.keys()].filter((f) => !before.has(f))).toEqual([]);
     await sql.unsafe(migration(TAG));
     expect([...(await fns(sql))].map(([f, v]) => f + v.h + v.a).sort()).toEqual([...after].map(([f, v]) => f + v.h + v.a).sort());
+    // no village was touched
+    expect((await sql`select count(*)::int n from public.seeds`)[0]!["n"]).toBe(5);
   });
 
   it("A3 Schalter: jede öffentliche Karte 04.12.2026 00:00 UTC, lab unverändert, Dorf ohne Karte nie; Datenbank und TypeScript gleich", async () => {
@@ -129,10 +145,9 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     expect(ECONOMY_PUBLIC_SINCE % 864e5).toBe(0);
   });
 
-  it("N1 Neuaufbau: alle Migrationen des Journals lassen sich auf einer leeren Datenbank der Reihe nach einspielen (0182 und 0184 wie live vor dem Stichtag)", async () => {
+  it("N1 Neuaufbau: alle Migrationen des Journals lassen sich auf einer leeren Datenbank der Reihe nach einspielen – ohne jede Hilfe, auch nach dem Stichtag", async () => {
     const name = `${DB}_neu`;
-    // every journal migration, files unchanged. Since the instant has passed, the kit applies 0182 and 0184 as they ran
-    // live — before it (applyMigration; why a plain rebuild stops at 0182 is shown in full-schema.pg.test.ts)
+    // every journal migration, files unchanged, in journal order, nothing set aside (full-schema.testkit buildFullSchema)
     const u = await buildFullSchema(BASE!, name);
     const q = postgres(u, { max: 1, onnotice: () => {} });
     try {
@@ -147,22 +162,21 @@ d("P6 – öffentliche Aktivierung der neuen Wirtschaft (0182)", () => {
     } finally { await q.end(); await dropDatabase(BASE!, name); }
   }, 240000);
 
-  it("N2 Neuaufbau nach dem Stichtag: eine leere Datenbank darf einen Lab-Ankauf am oder nach dem Stichtag tragen und behält ihn; mit Dörfern bleibt die Prüfung streng", async () => {
+  it("N2 Lab-Ankauf am oder nach dem Stichtag: mit einem Dorf MIT Besitzer bleibt die Prüfung streng; nur mit besitzerlosen Dörfern (Neuaufbau) gilt der Wert und bleibt, wie er ist", async () => {
     const tags = journalTags(), name = `${DB}_spaet`;
     const u = await buildFullSchema(BASE!, name, tags[tags.indexOf(TAG) - 1]);
     const q = postgres(u, { max: 1, onnotice: () => {} });
     try {
-      // this test is about a database WITHOUT public villages: the journal's own sample villages (migration 0000) go first
-      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where realm is distinct from 'lab'`; });
       // as 0151 would leave it in a database built in 2027
       await q.unsafe(`create or replace function public.ankauf_since(_realm text) returns timestamptz language sql stable set search_path to 'public'
         as $f$ select case when _realm = 'lab' then '2027-03-10 00:00:00+00'::timestamptz else '2100-01-04 00:00:00+00'::timestamptz end $f$`);
-      // with a village the strict check holds: such a value is not the live state
+      // with an OWNED village (here on lab) the strict check holds: such a value is not the live state
       await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${lab}, ${lab}, 'T', 'Lab', 300, 300, 'lab', '2026-11-01T00:00:00Z')`; });
       expect(await err(q.unsafe(migration(TAG)))).toMatch(/ankauf_since\(lab\) steht unerwartet/);
       expect(((await q`select public.resources_since('europe') t`)[0]!["t"] as Date).toISOString()).toBe(OFF);
-      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds`; });
-      // empty: the migration applies and the lab value stays exactly as it was
+      await q.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where user_id is not null`; });
+      // only the journal's three ownerless sample villages are left: the migration applies and the lab value stays exactly as it was
+      expect((await q`select count(*)::int n, count(user_id)::int owned from public.seeds`)[0]).toMatchObject({ n: 3, owned: 0 });
       await q.unsafe(migration(TAG));
       expect(((await q`select public.ankauf_since('lab') t`)[0]!["t"] as Date).toISOString()).toBe("2027-03-10T00:00:00.000Z");
       for (const f of ["resources_since", "ankauf_since", "stift_since"]) expect(((await q.unsafe(`select public.${f}('europe') t`))[0]!["t"] as Date).toISOString()).toBe(CUT);

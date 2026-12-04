@@ -1,5 +1,8 @@
 -- Begegnungspaket, Migration 0184 – 02 NACHHER-Prüfung. NUR LESEND.
 -- Ausführen unmittelbar NACH dem Einspielen von 0184/0185. Jede Zeile der Art "pruefung" muss ok = true zeigen.
+-- Hash: Die Migrationsdatei wurde am 04.12.2026 präzisiert (Besitzerprüfung der Kalenderprüfungen, siehe Kopf der
+-- Datei). Ein Journal trägt den Hash der Datei, wie sie eingespielt wurde: eine neue Umgebung den heutigen (erster
+-- Wert), die Live-Datenbank den der Fassung vom Einspielen (zweiter Wert). Beide gelten.
 BEGIN TRANSACTION READ ONLY;
 
 SELECT 'identitaet' AS art, current_database() AS datenbank,
@@ -8,7 +11,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0184 steht im Live-Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'a0b8d4e687d7320fe32af39d4d983efa3945d24887437e0b26a13e8d3c48719b') AS ok, '-' AS befund
+  SELECT '0184 steht im Journal (Hash der heutigen Datei oder der Fassung vom Live-Einspielen)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('654a926818b8d6e8cd3e4bb816c7ce5c206dc9cfc1a39822aeb71cb47b8f15fa', 'a0b8d4e687d7320fe32af39d4d983efa3945d24887437e0b26a13e8d3c48719b')) AS ok, '-' AS befund
   UNION ALL
   SELECT 'Schalter: lab 03.12.2026, öffentliche Karten 04.12.2026, Dorf ohne Karte nie',
          public.encounter_pack_since('lab') = timestamptz '2026-12-03 00:00:00+00' AND public.encounter_pack_since('europe') = timestamptz '2026-12-04 00:00:00+00'
