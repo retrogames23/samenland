@@ -97,11 +97,12 @@ import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
+import { KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
 import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
-import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
+import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, kontorChoiceBudget, type KontorChoice as KontorChoiceKind, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
 import { stiftAttempt, useStiftung } from "@/components/hooks/useStiftung";
 import { StiftungCard } from "@/components/hud/StiftungCard";
@@ -2526,8 +2527,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   /** Gemeindebauten (P2, civic.ts): open a stage with a Kontor budget, then pay it in instalments; the database
    *  checks rank, site, budget, order and money and books the daily material pull itself. */
   const civicBusy = useRef(false);
-  // the player's own choices: Kontor limit before opening, instalment amount while funding (never "all the cash")
-  const [civicBudget, setCivicBudget] = useState<Partial<Record<CivicStage, number>>>({});
+  // the player's own choices: the Kontor answer before opening (none / full / own amount — nothing preselected),
+  // instalment amount while funding (never "all the cash")
+  const [civicChoice, setCivicChoice] = useState<Partial<Record<CivicStage, KontorChoiceKind>>>({});
+  const [civicOwn, setCivicOwn] = useState<Partial<Record<CivicStage, string>>>({});
   const [civicRate, setCivicRate] = useState("");
   const [monRate, setMonRate] = useState<Record<string, string>>({});
   const [civicRaise, setCivicRaise] = useState("");
@@ -3004,10 +3007,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       // a later raise of the Kontor limit: only upwards, at most the full Kontor price (civicRaiseRange ↔ DB civic_raise_budget)
                       const span = row ? civicRaiseRange(row, res.site ?? null, waage) : null;
                       const raiseTo = Math.floor(+civicRaise || 0), raiseOk = !!span && raiseTo >= span.min && raiseTo <= span.max;
+                      // the answer to "buy at the Kontor?": null until one of the three is chosen (and a valid amount typed)
+                      const startBudget = kontorChoiceBudget(civicChoice[stage], Math.floor(+(civicOwn[stage] ?? "") || 0), max);
+                      // spent / limit, quota and — only when certain — why the Kontor delivers nothing right now (display only)
+                      const kontorUi = row ? <KontorStatus lang={lang} row={row} site={res.site ?? null} waage={waage} quota={civicQuota} cash={cash} taler={t.taler} /> : null;
                       const raiseUi = span ? (
                         <div className="mt-1 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1">
-                            <Input type="number" inputMode="numeric" className="h-7 min-w-[7rem] flex-1 text-xs" min={span.min} max={span.max} placeholder={`${span.min}–${span.max}`} aria-label={ct.budget(t.taler(span.max))} value={civicRaise} onChange={(e) => setCivicRaise(e.target.value.replace(/[^0-9]/g, ""))} />
+                            <Input type="number" inputMode="numeric" className="h-7 min-w-[7rem] flex-1 text-xs" min={span.min} max={span.max} placeholder={`${span.min}–${span.max}`} aria-label={ct.raise(t.taler(span.max))} value={civicRaise} onChange={(e) => setCivicRaise(e.target.value.replace(/[^0-9]/g, ""))} />
                             <Button size="sm" variant="outline" className="h-7" disabled={!raiseOk} onClick={() => void civicRaiseBudget(stage, raiseTo)}>{ct.raise(t.taler(raiseOk ? raiseTo : span.max))}</Button>
                           </div>
                           <div className="text-[10px] text-muted-foreground">{ct.raiseHint}</div>
@@ -3020,20 +3027,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                           <div className="text-muted-foreground">{need.wood} 🪵 · {need.stone} 🪨 · {FOUNTAIN[lang].days(CIVIC[stage].days)}</div>
                           {!row && lock ? <div className="mt-1 text-muted-foreground">🔒 {"after" in lock ? ct.after(ct.stages[lock.after][0]) : t.needStage(t.stages[lock.rank] ?? "")}</div> : !row ? (active ? <div className="mt-1 text-muted-foreground">{ct.busy}</div> : (
                             <div className="mt-1 space-y-1">
-                              <label className="block text-muted-foreground">{ct.budget(t.taler(max))}</label>
-                              <div className="flex items-center gap-2">
-                                <input type="range" className="flex-1" min={0} max={max} step={1} value={Math.min(max, civicBudget[stage] ?? 0)} onChange={(e) => setCivicBudget({ ...civicBudget, [stage]: +e.target.value })} aria-label={ct.budget(t.taler(max))} />
-                                <Input type="number" inputMode="numeric" className="h-7 w-20 text-xs" min={0} max={max} value={Math.min(max, civicBudget[stage] ?? 0)} onChange={(e) => setCivicBudget({ ...civicBudget, [stage]: Math.max(0, Math.min(max, Math.floor(+e.target.value || 0))) })} />
-                              </div>
-                              <div className="text-[10px] text-muted-foreground">{ct.budgetHint}</div>
-                              <Button size="sm" className="h-7 w-full" onClick={() => civicStart(stage, Math.min(max, civicBudget[stage] ?? 0))}>{ct.open(name)}</Button>
+                              <KontorChoice lang={lang} id={stage} max={max} taler={t.taler} choice={civicChoice[stage] ?? null} own={civicOwn[stage] ?? ""}
+                                onChoice={(c) => setCivicChoice({ ...civicChoice, [stage]: c })} onOwn={(v) => setCivicOwn({ ...civicOwn, [stage]: v })} />
+                              <Button size="sm" className="h-7 w-full" disabled={startBudget === null} onClick={() => { if (startBudget !== null) civicStart(stage, startBudget); }}>{ct.open(name)}</Button>
                             </div>
                           )) : phase === "funding" ? (() => {
                             const amount = Math.floor(+civicRate || 0), ok = amount >= 1 && amount <= rest && amount <= cash;
                             return (
                               <div className="mt-1 space-y-1">
                                 <div className="h-1.5 overflow-hidden rounded bg-ink/15"><div className="h-full bg-brass" style={{ width: `${(100 * paid) / Math.max(1, total)}%` }} /></div>
-                                <div className="text-muted-foreground">{ct.paid(t.taler(paid), t.taler(total))} · {ct.kontor(t.taler(row.kontor_spent), t.taler(row.budget))}</div>
+                                <div className="text-muted-foreground">{ct.paid(t.taler(paid), t.taler(total))}</div>
+                                {kontorUi}
                                 <div className="flex flex-wrap items-center gap-1">
                                   <Input type="number" inputMode="numeric" className="h-7 min-w-[7rem] flex-1 text-xs" min={1} max={Math.min(rest, Math.max(0, cash))} placeholder={ct.rate} aria-label={ct.rate} value={civicRate} onChange={(e) => setCivicRate(e.target.value.replace(/[^0-9]/g, ""))} />
                                   <Button size="sm" className="h-7" disabled={!ok} onClick={() => void civicPay(stage, amount)}>{ct.pay(t.taler(ok ? amount : 0))}</Button>
@@ -3042,7 +3046,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                               </div>
                             );
                           })() : phase === "material" ? (
-                            <div className="mt-1 text-muted-foreground">{ct.material(row.wood_got, row.need_wood, row.stone_got, row.need_stone)}{civicQuota ? ` · ${ct.quota(civicQuota.wood, civicQuota.stone)}` : ""} · {ct.kontor(t.taler(row.kontor_spent), t.taler(row.budget))}{raiseUi}</div>
+                            <div className="mt-1 space-y-0.5"><div className="text-muted-foreground">{ct.material(row.wood_got, row.need_wood, row.stone_got, row.need_stone)}</div>{kontorUi}{raiseUi}</div>
                           ) : phase === "building" ? (
                             <div className="mt-1 font-semibold">{ct.building(Math.ceil((Date.parse(row.done_at!) - now) / 864e5))}</div>
                           ) : <div className="mt-1 font-semibold text-primary">✓ {ct.ready}</div>}
