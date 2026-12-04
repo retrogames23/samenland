@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { LANGS } from "./i18n";
 import { CIVIC_T } from "./lang/civic";
-import { CIVIC_KEEP, CIVIC_QUOTA, CIVIC_STAGES, civicBudgetMax, civicKontorStop, civicNeed, civicRaiseRange, kontorChoiceBudget, kontorCost, type CivicRow } from "./civic";
+import { CIVIC_KEEP, CIVIC_QUOTA, CIVIC_QUOTA_MAX, CIVIC_STAGES, civicBudgetMax, civicKontorStop, civicNeed, civicRaiseRange, kontorChoiceBudget, kontorCost, type CivicRow } from "./civic";
 
 const row = (o: Partial<CivicRow> = {}): CivicRow => ({ item: "spital1", price: 10000, budget: 398, need_wood: 50, need_stone: 33, wood_got: 0, stone_got: 0, kontor_spent: 0,
   opened_at: "2026-12-04T10:00:00Z", funded_at: "2026-12-05T10:00:00Z", material_at: null, done_at: null, ...o });
@@ -70,21 +70,31 @@ describe("Kontor-Zukauf: Texte in acht Sprachen", () => {
   it("jede Sprache hat alle Texte, nennt Reserve und Kontingent mit den Werten der Regel und setzt die Beträge ein", () => {
     for (const l of LANGS) {
       const t = CIVIC_T[l];
-      for (const s of [t.kontorAsk, t.kontorIntro, t.optNone[0], t.optNone[1], t.ownLabel, t.kontorFacts, t.kontorOneWay, t.choose, t.stop.none, t.stop.unpaid, t.stop.cash, t.stop.quota])
+      expect(t.kontorFacts.length, l).toBe(3);
+      for (const s of [t.kontorAsk, t.kontorIntro, t.optNone[0], t.optNone[1], t.ownLabel, ...t.kontorFacts, t.kontorOneWay, t.choose, t.stop.none, t.stop.unpaid, t.stop.limit, t.stop.cash, t.stop.quota])
         expect(s.trim().length, l).toBeGreaterThan(3);
       const [fullTitle, fullText] = t.optFull("398 M"), [ownTitle, ownText] = t.optOwn("1 M", "398 M");
       expect(fullTitle.length && ownTitle.length, l).toBeGreaterThan(3);
       expect(fullText, l).toContain("398 M");
       expect(ownText, l).toContain("1 M"); expect(ownText, l).toContain("398 M");
       expect(t.kontor("120 M", "398 M"), l).toContain("120 M"); expect(t.kontor("120 M", "398 M"), l).toContain("398 M");
-      expect(nums(t.stop.limit(12, 8)), l).toEqual(expect.arrayContaining([12, 8]));
+      // the missing material: both amounts, and a complete resource is left out
+      expect(nums(t.missing(12, 8)), l).toEqual([12, 8]);
+      expect(nums(t.missing(12, 0)), l).toEqual([12]);
+      expect(nums(t.missing(0, 8)), l).toEqual([8]);
+      expect(nums(t.stop.limit), l).toEqual([]);
       // the kept store (40 / 30) and the daily quota (4 / 3) as the rule has them
       expect(nums(t.kontorIntro), l).toEqual([CIVIC_KEEP.wood, CIVIC_KEEP.stone]);
       expect(nums(t.stop.none), l).toEqual([CIVIC_KEEP.wood, CIVIC_KEEP.stone]);
-      expect(nums(t.kontorFacts), l).toEqual([CIVIC_QUOTA.wood, CIVIC_QUOTA.stone]);
+      // the quota: the daily amount and the maximum unused quota builds up to (4 / 3, at most 120 / 90)
+      expect(nums(t.kontorFacts[2]), l).toEqual([CIVIC_QUOTA.wood, CIVIC_QUOTA.stone, CIVIC_QUOTA_MAX.wood, CIVIC_QUOTA_MAX.stone]);
+      expect(nums(t.kontorFacts[0] + t.kontorFacts[1]), l).toEqual([]);
+      // the progress and quota lines of an open stage carry only their own numbers (no repeated rule text)
+      expect(nums(t.material(38, 50, 25, 33)), l).toEqual([38, 50, 25, 33]);
+      expect(nums(t.quota(20, 15)), l).toEqual([20, 15]);
       expect(nums(t.stop.quota), l).toEqual([CIVIC_QUOTA.wood, CIVIC_QUOTA.stone]);
       // no language is a copy of another
-      for (const o of LANGS) if (o !== l) { expect(t.kontorFacts, `${l}/${o}`).not.toBe(CIVIC_T[o].kontorFacts); expect(t.optNone[1], `${l}/${o}`).not.toBe(CIVIC_T[o].optNone[1]); }
+      for (const o of LANGS) if (o !== l) { expect(t.kontorFacts[2], `${l}/${o}`).not.toBe(CIVIC_T[o].kontorFacts[2]); expect(t.optNone[1], `${l}/${o}`).not.toBe(CIVIC_T[o].optNone[1]); }
     }
   });
   it("die alten Budget-Texte sind entfernt", () => {

@@ -1,7 +1,8 @@
 import { Input } from "@/components/ui/input";
 import type { Lang } from "@/game/i18n";
 import { CIVIC_T } from "@/game/lang/civic";
-import { kontorChoiceBudget, type KontorChoice as Choice } from "@/game/civic";
+import { civicKontorStop, kontorChoiceBudget, type CivicRow, type KontorChoice as Choice } from "@/game/civic";
+import type { TownWay } from "@/game/character";
 
 /**
  * Opening a Gemeindebau stage: "buy material at the Kontor?" — three answers, none preselected. Display only: the parent
@@ -45,9 +46,37 @@ export function KontorChoice(p: {
           onFocus={() => { if (p.choice !== "own") p.onChoice("own"); }}
           onChange={(e) => { p.onOwn(e.target.value.replace(/[^0-9]/g, "")); if (p.choice !== "own") p.onChoice("own"); }} />
       ))}
-      <div className="text-[11px] text-muted-foreground">{t.kontorFacts}</div>
-      <div className="text-[11px] font-semibold text-ink">{t.kontorOneWay}</div>
+      <ul className="list-disc space-y-0.5 ps-4 text-[11px] text-muted-foreground">
+        {t.kontorFacts.map((f) => <li key={f}>{f}</li>)}
+        <li className="font-semibold text-ink">{t.kontorOneWay}</li>
+      </ul>
       {!p.choice && <div className="text-[11px] text-muted-foreground" data-hint="choose">{t.choose}</div>}
     </fieldset>
+  );
+}
+
+/**
+ * An open stage: what was spent at the Kontor of what is allowed at most, the quota, and — only when it follows for
+ * certain from what the client sees (civic.ts civicKontorStop) — why the Kontor delivers nothing right now. With a used-up
+ * limit the missing material is named prominently. Display only.
+ */
+export function KontorStatus(p: {
+  lang: Lang;
+  row: CivicRow;
+  site: TownWay | null;
+  waage: boolean | number;
+  quota: { wood: number; stone: number } | null;
+  cash: number;
+  taler: (n: number) => string;
+}) {
+  const t = CIVIC_T[p.lang], r = p.row, stop = civicKontorStop(r, p.site, p.waage, p.quota, p.cash);
+  // with no purchases released the line "0 of at most 0" would only repeat the reason below
+  const facts = [r.budget > 0 ? t.kontor(p.taler(r.kontor_spent), p.taler(r.budget)) : "", r.funded_at && p.quota ? t.quota(p.quota.wood, p.quota.stone) : ""].filter(Boolean);
+  return (
+    <div className="space-y-0.5" data-kontor-status={stop ?? "ok"}>
+      {facts.length > 0 && <div className="text-muted-foreground">{facts.join(" · ")}</div>}
+      {stop && <div className="text-ink">⚠ {t.stop[stop]}</div>}
+      {stop === "limit" && <div className="font-semibold text-ink" data-missing>{t.missing(Math.max(0, r.need_wood - r.wood_got), Math.max(0, r.need_stone - r.stone_got))}</div>}
+    </div>
   );
 }

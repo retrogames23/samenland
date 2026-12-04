@@ -1,6 +1,10 @@
 import type { Lang } from "../i18n";
 import type { CivicStage } from "../civic";
 
+/** "12 wood and 8 stone" without a resource that is complete */
+const lacks = (w: number, s: number, wood: (n: number) => string, stone: (n: number) => string, and: string) =>
+  [w > 0 ? wood(w) : "", s > 0 ? stone(s) : ""].filter(Boolean).join(and);
+
 type Text = {
   title: string;
   intro: string;
@@ -19,12 +23,15 @@ type Text = {
   optFull: (max: string) => [string, string];
   optOwn: (min: string, max: string) => [string, string];
   ownLabel: string;
-  kontorFacts: string;
+  /** three short lines: no prepayment, deliveries from full payment on, the quota (daily amount, builds up to its maximum) */
+  kontorFacts: [string, string, string];
   kontorOneWay: string;
   /** shown while no answer is chosen (the start button is disabled) */
   choose: string;
   /** why the Kontor delivers nothing more to the open stage right now (civic.ts civicKontorStop) */
-  stop: { none: string; unpaid: string; limit: (wood: number, stone: number) => string; cash: string; quota: string };
+  stop: { none: string; unpaid: string; limit: string; cash: string; quota: string };
+  /** what the open stage still lacks, shown prominently when the limit is used up (a resource that is complete is left out) */
+  missing: (wood: number, stone: number) => string;
   rate: string;
   price: (p: string) => string;
   kontor: (spent: string, limit: string) => string;
@@ -84,22 +91,26 @@ export const CIVIC_T: Record<Lang, Text> = {
     oneSite: "Nur eine Gemeindebaustelle zur Zeit.",
     kontorAsk: "Material vom Kontor zukaufen?",
     kontorIntro:
-      "Die Baustelle nimmt zuerst Holz und Stein aus deinem Lager – alles über 40 Holz und 30 Stein. Was dann noch fehlt, kann das Kontor ergänzen.",
+      "Die Baustelle nimmt zuerst Material aus deinem Lager – alles über 40 Holz und 30 Stein. Was fehlt, kann das Kontor ergänzen.",
     optNone: ["Kein Kontor-Zukauf", "Die Baustelle wartet, bis dein Lager genug eigenes Material hergibt. Dadurch kann der Bau erheblich länger dauern."],
-    optFull: (max) => ["Fehlendes Material vollständig zukaufen", `Das Kontor ergänzt alles, was fehlt. Obergrenze: ${max} – mehr kann diese Stufe am Kontor nicht kosten.`],
-    optOwn: (min, max) => ["Eigenes Ausgabenlimit festlegen", `Betrag von ${min} bis ${max}. Ist er ausgegeben, liefert das Kontor nichts mehr.`],
+    optFull: (max) => ["Fehlendes Material vollständig zukaufen", `Das Kontor ergänzt alles, was fehlt – nicht auf einmal, sondern Schritt für Schritt, soweit das Kontingent reicht. Obergrenze: ${max}.`],
+    optOwn: (min, max) => ["Eigenes Ausgabenlimit festlegen", `Höchste Gesamtausgabe für Kontor-Käufe dieser Baustufe, von ${min} bis ${max}. Das ist nicht der Baupreis und keine Vorauszahlung.`],
     ownLabel: "Limit in Mark",
-    kontorFacts:
-      "Du zahlst nichts im Voraus. Abgebucht wird nur, was das Kontor tatsächlich liefert – nie mehr als deine Obergrenze. Geliefert wird erst, wenn der Baupreis vollständig eingezahlt ist, und nur aus einem begrenzten Kontingent: Es wächst täglich um 4 Holz und 3 Stein.",
+    kontorFacts: [
+      "Keine Vorauszahlung: Abgebucht wird nur, was das Kontor tatsächlich liefert.",
+      "Geliefert wird erst, wenn der Baupreis voll eingezahlt ist.",
+      "Kontingent: täglich 4 Holz und 3 Stein. Was du nicht nutzt, sammelt sich bis 120 Holz und 90 Stein an und bleibt später nutzbar.",
+    ],
     kontorOneWay: "Die Obergrenze kannst du später erhöhen, aber nicht senken.",
     choose: "Wähle zuerst eine der drei Möglichkeiten.",
     stop: {
-      none: "Kein Kontor-Zukauf gewählt: Die Baustelle nimmt nur Material aus deinem Lager über 40 Holz und 30 Stein. Du kannst die Obergrenze erhöhen.",
-      unpaid: "Das Kontor liefert erst, wenn der Baupreis vollständig eingezahlt ist.",
-      limit: (w, s) => `Die Obergrenze ist ausgeschöpft, das Kontor liefert nichts mehr. Es fehlen noch ${w} Holz und ${s} Stein: Erhöhe die Obergrenze oder warte auf Material aus deinem Lager.`,
-      cash: "In der Truhe ist zu wenig Geld für die nächste Lieferung. Das Kontor liefert wieder, sobald genug Geld da ist.",
-      quota: "Das Kontingent ist für heute verbraucht. Es wächst täglich um 4 Holz und 3 Stein.",
+      none: "Du hast keinen Kontor-Zukauf freigegeben. Die Baustelle nimmt nur Material aus deinem Lager über 40 Holz und 30 Stein.",
+      unpaid: "Das Kontor liefert erst, wenn der Baupreis voll eingezahlt ist.",
+      limit: "Obergrenze ausgeschöpft: Das Kontor liefert derzeit nichts mehr.",
+      cash: "Zu wenig Geld in der Truhe für die nächste Lieferung.",
+      quota: "Kontingent für heute verbraucht. Täglich kommen 4 Holz und 3 Stein dazu.",
     },
+    missing: (w, s) => `Es fehlen noch ${lacks(w, s, (n) => `${n} Holz`, (n) => `${n} Stein`, " und ")}.`,
     rate: "Rate in Mark",
     price: (p) => `Baupreis: ${p}`,
     kontor: (s, l) => `Kontor-Zukauf: ${s} von höchstens ${l} ausgegeben`,
@@ -107,8 +118,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     pay: (a) => `${a} einzahlen`,
     paid: (p, t) => `Eingezahlt: ${p} von ${t}`,
     material: (w, nw, s, ns) =>
-      `Material: Holz ${w}/${nw}, Stein ${s}/${ns} – täglich aus dem Lager über 40 Holz / 30 Stein, dann aus dem Kontingent`,
-    quota: (w, s) => `Kontingent: ${w} Holz, ${s} Stein (4 und 3 je Tag, bis 30 Tage)`,
+      `Material: Holz ${w}/${nw}, Stein ${s}/${ns}`,
+    quota: (w, s) => `Kontingent: ${w} Holz, ${s} Stein`,
     building: (d) => `Im Bau – noch ${d} Tage`,
     ready: "Steht und wirkt",
     busy: "Erst wenn die laufende Baustelle fertig ist",
@@ -158,22 +169,26 @@ export const CIVIC_T: Record<Lang, Text> = {
     oneSite: "Only one municipal site at a time.",
     kontorAsk: "Buy materials at the Kontor?",
     kontorIntro:
-      "The site first takes wood and stone from your store – everything above 40 wood and 30 stone. What is then still missing, the Kontor can supply.",
+      "The site first takes material from your store – everything above 40 wood and 30 stone. What is missing, the Kontor can supply.",
     optNone: ["No Kontor purchases", "The site waits until your store yields enough material of your own. The building can take considerably longer that way."],
-    optFull: (max) => ["Buy all missing material", `The Kontor supplies everything that is missing. Upper limit: ${max} – this stage cannot cost more at the Kontor.`],
-    optOwn: (min, max) => ["Set your own spending limit", `An amount from ${min} to ${max}. Once it is spent, the Kontor delivers nothing more.`],
+    optFull: (max) => ["Buy all missing material", `The Kontor supplies everything that is missing – not all at once, but step by step, as far as the quota allows. Upper limit: ${max}.`],
+    optOwn: (min, max) => ["Set your own spending limit", `The highest total spending on Kontor purchases for this stage, from ${min} to ${max}. It is not the building price and not a prepayment.`],
     ownLabel: "Limit in mark",
-    kontorFacts:
-      "You pay nothing in advance. Only what the Kontor actually delivers is charged – never more than your limit. Deliveries start once the building price is fully paid, and only from a limited quota: it grows by 4 wood and 3 stone a day.",
+    kontorFacts: [
+      "No prepayment: only what the Kontor actually delivers is charged.",
+      "Deliveries start once the building price is fully paid.",
+      "Quota: 4 wood and 3 stone a day. What you do not use builds up to 120 wood and 90 stone and can be used later.",
+    ],
     kontorOneWay: "You can raise the limit later, but not lower it.",
     choose: "Choose one of the three options first.",
     stop: {
-      none: "No Kontor purchases chosen: the site takes only material from your store above 40 wood and 30 stone. You can raise the limit.",
+      none: "You have not released any Kontor purchases. The site takes only material from your store above 40 wood and 30 stone.",
       unpaid: "The Kontor delivers only once the building price is fully paid.",
-      limit: (w, s) => `The limit is used up, the Kontor delivers nothing more. ${w} wood and ${s} stone are still missing: raise the limit or wait for material from your store.`,
-      cash: "There is too little money in the chest for the next delivery. The Kontor delivers again as soon as there is enough.",
-      quota: "The quota is used up for today. It grows by 4 wood and 3 stone a day.",
+      limit: "Limit used up: the Kontor delivers nothing more for now.",
+      cash: "Too little money in the chest for the next delivery.",
+      quota: "Quota used up for today. 4 wood and 3 stone are added every day.",
     },
+    missing: (w, s) => `Still missing: ${lacks(w, s, (n) => `${n} wood`, (n) => `${n} stone`, " and ")}.`,
     rate: "Instalment in Mark",
     price: (p) => `Building price: ${p}`,
     kontor: (s, l) => `Kontor purchases: ${s} spent of at most ${l}`,
@@ -181,8 +196,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     pay: (a) => `Pay in ${a}`,
     paid: (p, t) => `Paid in: ${p} of ${t}`,
     material: (w, nw, s, ns) =>
-      `Material: wood ${w}/${nw}, stone ${s}/${ns} – daily from the store above 40 wood / 30 stone, then from the quota`,
-    quota: (w, s) => `Quota: ${w} wood, ${s} stone (4 and 3 a day, up to 30 days)`,
+      `Material: wood ${w}/${nw}, stone ${s}/${ns}`,
+    quota: (w, s) => `Quota: ${w} wood, ${s} stone`,
     building: (d) => `Under construction – ${d} days left`,
     ready: "Standing and in effect",
     busy: "Only once the current site is finished",
@@ -232,22 +247,26 @@ export const CIVIC_T: Record<Lang, Text> = {
     oneSite: "Un seul chantier communal à la fois.",
     kontorAsk: "Acheter des matériaux au comptoir ?",
     kontorIntro:
-      "Le chantier prend d’abord le bois et la pierre de ta réserve – tout ce qui dépasse 40 bois et 30 pierres. Ce qui manque encore, le comptoir peut le fournir.",
+      "Le chantier prend d’abord les matériaux de ta réserve – tout ce qui dépasse 40 bois et 30 pierres. Ce qui manque, le comptoir peut le fournir.",
     optNone: ["Aucun achat au comptoir", "Le chantier attend que ta réserve fournisse assez de matériaux à toi. La construction peut ainsi durer nettement plus longtemps."],
-    optFull: (max) => ["Acheter tout le matériau manquant", `Le comptoir fournit tout ce qui manque. Plafond : ${max} – cette étape ne peut pas coûter plus au comptoir.`],
-    optOwn: (min, max) => ["Fixer ta propre limite de dépense", `Un montant de ${min} à ${max}. Une fois dépensé, le comptoir ne livre plus rien.`],
+    optFull: (max) => ["Acheter tout le matériau manquant", `Le comptoir fournit tout ce qui manque – pas en une fois, mais peu à peu, dans la mesure du contingent. Plafond : ${max}.`],
+    optOwn: (min, max) => ["Fixer ta propre limite de dépense", `La dépense totale maximale pour les achats au comptoir de cette étape, de ${min} à ${max}. Ce n’est ni le prix de construction ni un paiement d’avance.`],
     ownLabel: "Limite en marcs",
-    kontorFacts:
-      "Tu ne paies rien d’avance. Seul ce que le comptoir livre vraiment est débité – jamais plus que ton plafond. Les livraisons commencent quand le prix de construction est entièrement versé, et seulement sur un contingent limité : il augmente de 4 bois et 3 pierres par jour.",
+    kontorFacts: [
+      "Aucun paiement d’avance : seul ce que le comptoir livre vraiment est débité.",
+      "Les livraisons commencent quand le prix de construction est entièrement versé.",
+      "Contingent : 4 bois et 3 pierres par jour. Ce que tu n’utilises pas s’accumule jusqu’à 120 bois et 90 pierres et reste utilisable plus tard.",
+    ],
     kontorOneWay: "Tu pourras relever le plafond plus tard, mais pas le baisser.",
     choose: "Choisis d’abord l’une des trois possibilités.",
     stop: {
-      none: "Aucun achat au comptoir choisi : le chantier ne prend que les matériaux de ta réserve au-dessus de 40 bois et 30 pierres. Tu peux relever le plafond.",
+      none: "Tu n’as autorisé aucun achat au comptoir. Le chantier ne prend que les matériaux de ta réserve au-dessus de 40 bois et 30 pierres.",
       unpaid: "Le comptoir ne livre qu’une fois le prix de construction entièrement versé.",
-      limit: (w, s) => `Le plafond est épuisé, le comptoir ne livre plus rien. Il manque encore ${w} bois et ${s} pierres : relève le plafond ou attends les matériaux de ta réserve.`,
-      cash: "Il y a trop peu d’argent dans le coffre pour la prochaine livraison. Le comptoir livre de nouveau dès qu’il y en a assez.",
-      quota: "Le contingent est épuisé pour aujourd’hui. Il augmente de 4 bois et 3 pierres par jour.",
+      limit: "Plafond épuisé : le comptoir ne livre plus rien pour l’instant.",
+      cash: "Trop peu d’argent dans le coffre pour la prochaine livraison.",
+      quota: "Contingent épuisé pour aujourd’hui. 4 bois et 3 pierres s’ajoutent chaque jour.",
     },
+    missing: (w, s) => `Il manque encore ${lacks(w, s, (n) => `${n} bois`, (n) => `${n} pierres`, " et ")}.`,
     rate: "Versement en marks",
     price: (p) => `Prix de construction : ${p}`,
     kontor: (s, l) => `Achats au comptoir : ${s} dépensés sur ${l} au plus`,
@@ -255,8 +274,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     pay: (a) => `Verser ${a}`,
     paid: (p, t) => `Versé : ${p} sur ${t}`,
     material: (w, nw, s, ns) =>
-      `Matériaux : bois ${w}/${nw}, pierre ${s}/${ns} – chaque jour de la réserve au-delà de 40 bois / 30 pierres, puis du contingent`,
-    quota: (w, s) => `Contingent : ${w} bois, ${s} pierres (4 et 3 par jour, jusqu'à 30 jours)`,
+      `Matériaux : bois ${w}/${nw}, pierre ${s}/${ns}`,
+    quota: (w, s) => `Contingent : ${w} bois, ${s} pierres`,
     building: (d) => `En chantier – encore ${d} jours`,
     ready: "Achevé et actif",
     busy: "Seulement quand le chantier en cours est fini",
@@ -305,22 +324,26 @@ export const CIVIC_T: Record<Lang, Text> = {
     oneSite: "Solo una obra municipal a la vez.",
     kontorAsk: "¿Comprar material en el depósito?",
     kontorIntro:
-      "La obra toma primero madera y piedra de tu almacén: todo lo que pasa de 40 de madera y 30 de piedra. Lo que aún falte puede suministrarlo el depósito.",
+      "La obra toma primero material de tu almacén: todo lo que pasa de 40 de madera y 30 de piedra. Lo que falte puede suministrarlo el depósito.",
     optNone: ["Sin compras en el depósito", "La obra espera a que tu almacén dé suficiente material propio. Así la construcción puede durar bastante más."],
-    optFull: (max) => ["Comprar todo el material que falte", `El depósito suministra todo lo que falta. Tope: ${max}; esta etapa no puede costar más en el depósito.`],
-    optOwn: (min, max) => ["Fijar tu propio límite de gasto", `Un importe de ${min} a ${max}. Cuando se haya gastado, el depósito no entrega nada más.`],
+    optFull: (max) => ["Comprar todo el material que falte", `El depósito suministra todo lo que falta, no de una vez, sino poco a poco, hasta donde alcance el cupo. Tope: ${max}.`],
+    optOwn: (min, max) => ["Fijar tu propio límite de gasto", `El gasto total máximo en compras al depósito para esta etapa, de ${min} a ${max}. No es el precio de construcción ni un pago por adelantado.`],
     ownLabel: "Límite en marcos",
-    kontorFacts:
-      "No pagas nada por adelantado. Solo se cobra lo que el depósito entrega de verdad, nunca más que tu tope. Las entregas empiezan cuando el precio de construcción está pagado del todo, y solo de un cupo limitado: crece 4 de madera y 3 de piedra al día.",
+    kontorFacts: [
+      "Sin pago por adelantado: solo se cobra lo que el depósito entrega de verdad.",
+      "Las entregas empiezan cuando el precio de construcción está pagado del todo.",
+      "Cupo: 4 de madera y 3 de piedra al día. Lo que no uses se acumula hasta 120 de madera y 90 de piedra y se puede usar más tarde.",
+    ],
     kontorOneWay: "Más tarde podrás subir el tope, pero no bajarlo.",
     choose: "Elige primero una de las tres opciones.",
     stop: {
-      none: "Sin compras en el depósito: la obra solo toma material de tu almacén por encima de 40 de madera y 30 de piedra. Puedes subir el tope.",
+      none: "No has autorizado compras en el depósito. La obra solo toma material de tu almacén por encima de 40 de madera y 30 de piedra.",
       unpaid: "El depósito solo entrega cuando el precio de construcción está pagado del todo.",
-      limit: (w, s) => `El tope está agotado, el depósito no entrega nada más. Faltan aún ${w} de madera y ${s} de piedra: sube el tope o espera material de tu almacén.`,
-      cash: "Hay muy poco dinero en el arca para la próxima entrega. El depósito vuelve a entregar en cuanto haya suficiente.",
-      quota: "El cupo está agotado por hoy. Crece 4 de madera y 3 de piedra al día.",
+      limit: "Tope agotado: el depósito no entrega nada más por ahora.",
+      cash: "Muy poco dinero en el arca para la próxima entrega.",
+      quota: "Cupo agotado por hoy. Cada día se suman 4 de madera y 3 de piedra.",
     },
+    missing: (w, s) => `Faltan aún ${lacks(w, s, (n) => `${n} de madera`, (n) => `${n} de piedra`, " y ")}.`,
     rate: "Plazo en marcos",
     price: (p) => `Precio de construcción: ${p}`,
     kontor: (s, l) => `Compras en el depósito: ${s} gastados de ${l} como máximo`,
@@ -328,8 +351,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     pay: (a) => `Aportar ${a}`,
     paid: (p, t) => `Aportado: ${p} de ${t}`,
     material: (w, nw, s, ns) =>
-      `Material: madera ${w}/${nw}, piedra ${s}/${ns} – cada día del almacén por encima de 40 madera / 30 piedra, luego del cupo`,
-    quota: (w, s) => `Cupo: ${w} madera, ${s} piedra (4 y 3 al día, hasta 30 días)`,
+      `Material: madera ${w}/${nw}, piedra ${s}/${ns}`,
+    quota: (w, s) => `Cupo: ${w} madera, ${s} piedra`,
     building: (d) => `En obras – faltan ${d} días`,
     ready: "En pie y activa",
     busy: "Solo cuando termine la obra en curso",
@@ -371,22 +394,26 @@ export const CIVIC_T: Record<Lang, Text> = {
     oneSite: "ورشة بلدية واحدة فقط في كل مرة.",
     kontorAsk: "هل تشتري مواد من المخزن؟",
     kontorIntro:
-      "تأخذ الورشة أولًا الخشب والحجر من مخزونك: كل ما يزيد على 40 خشبًا و30 حجرًا. وما ينقص بعد ذلك يستطيع المخزن أن يكمله.",
+      "تأخذ الورشة أولًا المواد من مخزونك: كل ما يزيد على 40 خشبًا و30 حجرًا. وما ينقص يستطيع المخزن أن يكمله.",
     optNone: ["بلا شراء من المخزن", "تنتظر الورشة حتى يوفّر مخزونك ما يكفي من موادك الخاصة. وبذلك قد يطول البناء كثيرًا."],
-    optFull: (max) => ["شراء كل المواد الناقصة", `يكمل المخزن كل ما ينقص. الحد الأعلى: ${max}، ولا يمكن أن تكلّف هذه المرحلة في المخزن أكثر من ذلك.`],
-    optOwn: (min, max) => ["تحديد حد إنفاق خاص بك", `مبلغ من ${min} إلى ${max}. إذا أُنفق لم يسلّم المخزن شيئًا بعده.`],
+    optFull: (max) => ["شراء كل المواد الناقصة", `يكمل المخزن كل ما ينقص، لا دفعة واحدة بل شيئًا فشيئًا بقدر ما تسمح به الحصة. الحد الأعلى: ${max}.`],
+    optOwn: (min, max) => ["تحديد حد إنفاق خاص بك", `أقصى إنفاق إجمالي على مشتريات المخزن لهذه المرحلة، من ${min} إلى ${max}. ليس ثمن البناء وليس دفعًا مقدّمًا.`],
     ownLabel: "الحد بالمارك",
-    kontorFacts:
-      "لا تدفع شيئًا مقدّمًا. لا يُخصم إلا ما يسلّمه المخزن فعلًا، ولا يتجاوز حدّك الأعلى أبدًا. يبدأ التسليم بعد دفع ثمن البناء كاملًا، ومن حصة محدودة فقط: تزيد 4 خشب و3 حجر كل يوم.",
+    kontorFacts: [
+      "لا دفع مقدّمًا: لا يُخصم إلا ما يسلّمه المخزن فعلًا.",
+      "يبدأ التسليم بعد دفع ثمن البناء كاملًا.",
+      "الحصة: 4 خشب و3 حجر كل يوم. ما لا تستعمله يتراكم حتى 120 خشبًا و90 حجرًا ويبقى صالحًا للاستعمال لاحقًا.",
+    ],
     kontorOneWay: "تستطيع رفع الحد الأعلى لاحقًا، لا خفضه.",
     choose: "اختر أولًا أحد الخيارات الثلاثة.",
     stop: {
-      none: "اخترت عدم الشراء من المخزن: تأخذ الورشة المواد من مخزونك فقط مما يزيد على 40 خشبًا و30 حجرًا. تستطيع رفع الحد الأعلى.",
+      none: "لم تأذن بأي شراء من المخزن. تأخذ الورشة المواد من مخزونك فقط مما يزيد على 40 خشبًا و30 حجرًا.",
       unpaid: "لا يسلّم المخزن إلا بعد دفع ثمن البناء كاملًا.",
-      limit: (w, s) => `استُنفد الحد الأعلى، ولن يسلّم المخزن شيئًا بعد. ما زال ينقص ${w} خشب و${s} حجر: ارفع الحد الأعلى أو انتظر المواد من مخزونك.`,
-      cash: "المال في الخزينة لا يكفي للتسليم القادم. يعود المخزن إلى التسليم حالما يتوفر ما يكفي.",
-      quota: "استُنفدت حصة اليوم. تزيد 4 خشب و3 حجر كل يوم.",
+      limit: "استُنفد الحد الأعلى: المخزن لا يسلّم شيئًا الآن.",
+      cash: "المال في الخزينة لا يكفي للتسليم القادم.",
+      quota: "استُنفدت حصة اليوم. يُضاف كل يوم 4 خشب و3 حجر.",
     },
+    missing: (w, s) => `ما زال ينقص: ${lacks(w, s, (n) => `${n} خشب`, (n) => `${n} حجر`, " و")}.`,
     rate: "القسط بالمارك",
     price: (p) => `ثمن البناء: ${p}`,
     kontor: (s, l) => `الشراء من المخزن: أُنفق ${s} من ${l} على الأكثر`,
@@ -394,8 +421,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     pay: (a) => `ادفع ${a}`,
     paid: (p, t) => `المدفوع: ${p} من ${t}`,
     material: (w, nw, s, ns) =>
-      `المواد: خشب ${w}/${nw}، حجر ${s}/${ns} – يوميًا من المخزون فوق 40 خشبًا / 30 حجرًا، ثم من الحصة`,
-    quota: (w, s) => `الحصة: ${w} خشب، ${s} حجر (4 و3 يوميًا، حتى 30 يومًا)`,
+      `المواد: خشب ${w}/${nw}، حجر ${s}/${ns}`,
+    quota: (w, s) => `الحصة: ${w} خشب، ${s} حجر`,
     building: (d) => `قيد البناء – بقي ${d} يومًا`,
     ready: "قائم وفعّال",
     busy: "فقط بعد انتهاء الورشة الحالية",
@@ -439,22 +466,26 @@ export const CIVIC_T: Record<Lang, Text> = {
     oneSite: "एक समय में केवल एक नगर-निर्माण स्थल।",
     kontorAsk: "कोठी से सामग्री ख़रीदें?",
     kontorIntro:
-      "निर्माण-स्थल पहले तुम्हारे भंडार से लकड़ी और पत्थर लेता है – 40 लकड़ी और 30 पत्थर से ऊपर का सब कुछ। जो फिर भी कम पड़े, वह कोठी पूरा कर सकती है।",
+      "निर्माण-स्थल पहले तुम्हारे भंडार से सामग्री लेता है – 40 लकड़ी और 30 पत्थर से ऊपर का सब कुछ। जो कम पड़े, वह कोठी पूरा कर सकती है।",
     optNone: ["कोठी से कोई ख़रीद नहीं", "निर्माण-स्थल तब तक प्रतीक्षा करता है जब तक तुम्हारा भंडार अपनी पर्याप्त सामग्री न दे। इससे निर्माण में काफ़ी अधिक समय लग सकता है।"],
-    optFull: (max) => ["कम पड़ने वाली सारी सामग्री ख़रीदें", `जो भी कम है, कोठी पूरा करती है। ऊपरी सीमा: ${max} – इस चरण का कोठी पर इससे अधिक ख़र्च नहीं हो सकता।`],
-    optOwn: (min, max) => ["अपनी ख़र्च-सीमा तय करें", `${min} से ${max} तक की रकम। यह ख़र्च हो जाने पर कोठी और कुछ नहीं पहुँचाती।`],
+    optFull: (max) => ["कम पड़ने वाली सारी सामग्री ख़रीदें", `जो भी कम है, कोठी पूरा करती है – एक साथ नहीं, बल्कि धीरे-धीरे, जितना कोटा अनुमति दे। ऊपरी सीमा: ${max}।`],
+    optOwn: (min, max) => ["अपनी ख़र्च-सीमा तय करें", `इस चरण के लिए कोठी की ख़रीद पर अधिकतम कुल ख़र्च, ${min} से ${max} तक। यह निर्माण का दाम नहीं है और अग्रिम भुगतान भी नहीं।`],
     ownLabel: "सीमा (Mark में)",
-    kontorFacts:
-      "तुम पहले से कुछ नहीं चुकाते। केवल वही काटा जाता है जो कोठी सच में पहुँचाती है – तुम्हारी ऊपरी सीमा से अधिक कभी नहीं। आपूर्ति तभी शुरू होती है जब निर्माण का दाम पूरा जमा हो जाए, और केवल सीमित कोटे से: यह रोज़ 4 लकड़ी और 3 पत्थर बढ़ता है।",
+    kontorFacts: [
+      "कोई अग्रिम भुगतान नहीं: केवल वही काटा जाता है जो कोठी सच में पहुँचाती है।",
+      "आपूर्ति तभी शुरू होती है जब निर्माण का दाम पूरा जमा हो जाए।",
+      "कोटा: रोज़ 4 लकड़ी और 3 पत्थर। जो तुम उपयोग नहीं करते, वह 120 लकड़ी और 90 पत्थर तक जमा होता है और बाद में काम आता है।",
+    ],
     kontorOneWay: "ऊपरी सीमा तुम बाद में बढ़ा सकते हो, घटा नहीं सकते।",
     choose: "पहले तीन विकल्पों में से एक चुनो।",
     stop: {
-      none: "कोठी से कोई ख़रीद नहीं चुनी गई: निर्माण-स्थल केवल तुम्हारे भंडार से 40 लकड़ी और 30 पत्थर के ऊपर की सामग्री लेता है। तुम ऊपरी सीमा बढ़ा सकते हो।",
+      none: "तुमने कोठी से कोई ख़रीद स्वीकृत नहीं की है। निर्माण-स्थल केवल तुम्हारे भंडार से 40 लकड़ी और 30 पत्थर के ऊपर की सामग्री लेता है।",
       unpaid: "कोठी तभी पहुँचाती है जब निर्माण का दाम पूरा जमा हो जाए।",
-      limit: (w, s) => `ऊपरी सीमा ख़त्म हो गई है, कोठी अब कुछ नहीं पहुँचाती। अभी ${w} लकड़ी और ${s} पत्थर कम हैं: ऊपरी सीमा बढ़ाओ या अपने भंडार की सामग्री की प्रतीक्षा करो।`,
-      cash: "अगली आपूर्ति के लिए संदूक में पैसा कम है। पर्याप्त पैसा होते ही कोठी फिर पहुँचाती है।",
-      quota: "आज का कोटा ख़त्म हो गया है। यह रोज़ 4 लकड़ी और 3 पत्थर बढ़ता है।",
+      limit: "ऊपरी सीमा ख़त्म: कोठी फ़िलहाल और कुछ नहीं पहुँचाती।",
+      cash: "अगली आपूर्ति के लिए संदूक में पैसा कम है।",
+      quota: "आज का कोटा ख़त्म। रोज़ 4 लकड़ी और 3 पत्थर जुड़ते हैं।",
     },
+    missing: (w, s) => `अभी कम है: ${lacks(w, s, (n) => `${n} लकड़ी`, (n) => `${n} पत्थर`, " और ")}।`,
     rate: "किस्त (मार्क में)",
     price: (p) => `निर्माण-मूल्य: ${p}`,
     kontor: (s, l) => `कोठी से ख़रीद: अधिकतम ${l} में से ${s} ख़र्च`,
@@ -462,8 +493,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     pay: (a) => `${a} जमा करें`,
     paid: (p, t) => `जमा: ${t} में से ${p}`,
     material: (w, nw, s, ns) =>
-      `सामग्री: लकड़ी ${w}/${nw}, पत्थर ${s}/${ns} – रोज़ 40 लकड़ी / 30 पत्थर से ऊपर के भंडार से, फिर कोटा से`,
-    quota: (w, s) => `कोटा: ${w} लकड़ी, ${s} पत्थर (रोज़ 4 और 3, अधिकतम 30 दिन)`,
+      `सामग्री: लकड़ी ${w}/${nw}, पत्थर ${s}/${ns}`,
+    quota: (w, s) => `कोटा: ${w} लकड़ी, ${s} पत्थर`,
     building: (d) => `निर्माणाधीन – ${d} दिन बाकी`,
     ready: "खड़ा है और प्रभावी है",
     busy: "चालू निर्माण पूरा होने के बाद ही",
@@ -499,22 +530,26 @@ export const CIVIC_T: Record<Lang, Text> = {
     oneSite: "同一时间只能有一处公共工地。",
     kontorAsk: "要向商栈购买材料吗？",
     kontorIntro:
-      "工地先从你的库存取木材和石料——超过 40 木材和 30 石料的部分全部取用。仍然缺少的，可以由商栈补足。",
+      "工地先从你的库存取材料——超过 40 木材和 30 石料的部分全部取用。缺少的可以由商栈补足。",
     optNone: ["不向商栈购买", "工地会一直等到你的库存有足够的自有材料。这样建造可能明显更久。"],
-    optFull: (max) => ["缺少的材料全部购买", `缺多少，商栈补多少。上限：${max}——这一级在商栈的花费不可能超过这个数。`],
-    optOwn: (min, max) => ["自己设定支出上限", `金额从 ${min} 到 ${max}。花完之后，商栈不再供货。`],
+    optFull: (max) => ["缺少的材料全部购买", `缺多少，商栈补多少——不是一次到齐，而是按配额逐步供应。上限：${max}。`],
+    optOwn: (min, max) => ["自己设定支出上限", `这一级向商栈购买材料的最高总支出，从 ${min} 到 ${max}。它不是建造价款，也不是预付款。`],
     ownLabel: "上限（马克）",
-    kontorFacts:
-      "你不需要预付任何款项。只扣商栈实际供应的部分，绝不超过你的上限。价款付清后才开始供货，而且只从有限的配额中供应：配额每天增加 4 木材和 3 石料。",
+    kontorFacts: [
+      "无需预付：只扣商栈实际供应的部分。",
+      "价款付清后才开始供货。",
+      "配额：每天 4 木材和 3 石料。没用掉的会累积，最多 120 木材和 90 石料，以后仍可使用。",
+    ],
     kontorOneWay: "上限以后可以提高，但不能降低。",
     choose: "请先在三个选项中选择一个。",
     stop: {
-      none: "已选择不向商栈购买：工地只取用你库存中超过 40 木材和 30 石料的部分。你可以提高上限。",
+      none: "你没有批准向商栈购买。工地只取用你库存中超过 40 木材和 30 石料的部分。",
       unpaid: "价款付清后，商栈才开始供货。",
-      limit: (w, s) => `上限已用完，商栈不再供货。还缺 ${w} 木材和 ${s} 石料：请提高上限，或等待库存中的材料。`,
-      cash: "金库里的钱不够下一次供货。钱够了，商栈就会继续供货。",
-      quota: "今天的配额已用完。配额每天增加 4 木材和 3 石料。",
+      limit: "上限已用完：商栈目前不再供货。",
+      cash: "金库里的钱不够下一次供货。",
+      quota: "今天的配额已用完。每天增加 4 木材和 3 石料。",
     },
+    missing: (w, s) => `还缺：${lacks(w, s, (n) => `木材 ${n}`, (n) => `石料 ${n}`, "、")}。`,
     rate: "每期金额（马克）",
     price: (p) => `建造价：${p}`,
     kontor: (s, l) => `商栈购买：已花 ${s}，上限 ${l}`,
@@ -522,8 +557,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     pay: (a) => `存入 ${a}`,
     paid: (p, t) => `已付：${p} / ${t}`,
     material: (w, nw, s, ns) =>
-      `材料：木材 ${w}/${nw}，石料 ${s}/${ns}——每天先取库存中超出 40 木材 / 30 石料的部分，再取配额`,
-    quota: (w, s) => `配额：木材 ${w}，石料 ${s}（每天 4 和 3，最多累积 30 天）`,
+      `材料：木材 ${w}/${nw}，石料 ${s}/${ns}`,
+    quota: (w, s) => `配额：木材 ${w}，石料 ${s}`,
     building: (d) => `建造中——还需 ${d} 天`,
     ready: "已建成并生效",
     busy: "需等当前工地完工",
@@ -565,22 +600,26 @@ export const CIVIC_T: Record<Lang, Text> = {
     oneSite: "公共建築の現場は一度に一つだけです。",
     kontorAsk: "商館から資材を買い足しますか？",
     kontorIntro:
-      "現場はまずあなたの蓄えから木材と石材を取ります。木材 40 と石材 30 を超える分すべてです。それでも足りない分は、商館が補えます。",
+      "現場はまずあなたの蓄えから資材を取ります。木材 40 と石材 30 を超える分すべてです。足りない分は商館が補えます。",
     optNone: ["商館からは買わない", "現場は、あなたの蓄えから十分な資材が出るまで待ちます。そのため建設がかなり長引くことがあります。"],
-    optFull: (max) => ["足りない資材をすべて買い足す", `足りない分はすべて商館が補います。上限：${max}。この段階で商館にこれ以上かかることはありません。`],
-    optOwn: (min, max) => ["自分で支出の上限を決める", `${min} から ${max} までの金額。使い切ると、商館はそれ以上届けません。`],
+    optFull: (max) => ["足りない資材をすべて買い足す", `足りない分はすべて商館が補います。一度にではなく、割当の範囲で少しずつ届きます。上限：${max}。`],
+    optOwn: (min, max) => ["自分で支出の上限を決める", `この段階で商館での買い足しに使う総額の上限で、${min} から ${max} までです。建設費でも前払いでもありません。`],
     ownLabel: "上限（マルク）",
-    kontorFacts:
-      "前払いはありません。引き落とされるのは商館が実際に届けた分だけで、上限を超えることはありません。納入は建設費を全額払い込んでから始まり、限られた割当からだけ行われます。割当は毎日 木材 4 と石材 3 ずつ増えます。",
+    kontorFacts: [
+      "前払いはありません。引き落とされるのは商館が実際に届けた分だけです。",
+      "納入は建設費を全額払い込んでから始まります。",
+      "割当：毎日 木材 4 と石材 3。使わなかった分は木材 120 と石材 90 まで貯まり、後で使えます。",
+    ],
     kontorOneWay: "上限は後から引き上げられますが、下げることはできません。",
     choose: "まず三つの選択肢から一つを選んでください。",
     stop: {
-      none: "商館からは買わない設定です。現場は、あなたの蓄えのうち木材 40 と石材 30 を超える分だけを使います。上限は引き上げられます。",
+      none: "商館での買い足しを許可していません。現場は、あなたの蓄えのうち木材 40 と石材 30 を超える分だけを使います。",
       unpaid: "商館が届けるのは、建設費を全額払い込んでからです。",
-      limit: (w, s) => `上限を使い切ったため、商館はこれ以上届けません。まだ木材 ${w} と石材 ${s} が足りません。上限を引き上げるか、蓄えの資材を待ってください。`,
-      cash: "次の納入には金庫のお金が足りません。十分なお金ができれば、商館はまた届けます。",
-      quota: "今日の割当は使い切りました。割当は毎日 木材 4 と石材 3 ずつ増えます。",
+      limit: "上限を使い切りました。商館は今は何も届けません。",
+      cash: "次の納入には金庫のお金が足りません。",
+      quota: "今日の割当は使い切りました。毎日 木材 4 と石材 3 が加わります。",
     },
+    missing: (w, s) => `まだ足りない資材：${lacks(w, s, (n) => `木材 ${n}`, (n) => `石材 ${n}`, "、")}。`,
     rate: "分割額（マルク）",
     price: (p) => `建設費：${p}`,
     kontor: (s, l) => `商館での買い足し：上限 ${l} のうち ${s} 使用`,
@@ -588,8 +627,8 @@ export const CIVIC_T: Record<Lang, Text> = {
     pay: (a) => `${a}を払い込む`,
     paid: (p, t) => `払込済み：${p} / ${t}`,
     material: (w, nw, s, ns) =>
-      `資材：木材 ${w}/${nw}、石材 ${s}/${ns}——毎日、木材 40・石材 30 を超える蓄えから、次に割当から`,
-    quota: (w, s) => `割当：木材 ${w}、石材 ${s}（1日 4 と 3、最大 30 日分）`,
+      `資材：木材 ${w}/${nw}、石材 ${s}/${ns}`,
+    quota: (w, s) => `割当：木材 ${w}、石材 ${s}`,
     building: (d) => `建設中——残り ${d} 日`,
     ready: "完成し効果あり",
     busy: "今の現場が終わってから",
