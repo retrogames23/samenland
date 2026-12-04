@@ -35,12 +35,28 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
   SELECT 'kein Client darf die neuen Funktionen ausführen',
          NOT EXISTS (SELECT 1 FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace
            AND f.proname IN ('road_hours', 'road_finish', 'road_archive_guard', 'economy_sync_strict', 'economy_world_check', 'first_roads_archive', 'wedding_receipts_book_v2',
-                             'wedding_settle_v2', 'wedding_quarantine_set_v2', 'tax_receipts_book', 'tax_receipts_sync_guard', 'integrity_event', 'wedding_audit_advance', 'economy_integrity_check')
+                             'wedding_settle_v2', 'wedding_quarantine_set_v2', 'tax_receipts_book', 'tax_receipts_sync_guard', 'integrity_event', 'wedding_audit_advance', 'wedding_audit_touch',
+                             'wedding_audit_retry_set', 'wedding_audit_retry_clear', 'economy_integrity_check')
            AND (has_function_privilege('anon', f.oid, 'EXECUTE') OR has_function_privilege('authenticated', f.oid, 'EXECUTE'))), '-'
   UNION ALL
   SELECT 'der Quarantänegrund sql_divergent ist zugelassen',
          EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = 'public.wedding_quarantine'::regclass AND c.contype = 'c' AND pg_get_constraintdef(c.oid) LIKE '%sql_divergent%'), '-'
 ) p;
+
+-- Befund "belege_gegen_sql": Dörfer, deren gebuchte Hochzeitsbelege NICHT zum SQL-Kalender passen – jetzt mit der
+--   einheitlichen Bauzeit, also nach derselben Regel, nach der die neue Server-Fassung prüft.
+--   VERÖFFENTLICHUNGSSCHUTZ (Stopp-Regel S5 aus 01_vorher.sql): Jedes hier genannte Dorf mit schon_in_quarantaene = false
+--   würde vom Prüflauf der neuen Server-Fassung in die Hochzeitsquarantäne gesetzt. Vor der Veröffentlichung entscheiden;
+--   nichts reparieren. Erwartet sind hier die bekannten historischen Fälle (drei in Quarantäne, Hinterwald ohne).
+--   Leer nach der Veröffentlichung heißt nichts: dann stehen die Dörfer in der Quarantäne und im Protokoll.
+SELECT 'belege_gegen_sql' AS art, s.id AS dorf, s.name, s.realm,
+       (SELECT count(*) FROM public.wedding_receipt_diff(s.id) d WHERE d.receipt_at IS NOT NULL) AS abweichende_belege,
+       (SELECT min(d.idx) FROM public.wedding_receipt_diff(s.id) d WHERE d.receipt_at IS NOT NULL) AS erster_index,
+       EXISTS (SELECT 1 FROM public.wedding_quarantine q WHERE q.seed_id = s.id AND q.released_at IS NULL) AS schon_in_quarantaene
+  FROM public.seeds s
+ WHERE EXISTS (SELECT 1 FROM public.wedding_receipts w WHERE w.seed_id = s.id)
+   AND EXISTS (SELECT 1 FROM public.wedding_receipt_diff(s.id) d WHERE d.receipt_at IS NOT NULL)
+ ORDER BY s.id;
 
 -- Befund: Stand von Archiv, Marken, Schalter, Protokoll und Prüflauf.
 --   Direkt nach der Migration: archiv = 0, marken = 0, strikt_seit leer. Nach der Veröffentlichung des Servers und dem
@@ -51,7 +67,12 @@ SELECT 'befund' AS art,
        (SELECT strict_since FROM public.economy_sync_state) AS strikt_seit,
        (SELECT count(*) FROM public.integrity_events) AS protokollzeilen,
        (SELECT count(*) FROM public.wedding_quarantine WHERE released_at IS NULL) AS aktive_quarantaenen,
-       (SELECT jsonb_object_agg(a.realm, jsonb_build_object('nach', a.after_seed, 'runden', a.rounds, 'zuletzt', a.updated_at)) FROM public.wedding_audit_state a) AS prueflauf;
+       (SELECT jsonb_object_agg(a.realm, jsonb_build_object('nach', a.after_seed, 'runden', a.rounds, 'zuletzt', a.updated_at)) FROM public.wedding_audit_state a) AS prueflauf,
+       (SELECT count(*) FROM public.wedding_audit_retry) AS offene_wiederholungen;
+
+-- Befund: Dörfer, deren Hochzeitsprüfung fehlschlug und die der nächste Prüflauf zuerst wiederholt (leer = nichts offen)
+SELECT 'wiederholung' AS art, r.seed_id, r.realm, r.attempts AS versuche, r.message AS meldung, r.first_failed AS zuerst, r.last_failed AS zuletzt
+  FROM public.wedding_audit_retry r ORDER BY r.last_failed;
 
 -- Befund: das Protokoll (neueste zuerst)
 SELECT 'protokoll' AS art, e.kind, e.seed_id, e.fingerprint, e.first_seen, e.last_seen, e.seen FROM public.integrity_events e ORDER BY e.last_seen DESC LIMIT 50;

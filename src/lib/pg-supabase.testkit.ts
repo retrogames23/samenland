@@ -9,7 +9,11 @@ import type postgres from "postgres";
 type Result = { data: unknown; error: { message: string; code?: string } | null; count?: number | null };
 const ident = (s: string) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`bad identifier ${s}`); return s; };
 
-export function pgSupabase(pg: { sql: postgres.Sql }, role = "service_role") {
+/** Test hook, called before every statement of the stand-in. It may change the database first (a deletion that
+ *  commits between two reads of the server) or return a message: the statement then fails with it (a temporary error). */
+export type PgBefore = (op: { kind: "read" | "rpc" | "write"; name: string; eq: Record<string, string>; args: Record<string, unknown> }) => Promise<string | void>;
+
+export function pgSupabase(pg: { sql: postgres.Sql; before?: PgBefore | null }, role = "service_role") {
   const run = async (text: string, params: unknown[]): Promise<{ rows: Record<string, unknown>[] } | { error: { message: string; code?: string } }> => {
     try {
       const rows = await pg.sql.begin(async (tx) => {
@@ -25,16 +29,17 @@ export function pgSupabase(pg: { sql: postgres.Sql }, role = "service_role") {
   };
 
   const from = (table: string) => {
-    const where: string[] = [], params: unknown[] = [], orders: string[] = [];
+    const where: string[] = [], params: unknown[] = [], orders: string[] = [], eqs: Record<string, string> = {};
     let cols = "*", limit = "", single: "maybe" | "one" | null = null, head = false;
     const p = (v: unknown) => { params.push(v); return `$${params.length}`; };
     const q = {
+      upsert(rows: Record<string, unknown>[], o?: { onConflict?: string; ignoreDuplicates?: boolean }) { return upsert(table, rows, o); },
       select(c = "*", o?: { count?: string; head?: boolean }) {
         cols = c.trim() === "*" ? "*" : c.split(",").map((x) => ident(x.trim())).join(", ");
         head = !!o?.head;
         return q;
       },
-      eq(k: string, v: unknown) { where.push(`${ident(k)}::text = ${p(String(v))}`); return q; },
+      eq(k: string, v: unknown) { eqs[k] = String(v); where.push(`${ident(k)}::text = ${p(String(v))}`); return q; },
       gt(k: string, v: unknown) { where.push(typeof v === "number" ? `${ident(k)} > ${p(v)}::numeric` : `${ident(k)}::text > ${p(String(v))}`); return q; },
       gte(k: string, v: unknown) { where.push(typeof v === "number" ? `${ident(k)} >= ${p(v)}::numeric` : `${ident(k)}::text >= ${p(String(v))}`); return q; },
       in(k: string, v: unknown[]) { where.push(v.length ? `${ident(k)}::text in (${v.map((x) => p(String(x))).join(", ")})` : "false"); return q; },
@@ -52,6 +57,8 @@ export function pgSupabase(pg: { sql: postgres.Sql }, role = "service_role") {
       maybeSingle() { single = "maybe"; return q; },
       single() { single = "one"; return q; },
       async exec(): Promise<Result> {
+        const fault = await pg.before?.({ kind: "read", name: table, eq: eqs, args: {} });
+        if (typeof fault === "string") return { data: null, error: { message: fault } };
         const tail = `${where.length ? " where " + where.join(" and ") : ""}`;
         if (head) {
           const r = await run(`select count(*)::int as n from public.${ident(table)}${tail}`, params);
@@ -69,8 +76,22 @@ export function pgSupabase(pg: { sql: postgres.Sql }, role = "service_role") {
     return q;
   };
 
+  /** `upsert(rows, { onConflict, ignoreDuplicates: true })` — the tax booking of a server before migration 0189. */
+  const upsert = async (table: string, rows: Record<string, unknown>[], o?: { onConflict?: string; ignoreDuplicates?: boolean }): Promise<Result> => {
+    if (!o?.ignoreDuplicates || !o.onConflict) throw new Error("upsert: only ignoreDuplicates with onConflict");
+    if (!rows.length) return { data: null, error: null };
+    const fault = await pg.before?.({ kind: "write", name: table, eq: {}, args: {} });
+    if (typeof fault === "string") return { data: null, error: { message: fault } };
+    const cols = Object.keys(rows[0]!).map(ident);
+    const r = await run(`insert into public.${ident(table)} (${cols.join(", ")}) select ${cols.join(", ")} from jsonb_populate_recordset(null::public.${ident(table)}, $1::jsonb)
+      on conflict (${o.onConflict.split(",").map((c) => ident(c.trim())).join(", ")}) do nothing`, [rows]);
+    return "error" in r ? { data: null, error: r.error } : { data: null, error: null };
+  };
+
   const rpc = async (fn: string, args: Record<string, unknown> = {}): Promise<Result> => {
     const keys = Object.keys(args);
+    const fault = await pg.before?.({ kind: "rpc", name: fn, eq: {}, args });
+    if (typeof fault === "string") return { data: null, error: { message: fault } };
     const found = await run(
       `select p.proretset as set, p.proargnames as names, (select array_agg(format_type(t, null) order by o) from unnest(p.proargtypes) with ordinality u(t, o)) as types
          from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = $1`, [fn]);

@@ -45,14 +45,19 @@ export async function loadEconomyInput(realm: string, opts: { moves?: boolean } 
   // that commits in between changes it, and the inputs are read again — so one result never mixes two states. A booking
   // names the revision it was computed from; the database refuses it when a deletion has happened since (economy world
   // stale). `undefined` = a database before 0189 (no table): everything works as before it.
-  for (let attempt = 0; ; attempt++) {
+  // Fail closed: after WORLD_READS attempts that each saw a change, NOTHING is returned — the caller gets world_stale
+  // and books, certifies or answers nothing from a state that may mix two worlds.
+  for (let attempt = 0; attempt < WORLD_READS; attempt++) {
     const worldRev = await loadWorldRev();
     const input = await loadEconomyRows(realm, opts, worldRev !== undefined);
     if (worldRev === undefined) return input;
     const after = await loadWorldRev();
-    if (sameRev(worldRev, after) || attempt >= 2) return { ...input, worldRev };
+    if (sameRev(worldRev, after)) return { ...input, worldRev };
   }
+  throw new WeddingSettlementError("world_stale", "Economy inputs kept changing while they were read");
 }
+/** Consistent reads of the economy inputs tried before the load fails with world_stale. */
+export const WORLD_READS = 3;
 const revKey = (rows: { seed_id: string; rev: number }[] | undefined) => (rows ?? []).map((r) => `${r.seed_id}:${r.rev}`).join(",");
 const sameRev = (a: { seed_id: string; rev: number }[] | undefined, b: { seed_id: string; rev: number }[] | undefined) => revKey(a) === revKey(b);
 /** PostgREST / PostgreSQL answers for "this table does not exist" — the only error that counts as "before migration 0189". */
@@ -151,6 +156,7 @@ export async function loadCivicSites(realm: string): Promise<CivicSiteRow[]> {
 
 /** Settlement rank judged on the server from real citizens, homes and roads; stored briefly for the purchase guard. */
 export async function certifyRank(id: string, realm: string) {
+  // (inputs that kept changing while read fail with world_stale: no certificate is written from a mixed state)
   const input = await loadEconomyInput(realm, { moves: true });
   const { setRealm } = await import("@/game/time");
   const { townRank, rankInput } = await import("@/game/rank");
@@ -351,6 +357,31 @@ export async function auditAdvance(realm: string, expect: string | null, next: s
   if (error) throw new Error("Wedding audit state not written");
   return data === true;
 }
+/** A run that could not check anything keeps the cursor but counts as this realm's latest attempt (realm rotation). */
+export async function auditTouch(realm: string): Promise<void> {
+  try { await untyped.rpc("wedding_audit_touch", { _realm: realm }); } catch { /* rotation only */ }
+}
+/** Villages whose audit failed and is repeated first by the next run (DB wedding_audit_retry, migration 0189). */
+export async function auditRetries(): Promise<{ seed: string; realm: string; attempts: number; last: number }[]> {
+  const { data, error } = await untyped.from("wedding_audit_retry").select("seed_id, realm, attempts, last_failed").order("seed_id").limit(PAGE);
+  if (error || !data) throw new Error("Wedding audit retries unavailable");
+  return (data as { seed_id: string; realm: string; attempts: number; last_failed: string }[]).map((r) => ({ seed: r.seed_id, realm: r.realm, attempts: r.attempts, last: Date.parse(r.last_failed) }));
+}
+/** Notes a failed check for the next run. false = it could not be noted (the run must then stop before this village). */
+export async function auditRetrySet(seed: string, realm: string, message: string): Promise<boolean> {
+  try {
+    const { error } = await untyped.rpc("wedding_audit_retry_set", { _seed: seed, _realm: realm, _message: message });
+    if (error) console.error("Wedding audit retry not noted", seed, error.message);
+    return !error;
+  } catch (e) { console.error("Wedding audit retry not noted", seed, e instanceof Error ? e.message : e); return false; }
+}
+/** A village checked successfully leaves the retry list. false = the entry could not be removed (it is checked again). */
+export async function auditRetryClear(seed: string): Promise<boolean> {
+  try {
+    const { error } = await untyped.rpc("wedding_audit_retry_clear", { _seed: seed });
+    return !error;
+  } catch { return false; }
+}
 type BookOutcome = { ok: true; inserted: number; marked: boolean } | "conflict" | "quarantined";
 /** One atomic booking call: receipt rows and their anchors (next_at) together or not at all. With `through` (Paket B)
  *  it is wedding_settle: the same booking plus the completeness proof up to `through`, in the same transaction. */
@@ -516,15 +547,16 @@ export async function calculateTreasury(id: string, realm: string) {
 const ownArchive = (rows: RoadArchiveRow[] | undefined, id: string) => (rows ?? []).filter((r) => r.seed_id === id).map(archivedRoad);
 /** Books the tax days: through tax_receipts_book (village lock, world revision, quarantine) from migration 0189 on, the
  *  former direct upsert before it. Booked days are never touched either way. */
-async function bookTaxDays(id: string, rev: number | undefined, rows: { seed_id: string; day: number; population: number; households: number; income: number; assessed_at: string; version: number }[]) {
-  if (!rows.length) return;
+/** Returns how many of the days the database deferred (assessed after its own clock: booked by the next sync). */
+async function bookTaxDays(id: string, rev: number | undefined, rows: { seed_id: string; day: number; population: number; households: number; income: number; assessed_at: string; version: number }[]): Promise<number> {
+  if (!rows.length) return 0;
   if (rev === undefined) {
     const { error } = await supabaseAdmin.from("tax_receipts").upsert(rows, { onConflict:"seed_id,day", ignoreDuplicates:true });
     if (error) throw new Error("Tax settlement failed");
-    return;
+    return 0;
   }
-  const { error } = await untyped.rpc("tax_receipts_book", { _seed: id, _rows: rows.map(({ seed_id: _s, ...r }) => r), _world_rev: rev });
-  if (!error) return;
+  const { data, error } = await untyped.rpc("tax_receipts_book", { _seed: id, _rows: rows.map(({ seed_id: _s, ...r }) => r), _world_rev: rev });
+  if (!error) return Number(data?.deferred ?? 0);
   const m: string = error.message ?? "";
   if (m.includes(WORLD_STALE)) throw new WeddingSettlementError("world_stale", "Tax settlement from an outdated world");
   if (m.includes("quarantined")) throw new WeddingSettlementError("quarantined", "Wedding settlement quarantined");
@@ -578,7 +610,7 @@ async function calculateTreasuryOnce(id: string, realm: string) {
     const tax = residentTax(seed, seeds, at);
     return { seed_id:id, day:d, population:tax.population, households:tax.households, income:tax.income, assessed_at:new Date(at).toISOString(), version:1 };
   });
-  await bookTaxDays(id, worldRevOf(input, id), rows);
+  const deferred = await bookTaxDays(id, worldRevOf(input, id), rows);
   const currentSeeds = economyWorldAt(input, now), current = currentSeeds.find(s => s.id===id);
   setRealm(realm as Realm);
   const daily = current ? residentTax(current, currentSeeds, now) : null;
@@ -588,7 +620,8 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   const { data:confirmed, error:confirmationError } = await supabaseAdmin.rpc("village_receipt_total", {_seed:id});
   if (confirmationError) throw new Error("Receipt verification failed");
   const completed = Number(confirmed ?? 0);
-  const settled = pending.length<BATCH || pending[pending.length-1]===days;
+  // a day the database deferred is not booked yet: the sync is not settled (the client simply syncs again)
+  const settled = deferred === 0 && (pending.length<BATCH || pending[pending.length-1]===days);
   // every stored receipt from the cutover on (paged by day), so the client never re-assesses a booked day
   const rec = await fetchPaged<{ day: number; income: number }>("Tax receipts", (c) => supabaseAdmin.from("tax_receipts").select("day, income").eq("seed_id", id).gte("day", c ? c.day + 1 : first).order("day").limit(PAGE));
   const receipts: Record<number, number> = {};
@@ -600,7 +633,9 @@ async function calculateTreasuryOnce(id: string, realm: string) {
 }
 /** Books one Zimmerleute-Nothilfe after recomputing the event on the server; the DB guard checks price, rank, money and once-only. */
 export async function bookNothilfe(id: string, realm: string, userId: string, kind: "f" | "w", at: number) {
-  const input = await loadEconomyInput(realm, { moves: true });
+  // migration 0189: inputs that kept changing while read (world_stale) book nothing — pending, the client syncs and retries
+  const input = await loadEconomyInput(realm, { moves: true }).catch((e: unknown) => { if (isWorldStale(e)) return null; throw e; });
+  if (!input) return { ok: false as const, code: "pending" };
   const { setRealm } = await import("@/game/time");
   const { townRank, rankInput } = await import("@/game/rank");
   const { activeRuins } = await import("@/game/disasters");

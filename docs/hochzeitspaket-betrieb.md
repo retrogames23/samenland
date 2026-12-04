@@ -209,3 +209,9 @@ wenn Stephan es zulässt. Niemals gegen die produktive Instanz.
 Vorbereitet, nicht eingespielt. Ursache der Quarantänen `legacy_divergent` vom Dezember 2026 (gelöschte Nachbardörfer),
 die Reparatur, die Veröffentlichungsreihenfolge, der Prüflauf `/api/public/wedding-audit` und der Umgang mit den vier
 historischen Fällen stehen in `docs/strassenarchiv-0189.md`; das Prüfpaket in `docs/sql/0189`.
+
+Für den Betrieb des Prüflaufs: Die Antwort nennt `retried` (Dörfer, deren frühere Prüfung fehlschlug und jetzt
+wiederholt wurde), `pending` (weiter offen, im nächsten Lauf zuerst dran) und `halted` (`switch_mismatch`,
+`world_stale`, `retry_unrecorded`). Status 409 heißt: etwas ist offen oder der Lauf hat gehalten; der nächste Lauf
+holt es von selbst nach. Offene Vermerke zeigt `docs/sql/0189/02_nachher.sql` (Liste `wiederholung`). Vor der
+Veröffentlichung gelten die Stopp-Regeln S1 bis S5 aus `docs/strassenarchiv-0189.md`.

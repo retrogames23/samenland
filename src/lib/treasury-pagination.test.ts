@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db: { calls: string[]; refresh: string; tables: any; fail?: { table: string; from: number } | undefined; nullData?: string | undefined; ranges: string[]; onPage?: ((table: string, n: number) => void) | undefined; rpcFail?: ((fn: string) => string | null) | undefined; noTable?: string[] | undefined } = { calls: [], refresh: "current", tables: {}, ranges: [] };
+const db: { calls: string[]; refresh: string; tables: any; fail?: { table: string; from: number } | undefined; nullData?: string | undefined; ranges: string[]; onPage?: ((table: string, n: number) => void) | undefined; rpcFail?: ((fn: string) => string | null) | undefined; noTable?: string[] | undefined; defer?: number | undefined } = { calls: [], refresh: "current", tables: {}, ranges: [] };
 const cmp = (a: unknown, b: unknown) => String(a).localeCompare(String(b), undefined, { numeric: true });
 
 // Minimal PostgREST stand-in: eq/in/gte/gt/or(keyset) filters, multi-key order, limit pages, upsert with unique key.
@@ -20,7 +20,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
         const t = (db.tables.tax_receipts ??= []);
         let inserted = 0;
         for (const r of args._rows as Row[]) if (!t.some((x: Row) => x.seed_id === args._seed && x.day === r.day)) { t.push({ seed_id: args._seed, ...r }); inserted++; }
-        return Promise.resolve({ data: { inserted, already: (args._rows as Row[]).length - inserted, deferred: 0 }, error: null });
+        return Promise.resolve({ data: { inserted, already: (args._rows as Row[]).length - inserted, deferred: db.defer ?? 0 }, error: null });
       }
       return Promise.resolve({ data: fn === "wedding_switch_since" ? "2100-01-04T00:00:00+00:00" : fn === "village_balance" ? 0
       : fn === "village_balance_checked" ? { balance: 0, settled: true } : fn === "resource_refresh_try" ? db.refresh
@@ -81,7 +81,7 @@ vi.mock("@/game/economy-world", async (orig) => ({ ...(await orig<typeof import(
     w.worldRev ? w.seeds.map((s) => ({ ...s, worldRev: w.worldRev!.find((r) => r.seed_id === s.id)?.rev ?? 0 })) : w.seeds }));
 
 const empty = () => ({ seeds: [], purchases: [], blessings: [], charters: [], encounters: [], first_roads: [], twin_votes: [], twin_works: [], gifts: [], tax_receipts: [] }) as Record<string, Row[]>;
-beforeEach(() => { db.calls = []; db.refresh = "current"; db.tables = empty(); db.fail = undefined; db.nullData = undefined; db.onPage = undefined; db.ranges = []; db.rpcFail = undefined; db.noTable = undefined; });
+beforeEach(() => { db.calls = []; db.refresh = "current"; db.tables = empty(); db.fail = undefined; db.nullData = undefined; db.onPage = undefined; db.ranges = []; db.rpcFail = undefined; db.noTable = undefined; db.defer = undefined; });
 
 describe("treasury pagination", () => {
   it("loads building_moves only when asked (rank certification), never for tax", async () => {
@@ -189,6 +189,30 @@ describe("treasury pagination", () => {
     expect(db.ranges.filter((r) => r.startsWith("seeds")).length).toBe(2);              // changed during the first read: read again
     expect(w.worldRev).toEqual([{ seed_id: V, rev: 1 }]);
     expect(db.ranges.indexOf("road_archive:0")).toBeGreaterThan(db.ranges.indexOf("first_roads:0")); // archive after the living roads
+  });
+  it("0189: a world that changes during every read is never handed out: three attempts, then world_stale — and the treasury sync books nothing", async () => {
+    const { loadEconomyInput, calculateTreasury, isWorldStale, WORLD_READS } = await import("./treasury.server");
+    village(V);
+    let rev = 0;
+    db.onPage = (table) => { if (table === "village_world_rev") db.tables.village_world_rev = [{ seed_id: V, rev: ++rev }]; };
+    const e = await loadEconomyInput("lab").then(() => null, (x: unknown) => x);
+    expect(isWorldStale(e)).toBe(true);
+    expect(db.ranges.filter((r) => r.startsWith("seeds")).length).toBe(WORLD_READS);    // three full reads, no fourth
+    expect(rev).toBe(2 * WORLD_READS);
+    db.ranges.length = 0;
+    await expect(calculateTreasury(V, "lab")).rejects.toMatchObject({ reason: "world_stale" });
+    expect(db.ranges.filter((r) => r.startsWith("seeds")).length).toBe(2 * WORLD_READS); // the sync and its single repetition
+    expect(db.calls.filter((c: string) => /^rpc:(wedding_|tax_receipts_book)/.test(c) && c !== "rpc:wedding_switch_since")).toEqual([]);   // no booking call at all
+    expect(db.tables.tax_receipts).toEqual([]);
+    expect(db.calls).toContain("rpc:integrity_event");
+  });
+  it("0189: a tax day the database defers is not reported as settled", async () => {
+    const { calculateTreasury } = await import("./treasury.server");
+    village(V);
+    db.defer = 1;
+    expect((await calculateTreasury(V, "lab")).settled).toBe(false);
+    db.defer = 0;
+    expect((await calculateTreasury(V, "lab")).settled).toBe(true);
   });
   it("0189: a tax booking refused for an outdated world is repeated once with freshly read inputs and then stands", async () => {
     const { calculateTreasury } = await import("./treasury.server");

@@ -55,14 +55,49 @@ mindestens 8 Stunden — `floor((floor(√d²) + 1) / 2)`. `road_finish` / `road
 millisekundengenau; die halbierte Restzeit endet auf der vollen Millisekunde (aufgerundet). `road_done` nutzt
 `road_finish`.
 
-Das ändert die Bauzeit bestehender Straßen nur bei den oben genannten Entfernungen, und dort um eine Stunde:
+Das ändert die Bauzeit einer bestehenden Straße nur, wenn die Entfernung der beiden Dörfer eine **ganze ungerade
+Zahl ab 17 Kacheln** ist (die Hälfte endet auf ,5), und dann um genau eine Stunde (bisher eine Stunde kürzer). Bei
+jeder anderen Entfernung rechnen alte und neue Regel gleich. Es sind **zwei getrennte Risiken**:
 
-- in der Datenbank bei ganzen Entfernungen 17, 21, 25, 29 … Kacheln (bisher eine Stunde weniger),
-- im Server-Code nur bei den Abständen 20/99 und 45/108 Kacheln (bisher eine Stunde weniger).
+| | Risiko 1: Datenbank (Migration) | Risiko 2: Server-Code (Veröffentlichung) |
+|---|---|---|
+| Betroffene Straßen | ganze Entfernung 17, 21, 25, 29 … (Rest 1 beim Teilen durch 4): `round()` rundete auf die gerade Zahl | Abstände, bei denen `Math.hypot` die ganze Zahl knapp verfehlt. Unter V8 (Node 22, gemessen) 31 Abstände auf der Karte; bis zur Reichweite von 120 Kacheln nur 20/99 und 45/108. Die Laufzeit früherer Buchungen ist von hier aus nicht beweisbar, deshalb gilt jedes Paar mit ganzer ungerader Entfernung als möglich betroffen |
+| Sicherung | automatisch: die Migration vergleicht Kasse und SQL-Hochzeitskalender jedes Dorfs mit einer Straße vorher und nachher und **bricht ab, ohne etwas zu ändern** | **keine automatische**: der neue Server prüft gebuchte Belege gegen die neue Regel; ein mit der kürzeren Bauzeit gebuchter Beleg führt nach der Veröffentlichung in die Quarantäne. Schutz sind die beiden Prüfskripte und die Stopp-Regeln unten |
 
-Schutz: Die Migration vergleicht Kasse und SQL-Hochzeitskalender jedes Dorfs mit einer Straße vor und nach der
-Umstellung und **bricht ab, ohne etwas zu ändern**, wenn sich ein Wert bewegen würde. Für den Server-Code zeigt die
-Vorabprüfung (`docs/sql/0189/01_vorher.sql`, Zeilen `bauzeit_ts`), ob eine gebuchte Hochzeit im geänderten Fenster liegt.
+Betroffen ist ein gebuchter Beleg, wenn die Hochzeit eines der beiden Dörfer im **Fenster** liegt: in der Stunde, in
+der die Straße nach kürzerer Rechnung schon fertig war und nach neuer noch nicht (`fenster_von <= Hochzeit <
+fenster_bis`). Dann zählte der Straßenbonus bei dieser Hochzeit (sechs Mark Mitgift, sofern das Dorf nicht schon drei
+fertige Straßen hatte). Weil der Abstand zur nächsten Hochzeit vom Wohlstand zur Hochzeit abhängt, hängen auch die
+Zeitpunkte aller folgenden Belege dieses Dorfs daran. Andere Stellen fragt der Hochzeitskalender den Wohlstand nicht ab.
+
+`docs/sql/0189/01_vorher.sql` listet dazu (nur lesend):
+
+- `bauzeit_sql` / `bauzeit_ts` / `bauzeit_ts_moeglich`: jedes Straßenpaar mit ganzer ungerader Entfernung, mit
+  `sql_aendert_sich`, `ts_v8_bekannt`, dem Fenster, `belege_im_fenster` und `folgebelege`;
+- `beleg_im_fenster`: jede gebuchte Hochzeit im Fenster einzeln (Dorf, Index, Zeitpunkt, Mitgift, Straße, Folgebelege);
+- `belege_gegen_sql_vorher`: Dörfer, deren Belege schon heute nicht zum SQL-Kalender passen (Vergleichswert).
+
+`docs/sql/0189/02_nachher.sql` listet nach der Migration `belege_gegen_sql`: Dörfer, deren gebuchte Belege nicht zum
+SQL-Kalender mit der einheitlichen Bauzeit passen. Das ist dieselbe Regel, nach der der neue Server prüft (D1/D2:
+SQL und TypeScript rechnen gleich), unabhängig von jeder Laufzeit-Annahme.
+
+**Stopp-Regeln** (nichts reparieren, Befund an Stephan):
+
+| | Befund | Folge |
+|---|---|---|
+| S1 | eine Zeile `pruefung` mit `ok = false` | Migration nicht einspielen |
+| S2 | Bauzeit-Zeile mit `belege_im_fenster > 0` und `sql_aendert_sich` | die Migration bricht von selbst ab; nicht erzwingen |
+| S3 | Bauzeit-Zeile mit `belege_im_fenster > 0` und `ts_v8_bekannt` | Server nicht veröffentlichen |
+| S4 | jede andere Bauzeit-Zeile mit `belege_im_fenster > 0` | nicht veröffentlichen, bevor `belege_gegen_sql` (02) für die beiden Dörfer leer ist |
+| S5 | `belege_gegen_sql` (02) nennt ein Dorf ohne aktive Quarantäne | dieses Dorf fiele mit der Veröffentlichung in die Quarantäne: vorher entscheiden |
+
+Erwartet in S5 sind die bekannten historischen Fälle (Hinterwald ohne Quarantäne). Ohne Bauzeit-Zeile mit
+`belege_im_fenster > 0` ändert die einheitliche Bauzeit keinen gebuchten Beleg. Historische Buchungen werden in keinem
+Fall geändert, weder von der Migration noch von den Skripten (Test D3).
+
+Hinweis zu S2: Rechnete der bisherige Server für eine solche Straße schon neun statt acht Stunden (exaktes
+`Math.hypot`), dann passt der gebuchte Beleg zur neuen Regel und die Migration bricht trotzdem ab, weil sich der
+SQL-Kalender bewegt. Das ist die sichere Seite; entschieden wird dann von Hand.
 
 ### B Buchungssicherheit
 
@@ -71,6 +106,18 @@ für beide Dörfer jedes gelöschten Paars, auch bei unfertigen Straßen.
 
 - Der Server liest die Marken **vor** allen Wirtschaftsdaten und noch einmal danach; hat sich etwas geändert, liest er
   neu. Das Archiv wird nach `first_roads` gelesen.
+- **Fail-closed:** Nach drei Versuchen, die jeweils eine Änderung sahen (`WORLD_READS`), gibt `loadEconomyInput()`
+  nichts zurück, sondern wirft `world_stale`. Kein Aufrufer rechnet oder bucht mit einem möglicherweise gemischten
+  Stand:
+
+  | Aufrufer | Verhalten bei `world_stale` |
+  |---|---|
+  | Kassenabgleich (`calculateTreasury`) | einmal als Ganzes wiederholt, dann Fehler; der Client verwirft seinen Kassenstand (PR #111) |
+  | Begegnung (`bookEncounter`), Nothilfe (`bookNothilfe`) | `pending`, nichts gebucht; der Client gleicht ab und versucht es erneut |
+  | Großer Marktverkauf (`bookMarket`) | `fail`, nichts gebucht (der kleine Verkauf liest keinen Weltstand) |
+  | Rang- und Bauplatz-Zertifikat (`certifyRank`, `certifyCivicPlace`) | Fehler, kein Zertifikat |
+  | Ratsbuch (`settleBeforeSpendById`) | Abrechnung gilt als nicht erfolgt; der Datenbankwächter urteilt gegen die gebuchte Untergrenze |
+  | Sweep, Prüflauf | `halted: world_stale`, Marke bleibt stehen, Protokollzeile |
 - Jede Buchung nennt die Marke, mit der gerechnet wurde: `wedding_settle_v2`, `wedding_receipts_book_v2`,
   `wedding_quarantine_set_v2`, `tax_receipts_book`. Sie nehmen die Dorfsperre (`wedding_lock_key`, wie bisher) und
   vergleichen. Weicht die Marke ab: `economy world stale`, nichts wird geschrieben, der Server lädt neu und rechnet
@@ -80,7 +127,25 @@ für beide Dörfer jedes gelöschten Paars, auch bei unfertigen Straßen.
   zuerst, wird die mit altem Stand gerechnete Buchung abgelehnt.
 - Steuerquittungen bucht der Server nicht mehr direkt, sondern über `tax_receipts_book` (Sperre, Marke, Quarantäne;
   bestehende Tage bleiben unangetastet; ein Tag, dessen Bemessungszeitpunkt nach der Datenbankuhr liegt, wartet auf den
-  nächsten Abgleich).
+  nächsten Abgleich — der Abgleich meldet dann nicht „abgerechnet“).
+- **Alle Buchungswege** (geprüft, Tests B13, B14, M5 und `booking-paths.test.ts`):
+
+  | Buchung | Weg im Server | Datenbank |
+  |---|---|---|
+  | Hochzeitsbelege, auch Folgehochzeiten (Ankerkette) | `settleWeddings` → `bookRows` | `wedding_receipts_book_v2` / `wedding_settle_v2` |
+  | Vollständigkeitsnachweis | derselbe Aufruf | `wedding_settle_v2` |
+  | Quarantäne | `recordQuarantine` (Abgleich, Sweep, Prüflauf) | `wedding_quarantine_set_v2` |
+  | Steuertage | `bookTaxDays` (nur im Kassenabgleich) | `tax_receipts_book` |
+  | Abrechnung vor Ausgaben (Begegnung, Nothilfe, Ratsbuch) | `settleBeforeSpend` → `settleWeddings` | wie oben |
+
+  Es gibt keinen weiteren Schreibweg: Der Quelltext ruft diese Funktionen nur in `treasury.server.ts` auf; die alten
+  Funktionen und direktes Schreiben sind ab der ersten geprüften Buchung verweigert (`server outdated`), auch das
+  Ändern einer Steuerzeile; Clients haben kein Schreibrecht. Eine Rechnung ohne Marke kann auf der migrierten
+  Datenbank nichts buchen. Dieselben Dörfer, einmal über die alten und einmal über die neuen Wege abgeglichen,
+  erhalten identische Belege, Steuertage, Nachweise und Kassenstände (M5).
+- Käufe, Begegnungen, Marktverkäufe und Geschenke sind keine Hochzeits- oder Steuerbuchungen. Ihr Preis- und
+  Kassenwächter rechnet in der Datenbank zum Zeitpunkt des Eintrags (mit Archiv). Sie tragen keine Marke; ein
+  Rang-Zertifikat aus einem unmittelbar davor geladenen Stand bleibt wie bisher bis zu seinem Ablauf gültig.
 - Gesperrt werden nur die betroffenen Dörfer, nie andere.
 
 ### C Hochzeitsintegrität
@@ -98,6 +163,22 @@ für beide Dörfer jedes gelöschten Paars, auch bei unfertigen Straßen.
   gezählt, nicht wiederholt).
 - Je Aufruf eine Karte und ein begrenzter Abschnitt (Standard 50, höchstens 200 Dörfer). Die Fortsetzungsmarke steht
   in `wedding_audit_state`; ohne Angabe wird die Karte geprüft, deren Lauf am längsten zurückliegt.
+- **Wiederholung:** Als geprüft zählt ein Dorf nur, wenn die Prüfung gelang (sauber, schon gehalten, oder Befund mit
+  stehender Quarantäne). Ein Fehler, ein während der Prüfung veränderter Weltstand und ein nicht geschriebener
+  Quarantäne-Eintrag werden in `wedding_audit_retry` vorgemerkt (Dorf, Karte, Versuche, Meldung, erster und letzter
+  Fehlschlag). Jeder folgende Lauf der Karte prüft die vorgemerkten Dörfer **zuerst** (höchstens die Hälfte des
+  Abschnitts, ältester Fehlschlag zuerst), bis die Prüfung gelingt; dann entfällt der Vermerk. Die Fortsetzungsmarke
+  darf ein fehlgeschlagenes Dorf nur passieren, weil es vorgemerkt ist. Lässt sich nicht einmal der Vermerk schreiben,
+  hält der Lauf vor diesem Dorf (`halted: retry_unrecorded`) und der nächste setzt genau dort fort. Erfolgreich
+  geprüfte Dörfer werden innerhalb einer Runde nicht wiederholt. Der Vermerk entfällt mit dem Dorf (`CASCADE`).
+- **Gleichzeitige Läufe:** Die Marke rückt nur, wenn sie noch dort steht, wo der Lauf begann (`wedding_audit_advance`,
+  Vergleich und Setzen in einer Anweisung). Zwei Läufe prüfen dann denselben Abschnitt doppelt, aber keiner überspringt
+  ein Dorf; der Fehlschlag des einen wird vom Erfolg des anderen nicht gelöscht. Ein Lauf, der gar nicht prüfen konnte,
+  bewegt die Marke nicht und merkt nur den Versuch vor (`wedding_audit_touch`), damit die Karten weiter reihum drankommen.
+- Die Antwort nennt `retried` (wiederholte Dörfer), `pending` (weiter offen) und `halted`; die Route antwortet mit 409,
+  solange ein Fehler oder Halt vorliegt. `audit_error` bleibt im Protokoll (eine Zeile je Dorf und Meldung, gezählt).
+
+`wedding_audit_retry` schreibt nur der Server über `wedding_audit_retry_set` / `_clear`; kein Client liest es.
 
 `integrity_events` ist das dauerhafte Protokoll für die Administration (lesbar für `service_role` und Administratoren):
 `wedding_divergence`, `wedding_sql_divergence`, `quarantine_write_failed`, `audit_error`, `world_stale`.
@@ -113,8 +194,19 @@ Server und Spielregeln: `src/game/world.ts` (`roadHours`, `isqrt`, `roadKinetics
 `src/game/civic-roads.ts`, `src/lib/treasury.server.ts`, `src/lib/wedding-audit.server.ts`,
 `src/routes/api/public/wedding-audit.ts`, `src/lib/encounter.server.ts`, `src/components/Game.tsx`.
 
-Tests: `src/lib/strassenarchiv-0189.pg.test.ts` (echtes PostgreSQL), `src/game/strassenarchiv.test.ts`,
-`src/lib/wedding-audit.test.ts`, `src/lib/treasury-pagination.test.ts`, `src/lib/pg-supabase.testkit.ts`.
+Tests: `src/lib/strassenarchiv-0189.pg.test.ts` (echtes PostgreSQL, 48 Tests), `src/game/strassenarchiv.test.ts`,
+`src/lib/wedding-audit.test.ts`, `src/lib/booking-paths.test.ts`, `src/lib/treasury-pagination.test.ts`,
+`src/lib/pg-supabase.testkit.ts`.
+
+Die Nachbesserung vor der Abnahme ist mit diesen Datenbanktests belegt:
+
+| Punkt | Tests |
+|---|---|
+| Weltstand fail-closed | B8 (jede Lesung sieht eine echte Löschung: genau drei Versuche, dann `world_stale`, nichts gebucht), B9 (alle Aufrufer), B10 (zwei Änderungen, dann Ruhe), B11 (Änderung direkt vor jeder Buchung, zweimal), B12 (aufgeschobener Steuertag) |
+| Prüflauf-Wiederholung | C6 (vorübergehender Fehler, Wiederaufnahme), C7 (veränderter Weltstand, nicht schreibbare Quarantäne), C8 (Vermerk nicht schreibbar, Halt und Fortsetzung, Vermerk entfällt mit dem Dorf), C9 (zwei Läufe gleichzeitig) |
+| Mehrfachlöschung | A11 (ein DELETE über zwei Dörfer und neun Straßen), A12 (Teil-Löschung im Sammel-DELETE abgelehnt), A13 (acht Runden gleichzeitiger Löschungen und Buchungen), A14 (Sperrreihenfolge direkt beobachtet) |
+| Alle Buchungswege | B13 (Katalog aller Schreiber, Rechte, alte und neue Aufrufe), B14 (Rechnung ohne Marke), M5 (alte und neue Wege buchen identisch) |
+| Bauzeit und Veröffentlichungsschutz | D3 (beide Prüfskripte gegen nachgebaute Fälle; der neue Server findet genau die genannten Dörfer; keine Buchung geändert) |
 
 Prüfpaket: `docs/sql/0189/01_vorher.sql`, `docs/sql/0189/02_nachher.sql` (beide nur lesend).
 
@@ -124,13 +216,14 @@ dem Einspielen neu.
 
 ## Veröffentlichung: Voraussetzungen und Reihenfolge
 
-1. `docs/sql/0189/01_vorher.sql` ausführen (nur lesend). Alle Zeilen `pruefung` müssen `ok = true` zeigen.
-   - Zeilen `bauzeit_sql` mit `belege_im_fenster > 0`: Die Migration würde von selbst abbrechen. Befund melden.
-   - Zeilen `bauzeit_ts` mit `belege_im_fenster > 0`: **nicht veröffentlichen**, erst entscheiden — das Dorf fiele
-     sonst nach der Veröffentlichung in die Quarantäne.
+1. `docs/sql/0189/01_vorher.sql` ausführen (nur lesend). Alle Zeilen `pruefung` müssen `ok = true` zeigen (S1).
+   Bauzeit-Zeilen mit `belege_im_fenster > 0` nach den Stopp-Regeln S2 bis S4 behandeln (Abschnitt „Einheitliche
+   Bauzeit“). Die Liste `belege_gegen_sql_vorher` aufheben.
 2. **Migration 0189 einspielen.** Sie prüft die Live-Definitionen, vergleicht Kassen und Hochzeitskalender vor und nach
    der Umstellung und bricht bei jeder Abweichung ab.
-3. `docs/sql/0189/02_nachher.sql` ausführen. Archiv und Marken sind leer, `strikt_seit` ist leer.
+3. `docs/sql/0189/02_nachher.sql` ausführen. Archiv und Marken sind leer, `strikt_seit` ist leer. **Liste
+   `belege_gegen_sql` ansehen (S5):** Jedes dort genannte Dorf ohne aktive Quarantäne fiele mit der Veröffentlichung in
+   die Quarantäne. Steht dort mehr als die bekannten historischen Fälle: nicht veröffentlichen, erst entscheiden.
 4. **Server veröffentlichen.**
 5. Prüflauf zuerst als Probelauf je Karte (`POST /api/public/wedding-audit {"realm":"europe"}`), Befunde ansehen.
 6. Prüflauf einplanen: `POST /api/public/wedding-audit {"apply":true}`, stündlich oder täglich, mit dem Cron-Geheimnis
@@ -185,5 +278,16 @@ Wert wie in der Produktion, Befund, Sperre, Protokoll — und danach unveränder
   (Kacheln, Handel). Das Archiv erhält Wohlstand und Infrastruktur, nicht die Kartengeometrie. Gebuchte Tage bleiben.
 - **Anzeige fremder Dörfer im Client** ohne deren archivierte Straßen (siehe Zugriff).
 - **Teil-Löschungen von Hand** in `first_roads` (nur eine Richtung oder eine Dublette) sind jetzt abgelehnt.
-- **Datenbanktests außerhalb dieser Änderung:** Auf `main` schlagen drei Datenbanktests schon vor dieser Änderung fehl
-  (`paket-c.pg.test.ts` C-R, `stiftung.pg.test.ts` S4 und K5). Sie sind hier nicht behoben.
+- **Steuerzeilen von Hand ändern** (`UPDATE tax_receipts`) ist ab der ersten geprüften Buchung abgelehnt, wie zuvor
+  schon das direkte Anlegen. Eine spätere Korrektur bräuchte eine eigene Migration.
+- **Bauzeit im Server-Code:** Für Risiko 2 gibt es keine automatische Sperre der Veröffentlichung, nur die Prüfskripte
+  und die Stopp-Regeln. Ob die produktive Laufzeit `Math.hypot` wie Node 22 rundet, ist nicht belegt; die Liste
+  `belege_gegen_sql` hängt davon nicht ab.
+- **Dauerhaft fehlschlagende Prüfung:** Ein Dorf, dessen Prüfung immer scheitert, bleibt in `wedding_audit_retry`
+  (Versuche zählen hoch) und wird bei jedem Lauf wieder geprüft. Es gibt keine automatische Eskalation; der Lauf
+  antwortet mit 409 und `02_nachher.sql` zeigt die offenen Vermerke.
+- **Rang-Zertifikate** tragen keine Weltstand-Marke (siehe „Alle Buchungswege“).
+- **Sperren:** Die Sperrreihenfolge der Dorfsperren ist aufsteigend nach ID (A14). Nicht untersucht sind Zeilensperren
+  anderer Tabellen zwischen zwei gleichzeitigen Löschungen benachbarter Dörfer; daran ändert 0189 nichts.
+- **Datenbanktests außerhalb dieser Änderung:** Auf `main` (`1123053`) schlagen drei Datenbanktests ohne diese Änderung
+  genauso fehl (`paket-c.pg.test.ts` C-R, `stiftung.pg.test.ts` S4 und K5). Sie sind hier nicht behoben.

@@ -19,6 +19,7 @@
 --      Wege ('server outdated'): alte und neue Serverfassung buchen nie nebeneinander.
 --   C  Hochzeitsintegrität: Quarantänegrund 'sql_divergent' (Beleg ≠ SQL-Kalender), integrity_events (dauerhaftes,
 --      idempotentes Protokoll für die Administration), wedding_audit_state (Fortsetzungsmarke des Prüflaufs),
+--      wedding_audit_retry (fehlgeschlagene Prüfungen, die der nächste Lauf zuerst wiederholt),
 --      economy_integrity_check() (nur lesende Kontrolle). Der Prüflauf selbst läuft im Server (wedding-audit).
 -- Unverändert: Hochzeitsregel, Mitgiftformel, Belege, Steuerquittungen, die Löschfunktionen, Karte und Kacheln.
 -- Erneuter Lauf: ändert nichts (jede Stelle prüft, ob sie schon umgesetzt ist).
@@ -346,7 +347,9 @@ END $$;
 REVOKE ALL ON FUNCTION public.tax_receipts_book(uuid, jsonb, bigint) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.tax_receipts_book(uuid, jsonb, bigint) TO service_role;
 
--- Direkte Steuerquittungen (alte Serverfassung) sind ab der ersten geprüften Buchung verweigert.
+-- Direkte Steuerquittungen (alte Serverfassung) sind ab der ersten geprüften Buchung verweigert – das Anlegen wie das
+-- Ändern einer Zeile (tax_receipts_book ändert nie eine gebuchte Zeile; ein direkter UPDATE wäre sonst ein Weg an der
+-- Weltstand-Prüfung vorbei). Das Löschen bleibt, wie es war: es geschieht nur mit dem Dorf.
 CREATE OR REPLACE FUNCTION public.tax_receipts_sync_guard()
  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $$
@@ -358,7 +361,7 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.tax_receipts_sync_guard() FROM PUBLIC, anon, authenticated, service_role;
 DROP TRIGGER IF EXISTS tax_receipts_sync_guard ON public.tax_receipts;
-CREATE TRIGGER tax_receipts_sync_guard BEFORE INSERT ON public.tax_receipts
+CREATE TRIGGER tax_receipts_sync_guard BEFORE INSERT OR UPDATE ON public.tax_receipts
   FOR EACH ROW EXECUTE FUNCTION public.tax_receipts_sync_guard();
 
 -- Die alten Buchungswege: unverändert bis zur ersten geprüften Buchung, danach nur noch über die neuen Wege erreichbar.
@@ -451,6 +454,58 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.wedding_audit_advance(text, uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.wedding_audit_advance(text, uuid, uuid) TO service_role;
+
+-- Ein Lauf, der gar nicht erst prüfen konnte (Weltstand während des Lesens verändert, Umschaltzeitpunkt uneinheitlich),
+-- bewegt die Marke nicht, merkt aber den Versuch vor – sonst wählte jeder weitere Lauf wieder dasselbe Reich.
+CREATE OR REPLACE FUNCTION public.wedding_audit_touch(_realm text)
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+BEGIN
+  INSERT INTO public.wedding_audit_state (realm) VALUES (_realm) ON CONFLICT DO NOTHING;
+  UPDATE public.wedding_audit_state SET updated_at = clock_timestamp() WHERE realm = _realm;
+END $$;
+REVOKE ALL ON FUNCTION public.wedding_audit_touch(text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.wedding_audit_touch(text) TO service_role;
+
+-- Dörfer, deren Prüfung fehlschlug (vorübergehender Fehler, veralteter Weltstand): der nächste Lauf prüft sie zuerst wieder,
+-- unabhängig von der Fortsetzungsmarke. Ein Eintrag verschwindet erst mit einer gelungenen Prüfung (oder mit dem Dorf).
+CREATE TABLE IF NOT EXISTS public.wedding_audit_retry (
+  seed_id uuid PRIMARY KEY REFERENCES public.seeds(id) ON DELETE CASCADE,
+  realm text NOT NULL,
+  attempts integer NOT NULL DEFAULT 1 CHECK (attempts > 0),
+  message text NOT NULL,
+  first_failed timestamptz NOT NULL DEFAULT now(),
+  last_failed timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.wedding_audit_retry ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.wedding_audit_retry FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON TABLE public.wedding_audit_retry TO service_role;
+COMMENT ON TABLE public.wedding_audit_retry IS
+  '0189: Dörfer, deren Hochzeitsprüfung fehlschlug. Der Prüflauf prüft sie bei jedem Lauf zuerst wieder; die Fortsetzungsmarke rückt nur über ein fehlgeschlagenes Dorf hinweg, wenn es hier eingetragen werden konnte. Geschrieben nur über wedding_audit_retry_set / _clear.';
+
+CREATE OR REPLACE FUNCTION public.wedding_audit_retry_set(_seed uuid, _realm text, _message text)
+ RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+DECLARE n integer;
+BEGIN
+  INSERT INTO public.wedding_audit_retry (seed_id, realm, message) VALUES (_seed, _realm, left(coalesce(_message, ''), 500))
+    ON CONFLICT (seed_id) DO UPDATE SET attempts = public.wedding_audit_retry.attempts + 1, message = EXCLUDED.message,
+      realm = EXCLUDED.realm, last_failed = clock_timestamp()
+    RETURNING attempts INTO n;
+  RETURN n;
+END $$;
+REVOKE ALL ON FUNCTION public.wedding_audit_retry_set(uuid, text, text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.wedding_audit_retry_set(uuid, text, text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.wedding_audit_retry_clear(_seed uuid)
+ RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+BEGIN
+  DELETE FROM public.wedding_audit_retry WHERE seed_id = _seed;
+  RETURN FOUND;
+END $$;
+REVOKE ALL ON FUNCTION public.wedding_audit_retry_clear(uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.wedding_audit_retry_clear(uuid) TO service_role;
 
 -- Nur lesende Kontrolle (service_role): jede Zeile ist eine Prüfung, fehler = 0 heißt in Ordnung.
 CREATE OR REPLACE FUNCTION public.economy_integrity_check()

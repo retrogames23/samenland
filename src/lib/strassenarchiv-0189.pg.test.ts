@@ -10,8 +10,10 @@
 //   A  Straßenarchiv        B  Buchungssicherheit        C  Hochzeitsintegrität
 //   D  Bauzeit              H  die vier historischen Fälle        M  die Migration selbst
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
 import type { Seed } from "@/game/world";
 import { roadHours, roadDone } from "@/game/world";
@@ -25,7 +27,7 @@ const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: 0189 DB tests must run");
 const d = BASE ? describe : describe.skip;
 
-const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql }));
+const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null }));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 // tax formulas are out of scope here: the booking path is
 vi.mock("@/game/resident-tax", () => ({ residentTax: () => ({ population: 5, households: 2, income: 3 }) }));
@@ -33,6 +35,12 @@ vi.mock("@/game/resident-tax", () => ({ residentTax: () => ({ population: 5, hou
 const { loadEconomyInput, settleWeddings, weddingSettlementProblem, calculateTreasury, bookedReceipts, activeQuarantine, resetWeddingSwitchCache,
   isWorldStale, WeddingSettlementError } = await import("./treasury.server");
 const { auditWeddings, auditVillage } = await import("./wedding-audit.server");
+const { WORLD_READS } = await import("./treasury.server");
+const { bookNothilfe, certifyRank, settleBeforeSpendById } = await import("./treasury.server");
+const { bookEncounter } = await import("./encounter.server");
+const { bookMarket } = await import("./market.server");
+const { certifyCivicPlace } = await import("./civic-place.server");
+const { sweepWeddings } = await import("./wedding-sweep.server");
 
 const TAG = "0189_strassenarchiv_wirtschaftsintegritaet", PREV = "0188_steingrube_umsetzen";
 const D = 864e5, H = 3.6e6, MIN = 6e4;
@@ -49,11 +57,15 @@ type V = { id: string; owner: string; created: number; realm: string; x: number;
 
 /** Fixture and query helpers bound to one database. */
 function kit(sql: postgres.Sql) {
-  let spot = 0;
+  /** next free patch per map (every realm is a map of its own) */
+  const spots = new Map<string, number>();
   /** A village with owner, placed on its own patch of the map (far from every other test village unless x/y are given). */
   const village = async (o: { id?: string; name?: string; ageDays?: number; created?: number; realm?: string; x?: number; y?: number; owner?: string } = {}): Promise<V> => {
     const id = o.id ?? uid(), owner = o.owner ?? uid(), realm = o.realm ?? "europe", created = o.created ?? Date.now() - (o.ageDays ?? 10) * D;
-    const k = spot++, x = o.x ?? 20 + (k % 12) * 40, y = o.y ?? 20 + Math.floor(k / 12) * 40;
+    const placed = o.x !== undefined && o.y !== undefined, k = spots.get(realm) ?? 0;
+    if (!placed) spots.set(realm, k + 1);
+    const x = o.x ?? 20 + (k % 12) * 40, y = o.y ?? 20 + Math.floor(k / 12) * 36;
+    if (y > 500) throw new Error("test map full");
     await sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
       await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at)
@@ -151,10 +163,11 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
     resetWeddingSwitchCache();
   }, 300000);
   afterAll(async () => { await sql?.end(); await dropDatabase(BASE!, DB); });
+  afterEach(() => { pg.before = null; });
 
   /** S with a finished road to each neighbour; returns the instants worth looking at. */
-  const linked = async (o: { ageDays?: number; neighbours?: number } = {}) => {
-    const s = await k.village({ ageDays: o.ageDays ?? 10 });
+  const linked = async (o: { ageDays?: number; neighbours?: number; realm?: string } = {}) => {
+    const s = await k.village({ ageDays: o.ageDays ?? 10, ...(o.realm ? { realm: o.realm } : {}) });
     const ns: V[] = [];
     for (let i = 0; i < (o.neighbours ?? 2); i++) {
       const nb = await k.neighbour(s, 3 + i, 4);            // 5 … tiles: the minimum build time of 8 hours
@@ -365,11 +378,164 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
 
   // =============================================== B Buchungssicherheit ===============================================
   /** Books every due wedding of the village through the real settlement; returns the stored receipts. */
+
+  // ---- several villages and several roads in ONE statement ----
+  it("A11 one DELETE over several villages and several roads: every survivor archived, each finished road exactly once per survivor, unfinished ones never", async () => {
+    const s1 = await k.village({ ageDays: 6 });
+    const x1 = await k.neighbour(s1, 5, 0), x2 = await k.neighbour(s1, 0, 5), s2 = await k.neighbour(s1, 5, 5), s3 = await k.neighbour(s1, 10, 5), s4 = await k.neighbour(s1, 10, 0);
+    const t0 = s1.created, recent = Date.now() - H;                                    // decided an hour ago: 8 hours of building not over
+    await k.road(s1, x1, t0 + H);                                                      // S1–X1 finished (S1 decided)
+    await k.road(x2, s1, t0 + 2 * H);                                                  // S1–X2 finished (X2 decided)
+    await k.road(s2, x1, t0 + H, 250); await k.road(x1, s2, t0 + 3 * H, 750);          // S2–X1 finished, both sides, with microseconds
+    await k.road(s2, x2, recent);                                                      // S2–X2 unfinished
+    await k.road(x1, s3, recent);                                                      // S3–X1 unfinished
+    await k.road(s3, x2, t0 + 4 * H);                                                  // S3–X2 finished
+    await k.road(x1, x2, t0 + H); await k.road(x2, x1, t0 + H);                        // X1–X2: both leave
+    await k.road(s1, s2, t0 + H);                                                      // S1–S2: not part of the deletion, stays
+    await k.road(s4, x1, recent); await k.road(s4, x2, recent);                        // S4: only unfinished roads
+    const done = { s1x1: (await k.roadDoneSql(s1, x1))!, s1x2: (await k.roadDoneSql(s1, x2))!, s2x1: (await k.roadDoneSql(s2, x1))!, s3x2: (await k.roadDoneSql(s3, x2))! };
+    expect(await k.roadDoneSql(s2, x2)).toBeGreaterThan(Date.now());
+    // S3 holds a wedding receipt dated ahead: its roads must end after it, the others' at the deletion
+    const ahead = Date.now() + 2 * MIN;
+    expect(await k.asServer((tx) => tx.unsafe(`select public.wedding_receipts_book_v2($1, $2::jsonb, 0)`, [s3.id,
+      j([{ wedding_index: 0, occurred_at: iso(ahead), dowry: 44, is_grand: true, is_town: false, version: 1, next_at: iso(ahead + 9 * D) }])] as never[]))).toBe("ok");
+    const survivors = [s1, s2, s3, s4], T = [t0 + 2 * D, t0 + 4 * D, Date.now() - 1000];
+    const before = [] as number[][]; for (const v of survivors) before.push(await k.wealth(v, T));
+    const weddings = [] as [number, number][][]; for (const v of survivors) weddings.push(await k.sqlWeddings(v, Date.now()));
+    const others = await k.rowsOf("road_archive", `where seed_id not in ('${survivors.map((v) => v.id).join("','")}')`);
+
+    const t1 = Date.now();
+    await sql.begin(async (tx) => {                                                    // ONE statement for both villages and all nine roads
+      const gone = await tx`delete from public.first_roads where seed_id in (${x1.id}, ${x2.id}) or target_id in (${x1.id}, ${x2.id}) returning seed_id`;
+      expect(gone.length).toBe(11);
+      await tx`delete from public.seeds where id in (${x1.id}, ${x2.id})`;
+    });
+    const t2 = Date.now();
+
+    const a1 = await k.archive(s1), a2 = await k.archive(s2), a3 = await k.archive(s3), a4 = await k.archive(s4);
+    expect(a1.map((r) => r.done)).toEqual([done.s1x1, done.s1x2].sort((a, b) => a - b));        // two roads, each once
+    expect(a2.map((r) => r.done)).toEqual([done.s2x1]);                                           // the two-sided road once, not once per row
+    expect(a3.map((r) => r.done)).toEqual([done.s3x2]);
+    expect(a4).toEqual([]);                                                                       // unfinished roads are not archived
+    expect(Number((await sql`select count(*) c from public.road_archive where seed_id in (${x1.id}, ${x2.id})`)[0]!["c"])).toBe(0);
+    expect(await k.rowsOf("road_archive", `where seed_id not in ('${survivors.map((v) => v.id).join("','")}')`)).toBe(others);   // nobody else touched
+    // one deletion instant for the whole statement; S3's roads end one millisecond after its booked wedding
+    const ended = a1[0]!.ended;
+    expect(ended).toBeGreaterThan(t1 - 1); expect(ended).toBeLessThanOrEqual(t2 + 2);
+    expect([a1[1]!.ended, a2[0]!.ended]).toEqual([ended, ended]);
+    expect(a3[0]!.ended).toBe(ahead + 1);
+    // every affected survivor moved by exactly one revision — also S4, whose unfinished roads lapsed
+    expect([await k.rev(s1), await k.rev(s2), await k.rev(s3), await k.rev(s4)]).toEqual([1, 1, 1, 1]);
+    // history unchanged for every survivor, in SQL and TypeScript; the living road S1–S2 still counts
+    for (const [i, v] of survivors.entries()) {
+      expect(await k.wealth(v, T), `wealth ${i}`).toEqual(before[i]);
+      const now = Date.now(), seed = await k.tsSeed(v, now);
+      expect(T.map((t) => civicWealth(seed, t)), `ts wealth ${i}`).toEqual(before[i]);
+      expect((await k.sqlWeddings(v, now)).slice(0, weddings[i]!.length), `weddings ${i}`).toEqual(weddings[i]);
+      expect(k.tsWeddings(seed, now), `ts weddings ${i}`).toEqual(await k.sqlWeddings(v, now));
+    }
+    const after = await k.wealth(s1, [ended - 1, ended]);
+    expect(after[0]! - after[1]!).toBe(20);                                                       // both archived roads end together; S1–S2 remains
+    expect((await k.wealth(s1, [ended]))[0]! - (await k.wealth(s4, [ended]))[0]!).toBe(10);       // (S4 has nothing: S1 keeps its living road)
+    for (const [name, bad] of Object.entries(await k.integrity())) expect(bad, name).toBe(0);
+  });
+
+  it("A12 one DELETE that would split a pair among several villages is refused as a whole: no archive row, no revision, every road still there", async () => {
+    const s = await k.village({ ageDays: 6 }), x1 = await k.neighbour(s, 5, 0), x2 = await k.neighbour(s, 0, 5);
+    await k.road(s, x1, s.created + H); await k.road(x1, s, s.created + H); await k.road(x2, s, s.created + H);
+    const roads = await k.rowsOf("first_roads"), arch = await k.rowsOf("road_archive"), revs = await k.rowsOf("village_world_rev");
+    // all rows DECIDED BY x1 and x2: the pair S–X2 goes whole, of the pair S–X1 only one direction → the statement fails
+    expect(await err(sql`delete from public.first_roads where seed_id in (${x1.id}, ${x2.id})`)).toMatch(/roads are removed only as a whole pair/);
+    expect([await k.rowsOf("first_roads"), await k.rowsOf("road_archive"), await k.rowsOf("village_world_rev")]).toEqual([roads, arch, revs]);
+  });
+
+  it("A13 lock order: deletions with overlapping villages, a multi-village DELETE and bookings at the same time never deadlock, and the result is exact", async () => {
+    const conns = Array.from({ length: 6 }, () => postgres(url(DB), { max: 1, onnotice: () => {} }));
+    try {
+      for (let round = 0; round < 8; round++) {
+        // creation order (= id order, the lock order) changes every round
+        const make = async () => k.village({ ageDays: 6 });
+        const order = [0, 1, 2, 3, 4].map((i) => (i * (round % 4 + 1) + round) % 5);
+        const base = await make(), vs: V[] = [];
+        const at: [number, number][] = [[5, 0], [0, 5], [5, 5], [10, 0], [10, 5]];
+        const made = new Map<number, V>();
+        for (const i of order) made.set(i, await k.neighbour(base, at[i]![0], at[i]![1]));
+        for (let i = 0; i < 5; i++) vs.push(made.get(i)!);
+        const [s1, s2, x1, x2, x3] = vs as [V, V, V, V, V];
+        for (const x of [x1, x2, x3]) { await k.road(x, s1, base.created + H); await k.road(s2, x, base.created + H); await k.road(x, s2, base.created + 2 * H); }
+        await k.road(x1, x2, base.created + H); await k.road(x2, x1, base.created + H); await k.road(x2, x3, base.created + H);
+        const settle = (c: postgres.Sql, v: V) => err(c.begin(async (tx) => {
+          await tx.unsafe("set local role service_role");
+          await tx.unsafe(`select public.wedding_settle_v2($1, '[]'::jsonb, now(), 0)`, [v.id] as never[]);
+        }));
+        const out = await Promise.all([
+          err(conns[0]!.begin((tx) => k.abandon(x1, tx))),
+          err(conns[1]!.begin((tx) => k.abandon(x2, tx))),
+          err(conns[2]!.begin(async (tx) => {                                          // a multi-village statement in the middle of it
+            await tx`delete from public.first_roads where seed_id = ${x3.id} or target_id = ${x3.id}`;
+            await tx`delete from public.seeds where id = ${x3.id}`;
+          })),
+          settle(conns[3]!, s1), settle(conns[4]!, s2), settle(conns[5]!, s1),
+        ]);
+        expect(out.filter((m) => /deadlock/i.test(m)), `round ${round}: ${out.join(" | ")}`).toEqual([]);
+        expect(out.slice(0, 3), `round ${round}`).toEqual(["ok", "ok", "ok"]);
+        for (const m of out.slice(3)) expect(m === "ok" || /economy world stale/.test(m), m).toBe(true);
+        // every finished road once per survivor, whatever the interleaving; three deletions = three revisions
+        expect((await k.archive(s1)).length, `round ${round}`).toBe(3);
+        expect((await k.archive(s2)).length, `round ${round}`).toBe(3);
+        expect([await k.rev(s1), await k.rev(s2)]).toEqual([3, 3]);
+        expect(Number((await sql`select count(*) c from public.road_archive where seed_id in (${x1.id}, ${x2.id}, ${x3.id})`)[0]!["c"])).toBe(0);
+        expect(Number((await sql`select count(*) c from public.first_roads where ${x1.id} in (seed_id, target_id) or ${x2.id} in (seed_id, target_id) or ${x3.id} in (seed_id, target_id)`)[0]!["c"])).toBe(0);
+      }
+      for (const [name, bad] of Object.entries(await k.integrity())) expect(bad, name).toBe(0);
+    } finally { for (const c of conns) await c.end(); }
+  }, 120000);
+
+  it("A14 lock order, deterministically: a deletion takes the village locks in ascending id order — while it waits for one village it holds every lower one and no higher one", async () => {
+    const x = await k.village({ ageDays: 6 }), ns: V[] = [];
+    // created in an order that is NOT the id order of the roads' rows
+    for (const [dx, dy] of [[5, 0], [0, 5], [5, 5], [10, 0], [10, 5]] as const) ns.push(await k.neighbour(x, dx, dy));
+    for (const i of [3, 0, 4, 1, 2]) { if (i % 2) await k.road(ns[i]!, x, x.created + H); else await k.road(x, ns[i]!, x.created + H); }
+    const ids = [x, ...ns].map((v) => v.id).sort();
+    const keys = new Map((await sql`select id, public.wedding_lock_key(id) k from public.seeds where id in ${sql(ids)}`).map((r) => [String(r["k"]), r["id"] as string]));
+    const holder = postgres(url(DB), { max: 1, onnotice: () => {} }), deleter = postgres(url(DB), { max: 1, onnotice: () => {} });
+    const before = [await k.rowsOf("first_roads"), await k.rowsOf("road_archive"), await k.rowsOf("village_world_rev")];
+    try {
+      for (const stop of [ids[5]!, ids[3]!, ids[0]!]) for (const way of ["abandon_village", "one DELETE"] as const) {
+        let release!: () => void; const held = new Promise<void>((r) => { release = r; });
+        let ready!: () => void; const locked = new Promise<void>((r) => { ready = r; });
+        const holding = holder.begin(async (tx) => { await tx`select pg_advisory_xact_lock(public.wedding_lock_key(${stop}))`; ready(); await held; });
+        await locked;
+        let pid = 0;
+        const deletion = err(deleter.begin(async (tx) => {
+          pid = (await tx`select pg_backend_pid() p`)[0]!["p"] as number;
+          if (way === "abandon_village") await k.abandon(x, tx);
+          else await tx`delete from public.first_roads where seed_id = ${x.id} or target_id = ${x.id}`;
+          throw new Error("undo");                                                     // the deletion is only observed, never committed
+        }));
+        const locks = async () => (await sql`select ((l.classid::bigint << 32) | l.objid::bigint)::text k, l.granted from pg_locks l where l.locktype = 'advisory' and l.pid = ${pid}`)
+          .map((r) => ({ id: keys.get(r["k"] as string), granted: r["granted"] as boolean }));
+        let seen = await locks();
+        for (let i = 0; i < 200 && !seen.some((l) => !l.granted); i++) { await new Promise((r) => setTimeout(r, 10)); seen = await locks(); }
+        expect(seen.filter((l) => !l.granted).map((l) => l.id), `${way}: waits for`).toEqual([stop]);
+        expect(seen.filter((l) => l.granted).map((l) => l.id).sort(), `${way}: holds while waiting for ${stop}`).toEqual(ids.filter((id) => id < stop));
+        release(); await holding;
+        expect(await deletion).toBe("undo");
+      }
+      expect([await k.rowsOf("first_roads"), await k.rowsOf("road_archive"), await k.rowsOf("village_world_rev")]).toEqual(before);
+    } finally { await holder.end(); await deleter.end(); }
+  });
+
   const settle = async (v: V) => {
     const now = Date.now(), seed = await k.tsSeed(v, now);
     const r = await settleWeddings(seed, now);
     expect(weddingSettlementProblem(r)).toBeNull();
     return bookedReceipts(v.id);
+  };
+  const linkedNeighbour = async (v: V): Promise<V | null> => {
+    const r = (await sql`select n.id, n.user_id, n.realm, n.x, n.y, n.created_at from public.first_roads f join public.seeds n on n.id = case when f.seed_id = ${v.id} then f.target_id else f.seed_id end
+      where ${v.id} in (f.seed_id, f.target_id) limit 1`)[0];
+    return r ? { id: r["id"] as string, owner: r["user_id"] as string, realm: r["realm"] as string, x: r["x"] as number, y: r["y"] as number, created: (r["created_at"] as Date).getTime() } : null;
   };
   const diffRows = async (v: V) => (await sql`select * from public.wedding_receipt_diff(${v.id}) where receipt_at is not null`).length;
 
@@ -521,10 +687,197 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
     expect(r2).toMatchObject({ seed: s.id, settled: true });
   });
 
+
+  const retryRows = async (realm: string) => (await sql`select seed_id, attempts, message from public.wedding_audit_retry where realm = ${realm} order by seed_id`)
+    .map((r) => [r["seed_id"] as string, Number(r["attempts"]), r["message"] as string] as const);
+  const cursorOf = async (realm: string): Promise<[string | null, number] | null> => { const r = (await sql`select after_seed, rounds from public.wedding_audit_state where realm = ${realm}`)[0]; return r ? [r["after_seed"] as string | null, Number(r["rounds"])] : null; };
+  // ---- the world keeps changing (fail closed) ----
+  /** One real deletion that moves `s`: a new village decides a road to `s` and is given up at once. */
+  const churn = async (s: V) => { const x = await k.neighbour(s, 25, 25, { ageDays: 1 }); await k.road(x, s, Date.now() - MIN); await k.abandon(x); };
+  const WRITES = ["wedding_receipts", "tax_receipts", "wedding_settlement", "wedding_quarantine", "purchases", "encounters", "market_sales", "rank_certificates", "civic_place_certs"];
+  const staleLog = async (s: V) => Number((await sql`select coalesce(sum(seen), 0) n from public.integrity_events where kind = 'world_stale' and seed_id = ${s.id}`)[0]!["n"]);
+
+  it("B8 the world changes during every read: exactly three attempts, then world_stale — nothing is returned and nothing is booked", async () => {
+    const { s } = await linked({ ageDays: 12 });
+    let reads = 0;
+    pg.before = async (op) => { if (op.kind === "read" && op.name === "village_world_rev") { reads++; await churn(s); } };
+    const money = await k.snapshot(WRITES);
+    const e = await loadEconomyInput(s.realm).then(() => null, (x: unknown) => x);
+    expect(e).toBeInstanceOf(WeddingSettlementError);
+    expect(isWorldStale(e)).toBe(true);
+    expect(WORLD_READS).toBe(3);
+    expect(reads).toBe(2 * WORLD_READS);                                               // before and after, three times — not a fourth
+    expect(await k.rev(s)).toBe(reads);                                                // (every read saw a real deletion)
+    // the treasury sync tries once more as a whole, then answers the error: no balance, no receipt, no tax day
+    reads = 0;
+    await expect(calculateTreasury(s.id, s.realm)).rejects.toMatchObject({ reason: "world_stale" });
+    expect(reads).toBe(4 * WORLD_READS);
+    expect(await staleLog(s)).toBe(1);
+    expect(await bookedReceipts(s.id)).toEqual([]);
+    expect(await k.snapshot(WRITES)).toBe(money);
+    // calm again: the same sync books, consistent with the database
+    pg.before = null;
+    const r = await calculateTreasury(s.id, s.realm);
+    expect(r).toMatchObject({ seed: s.id, settled: true });
+    expect((await bookedReceipts(s.id)).length).toBeGreaterThan(0);
+    expect(await diffRows(s)).toBe(0);
+  });
+
+  it("B9 every caller under a permanently changing world: encounter, market, Nothilfe, rank and placement certificate, Ratsbuch settlement, sweep, audit — none writes", async () => {
+    const { s } = await linked({ ageDays: 12 });
+    let reads = 0;
+    pg.before = async (op) => { if (op.kind === "read" && op.name === "village_world_rev") { reads++; await churn(s); } };
+    const money = await k.snapshot(WRITES), cursor = (await cursorOf("europe")) ?? [null, 0];
+    const stale = (p: Promise<unknown>) => p.then(() => "returned", (x: unknown) => (isWorldStale(x) ? "world_stale" : String(x)));
+    expect(await bookEncounter(s.id, s.realm, s.owner, "beggar", "give")).toEqual({ ok: false, code: "pending" });
+    expect(await bookMarket(s.id, s.realm, s.owner, false)).toEqual({ ok: false, code: "fail" });   // (the small sale reads no world at all)
+    expect(await bookNothilfe(s.id, s.realm, s.owner, "f", Date.now())).toEqual({ ok: false, code: "pending" });
+    expect(await stale(certifyRank(s.id, s.realm))).toBe("world_stale");
+    expect(await stale(certifyCivicPlace(s.id, s.realm, s.owner, "church" as never, s.x + 1, s.y + 1))).toBe("world_stale");
+    // (before the wedding switch this call loads nothing; after it, it must not answer "settled")
+    const spend = await settleBeforeSpendById(s.id, Date.now()).then((x) => x, (x: unknown) => x);
+    expect(spend === null ? reads % (2 * WORLD_READS) === 0 : isWorldStale(spend)).toBe(true);
+    const sweep = await sweepWeddings({ realm: s.realm, apply: true, after: null });
+    expect(sweep).toMatchObject({ checked: 0, inserted: 0, next: null, halted: { reason: "world_stale" } });
+    const audit = await auditWeddings({ realm: s.realm, apply: true });
+    expect(audit).toMatchObject({ checked: 0, findings: [], halted: { reason: "world_stale" } });
+    expect(reads % (2 * WORLD_READS)).toBe(0);                                         // every caller stopped after its three attempts
+    expect(reads).toBeGreaterThanOrEqual(7 * 2 * WORLD_READS);
+    pg.before = null;
+    expect(await k.snapshot(WRITES)).toBe(money);
+    // the audit cursor did not move (only the time of the attempt)
+    expect(await cursorOf("europe")).toEqual(cursor);
+    expect(Number((await sql`select count(*) c from public.integrity_events where kind = 'world_stale' and fingerprint = 'audit:europe'`)[0]!["c"])).toBe(1);
+  });
+
+  it("B10 two changes in a row, then calm: the third attempt returns the latest world, and what is booked from it matches the database", async () => {
+    const { s, ns } = await linked({ ageDays: 12, neighbours: 3 });
+    let reads = 0;
+    // the neighbours leave exactly between reading the inputs and the closing check of attempts one and two
+    pg.before = async (op) => { if (op.kind === "read" && op.name === "village_world_rev") { reads++; if (reads === 2) await k.abandon(ns[0]!); if (reads === 4) await k.abandon(ns[1]!); } };
+    const input = await loadEconomyInput(s.realm);
+    expect(reads).toBe(6);
+    expect(input.worldRev?.find((r) => r.seed_id === s.id)?.rev).toBe(2);
+    expect((input.roadArchive ?? []).filter((r) => r.seed_id === s.id).length).toBe(2);         // not the state of attempt one or two
+    reads = 0; pg.before = null;
+    const r = await calculateTreasury(s.id, s.realm);
+    expect(r.roadArchive.length).toBe(2);
+    expect(await diffRows(s)).toBe(0);
+    const booked = await bookedReceipts(s.id);
+    expect(booked.map((b) => [Date.parse(b.occurred_at), b.dowry])).toEqual((await k.sqlWeddings(s, Date.now())).slice(0, booked.length));
+    expect(planReceipts(await k.tsSeed(s), booked, Date.now()).quarantine).toBeNull();
+  });
+
+  it("B11 the world changes after a clean read, right before each booking — twice: both bookings are refused, nothing is written; then calm books", async () => {
+    const { s } = await linked({ ageDays: 12 });
+    const calls: string[] = [];
+    pg.before = async (op) => {
+      if (op.kind === "rpc" && /^(wedding_receipts_book_v2|wedding_settle_v2|tax_receipts_book)$/.test(op.name)) { calls.push(op.name); await churn(s); }
+    };
+    const money = await k.snapshot(WRITES);
+    await expect(calculateTreasury(s.id, s.realm)).rejects.toMatchObject({ reason: "world_stale" });
+    expect(calls.length).toBe(2);                                                      // the sync and its one repetition, each stopped at its first booking
+    expect(await k.snapshot(WRITES)).toBe(money);
+    expect(await staleLog(s)).toBe(1);
+    pg.before = null;
+    const r = await calculateTreasury(s.id, s.realm);
+    expect(r.settled).toBe(true);
+    expect(await diffRows(s)).toBe(0);
+  });
+
+  it("B12 a tax day the database defers (server clock ahead) is not reported as settled; the next sync books it", async () => {
+    // day 12 of this village ends three seconds from now
+    const s = await k.village({ created: Date.now() + 3000 - 12 * D });
+    const days = async () => (await sql`select day from public.tax_receipts where seed_id = ${s.id} order by day`).map((x) => x["day"] as number);
+    const real = Date.now;
+    const spy = vi.spyOn(Date, "now").mockImplementation(() => real() + 2 * MIN);       // the server's clock runs two minutes ahead of the database
+    let first: Awaited<ReturnType<typeof calculateTreasury>>;
+    try { first = await calculateTreasury(s.id, s.realm); } finally { spy.mockRestore(); }
+    const d1 = await days();
+    expect(d1).not.toContain(12);                                                      // for the database day 12 is not over: it waits …
+    expect(first.settled).toBe(false);                                                 // … and the answer does not claim "settled"
+    await new Promise((r) => setTimeout(r, 3200));
+    const second = await calculateTreasury(s.id, s.realm);                             // the day is over for both clocks
+    expect(await days()).toEqual([...d1, 12]);
+    expect(second.settled).toBe(true);
+  });
+
+  // ---- every booking path ----
+  it("B13 the database knows no unchecked way to book a wedding or a tax day: every writer is checked, closed, or only removes a village's rows", async () => {
+    const rows = await sql`
+      select p.proname as name, position('economy_world_check' in p.prosrc) > 0 as checked, position('server outdated' in p.prosrc) > 0 as gated
+        from pg_proc p where p.pronamespace = 'public'::regnamespace
+         and p.prosrc ~* '(insert\\s+into|update|delete\\s+from)\\s+(public\\.)?(wedding_receipts|wedding_settlement|tax_receipts|wedding_quarantine)\\M' order by 1`;
+    const writers = Object.fromEntries(rows.map((r) => [r["name"] as string, r["checked"] ? "checked" : r["gated"] ? "closed once strict" : "other"]));
+    expect(writers).toEqual({
+      purge_user_data: "other",                    // deletes the rows of a deleted account's villages
+      tax_receipts_book: "checked",
+      wedding_quarantine_release: "other",         // administration: lifts a quarantine, books nothing
+      wedding_quarantine_set: "closed once strict",
+      wedding_receipts_book: "closed once strict",
+      wedding_settle: "closed once strict",
+    });
+    // the only callers of the closed functions are the checked ones (which check the revision first)
+    const callers = await sql`
+      select p.proname as name, position('economy_world_check' in p.prosrc) > 0 as checked from pg_proc p where p.pronamespace = 'public'::regnamespace
+         and p.prosrc ~* '(wedding_receipts_book|wedding_settle|wedding_quarantine_set)\\s*\\(' and p.proname not in ('wedding_receipts_book', 'wedding_quarantine_set') order by 1`;
+    expect(callers.map((r) => [r["name"], r["checked"]])).toEqual([["wedding_quarantine_set_v2", true], ["wedding_receipts_book_v2", true], ["wedding_settle", false], ["wedding_settle_v2", true]]);
+    for (const fn of ["wedding_receipts_book_v2", "wedding_settle_v2", "wedding_quarantine_set_v2", "tax_receipts_book"]) {
+      const src = (await sql`select prosrc from pg_proc where proname = ${fn} and pronamespace = 'public'::regnamespace`)[0]!["prosrc"] as string;
+      const check = src.indexOf("economy_world_check"), firstWrite = src.search(/insert\s+into|update\s+public|PERFORM public\.wedding_(receipts_book|settle|quarantine_set)\(|public\.wedding_(receipts_book|settle|quarantine_set)\(/i);
+      expect(check, fn).toBeGreaterThan(-1);
+      expect(firstWrite === -1 || check < firstWrite, `${fn}: the revision is checked before the first write`).toBe(true);
+    }
+    // direct table writes: no client role, and the trusted server only through the functions (this database is strict by now)
+    expect((await sql`select strict_since from public.economy_sync_state`)[0]!["strict_since"]).not.toBeNull();
+    const { s } = await linked({ ageDays: 6, neighbours: 1 });
+    expect(await k.asServer((tx) => tx.unsafe(`select public.tax_receipts_book($1, $2::jsonb, 0)`, [s.id, j([{ day: 1, population: 1, households: 1, income: 1, assessed_at: iso(s.created + D), version: 1 }])] as never[]))).toBe("ok");
+    const w = { wedding_index: 0, occurred_at: iso(s.created + 2 * D), dowry: 38, is_grand: true, is_town: false, version: 1, next_at: iso(s.created + 9 * D) };
+    const attempts: [string, (tx: postgres.TransactionSql) => Promise<unknown>][] = [
+      ["tax insert", (tx) => tx`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${s.id}, 2, 1, 1, 1, now())`],
+      ["tax update", (tx) => tx`update public.tax_receipts set income = 99 where seed_id = ${s.id}`],
+      ["receipt insert", (tx) => tx`insert into public.wedding_receipts (seed_id, wedding_index, occurred_at, dowry, is_grand, is_town, version) values (${s.id}, 0, now(), 38, true, false, 1)`],
+      ["receipt update", (tx) => tx`update public.wedding_receipts set dowry = 99 where seed_id = ${s.id}`],
+      ["settlement insert", (tx) => tx`insert into public.wedding_settlement (seed_id, settled_through, quiet_until, anchor_index) values (${s.id}, now(), now() + interval '1 day', 0)`],
+      ["quarantine insert", (tx) => tx`insert into public.wedding_quarantine (seed_id, reason, indices) values (${s.id}, 'legacy_divergent', '{0}')`],
+      ["old receipts call", (tx) => tx.unsafe(`select public.wedding_receipts_book($1, $2::jsonb)`, [s.id, j([w])] as never[])],
+      ["old settle call", (tx) => tx.unsafe(`select public.wedding_settle($1, '[]'::jsonb, now())`, [s.id] as never[])],
+      ["old quarantine call", (tx) => tx.unsafe(`select public.wedding_quarantine_set($1, 'legacy_divergent', '{0}'::integer[], '{}'::jsonb)`, [s.id] as never[])],
+    ];
+    const state = await k.snapshot(WRITES);
+    for (const role of ["service_role", "authenticated", "anon"]) for (const [name, f] of attempts) {
+      const m = await k.asRole(role, f);
+      // a client's UPDATE finds no row at all (row-level security: read-only, own rows) — "ok" with nothing changed
+      if (!(role !== "service_role" && / update$/.test(name) && m === "ok")) expect(m, `${role}: ${name}`).toMatch(/server outdated|permission denied|row-level security/);
+      expect(await k.snapshot(WRITES), `${role}: ${name}`).toBe(state);
+    }
+    // and no checked call without, or with an old, revision
+    await k.abandon((await linkedNeighbour(s))!);
+    for (const [name, f] of [
+      ["receipts", (tx: postgres.TransactionSql, r: number | null) => tx.unsafe(`select public.wedding_receipts_book_v2($1, $2::jsonb, $3)`, [s.id, j([w]), r] as never[])],
+      ["settle", (tx: postgres.TransactionSql, r: number | null) => tx.unsafe(`select public.wedding_settle_v2($1, '[]'::jsonb, now(), $2)`, [s.id, r] as never[])],
+      ["quarantine", (tx: postgres.TransactionSql, r: number | null) => tx.unsafe(`select public.wedding_quarantine_set_v2($1, 'legacy_divergent', '{0}'::integer[], '{}'::jsonb, $2)`, [s.id, r] as never[])],
+      ["tax", (tx: postgres.TransactionSql, r: number | null) => tx.unsafe(`select public.tax_receipts_book($1, $2::jsonb, $3)`, [s.id, j([{ day: 3, population: 1, households: 1, income: 1, assessed_at: iso(s.created + 3 * D), version: 1 }]), r] as never[])],
+    ] as const) for (const r of [0, null, 2]) expect(await k.asServer((tx) => f(tx, r)), `${name} with revision ${r}`).toMatch(/economy world stale/);
+    expect(await k.snapshot(WRITES)).toBe(state);
+  });
+
+  it("B14 a computation that carries no revision cannot book on the migrated database: the former calls are closed, nothing is written", async () => {
+    const { s } = await linked({ ageDays: 12 });
+    const { worldRev: _rev, ...bare } = await k.tsSeed(s);                             // as if a code path had forgotten the mark
+    void _rev;
+    const state = await k.snapshot(WRITES);
+    const out = await settleWeddings(bare as Seed, Date.now()).then((r) => weddingSettlementProblem(r)?.reason ?? "booked", (e: unknown) => (e instanceof Error ? e.message : String(e)));
+    expect(out).not.toBe("booked");
+    expect(await bookedReceipts(s.id)).toEqual([]);
+    expect(await k.snapshot(WRITES)).toBe(state);
+    expect(await k.asServer((tx) => tx`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${s.id}, 1, 1, 1, 1, now())`)).toMatch(/server outdated/);
+  });
+
   // =============================================== C Hochzeitsintegrität ===============================================
   /** A village whose booked receipt no longer matches: its road vanished as before 0189 (no archive). */
-  const diverged = async (o: { ageDays?: number } = {}) => {
-    const { s, ns } = await linked({ ageDays: o.ageDays ?? 12, neighbours: 1 });
+  const diverged = async (o: { ageDays?: number; realm?: string } = {}) => {
+    const { s, ns } = await linked({ ageDays: o.ageDays ?? 12, neighbours: 1, ...(o.realm ? { realm: o.realm } : {}) });
     const booked = await settle(s);
     await k.vanishLegacy(ns[0]!);
     return { s, booked };
@@ -655,6 +1008,150 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
     expect([await k.balance(clean), await k.balance(bad)]).toEqual(balances);
   });
 
+
+  // ---- a check that fails is repeated; the cursor never loses a village (helpers retryRows / cursorOf above) ----
+  /** counts the checks per village (every check starts with one read of the village's quarantine) and fails the chosen ones */
+  const watch = (fail: (seed: string, nth: number) => boolean) => {
+    const seen = new Map<string, number>();
+    pg.before = async (op) => {
+      if (op.kind !== "read" || op.name !== "wedding_quarantine" || !op.eq["seed_id"]) return;
+      const id = op.eq["seed_id"], nth = (seen.get(id) ?? 0) + 1;
+      seen.set(id, nth);
+      return fail(id, nth) ? "connection reset" : undefined;
+    };
+    return seen;
+  };
+
+  it("C6 a temporary error does not count as checked: the village is noted, repeated first by every run until it succeeds, and nobody else is repeated", async () => {
+    const R = "us-east", vs: V[] = [];
+    for (let i = 0; i < 5; i++) vs.push(await k.village({ realm: R, ageDays: 5 }));
+    const [v0, v1, v2, v3, v4] = vs as [V, V, V, V, V];
+    let broken = true;
+    const seen = watch((id) => broken && id === v1.id);
+    const run = () => auditWeddings({ realm: R, apply: true, limit: 2 });
+    const r1 = await run();
+    expect([r1.checked, r1.errors.map((e) => e.seed), r1.pending, r1.next, r1.halted]).toEqual([1, [v1.id], [v1.id], v1.id, null]);
+    expect(await retryRows(R)).toEqual([[v1.id, 1, "Wedding quarantine unavailable"]]);
+    expect(await cursorOf(R)).toEqual([v1.id, 0]);                                    // the cursor may pass it: it is noted
+    const logged = async () => (await sql`select kind, seen from public.integrity_events where seed_id = ${v1.id}`).map((l) => [l["kind"], Number(l["seen"])]);
+    expect(await logged()).toEqual([["audit_error", 1]]);
+    const r2 = await run();                                                           // still failing: first again, then the next village
+    expect([r2.retried, r2.checked, r2.pending, r2.next]).toEqual([[v1.id], 1, [v1.id], v2.id]);
+    expect(await retryRows(R)).toEqual([[v1.id, 2, "Wedding quarantine unavailable"]]);
+    expect(await logged()).toEqual([["audit_error", 2]]);                             // the log stays: one line, counted
+    broken = false;
+    const r3 = await run();                                                           // it works again: checked, and off the list
+    expect([r3.retried, r3.checked, r3.errors, r3.pending, r3.next]).toEqual([[v1.id], 2, [], [], v3.id]);
+    expect(await retryRows(R)).toEqual([]);
+    const r4 = await run();
+    expect([r4.retried, r4.checked, r4.next]).toEqual([[], 1, null]);
+    expect(await cursorOf(R)).toEqual([null, 1]);
+    // the whole round: every village checked successfully exactly once, the failing one two more times before that
+    expect([v0, v1, v2, v3, v4].map((v) => seen.get(v.id))).toEqual([1, 3, 1, 1, 1]);
+    expect(await logged()).toEqual([["audit_error", 2]]);
+  });
+
+  it("C7 a world that changed under the check and a quarantine that could not be written are no successful checks either: noted, repeated, then recorded", async () => {
+    const R = "us-east-2", GRANT = "execute on function public.wedding_quarantine_set_v2(uuid, text, integer[], jsonb, bigint)";
+    const a = (await diverged({ realm: R })).s, b = (await diverged({ realm: R })).s;
+    const helper = await k.village({ realm: R, ageDays: 1 });
+    await k.road(helper, a, Date.now() - MIN);
+    const money = await k.snapshot(MONEY);
+    // (1) a neighbour's deletion commits between the audit's read and its quarantine record for a → refused as stale
+    let once = true;
+    pg.before = async (op) => { if (op.kind === "rpc" && op.name === "wedding_quarantine_set_v2" && op.args["_seed"] === a.id && once) { once = false; await k.abandon(helper); } return undefined; };
+    const ids = (await sql`select id::text id from public.seeds where realm = ${R} and user_id is not null order by id::text`).map((x) => x["id"] as string);
+    const r1 = await auditWeddings({ realm: R, apply: true, limit: ids.indexOf(a.id) + 1 });   // … up to and including a
+    expect([r1.deferred, r1.pending, r1.findings, r1.next]).toEqual([1, [a.id], [], a.id]);
+    expect(await activeQuarantine(a.id)).toBeNull();
+    expect(await retryRows(R)).toEqual([[a.id, 1, "world changed during the check"]]);
+    // (2) now the quarantine cannot be written at all: a (repeated first) and b are found, but neither is held
+    await sql.unsafe(`revoke ${GRANT} from service_role`);
+    try {
+      const r2 = await auditWeddings({ realm: R, apply: true, limit: 200 });
+      expect(r2.retried).toEqual([a.id]);
+      expect(r2.findings.map((f) => [f.seed, f.recorded]).sort()).toEqual([[a.id, false], [b.id, false]].sort());
+      expect([...r2.pending].sort()).toEqual([a.id, b.id].sort());
+      expect(r2.checked).toBe(r2.clean + r2.held);                                     // neither counts as checked
+      expect((await retryRows(R)).map((x) => [x[0], x[1], x[2]]).sort()).toEqual([[a.id, 2, "quarantine not recorded"], [b.id, 1, "quarantine not recorded"]].sort());
+      expect([await activeQuarantine(a.id), await activeQuarantine(b.id)]).toEqual([null, null]);
+    } finally { await sql.unsafe(`grant ${GRANT} to service_role`); }
+    // (3) the record works again: both are repeated first, held, and leave the list
+    const r3 = await auditWeddings({ realm: R, apply: true, limit: 200 });
+    expect([...r3.retried].sort()).toEqual([a.id, b.id].sort());
+    expect(r3.findings.map((f) => [f.seed, f.recorded]).sort()).toEqual([[a.id, true], [b.id, true]].sort());
+    expect(await retryRows(R)).toEqual([]);
+    expect((await activeQuarantine(a.id))?.reason).toBe("legacy_divergent");
+    expect((await activeQuarantine(b.id))?.reason).toBe("legacy_divergent");
+    expect(await k.snapshot(MONEY)).toBe(money);                                       // the audit never books
+  });
+
+  it("C8 if a failure cannot even be noted, the run stops in front of that village and the next run resumes exactly there; a noted village leaves the list with its village", async () => {
+    const R = "us-west", vs: V[] = [];
+    for (let i = 0; i < 4; i++) vs.push(await k.village({ realm: R, ageDays: 5 }));
+    const [v0, v1, v2, v3] = vs as [V, V, V, V];
+    let broken = true;
+    const seen = watch((id) => broken && (id === v1.id || id === v3.id));
+    const rounds0 = (await cursorOf(R))?.[1] ?? 0;                                    // (an earlier automatic run may have passed this empty map)
+    await sql.unsafe("revoke execute on function public.wedding_audit_retry_set(uuid, text, text) from service_role");
+    try {
+      const r1 = await auditWeddings({ realm: R, apply: true });
+      expect([r1.checked, r1.next, r1.halted, r1.pending]).toEqual([1, v0.id, { reason: "retry_unrecorded", seed: v1.id }, [v1.id]]);
+      expect(await cursorOf(R)).toEqual([v0.id, rounds0]);                            // in front of the village that failed
+      expect(seen.get(v2.id)).toBeUndefined();                                        // nothing behind it was passed
+      const r1b = await auditWeddings({ realm: R, apply: true });                     // again: stopped at its first village, the cursor stays, no round counted
+      expect([r1b.checked, r1b.next, r1b.halted?.seed]).toEqual([0, v0.id, v1.id]);
+      expect(await cursorOf(R)).toEqual([v0.id, rounds0]);
+    } finally {
+      await sql.unsafe("grant execute on function public.wedding_audit_retry_set(uuid, text, text) to service_role");
+    }
+    const r2 = await auditWeddings({ realm: R, apply: true });                        // noting works: v1 and v3 are noted, v2 checked, round finished
+    expect([r2.checked, r2.pending, r2.next, r2.halted]).toEqual([1, [v1.id, v3.id], null, null]);
+    expect((await retryRows(R)).map((x) => x[0])).toEqual([v1.id, v3.id]);
+    await k.abandon(v3);                                                              // a noted village that is deleted takes its note along
+    expect((await retryRows(R)).map((x) => x[0])).toEqual([v1.id]);
+    // a noted village that lost its owner is not audited any more: the next run drops the note instead of carrying it forever
+    const ghost = await k.village({ realm: R, ageDays: 5 });
+    await sql`select public.wedding_audit_retry_set(${ghost.id}, ${R}, 'x')`;
+    await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`update public.seeds set user_id = null where id = ${ghost.id}`; });
+    broken = false;
+    const r3 = await auditWeddings({ realm: R, apply: true });
+    expect(r3.retried).toEqual([v1.id]);
+    expect(await retryRows(R)).toEqual([]);
+    expect([seen.get(v0.id), seen.get(v2.id)]).toEqual([2, 2]);                       // two rounds, one successful check each: never repeated within a round
+    expect((await cursorOf(R))![1]).toBe(rounds0 + 2);
+  });
+
+  it("C9 two audit runs at the same time: both start from the same cursor, only one moves it, no village is skipped, and one run's failure stays noted", async () => {
+    const R = "europe-3", vs: V[] = [];
+    for (let i = 0; i < 6; i++) vs.push(await k.village({ realm: R, ageDays: 5 }));
+    let arrived = 0, open!: () => void;
+    const both = new Promise<void>((r) => { open = r; });
+    const seen = new Map<string, number>();
+    pg.before = async (op) => {
+      if (op.kind === "read" && op.name === "wedding_quarantine" && op.eq["seed_id"]) {
+        const id = op.eq["seed_id"], nth = (seen.get(id) ?? 0) + 1;
+        seen.set(id, nth);
+        if (id === vs[1]!.id && nth === 1) return "connection reset";                  // fails for whichever run gets there first, works for the other
+      }
+      // both runs have finished their batch before either moves the cursor
+      if (op.kind === "rpc" && op.name === "wedding_audit_advance") { if (++arrived === 2) open(); await both; }
+      return undefined;
+    };
+    const [ra, rb] = await Promise.all([auditWeddings({ realm: R, apply: true, limit: 3 }), auditWeddings({ realm: R, apply: true, limit: 3 })]);
+    expect([ra.next, rb.next]).toEqual([vs[2]!.id, vs[2]!.id]);
+    expect(await cursorOf(R)).toEqual([vs[2]!.id, 0]);                                // moved once, to the same place — not twice, not past unchecked villages
+    expect(ra.errors.length + rb.errors.length).toBe(1);
+    expect(await retryRows(R)).toEqual([[vs[1]!.id, 1, "Wedding quarantine unavailable"]]);   // the failure of one run is not erased by the other's success
+    pg.before = async (op) => { if (op.kind === "read" && op.name === "wedding_quarantine" && op.eq["seed_id"]) seen.set(op.eq["seed_id"], (seen.get(op.eq["seed_id"]) ?? 0) + 1); };
+    const r3 = await auditWeddings({ realm: R, apply: true, limit: 200 });
+    expect([r3.retried, r3.next, r3.errors]).toEqual([[vs[1]!.id], null, []]);
+    expect(await retryRows(R)).toEqual([]);
+    expect(vs.map((v) => seen.get(v.id))).toEqual([2, 3, 2, 1, 1, 1]);                // every village at least once, the second half exactly once
+    // a cursor that another run moved meanwhile is never overwritten: the slower run's result is simply dropped
+    expect((await sql`select public.wedding_audit_advance(${R}, ${vs[0]!.id}::uuid, ${vs[5]!.id}::uuid) ok`)[0]!["ok"]).toBe(false);
+  });
+
   // ================================================== D Bauzeit ==================================================
   it("D1 build hours: SQL road_hours = TypeScript roadHours for every pair of map coordinates (0 … 511 in both directions)", async () => {
     const rows = await sql`select dx, dy, public.road_hours(0, 0, dx, dy) h from generate_series(0, 511) dx, generate_series(0, 511) dy where dy >= dx`;
@@ -773,6 +1270,20 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
   it("Z the database is sound after everything above: every integrity check reports zero", async () => {
     for (const [name, bad] of Object.entries(await k.integrity())) expect(bad, name).toBe(0);
     expect(Number((await sql`select count(*) c from public.road_archive a where not exists (select 1 from public.seeds s where s.id = a.seed_id)`)[0]!["c"])).toBe(0);
+    // the audit's bookkeeping: no client reads or writes it, the server writes it only through its functions
+    const priv = await sql`
+      select t.name, r.role, string_agg(p.priv, ',' order by p.priv) filter (where has_table_privilege(r.role, 'public.' || t.name, p.priv)) as has
+        from (values ('wedding_audit_state'), ('wedding_audit_retry'), ('village_world_rev'), ('economy_sync_state')) t(name),
+             (values ('anon'), ('authenticated'), ('service_role')) r(role), (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) p(priv)
+       group by 1, 2 order by 1, 2`;
+    for (const r of priv) expect(r["has"], `${r["name"]} ${r["role"]}`).toBe(r["role"] === "service_role" ? "SELECT" : null);
+    const exec = await sql`
+      select p.proname as name, has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE') as client,
+             has_function_privilege('service_role', p.oid, 'EXECUTE') as server
+        from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('wedding_audit_advance', 'wedding_audit_touch', 'wedding_audit_retry_set', 'wedding_audit_retry_clear') order by 1`;
+    expect(exec.map((r) => [r["name"], r["client"], r["server"]])).toEqual([["wedding_audit_advance", false, true], ["wedding_audit_retry_clear", false, true],
+      ["wedding_audit_retry_set", false, true], ["wedding_audit_touch", false, true]]);
+    expect(Number((await sql`select count(*) c from public.wedding_audit_retry r where not exists (select 1 from public.seeds s where s.id = r.seed_id)`)[0]!["c"])).toBe(0);
   });
 });
 
@@ -858,6 +1369,159 @@ d("0189 Migration: Bestand unverändert, Prüfung der Live-Definitionen, sichere
         [s.id, j([{ day: 2, population: 1, households: 1, income: 1, assessed_at: iso(s.created + 2 * D), version: 1 }])] as never[]))).toBe("ok");
     } finally { await sql.end(); }
   });
+
+  it("M5 legitimate bookings are unchanged: the same villages synced by the former calls (before 0189) and by the checked calls (after it) get identical receipts, tax days, proofs and balances", async () => {
+    const sqlA0 = await fresh("m5a");
+    let villages: V[];
+    try {
+      villages = (await populate(sqlA0)).villages;
+      await sqlA0.unsafe("insert into public.tax_cutover (singleton, at) values (true, now() - interval '40 days') on conflict do nothing");
+    } finally { await sqlA0.end(); }
+    // an exact copy of the populated database for the second way
+    const a = admin();
+    try { await a.unsafe(`drop database if exists sa189_m5b_${process.pid} with (force)`); await a.unsafe(`create database sa189_m5b_${process.pid} template sa189_m5a_${process.pid}`); } finally { await a.end(); }
+    dbs.push(`sa189_m5b_${process.pid}`);
+    const sqlA = postgres(url(`sa189_m5a_${process.pid}`), { max: 4, onnotice: () => {} }), sqlB = postgres(url(`sa189_m5b_${process.pid}`), { max: 4, onnotice: () => {} });
+    const T = Date.now();
+    const spy = vi.spyOn(Date, "now").mockImplementation(() => T);                     // both ways compute at the same instant
+    const calls = new Set<string>();
+    pg.before = async (op) => { if (op.kind !== "read") calls.add(`${op.kind}:${op.name}`); return undefined; };
+    const sync = async (sql: postgres.Sql) => {
+      pg.sql = sql; resetWeddingSwitchCache(); calls.clear();
+      const answers: unknown[] = [];
+      for (let round = 0; round < 2; round++) for (const v of villages) {              // twice: the tax days come in batches
+        const r = await calculateTreasury(v.id, v.realm);
+        if (round) answers.push([r.balance, r.daily, r.population, r.earned, r.settled, r.pending]);
+      }
+      const k = kit(sql);
+      return {
+        answers: JSON.stringify(answers),
+        receipts: await k.rowsOf("wedding_receipts"),
+        tax: await k.rowsOf("tax_receipts"),
+        proof: (await sql`select seed_id, settled_through, quiet_until, anchor_index from public.wedding_settlement order by seed_id`).map((r) => Object.values(r).join("|")).join("\n"),
+        quarantine: await k.rowsOf("wedding_quarantine"),
+        balances: JSON.stringify(await Promise.all(villages.map((v) => k.balance(v)))),
+        used: [...calls].sort(),
+      };
+    };
+    try {
+      const before = await sync(sqlA);                                                 // no 0189: the former calls
+      expect(before.used).toContain("rpc:wedding_settle");
+      expect(before.used).toContain("write:tax_receipts");
+      expect(before.used.some((c) => /_v2|tax_receipts_book|economy/.test(c))).toBe(false);
+      await apply(sqlB);
+      const after = await sync(sqlB);                                                  // with 0189: the checked calls
+      expect(after.used).toContain("rpc:wedding_settle_v2");
+      expect(after.used).toContain("rpc:tax_receipts_book");
+      expect(after.used.some((c) => c === "rpc:wedding_settle" || c === "rpc:wedding_receipts_book" || c === "write:tax_receipts")).toBe(false);
+      expect(before.receipts.length).toBeGreaterThan(100);
+      expect(before.tax.length).toBeGreaterThan(100);
+      expect(after.receipts).toBe(before.receipts);
+      expect(after.tax).toBe(before.tax);
+      expect(after.proof).toBe(before.proof);
+      expect(after.quarantine).toBe(before.quarantine);
+      expect(after.quarantine).toBe("");
+      expect(after.balances).toBe(before.balances);
+      expect(after.answers).toBe(before.answers);
+    } finally { spy.mockRestore(); pg.before = null; await sqlA.end(); await sqlB.end(); }
+  }, 120000);
+
+  /** Runs a read-only check script of docs/sql/0189 as it is (one connection, statement by statement); rows by their `art`. */
+  const runScript = async (sql: postgres.Sql, file: string) => {
+    const text = readFileSync(join(__dirname, "..", "..", "docs", "sql", "0189", file), "utf8").split("\n").filter((l) => !l.trimStart().startsWith("--")).join("\n");
+    const statements = text.split(/;\s*\n/).map((x) => x.trim()).filter(Boolean);
+    expect(statements[0]).toBe("BEGIN TRANSACTION READ ONLY");
+    expect(statements[statements.length - 1]!.replace(/;$/, "")).toBe("ROLLBACK");
+    const out: Record<string, Record<string, unknown>[]> = {};
+    const c = await sql.reserve();
+    try {
+      for (const st of statements) for (const row of await c.unsafe(st)) (out[String(row["art"])] ??= []).push(row);
+    } finally { c.release(); }
+    return out;
+  };
+
+  it("D3 publish guard for the build time: the pre-check names every road that can be affected and every booked wedding in its window; after the migration the post-check names each village the new server would quarantine — and no booking is changed", async () => {
+    const sql = await fresh("d3");
+    try {
+      const k = kit(sql);
+      await sql.unsafe("create schema if not exists drizzle; create table if not exists drizzle.__drizzle_migrations (id serial primary key, hash text, created_at bigint)");
+      pg.sql = sql; resetWeddingSwitchCache();
+      const now = Date.now();
+      /** A village whose weddings were booked by a server that built the road to `(dx, dy)` one hour faster than the uniform rule. */
+      const bookedOneHourShort = async (dx: number, dy: number, hoursNew: number) => {
+        const v = await k.village({ ageDays: 60 }), nb = await k.neighbour(v, dx, dy);
+        const w = (await k.sqlWeddings(v, now)).find(([t]) => t - v.created > (hoursNew + 2) * H)!;   // a wedding late enough for the road to be finished at it
+        await k.road(v, nb, w[0] - (hoursNew - 1) * H - 30 * MIN);                                     // short rule: finished 30 minutes before it; uniform rule: 30 minutes after
+        const seed = await k.tsSeed(v, now);
+        expect(seed.worldRev).toBeUndefined();                                                         // a database before 0189
+        expect(seed.civicRoads).toEqual([{ at: w[0] + 30 * MIN }]);
+        const short: Seed = { ...seed, civicRoads: seed.civicRoads!.map((r) => ({ at: r.at - H })) };
+        expect(weddingSettlementProblem(await settleWeddings(short, now))).toBeNull();                 // booked through the former calls
+        const booked = await bookedReceipts(v.id), hit = booked.find((b) => Date.parse(b.occurred_at) === w[0])!;
+        expect(hit.dowry).toBe(w[1] + 6);                                                              // with the road bonus
+        return { v, nb, wedding: w[0], index: hit.wedding_index, dowry: hit.dowry, followers: booked.filter((b) => Date.parse(b.occurred_at) > w[0]).length };
+      };
+      const known = await bookedOneHourShort(27, 120, 62);     // 123 tiles: Math.hypot misses the whole number in V8 (61 instead of 62 hours); SQL always said 62
+      const maybe = await bookedOneHourShort(0, 19, 10);       // 19 tiles: correct in V8 — affected only if another runtime rounded differently
+      // roads without a booked wedding in their window, and distances where nothing changes
+      const calm = await k.village({ ageDays: 60 });
+      const c17 = await k.neighbour(calm, 0, 17), c101 = await k.neighbour(calm, 20, 99), c20 = await k.neighbour(calm, 0, 20), c5 = await k.neighbour(calm, 3, 4), c13 = await k.neighbour(calm, 5, 12);
+      for (const nb of [c17, c101, c20, c5, c13]) await k.road(calm, nb, calm.created + 9 * D + 7 * H);
+      expect(weddingSettlementProblem(await settleWeddings(await k.tsSeed(calm, now), now))).toBeNull();
+      const tables = ["wedding_receipts", "wedding_settlement", "tax_receipts", "purchases", "wedding_quarantine", "first_roads", "seeds"];
+      const rows = await k.snapshot(tables);
+
+      // the script's list of offsets where the former code (Math.round(Math.hypot(…) / 2)) differs from the uniform rule is the one this runtime computes
+      const former: string[] = [];
+      for (let dx = 0; dx < 512; dx++) for (let dy = dx; dy < 512; dy++)
+        if (Math.max(8, Math.round(Math.hypot(dx, dy) * 0.5)) !== roadHours({ x: 0, y: 0 }, { x: dx, y: dy })) former.push(`(${dx},${dy})`);
+      const listed = /WITH v8\(dx, dy\) AS \(VALUES ([^\n]*(?:\n[^\n]*){2})\),\npaare/.exec(readFileSync(join(__dirname, "..", "..", "docs", "sql", "0189", "01_vorher.sql"), "utf8"))![1]!.replace(/\s/g, "").split("),(").map((x) => `(${x.replace(/[()]/g, "")})`);
+      expect(listed.sort()).toEqual(former.sort());
+      expect(former.length).toBe(31);
+
+      // ---------- 01_vorher.sql (before the migration) ----------
+      const pre = await runScript(sql, "01_vorher.sql");
+      expect(pre["pruefung"]!.map((r) => r["ok"])).toEqual(pre["pruefung"]!.map(() => true));
+      const pair = (r: Record<string, unknown>) => `${Math.min(r["dx"] as number, r["dy"] as number)}/${Math.max(r["dx"] as number, r["dy"] as number)}`;
+      const road = [...(pre["bauzeit_sql"] ?? []), ...(pre["bauzeit_ts"] ?? []), ...(pre["bauzeit_ts_moeglich"] ?? [])]
+        .map((r) => [r["art"], pair(r), r["entfernung"], r["stunden_sql_alt"], r["stunden_neu"], r["sql_aendert_sich"], r["ts_v8_bekannt"], Number(r["belege_im_fenster"]), Number(r["folgebelege"])]);
+      expect(road.sort()).toEqual([
+        ["bauzeit_sql", "0/17", 17, 8, 9, true, false, 0, 0],                    // database changes; no wedding in the window
+        ["bauzeit_sql", "20/99", 101, 50, 51, true, true, 0, 0],                 // database and (V8) server code change; no wedding in the window
+        ["bauzeit_ts", "27/120", 123, 62, 62, false, true, 1, known.followers],  // server code only (V8) — a booked wedding in the window: STOP S3
+        ["bauzeit_ts_moeglich", "0/19", 19, 10, 10, false, false, 1, maybe.followers],   // only if the runtime differed — a booked wedding in the window: STOP S4
+      ].sort());                                                                 // 20, 5 and 13 tiles: not listed, nothing can change
+      expect(known.followers).toBeGreaterThan(0);
+      expect(pre["beleg_im_fenster"]!.map((r) => [r["dorf"], r["wedding_index"], (r["occurred_at"] as Date).getTime(), r["mitgift"], r["strasse_zu"], Number(r["folgebelege"]), r["schon_in_quarantaene"]]).sort()).toEqual([
+        [known.v.id, known.index, known.wedding, known.dowry, known.nb.id, known.followers, false],
+        [maybe.v.id, maybe.index, maybe.wedding, maybe.dowry, maybe.nb.id, maybe.followers, false],
+      ].sort());
+      // both already differ from the SQL calendar today (the database never built these roads faster)
+      expect(pre["belege_gegen_sql_vorher"]!.map((r) => r["dorf"]).sort()).toEqual([known.v.id, maybe.v.id].sort());
+      expect(await k.snapshot(tables)).toBe(rows);                                // the script reads only
+
+      // ---------- the migration: goes through (no SQL value moves), changes no booking ----------
+      await apply(sql);
+      expect(await k.snapshot(tables)).toBe(rows);
+
+      // ---------- 02_nachher.sql (after the migration, BEFORE publishing the server) ----------
+      const post = await runScript(sql, "02_nachher.sql");
+      expect(post["pruefung"]!.map((r) => r["ok"])).toEqual(post["pruefung"]!.map(() => true));
+      expect(post["integritaet"]!.map((r) => r["ok"])).toEqual(post["integritaet"]!.map(() => true));
+      expect(post["belege_gegen_sql"]!.map((r) => [r["dorf"], r["erster_index"], r["schon_in_quarantaene"]]).sort()).toEqual([[known.v.id, known.index, false], [maybe.v.id, maybe.index, false]].sort());
+      expect(Number(post["belege_gegen_sql"]!.find((r) => r["dorf"] === known.v.id)!["abweichende_belege"])).toBe(1 + known.followers);   // the wedding in the window and every one after it
+      expect(await k.snapshot(tables)).toBe(rows);
+
+      // ---------- what publishing would do: exactly the named villages are found by the new server, the others are clean ----------
+      resetWeddingSwitchCache();
+      const check = async (v: V) => auditVillage(await k.tsSeed(v, now), now, false);
+      expect(await check(known.v)).toMatchObject({ state: "finding", finding: { source: "typescript", recorded: false } });
+      expect(await check(maybe.v)).toMatchObject({ state: "finding", finding: { source: "typescript", recorded: false } });
+      expect(await check(calm)).toEqual({ state: "clean" });
+      for (const v of [known.nb, maybe.nb, c17, c101, c20]) expect(await check(v)).toEqual({ state: "clean" });
+      expect(await k.snapshot(tables)).toBe(rows);                                // a dry run: nothing recorded, nothing booked, nothing changed
+    } finally { await sql.end(); }
+  }, 120000);
 
   it("M3 safe abort: if the uniform build time would move a booked dowry or a balance, the migration stops and leaves everything as it was", async () => {
     const sql = await fresh("m3");

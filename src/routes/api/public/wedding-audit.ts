@@ -8,8 +8,11 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 //                                             a finding quarantines the village and is written to integrity_events
 //   POST {"realm":"europe"}                   dry run from the start: reports findings, records nothing, moves no cursor
 //   POST {"realm":"europe","apply":true,"after":id,"limit":100}   an explicit batch
-// It never books a receipt, a dowry or a tax day and never changes a booked value. 409 when the run was halted
-// (switch mismatch) or a village could not be checked (`errors`); findings alone are a normal result (200).
+// It never books a receipt, a dowry or a tax day and never changes a booked value.
+// A village whose check did not succeed (error, world changed under it, quarantine not written) is noted in the
+// database and checked again first by the next regular run (`retried`, `pending`); the cursor never loses it.
+// 409 when the run was halted (switch mismatch, world_stale, retry_unrecorded) or a village is still open
+// (`errors`, `pending`); findings that are recorded are a normal result (200).
 
 export const Route = createFileRoute("/api/public/wedding-audit")({
   staticData: { sitemap: false },
@@ -31,7 +34,7 @@ export const Route = createFileRoute("/api/public/wedding-audit")({
           ...(typeof body.after === "string" ? { after: body.after } : body.after === null ? { after: null } : {}),
           ...(typeof body.limit === "number" ? { limit: body.limit } : {}),
         });
-        return Response.json(report, { status: report.halted || report.errors.length ? 409 : 200 });
+        return Response.json(report, { status: report.halted || report.errors.length || report.pending.length ? 409 : 200 });
       },
     },
   },
