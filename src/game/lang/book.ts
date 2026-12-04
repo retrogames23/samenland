@@ -6,10 +6,16 @@ import { BOOK_EXTRA, BOOK_COMMUNITY } from "./book-extra";
 
 /** Two-part guide: the one-time founding letter and the detailed "Book of the town". */
 export type Book = {
-  first: { title: string; rules: [string, string][]; go: string; more: string };
+  /** `mayor`: the second half of the first rule ("You are the …") in the form of the founder's chosen figure. */
+  first: { title: string; rules: [string, string][]; mayor: { m: string; w: string; d: string }; go: string; more: string };
   title: string;
   chapters: [string, [string, string][]][];
 };
+
+/** The founding letter's rules with "You are the …" in the form of the player's own figure (Schulze / Schulzin /
+ *  Dorfoberhaupt). Without a village or a chosen form the sentence stays as written. */
+export const firstRules = (book: Book, gender: string | null | undefined): [string, string][] =>
+  book.first.rules.map(([b, r], i) => [b, i === 0 && (gender === "m" || gender === "w" || gender === "d") ? book.first.mayor[gender] : r]);
 
 const de: Book = {
   first: {
@@ -19,6 +25,7 @@ const de: Book = {
       ["Du musst absolut nichts tun: Dein Ort stirbt nie.", "Er wächst in Echtzeit von ganz allein heran – selbst wenn du wochenlang nicht nachsiehst. Doch ohne deine Fürsorge bleibt er ein beschauliches Dorf."],
       ["Wenn du zuschaust, führst du es zur Blüte:", "Mit neuen Gewerben, Handelsstraßen, dem täglichen Segen und klugen Entscheidungen wächst dein Dorf über seine Grenzen hinaus zur Stadt."],
     ],
+    mayor: { m: "Du bist der Dorfschulze.", w: "Du bist die Dorfschulzin.", d: "Du bist das Dorfoberhaupt." },
     go: "Das reicht mir, lass uns loslegen", more: "Erzähl mir mehr!",
   },
   title: "Das Buch der Stadt",
@@ -84,6 +91,7 @@ const en: Book = {
       ["You don't have to do anything: your village never dies.", "It grows by itself in real time – even if you don't look for weeks. But without your care it stays a quiet village."],
       ["When you watch, you help it flourish:", "With new crafts, trade roads, the daily blessing and wise decisions your village grows beyond its limits into a town."],
     ],
+    mayor: { m: "You are the village headman.", w: "You are the village headwoman.", d: "You are the village head." },
     go: "That's enough, let's go", more: "Tell me more!",
   },
   title: "The Book of the Town",
@@ -149,6 +157,7 @@ const fr: Book = {
       ["Tu n'as rien à faire : ton village ne meurt jamais.", "Il grandit tout seul en temps réel – même si tu ne viens pas pendant des semaines. Mais sans tes soins, il reste un paisible village."],
       ["Quand tu regardes, tu le fais prospérer :", "Avec de nouveaux métiers, des routes commerciales, la bénédiction du jour et de sages décisions, ton village dépasse ses limites et devient une ville."],
     ],
+    mayor: { m: "Tu es le bourgmestre.", w: "Tu es la bourgmestre.", d: "Tu es à la tête du village." },
     go: "Ça me suffit, allons-y", more: "Raconte-m'en plus !",
   },
   title: "Le livre de la cité",
@@ -214,6 +223,7 @@ const es: Book = {
       ["No tienes que hacer nada: tu aldea nunca muere.", "Crece sola en tiempo real, aunque no la mires durante semanas. Pero sin tus cuidados se queda en una tranquila aldea."],
       ["Cuando miras, la haces florecer:", "Con nuevos oficios, caminos comerciales, la bendición diaria y sabias decisiones, tu aldea supera sus límites y se convierte en ciudad."],
     ],
+    mayor: { m: "Tú eres el alcalde.", w: "Tú eres la alcaldesa.", d: "Tú eres la cabeza de la aldea." },
     go: "Con esto me basta, empecemos", more: "¡Cuéntame más!",
   },
   title: "El libro de la ciudad",
@@ -279,6 +289,7 @@ const ar: Book = {
       ["لا يلزمك فعل أي شيء: قريتك لا تموت أبداً.", "تنمو وحدها في الزمن الحقيقي حتى لو غبت عنها أسابيع. لكنها بدون رعايتك تبقى قرية هادئة."],
       ["حين تشاهد، تقودها إلى الازدهار:", "بالحِرف الجديدة وطرق التجارة والبركة اليومية والقرارات الحكيمة تتجاوز قريتك حدودها وتصير بلدة."],
     ],
+    mayor: { m: "أنت شيخ القرية.", w: "أنتِ شيخة القرية.", d: "أنت رأس القرية." },
     go: "يكفيني هذا، لنبدأ", more: "أخبرني بالمزيد!",
   },
   title: "كتاب البلدة",
@@ -344,6 +355,7 @@ const hi: Book = {
       ["तुम्हें कुछ नहीं करना है: तुम्हारा गाँव कभी नहीं मरता।", "यह असली समय में अपने आप बढ़ता है – चाहे तुम हफ़्तों न देखो। पर तुम्हारी देखभाल के बिना यह एक शांत गाँव ही रहता है।"],
       ["जब तुम देखते हो, तो इसे फलने-फूलने देते हो:", "नए धंधों, व्यापार मार्गों, रोज़ के आशीर्वाद और समझदार फ़ैसलों से तुम्हारा गाँव अपनी सीमाओं से आगे बढ़कर शहर बनता है।"],
     ],
+    mayor: { m: "तुम गाँव के प्रधान हो।", w: "तुम गाँव की प्रधान हो।", d: "तुम ग्राम-प्रधान हो।" },
     go: "इतना काफ़ी है, चलो शुरू करें", more: "और बताओ!",
   },
   title: "नगर की पुस्तक",
@@ -409,6 +421,7 @@ const zh: Book = {
       ["你什么都不必做：你的村庄永远不会消亡。", "它在真实时间里自行成长——即使你几周都不来看。但没有你的照料，它只会是一座宁静的村庄。"],
       ["当你观看时，你能让它繁荣：", "借助新的行业、商路、每日祝福和明智的决定，你的村庄将突破极限，成长为城镇。"],
     ],
+    mayor: { m: "你就是村长。", w: "你就是村长。", d: "你就是村首。" },
     go: "够了，我们开始吧", more: "再多告诉我一些！",
   },
   title: "城镇之书",
@@ -474,6 +487,7 @@ const ja: Book = {
       ["何もしなくて大丈夫：村は決して滅びません。", "何週間見に来なくても、現実の時間とともにひとりでに育ちます。ただし、あなたの世話がなければ穏やかな村のままです。"],
       ["見守るとき、村を栄えさせられます：", "新しい生業、交易路、毎日の祝福、賢い決断によって、村は限界を越えて町へと育ちます。"],
     ],
+    mayor: { m: "あなたは村長です。", w: "あなたは村長です。", d: "あなたは村の長です。" },
     go: "これで十分、始めよう", more: "もっと教えて！",
   },
   title: "町の書",
