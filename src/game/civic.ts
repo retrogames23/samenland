@@ -147,10 +147,19 @@ export const kontorChoiceBudget = (choice: KontorChoice | null | undefined, own:
   choice === "none" ? 0 : choice === "full" ? max : choice === "own" && Number.isInteger(own) && own >= 1 && own <= max ? own : null;
 
 /**
- * Why the Kontor delivers nothing more to an open stage right now — display only, and only the cases that are certain
- * from what the client sees (DB civic_day): no purchase chosen (limit 0), the building price not fully paid yet, the
- * rest of the limit or the chest too small for one missing unit, the quota empty for everything that is missing.
- * null: nothing is known to stop it (or no material is missing).
+ * Why the Kontor delivers nothing to an open stage right now — display only. A reason is given only when it explains,
+ * from what the client sees, why NONE of the deliveries still possible can happen; otherwise null (no claim).
+ *
+ * DB civic_day, one booked day: per resource it would buy min(missing, quota); while the price exceeds
+ * min(rest of the limit, chest) it drops one unit — wood first, stone only once no wood is left in the order. So with a
+ * stone unit in the order (stone missing AND stone quota) something is delivered exactly when ONE STONE fits; with wood
+ * only, when one wood fits. Hence, at today's Kontor price:
+ *   none    limit 0
+ *   unpaid  the building price is not fully paid (the Kontor starts after that)
+ *   limit   the rest of the limit buys no missing unit at all — or, with the quota known, not the unit the day needs
+ *   quota   the quota is known and empty for every resource that is still missing
+ *   cash    the chest does not pay the unit the day needs (quota known), or no missing unit at all (quota unknown)
+ * "limit" does not mean the limit is spent to the last Mark: it means the rest pays no further delivery.
  */
 export type KontorStop = "none" | "unpaid" | "limit" | "cash" | "quota";
 export function civicKontorStop(
@@ -161,11 +170,19 @@ export function civicKontorStop(
   if (row.material_at || (wood <= 0 && stone <= 0)) return null;
   if (row.budget === 0) return "none";
   if (!row.funded_at) return "unpaid";
-  // the cheapest single unit that is still missing, at today's Kontor price
-  const unit = Math.min(wood > 0 ? kontorCost({ wood: 1, stone: 0 }, site, waage) : Infinity, stone > 0 ? kontorCost({ wood: 0, stone: 1 }, site, waage) : Infinity);
-  if (row.budget - row.kontor_spent < unit) return "limit";
+  const woodUnit = kontorCost({ wood: 1, stone: 0 }, site, waage), stoneUnit = kontorCost({ wood: 0, stone: 1 }, site, waage);
+  const rest = row.budget - row.kontor_spent;
+  // the cheapest unit that is missing at all: below it the limit pays nothing, whatever the quota holds
+  const cheapest = Math.min(wood > 0 ? woodUnit : Infinity, stone > 0 ? stoneUnit : Infinity);
+  if (rest < cheapest) return "limit";
+  if (!quota) return cash < cheapest ? "cash" : null;
+  // what a day would order: only resources that are missing AND have quota
+  const orderWood = wood > 0 && quota.wood > 0, orderStone = stone > 0 && quota.stone > 0;
+  if (!orderWood && !orderStone) return "quota";
+  // wood is dropped first: with stone in the order a delivery needs one stone to fit, otherwise one wood
+  const unit = orderStone ? stoneUnit : woodUnit;
+  if (rest < unit) return "limit";
   if (cash < unit) return "cash";
-  if (quota && (wood <= 0 || quota.wood <= 0) && (stone <= 0 || quota.stone <= 0)) return "quota";
   return null;
 }
 

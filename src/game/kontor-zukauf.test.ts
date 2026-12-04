@@ -31,7 +31,8 @@ describe("Kontor-Zukauf: aus der Antwort wird das eine gespeicherte Limit", () =
 describe("Kontor-Zukauf: warum gerade nichts geliefert wird", () => {
   it("kein Grund, solange Limit, Geld und Kontingent für eine Einheit reichen – oder kein Material fehlt", () => {
     expect(civicKontorStop(row(), null, false, Q, 5000)).toBeNull();
-    expect(civicKontorStop(row({ kontor_spent: 394 }), null, false, Q, 5000)).toBeNull();          // 4 Mark left: one wood
+    expect(civicKontorStop(row({ kontor_spent: 392 }), null, false, Q, 5000)).toBeNull();          // 6 Mark left: one stone fits
+    expect(civicKontorStop(row({ kontor_spent: 394 }), null, false, { wood: 20, stone: 0 }, 5000)).toBeNull();   // 4 Mark left, only wood in the order: one wood
     expect(civicKontorStop(row({ wood_got: 50, stone_got: 33 }), null, false, Q, 0)).toBeNull();
     expect(civicKontorStop(row({ material_at: "2026-12-09T00:00:00Z", budget: 0 }), null, false, Q, 0)).toBeNull();
   });
@@ -42,14 +43,14 @@ describe("Kontor-Zukauf: warum gerade nichts geliefert wird", () => {
   it("Baupreis noch nicht voll bezahlt: das Kontor liefert noch nicht", () => {
     expect(civicKontorStop(row({ funded_at: null }), null, false, Q, 5000)).toBe("unpaid");
   });
-  it("Limit ausgeschöpft: der Rest reicht für keine fehlende Einheit mehr", () => {
+  it("Restlimit reicht für keine fehlende Einheit mehr (nicht zwingend bis auf die letzte Mark verbraucht)", () => {
     expect(civicKontorStop(row({ kontor_spent: 398 }), null, false, Q, 5000)).toBe("limit");
     expect(civicKontorStop(row({ kontor_spent: 395 }), null, false, Q, 5000)).toBe("limit");          // 3 Mark < 4 (wood)
     // only stone missing: 5 Mark left do not buy a stone (6), although they would buy a wood
     expect(civicKontorStop(row({ wood_got: 50, kontor_spent: 393 }), null, false, Q, 5000)).toBe("limit");
     expect(civicKontorStop(row({ wood_got: 50, kontor_spent: 392 }), null, false, Q, 5000)).toBeNull();
-    // the unit price follows location and Waage: on the coast with a weigh house a wood costs round(4 × 0.9 × 0.85) = 3
-    expect(civicKontorStop(row({ kontor_spent: 395 }), "gateway", true, Q, 5000)).toBeNull();
+    // 4 Mark left with stone in the day's order: a wood would fit, but the day drops wood first — nothing comes
+    expect(civicKontorStop(row({ kontor_spent: 394 }), null, false, Q, 5000)).toBe("limit");
   });
   it("zu wenig Geld oder kein Kontingent für das, was fehlt", () => {
     expect(civicKontorStop(row(), null, false, Q, 3)).toBe("cash");
@@ -57,6 +58,54 @@ describe("Kontor-Zukauf: warum gerade nichts geliefert wird", () => {
     expect(civicKontorStop(row({ wood_got: 50 }), null, false, { wood: 9, stone: 0 }, 5000)).toBe("quota");   // only stone missing, no stone quota
     expect(civicKontorStop(row(), null, false, { wood: 0, stone: 2 }, 5000)).toBeNull();
     expect(civicKontorStop(row(), null, false, null, 5000)).toBeNull();                                         // quota unknown: no claim
+  });
+  // Mixed states. Prices inland without a Waage: one wood 4 Mark, one stone 6 Mark. DB civic_day drops wood first, so
+  // with a stone unit in the day's order something is delivered exactly when one stone fits.
+  describe("gemischte Materialzustände: ein Grund nur, wenn keine der noch möglichen Lieferungen erfolgen kann", () => {
+    const both = (o: Partial<CivicRow> = {}) => row({ budget: 398, kontor_spent: 100, wood_got: 38, stone_got: 25, ...o });
+    it("Kontingent nur für eine fehlende, bezahlbare Art vorhanden: kein „Kontingent verbraucht“, kein Grund", () => {
+      expect(civicKontorStop(both(), null, false, { wood: 0, stone: 5 }, 5000)).toBeNull();     // stone is delivered
+      expect(civicKontorStop(both(), null, false, { wood: 5, stone: 0 }, 5000)).toBeNull();     // wood is delivered
+      expect(civicKontorStop(both(), null, false, { wood: 1, stone: 0 }, 4)).toBeNull();        // exactly one wood fits the chest
+    });
+    it("Kontingent für alles Fehlende leer: Kontingent – auch wenn es für eine vollständige Art noch welches gibt", () => {
+      expect(civicKontorStop(both(), null, false, { wood: 0, stone: 0 }, 5000)).toBe("quota");
+      expect(civicKontorStop(both({ wood_got: 50 }), null, false, { wood: 30, stone: 0 }, 5000)).toBe("quota");   // only stone missing
+      expect(civicKontorStop(both({ stone_got: 33 }), null, false, { wood: 0, stone: 30 }, 5000)).toBe("quota");  // only wood missing
+    });
+    it("Restlimit zwischen Holz- und Steinpreis: es kommt darauf an, was der Tag bestellen würde", () => {
+      const rest5 = both({ kontor_spent: 393 });   // 5 Mark left: pays a wood (4), not a stone (6)
+      // stone in the order (alone or with wood): nothing is delivered, and the limit is the reason
+      expect(civicKontorStop(rest5, null, false, { wood: 0, stone: 5 }, 5000)).toBe("limit");
+      expect(civicKontorStop(rest5, null, false, { wood: 5, stone: 5 }, 5000)).toBe("limit");
+      // only wood in the order: the wood is delivered — no reason, and certainly not "quota"
+      expect(civicKontorStop(rest5, null, false, { wood: 5, stone: 0 }, 5000)).toBeNull();
+      // quota unknown: the rest still pays a missing unit, so nothing is claimed
+      expect(civicKontorStop(rest5, null, false, null, 5000)).toBeNull();
+      // only stone missing at all: the limit pays no missing unit, whatever the quota says
+      expect(civicKontorStop(rest5 && both({ kontor_spent: 393, wood_got: 50 }), null, false, { wood: 9, stone: 0 }, 5000)).toBe("limit");
+      expect(civicKontorStop(both({ kontor_spent: 393, wood_got: 50 }), null, false, null, 5000)).toBe("limit");
+    });
+    it("Geld zwischen Holz- und Steinpreis: dieselbe Unterscheidung für die Truhe", () => {
+      expect(civicKontorStop(both(), null, false, { wood: 0, stone: 5 }, 5)).toBe("cash");
+      expect(civicKontorStop(both(), null, false, { wood: 5, stone: 5 }, 5)).toBe("cash");
+      expect(civicKontorStop(both(), null, false, { wood: 5, stone: 0 }, 5)).toBeNull();
+      expect(civicKontorStop(both(), null, false, null, 5)).toBeNull();                          // quota unknown: a wood may come
+      expect(civicKontorStop(both(), null, false, null, 3)).toBe("cash");                        // pays no missing unit at all
+      expect(civicKontorStop(both({ wood_got: 50 }), null, false, null, 5)).toBe("cash");        // only stone missing
+    });
+    it("mehrere Hindernisse zugleich: das Limit zuerst, dann das Kontingent, dann das Geld", () => {
+      expect(civicKontorStop(both({ kontor_spent: 396 }), null, false, { wood: 0, stone: 0 }, 0)).toBe("limit");   // 2 Mark left
+      expect(civicKontorStop(both(), null, false, { wood: 0, stone: 0 }, 0)).toBe("quota");
+      expect(civicKontorStop(both({ kontor_spent: 393 }), null, false, { wood: 5, stone: 5 }, 0)).toBe("limit");
+    });
+    it("der Stückpreis folgt Standort und Waage", () => {
+      // coast with weigh house: wood round(4 × 0.9 × 0.85) = 3, stone round(6 × 0.9 × 0.85) = 5
+      const rest4 = both({ kontor_spent: 394 });
+      expect(civicKontorStop(rest4, "gateway", true, { wood: 5, stone: 5 }, 5000)).toBe("limit");   // stone 5 > 4
+      expect(civicKontorStop(rest4, "gateway", true, { wood: 5, stone: 0 }, 5000)).toBeNull();      // wood 3 fits
+      expect(civicKontorStop(both({ kontor_spent: 393 }), "gateway", true, { wood: 5, stone: 5 }, 5000)).toBeNull();   // stone 5 fits
+    });
   });
   it("die Regel bleibt: das Limit lässt sich nur erhöhen", () => {
     expect(civicRaiseRange(row({ budget: 200 }), null, false)).toEqual({ min: 201, max: 398 });

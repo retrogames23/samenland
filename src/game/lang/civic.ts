@@ -29,6 +29,7 @@ type Text = {
   /** shown while no answer is chosen (the start button is disabled) */
   choose: string;
   /** why the Kontor delivers nothing more to the open stage right now (civic.ts civicKontorStop) */
+  /** `limit`: the rest of the limit pays no further delivery — not necessarily spent to the last Mark */
   stop: { none: string; unpaid: string; limit: string; cash: string; quota: string };
   /** what the open stage still lacks, shown prominently when the limit is used up (a resource that is complete is left out) */
   missing: (wood: number, stone: number) => string;
@@ -106,7 +107,7 @@ export const CIVIC_T: Record<Lang, Text> = {
     stop: {
       none: "Du hast keinen Kontor-Zukauf freigegeben. Die Baustelle nimmt nur Material aus deinem Lager über 40 Holz und 30 Stein.",
       unpaid: "Das Kontor liefert erst, wenn der Baupreis voll eingezahlt ist.",
-      limit: "Obergrenze ausgeschöpft: Das Kontor liefert derzeit nichts mehr.",
+      limit: "Das verbleibende Limit reicht nicht mehr für eine weitere Lieferung.",
       cash: "Zu wenig Geld in der Truhe für die nächste Lieferung.",
       quota: "Kontingent für heute verbraucht. Täglich kommen 4 Holz und 3 Stein dazu.",
     },
@@ -184,7 +185,7 @@ export const CIVIC_T: Record<Lang, Text> = {
     stop: {
       none: "You have not released any Kontor purchases. The site takes only material from your store above 40 wood and 30 stone.",
       unpaid: "The Kontor delivers only once the building price is fully paid.",
-      limit: "Limit used up: the Kontor delivers nothing more for now.",
+      limit: "The remaining limit is not enough for another delivery.",
       cash: "Too little money in the chest for the next delivery.",
       quota: "Quota used up for today. 4 wood and 3 stone are added every day.",
     },
@@ -262,7 +263,7 @@ export const CIVIC_T: Record<Lang, Text> = {
     stop: {
       none: "Tu n’as autorisé aucun achat au comptoir. Le chantier ne prend que les matériaux de ta réserve au-dessus de 40 bois et 30 pierres.",
       unpaid: "Le comptoir ne livre qu’une fois le prix de construction entièrement versé.",
-      limit: "Plafond épuisé : le comptoir ne livre plus rien pour l’instant.",
+      limit: "Le plafond restant ne suffit plus pour une nouvelle livraison.",
       cash: "Trop peu d’argent dans le coffre pour la prochaine livraison.",
       quota: "Contingent épuisé pour aujourd’hui. 4 bois et 3 pierres s’ajoutent chaque jour.",
     },
@@ -339,7 +340,7 @@ export const CIVIC_T: Record<Lang, Text> = {
     stop: {
       none: "No has autorizado compras en el depósito. La obra solo toma material de tu almacén por encima de 40 de madera y 30 de piedra.",
       unpaid: "El depósito solo entrega cuando el precio de construcción está pagado del todo.",
-      limit: "Tope agotado: el depósito no entrega nada más por ahora.",
+      limit: "El tope restante ya no alcanza para otra entrega.",
       cash: "Muy poco dinero en el arca para la próxima entrega.",
       quota: "Cupo agotado por hoy. Cada día se suman 4 de madera y 3 de piedra.",
     },
@@ -409,7 +410,7 @@ export const CIVIC_T: Record<Lang, Text> = {
     stop: {
       none: "لم تأذن بأي شراء من المخزن. تأخذ الورشة المواد من مخزونك فقط مما يزيد على 40 خشبًا و30 حجرًا.",
       unpaid: "لا يسلّم المخزن إلا بعد دفع ثمن البناء كاملًا.",
-      limit: "استُنفد الحد الأعلى: المخزن لا يسلّم شيئًا الآن.",
+      limit: "ما بقي من الحد الأعلى لا يكفي لتسليم آخر.",
       cash: "المال في الخزينة لا يكفي للتسليم القادم.",
       quota: "استُنفدت حصة اليوم. يُضاف كل يوم 4 خشب و3 حجر.",
     },
@@ -481,7 +482,7 @@ export const CIVIC_T: Record<Lang, Text> = {
     stop: {
       none: "तुमने कोठी से कोई ख़रीद स्वीकृत नहीं की है। निर्माण-स्थल केवल तुम्हारे भंडार से 40 लकड़ी और 30 पत्थर के ऊपर की सामग्री लेता है।",
       unpaid: "कोठी तभी पहुँचाती है जब निर्माण का दाम पूरा जमा हो जाए।",
-      limit: "ऊपरी सीमा ख़त्म: कोठी फ़िलहाल और कुछ नहीं पहुँचाती।",
+      limit: "बची हुई सीमा अगली आपूर्ति के लिए पर्याप्त नहीं है।",
       cash: "अगली आपूर्ति के लिए संदूक में पैसा कम है।",
       quota: "आज का कोटा ख़त्म। रोज़ 4 लकड़ी और 3 पत्थर जुड़ते हैं।",
     },
@@ -545,7 +546,7 @@ export const CIVIC_T: Record<Lang, Text> = {
     stop: {
       none: "你没有批准向商栈购买。工地只取用你库存中超过 40 木材和 30 石料的部分。",
       unpaid: "价款付清后，商栈才开始供货。",
-      limit: "上限已用完：商栈目前不再供货。",
+      limit: "剩余的上限不够再供一次货。",
       cash: "金库里的钱不够下一次供货。",
       quota: "今天的配额已用完。每天增加 4 木材和 3 石料。",
     },
@@ -615,7 +616,7 @@ export const CIVIC_T: Record<Lang, Text> = {
     stop: {
       none: "商館での買い足しを許可していません。現場は、あなたの蓄えのうち木材 40 と石材 30 を超える分だけを使います。",
       unpaid: "商館が届けるのは、建設費を全額払い込んでからです。",
-      limit: "上限を使い切りました。商館は今は何も届けません。",
+      limit: "残りの上限では、次の納入に足りません。",
       cash: "次の納入には金庫のお金が足りません。",
       quota: "今日の割当は使い切りました。毎日 木材 4 と石材 3 が加わります。",
     },
