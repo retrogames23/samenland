@@ -146,7 +146,7 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
   afterAll(async () => {
     for (const name of [...dbs, TEMPLATE]) await dropDatabase(BASE!, name);
     if (tmp) rmSync(tmp, { recursive: true, force: true });
-  });
+  }, 300000); // dropping several dozen databases can take longer than the default ten seconds when other files run
 
   // =============================================================== F die Form ===============================================================
   it("F1 each file is exactly one DO statement around the former file, byte for byte; nothing can swallow an error", () => {
