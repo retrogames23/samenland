@@ -1,11 +1,11 @@
-# Variante C – Migration A (0188): Schattenbetrieb
+# Variante C – Migration A (0191): Schattenbetrieb
 
-Stand: 04.12.2026 · Basis: `main` a7aecfd · Status: **vorbereitet, NICHT eingespielt**. Einspielen, Merge und Publish
+Stand: 05.12.2026 · Basis: `main` 132eb6d (mit 0188 Steingrube, 0189 Straßenarchiv/Wirtschaftsintegrität, 0190) · Status: **vorbereitet, NICHT eingespielt**. Einspielen, Merge und Publish
 nur nach Stephans Freigabe; Einspielen auf Live ausschließlich durch Lovable.
 
 ## 1. Was der Schattenbetrieb ist
 
-Migration 0188 legt das neue Geldmodell **neben** das bestehende. Die Fachtabellen (Käufe, Gaben, Steuerbelege …)
+Migration 0191 legt das neue Geldmodell **neben** das bestehende. Die Fachtabellen (Käufe, Gaben, Steuerbelege …)
 bleiben die Quelle. Trigger auf den zwölf Geldtabellen führen daraus ein Ereignisbuch (`village_money_events`) und
 einen fortgeschriebenen Kontostand (`village_accounts`) mit. **Kein Lesepfad wird umgestellt:** `village_balance`,
 `village_balance_walk`, `civic_cash_from` und alle Wächter rechnen unverändert mit dem Kassengang von 0118. Was das
@@ -14,6 +14,9 @@ Last gegen den Bestand zu vergleichen (`money_verify`), bevor irgendetwas davon 
 
 Nicht Bestandteil: Migration B (Umschaltung der Lesefunktionen), Marktfunktionen, neues Geschenk-RPC.
 Produktentscheidungen zum Dorfmarkt werden hier nicht berührt.
+
+Nummer: **0191** (bis 04.12. als 0188 geführt; 0188–0190 sind auf `main` inzwischen andere Migrationen und bleiben
+unverändert). Form: **eine Anweisung** mit strengem Wiederholungsschutz, wie 0188 und 0189 seit PR #121 (Abschnitt 6).
 
 ### Was sich trotzdem ändert (ehrlich benannt)
 
@@ -25,7 +28,9 @@ Produktentscheidungen zum Dorfmarkt werden hier nicht berührt.
    feuert auch bei UPDATE/DELETE. Einnahmen warten damit kurz auf gleichzeitige Vorgänge desselben Dorfs. Bei einer
    Gabe werden beide Dörfer gesperrt, in fester Reihenfolge (uuid). Ein UPDATE, das kein Geld bewegt, sperrt nichts
    (Abschnitt 3.4).
-3. **Zusatzkosten je Buchung:** siehe Abschnitt 3.
+3. **Trigger.** Je Geldtabelle kommen zwei Trigger hinzu: `zz_money_book` (je Zeile, bucht die Ereignisse) und
+   `zz_money_flush` (je Anweisung, rechnet jedes berührte Dorf einmal neu).
+4. **Zusatzkosten je Buchung:** siehe Abschnitt 3.
 
 ### Die acht Funktionen – einzeln identifiziert
 
@@ -36,7 +41,7 @@ mit `FOR UPDATE` sperrt.
 
 | Funktion | md5 Rumpf vorher | md5 nachher |
 |---|---|---|
-| `tax_spend_lock()` (neu geschrieben) | dc1b0f27578d7bdfaaf480accc20572a | 516c15d298e80ec7e5cafd2f9a72d739 |
+| `tax_spend_lock()` (neu geschrieben) | dc1b0f27578d7bdfaaf480accc20572a | b78950df8206da8f3cc4af18367ed862 |
 | `resource_ledger_guard()` | fd66c311bbd9f70674b122c090008e33 | 9c9c3b76ad1bd87c58b20924e2f9ecd8 |
 | `ratsbuch_refresh_at(uuid,date)` | 7d453119522e934371a8253f9ee45fa3 | 67b59cb8b48c5739ca8c270b4dd8620e |
 | `civic_open(uuid,text,integer)` | 578a8c3f58d1f914ab98002db19b13e3 | 115f5d346e3987388d3821de5e98877a |
@@ -45,10 +50,13 @@ mit `FOR UPDATE` sperrt.
 | `stift_enter(uuid,text,integer)` | 912c519e1094c2d610cbfd2ab449e93c | 3ec3198e7b96df40adf30d1802486c10 |
 | `civic_place(uuid,text)` | bdf47696f9ac35e9d6159d36668c0b4a | 5a585c649f5db349b219ebcb2687fd26 |
 
+Die Rumpf-Hashes wurden am 05.12.2026 gegen das Schema von `main` 132eb6d neu geprüft (PostgreSQL 16.15 und 17.11):
+alle acht unverändert gegenüber a7aecfd – 0188 ändert nur `move_price`, 0189 keine dieser Funktionen.
+
 Die zweite Sperre in `civic_raise_budget_v2` (auf `civic_stages`) bleibt unverändert. Andere Funktionen mit
 `FOR UPDATE` auf anderen Tabellen (`build_mail_claim`, `civic_deposit_price`, `civic_day`, `stift_row_price`,
 `stift_deposit`, `stift_close`) werden nicht berührt. Test S1 vergleicht die Definitionen ALLER Funktionen des Schemas
-mit und ohne 0188: geändert sind genau diese acht, die sieben umgeschriebenen ausschließlich in der einen Klausel.
+mit und ohne 0191: geändert sind genau diese acht, die sieben umgeschriebenen ausschließlich in der einen Klausel.
 
 ## 2. Modell in Kürze
 
@@ -155,7 +163,7 @@ Dörfer stimmen mit dem Bestand überein. U3 wiederholt Betrag/Zeit/Dorf/Lösche
    Dorf, Partner werden NULL) sind UPDATEs. Der Sperr-Trigger sperrte dabei jedes Dorf, mit dem das aufgegebene je zu
    tun hatte – in beliebiger Reihenfolge, also mit Deadlock-Gefahr gegen eine gleichzeitige Gabe des Partners. Am Geld
    des anderen Dorfes ändert sich dabei nichts. **Jetzt:** Ein UPDATE, dessen Geldereignisse und Anteil am
-   Eröffnungswert gleich bleiben, sperrt nichts und bucht nichts (wie vor 0188, als UPDATE gar keinen Sperr-Trigger
+   Eröffnungswert gleich bleiben, sperrt nichts und bucht nichts (wie vor 0191, als UPDATE gar keinen Sperr-Trigger
    hatte). Test U5: das Aufgeben läuft durch, während eine andere Transaktion die Sperre des Partners hält; mit der
    ersten Fassung lief derselbe Test in die Sperrwartezeit.
 2. *Gebäudekauf mit Fernwirkung.* Wurde ein Gebäudekauf einem anderen Dorf zugeordnet, las nur das neue Dorf seine
@@ -176,71 +184,170 @@ einen Markt wäre das ein Fehler. Migration A braucht die Mechanik nicht. Entfer
 Abzug in `civic_cash_from_v2`. Die Mechanik wird im Markt-Arbeitspaket neu entworfen (mit eindeutiger Regel für
 Wiederverwendung einer Kennung).
 
+### 3.6 Integration von 0189 (Straßenarchiv, Wirtschaftsintegrität) – Prüfung vom 05.12.2026
+
+**Hochzeiten.** Der Schatten rechnet Mitgiften nicht selbst, er liest `village_wedding_list` und damit
+`village_civic_wealth`. Seit 0189 zählt dort eine archivierte Straße auf `[done_at, ended_at)` weiter. Folge:
+
+- Gibt der Nachbar sein Dorf auf, ändert sich an den bereits entstandenen Hochzeitsereignissen des überlebenden
+  Dorfes **nichts** – Zeitpunkt, Schlüssel (laufende Nummer) und Mitgift samt Straßenbonus bleiben, nichts wird
+  storniert, der Kontostand bleibt (Test W1).
+- Ab `ended_at` zählt die Straße nicht mehr: die nächste Hochzeit kommt zum geplanten Zeitpunkt, mit sechs Mark
+  weniger Mitgift (0,6 × 10 Wohlstandspunkte); spätere Abstände folgen dem niedrigeren Wohlstand (Tests W1, W2).
+- Der frühere Test K3 („die Straße entfällt rückwirkend, die Mitgift sinkt“) beschrieb das Verhalten vor 0189 und ist
+  ersetzt.
+- `money_sync_derived()`: Die Annahme „Vergangenes ändert sich nicht, solange kein Gebäudekauf rückdatiert wird“ gilt
+  seit 0189 auch für Straßenlöschungen. Der Abgleich läuft trotzdem nach jeder Straßenänderung einmal vollständig.
+  `roads_seen` vergleicht jetzt `money_roads_mark()` = Zahl der Straßenentscheidungen **und** Weltstand-Marke
+  (`village_world_rev`, steigt bei jeder Löschung) – die reine Zeilenzahl hätte „eine Straße weg, eine neue dazu“
+  übersehen.
+- Schlüssel und Storno: unverändert richtig – die Liste ist für die Vergangenheit stabil, also bleiben die laufenden
+  Nummern stabil; storniert wird nur, was die Liste nicht mehr kennt (rückdatierter Gebäudekauf).
+- Differential: D3 lässt Zufallshistorien über fünf Dörfer mit fertigen und unfertigen Straßen laufen, gibt
+  mittendrin ein Dorf auf, bucht weiter (auch rückdatiert) – Schatten = Bestand zu jedem geprüften Zeitpunkt.
+
+**Steuerquittungen.** 0189 lässt Quittungen nur noch über `tax_receipts_book()` zu, sobald der neue Server einmal
+gebucht hat (`economy_sync_strict()`); `tax_receipts_sync_guard` verweigert dann direkte INSERT und UPDATE.
+
+- Reihenfolge auf `tax_receipts` (Test X1, Nachher-Prüfung 02): `a_tax_spend_lock` → `tax_receipts_sync_guard` →
+  Zeile → `zz_money_book` → `zz_money_flush`. Verweigert der Wächter, ist nichts gebucht (die Anweisung wird ganz
+  zurückgenommen). Der Wächter ist unverändert und eingeschaltet; 0191 ändert keine Funktion und keinen Trigger aus
+  0189 (Test S1 vergleicht alle Funktions- und Triggerdefinitionen).
+- Zulässiger Weg (Tests X2, X3): `tax_receipts_book` bucht mehrere Tage in einer Anweisung; der Schatten führt jeden
+  Tag ab dem festen Beginn als Ereignis, frühere Tage im Eröffnungswert. Wiederholung, veralteter Weltstand
+  („economy world stale“), künftiger Bemessungszeitpunkt und Quarantäne ändern am Schatten nichts.
+- Verweigerte Wege (Test X2): nach der ersten geprüften Buchung scheitern direktes INSERT und UPDATE mit
+  „server outdated“, der Schatten bleibt bitgleich. DELETE bleibt möglich (geschieht mit dem Dorf).
+- Der frühere Test U3 mit direkten UPDATEs auf `tax_receipts` ist entfallen. X4 prüft Betrag/Tag/Dorf einer Quittung
+  nur noch als Handeingriff unter der Marke des geprüften Wegs.
+- Alle Tests buchen Steuern über `tax_receipts_book`; die Testdatenbanken laufen dadurch im strengen Modus.
+
+**Sperrreihenfolge – ein neues, seltenes Restrisiko (Test C6).** `tax_receipts_book` nimmt erst die Hochzeitssperre
+(Advisory-Lock aus 0189), dann – neu durch 0191 – die Dorfzeile. Das Aufgeben eines Dorfes nimmt – neu durch 0191 –
+mit der ersten gelöschten Geldzeile die Dorfzeile und danach beim Löschen der Straßen die Hochzeitssperre. Treffen
+beide für **dasselbe** Dorf im selben Augenblick zusammen, erkennt PostgreSQL die Verklemmung und bricht eine Seite ab
+(40P01); die andere läuft durch, nichts bleibt halb gebucht. Vor 0191 gab es diese Verklemmung nicht. Praktisch heißt
+das: der Spieler gibt sein Dorf auf, während genau dann der Kassenabgleich desselben Dorfes Steuern bucht – einer der
+beiden Aufrufe scheitert und kann wiederholt werden. Geprüfte Alternativen (Hochzeitssperre im Sperr-Trigger zuerst
+nehmen; Advisory-Lock statt Dorfzeile) verlagern das Problem auf häufigere Paare (Gemeindebau gegen Steuerbuchung
+bzw. zwei benachbarte Löschungen) und wurden deshalb verworfen. Entscheidung, ob das so bleiben darf: Stephan.
+
+### 3.7 Große Anweisungen: einmal je Anweisung rechnen (Fehler der bisherigen Fassung, behoben)
+
+Befund bei der Integration: Der Buchungs-Trigger projizierte das Dorf bei **jeder Zeile** neu. Eine Anweisung über
+viele Zeilen eines Dorfes – genau das tun `abandon_village`, `purge_user_data` und `tax_receipts_book` – kostete
+dadurch quadratisch: 1.000 rückdatierte Käufe in einer Anweisung brauchten lokal 310 Sekunden. **Jetzt:** Der
+Zeilen-Trigger bucht nur die Ereignisse und merkt je Dorf vor, ab wann neu zu rechnen ist (`dirty_from`,
+`derive_dirty`); der Anweisungs-Trigger `zz_money_flush` rechnet jedes berührte Dorf einmal. Am Ende jeder Anweisung
+ist der Kontostand aktuell – wie zuvor.
+
+Messung (lokal, ein Dorf, Millisekunden; 16.15 / 17.11):
+
+| Zeilen im Dorf | 3.000 | 10.000 |
+|---|---|---|
+| eine Anweisung fügt alle Zeilen rückdatiert ein | 791 / 1.111 | 5.646 / 7.253 |
+| eine Buchung „jetzt“ | 1,5–2,3 / 1,7–2,7 | 2,9–4,7 / 3,9–6,0 |
+| eine rückdatierte Buchung (projiziert alles Spätere) | 52 / 63 | 213 / 267 |
+| eine Anweisung löscht alle Zeilen | 873 / 1.042 | 7.088 / 8.451 |
+| Dorf löschen (Kaskade) | 218 / 254 | 920 / 756 |
+
+Verbleibend: Innerhalb EINER Anweisung wächst der Aufwand über etwa 10.000 Zeilen eines Dorfes weiter
+überproportional (jede Zeile erhöht den Zähler der Kontozeile). Für heutige Dorfgrößen unkritisch;
+`01_vorher.sql` meldet die größte Zeilenzahl eines Dorfes.
+
 ## 4. Befunde am Bestand (nicht Teil dieser Änderung)
 
 - Der Kassengang ordnet Steuertage mit `created_at + make_interval(days => d)` – abhängig von der Sitzungszeitzone über
-  eine Zeitumstellung hinweg. 0188 rechnet mit festen 86.400 Sekunden. Unter UTC stimmen beide überein. **Offen:**
+  eine Zeitumstellung hinweg. 0191 rechnet mit festen 86.400 Sekunden. Unter UTC stimmen beide überein. **Offen:**
   Lovable bestätigt `SHOW timezone;` = UTC auf Live (Vorprüfung 01 prüft es).
 - Ein Überfall setzt einen negativen Stand auf null zurück. Unverändert übernommen (Entscheidung Stephan).
 
 ## 5. Tests
 
-`src/lib/variante-c.pg.test.ts` (49 Fälle, echtes PostgreSQL, vollständiges Schema aus allen Journal-Migrationen):
+`src/lib/variante-c.pg.test.ts` (56 Fälle, echtes PostgreSQL, vollständiges Schema aus allen Journal-Migrationen
+einschließlich 0188, 0189 und 0190, danach 0191):
 
 | Gruppe | Inhalt |
 |---|---|
-| S1–S7 | Schattenbeweis: Definitionsvergleich aller Funktionen mit/ohne 0188; keine bestehende Funktion nutzt Neues; Triggerreihenfolge je Tabelle und je INSERT/UPDATE/DELETE; Rücknahme stellt das Schema exakt wieder her, ist wiederholbar, als Folgemigration tauglich, Wiedereinspielen möglich; zweites Einspielen abgelehnt; Prüfpakete passen zur Datei |
-| D1–D2 | Differential gegen `village_balance` / `village_balance_walk` / `civic_cash_from` auf Zufallshistorien über alle zwölf Buchungswege – über die Trigger und über die Übernahme von Altbestand, jeweils mit rückdatierten Buchungen danach |
+| S1–S7 | Schattenbeweis: Vergleich aller Funktions- und Triggerdefinitionen mit/ohne 0191; keine bestehende Funktion nutzt Neues; Triggerreihenfolge je Tabelle und je INSERT/UPDATE/DELETE; Rücknahme stellt das Schema exakt wieder her und lässt 0189 unberührt (dessen Zustandsprüfung 32/32 vorher und nachher, Archiv, Weltstand, Schalter, Quarantäne, Steuerwächter); Rücknahme ist eine Anweisung, wiederholbar, Wiedereinspielen möglich; Wiederholungsschutz (zweiter Lauf tut nichts, Teilzustand bricht ab); Prüfpakete und Zustandsprüfung passen zur Datei |
+| D1–D3 | Differential gegen `village_balance` / `village_balance_walk` / `civic_cash_from` auf Zufallshistorien über alle zwölf Buchungswege – über die Trigger, über die Übernahme von Altbestand, und mit Straßen, Archiv und aufgegebenem Dorf; jeweils mit rückdatierten Buchungen danach |
 | T/G | Fälle der Gegenprüfung: Deckel, Truhenstufen, gleiche Zeitpunkte, Rückdatierung, Storno, Suffix-Minimum, Überfall-Untergrenze, zwei Dörfer |
-| U1–U5 | UPDATE und DELETE: `gifts`, `referrals` (Betrag, Zeitpunkt, Dorfzuordnungen, Löschen), die übrigen zehn Tabellen, Gebäudekäufe mit Fernwirkung, Aufgeben eines Dorfes – jeweils Sperren, Storno, Projektion |
+| U1–U5 | UPDATE und DELETE: `gifts`, `referrals`, neun weitere Tabellen, Gebäudekäufe mit Fernwirkung, Aufgeben eines Dorfes – Sperren, Storno, Projektion |
+| W1–W2 | Hochzeiten und Straßenarchiv: Vergangenheit behält den Bonus, Zukunft verliert ihn |
+| X1–X4 | Steuerquittungen: Triggerreihenfolge, `tax_receipts_book`, Ablehnung der alten Wege im strengen Modus, Weltstand, Handeingriff |
+| B1 | große Anweisungen: einmal je Anweisung gerechnet, nichts bleibt vorgemerkt |
 | I1–I2 | Idempotenz; Abbruch mitten in der Transaktion und Wiederanlauf |
 | P1–P6 | False Negatives der alten Probe; Prüffrequenz; fällige Probe ohne Befund |
-| K1–K3 | Schlüssel abgeleiteter Ereignisse; wann die Listen gelesen werden; rückwirkend entfallende Straße |
-| C1–C5 | Konkurrenz mit echten parallelen Verbindungen: ein Dorf, Gaben A↔B, erzwungene Fremdschlüssel-Verklemmung (alt verklemmt, neu nicht), gemischter Betrieb, Übernahme unter Last |
+| K1–K2 | Schlüssel abgeleiteter Ereignisse; wann die Listen gelesen werden |
+| C1–C6 | Konkurrenz mit echten parallelen Verbindungen: ein Dorf, Gaben A↔B, erzwungene Fremdschlüssel-Verklemmung (alt verklemmt, neu nicht), gemischter Betrieb, Übernahme unter Last, Aufgeben gegen Steuerbuchung (Restrisiko 3.6) |
 | R1 | Rechte |
 
 Ausführen: `BUILD_MAIL_TEST_PG=postgres://… npx vitest run src/lib/variante-c.pg.test.ts` (Sitzungszeitzone UTC setzt
 der Test selbst). Die Fachwächter sind in den Testdatenbanken abgeschaltet, damit Zeitpunkte und Beträge frei wählbar
-sind; Sperr- und Buchungs-Trigger von 0188 bleiben an (in Gruppe U zusätzlich die Aufräum-Trigger von 0159).
+sind. Eingeschaltet bleiben: die Trigger von 0191, der Steuerwächter und der Archiv-Trigger aus 0189, in Gruppe U die
+Aufräum-Trigger von 0159.
 
-Ergebnisse vom 04.12.2026, zweite Runde (lokales PostgreSQL 16, Server- und Sitzungszeitzone UTC; `main` a7aecfd):
+Ergebnisse vom 05.12.2026 (lokal; Server- und Sitzungszeitzone UTC; Basis `main` 132eb6d). Migrationsweg: jede
+Journal-Datei bis 0190 als eine Anweisung, danach 0191 (`full-schema.testkit.ts`); in `migration-atomar-…` Test D1
+zusätzlich über den installierten drizzle-Migrator.
 
-- `variante-c.pg.test.ts`: 49 von 49 bestanden.
-- Gesamte Suite (`npx vitest run` mit `BUILD_MAIL_TEST_PG`) auf dem Branch: 2.612 von 2.613 Tests bestanden; auf
-  unverändertem `main`: 2.563 von 2.564. Die Differenz sind genau die 49 neuen Fälle.
-- Der eine Fehlschlag besteht auf `main` ebenso: `paket-c.pg.test.ts` C-R („jede Rechteänderung … begründet“) vergleicht
-  die Rechte ohne 0161/0163 mit dem vollen Schema und meldet schon auf `main` 13 Objekte späterer Migrationen ohne
-  Eintrag im Änderungsverzeichnis. Mit 0188 kommen dessen neue Objekte hinzu (34). Nicht in diesem PR behoben, weil
-  der Test Paket C gilt und sein Verzeichnis eine eigene Entscheidung ist.
-- Gegenprobe: Die neuen Tests U1, U4 und U5 schlagen gegen die erste PR-Fassung der Migration fehl (die beiden in 3.4
-  beschriebenen Fehler) und bestehen gegen die jetzige.
-- `tsc --noEmit` ohne Befund; `eslint` für die neue Testdatei ohne Befund.
-- Prüfpakete lokal: 01 auf dem Stand ohne 0188 15/15 ok, 02 nach dem Einspielen 20/20 ok.
+| Lauf | PostgreSQL 16.15 (Ubuntu-Paket) | PostgreSQL 17.11 (Binärpaket `@embedded-postgres`) |
+|---|---|---|
+| `variante-c.pg.test.ts` | 56 von 56 | 56 von 56 |
+| gesamte Suite, Branch | 2.775 von 2.778 | 2.774 von 2.778 |
+| gesamte Suite, `main` | 2.719 von 2.722 | 2.718 von 2.722 |
+| Prüfpakete 01 vorher / 02 nachher / 04 Zustand | 17 von 17 / 22 von 22 / 34 von 34 | 17 von 17 / 22 von 22 / 34 von 34 |
+| Migration: erster Lauf, zweiter Lauf (tut nichts), Teilzustand (bricht ab), Rücknahme, Wiedereinspielen | bestanden | bestanden |
+
+Die Differenz zwischen Branch und `main` sind auf beiden Versionen genau die 56 Fälle dieser Datei. Alle Fehlschläge
+bestehen **auf `main` ebenso** und sind hier nicht angefasst:
+
+- `paket-c.pg.test.ts` C-R: Objekte späterer Migrationen ohne Eintrag im Änderungsverzeichnis (auf `main` 38; mit
+  0191 kommen dessen Objekte hinzu, 61).
+- `migration-atomar-0188-0189.pg.test.ts` F2 und D1: erwarten genau 190 Journal-Einträge bzw. drei registrierte
+  Migrationen; seit Commit 3154ba3 (0190) sind es auf `main` 191 bzw. vier.
+- nur auf 17.11: `g0-platzierung.pg.test.ts` M1 – eine Liste kommt in anderer Reihenfolge zurück (Sortierung der
+  Testdatenbank); Ursache nicht weiter untersucht.
+
+`tsc --noEmit` ohne Befund; `eslint` für die Testdatei ohne Befund.
 
 Nicht getestet / nicht ausführbar gewesen: keine Ausführung gegen Lab oder Live (kein Datenbankzugriff); keine
-Lastmessung unter realer Parallelität; Messwerte nur lokal. Wie Lovable Migrationen einspielt, ist nicht aus dem
-Repository belegbar (Abschnitt 6).
+Lastmessung unter realer Parallelität; Messwerte nur lokal; der Lovable-Migrationsworker selbst wurde nicht benutzt
+(Migrationsweg der Tests: jede Journal-Datei als eine Anweisung über eine Verbindung, wie `full-schema.testkit.ts`).
 
 ## 6. Einspielen und Rücknahme (Lovable, erst nach Freigabe)
 
-1. `docs/sql/0188/01_vorher.sql` (nur lesend) – jede `pruefung` muss `ok = true` zeigen.
-2. Migration `0188_variante_c_schattenbetrieb.sql` einspielen. Sie bricht ohne Wirkung ab, wenn eine Voraussetzung
-   nicht stimmt, und lässt sich nicht zweimal einspielen.
-3. `docs/sql/0188/02_nachher.sql` (nur lesend).
+Die Migrationsdatei ist **eine Anweisung** (ein `DO`-Block, der den eigentlichen Text ausführt) – unteilbar, auch wenn
+das ausführende Werkzeug keine Transaktion öffnet (Grund und Verfahren: PR #121). Wiederholungsschutz nach demselben
+Verfahren wie 0189: eine Zustandsabfrage vergleicht 34 Stellen mit ihrer erwarteten Fassung (2 Tabellen, 20 neue
+Funktionen, 4 Trigger, 8 umgestellte Funktionen). 34 passen → nichts tun; keine neue Stelle vorhanden → ausführen;
+alles andere → Abbruch mit Befund. Voraussetzung: 0188 und 0189 liegen vollständig vor (wird geprüft).
+
+1. `docs/sql/0191/01_vorher.sql` (nur lesend) – jede `pruefung` muss `ok = true` zeigen.
+2. Migration `0191_variante_c_schattenbetrieb.sql` einspielen (über den regulären Migrationsweg, als eine Anweisung).
+3. `docs/sql/0191/02_nachher.sql` (nur lesend); bei unklarem Ausgang jederzeit `docs/sql/0191/04_zustand.sql`
+   (nur lesend, dieselbe Abfrage wie in der Migration).
 4. Auf Lab zuerst; Live erst nach eigener Freigabe.
 5. Beobachtung: `select * from public.money_verify(<seed>)` liefert für ein Dorf keine Zeile, wenn Schatten und
    Bestand übereinstimmen.
 
 ### Rücknahme
 
-`docs/sql/0188/03_ruecknahme.sql`: entfernt die Trigger, stellt `tax_spend_lock` und die sieben Funktionen im Wortlaut
-wieder her (`FOR UPDATE`), legt `a_tax_spend_lock` wieder auf die fünf Ausgabentabellen und löscht die zwei neuen
-Tabellen samt Funktionen. Fachdaten werden nicht berührt; die Schattendaten gehen verloren (sie sind vollständig aus
-den Quellen ableitbar). Jede Anweisung ist wiederholbar. Tests S4/S6: Funktionen (Definition, Rechte, Eigentümer),
-Trigger und Tabellen sind danach identisch mit dem Schema ohne 0188; ein zweiter Lauf und ein Lauf in einer Datenbank
-ohne 0188 ändern nichts; 0188 lässt sich danach erneut einspielen.
+`docs/sql/0191/03_ruecknahme.sql` – ebenfalls **eine Anweisung**: entfernt die drei Trigger je Tabelle, stellt
+`tax_spend_lock` und die sieben Funktionen im Wortlaut wieder her (`FOR UPDATE`), legt `a_tax_spend_lock` wieder auf
+die fünf Ausgabentabellen und löscht die zwei neuen Tabellen samt Funktionen. Fachdaten werden nicht berührt; die
+Schattendaten gehen verloren (sie sind vollständig aus den Quellen ableitbar).
 
-Grenze: Das Skript gilt für den Schemastand von 0188. Ändert eine spätere Migration die Sperranweisung einer der
+**0189 bleibt unberührt.** Das Skript nennt kein Objekt aus 0188/0189 (Test S6 prüft den Text) und ändert keines
+(Test S4): Straßenarchiv mit Inhalt, Weltstand-Marken, `economy_sync_state.strict_since`, Quarantänen, Steuerwächter,
+`tax_receipts_book` und die Hochzeitsbuchungswege sind danach bitgleich; die Zustandsprüfung von 0189 meldet vorher
+wie nachher 32 von 32; eine direkte Steuerquittung wird weiter mit „server outdated“ verweigert, der geprüfte Weg
+bucht. Reihenfolge bei mehreren Rücknahmen: erst 0191, dann – falls überhaupt – 0189 nach dessen eigenen Skripten.
+
+Wiederholbar: ein zweiter Lauf und ein Lauf in einer Datenbank ohne 0191 ändern nichts; 0191 lässt sich danach erneut
+einspielen (Test S6).
+
+Grenze: Das Skript gilt für den Schemastand von 0191. Ändert eine spätere Migration die Sperranweisung einer der
 sieben Funktionen, bricht es mit Meldung ab und muss angepasst werden.
 
 ### Rücknahme und Drizzle-Journal
@@ -250,25 +357,25 @@ sieben Funktionen, bricht es mit Meldung ab und muss angepasst werden.
 ein, deren `when` im Journal größer ist. Hashes werden geschrieben, aber nicht verglichen. Es gibt keine
 Rückwärtsmigration.
 
-Daraus folgt für einen bereits eingetragenen Lauf von 0188 auf Lab oder Live:
+Daraus folgt für einen bereits eingetragenen Lauf von 0191 auf Lab oder Live:
 
-1. **Den Journal-Eintrag nie löschen oder ändern.** Ist 0188 der jüngste Eintrag und wird er gelöscht, spielt der
-   nächste Migrationslauf 0188 stillschweigend wieder ein. Ist er nicht der jüngste, bewirkt das Löschen nichts, außer
+1. **Den Journal-Eintrag nie löschen oder ändern.** Ist 0191 der jüngste Eintrag und wird er gelöscht, spielt der
+   nächste Migrationslauf 0191 stillschweigend wieder ein. Ist er nicht der jüngste, bewirkt das Löschen nichts, außer
    dass das Journal nicht mehr zeigt, was gelaufen ist.
 2. **Sofortmaßnahme (Störung):** Lovable führt `03_ruecknahme.sql` von Hand aus. Die Datenbank ist danach auf dem Stand
-   ohne 0188; der Journal-Eintrag bleibt stehen. Folgemigrationen laufen normal weiter (ihr `when` ist größer).
+   ohne 0191; der Journal-Eintrag bleibt stehen. Folgemigrationen laufen normal weiter (ihr `when` ist größer).
    In diesem Zwischenstand weicht die Datenbank vom Repository ab – eine neu aus dem Repository gebaute Datenbank
-   hätte 0188. Deshalb folgt Schritt 3.
-3. **Dauerhaft und nachvollziehbar – Rücknahme als Folgemigration:** Der Inhalt von `03_ruecknahme.sql` ohne die Zeilen
-   `BEGIN;`/`COMMIT;` wird als neue Migration mit der nächsten Nummer und größerem `when` ins Repository gelegt (eigener
+   hätte 0191. Deshalb folgt Schritt 3.
+3. **Dauerhaft und nachvollziehbar – Rücknahme als Folgemigration:** `03_ruecknahme.sql` wird unverändert (eine
+   Anweisung) als neue Migration mit der nächsten Nummer und größerem `when` ins Repository gelegt (eigener
    PR, eigene Freigabe). Auf einer Datenbank, in der Schritt 2 schon lief, ändert sie nichts; auf jeder anderen nimmt
-   sie 0188 zurück; eine neu gebaute Datenbank durchläuft 0188 und die Rücknahme und endet auf demselben Stand. Das
+   sie 0191 zurück; eine neu gebaute Datenbank durchläuft 0191 und die Rücknahme und endet auf demselben Stand. Das
    Journal bleibt lückenlos und nur anfügend. Ohne Störung kann Schritt 2 entfallen.
-4. **Wieder einspielen:** als weitere neue Migration mit neuer Nummer (Inhalt von 0188). Die Sperre gegen doppeltes
+4. **Wieder einspielen:** als weitere neue Migration mit neuer Nummer (Inhalt von 0191). Die Sperre gegen doppeltes
    Einspielen prüft das Vorhandensein der Tabellen, nicht das Journal, und lässt das nach einer Rücknahme zu (Test S6).
-   Nicht: die Datei 0188 von Hand erneut ausführen – dann stünde im Journal ein Lauf, in der Datenbank zwei.
+   Nicht: die Datei 0191 von Hand erneut ausführen – dann stünde im Journal ein Lauf, in der Datenbank zwei.
 5. **Nachweis:** `02_nachher.sql` zeigt nach einer Rücknahme erwartungsgemäß Fehlschläge; `01_vorher.sql` zeigt bis auf
-   die Journal-Zeile („0188 noch nicht im Journal“ = false, weil der Eintrag bewusst stehen bleibt) wieder alles ok.
+   die Journal-Zeile („0191 noch nicht im Journal“ = false, weil der Eintrag bewusst stehen bleibt) wieder alles ok.
 
 **Nicht verifiziert:** Ob Lovables Einspielweg genau der drizzle-Migrator ist. Das Live-Journal trägt nach den
 früheren Prüfpaketen Hash und Zeitstempel im drizzle-Format; ob Lovable zusätzlich Hashes vergleicht, ist aus dem
@@ -277,7 +384,16 @@ richtig, weil er nur anfügt.
 
 ## 7. Offene Risiken
 
-- Erste Berührung eines großen Dorfs übernimmt dessen ganze Historie in der Transaktion der Buchung (einmalig).
-- Einnahmen nehmen jetzt die Dorfsperre: kurze Wartezeiten bei gleichzeitigen Vorgängen desselben Dorfs sind möglich.
-- Ein Fehler in den neuen Triggern würde die auslösende Buchung abbrechen – der Schatten ist nicht fehlerisoliert.
-  Das ist gewollt (kein stilles Auseinanderlaufen), aber der Hauptgrund, zuerst auf Lab zu beobachten.
+- **Sperrreihenfolge (3.6):** Dorf aufgeben gegen gleichzeitige Steuerbuchung desselben Dorfes – neu durch 0191,
+  selten, von PostgreSQL erkannt (eine Seite scheitert und ist wiederholbar). Entscheidung Stephan.
+- **Nicht fehlerisoliert:** Ein Fehler in den neuen Triggern bricht die auslösende Buchung ab – auch eine
+  Steuerbuchung über `tax_receipts_book` oder das Aufgeben eines Dorfes. Gewollt (kein stilles Auseinanderlaufen),
+  aber der Hauptgrund, zuerst auf Lab zu beobachten.
+- **Erste Berührung** eines großen Dorfs übernimmt dessen ganze Historie in der Transaktion der Buchung (einmalig).
+- **Einnahmen und Steuerquittungen nehmen jetzt die Dorfsperre:** kurze Wartezeiten bei gleichzeitigen Vorgängen
+  desselben Dorfs sind möglich.
+- **Sehr große Anweisungen** (über etwa 10.000 Zeilen eines Dorfes) werden überproportional langsamer (3.7).
+- **Nicht gegen Lab/Live und nicht über den Lovable-Migrationsworker getestet;** 17.11 lokal mit einem Binärpaket,
+  nicht mit der Produktionsinstallation (Erweiterungen, Rollen und Einstellungen dort können abweichen).
+- Die Messwerte in 3.1 stammen vom 04.12. (vor der Umstellung auf das Rechnen je Anweisung); die Größenordnung der
+  Probe gilt weiter, die Buchungszeiten stehen aktuell in 3.7.

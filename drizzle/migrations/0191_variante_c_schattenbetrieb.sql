@@ -1,19 +1,171 @@
+-- Migration 0191 in der Form EINER Anweisung (atomare Fassung, wie 0188 und 0189).
+--
 -- Variante C, Migration A – SCHATTENBETRIEB (vorbereitet, NICHT eingespielt bis zur Freigabe durch Stephan).
--- Notizen, Prüfpaket und Rücknahme: docs/variante-c-schattenbetrieb.md, docs/sql/0188. Tests: src/lib/variante-c.pg.test.ts.
+-- Zwischen den beiden Textmarken der EXECUTE-Zeile steht der eigentliche Migrationstext
+-- (SHA-256 des eingebetteten Textes: a7bcd5317082d6ee2a50640aa9f1d73eb59c973c3dde2d269e42e3b39a0609f0).
+-- Eine DO-Anweisung ist in PostgreSQL unteilbar: Jeder Fehler – auch ein Zeitlimit oder ein beendetes Backend – nimmt
+-- alles zurück, was sie getan hat, unabhängig davon, ob das ausführende Werkzeug eine Transaktion öffnet. Der Block hat
+-- bewusst keinen EXCEPTION-Teil: Fehler der eingebetteten Migration werden unverändert weitergegeben.
+-- Diese Datei NICHT in mehrere Anweisungen teilen und keine Trennmarke des Migrationswerkzeugs einfügen.
+-- Die Registrierung im Migrationsregister übernimmt das Werkzeug wie bei jeder Migration.
+--
+-- Reihenfolge: 0188 (Steingrube) und 0189 (Straßenarchiv, Wirtschaftsintegrität) müssen vollständig vorliegen.
+-- Wiederholungsschutz: 0191 hinterlässt 34 Stellen (2 Tabellen, 20 neue Funktionen, 4 Trigger – davon der Sperr-Trigger
+-- a_tax_spend_lock umgestellt von fünf auf zwölf Tabellen –, 8 umgestellte Funktionen). Die Abfrage "pruef" vergleicht
+-- jede Stelle mit ihrer erwarteten FASSUNG, nach demselben Verfahren wie 0189: Funktionen über vollständige Signatur,
+-- Eigenschaften, Rechte und den MD5 ihres Quelltextes; Trigger über Tabellen, Funktion, Art, Zustand und vollständige
+-- Definition; Tabellen über Spalten, Constraints, Indizes, Zeilensicherheit, Richtlinien und Rechte. Dieselbe Abfrage
+-- steht wortgleich in docs/sql/0191/04_zustand.sql. Sie läuft mit leerem search_path.
+--   34 passen                              -> bereits vollständig in der erwarteten Fassung: nichts tun
+--   34 fehlen (keine neue Stelle vorhanden) -> ausführen (die acht umzustellenden Funktionen prüft der eingebettete
+--                                              Text einzeln gegen den MD5 ihres Rumpfs und bricht bei Abweichung ab)
+--   alles andere                             -> Abbruch mit Befund; nichts ausgeführt
+-- Nach der Ausführung müssen alle 34 Stellen passen, sonst wird alles zurückgenommen.
+DO $samenland_0191_atomar$
+DECLARE
+  pruef CONSTANT text := $samenland_0191_pruef$
+WITH soll(art, stelle, soll) AS (VALUES
+  ('tabelle', 'village_accounts', '98a306e151e975591cc2070090cf105f'),
+  ('tabelle', 'village_money_events', '3d83b025978b485aec77cc3ffb8ea3aa'),
+  ('funktion', 'civic_cash_from_v2(uuid,timestamp with time zone)', 'sql|f|s|t|f|integer|search_path=public|44c6cf3858d8a6ca46265720cc485500|001|1'),
+  ('funktion', 'money_balance_at(uuid,timestamp with time zone)', 'sql|f|s|t|f|integer|search_path=public|711325f6959f781ec1b65bc77f805ac9|001|1'),
+  ('funktion', 'money_book()', 'plpgsql|f|v|t|f|trigger|search_path=public|e4df4a3163e1a054a50c601da973f306|001|1'),
+  ('funktion', 'money_check_interval()', 'sql|f|i|f|f|interval|search_path=public|75fa557ef13ab8667b579d40c38717a9|001|1'),
+  ('funktion', 'money_early(text,jsonb)', 'plpgsql|f|s|t|t|uuid|search_path=public|f7b312810ec7c70900c336e0dbd0640e|001|1'),
+  ('funktion', 'money_fingerprint(uuid,boolean)', 'sql|f|s|t|t|record|search_path=public|9399c722df1d72b171b74219b1cd7709|001|1'),
+  ('funktion', 'money_flush()', 'plpgsql|f|v|t|f|trigger|search_path=public|9973fdb3e1855296b61f140794c31f4d|001|1'),
+  ('funktion', 'money_import(uuid)', 'plpgsql|f|v|t|f|integer|search_path=public|63361e35002f978be4ba07cd17252ee1|001|1'),
+  ('funktion', 'money_in_step(uuid)', 'sql|f|s|t|f|boolean|search_path=public|5453267404b8353f99b13e78dd9ab293|001|1'),
+  ('funktion', 'money_lock(uuid,uuid)', 'plpgsql|f|v|t|f|void|search_path=public|654c711083524afc8ff62be168fee84c|001|1'),
+  ('funktion', 'money_project(uuid,timestamp with time zone)', 'plpgsql|f|v|t|f|integer|search_path=public|d4b63dacda3d21a1fb2f2e7c24ebcd26|001|1'),
+  ('funktion', 'money_put(uuid,text,text,timestamp with time zone,integer,integer)', 'plpgsql|f|v|t|f|timestamp with time zone|search_path=public|16d68ca59455a0f127abdb78d3dbae83|001|1'),
+  ('funktion', 'money_roads_mark(uuid)', 'sql|f|s|t|f|bigint|search_path=public|e4f6e3804444adccf8e26f483be7a955|001|1'),
+  ('funktion', 'money_rows(text,jsonb)', 'plpgsql|f|s|t|t|record|search_path=public|ff5a595ae0da4273af0ea9a2340f6dee|001|1'),
+  ('funktion', 'money_settle(uuid)', 'plpgsql|f|v|t|f|integer|search_path=public|137400669c81371c73503403da20aa9f|001|1'),
+  ('funktion', 'money_since()', 'sql|f|i|f|f|timestamp with time zone|search_path=public|cf94e816ccefac05f7c2583675fffcd3|001|1'),
+  ('funktion', 'money_sync_derived(uuid)', 'plpgsql|f|v|t|f|timestamp with time zone|search_path=public|fcbcf5db767c504e8d4c1da70ead3d9f|001|1'),
+  ('funktion', 'money_verify(uuid)', 'plpgsql|f|s|t|t|record|search_path=public|4ed563151a45e8000e3ab247d01b1c4c|001|1'),
+  ('funktion', 'money_void(uuid,text,text)', 'plpgsql|f|v|t|f|timestamp with time zone|search_path=public|6325beaa5f5f9686463270aa511f7637|001|1'),
+  ('funktion', 'village_money_events_keep()', 'plpgsql|f|v|f|f|trigger|search_path=public|39401447314953729ad1b72f15db4ebc|001|1'),
+  ('umtrigger', 'a_tax_spend_lock', 'building_moves|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.building_moves FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / encounters|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.encounters FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / gifts|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.gifts FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / market_sales|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.market_sales FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / princely_tasks|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.princely_tasks FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / purchases|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.purchases FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / quest_claims|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.quest_claims FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / referrals|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.referrals FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / tax_receipts|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.tax_receipts FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / twin_works|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.twin_works FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / village_visits|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.village_visits FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f / wonder_finds|31|O|CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR DELETE OR UPDATE ON public.wonder_finds FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()|0|||f|f|f|f|-|-|f'),
+  ('trigger', 'zz_money_book', 'building_moves|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.building_moves FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / encounters|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.encounters FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / gifts|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.gifts FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / market_sales|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.market_sales FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / princely_tasks|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.princely_tasks FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / purchases|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.purchases FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / quest_claims|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.quest_claims FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / referrals|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.referrals FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / tax_receipts|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.tax_receipts FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / twin_works|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.twin_works FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / village_visits|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.village_visits FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / wonder_finds|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.wonder_finds FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f'),
+  ('trigger', 'zz_money_flush', 'building_moves|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.building_moves FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / encounters|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.encounters FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / gifts|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.gifts FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / market_sales|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.market_sales FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / princely_tasks|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.princely_tasks FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / purchases|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.purchases FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / quest_claims|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.quest_claims FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / referrals|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.referrals FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / tax_receipts|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.tax_receipts FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / twin_works|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.twin_works FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / village_visits|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.village_visits FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / wonder_finds|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.wonder_finds FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f'),
+  ('trigger', 'village_money_events_keep', 'village_money_events|t|19|O|CREATE TRIGGER village_money_events_keep BEFORE UPDATE ON public.village_money_events FOR EACH ROW EXECUTE FUNCTION public.village_money_events_keep()|0|||f|f|f|f|-|-|f'),
+  ('umstellung', 'tax_spend_lock()', 'plpgsql|f|v|t|f|trigger|search_path=public|b78950df8206da8f3cc4af18367ed862|-|1'),
+  ('umstellung', 'resource_ledger_guard()', 'plpgsql|f|v|t|f|trigger|search_path=public|9c9c3b76ad1bd87c58b20924e2f9ecd8|-|1'),
+  ('umstellung', 'ratsbuch_refresh_at(uuid,date)', 'plpgsql|f|v|t|f|integer|search_path=public|67b59cb8b48c5739ca8c270b4dd8620e|-|1'),
+  ('umstellung', 'civic_open(uuid,text,integer)', 'plpgsql|f|v|t|f|jsonb|search_path=public|115f5d346e3987388d3821de5e98877a|-|1'),
+  ('umstellung', 'resource_refresh_try(uuid,date)', 'plpgsql|f|v|t|f|text|search_path=public|d73a7834c58d13aac21d7a9c4b361051|-|1'),
+  ('umstellung', 'civic_raise_budget_v2(uuid,text,integer,integer)', 'plpgsql|f|v|t|f|jsonb|search_path=public|ba40811f43002bd9e5b9e8c68978e9a0|-|1'),
+  ('umstellung', 'stift_enter(uuid,text,integer)', 'plpgsql|f|v|t|f|uuid|search_path=public|3ec3198e7b96df40adf30d1802486c10|-|1'),
+  ('umstellung', 'civic_place(uuid,text)', 'plpgsql|f|v|t|f|jsonb|search_path=public|5a585c649f5db349b219ebcb2687fd26|-|1')
+), ist AS (
+  SELECT s.art, s.stelle, s.soll, CASE
+    -- Funktion: vollständige Signatur, Sprache, Flüchtigkeit, SECURITY DEFINER, Rückgabe, Einstellungen, Quelltext (MD5),
+    -- Ausführungsrechte (anon, authenticated, service_role; nur bei neuen Funktionen) und Zahl gleichnamiger Funktionen
+    WHEN s.art IN ('funktion', 'umstellung') THEN coalesce(
+      (SELECT concat_ws('|', l.lanname, p.prokind, p.provolatile, p.prosecdef, p.proretset, format_type(p.prorettype, NULL),
+                        coalesce(array_to_string(p.proconfig, ','), '-'), md5(p.prosrc),
+                        CASE WHEN s.art = 'funktion' THEN concat(has_function_privilege('anon', p.oid, 'EXECUTE')::integer,
+                               has_function_privilege('authenticated', p.oid, 'EXECUTE')::integer,
+                               has_function_privilege('service_role', p.oid, 'EXECUTE')::integer) ELSE '-' END,
+                        (SELECT count(*) FROM pg_proc o WHERE o.pronamespace = p.pronamespace AND o.proname = p.proname))
+         FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang WHERE p.oid = to_regprocedure('public.' || s.stelle)),
+      (SELECT 'andere Signatur: ' || string_agg(pg_get_function_identity_arguments(o.oid), ' / ' ORDER BY o.oid)
+         FROM pg_proc o WHERE o.pronamespace = 'public'::regnamespace AND o.proname = split_part(s.stelle, '(', 1) HAVING count(*) > 0))
+    -- Trigger: Tabelle, Triggerfunktion public.<name>(), Art (Zeitpunkt und Ereignisse), eingeschaltet, die VOLLSTÄNDIGE
+    -- Definition (pg_get_triggerdef: Zeitpunkt, Ereignisse, Spaltenliste, Zeile/Anweisung, Übergangstabellen,
+    -- WHEN-Bedingung im Wortlaut, Funktion, Argumente) und die Katalogfelder dazu: Zahl und Inhalt der Argumente,
+    -- Spaltenliste, WHEN vorhanden, Constraint-Trigger, aufschiebbar, Übergangstabellen, Eltern-Trigger; nirgends ein zweiter
+    WHEN s.art IN ('trigger', 'umtrigger') THEN
+      (SELECT string_agg(concat_ws('|', c.relname, t.tgfoid = to_regprocedure('public.' || s.stelle || '()'), t.tgtype, t.tgenabled,
+                           pg_get_triggerdef(t.oid), t.tgnargs, encode(t.tgargs, 'hex'), t.tgattr::text,
+                           t.tgqual IS NOT NULL, t.tgconstraint <> 0, t.tgdeferrable, t.tginitdeferred,
+                           coalesce(t.tgoldtable::text, '-'), coalesce(t.tgnewtable::text, '-'), t.tgparentid <> 0), ' / ' ORDER BY c.relname)
+         FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+        WHERE NOT t.tgisinternal AND c.relnamespace = 'public'::regnamespace AND t.tgname = s.stelle)
+    -- Tabelle, als ein MD5 über: Spalten (Name, Typ, NOT NULL, vollständiger Vorgabe-Ausdruck, Identität, berechnet),
+    -- Constraints (Name, Art, vollständige Definition einschließlich CHECK-Ausdruck und Fremdschlüsselziel),
+    -- vollständige Indexdefinitionen (mit Ausdrücken und Prädikaten), Zeilensicherheit, Richtlinien (Befehl, Rollen,
+    -- USING- und WITH-CHECK-Ausdruck), Tabellenrechte von anon, authenticated, service_role.
+    -- Die Ausdrücke werden mit leerem search_path ausgegeben (alle Namen schemaqualifiziert); der Aufrufer stellt ihn ein.
+    WHEN s.art = 'tabelle' THEN
+      (SELECT md5(concat_ws(E'\n', c.relkind, c.relrowsecurity, c.relforcerowsecurity,
+           coalesce((SELECT string_agg(concat_ws(':', a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
+                              coalesce((SELECT pg_get_expr(d.adbin, d.adrelid) FROM pg_attrdef d WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum), '-'),
+                              a.attidentity, a.attgenerated), E'\n' ORDER BY a.attnum)
+                       FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped), '-'),
+           coalesce((SELECT string_agg(concat_ws(':', k.conname, k.contype, pg_get_constraintdef(k.oid)), E'\n' ORDER BY k.conname)
+                       FROM pg_constraint k WHERE k.conrelid = c.oid), '-'),
+           coalesce((SELECT string_agg(concat_ws(':', i.indisvalid, pg_get_indexdef(i.indexrelid)), E'\n' ORDER BY ic.relname)
+                       FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid WHERE i.indrelid = c.oid), '-'),
+           coalesce((SELECT string_agg(concat_ws(':', pl.polname, pl.polcmd, pl.polpermissive,
+                              (SELECT coalesce(string_agg(CASE WHEN r.o = 0 THEN 'public' ELSE pg_get_userbyid(r.o) END, '+' ORDER BY 1), '-') FROM unnest(pl.polroles) r(o)),
+                              coalesce(pg_get_expr(pl.polqual, pl.polrelid), '-'), coalesce(pg_get_expr(pl.polwithcheck, pl.polrelid), '-')), E'\n' ORDER BY pl.polname)
+                       FROM pg_policy pl WHERE pl.polrelid = c.oid), '-'),
+           (SELECT string_agg(concat(r.n, '=', has_table_privilege(r.n, c.oid, 'SELECT')::integer, has_table_privilege(r.n, c.oid, 'INSERT')::integer,
+                              has_table_privilege(r.n, c.oid, 'UPDATE')::integer, has_table_privilege(r.n, c.oid, 'DELETE')::integer), ',' ORDER BY r.n)
+              FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) r(n))))
+         FROM pg_class c WHERE c.oid = to_regclass('public.' || s.stelle))
+    END AS ist
+  FROM soll s
+)
+SELECT count(*) FILTER (WHERE i.ist IS NOT DISTINCT FROM i.soll)::integer AS passt,
+       count(*) FILTER (WHERE i.ist IS NULL OR (i.art IN ('umstellung', 'umtrigger') AND i.ist IS DISTINCT FROM i.soll))::integer AS fehlt,
+       count(*) FILTER (WHERE i.ist IS NOT NULL AND i.ist IS DISTINCT FROM i.soll AND i.art NOT IN ('umstellung', 'umtrigger'))::integer AS weicht_ab,
+       count(*)::integer AS erwartet,
+       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art IN ('umstellung', 'umtrigger') THEN ' nicht in der Fassung von 0191'
+                             ELSE ' weicht ab' END, '; ' ORDER BY i.art, i.stelle) FILTER (WHERE i.ist IS DISTINCT FROM i.soll), '-') AS befund
+  FROM ist i
+$samenland_0191_pruef$;
+  preise integer[];
+  suchpfad text;
+  passt integer; fehlt integer; weicht_ab integer; erwartet integer; befund text;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
+  PERFORM set_config('lock_timeout', '5s', true);
+  -- Reihenfolge: 0188 muss vollständig eingespielt sein (alle sechs Prüfpreise); 0189 prüft der eingebettete Text
+  preise := ARRAY[public.move_price('steingrube'), public.move_price('herbs'), public.move_price('backhaus'), public.move_price('school'), public.move_price('belfry1'), public.move_price('rank2')];
+  IF preise <> ARRAY[50, 20, 50, 100, 150, NULL]::integer[] THEN
+    RAISE EXCEPTION '0191: Migration 0188 liegt nicht vollständig vor (steingrube, herbs, backhaus, school, belfry1, rank2 = %) – nichts ausgeführt', preise;
+  END IF;
+  suchpfad := current_setting('search_path');
+  PERFORM set_config('search_path', '', true);
+  EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;
+  PERFORM set_config('search_path', suchpfad, true);
+  IF erwartet <> 34 THEN RAISE EXCEPTION '0191: die Zustandsprüfung umfasst % statt 34 Stellen', erwartet; END IF;
+  IF passt = 34 THEN
+    RAISE NOTICE '0191: bereits vollständig in der erwarteten Fassung eingespielt (34 von 34) – nichts zu tun';
+    RETURN;
+  END IF;
+  IF fehlt <> 34 THEN
+    RAISE EXCEPTION '0191: TEILZUSTAND ODER ABWEICHUNG – % von 34 Stellen in der erwarteten Fassung, % fehlen, % weichen ab. Nichts ausgeführt, nichts reparieren, melden. Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
+  END IF;
+  EXECUTE $samenland_0191_text$-- Variante C, Migration A – SCHATTENBETRIEB (vorbereitet, NICHT eingespielt bis zur Freigabe durch Stephan).
+-- Notizen, Prüfpaket und Rücknahme: docs/variante-c-schattenbetrieb.md, docs/sql/0191. Tests: src/lib/variante-c.pg.test.ts.
 --
 -- Was diese Migration tut: Sie führt neben dem bestehenden Kassengang eine Ereignisliste je Dorf (village_money_events)
 -- und einen daraus projizierten Kontostand (village_accounts). Trigger auf den zwölf Geldtabellen buchen jede Änderung mit.
 -- Was sie NICHT tut: Kein bestehender Wächter und keine bestehende Lesefunktion liest die neuen Tabellen. village_balance,
 -- village_balance_walk, civic_cash_from, wedding_money_check und alle Guards rechnen unverändert wie zuvor. Es gibt keinen
--- neuen Client-Aufrufweg (keine Marktfunktion, kein Geschenk-RPC). Die Umschaltung der Lesewege ist eine eigene, spätere
--- Migration mit eigener Freigabe.
+-- neuen Client-Aufrufweg (keine Marktfunktion, keine Reservierung, kein Geschenk-RPC). Die Umschaltung der Lesewege ist
+-- eine eigene, spätere Migration mit eigener Freigabe.
 --
--- Zwei Änderungen am bestehenden Verhalten, beide ohne Wirkung auf Spielregeln:
+-- Änderungen am bestehenden Verhalten, alle ohne Wirkung auf Spielregeln:
 --   1. Die Dorfsperre (seeds-Zeile) wird in tax_spend_lock und sieben weiteren Funktionen von FOR UPDATE auf
 --      FOR NO KEY UPDATE umgestellt. Der gegenseitige Ausschluss der Buchungen eines Dorfes bleibt gleich; die Sperre
 --      kollidiert aber nicht mehr mit Fremdschlüsselprüfungen (gegenseitige Gaben verklemmten sich bisher).
---   2. Der Sperr-Trigger a_tax_spend_lock liegt jetzt auch auf den Einnahmetabellen und sperrt bei gifts und referrals
---      beide Dörfer in fester Reihenfolge.
+--   2. Der Sperr-Trigger a_tax_spend_lock liegt jetzt auf allen zwölf Geldtabellen (auch Einnahmen und Steuerquittungen),
+--      für INSERT, UPDATE und DELETE, und sperrt bei gifts und referrals beide Dörfer in fester Reihenfolge. Ein UPDATE,
+--      das kein Geld bewegt, sperrt nichts.
+--   3. Je Tabelle ein Zeilen-Trigger zz_money_book (bucht die Ereignisse) und ein Anweisungs-Trigger zz_money_flush
+--      (rechnet jedes berührte Dorf einmal je Anweisung neu).
+--
+-- Verhältnis zu 0189 (Straßenarchiv, Wirtschaftsintegrität): nichts daran wird geändert. Der Steuerwächter
+-- tax_receipts_sync_guard feuert nach a_tax_spend_lock (Namensreihenfolge) und vor zz_money_book; verweigert er, wird
+-- nichts gebucht. tax_receipts_book bucht wie bisher; der Schatten liest seine Zeilen über die Trigger mit. Mitgiften
+-- kommen aus village_wedding_list und damit aus village_civic_wealth, das seit 0189 archivierte Straßen bis zu ihrer
+-- Löschgrenze mitzählt: bereits entstandene Hochzeitsereignisse behalten ihren Straßenbonus, spätere nicht.
 --
 -- Grundsatz: Die Fachtabellen (purchases, encounters, gifts, …) bleiben die Quelle der Geschäftsvorfälle. Die Eingangsdaten
 -- eines Ereignisses sind unveränderlich; net und balance_after sind eine reine, jederzeit neu berechenbare Projektion
@@ -21,13 +173,20 @@
 -- ein Storno nimmt ein Ereignis aus der Rechnung, die Projektion wird ab dem frühesten betroffenen Zeitpunkt neu gerechnet.
 -- Die Überfall-Untergrenze bleibt wie im Bestand: ein Verlust kann die Kasse auf null bringen, nie darunter.
 --
--- Wiederholbar: bricht früh ab, wenn die Tabellen schon bestehen (siehe erste Anweisung).
+-- Dieser Text steht eingebettet in der einen Anweisung der Migrationsdatei; den Wiederholungsschutz trägt der Rahmen.
 
 DO $do$ BEGIN
-  IF to_regclass('public.village_money_events') IS NOT NULL THEN RAISE EXCEPTION 'Variante C (0188) ist in dieser Datenbank bereits eingespielt'; END IF;
+  IF to_regclass('public.village_money_events') IS NOT NULL THEN RAISE EXCEPTION 'Variante C (0191) ist in dieser Datenbank bereits eingespielt'; END IF;
   IF to_regprocedure('public.village_balance_walk(uuid,timestamptz,timestamptz)') IS NULL OR to_regprocedure('public.village_raid_list(uuid,timestamptz,timestamptz)') IS NULL
      OR to_regprocedure('public.village_wedding_list(uuid,timestamptz,text[])') IS NULL OR to_regprocedure('public.village_balance_legacy(uuid,timestamptz)') IS NULL THEN
-    RAISE EXCEPTION 'Variante C (0188): Voraussetzung fehlt (Kassengang 0118 / Hochzeitsliste / Überfallliste / Altbestand)'; END IF;
+    RAISE EXCEPTION 'Variante C (0191): Voraussetzung fehlt (Kassengang 0118 / Hochzeitsliste / Überfallliste / Altbestand)'; END IF;
+  -- 0189 (Straßenarchiv, Weltstand-Marke, geprüfte Buchungswege) muss vorliegen: der Schatten liest die Hochzeitsliste
+  -- des Bestands, die seit 0189 das Archiv mitzählt, und die Weltstand-Marke
+  IF to_regclass('public.road_archive') IS NULL OR to_regclass('public.village_world_rev') IS NULL
+     OR to_regprocedure('public.tax_receipts_book(uuid,jsonb,bigint)') IS NULL OR to_regprocedure('public.economy_sync_strict()') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.tax_receipts'::regclass AND t.tgname = 'tax_receipts_sync_guard' AND NOT t.tgisinternal)
+     OR position('road_archive' in pg_get_functiondef('public.village_civic_wealth(uuid,timestamptz)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'Variante C (0191): Migration 0189 (Straßenarchiv, Wirtschaftsintegrität) liegt nicht vollständig vor'; END IF;
 END $do$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -41,7 +200,9 @@ CREATE TABLE public.village_accounts (
   imported_at     timestamptz,                         -- Altbestand übernommen (money_import)
   derived_through timestamptz,                         -- Überfälle und Mitgiften bis hierhin abgeglichen
   derived_next    timestamptz,                         -- frühester Zeitpunkt, zu dem ein weiterer Überfall oder eine weitere Mitgift fällig wird
-  roads_seen      integer,                             -- Zahl der Straßenentscheidungen des Dorfes beim letzten Abgleich (gehen in die Mitgift ein)
+  roads_seen      bigint,                              -- Straßenmarke beim letzten Abgleich (money_roads_mark: Entscheidungen und Weltstand aus 0189)
+  dirty_from      timestamptz,                         -- innerhalb einer Anweisung: ab hier ist die Projektion neu zu rechnen (money_flush leert das)
+  derive_dirty    boolean NOT NULL DEFAULT false,      -- innerhalb einer Anweisung: Mitgiften/Überfälle/Eröffnungswert sind neu zu lesen
   opening_dirty   boolean NOT NULL DEFAULT false,      -- Eröffnungswert muss neu gelesen werden
   checked_at      timestamptz,                         -- letzte vollständige Abgleichsprobe (money_in_step + Eröffnungswert)
   updated_at      timestamptz NOT NULL DEFAULT now()
@@ -70,6 +231,7 @@ CREATE UNIQUE INDEX village_money_events_live_key ON public.village_money_events
 -- Reihenfolge des Kassengangs (ORDER BY t, r, k in 0118)
 CREATE INDEX village_money_events_order ON public.village_money_events (seed_id, occurred_at, rank, event_key) WHERE voided_at IS NULL;
 
+CREATE INDEX village_accounts_dirty ON public.village_accounts (seed_id) WHERE dirty_from IS NOT NULL OR derive_dirty;
 ALTER TABLE public.village_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.village_money_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.village_accounts, public.village_money_events FROM PUBLIC, anon, authenticated;
@@ -256,6 +418,12 @@ END $$;
 
 -- Abgeleitete Ereignisse (keine Zeilen im Bestand): Eröffnung, Mitgiften, Überfälle. Vollständiger Abgleich gegen die
 -- unveränderten Bestandsfunktionen village_balance_legacy / village_wedding_list / village_raid_list.
+-- Straßenmarke eines Dorfes: Zahl seiner Straßenentscheidungen und die Weltstand-Marke aus 0189 (steigt bei jeder
+-- Straßenlöschung, die das Dorf betrifft). Ändert sich eines von beiden, liest der Abgleich die Listen neu.
+CREATE FUNCTION public.money_roads_mark(_seed uuid) RETURNS bigint LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT (SELECT count(*) FROM public.first_roads fr WHERE fr.seed_id = _seed OR fr.target_id = _seed)
+       + 1000000 * coalesce((SELECT v.rev FROM public.village_world_rev v WHERE v.seed_id = _seed), 0) $$;
+
 CREATE FUNCTION public.money_sync_derived(_seed uuid) RETURNS timestamptz LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE hit timestamptz; h timestamptz; r record; a record; n timestamptz := now(); keys text[];
 BEGIN
@@ -264,10 +432,13 @@ BEGIN
   -- Noch nichts fällig: der nächste Überfall und die nächste Mitgift stehen fest, sobald ihr Vorgänger eingetreten ist
   -- (Überfälle sind ein reiner Kalender; der Abstand zur nächsten Hochzeit wird zum Zeitpunkt der vorigen berechnet).
   -- Ein Kauf von jetzt kann nur spätere Ereignisse ändern. So liest eine gewöhnliche Buchung die Listen des Bestands nicht.
-  -- Zwei Dinge können Vergangenes doch ändern und erzwingen deshalb den Abgleich: eine weggefallene Straße (der Nachbar
-  -- gibt sein Dorf auf; fertige Straßen zählen zur Mitgift) und ein rückdatierter oder gelöschter Gebäudekauf (money_book).
+  -- Seit 0189 (Straßenarchiv) ändert auch eine weggefallene Straße Vergangenes nicht mehr: sie zählt für das überlebende
+  -- Dorf bis zu ihrer Löschgrenze weiter (road_archive [done_at, ended_at)). Trotzdem wird nach jeder Änderung an den
+  -- Straßen des Dorfes (neue Entscheidung, Löschung = höhere Weltstand-Marke) einmal vollständig abgeglichen – das kostet
+  -- einen Listenlauf und sichert, dass der Schatten jede künftige Regeländerung an den Straßen sofort mitliest. Was
+  -- Vergangenes wirklich ändert, ist ein rückdatierter, geänderter oder gelöschter Gebäudekauf (money_book).
   IF NOT a.opening_dirty AND a.derived_next IS NOT NULL AND n < a.derived_next
-     AND a.roads_seen IS NOT DISTINCT FROM (SELECT count(*)::integer FROM public.first_roads fr WHERE fr.seed_id = _seed OR fr.target_id = _seed) THEN RETURN NULL; END IF;
+     AND a.roads_seen IS NOT DISTINCT FROM public.money_roads_mark(_seed) THEN RETURN NULL; END IF;
   IF a.opening_dirty OR NOT EXISTS (SELECT 1 FROM public.village_money_events e WHERE e.seed_id = _seed AND e.event_key = 'opening' AND e.voided_at IS NULL) THEN
     hit := public.money_put(_seed, 'opening', 'opening', public.money_since(), -1, public.village_balance_legacy(_seed, public.money_since()));
   END IF;
@@ -289,7 +460,7 @@ BEGIN
   -- Nächste Fälligkeit: Hochzeiten liegen höchstens 20 Tage auseinander, Überfälle höchstens 25. Ab dem Umschaltzeitpunkt
   -- der Hochzeitsbelege (heute Platzhalter 2100) können Belege nachträglich erscheinen – dann wird immer abgeglichen.
   UPDATE public.village_accounts SET derived_through = n, opening_dirty = false,
-         roads_seen = (SELECT count(*)::integer FROM public.first_roads fr WHERE fr.seed_id = _seed OR fr.target_id = _seed),
+         roads_seen = public.money_roads_mark(_seed),
          derived_next = CASE WHEN n + interval '21 days' >= public.wedding_switch_since((SELECT s.realm FROM public.seeds s WHERE s.id = _seed)) THEN NULL
            ELSE least((SELECT min(l.t) FROM public.village_wedding_list(_seed, n + interval '21 days', ARRAY['fisher','hunter','granary','dairy']) l WHERE l.t > n),
                       (SELECT min(x.t) FROM public.village_raid_list(_seed, n, n + interval '40 days') x)) END
@@ -400,7 +571,7 @@ END $$;
 CREATE OR REPLACE FUNCTION public.tax_spend_lock() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE j jsonb; ids uuid[] := '{}'; s uuid;
 BEGIN
-  -- Eine Änderung, die kein Geld bewegt, sperrt nichts (wie vor 0188, als es für UPDATE keinen Sperr-Trigger gab). Das
+  -- Eine Änderung, die kein Geld bewegt, sperrt nichts (wie vor 0191, als es für UPDATE keinen Sperr-Trigger gab). Das
   -- betrifft vor allem die Fremdschlüssel-Folgen beim Aufgeben eines Dorfes (0159: from_seed/to_seed, referrer_seed/
   -- referee_seed, visited_seed, partner_id werden NULL): die Buchung des ANDEREN Dorfes bleibt, wie sie ist. Ohne diese
   -- Ausnahme nähme das Aufgeben eines Dorfes die Sperren aller Dörfer, mit denen es je zu tun hatte, in beliebiger
@@ -447,30 +618,42 @@ BEGIN
     h := public.money_put(x.seed, x.key, x.kind, x.at, x.rank, x.amount);
     IF h IS NOT NULL THEN hits := hits || jsonb_build_object(x.seed::text, least(h, (hits->>x.seed::text)::timestamptz)); END IF;
   END LOOP;
-  -- eine Zeile vor dem festen Beginn ändert den Eröffnungswert
-  FOR x IN SELECT DISTINCT u AS seed FROM (SELECT public.money_early(TG_TABLE_NAME, o) u UNION SELECT public.money_early(TG_TABLE_NAME, nw)) q
-            WHERE EXISTS (SELECT 1 FROM public.village_accounts a WHERE a.seed_id = q.u) LOOP
-    UPDATE public.village_accounts SET opening_dirty = true WHERE seed_id = x.seed;
-    h := public.money_sync_derived(x.seed);
-    IF h IS NOT NULL THEN hits := hits || jsonb_build_object(x.seed::text, least(h, (hits->>x.seed::text)::timestamptz)); END IF;
+  -- Gerechnet wird NICHT hier, sondern einmal je Anweisung (money_flush): eine Anweisung über tausend Zeilen eines Dorfes
+  -- (Dorf aufgegeben, Nachbuchung vieler Steuertage) projiziert das Dorf einmal statt tausendmal.
+  FOR k IN SELECT jsonb_object_keys(hits) LOOP
+    -- nur schreiben, wenn sich die Vormerkung wirklich ändert (viele Zeilen einer Anweisung: sonst viele Zeilenversionen)
+    UPDATE public.village_accounts SET dirty_from = (hits->>k)::timestamptz WHERE seed_id = k::uuid AND (dirty_from IS NULL OR dirty_from > (hits->>k)::timestamptz);
   END LOOP;
+  -- eine Zeile vor dem festen Beginn ändert den Eröffnungswert
+  UPDATE public.village_accounts a SET opening_dirty = true, derive_dirty = true
+   WHERE a.seed_id IN (SELECT public.money_early(TG_TABLE_NAME, o) UNION SELECT public.money_early(TG_TABLE_NAME, nw))
+     AND NOT (a.opening_dirty AND a.derive_dirty);
   -- Ein Gebäudekauf, der nicht "jetzt" datiert ist oder geändert/gelöscht wird, kann Mitgiften und Überfälle der
   -- Vergangenheit ändern (Wache, Versorgungsbauten, Wohlstand). Reine Geldzeilen (ankauf:…, …:k…, …:r…, stift:…) nicht.
+  -- Betroffen ist jedes beteiligte Dorf (bei einer Änderung der Dorfzuordnung das alte UND das neue); gerechnet wird ab
+  -- dem frühesten betroffenen Zeitpunkt, weil ein Truhenkauf den Deckel aller späteren Einnahmen ändert – auch mit
+  -- Preis 0, also ohne eigenes Geldereignis.
   IF TG_TABLE_NAME = 'purchases' AND (position(':' in coalesce(o->>'item', ':')) = 0 OR position(':' in coalesce(nw->>'item', ':')) = 0)
      AND (TG_OP <> 'INSERT' OR (nw->>'created_at')::timestamptz < now()) THEN
-    -- jedes beteiligte Dorf (bei einer Änderung der Dorfzuordnung das alte UND das neue); gerechnet wird ab dem frühesten
-    -- betroffenen Zeitpunkt, weil ein Truhenkauf den Deckel aller späteren Einnahmen ändert – auch mit Preis 0, also ohne
-    -- eigenes Geldereignis
-    h0 := least((o->>'created_at')::timestamptz, (nw->>'created_at')::timestamptz);
-    FOR k IN SELECT DISTINCT u FROM unnest(ARRAY[o->>'seed_id', nw->>'seed_id']) u WHERE u IS NOT NULL ORDER BY 1 LOOP
-      IF EXISTS (SELECT 1 FROM public.village_accounts a WHERE a.seed_id = k::uuid) THEN
-        UPDATE public.village_accounts SET derived_next = NULL, derived_through = NULL WHERE seed_id = k::uuid;
-        h := least(public.money_sync_derived(k::uuid), greatest(h0, public.money_since()));
-        hits := hits || jsonb_build_object(k, least(h, (hits->>k)::timestamptz));
-      END IF;
-    END LOOP;
+    h0 := greatest(least((o->>'created_at')::timestamptz, (nw->>'created_at')::timestamptz), public.money_since());
+    UPDATE public.village_accounts a SET derived_next = NULL, derived_through = NULL, derive_dirty = true, dirty_from = least(a.dirty_from, h0)
+     WHERE a.seed_id IN (SELECT u::uuid FROM unnest(ARRAY[o->>'seed_id', nw->>'seed_id']) u WHERE u IS NOT NULL)
+       AND NOT (a.derive_dirty AND a.derived_next IS NULL AND a.derived_through IS NULL AND a.dirty_from <= h0);
   END IF;
-  FOR k IN SELECT jsonb_object_keys(hits) ORDER BY 1 LOOP PERFORM public.money_project(k::uuid, (hits->>k)::timestamptz); END LOOP;
+  RETURN NULL;
+END $$;
+
+-- Einmal je Anweisung, nach allen Zeilen-Triggern: jedes in dieser Anweisung berührte Dorf abgleichen und neu projizieren.
+-- Sichtbar sind hier nur eigene (und abgeschlossene) Vormerkungen; die Dörfer sind durch den Sperr-Trigger gesperrt.
+CREATE FUNCTION public.money_flush() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE a record; h timestamptz;
+BEGIN
+  FOR a IN SELECT v.seed_id, v.dirty_from, v.derive_dirty FROM public.village_accounts v WHERE v.dirty_from IS NOT NULL OR v.derive_dirty ORDER BY v.seed_id LOOP
+    h := a.dirty_from;
+    IF a.derive_dirty THEN h := least(h, public.money_sync_derived(a.seed_id)); END IF;
+    UPDATE public.village_accounts SET dirty_from = NULL, derive_dirty = false WHERE seed_id = a.seed_id;
+    IF h IS NOT NULL THEN PERFORM public.money_project(a.seed_id, h); END IF;
+  END LOOP;
   RETURN NULL;
 END $$;
 REVOKE ALL ON FUNCTION public.money_book() FROM PUBLIC, anon, authenticated;
@@ -483,6 +666,7 @@ BEGIN
     EXECUTE format('DROP TRIGGER IF EXISTS a_tax_spend_lock ON public.%I', t);
     EXECUTE format('CREATE TRIGGER a_tax_spend_lock BEFORE INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.tax_spend_lock()', t);
     EXECUTE format('CREATE TRIGGER zz_money_book AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.money_book()', t);
+    EXECUTE format('CREATE TRIGGER zz_money_flush AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()', t);
   END LOOP;
 END $do$;
 
@@ -507,20 +691,20 @@ BEGIN
       ('public.civic_place(uuid,text)',                        'bdf47696f9ac35e9d6159d36668c0b4a', 'SELECT s.user_id INTO owner FROM public.seeds s WHERE s.id = _seed FOR UPDATE;')
     ) AS v(sig, body_md5, stmt) LOOP
     oid_ := to_regprocedure(f.sig);
-    IF oid_ IS NULL THEN RAISE EXCEPTION 'Variante C (0188) Sperrumstellung: Funktion % fehlt', f.sig; END IF;
+    IF oid_ IS NULL THEN RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: Funktion % fehlt', f.sig; END IF;
     IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = oid_) <> f.body_md5 THEN
-      RAISE EXCEPTION 'Variante C (0188) Sperrumstellung: % hat nicht den erwarteten Rumpf (md5 %, erwartet %) – Definition weicht vom Repository ab',
+      RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: % hat nicht den erwarteten Rumpf (md5 %, erwartet %) – Definition weicht vom Repository ab',
         f.sig, (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = oid_), f.body_md5; END IF;
     d := pg_get_functiondef(oid_);
     IF (length(d) - length(replace(d, f.stmt, ''))) / length(f.stmt) <> 1 THEN
-      RAISE EXCEPTION 'Variante C (0188) Sperrumstellung: Sperranweisung in % nicht genau einmal gefunden', f.sig; END IF;
+      RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: Sperranweisung in % nicht genau einmal gefunden', f.sig; END IF;
     d2 := replace(d, f.stmt, replace(f.stmt, 'FOR UPDATE;', 'FOR NO KEY UPDATE;'));
     EXECUTE d2;
-    IF pg_get_functiondef(oid_) <> d2 THEN RAISE EXCEPTION 'Variante C (0188) Sperrumstellung: % wurde nicht wie erwartet neu angelegt', f.sig; END IF;
+    IF pg_get_functiondef(oid_) <> d2 THEN RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: % wurde nicht wie erwartet neu angelegt', f.sig; END IF;
   END LOOP;
   SELECT string_agg(p.oid::regprocedure::text, ', ') INTO left_ FROM pg_proc p JOIN pg_namespace ns ON ns.oid = p.pronamespace
    WHERE ns.nspname = 'public' AND p.prosrc ~* 'seeds[^;]*FOR UPDATE';
-  IF left_ IS NOT NULL THEN RAISE EXCEPTION 'Variante C (0188) Sperrumstellung: diese Funktionen sperren die Dorfzeile weiter mit FOR UPDATE: %', left_; END IF;
+  IF left_ IS NOT NULL THEN RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: diese Funktionen sperren die Dorfzeile weiter mit FOR UPDATE: %', left_; END IF;
 END $do$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -560,6 +744,7 @@ BEGIN
   END LOOP;
   SELECT * INTO a FROM public.village_accounts WHERE seed_id = _seed;
   IF a.raw_balance IS DISTINCT FROM bal OR a.balance IS DISTINCT FROM greatest(0, bal) THEN problem := 'account'; detail := format('account %s/%s, events %s', a.balance, a.raw_balance, bal); RETURN NEXT; END IF;
+  IF a.dirty_from IS NOT NULL OR a.derive_dirty THEN problem := 'pending'; detail := 'Projektion vorgemerkt, aber nicht gerechnet (money_flush lief nicht)'; RETURN NEXT; END IF;
   IF NOT public.money_in_step(_seed) THEN problem := 'sources'; detail := 'Fachtabellen und Ereignisse stimmen nicht überein (money_in_step)'; RETURN NEXT; END IF;
   IF NOT a.opening_dirty AND (a.derived_through = now() OR now() < a.derived_next) THEN   -- Konto ist auf dem Stand von jetzt
     old := public.village_balance_walk(_seed, public.money_since(), now());   -- der bisherige Kassengang, unabhängig von einer späteren Umschaltung
@@ -580,3 +765,16 @@ BEGIN
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.sig);
   END LOOP;
 END $do$;
+$samenland_0191_text$;
+  -- Nachprüfung in derselben Anweisung: scheitert sie, wird alles zurückgenommen
+  suchpfad := current_setting('search_path');
+  PERFORM set_config('search_path', '', true);
+  EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;
+  PERFORM set_config('search_path', suchpfad, true);
+  IF passt <> 34 THEN
+    RAISE EXCEPTION '0191: nach der Ausführung liegen nur % von 34 Stellen in der erwarteten Fassung vor (% fehlen, % weichen ab). Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.village_accounts) OR EXISTS (SELECT 1 FROM public.village_money_events) THEN
+    RAISE EXCEPTION '0191: unerwarteter Anfangszustand (Schattentabellen nicht leer)';
+  END IF;
+END $samenland_0191_atomar$;

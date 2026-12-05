@@ -1,5 +1,5 @@
--- Variante C, Migration 0188 (Schattenbetrieb) – 01 VORHER-Prüfung. NUR LESEND.
--- Ausführen unmittelbar VOR dem Einspielen von 0188. Jede Zeile der Art "pruefung" muss ok = true zeigen.
+-- Variante C, Migration 0191 (Schattenbetrieb) – 01 VORHER-Prüfung. NUR LESEND.
+-- Ausführen unmittelbar VOR dem Einspielen von 0191. Jede Zeile der Art "pruefung" muss ok = true zeigen.
 -- Bei ok = false: nicht einspielen, nichts reparieren, Befund melden.
 -- Die Migration prüft die sieben Funktionen beim Einspielen selbst noch einmal (Rumpf-md5, Sperranweisung genau
 -- einmal) und bricht sonst ab; diese Vorprüfung zeigt denselben Befund vorab und ohne Schreibzugriff.
@@ -11,7 +11,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0188 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '92c30812133690306940b8bfb359df00c86c8b4e580029099469574a39ace7ae') AS ok, '-' AS befund
+  SELECT '0191 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '8dea14a35cb090e9ad0ee1a854e989de523227ad8192161596f82f85c6b2632c') AS ok, '-' AS befund
   UNION ALL
   SELECT 'die neuen Tabellen und Funktionen existieren noch nicht',
          to_regclass('public.village_money_events') IS NULL AND to_regclass('public.village_accounts') IS NULL
@@ -24,6 +24,16 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
          AND EXISTS (SELECT 1 FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace AND f.proname = 'village_wedding_list')
          AND EXISTS (SELECT 1 FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace AND f.proname = 'village_raid_list'), '-'
   UNION ALL
+  SELECT '0188 (Steingrube) liegt vollständig vor: die sechs Prüfpreise von move_price',
+         ARRAY[public.move_price('steingrube'), public.move_price('herbs'), public.move_price('backhaus'), public.move_price('school'), public.move_price('belfry1'), public.move_price('rank2')] = ARRAY[50, 20, 50, 100, 150, NULL]::integer[], '-'
+  UNION ALL
+  SELECT '0189 (Straßenarchiv, Wirtschaftsintegrität) liegt vor: Archiv, Weltstand-Marke, geprüfte Steuerbuchung, Steuerwächter, Wohlstand zählt das Archiv',
+         to_regclass('public.road_archive') IS NOT NULL AND to_regclass('public.village_world_rev') IS NOT NULL
+         AND to_regprocedure('public.tax_receipts_book(uuid,jsonb,bigint)') IS NOT NULL AND to_regprocedure('public.economy_sync_strict()') IS NOT NULL
+         AND EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = 'public'::regnamespace AND c.relname = 'tax_receipts' AND t.tgname = 'tax_receipts_sync_guard' AND t.tgenabled = 'O')
+         AND coalesce(position('road_archive' in (SELECT f.prosrc FROM pg_proc f WHERE f.oid = to_regprocedure('public.village_civic_wealth(uuid,timestamptz)'))) > 0, false),
+         'vollständige Prüfung von 0189: docs/sql/0189/05_zustand.sql'
+  UNION ALL
   SELECT 'Sitzungszeitzone der Datenbank ist UTC (der Kassengang ordnet Steuertage zeitzonenabhängig, siehe docs/variante-c-schattenbetrieb.md)',
          current_setting('TimeZone') IN ('UTC', 'Etc/UTC', 'GMT', 'UCT', 'Zulu'), current_setting('TimeZone')
   UNION ALL
@@ -32,8 +42,8 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
            = 'building_moves,encounters,gifts,purchases,twin_works',
          coalesce((SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = 'public'::regnamespace AND NOT t.tgisinternal AND t.tgname = 'a_tax_spend_lock'), '-')
   UNION ALL
-  SELECT 'kein Trigger zz_money_book vorhanden',
-         NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE NOT t.tgisinternal AND t.tgname = 'zz_money_book'), '-'
+  SELECT 'kein Trigger zz_money_book oder zz_money_flush vorhanden',
+         NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE NOT t.tgisinternal AND t.tgname IN ('zz_money_book', 'zz_money_flush')), '-'
   UNION ALL
   SELECT 'außer den acht benannten Funktionen sperrt keine Funktion die Dorfzeile mit FOR UPDATE',
          NOT EXISTS (SELECT 1 FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace AND f.prosrc ~* 'seeds[^;]*FOR UPDATE'
@@ -41,7 +51,7 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
          coalesce((SELECT string_agg(f.oid::regprocedure::text, ', ') FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace AND f.prosrc ~* 'seeds[^;]*FOR UPDATE'), '-')
 ) p;
 
--- Die acht Funktionen, deren Dorfsperre 0188 umstellt: jede einzeln, mit dem Rumpf-Hash des Repositorys (main a7aecfd).
+-- Die acht Funktionen, deren Dorfsperre 0191 umstellt: jede einzeln, mit dem Rumpf-Hash des Repositorys (main 132eb6d, unverändert seit a7aecfd).
 SELECT 'pruefung' AS art, 'Funktion ' || w.sig || ' hat den erwarteten Rumpf' AS pruefung,
        coalesce(md5(f.prosrc) = w.md5, false) AS ok, coalesce(md5(f.prosrc), 'fehlt') AS befund
 FROM (VALUES
@@ -56,8 +66,8 @@ FROM (VALUES
 ) w(sig, md5) LEFT JOIN pg_proc f ON f.oid = to_regprocedure('public.' || w.sig)
 ORDER BY 2;
 
--- Zur Kenntnis (kein ok/nicht ok): Größenordnung dessen, was die erste Berührung je Dorf übernimmt.
-SELECT 'umfang' AS art, (SELECT count(*) FROM public.seeds WHERE user_id IS NOT NULL) AS doerfer,
+-- Zur Kenntnis (kein ok/nicht ok): Schalter der geprüften Buchungswege aus 0189 und Größenordnung dessen, was die erste Berührung je Dorf übernimmt.
+SELECT 'umfang' AS art, (SELECT e.strict_since FROM public.economy_sync_state e) AS strict_since, (SELECT count(*) FROM public.road_archive) AS archivierte_strassen, (SELECT count(*) FROM public.seeds WHERE user_id IS NOT NULL) AS doerfer,
        (SELECT count(*) FROM public.purchases) AS kaeufe, (SELECT count(*) FROM public.tax_receipts) AS steuerbelege,
        (SELECT max(n) FROM (SELECT count(*) n FROM public.purchases GROUP BY seed_id) q) AS meiste_kaeufe_eines_dorfs;
 

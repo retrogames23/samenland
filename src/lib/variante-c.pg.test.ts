@@ -1,8 +1,8 @@
-// Variante C, Migration 0188 (Schattenbetrieb) against a throw-away PostgreSQL with the COMPLETE schema
+// Variante C, Migration 0191 (Schattenbetrieb) against a throw-away PostgreSQL with the COMPLETE schema
 // (full-schema.testkit.ts: every journal migration, files unchanged). BUILD_MAIL_TEST_PG=postgres://… ; own databases.
 //
 // What is proven here:
-//   S  Schattenbetrieb – 0188 changes no existing function except the lock mode of eight named ones, and no existing
+//   S  Schattenbetrieb – 0191 changes no existing function except the lock mode of eight named ones, and no existing
 //      reader or guard touches the new tables; the Rücknahme restores the schema exactly.
 //   D  Differential – the projected balance, the balance at any instant and civic_cash_from_v2 equal the unchanged
 //      village_balance / village_balance_walk / civic_cash_from on random histories over every booking path, through the
@@ -11,11 +11,13 @@
 //   I  idempotence, abort and restart.
 //   P  the consistency probe (money_in_step): what count and sum miss and the fingerprint finds; the check interval.
 //   K  keys of derived events (weddings, raids) are unique and stable; when the derived lists are read.
+//   W  weddings and the road archive of 0189: history keeps the road bonus, the future loses it.
+//   X  tax receipts through the checked ways of 0189 (tax_receipts_book, tax_receipts_sync_guard, economy_sync_strict).
 //   C  concurrency with real parallel connections: one village, mutual gifts, foreign-key locks.
 //   R  rights.
 //
 // The business guards (purchase_guard, gift_guard, …) are switched OFF in these databases so that instants and amounts
-// can be chosen freely; the lock and booking triggers of 0188 stay on. The session time zone is UTC: the existing chest
+// can be chosen freely; the lock and booking triggers of 0191 stay on. The session time zone is UTC: the existing chest
 // walk orders tax days by `created_at + make_interval(days => d)`, which depends on the session time zone across a
 // clock change (finding, docs/variante-c-schattenbetrieb.md) — under UTC, as on the hosted database, old and new agree.
 import { createHash } from "node:crypto";
@@ -29,8 +31,8 @@ if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"]))
   throw new Error("BUILD_MAIL_TEST_PG missing: Variante C DB tests must run");
 const d = BASE ? describe : describe.skip;
 
-const TAG = "0188_variante_c_schattenbetrieb",
-  PREV = "0187_revoke_princely_task_met_client";
+const TAG = "0191_variante_c_schattenbetrieb",
+  PREV = "0190_apply_0188_0189_produktionsfreigabe";
 const SINCE = "2026-11-12 00:00:00+00",
   SINCE_MS = Date.parse("2026-11-12T00:00:00Z");
 const D = 864e5,
@@ -50,7 +52,7 @@ const MONEY_TABLES = [
   "princely_tasks",
   "tax_receipts",
 ];
-/** The seven functions whose village lock 0188 rewrites, plus tax_spend_lock which it replaces. */
+/** The seven functions whose village lock 0191 rewrites, plus tax_spend_lock which it replaces. */
 const LOCK_FUNCTIONS = [
   "civic_open(uuid,text,integer)",
   "civic_place(uuid,text)",
@@ -113,7 +115,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     const sql = connect(name);
     await sql.unsafe(`do $$ declare r record; begin
       for r in select c.relname, t.tgname from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
-                where n.nspname = 'public' and not t.tgisinternal and t.tgname not in ('a_tax_spend_lock', 'zz_money_book')
+                where n.nspname = 'public' and not t.tgisinternal and t.tgname not in ('a_tax_spend_lock', 'zz_money_book', 'zz_money_flush', 'tax_receipts_sync_guard', 'first_roads_archive')
                   and c.relname = any (array['seeds','first_roads',${MONEY_TABLES.map((t) => `'${t}'`).join(",")}]) loop
         execute format('alter table public.%I disable trigger %I', r.relname, r.tgname);
       end loop; end $$;`);
@@ -125,12 +127,16 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
   let vn = 0,
     ctr = 0,
     uniq = 0;
-  const village = async (sql: Sql, created: number): Promise<V> => {
+  const village = async (
+    sql: Sql,
+    created: number,
+    pos?: readonly [number, number],
+  ): Promise<V> => {
     const n = ++vn,
       id = uuid(n, "a"),
       user = uuid(n, "b");
     await sql`insert into auth.users (id, email) values (${user}, ${"u" + n + "@test"}) on conflict do nothing`;
-    await sql`insert into public.seeds (id, name, owner, x, y, hue, created_at, user_id, realm) values (${id}, ${"Dorf" + n}, ${"S" + n}, ${10 + ((n * 37) % 480)}, ${10 + ((n * 53) % 480)}, 10, ${iso(created)}, ${user}, 'europe')`;
+    await sql`insert into public.seeds (id, name, owner, x, y, hue, created_at, user_id, realm) values (${id}, ${"Dorf" + n}, ${"S" + n}, ${pos ? pos[0] : 10 + ((n * 37) % 480)}, ${pos ? pos[1] : 10 + ((n * 53) % 480)}, 10, ${iso(created)}, ${user}, 'europe')`;
     return { id, user, created, n };
   };
   type Kind =
@@ -204,10 +210,14 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
         r =
           await sql`insert into public.princely_tasks (id, seed_id, step, task, reward, accepted_at, done_at) values (${id}, ${v.id}, ${ctr}, 'court', ${amt}, ${t}, ${t}) returning id`;
         break;
-      case "tax":
-        r =
-          await sql`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${v.id}, ${x.day!}, 10, 3, ${amt}, now()) on conflict do nothing returning seed_id as id`;
+      case "tax": {
+        // the one permitted way since 0189: the checked booking under the village lock with the world revision
+        const [b] =
+          await sql`select public.tax_receipts_book(${v.id}, ${sql.json([{ day: x.day!, population: 10, households: 3, income: amt, assessed_at: "2026-11-01T00:00:00Z", version: 1 }])},
+            coalesce((select w.rev from public.village_world_rev w where w.seed_id = ${v.id}), 0)) b`;
+        r = (b!["b"] as { inserted: number }).inserted ? [{ id: v.id }] : [];
         break;
+      }
     }
     return r[0]?.["id"] as string | undefined;
   };
@@ -366,7 +376,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
   }, 600000);
 
   // ================================================================ S – Schattenbetrieb =====================================
-  it("S1 Schattenbetrieb: gegenüber dem Schema ohne 0188 ändern sich genau tax_spend_lock und die sieben benannten Funktionen, diese nur in der Sperranweisung; neu sind nur money_*, civic_cash_from_v2 und der Schutz der Ereignistabelle", async () => {
+  it("S1 Schattenbetrieb: gegenüber dem Schema ohne 0191 ändern sich genau tax_spend_lock und die sieben benannten Funktionen, diese nur in der Sperranweisung; neu sind nur money_*, civic_cash_from_v2 und der Schutz der Ereignistabelle", async () => {
     const { sql: old } = await fresh("alt", PREV);
     const a = await facts(old),
       b = await facts(main);
@@ -389,6 +399,32 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       ),
       added.join(", "),
     ).toBe(true);
+    // triggers: every trigger of the schema without 0191 is still there unchanged, except the lock trigger (now on twelve
+    // tables, for INSERT, UPDATE and DELETE); added are only the triggers of 0191
+    const gone = a.trg.filter((t) => !b.trg.includes(t)),
+      came = b.trg.filter((t) => !a.trg.includes(t));
+    expect(
+      gone.every((t) => /\.a_tax_spend_lock: /.test(t)),
+      gone.join("\n"),
+    ).toBe(true);
+    expect(gone).toHaveLength(5);
+    expect(
+      came.every((t) =>
+        /\.(a_tax_spend_lock|zz_money_book|zz_money_flush|village_money_events_keep): /.test(t),
+      ),
+      came.join("\n"),
+    ).toBe(true);
+    expect(came).toHaveLength(12 * 3 + 1);
+    for (const t of [
+      "tax_receipts.tax_receipts_sync_guard",
+      "first_roads.first_roads_archive",
+      "road_archive.road_archive_guard",
+      "wedding_receipts.wedding_receipts_guard",
+    ])
+      expect(
+        b.trg.some((x) => x.startsWith(t + ": ")),
+        t,
+      ).toBe(true);
     // no function in public locks the village row with FOR UPDATE any more
     expect(
       (
@@ -408,7 +444,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       ),
       users.join(", "),
     ).toBe(true);
-    // the money readers of the guards are byte-identical to the schema without 0188 (S1 already proved it for all functions)
+    // the money readers of the guards are byte-identical to the schema without 0191 (S1 already proved it for all functions)
     for (const f of [
       "village_balance(uuid)",
       "village_balance_walk(uuid,timestamp with time zone,timestamp with time zone)",
@@ -445,98 +481,167 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       expect(first, table).toBe("a_tax_spend_lock");
     }
     // for INSERT, UPDATE and DELETE separately, on each of the twelve tables: the lock trigger is the first BEFORE ROW
-    // trigger and the booking trigger the last AFTER ROW trigger (PostgreSQL fires same-kind triggers in name order);
-    // there is no statement-level, INSTEAD OF or TRUNCATE trigger that could run around them
+    // trigger and the booking trigger the last AFTER ROW trigger (PostgreSQL fires same-kind triggers in name order)
     const order = await main`
       select c.relname r, ev.name ev, (t.tgtype & 2) = 2 before, array_agg(t.tgname::text order by t.tgname) names
         from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace ns on ns.oid = c.relnamespace,
              (values ('INSERT', 4), ('DELETE', 8), ('UPDATE', 16)) ev(name, bit)
-       where ns.nspname = 'public' and not t.tgisinternal and c.relname = any (${MONEY_TABLES}) and (t.tgtype & ev.bit) = ev.bit
+       where ns.nspname = 'public' and not t.tgisinternal and c.relname = any (${MONEY_TABLES}) and (t.tgtype & ev.bit) = ev.bit and (t.tgtype & 1) = 1
        group by 1, 2, 3`;
     expect(order).toHaveLength(MONEY_TABLES.length * 3 * 2);
     for (const o of order) {
       const names = o["names"] as string[];
       if (o["before"]) expect(names[0], `${o["r"]} BEFORE ${o["ev"]}`).toBe("a_tax_spend_lock");
       else expect(names[names.length - 1], `${o["r"]} AFTER ${o["ev"]}`).toBe("zz_money_book");
-      // for UPDATE and DELETE no other BEFORE trigger exists at all: nothing can alter the row after the lock was taken
+      // for UPDATE and DELETE the only other BEFORE trigger of the stock is the tax guard of 0189 (UPDATE on tax_receipts):
+      // it refuses or passes the row unchanged, it never alters it — nothing changes a row after the lock was taken
       if (o["before"] && o["ev"] !== "INSERT")
-        expect(names, `${o["r"]} BEFORE ${o["ev"]}`).toEqual(["a_tax_spend_lock"]);
+        expect(names, `${o["r"]} BEFORE ${o["ev"]}`).toEqual(
+          o["r"] === "tax_receipts" && o["ev"] === "UPDATE"
+            ? ["a_tax_spend_lock", "tax_receipts_sync_guard"]
+            : ["a_tax_spend_lock"],
+        );
     }
-    expect(
-      (
-        await main`select count(*)::int n from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace ns on ns.oid = c.relnamespace
-          where ns.nspname = 'public' and not t.tgisinternal and c.relname = any (${MONEY_TABLES}) and ((t.tgtype & 1) = 0 or (t.tgtype & 64) = 64 or (t.tgtype & 32) = 32)`
-      )[0]!["n"],
-    ).toBe(0);
+    // statement level: exactly zz_money_flush (AFTER, once per statement) on each table; no INSTEAD OF or TRUNCATE trigger
+    const stmt =
+      await main`select c.relname r, t.tgname n, (t.tgtype & 2) = 2 before, t.tgtype & 28 ev from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace ns on ns.oid = c.relnamespace
+          where ns.nspname = 'public' and not t.tgisinternal and c.relname = any (${MONEY_TABLES}) and ((t.tgtype & 1) = 0 or (t.tgtype & 64) = 64 or (t.tgtype & 32) = 32) order by 1`;
+    expect(stmt.map((x) => x["r"])).toEqual([...MONEY_TABLES].sort());
+    expect(stmt.every((x) => x["n"] === "zz_money_flush" && !x["before"] && x["ev"] === 28)).toBe(
+      true,
+    );
   });
+  /** The state check a migration carries (text between its $…_pruef$ marks), run as the migration runs it. */
+  const stateCheck = async (sql: Sql, tag: string, mark: string) => {
+    const text = migration(tag),
+      i = text.indexOf(mark) + mark.length,
+      q = text.slice(i, text.indexOf(mark, i));
+    return (
+      await sql.begin(async (tx) => {
+        await tx.unsafe("set local search_path = ''");
+        return await tx.unsafe(q);
+      })
+    )[0] as Row;
+  };
+  const undoText = () =>
+    readFileSync(
+      new globalThis.URL("../../docs/sql/0191/03_ruecknahme.sql", import.meta.url),
+      "utf8",
+    );
 
-  it("S4 Rücknahme: docs/sql/0188/03_ruecknahme.sql stellt jede Funktion (Definition, Rechte, Eigentümer), jeden Trigger und jede Tabelle des Schemas ohne 0188 wieder her; die Fachtabellen bleiben unberührt", async () => {
+  it("S4 Rücknahme: docs/sql/0191/03_ruecknahme.sql stellt jede Funktion (Definition, Rechte, Eigentümer), jeden Trigger und jede Tabelle des Schemas ohne 0191 wieder her; Fachtabellen und alles aus 0189 bleiben unberührt – Straßenarchiv, Weltstand-Marke, Schalter der geprüften Buchungswege, Quarantäne, Steuerwächter; die Zustandsprüfung von 0189 meldet vorher wie nachher 32 von 32", async () => {
     const { sql } = await fresh("rueck", PREV);
     const before = await facts(sql),
       now = await nowOf(sql);
     await sql.unsafe(migration(TAG));
-    const v = await village(sql, now - 20 * D),
-      w = await village(sql, now - 20 * D);
+    const v = await village(sql, now - 30 * D, [200, 200]),
+      w = await village(sql, now - 30 * D, [210, 200]),
+      q = await village(sql, now - 30 * D);
     for (let i = 0; i < 12; i++)
       await book(sql, v, i % 3 ? "purchase" : "quest", now - (10 - i / 2) * D, 20 + i);
-    await book(sql, v, "gift", now - D, 25, { other: w });
-    const rows = async () =>
+    await book(sql, v, "gift", now - D, 25, { other: q });
+    await book(sql, v, "tax", 0, 33, { day: 2 }); // the checked way: sets strict_since
+    await sql`insert into public.wedding_quarantine (seed_id, reason) values (${q.id}, 'legacy_divergent')`;
+    await sql`insert into public.first_roads (seed_id, user_id, target_id, created_at) values (${v.id}, ${v.user}, ${w.id}, ${iso(now - 20 * D)}), (${w.id}, ${w.user}, ${v.id}, ${iso(now - 20 * D)})`;
+    await sql.begin(async (tx) => {
+      await tx`delete from public.first_roads where seed_id = ${w.id} or target_id = ${w.id}`;
+      await tx`delete from public.seeds where id = ${w.id}`;
+    });
+    const kept = async () =>
       JSON.stringify(
-        await sql`select (select count(*)::int from public.purchases) p, (select count(*)::int from public.quest_claims) q, (select count(*)::int from public.gifts) g, public.village_balance(${v.id}) b, public.village_balance(${w.id}) bw`,
+        await sql`select (select count(*)::int from public.purchases) p, (select count(*)::int from public.quest_claims) q, (select count(*)::int from public.gifts) g, public.village_balance(${v.id}) b, public.village_balance(${q.id}) bq,
+          (select md5(string_agg(t::text, '|' order by t.seed_id, t.day)) from public.tax_receipts t) tax,
+          (select md5(string_agg(r::text, '|' order by r.id)) from public.road_archive r) archive,
+          (select md5(string_agg(r::text, '|' order by r.seed_id)) from public.village_world_rev r) rev,
+          (select strict_since from public.economy_sync_state) strict,
+          (select md5(string_agg(r::text, '|' order by r.id)) from public.wedding_quarantine r) quarantine,
+          (select count(*)::int from public.integrity_events) integrity`,
       );
-    const kept = await rows();
+    const data = await kept();
+    expect(JSON.parse(data)[0]).toMatchObject({ p: 8, q: 4, g: 1 });
+    expect(JSON.parse(data)[0].archive).not.toBeNull();
+    expect(JSON.parse(data)[0].strict).not.toBeNull();
+    expect(JSON.parse(data)[0].quarantine).not.toBeNull();
+    expect(
+      await stateCheck(sql, "0189_strassenarchiv_wirtschaftsintegritaet", "$samenland_0189_pruef$"),
+    ).toMatchObject({ passt: 32, erwartet: 32 });
     expect(
       (await sql`select count(*)::int n from public.village_money_events`)[0]!["n"],
     ).toBeGreaterThan(10);
-    await sql.unsafe(
-      readFileSync(
-        new globalThis.URL("../../docs/sql/0188/03_ruecknahme.sql", import.meta.url),
-        "utf8",
-      ),
-    );
+
+    await sql.unsafe(undoText());
+
     expect(await facts(sql)).toEqual(before);
-    expect(await rows()).toBe(kept);
-    // and booking works again as before
-    await book(sql, v, "gift", now - H, 25, { other: w });
+    expect(await kept()).toBe(data);
+    expect(
+      await stateCheck(sql, "0189_strassenarchiv_wirtschaftsintegritaet", "$samenland_0189_pruef$"),
+    ).toMatchObject({ passt: 32, erwartet: 32 });
+    expect(await stateCheck(sql, TAG, "$samenland_0191_pruef$")).toMatchObject({
+      passt: 0,
+      fehlt: 34,
+      weicht_ab: 0,
+    });
+    // the guards of 0189 work as before: the direct tax receipt is refused, the checked way books
+    await expect(
+      sql`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${v.id}, 3, 10, 3, 5, now())`,
+    ).rejects.toThrow(/server outdated/);
+    expect(await book(sql, v, "tax", 0, 34, { day: 3 })).toBe(v.id);
+    await book(sql, v, "gift", now - H, 25, { other: q });
     expect((await sql`select count(*)::int n from public.gifts`)[0]!["n"]).toBe(2);
   });
 
-  it("S6 Rücknahme ist wiederholbar und als Folgemigration tauglich: ein zweiter Lauf und ein Lauf in einer Datenbank ohne 0188 ändern nichts; danach lässt sich 0188 erneut einspielen und rechnet wie der Bestand", async () => {
-    const undo = readFileSync(
-      new globalThis.URL("../../docs/sql/0188/03_ruecknahme.sql", import.meta.url),
-      "utf8",
+  it("S6 Rücknahme ist EINE Anweisung, wiederholbar und unverändert als Folgemigration tauglich: ein Lauf in einer Datenbank ohne 0191 und ein zweiter Lauf ändern nichts; das Journal wird nie angefasst; danach lässt sich 0191 erneut einspielen und rechnet wie der Bestand", async () => {
+    const undo = undoText();
+    const code = undo
+      .split("\n")
+      .filter((l) => !l.startsWith("--"))
+      .join("\n")
+      .trim();
+    expect(code.startsWith("DO $samenland_0191_ruecknahme$")).toBe(true);
+    expect(code.endsWith("END $samenland_0191_ruecknahme$;")).toBe(true); // one DO statement, nothing after it
+    expect(code).not.toMatch(/__drizzle_migrations/);
+    expect(code).not.toMatch(
+      /road_archive|village_world_rev|economy_sync|tax_receipts_sync_guard|tax_receipts_book|wedding_|integrity_events/,
     );
-    // as a migration: the same statements without the BEGIN; / COMMIT; lines, inside the migrator's own transaction
-    const asMigration = undo.replace(/^BEGIN;$/m, "").replace(/^COMMIT;$/m, "");
-    expect(asMigration).not.toMatch(/^(BEGIN|COMMIT);$/m);
-    expect(undo).not.toMatch(/^[^-\n]*__drizzle_migrations/m); // the journal is never touched (only named in comments)
     const { sql } = await fresh("rueck2", PREV);
     const before = await facts(sql),
       now = await nowOf(sql);
-    await sql.begin((tx) => tx.unsafe(asMigration)); // never applied: no change
+    await sql.unsafe(undo); // never applied: no change
     expect(await facts(sql)).toEqual(before);
     await sql.unsafe(migration(TAG));
     const v = await village(sql, now - 20 * D);
     for (let i = 0; i < 8; i++)
       await book(sql, v, i % 2 ? "purchase" : "quest", now - (10 - i) * D, 30 + i);
-    await sql.begin((tx) => tx.unsafe(asMigration));
+    await sql.unsafe(undo);
     expect(await facts(sql)).toEqual(before);
     await sql.unsafe(undo); // second run
     expect(await facts(sql)).toEqual(before);
     await sql.unsafe(migration(TAG)); // re-entry
+    expect(await stateCheck(sql, TAG, "$samenland_0191_pruef$")).toMatchObject({
+      passt: 34,
+      fehlt: 0,
+      weicht_ab: 0,
+    });
     expect(await compare(sql, v, rng(41), now)).toEqual([]);
   });
 
-  it("S7 Prüfpakete passen zur Migrationsdatei: der Journal-Hash (sha256 der Datei) steht in 01 und 02, die Rumpf-Hashes der acht Funktionen in 02 sind die der eingespielten Datenbank, die in 01 die des Schemas ohne 0188", async () => {
+  it("S7 Prüfpakete passen zur Migrationsdatei: der Journal-Hash (sha256 der Datei) steht in 01 und 02, die Rumpf-Hashes der acht Funktionen in 02 sind die der eingespielten Datenbank, die in 01 die des Schemas ohne 0191", async () => {
     const read = (f: string) =>
       readFileSync(new globalThis.URL("../../" + f, import.meta.url), "utf8");
     const sha = createHash("sha256")
       .update(read(`drizzle/migrations/${TAG}.sql`))
       .digest("hex");
-    const pre = read("docs/sql/0188/01_vorher.sql"),
-      post = read("docs/sql/0188/02_nachher.sql");
+    const pre = read("docs/sql/0191/01_vorher.sql"),
+      post = read("docs/sql/0191/02_nachher.sql");
     expect(pre).toContain(sha);
     expect(post).toContain(sha);
+    // the read-only state check carries the same query as the migration, word for word
+    const text = read(`drizzle/migrations/${TAG}.sql`),
+      mark = "$samenland_0191_pruef$",
+      i = text.indexOf(mark) + mark.length;
+    expect(read("docs/sql/0191/04_zustand.sql")).toContain(
+      text.slice(i, text.indexOf(mark, i)).trim(),
+    );
     const { sql: old } = await fresh("alt2", PREV);
     for (const [db, file] of [
       [old, pre],
@@ -550,10 +655,48 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       }
   });
 
-  it("S5 Wiederholung: ein zweites Einspielen von 0188 wird abgelehnt und ändert nichts", async () => {
+  it("S5 Wiederholungsschutz (wie 0188/0189): die Migration ist EINE Anweisung; ein zweiter Lauf erkennt alle 34 Stellen in der erwarteten Fassung und tut nichts; in einem Teilzustand (eine Funktion fehlt, eine weicht ab, ein Trigger fehlt) bricht sie mit Befund ab und ändert nichts", async () => {
+    const text = migration(TAG);
+    const code = text
+      .split("\n")
+      .filter((l) => !l.startsWith("--"))
+      .join("\n")
+      .trim();
+    expect(code.startsWith("DO $samenland_0191_atomar$")).toBe(true);
+    expect(code.endsWith("END $samenland_0191_atomar$;")).toBe(true);
+    expect(text).not.toMatch(/statement-breakpoint/);
+    const inner = text.slice(
+      text.indexOf("EXECUTE $samenland_0191_text$") + 29,
+      text.lastIndexOf("$samenland_0191_text$;"),
+    );
+    expect(text).toContain(
+      "SHA-256 des eingebetteten Textes: " + createHash("sha256").update(inner).digest("hex"),
+    );
     const before = await facts(main);
-    await expect(main.unsafe(migration(TAG))).rejects.toThrow(/bereits eingespielt/);
+    expect(await stateCheck(main, TAG, "$samenland_0191_pruef$")).toMatchObject({
+      passt: 34,
+      fehlt: 0,
+      weicht_ab: 0,
+      erwartet: 34,
+    });
+    await main.unsafe(text);
     expect(await facts(main)).toEqual(before);
+    const { sql } = await fresh("teil");
+    const whole = await facts(sql);
+    for (const damage of [
+      "drop function public.money_check_interval()",
+      "create or replace function public.money_check_interval() returns interval language sql immutable set search_path to 'public' as $$ select interval '2 days' $$",
+      "drop trigger zz_money_flush on public.gifts",
+      "alter table public.village_accounts add column extra integer",
+    ]) {
+      await expect(
+        sql.begin(async (tx) => {
+          await tx.unsafe(damage);
+          await tx.unsafe(text);
+        }),
+      ).rejects.toThrow(/0191: TEILZUSTAND ODER ABWEICHUNG/);
+      expect(await facts(sql), damage).toEqual(whole);
+    }
   });
 
   // ================================================================ D – Differential ========================================
@@ -589,7 +732,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     expect(bad, `${checks} Vergleiche, ${events} Ereignisse`).toEqual([]);
   }, 900000);
 
-  it("D2 Differential über die Übernahme: Altbestand ohne 0188 angelegt, dann 0188 eingespielt – erste Berührung übernimmt das Dorf; danach rückdatierte Buchungen (K1) – alles wie der Bestand", async () => {
+  it("D2 Differential über die Übernahme: Altbestand ohne 0191 angelegt, dann 0191 eingespielt – erste Berührung übernimmt das Dorf; danach rückdatierte Buchungen (K1) – alles wie der Bestand", async () => {
     let bad: string[] = [];
     for (const run of [1, 2]) {
       const { sql } = await fresh("d2_" + run, PREV);
@@ -1154,60 +1297,6 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
         await agree(all, "gelöscht");
       });
 
-    it("U3 tax_receipts: Betrag, Steuertag und Dorf geändert, Beleg gelöscht – Sperren, Storno und Projektion", async () => {
-      const v = await uVillage(6.5),
-        w = await uVillage(6.5);
-      const all = [v, w],
-        key = (day: number) => "d" + String(day).padStart(6, "0");
-      await book(u, v, "tax", 0, 40, { day: 2 });
-      expect(await liveOf(v.id, key(2))).toEqual([
-        { amount: 40, at: v.created + 2 * D, live: true },
-      ]);
-      await agree(all, "angelegt");
-      expect(
-        await holding(
-          (x) => x`update public.tax_receipts set income = 47 where seed_id = ${v.id} and day = 2`,
-          all,
-        ),
-      ).toEqual(ns(v));
-      expect(await hist(v.id, key(2))).toEqual([
-        { amount: 40, at: v.created + 2 * D, live: false },
-        { amount: 47, at: v.created + 2 * D, live: true },
-      ]);
-      await agree(all, "Betrag");
-      expect(
-        await holding(
-          (x) => x`update public.tax_receipts set day = 4 where seed_id = ${v.id} and day = 2`,
-          all,
-        ),
-      ).toEqual(ns(v));
-      expect(await liveOf(v.id, key(2))).toEqual([]);
-      expect(await liveOf(v.id, key(4))).toEqual([
-        { amount: 47, at: v.created + 4 * D, live: true },
-      ]);
-      await agree(all, "Steuertag");
-      expect(
-        await holding(
-          (x) =>
-            x`update public.tax_receipts set seed_id = ${w.id} where seed_id = ${v.id} and day = 4`,
-          all,
-        ),
-      ).toEqual(ns(v, w));
-      expect(await liveOf(v.id, key(4))).toEqual([]);
-      expect(await liveOf(w.id, key(4))).toEqual([
-        { amount: 47, at: w.created + 4 * D, live: true },
-      ]);
-      await agree(all, "Dorf");
-      expect(
-        await holding(
-          (x) => x`delete from public.tax_receipts where seed_id = ${w.id} and day = 4`,
-          all,
-        ),
-      ).toEqual(ns(w));
-      expect(await liveOf(w.id, key(4))).toEqual([]);
-      await agree(all, "gelöscht");
-    });
-
     it("U4 Gebäudekäufe wirken über ihren Preis hinaus: eine Truhe (auch mit Preis 0, also ohne Geldereignis) rückdatiert, umdatiert, einem anderen Dorf zugeordnet, gelöscht – der Deckel beider Dörfer folgt; ebenso eine Wache (Überfälle)", async () => {
       const v = await uVillage(),
         w = await uVillage();
@@ -1490,22 +1579,400 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     ).toBeGreaterThan((x!["derived_through"] as Date).getTime());
     expect(await compare(main, v, rng(14), NOW)).toEqual([]);
   });
-  it("K3 was Vergangenes doch ändert: eine fertige Straße zählt zur Mitgift – gibt der Nachbar sein Dorf auf, entfällt sie rückwirkend; der nächste Abgleich bemerkt das und stimmt wieder mit dem Bestand", async () => {
-    const a = await village(main, SINCE_MS - 25 * D),
-      b = await village(main, SINCE_MS - 25 * D);
-    await main`insert into public.first_roads (seed_id, user_id, target_id, created_at) values (${a.id}, ${a.user}, ${b.id}, ${iso(SINCE_MS - 20 * D)})`;
-    await settle(main, a);
-    const sum = async () =>
+  // ================================================================ W – Hochzeiten und Straßenarchiv (0189) ================
+  // Since 0189 a finished road keeps counting for the surviving village until the instant its partner was deleted
+  // (road_archive [done_at, ended_at)). The shadow derives its weddings from village_wedding_list, so it must agree with
+  // the stock at every instant: history keeps the road bonus, the future loses it.
+  const road = async (sql: Sql, a: V, b: V, at: number) => {
+    for (const [x, y] of [
+      [a, b],
+      [b, a],
+    ] as const)
+      await sql`insert into public.first_roads (seed_id, user_id, target_id, created_at) values (${x.id}, ${x.user}, ${y.id}, ${iso(at)})`;
+  };
+  /** What abandon_village does to the map: the roads as whole pairs first, then the village — one transaction. */
+  const abandon = (sql: Sql, v: V) =>
+    sql.begin(async (tx) => {
+      // the order of abandon_village / purge_user_data: the village's own rows, the roads in between, the village last
+      for (const [t, c] of [
+        ["village_visits", "visitor_seed"],
+        ["wonder_finds", "seed_id"],
+        ["market_sales", "seed_id"],
+        ["quest_claims", "seed_id"],
+        ["encounters", "seed_id"],
+      ] as const)
+        await tx.unsafe(`delete from public.${t} where ${c} = '${v.id}'`);
+      await tx`delete from public.first_roads where seed_id = ${v.id} or target_id = ${v.id}`;
+      for (const t of [
+        "purchases",
+        "twin_works",
+        "princely_tasks",
+        "tax_receipts",
+        "building_moves",
+      ])
+        await tx.unsafe(`delete from public.${t} where seed_id = '${v.id}'`);
+      await tx`delete from public.seeds where id = ${v.id}`;
+    });
+  const FOOD = ["fisher", "hunter", "granary", "dairy"];
+  const weddingEvents = async (sql: Sql, v: V) =>
+    (
+      await sql`select event_key k, occurred_at t, amount a, voided_at is null live from public.village_money_events where seed_id = ${v.id} and kind = 'wedding' order by id`
+    ).map((r) => ({
+      k: r["k"] as string,
+      t: (r["t"] as Date).getTime(),
+      a: r["a"] as number,
+      live: r["live"] as boolean,
+    }));
+
+  it("W1 Nachbardorf aufgegeben (Straßenarchiv): die bereits entstandenen Hochzeitsereignisse behalten Zeitpunkt, Schlüssel und Mitgift samt Straßenbonus, nichts wird storniert, der Kontostand bleibt; ab der Löschgrenze zählt die Straße nicht mehr – die nächste Mitgift ist sechs Mark niedriger; Schatten und Bestand stimmen vorher und nachher überein", async () => {
+    const { sql } = await fresh("w1");
+    const now = await nowOf(sql);
+    const a = await village(sql, SINCE_MS - 40 * D, [100, 100]),
+      b = await village(sql, SINCE_MS - 40 * D, [112, 100]);
+    await road(sql, a, b, SINCE_MS - 30 * D);
+    const c = await village(sql, SINCE_MS - 40 * D);
+    await history(sql, [a, c], rng(77), now, 60);
+    expect(await compare(sql, a, rng(78), now)).toEqual([]);
+    const before = await weddingEvents(sql, a),
+      bal = await settle(sql, a);
+    expect(before.length).toBeGreaterThan(1);
+    const look = async () =>
       (
-        await main`select coalesce(sum(amount), 0)::int s from public.village_money_events where seed_id = ${a.id} and kind = 'wedding' and voided_at is null`
-      )[0]!["s"] as number;
-    const s0 = await sum();
-    expect(await compare(main, a, rng(15), NOW)).toEqual([]);
-    await main`delete from public.first_roads where seed_id = ${b.id} or target_id = ${b.id}`; // as abandon_village does
-    await main`delete from public.seeds where id = ${b.id}`;
-    expect(await compare(main, a, rng(16), NOW)).toEqual([]);
-    expect(await sum()).toBeLessThan(s0);
+        await sql`select t, dowry from public.village_wedding_list(${a.id}, now() + interval '60 days', ${FOOD}) order by t`
+      ).map((r) => ({ t: (r["t"] as Date).getTime(), dowry: r["dowry"] as number }));
+    const plan = await look();
+
+    await abandon(sql, b);
+
+    const arch =
+      await sql`select done_at, ended_at from public.road_archive where seed_id = ${a.id}`;
+    expect(arch).toHaveLength(1);
+    const done = (arch[0]!["done_at"] as Date).getTime(),
+      ended = (arch[0]!["ended_at"] as Date).getTime();
+    expect(done).toBeLessThan(SINCE_MS);
+    expect(ended).toBeGreaterThan(now);
+    // history is untouched: same events, none voided, same balance, and the stock agrees at every sampled instant
+    expect(await settle(sql, a)).toBe(bal);
+    expect(await weddingEvents(sql, a)).toEqual(before);
+    expect(before.every((e) => e.live)).toBe(true);
+    expect(await compare(sql, a, rng(79), now, 14)).toEqual([]);
+    // the archived road counts exactly on [done_at, ended_at)
+    const [w] =
+      await sql`select public.village_civic_wealth(${a.id}, ${iso(done - 1)}) davor, public.village_civic_wealth(${a.id}, ${iso(done)}) ab,
+        public.village_civic_wealth(${a.id}, ${iso(ended - 1)}) bis, public.village_civic_wealth(${a.id}, ${iso(ended)}) danach`;
+    expect([
+      (w!["ab"] as number) - (w!["davor"] as number),
+      (w!["bis"] as number) - (w!["danach"] as number),
+    ]).toEqual([10, 10]);
+    // the future: every past wedding as planned; the next one at the planned instant, six Mark lower (0.6 × 10 points)
+    const after = await look();
+    const past = plan.filter((p) => p.t <= ended);
+    expect(after.slice(0, past.length)).toEqual(past);
+    expect(after[past.length]).toEqual({
+      t: plan[past.length]!.t,
+      dowry: plan[past.length]!.dowry - 6,
+    });
+    // the shadow has read the new world: road mark current, next due instant = the earliest future wedding or raid
+    const [acc] =
+      await sql`select a.roads_seen = public.money_roads_mark(a.seed_id) mark, a.derived_next,
+        least((select min(l.t) from public.village_wedding_list(a.seed_id, now() + interval '21 days', ${FOOD}) l where l.t > now()),
+              (select min(r.t) from public.village_raid_list(a.seed_id, now(), now() + interval '40 days') r)) want,
+        (select v.rev from public.village_world_rev v where v.seed_id = a.seed_id) rev
+        from public.village_accounts a where a.seed_id = ${a.id}`;
+    expect(acc!["mark"]).toBe(true);
+    expect(acc!["derived_next"]).toEqual(acc!["want"]);
+    expect(Number(acc!["rev"])).toBe(1);
+    // and bookings after the deletion, backdated across the whole history, still agree
+    await history(sql, [a, c], rng(80), now, 60);
+    expect(await compare(sql, a, rng(81), now, 14)).toEqual([]);
+    expect(
+      (await weddingEvents(sql, a)).filter((e) => e.live && e.t <= now).map((e) => [e.k, e.t]),
+    ).toEqual(before.map((e) => [e.k, e.t]));
+  }, 300000);
+
+  it("W2 nach der Löschgrenze (als wäre der Nachbar vor zwölf Tagen gegangen): Mitgiften im Zeitraum der archivierten Straße tragen den Bonus, spätere nicht; jede Mitgift des Schattens ist floor(20 + 0,6 × Wohlstand zum Zeitpunkt); Übernahme und spätere rückdatierte Buchungen wie der Bestand", async () => {
+    const { sql } = await fresh("w2");
+    const now = await nowOf(sql);
+    const a = await village(sql, SINCE_MS - 60 * D),
+      twin = await village(sql, SINCE_MS - 60 * D);
+    const done = SINCE_MS - 40 * D,
+      ended = Math.floor(now - 12 * D);
+    // the archive has no direct write path in the game; the row is what first_roads_archive would have written then
+    await sql`insert into public.road_archive (seed_id, done_at, ended_at) values (${a.id}, ${iso(done)}, ${iso(ended)})`;
+    await history(sql, [a, twin], rng(90), now, 50);
+    expect(await compare(sql, a, rng(91), now, 14)).toEqual([]);
+    expect(await compare(sql, twin, rng(92), now)).toEqual([]);
+    const ev = (await weddingEvents(sql, a)).filter((e) => e.live);
+    const inside = ev.filter((e) => e.t < ended),
+      later = ev.filter((e) => e.t >= ended);
+    expect(inside.length).toBeGreaterThan(0);
+    expect(later.length).toBeGreaterThan(0);
+    for (const e of ev) {
+      const [x] =
+        await sql`select floor(20 + public.village_civic_wealth(${a.id}, ${iso(e.t)}) * 0.6)::int dowry,
+          public.village_civic_wealth(${a.id}, ${iso(e.t)}) - public.village_civic_wealth(${twin.id}, ${iso(e.t)}) bonus`;
+      expect(e.a, e.k).toBe(x!["dowry"]);
+      expect(x!["bonus"], e.k).toBe(e.t < ended ? 10 : 0); // the twin village has the same age and no road at all
+    }
+    // identical list and keys as the stock
+    const list =
+      await sql`select 'w' || lpad(l.n::text, 6, '0') k, l.t, l.dowry from public.village_wedding_list(${a.id}, now(), ${FOOD}) with ordinality l(t, dowry, n) where l.t > ${SINCE}`;
+    expect(ev.map((e) => [e.k, e.t, e.a])).toEqual(
+      list.map((r) => [r["k"], (r["t"] as Date).getTime(), r["dowry"]]),
+    );
+    await history(sql, [a, twin], rng(93), now, 60);
+    expect(await compare(sql, a, rng(94), now, 14)).toEqual([]);
+  }, 300000);
+
+  it("D3 Differential mit Straßen und aufgegebenen Dörfern: Zufallshistorien über fünf Dörfer mit fertigen und unfertigen Straßen; mittendrin wird ein Dorf aufgegeben (Archiv, Weltstand-Marke, Fremdschlüssel-Folgen), danach neue Straßenentscheidungen und weitere, auch rückdatierte Buchungen – Kontostand, Stichzeiten und civic_cash_from aller verbleibenden Dörfer wie der Bestand", async () => {
+    let bad: string[] = [],
+      archived = 0;
+    for (const run of [1, 2]) {
+      const { sql } = await fresh("d3_" + run);
+      const now = await nowOf(sql),
+        r = rng(run * 4711);
+      let vs: V[] = [];
+      for (let i = 0; i < 5; i++)
+        vs.push(
+          await village(sql, now - (14 + Math.floor(r() * 70)) * D - Math.floor(r() * D), [
+            100 + i * 14,
+            100 + ((i * 9) % 20),
+          ]),
+        );
+      for (let i = 0; i < 4; i++) {
+        const young = Math.max(vs[i]!.created, vs[i + 1]!.created);
+        await road(
+          sql,
+          vs[i]!,
+          vs[i + 1]!,
+          i === 3 ? now - 2 * H : young + D + Math.floor(r() * 5 * D),
+        ); // the last one is still being built
+      }
+      await history(sql, vs, r, now, 160);
+      for (const v of vs)
+        bad = bad.concat(
+          (await compare(sql, v, r, now, 10)).map((x) => `[Lauf ${run} vorher] ${x}`),
+        );
+      const gone = vs[2]!;
+      await abandon(sql, gone);
+      vs = vs.filter((v) => v !== gone);
+      archived += (await sql`select count(*)::int n from public.road_archive`)[0]!["n"] as number;
+      for (const v of vs)
+        bad = bad.concat(
+          (await compare(sql, v, r, now, 10)).map((x) => `[Lauf ${run} aufgegeben] ${x}`),
+        );
+      await road(sql, vs[0]!, vs[3]!, now - 1000); // a new decision after the deletion
+      await history(sql, vs, r, now, 70);
+      for (const v of vs)
+        bad = bad.concat(
+          (await compare(sql, v, r, now, 10)).map((x) => `[Lauf ${run} danach] ${x}`),
+        );
+    }
+    expect(archived).toBe(4); // per run: the two neighbours of the abandoned village each keep one archived road
+    expect(bad).toEqual([]);
+  }, 900000);
+
+  // ================================================================ X – Steuerbuchungen (0189) ==============================
+  describe("X Steuerquittungen über die geprüften Wege von 0189", () => {
+    let x: Sql, xNow: number;
+    const dayRow = (day: number, income: number, at = "2026-11-01T00:00:00Z") => ({
+      day,
+      population: 10,
+      households: 3,
+      income,
+      assessed_at: at,
+      version: 1,
+    });
+    const taxBook = async (v: V, rows: unknown[], rev: number) =>
+      (await x`select public.tax_receipts_book(${v.id}, ${x.json(rows as never)}, ${rev}) r`)[0]![
+        "r"
+      ] as Row;
+    const key = (day: number) => "d" + String(day).padStart(6, "0");
+    const live = async (v: V, day: number) =>
+      (
+        await x`select amount, occurred_at from public.village_money_events where seed_id = ${v.id} and event_key = ${key(day)} and voided_at is null`
+      ).map((r) => [r["amount"], (r["occurred_at"] as Date).getTime()]);
+    const strict = async () => (await x`select public.economy_sync_strict() s`)[0]!["s"] as boolean;
+    beforeAll(async () => {
+      ({ sql: x } = await fresh("x"));
+      xNow = Math.floor(await nowOf(x));
+    }, 600000);
+
+    it("X1 Triggerreihenfolge auf tax_receipts: a_tax_spend_lock vor tax_receipts_sync_guard (BEFORE INSERT/UPDATE), zz_money_book danach, zz_money_flush je Anweisung; der Wächter aus 0189 ist unverändert eingeschaltet", async () => {
+      const t =
+        await x`select t.tgname n, (t.tgtype & 2) = 2 before, (t.tgtype & 1) = 1 row, (t.tgtype & 4) = 4 i, (t.tgtype & 16) = 16 u, (t.tgtype & 8) = 8 d, t.tgenabled e, pg_get_triggerdef(t.oid) def
+        from pg_trigger t where t.tgrelid = 'public.tax_receipts'::regclass and not t.tgisinternal order by t.tgname`;
+      const names = (f: (r: Row) => unknown) => t.filter(f).map((r) => r["n"]);
+      expect(names((r) => r["before"] && r["row"] && r["i"])).toEqual([
+        "a_tax_spend_lock",
+        "tax_receipts_sync_guard",
+      ]);
+      expect(names((r) => r["before"] && r["row"] && r["u"])).toEqual([
+        "a_tax_spend_lock",
+        "tax_receipts_sync_guard",
+      ]);
+      expect(names((r) => r["before"] && r["row"] && r["d"])).toEqual(["a_tax_spend_lock"]);
+      expect(names((r) => !r["before"] && r["row"])).toEqual(["zz_money_book"]);
+      expect(names((r) => !r["row"])).toEqual(["zz_money_flush"]);
+      expect(t.every((r) => r["e"] === "O")).toBe(true);
+      expect(t.find((r) => r["n"] === "tax_receipts_sync_guard")!["def"]).toBe(
+        "CREATE TRIGGER tax_receipts_sync_guard BEFORE INSERT OR UPDATE ON public.tax_receipts FOR EACH ROW EXECUTE FUNCTION tax_receipts_sync_guard()",
+      );
+    });
+
+    it("X2 der zulässige Weg tax_receipts_book: bucht mehrere Tage in einer Anweisung, der Schatten führt jeden Tag als Ereignis; Wiederholung, veralteter Weltstand, künftiger Bemessungszeitpunkt und Quarantäne ändern am Schatten nichts; nach der ersten geprüften Buchung sind direkte INSERT und UPDATE verweigert (server outdated) – Schatten unverändert; Löschen bleibt möglich", async () => {
+      const v = await village(x, xNow - 10.5 * D),
+        q = await village(x, xNow - 10.5 * D);
+      // before the first checked booking the old server's direct insert is still accepted, and the shadow books it
+      expect(await strict()).toBe(false);
+      await x`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${v.id}, 1, 10, 3, 31, now())`;
+      expect(await live(v, 1)).toEqual([[31, v.created + D]]);
+      expect(await compare(x, v, rng(201), xNow)).toEqual([]);
+
+      expect(
+        await taxBook(
+          v,
+          [2, 3, 4, 5, 6].map((d) => dayRow(d, 40 + d)),
+          0,
+        ),
+      ).toEqual({ inserted: 5, already: 0, deferred: 0 });
+      expect(await strict()).toBe(true);
+      for (const d of [2, 3, 4, 5, 6])
+        expect(await live(v, d), "Tag " + d).toEqual([[40 + d, v.created + d * D]]);
+      expect(await compare(x, v, rng(202), xNow)).toEqual([]);
+      const s1 = await state(x, v);
+      // repeat: nothing booked, nothing changed
+      expect(
+        await taxBook(
+          v,
+          [2, 3, 4, 5, 6].map((d) => dayRow(d, 99)),
+          0,
+        ),
+      ).toEqual({ inserted: 0, already: 5, deferred: 0 });
+      // the server computed with a stale world
+      await expect(taxBook(v, [dayRow(7, 50)], 3)).rejects.toThrow(/economy world stale/);
+      // assessed in the future: deferred
+      expect(await taxBook(v, [dayRow(8, 50, iso(xNow + 2 * H))], 0)).toEqual({
+        inserted: 0,
+        already: 0,
+        deferred: 1,
+      });
+      // a village in wedding quarantine books nothing
+      await settle(x, q);
+      const sq = await state(x, q);
+      await x`insert into public.wedding_quarantine (seed_id, reason) values (${q.id}, 'legacy_divergent')`;
+      await expect(taxBook(q, [dayRow(1, 50)], 0)).rejects.toThrow(
+        /wedding settlement quarantined/,
+      );
+      // the old direct ways are refused from now on; the lock trigger of 0191 runs first and changes nothing about that
+      await expect(
+        x`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${v.id}, 9, 10, 3, 60, now())`,
+      ).rejects.toThrow(/server outdated/);
+      await expect(
+        x`update public.tax_receipts set income = 99 where seed_id = ${v.id} and day = 2`,
+      ).rejects.toThrow(/server outdated/);
+      await expect(
+        x`update public.tax_receipts set day = 9 where seed_id = ${v.id} and day = 2`,
+      ).rejects.toThrow(/server outdated/);
+      expect(await state(x, v)).toBe(s1);
+      expect(await state(x, q)).toBe(sq);
+      expect(
+        (
+          await x`select count(*)::int n from public.tax_receipts where seed_id in (${v.id}, ${q.id})`
+        )[0]!["n"],
+      ).toBe(6);
+      expect(await compare(x, v, rng(203), xNow)).toEqual([]);
+      // deleting is as it was (0189 leaves DELETE alone: it happens with the village); the shadow voids the event
+      await x`delete from public.tax_receipts where seed_id = ${v.id} and day = 4`;
+      expect(await live(v, 4)).toEqual([]);
+      expect(await compare(x, v, rng(204), xNow)).toEqual([]);
+    });
+
+    it("X3 Weltstand: nach einer Straßenlöschung verlangt tax_receipts_book die neue Marke; mit ihr gebucht stimmt der Schatten mit dem Bestand; dreißig Tage in einem Aufruf werden als eine Anweisung gebucht und einmal projiziert", async () => {
+      const v = await village(x, xNow - 40.5 * D, [300, 300]),
+        n = await village(x, xNow - 40.5 * D, [310, 300]);
+      await road(x, v, n, xNow - 30 * D);
+      await settle(x, v);
+      await abandon(x, n);
+      const days = Array.from({ length: 30 }, (_, i) => dayRow(i + 1, 20 + i));
+      await expect(taxBook(v, days, 0)).rejects.toThrow(/economy world stale/);
+      expect(
+        (
+          await x`select count(*)::int n from public.village_money_events where seed_id = ${v.id} and kind = 'tax'`
+        )[0]!["n"],
+      ).toBe(0);
+      expect(await taxBook(v, days, 1)).toEqual({ inserted: 30, already: 0, deferred: 0 });
+      // days whose instant lies before the fixed start are part of the opening value, the others are events
+      const late = days.filter((d) => v.created + d.day * D > SINCE_MS).length;
+      expect(late).toBeGreaterThan(5);
+      expect(late).toBeLessThan(30);
+      expect(
+        (
+          await x`select count(*)::int n from public.village_money_events where seed_id = ${v.id} and kind = 'tax' and voided_at is null`
+        )[0]!["n"],
+      ).toBe(late);
+      expect(
+        (
+          await x`select dirty_from is null and not derive_dirty ok from public.village_accounts where seed_id = ${v.id}`
+        )[0]!["ok"],
+      ).toBe(true);
+      expect(await compare(x, v, rng(205), xNow, 14)).toEqual([]);
+    });
+
+    it("X4 Handeingriff unter der Marke des geprüften Wegs (samenland.sync_v2, wie sie economy_world_check setzt): Betrag, Steuertag und Dorf einer Quittung geändert – der Schatten storniert und bucht neu, beide Dörfer wie der Bestand", async () => {
+      const v = await village(x, xNow - 8.5 * D),
+        w = await village(x, xNow - 8.5 * D);
+      expect(await taxBook(v, [dayRow(2, 40)], 0)).toMatchObject({ inserted: 1 });
+      const hand = (f: (tx: postgres.TransactionSql) => Promise<unknown>) =>
+        x.begin(async (tx) => {
+          await tx`select set_config('samenland.sync_v2', '1', true)`;
+          await f(tx);
+        });
+      await hand(
+        (tx) => tx`update public.tax_receipts set income = 47 where seed_id = ${v.id} and day = 2`,
+      );
+      expect(await live(v, 2)).toEqual([[47, v.created + 2 * D]]);
+      await hand(
+        (tx) => tx`update public.tax_receipts set day = 4 where seed_id = ${v.id} and day = 2`,
+      );
+      expect([await live(v, 2), await live(v, 4)]).toEqual([[], [[47, v.created + 4 * D]]]);
+      await hand(
+        (tx) =>
+          tx`update public.tax_receipts set seed_id = ${w.id} where seed_id = ${v.id} and day = 4`,
+      );
+      expect([await live(v, 4), await live(w, 4)]).toEqual([[], [[47, w.created + 4 * D]]]);
+      expect([
+        ...(await compare(x, v, rng(206), xNow)),
+        ...(await compare(x, w, rng(207), xNow)),
+      ]).toEqual([]);
+    });
   });
+
+  it("B1 große Anweisungen rechnen je Dorf einmal: 400 rückdatierte Käufe in einer Anweisung, dann alle in einer Anweisung gelöscht – jeweils wie der Bestand, nichts bleibt vorgemerkt", async () => {
+    const v = await village(main, NOW - 20 * D);
+    await book(main, v, "quest", NOW - 19 * D, 900);
+    await settle(main, v);
+    await main`insert into public.purchases (seed_id, user_id, item, cost, created_at)
+      select ${v.id}, ${v.user}, 'b1x' || g, 1 + g % 3, ${iso(NOW - 18 * D)}::timestamptz + g * interval '50 minutes' from generate_series(1, 400) g`;
+    expect(
+      (
+        await main`select count(*)::int n from public.village_money_events where seed_id = ${v.id} and event_key like 'p%' and voided_at is null`
+      )[0]!["n"],
+    ).toBe(400);
+    expect(
+      (
+        await main`select dirty_from is null and not derive_dirty ok from public.village_accounts where seed_id = ${v.id}`
+      )[0]!["ok"],
+    ).toBe(true);
+    expect(await compare(main, v, rng(301), NOW)).toEqual([]);
+    await main`delete from public.purchases where seed_id = ${v.id}`;
+    expect(
+      (
+        await main`select count(*)::int n from public.village_money_events where seed_id = ${v.id} and event_key like 'p%' and voided_at is null`
+      )[0]!["n"],
+    ).toBe(0);
+    expect(await compare(main, v, rng(302), NOW)).toEqual([]);
+  }, 120000);
 
   // ================================================================ C – Konkurrenz ==========================================
   const settled = async (ps: Promise<unknown>[]) => {
@@ -1665,6 +2132,36 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     expect(await compare(sql, v, rng(30), now)).toEqual([]);
   }, 300000);
 
+  it("C6 bekanntes Restrisiko, Schritt für Schritt erzwungen: Dorf aufgeben gegen eine gleichzeitige geprüfte Steuerbuchung DESSELBEN Dorfs – tax_receipts_book nimmt erst die Hochzeitssperre (0189), dann die Dorfzeile; das Aufgeben erst die Dorfzeile (erste gelöschte Geldzeile), dann die Hochzeitssperre (Straßenarchiv). PostgreSQL erkennt die Verklemmung, genau eine Seite bricht mit 40P01 ab, die andere läuft durch; der Schatten stimmt danach mit dem Bestand", async () => {
+    const { sql, name } = await fresh("c6");
+    const now = await nowOf(sql);
+    const a = await village(sql, now - 10.5 * D, [400, 400]),
+      b = await village(sql, now - 10.5 * D, [410, 400]);
+    await road(sql, a, b, now - 8 * D);
+    await book(sql, a, "market", now - 5 * D, 15);
+    await settle(sql, a);
+    const c1 = connect(name),
+      c2 = connect(name);
+    await c1.unsafe("begin");
+    await c1`delete from public.market_sales where seed_id = ${a.id}`; // abandon, first step: holds the village row
+    const tax =
+      c2`select public.tax_receipts_book(${a.id}, ${c2.json([{ day: 2, population: 10, households: 3, income: 40, assessed_at: "2026-11-01T00:00:00Z", version: 1 }])}, 0)`.then(
+        () => "ok",
+        (e: { code: string }) => e.code,
+      ); // holds the wedding lock, waits for the village row
+    await new Promise((r) => setTimeout(r, 400));
+    const roads =
+      c1`delete from public.first_roads where seed_id = ${a.id} or target_id = ${a.id}`.then(
+        () => "ok",
+        (e: { code: string }) => e.code,
+      ); // wants the wedding lock
+    const res = await Promise.all([roads, tax]);
+    expect([...res].sort()).toEqual(["40P01", "ok"]);
+    await c1.unsafe(res[0] === "ok" ? "commit" : "rollback");
+    expect(await compare(sql, a, rng(61), now)).toEqual([]);
+    expect(await compare(sql, b, rng(62), now)).toEqual([]);
+  }, 120000);
+
   // ================================================================ R – Rechte ===============================================
   it("R1 Rechte: Spieler und Gast können nichts schreiben und keine der neuen Funktionen aufrufen; der Spieler liest nur sein eigenes Konto; Zeilenregeln sind aktiv; alle neuen Funktionen haben einen festen search_path und einen Eigentümer", async () => {
     const v = await young(),
@@ -1719,7 +2216,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     const fns =
       await main`select p.proname, coalesce(p.proconfig::text, '') cfg, pg_get_userbyid(p.proowner) owner, has_function_privilege('anon', p.oid, 'execute') anon, has_function_privilege('authenticated', p.oid, 'execute') auth
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'money\\_%' or p.proname in ('civic_cash_from_v2', 'tax_spend_lock', 'village_money_events_keep'))`;
-    expect(fns.length).toBe(19); // 18 new functions + tax_spend_lock
+    expect(fns.length).toBe(21); // 20 new functions + tax_spend_lock
     // the reservation mechanic belongs to the later market package and is not part of this migration
     expect(
       (
