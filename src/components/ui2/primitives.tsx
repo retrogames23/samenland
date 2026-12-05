@@ -3,7 +3,7 @@ import "./ui2.css";
 
 /** UI 2 building blocks. Pure presentation: they take finished values and never compute game state. */
 
-export function Bar({ value, max = 100, tone = "brass" }: { value: number; max?: number; tone?: "brass" | "green" | "rust" | "mut" | "blue" }) {
+export function Bar({ value, max = 100, tone = "brass" }: { value: number; max?: number | undefined; tone?: "brass" | "green" | "rust" | "mut" | "blue" | undefined }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return <div className="u-track" role="presentation"><div className="u-fill" style={{ width: `${pct}%`, background: `var(--u-${tone})` }} /></div>;
 }
@@ -21,7 +21,7 @@ export function KV({ label, children }: { label: string; children: ReactNode }) 
   return <div className="u-kv"><span className="u-mut">{label}</span><b style={{ textAlign: "end" }}>{children}</b></div>;
 }
 
-export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
+export function Card({ title, action, children }: { title?: string | undefined; action?: ReactNode | undefined; children: ReactNode }) {
   return (
     <div className="u-card">
       {(title || action) && <div className="u-row" style={{ justifyContent: "space-between", marginBottom: 8 }}>{title && <div className="u-h">{title}</div>}{action}</div>}
@@ -30,7 +30,7 @@ export function Card({ title, action, children }: { title?: string; action?: Rea
   );
 }
 
-export function Btn({ kind, onClick, children, disabled }: { kind?: "primary" | "ghost"; onClick?: () => void; children: ReactNode; disabled?: boolean }) {
+export function Btn({ kind, onClick, children, disabled }: { kind?: "primary" | "ghost" | undefined; onClick?: () => void; children: ReactNode; disabled?: boolean | undefined }) {
   return <button type="button" className="u-btn" data-kind={kind} onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
@@ -43,7 +43,7 @@ export function Tabs<K extends string>({ items, active, onPick }: { items: { k: 
 }
 
 const TONE = { rust: ["var(--u-rust-bg)", "var(--u-rust)"], brass: ["var(--u-brass-bg)", "var(--u-brass)"], green: ["var(--u-green-bg)", "var(--u-green)"] } as const;
-export function Hint({ tone, icon, title, text, action }: { tone: keyof typeof TONE; icon: ReactNode; title: string; text?: string; action?: ReactNode }) {
+export function Hint({ tone, icon, title, text, action }: { tone: keyof typeof TONE; icon: ReactNode; title: string; text?: string | undefined; action?: ReactNode | undefined }) {
   return (
     <div className="u-hint">
       <span className="u-hinticon" style={{ background: TONE[tone][0], color: TONE[tone][1] }} aria-hidden>{icon}</span>
@@ -54,7 +54,7 @@ export function Hint({ tone, icon, title, text, action }: { tone: keyof typeof T
 }
 
 /** One window at a time: a sheet from below on small screens, a docked panel on wide ones. */
-export function Panel({ title, sub, width, tabs, onClose, closeLabel, children }: { title: string; sub?: string; width?: number; tabs?: ReactNode; onClose: () => void; closeLabel: string; children: ReactNode }) {
+export function Panel({ title, sub, width, tabs, onClose, closeLabel, children }: { title: string; sub?: string | undefined; width?: number | undefined; tabs?: ReactNode | undefined; onClose: () => void; closeLabel: string; children: ReactNode }) {
   return (
     <section className="ui2 u-panel" aria-label={title} style={width ? ({ "--u-w": `${width}px` } as CSSProperties) : undefined}>
       <div className="u-grip" aria-hidden />

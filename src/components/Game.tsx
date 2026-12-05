@@ -42,8 +42,11 @@ import { Maximize2, Minimize2, Volume2, VolumeX, Hammer, Bell, Signpost as SignI
 import { Panel, WoodButton } from "@/components/hud/Panel";
 import { Nav, type Area } from "@/components/ui2/Nav";
 import { DorfPanel } from "@/components/ui2/DorfPanel";
+import { TopBar } from "@/components/ui2/TopBar";
+import { Panel as Panel2 } from "@/components/ui2/primitives";
 import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
 import { UI2 } from "@/game/lang/ui2";
+import { careMissing } from "@/game/world";
 import { Parchment, WaxSeal, buzz } from "@/components/hud/Parchment";
 import { EncounterDialog, RoadDialog, PactDialog, CharterDialog } from "@/components/dialogs/DecisionDialogs";
 import { ART, pickDecision } from "@/game/decisions";
@@ -2379,7 +2382,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     timer = window.setTimeout(step, 30);
     return () => { dead = true; clearTimeout(timer); };
   }, [tab, seeds, townsTick]);
-  const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint } = useMemo(() => {
+  const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care } = useMemo(() => {
     // accounting.balance (DB village_balance) is the only spendable money; without a settled, confirmed answer it is 0
     // (never a local forecast), so every purchase control stays disabled until the server has answered
     const cash = my ? (confirmedBalance(accounting, my.id) ?? 0) : 0;
@@ -2397,10 +2400,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const season = (Object.keys(sw) as (keyof typeof sw)[]).reduce((a, b) => (sw[b] > sw[a] ? b : a));
     const nbs = my ? links(seeds).filter((l) => l.a.id === my.id || l.b.id === my.id).map((l) => (l.a.id === my.id ? l.b : l.a)) : [];
     // what is still missing for the next rank, e.g. "Bis Dorf fehlen noch: 12 Bürger, 3 Häuser"
-    const need = my ? nextRankNeed(rankInput(my, seeds, slow)) : null;
+    const rin = my ? rankInput(my, seeds, slow) : null;
+    const need = rin ? nextRankNeed(rin) : null;
+    // UI 2: stage progress and the growth brake, from the very functions the outlook uses (rankInput, RANK_NEED, careMissing)
+    const want = RANK_NEED[myRank];
+    const rankBars = rin && want ? [{ k: "cit" as const, have: rin.citizens, want: want[0] }, { k: "homes" as const, have: rin.homes, want: want[1] }, { k: "roads" as const, have: rin.roads, want: want[2] }].filter((b) => b.want > 0) : [];
+    const rankProg = rankBars.length ? Math.min(...rankBars.map((b) => Math.min(1, b.have / b.want))) : null;
+    const cm = my ? careMissing(my, slow) : null;
+    const care = cm && cm.stage <= myRank + 1 && (cm.food > 0 || cm.health > 0) ? cm : null;
     const parts = need ? [need.citizens > 0 ? t.needCitizens(need.citizens) : "", need.homes > 0 ? t.needHomes(need.homes) : "", need.roads > 0 ? t.needRoads(need.roads) : ""].filter(Boolean) : [];
     const rankHint = need && parts.length ? t.nextRank(t.stages[myRank + 1] ?? "", parts) : "";
-    return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint };
+    return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care };
   }, [my, seeds, purchases, slow, accounting, t]);
   const [larderOpen, setLarderOpen] = useState(false);
   // "come back later": purse too thin for anything new while builders still work — say so once per session
@@ -3725,7 +3735,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           gets tight the least important parts drop out one by one — big attribute bars, chest limit, date, daily tax,
           resident count — instead of wrapping into several lines or squeezing the village name and the buttons. */}
       <div ref={barRef} className="@container pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
-        <Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5 @max-[30rem]:flex-wrap @max-[30rem]:gap-y-0.5">
+        {!ui2 && (<Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5 @max-[30rem]:flex-wrap @max-[30rem]:gap-y-0.5">
           {my && <CharacterBadge seed={my} lang={lang} />}
           {/* F2: on a phone-wide bar the fixed parts (chest, wood, stone, bars, four buttons) alone fill the row and left the
               name one letter. Below 30rem the name takes the first row to itself and the rest wraps below it. */}
@@ -3810,7 +3820,22 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <Settings className="h-4 w-4" />
             </button>
           </div>
-        </Panel>
+        </Panel>)}
+        {ui2 && (
+          <TopBar
+            guest={!my} title={my ? my.name : "Samenland"}
+            sub={my ? `${t.stages[myRank] ?? ""} · ${TOWN_CHARACTER[lang].names[wayOf(my)]}` : t.taglineShort}
+            progress={my ? rankProg : null} progressLabel={my && t.stages[myRank + 1] ? OUTLOOK[lang].next(t.stages[myRank + 1]!) : ""}
+            chest={my ? (() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
+            resources={my ? <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} /> : undefined}
+            warn={my && care ? { label: UI2[lang].stalled, onClick: () => { setTab(null); setArea("dorf"); } } : undefined}
+            date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
+            onIdentity={() => { setTab(null); setArea(area === "dorf" ? null : "dorf"); }} identityLabel={UI2[lang].openDorf}
+            onSignIn={() => setAuthOpen(true)} signIn={t.signIn}
+            onHelp={() => setGuideOpen(true)} help={t.guide.menu}
+            onSettings={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} settings={t.hud.settings} settingsOpen={settings}
+          />
+        )}
         {deskOpen && isAdmin && realm === "lab" && <LabDesk lang={lang} onChange={() => tick((n) => n + 1)} onClose={() => setDeskOpen(false)} onTrigger={labTrigger} />}
         {settings && <div className="fixed inset-0 -z-10" aria-hidden onClick={() => setSettings(false)} />}
         {settings && (
@@ -3820,6 +3845,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <span className="font-display text-sm text-foreground">{t.hud.settings}</span>
               <button type="button" data-testid="settings-close" aria-label={t.hud.close} title={t.hud.close} onClick={() => setSettings(false)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
             </div>
+            {ui2 && (<>
+              <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound} onClick={toggleSound}>{sound ? t.soundOff : t.soundOn}</Button>
+              <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound && music} disabled={!sound} onClick={toggleMusic}>{!sound ? MUSIC[lang].muted : music ? MUSIC[lang].off : MUSIC[lang].on}</Button>
+              <Button size="sm" variant="secondary" className="w-full max-md:hidden" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>{fs ? t.exitFullscreen : t.fullscreen}</Button>
+            </>)}
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               {t.hud.language}
               <select value={lang} aria-label={t.hud.language} onChange={(e) => switchLang(e.target.value as Lang)}
@@ -3946,6 +3976,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           <DorfPanel
             lang={lang} name={my.name} stages={t.stages} rank={myRank} rankHint={rankHint}
+            bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
+            stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
             residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             larder={{ label: t.goods.larder, onClick: () => setLarderOpen(true) }}
@@ -3960,7 +3992,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           />
         </div>
       )}
-      {tab && (
+      {tab && ui2 && (
+        <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+          {/* until Bauen and Welt have their own UI 2 views, the existing drawer content is shown inside the new window */}
+          <Panel2 key={tab} title={tab === "towns" ? UI2[lang].welt : tabs.find((x) => x.k === tab)?.label ?? ""} width={560} onClose={() => setTab(null)} closeLabel={t.hud.close}>
+            <div className="u-legacy">{drawer}</div>
+          </Panel2>
+        </div>
+      )}
+      {tab && !ui2 && (
         <div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[calc(var(--dock-bottom)+4.5rem)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[calc(max(0.75rem,env(safe-area-inset-left))+5rem)] rtl:md:left-auto rtl:md:right-[calc(max(0.75rem,env(safe-area-inset-right))+5rem)] md:top-[var(--bar-h,6rem)] md:w-72" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           {/* F3: the tap catcher covers the map only — not the top bar and not the bottom rail, so a tap on another
               navigation target reaches it at once instead of merely closing this sheet */}
@@ -3977,7 +4017,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </div>
       )}
       {/* minimap + zoom */}
-      <div className="pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block">
+      <div className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block${ui2 ? " ui2-lift" : ""}`}>
         <Panel inner="p-1.5">
           <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} onJump={(x, y) => focus(x, y)} /></div>
           <div className="mt-1.5 flex gap-1">

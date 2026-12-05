@@ -7,7 +7,7 @@ const ICON = { dorf: Home, bauen: Hammer, welt: Globe, taverne: Beer } as const;
 const ORDER: Area[] = ["dorf", "bauen", "welt", "taverne"];
 
 /** The four fixed targets of UI 2 (Modell C). A dot marks a target where something waits. */
-export function Nav({ active, labels, dots, onPick, style }: { active: Area | null; labels: Record<Area, string>; dots?: Partial<Record<Area, boolean>>; onPick: (a: Area) => void; style?: CSSProperties }) {
+export function Nav({ active, labels, dots, onPick, style }: { active: Area | null; labels: Record<Area, string>; dots?: Partial<Record<Area, boolean>> | undefined; onPick: (a: Area) => void; style?: CSSProperties | undefined }) {
   return (
     <nav className="ui2 u-nav" aria-label={ORDER.map((a) => labels[a]).join(" · ")} style={style}>
       {ORDER.map((a) => {
