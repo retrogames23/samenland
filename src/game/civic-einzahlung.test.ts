@@ -55,6 +55,18 @@ describe("Gemeindebau: Einzahlen verständlich", () => {
     }
   });
 
+  it("Kontor-Zeile: als Materialkauf zusätzlich zum Baupreis benannt, nicht mit der Einzahlung zu verwechseln", () => {
+    expect(CIVIC_T.de.kontor("0 Mark", "398 Mark")).toBe(
+      "Material vom Kontor (kommt zum Baupreis hinzu): bisher 0 Mark ausgegeben, höchstens 398 Mark",
+    );
+    for (const lang of LANGS) {
+      const line = CIVIC_T[lang].kontor("#0#", "#398#");
+      expect(line, lang).toContain("#0#");
+      expect(line, lang).toContain("#398#");
+      expect(line, lang).toMatch(/[(（]/);
+    }
+  });
+
   it("Baumenü: zeigt Erklärung und Höchstbetrag; „Maximum“ füllt nur das Feld, eingezahlt wird weiter erst mit dem eigenen Klick", () => {
     const src = readFileSync(new globalThis.URL("../components/Game.tsx", import.meta.url), "utf8");
     expect(src).toContain("const most = civicPayMax(rest, cash);");
