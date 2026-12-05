@@ -7,37 +7,124 @@
 -- bewusst keinen EXCEPTION-Teil: Fehler der eingebetteten Migration werden unverändert weitergegeben.
 -- Diese Datei NICHT in mehrere Anweisungen teilen und keine Trennmarke des Migrationswerkzeugs einfügen.
 -- Die Registrierung im Migrationsregister übernimmt das Werkzeug wie bei jeder Migration.
+--
+-- Wiederholungsschutz: 0189 hinterlässt 32 Stellen (6 Tabellen, 17 Funktionen, 3 Trigger, 5 umgestellte Funktionen,
+-- 1 zugelassener Quarantänegrund). Die Abfrage "pruef" vergleicht jede Stelle mit ihrer erwarteten FASSUNG: Funktionen
+-- über vollständige Signatur, Eigenschaften, Rechte und den MD5 ihres Quelltextes; Trigger über Tabelle, Funktion, Art
+-- und Zustand; Tabellen über Spalten, Constraints, Indizes, Zeilensicherheit und Rechte. Dieselbe Abfrage steht
+-- wortgleich in docs/sql/0189/05_zustand.sql.
+--   32 passen                          -> bereits vollständig in der erwarteten Fassung: nichts tun
+--   32 fehlen (keine Stelle vorhanden) -> ausführen
+--   alles andere                       -> Abbruch mit Befund; nichts ausgeführt, nichts wird registrierbar
+-- Nach der Ausführung müssen alle 32 Stellen passen, sonst wird alles zurückgenommen.
 DO $samenland_0189_atomar$
-DECLARE da integer;
+DECLARE
+  pruef CONSTANT text := $samenland_0189_pruef$
+WITH soll(art, stelle, soll) AS (VALUES
+  ('tabelle', 'road_archive', '3bddfc98c020f2ca658fb0a67ced75c6'),
+  ('tabelle', 'village_world_rev', '3fd8b31dbc64d6729e58283f6c9284b1'),
+  ('tabelle', 'economy_sync_state', 'ac00c2fa5dacfd7020445b3ea9e83230'),
+  ('tabelle', 'integrity_events', 'a31a4ad3e5a30841f66387b87fdfcdaa'),
+  ('tabelle', 'wedding_audit_state', '404f90478a5d0230fda8457759af557b'),
+  ('tabelle', 'wedding_audit_retry', '89e51d24715ad99028b0d7baaa7a7926'),
+  ('funktion', 'road_hours(integer,integer,integer,integer)', 'plpgsql|f|i|f|f|integer|search_path=public|8e453e57d34cd96edc594bb6be58d4e9|000|1'),
+  ('funktion', 'road_finish(integer,integer,integer,integer,timestamp with time zone,timestamp with time zone)', 'plpgsql|f|s|f|f|timestamp with time zone|search_path=public|95001584b5603e9a6b561d38088f0aac|000|1'),
+  ('funktion', 'road_archive_guard()', 'plpgsql|f|v|t|f|trigger|search_path=public|6aa26948abc4d98a0f1c52b8344cae81|000|1'),
+  ('funktion', 'economy_sync_strict()', 'sql|f|s|t|f|boolean|search_path=public|c8d1a1ef62918df5c40e7d7a540df67c|000|1'),
+  ('funktion', 'economy_world_check(uuid,bigint)', 'plpgsql|f|v|t|f|void|search_path=public|972e258febf330f5c8796489a0e4a1b2|000|1'),
+  ('funktion', 'first_roads_archive()', 'plpgsql|f|v|t|f|trigger|search_path=public|b12a059276334d6b6911b6d6bb49b4bf|000|1'),
+  ('funktion', 'wedding_receipts_book_v2(uuid,jsonb,bigint)', 'plpgsql|f|v|t|f|jsonb|search_path=public|2a819cc90f4e83f9a92c0e0fd7b79877|001|1'),
+  ('funktion', 'wedding_settle_v2(uuid,jsonb,timestamp with time zone,bigint)', 'plpgsql|f|v|t|f|jsonb|search_path=public|cd6ae4265a1b4aab1e3d7477aee0db48|001|1'),
+  ('funktion', 'wedding_quarantine_set_v2(uuid,text,integer[],jsonb,bigint)', 'plpgsql|f|v|t|f|bigint|search_path=public|a30eb369ce4ffe7f7d4c48e314479d59|001|1'),
+  ('funktion', 'tax_receipts_book(uuid,jsonb,bigint)', 'plpgsql|f|v|t|f|jsonb|search_path=public|c4e2e82bbe7889e0c0c7b56d3c8e0e30|001|1'),
+  ('funktion', 'tax_receipts_sync_guard()', 'plpgsql|f|v|t|f|trigger|search_path=public|51a91a4a871641004c94d123642153d3|000|1'),
+  ('funktion', 'integrity_event(text,uuid,text,jsonb)', 'plpgsql|f|v|t|f|bigint|search_path=public|5f2337612aae10c8f6d4287e07ae3877|001|1'),
+  ('funktion', 'wedding_audit_advance(text,uuid,uuid)', 'plpgsql|f|v|t|f|boolean|search_path=public|d969e21c5a214ef41fb33f9e4800c5ef|001|1'),
+  ('funktion', 'wedding_audit_touch(text)', 'plpgsql|f|v|t|f|void|search_path=public|61b942623b912ab58d27e6d9de461f28|001|1'),
+  ('funktion', 'wedding_audit_retry_set(uuid,text,text)', 'plpgsql|f|v|t|f|integer|search_path=public|4e2cec380075834ca9880198bfddd4d2|001|1'),
+  ('funktion', 'wedding_audit_retry_clear(uuid)', 'plpgsql|f|v|t|f|boolean|search_path=public|b067047014f293e701f479696068aebb|001|1'),
+  ('funktion', 'economy_integrity_check()', 'sql|f|s|t|t|record|search_path=public|ec13cb939a5132dcef9d9cf356478fd4|001|1'),
+  ('trigger', 'first_roads_archive', 'first_roads|t|8|O'),
+  ('trigger', 'road_archive_guard', 'road_archive|t|27|O'),
+  ('trigger', 'tax_receipts_sync_guard', 'tax_receipts|t|23|O'),
+  ('umstellung', 'road_done(uuid,uuid)', 'plpgsql|f|s|t|f|timestamp with time zone|search_path=public|1d4660e84f62aca36684aef4ff79fdb0|-|1'),
+  ('umstellung', 'village_civic_wealth(uuid,timestamp with time zone)', 'plpgsql|f|s|t|f|integer|search_path=public|7997ac7a276fbae209e6063199e90081|-|1'),
+  ('umstellung', 'wedding_receipts_book(uuid,jsonb)', 'plpgsql|f|v|t|f|jsonb|search_path=public|80d19f6c86a9d71fe43c99ca420ab88a|-|1'),
+  ('umstellung', 'wedding_settle(uuid,jsonb,timestamp with time zone)', 'plpgsql|f|v|t|f|jsonb|search_path=public|ddcfc89aaf9445a6f73c6d3b514c913c|-|1'),
+  ('umstellung', 'wedding_quarantine_set(uuid,text,integer[],jsonb)', 'plpgsql|f|v|t|f|bigint|search_path=public|6d65ad0140edeea7c949a50603dd2f79|-|1'),
+  ('zulassung', 'wedding_quarantine', 'sql_divergent')
+), ist AS (
+  SELECT s.art, s.stelle, s.soll, CASE
+    -- Funktion: vollständige Signatur, Sprache, Flüchtigkeit, SECURITY DEFINER, Rückgabe, Einstellungen, Quelltext (MD5),
+    -- Ausführungsrechte (anon, authenticated, service_role; nur bei neuen Funktionen) und Zahl gleichnamiger Funktionen
+    WHEN s.art IN ('funktion', 'umstellung') THEN coalesce(
+      (SELECT concat_ws('|', l.lanname, p.prokind, p.provolatile, p.prosecdef, p.proretset, format_type(p.prorettype, NULL),
+                        coalesce(array_to_string(p.proconfig, ','), '-'), md5(p.prosrc),
+                        CASE WHEN s.art = 'funktion' THEN concat(has_function_privilege('anon', p.oid, 'EXECUTE')::integer,
+                               has_function_privilege('authenticated', p.oid, 'EXECUTE')::integer,
+                               has_function_privilege('service_role', p.oid, 'EXECUTE')::integer) ELSE '-' END,
+                        (SELECT count(*) FROM pg_proc o WHERE o.pronamespace = p.pronamespace AND o.proname = p.proname))
+         FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang WHERE p.oid = to_regprocedure('public.' || s.stelle)),
+      (SELECT 'andere Signatur: ' || string_agg(pg_get_function_identity_arguments(o.oid), ' / ' ORDER BY o.oid)
+         FROM pg_proc o WHERE o.pronamespace = 'public'::regnamespace AND o.proname = split_part(s.stelle, '(', 1) HAVING count(*) > 0))
+    -- Trigger: Tabelle, Triggerfunktion public.<name>(), Art (Zeitpunkt und Ereignisse), eingeschaltet; nirgends ein zweiter
+    WHEN s.art = 'trigger' THEN
+      (SELECT string_agg(concat_ws('|', c.relname, t.tgfoid = to_regprocedure('public.' || s.stelle || '()'), t.tgtype, t.tgenabled), ' / ' ORDER BY c.relname)
+         FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+        WHERE NOT t.tgisinternal AND c.relnamespace = 'public'::regnamespace AND t.tgname = s.stelle)
+    -- Tabelle: Spalten (Name, Typ, NOT NULL, Vorgabe vorhanden), Constraints (Name, Art, Spalten, Ziel), Indizes,
+    -- Zeilensicherheit und Richtlinien, Tabellenrechte von anon, authenticated, service_role – als ein MD5
+    WHEN s.art = 'tabelle' THEN
+      (SELECT md5(concat_ws(E'\n', c.relkind, c.relrowsecurity, c.relforcerowsecurity,
+           coalesce((SELECT string_agg(concat_ws(':', a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, a.atthasdef, a.attidentity, a.attgenerated), ',' ORDER BY a.attnum)
+                       FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped), '-'),
+           coalesce((SELECT string_agg(concat_ws(':', k.conname, k.contype,
+                              coalesce((SELECT string_agg(a.attname, '+' ORDER BY u.ord) FROM unnest(k.conkey) WITH ORDINALITY u(n, ord)
+                                          JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = u.n), '-'),
+                              coalesce((SELECT r.relname FROM pg_class r WHERE r.oid = k.confrelid), '-'), k.confdeltype), ',' ORDER BY k.conname)
+                       FROM pg_constraint k WHERE k.conrelid = c.oid), '-'),
+           coalesce((SELECT string_agg(concat_ws(':', ic.relname, i.indisunique, i.indisprimary, i.indpred IS NOT NULL,
+                              (SELECT string_agg(coalesce(a.attname, 'ausdruck'), '+' ORDER BY u.ord) FROM unnest(i.indkey::smallint[]) WITH ORDINALITY u(n, ord)
+                                 LEFT JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = u.n)), ',' ORDER BY ic.relname)
+                       FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid WHERE i.indrelid = c.oid), '-'),
+           coalesce((SELECT string_agg(concat_ws(':', pl.polname, pl.polcmd, pl.polpermissive), ',' ORDER BY pl.polname) FROM pg_policy pl WHERE pl.polrelid = c.oid), '-'),
+           (SELECT string_agg(concat(r.n, '=', has_table_privilege(r.n, c.oid, 'SELECT')::integer, has_table_privilege(r.n, c.oid, 'INSERT')::integer,
+                              has_table_privilege(r.n, c.oid, 'UPDATE')::integer, has_table_privilege(r.n, c.oid, 'DELETE')::integer), ',' ORDER BY r.n)
+              FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) r(n))))
+         FROM pg_class c WHERE c.oid = to_regclass('public.' || s.stelle))
+    -- Zulassung: der Quarantänegrund sql_divergent ist in der Prüfbedingung von wedding_quarantine zugelassen
+    WHEN s.art = 'zulassung' THEN
+      (SELECT 'sql_divergent' FROM pg_constraint k
+        WHERE k.conrelid = to_regclass('public.wedding_quarantine') AND k.contype = 'c' AND pg_get_constraintdef(k.oid) LIKE '%sql_divergent%' LIMIT 1)
+    END AS ist
+  FROM soll s
+)
+SELECT count(*) FILTER (WHERE i.ist IS NOT DISTINCT FROM i.soll)::integer AS passt,
+       count(*) FILTER (WHERE i.ist IS NULL OR (i.art = 'umstellung' AND i.ist IS DISTINCT FROM i.soll))::integer AS fehlt,
+       count(*) FILTER (WHERE i.ist IS NOT NULL AND i.ist IS DISTINCT FROM i.soll AND i.art <> 'umstellung')::integer AS weicht_ab,
+       count(*)::integer AS erwartet,
+       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art = 'umstellung' THEN ' nicht in der Fassung von 0189'
+                             ELSE ' weicht ab' END, '; ' ORDER BY i.art, i.stelle) FILTER (WHERE i.ist IS DISTINCT FROM i.soll), '-') AS befund
+  FROM ist i
+$samenland_0189_pruef$;
+  preise integer[];
+  passt integer; fehlt integer; weicht_ab integer; erwartet integer; befund text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
   PERFORM set_config('lock_timeout', '5s', true);
-  -- Reihenfolge: 0188 muss eingespielt sein
-  IF public.move_price('steingrube') IS DISTINCT FROM 50 THEN
-    RAISE EXCEPTION '0189: Migration 0188 fehlt (move_price(steingrube) ist nicht 50) – nichts ausgeführt';
+  -- Reihenfolge: 0188 muss vollständig eingespielt sein (alle sechs Prüfpreise)
+  preise := ARRAY[public.move_price('steingrube'), public.move_price('herbs'), public.move_price('backhaus'), public.move_price('school'), public.move_price('belfry1'), public.move_price('rank2')];
+  IF preise <> ARRAY[50, 20, 50, 100, 150, NULL]::integer[] THEN
+    RAISE EXCEPTION '0189: Migration 0188 liegt nicht vollständig vor (steingrube, herbs, backhaus, school, belfry1, rank2 = %; erwartet 50, 20, 50, 100, 150, kein Preis) – nichts ausgeführt', preise;
   END IF;
-  -- Zustand: 0189 hinterlässt 32 Stellen (6 Tabellen, 17 Funktionen, 3 Trigger, 6 Umstellungen). 0 = nicht eingespielt,
-  -- 32 = vollständig (nichts tun), alles dazwischen ist ein Teilzustand, den diese Migration nicht anfasst.
-  da := (
-    (SELECT count(*) FROM unnest(ARRAY['road_archive','village_world_rev','economy_sync_state','integrity_events','wedding_audit_state','wedding_audit_retry']) t(n) WHERE to_regclass('public.' || t.n) IS NOT NULL)
-  + (SELECT count(*) FROM unnest(ARRAY['road_hours','road_finish','road_archive_guard','economy_sync_strict','economy_world_check','first_roads_archive','wedding_receipts_book_v2','wedding_settle_v2','wedding_quarantine_set_v2','tax_receipts_book','tax_receipts_sync_guard','integrity_event','wedding_audit_advance','wedding_audit_touch','wedding_audit_retry_set','wedding_audit_retry_clear','economy_integrity_check']) f(n)
-       WHERE EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = f.n))
-  + (SELECT count(*) FROM pg_trigger t WHERE NOT t.tgisinternal AND ((t.tgname = 'first_roads_archive' AND t.tgrelid = 'public.first_roads'::regclass)
-       OR (t.tgname = 'tax_receipts_sync_guard' AND t.tgrelid = 'public.tax_receipts'::regclass)
-       OR (t.tgname = 'road_archive_guard' AND t.tgrelid = to_regclass('public.road_archive'))))
-  + (position('public.road_finish(' IN pg_get_functiondef('public.road_done(uuid,uuid)'::regprocedure)) > 0)::integer
-  + (position('public.road_archive' IN pg_get_functiondef('public.village_civic_wealth(uuid,timestamptz)'::regprocedure)) > 0)::integer
-  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_receipts_book(uuid,jsonb)'::regprocedure)) > 0)::integer
-  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_settle(uuid,jsonb,timestamptz)'::regprocedure)) > 0)::integer
-  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_quarantine_set(uuid,text,integer[],jsonb)'::regprocedure)) > 0)::integer
-  + (EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = 'public.wedding_quarantine'::regclass AND c.contype = 'c' AND pg_get_constraintdef(c.oid) LIKE '%sql_divergent%'))::integer
-  );
-  IF da = 32 THEN
-    RAISE NOTICE '0189: bereits vollständig eingespielt (32 von 32) – nichts zu tun';
+  EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;
+  IF erwartet <> 32 THEN RAISE EXCEPTION '0189: die Zustandsprüfung umfasst % statt 32 Stellen', erwartet; END IF;
+  IF passt = 32 THEN
+    RAISE NOTICE '0189: bereits vollständig in der erwarteten Fassung eingespielt (32 von 32) – nichts zu tun';
     RETURN;
   END IF;
-  IF da <> 0 THEN
-    RAISE EXCEPTION '0189: TEILZUSTAND – % von 32 erwarteten Stellen sind vorhanden. Nichts ausgeführt, nichts reparieren, melden', da;
+  IF fehlt <> 32 THEN
+    RAISE EXCEPTION '0189: TEILZUSTAND ODER ABWEICHUNG – % von 32 Stellen in der erwarteten Fassung, % fehlen, % weichen ab. Nichts ausgeführt, nichts reparieren, melden. Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
   END IF;
   EXECUTE $samenland_0189_text$-- 0189 Straßenarchiv, einheitliche Bauzeit, Weltstand-Marke und Hochzeitsintegrität.
 --
@@ -579,21 +666,10 @@ BEGIN
 END $$;
 $samenland_0189_text$;
   -- Nachprüfung in derselben Anweisung: scheitert sie, wird alles zurückgenommen
-  da := (
-    (SELECT count(*) FROM unnest(ARRAY['road_archive','village_world_rev','economy_sync_state','integrity_events','wedding_audit_state','wedding_audit_retry']) t(n) WHERE to_regclass('public.' || t.n) IS NOT NULL)
-  + (SELECT count(*) FROM unnest(ARRAY['road_hours','road_finish','road_archive_guard','economy_sync_strict','economy_world_check','first_roads_archive','wedding_receipts_book_v2','wedding_settle_v2','wedding_quarantine_set_v2','tax_receipts_book','tax_receipts_sync_guard','integrity_event','wedding_audit_advance','wedding_audit_touch','wedding_audit_retry_set','wedding_audit_retry_clear','economy_integrity_check']) f(n)
-       WHERE EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = f.n))
-  + (SELECT count(*) FROM pg_trigger t WHERE NOT t.tgisinternal AND ((t.tgname = 'first_roads_archive' AND t.tgrelid = 'public.first_roads'::regclass)
-       OR (t.tgname = 'tax_receipts_sync_guard' AND t.tgrelid = 'public.tax_receipts'::regclass)
-       OR (t.tgname = 'road_archive_guard' AND t.tgrelid = to_regclass('public.road_archive'))))
-  + (position('public.road_finish(' IN pg_get_functiondef('public.road_done(uuid,uuid)'::regprocedure)) > 0)::integer
-  + (position('public.road_archive' IN pg_get_functiondef('public.village_civic_wealth(uuid,timestamptz)'::regprocedure)) > 0)::integer
-  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_receipts_book(uuid,jsonb)'::regprocedure)) > 0)::integer
-  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_settle(uuid,jsonb,timestamptz)'::regprocedure)) > 0)::integer
-  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_quarantine_set(uuid,text,integer[],jsonb)'::regprocedure)) > 0)::integer
-  + (EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = 'public.wedding_quarantine'::regclass AND c.contype = 'c' AND pg_get_constraintdef(c.oid) LIKE '%sql_divergent%'))::integer
-  );
-  IF da <> 32 THEN RAISE EXCEPTION '0189: nach der Ausführung sind nur % von 32 erwarteten Stellen vorhanden', da; END IF;
+  EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;
+  IF passt <> 32 THEN
+    RAISE EXCEPTION '0189: nach der Ausführung liegen nur % von 32 Stellen in der erwarteten Fassung vor (% fehlen, % weichen ab). Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
+  END IF;
   IF (SELECT count(*) FROM public.economy_integrity_check()) <> 9 OR EXISTS (SELECT 1 FROM public.economy_integrity_check() c WHERE c.fehler <> 0) THEN
     RAISE EXCEPTION '0189: Integritätskontrolle nicht bestanden';
   END IF;

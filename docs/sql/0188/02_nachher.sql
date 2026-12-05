@@ -8,7 +8,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0188 steht im Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'a15e5cc498436481f04729b3bdaea44522a5635e58902826503d87b8efc0be1e') AS ok, '-' AS befund
+  SELECT '0188 steht im Journal (Hash der Datei im Branch)' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '6930af46deca6e1cf2e817e02b6ca88e2c6294cbe4a5a5c681fe212b3e066d30') AS ok, '-' AS befund
   UNION ALL
   SELECT 'die Steingrube kostet beim Umsetzen 50 Mark', public.move_price('steingrube') = 50, coalesce(public.move_price('steingrube')::text, 'kein Preis')
   UNION ALL

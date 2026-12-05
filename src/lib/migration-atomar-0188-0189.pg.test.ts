@@ -373,7 +373,7 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
     return [
       String(z["migration_0188"]).split(" ")[0],
       String(z["migration_0189"]).split(" ")[0],
-      Number(z["objekte_vorhanden"]),
+      Number(z["stellen_passen"]),
       Number(r["laeuft"]![0]!["laeuft_noch"]),
     ];
   };
@@ -464,7 +464,9 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
       } finally {
         await again.end();
       }
-      expect(notices.join(" ")).toMatch(/0189: bereits vollständig eingespielt \(32 von 32\)/);
+      expect(notices.join(" ")).toMatch(
+        /0189: bereits vollständig in der erwarteten Fassung eingespielt \(32 von 32\)/,
+      );
       expect(await catalog(sql)).toBe(c2);
     } finally {
       await sql.end();
@@ -474,7 +476,9 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
     const sql = await fresh("w2");
     try {
       const cat = await catalog(sql);
-      expect(await err(sql.unsafe(migration(T189)))).toMatch(/0189: Migration 0188 fehlt/);
+      expect(await err(sql.unsafe(migration(T189)))).toMatch(
+        /0189: Migration 0188 liegt nicht vollständig vor/,
+      );
       expect(await catalog(sql)).toBe(cat);
     } finally {
       await sql.end();
@@ -484,37 +488,415 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
     const sql = await fresh("w3");
     try {
       expect(await err(sql.unsafe(migration(T188)))).toBe("ok");
-      // 1 of 32: a leftover table (as a statement-by-statement run without transaction could have left it)
+      // a leftover table (as a statement-by-statement run without transaction could have left it) — present, but not the expected one
       await sql.unsafe("create table public.road_archive (id bigint)");
       let cat = await catalog(sql);
-      expect(await err(sql.unsafe(migration(T189)))).toMatch(/0189: TEILZUSTAND – 1 von 32/);
+      expect(await err(sql.unsafe(migration(T189)))).toMatch(
+        /0189: TEILZUSTAND ODER ABWEICHUNG – 0 von 32 Stellen in der erwarteten Fassung, 31 fehlen, 1 weichen ab\..*tabelle road_archive weicht ab/,
+      );
       expect(await catalog(sql)).toBe(cat);
       await sql.unsafe("drop table public.road_archive");
       // 31 of 32: everything but one function
       expect(await err(sql.unsafe(migration(T189)))).toBe("ok");
       await sql.unsafe("drop function public.wedding_audit_touch(text)");
       cat = await catalog(sql);
-      expect(await err(sql.unsafe(migration(T189)))).toMatch(/0189: TEILZUSTAND – 31 von 32/);
+      expect(await err(sql.unsafe(migration(T189)))).toMatch(
+        /0189: TEILZUSTAND ODER ABWEICHUNG – 31 von 32 Stellen in der erwarteten Fassung, 1 fehlen, 0 weichen ab\..*funktion wedding_audit_touch\(text\) fehlt/,
+      );
       expect(await catalog(sql)).toBe(cat);
-      // 0188: an unexpected price is refused by the embedded pre-check
-      const w = await fresh("w3b");
-      try {
-        const def = (
-          await w`select pg_get_functiondef('public.move_price(text)'::regprocedure) d`
-        )[0]!["d"] as string;
-        await w.unsafe(
-          def.replace("ELSE NULL END", "WHEN _item = 'steingrube' THEN 70 ELSE NULL END"),
-        );
-        const c = await catalog(w);
-        expect(await err(w.unsafe(migration(T188)))).toMatch(
-          /0188: move_price\(steingrube\) steht unerwartet auf 70/,
-        );
-        expect(await catalog(w)).toBe(c);
-      } finally {
-        await w.end();
-      }
     } finally {
       await sql.end();
     }
+  });
+
+  // ============================================ W4/W5 der verschärfte Wiederholungsschutz ============================================
+  /** Only the registry row of 0187 stays: the migrator will try 0188 and 0189 again. */
+  const forget = (sql: postgres.Sql) =>
+    sql`delete from drizzle.__drizzle_migrations where created_at >= ${whenOf(T188)}`;
+  const registered = async (sql: postgres.Sql) =>
+    Number(
+      (
+        await sql`select count(*) n from drizzle.__drizzle_migrations where created_at >= ${whenOf(T188)}`
+      )[0]!["n"],
+    );
+  /** move_price with ONE price changed, everything else as it is. */
+  const setPrice = async (sql: postgres.Sql, item: string, value: number | null) => {
+    const def = (
+      await sql`select pg_get_functiondef('public.move_price(text)'::regprocedure) d`
+    )[0]!["d"] as string;
+    expect(def.split("SELECT CASE").length).toBe(2);
+    await sql.unsafe(
+      def.replace(
+        "SELECT CASE",
+        `SELECT CASE WHEN _item = '${item}' THEN ${value === null ? "NULL::integer" : value}`,
+      ),
+    );
+  };
+  const DEVIATIONS: [string, number | null][] = [
+    ["steingrube", 70],
+    ["herbs", 21],
+    ["backhaus", 51],
+    ["school", 99],
+    ["belfry1", 151],
+    ["rank2", 5],
+    ["herbs", null],
+  ];
+  it("W4 0188 counts as applied only when ALL six check prices are exact; any deviation — after or before the migration — is refused, nothing is skipped, nothing registered", async () => {
+    const zustand188 = async (sql: postgres.Sql) =>
+      String((await script(sql, "0189/05_zustand.sql"))["zustand_2"]![0]!["migration_0188"]).split(
+        ":",
+      )[0];
+    for (const [i, [item, value]] of DEVIATIONS.entries()) {
+      // (a) the state AFTER 0188 with one deviating price: not "already applied"
+      const sql = await fresh(`w4a${i}`);
+      try {
+        expect(await run(sql, folder())).toBe("ok");
+        await forget(sql);
+        await setPrice(sql, item, value);
+        const cat = await catalog(sql);
+        expect(await err(sql.unsafe(migration(T188))), `${item} after`).toMatch(
+          /0188: ABWEICHUNG – move_price liegt weder im Stand vor 0188 noch im Stand nach 0188 vor/,
+        );
+        expect(await run(sql, folder()), `${item} after, migrator`).toMatch(/0188: ABWEICHUNG/);
+        expect([await catalog(sql), await registered(sql)]).toEqual([cat, 0]);
+        // 0189 does not accept such a 0188 either
+        expect(await err(sql.unsafe(migration(T189)))).toMatch(
+          /0189: (Migration 0188 liegt nicht vollständig vor|TEILZUSTAND ODER ABWEICHUNG)/,
+        );
+        expect(await zustand188(sql)).toBe("WIDERSPRUCH");
+      } finally {
+        await sql.end();
+      }
+      // (b) the state BEFORE 0188 with one deviating price: the migration is not executed
+      const pre = await fresh(`w4b${i}`);
+      try {
+        await setPrice(pre, item, value);
+        const cat = await catalog(pre);
+        expect(await err(pre.unsafe(migration(T188))), `${item} before`).toMatch(
+          /0188: ABWEICHUNG/,
+        );
+        expect(await run(pre, folder())).toMatch(/0188: ABWEICHUNG/);
+        expect([await catalog(pre), await registered(pre)]).toEqual([cat, 0]);
+        expect(await zustand188(pre)).toBe("WIDERSPRUCH");
+      } finally {
+        await pre.end();
+      }
+    }
+    // positive: steingrube deviating to exactly 50 is the applied state; the six exact prices return without doing anything
+    const ok = await fresh("w4ok");
+    try {
+      expect(await run(ok, folder())).toBe("ok");
+      const cat = await catalog(ok);
+      expect(await err(ok.unsafe(migration(T188)))).toBe("ok");
+      expect(await catalog(ok)).toBe(cat);
+      expect(await zustand188(ok)).toBe("eingespielt und registriert");
+    } finally {
+      await ok.end();
+    }
+  }, 240000);
+
+  /** Every way in which a place of 0189 can be present but NOT in the expected version. [label, place named in the finding, mutation] */
+  const def = async (sql: postgres.Sql, sig: string) =>
+    (await sql`select pg_get_functiondef(${sig}::regprocedure) d`)[0]!["d"] as string;
+  const MUTATIONS: [string, string, (sql: postgres.Sql, old: postgres.Sql) => Promise<unknown>][] =
+    [
+      [
+        "function: same name, other signature",
+        "funktion wedding_audit_touch(text) weicht ab",
+        async (q) => {
+          await q.unsafe("drop function public.wedding_audit_touch(text)");
+          await q.unsafe(
+            "create function public.wedding_audit_touch(_a text, _b integer) returns void language sql as $$ select $$",
+          );
+        },
+      ],
+      [
+        "function: an additional overload",
+        "funktion road_hours(integer,integer,integer,integer) weicht ab",
+        (q) =>
+          q.unsafe(
+            "create function public.road_hours(_a integer) returns integer language sql as $$ select 1 $$",
+          ),
+      ],
+      [
+        "function: other body",
+        "funktion wedding_audit_touch(text) weicht ab",
+        async (q) => {
+          const d0 = await def(q, "public.wedding_audit_touch(text)");
+          expect(d0.split("BEGIN").length).toBeGreaterThan(1);
+          await q.unsafe(d0.replace("BEGIN", "BEGIN -- anders"));
+        },
+      ],
+      [
+        "function: SECURITY DEFINER removed",
+        "funktion economy_world_check(uuid,bigint) weicht ab",
+        (q) => q.unsafe("alter function public.economy_world_check(uuid, bigint) security invoker"),
+      ],
+      [
+        "function: search_path changed",
+        "funktion integrity_event(text,uuid,text,jsonb) weicht ab",
+        (q) =>
+          q.unsafe(
+            "alter function public.integrity_event(text, uuid, text, jsonb) set search_path to public, pg_temp",
+          ),
+      ],
+      [
+        "function: volatility changed",
+        "funktion road_hours(integer,integer,integer,integer) weicht ab",
+        (q) =>
+          q.unsafe("alter function public.road_hours(integer, integer, integer, integer) stable"),
+      ],
+      [
+        "function: execute granted to anon",
+        "funktion tax_receipts_book(uuid,jsonb,bigint) weicht ab",
+        (q) =>
+          q.unsafe(
+            "grant execute on function public.tax_receipts_book(uuid, jsonb, bigint) to anon",
+          ),
+      ],
+      [
+        "function: execute revoked from service_role",
+        "funktion wedding_settle_v2(uuid,jsonb,timestamp with time zone,bigint) weicht ab",
+        (q) =>
+          q.unsafe(
+            "revoke execute on function public.wedding_settle_v2(uuid, jsonb, timestamptz, bigint) from service_role",
+          ),
+      ],
+      [
+        "trigger: on another table",
+        "trigger first_roads_archive weicht ab",
+        async (q) => {
+          await q.unsafe("drop trigger first_roads_archive on public.first_roads");
+          await q.unsafe(
+            "create trigger first_roads_archive before delete on public.tax_receipts for each row execute function public.first_roads_archive()",
+          );
+        },
+      ],
+      [
+        "trigger: a second one of the same name elsewhere",
+        "trigger first_roads_archive weicht ab",
+        (q) =>
+          q.unsafe(
+            "create trigger first_roads_archive before delete on public.tax_receipts for each row execute function public.first_roads_archive()",
+          ),
+      ],
+      [
+        "trigger: other function",
+        "trigger tax_receipts_sync_guard weicht ab",
+        async (q) => {
+          const t = (
+            await q`select pg_get_triggerdef(t.oid) d from pg_trigger t where t.tgname = 'tax_receipts_sync_guard' and t.tgrelid = 'public.tax_receipts'::regclass`
+          )[0]!["d"] as string;
+          expect(t).toContain("tax_receipts_sync_guard()");
+          await q.unsafe("drop trigger tax_receipts_sync_guard on public.tax_receipts");
+          await q.unsafe(t.replace("tax_receipts_sync_guard()", "road_archive_guard()"));
+        },
+      ],
+      [
+        "trigger: other events",
+        "trigger first_roads_archive weicht ab",
+        async (q) => {
+          await q.unsafe("drop trigger first_roads_archive on public.first_roads");
+          await q.unsafe(
+            "create trigger first_roads_archive after update on public.first_roads for each row execute function public.first_roads_archive()",
+          );
+        },
+      ],
+      [
+        "trigger: disabled",
+        "trigger road_archive_guard weicht ab",
+        (q) => q.unsafe("alter table public.road_archive disable trigger road_archive_guard"),
+      ],
+      [
+        "table: additional column",
+        "tabelle integrity_events weicht ab",
+        (q) => q.unsafe("alter table public.integrity_events add column zusatz text"),
+      ],
+      [
+        "table: column missing",
+        "tabelle wedding_audit_retry weicht ab",
+        async (q) => {
+          const c = (
+            await q`select a.attname n from pg_attribute a where a.attrelid = 'public.wedding_audit_retry'::regclass and a.attnum > 0 and not a.attisdropped
+                          and not exists (select 1 from pg_constraint k where k.conrelid = a.attrelid and a.attnum = any (k.conkey)) order by a.attnum desc limit 1`
+          )[0]!["n"] as string;
+          await q.unsafe(`alter table public.wedding_audit_retry drop column ${c}`);
+        },
+      ],
+      [
+        "table: column type changed",
+        "tabelle village_world_rev weicht ab",
+        async (q) => {
+          const c = (
+            await q`select a.attname n from pg_attribute a where a.attrelid = 'public.village_world_rev'::regclass and a.atttypid = 'bigint'::regtype and a.attnum > 0 limit 1`
+          )[0]!["n"] as string;
+          await q.unsafe(`alter table public.village_world_rev alter column ${c} type numeric`);
+        },
+      ],
+      [
+        "table: NOT NULL dropped",
+        "tabelle road_archive weicht ab",
+        async (q) => {
+          const c = (
+            await q`select a.attname n from pg_attribute a where a.attrelid = 'public.road_archive'::regclass and a.attnotnull and a.attnum > 0
+                          and not exists (select 1 from pg_constraint k where k.conrelid = a.attrelid and k.contype = 'p' and a.attnum = any (k.conkey)) limit 1`
+          )[0]!["n"] as string;
+          await q.unsafe(`alter table public.road_archive alter column ${c} drop not null`);
+        },
+      ],
+      [
+        "table: additional constraint",
+        "tabelle wedding_audit_state weicht ab",
+        (q) =>
+          q.unsafe("alter table public.wedding_audit_state add constraint zusatz check (true)"),
+      ],
+      [
+        "table: index missing or added",
+        "tabelle road_archive weicht ab",
+        async (q) => {
+          const c = (
+            await q`select a.attname n from pg_attribute a where a.attrelid = 'public.road_archive'::regclass and a.attnum > 0 and not a.attisdropped order by a.attnum limit 1`
+          )[0]!["n"] as string;
+          await q.unsafe(`create index zusatz_idx on public.road_archive (${c})`);
+        },
+      ],
+      [
+        "table: row level security switched",
+        "tabelle economy_sync_state weicht ab",
+        async (q) => {
+          const on = (
+            await q`select relrowsecurity r from pg_class where oid = 'public.economy_sync_state'::regclass`
+          )[0]!["r"] as boolean;
+          await q.unsafe(
+            `alter table public.economy_sync_state ${on ? "disable" : "enable"} row level security`,
+          );
+        },
+      ],
+      [
+        "table: write privilege granted",
+        "tabelle road_archive weicht ab",
+        (q) => q.unsafe("grant insert on public.road_archive to authenticated"),
+      ],
+      [
+        "conversion: road_done back in its former implementation",
+        "umstellung road_done(uuid,uuid) nicht in der Fassung von 0189",
+        async (q, old) => q.unsafe(await def(old, "public.road_done(uuid,uuid)")),
+      ],
+      [
+        "conversion: village_civic_wealth with another implementation",
+        "umstellung village_civic_wealth(uuid,timestamp with time zone) nicht in der Fassung von 0189",
+        async (q) => {
+          const d0 = await def(q, "public.village_civic_wealth(uuid,timestamptz)");
+          await q.unsafe(d0.replace("BEGIN", "BEGIN -- anders"));
+        },
+      ],
+      [
+        "conversion: the gate removed from wedding_settle",
+        "umstellung wedding_settle(uuid,jsonb,timestamp with time zone) nicht in der Fassung von 0189",
+        async (q, old) => q.unsafe(await def(old, "public.wedding_settle(uuid,jsonb,timestamptz)")),
+      ],
+      [
+        "admission: quarantine reason sql_divergent not allowed",
+        "zulassung wedding_quarantine fehlt",
+        async (q) => {
+          const k = (
+            await q`select k.conname n, pg_get_constraintdef(k.oid) d from pg_constraint k where k.conrelid = 'public.wedding_quarantine'::regclass and k.contype = 'c' and pg_get_constraintdef(k.oid) like '%sql_divergent%'`
+          )[0]!;
+          const d1 = String(k["d"]).replace(
+            /,\s*'sql_divergent'::text|'sql_divergent'::text,\s*/,
+            "",
+          );
+          expect(d1).not.toContain("sql_divergent");
+          await q.unsafe(
+            `alter table public.wedding_quarantine drop constraint "${String(k["n"])}"`,
+          );
+          await q.unsafe(
+            `alter table public.wedding_quarantine add constraint "${String(k["n"])}" ${d1}`,
+          );
+        },
+      ],
+    ];
+  it("W5 0189 counts as applied only when all 32 places exist IN THE EXPECTED VERSION: every deviating function, trigger, table or conversion is named and refused; nothing is executed, nothing becomes registrable; 05_zustand.sql judges by the same criteria", async () => {
+    const old = await fresh("w5old"); // the state before 0188 and 0189
+    try {
+      for (const [i, [label, place, mutate]] of MUTATIONS.entries()) {
+        const sql = await fresh(`w5_${i}`);
+        try {
+          expect(await run(sql, folder()), label).toBe("ok");
+          expect((await verdict(sql)).slice(0, 3), label).toEqual([
+            "eingespielt",
+            "eingespielt",
+            32,
+          ]);
+          await forget(sql); // as if the registration had never happened: the migrator tries both again
+          await mutate(sql, old);
+          const cat = await catalog(sql);
+          const direct = await err(sql.unsafe(migration(T189)));
+          expect(direct, label).toMatch(
+            /0189: TEILZUSTAND ODER ABWEICHUNG – 31 von 32 Stellen in der erwarteten Fassung/,
+          );
+          expect(direct, label).toContain(place);
+          expect(await run(sql, folder()), `${label}, migrator`).toMatch(
+            /0189: TEILZUSTAND ODER ABWEICHUNG/,
+          );
+          expect([await catalog(sql), await registered(sql)], label).toEqual([cat, 0]);
+          const z = (await script(sql, "0189/05_zustand.sql"))["zustand_2"]![0]!;
+          expect(String(z["migration_0189"]), label).toMatch(
+            /^TEILZUSTAND: registriert=false, 31 von 32/,
+          );
+          expect(String(z["befund"]), label).toContain(place);
+        } finally {
+          await sql.end();
+          await dropDatabase(BASE!, `atomar_w5_${i}_${process.pid}`);
+        }
+      }
+    } finally {
+      await old.end();
+    }
+  }, 600000);
+  it("W6 a leftover of a broken run that looks right is not built upon either: one place in the expected version, 31 missing", async () => {
+    const sql = await fresh("w6"),
+      done = await fresh("w6done");
+    try {
+      expect(await run(done, folder())).toBe("ok");
+      expect(await err(sql.unsafe(migration(T188)))).toBe("ok");
+      await sql.unsafe(await def(done, "public.road_hours(integer,integer,integer,integer)"));
+      await sql.unsafe(
+        "revoke all on function public.road_hours(integer, integer, integer, integer) from public, anon, authenticated, service_role",
+      );
+      const cat = await catalog(sql);
+      expect(await err(sql.unsafe(migration(T189)))).toMatch(
+        /0189: TEILZUSTAND ODER ABWEICHUNG – 1 von 32 Stellen in der erwarteten Fassung, 31 fehlen, 0 weichen ab/,
+      );
+      expect(await catalog(sql)).toBe(cat);
+    } finally {
+      await sql.end();
+      await done.end();
+    }
+  });
+  it("F3 the state check of 0189 is word for word the same query in the migration file and (twice) in docs/sql/0189/05_zustand.sql; both name the six check prices", () => {
+    const m = migration(T189),
+      tag = "$samenland_0189_pruef$",
+      query = m.slice(m.indexOf(tag) + tag.length, m.lastIndexOf(tag)).trim(),
+      z = readFileSync(
+        join(__dirname, "..", "..", "docs", "sql", "0189", "05_zustand.sql"),
+        "utf8",
+      );
+    expect(m.split(tag).length).toBe(3);
+    expect(query.startsWith("WITH soll(art, stelle, soll) AS (VALUES")).toBe(true);
+    expect(
+      (query.match(/^ {2}\('(tabelle|funktion|trigger|umstellung|zulassung)', /gm) ?? []).length,
+    ).toBe(32);
+    expect(z.split(query).length).toBe(3);
+    expect(m.split("EXECUTE pruef INTO").length).toBe(3); // before and after the embedded migration
+    const prices =
+      "ARRAY[public.move_price('steingrube'), public.move_price('herbs'), public.move_price('backhaus'), public.move_price('school'), public.move_price('belfry1'), public.move_price('rank2')]";
+    expect(migration(T188).split(prices).length).toBe(3);
+    expect(m.split(prices).length).toBe(2);
+    expect(z.split(prices).length).toBe(3);
+    for (const text of [migration(T188), m, z])
+      expect(text).toContain("ARRAY[50, 20, 50, 100, 150, NULL]::integer[]");
+    expect(z).toContain(sha(migration(T188)));
+    expect(z).toContain(sha(m));
   });
 });

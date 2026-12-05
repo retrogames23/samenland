@@ -254,33 +254,86 @@ ausführende Kanal keine eigene Transaktion öffnet. Scheitert irgendeine Stelle
 
 | Datei | frühere Fassung (SHA-256, jetzt der eingebettete Text) | atomare Fassung (SHA-256 der Datei, steht im Register) | Journal-Zeitpunkt |
 | --- | --- | --- | --- |
-| `0188_steingrube_umsetzen.sql` | `ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614` | `a15e5cc498436481f04729b3bdaea44522a5635e58902826503d87b8efc0be1e` | 1796380701635 |
-| `0189_strassenarchiv_wirtschaftsintegritaet.sql` | `095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6` | `c87de72ff2d2691bd736519005f6e8c294f58f2a53b9b626d56e107287ef8d8f` | 1796405371232 |
+| `0188_steingrube_umsetzen.sql` | `ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614` | `6930af46deca6e1cf2e817e02b6ca88e2c6294cbe4a5a5c681fe212b3e066d30` | 1796380701635 |
+| `0189_strassenarchiv_wirtschaftsintegritaet.sql` | `095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6` | `3169c4357976face5cd29517735c64bc52a6352f7d71aa4023384efb1b6a9fd8` | 1796405371232 |
 
-Journal (`meta/_journal.json`), Zeitpunkte und Reihenfolge sind unverändert. Die frühere Fassung darf in keiner
-dauerhaften Datenbank eingespielt worden sein; `01_vorher.sql` (0188 und 0189) prüft beide Hashes und den Zeitpunkt.
+Journal (`meta/_journal.json`), Zeitpunkte und Reihenfolge sind unverändert. Weder die frühere Fassung noch der erste
+Entwurf der atomaren Fassung (nur im Branch von PR #121: 0188 `a15e5cc4…`, 0189 `c87de72f…`) darf in einer dauerhaften
+Datenbank eingespielt worden sein; `01_vorher.sql` (0188 und 0189) prüft alle Hashes und den Zeitpunkt.
 
 Aufbau des Blocks (kein `EXCEPTION`-Teil, kein COMMIT/ROLLBACK/SAVEPOINT, keine Trennmarke des Migrationswerkzeugs):
 
 1. Sperre `pg_advisory_xact_lock(hashtext('samenland-migration'))`, `lock_timeout` 5 s für diese Transaktion.
-2. Vorprüfung. 0188: steht der Preis der Steingrube schon auf 50, Hinweis und Ende; jeder andere Preis als „keiner“
-   bricht ab. 0189: 0188 muss gewirkt haben; dann werden die 32 Stellen gezählt, die 0189 hinterlässt (6 Tabellen,
-   17 Funktionen, 3 Trigger, 6 Umstellungen). 32 von 32: Hinweis und Ende. 1 bis 31: Abbruch „TEILZUSTAND“.
+2. Wiederholungsschutz (siehe unten): „liegt vollständig in der erwarteten Fassung vor“ → Hinweis und Ende;
+   „liegt gar nicht vor“ → weiter; alles andere → Abbruch mit Befund.
 3. `EXECUTE` des früheren Dateitextes samt seinen eigenen Vor- und Nachprüfungen.
-4. Nachprüfung. 0189: 32 von 32, `economy_integrity_check()` neun Zeilen ohne Befund, `strict_since` leer, Archiv leer.
+4. Nachprüfung mit denselben Kriterien. 0189 zusätzlich: `economy_integrity_check()` neun Zeilen ohne Befund,
+   `strict_since` leer, Archiv leer.
+
+### Wiederholungsschutz
+
+**0188** gilt nur dann als eingespielt, wenn alle sechs Prüfpreise von `move_price` exakt stimmen: steingrube 50,
+herbs 20, backhaus 50, school 100, belfry1 150, rank2 kein Preis. Ausgeführt wird nur aus dem Stand davor (steingrube
+kein Preis, die übrigen fünf wie genannt). Jeder andere Stand bricht ab („0188: ABWEICHUNG“), nichts wird übersprungen.
+
+**0189** prüft 32 Stellen gegen ihre erwartete **Fassung**, nicht nur auf Vorhandensein:
+
+| Stellen | geprüft wird |
+| --- | --- |
+| 17 neue Funktionen | vollständige Signatur, Sprache, Flüchtigkeit, SECURITY DEFINER, Rückgabetyp, `search_path`, MD5 des Quelltextes, Ausführungsrechte von anon / authenticated / service_role, keine gleichnamige zweite Funktion |
+| 3 Trigger | richtige Tabelle, richtige Triggerfunktion, Zeitpunkt und Ereignisse, eingeschaltet, kein gleichnamiger Trigger an anderer Tabelle |
+| 6 Tabellen | Spalten (Name, Typ, NOT NULL, Vorgabe vorhanden), Constraints (Name, Art, Spalten, Ziel), Indizes, Zeilensicherheit und Richtlinien, Tabellenrechte der drei Rollen |
+| 5 umgestellte Funktionen | `road_done`, `village_civic_wealth`, `wedding_receipts_book`, `wedding_settle`, `wedding_quarantine_set`: Signatur, Eigenschaften und MD5 des Quelltextes der Fassung von 0189 |
+| 1 Zulassung | Quarantänegrund `sql_divergent` in der Prüfbedingung von `wedding_quarantine` |
+
+- 32 passen → Hinweis, Ende, nichts getan.
+- 32 fehlen (keine neue Stelle vorhanden, keine Funktion umgestellt) → ausführen.
+- alles andere → Abbruch „0189: TEILZUSTAND ODER ABWEICHUNG“ mit den betroffenen Stellen. Nichts wird ausgeführt,
+  der Lauf scheitert, es entsteht kein Registereintrag. Ein unvollständiger oder abweichender Stand wird also nie
+  als vollständig registrierbar behandelt.
+
+Die erwarteten Werte stehen in der Migrationsdatei. Sie sind bewusst aus Katalogwerten gebildet, die nicht von der
+Textausgabe einer PostgreSQL-Version abhängen (Quelltext wie geschrieben, Typnamen, Kennzeichen). Nicht verglichen
+werden: der Wortlaut von CHECK-Bedingungen und Spaltenvorgaben (nur ihr Vorhandensein und ihre Namen) sowie Eigentümer.
+Dieselben Werte prüft die Nachprüfung nach der Ausführung – stimmte einer auf der Zieldatenbank nicht, scheitert die
+Migration als Ganzes und nimmt alles zurück.
+
+`docs/sql/0189/05_zustand.sql` (nur lesend) verwendet **dieselben Kriterien**: die Abfrage steht wortgleich in der
+Migrationsdatei und im Skript (Test F3), dazu die sechs Prüfpreise und der Registereintrag. Urteile: „nicht
+eingespielt“, „eingespielt und registriert“, „TEILZUSTAND“ (0188: „WIDERSPRUCH“), mit den abweichenden Stellen in
+der Spalte `befund`. Das Skript ist für das Migrationsfenster gedacht: Ändert eine spätere Migration eine der 32
+Stellen absichtlich, meldet es dort zu Recht eine Abweichung von der Fassung 0189.
+
+Sonderfall: alle 32 Stellen passen, aber der Registereintrag fehlt (Abbruch zwischen Ausführung und Registrierung,
+nur möglich, wenn der ausführende Kanal keine gemeinsame Transaktion benutzt). Das Skript meldet „TEILZUSTAND:
+registriert=false, 32 von 32“. Ein erneuter Migrationslauf ändert dann nichts am Schema und trägt nur das Register
+nach. Auch das entscheidet Stephan.
 
 Der Registereintrag (`drizzle.__drizzle_migrations`) wird nicht von der Datei geschrieben, sondern vom
 Migrationswerkzeug. Die installierte Fassung (drizzle-orm 0.45.4) führt alle ausstehenden Dateien und ihre
 Registereinträge in einer gemeinsamen Transaktion aus.
 
-Die Dateien nicht in mehrere Anweisungen teilen und keine Trennmarke einfügen. Zustand nach einem unklaren Lauf:
-`docs/sql/0189/05_zustand.sql` (nur lesend; „nicht eingespielt“, „vollständig committed“ oder „TEILZUSTAND“).
+Die Dateien nicht in mehrere Anweisungen teilen, keine Trennmarke einfügen, den eingebetteten Text nicht ändern.
 
-Geprüft in `src/lib/migration-atomar-0188-0189.pg.test.ts` mit dem echten Drizzle-Migrator auf PostgreSQL 16.15:
-Form, unverändertes Journal, Einspielen mit den erwarteten Registereinträgen, absichtlicher Fehler am Ende von 0188
-und von 0189 (Katalog und Register unverändert), Ausführung ohne Transaktion, Zeitüberschreitung, getrennte
-Verbindung, Wiederholung, Teilzustände, Zustandsbestimmung. **Nicht geprüft:** PostgreSQL 17.11 (Produktion) und der
-Migrationsworker von Lovable selbst – ob er genau diesen Drizzle-Code benutzt, ist nicht belegt.
+### Nummernkonflikt mit PR #109 (Variante C)
+
+Der offene, ungemergte PR #109 enthält auf seinem Branch eine andere Migration mit der Nummer 0188
+(`0188_variante_c_schattenbetrieb.sql`, eigener Journal-Eintrag). Die Nummern 0188 (Steingrube) und 0189
+(Straßenarchiv) sind vergeben und bleiben es. **Wird Variante C später wieder aufgenommen, muss ihre Migration auf die
+dann nächste freie Nummer – nach heutigem Stand 0190 – umnummeriert werden:** Datei umbenennen, Journal-Eintrag mit
+neuem `idx`/`tag` und einem `when` nach dem von 0189 (1796405371232), Verweise in Tests und Dokumentation anpassen.
+PR #109 selbst ist nicht verändert; über Variante C ist damit nichts entschieden.
+
+### Geprüft
+
+`src/lib/migration-atomar-0188-0189.pg.test.ts` mit dem echten Drizzle-Migrator auf **PostgreSQL 16.15**: Form (F1),
+unverändertes Journal (F2), gleiche Kriterien in Datei und Zustandsskript (F3), Einspielen mit den erwarteten
+Registereinträgen (D1), absichtlicher Fehler am Ende von 0188 und von 0189, Ausführung ohne Transaktion,
+Zeitüberschreitung, getrennte Verbindung, Fehler der eingebetteten Migration (E1–E5), Wiederholung und Reihenfolge
+(W1, W2), fehlende und übrig gebliebene Stellen (W3, W6), alle Abweichungen der sechs Prüfpreise vor und nach 0188
+(W4), 25 Arten abweichender Funktionen, Trigger, Tabellen und Umstellungen (W5), Zustandsskript und Vorprüfungen
+(Z1, Z2). **Nicht geprüft:** PostgreSQL 17.11 (Produktion) und der Migrationsworker von Lovable selbst – ob er genau
+diesen Drizzle-Code benutzt, ist nicht belegt.
 
 ## 730-Tage-Simulationen (Testebene 3)
 
