@@ -13,7 +13,7 @@ import { HOME_SIZES, townTiles, occupiedHomes } from "./households";
 import { newcomerNames } from "./moving-family";
 import { dwellingKey, dwellingTile } from "./density";
 export { foodCapacity, FEED_BASE, WILD_MAX, FEED_FIELD, FEED_GARDEN, FEED_PASTURE, FEED_FOOD_ITEM, FEED_HEALTH_ITEM, FEED_WINTER } from "./households";
-import { fires, floods, floodFront, fireRackUp } from "./disasters";
+import { fires, floods, floodFront, floodWet, fireRackUp } from "./disasters";
 import { guestNow, maypoleUp, cowsOf } from "./encounters";
 import { orphanNow } from "./orphan";
 import { mastOn, oakSpot, bakeGathering, stegOf, stegSpot, heathSpot, lifeScenes } from "./commons";
@@ -159,6 +159,16 @@ export function onFireTile(x: number, y: number, seeds: Seed[], now: number): bo
   return false;
 }
 const towns = new Map<string, Town>();
+// Things the renderer paints onto a tile that are neither structure nor water terrain, yet solid for people on foot.
+// The carp pond is derived here (pondTiles); the Marktbrunnen gets its tile in the renderer (fountainMap: supporter
+// decorations and natural wonders move it), so the renderer hands those tiles over each frame.
+let paintedSolid: ReadonlySet<number> = new Set(), paintedKey = "";
+/** Tiles that carry a painted, solid object (today: the Marktbrunnen). Called by the renderer; a change rebuilds the towns' walk caches. */
+export function setPaintedSolid(tiles: Iterable<number> | null) {
+  const list = tiles ? [...tiles].sort((a, b) => a - b) : [], key = list.join(",");
+  if (key === paintedKey) return;
+  paintedKey = key; paintedSolid = new Set(list); towns.clear();
+}
 export function townOf(s: Seed, seeds: Seed[], now: number): Town {
   // labVersion: every control-desk event (wedding, fire, flood, raid) rebuilds the town at once, e.g. the bucket chain
   const key = `${s.id}|${cacheTick(now)}|${labVersion()}|${seedsKey(seeds)}`;
@@ -926,11 +936,23 @@ function free(t: Town, x: number, y: number, seeds: Seed[]): boolean {
   const st = structureAt(x, y, seeds, t.now);
   // the carp pond of a dry-land fishery is painted on a neighbour tile of the hut and is neither structure nor water
   // terrain: without this the mayor and the villagers walked across it
-  const ok = !courtSolid(x, y) && !pondTiles(seeds).has(y * MAP + x) && (st ? WALK.has(st.kind) || (FLAT.has(st.kind) && st.kind !== "hay") : buildable(terrain(x, y)));
+  const ok = !courtSolid(x, y) && !pondTiles(seeds).has(y * MAP + x) && !paintedSolid.has(y * MAP + x) && (st ? WALK.has(st.kind) || (FLAT.has(st.kind) && st.kind !== "hay") : buildable(terrain(x, y)));
   t.freeC.set(k, ok);
   return ok;
 }
 const freeAt = (t: Town, x: number, y: number, seeds: Seed[]) => free(t, Math.round(x), Math.round(y), seeds);
+const wetMemo = { key: "", set: new Set<number>() as ReadonlySet<number> };
+/** Tiles under flood water right now (as drawn: floodWet), of every village. Only the steered mayor asks: he does not
+ *  walk onto the water. Villagers keep their flood scenes — the rescue leads sheep out of the drowning pasture. */
+function floodedTiles(seeds: Seed[], now: number): ReadonlySet<number> {
+  const key = `${Math.floor(now / 5000)}|${labVersion()}|${seedsKey(seeds)}`;
+  if (wetMemo.key === key) return wetMemo.set;
+  const set = new Set<number>();
+  for (const s of seeds) for (const f of floods(s, now)) { if (now < f.at || now >= f.end) continue; for (const k of f.tiles) if (floodWet(f, k, now)) set.add(k); }
+  wetMemo.key = key; wetMemo.set = set;
+  return set;
+}
+const floodedAt = (seeds: Seed[], now: number, x: number, y: number) => floodedTiles(seeds, now).has(Math.round(y) * MAP + Math.round(x));
 /** The tile in front of a building where people step in and out (never through the walls). */
 function doorOf(t: Town, tl: Tile, seeds: Seed[]): Tile {
   const tx = Math.round(tl[0]), ty = Math.round(tl[1]);
@@ -1315,7 +1337,9 @@ export function mayorRoute(t: Town, a: Tile, b: Tile, seeds: Seed[]): Tile[] {
   let best = si, bestH = hh(a[0], a[1]);
   dist[si] = 0; push(bestH, si);
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
-  const ok = (x: number, y: number) => free(t, x, y, seeds);
+  // flood water blocks like a lake — unless he already stands in it, then he may wade out
+  const wet = floodedTiles(seeds, t.now), wade = wet.has(a[1] * MAP + a[0]);
+  const ok = (x: number, y: number) => free(t, x, y, seeds) && (wade || !wet.has(y * MAP + x));
   while (heap.length) {
     const [f, i] = pop();
     const x = x0 + (i % W), y = y0 + Math.floor(i / W);
@@ -1343,11 +1367,12 @@ export function mayorRoute(t: Town, a: Tile, b: Tile, seeds: Seed[]): Tile[] {
 export function commandMayor(p: Person, t: Town, seeds: Seed[], now: number, to: Tile): boolean {
   if (p.role !== "mayor") return false;
   let g: Tile = [Math.round(to[0]), Math.round(to[1])];
-  // a tap on water, rock or a roof snaps to the nearest walkable tile within 3 tiles
-  if (!free(t, g[0], g[1], seeds)) {
+  // a tap on water (flood water too), rock or a roof snaps to the nearest walkable tile within 3 tiles
+  const dry = (x: number, y: number) => free(t, x, y, seeds) && !floodedAt(seeds, now, x, y);
+  if (!dry(g[0], g[1])) {
     let hit: Tile | null = null;
     for (let r = 1; r <= 3 && !hit; r++) for (let ox = -r; ox <= r && !hit; ox++) for (let oy = -r; oy <= r && !hit; oy++)
-      if (Math.max(Math.abs(ox), Math.abs(oy)) === r && free(t, g[0] + ox, g[1] + oy, seeds)) hit = [g[0] + ox, g[1] + oy];
+      if (Math.max(Math.abs(ox), Math.abs(oy)) === r && dry(g[0] + ox, g[1] + oy)) hit = [g[0] + ox, g[1] + oy];
     if (!hit) return false;
     g = hit;
   }
@@ -1433,11 +1458,14 @@ export function driveMayor(p: Person, t: Town, seeds: Seed[], now: number, dx: n
   const onRoad = mounted && (() => { const k = structureAt(Math.round(drive.x), Math.round(drive.y), seeds, now)?.kind; return k === "street" || k === "road" || k === "path" || k === "square" || k === "bridge"; })();
   const v = DRIVE_SPEED * (mounted ? KNIGHT_SPEED * (onRoad ? KNIGHT_ROAD : 1) : 1);
   const s = (v * Math.min(dt, 0.1)) / len, nx = drive.x + dx * s, ny = drive.y + dy * s;
-  const open = (x: number, y: number) => x >= 1 && y >= 1 && x < MAP - 1 && y < MAP - 1 && freeAt(t, x, y, seeds) && onDeck(t, x, y, seeds);
-  // a mayor who already stands on closed ground (parked on a carp pond before it was closed, or a house grew around
-  // him) may cross his own tile to get off it — never onto another closed tile
-  const cx = Math.round(drive.x), cy = Math.round(drive.y), stuck = !open(drive.x, drive.y);
-  const ok = (x: number, y: number) => open(x, y) || (stuck && Math.round(x) === cx && Math.round(y) === cy);
+  const walk = (x: number, y: number) => x >= 1 && y >= 1 && x < MAP - 1 && y < MAP - 1 && freeAt(t, x, y, seeds) && onDeck(t, x, y, seeds);
+  // flood water is closed like a lake while it stands
+  const open = (x: number, y: number) => walk(x, y) && !floodedAt(seeds, now, x, y);
+  // a mayor who already stands on closed ground (parked on a carp pond or in a fountain before they were closed, or a
+  // house grew around him) may cross his own tile to get off it — never onto another closed tile. Caught by rising
+  // water he may wade through flooded ground to the bank: water never traps him.
+  const cx = Math.round(drive.x), cy = Math.round(drive.y), stuck = !open(drive.x, drive.y), inWater = stuck && walk(drive.x, drive.y);
+  const ok = (x: number, y: number) => open(x, y) || (stuck && Math.round(x) === cx && Math.round(y) === cy) || (inWater && walk(x, y));
   if (ok(nx, ny)) { drive.x = nx; drive.y = ny; }
   else if (ok(nx, drive.y)) drive.x = nx;
   else if (ok(drive.x, ny)) drive.y = ny;
