@@ -127,7 +127,7 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
     if (open && !wasOpen.current && !peer) {
       // plain opening always starts in the main room, unless only a letter waits
       const p = unreadOf("tavern") === 0 ? peers.find((x) => !blocked.has(x) && unreadOf({ peer: x }) > 0) : undefined;
-      if (overview) { setChan("tavern"); setSide(true); setPicked(false); }
+      if (overview) { setChan("tavern"); setSide(false); setPicked(true); } // UI 2: the public room is selected; a waiting letter stays unread until it is opened
       else { setChan(p ? { peer: p } : "tavern"); setSide(false); }
     }
     wasOpen.current = open;
