@@ -43,7 +43,7 @@ describe("the top bar drops parts instead of wrapping", () => {
         cls = bar.slice(bar.lastIndexOf('className="', i), i);
       expect(cls, part).toContain("whitespace-nowrap");
     }
-    expect(bar).toContain('<div className="min-w-0 shrink @[44rem]:min-w-[5.5rem]">');
+    expect(bar).toContain('<div className="min-w-0 shrink @max-[30rem]:grow @max-[30rem]:basis-[calc(100%-2.5rem)] @[44rem]:min-w-[5.5rem]">');
     expect(bar).toContain(
       '<div className="ms-auto flex shrink-0 items-center gap-1 @[60rem]:ms-0">',
     );
