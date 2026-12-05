@@ -105,10 +105,11 @@ export const FURNITURE: Record<StubeLayoutKey, Partial<Record<Exclude<StubeSpot,
   pat: {
     bed: [{ x: 0.63, floor: 0.5814, kind: "bed" }, { x: 0.659, floor: 0.62, kind: "bed" }], // box bed (Butze), bedstead in front of it
     hearth: [{ x: 0.21, floor: 0.93, kind: "floor" }], // beside the raised hearth, facing the cauldron
-    fire: [stool(0.42, 0.94, 0.0333)], // stool in the Diele, turned towards the hearth
+    fire: [stool(0.288, 0.94, 0.0333)], // stool right beside the raised hearth, turned towards the fire
     desk: [{ x: 0.345, floor: 0.901, kind: "bench", seat: 0.8704 }], // painted bench at the desk in the Dornse
     // in front of the family table: seat height chosen so the painted figures' feet stand on the floor line
-    table: [0.25, 0.39, 0.17, 0.33].map((x): Furniture => ({ x, floor: 0.6302, kind: "bench", seat: 0.5976 })),
+    // four seats 82 px apart so no two figures cover each other; the inner pair is filled first and faces each other
+    table: [0.24, 0.32, 0.16, 0.4].map((x): Furniture => ({ x, floor: 0.6302, kind: "bench", seat: 0.5976 })),
   },
   coast: {
     bed: [{ x: 0.415, floor: 0.47, kind: "bed" }, { x: 0.455, floor: 0.47, kind: "bed" }],
