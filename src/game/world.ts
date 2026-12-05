@@ -18,9 +18,11 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[] };
+export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
-export type CivicRoad = { at: number };
+/** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
+ *  (DB road_archive, migration 0189) counts only before `until`. */
+export type CivicRoad = { at: number; until?: number };
 
 export function hash(x: number, y: number, s = 0): number {
   let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0;
@@ -1407,7 +1409,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.aid?.map(String)),
   tup(s.moves?.map((m) => `${m.item}@${m.at}@${m.x}.${m.y}`)),
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
-  tup(s.civicRoads?.map((c) => String(c.at))),
+  tup(s.civicRoads?.map((c) => (c.until === undefined ? String(c.at) : `${c.at}-${c.until}`))),
   tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
 ].join(":")).join(";");
 
@@ -1645,9 +1647,26 @@ export const BONUS_DIST = 80;
 /** Road is founded once the younger town is this many hours old, then built from both ends over ROAD_BUILD hours. */
 export const ROAD_AT = 6;
 export const ROAD_BUILD = 24;
-/** Build time of a decided road in hours: half an hour per tile of distance, at least 8 h (max reach 120 tiles → 60 h). Mirrored by DB road_done. */
+/** Build time of a decided road in hours: half an hour per tile of distance, at least 8 h (max reach 120 tiles → 60 h). Mirrored by DB road_hours. */
 export const ROAD_MIN = 8, ROAD_PER_TILE = 0.5, ROAD_MAX = Math.max(ROAD_MIN, Math.round(TRADE_DIST * ROAD_PER_TILE));
-export const roadHours = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(ROAD_MIN, Math.round(Math.hypot(a.x - b.x, a.y - b.y) * ROAD_PER_TILE));
+/** floor(√n) for a non-negative integer, exact (the float root is only the first guess). */
+export function isqrt(n: number): number {
+  let r = Math.floor(Math.sqrt(n));
+  while (r * r > n) r--;
+  while ((r + 1) * (r + 1) <= n) r++;
+  return r;
+}
+/**
+ * Half the distance, rounded half up, at least ROAD_MIN — in whole numbers (migration 0189, DB road_hours): village
+ * coordinates are integers, so H = floor((floor(√d²) + 1) / 2) is exact. No Math.hypot and no rounding of a float
+ * product: both gave different hours than the database for some whole distances (17, 21 … and 101, 117).
+ * Non-integer positions (test fixtures only) keep the float formula.
+ */
+export const roadHours = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+  if (!Number.isInteger(d2)) return Math.max(ROAD_MIN, Math.round(Math.sqrt(d2) * ROAD_PER_TILE));
+  return Math.max(ROAD_MIN, Math.floor((isqrt(d2) + 1) / 2));
+};
 /** since = start (t0), baseBuild = one-crew build time D, joinAt = effective counter-decision t1 (t0 <= t1 < t0 + D), doneAt = the single finish time. */
 export type Link = { a: Seed; b: Seed; d: number; since: number; baseBuild: number; joinAt?: number; doneAt: number; tiles: [number, number][]; water: boolean[] };
 
@@ -1772,7 +1791,8 @@ export function roadKinetics(a: Seed, b: Seed, now = Infinity): { since: number;
   const ta = first(a, b), tb = first(b, a), t0 = Math.min(ta, tb), t1 = Math.max(ta, tb);
   if (t0 === Infinity) return null;
   const baseBuild = roadHours(a, b) * 3.6e6, end = t0 + baseBuild;
-  return t1 < end ? { since: t0, baseBuild, joinAt: t1, doneAt: t1 + (end - t1) / 2 } : { since: t0, baseBuild, doneAt: end };
+  // the halved rest ends on a full millisecond (rounded up), exactly as DB road_finish stores it (migration 0189)
+  return t1 < end ? { since: t0, baseBuild, joinAt: t1, doneAt: t1 + Math.ceil((end - t1) / 2) } : { since: t0, baseBuild, doneAt: end };
 }
 /** Finish time from all decisions, or (with `now`) only from decisions taken by then. */
 export function roadDone(a: Seed, b: Seed, now?: number): number | null {

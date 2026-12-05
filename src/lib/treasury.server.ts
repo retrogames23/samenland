@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CivicSiteRow } from "@/game/civic-site";
-import { economyWorldAt, type EconomyWorld } from "@/game/economy-world";
+import { archivedRoad, economyWorldAt, type EconomyWorld, type RoadArchiveRow } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
 import type { Seed } from "@/game/world";
 import { planReceipts, type AnchorAudit, type BookedReceipt, type QuarantineReason, type WeddingClass, type WeddingReceiptRow } from "@/game/wedding-receipts";
@@ -41,6 +41,66 @@ export const afterChrono = (c: Chrono) => `created_at.gt."${c.created_at}",and(c
  * counts the same village the player sees; tax assessment never does (receipts stay as booked).
  */
 export async function loadEconomyInput(realm: string, opts: { moves?: boolean } = {}): Promise<EconomyWorld> {
+  // Migration 0189: the world revision is read BEFORE every other input and again after the last one. A road deletion
+  // that commits in between changes it, and the inputs are read again — so one result never mixes two states. A booking
+  // names the revision it was computed from; the database refuses it when a deletion has happened since (economy world
+  // stale). `undefined` = a database before 0189 (no table): everything works as before it.
+  // Fail closed: after WORLD_READS attempts that each saw a change, NOTHING is returned — the caller gets world_stale
+  // and books, certifies or answers nothing from a state that may mix two worlds.
+  for (let attempt = 0; attempt < WORLD_READS; attempt++) {
+    const worldRev = await loadWorldRev();
+    const input = await loadEconomyRows(realm, opts, worldRev !== undefined);
+    if (worldRev === undefined) return input;
+    const after = await loadWorldRev();
+    if (sameRev(worldRev, after)) return { ...input, worldRev };
+  }
+  throw new WeddingSettlementError("world_stale", "Economy inputs kept changing while they were read");
+}
+/** Consistent reads of the economy inputs tried before the load fails with world_stale. */
+export const WORLD_READS = 3;
+const revKey = (rows: { seed_id: string; rev: number }[] | undefined) => (rows ?? []).map((r) => `${r.seed_id}:${r.rev}`).join(",");
+const sameRev = (a: { seed_id: string; rev: number }[] | undefined, b: { seed_id: string; rev: number }[] | undefined) => revKey(a) === revKey(b);
+/** PostgREST / PostgreSQL answers for "this table does not exist" — the only error that counts as "before migration 0189". */
+const NO_TABLE = new Set(["42P01", "PGRST205"]);
+/** DB village_world_rev in id order (a small table: one row per village that ever lost a road to a deletion). */
+export async function loadWorldRev(): Promise<{ seed_id: string; rev: number }[] | undefined> {
+  const out: { seed_id: string; rev: number }[] = [];
+  for (let after: string | null = null; ; ) {
+    let q = untyped.from("village_world_rev").select("seed_id, rev");
+    if (after !== null) q = q.gt("seed_id", after);
+    const { data, error } = await q.order("seed_id").limit(PAGE);
+    if (error) {
+      if (NO_TABLE.has(error.code)) return undefined;
+      throw new Error("World revision unavailable");
+    }
+    if (!data) throw new Error("World revision unavailable");
+    for (const r of data as { seed_id: string; rev: number }[]) out.push({ seed_id: r.seed_id, rev: Number(r.rev) });
+    if (data.length < PAGE) return out;
+    after = (data[data.length - 1] as { seed_id: string }).seed_id;
+  }
+}
+/** DB road_archive in id order: finished roads to villages deleted since (the binding finish and the end of each). */
+export async function loadRoadArchive(seed?: string): Promise<RoadArchiveRow[]> {
+  const out: RoadArchiveRow[] = [];
+  for (let after: number | null = null; ; ) {
+    let q = untyped.from("road_archive").select("id, seed_id, done_at, ended_at");
+    if (seed) q = q.eq("seed_id", seed);
+    if (after !== null) q = q.gt("id", after);
+    const { data, error } = await q.order("id").limit(PAGE);
+    if (error) {
+      if (NO_TABLE.has(error.code)) return [];
+      throw new Error("Road archive unavailable");
+    }
+    if (!data) throw new Error("Road archive unavailable");
+    for (const r of data as (RoadArchiveRow & { id: number })[]) out.push({ seed_id: r.seed_id, done_at: r.done_at, ended_at: r.ended_at });
+    if (data.length < PAGE) return out;
+    after = (data[data.length - 1] as { id: number }).id;
+  }
+}
+/** The village's revision in this input (0 when it never lost a road), or undefined for a database before 0189. */
+export const worldRevOf = (input: EconomyWorld, id: string): number | undefined =>
+  input.worldRev ? (input.worldRev.find((r) => r.seed_id === id)?.rev ?? 0) : undefined;
+async function loadEconomyRows(realm: string, opts: { moves?: boolean }, withArchive: boolean): Promise<EconomyWorld> {
   const db = supabaseAdmin;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   type Q = any;
@@ -60,7 +120,12 @@ export async function loadEconomyInput(realm: string, opts: { moves?: boolean } 
   ]);
   const moves = opts.moves ? await chrono("Moves", () => db.from("building_moves").select("id,seed_id,item,x,y,cost,created_at").in("seed_id", ids)) : undefined;
   const civic = await loadCivicSites(realm);
-  return { seeds: raw, purchases, blessings, charters, encounters, roads, votes, works, gifts, ...(moves ? { moves } : {}), ...(civic.length ? { civic } : {}) } as unknown as EconomyWorld;
+  // read AFTER first_roads: a deletion between the two reads then shows in both (the road gone, its archive row there)
+  // or is caught by the revision; never a road that is missing from both
+  const own = new Set(ids);
+  const roadArchive = withArchive ? (await loadRoadArchive()).filter((r) => own.has(r.seed_id)) : [];
+  return { seeds: raw, purchases, blessings, charters, encounters, roads, votes, works, gifts, ...(moves ? { moves } : {}), ...(civic.length ? { civic } : {}),
+    ...(roadArchive.length ? { roadArchive } : {}) } as unknown as EconomyWorld;
 }
 
 /**
@@ -91,6 +156,7 @@ export async function loadCivicSites(realm: string): Promise<CivicSiteRow[]> {
 
 /** Settlement rank judged on the server from real citizens, homes and roads; stored briefly for the purchase guard. */
 export async function certifyRank(id: string, realm: string) {
+  // (inputs that kept changing while read fail with world_stale: no certificate is written from a mixed state)
   const input = await loadEconomyInput(realm, { moves: true });
   const { setRealm } = await import("@/game/time");
   const { townRank, rankInput } = await import("@/game/rank");
@@ -126,7 +192,8 @@ const RECEIPT_CHUNK = 500;
 /** Paket A2: a village whose booked receipts cannot be continued reliably. Recorded once in wedding_quarantine
  *  (append-only, released only by hand with a note); while it is active nothing is booked for the village. */
 export type WeddingQuarantine = {
-  reason: QuarantineReason | "verify_failed";
+  /** sql_divergent (migration 0189, wedding audit): a booked receipt differs from the SQL calendar (wedding_receipt_diff) */
+  reason: QuarantineReason | "verify_failed" | "sql_divergent";
   indices: number[];
   /** detected_at of the stored record (null when not recorded: dry run or the record failed) */
   since: string | null;
@@ -190,7 +257,12 @@ export async function weddingSwitchState(realm: string, now: number): Promise<We
 
 /** receipt_divergence: found now and not recorded (dry run); quarantined: recorded in wedding_quarantine;
  *  booking_failed: the booking call failed for another reason (nothing half-written: each call is one transaction). */
-export type WeddingProblem = "switch_mismatch" | "switch_unavailable" | "receipt_divergence" | "quarantined" | "booking_failed";
+export type WeddingProblem = "switch_mismatch" | "switch_unavailable" | "receipt_divergence" | "quarantined" | "booking_failed" | "world_stale";
+/** The database's refusal of a booking computed from an outdated world (migration 0189, economy_world_check). */
+export const WORLD_STALE = "economy world stale";
+/** world_stale: a road deletion changed the village's world after the inputs were read — nothing was booked; read the
+ *  inputs again and compute again (calculateTreasury does that once by itself). */
+export const isWorldStale = (e: unknown): boolean => e instanceof WeddingSettlementError && e.reason === "world_stale";
 export class WeddingSettlementError extends Error {
   constructor(readonly reason: WeddingProblem, message: string, readonly indices: number[] = []) {
     super(message);
@@ -228,23 +300,105 @@ export async function activeQuarantine(seedId: string): Promise<WeddingQuarantin
   if (error) throw new WeddingSettlementError("booking_failed", "Wedding quarantine unavailable");
   return data ? { reason: data.reason, indices: data.indices ?? [], since: data.detected_at ?? null, recorded: true } : null;
 }
-/** Records the quarantine (idempotent in the database: an active record is kept as it is). */
-async function recordQuarantine(seedId: string, reason: WeddingQuarantine["reason"], indices: number[], audit: AnchorAudit): Promise<WeddingQuarantine> {
-  const details = { holes: audit.holes, changed: audit.changed, unexpected: audit.unexpected, unanchored: audit.unanchored, chain: audit.chain };
-  const { error } = await untyped.rpc("wedding_quarantine_set", { _seed: seedId, _reason: reason, _indices: indices, _details: details });
-  if (error) { console.error("Wedding quarantine not recorded", seedId, reason, error.message); return { reason, indices, since: null, recorded: false }; }
-  return (await activeQuarantine(seedId)) ?? { reason, indices, since: null, recorded: false };
+/** One line in the permanent integrity log (DB integrity_events, migration 0189; idempotent per kind, village and
+ *  fingerprint). Never throws: when the log itself cannot be written, the console keeps the line. */
+export async function logIntegrity(kind: "wedding_divergence" | "wedding_sql_divergence" | "quarantine_write_failed" | "audit_error" | "world_stale",
+  seedId: string | null, fingerprint: string, details: Record<string, unknown>): Promise<boolean> {
+  try {
+    const { error } = await untyped.rpc("integrity_event", { _kind: kind, _seed: seedId, _fingerprint: fingerprint, _details: details });
+    if (!error) return true;
+    console.error("Integrity log not written", kind, seedId, fingerprint, error.message);
+  } catch (e) {
+    console.error("Integrity log not written", kind, seedId, fingerprint, e instanceof Error ? e.message : e);
+  }
+  return false;
+}
+/**
+ * Records the quarantine (idempotent in the database: an active record is kept as it is). `rev` is the village's world
+ * revision the finding was computed from (migration 0189): a finding from an outdated world is refused (world_stale,
+ * thrown) and never recorded. A write that fails for another reason is tried once more; if it still fails the result
+ * says `recorded: false` — every caller stops on that (weddingSettlementProblem: receipt_divergence), nothing is booked,
+ * and the failure goes to the permanent integrity log.
+ */
+export async function recordQuarantine(seedId: string, rev: number | undefined, reason: WeddingQuarantine["reason"], indices: number[],
+  details: Record<string, unknown>): Promise<WeddingQuarantine> {
+  let message = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { error } = rev === undefined
+      ? await untyped.rpc("wedding_quarantine_set", { _seed: seedId, _reason: reason, _indices: indices, _details: details })
+      : await untyped.rpc("wedding_quarantine_set_v2", { _seed: seedId, _reason: reason, _indices: indices, _details: details, _world_rev: rev });
+    if (!error) {
+      await logIntegrity(reason === "sql_divergent" ? "wedding_sql_divergence" : "wedding_divergence", seedId, `${reason}:${indices.join(",")}`, { reason, indices, ...details });
+      return (await activeQuarantine(seedId)) ?? { reason, indices, since: null, recorded: false };
+    }
+    message = error.message ?? "error";
+    if (message.includes(WORLD_STALE)) throw new WeddingSettlementError("world_stale", "Wedding finding from an outdated world");
+  }
+  console.error("Wedding quarantine not recorded", seedId, reason, message);
+  await logIntegrity("quarantine_write_failed", seedId, `${reason}:${indices.join(",")}`, { reason, indices, message, ...details });
+  return { reason, indices, since: null, recorded: false };
+}
+const auditDetails = (audit: AnchorAudit) => ({ holes: audit.holes, changed: audit.changed, unexpected: audit.unexpected, unanchored: audit.unanchored, chain: audit.chain });
+/** DB wedding_receipt_diff (read-only): booked receipts against the SQL wedding calendar; no rows = agreement. */
+export async function receiptDiff(seedId: string): Promise<unknown[]> {
+  const { data, error } = await untyped.rpc("wedding_receipt_diff", { _seed: seedId });
+  if (error || !Array.isArray(data)) throw new WeddingSettlementError("booking_failed", "Wedding receipt comparison unavailable");
+  return data;
+}
+/** The resume cursors of the wedding audit per realm (DB wedding_audit_state, migration 0189). */
+export async function auditCursor(): Promise<Map<string, { after: string | null; updated: number }>> {
+  const { data, error } = await untyped.from("wedding_audit_state").select("realm, after_seed, updated_at");
+  if (error || !data) throw new Error("Wedding audit state unavailable");
+  return new Map((data as { realm: string; after_seed: string | null; updated_at: string }[]).map((r) => [r.realm, { after: r.after_seed, updated: Date.parse(r.updated_at) }]));
+}
+/** Moves the cursor only if it still stands where this run started (two runs at once never skip a village). */
+export async function auditAdvance(realm: string, expect: string | null, next: string | null): Promise<boolean> {
+  const { data, error } = await untyped.rpc("wedding_audit_advance", { _realm: realm, _expect: expect, _next: next });
+  if (error) throw new Error("Wedding audit state not written");
+  return data === true;
+}
+/** A run that could not check anything keeps the cursor but counts as this realm's latest attempt (realm rotation). */
+export async function auditTouch(realm: string): Promise<void> {
+  try { await untyped.rpc("wedding_audit_touch", { _realm: realm }); } catch { /* rotation only */ }
+}
+/** Villages whose audit failed and is repeated first by the next run (DB wedding_audit_retry, migration 0189). */
+export async function auditRetries(): Promise<{ seed: string; realm: string; attempts: number; last: number }[]> {
+  const { data, error } = await untyped.from("wedding_audit_retry").select("seed_id, realm, attempts, last_failed").order("seed_id").limit(PAGE);
+  if (error || !data) throw new Error("Wedding audit retries unavailable");
+  return (data as { seed_id: string; realm: string; attempts: number; last_failed: string }[]).map((r) => ({ seed: r.seed_id, realm: r.realm, attempts: r.attempts, last: Date.parse(r.last_failed) }));
+}
+/** Notes a failed check for the next run. false = it could not be noted (the run must then stop before this village). */
+export async function auditRetrySet(seed: string, realm: string, message: string): Promise<boolean> {
+  try {
+    const { error } = await untyped.rpc("wedding_audit_retry_set", { _seed: seed, _realm: realm, _message: message });
+    if (error) console.error("Wedding audit retry not noted", seed, error.message);
+    return !error;
+  } catch (e) { console.error("Wedding audit retry not noted", seed, e instanceof Error ? e.message : e); return false; }
+}
+/** A village checked successfully leaves the retry list. false = the entry could not be removed (it is checked again). */
+export async function auditRetryClear(seed: string): Promise<boolean> {
+  try {
+    const { error } = await untyped.rpc("wedding_audit_retry_clear", { _seed: seed });
+    return !error;
+  } catch { return false; }
 }
 type BookOutcome = { ok: true; inserted: number; marked: boolean } | "conflict" | "quarantined";
 /** One atomic booking call: receipt rows and their anchors (next_at) together or not at all. With `through` (Paket B)
  *  it is wedding_settle: the same booking plus the completeness proof up to `through`, in the same transaction. */
-async function bookRows(seedId: string, rows: WeddingReceiptRow[], through: number | null): Promise<BookOutcome> {
+async function bookRows(seedId: string, rev: number | undefined, rows: WeddingReceiptRow[], through: number | null): Promise<BookOutcome> {
   const body = rows.map(({ seed_id: _s, ...r }) => r);
-  const { data, error } = through == null
-    ? await untyped.rpc("wedding_receipts_book", { _seed: seedId, _rows: body })
-    : await untyped.rpc("wedding_settle", { _seed: seedId, _rows: body, _through: new Date(through).toISOString() });
+  // Migration 0189: with a world revision the booking goes through the checked calls (village lock, revision, then the
+  // same booking as before); `rev === undefined` is a database before 0189.
+  const { data, error } = rev === undefined
+    ? through == null
+      ? await untyped.rpc("wedding_receipts_book", { _seed: seedId, _rows: body })
+      : await untyped.rpc("wedding_settle", { _seed: seedId, _rows: body, _through: new Date(through).toISOString() })
+    : through == null
+      ? await untyped.rpc("wedding_receipts_book_v2", { _seed: seedId, _rows: body, _world_rev: rev })
+      : await untyped.rpc("wedding_settle_v2", { _seed: seedId, _rows: body, _through: new Date(through).toISOString(), _world_rev: rev });
   if (!error) return { ok: true, inserted: Number(data?.inserted ?? 0), marked: data?.marked === true };
   const m: string = error.message ?? "";
+  if (m.includes(WORLD_STALE)) throw new WeddingSettlementError("world_stale", "Wedding settlement from an outdated world");
   if (m.includes("quarantined")) return "quarantined";
   // a concurrent settlement booked first: its rows differ or the chain moved on — re-read, never overwrite
   if (m.includes("wedding receipt conflict") || m.includes("anchor chain") || m.includes("index gap") || m.includes("duplicate key")) return "conflict";
@@ -266,7 +420,7 @@ async function bookRows(seedId: string, rows: WeddingReceiptRow[], through: numb
  * `apply: false` only reports (dry run).
  */
 export async function settleWeddings(seed: Seed, now: number, opts: { apply?: boolean } = {}): Promise<WeddingSettlement> {
-  const apply = opts.apply ?? true;
+  const apply = opts.apply ?? true, rev = seed.worldRev;
   const empty = { kind: null, anchor: null, computed: 0, booked: 0, missing: 0, inserted: 0, audit: NO_AUDIT, verified: false, marked: false } as const;
   const sw = await weddingSwitchState(seed.realm ?? "", now);
   if (sw.mismatch) return { ...empty, mismatches: [], quarantine: null, switchMismatch: true };
@@ -284,7 +438,7 @@ export async function settleWeddings(seed: Seed, now: number, opts: { apply?: bo
   };
   const quarantine = async (booked: number, p: typeof plan, reason?: WeddingQuarantine["reason"]) => {
     const r = reason ?? p.quarantine!.reason, idx = p.quarantine!.indices;
-    const q = apply ? await recordQuarantine(seed.id, r, idx, p.audit) : { reason: r, indices: idx, since: null, recorded: false };
+    const q = apply ? await recordQuarantine(seed.id, rev, r, idx, auditDetails(p.audit)) : { reason: r, indices: idx, since: null, recorded: false };
     return report(booked, p, { quarantine: q });
   };
   if (plan.quarantine) return quarantine(before.length, plan);
@@ -296,7 +450,7 @@ export async function settleWeddings(seed: Seed, now: number, opts: { apply?: bo
   const through = sw.ts === sw.db ? now : null;
   if (!rows.length) {
     if (through == null) return report(before.length, plan);
-    const o = await bookRows(seed.id, [], through);
+    const o = await bookRows(seed.id, rev, [], through);
     if (o === "quarantined") { const q = await activeQuarantine(seed.id); return report(before.length, plan, { quarantine: q ?? { reason: "verify_failed", indices: [], since: null, recorded: false } }); }
     return report(before.length, plan, { marked: typeof o === "object" && o.marked });
   }
@@ -306,7 +460,7 @@ export async function settleWeddings(seed: Seed, now: number, opts: { apply?: bo
     let outcome: BookOutcome = { ok: true, inserted: 0, marked: false };
     for (let i = 0; i < rows.length && typeof outcome === "object"; i += RECEIPT_CHUNK) {
       const last = i + RECEIPT_CHUNK >= rows.length;
-      outcome = await bookRows(seed.id, rows.slice(i, i + RECEIPT_CHUNK), last ? through : null);
+      outcome = await bookRows(seed.id, rev, rows.slice(i, i + RECEIPT_CHUNK), last ? through : null);
       if (typeof outcome === "object") { inserted += outcome.inserted; marked = outcome.marked; } // rows this settlement stored (a parallel one may store others)
     }
     if (typeof outcome === "object") break;
@@ -318,7 +472,7 @@ export async function settleWeddings(seed: Seed, now: number, opts: { apply?: bo
     rows = fenced(plan.rows);
     if (!rows.length) {
       // a parallel settlement booked everything: only the proof is left (idempotent)
-      if (through != null) { const o = await bookRows(seed.id, [], through); marked = typeof o === "object" && o.marked; }
+      if (through != null) { const o = await bookRows(seed.id, rev, [], through); marked = typeof o === "object" && o.marked; }
       break;
     }
   }
@@ -375,7 +529,40 @@ export async function refreshResources(id: string): Promise<"current" | "booked"
   return data as "current" | "booked" | "inactive" | "pending";
 }
 
+/**
+ * The treasury sync. Migration 0189: every booking names the world revision its inputs were read with. When a road
+ * deletion changed the village's world in between, the database refuses the booking (world_stale) and nothing is
+ * written — the inputs are then read again and everything is computed again, once. A second refusal fails the sync
+ * (the client simply syncs again a minute later).
+ */
 export async function calculateTreasury(id: string, realm: string) {
+  try { return await calculateTreasuryOnce(id, realm); }
+  catch (e) {
+    if (!isWorldStale(e)) throw e;
+    await logIntegrity("world_stale", id, new Date().toISOString().slice(0, 10), { realm });
+    return calculateTreasuryOnce(id, realm);
+  }
+}
+/** Finished roads of the village to neighbours deleted since, as the client's own Seed.civicRoads entries. */
+const ownArchive = (rows: RoadArchiveRow[] | undefined, id: string) => (rows ?? []).filter((r) => r.seed_id === id).map(archivedRoad);
+/** Books the tax days: through tax_receipts_book (village lock, world revision, quarantine) from migration 0189 on, the
+ *  former direct upsert before it. Booked days are never touched either way. */
+/** Returns how many of the days the database deferred (assessed after its own clock: booked by the next sync). */
+async function bookTaxDays(id: string, rev: number | undefined, rows: { seed_id: string; day: number; population: number; households: number; income: number; assessed_at: string; version: number }[]): Promise<number> {
+  if (!rows.length) return 0;
+  if (rev === undefined) {
+    const { error } = await supabaseAdmin.from("tax_receipts").upsert(rows, { onConflict:"seed_id,day", ignoreDuplicates:true });
+    if (error) throw new Error("Tax settlement failed");
+    return 0;
+  }
+  const { data, error } = await untyped.rpc("tax_receipts_book", { _seed: id, _rows: rows.map(({ seed_id: _s, ...r }) => r), _world_rev: rev });
+  if (!error) return Number(data?.deferred ?? 0);
+  const m: string = error.message ?? "";
+  if (m.includes(WORLD_STALE)) throw new WeddingSettlementError("world_stale", "Tax settlement from an outdated world");
+  if (m.includes("quarantined")) throw new WeddingSettlementError("quarantined", "Wedding settlement quarantined");
+  throw new Error("Tax settlement failed");
+}
+async function calculateTreasuryOnce(id: string, realm: string) {
   const now = Date.now();
   // Hochzeitspaket: fail closed before any read or write when server and database disagree on the wedding switch.
   await assertWeddingSwitch(realm, now);
@@ -383,7 +570,8 @@ export async function calculateTreasury(id: string, realm: string) {
   if (cut.error) throw new Error("Treasury read failed");
   if (!cut.data) {
     const b = await checkedBalance(id);
-    return { seed:id, balance:b.balance, daily:0, population:0, earned:0, active:false, settled:true, pending:!b.settled };
+    return { seed:id, balance:b.balance, daily:0, population:0, earned:0, active:false, settled:true, pending:!b.settled,
+      roadArchive: (await loadRoadArchive(id)).map(archivedRoad) };
   }
   const { setRealm } = await import("@/game/time");
   // one shared read of all simulation inputs (previously duplicated here)
@@ -422,10 +610,7 @@ export async function calculateTreasury(id: string, realm: string) {
     const tax = residentTax(seed, seeds, at);
     return { seed_id:id, day:d, population:tax.population, households:tax.households, income:tax.income, assessed_at:new Date(at).toISOString(), version:1 };
   });
-  if (rows.length) {
-    const { error } = await supabaseAdmin.from("tax_receipts").upsert(rows, { onConflict:"seed_id,day", ignoreDuplicates:true });
-    if (error) throw new Error("Tax settlement failed");
-  }
+  const deferred = await bookTaxDays(id, worldRevOf(input, id), rows);
   const currentSeeds = economyWorldAt(input, now), current = currentSeeds.find(s => s.id===id);
   setRealm(realm as Realm);
   const daily = current ? residentTax(current, currentSeeds, now) : null;
@@ -435,17 +620,22 @@ export async function calculateTreasury(id: string, realm: string) {
   const { data:confirmed, error:confirmationError } = await supabaseAdmin.rpc("village_receipt_total", {_seed:id});
   if (confirmationError) throw new Error("Receipt verification failed");
   const completed = Number(confirmed ?? 0);
-  const settled = pending.length<BATCH || pending[pending.length-1]===days;
+  // a day the database deferred is not booked yet: the sync is not settled (the client simply syncs again)
+  const settled = deferred === 0 && (pending.length<BATCH || pending[pending.length-1]===days);
   // every stored receipt from the cutover on (paged by day), so the client never re-assesses a booked day
   const rec = await fetchPaged<{ day: number; income: number }>("Tax receipts", (c) => supabaseAdmin.from("tax_receipts").select("day, income").eq("seed_id", id).gte("day", c ? c.day + 1 : first).order("day").limit(PAGE));
   const receipts: Record<number, number> = {};
   for (const r of rec) receipts[r.day] = r.income;
   return { seed:id, balance, daily:daily?.income ?? 0, population:daily?.population ?? 0, earned:completed, active:!!cut.data, settled, receipts,
-    pending: !weddingsSettled || resources === "pending" };
+    pending: !weddingsSettled || resources === "pending",
+    // migration 0189: the village's own archived roads (the client has no access to road_archive)
+    roadArchive: ownArchive(input.roadArchive, id) };
 }
 /** Books one Zimmerleute-Nothilfe after recomputing the event on the server; the DB guard checks price, rank, money and once-only. */
 export async function bookNothilfe(id: string, realm: string, userId: string, kind: "f" | "w", at: number) {
-  const input = await loadEconomyInput(realm, { moves: true });
+  // migration 0189: inputs that kept changing while read (world_stale) book nothing — pending, the client syncs and retries
+  const input = await loadEconomyInput(realm, { moves: true }).catch((e: unknown) => { if (isWorldStale(e)) return null; throw e; });
+  if (!input) return { ok: false as const, code: "pending" };
   const { setRealm } = await import("@/game/time");
   const { townRank, rankInput } = await import("@/game/rank");
   const { activeRuins } = await import("@/game/disasters");

@@ -42,3 +42,11 @@ export function civicRoadsOf(seeds: readonly Pos[], rows: readonly RoadRow[]): C
     return list;
   });
 }
+
+/** The village's own archived roads as the trusted server sends them with the treasury answer (migration 0189: roads to
+ *  neighbours deleted since; the client cannot read road_archive). They follow the living roads, as on the server. */
+export const withArchivedRoads = (living: CivicRoad[], archived: readonly CivicRoad[] | undefined): CivicRoad[] =>
+  archived?.length ? [...living, ...archived] : living;
+/** Same archived roads (order included)? Used to keep the client's seed list stable between treasury answers. */
+export const sameArchivedRoads = (a: readonly CivicRoad[], b: readonly CivicRoad[]) =>
+  a.length === b.length && a.every((r, i) => r.at === b[i]!.at && r.until === b[i]!.until);

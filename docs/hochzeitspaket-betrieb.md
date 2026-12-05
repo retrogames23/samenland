@@ -203,3 +203,16 @@ wenn Stephan es zulässt. Niemals gegen die produktive Instanz.
 - Datums- bzw. uhrzeitabhängige Fehlschläge in `civic.pg.test.ts`, `resources.pg.test.ts`, `steingrube.pg.test.ts` und
   `steingrube-platz.pg.test.ts` bestehen unverändert. Beim Lauf um etwa 01 Uhr UTC waren es 12; dieselben 12 schlagen
   zur selben Zeit auch auf `eafa73d` fehl (Log `baseline_eafa73d_datumsabhaengig.log`). Mit Paket C haben sie nichts zu tun.
+
+## Straßenarchiv, Buchungssicherheit und regelmäßiger Prüflauf (Migration 0189)
+
+Vorbereitet, nicht eingespielt. Ursache der Quarantänen `legacy_divergent` vom Dezember 2026 (gelöschte Nachbardörfer),
+die Reparatur, die Veröffentlichungsreihenfolge, der Prüflauf `/api/public/wedding-audit` und der Umgang mit den vier
+historischen Fällen stehen in `docs/strassenarchiv-0189.md`; das Prüfpaket in `docs/sql/0189`.
+
+Für den Betrieb des Prüflaufs: Die Antwort nennt `retried` (Dörfer, deren frühere Prüfung fehlschlug und jetzt
+wiederholt wurde), `pending` (weiter offen, im nächsten Lauf zuerst dran) und `halted` (`switch_mismatch`,
+`world_stale`, `retry_unrecorded`). Status 409 heißt: etwas ist offen oder der Lauf hat gehalten; der nächste Lauf
+holt es von selbst nach. Offene Vermerke zeigt `docs/sql/0189/02_nachher.sql` (Liste `wiederholung`). Vor der
+Veröffentlichung gelten die Stopp-Regeln S1 bis S5 aus `docs/strassenarchiv-0189.md`. Für einen Rollback gilt
+ausschließlich der Abschnitt „Rollback“ dort (`03_rollback_server.sql`, `04_rollback_migration.sql`).

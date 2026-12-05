@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { economyWorldAt } from "@/game/economy-world";
 import type { Realm } from "@/game/time";
-import { loadEconomyInput } from "./treasury.server";
+import { isWorldStale, loadEconomyInput } from "./treasury.server";
 import { isSettlementPending } from "./settlement-pending";
 
 export type EncounterRow = {
@@ -51,7 +51,9 @@ export async function bookEncounter(
   choice: string,
 ): Promise<DecideResult> {
   // with relocations: the rank certified below must match the village the player sees
-  const input = await loadEconomyInput(realm, { moves: true });
+  // migration 0189: inputs that kept changing while read (world_stale) answer nothing — pending, the client syncs and retries
+  const input = await loadEconomyInput(realm, { moves: true }).catch((e: unknown) => { if (isWorldStale(e)) return null; throw e; });
+  if (!input) return { ok: false, code: "pending" };
   const { setRealm } = await import("@/game/time");
   setRealm(realm as Realm);
   const now = Date.now(),
@@ -90,7 +92,8 @@ export async function bookEncounter(
       if (problem) {
         // the wedding answer needs its own booked wedding: a quarantine or divergence refuses it (fail-closed, as before);
         // a call that failed (e.g. a parallel settlement) is transient — pending, the client syncs and retries once
-        const lasting = problem instanceof WeddingSettlementError && problem.reason !== "booking_failed";
+        // (also a booking refused for an outdated world, migration 0189: the next sync reads the inputs again)
+        const lasting = problem instanceof WeddingSettlementError && problem.reason !== "booking_failed" && problem.reason !== "world_stale";
         if (event === "wedding") return { ok: false, code: lasting ? "fail" : "pending" };
         // every other answer: the database judges the price against the booked lower bound (pending when it falls short)
       }
