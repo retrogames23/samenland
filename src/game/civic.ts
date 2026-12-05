@@ -187,6 +187,15 @@ export function civicKontorStop(
 }
 
 export type CivicPhase = "funding" | "material" | "building" | "done";
+/**
+ * The most that can be paid into an open building price right now, and what limits it: the confirmed chest ("cash") or
+ * the open rest of the price ("rest"); "none" when nothing can be paid. Display and input bound only — the guard decides
+ * (DB purchase_guard: an instalment of at least 1 Mark, at most the rest, covered by the village balance).
+ */
+export function civicPayMax(rest: number, cash: number): { max: number; by: "cash" | "rest" | "none" } {
+  const r = Math.max(0, Math.floor(rest)), c = Math.max(0, Math.floor(cash)), max = Math.min(r, c);
+  return max < 1 ? { max: 0, by: "none" } : { max, by: c < r ? "cash" : "rest" };
+}
 export function civicPhase(r: CivicRow, now: number): CivicPhase {
   if (!r.funded_at) return "funding";
   if (!r.material_at || !r.done_at) return "material";

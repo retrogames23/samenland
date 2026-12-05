@@ -25,6 +25,16 @@ type Text = {
   ownLabel: string;
   /** three short lines: no prepayment, deliveries from full payment on, the quota (daily amount, builds up to its maximum) */
   kontorFacts: [string, string, string];
+  /**
+   * Paying in while the building price is open (phase "funding"): when and how often (any time, each payment at once and
+   * only on the click — nothing runs by itself), what a full payment starts (material, then `days` of building, then the
+   * effect), and the most that can be paid right now with its reason: the chest holds no more, or no more is open.
+   */
+  payHow: string;
+  payThen: (days: number) => string;
+  payMax: { cash: (max: string) => string; rest: (max: string) => string; none: string };
+  /** button that fills in that maximum (paying stays the separate click) */
+  maxBtn: string;
   kontorOneWay: string;
   /** shown while no answer is chosen (the start button is disabled) */
   choose: string;
@@ -112,9 +122,18 @@ export const CIVIC_T: Record<Lang, Text> = {
       quota: "Kontingent für heute verbraucht. Täglich kommen 4 Holz und 3 Stein dazu.",
     },
     missing: (w, s) => `Es fehlen noch ${lacks(w, s, (n) => `${n} Holz`, (n) => `${n} Stein`, " und ")}.`,
+    payHow:
+      "Einzahlen kannst du jederzeit und beliebig oft. Jede Einzahlung wird sofort und einmalig aus der Truhe abgebucht – nichts läuft automatisch.",
+    payThen: (d) => `Ist der Baupreis voll eingezahlt, sammelt die Baustelle Holz und Stein. Danach dauert der Bau ${d} Tage – erst dann wirkt das Gebäude.`,
+    payMax: {
+      cash: (m) => `Jetzt kannst du höchstens ${m} einzahlen – mehr liegt nicht in der Truhe.`,
+      rest: (m) => `Jetzt kannst du höchstens ${m} einzahlen – mehr fehlt nicht zum Baupreis.`,
+      none: "Die Truhe ist leer – im Moment kannst du nichts einzahlen.",
+    },
+    maxBtn: "Maximum",
     rate: "Rate in Mark",
     price: (p) => `Baupreis: ${p}`,
-    kontor: (s, l) => `Kontor-Zukauf: ${s} von höchstens ${l} ausgegeben`,
+    kontor: (s, l) => `Material vom Kontor (kommt zum Baupreis hinzu): bisher ${s} ausgegeben, höchstens ${l}`,
     open: (n) => `${n} beginnen`,
     pay: (a) => `${a} einzahlen`,
     paid: (p, t) => `Eingezahlt: ${p} von ${t}`,
@@ -190,9 +209,18 @@ export const CIVIC_T: Record<Lang, Text> = {
       quota: "Quota used up for today. 4 wood and 3 stone are added every day.",
     },
     missing: (w, s) => `Still missing: ${lacks(w, s, (n) => `${n} wood`, (n) => `${n} stone`, " and ")}.`,
+    payHow:
+      "You can pay in at any time and as often as you like. Each payment is taken from the chest at once, one time only – nothing runs by itself.",
+    payThen: (d) => `Once the building price is paid in full, the site gathers wood and stone. Then building takes ${d} days – only then does the building take effect.`,
+    payMax: {
+      cash: (m) => `Right now you can pay in at most ${m} – the chest holds no more.`,
+      rest: (m) => `Right now you can pay in at most ${m} – no more is missing from the building price.`,
+      none: "The chest is empty – you cannot pay in anything right now.",
+    },
+    maxBtn: "Maximum",
     rate: "Instalment in Mark",
     price: (p) => `Building price: ${p}`,
-    kontor: (s, l) => `Kontor purchases: ${s} spent of at most ${l}`,
+    kontor: (s, l) => `Material from the Kontor (on top of the building price): ${s} spent so far, at most ${l}`,
     open: (n) => `Start ${n}`,
     pay: (a) => `Pay in ${a}`,
     paid: (p, t) => `Paid in: ${p} of ${t}`,
@@ -268,9 +296,18 @@ export const CIVIC_T: Record<Lang, Text> = {
       quota: "Contingent épuisé pour aujourd’hui. 4 bois et 3 pierres s’ajoutent chaque jour.",
     },
     missing: (w, s) => `Il manque encore ${lacks(w, s, (n) => `${n} bois`, (n) => `${n} pierres`, " et ")}.`,
+    payHow:
+      "Tu peux verser à tout moment et aussi souvent que tu veux. Chaque versement est prélevé du coffre aussitôt et une seule fois – rien ne se fait automatiquement.",
+    payThen: (d) => `Une fois le prix entièrement versé, le chantier rassemble le bois et la pierre. La construction dure ensuite ${d} jours – le bâtiment n’agit qu’après.`,
+    payMax: {
+      cash: (m) => `Pour l’instant, tu peux verser au plus ${m} – le coffre ne contient pas davantage.`,
+      rest: (m) => `Pour l’instant, tu peux verser au plus ${m} – il ne manque pas davantage au prix.`,
+      none: "Le coffre est vide – tu ne peux rien verser pour l’instant.",
+    },
+    maxBtn: "Maximum",
     rate: "Versement en marks",
     price: (p) => `Prix de construction : ${p}`,
-    kontor: (s, l) => `Achats au comptoir : ${s} dépensés sur ${l} au plus`,
+    kontor: (s, l) => `Matériaux du comptoir (en plus du prix de construction) : ${s} dépensés jusqu’ici, ${l} au plus`,
     open: (n) => `Commencer ${n}`,
     pay: (a) => `Verser ${a}`,
     paid: (p, t) => `Versé : ${p} sur ${t}`,
@@ -345,9 +382,18 @@ export const CIVIC_T: Record<Lang, Text> = {
       quota: "Cupo agotado por hoy. Cada día se suman 4 de madera y 3 de piedra.",
     },
     missing: (w, s) => `Faltan aún ${lacks(w, s, (n) => `${n} de madera`, (n) => `${n} de piedra`, " y ")}.`,
+    payHow:
+      "Puedes aportar en cualquier momento y tantas veces como quieras. Cada aporte se descuenta del cofre al instante y una sola vez; nada ocurre automáticamente.",
+    payThen: (d) => `Cuando el precio esté aportado por completo, la obra reúne madera y piedra. Después la construcción dura ${d} días; solo entonces el edificio surte efecto.`,
+    payMax: {
+      cash: (m) => `Ahora puedes aportar como máximo ${m}: el cofre no tiene más.`,
+      rest: (m) => `Ahora puedes aportar como máximo ${m}: no falta más para el precio.`,
+      none: "El cofre está vacío: ahora no puedes aportar nada.",
+    },
+    maxBtn: "Máximo",
     rate: "Plazo en marcos",
     price: (p) => `Precio de construcción: ${p}`,
-    kontor: (s, l) => `Compras en el depósito: ${s} gastados de ${l} como máximo`,
+    kontor: (s, l) => `Material del depósito (además del precio de la obra): ${s} gastados hasta ahora, ${l} como máximo`,
     open: (n) => `Empezar ${n}`,
     pay: (a) => `Aportar ${a}`,
     paid: (p, t) => `Aportado: ${p} de ${t}`,
@@ -415,9 +461,18 @@ export const CIVIC_T: Record<Lang, Text> = {
       quota: "استُنفدت حصة اليوم. يُضاف كل يوم 4 خشب و3 حجر.",
     },
     missing: (w, s) => `ما زال ينقص: ${lacks(w, s, (n) => `${n} خشب`, (n) => `${n} حجر`, " و")}.`,
+    payHow:
+      "يمكنك الدفع في أي وقت وبأي عدد من المرات. يُخصم كل مبلغ من الخزانة فورًا ولمرة واحدة فقط – لا شيء يجري تلقائيًا.",
+    payThen: (d) => `عند اكتمال دفع ثمن البناء يجمع الموقع الخشب والحجر. بعد ذلك يستغرق البناء ${d} يومًا – وعندها فقط يبدأ أثر المبنى.`,
+    payMax: {
+      cash: (m) => `يمكنك الآن دفع ${m} على الأكثر – لا يوجد في الخزانة أكثر من ذلك.`,
+      rest: (m) => `يمكنك الآن دفع ${m} على الأكثر – لا ينقص ثمن البناء أكثر من ذلك.`,
+      none: "الخزانة فارغة – لا يمكنك دفع شيء الآن.",
+    },
+    maxBtn: "الحد الأقصى",
     rate: "القسط بالمارك",
     price: (p) => `ثمن البناء: ${p}`,
-    kontor: (s, l) => `الشراء من المخزن: أُنفق ${s} من ${l} على الأكثر`,
+    kontor: (s, l) => `مواد من المخزن (تُضاف إلى ثمن البناء): أُنفق ${s} حتى الآن، والحد الأقصى ${l}`,
     open: (n) => `ابدأ ${n}`,
     pay: (a) => `ادفع ${a}`,
     paid: (p, t) => `المدفوع: ${p} من ${t}`,
@@ -487,9 +542,18 @@ export const CIVIC_T: Record<Lang, Text> = {
       quota: "आज का कोटा ख़त्म। रोज़ 4 लकड़ी और 3 पत्थर जुड़ते हैं।",
     },
     missing: (w, s) => `अभी कम है: ${lacks(w, s, (n) => `${n} लकड़ी`, (n) => `${n} पत्थर`, " और ")}।`,
+    payHow:
+      "आप कभी भी और जितनी बार चाहें जमा कर सकते हैं। हर राशि तुरंत और केवल एक बार संदूक से कटती है – अपने आप कुछ नहीं होता।",
+    payThen: (d) => `निर्माण मूल्य पूरा जमा होते ही निर्माण-स्थल लकड़ी और पत्थर जुटाता है। उसके बाद निर्माण में ${d} दिन लगते हैं – तभी भवन असर करता है।`,
+    payMax: {
+      cash: (m) => `अभी आप अधिकतम ${m} जमा कर सकते हैं – संदूक में इससे अधिक नहीं है।`,
+      rest: (m) => `अभी आप अधिकतम ${m} जमा कर सकते हैं – निर्माण मूल्य में इससे अधिक बाकी नहीं है।`,
+      none: "संदूक खाली है – अभी आप कुछ जमा नहीं कर सकते।",
+    },
+    maxBtn: "अधिकतम",
     rate: "किस्त (मार्क में)",
     price: (p) => `निर्माण-मूल्य: ${p}`,
-    kontor: (s, l) => `कोठी से ख़रीद: अधिकतम ${l} में से ${s} ख़र्च`,
+    kontor: (s, l) => `कोठी से सामग्री (निर्माण मूल्य के अतिरिक्त): अब तक ${s} ख़र्च, अधिकतम ${l}`,
     open: (n) => `${n} शुरू करें`,
     pay: (a) => `${a} जमा करें`,
     paid: (p, t) => `जमा: ${t} में से ${p}`,
@@ -551,9 +615,18 @@ export const CIVIC_T: Record<Lang, Text> = {
       quota: "今天的配额已用完。每天增加 4 木材和 3 石料。",
     },
     missing: (w, s) => `还缺：${lacks(w, s, (n) => `木材 ${n}`, (n) => `石料 ${n}`, "、")}。`,
+    payHow:
+      "你可以随时存入，次数不限。每笔款项都会立即从钱箱中一次性扣除——不会自动进行。",
+    payThen: (d) => `造价全部付清后，工地开始收集木材和石料。之后建造需要 ${d} 天——建成后建筑才生效。`,
+    payMax: {
+      cash: (m) => `现在最多可存入 ${m}——钱箱里没有更多了。`,
+      rest: (m) => `现在最多可存入 ${m}——造价只差这么多。`,
+      none: "钱箱空了——现在无法存入。",
+    },
+    maxBtn: "最大额",
     rate: "每期金额（马克）",
     price: (p) => `建造价：${p}`,
-    kontor: (s, l) => `商栈购买：已花 ${s}，上限 ${l}`,
+    kontor: (s, l) => `从商栈购买材料（造价之外另付）：已花 ${s}，上限 ${l}`,
     open: (n) => `开始建造${n}`,
     pay: (a) => `存入 ${a}`,
     paid: (p, t) => `已付：${p} / ${t}`,
@@ -621,9 +694,18 @@ export const CIVIC_T: Record<Lang, Text> = {
       quota: "今日の割当は使い切りました。毎日 木材 4 と石材 3 が加わります。",
     },
     missing: (w, s) => `まだ足りない資材：${lacks(w, s, (n) => `木材 ${n}`, (n) => `石材 ${n}`, "、")}。`,
+    payHow:
+      "払い込みはいつでも何度でもできます。払い込むたびに、その額がすぐに一度だけ金庫から引かれます。自動では何も行われません。",
+    payThen: (d) => `建設費をすべて払い込むと、現場が木材と石材を集めます。その後、建設に${d}日かかり、完成してから効果が出ます。`,
+    payMax: {
+      cash: (m) => `いま払い込めるのは最大${m}です。金庫にそれ以上ありません。`,
+      rest: (m) => `いま払い込めるのは最大${m}です。建設費の残りはそれだけです。`,
+      none: "金庫が空です。いまは払い込めません。",
+    },
+    maxBtn: "最大額",
     rate: "分割額（マルク）",
     price: (p) => `建設費：${p}`,
-    kontor: (s, l) => `商館での買い足し：上限 ${l} のうち ${s} 使用`,
+    kontor: (s, l) => `商館からの資材（建設費とは別払い）：これまで ${s}、上限 ${l}`,
     open: (n) => `${n}を始める`,
     pay: (a) => `${a}を払い込む`,
     paid: (p, t) => `払込済み：${p} / ${t}`,
