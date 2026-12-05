@@ -19,7 +19,7 @@ describe("UI 2 Grundstruktur", () => {
     expect(flag).toContain('return localStorage.getItem(KEY) !== "1";');
     expect(game).toContain("{!ui2 && (<div");
     expect(game).toContain("{ui2 && (\n        <Nav");
-    expect(game).toContain('{ui2 && area === "dorf" && my && at && (');
+    expect(game).toContain('{ui2 && area === "dorf" && my && at && !larderOpen && (');
   });
   it("the top bar shows the village's own crest (per character), not a generic shield", () => {
     expect(game).toContain("crest={my ? <CharacterShield seed={my} /> : undefined}");
