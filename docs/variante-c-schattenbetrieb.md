@@ -1,6 +1,6 @@
 # Variante C – Migration A (0191): Schattenbetrieb
 
-Stand: 05.12.2026 · Basis: `main` 132eb6d (mit 0188 Steingrube, 0189 Straßenarchiv/Wirtschaftsintegrität, 0190) · Status: **vorbereitet, NICHT eingespielt**. Einspielen, Merge und Publish
+Stand: 05.12.2026 · Basis: `main` 61f942c (mit 0188 Steingrube, 0189 Straßenarchiv/Wirtschaftsintegrität, 0190) · Status: **vorbereitet, NICHT eingespielt**. Einspielen, Merge und Publish
 nur nach Stephans Freigabe; Einspielen auf Live ausschließlich durch Lovable.
 
 ## 1. Was der Schattenbetrieb ist
@@ -50,7 +50,7 @@ mit `FOR UPDATE` sperrt.
 | `stift_enter(uuid,text,integer)` | 912c519e1094c2d610cbfd2ab449e93c | 3ec3198e7b96df40adf30d1802486c10 |
 | `civic_place(uuid,text)` | bdf47696f9ac35e9d6159d36668c0b4a | 5a585c649f5db349b219ebcb2687fd26 |
 
-Die Rumpf-Hashes wurden am 05.12.2026 gegen das Schema von `main` 132eb6d neu geprüft (PostgreSQL 16.15 und 17.11):
+Die Rumpf-Hashes wurden am 05.12.2026 gegen das aktuelle Schema von `main` neu geprüft (PostgreSQL 16.15 und 17.11):
 alle acht unverändert gegenüber a7aecfd – 0188 ändert nur `move_price`, 0189 keine dieser Funktionen.
 
 Die zweite Sperre in `civic_raise_budget_v2` (auf `civic_stages`) bleibt unverändert. Andere Funktionen mit
@@ -259,7 +259,7 @@ sich schon im Bestand: jede Aufgabe hält Zeilen (z. B. den Besuch beim Nachbarn
 anderen brauchen. Das ist aus PR #117 bekannt und dort bewusst nicht gehärtet. C8 erzwingt den Ablauf: ohne 0191
 verklemmt er; dieselbe Schrittfolge läuft mit 0191 durch. Frei laufend (C7, 20 Runden mit Dörfern, die sich gegenseitig
 besucht und beschenkt haben, beide Aufgaben im selben Augenblick gestartet) trat die Verklemmung auf bei: ohne 0191
-3–6, mit 0191 und der ersten Fassung des Sperr-Triggers 11–15, mit 0191 jetzt 8–13 von 20 Runden (sieben Läufe,
+3–6, mit 0191 und der ersten Fassung des Sperr-Triggers 11–15, mit 0191 jetzt 7–13 von 20 Runden (neun Läufe,
 16.15 und 17.11). 0191 macht diesen
 schon bestehenden Fall also **wahrscheinlicher**, weil eine Dorfaufgabe mit Schattenbuchung länger dauert und die
 zweite an der Hochzeitssperre wartet, während sie ihre erste Zeile schon hält; die neue Reihenfolge ist dabei etwas
@@ -332,23 +332,25 @@ der Test selbst). Die Fachwächter sind in den Testdatenbanken abgeschaltet, dam
 sind. Eingeschaltet bleiben: die Trigger von 0191, der Steuerwächter und der Archiv-Trigger aus 0189, in Gruppe U die
 Aufräum-Trigger von 0159.
 
-Ergebnisse vom 05.12.2026, Abschlussrunde (lokal; Server- und Sitzungszeitzone UTC; Basis `main` 132eb6d).
+Ergebnisse vom 05.12.2026, Abschlussrunde (lokal; Server- und Sitzungszeitzone UTC; Basis `main` 61f942c).
 Migrationsweg: jede Journal-Datei bis 0190 als eine Anweisung, danach 0191 (`full-schema.testkit.ts`); in Test S8 und
 in `migration-atomar-0188-0189.pg.test.ts` über den installierten drizzle-Migrator.
 
 | Lauf | PostgreSQL 16.15 (Ubuntu-Paket) | PostgreSQL 17.11 (Binärpaket `@embedded-postgres`) |
 |---|---|---|
 | `variante-c.pg.test.ts` | 59 von 59 | 59 von 59 |
-| gesamte Suite, Branch | 2.780 von 2.781 | 2.779 von 2.781 |
-| gesamte Suite, `main` (Lauf vom selben Tag, selber Commit) | 2.719 von 2.722 | 2.718 von 2.722 |
+| gesamte Suite, Branch | 2.820 von 2.821 | 2.819 von 2.821 |
+| gesamte Suite, `main` | 2.759 von 2.762 | 2.758 von 2.762 |
 | Prüfpakete 01 vorher / 02 nachher / 04 Zustand | 17 von 17 / 22 von 22 / 34 von 34 | 17 von 17 / 22 von 22 / 34 von 34 |
 | Migration: erster Lauf, zweiter Lauf (tut nichts), Teilzustand (bricht ab), Rücknahme, Wiedereinspielen | bestanden | bestanden |
 
-Der Branch hat 59 Fälle mehr als `main`. Die beiden auf `main` roten Tests F2 und D1 in
+Der Branch hat 59 Fälle mehr als `main`; dort scheitern zusätzlich F2 und D1. Die beiden auf `main` roten Tests F2 und D1 in
 `migration-atomar-0188-0189.pg.test.ts` sind in diesem PR auf den Stand mit 0190 gebracht (191 Journal-Einträge bis
 0190, vier registrierte Migrationen); die Migrator-Läufe dieser Datei lesen das Journal bis 0190, damit spätere
 Migrationen den Nachweis für 0188/0189 nicht verändern. Die Datei besteht mit dieser Änderung auch auf `main` (17 von
-17). Verbleibende Fehlschläge, beide **auf `main` ebenso** und hier nicht angefasst:
+17). Ihr Aufräum-Hook hat ein eigenes Zeitlimit bekommen: das Löschen der Testdatenbanken lief unter Last einmal in
+das Standardlimit von zehn Sekunden (alle Fälle bestanden, die Datei galt trotzdem als fehlgeschlagen; auf `main`
+mit 17.11 ebenfalls beobachtet). Verbleibende Fehlschläge, beide **auf `main` ebenso** und hier nicht angefasst:
 
 - `paket-c.pg.test.ts` C-R: Objekte späterer Migrationen ohne Eintrag im Änderungsverzeichnis (auf `main` 38; mit
   0191 kommen dessen Objekte hinzu, 61). Gehört in eine eigene Bereinigung.
