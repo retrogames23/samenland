@@ -79,12 +79,19 @@ export async function runSweep(
 
 /** The trusted run: loads the realm once (same input as the treasury sync, without relocations). */
 export async function sweepWeddings(opts: SweepOptions): Promise<SweepReport> {
-  const { loadEconomyInput, settleWeddings } = await import("./treasury.server");
+  const { loadEconomyInput, settleWeddings, isWorldStale } = await import("./treasury.server");
   const { economyWorldAt } = await import("@/game/economy-world");
   const { setRealm } = await import("@/game/time");
-  const input = await loadEconomyInput(opts.realm);
-  setRealm(opts.realm as import("@/game/time").Realm);
   const now = Date.now();
+  let input: Awaited<ReturnType<typeof loadEconomyInput>>;
+  try { input = await loadEconomyInput(opts.realm); }
+  catch (e) {
+    // migration 0189: inputs that kept changing while read — nothing is settled from a mixed state, the cursor stays
+    if (!isWorldStale(e)) throw e;
+    return { realm: opts.realm, apply: opts.apply === true, at: new Date(now).toISOString(), checked: 0, complete: 0, missing: 0, inserted: 0, villages: [],
+      halted: { seed: "", reason: "world_stale", mismatches: [] }, quarantined: [], errors: [], next: opts.after ?? null };
+  }
+  setRealm(opts.realm as import("@/game/time").Realm);
   const seeds = economyWorldAt(input, now);
   return runSweep(seeds, (s, apply) => settleWeddings(s, now, { apply }), opts, now);
 }

@@ -18,9 +18,11 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[] };
+export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
-export type CivicRoad = { at: number };
+/** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
+ *  (DB road_archive, migration 0189) counts only before `until`. */
+export type CivicRoad = { at: number; until?: number };
 
 export function hash(x: number, y: number, s = 0): number {
   let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0;
@@ -52,6 +54,8 @@ let tcache = new Uint8Array(MAP * MAP); // 0 = not computed, else index+1
  * maps are protected: their surroundings are lifted to dry lowland and no river crosses them.
  */
 let geo: Biome = "heartland";
+/** Counts the switches of the map geography; what was derived from the terrain under an older count is void. */
+let geoGen = 0;
 const geoHooks: (() => void)[] = [];
 /** Register a cache reset that runs when the map geography switches (admin realm change). */
 export const onGeoChange = (f: () => void) => { geoHooks.push(f); };
@@ -59,9 +63,9 @@ export const geoKey = () => biomeKey();
 function syncGeo() {
   const b = biomeKey();
   if (b === geo) return;
-  geo = b;
+  geo = b; geoGen++;
   tcache = new Uint8Array(MAP * MAP); riverField = null; oceanMask = null;
-  shapeCache.clear(); lmCache.clear(); waterNearCache.clear(); birthCache.clear(); keptCache.clear();
+  shapeCache.clear(); shapeFront.clear(); lmCache.clear(); waterNearCache.clear(); birthCache.clear(); keptCache.clear();
   siteCache.clear(); scaches.clear(); lastCache = null; lastSeeds = null; charCache.clear(); linkCache = []; linkKey = ""; pathCache.clear(); linkSets.clear();
   resetCourt(); resetWonders(); resetCharacters();
   for (const f of geoHooks) f();
@@ -406,11 +410,34 @@ export function coastLandShare(x: number, y: number, ux: number, uy: number, k: 
   }
   return sum / radii.length;
 }
+/**
+ * The last few answers of a per-town lookup, found without building its text key. The town geometry (landShape,
+ * spokeDirs, spokeBends) is asked for once per tile and path test, millions of times in a long simulation, always for
+ * the same handful of towns. An entry answers only for the very same id, position, founding date and cut-over that
+ * make up the text key, and every entry mirrors one that is in the map behind it: it is written only together with
+ * the map and emptied whenever the map is. So it returns exactly what the map would.
+ */
+class Front<T> {
+  private id: (string | null)[] = [null, null, null, null]; private x = [0, 0, 0, 0]; private y = [0, 0, 0, 0];
+  private c: (string | null | undefined)[] = [null, null, null, null]; private n = [0, 0, 0, 0]; private v: (T | undefined)[] = [undefined, undefined, undefined, undefined]; private at = 0;
+  get(id: string, x: number, y: number, c: string | null | undefined, n: number): T | undefined {
+    for (let i = 0; i < 4; i++) if (this.id[i] === id && this.x[i] === x && this.y[i] === y && this.c[i] === c && this.n[i] === n) return this.v[i];
+    return undefined;
+  }
+  put(id: string, x: number, y: number, c: string | null | undefined, n: number, v: T) {
+    const i = this.at; this.at = (i + 1) & 3;
+    this.id[i] = id; this.x[i] = x; this.y[i] = y; this.c[i] = c; this.n[i] = n; this.v[i] = v;
+  }
+  clear() { this.id.fill(null); this.v.fill(undefined); }
+}
 const shapeCache = new Map<string, { ux: number; uy: number; k: number }>();
+const shapeFront = new Front<{ ux: number; uy: number; k: number }>();
 export function landShape(s: ShapeSeed) {
+  // created_at and the cut-over decide `area`, the rest of the key is id and position
+  const quick = shapeFront.get(s.id, s.x, s.y, s.created_at, coastAreaCfg.since); if (quick) return quick;
   const area = coastAreaRule(s);
   const ck = `${s.id}|${s.x}|${s.y}|${area ? 1 : 0}`;
-  const hit = shapeCache.get(ck); if (hit) return hit;
+  const hit = shapeCache.get(ck); if (hit) { shapeFront.put(s.id, s.x, s.y, s.created_at, coastAreaCfg.since, hit); return hit; }
   let land = 0, tot = 0, vx = 0, vy = 0;
   const R = 16;
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
@@ -428,7 +455,7 @@ export function landShape(s: ShapeSeed) {
     else if (share(hi) > 1) for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (share(mid) < 1) lo = mid; else hi = mid; }
     out = hi === 1 ? { ux: 1, uy: 0, k: 1 } : { ux, uy, k: hi };
   }
-  shapeCache.set(ck, out);
+  shapeCache.set(ck, out); shapeFront.put(s.id, s.x, s.y, s.created_at, coastAreaCfg.since, out);
   return out;
 }
 /** Town-space distance: tiles landward count as closer, so a harbour town reaches k× deeper inland. */
@@ -609,7 +636,14 @@ export const tileBirth = (d: number) => { let h = birthCache.get(d); if (h === u
 /** Test hook: start from an empty tile-birth cache (fresh process). */
 export const resetBirthCache = () => birthCache.clear();
 
-function seedNum(s: Seed) { let h = 0; for (const ch of s.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return h; }
+let snId: string | null = null, snVal = 0;
+/** Number of a town's id (pure function of the id text; the last one is kept, it is asked per path test). */
+function seedNum(s: Seed) {
+  if (s.id === snId) return snVal;
+  let h = 0; for (const ch of s.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  snId = s.id; snVal = h;
+  return h;
+}
 
 /**
  * Farmland is laid out in large acres (several tiles each) per village, so one field is far bigger than
@@ -641,14 +675,16 @@ const rayDry = (s: { x: number; y: number }, ang: number, to: number) => {
 };
 const angGap = (p: number, q: number) => { let g = Math.abs(p - q) % (Math.PI * 2); return g > Math.PI ? Math.PI * 2 - g : g; };
 const spokeCache = new Map<string, number[]>();
+const spokeFront = new Front<number[]>();
 /**
  * Base heading of each village spoke (pure from seed + terrain). Spokes keep their nominal golden-angle
  * heading unless water blocks them within SPOKE_PROBE tiles (rock never turns a spoke); those are turned, in spoke order, to the
  * open land heading farthest from every other spoke — same eight spokes, never forced across water.
  */
 export function spokeDirs(s: { id: string; x: number; y: number }): number[] {
+  const quick = spokeFront.get(s.id, s.x, s.y, null, 0); if (quick) return quick;
   const ck = `${s.id}|${s.x}|${s.y}`;
-  const hit = spokeCache.get(ck); if (hit) return hit;
+  const hit = spokeCache.get(ck); if (hit) { spokeFront.put(s.id, s.x, s.y, null, 0, hit); return hit; }
   let sn = 0; for (const ch of s.id) sn = (sn * 31 + ch.charCodeAt(0)) | 0;
   const base = hash(sn, 1, 2) * Math.PI * 2;
   const dirs = SPOKE_AT.map((_, k) => base + k * 2.39996);
@@ -668,8 +704,8 @@ export function spokeDirs(s: { id: string; x: number; y: number }): number[] {
       dirs[k] = best; fixed.push(best);
     }
   }
-  if (spokeCache.size > 500) spokeCache.clear();
-  spokeCache.set(ck, dirs);
+  if (spokeCache.size > 500) { spokeCache.clear(); spokeFront.clear(); }
+  spokeCache.set(ck, dirs); spokeFront.put(s.id, s.x, s.y, null, 0, dirs);
   return dirs;
 }
 
@@ -679,6 +715,7 @@ export const BEND_REACH = 40;
 const BEND_TURNS = [0.15, 0.3, 0.45, 0.6];
 type Bend = { at: number; turn: number; len: number } | null;
 const bendCache = new Map<string, Bend[]>();
+const bendFront = new Front<Bend[]>();
 const bendOff = (b: Bend, d: number) => !b || d <= b.at ? 0 : b.turn * Math.min(1, (d - b.at) / b.len);
 /**
  * Local obstacle bypass (pure from seed + terrain): a spoke whose straight run meets water (rock never bends one) between
@@ -687,8 +724,9 @@ const bendOff = (b: Bend, d: number) => !b || d <= b.at ? 0 : b.turn * Math.min(
  * Unobstructed spokes keep their exact course.
  */
 export function spokeBends(s: { id: string; x: number; y: number }): Bend[] {
+  const quick = bendFront.get(s.id, s.x, s.y, null, 0); if (quick) return quick;
   const ck = `${s.id}|${s.x}|${s.y}`;
-  const hit = bendCache.get(ck); if (hit) return hit;
+  const hit = bendCache.get(ck); if (hit) { bendFront.put(s.id, s.x, s.y, null, 0, hit); return hit; }
   const dirs = spokeDirs(s);
   const ok = (d: number, a: number) => buildable(terrain(Math.round(s.x + Math.cos(a) * d), Math.round(s.y + Math.sin(a) * d)));
   let sn = 0; for (const ch of s.id) sn = (sn * 31 + ch.charCodeAt(0)) | 0;
@@ -713,14 +751,83 @@ export function spokeBends(s: { id: string; x: number; y: number }): Bend[] {
       if (good) { out[k] = b; return; }
     }
   });
-  if (bendCache.size > 500) bendCache.clear();
-  bendCache.set(ck, out);
+  if (bendCache.size > 500) { bendCache.clear(); bendFront.clear(); }
+  bendCache.set(ck, out); bendFront.put(s.id, s.x, s.y, null, 0, out);
   return out;
 }
 
+/**
+ * Which spoke and which ring run over a tile is a matter of the town's place and the terrain alone; the town's age
+ * and radius only decide which spokes and rings exist yet. pathAt is asked for every tile of a town again and again
+ * (each simulated day anew), so the unchanging half is worked out once per tile: the first spoke and the first ring
+ * that cross it. The answer for a given age and radius then follows from two comparisons — exactly the answer the
+ * loops below give, which stop at the first spoke or ring that does not exist yet.
+ *
+ * A note is valid only for the very geometry it was made from: the same town id and position, the same landShape,
+ * spokeDirs and spokeBends objects and the same map geography. Anything else starts an empty note sheet.
+ */
+const SPOKE_FROM = SPOKE_AT.map((_, k) => Math.max(...SPOKE_AT.slice(0, k + 1)));
+const RING_FROM = RINGS.map((_, i) => Math.max(...RINGS.slice(0, i + 1).map((q) => q.at)));
+const RING_REACH = RINGS.map((_, i) => Math.max(...RINGS.slice(0, i + 1).map((q) => q.r)));
+const NO_SPOKE = SPOKE_AT.length, NO_RING = RINGS.length, PATH_SPAN_MAX = 400;
+type PathSheet = { id: string; x: number; y: number; shape: object; dirs: number[]; bends: Bend[]; gen: number; cx: number; cy: number; h: number; cell: Uint8Array };
+const pathSheets: (PathSheet | null)[] = [null, null, null, null]; let pathSheetAt = 0;
+/** Test hook: the per-tile notes on or off (off = every answer worked out in full, as before the notes existed). */
+export const pathNoteCfg = { on: true };
+/** First spoke and first ring over the tile, packed as 1 + spoke + (spokes + 1) × ring; "none" is the count itself. */
+function pathNote(x: number, y: number, s: Seed, d: number): number {
+  if (!buildable(terrain(x, y))) return 1 + NO_SPOKE + (NO_SPOKE + 1) * NO_RING;
+  const dx = x - s.x, dy = y - s.y, sn = seedNum(s), a = Math.atan2(dy, dx);
+  const dirs = spokeDirs(s), bends = spokeBends(s);
+  let spoke = NO_SPOKE, ring = NO_RING;
+  for (let k = 0; k < SPOKE_AT.length; k++) {
+    const ang = dirs[k]! + bendOff(bends[k]!, d) + (vnoise(d * 0.18, k * 7.3, sn & 1023) - 0.5) * 1.1;
+    let diff = Math.abs(a - ang) % (Math.PI * 2);
+    if (diff > Math.PI) diff = Math.PI * 2 - diff;
+    if (diff < Math.PI / 2 && d * Math.sin(diff) < 0.55) { spoke = k; break; }
+  }
+  const wob = (vnoise(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5, sn & 511) - 0.5) * 1.6;
+  for (let i = 0; i < RINGS.length; i++) if (Math.abs(d - RINGS[i]!.r - wob) < 0.5) { ring = i; break; }
+  return 1 + spoke + (NO_SPOKE + 1) * ring;
+}
+function pathSheet(s: Seed): PathSheet {
+  const shape = landShape(s), dirs = spokeDirs(s), bends = spokeBends(s);
+  for (let i = 0; i < 4; i++) {
+    const e = pathSheets[i];
+    if (e && e.id === s.id && e.x === s.x && e.y === s.y) {
+      if (e.shape !== shape || e.dirs !== dirs || e.bends !== bends || e.gen !== geoGen) { e.shape = shape; e.dirs = dirs; e.bends = bends; e.gen = geoGen; e.cell.fill(0); }
+      return e;
+    }
+  }
+  const h = 48, e: PathSheet = { id: s.id, x: s.x, y: s.y, shape, dirs, bends, gen: geoGen, cx: Math.round(s.x), cy: Math.round(s.y), h, cell: new Uint8Array((2 * h + 1) * (2 * h + 1)) };
+  pathSheets[pathSheetAt] = e; pathSheetAt = (pathSheetAt + 1) & 3;
+  return e;
+}
 function pathAt(x: number, y: number, s: Seed, age: number, r: number): boolean {
-  const dx = x - s.x, dy = y - s.y, d = townDist(x, y, s);
+  const d = townDist(x, y, s);
   if (d < 0.8 || d > r + 0.5) return false; // same edge as lots/structureAt, so a finished house is never overrun later
+  if (!pathNoteCfg.on || (x | 0) !== x || (y | 0) !== y || x < 0 || y < 0 || x >= MAP || y >= MAP) return pathAtFull(x, y, s, age, r, d);
+  syncGeo(); // as the terrain lookup of the full answer does: a switched geography voids the notes first
+  const e = pathSheet(s), ox = x - e.cx, oy = y - e.cy, need = Math.max(Math.abs(ox), Math.abs(oy));
+  if (need > PATH_SPAN_MAX) return pathAtFull(x, y, s, age, r, d);
+  if (need > e.h) {
+    const h = Math.min(PATH_SPAN_MAX, Math.max(need, e.h * 2)), w = 2 * h + 1, ow = 2 * e.h + 1, cell = new Uint8Array(w * w);
+    for (let j = 0; j < ow; j++) cell.set(e.cell.subarray(j * ow, (j + 1) * ow), (j + h - e.h) * w + (h - e.h));
+    e.h = h; e.cell = cell;
+  }
+  const at = (oy + e.h) * (2 * e.h + 1) + ox + e.h;
+  let c = e.cell[at]!;
+  if (!c) { c = pathNote(x, y, s, d); e.cell[at] = c; }
+  const spoke = (c - 1) % (NO_SPOKE + 1), ring = ((c - 1) / (NO_SPOKE + 1)) | 0;
+  // "not (age < …)" as in the loops: they stop at the first spoke or ring whose time has not come or that lies beyond r
+  if (spoke < NO_SPOKE && !(age < SPOKE_FROM[spoke]!)) return true;
+  return ring < NO_RING && !(age < RING_FROM[ring]!) && !(RING_REACH[ring]! > r);
+}
+/** Test hook: pathAt as the rest of this file asks it. */
+export const pathProbe = (x: number, y: number, s: Seed, age: number, r: number) => pathAt(x, y, s, age, r);
+/** The full answer, spoke by spoke and ring by ring (the rule itself; pathAt above only remembers its unchanging half). */
+function pathAtFull(x: number, y: number, s: Seed, age: number, r: number, d: number): boolean {
+  const dx = x - s.x, dy = y - s.y;
   if (!buildable(terrain(x, y))) return false;
   const sn = seedNum(s);
   const a = Math.atan2(dy, dx);
@@ -1254,7 +1361,8 @@ export function specialSites(s: Seed): Map<number, Site> {
     if (best >= 0) { out.set(best, site(b.at)); if (big) coverBack(out, best % MAP, Math.floor(best / MAP), b.at, until); }
   }
   // auto: structureAt shows it only on a tile nothing else claims (it cannot see neighbouring villages from here)
-  if (oldQuarry) { const k = oldQuarrySpot(s, oldQuarry.at, out); if (k >= 0) out.set(k, { kind: "quarry", at: oldQuarry.at, auto: true }); }
+  // (once it is moved — Umsetzen, migration 0188 — the auto site ends like any other original site)
+  if (oldQuarry) { const k = oldQuarrySpot(s, oldQuarry.at, out), until = moved.has("steingrube") ? firstMove("steingrube") : undefined; if (k >= 0) out.set(k, { kind: "quarry", at: oldQuarry.at, auto: true, ...(until != null ? { until } : {}) }); }
   for (let i = 0; i < ms.length; i++) {
     const m = ms[i]!, kind = SPECIAL_KIND[m.item]!;
     const next = ms.slice(i + 1).find((o) => o.item === m.item);
@@ -1301,7 +1409,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.aid?.map(String)),
   tup(s.moves?.map((m) => `${m.item}@${m.at}@${m.x}.${m.y}`)),
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
-  tup(s.civicRoads?.map((c) => String(c.at))),
+  tup(s.civicRoads?.map((c) => (c.until === undefined ? String(c.at) : `${c.at}-${c.until}`))),
   tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
 ].join(":")).join(";");
 
@@ -1539,9 +1647,26 @@ export const BONUS_DIST = 80;
 /** Road is founded once the younger town is this many hours old, then built from both ends over ROAD_BUILD hours. */
 export const ROAD_AT = 6;
 export const ROAD_BUILD = 24;
-/** Build time of a decided road in hours: half an hour per tile of distance, at least 8 h (max reach 120 tiles → 60 h). Mirrored by DB road_done. */
+/** Build time of a decided road in hours: half an hour per tile of distance, at least 8 h (max reach 120 tiles → 60 h). Mirrored by DB road_hours. */
 export const ROAD_MIN = 8, ROAD_PER_TILE = 0.5, ROAD_MAX = Math.max(ROAD_MIN, Math.round(TRADE_DIST * ROAD_PER_TILE));
-export const roadHours = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(ROAD_MIN, Math.round(Math.hypot(a.x - b.x, a.y - b.y) * ROAD_PER_TILE));
+/** floor(√n) for a non-negative integer, exact (the float root is only the first guess). */
+export function isqrt(n: number): number {
+  let r = Math.floor(Math.sqrt(n));
+  while (r * r > n) r--;
+  while ((r + 1) * (r + 1) <= n) r++;
+  return r;
+}
+/**
+ * Half the distance, rounded half up, at least ROAD_MIN — in whole numbers (migration 0189, DB road_hours): village
+ * coordinates are integers, so H = floor((floor(√d²) + 1) / 2) is exact. No Math.hypot and no rounding of a float
+ * product: both gave different hours than the database for some whole distances (17, 21 … and 101, 117).
+ * Non-integer positions (test fixtures only) keep the float formula.
+ */
+export const roadHours = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+  if (!Number.isInteger(d2)) return Math.max(ROAD_MIN, Math.round(Math.sqrt(d2) * ROAD_PER_TILE));
+  return Math.max(ROAD_MIN, Math.floor((isqrt(d2) + 1) / 2));
+};
 /** since = start (t0), baseBuild = one-crew build time D, joinAt = effective counter-decision t1 (t0 <= t1 < t0 + D), doneAt = the single finish time. */
 export type Link = { a: Seed; b: Seed; d: number; since: number; baseBuild: number; joinAt?: number; doneAt: number; tiles: [number, number][]; water: boolean[] };
 
@@ -1666,7 +1791,8 @@ export function roadKinetics(a: Seed, b: Seed, now = Infinity): { since: number;
   const ta = first(a, b), tb = first(b, a), t0 = Math.min(ta, tb), t1 = Math.max(ta, tb);
   if (t0 === Infinity) return null;
   const baseBuild = roadHours(a, b) * 3.6e6, end = t0 + baseBuild;
-  return t1 < end ? { since: t0, baseBuild, joinAt: t1, doneAt: t1 + (end - t1) / 2 } : { since: t0, baseBuild, doneAt: end };
+  // the halved rest ends on a full millisecond (rounded up), exactly as DB road_finish stores it (migration 0189)
+  return t1 < end ? { since: t0, baseBuild, joinAt: t1, doneAt: t1 + Math.ceil((end - t1) / 2) } : { since: t0, baseBuild, doneAt: end };
 }
 /** Finish time from all decisions, or (with `now`) only from decisions taken by then. */
 export function roadDone(a: Seed, b: Seed, now?: number): number | null {

@@ -24,12 +24,14 @@ type Later = (k: DecisionKind, ms?: number) => void;
 export const PATH_ICON: Record<string, string> = { trade: "⚖️", craft: "🔨", culture: "📜", farm: "🌾" };
 export const CHAR_ICON: Record<TownWay, string> = { grain: "🌾", workshop: "⚒", gateway: "⚓" };
 const wayOf = (p: { x: number; y: number }) => townCharacter(p).main;
+/** An answer is refused on the spot only when it costs more than the confirmed chest (free and gaining answers always pass). */
+export const answerBlocked = (cost: number, cash: number) => cost > cash;
 
 export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, decide, focus, setWho }: {
   t: T; lang: Lang; my: Seed; seeds: Seed[]; slow: number; cash: number;
   /** free room in the own store (wood, stone), null while unknown or where wood and stone do not run */
   store: { wood: number; stone: number } | null;
-  later: Later; decide: (event: string, choice: string) => void;
+  later: Later; decide: (event: string, choice: string, cost: number) => void;
   focus: (x: number, y: number) => void; setWho: (p: Person) => void;
 }) {
   const ev = pendingAll(my, my.decisions ?? [], clock(), effAge(my, seeds, clock()), townRank(my, seeds, slow));
@@ -85,9 +87,9 @@ export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, 
           })()}
           <div className="mt-4 grid gap-2">
             {Object.keys(ENCOUNTERS[ev]).map((c) => {
-              const cost = bakeCost(my, ev, c, answerAt(ev, c, my.realm, nowE)!.cost), poor = cost > cash, fx = fxText(ev, c), shut = closed(ev, c), part = shut ? null : partly(ev, c);
+              const cost = bakeCost(my, ev, c, answerAt(ev, c, my.realm, nowE)!.cost), poor = answerBlocked(cost, cash), fx = fxText(ev, c), shut = closed(ev, c), part = shut ? null : partly(ev, c);
               return (
-                <button key={c} type="button" disabled={poor || !!shut} onClick={() => decide(ev, c)} className="rounded-md border-2 border-border p-2 text-left hover:border-brass hover:bg-brass/20 disabled:opacity-50">
+                <button key={c} type="button" disabled={poor || !!shut} onClick={() => decide(ev, c, cost)} className="rounded-md border-2 border-border p-2 text-left hover:border-brass hover:bg-brass/20 disabled:opacity-50">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-wood">{t.enc.choices[`${ev}:${c}`]}</span>
                     <span className="text-xs font-semibold tabular-nums">{cost > 0 ? t.taler(cost) : cost < 0 ? t.enc.gain(-cost) : t.enc.free}</span>

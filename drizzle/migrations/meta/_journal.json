@@ -1317,6 +1317,27 @@
       "when": 1796305613758,
       "tag": "0187_revoke_princely_task_met_client",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1796380701635,
+      "tag": "0188_steingrube_umsetzen",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1796405371232,
+      "tag": "0189_strassenarchiv_wirtschaftsintegritaet",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1796473365246,
+      "tag": "0190_apply_0188_0189_produktionsfreigabe",
+      "breakpoints": true
     }
   ]
 }
