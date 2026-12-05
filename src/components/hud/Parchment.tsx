@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useEscapeLayer } from "@/components/escape-layers";
 
 /** Short haptic tick on phones that support it; silently ignored elsewhere. */
 export const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
@@ -9,6 +10,7 @@ export const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* un
 export function Parchment({ image, title, later, onLater, wide, action, children }: {
   image?: string | undefined; title: string; later: string; onLater: () => void; wide?: boolean; action?: ReactNode; children: ReactNode;
 }) {
+  useEscapeLayer(onLater); // Escape = the close cross, also from inside a field; the newest parchment first
   const y0 = useRef<number | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
