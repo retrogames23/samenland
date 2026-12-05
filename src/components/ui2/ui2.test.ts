@@ -35,6 +35,9 @@ describe("UI 2 Grundstruktur", () => {
     expect(game).not.toContain("<Dock value={dock()}><Parchment image={ART[\"surveyor\"]} title={t.delAcc.title");
     expect(game).toContain("const dock = (o?: { dorf?: DTab; width?: number }): DockValue | null => !ui2 ? null :"); // old interface: never docked
   });
+  it("the docked larder replaces the Dorf window instead of lying on top of it", () => {
+    expect(game).toContain('{ui2 && area === "dorf" && my && at && !larderOpen && (');
+  });
   it("one width per area, and Stil A (Pergament und Tinte) is in the stylesheet", () => {
     expect(game).toContain('width={my && (tab === "build" || tab === "towns" || tab === "rituals") ? 900 : 560');
     expect(css).toContain("Stil A · Pergament und Tinte");
