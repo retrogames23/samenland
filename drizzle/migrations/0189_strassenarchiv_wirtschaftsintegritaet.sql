@@ -1,4 +1,45 @@
--- 0189 Straßenarchiv, einheitliche Bauzeit, Weltstand-Marke und Hochzeitsintegrität.
+-- Migration 0189 in der Form EINER Anweisung (atomare Fassung).
+--
+-- Zwischen den beiden Textmarken der EXECUTE-Zeile steht die bisherige Fassung dieser Datei unverändert, Byte für Byte
+-- (SHA-256 des eingebetteten Textes: 095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6).
+-- Eine DO-Anweisung ist in PostgreSQL unteilbar: Jeder Fehler – auch ein Zeitlimit oder ein beendetes Backend – nimmt
+-- alles zurück, was sie getan hat, unabhängig davon, ob das ausführende Werkzeug eine Transaktion öffnet. Der Block hat
+-- bewusst keinen EXCEPTION-Teil: Fehler der eingebetteten Migration werden unverändert weitergegeben.
+-- Diese Datei NICHT in mehrere Anweisungen teilen und keine Trennmarke des Migrationswerkzeugs einfügen.
+-- Die Registrierung im Migrationsregister übernimmt das Werkzeug wie bei jeder Migration.
+DO $samenland_0189_atomar$
+DECLARE da integer;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
+  PERFORM set_config('lock_timeout', '5s', true);
+  -- Reihenfolge: 0188 muss eingespielt sein
+  IF public.move_price('steingrube') IS DISTINCT FROM 50 THEN
+    RAISE EXCEPTION '0189: Migration 0188 fehlt (move_price(steingrube) ist nicht 50) – nichts ausgeführt';
+  END IF;
+  -- Zustand: 0189 hinterlässt 32 Stellen (6 Tabellen, 17 Funktionen, 3 Trigger, 6 Umstellungen). 0 = nicht eingespielt,
+  -- 32 = vollständig (nichts tun), alles dazwischen ist ein Teilzustand, den diese Migration nicht anfasst.
+  da := (
+    (SELECT count(*) FROM unnest(ARRAY['road_archive','village_world_rev','economy_sync_state','integrity_events','wedding_audit_state','wedding_audit_retry']) t(n) WHERE to_regclass('public.' || t.n) IS NOT NULL)
+  + (SELECT count(*) FROM unnest(ARRAY['road_hours','road_finish','road_archive_guard','economy_sync_strict','economy_world_check','first_roads_archive','wedding_receipts_book_v2','wedding_settle_v2','wedding_quarantine_set_v2','tax_receipts_book','tax_receipts_sync_guard','integrity_event','wedding_audit_advance','wedding_audit_touch','wedding_audit_retry_set','wedding_audit_retry_clear','economy_integrity_check']) f(n)
+       WHERE EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = f.n))
+  + (SELECT count(*) FROM pg_trigger t WHERE NOT t.tgisinternal AND ((t.tgname = 'first_roads_archive' AND t.tgrelid = 'public.first_roads'::regclass)
+       OR (t.tgname = 'tax_receipts_sync_guard' AND t.tgrelid = 'public.tax_receipts'::regclass)
+       OR (t.tgname = 'road_archive_guard' AND t.tgrelid = to_regclass('public.road_archive'))))
+  + (position('public.road_finish(' IN pg_get_functiondef('public.road_done(uuid,uuid)'::regprocedure)) > 0)::integer
+  + (position('public.road_archive' IN pg_get_functiondef('public.village_civic_wealth(uuid,timestamptz)'::regprocedure)) > 0)::integer
+  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_receipts_book(uuid,jsonb)'::regprocedure)) > 0)::integer
+  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_settle(uuid,jsonb,timestamptz)'::regprocedure)) > 0)::integer
+  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_quarantine_set(uuid,text,integer[],jsonb)'::regprocedure)) > 0)::integer
+  + (EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = 'public.wedding_quarantine'::regclass AND c.contype = 'c' AND pg_get_constraintdef(c.oid) LIKE '%sql_divergent%'))::integer
+  );
+  IF da = 32 THEN
+    RAISE NOTICE '0189: bereits vollständig eingespielt (32 von 32) – nichts zu tun';
+    RETURN;
+  END IF;
+  IF da <> 0 THEN
+    RAISE EXCEPTION '0189: TEILZUSTAND – % von 32 erwarteten Stellen sind vorhanden. Nichts ausgeführt, nichts reparieren, melden', da;
+  END IF;
+  EXECUTE $samenland_0189_text$-- 0189 Straßenarchiv, einheitliche Bauzeit, Weltstand-Marke und Hochzeitsintegrität.
 --
 -- Ursprünglicher Fehler: abandon_village, purge_user_data (Kontolöschung, Inaktivitätsbereinigung) löschen mit einem Dorf
 -- auch die Straßenzeilen seiner Nachbarn. Danach fehlt dem überlebenden Dorf die Straße auch für Zeitpunkte, an denen sie
@@ -536,3 +577,27 @@ BEGIN
     RAISE EXCEPTION '0189: Integritätskontrolle % meldet % Fehler', r.pruefung, r.fehler;
   END LOOP;
 END $$;
+$samenland_0189_text$;
+  -- Nachprüfung in derselben Anweisung: scheitert sie, wird alles zurückgenommen
+  da := (
+    (SELECT count(*) FROM unnest(ARRAY['road_archive','village_world_rev','economy_sync_state','integrity_events','wedding_audit_state','wedding_audit_retry']) t(n) WHERE to_regclass('public.' || t.n) IS NOT NULL)
+  + (SELECT count(*) FROM unnest(ARRAY['road_hours','road_finish','road_archive_guard','economy_sync_strict','economy_world_check','first_roads_archive','wedding_receipts_book_v2','wedding_settle_v2','wedding_quarantine_set_v2','tax_receipts_book','tax_receipts_sync_guard','integrity_event','wedding_audit_advance','wedding_audit_touch','wedding_audit_retry_set','wedding_audit_retry_clear','economy_integrity_check']) f(n)
+       WHERE EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = f.n))
+  + (SELECT count(*) FROM pg_trigger t WHERE NOT t.tgisinternal AND ((t.tgname = 'first_roads_archive' AND t.tgrelid = 'public.first_roads'::regclass)
+       OR (t.tgname = 'tax_receipts_sync_guard' AND t.tgrelid = 'public.tax_receipts'::regclass)
+       OR (t.tgname = 'road_archive_guard' AND t.tgrelid = to_regclass('public.road_archive'))))
+  + (position('public.road_finish(' IN pg_get_functiondef('public.road_done(uuid,uuid)'::regprocedure)) > 0)::integer
+  + (position('public.road_archive' IN pg_get_functiondef('public.village_civic_wealth(uuid,timestamptz)'::regprocedure)) > 0)::integer
+  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_receipts_book(uuid,jsonb)'::regprocedure)) > 0)::integer
+  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_settle(uuid,jsonb,timestamptz)'::regprocedure)) > 0)::integer
+  + (position('samenland.sync_v2' IN pg_get_functiondef('public.wedding_quarantine_set(uuid,text,integer[],jsonb)'::regprocedure)) > 0)::integer
+  + (EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = 'public.wedding_quarantine'::regclass AND c.contype = 'c' AND pg_get_constraintdef(c.oid) LIKE '%sql_divergent%'))::integer
+  );
+  IF da <> 32 THEN RAISE EXCEPTION '0189: nach der Ausführung sind nur % von 32 erwarteten Stellen vorhanden', da; END IF;
+  IF (SELECT count(*) FROM public.economy_integrity_check()) <> 9 OR EXISTS (SELECT 1 FROM public.economy_integrity_check() c WHERE c.fehler <> 0) THEN
+    RAISE EXCEPTION '0189: Integritätskontrolle nicht bestanden';
+  END IF;
+  IF (SELECT strict_since FROM public.economy_sync_state) IS NOT NULL OR EXISTS (SELECT 1 FROM public.road_archive) THEN
+    RAISE EXCEPTION '0189: unerwarteter Anfangszustand (Archiv nicht leer oder Schalter gesetzt)';
+  END IF;
+END $samenland_0189_atomar$;

@@ -9,7 +9,11 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0188 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614') AS ok, '-' AS befund
+  -- beide Fassungen der Datei: die atomare (eine Anweisung, a15e5cc49843…) und die frühere (ba156e20d79a…),
+  -- die nie eingespielt sein darf – stünde sie im Journal, wäre diese Datenbank mit der alten Datei migriert worden
+  SELECT '0188 noch nicht im Journal (weder die atomare noch die frühere Fassung)' AS pruefung,
+         NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('a15e5cc498436481f04729b3bdaea44522a5635e58902826503d87b8efc0be1e', 'ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614') OR m.created_at = 1796380701635) AS ok,
+         coalesce((SELECT string_agg(left(m.hash, 12) || '…/' || m.created_at, ', ') FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('a15e5cc498436481f04729b3bdaea44522a5635e58902826503d87b8efc0be1e', 'ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614') OR m.created_at = 1796380701635), '-') AS befund
   UNION ALL
   SELECT 'die Steingrube hat noch keinen Umsetzpreis', public.move_price('steingrube') IS NULL, coalesce(public.move_price('steingrube')::text, 'kein Preis')
   UNION ALL

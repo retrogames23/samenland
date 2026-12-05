@@ -41,6 +41,11 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
+  -- beide Fassungen der Migrationsdatei: die atomare (c87de72ff2d2…) und die frühere (095fc4acfafa…), die nie eingespielt sein darf
+  SELECT '0189 steht nicht im Journal (weder die atomare noch die frühere Fassung)' AS pruefung,
+         NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('c87de72ff2d2691bd736519005f6e8c294f58f2a53b9b626d56e107287ef8d8f', '095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6') OR m.created_at = 1796405371232) AS ok,
+         coalesce((SELECT string_agg(left(m.hash, 12) || '…/' || m.created_at, ', ') FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('c87de72ff2d2691bd736519005f6e8c294f58f2a53b9b626d56e107287ef8d8f', '095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6') OR m.created_at = 1796405371232), '-') AS befund
+  UNION ALL
   SELECT '0189 ist noch nicht eingespielt (kein Straßenarchiv)' AS pruefung, to_regclass('public.road_archive') IS NULL AS ok,
          coalesce(to_regclass('public.road_archive')::text, '-') AS befund
   UNION ALL

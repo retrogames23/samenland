@@ -212,6 +212,7 @@ Die Nachbesserung vor der Abnahme ist mit diesen Datenbanktests belegt:
 
 Prüfpaket: `docs/sql/0189/01_vorher.sql`, `docs/sql/0189/02_nachher.sql` (beide nur lesend). Rollback:
 `docs/sql/0189/03_rollback_server.sql`, `docs/sql/0189/04_rollback_migration.sql` (schreibend, nur für den Rollback).
+`docs/sql/0189/05_zustand.sql` (nur lesend: Zustand von 0188 und 0189 nach einem unklaren Migrationslauf).
 
 Die generierten Supabase-Typen (`src/integrations/supabase/types.ts`) sind nicht von Hand geändert; die neuen Tabellen
 und Funktionen ruft nur der Server auf (untypisiert, wie schon `wedding_quarantine`). Lovable erzeugt die Typen nach
@@ -244,6 +245,42 @@ Zwischen den Schritten läuft nie eine unverträgliche Kombination:
   eines Ergebnisses.
 - **Rollback des Servers** nach Schritt 4: siehe Abschnitt „Rollback“. Ohne das Zurücksetzen von `strict_since` bucht
   die alte Fassung nichts mehr.
+
+## Atomare Form der Migrationsdateien 0188 und 0189
+
+Beide Dateien bestehen aus **genau einer Anweisung**: einem `DO`-Block, der den früheren Dateitext Byte für Byte
+unverändert per `EXECUTE` ausführt. Grund: Eine Anweisung ist in PostgreSQL immer unteilbar – auch dann, wenn der
+ausführende Kanal keine eigene Transaktion öffnet. Scheitert irgendeine Stelle, bleibt nichts zurück.
+
+| Datei | frühere Fassung (SHA-256, jetzt der eingebettete Text) | atomare Fassung (SHA-256 der Datei, steht im Register) | Journal-Zeitpunkt |
+| --- | --- | --- | --- |
+| `0188_steingrube_umsetzen.sql` | `ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614` | `a15e5cc498436481f04729b3bdaea44522a5635e58902826503d87b8efc0be1e` | 1796380701635 |
+| `0189_strassenarchiv_wirtschaftsintegritaet.sql` | `095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6` | `c87de72ff2d2691bd736519005f6e8c294f58f2a53b9b626d56e107287ef8d8f` | 1796405371232 |
+
+Journal (`meta/_journal.json`), Zeitpunkte und Reihenfolge sind unverändert. Die frühere Fassung darf in keiner
+dauerhaften Datenbank eingespielt worden sein; `01_vorher.sql` (0188 und 0189) prüft beide Hashes und den Zeitpunkt.
+
+Aufbau des Blocks (kein `EXCEPTION`-Teil, kein COMMIT/ROLLBACK/SAVEPOINT, keine Trennmarke des Migrationswerkzeugs):
+
+1. Sperre `pg_advisory_xact_lock(hashtext('samenland-migration'))`, `lock_timeout` 5 s für diese Transaktion.
+2. Vorprüfung. 0188: steht der Preis der Steingrube schon auf 50, Hinweis und Ende; jeder andere Preis als „keiner“
+   bricht ab. 0189: 0188 muss gewirkt haben; dann werden die 32 Stellen gezählt, die 0189 hinterlässt (6 Tabellen,
+   17 Funktionen, 3 Trigger, 6 Umstellungen). 32 von 32: Hinweis und Ende. 1 bis 31: Abbruch „TEILZUSTAND“.
+3. `EXECUTE` des früheren Dateitextes samt seinen eigenen Vor- und Nachprüfungen.
+4. Nachprüfung. 0189: 32 von 32, `economy_integrity_check()` neun Zeilen ohne Befund, `strict_since` leer, Archiv leer.
+
+Der Registereintrag (`drizzle.__drizzle_migrations`) wird nicht von der Datei geschrieben, sondern vom
+Migrationswerkzeug. Die installierte Fassung (drizzle-orm 0.45.4) führt alle ausstehenden Dateien und ihre
+Registereinträge in einer gemeinsamen Transaktion aus.
+
+Die Dateien nicht in mehrere Anweisungen teilen und keine Trennmarke einfügen. Zustand nach einem unklaren Lauf:
+`docs/sql/0189/05_zustand.sql` (nur lesend; „nicht eingespielt“, „vollständig committed“ oder „TEILZUSTAND“).
+
+Geprüft in `src/lib/migration-atomar-0188-0189.pg.test.ts` mit dem echten Drizzle-Migrator auf PostgreSQL 16.15:
+Form, unverändertes Journal, Einspielen mit den erwarteten Registereinträgen, absichtlicher Fehler am Ende von 0188
+und von 0189 (Katalog und Register unverändert), Ausführung ohne Transaktion, Zeitüberschreitung, getrennte
+Verbindung, Wiederholung, Teilzustände, Zustandsbestimmung. **Nicht geprüft:** PostgreSQL 17.11 (Produktion) und der
+Migrationsworker von Lovable selbst – ob er genau diesen Drizzle-Code benutzt, ist nicht belegt.
 
 ## 730-Tage-Simulationen (Testebene 3)
 
