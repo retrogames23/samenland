@@ -247,22 +247,43 @@ Zwischen den Schritten läuft nie eine unverträgliche Kombination:
 
 ## 730-Tage-Simulationen (Testebene 3)
 
-Gelaufen auf dem Stand dieses PR und auf unverändertem `main` (`1123053`), gleiche Maschine:
+Geprüft sind genau diese beiden Stände, jeweils in einem eigenen sauberen Arbeitsverzeichnis, ohne Ergebnisspeicher
+(`SIM_CACHE=0`; es wurde kein Cache-Verzeichnis angelegt), auf derselben Maschine (Node v22.23.5, bun 1.4.4):
 
-| Lauf | PR | main | Vergleich |
+- PR: `995ad379ab7c16930bab670d954fed9717a97998`
+- Basis (`main`, enthält PR #118 und #119): `2a715b0952398a045eb373fba1b62b9e61232640`
+
+Kommandos, in beiden Verzeichnissen gleich:
+
+```
+SIM_CACHE=0 npx vitest run -c vitest.sim.config.ts                                             # = npm run test:sim
+SIM_CACHE=0 SIM_JOBS=1 SIM_OUT=<aus>/money bun src/game/simulation/matrix.ts all all base 730
+SIM_CACHE=0 SIM_JOBS=1 BUILT=1 SIM_OUT=<aus>/built bun src/game/simulation/matrix.ts regelmaessig all base 730
+```
+
+| Lauf | PR `995ad37` | Basis `2a715b0` | Vergleich |
 |---|---|---|---|
-| `npm run test:sim` (5 Dateien) | 59 von 59 | 59 von 59 | gleich |
-| Geldmodell, 730 Tage, alle 5 Profile × 4 Satzungen × 3 Standorte (60 Szenarien) | 60 Dateien | 60 Dateien | alle 60 Ergebnisdateien byteidentisch |
-| Modell der gebauten Regeln, 730 Tage, Profil „Regelmäßig“ × 4 Satzungen × 3 Standorte (12 Szenarien) | 12 Dateien | 12 Dateien | alle 12 byteidentisch |
+| `npm run test:sim` (8 Dateien) | 65 von 65 | 65 von 65 | gleich |
+| Geldmodell, 730 Tage, 5 Profile × 4 Satzungen × 3 Standorte | 60 von 60 gerechnet | 60 von 60 gerechnet | alle 60 Ergebnisdateien byteidentisch |
+| Modell der gebauten Regeln, 730 Tage, Profil „Regelmäßig“ × 4 Satzungen × 3 Standorte | 12 von 12 gerechnet | 12 von 12 gerechnet | alle 12 Ergebnisdateien byteidentisch |
+
+Jede Datei wurde Byte für Byte verglichen. Prüfsumme über alle Dateien eines Laufs (SHA-256 über die SHA-256 der
+einzelnen Dateien in Namensreihenfolge), auf beiden Ständen gleich:
+
+- Geldmodell: `36879c47437c16c5888dd39d3c297de9d64a7b0d7c6eb325f502505d6f0e2ab4` (19.556.191 Bytes)
+- gebaute Regeln: `b56c11b2f5f83a5b42e737bea42405358a6c95b9cede665ecd611ff3cac18c91` (4.847.694 Bytes)
 
 Jede Ergebnisdatei enthält die Tageszeilen und das vollständige Kassenbuch (jede Steuer-, Mitgift- und Kaufbuchung).
-Über die 60 Szenarien sind das 102.684.782 Mark Steuer und 17.124 Hochzeiten mit 1.284.369 Mark Mitgift; es gibt
-**keine einzige Abweichung** zwischen PR und `main`.
+Geldmodell: 102.684.782 Mark Steuer, 17.124 Hochzeiten, 1.284.369 Mark Mitgift. Gebaute Regeln: 22.812.336 Mark
+Steuer, 3.483 Hochzeiten, 272.019 Mark Mitgift. Es gibt **keine Abweichung** zwischen PR und Basis.
 
 Grenze dieser Aussage: Das Simulationsmodell hat ein Dorf mit zwei Straßen zu Nachbarn in 15 Kacheln Entfernung und
 löscht nie ein Dorf. Es zeigt, dass die Änderung die laufende Wirtschaft nicht bewegt. Archivierte Straßen und die
 geänderte Bauzeit (ganze ungerade Entfernungen ab 17 Kacheln) kommen darin nicht vor; dafür stehen die Datenbanktests.
-Nicht gelaufen ist das Modell der gebauten Regeln für die übrigen vier Profile.
+Das Modell der gebauten Regeln lief für eines der fünf Profile.
+
+Ein früherer Vergleich gegen den älteren `main`-Stand `1123053` (vor #118 und #119) hatte dasselbe Ergebnis; maßgeblich
+ist der hier beschriebene Lauf.
 
 ## Rollback
 
@@ -351,13 +372,21 @@ Geprüft sind `abandon_village` und `purge_user_data` mit allen Tabellen, die si
   Nachbarn, die die erste hält; die erste braucht am Ende die Besuchszeile der zweiten (A15). Vor 0189 lief diese
   Konstellation durch (M6).
 - **Folge in beiden Fällen:** Eine Löschung wird als Ganzes zurückgerollt, die andere läuft durch und archiviert
-  korrekt. Die abgebrochene lässt nichts zurück und gelingt bei der Wiederholung. Alle drei Aufrufer behandeln den
-  Fehler: Der Client meldet ihn, die Kontolöschung antwortet mit einem Fehler, der `idle-sweep` wiederholt am nächsten
-  Tag. Der `idle-sweep` löscht nacheinander; gleichzeitig laufen Löschungen nur, wenn zwei Spieler im selben Moment
-  aufgeben oder einer während des Sweeps.
+  korrekt. Die abgebrochene lässt nichts zurück und gelingt bei der Wiederholung (A15). Der `idle-sweep` löscht
+  nacheinander; gleichzeitig laufen Löschungen nur, wenn zwei Spieler im selben Moment aufgeben oder einer während
+  des Sweeps.
+- **Wer wiederholt die abgebrochene Löschung?** Nur einer der drei Wege tut es von selbst:
+
+  | Weg | Bei Abbruch | Wiederholung |
+  |---|---|---|
+  | Inaktivitätsbereinigung (`idle-sweep` → `purge_user_data`) | Fehler wird protokolliert, der Lauf geht mit dem nächsten Konto weiter | **automatisch** beim nächsten täglichen Lauf. Das Login ist dann schon gelöscht (es wird vor den Daten entfernt); Dorf und Daten bestehen bis dahin unverändert weiter |
+  | Kontolöschung (`deleteAccount` → `purge_user_data`) | Antwort `ok: false`; das Login bleibt, weil es erst nach den Daten gelöscht wird | **von Hand**: der Spieler löst die Kontolöschung erneut aus |
+  | Dorf aufgeben (`abandon_village`, direkt vom Client) | Fehlermeldung im Dialog; der Dialog bleibt offen, das Dorf ist vollständig unverändert | **von Hand**: der Spieler bestätigt noch einmal. Es gibt keinen automatischen zweiten Versuch und keinen Hinweis, dass ein erneuter Versuch genügt |
+
+  In diesem PR ist dazu nichts geändert und keine Härtung eingebaut (Entscheidung vom 05.12.2026).
 - **Straßenentscheidung während einer Löschung:** Die Löschung scheitert am Fremdschlüssel und wird ganz
   zurückgerollt (A16), wie bisher.
-- **Mögliche Härtung (nicht umgesetzt, Entscheidung offen):** eine gemeinsame Sperre als erste Anweisung beider
+- **Mögliche spätere Härtung (bewusst nicht Teil dieses PR):** eine gemeinsame Sperre als erste Anweisung beider
   Löschfunktionen. Sie würde Löschungen nacheinander ausführen und beide Deadlock-Fälle beseitigen, ändert aber die
   Löschfunktionen.
 
@@ -421,5 +450,5 @@ Wert wie in der Produktion, Befund, Sperre, Protokoll — und danach unveränder
   Besuch). Folge ist eine sauber abgebrochene Löschung, keine Inkonsistenz. Siehe „Gleichzeitige Löschungen“.
 - **Rollback:** Nach der ersten archivierten Straße lässt sich die Migration nicht mehr zurücknehmen; ein
   Server-Rollback setzt die betroffenen Dörfer in Quarantäne. Siehe „Rollback“.
-- **Datenbanktests außerhalb dieser Änderung:** Auf `main` (`1123053`) schlagen drei Datenbanktests ohne diese Änderung
+- **Datenbanktests außerhalb dieser Änderung:** Auf `main` (`2a715b0`) schlagen drei Datenbanktests ohne diese Änderung
   genauso fehl (`paket-c.pg.test.ts` C-R, `stiftung.pg.test.ts` S4 und K5). Sie sind hier nicht behoben.
