@@ -80,6 +80,9 @@ export function tempAt(slot: number, t: number): number {
   return (1 - w) * 7 + w * winterT + diurnal;
 }
 
+/** Air temperature °C right now (the slot the moment falls in). */
+export const tempNow = (now: number) => tempAt(Math.floor(now / SLOT), now);
+
 /** One 3-h step of snowpack (depth in cm): fall adds by intensity and cold, warmth/rain melt, dry frost keeps. */
 export type SnowStep = { kind: WeatherKind; amount: number; temp: number; day?: boolean };
 export function snowStep(d: number, s: SnowStep): number {

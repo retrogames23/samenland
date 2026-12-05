@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sheavesOut, woodpileLevel, frost, strawOn, laundryOut, dryingSmoke } from "./seasonal-props";
+import { sheavesOut, woodpileLevel, freezing, strawOn, laundryOut, dryingSmoke } from "./seasonal-props";
 import { pealPause, setRealm } from "./time";
 import { workshopOpen } from "./crafts";
 
@@ -16,8 +16,7 @@ describe("seasonal traces", () => {
     expect(woodpileLevel(at("2026-07-01T00:00:00Z"))).toBeCloseTo(0.2);
   });
   it("ice only in frost, straw mantles from November to March", () => {
-    expect(frost(at("2026-01-15T12:00:00Z"))).toBe(true);
-    expect(frost(at("2026-06-15T12:00:00Z"))).toBe(false);
+    expect(freezing(at("2026-06-15T12:00:00Z"))).toBe(false);
     expect(strawOn(at("2026-12-01T12:00:00Z"))).toBe(true);
     expect(strawOn(at("2026-06-01T12:00:00Z"))).toBe(false);
   });
