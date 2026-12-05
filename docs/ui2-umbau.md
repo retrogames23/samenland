@@ -15,7 +15,7 @@ Branch `claude/ui2-grundstruktur`, PR #124 (Entwurf). Kein Merge und kein Publis
 | 1 | Schalter, Designwerte, Bausteine, Navigation, Dorf › Lage | fertig |
 | 2 | Kopfleiste, Responsive-Regeln samt Tablet, bestehende Felder im neuen Fenster | fertig |
 | 3 | Bauen mit fünf Bereichen; gemeinsame Bestandsliste für Dorf › Bauten und Bauen › Bestand | fertig (Großprojekte, Aufstieg, Ausbau und Steingrube zeigen noch die bestehenden Blöcke im neuen Fenster) |
-| 4 | Welt: Übersicht, Orte, Handel & Wege, Gipfelbuch, Fürstenhof | offen |
+| 4 | Welt: Übersicht, Orte, Handel & Wege, Gipfelbuch, Fürstenhof | fertig (Orte und Handel & Wege zeigen die bestehenden Inhalte im neuen Fenster) |
 | 5 | Taverne: Gesprächsübersicht, gelesen erst beim Öffnen eines Gesprächs | offen |
 | 6 | Einstellungen in Gruppen, Anleitung mit Kapiteln, Dorf › Heute/Leute/Chronik, Übersetzungen | offen |
 | 7 | Eine Abnahme im echten Spiel (Desktop, Tablet hoch/quer, Smartphone), Fehler gebündelt beheben | offen |
@@ -27,7 +27,7 @@ Branch `claude/ui2-grundstruktur`, PR #124 (Entwurf). Kein Merge und kein Publis
 
 ## Offene Punkte
 - Bauen: Jetzt baubar und Später sind neue Listen; Kauf, Platzwahl, Material und Sperrgründe nutzen dieselben Ausdrücke wie die alte Karte. Großprojekte und Aufstieg sind die bestehenden Blöcke, nur einsortiert; ihre Gestaltung nach Entwurf steht aus.
-- Handelsstraße und Handel stehen vorerst unter Bauen › Aufstieg; sie wandern mit Paket 4 nach Welt.
+- Welt: Übersicht, Gipfelbuch und Fürstenhof sind neu. Gipfelbuch liest nur die eigenen Fundzeilen und von einem Fund nur die Art; die Gesamtzahl ist `wonders().length`. Fürstenhof zeigt den Wortlaut aus `edictText`. Orte und Handel & Wege (Straße beschließen, Handel, Wegweiser) sind die bestehenden Inhalte; ihre Gestaltung nach Entwurf (Zustände fertig / im Bau / möglich) steht aus.
 - Bestandsliste: gekaufte Gebäude aus den Kaufzeilen, Position aus `specialSites`; von selbst Entstandenes aus `townTiles` (einmal beim Öffnen). Gemeindebauten, Prestigebauten und Ausbaustufen stehen noch nicht in der Liste. Filterchips fehlen.
 - Bauen mit echtem Dorf ist lokal nicht prüfbar (keine Datenbank) und noch nicht im Browser gesehen.
 - Texte nur Deutsch und Englisch; fr, es, ar, hi, zh, ja fallen auf Englisch zurück. Vor der Freigabe übersetzen.

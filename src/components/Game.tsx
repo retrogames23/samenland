@@ -44,6 +44,7 @@ import { Nav, type Area } from "@/components/ui2/Nav";
 import { DorfPanel } from "@/components/ui2/DorfPanel";
 import { TopBar } from "@/components/ui2/TopBar";
 import { BuildList, Stock, type BuildEntry, type StockRow } from "@/components/ui2/BuildList";
+import { Gipfelbuch, Hof, WorldOverview } from "@/components/ui2/World";
 import { Tabs as Tabs2 } from "@/components/ui2/primitives";
 import { townTiles } from "@/game/households";
 import { FLAT } from "@/game/world";
@@ -503,7 +504,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // UI 2 › Bauen: the five sections; the existing blocks of the build drawer are shown in the section they belong to
   type BTab = "baubar" | "bestand" | "spaeter" | "projekte" | "aufstieg";
   const [btab, setBtab] = useState<BTab>("baubar");
-  const bsec = (g: BTab) => !ui2 || btab === g;
+  const bsec = (g: BTab) => !ui2 || (tab === "build" && btab === g);
+  // UI 2 › Welt: overview first (decision of 2026-12-05); roads, trade and signposts are shown under Handel & Wege
+  type WTab = "uebersicht" | "orte" | "handel" | "gipfel" | "hof";
+  const [wtab, setWtab] = useState<WTab>("uebersicht");
+  const wsec = (g: WTab) => !ui2 || (tab === "towns" && wtab === g);
   const [dtab, setDtab] = useState<"lage" | "bauten">("lage");
   useEffect(() => { const on = readUi2(); setUi2(on); if (on) ensureUi2Fonts(); }, []);
   useEffect(() => { if (tab) setArea(null); }, [tab]); // one window at a time: a drawer replaces the Dorf panel
@@ -2891,7 +2896,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <Head>{tabs.find((x) => x.k === tab)?.label}</Head>
         <button type="button" aria-label={t.hud.close} onClick={() => setTab(null)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
       </div>
-      {tab === "build" && my && at && (
+      {(tab === "build" || (ui2 && tab === "towns" && wtab === "handel")) && my && at && (
         <div className="space-y-2">
           {bsec("aufstieg") && <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />}
           {bsec("aufstieg") && my.user_id && (() => {
@@ -2911,7 +2916,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {bsec("aufstieg") && (() => {
+          {wsec("handel") && (() => {
             const b = roadBuilding(my, now, seeds), inc = b ? null : roadIncoming(my, seeds, now), cs = roadCandidates(my, seeds), to = b ? seeds.find((s) => s.id === b.target) : null;
             return (
               <div className="rounded-md border border-border bg-secondary/60 p-2">
@@ -3316,7 +3321,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         );
       })()}
-      {tab === "signs" && my && (() => {
+      {(tab === "signs" || (ui2 && tab === "towns" && wtab === "handel")) && my && (() => {
         const mine = (o: Seed) => signs.find((x) => x.seed_id === my.id && x.target_id === o.id);
         const placed = nbs.filter((o) => mine(o)), open = nbs.filter((o) => !mine(o));
         const form = (o: Seed) => (
@@ -3405,7 +3410,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             : <Button type="submit" size="sm" className="w-full" disabled={!form.name.trim() || !form.owner.trim() || !form.gender}>{t.plant}</Button>}
         </form>
       ))}
-      {tab === "build" && bsec("aufstieg") && my && (() => {
+      {(ui2 ? tab === "towns" && wtab === "handel" : tab === "build") && my && (() => {
         const g = (xs: string[]) => xs.map((x) => t.trade.goods[x] ?? x).join(", ");
         const prof = tradeProfile(my, now), parts = tradePartners(my, seeds, now), hints = tradeHints(my, seeds, now);
         return (
@@ -3450,7 +3455,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         );
       })()}
-      {tab === "towns" && (() => {
+      {tab === "towns" && (!ui2 || !my || wtab === "orte") && (() => {
         const nw = clock(), lk = links(seeds), rb = my ? roadBuilding(my, nw, seeds) : null;
         const rows: RegisterRow[] = seeds.map((s) => { const tc = townsCache.current.get(s.id), mine = !!my && s.id === my.id;
           const road = !!my && !mine && lk.some((l) => nw >= l.since && ((l.a.id === my.id && l.b.id === s.id) || (l.b.id === my.id && l.a.id === s.id)));
@@ -4028,7 +4033,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               { label: `${UI2[lang].today} · ${t.hud.rituals}`, onClick: () => { setArea(null); pick("rituals"); } },
               ...(owner && myTown ? [{ label: `${UI2[lang].people} · ${t.roll.menu}`, onClick: () => setRollOpen(true) }] : []),
               ...(owner ? [{ label: t.chron.open, onClick: () => openChron() }] : []),
-              { label: t.hud.signs, onClick: () => { setArea(null); pick("signs"); } },
               { label: t.guide.menu, onClick: () => setGuideOpen(true) },
             ]}
             tab={dtab} onTab={setDtab} stock={stockView}
@@ -4039,11 +4043,35 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {tab && ui2 && (
         <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           {/* until Bauen and Welt have their own UI 2 views, the existing drawer content is shown inside the new window */}
-          <Panel2 key={tab} title={tab === "towns" ? UI2[lang].welt : tabs.find((x) => x.k === tab)?.label ?? ""} width={tab === "build" ? (btab === "baubar" ? 900 : 640) : 560} onClose={() => setTab(null)} closeLabel={t.hud.close}
-            tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: UI2[lang].bt[k] }))} active={btab} onPick={setBtab} /> : undefined}>
+          <Panel2 key={tab} title={tab === "towns" ? UI2[lang].welt : tabs.find((x) => x.k === tab)?.label ?? ""} width={tab === "build" ? (btab === "baubar" ? 900 : 640) : tab === "towns" && my ? (wtab === "uebersicht" ? 900 : 640) : 560} onClose={() => setTab(null)} closeLabel={t.hud.close}
+            tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: UI2[lang].bt[k] }))} active={btab} onPick={setBtab} />
+              : tab === "towns" && my ? <Tabs2 items={(["uebersicht", "orte", "handel", "gipfel", "hof"] as const).map((k) => ({ k, label: UI2[lang].wt[k] }))} active={wtab} onPick={setWtab} /> : undefined}>
             {tab === "build" && my && btab === "baubar" && <BuildList entries={buildEntries().filter((x) => x.state !== "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneBuildable} />}
             {tab === "build" && my && btab === "spaeter" && <BuildList entries={buildEntries().filter((x) => x.state === "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneLater} />}
             {tab === "build" && my && btab === "bestand" && stockView}
+            {tab === "towns" && my && wtab === "uebersicht" && (() => {
+              const mine = wonderRows.current.filter((r) => r.seed_id === my.id).length, o = openTaskOf(princelyRows.current, my.id), fav = favourOf(princelyRows.current, my.id);
+              const go = (k: WTab) => () => setWtab(k), U = UI2[lang];
+              return <WorldOverview cards={[
+                { k: "orte", title: U.wt.orte, line: U.places(seeds.length), open: U.open, onOpen: go("orte") },
+                { k: "handel", title: U.wt.handel, line: U.roads(nbs.length), open: U.open, onOpen: go("handel") },
+                { k: "gipfel", title: U.wt.gipfel, line: U.gCount(mine, wonders().length), open: U.open, onOpen: go("gipfel") },
+                { k: "hof", title: U.wt.hof, line: o ? ((o.task !== "court" ? edictText(lang, o.step) : null) ?? PRINCELY[lang].task[o.task as PrincelyKind] ?? "") : U.hNone, sub: U.hCount(o ? o.step : fav, PRINCELY_COUNT), open: U.open, onOpen: go("hof") },
+              ]} />;
+            })()}
+            {tab === "towns" && my && wtab === "gipfel" && (() => {
+              const U = UI2[lang], names = t.wonder.names as Record<string, string>, total = wonders().length;
+              // only the village's own rows, and of a site only its kind — never its place (the row's site key holds coordinates)
+              const found = wonderRows.current.filter((r) => r.seed_id === my.id).sort((a2, b2) => a2.created_at.localeCompare(b2.created_at))
+                .map((r) => ({ id: r.id, name: names[r.site.split(":")[0] ?? ""] ?? "", when: U.gWhen(new Date(r.created_at).toLocaleDateString(LOCALE[lang])), first: r.first, reward: t.taler(r.reward) }));
+              return <Gipfelbuch found={found} total={total} text={{ count: U.gCount(found.length, total), rest: U.gRest(Math.max(0, total - found.length)), none: U.gNone, yours: U.gYours, first: U.gFirst }} />;
+            })()}
+            {tab === "towns" && my && wtab === "hof" && (() => {
+              const U = UI2[lang], rows = princelyRows.current.filter((r) => r.seed_id === my.id);
+              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)) });
+              const o = rows.find((r) => !r.done_at);
+              return <Hof open={o ? line(o) : null} done={rows.filter((r) => r.done_at).sort((a2, b2) => b2.step - a2.step).map(line)} total={PRINCELY_COUNT} text={{ now: U.hNow, none: U.hNone, past: U.hPast, count: U.hCount, fulfilled: U.hDone }} />;
+            })()}
             <div className="u-legacy">{drawer}</div>
           </Panel2>
         </div>
