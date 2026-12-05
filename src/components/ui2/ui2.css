@@ -156,3 +156,5 @@
 .ui2 .u-tab { hyphens: auto; overflow-wrap: break-word; }
 .ui2 .u-legacy .font-display { font-family: var(--u-disp); }
 .ui2 .text-\[11px\], .ui2 .text-\[10px\] { font-size: 12px; }
+/* the village's own crest (per character) needs no brass tile behind it */
+.ui2 .u-crest.u-crest-own { background: none; }

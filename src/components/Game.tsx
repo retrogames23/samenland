@@ -5,7 +5,7 @@ import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodie
 import { WalkStick } from "./WalkStick";
 import { maxZoom } from "@/game/camera";
 import { personHit } from "@/game/hit";
-import { CharacterBadge, CharacterDetails } from "./hud/CharacterBadge";
+import { CharacterBadge, CharacterDetails, CharacterShield } from "./hud/CharacterBadge";
 import { tileHits } from "@/game/disasters";
 import { GenderMark } from "@/components/gender-mark";
 import { BOOK, firstRules } from "@/game/lang/book";
@@ -3888,7 +3888,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Panel>)}
         {ui2 && (
           <TopBar
-            guest={!my} title={my ? my.name : "Samenland"}
+            guest={!my} title={my ? my.name : "Samenland"} crest={my ? <CharacterShield seed={my} /> : undefined}
             sub={my ? `${t.stages[myRank] ?? ""} · ${TOWN_CHARACTER[lang].names[wayOf(my)]}` : t.taglineShort}
             progress={my ? rankProg : null} progressLabel={my && t.stages[myRank + 1] ? OUTLOOK[lang].next(t.stages[myRank + 1]!) : ""}
             chest={my ? (() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}

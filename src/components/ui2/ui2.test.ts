@@ -21,6 +21,9 @@ describe("UI 2 Grundstruktur", () => {
     expect(game).toContain("{ui2 && (\n        <Nav");
     expect(game).toContain('{ui2 && area === "dorf" && my && at && (');
   });
+  it("the top bar shows the village's own crest (per character), not a generic shield", () => {
+    expect(game).toContain("crest={my ? <CharacterShield seed={my} /> : undefined}");
+  });
   it("the switch is offered to admins only", () => {
     expect(game).toMatch(/\{isAdmin && <Button[^\n]*writeUi2\(on\)/);
   });
