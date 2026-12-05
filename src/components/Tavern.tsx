@@ -14,12 +14,16 @@ const seenKey = (uid: string | null) => `${SEEN}:${uid ?? "anon"}`;
 const readSeen = (uid: string | null): Record<string, number> => { try { return JSON.parse(localStorage.getItem(seenKey(uid)) ?? localStorage.getItem(SEEN) ?? "{}"); } catch { return {}; } };
 
 /** IRC-style tavern chat: one room per map, letters between mayors, blocking. Always mounted to count unread. */
-export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang, onUnread }: {
+export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang, onUnread, overview, pickText }: {
   t: Dict; open: boolean; onClose: () => void; peer?: string | null; userId: string | null; my: Seed | undefined; seeds: Seed[]; realm: string; lang: string; onUnread: (n: number) => void;
+  /** UI 2: open with the list of conversations; nothing counts as read until a conversation is actually opened. */
+  overview?: boolean | undefined; pickText?: string | undefined;
 }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
   const [chan, setChan] = useState<Channel>("tavern");
+  const [picked, setPicked] = useState(false);
+  const waiting = !!overview && !picked; // overview is showing, no conversation opened yet
   const [text, setText] = useState("");
   const [menu, setMenu] = useState<string | null>(null);
   const [seen, setSeen] = useState<Record<string, number>>({});
@@ -107,23 +111,24 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
 
   // mark current channel seen while open
   useEffect(() => {
-    if (!open) return;
+    if (!open || waiting) return;
     const k = chanKey(chan), last = shown.length ? Date.parse(shown[shown.length - 1]!.created_at) : Date.now();
     if ((seen[k] ?? 0) >= last) return;
     const next = { ...readSeen(userId), ...seen, [k]: last };
     setSeen(next);
     try { localStorage.setItem(seenKey(userId), JSON.stringify(next)); } catch { /* account copy below */ }
     if (userId) void supabase.from("chat_reads").upsert({ user_id: userId, channel: k, seen_at: new Date(last).toISOString() }, { onConflict: "user_id,channel" });
-  }, [open, chan, shown, seen, userId]);
+  }, [open, chan, shown, seen, userId, waiting]);
   // opened by tapping another mayor in the world: go straight to that letter channel
-  useEffect(() => { if (open && peer && peer !== userId) setChan({ peer }); }, [open, peer]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open && peer && peer !== userId) { setChan({ peer }); setPicked(true); } }, [open, peer]); // eslint-disable-line react-hooks/exhaustive-deps
   // on opening: jump to a waiting letter when the main room has nothing new
   const wasOpen = useRef(false);
   useEffect(() => {
     if (open && !wasOpen.current && !peer) {
       // plain opening always starts in the main room, unless only a letter waits
       const p = unreadOf("tavern") === 0 ? peers.find((x) => !blocked.has(x) && unreadOf({ peer: x }) > 0) : undefined;
-      setChan(p ? { peer: p } : "tavern"); setSide(false);
+      if (overview) { setChan("tavern"); setSide(true); setPicked(false); }
+      else { setChan(p ? { peer: p } : "tavern"); setSide(false); }
     }
     wasOpen.current = open;
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -182,9 +187,9 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
   if (!open) return null;
   const time = (iso: string) => new Date(iso).toLocaleTimeString((LOCALE as Record<string,string>)[lang] ?? "en-GB", { hour: "2-digit", minute: "2-digit" });
   const chanBtn = (c: Channel, name: string) => {
-    const on = chanKey(c) === chanKey(chan), n = unreadOf(c);
+    const on = !waiting && chanKey(c) === chanKey(chan), n = unreadOf(c);
     return (
-      <button key={chanKey(c)} type="button" onClick={() => { setChan(c); setSide(false); }} className={`flex w-full items-center justify-between truncate rounded px-1.5 py-0.5 text-start max-sm:min-h-11 ${on ? "bg-ink/15 font-semibold" : "hover:bg-ink/10"}`}>
+      <button key={chanKey(c)} type="button" onClick={() => { setChan(c); setSide(false); setPicked(true); }} className={`flex w-full items-center justify-between truncate rounded px-1.5 py-0.5 text-start max-sm:min-h-11 ${on ? "bg-ink/15 font-semibold" : "hover:bg-ink/10"}`}>
         <span className="truncate">{name}</span>{n > 0 && !on && <span className="ms-1 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{n}</span>}
       </button>
     );
@@ -200,7 +205,7 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
             <button type="button" aria-label={t.close} onClick={onClose} className="hit relative grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-ink/10"><X className="h-4 w-4" /></button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {chan !== "tavern" && <button type="button" onClick={() => { setChan("tavern"); setSide(false); setMenu(null); }} className="hit relative mt-2 inline-flex min-h-9 items-center rounded border border-ink/40 bg-ink/10 px-3 text-sm font-semibold">← # {t.tavern.room}</button>}
+            {chan !== "tavern" && <button type="button" onClick={() => { setChan("tavern"); setSide(false); setMenu(null); setPicked(true); }} className="hit relative mt-2 inline-flex min-h-9 items-center rounded border border-ink/40 bg-ink/10 px-3 text-sm font-semibold">← # {t.tavern.room}</button>}
             <button type="button" onClick={() => setSide((v) => !v)} className="hit relative mt-2 inline-flex min-h-9 max-w-full items-center rounded border border-ink/30 px-3 text-sm sm:hidden">
               {chan === "tavern" ? `# ${t.tavern.room}` : `@ ${people.get(chan.peer)?.owner ?? t.tavern.stranger}`} ▾
               {total - unreadOf(chan) > 0 && <span className="absolute -end-1.5 -top-1.5 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{total - unreadOf(chan)}</span>}
@@ -232,8 +237,9 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
           <div className="relative flex min-w-0 flex-1 flex-col">
             <div className="selectable min-h-0 flex-1 overflow-y-auto overflow-x-hidden break-words px-3 pb-2 pt-3 font-mono [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem)] text-[13px] leading-snug">
               {!userId && <div className="text-ink/60">{t.tavern.signIn}</div>}
-              {userId && !shown.length && <div className="text-ink/60">{chan === "tavern" ? t.tavern.empty : t.tavern.emptyLetter}</div>}
-              {shown.map((m) => (
+              {userId && waiting && <div className={`text-ink/60 ${side ? "max-md:hidden" : ""}`}>{pickText}</div>}
+              {userId && !waiting && !shown.length && <div className="text-ink/60">{chan === "tavern" ? t.tavern.empty : t.tavern.emptyLetter}</div>}
+              {(waiting ? [] : shown).map((m) => (
                 <div key={m.id} className="break-words">
                   <span dir="ltr" className="text-ink/50">[{time(m.created_at)}]</span>{" "}
                   <button type="button" disabled={m.sender_id === userId} onClick={() => setMenu(menu === m.sender_id ? null : m.sender_id)} className="font-semibold text-primary hover:underline disabled:text-ink disabled:no-underline">&lt;{label(m.sender_id, m.sender_seed)}&gt;</button>{" "}
@@ -252,11 +258,11 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
             {menu && (
               <div className="absolute end-3 top-2 z-20 w-56 rounded border border-ink/30 bg-parchment p-2 text-sm shadow-lg">
                 <div className="mb-1 font-semibold">{label(menu)}</div>
-                {!blocked.has(menu) && <button type="button" className="block w-full rounded px-1 py-0.5 text-start hover:bg-ink/10 max-sm:min-h-11" onClick={() => { setChan({ peer: menu }); setMenu(null); }}>✉ {t.tavern.write}</button>}
+                {!blocked.has(menu) && <button type="button" className="block w-full rounded px-1 py-0.5 text-start hover:bg-ink/10 max-sm:min-h-11" onClick={() => { setChan({ peer: menu }); setPicked(true); setMenu(null); }}>✉ {t.tavern.write}</button>}
                 <button type="button" className="block w-full rounded px-1 py-0.5 text-start hover:bg-ink/10 max-sm:min-h-11" onClick={() => toggleBlock(menu)}>{blocked.has(menu) ? t.tavern.unblock : t.tavern.block}</button>
               </div>
             )}
-            <form className="flex gap-2 border-t border-ink/25 p-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+            {!waiting && <form className="flex gap-2 border-t border-ink/25 p-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
               <textarea dir="auto" rows={3} value={text} disabled={!userId || !my} onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Escape" && editing) { e.preventDefault(); e.stopPropagation(); cancelEdit(); return; } if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
                 placeholder={!my ? t.tavern.needVillage : chan === "tavern" ? t.tavern.say : t.tavern.sayLetter(people.get(chan.peer)?.owner ?? "")}
@@ -268,7 +274,7 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
               <button type="submit" disabled={!text.trim() || text.trim().length > CHAT_MAX || !my || sending} className="min-h-11 rounded bg-primary px-3 text-sm text-primary-foreground disabled:opacity-40 sm:min-h-0">{editing ? t.tavern.save : t.tavern.send}</button>
               {editing && <button type="button" onClick={cancelEdit} className="text-xs text-ink/60 underline">{t.tavern.cancel}</button>}
               </div>
-            </form>
+            </form>}
           </div>
         </div>
       </div>
