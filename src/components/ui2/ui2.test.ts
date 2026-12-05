@@ -12,8 +12,11 @@ describe("UI 2 Grundstruktur", () => {
     const keys = Object.keys(UI2.de).sort();
     for (const l of LANGS) expect(Object.keys(UI2[l]).sort()).toEqual(keys);
   });
-  it("stays off by default: the old rail renders unless ui2 is on, the new parts only when it is", () => {
-    expect(game).toContain("const [ui2, setUi2] = useState(false);");
+  it("is on by default and ?ui=1 goes back: the old rail renders only without ui2, the new parts only with it", () => {
+    expect(game).toContain("const [ui2, setUi2] = useState(true);");
+    const flag = readFileSync(new URL("./flag.ts", import.meta.url), "utf8");
+    expect(flag).toContain('if (q === "2" || q === "1") localStorage.setItem(KEY, q);');
+    expect(flag).toContain('return localStorage.getItem(KEY) !== "1";');
     expect(game).toContain("{!ui2 && (<div");
     expect(game).toContain("{ui2 && (\n        <Nav");
     expect(game).toContain('{ui2 && area === "dorf" && my && at && (');

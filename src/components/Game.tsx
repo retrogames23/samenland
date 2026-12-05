@@ -499,7 +499,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [acct, setAcct] = useState<null | "recovery" | "pw" | "mail">(null);
   const [settings, setSettings] = useState(false);
   // UI 2 (new interface, Modell C): off unless this browser opted in (?ui=2 or the admin switch) — the HUD below stays the default
-  const [ui2, setUi2] = useState(false);
+  const [ui2, setUi2] = useState(true); // on by default; readUi2 turns it off for a browser that chose ?ui=1
   const [area, setArea] = useState<Area | null>(null);
   // UI 2 › Bauen: the five sections; the existing blocks of the build drawer are shown in the section they belong to
   type BTab = "baubar" | "bestand" | "spaeter" | "projekte" | "aufstieg";

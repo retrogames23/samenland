@@ -4,7 +4,7 @@ Grundlage: freigegebenes Designkonzept vom 05.12.2026 (Modell C: Dorf, Bauen, We
 Branch `claude/ui2-grundstruktur`, PR #124 (Entwurf). Kein Merge und kein Publish ohne Stephans Freigabe.
 
 ## Leitplanken
-- Die neue Oberfläche ist aus, solange der Browser sie nicht einschaltet: `?ui=2` (aus: `?ui=1`) oder Admin-Schalter in den Einstellungen. Der Schalter bleibt bis zur Abnahme.
+- Seit der Freigabe vom 05.12.2026 ist die neue Oberfläche für alle an. `?ui=1` schaltet in diesem Browser auf die alte zurück, `?ui=2` wieder auf die neue; der Admin-Schalter in den Einstellungen bleibt.
 - Nur vorhandene Spieldaten und Mechaniken. Keine Änderung an Spielregeln, Wirtschaft, Datenbank. `economy.ts` nicht anfassen.
 - Alles Neue liegt unter `src/components/ui2`, Texte in `src/game/lang/ui2.ts`. CSS nur unter `.ui2`.
 - Responsive-Regeln (eingefroren): Leiste links ab 1200 px oder ab 600 px im Querformat (Höhe ab 500 px), sonst Leiste unten. Fenster höchstens 900 px, Tablet quer 440 px, Tablet hoch Blatt mit 55 % Höhe.
