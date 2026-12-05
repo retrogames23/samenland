@@ -56,3 +56,7 @@ Nicht behoben (bestehendes Verhalten, nicht Teil von UI 2): Die Meldungsleiste u
 Alle acht Korrekturen bestätigt: Bote-Knopf weicht offenen Fenstern (Dorf, Bauen); Bestandsliste ohne „fence“; Überschriften bestehender Blöcke in Fraunces (Heute, Handel & Wege); nichts unter 12 px (Baudetail 12 px); Reiter trennen bei 374 px Fensterbreite als „Gipfel-buch“ / „Fürsten-hof“; Dorf- und Welt-Fenster schließen per Tipp daneben und per Wischen am Kopf (Wischen mit nachgestellten Berührungsereignissen, nicht auf einem echten Gerät); Tavernenhinweis auf schmalem Bildschirm ausgeblendet, keine Lesemarke beim Öffnen; unter Wirtschaft steht „Platz“ statt zweitem „Gemeindetruhe“.
 Hinweis zur Vorschau: `preview--samenland.lovable.app` blieb auf 442dd54; den aktuellen Commit liefert die Live-Vorschau unter `<Projekt-ID>.lovableproject.com`.
 Weiter ungeprüft: Gespräch öffnen, Kauf und Platzwahl, „Zeigen“, Leute und Chronik, Arabisch, echte Geräte. PR #124: mergebar (clean), noch Entwurf.
+
+## Nach der Veröffentlichung
+- Merge-Commit des Umbaus: `b4073ec` (PR #124), veröffentlicht am 05.12.2026.
+- Taverne (Entscheidung Stephan, 05.12.2026): Beim Öffnen ist der öffentliche Raum „# Taverne“ ausgewählt und gilt damit als gelesen. Briefe bleiben ungelesen, bis man sie öffnet; es wird nicht mehr in einen wartenden Brief gesprungen. Das ersetzt die frühere Regel „Übersicht ohne Auswahl“.

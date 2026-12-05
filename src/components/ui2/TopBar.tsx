@@ -7,7 +7,7 @@ import { Bar } from "./primitives";
 export function TopBar(p: {
   guest: boolean; title: string; sub: string; progress: number | null; progressLabel: string;
   chest?: { cash: string; cap: string; full: boolean; title: string } | undefined; resources?: ReactNode | undefined;
-  warn?: { label: string; onClick: () => void } | undefined; extra?: ReactNode | undefined; date: [string, string];
+  crest?: ReactNode | undefined; warn?: { label: string; onClick: () => void } | undefined; extra?: ReactNode | undefined; date: [string, string];
   onIdentity: () => void; identityLabel: string; onSignIn: () => void; signIn: string;
   onHelp: () => void; help: string; onSettings: () => void; settings: string; settingsOpen: boolean;
 }) {
@@ -15,7 +15,7 @@ export function TopBar(p: {
     <div className="ui2 u-top">
       <div className="u-topin">
         <button type="button" className="u-id" onClick={p.onIdentity} aria-label={p.identityLabel} disabled={p.guest}>
-          <span className="u-crest" aria-hidden><Shield size={22} /></span>
+          {p.crest ? <span className="u-crest u-crest-own" aria-hidden>{p.crest}</span> : <span className="u-crest" aria-hidden><Shield size={22} /></span>}
           <span style={{ minWidth: 0 }}>
             <span className="u-disp u-idname">{p.title}</span>
             <span className="u-mut u-idsub">{p.sub}</span>

@@ -21,6 +21,9 @@ describe("UI 2 Grundstruktur", () => {
     expect(game).toContain("{ui2 && (\n        <Nav");
     expect(game).toContain('{ui2 && area === "dorf" && my && at && (');
   });
+  it("the top bar shows the village's own crest (per character), not a generic shield", () => {
+    expect(game).toContain("crest={my ? <CharacterShield seed={my} /> : undefined}");
+  });
   it("the switch is offered to admins only", () => {
     expect(game).toMatch(/\{isAdmin && <Button[^\n]*writeUi2\(on\)/);
   });
@@ -52,11 +55,11 @@ describe("UI 2 Grundstruktur", () => {
     expect(part).toContain('r.site.split(":")[0]');
     expect(part).not.toMatch(/wonders\(\)\.(map|filter|find|forEach)/); // the site list is only counted, never read
   });
-  it("Taverne: with UI 2 it opens on the overview and marks nothing read until a conversation is opened", () => {
+  it("Taverne: with UI 2 it opens in the public room; it never jumps into a letter, so letters stay unread until opened", () => {
     expect(game).toContain("overview={ui2}");
-    expect(tavern).toContain('if (overview) { setChan("tavern"); setSide(true); setPicked(false); }');
+    expect(tavern).toContain('if (overview) { setChan("tavern"); setSide(false); setPicked(true); }');
     expect(tavern).toContain("if (!open || waiting) return;"); // the read-mark effect
-    expect(tavern.match(/setPicked\(true\)/g)?.length).toBe(4); // list entry, back to the room, letter from the menu, opened from the map
+    expect(tavern.match(/setPicked\(true\)/g)?.length).toBe(5); // on opening, list entry, back to the room, letter from the menu, opened from the map
   });
   it("settings: the same entries in both interfaces, UI 2 only groups them and puts the two destructive ones last", () => {
     expect(game).toContain("if (!ui2) return <>{support}{dorf}{quit}{konto}{del}{sign}{help}</>;");
