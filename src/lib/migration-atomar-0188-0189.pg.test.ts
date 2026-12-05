@@ -595,6 +595,35 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
     }
   }, 240000);
 
+  /** Drops a trigger and creates it again from its own definition with ONE change; table, function, timing, events and state must stay. */
+  const triggerRow = async (q: postgres.Sql, name: string) =>
+    (
+      await q`select pg_get_triggerdef(t.oid) d, t.tgrelid::regclass::text r, t.tgfoid::regprocedure::text f, t.tgtype y, t.tgenabled e
+               from pg_trigger t where t.tgname = ${name} and not t.tgisinternal`
+    )[0]!;
+  const triggerState = async (q: postgres.Sql, name: string) =>
+    String((await triggerRow(q, name))["d"]);
+  const retrigger = async (
+    q: postgres.Sql,
+    name: string,
+    table: string,
+    change: (def: string) => string,
+  ) => {
+    const before = await triggerRow(q, name),
+      next = change(String(before["d"]));
+    expect(next, name).not.toBe(String(before["d"]));
+    await q.unsafe(`drop trigger ${name} on public.${table}`);
+    await q.unsafe(next);
+    const after = await triggerRow(q, name);
+    // exactly the gap of the earlier check: these four properties are unchanged, only the definition differs
+    expect([after["r"], after["f"], after["y"], after["e"]], name).toEqual([
+      before["r"],
+      before["f"],
+      before["y"],
+      before["e"],
+    ]);
+    expect(String(after["d"]), name).not.toBe(String(before["d"]));
+  };
   /** Every way in which a place of 0189 can be present but NOT in the expected version. [label, place named in the finding, mutation] */
   const def = async (sql: postgres.Sql, sig: string) =>
     (await sql`select pg_get_functiondef(${sig}::regprocedure) d`)[0]!["d"] as string;
@@ -776,6 +805,90 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
         "table: write privilege granted",
         "tabelle road_archive weicht ab",
         (q) => q.unsafe("grant insert on public.road_archive to authenticated"),
+      ],
+      // ---- complete trigger definitions: everything else (table, function, tgtype, tgenabled) stays as it is ----
+      [
+        "trigger: WHEN condition added (row trigger, delete or update)",
+        "trigger road_archive_guard weicht ab",
+        (q) =>
+          retrigger(q, "road_archive_guard", "road_archive", (t) =>
+            t.replace(
+              "FOR EACH ROW EXECUTE",
+              "FOR EACH ROW WHEN ((pg_trigger_depth() < 1)) EXECUTE",
+            ),
+          ),
+      ],
+      [
+        "trigger: WHEN condition added (row trigger, insert or update)",
+        "trigger tax_receipts_sync_guard weicht ab",
+        (q) =>
+          retrigger(q, "tax_receipts_sync_guard", "tax_receipts", (t) =>
+            t.replace(
+              "FOR EACH ROW EXECUTE",
+              "FOR EACH ROW WHEN ((new.seed_id IS NOT NULL)) EXECUTE",
+            ),
+          ),
+      ],
+      [
+        "trigger: WHEN condition added (statement trigger)",
+        "trigger first_roads_archive weicht ab",
+        (q) =>
+          retrigger(q, "first_roads_archive", "first_roads", (t) =>
+            t.replace(
+              "FOR EACH STATEMENT EXECUTE",
+              "FOR EACH STATEMENT WHEN ((pg_trigger_depth() < 1)) EXECUTE",
+            ),
+          ),
+      ],
+      [
+        "trigger: WHEN condition changed (same shape, other condition)",
+        "trigger road_archive_guard weicht ab",
+        async (q) => {
+          // the expected trigger has no WHEN; two different conditions must both deviate, and from each other
+          await retrigger(q, "road_archive_guard", "road_archive", (t) =>
+            t.replace(
+              "FOR EACH ROW EXECUTE",
+              "FOR EACH ROW WHEN ((pg_trigger_depth() < 1)) EXECUTE",
+            ),
+          );
+          const one = await triggerState(q, "road_archive_guard");
+          await retrigger(q, "road_archive_guard", "road_archive", (t) =>
+            t.replace("pg_trigger_depth() < 1", "pg_trigger_depth() < 2"),
+          );
+          expect(await triggerState(q, "road_archive_guard")).not.toBe(one);
+        },
+      ],
+      [
+        "trigger: an argument",
+        "trigger road_archive_guard weicht ab",
+        (q) =>
+          retrigger(q, "road_archive_guard", "road_archive", (t) =>
+            t.replace("road_archive_guard()", "road_archive_guard('zusatz')"),
+          ),
+      ],
+      [
+        "trigger: two arguments",
+        "trigger tax_receipts_sync_guard weicht ab",
+        (q) =>
+          retrigger(q, "tax_receipts_sync_guard", "tax_receipts", (t) =>
+            t.replace("tax_receipts_sync_guard()", "tax_receipts_sync_guard('a', 'b')"),
+          ),
+      ],
+      [
+        "trigger: UPDATE restricted to a column list",
+        "trigger tax_receipts_sync_guard weicht ab",
+        (q) =>
+          retrigger(q, "tax_receipts_sync_guard", "tax_receipts", (t) =>
+            t.replace("INSERT OR UPDATE ON", "INSERT OR UPDATE OF seed_id ON"),
+          ),
+      ],
+      [
+        "trigger: transition table under another name",
+        "trigger first_roads_archive weicht ab",
+        (q) =>
+          retrigger(q, "first_roads_archive", "first_roads", (t) =>
+            t.replace("OLD TABLE AS gone", "OLD TABLE AS weg"),
+          ),
       ],
       // ---- complete definitions: CHECK expressions, defaults, foreign keys, indexes, policies ----
       [
@@ -1076,6 +1189,32 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
     ).toBe(3);
     expect(z.split("SET LOCAL search_path = '';").length).toBe(2);
     expect(z.indexOf("SET LOCAL search_path = '';")).toBeLessThan(z.indexOf("WITH pruef AS ("));
+    // triggers: the complete definition and the catalog fields behind it
+    for (const part of [
+      "pg_get_triggerdef(t.oid)",
+      "t.tgnargs",
+      "encode(t.tgargs, 'hex')",
+      "t.tgattr::text",
+      "t.tgqual IS NOT NULL",
+      "t.tgconstraint <> 0",
+      "t.tgdeferrable",
+      "t.tginitdeferred",
+      "t.tgoldtable",
+      "t.tgnewtable",
+      "t.tgparentid <> 0",
+      "t.tgtype",
+      "t.tgenabled",
+    ]) {
+      expect(query, part).toContain(part);
+      expect(z.split(part).length, part).toBe(3);
+    }
+    expect(
+      (
+        query.match(
+          /^ {2}\('trigger', '[a-z_]+', '[a-z_]+\|t\|\d+\|O\|CREATE TRIGGER [^']+ EXECUTE FUNCTION public\.[a-z_]+\(\)\|0\|\|\|f\|f\|f\|f\|[a-z-]+\|-\|f'\)/gm,
+        ) ?? []
+      ).length,
+    ).toBe(3);
     for (const part of [
       "pg_get_expr(d.adbin, d.adrelid)",
       "pg_get_constraintdef(k.oid)",

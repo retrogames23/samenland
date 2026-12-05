@@ -47,9 +47,9 @@ WITH soll(art, stelle, soll) AS (VALUES
   ('funktion', 'wedding_audit_retry_set(uuid,text,text)', 'plpgsql|f|v|t|f|integer|search_path=public|4e2cec380075834ca9880198bfddd4d2|001|1'),
   ('funktion', 'wedding_audit_retry_clear(uuid)', 'plpgsql|f|v|t|f|boolean|search_path=public|b067047014f293e701f479696068aebb|001|1'),
   ('funktion', 'economy_integrity_check()', 'sql|f|s|t|t|record|search_path=public|ec13cb939a5132dcef9d9cf356478fd4|001|1'),
-  ('trigger', 'first_roads_archive', 'first_roads|t|8|O'),
-  ('trigger', 'road_archive_guard', 'road_archive|t|27|O'),
-  ('trigger', 'tax_receipts_sync_guard', 'tax_receipts|t|23|O'),
+  ('trigger', 'first_roads_archive', 'first_roads|t|8|O|CREATE TRIGGER first_roads_archive AFTER DELETE ON public.first_roads REFERENCING OLD TABLE AS gone FOR EACH STATEMENT EXECUTE FUNCTION public.first_roads_archive()|0|||f|f|f|f|gone|-|f'),
+  ('trigger', 'road_archive_guard', 'road_archive|t|27|O|CREATE TRIGGER road_archive_guard BEFORE DELETE OR UPDATE ON public.road_archive FOR EACH ROW EXECUTE FUNCTION public.road_archive_guard()|0|||f|f|f|f|-|-|f'),
+  ('trigger', 'tax_receipts_sync_guard', 'tax_receipts|t|23|O|CREATE TRIGGER tax_receipts_sync_guard BEFORE INSERT OR UPDATE ON public.tax_receipts FOR EACH ROW EXECUTE FUNCTION public.tax_receipts_sync_guard()|0|||f|f|f|f|-|-|f'),
   ('umstellung', 'road_done(uuid,uuid)', 'plpgsql|f|s|t|f|timestamp with time zone|search_path=public|1d4660e84f62aca36684aef4ff79fdb0|-|1'),
   ('umstellung', 'village_civic_wealth(uuid,timestamp with time zone)', 'plpgsql|f|s|t|f|integer|search_path=public|7997ac7a276fbae209e6063199e90081|-|1'),
   ('umstellung', 'wedding_receipts_book(uuid,jsonb)', 'plpgsql|f|v|t|f|jsonb|search_path=public|80d19f6c86a9d71fe43c99ca420ab88a|-|1'),
@@ -70,9 +70,15 @@ WITH soll(art, stelle, soll) AS (VALUES
          FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang WHERE p.oid = to_regprocedure('public.' || s.stelle)),
       (SELECT 'andere Signatur: ' || string_agg(pg_get_function_identity_arguments(o.oid), ' / ' ORDER BY o.oid)
          FROM pg_proc o WHERE o.pronamespace = 'public'::regnamespace AND o.proname = split_part(s.stelle, '(', 1) HAVING count(*) > 0))
-    -- Trigger: Tabelle, Triggerfunktion public.<name>(), Art (Zeitpunkt und Ereignisse), eingeschaltet; nirgends ein zweiter
+    -- Trigger: Tabelle, Triggerfunktion public.<name>(), Art (Zeitpunkt und Ereignisse), eingeschaltet, die VOLLSTÄNDIGE
+    -- Definition (pg_get_triggerdef: Zeitpunkt, Ereignisse, Spaltenliste, Zeile/Anweisung, Übergangstabellen,
+    -- WHEN-Bedingung im Wortlaut, Funktion, Argumente) und die Katalogfelder dazu: Zahl und Inhalt der Argumente,
+    -- Spaltenliste, WHEN vorhanden, Constraint-Trigger, aufschiebbar, Übergangstabellen, Eltern-Trigger; nirgends ein zweiter
     WHEN s.art = 'trigger' THEN
-      (SELECT string_agg(concat_ws('|', c.relname, t.tgfoid = to_regprocedure('public.' || s.stelle || '()'), t.tgtype, t.tgenabled), ' / ' ORDER BY c.relname)
+      (SELECT string_agg(concat_ws('|', c.relname, t.tgfoid = to_regprocedure('public.' || s.stelle || '()'), t.tgtype, t.tgenabled,
+                           pg_get_triggerdef(t.oid), t.tgnargs, encode(t.tgargs, 'hex'), t.tgattr::text,
+                           t.tgqual IS NOT NULL, t.tgconstraint <> 0, t.tgdeferrable, t.tginitdeferred,
+                           coalesce(t.tgoldtable::text, '-'), coalesce(t.tgnewtable::text, '-'), t.tgparentid <> 0), ' / ' ORDER BY c.relname)
          FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
         WHERE NOT t.tgisinternal AND c.relnamespace = 'public'::regnamespace AND t.tgname = s.stelle)
     -- Tabelle, als ein MD5 über: Spalten (Name, Typ, NOT NULL, vollständiger Vorgabe-Ausdruck, Identität, berechnet),

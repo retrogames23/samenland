@@ -41,10 +41,10 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  -- beide Fassungen der Migrationsdatei: die atomare (e3929e367fc6…), ihre Entwürfe (c87de72ff2d2…, 3169c4357976…, nur im Branch) und die frühere (095fc4acfafa…); keine darf eingespielt sein
+  -- beide Fassungen der Migrationsdatei: die atomare (796193190959…), ihre Entwürfe (e3929e367fc6…, c87de72ff2d2…, 3169c4357976…, nur im Branch) und die frühere (095fc4acfafa…); keine darf eingespielt sein
   SELECT '0189 steht nicht im Journal (weder die atomare noch die frühere Fassung)' AS pruefung,
-         NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('e3929e367fc6a3491aa3eb17bd74367b02a57a04466b6e764fd7828ec8879de6', '3169c4357976face5cd29517735c64bc52a6352f7d71aa4023384efb1b6a9fd8', 'c87de72ff2d2691bd736519005f6e8c294f58f2a53b9b626d56e107287ef8d8f', '095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6') OR m.created_at = 1796405371232) AS ok,
-         coalesce((SELECT string_agg(left(m.hash, 12) || '…/' || m.created_at, ', ') FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('e3929e367fc6a3491aa3eb17bd74367b02a57a04466b6e764fd7828ec8879de6', '3169c4357976face5cd29517735c64bc52a6352f7d71aa4023384efb1b6a9fd8', 'c87de72ff2d2691bd736519005f6e8c294f58f2a53b9b626d56e107287ef8d8f', '095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6') OR m.created_at = 1796405371232), '-') AS befund
+         NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('79619319095948d35690cb1680dc58e6b7924091170d07391e1b91c6abf97844', 'e3929e367fc6a3491aa3eb17bd74367b02a57a04466b6e764fd7828ec8879de6', '3169c4357976face5cd29517735c64bc52a6352f7d71aa4023384efb1b6a9fd8', 'c87de72ff2d2691bd736519005f6e8c294f58f2a53b9b626d56e107287ef8d8f', '095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6') OR m.created_at = 1796405371232) AS ok,
+         coalesce((SELECT string_agg(left(m.hash, 12) || '…/' || m.created_at, ', ') FROM drizzle.__drizzle_migrations m WHERE m.hash IN ('79619319095948d35690cb1680dc58e6b7924091170d07391e1b91c6abf97844', 'e3929e367fc6a3491aa3eb17bd74367b02a57a04466b6e764fd7828ec8879de6', '3169c4357976face5cd29517735c64bc52a6352f7d71aa4023384efb1b6a9fd8', 'c87de72ff2d2691bd736519005f6e8c294f58f2a53b9b626d56e107287ef8d8f', '095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6') OR m.created_at = 1796405371232), '-') AS befund
   UNION ALL
   SELECT '0189 ist noch nicht eingespielt (kein Straßenarchiv)' AS pruefung, to_regclass('public.road_archive') IS NULL AS ok,
          coalesce(to_regclass('public.road_archive')::text, '-') AS befund

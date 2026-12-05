@@ -255,10 +255,10 @@ ausführende Kanal keine eigene Transaktion öffnet. Scheitert irgendeine Stelle
 | Datei | frühere Fassung (SHA-256, jetzt der eingebettete Text) | atomare Fassung (SHA-256 der Datei, steht im Register) | Journal-Zeitpunkt |
 | --- | --- | --- | --- |
 | `0188_steingrube_umsetzen.sql` | `ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614` | `6930af46deca6e1cf2e817e02b6ca88e2c6294cbe4a5a5c681fe212b3e066d30` | 1796380701635 |
-| `0189_strassenarchiv_wirtschaftsintegritaet.sql` | `095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6` | `e3929e367fc6a3491aa3eb17bd74367b02a57a04466b6e764fd7828ec8879de6` | 1796405371232 |
+| `0189_strassenarchiv_wirtschaftsintegritaet.sql` | `095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6` | `79619319095948d35690cb1680dc58e6b7924091170d07391e1b91c6abf97844` | 1796405371232 |
 
 Journal (`meta/_journal.json`), Zeitpunkte und Reihenfolge sind unverändert. Weder die frühere Fassung noch die
-Entwürfe der atomaren Fassung (nur im Branch von PR #121: 0188 `a15e5cc4…`, 0189 `c87de72f…` und `3169c435…`) dürfen in einer dauerhaften
+Entwürfe der atomaren Fassung (nur im Branch von PR #121: 0188 `a15e5cc4…`, 0189 `c87de72f…`, `3169c435…` und `e3929e36…`) dürfen in einer dauerhaften
 Datenbank eingespielt worden sein; `01_vorher.sql` (0188 und 0189) prüft alle Hashes und den Zeitpunkt.
 
 Aufbau des Blocks (kein `EXCEPTION`-Teil, kein COMMIT/ROLLBACK/SAVEPOINT, keine Trennmarke des Migrationswerkzeugs):
@@ -281,7 +281,7 @@ kein Preis, die übrigen fünf wie genannt). Jeder andere Stand bricht ab („01
 | Stellen | geprüft wird |
 | --- | --- |
 | 17 neue Funktionen | vollständige Signatur, Sprache, Flüchtigkeit, SECURITY DEFINER, Rückgabetyp, `search_path`, MD5 des Quelltextes, Ausführungsrechte von anon / authenticated / service_role, keine gleichnamige zweite Funktion |
-| 3 Trigger | richtige Tabelle, richtige Triggerfunktion, Zeitpunkt und Ereignisse, eingeschaltet, kein gleichnamiger Trigger an anderer Tabelle |
+| 3 Trigger | richtige Tabelle, richtige Triggerfunktion, Zeitpunkt und Ereignisse, eingeschaltet, die vollständige Definition (`pg_get_triggerdef`: Spaltenliste, Zeile/Anweisung, Übergangstabellen, WHEN-Bedingung, Argumente) und dazu die Katalogfelder für Argumente, Spaltenliste, WHEN-Bedingung, Constraint-Trigger, Aufschiebbarkeit, Übergangstabellen, Eltern-Trigger; kein gleichnamiger Trigger an anderer Tabelle |
 | 6 Tabellen | Spalten (Name, Typ, NOT NULL, vollständiger Vorgabe-Ausdruck), vollständige Constraint-Definitionen (CHECK-Ausdrücke, Fremdschlüsselziele), vollständige Indexdefinitionen (Ausdrücke, Prädikate), Zeilensicherheit, Richtlinien (Befehl, Rollen, USING- und WITH-CHECK-Ausdruck), Tabellenrechte der drei Rollen |
 | 5 umgestellte Funktionen | `road_done`, `village_civic_wealth`, `wedding_receipts_book`, `wedding_settle`, `wedding_quarantine_set`: Signatur, Eigenschaften und MD5 des Quelltextes der Fassung von 0189 |
 | 1 Zulassung | die vollständige Definition der Prüfbedingung `wedding_quarantine_reason_check` (genau die fünf zugelassenen Gründe einschließlich `sql_divergent`), nicht nur das Vorkommen von `sql_divergent` |
@@ -294,8 +294,8 @@ kein Preis, die übrigen fünf wie genannt). Jeder andere Stand bricht ab („01
 
 Die erwarteten Werte stehen in der Migrationsdatei. Funktionen und Trigger werden über Katalogwerte verglichen, die
 nicht von der Textausgabe einer PostgreSQL-Version abhängen (Quelltext wie geschrieben, Typnamen, Kennzeichen).
-Vorgaben, Constraints, Indizes und Richtlinien werden über die **vom Server ausgegebene Definition** verglichen
-(`pg_get_expr`, `pg_get_constraintdef`, `pg_get_indexdef`), mit leerem `search_path`, damit alle Namen
+Vorgaben, Constraints, Indizes, Richtlinien und Triggerdefinitionen werden über die **vom Server ausgegebene
+Definition** verglichen (`pg_get_expr`, `pg_get_constraintdef`, `pg_get_indexdef`, `pg_get_triggerdef`), mit leerem `search_path`, damit alle Namen
 schemaqualifiziert und unabhängig von der Sitzung erscheinen; die Migration stellt den vorherigen `search_path`
 danach wieder her. Diese Ausgabe ist auf PostgreSQL 16.15 ermittelt. **Ob PostgreSQL 17.11 dieselben Ausdrücke
 zeichengleich ausgibt, ist nicht getestet.** Wiche die Ausgabe ab, scheitert die Nachprüfung nach der Ausführung, die
@@ -335,8 +335,8 @@ unverändertes Journal (F2), gleiche Kriterien in Datei und Zustandsskript (F3),
 Registereinträgen (D1), absichtlicher Fehler am Ende von 0188 und von 0189, Ausführung ohne Transaktion,
 Zeitüberschreitung, getrennte Verbindung, Fehler der eingebetteten Migration (E1–E5), Wiederholung und Reihenfolge
 (W1, W2), fehlende und übrig gebliebene Stellen (W3, W6), alle Abweichungen der sechs Prüfpreise vor und nach 0188
-(W4), 44 Arten abweichender Funktionen, Trigger, Tabellen (darunter veränderte CHECK-Bedingungen, Vorgaben, Indizes,
-Richtlinien), Umstellungen und Zulassungsbedingungen (W5), Zustandsskript und Vorprüfungen
+(W4), 52 Arten abweichender Funktionen, Trigger, Trigger mit zusätzlicher oder veränderter WHEN-Bedingung, mit Argumenten, Spaltenliste oder anderer
+Übergangstabelle, Tabellen (darunter veränderte CHECK-Bedingungen, Vorgaben, Indizes, Richtlinien), Umstellungen und Zulassungsbedingungen (W5), Zustandsskript und Vorprüfungen
 (Z1, Z2). **Nicht geprüft:** PostgreSQL 17.11 (Produktion) und der Migrationsworker von Lovable selbst – ob er genau
 diesen Drizzle-Code benutzt, ist nicht belegt.
 
