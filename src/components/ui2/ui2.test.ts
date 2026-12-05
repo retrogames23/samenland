@@ -5,6 +5,7 @@ import { UI2 } from "@/game/lang/ui2";
 
 const game = readFileSync(new URL("../Game.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("./ui2.css", import.meta.url), "utf8");
+const tavern = readFileSync(new URL("../Tavern.tsx", import.meta.url), "utf8");
 
 describe("UI 2 Grundstruktur", () => {
   it("has texts for every language (fallback allowed, no gaps)", () => {
@@ -47,6 +48,12 @@ describe("UI 2 Grundstruktur", () => {
     expect(part).toContain("r.seed_id === my.id");
     expect(part).toContain('r.site.split(":")[0]');
     expect(part).not.toMatch(/wonders\(\)\.(map|filter|find|forEach)/); // the site list is only counted, never read
+  });
+  it("Taverne: with UI 2 it opens on the overview and marks nothing read until a conversation is opened", () => {
+    expect(game).toContain("overview={ui2}");
+    expect(tavern).toContain('if (overview) { setChan("tavern"); setSide(true); setPicked(false); }');
+    expect(tavern).toContain("if (!open || waiting) return;"); // the read-mark effect
+    expect(tavern.match(/setPicked\(true\)/g)?.length).toBe(4); // list entry, back to the room, letter from the menu, opened from the map
   });
   it("the building list is only computed while it is on screen", () => {
     expect(game).toContain("if (!stockOpen || !my || !at) return null;");

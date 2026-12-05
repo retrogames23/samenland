@@ -4334,7 +4334,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         }} />
       )}
       {labOpen && <FigureLab onClose={() => setLabOpen(false)} />}
-      <Tavern t={t} open={tavernOpen} onClose={() => { setTavernOpen(false); setDmPeer(null); }} peer={dmPeer} userId={userId} my={my} seeds={seeds} realm={realm} lang={lang} onUnread={setChatUnread} />
+      <Tavern t={t} open={tavernOpen} onClose={() => { setTavernOpen(false); setDmPeer(null); }} peer={dmPeer} userId={userId} my={my} seeds={seeds} realm={realm} lang={lang} onUnread={setChatUnread} overview={ui2} pickText={UI2[lang].tavPick} />
       {waitDone && !waitShut && !anyOpen && !decision.open && !menuOpen && (
         <div className="pointer-events-none absolute inset-x-2 z-20 flex justify-center" style={{ top: barH + 56 }}>
           <Panel className="w-full max-w-md" inner="relative p-3 text-center">
