@@ -40,6 +40,10 @@ import { closeTopEscapeLayer, closeViaRule, escapeConsumed, pushEscapeLayer, ESC
 import { SIDE_BY_SIDE_QUERY, settingsMustClose, drawerMustClose } from "@/components/window-rule";
 import { Maximize2, Minimize2, Volume2, VolumeX, Hammer, Bell, Signpost as SignIcon, Map as MapIcon, Sprout, Settings, Plus, Minus, Home, Crown, X, LogIn, Footprints } from "lucide-react";
 import { Panel, WoodButton } from "@/components/hud/Panel";
+import { Nav, type Area } from "@/components/ui2/Nav";
+import { DorfPanel } from "@/components/ui2/DorfPanel";
+import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
+import { UI2 } from "@/game/lang/ui2";
 import { Parchment, WaxSeal, buzz } from "@/components/hud/Parchment";
 import { EncounterDialog, RoadDialog, PactDialog, CharterDialog } from "@/components/dialogs/DecisionDialogs";
 import { ART, pickDecision } from "@/game/decisions";
@@ -486,6 +490,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [forgot, setForgot] = useState(false);
   const [acct, setAcct] = useState<null | "recovery" | "pw" | "mail">(null);
   const [settings, setSettings] = useState(false);
+  // UI 2 (new interface, Modell C): off unless this browser opted in (?ui=2 or the admin switch) — the HUD below stays the default
+  const [ui2, setUi2] = useState(false);
+  const [area, setArea] = useState<Area | null>(null);
+  useEffect(() => { const on = readUi2(); setUi2(on); if (on) ensureUi2Fonts(); }, []);
+  useEffect(() => { if (tab) setArea(null); }, [tab]); // one window at a time: a drawer replaces the Dorf panel
   const [imprint, setImprint] = useState(false);
   const [thanks, setThanks] = useState(false);
   // feast-day parchment: once per feast and game year (receipt in this browser), derived from the realm clock
@@ -2778,6 +2787,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (placing) { setPlacing(null); setMsg(null); return; }
       if (mode !== "look") return setMode("look");
       if (who || place) { setWho(null); setPlace(null); return; }
+      if (area) return setArea(null);
       if (tab) return setTab(null);
       if (walk) { stick.current = { dx: 0, dy: 0 }; setWalk(false); }
       return;
@@ -3854,6 +3864,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             {userId && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setDelOpen(true); setSettings(false); }}>{t.delAcc.button}</button>}
             {userId ? <Button size="sm" variant="secondary" className="w-full" onClick={() => { supabase.auth.signOut(); setSettings(false); }}>{t.signOut}</Button>
               : <Button size="sm" className="w-full" onClick={() => { setAuthOpen(true); setSettings(false); }}>{t.signIn}</Button>}
+            {isAdmin && <Button size="sm" variant="secondary" className="w-full" onClick={() => { const on = !ui2; writeUi2(on); setUi2(on); if (on) ensureUi2Fonts(); setArea(null); setSettings(false); }}>{UI2[lang].adminSwitch}{ui2 ? " ✓" : ""}</Button>}
             {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setBugOpen(true); setSettings(false); }}>📜 {BUGS[lang].button}</Button>}
             <div className="flex flex-wrap justify-center gap-x-2 gap-y-1 border-t border-border/60 pt-2 text-[10px] uppercase tracking-wider text-muted-foreground">
               <a href="https://lovable.dev/invite/LN0I260" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">♥ {t.imprint.built}</a>
@@ -3865,7 +3876,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>
 
       {/* build rail: left on desktop, bottom on phones */}
-      <div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[var(--dock-bottom)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[max(0.75rem,env(safe-area-inset-left))] rtl:md:left-auto rtl:md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[var(--bar-h,6rem)]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+      {!ui2 && (<div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[var(--dock-bottom)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[max(0.75rem,env(safe-area-inset-left))] rtl:md:left-auto rtl:md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[var(--bar-h,6rem)]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
         <Panel className="md:max-h-[calc(100dvh-var(--bar-h,6rem)-2.5rem)] md:overflow-y-auto md:[scrollbar-width:none]" inner="!bg-wood !border-0 flex gap-1 p-1 md:flex-col">
           {tabs.map(({ k, icon: I, label }) => (
             <WoodButton key={k} label={label} active={tab === k} onClick={() => { setMoreOpen(false); pick(k); }} className={`h-11 flex-1 flex-col gap-0.5 md:flex md:h-14 md:w-14 [@media(min-width:768px)_and_(max-height:760px)]:md:h-11 [@media(min-width:768px)_and_(max-height:760px)]:md:mt-0 md:flex-none ${k === "rituals" || k === "signs" ? "max-md:hidden" : ""}`}>
@@ -3913,7 +3924,42 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             </Panel>
           </>
         )}
-      </div>
+      </div>)}
+      {ui2 && (
+        <Nav
+          active={area === "dorf" ? "dorf" : tab === "build" || tab === "plant" ? "bauen" : tab === "towns" ? "welt" : tavernOpen ? "taverne" : null}
+          labels={{ dorf: UI2[lang].dorf, bauen: my ? t.hud.build : t.hud.plant, welt: UI2[lang].welt, taverne: t.tavern.menu }}
+          dots={{ taverne: chatUnread > 0 }}
+          style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}
+          onPick={(a) => {
+            setMoreOpen(false);
+            if (a === "dorf" && my) { setTab(null); setArea(area === "dorf" ? null : "dorf"); return; }
+            setArea(null);
+            if (a === "dorf" || a === "bauen") pick(my ? "build" : "plant");
+            else if (a === "welt") pick("towns");
+            else if (userId) setTavernOpen(true);
+            else setAuthOpen(true);
+          }}
+        />
+      )}
+      {ui2 && area === "dorf" && my && at && (
+        <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+          <DorfPanel
+            lang={lang} name={my.name} stages={t.stages} rank={myRank} rankHint={rankHint}
+            attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
+            residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            larder={{ label: t.goods.larder, onClick: () => setLarderOpen(true) }}
+            links={[
+              { label: `${UI2[lang].today} · ${t.hud.rituals}`, onClick: () => { setArea(null); pick("rituals"); } },
+              ...(owner && myTown ? [{ label: `${UI2[lang].people} · ${t.roll.menu}`, onClick: () => setRollOpen(true) }] : []),
+              ...(owner ? [{ label: t.chron.open, onClick: () => openChron() }] : []),
+              { label: t.hud.signs, onClick: () => { setArea(null); pick("signs"); } },
+              { label: t.guide.menu, onClick: () => setGuideOpen(true) },
+            ]}
+            closeLabel={t.hud.close} onClose={() => setArea(null)}
+          />
+        </div>
+      )}
       {tab && (
         <div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[calc(var(--dock-bottom)+4.5rem)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[calc(max(0.75rem,env(safe-area-inset-left))+5rem)] rtl:md:left-auto rtl:md:right-[calc(max(0.75rem,env(safe-area-inset-right))+5rem)] md:top-[var(--bar-h,6rem)] md:w-72" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           {/* F3: the tap catcher covers the map only — not the top bar and not the bottom rail, so a tap on another
