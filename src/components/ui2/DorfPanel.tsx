@@ -2,7 +2,7 @@ import { AlertTriangle, Crown, Heart, Wheat } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Lang } from "@/game/i18n";
 import { UI2 } from "@/game/lang/ui2";
-import { Bar, Btn, Card, Hint, KV, Meter, Panel } from "./primitives";
+import { Bar, Btn, Card, Hint, KV, Meter, Panel, Tabs } from "./primitives";
 
 /** Dorf › Lage (UI 2). Shows only values the game has already computed for the top bar — nothing is derived here. */
 export function DorfPanel(p: {
@@ -11,12 +11,15 @@ export function DorfPanel(p: {
   attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string };
   residents: number; cash: number; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
   links: { label: string; onClick: () => void }[]; larder?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
+  tab: "lage" | "bauten"; onTab: (t: "lage" | "bauten") => void; stock: ReactNode;
   closeLabel: string; onClose: () => void;
 }) {
   const u = UI2[p.lang];
   const next = p.stages[p.rank + 1];
   return (
-    <Panel title={u.dorf} sub={`${p.name} · ${u.lage}`} width={900} onClose={p.onClose} closeLabel={p.closeLabel}>
+    <Panel title={u.dorf} sub={p.name} width={900} onClose={p.onClose} closeLabel={p.closeLabel}
+      tabs={<Tabs items={[{ k: "lage" as const, label: u.lageTab }, { k: "bauten" as const, label: u.bauten }]} active={p.tab} onPick={p.onTab} />}>
+      {p.tab === "bauten" ? p.stock : (<>
       <Card>
         <div className="u-row" style={{ flexWrap: "wrap", gap: "4px 14px", alignItems: "baseline" }}>
           <span className="u-disp" style={{ fontSize: 22 }}>{p.stages[p.rank] ?? ""}</span>
@@ -57,6 +60,7 @@ export function DorfPanel(p: {
       <Card title={u.more}>
         <div className="u-row" style={{ flexWrap: "wrap", gap: 8 }}>{p.links.map((l) => <Btn key={l.label} onClick={l.onClick}>{l.label}</Btn>)}</div>
       </Card>
+      </>)}
     </Panel>
   );
 }

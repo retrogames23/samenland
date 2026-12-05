@@ -24,6 +24,21 @@ describe("UI 2 Grundstruktur", () => {
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split("}").map((r) => r.split("{")[0]!.trim()).filter((sel) => sel && !sel.startsWith("@") && !/^[a-z-]+:/.test(sel) && !sel.startsWith("--"));
     for (const sel of rules) for (const part of sel.split(",")) expect(part.trim()).toMatch(/\.ui2/);
   });
+  it("Bauen: every block of the old build drawer belongs to one of the five sections, the old item list shows only without UI 2", () => {
+    const from = game.indexOf('{tab === "build" && my && at && ('), to = game.indexOf('{tab === "rituals" && my && (() => {');
+    const blocks = game.slice(from, to).split("\n").filter((l) => /^ {10}\{/.test(l));
+    expect(blocks.length).toBeGreaterThanOrEqual(12);
+    for (const l of blocks) expect(l).toMatch(/^ {10}\{(bsec\("(baubar|bestand|projekte|aufstieg)"\)|!ui2) && /);
+    expect(game).toContain("{!ui2 && (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter)");
+  });
+  it("Dorf › Bauten and Bauen › Bestand show the same prepared list", () => {
+    expect(game.match(/stockView/g)?.length).toBe(3); // one definition, two uses
+    expect(game).toContain('tab={dtab} onTab={setDtab} stock={stockView}');
+    expect(game).toContain('btab === "bestand" && stockView');
+  });
+  it("the building list is only computed while it is on screen", () => {
+    expect(game).toContain("if (!stockOpen || !my || !at) return null;");
+  });
   it("keeps the frozen limits: window never wider than 900px, touch targets at least 44px", () => {
     expect(css).toContain("min(var(--u-w, 900px)");
     expect(css).toMatch(/\.u-btn \{ min-height: 44px/);

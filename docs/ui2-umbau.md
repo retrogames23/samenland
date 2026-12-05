@@ -14,7 +14,7 @@ Branch `claude/ui2-grundstruktur`, PR #124 (Entwurf). Kein Merge und kein Publis
 |---|---|---|
 | 1 | Schalter, Designwerte, Bausteine, Navigation, Dorf › Lage | fertig |
 | 2 | Kopfleiste, Responsive-Regeln samt Tablet, bestehende Felder im neuen Fenster | fertig |
-| 3 | Bauen mit fünf Bereichen; gemeinsame Bestandsliste für Dorf › Bauten und Bauen › Bestand | offen |
+| 3 | Bauen mit fünf Bereichen; gemeinsame Bestandsliste für Dorf › Bauten und Bauen › Bestand | fertig (Großprojekte, Aufstieg, Ausbau und Steingrube zeigen noch die bestehenden Blöcke im neuen Fenster) |
 | 4 | Welt: Übersicht, Orte, Handel & Wege, Gipfelbuch, Fürstenhof | offen |
 | 5 | Taverne: Gesprächsübersicht, gelesen erst beim Öffnen eines Gesprächs | offen |
 | 6 | Einstellungen in Gruppen, Anleitung mit Kapiteln, Dorf › Heute/Leute/Chronik, Übersetzungen | offen |
@@ -26,6 +26,10 @@ Branch `claude/ui2-grundstruktur`, PR #124 (Entwurf). Kein Merge und kein Publis
 - Ton, Musik und Vollbild stehen mit Schalter im Einstellungsmenü statt in der Kopfleiste.
 
 ## Offene Punkte
+- Bauen: Jetzt baubar und Später sind neue Listen; Kauf, Platzwahl, Material und Sperrgründe nutzen dieselben Ausdrücke wie die alte Karte. Großprojekte und Aufstieg sind die bestehenden Blöcke, nur einsortiert; ihre Gestaltung nach Entwurf steht aus.
+- Handelsstraße und Handel stehen vorerst unter Bauen › Aufstieg; sie wandern mit Paket 4 nach Welt.
+- Bestandsliste: gekaufte Gebäude aus den Kaufzeilen, Position aus `specialSites`; von selbst Entstandenes aus `townTiles` (einmal beim Öffnen). Gemeindebauten, Prestigebauten und Ausbaustufen stehen noch nicht in der Liste. Filterchips fehlen.
+- Bauen mit echtem Dorf ist lokal nicht prüfbar (keine Datenbank) und noch nicht im Browser gesehen.
 - Texte nur Deutsch und Englisch; fr, es, ar, hi, zh, ja fallen auf Englisch zurück. Vor der Freigabe übersetzen.
 - Dorf › Lage ist mit echtem Dorf noch nicht im Browser gesehen (lokal keine Datenbank). Lokal geprüft ist nur die Gastansicht in 1440×900, 1024×768, 768×1024, 390×844.
 - Aktive Boni fehlen im Dorf-Feld: Die Einzelposten stecken in `attributes()` (`economy.ts`); erst nach Abstimmung mit Stephan.

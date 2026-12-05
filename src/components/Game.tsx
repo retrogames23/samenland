@@ -43,6 +43,10 @@ import { Panel, WoodButton } from "@/components/hud/Panel";
 import { Nav, type Area } from "@/components/ui2/Nav";
 import { DorfPanel } from "@/components/ui2/DorfPanel";
 import { TopBar } from "@/components/ui2/TopBar";
+import { BuildList, Stock, type BuildEntry, type StockRow } from "@/components/ui2/BuildList";
+import { Tabs as Tabs2 } from "@/components/ui2/primitives";
+import { townTiles } from "@/game/households";
+import { FLAT } from "@/game/world";
 import { Panel as Panel2 } from "@/components/ui2/primitives";
 import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
 import { UI2 } from "@/game/lang/ui2";
@@ -496,6 +500,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // UI 2 (new interface, Modell C): off unless this browser opted in (?ui=2 or the admin switch) — the HUD below stays the default
   const [ui2, setUi2] = useState(false);
   const [area, setArea] = useState<Area | null>(null);
+  // UI 2 › Bauen: the five sections; the existing blocks of the build drawer are shown in the section they belong to
+  type BTab = "baubar" | "bestand" | "spaeter" | "projekte" | "aufstieg";
+  const [btab, setBtab] = useState<BTab>("baubar");
+  const bsec = (g: BTab) => !ui2 || btab === g;
+  const [dtab, setDtab] = useState<"lage" | "bauten">("lage");
   useEffect(() => { const on = readUi2(); setUi2(on); if (on) ensureUi2Fonts(); }, []);
   useEffect(() => { if (tab) setArea(null); }, [tab]); // one window at a time: a drawer replaces the Dorf panel
   const [imprint, setImprint] = useState(false);
@@ -2842,6 +2851,40 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>
     );
   })() : null;
+  // UI 2: one prepared list of the village's buildings for Dorf › Bauten and Bauen › Bestand. Built only while one of the two
+  // is on screen, from what the game already knows: purchase rows (owned items), their derived sites and the town's own tiles.
+  const stockOpen = ui2 && !!my && ((tab === "build" && btab === "bestand") || (area === "dorf" && dtab === "bauten"));
+  const stock = useMemo(() => {
+    if (!stockOpen || !my || !at) return null;
+    const show = (x: number, y: number) => () => { setTab(null); setArea(null); focus(x, y); };
+    const sites = [...specialSites(my)].filter(([, v]) => !(v.until != null && slow >= v.until));
+    const siteOf = (kind: string | undefined) => { const hit = kind ? sites.find(([, v]) => v.kind === kind) : undefined; return hit ? show(hit[0] % MAP, Math.floor(hit[0] / MAP)) : undefined; };
+    const kinds = t.kind as Record<string, string>;
+    const bought: StockRow[] = (Object.keys(ITEMS) as Item[]).filter((it) => at.has(it)).map((it) => ({ id: it, name: t.items[it]?.[0] ?? it, img: spriteUrl(SPECIAL_KIND[it]!) || undefined, onShow: siteOf(SPECIAL_KIND[it]) }));
+    if (purchases.some((p) => p.seed_id === my.id && p.item === STEINGRUBE)) bought.push({ id: STEINGRUBE, name: kinds["quarry"] ?? STEINGRUBE, img: spriteUrl("quarry") || undefined, onShow: siteOf("quarry") });
+    const special = new Set<string>([...Object.values(SPECIAL_KIND), ...sites.map(([, v]) => v.kind)]);
+    const tt = townTiles(my, seeds, slow);
+    const grown: StockRow[] = [...tt.byKind].filter(([k]) => !FLAT.has(k) && k !== "hay" && !special.has(k)).sort((a, b) => b[1].length - a[1].length)
+      .map(([k, tiles]) => ({ id: k, name: `${kinds[k] ?? k}${tiles.length > 1 ? ` ×${tiles.length}` : ""}`, onShow: show(tiles[0]![0], tiles[0]![1]) }));
+    return { bought, grown, building: tt.sites.length };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stockOpen, my, seeds, slow, purchases, at, lang]);
+  const stockView = stock && <Stock bought={stock.bought} grown={stock.grown} labels={{ bought: UI2[lang].bought, grown: UI2[lang].grown, show: UI2[lang].show, none: UI2[lang].noneBought, building: stock.building > 0 ? UI2[lang].building(stock.building) : undefined }} />;
+  const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
+    .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
+    .map((it) => {
+      const rank = ITEM_RANK[it] ?? 0, locked = rank > myStage, gap = ITEMS[it] + kontorOf(it) - cash;
+      return {
+        id: it, name: t.items[it]![0], img: spriteUrl(SPECIAL_KIND[it]!) || undefined, price: t.taler(ITEMS[it]), desc: t.items[it]![1],
+        badges: [GUILD[it] ? t.charter.guild : "", WAY_ITEM[it] ? TOWN_CHARACTER[lang].names[WAY_ITEM[it]!] : ""].filter(Boolean),
+        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : ""].filter(Boolean),
+        material: <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />,
+        state: locked ? "locked" as const : gap > 0 ? "short" as const : "ok" as const,
+        shortText: gap > 0 ? UI2[lang].missing(t.taler(gap)) : undefined,
+        lockText: locked ? t.needStage(t.stages[rank] ?? "") : undefined, group: locked ? t.needStage(t.stages[rank] ?? "") : undefined,
+        onBuild: () => { if (!SPECIAL_KIND[it]) { void buy(it); return; } setPlacing(it); setTab(null); setMsg(t.place.pick(t.items[it]![0])); focus(my.x, my.y); },
+      };
+    });
   const drawer = tab && (
     <div className="space-y-3 p-3 pt-0 text-sm">
       <div className="sticky top-0 z-10 -mx-3 flex items-center justify-between bg-card/95 px-3 pb-2 pt-3 backdrop-blur-[1px]">
@@ -2850,8 +2893,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>
       {tab === "build" && my && at && (
         <div className="space-y-2">
-          <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />
-          {my.user_id && (() => {
+          {bsec("aufstieg") && <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />}
+          {bsec("aufstieg") && my.user_id && (() => {
             const ct = CHEST[lang], lvl = chestLevel(my.id, purchases), cap = chestCap(my.id, purchases), blk = chestBlock(my, purchases, myStage);
             const step = CHEST_STEPS[Math.min(lvl - 1, 2)]!, fill = Math.min(1, Math.max(0, cash) / cap);
             return (
@@ -2868,7 +2911,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {(() => {
+          {bsec("aufstieg") && (() => {
             const b = roadBuilding(my, now, seeds), inc = b ? null : roadIncoming(my, seeds, now), cs = roadCandidates(my, seeds), to = b ? seeds.find((s) => s.id === b.target) : null;
             return (
               <div className="rounded-md border border-border bg-secondary/60 p-2">
@@ -2884,7 +2927,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {myCharter && (
+          {bsec("aufstieg") && myCharter && (
             <div className="rounded-md border border-brass/60 bg-brass/15 p-2 text-xs">
               <b>{PATH_ICON[myCharter]} {t.charter.paths[myCharter]![0]}:</b> {t.charter.bonus[myCharter]}
               {my && (() => {
@@ -2927,7 +2970,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               })()}
             </div>
           )}
-          {my && res?.active && (() => {
+          {bsec("baubar") && my && res?.active && (() => {
             // Steingrube (Paket 2): 150 Mark + 20 wood, offered from the first day, at most one per village
             const rt = RESOURCE_T[lang], site = res.site ?? "grain", owned = purchases.some((p) => p.seed_id === my.id && p.item === STEINGRUBE);
             const fmt = (n: number) => n.toLocaleString(LOCALE[lang]);
@@ -2945,7 +2988,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {(Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, my ? wayOf(my) : undefined) && !at.has(it))
+          {!ui2 && (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, my ? wayOf(my) : undefined) && !at.has(it))
             .sort((a, b) => ((ITEM_RANK[a] ?? 0) > myStage ? 1 : 0) - ((ITEM_RANK[b] ?? 0) > myStage ? 1 : 0) || (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
             .map((it) => {
             const lockedIt = (ITEM_RANK[it] ?? 0) > myStage;
@@ -2969,7 +3012,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })}
-          {my && (() => {
+          {bsec("bestand") && my && (() => {
             const at = AUSBAU[lang], paid = purchases.filter((p) => p.seed_id === my.id).map((p) => p.item);
             return (
               <div key="ausbau" className="rounded-md border border-brass/60 bg-brass/10 p-2">
@@ -3006,7 +3049,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && (() => {
+          {bsec("projekte") && my && (() => {
             const ft = FOUNTAIN[lang], locked = myStage < FOUNTAIN_RANK;
             const paid = purchases.filter((p) => p.seed_id === my.id && isFountain(p.item)).map((p) => p.item);
             const next = nextFountainStep(paid), chain = fountainChain(my), total = FOUNTAIN_STEPS.reduce((a, k) => a + FOUNTAIN_PRICE[k], 0);
@@ -3034,7 +3077,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && res?.active && (() => {
+          {bsec("projekte") && my && res?.active && (() => {
             // Gemeindebauten (P2 + P3a): only where resources run (lab); one site at a time, effects from the marker on;
             // a later stage opens from its rank once the previous stage stands (civicLock ↔ DB civic_open)
             const ct = CIVIC_T[lang], locked = myStage < CIVIC_MIN_RANK, waage = waageFactor(my, now);
@@ -3114,12 +3157,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && res?.active && stift?.active && (
+          {bsec("projekte") && my && res?.active && stift?.active && (
             // Stiftungen (P4): only where the switch is set (nowhere yet); one card per Bau, every lock with its amount or date
             <StiftungCard key="stift" lang={lang} stift={stift} stageName={(item) => (isCivicStage(item) ? CIVIC_T[lang].stages[item][0] : item)} taler={t.taler} cash={cash}
               pending={!!res.pending} onOpen={(bau) => void stiftOpenNow(bau)} onDeposit={(bau, n, amount) => void stiftPay(bau, n, amount)} onClose={(bau, max) => void stiftCloseNow(bau, max)} />
           )}
-          {my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
             <div key={`lock-${key}`} className="rounded-md border border-brass/40 bg-brass/5 p-2 opacity-60">
               <div className="flex items-center gap-2">
                 {spriteUrl(MONUMENT_DEFS[key].kind) && <img src={spriteUrl(MONUMENT_DEFS[key].kind)} alt="" loading="lazy" className="h-12 w-10 shrink-0 object-contain grayscale" />}
@@ -3130,7 +3173,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
             </div>
           ))}
-          {my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
             const steps = monumentSteps(key), mt = t.monuments[key]!;
             const paid = purchases.filter((p) => p.seed_id === my.id && steps.includes(p.item));
             const next = nextMonumentStep(paid.map((p) => p.item), key);
@@ -3362,7 +3405,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             : <Button type="submit" size="sm" className="w-full" disabled={!form.name.trim() || !form.owner.trim() || !form.gender}>{t.plant}</Button>}
         </form>
       ))}
-      {tab === "build" && my && (() => {
+      {tab === "build" && bsec("aufstieg") && my && (() => {
         const g = (xs: string[]) => xs.map((x) => t.trade.goods[x] ?? x).join(", ");
         const prof = tradeProfile(my, now), parts = tradePartners(my, seeds, now), hints = tradeHints(my, seeds, now);
         return (
@@ -3988,6 +4031,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               { label: t.hud.signs, onClick: () => { setArea(null); pick("signs"); } },
               { label: t.guide.menu, onClick: () => setGuideOpen(true) },
             ]}
+            tab={dtab} onTab={setDtab} stock={stockView}
             closeLabel={t.hud.close} onClose={() => setArea(null)}
           />
         </div>
@@ -3995,7 +4039,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {tab && ui2 && (
         <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           {/* until Bauen and Welt have their own UI 2 views, the existing drawer content is shown inside the new window */}
-          <Panel2 key={tab} title={tab === "towns" ? UI2[lang].welt : tabs.find((x) => x.k === tab)?.label ?? ""} width={560} onClose={() => setTab(null)} closeLabel={t.hud.close}>
+          <Panel2 key={tab} title={tab === "towns" ? UI2[lang].welt : tabs.find((x) => x.k === tab)?.label ?? ""} width={tab === "build" ? (btab === "baubar" ? 900 : 640) : 560} onClose={() => setTab(null)} closeLabel={t.hud.close}
+            tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: UI2[lang].bt[k] }))} active={btab} onPick={setBtab} /> : undefined}>
+            {tab === "build" && my && btab === "baubar" && <BuildList entries={buildEntries().filter((x) => x.state !== "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneBuildable} />}
+            {tab === "build" && my && btab === "spaeter" && <BuildList entries={buildEntries().filter((x) => x.state === "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneLater} />}
+            {tab === "build" && my && btab === "bestand" && stockView}
             <div className="u-legacy">{drawer}</div>
           </Panel2>
         </div>
