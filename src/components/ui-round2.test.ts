@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import {
+  SIDE_BY_SIDE_MIN,
+  SIDE_BY_SIDE_QUERY,
+  settingsMustClose,
+  drawerMustClose,
+} from "./window-rule";
 
 // UI analysis round 2 (5.12.2026). Game.tsx cannot be rendered in a test, so these check that each fix is built in.
 const game = readFileSync("src/components/Game.tsx", "utf8");
@@ -71,12 +77,44 @@ describe("F6 / F8 – the settings menu stays between the top bar and the bottom
     expect(head).toContain("md:max-h-[calc(100dvh-var(--bar-h,6rem)-14.5rem)]");
     expect(head).toContain('<div className="sticky top-0 z-10');
   });
-  it("one rule: settings and side windows (drawer, person, place) are never open together", () => {
+  it("the window rule is built in both ways and follows the window width", () => {
+    expect(game).toContain("const m = window.matchMedia(SIDE_BY_SIDE_QUERY)");
     expect(game).toContain(
-      "useEffect(() => { if (tab || who || place) setSettings(false); }, [tab, who, place]);",
+      "if (settingsMustClose({ drawer: !!tab, card: !!(who || place) }, roomy)) setSettings(false); }, [tab, who, place, roomy]);",
     );
     expect(game).toContain(
-      "if (!settings) { setWho(null); setPlace(null); setTab(null); setMoreOpen(false); } setSettings(!settings);",
+      "if (!settings) { setWho(null); setPlace(null); if (drawerMustClose(roomy)) { setTab(null); setMoreOpen(false); } } setSettings(!settings);",
     );
+  });
+});
+
+describe("F8 – window rule: who may share the screen with the settings menu", () => {
+  const roomyAt = (width: number) => width >= SIDE_BY_SIDE_MIN;
+  it("the limit is 1024 px: from there at least 376 px of map stay free between drawer and menu", () => {
+    expect(SIDE_BY_SIDE_MIN).toBe(1024);
+    expect(SIDE_BY_SIDE_QUERY).toBe("(min-width: 1024px)");
+    const free = (width: number) => width - (12 + 80 + 288) - (256 + 12);
+    expect(free(768)).toBe(120);
+    expect(free(1024)).toBe(376);
+    expect(free(1024)).toBeGreaterThan(288); // more than the drawer itself is wide
+  });
+  it("wide desktop (1440, 1024): build menu and settings stay open side by side, in either order", () => {
+    for (const w of [1440, 1024]) {
+      expect(settingsMustClose({ drawer: true, card: false }, roomyAt(w))).toBe(false);
+      expect(drawerMustClose(roomyAt(w))).toBe(false);
+    }
+  });
+  it("tablet and phone (1023, 768, 390): the one opened last closes the other", () => {
+    for (const w of [1023, 768, 390]) {
+      expect(settingsMustClose({ drawer: true, card: false }, roomyAt(w))).toBe(true);
+      expect(drawerMustClose(roomyAt(w))).toBe(true);
+    }
+  });
+  it("person and place cards sit in the menu's own column: never together, at any width", () => {
+    for (const w of [1440, 768, 390])
+      expect(settingsMustClose({ drawer: false, card: true }, roomyAt(w))).toBe(true);
+  });
+  it("nothing else open: the menu stays", () => {
+    expect(settingsMustClose({ drawer: false, card: false }, false)).toBe(false);
   });
 });

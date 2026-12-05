@@ -29,35 +29,73 @@ Leiste, Unterzeile abgeschnitten). Eine Sichtprüfung im echten Spiel steht aus.
 | F5 | Das Suchfeld hat Grundbreite null und bekommt nur, was die beiden Auswahlfelder übrig lassen. | Unter 640 Pixel steht das Suchfeld in einer eigenen Zeile. | 390: 48 → 310 Pixel |
 | F6 | Die Einstellungen haben keine Höhengrenze. | Höhe begrenzt auf den Platz zwischen Kopfleiste und unterer Leiste, Liste scrollt innen, Titel und X bleiben stehen. | 390: Unterkante 907 → 768; Leiste beginnt bei 772 |
 | F7 | Der Tastenhörer überspringt jede Taste in Eingabefeldern, auch Escape. Dazu fehlten rund fünfzehn Pergamente in der Escape-Reihenfolge. | Eine Regel, siehe unten. | Tests |
-| F8 | Zwei Dinge: keine Höhengrenze (wie F6), und die Einstellungen schlossen beim Öffnen nur Personen- und Ortskarte, nicht das Seitenfeld. | Höhe endet über der Minimap. Regel: Einstellungen und Seitenfenster sind nie zugleich offen, das zuletzt geöffnete schließt das andere. | 768: Unterkante 922 → 804; 1440: 922 → 680 |
+| F8 | Zwei Dinge: keine Höhengrenze (wie F6), und die Einstellungen schlossen beim Öffnen nur Personen- und Ortskarte, nicht das Seitenfeld. | Höhe endet über der Minimap. Fensterregel mit Grenze bei 1024 Pixel, siehe unten. | 768: Unterkante 922 → 804; 1440: 922 → 680 |
 | F9 | Es gibt keinen freien Platz: Bei 1440 füllen die Teile die Zeile, die Lücken sind feste Abstände. Die Unterzeile ist das einzige Teil, das nachgibt, und verlor ihr Ende – Rang, Weg zum nächsten Rang, Gebäude. | Zuerst kürzen sich Landschaft und Stadtrecht (stehen auch hinter dem Wappen), der Rangteil bleibt. Die ganze Zeile steht im Tooltip. | 1440 und 768: „… · Weiler · noch 21 bis Dorf · 34 Gebäude" bleibt lesbar |
+
+## Fensterregel (F8)
+
+Die Einstellungen hängen rechts unter der Kopfleiste und beginnen 268 Pixel vor dem Rand (256 breit, 12 Abstand). Das
+Seitenfeld steht links neben der Leiste und endet bei 380 Pixel (12 + 80 + 288). Dazwischen bleibt Karte frei:
+
+| Fensterbreite | freie Karte zwischen Seitenfeld und Einstellungen |
+|---|---|
+| 768 | 120 Pixel |
+| 1024 | 376 Pixel |
+| 1440 | 792 Pixel |
+
+- **Ab 1024 Pixel Fensterbreite** bleiben Seitenfeld (zum Beispiel Baumenü) und Einstellungen unabhängig voneinander
+  offen. Ab dort ist der freie Streifen breiter als das Seitenfeld selbst.
+- **Darunter** (Tablet hochkant, Handy) schließt das zuletzt geöffnete das andere. Wird das Fenster bei zwei offenen
+  Flächen unter 1024 Pixel verkleinert, schließen die Einstellungen.
+- **Personen- und Ortskarte** stehen bei jeder Breite in derselben Spalte wie die Einstellungen (rechts über der
+  Minimap). Diese beiden sind deshalb nie zugleich offen, auch nicht am breiten Desktop. Das Öffnen der Einstellungen
+  schloss diese Karten schon vorher; neu ist nur die Gegenrichtung.
+
+Die Grenze steht in `src/components/window-rule.ts` (`SIDE_BY_SIDE_MIN`).
 
 ## Escape-Regel (F7)
 
 1. Ein Druck schließt genau ein Fenster: das oberste.
-2. Fenster melden sich an, solange sie offen sind (jedes Pergament, die Konto-Dialoge). Das zuletzt geöffnete liegt
-   oben. Ein Dialog, der aus einem anderen geöffnet wurde, schließt zuerst; der darunter bleibt.
-3. Ist kein angemeldetes Fenster offen, gilt die bisherige Reihenfolge in `Game.tsx` (Taverne, Rolle, Einstellungen,
+2. Fenster melden sich an, solange sie offen sind: jedes Pergament, die Konto-Dialoge, Taverne und Stube. „Oben" ist,
+   was der Spieler oben sieht: zuerst die höhere Ebene (Stube und Konto-Dialoge liegen über Pergament und Taverne),
+   innerhalb einer Ebene das zuletzt geöffnete. Ein Dialog, der aus einem anderen geöffnet wurde, schließt zuerst; der
+   darunter bleibt.
+3. Ist kein angemeldetes Fenster offen, gilt die bisherige Reihenfolge in `Game.tsx` (Rolle, Einstellungen,
    Seitenfeld, Platzwahl, Modus, Spaziergang).
-4. Escape wirkt auch, wenn ein Textfeld, Auswahlfeld oder Textbereich den Fokus hat. Ausnahmen: Das Feld hat die Taste
-   selbst verbraucht (Taverne: Bearbeiten abbrechen) oder eine Eingabemethode setzt gerade Zeichen zusammen.
-5. Die Stube schließt sich weiter mit ihrem eigenen Hörer; `Game.tsx` schließt mit demselben Druck nichts darunter.
-   `Stube.tsx` blieb unberührt, weil PR #102 die Datei ändert.
+4. Escape wirkt auch, wenn ein Textfeld, Auswahlfeld oder Textbereich den Fokus hat.
+5. Ein Druck, den schon etwas anderes verbraucht hat, schließt kein Fenster: ein Feld mit eigener Behandlung (Taverne:
+   Bearbeiten abbrechen), ein offenes Popover (Wappen, Hochzeitsring) oder eine Eingabemethode, die gerade Zeichen
+   zusammensetzt.
+6. Ein Druck ist ein Tastenereignis. Wer es zuerst behandelt, markiert es; jeder weitere Aufruf für dasselbe Ereignis
+   schließt nichts mehr. Das gilt unabhängig von der Reihenfolge der Hörer.
 
 Escape bedeutet bei einem Pergament dasselbe wie das Kreuz oben rechts (`onLater`).
 
+### Zweite Prüfung der Escape-Verwaltung
+
+| Punkt | Befund | Test |
+|---|---|---|
+| React Strict Mode, doppelte Registrierung | Der Effekt meldet an, sein Aufräumen entfernt genau diese Anmeldung, der zweite Lauf meldet einmal neu an. Eine Anmeldung je Fenster. Im Quelltext des Spiels ist Strict Mode nicht eingeschaltet. | `escape-popover.test.tsx`: Pergament in Strict Mode, eine Anmeldung, ein Schließen |
+| Entfernen beim Unmount | Zuverlässig, auch nach 25-mal Öffnen und Schließen und wenn das untere von zwei Fenstern zuerst verschwindet. | `escape-popover.test.tsx`, `escape-layers.test.ts` |
+| Wappen-Popover und Hochzeitsring | **Fehler im ersten Stand gefunden und behoben:** War ein Popover offen und darunter ein Fenster, schloss ein Druck beides. Das Popover verbraucht die Taste (`preventDefault`); das wird jetzt beachtet. | echtes Popover im Test: erster Druck schließt nur das Popover, zweiter das Fenster |
+| Taverne mit eigenem Handler | Beim Bearbeiten verbraucht das Feld die Taste und hält das Ereignis an; die Taverne bleibt offen. Sonst schließt Escape aus dem Feld die Taverne, einmal. Die Taverne ist jetzt selbst angemeldet. | Handler der Taverne wortgleich im Test; Quelltext-Test auf den Handler |
+| Genau ein Fenster je Druck | **Zweiter Fehler behoben:** Lag ein Fenster über oder unter der Stube, schloss ein Druck beide, weil die Stube einen eigenen Hörer hat. Jetzt ist die Stube angemeldet, und ihr Hörer läuft über dieselbe Regel (Punkt 6). `Stube.tsx` bleibt unberührt, weil PR #102 genau diese Stelle ändert. | beide Hörer-Reihenfolgen im Test, dazu Konto-Dialog über der Stube |
+
+Gegenprobe: Ohne die Beachtung der verbrauchten Taste schlagen die beiden Popover-Tests fehl, ohne die Markierung des
+Ereignisses zwei Tests zu „ein Fenster je Druck".
+
 ## Offene Entscheidungen
 
-- **F2:** Die Kopfleiste ist am Handy zwei Zeilen hoch (38 Pixel mehr). Alternative: Teile ausblenden (zum Beispiel
-  Wappen und Musikknopf). Zurück in vier Klassen.
-- **F8:** Die Regel gilt auch am breiten Desktop, wo sich die Fenster nicht berühren. Wer bei offenem Baumenü die
-  Einstellungen öffnet, schließt das Baumenü.
+- **F2:** entschieden am 05.12.2026: Die zweizeilige Kopfleiste am Handy bleibt.
+- **F8:** entschieden am 05.12.2026: gegenseitiges Schließen nur unter 1024 Pixel, siehe Fensterregel.
 - **F9:** Soll die Unterzeile bei 1440 ganz sichtbar sein, müssen die großen Balken später erscheinen (heute ab
   86rem). Das wäre eine sichtbare Änderung der Leiste und ist nicht umgesetzt.
 
 ## Nicht geprüft
 
 - Nichts im echten Spiel gesehen, auch nicht auf echten Geräten.
-- F4 und die F8-Regel sind nur über den Quelltext geprüft, nicht durch Bedienung.
+- F4 und der Einbau der Fensterregel sind nur über den Quelltext geprüft, nicht durch Bedienung. Die Regel selbst ist
+  als Funktion getestet.
 - Wischen am Blatt, Handy-Tastatur, Querformat, Arabisch (rechts nach links), andere Sprachen mit längeren Texten.
-- Das Popover am Wappen und der Hochzeitsring behandeln Escape selbst; ihr Zusammenspiel mit der Regel ist ungeprüft.
+- Die Stube mit ihrem eigenen Hörer ist nicht gerendert getestet, nur die Regel, über die ihr Hörer läuft.
+- Das Figuren-Labor (nur Entwicklung) fängt Escape selbst ab und ist nicht Teil der Regel.

@@ -36,7 +36,8 @@ import { inspectAt, ensembleOver, paintedKind, type Inspect } from "@/game/inspe
 import { larderOf, storedAt, chainOf, boonsOf, type Ware } from "@/game/goods";
 import { WareIcon } from "@/components/hud/WareIcon";
 import { JoyRing } from "@/components/hud/JoyRing";
-import { closeTopEscapeLayer, escapeFromField } from "@/components/escape-layers";
+import { closeTopEscapeLayer, closeViaRule, escapeConsumed, pushEscapeLayer, ESC_LEVEL } from "@/components/escape-layers";
+import { SIDE_BY_SIDE_QUERY, settingsMustClose, drawerMustClose } from "@/components/window-rule";
 import { Maximize2, Minimize2, Volume2, VolumeX, Hammer, Bell, Signpost as SignIcon, Map as MapIcon, Sprout, Settings, Plus, Minus, Home, Crown, X, LogIn, Footprints } from "lucide-react";
 import { Panel, WoodButton } from "@/components/hud/Panel";
 import { Parchment, WaxSeal, buzz } from "@/components/hud/Parchment";
@@ -1483,8 +1484,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const onKeyDown = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      // form fields keep every key, except Escape: it closes the topmost window from inside a field too (escape-layers.ts)
-      if (typing(e) && !escapeFromField(e)) return;
+      // form fields keep every key, except Escape: it closes the topmost window from inside a field too. An Escape that
+      // something else already used (a field, an open popover, an input method) is left alone (escape-layers.ts)
+      if (e.key === "Escape" ? escapeConsumed(e) : typing(e)) return;
       if (!KEYMAP[k]) { hotkey.current(e); return; }
       e.preventDefault(); keys.add(k);
     };
@@ -2740,18 +2742,23 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   const [moreOpen, setMoreOpen] = useState(false);
   const pick = (k: Tab) => setTab(tab === k ? null : k);
-  // one rule for the floating windows (F8): the settings menu never shares the screen with a side window (drawer,
-  // person or place card) — whichever opens last closes the other
-  useEffect(() => { if (tab || who || place) setSettings(false); }, [tab, who, place]);
+  // one rule for the floating windows (F8, window-rule.ts): the settings menu never shares the screen with a person or
+  // place card, and below 1024 px not with the drawer either — whichever opens last closes the other
+  const [roomy, setRoomy] = useState(true);
+  useEffect(() => { const m = window.matchMedia(SIDE_BY_SIDE_QUERY), f = () => setRoomy(m.matches); f(); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  useEffect(() => { if (settingsMustClose({ drawer: !!tab, card: !!(who || place) }, roomy)) setSettings(false); }, [tab, who, place, roomy]);
+  // tavern and Stube take part in the Escape order like every Parchment (escape-layers.ts)
+  useEffect(() => (tavernOpen ? pushEscapeLayer(() => setTavernOpen(false), ESC_LEVEL.window) : undefined), [tavernOpen]);
+  const stubeOpen = !!stube;
+  useEffect(() => (stubeOpen ? pushEscapeLayer(() => setStube(null), ESC_LEVEL.over) : undefined), [stubeOpen]);
   // desktop hotkeys (read fresh every render via the ref; the key listener lives in the canvas effect and skips form fields)
   const overview = useRef<number | null>(null);
   hotkey.current = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase(), done = () => e.preventDefault();
     if (k === "escape") {
       // 1. topmost window, 2. mode / placement / inspection, 3. stroll
-      // windows that registered themselves (every Parchment, account dialogs, Stube): one per press, the newest first
-      if (closeTopEscapeLayer()) return;
-      if (stube) return; // the Stube closes itself with its own listener; nothing below it may close with the same press
+      // windows that registered themselves (every Parchment, account dialogs, tavern, Stube): one per key event, topmost first
+      if (closeTopEscapeLayer(e)) return;
       if (labOpen) return setLabOpen(false);
       if (supportOpen) return setSupportOpen(false);
       if (bugOpen) return setBugOpen(false);
@@ -3789,7 +3796,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <button type="button" aria-label={t.guide.menu} title={t.guide.menu} onClick={() => setGuideOpen(true)} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:hidden">
               <BookOpen className="h-4 w-4" />
             </button>
-            <button type="button" aria-label={t.hud.settings} title={t.hud.settings} aria-expanded={settings} onClick={() => { if (!settings) { setWho(null); setPlace(null); setTab(null); setMoreOpen(false); } setSettings(!settings); }} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
+            <button type="button" aria-label={t.hud.settings} title={t.hud.settings} aria-expanded={settings} onClick={() => { if (!settings) { setWho(null); setPlace(null); if (drawerMustClose(roomy)) { setTab(null); setMoreOpen(false); } } setSettings(!settings); }} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
               <Settings className="h-4 w-4" />
             </button>
           </div>
@@ -3937,7 +3944,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Panel>
       </div>
       <Survey userId={userId} lang={lang} />
-      {stube && <Stube kind={(STUBE_KINDS.has(stube.kind) ? stube.kind : "farmhouse") as StubeKind} seed={stube.seed} seeds={seeds} residents={stube.residents} family={stube.residents.find((p) => p.role === "head")?.last ?? stube.residents[0]?.last ?? stube.seed.name} lang={lang} onClose={() => setStube(null)} />}
+      {stube && <Stube kind={(STUBE_KINDS.has(stube.kind) ? stube.kind : "farmhouse") as StubeKind} seed={stube.seed} seeds={seeds} residents={stube.residents} family={stube.residents.find((p) => p.role === "head")?.last ?? stube.residents[0]?.last ?? stube.seed.name} lang={lang} onClose={() => closeViaRule(window.event, () => setStube(null))} />}
 
       {plantAsk && (() => {
         const [px, py] = plantAsk;

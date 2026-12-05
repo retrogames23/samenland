@@ -5,13 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Panel } from "@/components/hud/Panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useEscapeLayer } from "@/components/escape-layers";
+import { useEscapeLayer, ESC_LEVEL } from "@/components/escape-layers";
 import type { Dict } from "@/game/i18n";
 
 type A = Dict["account"];
 
 function Shell({ title, close, closeLabel, children }: { title: string; close: () => void; closeLabel: string; children: ReactNode }) {
-  useEscapeLayer(close); // one Escape rule for every window (escape-layers.ts)
+  useEscapeLayer(close, ESC_LEVEL.over); // one Escape rule for every window (escape-layers.ts); this dialog lies on z-50
   return (
     <div className="absolute inset-0 z-50 grid place-items-center bg-foreground/30 p-4" onClick={close}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm">
