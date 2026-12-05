@@ -4064,7 +4064,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           }}
         />
       )}
-      {ui2 && area === "dorf" && my && at && (
+      {ui2 && area === "dorf" && my && at && !larderOpen && (/* the larder takes the window's place while it is open, it does not lie on top of it */
         <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           <div data-testid="sheet-catcher-dorf" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setArea(null)} />
           <DorfPanel swipe={sheetSwipe(() => setArea(null))}
