@@ -924,7 +924,9 @@ function free(t: Town, x: number, y: number, seeds: Seed[]): boolean {
   const hit = t.freeC.get(k);
   if (hit !== undefined) return hit;
   const st = structureAt(x, y, seeds, t.now);
-  const ok = !courtSolid(x, y) && (st ? WALK.has(st.kind) || (FLAT.has(st.kind) && st.kind !== "hay") : buildable(terrain(x, y)));
+  // the carp pond of a dry-land fishery is painted on a neighbour tile of the hut and is neither structure nor water
+  // terrain: without this the mayor and the villagers walked across it
+  const ok = !courtSolid(x, y) && !pondTiles(seeds).has(y * MAP + x) && (st ? WALK.has(st.kind) || (FLAT.has(st.kind) && st.kind !== "hay") : buildable(terrain(x, y)));
   t.freeC.set(k, ok);
   return ok;
 }
@@ -1431,7 +1433,11 @@ export function driveMayor(p: Person, t: Town, seeds: Seed[], now: number, dx: n
   const onRoad = mounted && (() => { const k = structureAt(Math.round(drive.x), Math.round(drive.y), seeds, now)?.kind; return k === "street" || k === "road" || k === "path" || k === "square" || k === "bridge"; })();
   const v = DRIVE_SPEED * (mounted ? KNIGHT_SPEED * (onRoad ? KNIGHT_ROAD : 1) : 1);
   const s = (v * Math.min(dt, 0.1)) / len, nx = drive.x + dx * s, ny = drive.y + dy * s;
-  const ok = (x: number, y: number) => x >= 1 && y >= 1 && x < MAP - 1 && y < MAP - 1 && freeAt(t, x, y, seeds) && onDeck(t, x, y, seeds);
+  const open = (x: number, y: number) => x >= 1 && y >= 1 && x < MAP - 1 && y < MAP - 1 && freeAt(t, x, y, seeds) && onDeck(t, x, y, seeds);
+  // a mayor who already stands on closed ground (parked on a carp pond before it was closed, or a house grew around
+  // him) may cross his own tile to get off it — never onto another closed tile
+  const cx = Math.round(drive.x), cy = Math.round(drive.y), stuck = !open(drive.x, drive.y);
+  const ok = (x: number, y: number) => open(x, y) || (stuck && Math.round(x) === cx && Math.round(y) === cy);
   if (ok(nx, ny)) { drive.x = nx; drive.y = ny; }
   else if (ok(nx, drive.y)) drive.x = nx;
   else if (ok(drive.x, ny)) drive.y = ny;
