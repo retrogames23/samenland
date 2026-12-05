@@ -52,7 +52,7 @@ import { Panel as Panel2 } from "@/components/ui2/primitives";
 import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
 import { UI2 } from "@/game/lang/ui2";
 import { careMissing } from "@/game/world";
-import { Parchment, WaxSeal, buzz } from "@/components/hud/Parchment";
+import { Parchment, WaxSeal, buzz, Dock, type DockValue } from "@/components/hud/Parchment";
 import { EncounterDialog, RoadDialog, PactDialog, CharterDialog } from "@/components/dialogs/DecisionDialogs";
 import { ART, pickDecision } from "@/game/decisions";
 import { ITEM_RANK } from "@/game/disasters";
@@ -513,11 +513,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   type DTab = "lage" | "heute" | "bauten" | "leute" | "chronik";
   // one row of Dorf tabs: Lage and Bauten are UI 2 views, Heute is the existing Zuwendung content in the new window, Leute and Chronik open their existing windows
   const dorfTab = (k: DTab) => {
-    if (k === "lage" || k === "bauten") { setTab(null); setDtab(k); setArea("dorf"); }
-    else if (k === "heute") { setArea(null); setTab("rituals"); }
-    else if (k === "leute") setRollOpen(true);
-    else openChron();
+    if (k === "lage" || k === "bauten") { setTab(null); setRollOpen(false); setChronOpen(false); setDtab(k); setArea("dorf"); }
+    else if (k === "heute") { setArea(null); setRollOpen(false); setChronOpen(false); setTab("rituals"); }
+    else if (k === "leute") { setTab(null); setArea(null); setChronOpen(false); setRollOpen(true); }
+    else { setTab(null); setArea(null); setRollOpen(false); openChron(); }
   };
+  // UI 2: windows one looks things up in are docked beside the map; Leute and Chronik sit under the Dorf head with its tabs
+  const dock = (o?: { dorf?: DTab; width?: number }): DockValue | null => !ui2 ? null : o?.dorf && my
+    ? { barH, title: UI2[lang].dorf, sub: my.name, width: 900, tabs: <Tabs2 items={dorfTabs()} active={o.dorf} onPick={(k: DTab) => { setRollOpen(false); setChronOpen(false); dorfTab(k); }} /> }
+    : { barH, width: o?.width ?? 640 };
   const dorfTabs = (): { k: DTab; label: string }[] => [{ k: "lage", label: UI2[lang].lageTab }, { k: "heute", label: UI2[lang].today }, { k: "bauten", label: UI2[lang].bauten },
     ...(owner && myTown ? [{ k: "leute" as const, label: UI2[lang].people }] : []), ...(owner ? [{ k: "chronik" as const, label: UI2[lang].chronicle }] : [])];
   useEffect(() => { const on = readUi2(); setUi2(on); if (on) ensureUi2Fonts(); }, []);
@@ -3543,7 +3547,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   return (
 
 
-    <div className={`relative h-[100dvh] w-full overflow-hidden bg-background ${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
+    <div className={`relative h-[100dvh] w-full overflow-hidden bg-background ${ui2 ? "ui2-on " : ""}${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
       {visitNote && (
         <div data-walk role="status" className="pointer-events-auto absolute inset-x-0 top-[22%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-4 text-center font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setVisitNote(null)}>
           <div className="text-2xl" aria-hidden>🪙</div>
@@ -4079,8 +4083,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           {/* until Bauen and Welt have their own UI 2 views, the existing drawer content is shown inside the new window */}
           <div data-testid="sheet-catcher-ui2" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setTab(null)} />
-          <Panel2 key={tab} swipe={sheetSwipe(() => setTab(null))} title={tab === "towns" ? UI2[lang].welt : tab === "rituals" ? UI2[lang].dorf : tabs.find((x) => x.k === tab)?.label ?? ""} width={tab === "build" ? (btab === "baubar" ? 900 : 640) : tab === "towns" && my ? (wtab === "uebersicht" ? 900 : 640) : 560} onClose={() => setTab(null)} closeLabel={t.hud.close}
-            tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: UI2[lang].bt[k] }))} active={btab} onPick={setBtab} />
+          <Panel2 key={tab} swipe={sheetSwipe(() => setTab(null))} title={tab === "towns" ? UI2[lang].welt : tab === "rituals" ? UI2[lang].dorf : tabs.find((x) => x.k === tab)?.label ?? ""} width={my && (tab === "build" || tab === "towns" || tab === "rituals") ? 900 : 560 /* one width per area: a tab changes the content, not the window */} onClose={() => setTab(null)} closeLabel={t.hud.close}
+            tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: k === "bestand" ? UI2[lang].bauten : UI2[lang].bt[k] }))} active={btab} onPick={setBtab} />
               : tab === "towns" && my ? <Tabs2 items={(["uebersicht", "orte", "handel", "gipfel", "hof"] as const).map((k) => ({ k, label: UI2[lang].wt[k] }))} active={wtab} onPick={setWtab} />
               : tab === "rituals" && my ? <Tabs2 items={dorfTabs()} active={"heute" as DTab} onPick={dorfTab} /> : undefined}>
             {tab === "build" && my && btab === "baubar" && <BuildList entries={buildEntries().filter((x) => x.state !== "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneBuildable} />}
@@ -4175,7 +4179,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         );
       })()}
       {larderOpen && larder && (
-        <Parchment title={t.goods.larder} later={t.close} onLater={() => setLarderOpen(false)}>
+        <Dock value={dock({ width: 900 })}><Parchment title={t.goods.larder} later={t.close} onLater={() => setLarderOpen(false)}>
           {at && <div className="mb-3 grid grid-cols-3 gap-3">{(["food", "health", "wealth"] as const).map((k) => (
             <div key={k} className="text-xs"><div className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span className="tabular-nums">{at[k]}</span></div>
               <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></div></div>
@@ -4200,7 +4204,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               );
             })()}
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {econNotice && !introOpen && !feast && (() => {
         const et = ECONOMY[lang], rm = seeds.find((x) => x.id === mine)?.realm ?? realm;
@@ -4243,7 +4247,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
       {(dupOf || renameOpen) && mySeed && (
-        <Parchment title={dupOf ? RENAME[lang].title : RENAME[lang].manualTitle} later={dupOf ? RENAME[lang].later : t.cancel} onLater={dupOf ? skipRename : closeRename}>
+        <Dock value={dupOf ? null : dock()}><Parchment title={dupOf ? RENAME[lang].title : RENAME[lang].manualTitle} later={dupOf ? RENAME[lang].later : t.cancel} onLater={dupOf ? skipRename : closeRename}>
           <div className="space-y-3 text-center text-ink">
             <p>{dupOf ? RENAME[lang].body(mySeed.name) : RENAME[lang].manualBody}</p>
             {renameDays > 0 && <p className="text-sm text-ink/70">{RENAME[lang].cooldown(renameDays)}</p>}
@@ -4254,33 +4258,33 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             {renameErr && <p className="text-sm text-destructive">{renameErr}</p>}
             <Button disabled={renameBusy || renameDays > 0} onClick={() => void saveRename()}>{RENAME[lang].save}</Button>
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {imprint && (
-        <Parchment title={t.imprint.title} later={t.close} onLater={() => setImprint(false)}>
+        <Dock value={dock()}><Parchment title={t.imprint.title} later={t.close} onLater={() => setImprint(false)}>
           <div className="space-y-3 text-center text-ink">
             <div>Stephan Dörner<br />Bornholmer Str. 89<br />10439 Berlin</div>
             <div>{t.imprint.contact}: <a href="mailto:stephan.doerner@posteo.de" className="underline decoration-ink/30 underline-offset-2">stephan.doerner@posteo.de</a></div>
             <p className="text-sm italic text-ink/80">{t.imprint.note}</p>
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {supportOpen && (
-        <Parchment title={SUPPORT[lang].title} later={t.cancel} onLater={() => { setSupportOpen(false); void loadSupport(); }}>
+        <Dock value={dock()}><Parchment title={SUPPORT[lang].title} later={t.cancel} onLater={() => { setSupportOpen(false); void loadSupport(); }}>
           <SupportBox lang={lang} seedId={home?.id ?? null} owned={home ? support.get(home.id) ?? new Set() : new Set()} signedIn={!!userId} hasDog={!!home && (support.get(home.id)?.has("dog") || (home.name === "Roggenfeld" && /id-preview|localhost|lovableproject/.test(location.hostname)))} dogName={home ? dogNames.get(home.id) ?? "" : ""} onDogName={async (n) => { if (!home) return false; const { error } = await supabase.from("village_dogs").upsert({ seed_id: home.id, name: n, updated_at: new Date().toISOString() }); if (!error) setDogNames((m) => new Map(m).set(home.id, n)); return !error; }} />
-        </Parchment>
+        </Parchment></Dock>
       )}
       {bugOpen && userId && (
-        <Parchment title={BUGS[lang].button} later={t.cancel} onLater={() => setBugOpen(false)}>
+        <Dock value={dock()}><Parchment title={BUGS[lang].button} later={t.cancel} onLater={() => setBugOpen(false)}>
           <BugReport lang={lang} userId={userId} context={{ realm, lang, town: home?.name ?? null, url: typeof location !== "undefined" ? location.href : "", ua: typeof navigator !== "undefined" ? navigator.userAgent : "", screen: typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}` : "" }} onClose={() => setBugOpen(false)} />
-        </Parchment>
+        </Parchment></Dock>
       )}
       {inviteOpen && home && (() => {
         const ok = clock() - Date.parse(home.created_at) >= 24 * 3600e3 && !!inviteCode;
         const link = inviteCode ? `https://samenland.app/?ref=${inviteCode}` : "";
         const n = claims.filter((c) => c.seed_id === home.id && c.quest.startsWith("ref:")).length;
         return (
-          <Parchment image={ART["surveyor"]} title={t.invite.title} later={t.cancel} onLater={() => setInviteOpen(false)}>
+          <Dock value={dock()}><Parchment image={ART["surveyor"]} title={t.invite.title} later={t.cancel} onLater={() => setInviteOpen(false)}>
             {ok ? (<>
               <p className="mt-2 text-center text-sm leading-snug">{t.invite.body}</p>
               <Input className="mt-3 text-xs" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
@@ -4311,7 +4315,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               })()}
               {n > 0 && <p className="mt-2 text-center text-xs text-muted-foreground">{t.invite.count(n)}</p>}
             </>) : <p className="mt-2 text-center text-sm">{t.invite.locked}</p>}
-          </Parchment>
+          </Parchment></Dock>
         );
       })()}
       {quitOpen && home && (
@@ -4361,14 +4365,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {charterOpen && my && <CharterDialog t={t} my={my} now={now} pick={charterPick} setPick={setCharterPick} later={later} seal={sealCharter} />}
 
       {profile && (
-        <TownProfile t={t} lang={lang} town={seeds.find((x) => x.id === profile.id) ?? profile} me={my ?? null} seeds={seeds} now={clock()} seenDays={seenDays[profile.id] ?? null} onClose={() => setProfile(null)} onLook={() => { glideTo(profile.x, profile.y, LOOK_TOWN); setProfile(null); }} />
+        <Dock value={dock()}><TownProfile t={t} lang={lang} town={seeds.find((x) => x.id === profile.id) ?? profile} me={my ?? null} seeds={seeds} now={clock()} seenDays={seenDays[profile.id] ?? null} onClose={() => setProfile(null)} onLook={() => { glideTo(profile.x, profile.y, LOOK_TOWN); setProfile(null); }} /></Dock>
       )}
       {rollOpen && my && myTown && (
-        <VillageRoll t={t} lang={lang} town={myTown} hue={my.hue} character={<><CharacterDetails seed={my} lang={lang} /><div className="mt-2"><Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} /></div>{guestbook}</>} onClose={() => setRollOpen(false)} onPick={(p) => {
+        <Dock value={dock({ dorf: "leute" })}><VillageRoll t={t} lang={lang} town={myTown} hue={my.hue} character={<><CharacterDetails seed={my} lang={lang} /><div className="mt-2"><Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} /></div>{guestbook}</>} onClose={() => setRollOpen(false)} onPick={(p) => {
           setRollOpen(false);
           const z = lookPerson(p);
           setMsg(z.visible ? null : `${p.first} ${z.act === "sleep" || z.act === "home" || z.act === "sick" ? t.roll.home : t.roll.inside}`);
-        }} />
+        }} /></Dock>
       )}
       {labOpen && <FigureLab onClose={() => setLabOpen(false)} />}
       <Tavern t={t} open={tavernOpen} onClose={() => { setTavernOpen(false); setDmPeer(null); }} peer={dmPeer} userId={userId} my={my} seeds={seeds} realm={realm} lang={lang} onUnread={setChatUnread} overview={ui2} pickText={UI2[lang].tavPick} />
@@ -4588,7 +4592,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
       {chronOpen && chron && my && (
-        <Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
+        <Dock value={chron.manual ? dock({ dorf: "chronik" }) : null}><Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
           {!chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.away(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.recent(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {!chron.manual && <p className="mt-3 text-center font-display text-xl leading-snug text-ink">{scribe === undefined ? <span className="animate-pulse text-ink/60">{t.chron.writing}</span> : scribe ?? addr(t.chron.greet)}</p>}
@@ -4606,7 +4610,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               ))}
             </ul>
           )}
-        </Parchment>
+        </Parchment></Dock>
       )}
 
       {my && owner && !walk && saplingsOwed(my.decisions ?? [], plantings.filter((p) => p.seed_id === my.id)).length > 0 && (

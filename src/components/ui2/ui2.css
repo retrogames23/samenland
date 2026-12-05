@@ -1,4 +1,4 @@
-/* UI 2 — frozen design system (Designrunde 2, 2026-12-05). Everything is scoped under .ui2, the production HUD is untouched. */
+/* UI 2 — design system (Designrunde 2, 2026-12-05; surface restyled as "Stil A · Pergament und Tinte" on 2026-12-06, see the last block). Everything is scoped under .ui2, the production HUD is untouched. */
 .ui2 {
   --u-bg: #f3e9d2; --u-card: #fbf6e9; --u-line: #d9c9a8; --u-wood: #47301f; --u-ink: #2a2018; --u-mut: #665747;
   --u-green: #3f6a2e; --u-green-bg: #e3ecd4; --u-brass: #7e560c; --u-brass-bg: #f4e3b5;
@@ -158,3 +158,56 @@
 .ui2 .text-\[11px\], .ui2 .text-\[10px\] { font-size: 12px; }
 /* the village's own crest (per character) needs no brass tile behind it */
 .ui2 .u-crest.u-crest-own { background: none; }
+
+/* ───────────────────────────── Stil A · Pergament und Tinte (Entscheidung Stephan, 06.12.2026) ─────────────────────────────
+   Less polished, cosier: stained parchment instead of flat tiles, ink lines instead of boxes in boxes, square corners,
+   register tabs, a wooden rail, notched bars. Layout, navigation and sizes are unchanged. */
+.ui2 { --u-bg: #ecdcb4; --u-card: #f3e6c4; --u-line: rgba(107, 74, 43, 0.55); --u-ink-line: #6b4a2b; --u-track: rgba(107, 74, 43, 0.16); --u-brass-bg: #f1e3bd;
+  --u-paper: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJuIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjgiIG51bU9jdGF2ZXM9IjIiIHNlZWQ9IjkiLz48ZmVDb2xvck1hdHJpeCB2YWx1ZXM9IjAgMCAwIDAgLjM1ICAwIDAgMCAwIC4yNCAgMCAwIDAgMCAuMTAgIDAgMCAwIC41NSAtLjI4Ii8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbHRlcj0idXJsKCNuKSIvPjwvc3ZnPg=='), url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIj48ZmlsdGVyIGlkPSJuIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjAzNSAuOSIgbnVtT2N0YXZlcz0iMyIgc2VlZD0iNCIvPjxmZUNvbG9yTWF0cml4IHZhbHVlcz0iMCAwIDAgMCAuNDIgIDAgMCAwIDAgLjMwICAwIDAgMCAwIC4xNCAgMCAwIDAgLjIyIDAiLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgZmlsdGVyPSJ1cmwoI24pIi8+PC9zdmc+'), radial-gradient(ellipse at 18% 12%, rgba(170, 128, 70, 0.30), transparent 46%), radial-gradient(ellipse at 88% 85%, rgba(160, 115, 60, 0.36), transparent 52%), #ecdcb4;
+  --u-shadow: 0 10px 26px rgba(15, 9, 4, 0.5), inset 0 0 34px rgba(140, 98, 48, 0.42); }
+.ui2 :focus-visible { outline: 2px solid #a9792a; outline-offset: 2px; }
+.ui2.u-top, .ui2.u-panel { background: var(--u-paper); border: 1.5px solid var(--u-ink-line); border-radius: 5px; box-shadow: var(--u-shadow); }
+.ui2.u-nav { background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJuIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjkgLjAxMiIgbnVtT2N0YXZlcz0iNCIgc2VlZD0iNyIvPjxmZUNvbG9yTWF0cml4IHZhbHVlcz0iMCAwIDAgMCAuMTAgIDAgMCAwIDAgLjA2ICAwIDAgMCAwIC4wMiAgMCAwIDAgLjc1IC0uMTIiLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgZmlsdGVyPSJ1cmwoI24pIi8+PC9zdmc+'), linear-gradient(90deg, #3a2414, #5a3a20 45%, #3d2716); border: 1.5px solid #24160b; border-radius: 5px; box-shadow: 0 8px 20px rgba(15, 9, 4, 0.5), inset 0 0 0 1px rgba(255, 220, 160, 0.1); }
+.ui2 .u-navbtn { border-radius: 3px; }
+.ui2 .u-navbtn[aria-pressed="true"] { background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIj48ZmlsdGVyIGlkPSJuIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjAzNSAuOSIgbnVtT2N0YXZlcz0iMyIgc2VlZD0iNCIvPjxmZUNvbG9yTWF0cml4IHZhbHVlcz0iMCAwIDAgMCAuNDIgIDAgMCAwIDAgLjMwICAwIDAgMCAwIC4xNCAgMCAwIDAgLjIyIDAiLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgZmlsdGVyPSJ1cmwoI24pIi8+PC9zdmc+'), #ecdcb4; box-shadow: inset 0 0 10px rgba(140, 98, 48, 0.5), 0 1px 0 #1c1008; }
+.ui2 .u-navdot { border-color: #3a2414; }
+.ui2 .u-phead { border-bottom: 0; padding-bottom: 0; }
+.ui2 .u-grip { background: rgba(107, 74, 43, 0.45); }
+.ui2 .u-close { border-radius: 4px; color: var(--u-wood); }
+.ui2 .u-iconbtn, .ui2 .u-btn { border: 1.5px solid var(--u-ink-line); border-radius: 4px; background: rgba(255, 246, 220, 0.4); }
+.ui2 .u-btn[data-kind="primary"] { background: var(--u-green); border-color: #2c4c20; }
+.ui2 .u-btn[data-kind="ghost"] { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+/* register tabs */
+.ui2 .u-tabs { background: none; padding: 0; gap: 2px; border-radius: 0; border-bottom: 1.5px solid var(--u-ink-line); }
+.ui2 .u-tab { border: 1.5px solid transparent; border-bottom: 0; border-radius: 5px 5px 0 0; position: relative; top: 1.5px; }
+.ui2 .u-tab[aria-pressed="true"] { background: #f3e6c4; border-color: var(--u-ink-line); }
+/* sections: ink lines, no boxes */
+.ui2 .u-card { background: none; border: 0; border-top: 1px solid var(--u-line); border-radius: 0; padding: 12px 2px 4px; }
+.ui2 .u-pbody > .u-card:first-child, .ui2 .u-pbody > .u-grid:first-child > .u-card { border-top: 0; padding-top: 4px; }
+.ui2 .u-h { font-family: var(--u-disp); font-variant: small-caps; text-transform: none; letter-spacing: 0.06em; font-size: 16px; font-weight: 650; color: var(--u-wood); }
+.ui2 .u-ct { margin: 0 0 6px; font-family: var(--u-disp); font-weight: 650; font-size: 20px; color: var(--u-wood); }
+.ui2 .u-kv { border-top: 1px dashed var(--u-line); }
+.ui2 .u-track { height: 9px; border: 1px solid var(--u-ink-line); border-radius: 2px; position: relative; }
+.ui2 .u-fill { border-radius: 0; }
+.ui2 .u-track::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(40, 25, 10, 0.22) 9px 10px); pointer-events: none; }
+.ui2 .u-pill, .ui2 .u-chip { border-radius: 3px; border-color: var(--u-ink-line); background: rgba(255, 246, 220, 0.4); }
+.ui2 .u-chip[aria-pressed="true"] { background: var(--u-wood); border-color: var(--u-wood); }
+.ui2 .u-hint, .ui2 .u-empty, .ui2 .u-short { border-radius: 4px; background: rgba(255, 246, 220, 0.35); }
+.ui2 .u-warn { border-radius: 3px; }
+.ui2 .u-crest { border-radius: 4px; }
+/* lists: rows on the page, separated by a dashed line */
+.ui2 .u-list { gap: 0; }
+.ui2 .u-brow { background: none; border: 0; border-bottom: 1px dashed var(--u-line); border-radius: 0; padding: 7px 2px; }
+.ui2 .u-brow[data-sel="true"] { box-shadow: none; background: rgba(255, 246, 220, 0.55); border-bottom-style: solid; border-color: var(--u-green); }
+.ui2 .u-thumb, .ui2 .u-dimg { border-radius: 4px; background: rgba(107, 74, 43, 0.12); }
+.ui2 .u-detail { background: rgba(255, 246, 220, 0.4); border: 1px solid var(--u-line); border-radius: 4px; }
+/* existing blocks inside UI 2 windows follow */
+.ui2 .u-legacy .rounded-md.border, .ui2 .u-legacy .rounded.border { background: rgba(255, 246, 220, 0.35); border-color: var(--u-line); border-radius: 4px; }
+.ui2 .u-legacy button.rounded-md, .ui2 .u-legacy button.rounded, .ui2 .u-legacy a.rounded-md { border-radius: 4px; }
+.ui2 .u-docked { display: flex; flex-direction: column; gap: 8px; }
+.ui2 .u-docked h2.u-ct + .mx-auto { display: none; }
+.ui2 .u-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 10px; border-top: 1px solid var(--u-line); }
+/* sheets in the middle (decisions, guide, feasts) while UI 2 is on: same type, same corners, no script headings */
+.ui2-on .font-display { font-family: "Fraunces", Georgia, "Noto Naskh Arabic", "Noto Sans Devanagari", serif; font-weight: 600; letter-spacing: 0; }
+.ui2-on .parchment h2.font-display { font-size: 28px; }
+.ui2-on .parchment button.font-display { font-size: 16px; font-weight: 700; font-family: "Nunito Sans", "Nunito", system-ui, sans-serif; }
