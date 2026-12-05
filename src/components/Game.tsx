@@ -105,7 +105,7 @@ import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, 
 import { ECONOMY } from "@/game/lang/economy-guide";
 import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
-import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, kontorChoiceBudget, type KontorChoice as KontorChoiceKind, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
+import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, kontorChoiceBudget, type KontorChoice as KontorChoiceKind, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, civicPayMax, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
 import { stiftAttempt, useStiftung } from "@/components/hooks/useStiftung";
 import { StiftungCard } from "@/components/hud/StiftungCard";
@@ -3044,13 +3044,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                             </div>
                           )) : phase === "funding" ? (() => {
                             const amount = Math.floor(+civicRate || 0), ok = amount >= 1 && amount <= rest && amount <= cash;
+                            // the most that can be paid right now and why (chest or open rest) — said in words, with a button that fills it in
+                            const most = civicPayMax(rest, cash);
                             return (
                               <div className="mt-1 space-y-1">
                                 <div className="h-1.5 overflow-hidden rounded bg-ink/15"><div className="h-full bg-brass" style={{ width: `${(100 * paid) / Math.max(1, total)}%` }} /></div>
                                 <div className="text-muted-foreground">{ct.paid(t.taler(paid), t.taler(total))}</div>
                                 {kontorUi}
+                                <div className="text-muted-foreground">{ct.payHow} {ct.payThen(CIVIC[stage].days)}</div>
+                                <div>{most.by === "none" ? ct.payMax.none : ct.payMax[most.by](t.taler(most.max))}</div>
                                 <div className="flex flex-wrap items-center gap-1">
                                   <Input type="number" inputMode="numeric" className="h-7 min-w-[7rem] flex-1 text-xs" min={1} max={Math.min(rest, Math.max(0, cash))} placeholder={ct.rate} aria-label={ct.rate} value={civicRate} onChange={(e) => setCivicRate(e.target.value.replace(/[^0-9]/g, ""))} />
+                                  <Button size="sm" variant="outline" className="h-7" disabled={most.max < 1 || amount === most.max} onClick={() => setCivicRate(String(most.max))}>{ct.maxBtn}</Button>
                                   <Button size="sm" className="h-7" disabled={!ok} onClick={() => void civicPay(stage, amount)}>{ct.pay(t.taler(ok ? amount : 0))}</Button>
                                 </div>
                                 {raiseUi}
