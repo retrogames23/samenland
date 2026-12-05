@@ -61,7 +61,7 @@ export function VillageRoll({ t, lang = "de", town, hue, character, onPick, onCl
       )}
       {character && <div className="mt-3 border-y border-border py-3">{character}</div>}
       <div className="sticky top-0 z-10 -mx-2 mt-3 flex flex-wrap gap-2 bg-parchment px-2 py-2 pe-12 shadow-[0_6px_6px_-6px_hsl(0_0%_0%/0.25)]">
-        <Input className="h-8 min-w-0 flex-1" placeholder={t.roll.search} value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input className="h-8 min-w-0 flex-1 max-sm:basis-full" placeholder={t.roll.search} value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label={t.roll.job} className="h-8 rounded-md border border-border bg-card px-2 text-sm" value={job} onChange={(e) => setJob(e.target.value)}>
           <option value="">{t.roll.allJobs}</option>
           {jobs.map((j) => <option key={j} value={j}>{t.job[j]?.[1] ?? j}</option>)}

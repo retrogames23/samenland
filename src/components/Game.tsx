@@ -36,6 +36,7 @@ import { inspectAt, ensembleOver, paintedKind, type Inspect } from "@/game/inspe
 import { larderOf, storedAt, chainOf, boonsOf, type Ware } from "@/game/goods";
 import { WareIcon } from "@/components/hud/WareIcon";
 import { JoyRing } from "@/components/hud/JoyRing";
+import { closeTopEscapeLayer, escapeFromField } from "@/components/escape-layers";
 import { Maximize2, Minimize2, Volume2, VolumeX, Hammer, Bell, Signpost as SignIcon, Map as MapIcon, Sprout, Settings, Plus, Minus, Home, Crown, X, LogIn, Footprints } from "lucide-react";
 import { Panel, WoodButton } from "@/components/hud/Panel";
 import { Parchment, WaxSeal, buzz } from "@/components/hud/Parchment";
@@ -1481,7 +1482,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const typing = (e: KeyboardEvent) => { const el = e.target as HTMLElement | null; return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable); };
     const onKeyDown = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // form fields keep every key, except Escape: it closes the topmost window from inside a field too (escape-layers.ts)
+      if (typing(e) && !escapeFromField(e)) return;
       if (!KEYMAP[k]) { hotkey.current(e); return; }
       e.preventDefault(); keys.add(k);
     };
@@ -2737,12 +2740,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   const [moreOpen, setMoreOpen] = useState(false);
   const pick = (k: Tab) => setTab(tab === k ? null : k);
+  // one rule for the floating windows (F8): the settings menu never shares the screen with a side window (drawer,
+  // person or place card) — whichever opens last closes the other
+  useEffect(() => { if (tab || who || place) setSettings(false); }, [tab, who, place]);
   // desktop hotkeys (read fresh every render via the ref; the key listener lives in the canvas effect and skips form fields)
   const overview = useRef<number | null>(null);
   hotkey.current = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase(), done = () => e.preventDefault();
     if (k === "escape") {
       // 1. topmost window, 2. mode / placement / inspection, 3. stroll
+      // windows that registered themselves (every Parchment, account dialogs, Stube): one per press, the newest first
+      if (closeTopEscapeLayer()) return;
+      if (stube) return; // the Stube closes itself with its own listener; nothing below it may close with the same press
       if (labOpen) return setLabOpen(false);
       if (supportOpen) return setSupportOpen(false);
       if (bugOpen) return setBugOpen(false);
@@ -3698,15 +3707,22 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {/* top bar. What it shows depends on the bar's own width (container queries, @[…]:), not on the window: when it
           gets tight the least important parts drop out one by one — big attribute bars, chest limit, date, daily tax,
           resident count — instead of wrapping into several lines or squeezing the village name and the buttons. */}
-      <div ref={barRef} className="@container pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]">
-        <Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5">
+      <div ref={barRef} className="@container pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+        <Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5 @max-[30rem]:flex-wrap @max-[30rem]:gap-y-0.5">
           {my && <CharacterBadge seed={my} lang={lang} />}
-          <div className="min-w-0 shrink @[44rem]:min-w-[5.5rem]">
-            <div title={my ? TOWN_CHARACTER[lang].land[wayOf(my)] : undefined} className="-my-[0.34em] truncate py-[0.34em] ps-0.5 pe-1 font-display text-lg leading-none text-wood md:pe-3 md:text-2xl">{my ? my.name : "Samenland"}{my && <span className="ms-1.5 hidden text-sm text-muted-foreground sm:inline md:text-base">{onIsland(lang, realm)}</span>}</div>
-            {my && <div className="truncate ps-0.5 text-[10px] leading-tight text-muted-foreground sm:hidden">{onIsland(lang, realm)}</div>}
-            <div className="hidden truncate text-xs text-muted-foreground sm:block">
-              {my && myStats ? `${CHAR_ICON[wayOf(my)]} ${TOWN_CHARACTER[lang].names[wayOf(my)]}${myCharter ? ` · ${PATH_ICON[myCharter]} ${t.charter.paths[myCharter]![0]}` : ""} · ${t.stages[myRank]}${rankHint ? ` · ${rankHint}` : ""} · ${myStats.buildings} ${t.buildings}` : t.taglineShort}
-            </div>
+          {/* F2: on a phone-wide bar the fixed parts (chest, wood, stone, bars, four buttons) alone fill the row and left the
+              name one letter. Below 30rem the name takes the first row to itself and the rest wraps below it. */}
+          <div className="min-w-0 shrink @max-[30rem]:grow @max-[30rem]:basis-[calc(100%-2.5rem)] @[44rem]:min-w-[5.5rem]">
+            <div title={my ? TOWN_CHARACTER[lang].land[wayOf(my)] : undefined} className="-my-[0.34em] truncate py-[0.34em] ps-0.5 pe-1 font-display text-lg leading-none text-wood md:pe-3 md:text-2xl">{my ? my.name : "Samenland"}{my && <span className="ms-1.5 hidden text-sm text-muted-foreground @max-[30rem]:inline sm:inline md:text-base">{onIsland(lang, realm)}</span>}</div>
+            {my && <div className="truncate ps-0.5 text-[10px] leading-tight text-muted-foreground @max-[30rem]:hidden sm:hidden">{onIsland(lang, realm)}</div>}
+            {/* F9: when the row is full this line is the only part that gives way. It used to lose its end — rank, the way to
+                the next rank, buildings. Now the landscape and charter names shorten first (they are also behind the crest)
+                and the rank part stays; the full line is in the tooltip. */}
+            {(() => { const lead = my && myStats ? `${CHAR_ICON[wayOf(my)]} ${TOWN_CHARACTER[lang].names[wayOf(my)]}${myCharter ? ` · ${PATH_ICON[myCharter]} ${t.charter.paths[myCharter]![0]}` : ""}` : null, rest = my && myStats ? ` · ${t.stages[myRank]}${rankHint ? ` · ${rankHint}` : ""} · ${myStats.buildings} ${t.buildings}` : "";
+              return (
+            <div data-testid="bar-subline" title={lead ? lead + rest : undefined} className="hidden min-w-0 overflow-hidden text-xs text-muted-foreground sm:flex">
+              {lead ? <><span className="min-w-0 truncate">{lead}</span><span className="shrink-0 whitespace-pre">{rest}</span></> : <span className="truncate">{t.taglineShort}</span>}
+            </div>); })()}
           </div>
           {my && at ? (
             <>
@@ -3740,12 +3756,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </button>
               {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="@[86rem]:hidden" />}
               <div className="hidden shrink-0 gap-3 @[86rem]:flex">
+                {/* F1: on a wide bar the three big bars are the way into the larder, like the small ones on a narrow bar */}
+                <button type="button" data-testid="larder-wide" title={t.goods.larder} onClick={() => setLarderOpen(true)} className="pointer-events-auto -mx-1 flex gap-3 rounded px-1 text-start hover:bg-muted">
                 {(["food", "health", "wealth"] as const).map((k) => (
-                  <div key={k} className="w-24 text-xs" title={k === "food" && larder ? t.goods.food(larder.food, residents) : undefined}>
-                    <div className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></div>
-                    <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></div>
-                  </div>
+                  <span key={k} className="block w-24 text-xs" title={k === "food" && larder ? t.goods.food(larder.food, residents) : undefined}>
+                    <span className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></span>
+                    <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></span>
+                  </span>
                 ))}
+                </button>
                 {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} />}
               </div>
             </>
@@ -3770,7 +3789,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <button type="button" aria-label={t.guide.menu} title={t.guide.menu} onClick={() => setGuideOpen(true)} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:hidden">
               <BookOpen className="h-4 w-4" />
             </button>
-            <button type="button" aria-label={t.hud.settings} title={t.hud.settings} aria-expanded={settings} onClick={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
+            <button type="button" aria-label={t.hud.settings} title={t.hud.settings} aria-expanded={settings} onClick={() => { if (!settings) { setWho(null); setPlace(null); setTab(null); setMoreOpen(false); } setSettings(!settings); }} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
               <Settings className="h-4 w-4" />
             </button>
           </div>
@@ -3778,9 +3797,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         {deskOpen && isAdmin && realm === "lab" && <LabDesk lang={lang} onChange={() => tick((n) => n + 1)} onClose={() => setDeskOpen(false)} onTrigger={labTrigger} />}
         {settings && <div className="fixed inset-0 -z-10" aria-hidden onClick={() => setSettings(false)} />}
         {settings && (
-          <Panel className="absolute end-0 top-full mt-2 w-64" inner="space-y-2 p-3 text-sm">
+          <Panel className="absolute end-0 top-full mt-2 w-64" inner="space-y-2 px-3 pb-3 text-sm overflow-y-auto overscroll-contain max-h-[calc(100dvh-var(--bar-h,6rem)-var(--dock-bottom)-5rem)] md:max-h-[calc(100dvh-var(--bar-h,6rem)-14.5rem)]">
             {/* its own close button: tapping the gear again also closes the menu, but not everyone finds that */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="sticky top-0 z-10 -mx-3 flex items-center justify-between gap-2 bg-card px-3 pb-1 pt-3">
               <span className="font-display text-sm text-foreground">{t.hud.settings}</span>
               <button type="button" data-testid="settings-close" aria-label={t.hud.close} title={t.hud.close} onClick={() => setSettings(false)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
             </div>
@@ -3890,8 +3909,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>
       {tab && (
         <div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[calc(var(--dock-bottom)+4.5rem)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[calc(max(0.75rem,env(safe-area-inset-left))+5rem)] rtl:md:left-auto rtl:md:right-[calc(max(0.75rem,env(safe-area-inset-right))+5rem)] md:top-[var(--bar-h,6rem)] md:w-72" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
-          <div className="pointer-events-auto fixed inset-0 -z-10 md:hidden" aria-hidden onClick={() => pick(tab)} />
-          <div {...sheetSwipe(() => pick(tab))}><Panel className="flex flex-col max-h-[min(70dvh,calc(100dvh-var(--dock-bottom)-11rem))] md:max-h-[calc(100dvh-var(--bar-h,6rem)-2.5rem)] max-md:rounded-t-2xl" inner="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere] overscroll-contain pb-6">{drawer}</Panel></div>
+          {/* F3: the tap catcher covers the map only — not the top bar and not the bottom rail, so a tap on another
+              navigation target reaches it at once instead of merely closing this sheet */}
+          <div data-testid="sheet-catcher" className="pointer-events-auto fixed inset-x-0 -z-10 md:hidden" style={{ top: barH, bottom: "calc(var(--dock-bottom) + 4rem)" }} aria-hidden onClick={() => pick(tab)} />
+          <div {...sheetSwipe(() => pick(tab))}>{/* F4: key — every tab gets its own scroll box, starting at the top */}<Panel key={tab} className="flex flex-col max-h-[min(70dvh,calc(100dvh-var(--dock-bottom)-11rem))] md:max-h-[calc(100dvh-var(--bar-h,6rem)-2.5rem)] max-md:rounded-t-2xl" inner="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere] overscroll-contain pb-6">{drawer}</Panel></div>
         </div>
       )}
 
