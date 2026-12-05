@@ -2879,7 +2879,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (purchases.some((p) => p.seed_id === my.id && p.item === STEINGRUBE)) bought.push({ id: STEINGRUBE, name: kinds["quarry"] ?? STEINGRUBE, img: spriteUrl("quarry") || undefined, onShow: siteOf("quarry") });
     const special = new Set<string>([...Object.values(SPECIAL_KIND), ...sites.map(([, v]) => v.kind)]);
     const tt = townTiles(my, seeds, slow);
-    const grown: StockRow[] = [...tt.byKind].filter(([k]) => !FLAT.has(k) && k !== "hay" && !special.has(k)).sort((a, b) => b[1].length - a[1].length)
+    const grown: StockRow[] = [...tt.byKind].filter(([k]) => !FLAT.has(k) && k !== "hay" && !special.has(k) && !!kinds[k]).sort((a, b) => b[1].length - a[1].length)
       .map(([k, tiles]) => ({ id: k, name: `${kinds[k] ?? k}${tiles.length > 1 ? ` ×${tiles.length}` : ""}`, onShow: show(tiles[0]![0], tiles[0]![1]) }));
     // Ausbaustufen, Brunnen, Gemeindebauten, Prestigebauten: the same purchase rows the build blocks read
     const paid = purchases.filter((p) => p.seed_id === my.id).map((p) => p.item), works: StockRow[] = [];
@@ -4062,7 +4062,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {ui2 && area === "dorf" && my && at && (
         <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
-          <DorfPanel
+          <div data-testid="sheet-catcher-dorf" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setArea(null)} />
+          <DorfPanel swipe={sheetSwipe(() => setArea(null))}
             lang={lang} name={my.name} stages={t.stages} rank={myRank} rankHint={rankHint}
             bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
@@ -4433,7 +4434,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
 
-      {heraldBtn && my && (
+      {heraldBtn && my && !(ui2 && (tab || area)) && (/* UI 2: not on top of an open window */
         <div className="absolute inset-x-0 z-30 max-md:mt-12 flex justify-center pointer-events-none" style={{ top: barH + 8 }}>
           <WoodButton label={HERALD[lang].button} onClick={() => { const hs = heraldSpots.get(my.id); if (hs) { cam.current.x = hs.x; cam.current.y = hs.y - 6; } openHerald(); }} className="pointer-events-auto h-10 px-3 animate-in fade-in"><span className="text-sm font-semibold">📜 {HERALD[lang].button}</span></WoodButton>
         </div>

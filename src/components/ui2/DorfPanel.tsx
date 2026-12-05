@@ -12,12 +12,12 @@ export function DorfPanel(p: {
   residents: number; cash: number; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
   tabs: { k: string; label: string }[]; larder?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
   tab: "lage" | "bauten"; onTab: (t: never) => void; stock: ReactNode;
-  closeLabel: string; onClose: () => void;
+  closeLabel: string; onClose: () => void; swipe?: Parameters<typeof Panel>[0]["swipe"];
 }) {
   const u = UI2[p.lang];
   const next = p.stages[p.rank + 1];
   return (
-    <Panel title={u.dorf} sub={p.name} width={900} onClose={p.onClose} closeLabel={p.closeLabel}
+    <Panel title={u.dorf} sub={p.name} width={900} onClose={p.onClose} closeLabel={p.closeLabel} swipe={p.swipe}
       tabs={<Tabs items={p.tabs} active={p.tab as string} onPick={p.onTab as (k: string) => void} />}>
       {p.tab === "bauten" ? p.stock : (<>
       <Card>
@@ -51,7 +51,7 @@ export function DorfPanel(p: {
           <div className="u-row" style={{ justifyContent: "space-between", marginBottom: 4 }}><span>{u.chest}</span><b>{p.fmt(Math.max(0, p.cash))} / {p.money(p.cap)}</b></div>
           <Bar value={Math.max(0, p.cash)} max={p.cap} tone={p.cash >= p.cap ? "rust" : "green"} />
           <div style={{ marginTop: 8 }}>
-            <KV label={u.chest}>{u.chestRoom(p.money(Math.max(0, p.cap - Math.max(0, p.cash))))}</KV>
+            <KV label={u.room}>{u.chestRoom(p.money(Math.max(0, p.cap - Math.max(0, p.cash))))}</KV>
             <KV label={u.tax}>{u.perDay(p.fmt(p.daily))}</KV>
           </div>
           {p.resources && <div style={{ marginTop: 8 }}>{p.resources}</div>}

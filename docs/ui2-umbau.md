@@ -18,7 +18,7 @@ Branch `claude/ui2-grundstruktur`, PR #124 (Entwurf). Kein Merge und kein Publis
 | 4 | Welt: Übersicht, Orte, Handel & Wege, Gipfelbuch, Fürstenhof | fertig (Orte und Handel & Wege zeigen die bestehenden Inhalte im neuen Fenster) |
 | 5 | Taverne: Gesprächsübersicht, gelesen erst beim Öffnen eines Gesprächs | fertig |
 | 6 | Einstellungen in Gruppen, Anleitung mit Kapiteln, Dorf › Heute/Leute/Chronik, Übersetzungen, Bestandsliste vollständig, Wischen und Tipp daneben | fertig |
-| 7 | Eine Abnahme im echten Spiel (Desktop, Tablet hoch/quer, Smartphone), Fehler gebündelt beheben | offen – braucht eine Umgebung mit diesem Stand und Datenbank (Entscheidung Stephan) |
+| 7 | Eine Abnahme im echten Spiel (Desktop, Tablet hoch/quer, Smartphone), Fehler gebündelt beheben | durchgeführt am 05.12.2026 in der Lovable-Vorschau (Branch dort eingestellt), Dorf Roggenfeld nur lesend; Fehler gebündelt behoben |
 
 ## Wie es verdrahtet ist
 - `Game.tsx`: Zustand `ui2` und `area`. Alte Leiste und alter Kopfbalken rendern nur ohne Schalter. Mit Schalter: `TopBar`, `Nav`, `DorfPanel`; ein geöffneter Reiter (`tab`) zeigt den bestehenden Inhalt (`drawer`) im neuen Fenster (`.u-legacy`), bis er eine eigene Ansicht hat.
@@ -46,3 +46,8 @@ Branch `claude/ui2-grundstruktur`, PR #124 (Entwurf). Kein Merge und kein Publis
 
 ## Prüfungen je Paket
 `npx tsc --noEmit -p tsconfig.json`, `npx vite build`, `npx vitest run src/components`. Lokal ansehen: `npx vite dev --port 8097 --host 127.0.0.1`, dann `/?ui=2` (ohne Datenbank nur Gastansicht).
+
+## Abnahme 05.12.2026 (Lovable-Vorschau, Stand 442dd54, 1440×900, 1024×768, 768×1024, 390×844)
+Gesehen mit echtem Dorf: Dorf (Lage, Heute, Bauten), Bauen (alle fünf Bereiche), Welt (alle fünf), Taverne (Übersicht, keine Lesemarke gesetzt), Einstellungen, Anleitung. Kein Gespräch geöffnet, nichts gebaut.
+Behoben: „Bote des Fürsten“ lag über offenen Fenstern; Art „fence“ ohne Namen in der Bestandsliste; Schreibschrift in bestehenden Blöcken; 11-px-Zeile im Baudetail; Reiter brachen mitten im Wort („Gipfelbuc-h“); Dorf-Fenster ohne Wischen/Tipp daneben; Tavernenhinweis schien auf dem Smartphone durch die Liste; doppeltes „Gemeindetruhe“ unter Wirtschaft.
+Nicht behoben (bestehendes Verhalten, nicht Teil von UI 2): Die Meldungsleiste unten („… ist Eurem Ruf gefolgt“) liegt über Fenstern, bis man sie schließt.

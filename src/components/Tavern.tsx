@@ -237,7 +237,7 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
           <div className="relative flex min-w-0 flex-1 flex-col">
             <div className="selectable min-h-0 flex-1 overflow-y-auto overflow-x-hidden break-words px-3 pb-2 pt-3 font-mono [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem)] text-[13px] leading-snug">
               {!userId && <div className="text-ink/60">{t.tavern.signIn}</div>}
-              {userId && waiting && <div className="text-ink/60">{pickText}</div>}
+              {userId && waiting && <div className={`text-ink/60 ${side ? "max-md:hidden" : ""}`}>{pickText}</div>}
               {userId && !waiting && !shown.length && <div className="text-ink/60">{chan === "tavern" ? t.tavern.empty : t.tavern.emptyLetter}</div>}
               {(waiting ? [] : shown).map((m) => (
                 <div key={m.id} className="break-words">

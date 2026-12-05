@@ -152,3 +152,7 @@
 .ui2 .u-legacy .text-muted-foreground { color: var(--u-mut); }
 .ui2 .u-legacy button.h-7, .ui2 .u-legacy button.h-8, .ui2 .u-legacy a.h-7 { height: auto; min-height: 44px; }
 @media (min-width: 1200px) and (pointer: fine) { .ui2 .u-legacy button.h-7, .ui2 .u-legacy button.h-8, .ui2 .u-legacy a.h-7 { min-height: 36px; } }
+/* acceptance fixes: tab labels break at syllables, no script face and nothing under 12 px inside UI 2 windows */
+.ui2 .u-tab { hyphens: auto; overflow-wrap: break-word; }
+.ui2 .u-legacy .font-display { font-family: var(--u-disp); }
+.ui2 .text-\[11px\], .ui2 .text-\[10px\] { font-size: 12px; }
