@@ -34,7 +34,7 @@ describe("UI 2 Grundstruktur", () => {
   });
   it("Dorf › Bauten and Bauen › Bestand show the same prepared list", () => {
     expect(game.match(/stockView/g)?.length).toBe(3); // one definition, two uses
-    expect(game).toContain('tab={dtab} onTab={setDtab} stock={stockView}');
+    expect(game).toContain("tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}");
     expect(game).toContain('btab === "bestand" && stockView');
   });
   it("Welt: roads, trade and signposts are shown under Handel & Wege, the towns register under Orte", () => {

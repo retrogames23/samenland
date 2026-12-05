@@ -10,15 +10,15 @@ export function DorfPanel(p: {
   bars: { label: string; have: number; want: number }[]; stalled?: { title: string; lines: string[]; action: { label: string; onClick: () => void } } | undefined;
   attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string };
   residents: number; cash: number; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
-  links: { label: string; onClick: () => void }[]; larder?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
-  tab: "lage" | "bauten"; onTab: (t: "lage" | "bauten") => void; stock: ReactNode;
+  tabs: { k: string; label: string }[]; larder?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
+  tab: "lage" | "bauten"; onTab: (t: never) => void; stock: ReactNode;
   closeLabel: string; onClose: () => void;
 }) {
   const u = UI2[p.lang];
   const next = p.stages[p.rank + 1];
   return (
     <Panel title={u.dorf} sub={p.name} width={900} onClose={p.onClose} closeLabel={p.closeLabel}
-      tabs={<Tabs items={[{ k: "lage" as const, label: u.lageTab }, { k: "bauten" as const, label: u.bauten }]} active={p.tab} onPick={p.onTab} />}>
+      tabs={<Tabs items={p.tabs} active={p.tab as string} onPick={p.onTab as (k: string) => void} />}>
       {p.tab === "bauten" ? p.stock : (<>
       <Card>
         <div className="u-row" style={{ flexWrap: "wrap", gap: "4px 14px", alignItems: "baseline" }}>
@@ -57,9 +57,6 @@ export function DorfPanel(p: {
           {p.resources && <div style={{ marginTop: 8 }}>{p.resources}</div>}
         </Card>
       </div>
-      <Card title={u.more}>
-        <div className="u-row" style={{ flexWrap: "wrap", gap: 8 }}>{p.links.map((l) => <Btn key={l.label} onClick={l.onClick}>{l.label}</Btn>)}</div>
-      </Card>
       </>)}
     </Panel>
   );

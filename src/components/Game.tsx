@@ -510,6 +510,16 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [wtab, setWtab] = useState<WTab>("uebersicht");
   const wsec = (g: WTab) => !ui2 || (tab === "towns" && wtab === g);
   const [dtab, setDtab] = useState<"lage" | "bauten">("lage");
+  type DTab = "lage" | "heute" | "bauten" | "leute" | "chronik";
+  // one row of Dorf tabs: Lage and Bauten are UI 2 views, Heute is the existing Zuwendung content in the new window, Leute and Chronik open their existing windows
+  const dorfTab = (k: DTab) => {
+    if (k === "lage" || k === "bauten") { setTab(null); setDtab(k); setArea("dorf"); }
+    else if (k === "heute") { setArea(null); setTab("rituals"); }
+    else if (k === "leute") setRollOpen(true);
+    else openChron();
+  };
+  const dorfTabs = (): { k: DTab; label: string }[] => [{ k: "lage", label: UI2[lang].lageTab }, { k: "heute", label: UI2[lang].today }, { k: "bauten", label: UI2[lang].bauten },
+    ...(owner && myTown ? [{ k: "leute" as const, label: UI2[lang].people }] : []), ...(owner ? [{ k: "chronik" as const, label: UI2[lang].chronicle }] : [])];
   useEffect(() => { const on = readUi2(); setUi2(on); if (on) ensureUi2Fonts(); }, []);
   useEffect(() => { if (tab) setArea(null); }, [tab]); // one window at a time: a drawer replaces the Dorf panel
   const [imprint, setImprint] = useState(false);
@@ -3898,6 +3908,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound && music} disabled={!sound} onClick={toggleMusic}>{!sound ? MUSIC[lang].muted : music ? MUSIC[lang].off : MUSIC[lang].on}</Button>
               <Button size="sm" variant="secondary" className="w-full max-md:hidden" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>{fs ? t.exitFullscreen : t.fullscreen}</Button>
             </>)}
+            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.spiel}</div>}
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               {t.hud.language}
               <select value={lang} aria-label={t.hud.language} onChange={(e) => switchLang(e.target.value as Lang)}
@@ -3932,16 +3943,20 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 ✉ {t.guide.notify.label}
               </label>
             )}
+            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.support}</div>}
             <Button asChild size="sm" variant="secondary" className="w-full"><a href={UKRAINE_URL[lang]} target="_blank" rel="noopener noreferrer" onClick={() => setSettings(false)}>🇺🇦 {SUPPORT[lang].ukraine}</a></Button>
             <Button size="sm" variant="secondary" className="w-full" onClick={() => { setSettings(false); if (userId) setSupportOpen(true); else setAuthOpen(true); }}>🌱 {SUPPORT[lang].button}</Button>
+            {ui2 && userId && home && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.dorf}</div>}
             {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setInviteOpen(true); setSettings(false); }}>✉ {t.invite.button}</Button>}
             {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={openRename}>✎ {RENAME[lang].change}</Button>}
             {userId && home && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setQuitOpen(true); setSettings(false); }}>{t.quit.button}</button>}
+            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.konto}</div>}
             {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("pw"); setSettings(false); }}>🔑 {t.account.changePw}</Button>}
             {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("mail"); setSettings(false); }}>✉ {t.account.changeMail}</Button>}
             {userId && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setDelOpen(true); setSettings(false); }}>{t.delAcc.button}</button>}
             {userId ? <Button size="sm" variant="secondary" className="w-full" onClick={() => { supabase.auth.signOut(); setSettings(false); }}>{t.signOut}</Button>
               : <Button size="sm" className="w-full" onClick={() => { setAuthOpen(true); setSettings(false); }}>{t.signIn}</Button>}
+            {ui2 && (isAdmin || userId) && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.hilfe}</div>}
             {isAdmin && <Button size="sm" variant="secondary" className="w-full" onClick={() => { const on = !ui2; writeUi2(on); setUi2(on); if (on) ensureUi2Fonts(); setArea(null); setSettings(false); }}>{UI2[lang].adminSwitch}{ui2 ? " ✓" : ""}</Button>}
             {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setBugOpen(true); setSettings(false); }}>📜 {BUGS[lang].button}</Button>}
             <div className="flex flex-wrap justify-center gap-x-2 gap-y-1 border-t border-border/60 pt-2 text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -4005,7 +4020,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>)}
       {ui2 && (
         <Nav
-          active={area === "dorf" ? "dorf" : tab === "build" || tab === "plant" ? "bauen" : tab === "towns" ? "welt" : tavernOpen ? "taverne" : null}
+          active={area === "dorf" || tab === "rituals" ? "dorf" : tab === "build" || tab === "plant" ? "bauen" : tab === "towns" || tab === "signs" ? "welt" : tavernOpen ? "taverne" : null}
           labels={{ dorf: UI2[lang].dorf, bauen: my ? t.hud.build : t.hud.plant, welt: UI2[lang].welt, taverne: t.tavern.menu }}
           dots={{ taverne: chatUnread > 0 }}
           style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}
@@ -4029,13 +4044,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
             residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             larder={{ label: t.goods.larder, onClick: () => setLarderOpen(true) }}
-            links={[
-              { label: `${UI2[lang].today} · ${t.hud.rituals}`, onClick: () => { setArea(null); pick("rituals"); } },
-              ...(owner && myTown ? [{ label: `${UI2[lang].people} · ${t.roll.menu}`, onClick: () => setRollOpen(true) }] : []),
-              ...(owner ? [{ label: t.chron.open, onClick: () => openChron() }] : []),
-              { label: t.guide.menu, onClick: () => setGuideOpen(true) },
-            ]}
-            tab={dtab} onTab={setDtab} stock={stockView}
+            tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
             closeLabel={t.hud.close} onClose={() => setArea(null)}
           />
         </div>
@@ -4043,9 +4052,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {tab && ui2 && (
         <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           {/* until Bauen and Welt have their own UI 2 views, the existing drawer content is shown inside the new window */}
-          <Panel2 key={tab} title={tab === "towns" ? UI2[lang].welt : tabs.find((x) => x.k === tab)?.label ?? ""} width={tab === "build" ? (btab === "baubar" ? 900 : 640) : tab === "towns" && my ? (wtab === "uebersicht" ? 900 : 640) : 560} onClose={() => setTab(null)} closeLabel={t.hud.close}
+          <Panel2 key={tab} title={tab === "towns" ? UI2[lang].welt : tab === "rituals" ? UI2[lang].dorf : tabs.find((x) => x.k === tab)?.label ?? ""} width={tab === "build" ? (btab === "baubar" ? 900 : 640) : tab === "towns" && my ? (wtab === "uebersicht" ? 900 : 640) : 560} onClose={() => setTab(null)} closeLabel={t.hud.close}
             tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: UI2[lang].bt[k] }))} active={btab} onPick={setBtab} />
-              : tab === "towns" && my ? <Tabs2 items={(["uebersicht", "orte", "handel", "gipfel", "hof"] as const).map((k) => ({ k, label: UI2[lang].wt[k] }))} active={wtab} onPick={setWtab} /> : undefined}>
+              : tab === "towns" && my ? <Tabs2 items={(["uebersicht", "orte", "handel", "gipfel", "hof"] as const).map((k) => ({ k, label: UI2[lang].wt[k] }))} active={wtab} onPick={setWtab} />
+              : tab === "rituals" && my ? <Tabs2 items={dorfTabs()} active={"heute" as DTab} onPick={dorfTab} /> : undefined}>
             {tab === "build" && my && btab === "baubar" && <BuildList entries={buildEntries().filter((x) => x.state !== "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneBuildable} />}
             {tab === "build" && my && btab === "spaeter" && <BuildList entries={buildEntries().filter((x) => x.state === "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneLater} />}
             {tab === "build" && my && btab === "bestand" && stockView}
