@@ -60,3 +60,12 @@ Weiter ungeprüft: Gespräch öffnen, Kauf und Platzwahl, „Zeigen“, Leute un
 ## Nach der Veröffentlichung
 - Merge-Commit des Umbaus: `b4073ec` (PR #124), veröffentlicht am 05.12.2026.
 - Taverne (Entscheidung Stephan, 05.12.2026): Beim Öffnen ist der öffentliche Raum „# Taverne“ ausgewählt und gilt damit als gelesen. Briefe bleiben ungelesen, bis man sie öffnet; es wird nicht mehr in einen wartenden Brief gesprungen. Das ersetzt die frühere Regel „Übersicht ohne Auswahl“.
+
+## Stil A und einheitliche Fenster (Entscheidungen Stephan, 06.12.2026)
+- **Stil A · Pergament und Tinte:** Kopfleiste und Fenster aus fleckigem Pergament mit dunklem Rand, eckige Kanten, Registerreiter, Tintenlinien statt Kästen, Holzleiste, Balken mit Kerben, Fokusrahmen in Messing. Nur Oberfläche; Aufbau, Größen und Navigation unverändert. Block am Ende von `ui2.css`.
+- **Ein Reiter öffnet kein zweites Fenster:** Leute und Chronik stehen als angedocktes Fenster unter dem Dorf-Kopf mit dessen Reitern. Je Bereich eine feste Breite (900 px), auch Heute.
+- **Zwei Fensterarten:** angedockt für alles zum Nachschlagen (Dorf, Bauen, Welt, Vorratskammer, Ortsprofil, Impressum, Unterstützen, Fehler melden, Freunde einladen, Ortsname ändern); Blatt in der Mitte, wenn das Spiel eine Antwort will oder man länger liest (Entscheidungen, Feste, Bittsteller, Bote, Anleitung, Dorf aufgeben, Konto löschen, erzwungene Umbenennung, Chronik nach Abwesenheit). Die Taverne bleibt ein Blatt in der Mitte.
+- Technik: `<Dock value={dock(...)}>` um ein `Parchment` macht es mit neuer Oberfläche zum angedockten Fenster; mit alter Oberfläche (`?ui=1`) bleibt alles wie zuvor.
+- Schließen: angedockte Fenster nur mit ×; ein Textknopf unten erscheint dort nur neben einer echten Aktion. Blätter in der Mitte behalten ihren Textknopf, jetzt in Fraunces/Nunito statt Schreibschrift.
+- „Bestand“ unter Bauen heißt jetzt wie im Dorf „Bauten“.
+- Nicht erledigt: Emoji in bestehenden Blöcken durch Linien-Symbole ersetzen; Einstellungsmenü selbst (bleibt Aufklappmenü, nur seine Unterseiten sind angedockt); Minikarte, Auftragskasten, Meldungsleiste (alter Holzrahmen); einheitliches Verhalten von „Zeigen“ und Escape; eigene Charakter-Einzelheiten unter Dorf › Lage.

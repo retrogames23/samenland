@@ -24,6 +24,22 @@ describe("UI 2 Grundstruktur", () => {
   it("the top bar shows the village's own crest (per character), not a generic shield", () => {
     expect(game).toContain("crest={my ? <CharacterShield seed={my} /> : undefined}");
   });
+  it("a tab never opens a second window: Leute and Chronik are docked under the Dorf head with its tabs", () => {
+    expect(game).toContain('<Dock value={dock({ dorf: "leute" })}><VillageRoll');
+    expect(game).toContain('<Dock value={chron.manual ? dock({ dorf: "chronik" }) : null}>');
+    expect(game).toContain("tabs: <Tabs2 items={dorfTabs()} active={o.dorf}");
+  });
+  it("windows one looks things up in are docked (larder, town profile, settings pages); confirmations stay sheets in the middle", () => {
+    for (const w of ["<Dock value={dock({ width: 900 })}><Parchment title={t.goods.larder}", "<Dock value={dock()}><TownProfile", "<Dock value={dock()}><Parchment title={t.imprint.title}", "<Dock value={dock()}><Parchment title={SUPPORT[lang].title}", "<Dock value={dock()}><Parchment title={BUGS[lang].button}"]) expect(game).toContain(w);
+    expect(game).not.toContain("<Dock value={dock()}><Parchment image={ART[\"surveyor\"]} title={t.quit.title");
+    expect(game).not.toContain("<Dock value={dock()}><Parchment image={ART[\"surveyor\"]} title={t.delAcc.title");
+    expect(game).toContain("const dock = (o?: { dorf?: DTab; width?: number }): DockValue | null => !ui2 ? null :"); // old interface: never docked
+  });
+  it("one width per area, and Stil A (Pergament und Tinte) is in the stylesheet", () => {
+    expect(game).toContain('width={my && (tab === "build" || tab === "towns" || tab === "rituals") ? 900 : 560');
+    expect(css).toContain("Stil A · Pergament und Tinte");
+    expect(css).toContain(".ui2-on .font-display");
+  });
   it("the switch is offered to admins only", () => {
     expect(game).toMatch(/\{isAdmin && <Button[^\n]*writeUi2\(on\)/);
   });
