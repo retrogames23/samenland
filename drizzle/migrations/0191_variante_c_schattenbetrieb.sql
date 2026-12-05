@@ -2,7 +2,7 @@
 --
 -- Variante C, Migration A – SCHATTENBETRIEB (vorbereitet, NICHT eingespielt bis zur Freigabe durch Stephan).
 -- Zwischen den beiden Textmarken der EXECUTE-Zeile steht der eigentliche Migrationstext
--- (SHA-256 des eingebetteten Textes: a7bcd5317082d6ee2a50640aa9f1d73eb59c973c3dde2d269e42e3b39a0609f0).
+-- (SHA-256 des eingebetteten Textes: 16c308acedf1745690459721ddcf163f17e8793bcef4d4e1628cd4d5e493336e).
 -- Eine DO-Anweisung ist in PostgreSQL unteilbar: Jeder Fehler – auch ein Zeitlimit oder ein beendetes Backend – nimmt
 -- alles zurück, was sie getan hat, unabhängig davon, ob das ausführende Werkzeug eine Transaktion öffnet. Der Block hat
 -- bewusst keinen EXCEPTION-Teil: Fehler der eingebetteten Migration werden unverändert weitergegeben.
@@ -51,7 +51,7 @@ WITH soll(art, stelle, soll) AS (VALUES
   ('trigger', 'zz_money_book', 'building_moves|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.building_moves FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / encounters|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.encounters FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / gifts|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.gifts FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / market_sales|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.market_sales FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / princely_tasks|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.princely_tasks FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / purchases|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.purchases FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / quest_claims|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.quest_claims FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / referrals|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.referrals FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / tax_receipts|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.tax_receipts FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / twin_works|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.twin_works FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / village_visits|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.village_visits FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / wonder_finds|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.wonder_finds FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f'),
   ('trigger', 'zz_money_flush', 'building_moves|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.building_moves FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / encounters|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.encounters FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / gifts|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.gifts FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / market_sales|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.market_sales FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / princely_tasks|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.princely_tasks FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / purchases|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.purchases FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / quest_claims|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.quest_claims FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / referrals|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.referrals FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / tax_receipts|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.tax_receipts FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / twin_works|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.twin_works FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / village_visits|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.village_visits FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / wonder_finds|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.wonder_finds FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f'),
   ('trigger', 'village_money_events_keep', 'village_money_events|t|19|O|CREATE TRIGGER village_money_events_keep BEFORE UPDATE ON public.village_money_events FOR EACH ROW EXECUTE FUNCTION public.village_money_events_keep()|0|||f|f|f|f|-|-|f'),
-  ('umstellung', 'tax_spend_lock()', 'plpgsql|f|v|t|f|trigger|search_path=public|b78950df8206da8f3cc4af18367ed862|-|1'),
+  ('umstellung', 'tax_spend_lock()', 'plpgsql|f|v|t|f|trigger|search_path=public|144ddeeb4fd66f9577fa840f84a6678b|-|1'),
   ('umstellung', 'resource_ledger_guard()', 'plpgsql|f|v|t|f|trigger|search_path=public|9c9c3b76ad1bd87c58b20924e2f9ecd8|-|1'),
   ('umstellung', 'ratsbuch_refresh_at(uuid,date)', 'plpgsql|f|v|t|f|integer|search_path=public|67b59cb8b48c5739ca8c270b4dd8620e|-|1'),
   ('umstellung', 'civic_open(uuid,text,integer)', 'plpgsql|f|v|t|f|jsonb|search_path=public|115f5d346e3987388d3821de5e98877a|-|1'),
@@ -157,7 +157,8 @@ BEGIN
 --      kollidiert aber nicht mehr mit Fremdschlüsselprüfungen (gegenseitige Gaben verklemmten sich bisher).
 --   2. Der Sperr-Trigger a_tax_spend_lock liegt jetzt auf allen zwölf Geldtabellen (auch Einnahmen und Steuerquittungen),
 --      für INSERT, UPDATE und DELETE, und sperrt bei gifts und referrals beide Dörfer in fester Reihenfolge. Ein UPDATE,
---      das kein Geld bewegt, sperrt nichts.
+--      das kein Geld bewegt, sperrt nichts. Ein DELETE nimmt zuerst die Hochzeitssperren (0189) des Dorfes und seiner
+--      Straßenpartner, dann die Dorfzeile – die Reihenfolge von tax_receipts_book und der Straßenarchivierung.
 --   3. Je Tabelle ein Zeilen-Trigger zz_money_book (bucht die Ereignisse) und ein Anweisungs-Trigger zz_money_flush
 --      (rechnet jedes berührte Dorf einmal je Anweisung neu).
 --
@@ -183,7 +184,7 @@ DO $do$ BEGIN
   -- 0189 (Straßenarchiv, Weltstand-Marke, geprüfte Buchungswege) muss vorliegen: der Schatten liest die Hochzeitsliste
   -- des Bestands, die seit 0189 das Archiv mitzählt, und die Weltstand-Marke
   IF to_regclass('public.road_archive') IS NULL OR to_regclass('public.village_world_rev') IS NULL
-     OR to_regprocedure('public.tax_receipts_book(uuid,jsonb,bigint)') IS NULL OR to_regprocedure('public.economy_sync_strict()') IS NULL
+     OR to_regprocedure('public.tax_receipts_book(uuid,jsonb,bigint)') IS NULL OR to_regprocedure('public.economy_sync_strict()') IS NULL OR to_regprocedure('public.wedding_lock_key(uuid)') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.tax_receipts'::regclass AND t.tgname = 'tax_receipts_sync_guard' AND NOT t.tgisinternal)
      OR position('road_archive' in pg_get_functiondef('public.village_civic_wealth(uuid,timestamptz)'::regprocedure)) = 0 THEN
     RAISE EXCEPTION 'Variante C (0191): Migration 0189 (Straßenarchiv, Wirtschaftsintegrität) liegt nicht vollständig vor'; END IF;
@@ -569,7 +570,7 @@ END $$;
 -- VOR der Zeile (Name a_… = feuert vor jedem Wächter): Dorfsperre(n) in fester Reihenfolge, dann Dorf abgleichen, damit
 -- der Wächter einen aktuellen Kontostand liest. Ersetzt tax_spend_lock und sperrt jetzt auch die Einnahmewege.
 CREATE OR REPLACE FUNCTION public.tax_spend_lock() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
-DECLARE j jsonb; ids uuid[] := '{}'; s uuid;
+DECLARE j jsonb; ids uuid[] := '{}'; s uuid; w uuid;
 BEGIN
   -- Eine Änderung, die kein Geld bewegt, sperrt nichts (wie vor 0191, als es für UPDATE keinen Sperr-Trigger gab). Das
   -- betrifft vor allem die Fremdschlüssel-Folgen beim Aufgeben eines Dorfes (0159: from_seed/to_seed, referrer_seed/
@@ -591,6 +592,24 @@ BEGIN
       WHEN 'village_visits' THEN ARRAY[(j->>'visitor_seed')::uuid]
       ELSE ARRAY[(j->>'seed_id')::uuid] END;
   END LOOP;
+  -- Löschen: erst die Hochzeitssperren, dann die Dorfzeile – dieselbe Reihenfolge wie überall sonst im Bestand.
+  -- Geldzeilen löscht nur, wer ein Dorf aufgibt (abandon_village, purge_user_data). Derselbe Vorgang löscht danach die
+  -- Straßen des Dorfes, und der Archiv-Trigger aus 0189 (first_roads_archive) nimmt dabei die Hochzeitssperre
+  -- (wedding_lock_key) des Dorfes und seiner Straßenpartner in aufsteigender Reihenfolge. tax_receipts_book und die
+  -- Hochzeitsbuchungen nehmen dieselbe Sperre VOR jeder Dorfzeile. Nähme das Löschen die Dorfzeile zuerst, stünden die
+  -- beiden Reihenfolgen gegeneinander (Verklemmung von Dorfaufgabe und Steuerbuchung desselben Dorfes). Deshalb nimmt
+  -- das Löschen hier vorab genau die Sperren, die die Archivierung später ohnehin nimmt, in derselben Reihenfolge;
+  -- die Archivierung findet sie dann schon vor. Einmal je Transaktion und Dorf (Merker), nicht je gelöschter Zeile.
+  IF TG_OP = 'DELETE' THEN
+    FOR s IN SELECT DISTINCT u FROM unnest(ids) u WHERE u IS NOT NULL ORDER BY u LOOP
+      CONTINUE WHEN position(s::text in coalesce(current_setting('samenland.money_wlocked', true), '')) > 0;
+      FOR w IN SELECT q.v FROM (SELECT s AS v UNION SELECT r.seed_id FROM public.first_roads r WHERE r.target_id = s
+                                 UNION SELECT r.target_id FROM public.first_roads r WHERE r.seed_id = s) q ORDER BY q.v LOOP
+        PERFORM pg_advisory_xact_lock(public.wedding_lock_key(w));
+      END LOOP;
+      PERFORM set_config('samenland.money_wlocked', coalesce(current_setting('samenland.money_wlocked', true), '') || s::text || ' ', true);
+    END LOOP;
+  END IF;
   FOR s IN SELECT DISTINCT u FROM unnest(ids) u WHERE u IS NOT NULL ORDER BY u LOOP      -- feste Reihenfolge: kleinere ID zuerst
     PERFORM 1 FROM public.seeds WHERE id = s FOR NO KEY UPDATE;
   END LOOP;
@@ -672,7 +691,7 @@ END $do$;
 
 -- Die sieben übrigen Funktionen, die die Dorfzeile mit FOR UPDATE sperren, auf FOR NO KEY UPDATE umstellen. Jede ist mit
 -- Signatur, dem genauen Wortlaut ihrer Sperranweisung und dem Fingerabdruck ihres bisherigen Rumpfs (md5 von prosrc auf
--- main a7aecfd) benannt. Die Migration bricht ab, wenn
+-- main 132eb6d, unverändert seit a7aecfd) benannt. Die Migration bricht ab, wenn
 --   • eine der sieben fehlt oder ihr Rumpf vom erwarteten abweicht (Schema-Drift),
 --   • die Sperranweisung nicht genau einmal vorkommt,
 --   • die neue Definition nicht exakt der alten mit dieser einen Ersetzung entspricht,

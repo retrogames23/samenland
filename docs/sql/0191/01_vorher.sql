@@ -11,7 +11,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0191 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '8dea14a35cb090e9ad0ee1a854e989de523227ad8192161596f82f85c6b2632c') AS ok, '-' AS befund
+  SELECT '0191 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS ok, '-' AS befund
   UNION ALL
   SELECT 'die neuen Tabellen und Funktionen existieren noch nicht',
          to_regclass('public.village_money_events') IS NULL AND to_regclass('public.village_accounts') IS NULL

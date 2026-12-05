@@ -41,7 +41,7 @@ mit `FOR UPDATE` sperrt.
 
 | Funktion | md5 Rumpf vorher | md5 nachher |
 |---|---|---|
-| `tax_spend_lock()` (neu geschrieben) | dc1b0f27578d7bdfaaf480accc20572a | b78950df8206da8f3cc4af18367ed862 |
+| `tax_spend_lock()` (neu geschrieben) | dc1b0f27578d7bdfaaf480accc20572a | 144ddeeb4fd66f9577fa840f84a6678b |
 | `resource_ledger_guard()` | fd66c311bbd9f70674b122c090008e33 | 9c9c3b76ad1bd87c58b20924e2f9ecd8 |
 | `ratsbuch_refresh_at(uuid,date)` | 7d453119522e934371a8253f9ee45fa3 | 67b59cb8b48c5739ca8c270b4dd8620e |
 | `civic_open(uuid,text,integer)` | 578a8c3f58d1f914ab98002db19b13e3 | 115f5d346e3987388d3821de5e98877a |
@@ -222,15 +222,58 @@ gebucht hat (`economy_sync_strict()`); `tax_receipts_sync_guard` verweigert dann
   nur noch als Handeingriff unter der Marke des geprüften Wegs.
 - Alle Tests buchen Steuern über `tax_receipts_book`; die Testdatenbanken laufen dadurch im strengen Modus.
 
-**Sperrreihenfolge – ein neues, seltenes Restrisiko (Test C6).** `tax_receipts_book` nimmt erst die Hochzeitssperre
-(Advisory-Lock aus 0189), dann – neu durch 0191 – die Dorfzeile. Das Aufgeben eines Dorfes nimmt – neu durch 0191 –
-mit der ersten gelöschten Geldzeile die Dorfzeile und danach beim Löschen der Straßen die Hochzeitssperre. Treffen
-beide für **dasselbe** Dorf im selben Augenblick zusammen, erkennt PostgreSQL die Verklemmung und bricht eine Seite ab
-(40P01); die andere läuft durch, nichts bleibt halb gebucht. Vor 0191 gab es diese Verklemmung nicht. Praktisch heißt
-das: der Spieler gibt sein Dorf auf, während genau dann der Kassenabgleich desselben Dorfes Steuern bucht – einer der
-beiden Aufrufe scheitert und kann wiederholt werden. Geprüfte Alternativen (Hochzeitssperre im Sperr-Trigger zuerst
-nehmen; Advisory-Lock statt Dorfzeile) verlagern das Problem auf häufigere Paare (Gemeindebau gegen Steuerbuchung
-bzw. zwei benachbarte Löschungen) und wurden deshalb verworfen. Entscheidung, ob das so bleiben darf: Stephan.
+**Sperrreihenfolge Dorfaufgabe ↔ Steuerbuchung – gelöst (Abschlussrunde 05.12.2026, Tests C6–C8).**
+
+*Sperrpfade.* Im Bestand gilt überall: erst die Hochzeitssperre (Advisory-Lock `wedding_lock_key`, 0189), dann eine
+Dorfzeile.
+
+| Vorgang | Bestand (ohne 0191) | 0191, erste Fassung | 0191, jetzt |
+|---|---|---|---|
+| `tax_receipts_book(A)` | Hochzeitssperre A → Quittung (Fremdschlüssel liest Dorfzeile A) | Hochzeitssperre A → **Dorfzeile A** → Schatten | unverändert |
+| `abandon_village(A)` | löscht Geldzeilen A → Straßen: Hochzeitssperren A + Partner (aufsteigend) → Dorf | **Dorfzeile A** (erste gelöschte Geldzeile) → Schatten → Hochzeitssperren → Dorf | **Hochzeitssperren A + Partner (aufsteigend)** → Dorfzeile A → Schatten → Straßen (Sperren schon gehalten) → Dorf |
+| Kauf, Gabe, Einnahme, Gemeindebau | Dorfzeile(n), nie Hochzeitssperre | unverändert | unverändert |
+| Hochzeitsbuchung | Hochzeitssperre, keine Dorfzeile | unverändert | unverändert |
+
+Die erste Fassung von 0191 drehte die Reihenfolge allein in der Dorfaufgabe um (Dorfzeile vor Hochzeitssperre) und
+erzeugte damit die Verklemmung gegen die Steuerbuchung desselben Dorfes. **Lösung:** Der Sperr-Trigger nimmt bei einem
+DELETE zuerst genau die Hochzeitssperren, die der Archiv-Trigger aus 0189 später ohnehin nimmt – das Dorf und seine
+Straßenpartner, in derselben aufsteigenden Reihenfolge –, erst dann die Dorfzeile. Einmal je Transaktion und Dorf.
+Geldzeilen löschen im ganzen Schema nur `abandon_village`, `purge_user_data` und die Aufräum-Trigger von 0159 (dort
+ohne Dorf, also ohne Sperre); die Änderung berührt deshalb keinen anderen Buchungsweg. An 0189 wird nichts geändert:
+der Archiv-Trigger findet seine Sperren bereits vor, Löschgrenze und Archivzeilen entstehen wie bisher (Tests W1, D3,
+C6 prüfen die Archivzeile des Nachbarn).
+
+*Nachweis.*
+
+- C6, Schritt für Schritt erzwungen, mit den echten Funktionen: (1) hält die Steuerbuchung ihre Sperren, wartet die
+  Dorfaufgabe an der Hochzeitssperre und läuft danach durch; (2) hat die Dorfaufgabe begonnen, wartet die Steuerbuchung
+  an der Hochzeitssperre und scheitert danach am fehlenden Dorf (Fremdschlüssel, wie im Bestand) – nichts halb gebucht.
+  Gegenprobe im selben Test: mit dem Sperr-Trigger der ersten Fassung verklemmen dieselben Schritte (40P01).
+- C7, frei laufend mit parallelen Verbindungen, je 20 Runden: Dorfaufgabe gegen Steuerbuchung desselben Dorfs,
+  Steuerbuchung des Nachbarn, Gaben in beide Richtungen, Kauf und Einnahme, neue Straßenentscheidung,
+  Hochzeitsabgleich des Nachbarn, zwei Aufgaben um ein Dorf mit dessen Steuerbuchung – **keine Verklemmung** in diesen
+  sieben Paaren; die verbleibenden Dörfer stimmen mit dem Bestand überein.
+
+*Was bleibt – und nicht von dieser Lösung kommt.* Die gleichzeitige Aufgabe zweier **benachbarter** Dörfer verklemmt
+sich schon im Bestand: jede Aufgabe hält Zeilen (z. B. den Besuch beim Nachbarn), die die Fremdschlüssel-Folgen der
+anderen brauchen. Das ist aus PR #117 bekannt und dort bewusst nicht gehärtet. C8 erzwingt den Ablauf: ohne 0191
+verklemmt er; dieselbe Schrittfolge läuft mit 0191 durch. Frei laufend (C7, 20 Runden mit Dörfern, die sich gegenseitig
+besucht und beschenkt haben, beide Aufgaben im selben Augenblick gestartet) trat die Verklemmung auf bei: ohne 0191
+3–6, mit 0191 und der ersten Fassung des Sperr-Triggers 11–15, mit 0191 jetzt 8–13 von 20 Runden (sieben Läufe,
+16.15 und 17.11). 0191 macht diesen
+schon bestehenden Fall also **wahrscheinlicher**, weil eine Dorfaufgabe mit Schattenbuchung länger dauert und die
+zweite an der Hochzeitssperre wartet, während sie ihre erste Zeile schon hält; die neue Reihenfolge ist dabei etwas
+besser als die erste Fassung, nicht schlechter. Im Betrieb setzt der Fall zwei Spieler benachbarter Dörfer voraus, die
+im selben Augenblick aufgeben; die Inaktivitätsbereinigung löscht nacheinander. PostgreSQL bricht eine der beiden
+Aufgaben ab, sie ist wiederholbar. Beheben ließe er sich nur in `abandon_village`/`purge_user_data` selbst (die
+Sperren als erste Anweisung nehmen) – eine Änderung am Bestand, die nicht in diesen PR gehört.
+
+*Verworfen:* (a) die Hochzeitssperre bei JEDER Buchung zuerst nehmen – Gemeindebau-Funktionen halten dann die Dorfzeile
+vor der Hochzeitssperre, Verklemmung gegen die Steuerbuchung auf einem häufigen Weg; (b) Hochzeitssperre statt
+Dorfzeile als Sperre des Schattens – dieselbe Umkehr in den Gemeindebau-Funktionen; (c) beim Löschen nur die eigene
+Hochzeitssperre vorab – zwei benachbarte Aufgaben hielten dann je eine und brauchten die des anderen; (d) das Buchen
+gelöschter Zeilen auf das Transaktionsende verschieben – der Kontostand wäre nach einer Löschanweisung nicht mehr
+aktuell, mehr Mechanik ohne zusätzlichen Gewinn.
 
 ### 3.7 Große Anweisungen: einmal je Anweisung rechnen (Fehler der bisherigen Fassung, behoben)
 
@@ -245,11 +288,13 @@ Messung (lokal, ein Dorf, Millisekunden; 16.15 / 17.11):
 
 | Zeilen im Dorf | 3.000 | 10.000 |
 |---|---|---|
-| eine Anweisung fügt alle Zeilen rückdatiert ein | 791 / 1.111 | 5.646 / 7.253 |
-| eine Buchung „jetzt“ | 1,5–2,3 / 1,7–2,7 | 2,9–4,7 / 3,9–6,0 |
-| eine rückdatierte Buchung (projiziert alles Spätere) | 52 / 63 | 213 / 267 |
-| eine Anweisung löscht alle Zeilen | 873 / 1.042 | 7.088 / 8.451 |
-| Dorf löschen (Kaskade) | 218 / 254 | 920 / 756 |
+| eine Anweisung fügt alle Zeilen rückdatiert ein | 814 / 1.023 | 5.556 / 7.012 |
+| eine Buchung „jetzt“ | 1,6–2,0 / 1,7–2,3 | 2,5–4,1 / 3,6–5,4 |
+| eine rückdatierte Buchung (projiziert alles Spätere) | 51 / 63 | 210 / 261 |
+| eine Anweisung löscht alle Zeilen | 854 / 1.069 | 6.154 / 8.810 |
+| Dorf löschen (Kaskade) | 224 / 267 | 917 / 1.124 |
+
+(Gemessen mit der Schlussfassung einschließlich der Hochzeitssperren beim Löschen.)
 
 Verbleibend: Innerhalb EINER Anweisung wächst der Aufwand über etwa 10.000 Zeilen eines Dorfes weiter
 überproportional (jede Zeile erhöht den Zähler der Kontozeile). Für heutige Dorfgrößen unkritisch;
@@ -259,17 +304,17 @@ Verbleibend: Innerhalb EINER Anweisung wächst der Aufwand über etwa 10.000 Zei
 
 - Der Kassengang ordnet Steuertage mit `created_at + make_interval(days => d)` – abhängig von der Sitzungszeitzone über
   eine Zeitumstellung hinweg. 0191 rechnet mit festen 86.400 Sekunden. Unter UTC stimmen beide überein. **Offen:**
-  Lovable bestätigt `SHOW timezone;` = UTC auf Live (Vorprüfung 01 prüft es).
+  Lovable bestätigt `SHOW timezone;` = UTC auf Lab und auf Live (Vorprüfung 01 verlangt es und schlägt sonst fehl).
 - Ein Überfall setzt einen negativen Stand auf null zurück. Unverändert übernommen (Entscheidung Stephan).
 
 ## 5. Tests
 
-`src/lib/variante-c.pg.test.ts` (56 Fälle, echtes PostgreSQL, vollständiges Schema aus allen Journal-Migrationen
+`src/lib/variante-c.pg.test.ts` (59 Fälle, echtes PostgreSQL, vollständiges Schema aus allen Journal-Migrationen
 einschließlich 0188, 0189 und 0190, danach 0191):
 
 | Gruppe | Inhalt |
 |---|---|
-| S1–S7 | Schattenbeweis: Vergleich aller Funktions- und Triggerdefinitionen mit/ohne 0191; keine bestehende Funktion nutzt Neues; Triggerreihenfolge je Tabelle und je INSERT/UPDATE/DELETE; Rücknahme stellt das Schema exakt wieder her und lässt 0189 unberührt (dessen Zustandsprüfung 32/32 vorher und nachher, Archiv, Weltstand, Schalter, Quarantäne, Steuerwächter); Rücknahme ist eine Anweisung, wiederholbar, Wiedereinspielen möglich; Wiederholungsschutz (zweiter Lauf tut nichts, Teilzustand bricht ab); Prüfpakete und Zustandsprüfung passen zur Datei |
+| S1–S8 | Schattenbeweis: Vergleich aller Funktions- und Triggerdefinitionen mit/ohne 0191; keine bestehende Funktion nutzt Neues; Triggerreihenfolge je Tabelle und je INSERT/UPDATE/DELETE; Rücknahme stellt das Schema exakt wieder her und lässt 0189 unberührt (dessen Zustandsprüfung 32/32 vorher und nachher, Archiv, Weltstand, Schalter, Quarantäne, Steuerwächter); Rücknahme ist eine Anweisung, wiederholbar, Wiedereinspielen möglich; Wiederholungsschutz (zweiter Lauf tut nichts, Teilzustand bricht ab); Prüfpakete und Zustandsprüfung passen zur Datei; der installierte drizzle-Migrator spielt 0191 aus dem Stand von 0190 ein und registriert sie (S8) |
 | D1–D3 | Differential gegen `village_balance` / `village_balance_walk` / `civic_cash_from` auf Zufallshistorien über alle zwölf Buchungswege – über die Trigger, über die Übernahme von Altbestand, und mit Straßen, Archiv und aufgegebenem Dorf; jeweils mit rückdatierten Buchungen danach |
 | T/G | Fälle der Gegenprüfung: Deckel, Truhenstufen, gleiche Zeitpunkte, Rückdatierung, Storno, Suffix-Minimum, Überfall-Untergrenze, zwei Dörfer |
 | U1–U5 | UPDATE und DELETE: `gifts`, `referrals`, neun weitere Tabellen, Gebäudekäufe mit Fernwirkung, Aufgeben eines Dorfes – Sperren, Storno, Projektion |
@@ -279,7 +324,7 @@ einschließlich 0188, 0189 und 0190, danach 0191):
 | I1–I2 | Idempotenz; Abbruch mitten in der Transaktion und Wiederanlauf |
 | P1–P6 | False Negatives der alten Probe; Prüffrequenz; fällige Probe ohne Befund |
 | K1–K2 | Schlüssel abgeleiteter Ereignisse; wann die Listen gelesen werden |
-| C1–C6 | Konkurrenz mit echten parallelen Verbindungen: ein Dorf, Gaben A↔B, erzwungene Fremdschlüssel-Verklemmung (alt verklemmt, neu nicht), gemischter Betrieb, Übernahme unter Last, Aufgeben gegen Steuerbuchung (Restrisiko 3.6) |
+| C1–C8 | Konkurrenz mit echten parallelen Verbindungen: ein Dorf, Gaben A↔B, erzwungene Fremdschlüssel-Verklemmung (alt verklemmt, neu nicht), gemischter Betrieb, Übernahme unter Last; Dorfaufgabe gegen Steuerbuchung in beiden Reihenfolgen mit Gegenprobe (C6), Dorfaufgabe gegen jeden anderen Buchungsweg (C7), benachbarte Aufgaben ohne und mit 0191 (C8) |
 | R1 | Rechte |
 
 Ausführen: `BUILD_MAIL_TEST_PG=postgres://… npx vitest run src/lib/variante-c.pg.test.ts` (Sitzungszeitzone UTC setzt
@@ -287,25 +332,26 @@ der Test selbst). Die Fachwächter sind in den Testdatenbanken abgeschaltet, dam
 sind. Eingeschaltet bleiben: die Trigger von 0191, der Steuerwächter und der Archiv-Trigger aus 0189, in Gruppe U die
 Aufräum-Trigger von 0159.
 
-Ergebnisse vom 05.12.2026 (lokal; Server- und Sitzungszeitzone UTC; Basis `main` 132eb6d). Migrationsweg: jede
-Journal-Datei bis 0190 als eine Anweisung, danach 0191 (`full-schema.testkit.ts`); in `migration-atomar-…` Test D1
-zusätzlich über den installierten drizzle-Migrator.
+Ergebnisse vom 05.12.2026, Abschlussrunde (lokal; Server- und Sitzungszeitzone UTC; Basis `main` 132eb6d).
+Migrationsweg: jede Journal-Datei bis 0190 als eine Anweisung, danach 0191 (`full-schema.testkit.ts`); in Test S8 und
+in `migration-atomar-0188-0189.pg.test.ts` über den installierten drizzle-Migrator.
 
 | Lauf | PostgreSQL 16.15 (Ubuntu-Paket) | PostgreSQL 17.11 (Binärpaket `@embedded-postgres`) |
 |---|---|---|
-| `variante-c.pg.test.ts` | 56 von 56 | 56 von 56 |
-| gesamte Suite, Branch | 2.775 von 2.778 | 2.774 von 2.778 |
-| gesamte Suite, `main` | 2.719 von 2.722 | 2.718 von 2.722 |
+| `variante-c.pg.test.ts` | 59 von 59 | 59 von 59 |
+| gesamte Suite, Branch | 2.780 von 2.781 | 2.779 von 2.781 |
+| gesamte Suite, `main` (Lauf vom selben Tag, selber Commit) | 2.719 von 2.722 | 2.718 von 2.722 |
 | Prüfpakete 01 vorher / 02 nachher / 04 Zustand | 17 von 17 / 22 von 22 / 34 von 34 | 17 von 17 / 22 von 22 / 34 von 34 |
 | Migration: erster Lauf, zweiter Lauf (tut nichts), Teilzustand (bricht ab), Rücknahme, Wiedereinspielen | bestanden | bestanden |
 
-Die Differenz zwischen Branch und `main` sind auf beiden Versionen genau die 56 Fälle dieser Datei. Alle Fehlschläge
-bestehen **auf `main` ebenso** und sind hier nicht angefasst:
+Der Branch hat 59 Fälle mehr als `main`. Die beiden auf `main` roten Tests F2 und D1 in
+`migration-atomar-0188-0189.pg.test.ts` sind in diesem PR auf den Stand mit 0190 gebracht (191 Journal-Einträge bis
+0190, vier registrierte Migrationen); die Migrator-Läufe dieser Datei lesen das Journal bis 0190, damit spätere
+Migrationen den Nachweis für 0188/0189 nicht verändern. Die Datei besteht mit dieser Änderung auch auf `main` (17 von
+17). Verbleibende Fehlschläge, beide **auf `main` ebenso** und hier nicht angefasst:
 
 - `paket-c.pg.test.ts` C-R: Objekte späterer Migrationen ohne Eintrag im Änderungsverzeichnis (auf `main` 38; mit
-  0191 kommen dessen Objekte hinzu, 61).
-- `migration-atomar-0188-0189.pg.test.ts` F2 und D1: erwarten genau 190 Journal-Einträge bzw. drei registrierte
-  Migrationen; seit Commit 3154ba3 (0190) sind es auf `main` 191 bzw. vier.
+  0191 kommen dessen Objekte hinzu, 61). Gehört in eine eigene Bereinigung.
 - nur auf 17.11: `g0-platzierung.pg.test.ts` M1 – eine Liste kommt in anderer Reihenfolge zurück (Sortierung der
   Testdatenbank); Ursache nicht weiter untersucht.
 
@@ -384,8 +430,10 @@ richtig, weil er nur anfügt.
 
 ## 7. Offene Risiken
 
-- **Sperrreihenfolge (3.6):** Dorf aufgeben gegen gleichzeitige Steuerbuchung desselben Dorfes – neu durch 0191,
-  selten, von PostgreSQL erkannt (eine Seite scheitert und ist wiederholbar). Entscheidung Stephan.
+- **Gleichzeitige Aufgabe zweier benachbarter Dörfer (3.6):** Verklemmung des Bestands (PR #117), durch 0191
+  wahrscheinlicher, von PostgreSQL erkannt, wiederholbar. Die Verklemmung Dorfaufgabe ↔ Steuerbuchung ist gelöst.
+- **Zeitzone:** Voraussetzung bleibt UTC als Sitzungszeitzone der Datenbank (Abschnitt 4); `01_vorher.sql` verlangt
+  sie und schlägt sonst fehl. Auf Lab und Live noch nicht bestätigt.
 - **Nicht fehlerisoliert:** Ein Fehler in den neuen Triggern bricht die auslösende Buchung ab – auch eine
   Steuerbuchung über `tax_receipts_book` oder das Aufgeben eines Dorfes. Gewollt (kein stilles Auseinanderlaufen),
   aber der Hauptgrund, zuerst auf Lab zu beobachten.

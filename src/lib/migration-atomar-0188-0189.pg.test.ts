@@ -28,7 +28,12 @@ const d = BASE ? describe : describe.skip;
 const DIR = join(__dirname, "..", "..", "drizzle", "migrations");
 const T187 = "0187_revoke_princely_task_met_client",
   T188 = "0188_steingrube_umsetzen",
-  T189 = "0189_strassenarchiv_wirtschaftsintegritaet";
+  T189 = "0189_strassenarchiv_wirtschaftsintegritaet",
+  // the companion migration that triggered the migration worker (commit 3154ba3): `SELECT 1`, no schema or data change
+  T190 = "0190_apply_0188_0189_produktionsfreigabe";
+/** This file proves 0188 and 0189. Its migrator runs read the journal up to and including 0190; later migrations
+ *  (which need both) have their own tests and must not change what is proven here. */
+const LAST_IDX = 190;
 /** SHA-256 of the files as they were reviewed, tested and merged with PR #117 (main ed9cceb) — the embedded text. */
 const FORMER = {
   [T188]: "ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614",
@@ -114,6 +119,11 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
   const folder = (replace: Record<string, string> = {}) => {
     const dir = mkdtempSync(join(tmp, "mig-"));
     cpSync(DIR, dir, { recursive: true });
+    // the journal the migrator reads ends with 0190 (see LAST_IDX); files of later migrations stay unread
+    const file = join(dir, "meta", "_journal.json"),
+      j = JSON.parse(readFileSync(file, "utf8")) as { entries: { idx: number }[] };
+    j.entries = j.entries.filter((e) => e.idx <= LAST_IDX);
+    writeFileSync(file, JSON.stringify(j));
     for (const [tag, text] of Object.entries(replace)) writeFileSync(join(dir, `${tag}.sql`), text);
     return dir;
   };
@@ -167,20 +177,33 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
       expect(inner).not.toMatch(/CONCURRENTLY|VACUUM/i);
     }
   });
-  it("F2 journal: entries, order and timestamps are untouched; the registry hash is the hash of the new file", () => {
+  it("F2 journal: entries, order and timestamps are untouched – 191 entries up to 0190 (the companion migration of the production release), later migrations only append; the registry hash is the hash of the new file", () => {
     const j = journal();
-    expect(j.length).toBe(190);
-    expect(j.slice(-3).map((e) => [e.idx, e.tag, e.when])).toEqual([
+    // 191 entries on main since commit 3154ba3 (0190); a later migration appends and changes nothing before it
+    expect(j.length).toBeGreaterThanOrEqual(191);
+    expect(j.slice(0, 191).map((e) => e.idx)).toEqual(Array.from({ length: 191 }, (_, i) => i));
+    expect(j.slice(187, 191).map((e) => [e.idx, e.tag, e.when])).toEqual([
       [187, T187, 1796305613758],
       [188, T188, 1796380701635],
       [189, T189, 1796405371232],
+      [190, T190, 1796473365246],
     ]);
+    for (let i = 1; i < j.length; i++)
+      expect(j[i]!.when, j[i]!.tag).toBeGreaterThan(j[i - 1]!.when);
     expect(sha(migration(T188))).not.toBe(FORMER[T188]);
     expect(sha(migration(T189))).not.toBe(FORMER[T189]);
+    // 0190 changes nothing: comments and one SELECT 1
+    expect(
+      migration(T190)
+        .split("\n")
+        .filter((l) => l.trim() && !l.startsWith("--"))
+        .join("\n")
+        .trim(),
+    ).toBe("SELECT 1;");
   });
 
   // ====================================================== D der reguläre Weg (Drizzle) ======================================================
-  it("D1 the installed migrator applies 0188 and 0189 and registers both with the new hashes; the schema equals the former files applied in one transaction", async () => {
+  it("D1 the installed migrator applies 0188 and 0189 (and the empty companion 0190) and registers them with the new hashes – four registered migrations with 0187; the schema equals the former files applied in one transaction", async () => {
     const sql = await fresh("d1"),
       ref = await fresh("d1ref");
     try {
@@ -190,7 +213,10 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
         ...before,
         `${sha(migration(T188))}/${whenOf(T188)}`,
         `${sha(migration(T189))}/${whenOf(T189)}`,
+        `${sha(migration(T190))}/${whenOf(T190)}`,
       ]);
+      expect(before).toHaveLength(1); // 0187, registered by the fixture
+      expect(await registry(sql)).toHaveLength(4);
       expect(await price(sql)).toBe(50);
       expect(
         (

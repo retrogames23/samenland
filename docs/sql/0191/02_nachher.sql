@@ -9,7 +9,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0191 steht im Journal' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '8dea14a35cb090e9ad0ee1a854e989de523227ad8192161596f82f85c6b2632c') AS ok, '-' AS befund
+  SELECT '0191 steht im Journal' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS ok, '-' AS befund
   UNION ALL
   SELECT 'die zwei Tabellen bestehen, Zeilenregeln aktiv',
          (SELECT count(*) = 2 FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN ('village_accounts', 'village_money_events') AND c.relrowsecurity), '-'
@@ -81,7 +81,7 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
 SELECT 'pruefung' AS art, 'Funktion ' || w.sig || ' hat den erwarteten neuen Rumpf (FOR NO KEY UPDATE)' AS pruefung,
        coalesce(md5(f.prosrc) = w.md5, false) AS ok, coalesce(md5(f.prosrc), 'fehlt') AS befund
 FROM (VALUES
-  ('tax_spend_lock()',                                  'b78950df8206da8f3cc4af18367ed862'),
+  ('tax_spend_lock()',                                  '144ddeeb4fd66f9577fa840f84a6678b'),
   ('resource_ledger_guard()',                           '9c9c3b76ad1bd87c58b20924e2f9ecd8'),
   ('ratsbuch_refresh_at(uuid,date)',                    '67b59cb8b48c5739ca8c270b4dd8620e'),
   ('civic_open(uuid,text,integer)',                     '115f5d346e3987388d3821de5e98877a'),
