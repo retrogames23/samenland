@@ -255,10 +255,10 @@ ausführende Kanal keine eigene Transaktion öffnet. Scheitert irgendeine Stelle
 | Datei | frühere Fassung (SHA-256, jetzt der eingebettete Text) | atomare Fassung (SHA-256 der Datei, steht im Register) | Journal-Zeitpunkt |
 | --- | --- | --- | --- |
 | `0188_steingrube_umsetzen.sql` | `ba156e20d79a4c7bece0bc26b151dead413bd8cda94e430b770310d7e41b5614` | `6930af46deca6e1cf2e817e02b6ca88e2c6294cbe4a5a5c681fe212b3e066d30` | 1796380701635 |
-| `0189_strassenarchiv_wirtschaftsintegritaet.sql` | `095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6` | `3169c4357976face5cd29517735c64bc52a6352f7d71aa4023384efb1b6a9fd8` | 1796405371232 |
+| `0189_strassenarchiv_wirtschaftsintegritaet.sql` | `095fc4acfafa77725fe11413ddb4b63dc6520437cc6571e36355e65433820fb6` | `e3929e367fc6a3491aa3eb17bd74367b02a57a04466b6e764fd7828ec8879de6` | 1796405371232 |
 
-Journal (`meta/_journal.json`), Zeitpunkte und Reihenfolge sind unverändert. Weder die frühere Fassung noch der erste
-Entwurf der atomaren Fassung (nur im Branch von PR #121: 0188 `a15e5cc4…`, 0189 `c87de72f…`) darf in einer dauerhaften
+Journal (`meta/_journal.json`), Zeitpunkte und Reihenfolge sind unverändert. Weder die frühere Fassung noch die
+Entwürfe der atomaren Fassung (nur im Branch von PR #121: 0188 `a15e5cc4…`, 0189 `c87de72f…` und `3169c435…`) dürfen in einer dauerhaften
 Datenbank eingespielt worden sein; `01_vorher.sql` (0188 und 0189) prüft alle Hashes und den Zeitpunkt.
 
 Aufbau des Blocks (kein `EXCEPTION`-Teil, kein COMMIT/ROLLBACK/SAVEPOINT, keine Trennmarke des Migrationswerkzeugs):
@@ -282,21 +282,25 @@ kein Preis, die übrigen fünf wie genannt). Jeder andere Stand bricht ab („01
 | --- | --- |
 | 17 neue Funktionen | vollständige Signatur, Sprache, Flüchtigkeit, SECURITY DEFINER, Rückgabetyp, `search_path`, MD5 des Quelltextes, Ausführungsrechte von anon / authenticated / service_role, keine gleichnamige zweite Funktion |
 | 3 Trigger | richtige Tabelle, richtige Triggerfunktion, Zeitpunkt und Ereignisse, eingeschaltet, kein gleichnamiger Trigger an anderer Tabelle |
-| 6 Tabellen | Spalten (Name, Typ, NOT NULL, Vorgabe vorhanden), Constraints (Name, Art, Spalten, Ziel), Indizes, Zeilensicherheit und Richtlinien, Tabellenrechte der drei Rollen |
+| 6 Tabellen | Spalten (Name, Typ, NOT NULL, vollständiger Vorgabe-Ausdruck), vollständige Constraint-Definitionen (CHECK-Ausdrücke, Fremdschlüsselziele), vollständige Indexdefinitionen (Ausdrücke, Prädikate), Zeilensicherheit, Richtlinien (Befehl, Rollen, USING- und WITH-CHECK-Ausdruck), Tabellenrechte der drei Rollen |
 | 5 umgestellte Funktionen | `road_done`, `village_civic_wealth`, `wedding_receipts_book`, `wedding_settle`, `wedding_quarantine_set`: Signatur, Eigenschaften und MD5 des Quelltextes der Fassung von 0189 |
-| 1 Zulassung | Quarantänegrund `sql_divergent` in der Prüfbedingung von `wedding_quarantine` |
+| 1 Zulassung | die vollständige Definition der Prüfbedingung `wedding_quarantine_reason_check` (genau die fünf zugelassenen Gründe einschließlich `sql_divergent`), nicht nur das Vorkommen von `sql_divergent` |
 
 - 32 passen → Hinweis, Ende, nichts getan.
-- 32 fehlen (keine neue Stelle vorhanden, keine Funktion umgestellt) → ausführen.
+- 32 fehlen (keine neue Stelle vorhanden, keine Funktion umgestellt, Zulassungsbedingung nicht in der neuen Fassung) → ausführen.
 - alles andere → Abbruch „0189: TEILZUSTAND ODER ABWEICHUNG“ mit den betroffenen Stellen. Nichts wird ausgeführt,
   der Lauf scheitert, es entsteht kein Registereintrag. Ein unvollständiger oder abweichender Stand wird also nie
   als vollständig registrierbar behandelt.
 
-Die erwarteten Werte stehen in der Migrationsdatei. Sie sind bewusst aus Katalogwerten gebildet, die nicht von der
-Textausgabe einer PostgreSQL-Version abhängen (Quelltext wie geschrieben, Typnamen, Kennzeichen). Nicht verglichen
-werden: der Wortlaut von CHECK-Bedingungen und Spaltenvorgaben (nur ihr Vorhandensein und ihre Namen) sowie Eigentümer.
-Dieselben Werte prüft die Nachprüfung nach der Ausführung – stimmte einer auf der Zieldatenbank nicht, scheitert die
-Migration als Ganzes und nimmt alles zurück.
+Die erwarteten Werte stehen in der Migrationsdatei. Funktionen und Trigger werden über Katalogwerte verglichen, die
+nicht von der Textausgabe einer PostgreSQL-Version abhängen (Quelltext wie geschrieben, Typnamen, Kennzeichen).
+Vorgaben, Constraints, Indizes und Richtlinien werden über die **vom Server ausgegebene Definition** verglichen
+(`pg_get_expr`, `pg_get_constraintdef`, `pg_get_indexdef`), mit leerem `search_path`, damit alle Namen
+schemaqualifiziert und unabhängig von der Sitzung erscheinen; die Migration stellt den vorherigen `search_path`
+danach wieder her. Diese Ausgabe ist auf PostgreSQL 16.15 ermittelt. **Ob PostgreSQL 17.11 dieselben Ausdrücke
+zeichengleich ausgibt, ist nicht getestet.** Wiche die Ausgabe ab, scheitert die Nachprüfung nach der Ausführung, die
+Migration nimmt alles zurück und bleibt blockiert, bis die erwarteten Werte für 17.11 bestätigt sind – es bleibt
+kein Teilzustand. Nicht verglichen werden Eigentümer und Sequenzeinstellungen.
 
 `docs/sql/0189/05_zustand.sql` (nur lesend) verwendet **dieselben Kriterien**: die Abfrage steht wortgleich in der
 Migrationsdatei und im Skript (Test F3), dazu die sechs Prüfpreise und der Registereintrag. Urteile: „nicht
@@ -331,7 +335,8 @@ unverändertes Journal (F2), gleiche Kriterien in Datei und Zustandsskript (F3),
 Registereinträgen (D1), absichtlicher Fehler am Ende von 0188 und von 0189, Ausführung ohne Transaktion,
 Zeitüberschreitung, getrennte Verbindung, Fehler der eingebetteten Migration (E1–E5), Wiederholung und Reihenfolge
 (W1, W2), fehlende und übrig gebliebene Stellen (W3, W6), alle Abweichungen der sechs Prüfpreise vor und nach 0188
-(W4), 25 Arten abweichender Funktionen, Trigger, Tabellen und Umstellungen (W5), Zustandsskript und Vorprüfungen
+(W4), 44 Arten abweichender Funktionen, Trigger, Tabellen (darunter veränderte CHECK-Bedingungen, Vorgaben, Indizes,
+Richtlinien), Umstellungen und Zulassungsbedingungen (W5), Zustandsskript und Vorprüfungen
 (Z1, Z2). **Nicht geprüft:** PostgreSQL 17.11 (Produktion) und der Migrationsworker von Lovable selbst – ob er genau
 diesen Drizzle-Code benutzt, ist nicht belegt.
 

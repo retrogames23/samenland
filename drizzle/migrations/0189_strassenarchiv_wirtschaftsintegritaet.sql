@@ -11,8 +11,11 @@
 -- Wiederholungsschutz: 0189 hinterlässt 32 Stellen (6 Tabellen, 17 Funktionen, 3 Trigger, 5 umgestellte Funktionen,
 -- 1 zugelassener Quarantänegrund). Die Abfrage "pruef" vergleicht jede Stelle mit ihrer erwarteten FASSUNG: Funktionen
 -- über vollständige Signatur, Eigenschaften, Rechte und den MD5 ihres Quelltextes; Trigger über Tabelle, Funktion, Art
--- und Zustand; Tabellen über Spalten, Constraints, Indizes, Zeilensicherheit und Rechte. Dieselbe Abfrage steht
--- wortgleich in docs/sql/0189/05_zustand.sql.
+-- und Zustand; Tabellen über Spalten mit vollständigem Vorgabe-Ausdruck, vollständige Constraint-Definitionen (auch
+-- CHECK-Ausdrücke), vollständige Indexdefinitionen, Zeilensicherheit, Richtlinien mit USING und WITH CHECK und Rechte;
+-- die Zulassungsbedingung von wedding_quarantine über ihre vollständige Definition. Dieselbe Abfrage steht wortgleich
+-- in docs/sql/0189/05_zustand.sql. Sie läuft hier wie dort mit leerem search_path, damit die Ausdrücke unabhängig von
+-- der Sitzung gleich ausgegeben werden; danach wird der vorherige search_path wiederhergestellt.
 --   32 passen                          -> bereits vollständig in der erwarteten Fassung: nichts tun
 --   32 fehlen (keine Stelle vorhanden) -> ausführen
 --   alles andere                       -> Abbruch mit Befund; nichts ausgeführt, nichts wird registrierbar
@@ -21,12 +24,12 @@ DO $samenland_0189_atomar$
 DECLARE
   pruef CONSTANT text := $samenland_0189_pruef$
 WITH soll(art, stelle, soll) AS (VALUES
-  ('tabelle', 'road_archive', '3bddfc98c020f2ca658fb0a67ced75c6'),
-  ('tabelle', 'village_world_rev', '3fd8b31dbc64d6729e58283f6c9284b1'),
-  ('tabelle', 'economy_sync_state', 'ac00c2fa5dacfd7020445b3ea9e83230'),
-  ('tabelle', 'integrity_events', 'a31a4ad3e5a30841f66387b87fdfcdaa'),
-  ('tabelle', 'wedding_audit_state', '404f90478a5d0230fda8457759af557b'),
-  ('tabelle', 'wedding_audit_retry', '89e51d24715ad99028b0d7baaa7a7926'),
+  ('tabelle', 'road_archive', '0efcf47f86b9a235ee75674a507be05f'),
+  ('tabelle', 'village_world_rev', '3bc5410b360b4420d622e19a8c83560a'),
+  ('tabelle', 'economy_sync_state', '09dbcba102b1e1823e1fcb53b0b9fb6e'),
+  ('tabelle', 'integrity_events', '180acda491baa14106dd09cfee42146e'),
+  ('tabelle', 'wedding_audit_state', 'a1c31b07cea86dff1ba4e65dc459a5fd'),
+  ('tabelle', 'wedding_audit_retry', '407a7fa7a304376f06a797b59d7c00f0'),
   ('funktion', 'road_hours(integer,integer,integer,integer)', 'plpgsql|f|i|f|f|integer|search_path=public|8e453e57d34cd96edc594bb6be58d4e9|000|1'),
   ('funktion', 'road_finish(integer,integer,integer,integer,timestamp with time zone,timestamp with time zone)', 'plpgsql|f|s|f|f|timestamp with time zone|search_path=public|95001584b5603e9a6b561d38088f0aac|000|1'),
   ('funktion', 'road_archive_guard()', 'plpgsql|f|v|t|f|trigger|search_path=public|6aa26948abc4d98a0f1c52b8344cae81|000|1'),
@@ -52,7 +55,7 @@ WITH soll(art, stelle, soll) AS (VALUES
   ('umstellung', 'wedding_receipts_book(uuid,jsonb)', 'plpgsql|f|v|t|f|jsonb|search_path=public|80d19f6c86a9d71fe43c99ca420ab88a|-|1'),
   ('umstellung', 'wedding_settle(uuid,jsonb,timestamp with time zone)', 'plpgsql|f|v|t|f|jsonb|search_path=public|ddcfc89aaf9445a6f73c6d3b514c913c|-|1'),
   ('umstellung', 'wedding_quarantine_set(uuid,text,integer[],jsonb)', 'plpgsql|f|v|t|f|bigint|search_path=public|6d65ad0140edeea7c949a50603dd2f79|-|1'),
-  ('zulassung', 'wedding_quarantine', 'sql_divergent')
+  ('zulassung', 'wedding_quarantine_reason_check', 'CHECK ((reason = ANY (ARRAY[''legacy_divergent''::text, ''unanchored''::text, ''chain_break''::text, ''verify_failed''::text, ''sql_divergent''::text])))')
 ), ist AS (
   SELECT s.art, s.stelle, s.soll, CASE
     -- Funktion: vollständige Signatur, Sprache, Flüchtigkeit, SECURITY DEFINER, Rückgabe, Einstellungen, Quelltext (MD5),
@@ -72,42 +75,46 @@ WITH soll(art, stelle, soll) AS (VALUES
       (SELECT string_agg(concat_ws('|', c.relname, t.tgfoid = to_regprocedure('public.' || s.stelle || '()'), t.tgtype, t.tgenabled), ' / ' ORDER BY c.relname)
          FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
         WHERE NOT t.tgisinternal AND c.relnamespace = 'public'::regnamespace AND t.tgname = s.stelle)
-    -- Tabelle: Spalten (Name, Typ, NOT NULL, Vorgabe vorhanden), Constraints (Name, Art, Spalten, Ziel), Indizes,
-    -- Zeilensicherheit und Richtlinien, Tabellenrechte von anon, authenticated, service_role – als ein MD5
+    -- Tabelle, als ein MD5 über: Spalten (Name, Typ, NOT NULL, vollständiger Vorgabe-Ausdruck, Identität, berechnet),
+    -- Constraints (Name, Art, vollständige Definition einschließlich CHECK-Ausdruck und Fremdschlüsselziel),
+    -- vollständige Indexdefinitionen (mit Ausdrücken und Prädikaten), Zeilensicherheit, Richtlinien (Befehl, Rollen,
+    -- USING- und WITH-CHECK-Ausdruck), Tabellenrechte von anon, authenticated, service_role.
+    -- Die Ausdrücke werden mit leerem search_path ausgegeben (alle Namen schemaqualifiziert); der Aufrufer stellt ihn ein.
     WHEN s.art = 'tabelle' THEN
       (SELECT md5(concat_ws(E'\n', c.relkind, c.relrowsecurity, c.relforcerowsecurity,
-           coalesce((SELECT string_agg(concat_ws(':', a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, a.atthasdef, a.attidentity, a.attgenerated), ',' ORDER BY a.attnum)
+           coalesce((SELECT string_agg(concat_ws(':', a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
+                              coalesce((SELECT pg_get_expr(d.adbin, d.adrelid) FROM pg_attrdef d WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum), '-'),
+                              a.attidentity, a.attgenerated), E'\n' ORDER BY a.attnum)
                        FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped), '-'),
-           coalesce((SELECT string_agg(concat_ws(':', k.conname, k.contype,
-                              coalesce((SELECT string_agg(a.attname, '+' ORDER BY u.ord) FROM unnest(k.conkey) WITH ORDINALITY u(n, ord)
-                                          JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = u.n), '-'),
-                              coalesce((SELECT r.relname FROM pg_class r WHERE r.oid = k.confrelid), '-'), k.confdeltype), ',' ORDER BY k.conname)
+           coalesce((SELECT string_agg(concat_ws(':', k.conname, k.contype, pg_get_constraintdef(k.oid)), E'\n' ORDER BY k.conname)
                        FROM pg_constraint k WHERE k.conrelid = c.oid), '-'),
-           coalesce((SELECT string_agg(concat_ws(':', ic.relname, i.indisunique, i.indisprimary, i.indpred IS NOT NULL,
-                              (SELECT string_agg(coalesce(a.attname, 'ausdruck'), '+' ORDER BY u.ord) FROM unnest(i.indkey::smallint[]) WITH ORDINALITY u(n, ord)
-                                 LEFT JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = u.n)), ',' ORDER BY ic.relname)
+           coalesce((SELECT string_agg(concat_ws(':', i.indisvalid, pg_get_indexdef(i.indexrelid)), E'\n' ORDER BY ic.relname)
                        FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid WHERE i.indrelid = c.oid), '-'),
-           coalesce((SELECT string_agg(concat_ws(':', pl.polname, pl.polcmd, pl.polpermissive), ',' ORDER BY pl.polname) FROM pg_policy pl WHERE pl.polrelid = c.oid), '-'),
+           coalesce((SELECT string_agg(concat_ws(':', pl.polname, pl.polcmd, pl.polpermissive,
+                              (SELECT coalesce(string_agg(CASE WHEN r.o = 0 THEN 'public' ELSE pg_get_userbyid(r.o) END, '+' ORDER BY 1), '-') FROM unnest(pl.polroles) r(o)),
+                              coalesce(pg_get_expr(pl.polqual, pl.polrelid), '-'), coalesce(pg_get_expr(pl.polwithcheck, pl.polrelid), '-')), E'\n' ORDER BY pl.polname)
+                       FROM pg_policy pl WHERE pl.polrelid = c.oid), '-'),
            (SELECT string_agg(concat(r.n, '=', has_table_privilege(r.n, c.oid, 'SELECT')::integer, has_table_privilege(r.n, c.oid, 'INSERT')::integer,
                               has_table_privilege(r.n, c.oid, 'UPDATE')::integer, has_table_privilege(r.n, c.oid, 'DELETE')::integer), ',' ORDER BY r.n)
               FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) r(n))))
          FROM pg_class c WHERE c.oid = to_regclass('public.' || s.stelle))
-    -- Zulassung: der Quarantänegrund sql_divergent ist in der Prüfbedingung von wedding_quarantine zugelassen
+    -- Zulassung: die VOLLSTÄNDIGE Definition der Prüfbedingung wedding_quarantine_reason_check (mit sql_divergent)
     WHEN s.art = 'zulassung' THEN
-      (SELECT 'sql_divergent' FROM pg_constraint k
-        WHERE k.conrelid = to_regclass('public.wedding_quarantine') AND k.contype = 'c' AND pg_get_constraintdef(k.oid) LIKE '%sql_divergent%' LIMIT 1)
+      (SELECT pg_get_constraintdef(k.oid) FROM pg_constraint k
+        WHERE k.conrelid = to_regclass('public.wedding_quarantine') AND k.contype = 'c' AND k.conname = s.stelle)
     END AS ist
   FROM soll s
 )
 SELECT count(*) FILTER (WHERE i.ist IS NOT DISTINCT FROM i.soll)::integer AS passt,
-       count(*) FILTER (WHERE i.ist IS NULL OR (i.art = 'umstellung' AND i.ist IS DISTINCT FROM i.soll))::integer AS fehlt,
-       count(*) FILTER (WHERE i.ist IS NOT NULL AND i.ist IS DISTINCT FROM i.soll AND i.art <> 'umstellung')::integer AS weicht_ab,
+       count(*) FILTER (WHERE i.ist IS NULL OR (i.art IN ('umstellung', 'zulassung') AND i.ist IS DISTINCT FROM i.soll))::integer AS fehlt,
+       count(*) FILTER (WHERE i.ist IS NOT NULL AND i.ist IS DISTINCT FROM i.soll AND i.art NOT IN ('umstellung', 'zulassung'))::integer AS weicht_ab,
        count(*)::integer AS erwartet,
-       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art = 'umstellung' THEN ' nicht in der Fassung von 0189'
+       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art IN ('umstellung', 'zulassung') THEN ' nicht in der Fassung von 0189'
                              ELSE ' weicht ab' END, '; ' ORDER BY i.art, i.stelle) FILTER (WHERE i.ist IS DISTINCT FROM i.soll), '-') AS befund
   FROM ist i
 $samenland_0189_pruef$;
   preise integer[];
+  suchpfad text;
   passt integer; fehlt integer; weicht_ab integer; erwartet integer; befund text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
@@ -117,7 +124,10 @@ BEGIN
   IF preise <> ARRAY[50, 20, 50, 100, 150, NULL]::integer[] THEN
     RAISE EXCEPTION '0189: Migration 0188 liegt nicht vollständig vor (steingrube, herbs, backhaus, school, belfry1, rank2 = %; erwartet 50, 20, 50, 100, 150, kein Preis) – nichts ausgeführt', preise;
   END IF;
+  suchpfad := current_setting('search_path');
+  PERFORM set_config('search_path', '', true);
   EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;
+  PERFORM set_config('search_path', suchpfad, true);
   IF erwartet <> 32 THEN RAISE EXCEPTION '0189: die Zustandsprüfung umfasst % statt 32 Stellen', erwartet; END IF;
   IF passt = 32 THEN
     RAISE NOTICE '0189: bereits vollständig in der erwarteten Fassung eingespielt (32 von 32) – nichts zu tun';
@@ -666,7 +676,10 @@ BEGIN
 END $$;
 $samenland_0189_text$;
   -- Nachprüfung in derselben Anweisung: scheitert sie, wird alles zurückgenommen
+  suchpfad := current_setting('search_path');
+  PERFORM set_config('search_path', '', true);
   EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;
+  PERFORM set_config('search_path', suchpfad, true);
   IF passt <> 32 THEN
     RAISE EXCEPTION '0189: nach der Ausführung liegen nur % von 32 Stellen in der erwarteten Fassung vor (% fehlen, % weichen ab). Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
   END IF;

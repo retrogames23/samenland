@@ -777,6 +777,185 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
         "tabelle road_archive weicht ab",
         (q) => q.unsafe("grant insert on public.road_archive to authenticated"),
       ],
+      // ---- complete definitions: CHECK expressions, defaults, foreign keys, indexes, policies ----
+      [
+        "check: road_archive_interval with another condition",
+        "tabelle road_archive weicht ab",
+        async (q) => {
+          await q.unsafe("alter table public.road_archive drop constraint road_archive_interval");
+          await q.unsafe(
+            "alter table public.road_archive add constraint road_archive_interval check (done_at <= ended_at)",
+          );
+        },
+      ],
+      [
+        "check: integrity_events_kind_check allows one more kind",
+        "tabelle integrity_events weicht ab",
+        async (q) => {
+          await q.unsafe(
+            "alter table public.integrity_events drop constraint integrity_events_kind_check",
+          );
+          await q.unsafe(
+            "alter table public.integrity_events add constraint integrity_events_kind_check check (kind in ('wedding_divergence', 'wedding_sql_divergence', 'quarantine_write_failed', 'audit_error', 'world_stale', 'sonstiges'))",
+          );
+        },
+      ],
+      [
+        "check: village_world_rev_rev_check loosened",
+        "tabelle village_world_rev weicht ab",
+        async (q) => {
+          await q.unsafe(
+            "alter table public.village_world_rev drop constraint village_world_rev_rev_check",
+          );
+          await q.unsafe(
+            "alter table public.village_world_rev add constraint village_world_rev_rev_check check (rev >= 0)",
+          );
+        },
+      ],
+      [
+        "check: economy_sync_state_singleton_check without effect",
+        "tabelle economy_sync_state weicht ab",
+        async (q) => {
+          await q.unsafe(
+            "alter table public.economy_sync_state drop constraint economy_sync_state_singleton_check",
+          );
+          await q.unsafe(
+            "alter table public.economy_sync_state add constraint economy_sync_state_singleton_check check (singleton or not singleton)",
+          );
+        },
+      ],
+      [
+        "check: wedding_audit_retry_attempts_check not validated",
+        "tabelle wedding_audit_retry weicht ab",
+        async (q) => {
+          await q.unsafe(
+            "alter table public.wedding_audit_retry drop constraint wedding_audit_retry_attempts_check",
+          );
+          await q.unsafe(
+            "alter table public.wedding_audit_retry add constraint wedding_audit_retry_attempts_check check (attempts > 0) not valid",
+          );
+        },
+      ],
+      [
+        "foreign key: other delete rule",
+        "tabelle road_archive weicht ab",
+        async (q) => {
+          await q.unsafe(
+            "alter table public.road_archive drop constraint road_archive_seed_id_fkey",
+          );
+          await q.unsafe(
+            "alter table public.road_archive add constraint road_archive_seed_id_fkey foreign key (seed_id) references public.seeds(id) on delete restrict",
+          );
+        },
+      ],
+      [
+        "default: other value (integrity_events.seen)",
+        "tabelle integrity_events weicht ab",
+        (q) => q.unsafe("alter table public.integrity_events alter column seen set default 2"),
+      ],
+      [
+        "default: other expression (wedding_audit_state.updated_at)",
+        "tabelle wedding_audit_state weicht ab",
+        (q) =>
+          q.unsafe(
+            "alter table public.wedding_audit_state alter column updated_at set default clock_timestamp()",
+          ),
+      ],
+      [
+        "default: dropped (village_world_rev.changed_at)",
+        "tabelle village_world_rev weicht ab",
+        (q) =>
+          q.unsafe("alter table public.village_world_rev alter column changed_at drop default"),
+      ],
+      [
+        "default: added where none is expected (road_archive.done_at)",
+        "tabelle road_archive weicht ab",
+        (q) => q.unsafe("alter table public.road_archive alter column done_at set default now()"),
+      ],
+      [
+        "default: other value (economy_sync_state.singleton)",
+        "tabelle economy_sync_state weicht ab",
+        (q) =>
+          q.unsafe(
+            "alter table public.economy_sync_state alter column singleton set default false",
+          ),
+      ],
+      [
+        "index: other expression",
+        "tabelle integrity_events weicht ab",
+        async (q) => {
+          await q.unsafe("drop index public.integrity_events_once");
+          await q.unsafe(
+            "create unique index integrity_events_once on public.integrity_events (kind, seed_id, fingerprint)",
+          );
+        },
+      ],
+      [
+        "index: predicate added",
+        "tabelle road_archive weicht ab",
+        async (q) => {
+          await q.unsafe("drop index public.road_archive_seed_idx");
+          await q.unsafe(
+            "create index road_archive_seed_idx on public.road_archive (seed_id) where ended_at > done_at",
+          );
+        },
+      ],
+      [
+        "policy: other USING expression",
+        "tabelle integrity_events weicht ab",
+        (q) =>
+          q.unsafe(
+            'alter policy "Admins read integrity events" on public.integrity_events using (true)',
+          ),
+      ],
+      [
+        "policy: other role",
+        "tabelle integrity_events weicht ab",
+        (q) =>
+          q.unsafe(
+            'alter policy "Admins read integrity events" on public.integrity_events to public',
+          ),
+      ],
+      [
+        "policy: an additional one with WITH CHECK",
+        "tabelle wedding_audit_state weicht ab",
+        (q) =>
+          q.unsafe(
+            "create policy zusatz on public.wedding_audit_state for insert to authenticated with check (true)",
+          ),
+      ],
+      [
+        "admission: one MORE reason allowed, sql_divergent still present",
+        "zulassung wedding_quarantine_reason_check nicht in der Fassung von 0189",
+        async (q) => {
+          await q.unsafe(
+            "alter table public.wedding_quarantine drop constraint wedding_quarantine_reason_check",
+          );
+          await q.unsafe(
+            "alter table public.wedding_quarantine add constraint wedding_quarantine_reason_check check (reason in ('legacy_divergent', 'unanchored', 'chain_break', 'verify_failed', 'sql_divergent', 'sonstiges'))",
+          );
+        },
+      ],
+      [
+        "admission: a reason missing, sql_divergent still present",
+        "zulassung wedding_quarantine_reason_check nicht in der Fassung von 0189",
+        async (q) => {
+          await q.unsafe(
+            "alter table public.wedding_quarantine drop constraint wedding_quarantine_reason_check",
+          );
+          await q.unsafe(
+            "alter table public.wedding_quarantine add constraint wedding_quarantine_reason_check check (reason in ('legacy_divergent', 'unanchored', 'chain_break', 'sql_divergent'))",
+          );
+        },
+      ],
+      [
+        "admission: condition under another name",
+        "zulassung wedding_quarantine_reason_check fehlt",
+        (q) =>
+          q.unsafe(
+            "alter table public.wedding_quarantine rename constraint wedding_quarantine_reason_check to grund_check",
+          ),
+      ],
       [
         "conversion: road_done back in its former implementation",
         "umstellung road_done(uuid,uuid) nicht in der Fassung von 0189",
@@ -797,7 +976,7 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
       ],
       [
         "admission: quarantine reason sql_divergent not allowed",
-        "zulassung wedding_quarantine fehlt",
+        "zulassung wedding_quarantine_reason_check nicht in der Fassung von 0189",
         async (q) => {
           const k = (
             await q`select k.conname n, pg_get_constraintdef(k.oid) d from pg_constraint k where k.conrelid = 'public.wedding_quarantine'::regclass and k.contype = 'c' and pg_get_constraintdef(k.oid) like '%sql_divergent%'`
@@ -889,6 +1068,25 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
     ).toBe(32);
     expect(z.split(query).length).toBe(3);
     expect(m.split("EXECUTE pruef INTO").length).toBe(3); // before and after the embedded migration
+    // the definitions are printed with an empty search_path in both places; the migration restores the former one each time
+    expect(
+      m.split(
+        "  suchpfad := current_setting('search_path');\n  PERFORM set_config('search_path', '', true);\n  EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;\n  PERFORM set_config('search_path', suchpfad, true);\n",
+      ).length,
+    ).toBe(3);
+    expect(z.split("SET LOCAL search_path = '';").length).toBe(2);
+    expect(z.indexOf("SET LOCAL search_path = '';")).toBeLessThan(z.indexOf("WITH pruef AS ("));
+    for (const part of [
+      "pg_get_expr(d.adbin, d.adrelid)",
+      "pg_get_constraintdef(k.oid)",
+      "pg_get_indexdef(i.indexrelid)",
+      "pg_get_expr(pl.polqual, pl.polrelid)",
+      "pg_get_expr(pl.polwithcheck, pl.polrelid)",
+    ])
+      expect(query, part).toContain(part);
+    expect(query).toContain(
+      "('zulassung', 'wedding_quarantine_reason_check', 'CHECK ((reason = ANY (ARRAY[''legacy_divergent''::text, ''unanchored''::text, ''chain_break''::text, ''verify_failed''::text, ''sql_divergent''::text])))')",
+    );
     const prices =
       "ARRAY[public.move_price('steingrube'), public.move_price('herbs'), public.move_price('backhaus'), public.move_price('school'), public.move_price('belfry1'), public.move_price('rank2')]";
     expect(migration(T188).split(prices).length).toBe(3);
