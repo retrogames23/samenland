@@ -61,8 +61,9 @@ export function BuildList({ entries, buildLabel, empty }: { entries: BuildEntry[
 
 export type StockRow = { id: string; name: string; sub?: string | undefined; img?: string | undefined; onShow?: (() => void) | undefined };
 
-/** The village's buildings: bought ones and those that grew by themselves. Shared by Dorf › Bauten and Bauen › Bestand. */
-export function Stock({ bought, grown, labels }: { bought: StockRow[]; grown: StockRow[]; labels: { bought: string; grown: string; show: string; none: string; building?: string | undefined } }) {
+/** The village's buildings: bought ones, upgrades and great works, and those that grew by themselves. Shared by Dorf › Bauten and Bauen › Bestand. */
+export function Stock({ bought, works, grown, labels }: { bought: StockRow[]; works: StockRow[]; grown: StockRow[]; labels: { all: string; bought: string; works: string; grown: string; show: string; none: string; building?: string | undefined } }) {
+  const [only, setOnly] = useState<"all" | "bought" | "works" | "grown">("all");
   const Row = ({ r }: { r: StockRow }) => (
     <div className="u-brow">
       <span className="u-thumb" aria-hidden>{r.img ? <img src={r.img} alt="" loading="lazy" /> : <Check size={18} />}</span>
@@ -70,10 +71,22 @@ export function Stock({ bought, grown, labels }: { bought: StockRow[]; grown: St
       {r.onShow && <Btn onClick={r.onShow}>{labels.show}</Btn>}
     </div>
   );
+  const groups = ([["bought", bought], ["works", works], ["grown", grown]] as const).filter(([k, rows]) => k !== "works" || rows.length > 0);
+  const shown = groups.filter(([k]) => only === "all" || only === k);
   return (
-    <div className="u-grid" data-cols="2">
-      <div className="u-list"><div className="u-h">{labels.bought} · {bought.length}</div>{bought.length ? bought.map((r) => <Row key={r.id} r={r} />) : <div className="u-empty">{labels.none}</div>}</div>
-      <div className="u-list"><div className="u-h">{labels.grown} · {grown.length}</div>{grown.map((r) => <Row key={r.id} r={r} />)}{labels.building && <div className="u-mut" style={{ fontSize: 13 }}>{labels.building}</div>}</div>
-    </div>
+    <>
+      <div className="u-chips" role="group">
+        {(["all", ...groups.map(([k]) => k)] as const).map((k) => <button key={k} type="button" className="u-chip" aria-pressed={only === k} onClick={() => setOnly(k)}>{labels[k]}{k !== "all" ? ` · ${groups.find(([g]) => g === k)![1].length}` : ""}</button>)}
+      </div>
+      <div className="u-grid" data-cols={shown.length > 1 ? "2" : "1"}>
+        {shown.map(([k, rows]) => (
+          <div key={k} className="u-list">
+            <div className="u-h">{labels[k]} · {rows.length}</div>
+            {rows.length ? rows.map((r) => <Row key={r.id} r={r} />) : <div className="u-empty">{labels.none}</div>}
+            {k === "grown" && labels.building && <div className="u-mut" style={{ fontSize: 13 }}>{labels.building}</div>}
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

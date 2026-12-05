@@ -7,7 +7,7 @@ import { Bar } from "./primitives";
 export function TopBar(p: {
   guest: boolean; title: string; sub: string; progress: number | null; progressLabel: string;
   chest?: { cash: string; cap: string; full: boolean; title: string } | undefined; resources?: ReactNode | undefined;
-  warn?: { label: string; onClick: () => void } | undefined; date: [string, string];
+  warn?: { label: string; onClick: () => void } | undefined; extra?: ReactNode | undefined; date: [string, string];
   onIdentity: () => void; identityLabel: string; onSignIn: () => void; signIn: string;
   onHelp: () => void; help: string; onSettings: () => void; settings: string; settingsOpen: boolean;
 }) {
@@ -36,6 +36,7 @@ export function TopBar(p: {
               </span>
             )}
             {p.resources}
+            {p.extra}
             {p.warn && <button type="button" className="u-warn" onClick={p.warn.onClick}><AlertTriangle size={15} aria-hidden /><span className="u-warnlabel">{p.warn.label}</span></button>}
           </div>
         )}

@@ -55,6 +55,21 @@ describe("UI 2 Grundstruktur", () => {
     expect(tavern).toContain("if (!open || waiting) return;"); // the read-mark effect
     expect(tavern.match(/setPicked\(true\)/g)?.length).toBe(4); // list entry, back to the room, letter from the menu, opened from the map
   });
+  it("settings: the same entries in both interfaces, UI 2 only groups them and puts the two destructive ones last", () => {
+    expect(game).toContain("if (!ui2) return <>{support}{dorf}{quit}{konto}{del}{sign}{help}</>;");
+    expect(game).toContain('{userId && head("gefahr")}{quit}{del}');
+    expect(game.match(/setQuitOpen\(true\); setSettings\(false\)/g)?.length).toBe(1);
+    expect(game.match(/setDelOpen\(true\); setSettings\(false\)/g)?.length).toBe(1);
+  });
+  it("a phone sheet closes by a tap beside it or a swipe on its head; the catcher never covers the top bar or the bottom bar", () => {
+    expect(game).toContain('data-testid="sheet-catcher-ui2" className="ui2 u-catch" style={{ top: barH }}');
+    expect(css).toContain(".ui2.u-catch { position: fixed; left: 0; right: 0; bottom: calc(var(--dock-bottom) + 4rem); z-index: 29;");
+    expect(game).toContain("swipe={sheetSwipe(() => setTab(null))}");
+  });
+  it("the guide lists its chapters on top (UI 2) and every chapter has an anchor", () => {
+    expect(game).toContain("document.getElementById(`guide-ch-${ci}`)?.scrollIntoView");
+    expect(game).toContain("id={`guide-ch-${ci}`}");
+  });
   it("the building list is only computed while it is on screen", () => {
     expect(game).toContain("if (!stockOpen || !my || !at) return null;");
   });

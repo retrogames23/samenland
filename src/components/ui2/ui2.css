@@ -131,3 +131,24 @@
   .ui2 .u-aside { display: block; position: sticky; top: 0; }
   .ui2 .u-inl { display: none; }
 }
+
+/* filter chips (wrap, never scroll sideways) and the tap catcher beside a phone sheet */
+.ui2 .u-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ui2 .u-chip { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--u-line); background: var(--u-card); color: var(--u-mut); font-size: 13px; font-weight: 700; cursor: pointer; }
+.ui2 .u-chip[aria-pressed="true"] { background: var(--u-wood); border-color: var(--u-wood); color: #fff; }
+@media (min-width: 1200px) and (pointer: fine) { .ui2 .u-chip { min-height: 32px; } }
+.ui2.u-catch { position: fixed; left: 0; right: 0; bottom: calc(var(--dock-bottom) + 4rem); z-index: 29; pointer-events: auto; }
+@media (min-width: 768px) { .ui2.u-catch { display: none; } }
+/* tablet portrait: an open sheet takes the lower half, so the minimap steps aside while it is open */
+@media (min-width: 768px) and (max-width: 1199px) and (orientation: portrait) { .ui2-lift.ui2-sheet { display: none !important; } }
+
+/* existing blocks inside a UI 2 window (Großprojekte, Aufstieg, Orte, Handel & Wege, Heute): same cards, type sizes and touch targets as the new views */
+.ui2 .u-legacy { font-family: var(--u-sans); color: var(--u-ink); font-size: 14px; }
+.ui2 .u-legacy .rounded-md.border, .ui2 .u-legacy .rounded.border { background: var(--u-card); border-color: var(--u-line); border-radius: 12px; }
+.ui2 .u-legacy .rounded-md.border { padding: 12px; }
+.ui2 .u-legacy .rounded-md.border > .font-semibold:first-child, .ui2 .u-legacy .rounded-md.border > .flex:first-child .font-semibold { font-family: var(--u-disp); font-size: 17px; font-weight: 600; color: var(--u-wood); }
+.ui2 .u-legacy .text-xs { font-size: 13px; }
+.ui2 .u-legacy .text-\[11px\], .ui2 .u-legacy .text-\[10px\] { font-size: 12px; }
+.ui2 .u-legacy .text-muted-foreground { color: var(--u-mut); }
+.ui2 .u-legacy button.h-7, .ui2 .u-legacy button.h-8, .ui2 .u-legacy a.h-7 { height: auto; min-height: 44px; }
+@media (min-width: 1200px) and (pointer: fine) { .ui2 .u-legacy button.h-7, .ui2 .u-legacy button.h-8, .ui2 .u-legacy a.h-7 { min-height: 36px; } }

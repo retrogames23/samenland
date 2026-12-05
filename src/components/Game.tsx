@@ -2881,10 +2881,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const tt = townTiles(my, seeds, slow);
     const grown: StockRow[] = [...tt.byKind].filter(([k]) => !FLAT.has(k) && k !== "hay" && !special.has(k)).sort((a, b) => b[1].length - a[1].length)
       .map(([k, tiles]) => ({ id: k, name: `${kinds[k] ?? k}${tiles.length > 1 ? ` ×${tiles.length}` : ""}`, onShow: show(tiles[0]![0], tiles[0]![1]) }));
-    return { bought, grown, building: tt.sites.length };
+    // Ausbaustufen, Brunnen, Gemeindebauten, Prestigebauten: the same purchase rows the build blocks read
+    const paid = purchases.filter((p) => p.seed_id === my.id).map((p) => p.item), works: StockRow[] = [];
+    for (const b of AUSBAU_BASES) { const i = AUSBAU_STEPS[b].reduce((a, k, j) => (paid.includes(k) ? j : a), -1); if (i >= 0) works.push({ id: `ausbau-${b}`, name: `${AUSBAU[lang].names[b]} · ${AUSBAU[lang].stage(i + 2)}`, sub: AUSBAU[lang].steps[AUSBAU_STEPS[b][i]!]![0] }); }
+    const fount = FOUNTAIN_STEPS.filter((k) => paid.includes(k)).length;
+    if (fount > 0) works.push({ id: "fountain", name: FOUNTAIN[lang].title, sub: UI2[lang].hCount(fount, FOUNTAIN_STEPS.length) });
+    for (const r of civic) if (civicPhase(r, slow) === "done") works.push({ id: `civic-${r.item}`, name: CIVIC_T[lang].stages[r.item][0] });
+    for (const key of MONUMENT_KEYS) { const steps = monumentSteps(key), n = steps.filter((k) => paid.includes(k)).length; if (n > 0) works.push({ id: `mon-${key}`, name: t.monuments[key]!.title, sub: UI2[lang].hCount(n, steps.length), img: spriteUrl(MONUMENT_DEFS[key].kind) || undefined }); }
+    return { bought, works, grown, building: tt.sites.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stockOpen, my, seeds, slow, purchases, at, lang]);
-  const stockView = stock && <Stock bought={stock.bought} grown={stock.grown} labels={{ bought: UI2[lang].bought, grown: UI2[lang].grown, show: UI2[lang].show, none: UI2[lang].noneBought, building: stock.building > 0 ? UI2[lang].building(stock.building) : undefined }} />;
+  }, [stockOpen, my, seeds, slow, purchases, at, lang, civic]);
+  const stockView = stock && <Stock bought={stock.bought} works={stock.works} grown={stock.grown} labels={{ all: UI2[lang].all, works: UI2[lang].works, bought: UI2[lang].bought, grown: UI2[lang].grown, show: UI2[lang].show, none: UI2[lang].noneBought, building: stock.building > 0 ? UI2[lang].building(stock.building) : undefined }} />;
   const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
     .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
     .map((it) => {
@@ -3890,6 +3897,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
             onIdentity={() => { setTab(null); setArea(area === "dorf" ? null : "dorf"); }} identityLabel={UI2[lang].openDorf}
             onSignIn={() => setAuthOpen(true)} signIn={t.signIn}
+            extra={my && weddingJoy(my, now) ? <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} /> : undefined}
             onHelp={() => setGuideOpen(true)} help={t.guide.menu}
             onSettings={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} settings={t.hud.settings} settingsOpen={settings}
           />
@@ -3903,12 +3911,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <span className="font-display text-sm text-foreground">{t.hud.settings}</span>
               <button type="button" data-testid="settings-close" aria-label={t.hud.close} title={t.hud.close} onClick={() => setSettings(false)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
             </div>
+            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.spiel}</div>}
             {ui2 && (<>
               <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound} onClick={toggleSound}>{sound ? t.soundOff : t.soundOn}</Button>
               <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound && music} disabled={!sound} onClick={toggleMusic}>{!sound ? MUSIC[lang].muted : music ? MUSIC[lang].off : MUSIC[lang].on}</Button>
               <Button size="sm" variant="secondary" className="w-full max-md:hidden" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>{fs ? t.exitFullscreen : t.fullscreen}</Button>
             </>)}
-            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.spiel}</div>}
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               {t.hud.language}
               <select value={lang} aria-label={t.hud.language} onChange={(e) => switchLang(e.target.value as Lang)}
@@ -3943,22 +3951,39 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 ✉ {t.guide.notify.label}
               </label>
             )}
-            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.support}</div>}
-            <Button asChild size="sm" variant="secondary" className="w-full"><a href={UKRAINE_URL[lang]} target="_blank" rel="noopener noreferrer" onClick={() => setSettings(false)}>🇺🇦 {SUPPORT[lang].ukraine}</a></Button>
-            <Button size="sm" variant="secondary" className="w-full" onClick={() => { setSettings(false); if (userId) setSupportOpen(true); else setAuthOpen(true); }}>🌱 {SUPPORT[lang].button}</Button>
-            {ui2 && userId && home && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.dorf}</div>}
-            {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setInviteOpen(true); setSettings(false); }}>✉ {t.invite.button}</Button>}
-            {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={openRename}>✎ {RENAME[lang].change}</Button>}
-            {userId && home && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setQuitOpen(true); setSettings(false); }}>{t.quit.button}</button>}
-            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.konto}</div>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("pw"); setSettings(false); }}>🔑 {t.account.changePw}</Button>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("mail"); setSettings(false); }}>✉ {t.account.changeMail}</Button>}
-            {userId && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setDelOpen(true); setSettings(false); }}>{t.delAcc.button}</button>}
-            {userId ? <Button size="sm" variant="secondary" className="w-full" onClick={() => { supabase.auth.signOut(); setSettings(false); }}>{t.signOut}</Button>
-              : <Button size="sm" className="w-full" onClick={() => { setAuthOpen(true); setSettings(false); }}>{t.signIn}</Button>}
-            {ui2 && (isAdmin || userId) && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.hilfe}</div>}
-            {isAdmin && <Button size="sm" variant="secondary" className="w-full" onClick={() => { const on = !ui2; writeUi2(on); setUi2(on); if (on) ensureUi2Fonts(); setArea(null); setSettings(false); }}>{UI2[lang].adminSwitch}{ui2 ? " ✓" : ""}</Button>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setBugOpen(true); setSettings(false); }}>📜 {BUGS[lang].button}</Button>}
+            {(() => {
+              // the same entries in both interfaces; UI 2 only groups them (Dorf, Konto, Hilfe und Unterstützen, Gefahrenzone)
+              const head = (k: keyof (typeof UI2)["de"]["set"]) => <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set[k]}</div>;
+              const support = (<>
+                <Button asChild size="sm" variant="secondary" className="w-full"><a href={UKRAINE_URL[lang]} target="_blank" rel="noopener noreferrer" onClick={() => setSettings(false)}>🇺🇦 {SUPPORT[lang].ukraine}</a></Button>
+                <Button size="sm" variant="secondary" className="w-full" onClick={() => { setSettings(false); if (userId) setSupportOpen(true); else setAuthOpen(true); }}>🌱 {SUPPORT[lang].button}</Button>
+              </>);
+              const dorf = (<>
+                {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setInviteOpen(true); setSettings(false); }}>✉ {t.invite.button}</Button>}
+                {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={openRename}>✎ {RENAME[lang].change}</Button>}
+              </>);
+              const quit = userId && home && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setQuitOpen(true); setSettings(false); }}>{t.quit.button}</button>;
+              const konto = (<>
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("pw"); setSettings(false); }}>🔑 {t.account.changePw}</Button>}
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("mail"); setSettings(false); }}>✉ {t.account.changeMail}</Button>}
+              </>);
+              const del = userId && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setDelOpen(true); setSettings(false); }}>{t.delAcc.button}</button>;
+              const sign = (<>
+                {userId ? <Button size="sm" variant="secondary" className="w-full" onClick={() => { supabase.auth.signOut(); setSettings(false); }}>{t.signOut}</Button>
+                : <Button size="sm" className="w-full" onClick={() => { setAuthOpen(true); setSettings(false); }}>{t.signIn}</Button>}
+              </>);
+              const help = (<>
+                {isAdmin && <Button size="sm" variant="secondary" className="w-full" onClick={() => { const on = !ui2; writeUi2(on); setUi2(on); if (on) ensureUi2Fonts(); setArea(null); setSettings(false); }}>{UI2[lang].adminSwitch}{ui2 ? " ✓" : ""}</Button>}
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setBugOpen(true); setSettings(false); }}>📜 {BUGS[lang].button}</Button>}
+              </>);
+              if (!ui2) return <>{support}{dorf}{quit}{konto}{del}{sign}{help}</>;
+              return (<>
+                {userId && home && head("dorf")}{dorf}
+                {head("konto")}{konto}{sign}
+                {head("hilfe")}{support}{help}
+                {userId && head("gefahr")}{quit}{del}
+              </>);
+            })()}
             <div className="flex flex-wrap justify-center gap-x-2 gap-y-1 border-t border-border/60 pt-2 text-[10px] uppercase tracking-wider text-muted-foreground">
               <a href="https://lovable.dev/invite/LN0I260" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">♥ {t.imprint.built}</a>
               <button type="button" onClick={() => { setThanks(true); setImprint(false); setSettings(false); }} className="uppercase hover:text-foreground">{THANKS[lang].title}</button>
@@ -4052,7 +4077,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {tab && ui2 && (
         <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           {/* until Bauen and Welt have their own UI 2 views, the existing drawer content is shown inside the new window */}
-          <Panel2 key={tab} title={tab === "towns" ? UI2[lang].welt : tab === "rituals" ? UI2[lang].dorf : tabs.find((x) => x.k === tab)?.label ?? ""} width={tab === "build" ? (btab === "baubar" ? 900 : 640) : tab === "towns" && my ? (wtab === "uebersicht" ? 900 : 640) : 560} onClose={() => setTab(null)} closeLabel={t.hud.close}
+          <div data-testid="sheet-catcher-ui2" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setTab(null)} />
+          <Panel2 key={tab} swipe={sheetSwipe(() => setTab(null))} title={tab === "towns" ? UI2[lang].welt : tab === "rituals" ? UI2[lang].dorf : tabs.find((x) => x.k === tab)?.label ?? ""} width={tab === "build" ? (btab === "baubar" ? 900 : 640) : tab === "towns" && my ? (wtab === "uebersicht" ? 900 : 640) : 560} onClose={() => setTab(null)} closeLabel={t.hud.close}
             tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: UI2[lang].bt[k] }))} active={btab} onPick={setBtab} />
               : tab === "towns" && my ? <Tabs2 items={(["uebersicht", "orte", "handel", "gipfel", "hof"] as const).map((k) => ({ k, label: UI2[lang].wt[k] }))} active={wtab} onPick={setWtab} />
               : tab === "rituals" && my ? <Tabs2 items={dorfTabs()} active={"heute" as DTab} onPick={dorfTab} /> : undefined}>
@@ -4103,7 +4129,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </div>
       )}
       {/* minimap + zoom */}
-      <div className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block${ui2 ? " ui2-lift" : ""}`}>
+      <div className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block${ui2 ? ` ui2-lift${tab || area ? " ui2-sheet" : ""}` : ""}`}>
         <Panel inner="p-1.5">
           <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} onJump={(x, y) => focus(x, y)} /></div>
           <div className="mt-1.5 flex gap-1">
@@ -4357,8 +4383,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </Panel>
         </div>
       )}
-      {welcome && !my && !guideOpen && (
-        <div className="pointer-events-none absolute inset-x-2 top-20 z-30 flex justify-center md:top-24">
+      {welcome && !my && !guideOpen && !(ui2 && (tab || settings)) && (
+        <div className={`pointer-events-none absolute inset-x-2 z-30 flex justify-center ${ui2 ? "" : "top-20 md:top-24"}`} style={ui2 ? { top: barH + 8 } : undefined}>{/* UI 2: below the bar however tall it is, and out of the way of an open window */}
           <Panel className="w-full max-w-md" inner="relative p-3 text-center">
             <button type="button" aria-label={t.hud.close} onClick={() => setWelcome(false)} className="pointer-events-auto absolute right-0 top-0 p-2.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
             <p className="px-4 font-display text-lg leading-snug text-wood">{t.guide.welcome.pitch}</p>
@@ -4384,8 +4410,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <ol className="list-decimal space-y-1 ps-5 text-sm">
             {firstRules(book, (my ?? home)?.mayor_gender).map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
+          {ui2 && (
+            <nav aria-label={UI2[lang].chapters} className="mt-3 flex flex-wrap gap-1.5">
+              {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
+                <button key={h} type="button" className="hit relative rounded border border-ink/25 px-2 py-1 text-xs text-ink hover:bg-ink/10" onClick={() => document.getElementById(`guide-ch-${ci}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{h}</button>
+              ))}
+            </nav>
+          )}
           {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
-            <section key={h} className="mt-4">
+            <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
                 {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler([800, CHEST_CAP.chest2, CHEST_CAP.chest3, CHEST_CAP.chest4][i]!)}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}

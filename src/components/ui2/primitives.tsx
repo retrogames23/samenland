@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, TouchEvent } from "react";
 import "./ui2.css";
 
 /** UI 2 building blocks. Pure presentation: they take finished values and never compute game state. */
@@ -54,11 +54,13 @@ export function Hint({ tone, icon, title, text, action }: { tone: keyof typeof T
 }
 
 /** One window at a time: a sheet from below on small screens, a docked panel on wide ones. */
-export function Panel({ title, sub, width, tabs, onClose, closeLabel, children }: { title: string; sub?: string | undefined; width?: number | undefined; tabs?: ReactNode | undefined; onClose: () => void; closeLabel: string; children: ReactNode }) {
+/** swipe: touch handlers for the head of the sheet (drag it down to close on a phone). */
+export function Panel({ title, sub, width, tabs, onClose, closeLabel, swipe, children }: { title: string; sub?: string | undefined; width?: number | undefined; tabs?: ReactNode | undefined; onClose: () => void; closeLabel: string;
+  swipe?: { onTouchStart: (e: TouchEvent<HTMLDivElement>) => void; onTouchEnd: (e: TouchEvent<HTMLDivElement>) => void } | undefined; children: ReactNode }) {
   return (
     <section className="ui2 u-panel" aria-label={title} style={width ? ({ "--u-w": `${width}px` } as CSSProperties) : undefined}>
       <div className="u-grip" aria-hidden />
-      <div className="u-phead">
+      <div className="u-phead" {...swipe}>
         <div className="u-row" style={{ alignItems: "baseline" }}>
           <h2 className="u-title">{title}</h2>
           {sub && <span className="u-mut" style={{ fontSize: 13 }}>{sub}</span>}
