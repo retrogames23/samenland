@@ -2,7 +2,6 @@ import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
-import { WalkStick } from "./WalkStick";
 import { maxZoom } from "@/game/camera";
 import { personHit } from "@/game/hit";
 import { CharacterBadge, CharacterDetails, CharacterShield } from "./hud/CharacterBadge";
@@ -493,7 +492,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [walk, setWalk] = useState(false);
   const walkWas = useRef(false);
   useEffect(() => { if (walkWas.current && !walk) try { localStorage.removeItem(STROLL_KEY); } catch { /* ignore */ } walkWas.current = walk; }, [walk]);
-  const stick = useRef({ dx: 0, dy: 0 });
   const [authOpen, setAuthOpen] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [acct, setAcct] = useState<null | "recovery" | "pw" | "mail">(null);
@@ -1542,14 +1540,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         if (my) {
           let dx = 0, dy = 0;
           for (const k of keys) { const v = KEYMAP[k]; if (v) { dx += v[0]; dy += v[1]; } }
-          const sk = stick.current, held = !!(sk.dx || sk.dy); dx += sk.dx; dy += sk.dy;
           const nw = clock(), tw = townOf(my, S.seeds, nw), me = tw.people.find((q) => q.role === "mayor");
           if (me) {
             setMounted(knights.current.has(my.id));
-            if (keys.size || held) camFree.current = false;
-            // steer only while a key/stick is held; one idle call on release stops the stride, so a later
+            if (keys.size) camFree.current = false;
+            // steer only while a key is held; one idle call on release stops the stride, so a later
             // click order is never overwritten by a lingering drive (which used to cancel every click)
-            if (keys.size || held) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
+            if (keys.size) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
             else if (walkDriven) { driveMayor(me, tw, S.seeds, nw, 0, 0, dt / 1000); walkDriven = false; }
             const q = poseOf(me, tw, S.seeds, nw), [ix, iy] = iso(q.x, q.y), k = 1 - Math.exp(-dt / 220);
             if (now - strollSaved > 2000) { strollSaved = now; try { localStorage.setItem(STROLL_KEY, JSON.stringify({ sid: my.id, x: q.x, y: q.y, t: Date.now() })); } catch { /* storage full/blocked */ } }
@@ -2827,7 +2824,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (who || place) { setWho(null); setPlace(null); return; }
       if (area) return setArea(null);
       if (tab) return setTab(null);
-      if (walk) { stick.current = { dx: 0, dy: 0 }; setWalk(false); }
+      if (walk) setWalk(false);
       return;
     }
     if (k === " " || k === "spacebar") { done(); if (walk) camFree.current = false; else if (my) { const [gx, gy] = iso(my.x, my.y); fling.current = { vx: 0, vy: 0, t: performance.now() }; glide.current = { x: gx, y: gy }; } return; }
@@ -3547,7 +3544,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   return (
 
 
-    <div className={`relative h-[100dvh] w-full overflow-hidden bg-background ${ui2 ? "ui2-on " : ""}${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
+    <div data-strolling={walk || undefined} className={`relative h-[100dvh] w-full overflow-hidden bg-background ${ui2 ? "ui2-on " : ""}${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
       {visitNote && (
         <div data-walk role="status" className="pointer-events-auto absolute inset-x-0 top-[22%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-4 text-center font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setVisitNote(null)}>
           <div className="text-2xl" aria-hidden>🪙</div>
@@ -3610,12 +3607,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {walk && (
         <div data-walk className="pointer-events-none absolute inset-x-0 bottom-[var(--dock-bottom)] z-40 flex flex-col items-center gap-2">
-          {coarse ? <WalkStick out={stick} label={t.hud.walk} /> : <span className="rounded border border-wood/40 bg-card/95 px-2 py-0.5 text-[11px] text-foreground shadow-[var(--shadow-cozy)]">{t.hud.walkHint}</span>}
-          <WoodButton label={t.hud.walkExit} onClick={() => { stick.current = { dx: 0, dy: 0 }; setWalk(false); }} className="pointer-events-auto h-11 gap-1.5 px-4">
+          {/* no joystick on touch screens (Stephan, 6.12.2026): tapping the ground is the way to walk there too */}
+          <span data-testid="walk-hint" className="rounded border border-wood/40 bg-card/95 px-2 py-0.5 text-[11px] text-foreground shadow-[var(--shadow-cozy)]">{coarse ? t.hud.walkTap : t.hud.walkHint}</span>
+          <WoodButton label={t.hud.walkExit} onClick={() => setWalk(false)} className="pointer-events-auto h-11 gap-1.5 px-4">
             <X className="h-4 w-4" /><span className="text-xs">{t.hud.walkExit}</span>
           </WoodButton>
           {camLoose && <WoodButton label={t.hud.walkFollow} onClick={() => { fling.current = { vx: 0, vy: 0, t: performance.now() }; camFree.current = false; }} className="pointer-events-auto h-9 gap-1.5 px-3"><Crown className="h-4 w-4" /><span className="text-xs">{t.hud.walkFollow}</span></WoodButton>}
-          {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { stick.current = { dx: 0, dy: 0 }; clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
+          {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
         </div>
       )}
       <LoadingScreen title="Samenland" lines={t.loading} onDone={openGuide} />

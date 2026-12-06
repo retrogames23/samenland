@@ -1318,7 +1318,7 @@ const MAYOR_PAD = 24, MAYOR_PAD_MAX = 72, MAYOR_SPAN = 220;
 const FARMLAND: ReadonlySet<Kind> = new Set(["field", "garden", "pasture"] as Kind[]);
 /**
  * Tap route for the player's mayor: A* over a box spanning start and goal, with buildings,
- * mountains, water and court walls strictly blocked (same rule as joystick steering). Returns the
+ * mountains, water and court walls strictly blocked (same rule as key steering). Returns the
  * tile path to the goal, or to the reachable tile nearest it when the goal is cut off.
  */
 export function mayorRoute(t: Town, a: Tile, b: Tile, seeds: Seed[]): Tile[] {
