@@ -142,6 +142,11 @@ SELECT 'zustand_1' AS art,
             ELSE 'WIDERSPRUCH: registriert=' || z.reg188 || ', Prüfpreise (steingrube, herbs, backhaus, school, belfry1, rank2) = ' || z.preise::text
                  || ' – STOPP, nichts ausführen, melden' END AS migration_0188,
        CASE WHEN z.reg189 AND z.passt = 32 AND z.erwartet = 32 THEN 'eingespielt und registriert (vollständig committed, erwartete Fassung)'
+            -- seit Migration 0195 trägt economy_integrity_check() hinter ihrem unveränderten Rumpf die Wächterzeilen: genau
+            -- diese eine Stelle weicht dann ab, und zwar in genau der Fassung von 0195 – das ist der erwartete Stand
+            WHEN z.reg189 AND z.passt = 31 AND z.erwartet = 32 AND z.befund = 'funktion economy_integrity_check() weicht ab'
+                 AND (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = to_regprocedure('public.economy_integrity_check()')) = 'a5497074f87bac3946ae5aba0f91cdb1'
+              THEN 'eingespielt und registriert (vollständig committed, erwartete Fassung; economy_integrity_check() seit Migration 0195 um die Wächterzeilen erweitert)'
             WHEN NOT z.reg189 AND z.fehlt = 32 AND z.erwartet = 32 THEN 'nicht eingespielt (vollständig zurückgerollt oder nie ausgeführt)'
             ELSE 'TEILZUSTAND: registriert=' || z.reg189 || ', ' || z.passt || ' von ' || z.erwartet || ' Stellen in der erwarteten Fassung, '
                  || z.fehlt || ' fehlen, ' || z.weicht_ab || ' weichen ab – STOPP, nichts ausführen, melden' END AS migration_0189,
@@ -263,6 +268,11 @@ SELECT 'zustand_2' AS art,
             ELSE 'WIDERSPRUCH: registriert=' || z.reg188 || ', Prüfpreise (steingrube, herbs, backhaus, school, belfry1, rank2) = ' || z.preise::text
                  || ' – STOPP, nichts ausführen, melden' END AS migration_0188,
        CASE WHEN z.reg189 AND z.passt = 32 AND z.erwartet = 32 THEN 'eingespielt und registriert (vollständig committed, erwartete Fassung)'
+            -- seit Migration 0195 trägt economy_integrity_check() hinter ihrem unveränderten Rumpf die Wächterzeilen: genau
+            -- diese eine Stelle weicht dann ab, und zwar in genau der Fassung von 0195 – das ist der erwartete Stand
+            WHEN z.reg189 AND z.passt = 31 AND z.erwartet = 32 AND z.befund = 'funktion economy_integrity_check() weicht ab'
+                 AND (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = to_regprocedure('public.economy_integrity_check()')) = 'a5497074f87bac3946ae5aba0f91cdb1'
+              THEN 'eingespielt und registriert (vollständig committed, erwartete Fassung; economy_integrity_check() seit Migration 0195 um die Wächterzeilen erweitert)'
             WHEN NOT z.reg189 AND z.fehlt = 32 AND z.erwartet = 32 THEN 'nicht eingespielt (vollständig zurückgerollt oder nie ausgeführt)'
             ELSE 'TEILZUSTAND: registriert=' || z.reg189 || ', ' || z.passt || ' von ' || z.erwartet || ' Stellen in der erwarteten Fassung, '
                  || z.fehlt || ' fehlen, ' || z.weicht_ab || ' weichen ab – STOPP, nichts ausführen, melden' END AS migration_0189,

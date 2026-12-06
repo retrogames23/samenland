@@ -11,7 +11,7 @@
 -- Ergebnis 2 – Gesamtbild (Archivzeilen und Quarantänen insgesamt und außerhalb der vier Dörfer, mit Prüfsumme).
 -- Ergebnis 3 – die Funktionen, auf die sich 0193 stützt, gegen den Stand des Repositorys (und des Produktionsexports
 --              vom 06.12.2026). "ANDERS" heißt: erst klären, nicht einspielen.
--- Ergebnis 4 – die Integritätsprüfung der Wirtschaft (0189): neun Zeilen, alle fehler = 0.
+-- Ergebnis 4 – die Integritätsprüfung der Wirtschaft: neun Zeilen (0189), seit Migration 0195 sechsundzwanzig; alle fehler = 0.
 -- Die Kassenwerte hängen an der Uhrzeit (kasse_jetzt) bzw. sind fest (kasse_snapshot: Kasse zum Zeitpunkt des
 -- Beweis-Snapshots 2026-12-06 09:20:13.425081 UTC, gerechnet mit den Buchungen, die HEUTE dafür vorliegen).
 BEGIN TRANSACTION READ ONLY;
@@ -89,7 +89,10 @@ SELECT 'gesamt' AS art,
   (SELECT md5(coalesce(string_agg(v.seed_id::text || ':' || v.rev, '|' ORDER BY v.seed_id), '')) FROM public.village_world_rev v WHERE v.seed_id NOT IN (SELECT seed FROM ziel)) AS weltstand_andere_pruefsumme;
 
 SELECT 'funktion' AS art, w.sig, coalesce(md5(p.prosrc), 'fehlt') AS md5_ist, w.md5 AS md5_repository,
-       CASE WHEN md5(p.prosrc) = w.md5 THEN 'gleich' ELSE 'ANDERS' END AS stand
+       CASE WHEN md5(p.prosrc) = w.md5 THEN 'gleich'
+            -- seit Migration 0195 trägt die Integritätsprüfung hinter ihrem unveränderten Rumpf die Wächterzeilen
+            WHEN w.sig = 'economy_integrity_check()' AND md5(p.prosrc) = 'a5497074f87bac3946ae5aba0f91cdb1' THEN 'gleich (Stand 0195)'
+            ELSE 'ANDERS' END AS stand
 FROM (VALUES
   ('village_balance(uuid)', 'e6534e30888f45d73abbb612a550b30c'),
   ('village_balance_walk(uuid,timestamptz,timestamptz)', 'bf1c4332f8a48d0220786f9aa0e54426'),
