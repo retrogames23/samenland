@@ -1352,6 +1352,20 @@
       "when": 1796558449621,
       "tag": "0192_apply_0191_aufgabe_sperre",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1796560200000,
+      "tag": "0193_hochzeit_archiv_vier_doerfer",
+      "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1796561969685,
+      "tag": "0194_apply_0193_hochzeit_archiv_vier_doerfer",
+      "breakpoints": true
     }
   ]
 }

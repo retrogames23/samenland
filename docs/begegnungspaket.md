@@ -1,7 +1,8 @@
 # Begegnungspaket – Obergrenze, neue Wachstumsantworten, Rohstoffantworten
 
-Stand 02.12.2026 · Branch `claude/begegnungspaket` · Migration 0184 (+ Begleitmigration 0185) **vorbereitet, nicht
-eingespielt**. Freigabe: Stephan, 02.12.2026 (A, B, C). Analyse und Rohdaten: Branch `claude/begegnungsboni`,
+Stand 02.12.2026 · Branch `claude/begegnungspaket` · Migration 0184 (+ Begleitmigration 0185) **in Produktion eingespielt** (Funktionen laut Leseexport vom 06.12.2026 vorhanden; die Datei wurde nach dem
+Einspielen noch einmal präzisiert, siehe unten – Produktion führt sie nicht erneut aus; kein Laufprotokoll mit Datum im
+Repository). Nicht erneut einspielen; über eine Veröffentlichung sagt das nichts. Freigabe: Stephan, 02.12.2026 (A, B, C). Analyse und Rohdaten: Branch `claude/begegnungsboni`,
 `docs/begegnungsboni/`.
 
 ## Was das Paket tut

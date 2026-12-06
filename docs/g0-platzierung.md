@@ -1,6 +1,6 @@
 # G0 – Gemeindebauten auf der Karte (Spital und Waage)
 
-Stand 01.12.2026 · Branch `claude/g0-platzierung` (auf `main` `4602d4d`) · Migration 0180 (+ Begleitmigration 0181) **vorbereitet, nicht eingespielt**.
+Stand 01.12.2026 · Branch `claude/g0-platzierung` (auf `main` `4602d4d`) · Migration 0180 (+ Begleitmigration 0181) **in Produktion eingespielt** (Funktionen laut Leseexport vom 06.12.2026 vorhanden; kein Laufprotokoll mit Datum im Repository). Nicht erneut einspielen; über eine Veröffentlichung sagt das nichts.
 Grundlage: Masterplan v7.2, G0-Entscheidung vom 27.11.2026 (Modell A), E6/E7, Freigabe der Umsetzung am 01.12.2026.
 
 ## Was das Paket tut

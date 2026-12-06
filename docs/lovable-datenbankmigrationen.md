@@ -4,7 +4,7 @@ Für jede ChatGPT- und Claude-Instanz, die an Migrationen dieses Projekts arbeit
 Über jeden Schritt in der Produktion entscheidet Stephan; ausgeführt wird er von Lovable. Agenten ohne Lovable-Zugang
 bereiten vor und prüfen, sie spielen nichts ein.
 
-Quellen dieser Seite: die Auskünfte von Lovable zum eigenen Workflow und die zwei abgenommenen Produktionsläufe vom
+Quellen dieser Seite: die Auskünfte von Lovable zum eigenen Workflow und die drei abgenommenen Produktionsläufe vom
 05.12. und 06.12.2026 (Abschnitt 5). Was darüber hinausgeht, ist hier nicht behauptet.
 
 ## 1. Wie Lovables Migrationsworkflow funktioniert
@@ -25,6 +25,10 @@ Folgen daraus:
 - **Was auf `main` im Journal steht und noch nicht eingespielt ist, läuft beim nächsten Workerlauf mit** – egal, wofür
   der Lauf gedacht war. Eine fachliche Migration kommt deshalb erst nach `main`, wenn sie zum nächsten freigegebenen
   Lauf gehören soll.
+- **Datenbankmigration und Veröffentlichung der Anwendung sind zwei getrennte Vorgänge.** Ein Workerlauf ändert die
+  Produktionsdatenbank sofort, veröffentlicht aber nichts; der veröffentlichte Server und Client bleiben, wie sie
+  sind. Eine Veröffentlichung braucht eine eigene Freigabe. Welche Reihenfolge nötig ist (Migration zuerst oder Code
+  zuerst), steht in der Beschreibung der jeweiligen Migration.
 - Die Nummer einer neuen Datei vergibt Lovable. Trägt ein offener Branch dieselbe Nummer, muss **er** umnummeriert
   werden (nächste freie Nummer, späteres `when`); eingespielte Dateien behalten Nummer und Inhalt.
 
@@ -60,6 +64,7 @@ Sie wird nie vorausgesetzt – auch nicht in Dokumenten, Tests oder Dateinamen a
 **Währenddessen**
 
 - [ ] Nur den ausdrücklich freigegebenen Lauf starten.
+- [ ] **Keine Begleitmigration anlegen, solange irgendeine andere Migration ungeprüft aussteht.**
 - [ ] Begleitmigration ausschließlich mit `SELECT 1;`.
 - [ ] Keine weiteren fachlichen Änderungen.
 - [ ] Keine manuelle Journalbearbeitung.
@@ -86,12 +91,16 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 - Der Hash ist der SHA-256 der Migrationsdatei. Eine Datei, die irgendwo dauerhaft eingespielt ist, wird deshalb nie
   mehr geändert.
 - **Die Produktions-ID ist nicht die Dateinummer.** In den beobachteten Fällen lag sie um zwei höher (Datei 0191 →
-  ID 193); darauf verlassen darf man sich nicht. Zugeordnet wird über Hash und Zeitkennung.
+  ID 193, Datei 0193 → ID 195); darauf verlassen darf man sich nicht. Zugeordnet wird über Hash **und** Zeitkennung:
+  Alle Begleitmigrationen mit exakt `SELECT 1;` haben denselben Hash (`17db4fd3…`, etwa 0192 und 0194).
 - `when` ist die Zeitkennung aus dem Dateijournal, **kein** unabhängig protokollierter Ausführungszeitpunkt.
 - `when` muss strikt größer sein als beim jüngsten bereits ausgeführten Eintrag: Drizzle überspringt eine Migration,
   deren `when` nicht später liegt (`migration-journal.test.ts` hält das für das Dateijournal fest).
 - Historische `edited`-Einträge und andere Journalauffälligkeiten sind ein eigener Vorgang. Sie werden nicht nebenbei
-  repariert, nur weil der Worker sie anzeigt.
+  repariert, nur weil der Worker sie anzeigt. Sie entstehen, wenn eine Datei nach dem Einspielen geändert wurde (so
+  bei 0182 und 0184, deren Aufrufprüfung am 04.12.2026 präzisiert wurde): Der Hash in der Produktion ist dann der der
+  eingespielten Fassung. Eine solche Datei gilt weder als repariert noch als erneut ausgeführt – die Produktion führt
+  sie nicht noch einmal aus, und das Journal bleibt, wie es ist.
 - **Eine Erfolgsmeldung von Lovable belegt keine erfolgreiche Migration.** Entscheidend ist die anschließende Prüfung
   von Journal und fachlichem Datenbankzustand.
 - Ob der Worker eine Migration und ihre Registrierung in einer gemeinsamen Transaktion ausführt, ist nicht belegt.
@@ -108,7 +117,8 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
   Migrationen laufen also gemeinsam, wenn sie ausstehen.
 - Hashes: 0188 `6930af46deca6e1cf2e817e02b6ca88e2c6294cbe4a5a5c681fe212b3e066d30`, 0189
   `79619319095948d35690cb1680dc58e6b7924091170d07391e1b91c6abf97844`.
-- Erster dokumentierter Beleg für das Verfahren.
+- Erster mit Vor- und Nachkontrolle dokumentierter Lauf. Begleitmigrationen gab es schon früher (0177, 0178, 0181,
+  0183, 0185, 0186 – jeweils `SELECT 1;`); deren Läufe sind hier nicht belegt.
 
 **06.12.2026 – 0191 mit Begleitmigration 0192**
 
@@ -122,7 +132,39 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 - Abnahmebericht: `0191_0192_Produktionsabnahme.txt` (bei Stephan, nicht im Repository). Fachliche Beschreibung und
   Prüfpaket: `docs/aufgabe-sperre-0191.md`, `docs/sql/0191-aufgabe-sperre/`.
 - Nebenwirkung, die sich wiederholen wird: Die Begleitmigration belegte die Nummer 0192. Der zu diesem Zeitpunkt
-  offene PR #134 trägt eine eigene Datei 0192 und muss deshalb vor seinem Merge umnummeriert werden.
+  offene PR #134 trug eine eigene Datei 0192 und wurde vor seinem Merge auf 0193 umnummeriert.
+
+**06.12.2026 – 0193 mit Begleitmigration 0194 (Hochzeitskorrektur, vier Dörfer)**
+
+- Auslöser: Stephans ausdrückliche Freigabe für genau diesen Lauf, nachdem PR #134 gemergt war (Merge-Commit
+  `6377357`). Ab dem Merge stand 0193 als einzige Migration aus.
+- Vorprüfung direkt vor der Ausführung: nur 0193 ausstehend, Produktion bei ID 194 (0192); SHA-256 der Datei
+  `df2cd9ad9990c383b1c28402b32669cd0b62611d3cecf8338c2ae3196c1ebfe8`; `docs/sql/0193/01_zustand.sql` zeigte alle vier
+  Dörfer `davor`; Integrität neunmal 0.
+- Ausführung: Lovable legte `0194_apply_0193_hochzeit_archiv_vier_doerfer.sql` an (exakt `SELECT 1;`); der Worker führte
+  0193 und danach 0194 aus, am 06.12.2026 um 12:59:30 UTC.
+- Journal danach: ID 195 = 0193 (`when` 1796560200000, Hash wie oben), ID 196 = 0194 (`when` 1796561969685, Hash
+  `17db4fd3…`); keine ausstehende Migration.
+- Nachkontrolle mit demselben Skript: viermal `danach`; Kassen zum Snapshot 194 → 253, 271 → 277, 413 → 484, 474 → 480;
+  genau vier Archivzeilen, nur für die vier Dörfer; vier Quarantänen mit der festgelegten Begründung freigegeben, keine
+  aktive mehr; Prüfsummen der Hochzeits- und Steuerbelege und der Quarantänen anderer Dörfer vorher und nachher gleich;
+  Integrität neunmal 0.
+- Keine Veröffentlichung; Folgehochzeiten und offene Steuertage bucht der reguläre Abgleich.
+- Abnahmebericht: `0193_0194_Produktionsabnahme.txt` (bei Stephan, nicht im Repository). Beschreibung und Prüfpaket:
+  `docs/hochzeit-archiv-0193.md`, `docs/sql/0193/`.
+
+### Was belegt ist und was nur vorhanden ist
+
+| Migrationen | Stand | Beleg |
+|---|---|---|
+| 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
+| 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
+| 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
+| 0180, 0182, 0184 (+ 0181, 0183, 0185) | in der Produktion vorhanden; Lauf hier nicht dokumentiert | ihre Funktionen stehen im Leseexport vom 06.12.2026; 0182 und 0184 wurden laut `docs/p6-aktivierung.md` und `docs/begegnungspaket.md` nach dem Einspielen präzisiert (historisch veränderte Dateien, nicht erneut ausgeführt) |
+| alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
+
+Stand nach dem letzten Lauf: Produktion bei ID 196 (0194), keine ausstehende Migration. Diese Zeile veraltet mit dem
+nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag
 

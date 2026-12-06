@@ -1,7 +1,9 @@
 # P6 – öffentliche Aktivierung der neuen Wirtschaft
 
 Stand 01.12.2026 · Branch `claude/p6-aktivierung` (baut auf G0, PR #92, auf) · Migration 0182 (+ Begleitmigration 0183)
-**vorbereitet, nicht eingespielt**. Grundlage: Stephans Entscheidungen vom 01.12.2026 (D7, D8, D4, D10b, V3/V4).
+**in Produktion eingespielt** (Funktionen laut Leseexport vom 06.12.2026 vorhanden; die Datei wurde nach dem
+Einspielen noch einmal präzisiert, siehe unten – Produktion führt sie nicht erneut aus; kein Laufprotokoll mit Datum im
+Repository). Nicht erneut einspielen; über eine Veröffentlichung sagt das nichts. Grundlage: Stephans Entscheidungen vom 01.12.2026 (D7, D8, D4, D10b, V3/V4).
 
 ## Was am Stichtag beginnt
 
