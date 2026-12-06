@@ -1,0 +1,801 @@
+{
+ "hinweis": "Aus dem Produktionssnapshot vom 2026-12-06 09:20:13 UTC (nur lesend exportiert). Nur was den Hochzeitskalender bestimmt: Gründung, Lage (je Karte verschoben, Abstände unverändert), Käufe (Gegenstand und Zeitpunkt, ohne Preis), Charta, Straßenentscheidungen, Hochzeitsbelege, Quarantänen; Steuerquittungen mit ihren echten Tagen und dem Betrag 1. Nachbardörfer und Besitzer tragen künstliche Kennungen. Die Kassen sind deshalb nicht die Produktionskassen; ihre Veränderung durch die Archivzeile ist es.",
+ "seeds": [
+  {
+   "id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "name": "Thunis Hideout",
+   "x": 441,
+   "y": 445,
+   "created_at": "2026-11-14T14:06:59.922219+00:00",
+   "realm": "europe-2",
+   "owner": "00000000-0000-4000-8000-00000019a201"
+  },
+  {
+   "id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "name": "Antifanti",
+   "x": 391,
+   "y": 390,
+   "created_at": "2026-11-20T14:31:04.483866+00:00",
+   "realm": "europe-2",
+   "owner": "00000000-0000-4000-8000-00000019a202"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000019201",
+   "name": "Nachbar 1",
+   "x": 413,
+   "y": 510,
+   "created_at": "2026-11-20T14:56:43.681716+00:00",
+   "realm": "europe-2",
+   "owner": "00000000-0000-4000-8000-00000019a203"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000019202",
+   "name": "Nachbar 2",
+   "x": 355,
+   "y": 334,
+   "created_at": "2026-11-20T19:38:01.481372+00:00",
+   "realm": "europe-3",
+   "owner": "00000000-0000-4000-8000-00000019a204"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000019203",
+   "name": "Nachbar 3",
+   "x": 482,
+   "y": 292,
+   "created_at": "2026-11-21T17:37:31.346404+00:00",
+   "realm": "europe-3",
+   "owner": "00000000-0000-4000-8000-00000019a205"
+  },
+  {
+   "id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "name": "Starigard",
+   "x": 433,
+   "y": 354,
+   "created_at": "2026-11-21T22:19:53.546395+00:00",
+   "realm": "europe-3",
+   "owner": "00000000-0000-4000-8000-00000019a206"
+  },
+  {
+   "id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "name": "Hinterwald",
+   "x": 371,
+   "y": 213,
+   "created_at": "2026-11-24T12:07:19.724259+00:00",
+   "realm": "europe-3",
+   "owner": "00000000-0000-4000-8000-00000019a207"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000019204",
+   "name": "Nachbar 4",
+   "x": 375,
+   "y": 266,
+   "created_at": "2026-11-25T12:47:50.105105+00:00",
+   "realm": "europe-3",
+   "owner": "00000000-0000-4000-8000-00000019a208"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000019205",
+   "name": "Nachbar 5",
+   "x": 441,
+   "y": 423,
+   "created_at": "2026-11-30T12:08:33.460767+00:00",
+   "realm": "europe-3",
+   "owner": "00000000-0000-4000-8000-00000019a209"
+  }
+ ],
+ "purchases": [
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "fisher",
+   "created_at": "2026-11-14T14:08:25.593394+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "herbs",
+   "created_at": "2026-11-14T14:31:03.028753+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "hunter",
+   "created_at": "2026-11-14T15:06:57.962762+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "backhaus",
+   "created_at": "2026-11-16T07:39:11.695874+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "woodcamp",
+   "created_at": "2026-11-18T07:32:11.772869+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "granary",
+   "created_at": "2026-11-20T06:08:05.569231+00:00"
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "item": "hunter",
+   "created_at": "2026-11-20T14:35:14.027487+00:00"
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "item": "herbs",
+   "created_at": "2026-11-20T14:38:06.149451+00:00"
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "item": "fisher",
+   "created_at": "2026-11-20T14:58:59.163282+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "library",
+   "created_at": "2026-11-21T09:51:40.579647+00:00"
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "item": "backhaus",
+   "created_at": "2026-11-21T10:26:58.508198+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "herbs",
+   "created_at": "2026-11-21T22:25:55.011759+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "hunter",
+   "created_at": "2026-11-21T22:26:15.27913+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "fisher",
+   "created_at": "2026-11-21T23:16:15.858897+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "bigstore",
+   "created_at": "2026-11-23T08:01:06.20136+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "dairy",
+   "created_at": "2026-11-23T12:28:04.166566+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "woodcamp",
+   "created_at": "2026-11-23T13:05:36.850646+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "backhaus",
+   "created_at": "2026-11-23T13:05:51.998916+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "granary",
+   "created_at": "2026-11-23T23:27:05.910788+00:00"
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "item": "herbs",
+   "created_at": "2026-11-24T12:13:50.962317+00:00"
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "item": "library",
+   "created_at": "2026-11-24T23:10:17.650311+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "herberge",
+   "created_at": "2026-11-25T07:39:34.762374+00:00"
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "item": "hunter",
+   "created_at": "2026-11-25T18:54:42.143132+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "bigstore",
+   "created_at": "2026-11-26T13:42:43.110769+00:00"
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "item": "backhaus",
+   "created_at": "2026-11-27T07:07:26.430533+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "healer",
+   "created_at": "2026-11-27T07:58:56.623217+00:00"
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "item": "granary",
+   "created_at": "2026-11-29T14:58:26.718577+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "item": "herberge",
+   "created_at": "2026-11-29T15:55:19.103113+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "badestube",
+   "created_at": "2026-11-30T15:27:42.079201+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "rank2",
+   "created_at": "2026-11-30T15:27:55.367889+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "fireorder",
+   "created_at": "2026-12-02T09:16:12.561037+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "chest2",
+   "created_at": "2026-12-02T09:17:24.419896+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "item": "steingrube",
+   "created_at": "2026-12-04T06:08:09.183878+00:00"
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "item": "granary",
+   "created_at": "2026-12-06T01:13:12.232812+00:00"
+  }
+ ],
+ "charters": [
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "path": "culture",
+   "created_at": "2026-11-15T15:27:11.18464+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "path": "farm",
+   "created_at": "2026-11-22T23:01:07.052839+00:00"
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "path": "culture",
+   "created_at": "2026-11-23T00:24:23.162286+00:00"
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "path": "culture",
+   "created_at": "2026-11-25T12:48:54.23835+00:00"
+  }
+ ],
+ "first_roads": [
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "target_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "created_at": "2026-11-20T14:33:55.189037+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "target_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "created_at": "2026-11-20T14:34:21.31561+00:00"
+  },
+  {
+   "seed_id": "00000000-0000-4000-8000-000000019201",
+   "target_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "created_at": "2026-11-20T14:57:36.198959+00:00"
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "target_id": "00000000-0000-4000-8000-000000019201",
+   "created_at": "2026-11-21T09:51:18.421461+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "target_id": "00000000-0000-4000-8000-000000019202",
+   "created_at": "2026-11-21T22:25:24.15541+00:00"
+  },
+  {
+   "seed_id": "00000000-0000-4000-8000-000000019202",
+   "target_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "created_at": "2026-11-21T22:44:29.409435+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "target_id": "00000000-0000-4000-8000-000000019203",
+   "created_at": "2026-11-23T12:12:47.140441+00:00"
+  },
+  {
+   "seed_id": "00000000-0000-4000-8000-000000019204",
+   "target_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "created_at": "2026-11-26T07:43:43.893447+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "target_id": "00000000-0000-4000-8000-000000019205",
+   "created_at": "2026-12-01T23:42:00.970534+00:00"
+  },
+  {
+   "seed_id": "00000000-0000-4000-8000-000000019205",
+   "target_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "created_at": "2026-12-02T10:05:57.910863+00:00"
+  }
+ ],
+ "tax_receipts": [
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 1,
+   "population": 12,
+   "households": 4,
+   "income": 1,
+   "assessed_at": "2026-11-15T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 2,
+   "population": 16,
+   "households": 5,
+   "income": 1,
+   "assessed_at": "2026-11-16T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 3,
+   "population": 29,
+   "households": 8,
+   "income": 1,
+   "assessed_at": "2026-11-17T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 4,
+   "population": 29,
+   "households": 8,
+   "income": 1,
+   "assessed_at": "2026-11-18T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 5,
+   "population": 49,
+   "households": 14,
+   "income": 1,
+   "assessed_at": "2026-11-19T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 6,
+   "population": 53,
+   "households": 15,
+   "income": 1,
+   "assessed_at": "2026-11-20T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 7,
+   "population": 59,
+   "households": 17,
+   "income": 1,
+   "assessed_at": "2026-11-21T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 8,
+   "population": 67,
+   "households": 19,
+   "income": 1,
+   "assessed_at": "2026-11-22T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 9,
+   "population": 69,
+   "households": 20,
+   "income": 1,
+   "assessed_at": "2026-11-23T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 10,
+   "population": 80,
+   "households": 23,
+   "income": 1,
+   "assessed_at": "2026-11-24T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 11,
+   "population": 84,
+   "households": 24,
+   "income": 1,
+   "assessed_at": "2026-11-25T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 12,
+   "population": 87,
+   "households": 25,
+   "income": 1,
+   "assessed_at": "2026-11-26T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 13,
+   "population": 98,
+   "households": 28,
+   "income": 1,
+   "assessed_at": "2026-11-27T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 14,
+   "population": 104,
+   "households": 38,
+   "income": 1,
+   "assessed_at": "2026-11-28T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 15,
+   "population": 106,
+   "households": 39,
+   "income": 1,
+   "assessed_at": "2026-11-29T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "day": 16,
+   "population": 116,
+   "households": 43,
+   "income": 1,
+   "assessed_at": "2026-11-30T14:06:59.922+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "day": 1,
+   "population": 11,
+   "households": 4,
+   "income": 1,
+   "assessed_at": "2026-11-25T12:07:19.724+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "day": 2,
+   "population": 16,
+   "households": 5,
+   "income": 1,
+   "assessed_at": "2026-11-26T12:07:19.724+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "day": 3,
+   "population": 31,
+   "households": 8,
+   "income": 1,
+   "assessed_at": "2026-11-27T12:07:19.724+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "day": 4,
+   "population": 48,
+   "households": 12,
+   "income": 1,
+   "assessed_at": "2026-11-28T12:07:19.724+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "day": 1,
+   "population": 13,
+   "households": 5,
+   "income": 1,
+   "assessed_at": "2026-11-22T22:19:53.546+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "day": 2,
+   "population": 19,
+   "households": 7,
+   "income": 1,
+   "assessed_at": "2026-11-23T22:19:53.546+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "day": 3,
+   "population": 21,
+   "households": 7,
+   "income": 1,
+   "assessed_at": "2026-11-24T22:19:53.546+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "day": 4,
+   "population": 29,
+   "households": 9,
+   "income": 1,
+   "assessed_at": "2026-11-25T22:19:53.546+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "day": 5,
+   "population": 36,
+   "households": 11,
+   "income": 1,
+   "assessed_at": "2026-11-26T22:19:53.546+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "day": 6,
+   "population": 48,
+   "households": 15,
+   "income": 1,
+   "assessed_at": "2026-11-27T22:19:53.546+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "day": 7,
+   "population": 52,
+   "households": 16,
+   "income": 1,
+   "assessed_at": "2026-11-28T22:19:53.546+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 1,
+   "population": 17,
+   "households": 6,
+   "income": 1,
+   "assessed_at": "2026-11-21T14:31:04.483+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 2,
+   "population": 23,
+   "households": 8,
+   "income": 1,
+   "assessed_at": "2026-11-22T14:31:04.483+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 3,
+   "population": 25,
+   "households": 8,
+   "income": 1,
+   "assessed_at": "2026-11-23T14:31:04.483+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 4,
+   "population": 33,
+   "households": 10,
+   "income": 1,
+   "assessed_at": "2026-11-24T14:31:04.483+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 5,
+   "population": 49,
+   "households": 15,
+   "income": 1,
+   "assessed_at": "2026-11-25T14:31:04.483+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 6,
+   "population": 49,
+   "households": 15,
+   "income": 1,
+   "assessed_at": "2026-11-26T14:31:04.483+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 7,
+   "population": 55,
+   "households": 17,
+   "income": 1,
+   "assessed_at": "2026-11-27T14:31:04.483+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 8,
+   "population": 65,
+   "households": 20,
+   "income": 1,
+   "assessed_at": "2026-11-28T14:31:04.483+00:00",
+   "version": 1
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "day": 9,
+   "population": 66,
+   "households": 20,
+   "income": 1,
+   "assessed_at": "2026-11-29T14:31:04.483+00:00",
+   "version": 1
+  }
+ ],
+ "wedding_receipts": [
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "wedding_index": 0,
+   "occurred_at": "2026-11-16T14:06:59.922+00:00",
+   "dowry": 38,
+   "is_grand": true,
+   "is_town": false,
+   "version": 1,
+   "next_at": null
+  },
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "wedding_index": 1,
+   "occurred_at": "2026-12-01T03:06:59.922+00:00",
+   "dowry": 68,
+   "is_grand": true,
+   "is_town": false,
+   "version": 1,
+   "next_at": "2026-12-06T16:06:59.922+00:00"
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "wedding_index": 0,
+   "occurred_at": "2026-11-26T12:07:19.724+00:00",
+   "dowry": 44,
+   "is_grand": true,
+   "is_town": false,
+   "version": 1,
+   "next_at": null
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "wedding_index": 0,
+   "occurred_at": "2026-11-23T22:19:53.546+00:00",
+   "dowry": 56,
+   "is_grand": true,
+   "is_town": false,
+   "version": 1,
+   "next_at": null
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "wedding_index": 0,
+   "occurred_at": "2026-11-22T14:31:04.483+00:00",
+   "dowry": 50,
+   "is_grand": true,
+   "is_town": false,
+   "version": 1,
+   "next_at": null
+  }
+ ],
+ "wedding_quarantine": [
+  {
+   "seed_id": "048e29db-1c34-4a72-b534-d7f777fa666a",
+   "reason": "legacy_divergent",
+   "indices": [
+    1
+   ],
+   "details": {
+    "chain": [],
+    "holes": [],
+    "changed": [
+     {
+      "index": 1,
+      "fields": [
+       "dowry",
+       "next_at"
+      ]
+     }
+    ],
+    "unanchored": [],
+    "unexpected": []
+   },
+   "detected_at": "2026-12-01T07:55:45.979751+00:00"
+  },
+  {
+   "seed_id": "ce7d6d61-3fa1-426d-b5da-6a5351e702c9",
+   "reason": "legacy_divergent",
+   "indices": [
+    0
+   ],
+   "details": {
+    "chain": [],
+    "holes": [],
+    "changed": [
+     {
+      "index": 0,
+      "fields": [
+       "dowry"
+      ]
+     }
+    ],
+    "unanchored": [],
+    "unexpected": []
+   },
+   "detected_at": "2026-12-01T23:41:15.281228+00:00"
+  },
+  {
+   "seed_id": "d3a5c831-3ae7-4ae2-989a-52c444b23513",
+   "reason": "legacy_divergent",
+   "indices": [
+    0
+   ],
+   "details": {
+    "chain": [],
+    "holes": [],
+    "changed": [
+     {
+      "index": 0,
+      "fields": [
+       "dowry"
+      ]
+     }
+    ],
+    "unanchored": [],
+    "unexpected": []
+   },
+   "detected_at": "2026-12-04T06:19:21.063143+00:00"
+  },
+  {
+   "seed_id": "1a691725-6bed-4a41-925b-0a28a3c3c0df",
+   "reason": "legacy_divergent",
+   "indices": [
+    0
+   ],
+   "details": {
+    "chain": [],
+    "holes": [],
+    "changed": [
+     {
+      "index": 0,
+      "fields": [
+       "dowry"
+      ]
+     }
+    ],
+    "unanchored": [],
+    "unexpected": []
+   },
+   "detected_at": "2026-12-04T20:20:59.297041+00:00"
+  }
+ ]
+}
