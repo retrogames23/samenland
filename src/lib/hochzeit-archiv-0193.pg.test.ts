@@ -194,7 +194,8 @@ const TABLES = [
 d("Migration 0193 – vier historische Hochzeitsabweichungen", () => {
   const dbs: string[] = [];
   beforeAll(async () => {
-    await buildFullSchema(BASE!, TEMPLATE);
+    // up to the companion migration of 0193: the file itself expects the nine integrity checks of its time (0195 adds five)
+    await buildFullSchema(BASE!, TEMPLATE, "0194_apply_0193_hochzeit_archiv_vier_doerfer");
   }, 240000);
   afterAll(async () => {
     for (const n of dbs) await dropDatabase(BASE!, n);

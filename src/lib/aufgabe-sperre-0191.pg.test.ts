@@ -133,7 +133,8 @@ d("0191 Dorfaufgaben nacheinander (vollständiges Schema, echtes PostgreSQL)", (
 
   it("M2 Wirkung: gegenüber dem Schema ohne 0191 ändern sich genau abandon_village und purge_user_data, je um genau die zwei eingefügten Zeilen; Eigentümer, Rechte, SECURITY DEFINER und search_path bleiben; die Sperre steht vor der ersten Löschanweisung", async () => {
     const { sql: alt } = await fresh("m2alt", PREV);
-    const { sql: neu } = await fresh("m2neu");
+    // up to 0191 itself: later migrations may add functions (0195 does)
+    const { sql: neu } = await fresh("m2neu", TAG);
     const a = await fnState(alt),
       n = await fnState(neu);
     expect(a.map((r) => r.m)).toEqual(OLD);
