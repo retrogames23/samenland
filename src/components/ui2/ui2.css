@@ -211,3 +211,8 @@
 .ui2-on .font-display { font-family: "Fraunces", Georgia, "Noto Naskh Arabic", "Noto Sans Devanagari", serif; font-weight: 600; letter-spacing: 0; }
 .ui2-on .parchment h2.font-display { font-size: 28px; }
 .ui2-on .parchment button.font-display { font-size: 16px; font-weight: 700; font-family: "Nunito Sans", "Nunito", system-ui, sans-serif; }
+
+/* stroll mode hides the whole HUD except the stroll controls ([data-walk]). Game.tsx does that with a utility class,
+   but the rules in this file are not in a cascade layer and therefore win over every utility, so the navigation and
+   an open window stayed on screen and the stroll controls lay on top of them. */
+.ui2-on[data-strolling] > .ui2:not([data-walk]) { display: none; }
