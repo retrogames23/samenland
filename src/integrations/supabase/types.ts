@@ -2301,6 +2301,13 @@ export type Database = {
       client_gate_lead: { Args: Record<PropertyKey, never>; Returns: string }
       client_gate_open: { Args: { _seed: string }; Returns: boolean }
       client_protocol_min: { Args: Record<PropertyKey, never>; Returns: number }
+      economy_guard_check: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fehler: number
+          pruefung: string
+        }[]
+      }
       economy_integrity_check: {
         Args: Record<PropertyKey, never>
         Returns: {
