@@ -48,6 +48,8 @@ export async function buildFullSchema(adminUrl: string, name: string, upTo?: str
   try {
     await admin.unsafe(`drop database if exists ${name} with (force)`);
     await admin.unsafe(`create database ${name}`);
+    // every session of this database runs in UTC, like production and whatever the server's own zone is (src/test/db-timezone.ts)
+    await admin.unsafe(`alter database ${name} set timezone to 'UTC'`);
   } finally { await admin.end(); }
   const u = new globalThis.URL(adminUrl); u.pathname = `/${name}`;
   const sql = postgres(u.toString(), { max: 1, onnotice: () => {} });
