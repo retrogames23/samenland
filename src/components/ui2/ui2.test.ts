@@ -78,6 +78,7 @@ describe("UI 2 Grundstruktur", () => {
     expect(game).toContain("overview={ui2}");
     expect(tavern).toContain('if (overview) { setChan("tavern"); setSide(false); setPicked(true); }');
     expect(tavern).toContain("if (!open || waiting) return;"); // the read-mark effect
+    expect(tavern).toContain("}, [shown.length, open, chan, waiting]);"); // scrolls to the newest message once the messages are shown
     expect(tavern.match(/setPicked\(true\)/g)?.length).toBe(5); // on opening, list entry, back to the room, letter from the menu, opened from the map
   });
   it("settings: the same entries in both interfaces, UI 2 only groups them and puts the two destructive ones last", () => {

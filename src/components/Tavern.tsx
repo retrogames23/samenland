@@ -132,7 +132,8 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
     }
     wasOpen.current = open;
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [shown.length, open, chan]);
+  // also when the messages first appear after opening (UI 2 shows them one render later): start at the newest, not at the top
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [shown.length, open, chan, waiting]);
 
   // one send at a time: the field clears at once and the button locks, so a slow reply can't trigger a second copy
   const sendingRef = useRef(false);
