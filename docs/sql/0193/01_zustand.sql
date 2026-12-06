@@ -1,15 +1,15 @@
--- Migration 0192 (vier historische Hochzeitsabweichungen) – 01 ZUSTAND. NUR LESEND. Vor und nach dem Einspielen ausführbar.
+-- Migration 0193 (vier historische Hochzeitsabweichungen) – 01 ZUSTAND. NUR LESEND. Vor und nach dem Einspielen ausführbar.
 -- Ergebnis 1 – je Dorf eine Zeile, Spalte "stand":
---   fehlt       das Dorf gibt es nicht (mehr)                                   -> 0192 überspringt es
---   davor       exakt der belegte Ausgangszustand                               -> 0192 korrigiert es
---   danach      genau die belegte Archivzeile und die Freigabe durch 0192, keine aktive Quarantäne, kein abweichender
---               Beleg -> 0192 tut nichts mehr. "danach (regulär weitergebucht)": dasselbe, nachdem der Abgleich
---               Folgehochzeiten gebucht hat. "danach, aber wieder auffällig": 0192 ist gelaufen, das Dorf ist erneut
+--   fehlt       das Dorf gibt es nicht (mehr)                                   -> 0193 überspringt es
+--   davor       exakt der belegte Ausgangszustand                               -> 0193 korrigiert es
+--   danach      genau die belegte Archivzeile und die Freigabe durch 0193, keine aktive Quarantäne, kein abweichender
+--               Beleg -> 0193 tut nichts mehr. "danach (regulär weitergebucht)": dasselbe, nachdem der Abgleich
+--               Folgehochzeiten gebucht hat. "danach, aber wieder auffällig": 0193 ist gelaufen, das Dorf ist erneut
 --               gesperrt oder ein Beleg weicht ab – eigener Fall, melden.
---   abweichend  alles andere -> 0192 bricht ab und ändert NICHTS (auch nicht an den anderen Dörfern). Nichts einspielen,
+--   abweichend  alles andere -> 0193 bricht ab und ändert NICHTS (auch nicht an den anderen Dörfern). Nichts einspielen,
 --               nichts von Hand reparieren, melden.
 -- Ergebnis 2 – Gesamtbild (Archivzeilen und Quarantänen insgesamt und außerhalb der vier Dörfer, mit Prüfsumme).
--- Ergebnis 3 – die Funktionen, auf die sich 0192 stützt, gegen den Stand des Repositorys (und des Produktionsexports
+-- Ergebnis 3 – die Funktionen, auf die sich 0193 stützt, gegen den Stand des Repositorys (und des Produktionsexports
 --              vom 06.12.2026). "ANDERS" heißt: erst klären, nicht einspielen.
 -- Ergebnis 4 – die Integritätsprüfung der Wirtschaft (0189): neun Zeilen, alle fehler = 0.
 -- Die Kassenwerte hängen an der Uhrzeit (kasse_jetzt) bzw. sind fest (kasse_snapshot: Kasse zum Zeitpunkt des
@@ -45,7 +45,7 @@ WITH ziel(seed, dorf, von, bis, belegt, q_indizes, snapshot_davor, snapshot_dana
               CASE WHEN q.released_at IS NULL THEN ' AKTIV' ELSE ' freigegeben ' || to_char(q.released_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') || ' – ' || coalesce(q.release_note, '') END), ' | ' ORDER BY q.id)
        FROM public.wedding_quarantine q WHERE q.seed_id = z.seed) AS quarantaenen,
     EXISTS (SELECT 1 FROM public.wedding_quarantine q JOIN public.road_archive a ON a.seed_id = q.seed_id AND a.done_at = z.von AND a.ended_at = z.bis
-             WHERE q.seed_id = z.seed AND q.released_at IS NOT NULL AND q.release_note = 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.') AS freigabe_0192,
+             WHERE q.seed_id = z.seed AND q.released_at IS NOT NULL AND q.release_note = 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0193. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.') AS freigabe_0193,
     (SELECT v.rev FROM public.village_world_rev v WHERE v.seed_id = z.seed) AS weltstand,
     (SELECT count(*) FROM public.tax_receipts t WHERE t.seed_id = z.seed)::integer AS steuertage_gebucht,
     (SELECT max(t.day) FROM public.tax_receipts t WHERE t.seed_id = z.seed) AS letzter_steuertag
@@ -64,14 +64,14 @@ WITH ziel(seed, dorf, von, bis, belegt, q_indizes, snapshot_davor, snapshot_dana
 SELECT 'dorf' AS art, r.dorf, r.seed,
   CASE WHEN NOT r.vorhanden THEN 'fehlt'
        WHEN r.belege_fremd = 0 AND r.archivzeilen = 0 AND r.q_aktiv = 1 AND r.q_passend = 1 AND r.abweichende_belege = 1 THEN 'davor'
-       WHEN r.archiv_genau = 1 AND r.freigabe_0192 AND r.belege_fremd = 0 AND r.archivzeilen = 1 AND r.q_aktiv = 0 AND r.abweichende_belege = 0 THEN 'danach'
+       WHEN r.archiv_genau = 1 AND r.freigabe_0193 AND r.belege_fremd = 0 AND r.archivzeilen = 1 AND r.q_aktiv = 0 AND r.abweichende_belege = 0 THEN 'danach'
        -- nach dem ersten Abgleich kommen Belege dazu (später vielleicht auch eine reguläre Archivzeile)
-       WHEN r.archiv_genau = 1 AND r.freigabe_0192 AND r.q_aktiv = 0 AND r.abweichende_belege = 0 THEN 'danach (regulär weitergebucht)'
-       -- 0192 ist gelaufen, aber das Dorf ist wieder gesperrt oder ein Beleg weicht ab: eigener Fall, melden
-       WHEN r.archiv_genau = 1 AND r.freigabe_0192 THEN 'danach, aber wieder auffällig'
+       WHEN r.archiv_genau = 1 AND r.freigabe_0193 AND r.q_aktiv = 0 AND r.abweichende_belege = 0 THEN 'danach (regulär weitergebucht)'
+       -- 0193 ist gelaufen, aber das Dorf ist wieder gesperrt oder ein Beleg weicht ab: eigener Fall, melden
+       WHEN r.archiv_genau = 1 AND r.freigabe_0193 THEN 'danach, aber wieder auffällig'
        ELSE 'abweichend' END AS stand,
   r.belege AS belege_gebucht, r.belege_fremd, r.abweichende_belege, r.ungebuchte_hochzeiten, r.archivzeilen, r.archiv_genau, r.archiv,
-  r.q_aktiv, r.q_passend, r.freigabe_0192, r.quarantaenen, r.weltstand, r.steuertage_gebucht, r.letzter_steuertag, r.steuertag_heute,
+  r.q_aktiv, r.q_passend, r.freigabe_0193, r.quarantaenen, r.weltstand, r.steuertage_gebucht, r.letzter_steuertag, r.steuertag_heute,
   r.kasse_snapshot, r.snapshot_davor AS kasse_snapshot_davor_belegt, r.snapshot_danach AS kasse_snapshot_danach_belegt, r.kasse_jetzt,
   r.kalender_bis_in_14_tagen
 FROM rechnung r ORDER BY r.dorf;

@@ -1,11 +1,11 @@
-# Migration 0192 – vier historische Hochzeitsabweichungen
+# Migration 0193 – vier historische Hochzeitsabweichungen
 
 **Stand: fachlich freigegeben von Stephan am 06.12.2026 (Bedingungen in Abschnitt 8). Nicht eingespielt, nicht
 veröffentlicht.** Über jeden Schritt in der Produktion entscheidet Stephan.
 
-Dateien: `drizzle/migrations/0192_hochzeit_archiv_vier_doerfer.sql` (die Korrektur), `docs/sql/0192/01_zustand.sql` (nur
-lesend, vor und nach dem Einspielen), `docs/sql/0192/02_ruecknahme_entwurf.sql` (Entwurf, kein Teil des Journals),
-`src/lib/hochzeit-archiv-0192.pg.test.ts` mit `hochzeit-archiv-0192.fixture.json` (Test gegen echtes PostgreSQL).
+Dateien: `drizzle/migrations/0193_hochzeit_archiv_vier_doerfer.sql` (die Korrektur), `docs/sql/0193/01_zustand.sql` (nur
+lesend, vor und nach dem Einspielen), `docs/sql/0193/02_ruecknahme_entwurf.sql` (Entwurf, kein Teil des Journals),
+`src/lib/hochzeit-archiv-0193.pg.test.ts` mit `hochzeit-archiv-0193.fixture.json` (Test gegen echtes PostgreSQL).
 
 ## 1. Worum es geht
 
@@ -13,7 +13,7 @@ Vor Migration 0189 löschte die Aufgabe eines Dorfs auch die Straßenzeilen sein
 einen gebuchten Hochzeitsbeleg, dessen Mitgift sechs Mark über der heutigen Rechnung liegt. Der Server erkennt das
 (`legacy_divergent`), sperrt das Dorf, bucht keine Steuern mehr, und der Spieler sieht 0 Mark.
 
-0192 trägt je Dorf **eine** Zeile in `road_archive` ein und gibt danach die Quarantäne frei:
+0193 trägt je Dorf **eine** Zeile in `road_archive` ein und gibt danach die Quarantäne frei:
 
 | Dorf | Dorf-ID | Archivzeile von (UTC) | bis (UTC) | Beleg | Kasse zum Snapshot |
 |---|---|---|---|---|---|
@@ -41,17 +41,17 @@ PostgreSQL 17.11, unveränderte Beweisskripte):**
 
 **Aus dem Repository und dem Export (Stand `main` 0e59cbb, Export vom 06.12.2026):**
 
-- Die Produktion steht bei Migration 0190; 0191 ist dort nicht eingespielt (die beiden Funktionen haben die Prüfsummen,
-  die 0191 als „alt“ erwartet).
+- Zum Zeitpunkt des Exports stand die Produktion bei Migration 0190. Seither ist 0191 eingespielt und nachgeprüft
+  (06.12.2026, Begleitmigration `0192_apply_0191_aufgabe_sperre.sql`); deshalb trägt diese Korrektur die Nummer 0193.
 - 0191 (`0191_aufgabe_sperre.sql`) ändert nur `abandon_village` und `purge_user_data` (Dorfaufgaben nacheinander). Es
-  berührt weder Quarantänen noch Archiv noch Abrechnung und schafft keine Voraussetzung für 0192 – es steht aber im
-  Journal davor und wird deshalb vor 0192 ausgeführt.
-- Die zehn Funktionen, auf die sich 0192 stützt (`village_balance`, `village_balance_walk`, `village_wedding_list`,
+  berührt weder Quarantänen noch Archiv noch Abrechnung und schafft keine Voraussetzung für 0193 – es steht aber im
+  Journal davor und wird deshalb vor 0193 ausgeführt.
+- Die zehn Funktionen, auf die sich 0193 stützt (`village_balance`, `village_balance_walk`, `village_wedding_list`,
   `village_civic_wealth`, `village_raid_list`, `wedding_receipt_diff`, `wedding_quarantine_release`,
   `wedding_lock_key`, `road_archive_guard`, `economy_integrity_check`), sind in der Produktion laut Export Zeichen für
   Zeichen die des Repositorys (Prüfsummen in `01_zustand.sql`, Ergebnis 3).
 - Produktionsabweichungen: `village_raids` und `village_tax_pop` haben in der Produktion andere Rümpfe;
-  `seeds_x_check`/`seeds_y_check` erlauben dort `< 1024`. 0192 legt keine Funktion an, ändert keine, fasst `seeds`
+  `seeds_x_check`/`seeds_y_check` erlauben dort `< 1024`. 0193 legt keine Funktion an, ändert keine, fasst `seeds`
   nicht an – **nichts davon wird überschrieben**. Die beiden Funktionen sind über `village_balance_walk` →
   `village_balance_legacy` erreichbar, aber nur für die Zeit vor dem 12.11.2026; alle vier Dörfer sind später gegründet
   (Wert dort: das Startkapital 160). Phase 3 und die Probe unten liefen mit den Produktionsrümpfen, der Repository-Test
@@ -88,7 +88,7 @@ Reihenfolge, unter derselben Dorfsperre wie Buchung und Abgleich:
    zum Snapshot-Zeitpunkt steigt genau um 6 / 71 / 59 / 6 Mark; die heutige Kasse ändert sich höchstens um die Änderung
    des Kalenders und nie nach unten.
 4. **Freigabe** der Quarantäne über `wedding_quarantine_release` mit Stephans Wortlaut:
-   „Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.“
+   „Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0193. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.“
 5. Am Ende die Integritätsprüfung der Wirtschaft: neun Zeilen, alle 0.
 
 Zustände je Dorf:
@@ -106,12 +106,12 @@ selbst nichts.
 ## 4. Reihenfolge
 
 1. Fachliche Freigabe durch Stephan – erteilt am 06.12.2026 (Abschnitt 8).
-2. 0191 in einem eigenen Lauf einspielen und abnehmen (`docs/sql/0191-aufgabe-sperre/01_zustand.sql`, beide Funktionen
-   `danach`) – so entschieden. Erst danach 0192. Achtung: Ein Lauf, der 0192 enthält, führt auch 0191 aus, wenn es noch
-   offen ist; für die Trennung darf 0192 beim Lauf von 0191 also noch nicht auf `main` liegen.
-3. Unmittelbar vor 0192: `01_zustand.sql` lesend ausführen. Erwartet: viermal `davor`, alle Funktionen `gleich`,
+2. 0191 getrennt davor – erledigt am 06.12.2026 (Begleitmigration 0192, nachgeprüft). Vor dem Lauf von 0193 muss sie
+   die **einzige** ausstehende Migration sein; jede weitere ausstehende bedeutet STOPP.
+3. Unmittelbar vor 0193: `01_zustand.sql` lesend ausführen. Erwartet: viermal `davor`, alle Funktionen `gleich`,
    Integrität neunmal 0. Ergebnis sichern. Bei `abweichend` oder `ANDERS`: nicht einspielen.
-4. 0192 einspielen (Begleitmigration durch Lovable wie bisher). Die Hinweise des Laufs sichern (Archivzeilen-IDs).
+4. 0193 einspielen: Lovable legt eine Begleitmigration `SELECT 1;` an (ihre Nummer ergibt sich dann, voraussichtlich
+   0194). Die Hinweise des Laufs sichern (Archivzeilen-IDs).
 5. `01_zustand.sql` erneut. Erwartet: viermal `danach` bzw. `danach (regulär weitergebucht)`.
 6. Abnahme nach Abschnitt 5.
 
@@ -119,7 +119,7 @@ Kein eigener Admin-Aufruf: Eine dauerhafte Funktion, die Archivzeilen einträgt,
 kann. Eine einmalige, im Journal registrierte Migration mit festen vier Dorf-IDs ist kleiner und nachvollziehbar.
 
 **Risiko des Abbruchs:** Weicht ein Dorf beim Einspielen vom belegten Zustand ab (etwa weil es inzwischen eine weitere
-Straße verloren hat und dadurch eine reguläre Archivzeile trägt), bricht 0192 ganz ab. Nichts ist dann geändert, aber
+Straße verloren hat und dadurch eine reguläre Archivzeile trägt), bricht 0193 ganz ab. Nichts ist dann geändert, aber
 die Migration bleibt offen und blockiert spätere Migrationen, bis entschieden ist. Deshalb Schritt 3 unmittelbar davor.
 
 ## 5. Abnahme – erwartete Ergebnisse
@@ -157,8 +157,8 @@ Beleg, sondern eine neue Quarantäne (`sql_divergent` oder `legacy_divergent`) �
 
 - **Während des Einspielens:** Jeder Fehler nimmt alles zurück (eine Anweisung).
 - **Danach, solange ein Dorf noch nicht wieder abgeglichen hat:** `02_ruecknahme_entwurf.sql` stellt den Zustand vor
-  0192 her – Archivzeile gelöscht (der Schutz-Trigger wird innerhalb der Anweisung aus- und wieder eingeschaltet),
-  Weltstand-Marke erhöht, neue aktive Quarantäne über die reguläre Funktion. Die von 0192 freigegebene Quarantänezeile
+  0193 her – Archivzeile gelöscht (der Schutz-Trigger wird innerhalb der Anweisung aus- und wieder eingeschaltet),
+  Weltstand-Marke erhöht, neue aktive Quarantäne über die reguläre Funktion. Die von 0193 freigegebene Quarantänezeile
   bleibt als Geschichte stehen. Die Archivzeile ist eindeutig bestimmt durch Dorf-ID und Intervall; ihre ID steht im
   Hinweis des Laufs. In der Produktion wäre das eine eigene Migration mit eigener Freigabe. Realistisch ist dieses
   Fenster kurz: Ein Dorf mit aktivem Spieler gleicht binnen Minuten ab.
@@ -168,18 +168,18 @@ Beleg, sondern eine neue Quarantäne (`sql_divergent` oder `legacy_divergent`) �
   vorher, die Steuern stünden wieder. Belege und Steuerquittungen werden nie gelöscht; seither gebuchte Steuertage
   bleiben gültig. Eine solche Rücknahme ist keine Wiederherstellung, sondern eine bewusste erneute Sperre – nur auf
   Stephans gesonderte Entscheidung, als eigene Migration.
-- **Zu dokumentieren:** Ergebnis von `01_zustand.sql` vor und nach 0192, die Hinweise des Laufs (Archivzeilen-IDs,
+- **Zu dokumentieren:** Ergebnis von `01_zustand.sql` vor und nach 0193, die Hinweise des Laufs (Archivzeilen-IDs,
   Quarantäne-IDs, Kassen), Zeitpunkt der Freigabe, vor einer Rücknahme zusätzlich je Dorf alle Belege und Steuertage,
   die seit der Freigabe dazugekommen sind.
 
 ## 7. Lokale Prüfungen
 
-- Kopie des Produktionssnapshots, PostgreSQL 17.11 (lokale Wegwerf-Datenbank, danach gelöscht): 0192 in einer
+- Kopie des Produktionssnapshots, PostgreSQL 17.11 (lokale Wegwerf-Datenbank, danach gelöscht): 0193 in einer
   verworfenen Transaktion – „4 korrigiert“, Kassen zum Snapshot 474 → 480, 271 → 277, 413 → 484, 194 → 253; zweiter
   Lauf „4 bereits korrigiert“; Rücknahme-Entwurf „4 zurückgenommen“; danach wieder der Ausgangszustand.
 - Echter Servercode gegen diese Kopie: ohne Archivzeile genau die vier Produktionsquarantänen (Thunis Index 1, Felder
   Mitgift und Folgetermin; die anderen Index 0, Feld Mitgift); mit ihr keine, TypeScript-Kalender gleich SQL-Kalender.
-- `src/lib/hochzeit-archiv-0192.pg.test.ts` (PostgreSQL 16.15 und 17.11): Form; leere Datenbank; Zustand davor;
+- `src/lib/hochzeit-archiv-0193.pg.test.ts` (PostgreSQL 16.15 und 17.11): Form; leere Datenbank; Zustand davor;
   Korrektur mit allen Abnahmewerten in SQL und TypeScript; fünf Nachbardörfer und ein unbeteiligtes gesperrtes Dorf
   unverändert; Steuerbemessung; zweiter Lauf; regulärer Abgleich danach; fehlendes Dorf; elf abweichende
   Ausgangszustände (jeweils Abbruch ohne jede Änderung); Fehler nach drei korrigierten Dörfern (alles zurück);
@@ -196,8 +196,9 @@ nicht prüfbar.
    zum Hochzeitszeitpunkt, keine Behauptung über die tatsächliche Lebensdauer der Straße.
 2. Die finanzielle Wirkung ist akzeptiert: bleibend +6 Mark je Dorf, frühere Folgehochzeiten in drei Dörfern, geringe
    Verschiebungen einzelner künftiger Steuerbemessungen.
-3. 0191 wird getrennt vor 0192 ausgeführt.
+3. 0191 wird getrennt vor der Korrektur ausgeführt (geschehen am 06.12.2026).
 4. Bei jedem abweichenden Dorfzustand bricht die gesamte Migration ab.
-5. Die Freigabebegründung hat den Wortlaut aus Abschnitt 3.
+5. Die Freigabebegründung hat den Wortlaut aus Abschnitt 3. Stephans Wortlaut nannte „Migration 0192“; mit der
+   Umnummerierung steht dort „Migration 0193“, sonst unverändert – **von Stephan noch zu bestätigen.**
 
 Offen: Zeitpunkt des Einspielens, wer abnimmt, und die Freigabe jedes einzelnen Produktionsschritts.

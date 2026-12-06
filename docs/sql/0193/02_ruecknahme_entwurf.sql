@@ -1,22 +1,22 @@
--- Migration 0192 – 02 RÜCKNAHME, NUR ENTWURF. Kein Teil des Journals, wird von keinem Werkzeug ausgeführt.
+-- Migration 0193 – 02 RÜCKNAHME, NUR ENTWURF. Kein Teil des Journals, wird von keinem Werkzeug ausgeführt.
 -- Nicht freigegeben. Eine Rücknahme in der Produktion wäre eine eigene Migration mit eigener Nummer und eigener
--- Freigabe durch Stephan; dieser Entwurf ist ihre geprüfte Vorlage (src/lib/hochzeit-archiv-0192.pg.test.ts, Fälle U).
+-- Freigabe durch Stephan; dieser Entwurf ist ihre geprüfte Vorlage (src/lib/hochzeit-archiv-0193.pg.test.ts, Fälle U).
 --
 -- Was er kann – und was bewusst nicht:
---   * Er nimmt die Korrektur NUR für Dörfer zurück, in denen seit 0192 noch KEIN Hochzeitsbeleg dazugekommen ist
---     (Belege exakt wie belegt, genau die Archivzeile von 0192, keine aktive Quarantäne). Dann ist der Zustand danach
---     der vor 0192: keine Archivzeile, eine aktive Quarantäne (legacy_divergent, derselbe Belegindex) – als NEUE Zeile,
---     weil Quarantänezeilen unveränderlich sind; die von 0192 freigegebene Zeile bleibt als Geschichte stehen.
---   * Seit 0192 gebuchte Steuertage bleiben stehen. Sie hängen nicht an der Archivzeile (die Steuer liest sie nicht).
---   * Ist in einem Dorf seit 0192 ein Hochzeitsbeleg dazugekommen, bricht er ab und ändert NICHTS: Diese Belege sind
+--   * Er nimmt die Korrektur NUR für Dörfer zurück, in denen seit 0193 noch KEIN Hochzeitsbeleg dazugekommen ist
+--     (Belege exakt wie belegt, genau die Archivzeile von 0193, keine aktive Quarantäne). Dann ist der Zustand danach
+--     der vor 0193: keine Archivzeile, eine aktive Quarantäne (legacy_divergent, derselbe Belegindex) – als NEUE Zeile,
+--     weil Quarantänezeilen unveränderlich sind; die von 0193 freigegebene Zeile bleibt als Geschichte stehen.
+--   * Seit 0193 gebuchte Steuertage bleiben stehen. Sie hängen nicht an der Archivzeile (die Steuer liest sie nicht).
+--   * Ist in einem Dorf seit 0193 ein Hochzeitsbeleg dazugekommen, bricht er ab und ändert NICHTS: Diese Belege sind
 --     unter dem Kalender MIT der Archivzeile gebucht. Ohne sie wären sie selbst abweichend (anderer Zeitpunkt bzw.
 --     Folgetermin). Das zurückzunehmen heißt, das Dorf wissentlich wieder zu sperren – das entscheidet Stephan gesondert
---     (docs/hochzeit-archiv-0192.md, Abschnitt Rücknahme). Belege und Steuerquittungen werden nie gelöscht.
---   * Dörfer im Zustand "davor" (0192 nie gelaufen) und fehlende Dörfer werden übersprungen.
+--     (docs/hochzeit-archiv-0193.md, Abschnitt Rücknahme). Belege und Steuerquittungen werden nie gelöscht.
+--   * Dörfer im Zustand "davor" (0193 nie gelaufen) und fehlende Dörfer werden übersprungen.
 -- Die Archivzeile kann nur gelöscht werden, wenn der Schutz-Trigger road_archive_guard für diese eine Anweisung
 -- ausgeschaltet wird (er verweigert jedes Löschen, solange das Dorf besteht). Das geschieht innerhalb der Anweisung
 -- und wird in ihr wieder eingeschaltet; jeder Fehler nimmt auch das zurück.
-DO $samenland_0192_ruecknahme$
+DO $samenland_0193_ruecknahme$
 DECLARE
   snapshot CONSTANT timestamptz := timestamptz '2026-12-06 09:20:13.425081+00';
   kasse_ab CONSTANT timestamptz := timestamptz '2026-11-12 00:00:00+00';
@@ -41,7 +41,7 @@ BEGIN
   LOOP
     IF NOT EXISTS (SELECT 1 FROM public.seeds s WHERE s.id = f.seed) THEN
       fehlt := fehlt + 1;
-      RAISE NOTICE '0192-Rücknahme: % (%) ist nicht vorhanden – übersprungen', f.dorf, f.seed;
+      RAISE NOTICE '0193-Rücknahme: % (%) ist nicht vorhanden – übersprungen', f.dorf, f.seed;
       CONTINUE;
     END IF;
     PERFORM pg_advisory_xact_lock(public.wedding_lock_key(f.seed));
@@ -55,21 +55,21 @@ BEGIN
     SELECT count(*) INTO q_aktiv FROM public.wedding_quarantine q WHERE q.seed_id = f.seed AND q.released_at IS NULL;
     SELECT count(*) INTO abw FROM public.wedding_receipt_diff(f.seed) d WHERE d.receipt_at IS NOT NULL;
 
-    -- 0192 ist hier nie gelaufen (oder schon zurückgenommen)
+    -- 0193 ist hier nie gelaufen (oder schon zurückgenommen)
     IF belege_fremd = 0 AND archiv = 0 AND q_aktiv = 1 AND abw = 1 THEN
       davor := davor + 1;
-      RAISE NOTICE '0192-Rücknahme: % ist im Zustand vor 0192 – nichts zu tun', f.dorf;
+      RAISE NOTICE '0193-Rücknahme: % ist im Zustand vor 0193 – nichts zu tun', f.dorf;
       CONTINUE;
     END IF;
 
-    -- genau der Zustand, den 0192 hinterlassen hat, und seither kein weiterer Hochzeitsbeleg
+    -- genau der Zustand, den 0193 hinterlassen hat, und seither kein weiterer Hochzeitsbeleg
     SELECT a.id INTO archiv_id FROM public.road_archive a WHERE a.seed_id = f.seed AND a.done_at = f.von AND a.ended_at = f.bis;
     SELECT q.id, q.released_at INTO freigabe FROM public.wedding_quarantine q
      WHERE q.seed_id = f.seed AND q.reason = 'legacy_divergent' AND q.indices = ARRAY[f.idx] AND q.released_at IS NOT NULL
-       AND q.release_note = 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.'
+       AND q.release_note = 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0193. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.'
      ORDER BY q.id DESC LIMIT 1;
     IF NOT (belege_fremd = 0 AND archiv = 1 AND archiv_id IS NOT NULL AND q_aktiv = 0 AND abw = 0 AND freigabe.id IS NOT NULL) THEN
-      RAISE EXCEPTION '0192-Rücknahme: % (%) – keine automatische Rücknahme (Belege abweichend von den belegten: %, Archivzeilen: %, die von 0192: %, aktive Quarantänen: %, abweichende Belege: %, Freigabe durch 0192: %). Seit 0192 ist gebucht worden oder der Zustand ist ein anderer. Nichts geändert',
+      RAISE EXCEPTION '0193-Rücknahme: % (%) – keine automatische Rücknahme (Belege abweichend von den belegten: %, Archivzeilen: %, die von 0193: %, aktive Quarantänen: %, abweichende Belege: %, Freigabe durch 0193: %). Seit 0193 ist gebucht worden oder der Zustand ist ein anderer. Nichts geändert',
         f.dorf, f.seed, belege_fremd, archiv, coalesce(archiv_id::text, 'fehlt'), q_aktiv, abw, coalesce(freigabe.id::text, 'fehlt');
     END IF;
 
@@ -87,25 +87,25 @@ BEGIN
       FROM public.wedding_receipt_diff(f.seed) d WHERE d.receipt_at IS NOT NULL;
     snap_nach := public.village_balance_walk(f.seed, kasse_ab, snapshot);
     IF abw <> 1 OR abw_erwartet <> 1 OR snap_vor - snap_nach <> f.kasse_plus THEN
-      RAISE EXCEPTION '0192-Rücknahme: % – nach dem Löschen nicht der Zustand vor 0192 (abweichende Belege: %, davon wie belegt: %, Kasse zum Snapshot % -> %). Nichts geändert',
+      RAISE EXCEPTION '0193-Rücknahme: % – nach dem Löschen nicht der Zustand vor 0193 (abweichende Belege: %, davon wie belegt: %, Kasse zum Snapshot % -> %). Nichts geändert',
         f.dorf, abw, abw_erwartet, snap_vor, snap_nach;
     END IF;
 
     -- die Quarantäne wieder setzen: neue Zeile über die reguläre Funktion (unter dem strikten Betrieb mit der Kennung der neuen Pfade)
     PERFORM set_config('samenland.sync_v2', '1', true);
     neu := public.wedding_quarantine_set(f.seed, 'legacy_divergent', ARRAY[f.idx],
-      jsonb_build_object('ruecknahme', '0192', 'archivzeile', archiv_id, 'freigegebene_quarantaene', freigabe.id,
+      jsonb_build_object('ruecknahme', '0193', 'archivzeile', archiv_id, 'freigegebene_quarantaene', freigabe.id,
                          'changed', jsonb_build_array(jsonb_build_object('index', f.idx, 'fields', jsonb_build_array('dowry')))));
     PERFORM set_config('samenland.sync_v2', '', true);
     zurueck := zurueck + 1;
-    RAISE NOTICE '0192-Rücknahme: % zurückgenommen – Archivzeile % gelöscht, neue Quarantäne % (die freigegebene % bleibt stehen), Kasse zum Snapshot % -> %',
+    RAISE NOTICE '0193-Rücknahme: % zurückgenommen – Archivzeile % gelöscht, neue Quarantäne % (die freigegebene % bleibt stehen), Kasse zum Snapshot % -> %',
       f.dorf, archiv_id, neu, freigabe.id, snap_vor, snap_nach;
   END LOOP;
   IF schutz_aus THEN
     ALTER TABLE public.road_archive ENABLE TRIGGER road_archive_guard;
     IF EXISTS (SELECT 1 FROM public.economy_integrity_check() c WHERE c.fehler <> 0) THEN
-      RAISE EXCEPTION '0192-Rücknahme: Integritätsprüfung der Wirtschaft meldet Fehler. Nichts geändert';
+      RAISE EXCEPTION '0193-Rücknahme: Integritätsprüfung der Wirtschaft meldet Fehler. Nichts geändert';
     END IF;
   END IF;
-  RAISE NOTICE '0192-Rücknahme: fertig – % zurückgenommen, % im Zustand vor 0192, % nicht vorhanden', zurueck, davor, fehlt;
-END $samenland_0192_ruecknahme$;
+  RAISE NOTICE '0193-Rücknahme: fertig – % zurückgenommen, % im Zustand vor 0193, % nicht vorhanden', zurueck, davor, fehlt;
+END $samenland_0193_ruecknahme$;

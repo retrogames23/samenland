@@ -1,9 +1,9 @@
-// Migration 0192 (vier historische Hochzeitsabweichungen: je eine belegte Archivzeile, danach Freigabe der Quarantäne)
+// Migration 0193 (vier historische Hochzeitsabweichungen: je eine belegte Archivzeile, danach Freigabe der Quarantäne)
 // against a throw-away PostgreSQL with the COMPLETE schema (full-schema.testkit.ts: every journal migration, unchanged).
 // BUILD_MAIL_TEST_PG=postgres://… ; own databases. Never point this at a shared or production database.
 //
 // The four villages are rebuilt from the read-only production snapshot of 2026-12-06 09:20:13 UTC, reduced to what
-// decides the wedding calendar (hochzeit-archiv-0192.fixture.json). Purchases carry no price, tax receipts the amount 1, every other
+// decides the wedding calendar (hochzeit-archiv-0193.fixture.json). Purchases carry no price, tax receipts the amount 1, every other
 // booking is left out, so the chests here are not the production chests — the CHANGE of each chest is, and the calendars are
 // the production calendars to the millisecond. The real server code (loadEconomyInput, planReceipts, settleWeddings,
 // calculateTreasury) runs against the database through pg-supabase.testkit.ts.
@@ -59,12 +59,12 @@ type Fixture = {
   }[];
 };
 const fixture = JSON.parse(
-  readFileSync(join(__dirname, "hochzeit-archiv-0192.fixture.json"), "utf8"),
+  readFileSync(join(__dirname, "hochzeit-archiv-0193.fixture.json"), "utf8"),
 ) as Fixture;
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"]))
-  throw new Error("BUILD_MAIL_TEST_PG missing: 0192 DB tests must run");
+  throw new Error("BUILD_MAIL_TEST_PG missing: 0193 DB tests must run");
 const d = BASE ? describe : describe.skip;
 
 const pg = vi.hoisted(() => ({
@@ -81,14 +81,14 @@ vi.mock("@/game/resident-tax", () => ({
 const { loadEconomyInput, settleWeddings, calculateTreasury, bookedReceipts, activeQuarantine } =
   await import("./treasury.server");
 
-const TAG = "0192_hochzeit_archiv_vier_doerfer";
+const TAG = "0193_hochzeit_archiv_vier_doerfer";
 /** The release note, worded by Stephan on 2026-12-06 — immutable once written. */
 const RELEASE_NOTE =
-  "Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.";
+  "Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0193. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.";
 const FOOD = "array['fisher','hunter','granary','dairy']";
 const SINCE = "timestamptz '2026-11-12 00:00:00+00'",
   SNAPSHOT = "timestamptz '2026-12-06 09:20:13.425081+00'";
-const TEMPLATE = `h0192_tpl_${process.pid}`;
+const TEMPLATE = `h0193_tpl_${process.pid}`;
 const url = (name: string) => {
   const u = new globalThis.URL(BASE!);
   u.pathname = `/${name}`;
@@ -169,8 +169,8 @@ const PROVEN = [
   },
 ] as const;
 const CAL_UNTIL = "timestamptz '2026-12-20 00:00:00+00'";
-/** An unrelated village with its own quarantine and its own divergent receipt: 0192 must not touch it. */
-const OTHER = "00000000-0000-4000-8000-0000000192ff",
+/** An unrelated village with its own quarantine and its own divergent receipt: 0193 must not touch it. */
+const OTHER = "00000000-0000-4000-8000-0000000193ff",
   OTHER_OWNER = "00000000-0000-4000-8000-00000019a2ff";
 /** Every table a correction could touch, for "nothing else changed". */
 const TABLES = [
@@ -191,7 +191,7 @@ const TABLES = [
   "wonder_finds",
 ];
 
-d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
+d("Migration 0193 – vier historische Hochzeitsabweichungen", () => {
   const dbs: string[] = [];
   beforeAll(async () => {
     await buildFullSchema(BASE!, TEMPLATE);
@@ -203,7 +203,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
 
   /** A fresh database with the fixture; `skip` leaves a village (and its rows) out. */
   const fresh = async (label: string, opt: { skip?: string; data?: boolean } = {}) => {
-    const name = `h0192_${label}_${process.pid}`,
+    const name = `h0193_${label}_${process.pid}`,
       admin = postgres(BASE!, { max: 1, onnotice: () => {} });
     await admin.unsafe(`create database "${name}" template "${TEMPLATE}"`);
     await admin.end();
@@ -256,9 +256,9 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       await c.end();
     }
   };
-  const DOCS = join(__dirname, "..", "..", "docs", "sql", "0192");
+  const DOCS = join(__dirname, "..", "..", "docs", "sql", "0193");
   const ROLLBACK_DRAFT = readFileSync(join(DOCS, "02_ruecknahme_entwurf.sql"), "utf8");
-  /** docs/sql/0192/01_zustand.sql as it is (read-only): the "stand" per village, and the function comparison. */
+  /** docs/sql/0193/01_zustand.sql as it is (read-only): the "stand" per village, and the function comparison. */
   const zustand = async (sql: postgres.Sql) => {
     // the script opens its own read-only transaction: a connection of its own
     const one = postgres(url(sql.options.database), { max: 1, onnotice: () => {} });
@@ -322,16 +322,16 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
     return s;
   };
 
-  it("F form: ONE DO statement without an EXCEPTION part or a statement breakpoint, no data-changing word outside the two inserts, journal entry 192 after 0191", () => {
+  it("F form: ONE DO statement without an EXCEPTION part or a statement breakpoint, no data-changing word outside the two inserts, journal entry 193 after the companion migration 0192", () => {
     const m = migration(TAG),
       code = m
         .split("\n")
         .filter((l) => !l.trimStart().startsWith("--"))
         .join("\n")
         .trim();
-    expect(code.startsWith("DO $samenland_0192_atomar$")).toBe(true);
-    expect(code.endsWith("END $samenland_0192_atomar$;")).toBe(true);
-    expect(m.split("$samenland_0192_atomar$").length).toBe(3);
+    expect(code.startsWith("DO $samenland_0193_atomar$")).toBe(true);
+    expect(code.endsWith("END $samenland_0193_atomar$;")).toBe(true);
+    expect(m.split("$samenland_0193_atomar$").length).toBe(3);
     for (const bad of [
       "statement-breakpoint",
       "EXCEPTION WHEN",
@@ -358,7 +358,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
     ).entries;
     const e = j.find((x) => x.tag === TAG)!,
       before = j.find((x) => x.idx === e.idx - 1)!;
-    expect([e.idx, before.tag]).toEqual([192, "0191_aufgabe_sperre"]);
+    expect([e.idx, before.tag]).toEqual([193, "0192_apply_0191_aufgabe_sperre"]);
     expect(e.when).toBeGreaterThan(before.when);
     // exactly the four proven villages and intervals
     for (const p of PROVEN) {
@@ -377,7 +377,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       const r = await run(sql);
       expect(r.result).toBe("ok");
       expect(r.notices.join("\n")).toMatch(
-        /0192: fertig – 0 korrigiert, 0 bereits korrigiert, 4 nicht vorhanden/,
+        /0193: fertig – 0 korrigiert, 0 bereits korrigiert, 4 nicht vorhanden/,
       );
       expect(await snapshot(sql)).toBe(before);
       expect((await zustand(sql)).stand).toEqual(all("fehlt"));
@@ -394,7 +394,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       expect(z.stand).toEqual(all("davor"));
       expect(
         [...new Set(z.functions)],
-        "the functions 0192 relies on, as fingerprinted in the check script",
+        "the functions 0193 relies on, as fingerprinted in the check script",
       ).toEqual(["gleich"]);
       for (const p of PROVEN) {
         const s = await state(sql, p.id);
@@ -500,7 +500,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       const r = await run(sql);
       expect(r.result).toBe("ok");
       expect(r.notices.join("\n")).toMatch(
-        /0192: fertig – 4 korrigiert, 0 bereits korrigiert, 0 nicht vorhanden/,
+        /0193: fertig – 4 korrigiert, 0 bereits korrigiert, 0 nicht vorhanden/,
       );
       const now = Date.now();
       for (const p of PROVEN) {
@@ -584,7 +584,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       const again = await run(sql);
       expect(again.result).toBe("ok");
       expect(again.notices.join("\n")).toMatch(
-        /0192: fertig – 0 korrigiert, 4 bereits korrigiert, 0 nicht vorhanden/,
+        /0193: fertig – 0 korrigiert, 4 bereits korrigiert, 0 nicht vorhanden/,
       );
       expect(await snapshot(sql)).toBe(whole);
     } finally {
@@ -638,12 +638,12 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
           p.name,
         ).toBeNull();
       }
-      // the tool running 0192 a second time AFTER the villages have booked on: nothing happens, nothing fails
+      // the tool running 0193 a second time AFTER the villages have booked on: nothing happens, nothing fails
       const whole = await snapshot(sql);
       const again = await run(sql);
       expect(again.result).toBe("ok");
       expect(again.notices.join("\n")).toMatch(
-        /0192: fertig – 0 korrigiert, 4 bereits korrigiert, 0 nicht vorhanden/,
+        /0193: fertig – 0 korrigiert, 4 bereits korrigiert, 0 nicht vorhanden/,
       );
       expect(await snapshot(sql)).toBe(whole);
     } finally {
@@ -659,7 +659,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       expect(r.result).toBe("ok");
       expect(r.notices.join("\n")).toMatch(/Hinterwald .* ist nicht vorhanden – übersprungen/);
       expect(r.notices.join("\n")).toMatch(
-        /0192: fertig – 3 korrigiert, 0 bereits korrigiert, 1 nicht vorhanden/,
+        /0193: fertig – 3 korrigiert, 0 bereits korrigiert, 1 nicht vorhanden/,
       );
       expect(Number((await sql`select count(*) n from public.road_archive`)[0]!["n"])).toBe(3);
     } finally {
@@ -757,13 +757,13 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
         const before = await snapshot(sql);
         const r = await run(sql);
         expect(r.result, label).toMatch(
-          /0192: .* – Ausgangszustand nicht wie belegt .*Nichts geändert/,
+          /0193: .* – Ausgangszustand nicht wie belegt .*Nichts geändert/,
         );
         expect(await snapshot(sql), label).toBe(before);
         expect(Object.values((await zustand(sql)).stand), label).toContain("abweichend");
       } finally {
         await sql.end();
-        await dropDatabase(BASE!, `h0192_r${i}_${process.pid}`);
+        await dropDatabase(BASE!, `h0193_r${i}_${process.pid}`);
       }
     }
   }, 300000);
@@ -778,7 +778,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       });
       const before = await snapshot(sql);
       const r = await run(sql);
-      expect(r.result).toMatch(/0192: Antifanti .* – Ausgangszustand nicht wie belegt/);
+      expect(r.result).toMatch(/0193: Antifanti .* – Ausgangszustand nicht wie belegt/);
       expect(r.notices.filter((n) => / korrigiert – Archivzeile/.test(n)).length).toBe(3);
       expect(await snapshot(sql)).toBe(before);
       expect(sha(migration(TAG))).toMatch(/^[0-9a-f]{64}$/);
@@ -787,7 +787,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
     }
   });
 
-  it("U1 Rücknahme-Entwurf, bevor ein Dorf wieder abgeglichen hat: der Zustand vor 0192 – keine Archivzeile, wieder eine aktive Quarantäne (neue Zeile, die freigegebene bleibt), Belege und Steuerquittungen unberührt, Schutz-Trigger wieder an; ein zweiter Lauf tut nichts", async () => {
+  it("U1 Rücknahme-Entwurf, bevor ein Dorf wieder abgeglichen hat: der Zustand vor 0193 – keine Archivzeile, wieder eine aktive Quarantäne (neue Zeile, die freigegebene bleibt), Belege und Steuerquittungen unberührt, Schutz-Trigger wieder an; ein zweiter Lauf tut nichts", async () => {
     const sql = await fresh("u1");
     try {
       pg.sql = sql;
@@ -812,7 +812,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       const r = await run(sql, ROLLBACK_DRAFT);
       expect(r.result).toBe("ok");
       expect(r.notices.join("\n")).toMatch(
-        /0192-Rücknahme: fertig – 4 zurückgenommen, 0 im Zustand vor 0192, 0 nicht vorhanden/,
+        /0193-Rücknahme: fertig – 4 zurückgenommen, 0 im Zustand vor 0193, 0 nicht vorhanden/,
       );
       expect((await zustand(sql)).stand).toEqual(all("davor"));
       const now = Date.now();
@@ -835,8 +835,8 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
           ["legacy_divergent", [p.index], true],
           ["legacy_divergent", [p.index], false],
         ]);
-        expect((q[1]!["details"] as { ruecknahme: string }).ruecknahme, p.name).toBe("0192");
-        // the server finds the village quarantined and divergent again, as before 0192
+        expect((q[1]!["details"] as { ruecknahme: string }).ruecknahme, p.name).toBe("0193");
+        // the server finds the village quarantined and divergent again, as before 0193
         expect(await activeQuarantine(p.id), p.name).not.toBeNull();
         expect(
           planReceipts(await tsSeed(sql, p, now), await bookedReceipts(p.id), now).quarantine,
@@ -856,7 +856,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       const again = await run(sql, ROLLBACK_DRAFT);
       expect(again.result).toBe("ok");
       expect(again.notices.join("\n")).toMatch(
-        /0192-Rücknahme: fertig – 0 zurückgenommen, 4 im Zustand vor 0192, 0 nicht vorhanden/,
+        /0193-Rücknahme: fertig – 0 zurückgenommen, 4 im Zustand vor 0193, 0 nicht vorhanden/,
       );
       expect(await snapshot(sql)).toBe(whole);
     } finally {
@@ -881,7 +881,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
       const before = await snapshot(sql);
       const r = await run(sql, ROLLBACK_DRAFT);
       expect(r.result).toMatch(
-        /0192-Rücknahme: Starigard .* – keine automatische Rücknahme .*Nichts geändert/,
+        /0193-Rücknahme: Starigard .* – keine automatische Rücknahme .*Nichts geändert/,
       );
       expect(await snapshot(sql)).toBe(before);
       expect(

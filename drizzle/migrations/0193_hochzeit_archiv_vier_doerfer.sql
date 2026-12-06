@@ -1,6 +1,6 @@
--- Migration 0192: vier historische Hochzeitsabweichungen – je EINE belegte Archivzeile, danach Freigabe der Quarantäne.
+-- Migration 0193: vier historische Hochzeitsabweichungen – je EINE belegte Archivzeile, danach Freigabe der Quarantäne.
 -- EINE Anweisung (wie seit 0188). Fachlich freigegeben von Stephan am 06.12.2026; NICHT eingespielt – jeder Schritt in
--- der Produktion bleibt Stephans ausdrückliche Entscheidung. Migration 0191 läuft getrennt davor.
+-- der Produktion bleibt Stephans ausdrückliche Entscheidung. Migration 0191 ist getrennt davor eingespielt (06.12.2026, Begleitmigration 0192).
 --
 -- Anlass: Vor Migration 0189 löschte die Aufgabe eines Dorfs auch die Straßenzeilen seiner Nachbarn. Vier Dörfer haben
 -- deshalb einen gebuchten Hochzeitsbeleg, dessen Mitgift sechs Mark über der heutigen Rechnung liegt, und stehen in der
@@ -31,13 +31,13 @@
 --
 -- Eine DO-Anweisung ist unteilbar: Jeder Fehler nimmt alles zurück, auch ohne umgebende Transaktion. Kein
 -- EXCEPTION-Teil. Diese Datei NICHT teilen und keine Trennmarke des Migrationswerkzeugs einfügen.
--- Zustand jederzeit lesend prüfbar: docs/sql/0192/01_zustand.sql. Beschreibung: docs/hochzeit-archiv-0192.md.
-DO $samenland_0192_atomar$
+-- Zustand jederzeit lesend prüfbar: docs/sql/0193/01_zustand.sql. Beschreibung: docs/hochzeit-archiv-0193.md.
+DO $samenland_0193_atomar$
 DECLARE
   food CONSTANT text[] := ARRAY['fisher','hunter','granary','dairy'];
   -- Freigabebegründung (Wortlaut von Stephan, 06.12.2026). Sie steht danach unveränderlich in der Quarantänezeile und
-  -- ist zusammen mit der Archivzeile das Kennzeichen 'hier ist 0192 gelaufen'.
-  begruendung CONSTANT text := 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.';
+  -- ist zusammen mit der Archivzeile das Kennzeichen 'hier ist 0193 gelaufen'.
+  begruendung CONSTANT text := 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0193. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.';
   -- Zeitpunkt des Beweis-Snapshots und fester Beginn des Kassengangs (wie in village_balance)
   snapshot CONSTANT timestamptz := timestamptz '2026-12-06 09:20:13.425081+00';
   kasse_ab CONSTANT timestamptz := timestamptz '2026-11-12 00:00:00+00';
@@ -72,7 +72,7 @@ BEGIN
   LOOP
     IF NOT EXISTS (SELECT 1 FROM public.seeds s WHERE s.id = f.seed) THEN
       fehlt := fehlt + 1;
-      RAISE NOTICE '0192: % (%) ist nicht vorhanden – übersprungen', f.dorf, f.seed;
+      RAISE NOTICE '0193: % (%) ist nicht vorhanden – übersprungen', f.dorf, f.seed;
       CONTINUE;
     END IF;
     -- dieselbe Dorfsperre wie Buchung, Freigabe und Archiv-Trigger: kein Abgleich läuft dazwischen
@@ -99,19 +99,19 @@ BEGIN
       FROM public.wedding_receipt_diff(f.seed) d WHERE d.receipt_at IS NOT NULL;
 
     -- Bereits korrigiert: genau diese Archivzeile UND die Freigabe, die diese Migration dazu geschrieben hat. Dann ist
-    -- 0192 hier schon gelaufen (etwa wenn das Werkzeug sie ein zweites Mal ausführt). Was seither regulär dazugekommen
+    -- 0193 hier schon gelaufen (etwa wenn das Werkzeug sie ein zweites Mal ausführt). Was seither regulär dazugekommen
     -- ist – Folgehochzeiten, Steuertage, eine spätere Archivzeile, selbst eine neue Quarantäne aus anderem Grund –, ist
     -- nicht Sache dieser Migration: Sie tut nichts und meldet den Stand.
     IF archiv_genau = 1 AND EXISTS (
          SELECT 1 FROM public.wedding_quarantine q JOIN public.road_archive a ON a.seed_id = q.seed_id AND a.done_at = f.von AND a.ended_at = f.bis
           WHERE q.seed_id = f.seed AND q.released_at IS NOT NULL AND q.release_note = begruendung) THEN
       schon := schon + 1;
-      RAISE NOTICE '0192: % ist bereits korrigiert (Archivzeile und Freigabe dieser Migration vorhanden; jetzt: Archivzeilen %, aktive Quarantänen %, Belege gegen Kalender abweichend %) – nichts zu tun',
+      RAISE NOTICE '0193: % ist bereits korrigiert (Archivzeile und Freigabe dieser Migration vorhanden; jetzt: Archivzeilen %, aktive Quarantänen %, Belege gegen Kalender abweichend %) – nichts zu tun',
         f.dorf, archiv, q_aktiv, abw;
       CONTINUE;
     END IF;
     IF NOT (belege_fremd = 0 AND archiv = 0 AND q_aktiv = 1 AND q_passend = 1 AND abw = 1 AND abw_erwartet = 1) THEN
-      RAISE EXCEPTION '0192: % (%) – Ausgangszustand nicht wie belegt (abweichende Belegzeilen %, Archivzeilen % davon genau diese %, aktive Quarantänen % davon wie erwartet %, Belege gegen Kalender % davon die belegte Abweichung %). Nichts geändert, nichts reparieren, melden',
+      RAISE EXCEPTION '0193: % (%) – Ausgangszustand nicht wie belegt (abweichende Belegzeilen %, Archivzeilen % davon genau diese %, aktive Quarantänen % davon wie erwartet %, Belege gegen Kalender % davon die belegte Abweichung %). Nichts geändert, nichts reparieren, melden',
         f.dorf, f.seed, belege_fremd, archiv, archiv_genau, q_aktiv, q_passend, abw, abw_erwartet;
     END IF;
 
@@ -127,7 +127,7 @@ BEGIN
     -- 4) Ergebnis: kein gebuchter Beleg weicht mehr ab; ein gespeicherter Folgetermin ist der Folgetermin des Kalenders
     SELECT count(*) INTO abw FROM public.wedding_receipt_diff(f.seed) d WHERE d.receipt_at IS NOT NULL;
     IF abw <> 0 THEN
-      RAISE EXCEPTION '0192: % – mit der Archivzeile weichen noch % gebuchte Belege vom Kalender ab', f.dorf, abw;
+      RAISE EXCEPTION '0193: % – mit der Archivzeile weichen noch % gebuchte Belege vom Kalender ab', f.dorf, abw;
     END IF;
     SELECT count(*) INTO abw
       FROM jsonb_array_elements(f.belege) e
@@ -136,34 +136,34 @@ BEGIN
                                         FROM public.village_wedding_list(f.seed, greatest(now(), (e->>3)::timestamptz), food) l) k
                         WHERE k.t = (e->>1)::timestamptz AND k.folge = (e->>3)::timestamptz);
     IF abw <> 0 THEN
-      RAISE EXCEPTION '0192: % – der gespeicherte Folgetermin (next_at) eines Belegs ist nicht der Folgetermin des Kalenders', f.dorf;
+      RAISE EXCEPTION '0193: % – der gespeicherte Folgetermin (next_at) eines Belegs ist nicht der Folgetermin des Kalenders', f.dorf;
     END IF;
     kasse_nach := public.village_balance(f.seed);
     snap_nach := public.village_balance_walk(f.seed, kasse_ab, snapshot);
     SELECT count(*), coalesce(sum(l.dowry), 0) INTO anzahl_nach, summe_nach FROM public.village_wedding_list(f.seed, now(), food) l;
     -- Zum Zeitpunkt des Beweis-Snapshots steigt die Kasse genau um den belegten Betrag (unabhängig vom Tag der Ausführung).
     IF snap_nach - snap_vor <> f.kasse_plus THEN
-      RAISE EXCEPTION '0192: % – Kasse zum Snapshot % -> %, belegt ist eine Änderung um % Mark. Nichts geändert', f.dorf, snap_vor, snap_nach, f.kasse_plus;
+      RAISE EXCEPTION '0193: % – Kasse zum Snapshot % -> %, belegt ist eine Änderung um % Mark. Nichts geändert', f.dorf, snap_vor, snap_nach, f.kasse_plus;
     END IF;
     -- Heute ändert sich die Kasse höchstens um die Änderung des Hochzeitskalenders und nie nach unten: Die Mitgiftsumme
     -- steigt um mindestens die sechs Mark des Belegs (dazu eine Folgehochzeit, wenn sie mit der Straße schon fällig ist);
     -- Truhengrenze und Nullgrenze der Kasse können die Wirkung nur verkleinern, nie vergrößern oder umkehren.
     IF summe_nach - summe_vor < 6 OR kasse_nach - kasse_vor < 0 OR kasse_nach - kasse_vor > summe_nach - summe_vor THEN
-      RAISE EXCEPTION '0192: % – unerwartete Wirkung: Kasse % -> %, Hochzeiten bis jetzt % -> %, Mitgiftsumme % -> %. Nichts geändert',
+      RAISE EXCEPTION '0193: % – unerwartete Wirkung: Kasse % -> %, Hochzeiten bis jetzt % -> %, Mitgiftsumme % -> %. Nichts geändert',
         f.dorf, kasse_vor, kasse_nach, anzahl_vor, anzahl_nach, summe_vor, summe_nach;
     END IF;
 
     -- 5) Freigabe der Quarantäne mit Begründung (der Datensatz bleibt erhalten)
     freigabe := public.wedding_quarantine_release(f.seed, begruendung);
     korrigiert := korrigiert + 1;
-    RAISE NOTICE '0192: % korrigiert – Archivzeile %, Quarantäne % freigegeben, Kasse zum Snapshot % -> %, Kasse jetzt % -> % (Hochzeiten bis jetzt % -> %)',
+    RAISE NOTICE '0193: % korrigiert – Archivzeile %, Quarantäne % freigegeben, Kasse zum Snapshot % -> %, Kasse jetzt % -> % (Hochzeiten bis jetzt % -> %)',
       f.dorf, archiv_id, freigabe, snap_vor, snap_nach, kasse_vor, kasse_nach, anzahl_vor, anzahl_nach;
   END LOOP;
 
   IF korrigiert > 0 AND ((SELECT count(*) FROM public.economy_integrity_check()) <> 9
                          OR EXISTS (SELECT 1 FROM public.economy_integrity_check() c WHERE c.fehler <> 0)) THEN
-    RAISE EXCEPTION '0192: Integritätskontrolle nicht bestanden – nichts geändert';
+    RAISE EXCEPTION '0193: Integritätskontrolle nicht bestanden – nichts geändert';
   END IF;
   zustand := format('%s korrigiert, %s bereits korrigiert, %s nicht vorhanden', korrigiert, schon, fehlt);
-  RAISE NOTICE '0192: fertig – %', zustand;
-END $samenland_0192_atomar$;
+  RAISE NOTICE '0193: fertig – %', zustand;
+END $samenland_0193_atomar$;
