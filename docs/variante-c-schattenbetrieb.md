@@ -13,10 +13,64 @@ Spiel anzeigt und was es erlaubt oder ablehnt, bleibt gleich. Der Schatten dient
 Last gegen den Bestand zu vergleichen (`money_verify`), bevor irgendetwas davon abhängt.
 
 Nicht Bestandteil: Migration B (Umschaltung der Lesefunktionen), Marktfunktionen, neues Geschenk-RPC.
+## 0. Stand 06.12.2026: Umnummerierung auf 0192 und Zusammenspiel mit 0191 (Aufgabe-Sperre)
+
+PR #133 ist gemergt; `main` führt als 0191 die gemeinsame Transaktionssperre in `abandon_village` und
+`purge_user_data` (`docs/aufgabe-sperre-0191.md`). Variante C ist deshalb 0192. Die Abschnitte unten sind auf die neue
+Nummer umgeschrieben; Messwerte und Testzahlen dort stammen vom 05.12. (Stand ohne 0191), soweit hier nicht ersetzt.
+
+**Was sich an der Migration geändert hat**
+
+- Datei `0192_variante_c_schattenbetrieb.sql`, Journal-Eintrag `idx` 192 nach 0191, Snapshot `0192_snapshot.json`
+  (leer wie üblich, `prevId` zeigt auf den Snapshot von 0191), Prüfpaket `docs/sql/0192`.
+- Neue Voraussetzung im Rahmen der Migration, vor der Ausführung: `abandon_village(uuid)` und `purge_user_data(uuid)`
+  haben den Rumpf von 0191 (MD5 `df878dbca9ff93e52005e56470666bc6` und `8789098f0e18d424a78c782b6d6707da`); gibt es
+  das Migrationsregister `drizzle.__drizzle_migrations`, steht 0191 dort mit dem SHA-256 ihrer Datei
+  (`ef72cc827dc53df13bb591113a77811fdf0ee2b2447d5e39e663ff32bef21224`). Sonst Abbruch, nichts ausgeführt (Test S9).
+  Gibt es das Register nicht (lokale Testdatenbank), entscheidet allein der Rumpf.
+- 0192 ändert die beiden Funktionen nicht; die Rücknahme `03_ruecknahme.sql` fasst sie nicht an (Tests S4, S9).
+- Der eingebettete Text ist bis auf die Nummer in Meldungen und Kommentaren gleich. Dadurch ändert sich genau ein
+  Fingerabdruck der Zustandsprüfung: `tax_spend_lock()` (Kommentar im Rumpf nennt die Nummer), jetzt
+  `bfa90ad1872fdce453bb9af80adddebd`, auf 16.15 und 17.11 aus der eingespielten Datenbank gelesen. Die übrigen 33
+  Stellen und die Rumpf-Hashes der acht umzustellenden Funktionen sind unverändert.
+- `01_vorher.sql` prüft zusätzlich 0191 (Journal-Eintrag, Rumpf beider Funktionen), `02_nachher.sql` den Rumpf.
+
+**Was sich am Verhalten geändert hat**
+
+- Gleichzeitige Aufgabe benachbarter Dörfer: mit 0191 keine Verklemmung mehr, auch zusammen mit 0192 (C7). Der Absatz
+  „Was bleibt“ in Abschnitt 4 beschreibt den Stand ohne 0191.
+- C8 (erzwungener Ablauf: eine Transaktion hält schon eine Zeile, bevor sie `abandon_village` aufruft) lief mit 0192
+  allein durch. Mit 0191 und 0192 verklemmt er wieder: die zuerst gestartete Aufgabe hält die gemeinsame Sperre und
+  wartet auf die Zeile, die zweite wartet an der gemeinsamen Sperre. Das ist der in `docs/aufgabe-sperre-0191.md`
+  als nicht gelöst dokumentierte Fall; kein Aufrufpfad des Spiels hält vor dem Aufruf Zeilen.
+- Eine Dorfaufgabe, die unter 0192 an der Hochzeitssperre wartet, hält dabei die gemeinsame Sperre aus 0191: andere
+  Dorfaufgaben und Kontolöschungen warten so lange mit.
+
+**Nicht geprüft:** ob das Lovable-Werkzeug 0191 auf Live mit genau dem SHA-256 der Repository-Datei registriert. Im
+Test Draft stand der Hash einer unverändert übernommenen Datei so im Register. Weicht er auf Live ab, bricht 0192 ab,
+ohne etwas zu ändern; `01_vorher.sql` zeigt das vorab.
+
+**Ergebnisse vom 06.12.2026** (lokal, UTC; Basis `main` 0e59cbb mit 0191; Journalfolge 0190 → 0191 → 0192)
+
+| Lauf | PostgreSQL 16.15 | PostgreSQL 17.11 |
+|---|---|---|
+| `variante-c.pg.test.ts` (60 Fälle, neu: S9) | 60 von 60 | 60 von 60 |
+| `aufgabe-sperre-0191.pg.test.ts` (P und G auf dem ganzen Journal, also mit 0192) | 8 von 8 | 8 von 8 |
+| `strassenarchiv-0189.pg.test.ts` (A14, A15 mit 0191 und 0192) | 53 von 53 | 53 von 53 |
+| gesamte Suite, Branch | 2.865 von 2.868 | 2.864 von 2.868 |
+| Prüfpakete 01 vorher / 02 nachher / 04 Zustand (mit Register) | 19 von 19 / 23 von 23 / 34 von 34 | 19 von 19 / 23 von 23 / 34 von 34 |
+| Rücknahme: 0191 bleibt `danach`; 0192 danach erneut einspielbar | bestanden | bestanden |
+| C7, frei laufend, 20 Runden je Paar: Verklemmungen in allen acht Paaren | 0 | 0 |
+| zwei benachbarte Dörfer geben gleichzeitig auf, 40 Runden (80 Aufgaben), mit 0191 und 0192 | 80 ohne Fehler | 80 ohne Fehler |
+
+Fehlschläge der Suite, alle auch auf `main`: `paket-c` C-R, `stiftung` S4 und K5, `g0-platzierung` M1 (nur 17.11),
+dazu das Zeitlimit im Aufräumschritt von `finanzintegritaet-0159`. `tsc --noEmit`, `eslint` für die geänderten
+Testdateien und `drizzle-kit check` ohne Befund. Nicht ausgeführt: Test Draft, Lab, Live.
+
 Produktentscheidungen zum Dorfmarkt werden hier nicht berührt.
 
-Nummer: **0192** (bis 04.12. als 0188 geführt; 0188–0190 sind auf `main` inzwischen andere Migrationen und bleiben
-unverändert). Form: **eine Anweisung** mit strengem Wiederholungsschutz, wie 0188 und 0189 seit PR #121 (Abschnitt 6).
+Nummer: **0192** (bis 04.12. als 0188, bis 06.12. als 0191 geführt; 0188–0191 sind auf `main` andere Migrationen und
+bleiben unverändert – 0191 ist seit PR #133 die Aufgabe-Sperre, siehe Abschnitt 0). Form: **eine Anweisung** mit strengem Wiederholungsschutz, wie 0188 und 0189 seit PR #121 (Abschnitt 6).
 
 ### Was sich trotzdem ändert (ehrlich benannt)
 
@@ -41,7 +95,7 @@ mit `FOR UPDATE` sperrt.
 
 | Funktion | md5 Rumpf vorher | md5 nachher |
 |---|---|---|
-| `tax_spend_lock()` (neu geschrieben) | dc1b0f27578d7bdfaaf480accc20572a | 144ddeeb4fd66f9577fa840f84a6678b |
+| `tax_spend_lock()` (neu geschrieben) | dc1b0f27578d7bdfaaf480accc20572a | bfa90ad1872fdce453bb9af80adddebd |
 | `resource_ledger_guard()` | fd66c311bbd9f70674b122c090008e33 | 9c9c3b76ad1bd87c58b20924e2f9ecd8 |
 | `ratsbuch_refresh_at(uuid,date)` | 7d453119522e934371a8253f9ee45fa3 | 67b59cb8b48c5739ca8c270b4dd8620e |
 | `civic_open(uuid,text,integer)` | 578a8c3f58d1f914ab98002db19b13e3 | 115f5d346e3987388d3821de5e98877a |
@@ -257,7 +311,7 @@ C6 prüfen die Archivzeile des Nachbarn).
 *Was bleibt – und nicht von dieser Lösung kommt.* Die gleichzeitige Aufgabe zweier **benachbarter** Dörfer verklemmt
 sich schon im Bestand: jede Aufgabe hält Zeilen (z. B. den Besuch beim Nachbarn), die die Fremdschlüssel-Folgen der
 anderen brauchen. Das ist aus PR #117 bekannt und dort bewusst nicht gehärtet. C8 erzwingt den Ablauf: ohne 0192
-verklemmt er; dieselbe Schrittfolge läuft mit 0192 durch. Frei laufend (C7, 20 Runden mit Dörfern, die sich gegenseitig
+verklemmt er; dieselbe Schrittfolge lief mit 0192 allein durch (seit 0191 nicht mehr, Abschnitt 0). Frei laufend (C7, 20 Runden mit Dörfern, die sich gegenseitig
 besucht und beschenkt haben, beide Aufgaben im selben Augenblick gestartet) trat die Verklemmung auf bei: ohne 0192
 3–6, mit 0192 und der ersten Fassung des Sperr-Triggers 11–15, mit 0192 jetzt 7–13 von 20 Runden (neun Läufe,
 16.15 und 17.11). 0192 macht diesen
@@ -369,7 +423,8 @@ Die Migrationsdatei ist **eine Anweisung** (ein `DO`-Block, der den eigentlichen
 das ausführende Werkzeug keine Transaktion öffnet (Grund und Verfahren: PR #121). Wiederholungsschutz nach demselben
 Verfahren wie 0189: eine Zustandsabfrage vergleicht 34 Stellen mit ihrer erwarteten Fassung (2 Tabellen, 20 neue
 Funktionen, 4 Trigger, 8 umgestellte Funktionen). 34 passen → nichts tun; keine neue Stelle vorhanden → ausführen;
-alles andere → Abbruch mit Befund. Voraussetzung: 0188 und 0189 liegen vollständig vor (wird geprüft).
+alles andere → Abbruch mit Befund. Voraussetzung: 0188, 0189 und 0191 liegen vollständig vor (wird geprüft; zu 0191
+siehe Abschnitt 0).
 
 1. `docs/sql/0192/01_vorher.sql` (nur lesend) – jede `pruefung` muss `ok = true` zeigen.
 2. Migration `0192_variante_c_schattenbetrieb.sql` einspielen (über den regulären Migrationsweg, als eine Anweisung).

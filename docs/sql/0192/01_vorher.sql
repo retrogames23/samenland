@@ -2,7 +2,8 @@
 -- Ausführen unmittelbar VOR dem Einspielen von 0192. Jede Zeile der Art "pruefung" muss ok = true zeigen.
 -- Bei ok = false: nicht einspielen, nichts reparieren, Befund melden.
 -- Die Migration prüft die sieben Funktionen beim Einspielen selbst noch einmal (Rumpf-md5, Sperranweisung genau
--- einmal) und bricht sonst ab; diese Vorprüfung zeigt denselben Befund vorab und ohne Schreibzugriff.
+-- einmal) und bricht sonst ab; ebenso prüft sie 0191 (Aufgabe-Sperre: Rumpf beider Funktionen, Journal-Eintrag).
+-- Diese Vorprüfung zeigt denselben Befund vorab und ohne Schreibzugriff.
 BEGIN TRANSACTION READ ONLY;
 
 SELECT 'identitaet' AS art, current_database() AS datenbank,
@@ -11,7 +12,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0192 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS ok, '-' AS befund
+  SELECT '0192 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'a5bc0ee76ebe722d55d4d293a5223244ff172c60b2d4ba3a412772fa20f42903') AS ok, '-' AS befund
   UNION ALL
   SELECT 'die neuen Tabellen und Funktionen existieren noch nicht',
          to_regclass('public.village_money_events') IS NULL AND to_regclass('public.village_accounts') IS NULL
@@ -23,6 +24,12 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
          AND to_regprocedure('public.village_balance(uuid)') IS NOT NULL AND to_regprocedure('public.civic_cash_from(uuid,timestamptz)') IS NOT NULL
          AND EXISTS (SELECT 1 FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace AND f.proname = 'village_wedding_list')
          AND EXISTS (SELECT 1 FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace AND f.proname = 'village_raid_list'), '-'
+  UNION ALL
+  SELECT '0191 (Aufgabe-Sperre) steht im Journal', EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'ef72cc827dc53df13bb591113a77811fdf0ee2b2447d5e39e663ff32bef21224'), 'Hash der Datei 0191_aufgabe_sperre.sql'
+  UNION ALL
+  SELECT '0191 (Aufgabe-Sperre) liegt vor: abandon_village und purge_user_data haben den Rumpf von 0191',
+         coalesce((SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.abandon_village(uuid)')) = 'df878dbca9ff93e52005e56470666bc6' AND (SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.purge_user_data(uuid)')) = '8789098f0e18d424a78c782b6d6707da', false),
+         coalesce((SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.abandon_village(uuid)')), 'fehlt') || ' / ' || coalesce((SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.purge_user_data(uuid)')), 'fehlt')
   UNION ALL
   SELECT '0188 (Steingrube) liegt vollständig vor: die sechs Prüfpreise von move_price',
          ARRAY[public.move_price('steingrube'), public.move_price('herbs'), public.move_price('backhaus'), public.move_price('school'), public.move_price('belfry1'), public.move_price('rank2')] = ARRAY[50, 20, 50, 100, 150, NULL]::integer[], '-'

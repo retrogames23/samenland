@@ -4,7 +4,8 @@
 -- 0192 wieder her: entfernt Sperr-, Buchungs- und Anweisungs-Trigger der Variante C, die zwei Schattentabellen und alle
 -- Funktionen der Variante C, setzt tax_spend_lock auf die Fassung aus 0052 zurück (Trigger nur BEFORE INSERT auf den
 -- fünf Ausgabetabellen) und stellt die Dorfsperre der sieben Funktionen wieder auf FOR UPDATE.
--- NICHT berührt: die Fachtabellen (purchases, gifts, tax_receipts, …) und alles aus 0188 und 0189 – Straßenarchiv
+-- NICHT berührt: 0191 (Aufgabe-Sperre: abandon_village und purge_user_data behalten ihre gemeinsame Sperre), die
+-- Fachtabellen (purchases, gifts, tax_receipts, …) und alles aus 0188 und 0189 – Straßenarchiv
 -- (road_archive), Weltstand-Marke, economy_sync_state (strict_since bleibt, wie es ist), tax_receipts_sync_guard,
 -- tax_receipts_book, die Hochzeitsbuchungswege, Quarantänen, integrity_events, Prüflauf-Tabellen.
 -- Verloren gehen nur die Schattendaten (village_accounts, village_money_events); sie lassen sich jederzeit neu aufbauen.

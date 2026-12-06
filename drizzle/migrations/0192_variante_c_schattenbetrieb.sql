@@ -2,7 +2,7 @@
 --
 -- Variante C, Migration A – SCHATTENBETRIEB (vorbereitet, NICHT eingespielt bis zur Freigabe durch Stephan).
 -- Zwischen den beiden Textmarken der EXECUTE-Zeile steht der eigentliche Migrationstext
--- (SHA-256 des eingebetteten Textes: 16c308acedf1745690459721ddcf163f17e8793bcef4d4e1628cd4d5e493336e).
+-- (SHA-256 des eingebetteten Textes: 0db22c704b68351de087ce34fa1aaab6f3a090ce16d6883922822f75765a8177).
 -- Eine DO-Anweisung ist in PostgreSQL unteilbar: Jeder Fehler – auch ein Zeitlimit oder ein beendetes Backend – nimmt
 -- alles zurück, was sie getan hat, unabhängig davon, ob das ausführende Werkzeug eine Transaktion öffnet. Der Block hat
 -- bewusst keinen EXCEPTION-Teil: Fehler der eingebetteten Migration werden unverändert weitergegeben.
@@ -10,6 +10,9 @@
 -- Die Registrierung im Migrationsregister übernimmt das Werkzeug wie bei jeder Migration.
 --
 -- Reihenfolge: 0188 (Steingrube) und 0189 (Straßenarchiv, Wirtschaftsintegrität) müssen vollständig vorliegen.
+-- 0191 (Aufgabe-Sperre, PR #133) muss eingespielt sein: abandon_village und purge_user_data im Rumpf von 0191 (MD5), und –
+-- wo es das Migrationsregister drizzle.__drizzle_migrations gibt – 0191 dort mit dem SHA-256 ihrer Datei eingetragen.
+-- Fehlt eines davon, bricht 0192 ab. 0192 ändert diese beiden Funktionen nicht.
 -- Wiederholungsschutz: 0192 hinterlässt 34 Stellen (2 Tabellen, 20 neue Funktionen, 4 Trigger – davon der Sperr-Trigger
 -- a_tax_spend_lock umgestellt von fünf auf zwölf Tabellen –, 8 umgestellte Funktionen). Die Abfrage "pruef" vergleicht
 -- jede Stelle mit ihrer erwarteten FASSUNG, nach demselben Verfahren wie 0189: Funktionen über vollständige Signatur,
@@ -51,7 +54,7 @@ WITH soll(art, stelle, soll) AS (VALUES
   ('trigger', 'zz_money_book', 'building_moves|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.building_moves FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / encounters|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.encounters FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / gifts|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.gifts FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / market_sales|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.market_sales FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / princely_tasks|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.princely_tasks FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / purchases|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.purchases FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / quest_claims|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.quest_claims FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / referrals|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.referrals FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / tax_receipts|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.tax_receipts FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / twin_works|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.twin_works FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / village_visits|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.village_visits FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f / wonder_finds|29|O|CREATE TRIGGER zz_money_book AFTER INSERT OR DELETE OR UPDATE ON public.wonder_finds FOR EACH ROW EXECUTE FUNCTION public.money_book()|0|||f|f|f|f|-|-|f'),
   ('trigger', 'zz_money_flush', 'building_moves|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.building_moves FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / encounters|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.encounters FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / gifts|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.gifts FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / market_sales|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.market_sales FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / princely_tasks|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.princely_tasks FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / purchases|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.purchases FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / quest_claims|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.quest_claims FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / referrals|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.referrals FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / tax_receipts|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.tax_receipts FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / twin_works|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.twin_works FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / village_visits|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.village_visits FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f / wonder_finds|28|O|CREATE TRIGGER zz_money_flush AFTER INSERT OR DELETE OR UPDATE ON public.wonder_finds FOR EACH STATEMENT EXECUTE FUNCTION public.money_flush()|0|||f|f|f|f|-|-|f'),
   ('trigger', 'village_money_events_keep', 'village_money_events|t|19|O|CREATE TRIGGER village_money_events_keep BEFORE UPDATE ON public.village_money_events FOR EACH ROW EXECUTE FUNCTION public.village_money_events_keep()|0|||f|f|f|f|-|-|f'),
-  ('umstellung', 'tax_spend_lock()', 'plpgsql|f|v|t|f|trigger|search_path=public|144ddeeb4fd66f9577fa840f84a6678b|-|1'),
+  ('umstellung', 'tax_spend_lock()', 'plpgsql|f|v|t|f|trigger|search_path=public|bfa90ad1872fdce453bb9af80adddebd|-|1'),
   ('umstellung', 'resource_ledger_guard()', 'plpgsql|f|v|t|f|trigger|search_path=public|9c9c3b76ad1bd87c58b20924e2f9ecd8|-|1'),
   ('umstellung', 'ratsbuch_refresh_at(uuid,date)', 'plpgsql|f|v|t|f|integer|search_path=public|67b59cb8b48c5739ca8c270b4dd8620e|-|1'),
   ('umstellung', 'civic_open(uuid,text,integer)', 'plpgsql|f|v|t|f|jsonb|search_path=public|115f5d346e3987388d3821de5e98877a|-|1'),
@@ -120,6 +123,11 @@ SELECT count(*) FILTER (WHERE i.ist IS NOT DISTINCT FROM i.soll)::integer AS pas
 $samenland_0192_pruef$;
   preise integer[];
   suchpfad text;
+  -- Stand von 0191 (drizzle/migrations/0191_aufgabe_sperre.sql): Rumpf-MD5 der beiden Funktionen und SHA-256 der Datei
+  sperre_abandon CONSTANT text := 'df878dbca9ff93e52005e56470666bc6';
+  sperre_purge   CONSTANT text := '8789098f0e18d424a78c782b6d6707da';
+  sperre_datei   CONSTANT text := 'ef72cc827dc53df13bb591113a77811fdf0ee2b2447d5e39e663ff32bef21224';
+  ist_abandon text; ist_purge text; registriert boolean;
   passt integer; fehlt integer; weicht_ab integer; erwartet integer; befund text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
@@ -140,6 +148,19 @@ BEGIN
   END IF;
   IF fehlt <> 34 THEN
     RAISE EXCEPTION '0192: TEILZUSTAND ODER ABWEICHUNG – % von 34 Stellen in der erwarteten Fassung, % fehlen, % weichen ab. Nichts ausgeführt, nichts reparieren, melden. Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
+  END IF;
+  -- Voraussetzung 0191 (Aufgabe-Sperre): beide Funktionen im Rumpf von 0191, und 0191 im Migrationsregister, wo es eines gibt
+  SELECT md5(p.prosrc) INTO ist_abandon FROM pg_catalog.pg_proc p WHERE p.oid = pg_catalog.to_regprocedure('public.abandon_village(uuid)');
+  SELECT md5(p.prosrc) INTO ist_purge FROM pg_catalog.pg_proc p WHERE p.oid = pg_catalog.to_regprocedure('public.purge_user_data(uuid)');
+  IF ist_abandon IS DISTINCT FROM sperre_abandon OR ist_purge IS DISTINCT FROM sperre_purge THEN
+    RAISE EXCEPTION '0192: Migration 0191 (Aufgabe-Sperre) liegt nicht in der erwarteten Fassung vor (md5 abandon_village %, purge_user_data %; erwartet % und %) – nichts ausgeführt',
+      coalesce(ist_abandon, 'fehlt'), coalesce(ist_purge, 'fehlt'), sperre_abandon, sperre_purge;
+  END IF;
+  IF pg_catalog.to_regclass('drizzle.__drizzle_migrations') IS NOT NULL THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = $1)' INTO registriert USING sperre_datei;
+    IF NOT registriert THEN
+      RAISE EXCEPTION '0192: Migration 0191 (Aufgabe-Sperre) ist im Migrationsregister nicht eingetragen (erwarteter Hash %) – nichts ausgeführt', sperre_datei;
+    END IF;
   END IF;
   EXECUTE $samenland_0192_text$-- Variante C, Migration A – SCHATTENBETRIEB (vorbereitet, NICHT eingespielt bis zur Freigabe durch Stephan).
 -- Notizen, Prüfpaket und Rücknahme: docs/variante-c-schattenbetrieb.md, docs/sql/0192. Tests: src/lib/variante-c.pg.test.ts.

@@ -9,7 +9,11 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0192 steht im Journal' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS ok, '-' AS befund
+  SELECT '0192 steht im Journal' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = 'a5bc0ee76ebe722d55d4d293a5223244ff172c60b2d4ba3a412772fa20f42903') AS ok, '-' AS befund
+  UNION ALL
+  SELECT '0191 (Aufgabe-Sperre) ist unverändert: abandon_village und purge_user_data haben den Rumpf von 0191',
+         coalesce((SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.abandon_village(uuid)')) = 'df878dbca9ff93e52005e56470666bc6' AND (SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.purge_user_data(uuid)')) = '8789098f0e18d424a78c782b6d6707da', false),
+         coalesce((SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.abandon_village(uuid)')), 'fehlt') || ' / ' || coalesce((SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.purge_user_data(uuid)')), 'fehlt')
   UNION ALL
   SELECT 'die zwei Tabellen bestehen, Zeilenregeln aktiv',
          (SELECT count(*) = 2 FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN ('village_accounts', 'village_money_events') AND c.relrowsecurity), '-'
@@ -81,7 +85,7 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
 SELECT 'pruefung' AS art, 'Funktion ' || w.sig || ' hat den erwarteten neuen Rumpf (FOR NO KEY UPDATE)' AS pruefung,
        coalesce(md5(f.prosrc) = w.md5, false) AS ok, coalesce(md5(f.prosrc), 'fehlt') AS befund
 FROM (VALUES
-  ('tax_spend_lock()',                                  '144ddeeb4fd66f9577fa840f84a6678b'),
+  ('tax_spend_lock()',                                  'bfa90ad1872fdce453bb9af80adddebd'),
   ('resource_ledger_guard()',                           '9c9c3b76ad1bd87c58b20924e2f9ecd8'),
   ('ratsbuch_refresh_at(uuid,date)',                    '67b59cb8b48c5739ca8c270b4dd8620e'),
   ('civic_open(uuid,text,integer)',                     '115f5d346e3987388d3821de5e98877a'),

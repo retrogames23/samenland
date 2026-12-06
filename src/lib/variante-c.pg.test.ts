@@ -36,7 +36,8 @@ if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"]))
 const d = BASE ? describe : describe.skip;
 
 const TAG = "0192_variante_c_schattenbetrieb",
-  PREV = "0190_apply_0188_0189_produktionsfreigabe";
+  PREV = "0191_aufgabe_sperre",
+  BASE190 = "0190_apply_0188_0189_produktionsfreigabe";
 const SINCE = "2026-11-12 00:00:00+00",
   SINCE_MS = Date.parse("2026-11-12T00:00:00Z");
 const D = 864e5,
@@ -516,6 +517,16 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     );
   });
   /** The state check a migration carries (text between its $…_pruef$ marks), run as the migration runs it. */
+  /** Body fingerprints of the two functions migration 0191 (Aufgabe-Sperre) changed; 0192 requires and never touches them. */
+  const LOCK_0191 = {
+    abandon: "df878dbca9ff93e52005e56470666bc6",
+    purge: "8789098f0e18d424a78c782b6d6707da",
+  };
+  const lock0191 = async (sql: Sql) =>
+    (
+      await sql`select (select md5(prosrc) from pg_proc where oid = 'public.abandon_village(uuid)'::regprocedure) abandon,
+                       (select md5(prosrc) from pg_proc where oid = 'public.purge_user_data(uuid)'::regprocedure) purge`
+    )[0] as Row;
   const stateCheck = async (sql: Sql, tag: string, mark: string) => {
     const text = migration(tag),
       i = text.indexOf(mark) + mark.length,
@@ -659,8 +670,8 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       }
   });
 
-  it("S8 der installierte drizzle-Migrator (derselbe wie in migration-atomar-0188-0189) spielt 0192 aus dem Stand von 0190 ein und registriert Hash und Journal-Zeitpunkt der Datei; alle 34 Stellen liegen vor, die Schattentabellen sind leer, 0189 meldet weiter 32 von 32; ein zweiter Lauf findet nichts zu tun", async () => {
-    const { sql, name } = await fresh("mig", PREV);
+  it("S8 der installierte drizzle-Migrator (derselbe wie in migration-atomar-0188-0189) spielt aus dem Stand von 0190 die Journalfolge 0191 (Aufgabe-Sperre) → 0192 in dieser Reihenfolge ein und registriert Hash und Journal-Zeitpunkt beider Dateien; die Sperre aus 0191 liegt danach unverändert vor; alle 34 Stellen liegen vor, die Schattentabellen sind leer, 0189 meldet weiter 32 von 32; ein zweiter Lauf findet nichts zu tun", async () => {
+    const { sql, name } = await fresh("mig", BASE190);
     const dir = new globalThis.URL("../../drizzle/migrations", import.meta.url).pathname;
     const journal = (
       JSON.parse(readFileSync(join(dir, "meta", "_journal.json"), "utf8")) as {
@@ -669,12 +680,15 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     ).entries;
     const whenOf = (tag: string) => journal.find((e) => e.tag === tag)!.when;
     const sha = (tag: string) => createHash("sha256").update(migration(tag)).digest("hex");
-    expect(journal[journal.length - 1]!.tag).toBe(TAG);
+    expect(journal.slice(-3).map((e) => e.tag)).toEqual([BASE190, PREV, TAG]);
+    expect(whenOf(PREV)).toBeGreaterThan(whenOf(BASE190));
     expect(whenOf(TAG)).toBeGreaterThan(whenOf(PREV));
+    for (let i = 1; i < journal.length; i++)
+      expect(journal[i]!.when, journal[i]!.tag).toBeGreaterThan(journal[i - 1]!.when);
     await sql.unsafe(
       "create schema drizzle; create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint)",
     );
-    await sql`insert into drizzle.__drizzle_migrations (hash, created_at) values (${sha(PREV)}, ${whenOf(PREV)})`;
+    await sql`insert into drizzle.__drizzle_migrations (hash, created_at) values (${sha(BASE190)}, ${whenOf(BASE190)})`;
     const registry = async () =>
       (await sql`select hash, created_at from drizzle.__drizzle_migrations order by id`).map(
         (r) => `${r["hash"]}/${r["created_at"]}`,
@@ -683,6 +697,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     open.push(run);
     await migrate(drizzle(run), { migrationsFolder: dir });
     expect(await registry()).toEqual([
+      `${sha(BASE190)}/${whenOf(BASE190)}`,
       `${sha(PREV)}/${whenOf(PREV)}`,
       `${sha(TAG)}/${whenOf(TAG)}`,
     ]);
@@ -700,11 +715,64 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
         await sql`select (select count(*) from public.village_accounts)::int a, (select count(*) from public.village_money_events)::int e`
       )[0],
     ).toEqual({ a: 0, e: 0 });
+    expect(await lock0191(sql)).toEqual(LOCK_0191);
     const after = await facts(sql);
     await migrate(drizzle(run), { migrationsFolder: dir });
-    expect(await registry()).toHaveLength(2);
+    expect(await registry()).toHaveLength(3);
     expect(await facts(sql)).toEqual(after);
   });
+
+  it("S9 Voraussetzung 0191 (Aufgabe-Sperre): ohne 0191 bricht 0192 ab; weicht eine der beiden Funktionen ab, bricht 0192 ab; gibt es das Migrationsregister und 0191 steht nicht darin, bricht 0192 ab – jedes Mal ohne jede Änderung; mit Eintrag läuft sie", async () => {
+    const text = migration(TAG);
+    const sha0191 = createHash("sha256").update(migration(PREV)).digest("hex");
+    expect(text).toContain(`sperre_abandon CONSTANT text := '${LOCK_0191.abandon}'`);
+    expect(text).toContain(`sperre_purge   CONSTANT text := '${LOCK_0191.purge}'`);
+    expect(text).toContain(`sperre_datei   CONSTANT text := '${sha0191}'`);
+    // (a) a database at 0190: the lock of 0191 is missing
+    const { sql: ohne } = await fresh("s9a", BASE190);
+    const before = await facts(ohne);
+    await expect(ohne.unsafe(text)).rejects.toThrow(
+      /0192: Migration 0191 \(Aufgabe-Sperre\) liegt nicht in der erwarteten Fassung vor/,
+    );
+    expect(await facts(ohne)).toEqual(before);
+    // (b) a database at 0191 in which one of the two functions differs
+    const { sql } = await fresh("s9b", PREV);
+    expect(await lock0191(sql)).toEqual(LOCK_0191);
+    const def = (
+      await sql`select pg_get_functiondef('public.purge_user_data(uuid)'::regprocedure) d`
+    )[0]!["d"] as string;
+    const start = await facts(sql);
+    await sql.unsafe(def.replace("BEGIN\n", "BEGIN\n  -- abweichend\n"));
+    const changed = await facts(sql);
+    expect(changed).not.toEqual(start);
+    await expect(sql.unsafe(text)).rejects.toThrow(
+      /0192: Migration 0191 \(Aufgabe-Sperre\) liegt nicht in der erwarteten Fassung vor/,
+    );
+    expect(await facts(sql)).toEqual(changed);
+    await sql.unsafe(def);
+    expect(await facts(sql)).toEqual(start);
+    // (c) the registry exists, 0191 is not in it
+    await sql.unsafe(
+      "create schema drizzle; create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint)",
+    );
+    await sql`insert into drizzle.__drizzle_migrations (hash, created_at) values ('anderer-hash', 1)`;
+    await expect(sql.unsafe(text)).rejects.toThrow(
+      /0192: Migration 0191 \(Aufgabe-Sperre\) ist im Migrationsregister nicht eingetragen/,
+    );
+    expect(await facts(sql)).toEqual(start);
+    // with the entry it runs; the lock of 0191 is untouched
+    await sql`insert into drizzle.__drizzle_migrations (hash, created_at) values (${sha0191}, 2)`;
+    await sql.unsafe(text);
+    expect(await stateCheck(sql, TAG, "$samenland_0192_pruef$")).toMatchObject({
+      passt: 34,
+      erwartet: 34,
+    });
+    expect(await lock0191(sql)).toEqual(LOCK_0191);
+    // the rollback leaves 0191 alone
+    await sql.unsafe(undoText());
+    expect(await lock0191(sql)).toEqual(LOCK_0191);
+    expect(await facts(sql)).toEqual(start);
+  }, 300000);
 
   it("S5 Wiederholungsschutz (wie 0188/0189): die Migration ist EINE Anweisung; ein zweiter Lauf erkennt alle 34 Stellen in der erwarteten Fassung und tut nichts; in einem Teilzustand (eine Funktion fehlt, eine weicht ab, ein Trigger fehlt) bricht sie mit Befund ab und ändert nichts", async () => {
     const text = migration(TAG);
@@ -2380,12 +2448,13 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
             );
         }
       }
-    // The one pair with deadlocks is the simultaneous abandon of two NEIGHBOURING villages. It exists without 0192 as
-    // well (each abandon holds rows the other's foreign-key clean-up needs; known and left as it is by decision in
-    // PR #117). It is counted against the stock below, not asserted to be zero.
+    // No pair deadlocks. The simultaneous abandon of two NEIGHBOURING villages used to (each abandon held rows the
+    // other's foreign-key clean-up needs); since migration 0191 the two abandons run one after the other (shared
+    // transaction lock), with 0192 as well.
     const NEIGH = "Aufgabe × Aufgabe des Nachbardorfs";
-    const deadlocks = Object.entries(seen).filter(([k, r]) => k !== NEIGH && r["40P01"]);
+    const deadlocks = Object.entries(seen).filter(([, r]) => r["40P01"]);
     expect(deadlocks, JSON.stringify(seen)).toEqual([]);
+    expect(seen[NEIGH]).toEqual({ ok: 40 });
     expect(bad).toEqual([]);
     // the same pair on the schema WITHOUT 0192
     const { sql: alt, name: altName } = await fresh("c7alt", PREV);
@@ -2396,6 +2465,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       for (const r of await Promise.all([abandon(a1, t.a), abandon(a2, t.b)].map(outcome)))
         stock[r] = (stock[r] ?? 0) + 1;
     }
+    expect(stock).toEqual({ ok: 40 }); // 0191 alone
     // and with 0192 but the previous lock trigger (village row first)
     const def = (
       await sql`select pg_get_functiondef('public.tax_spend_lock()'::regprocedure) d`
@@ -2407,13 +2477,14 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       for (const r of await Promise.all([abandon(c1, t.a), abandon(c2, t.b)].map(outcome)))
         former[r] = (former[r] ?? 0) + 1;
     }
+    expect(former).toEqual({ ok: 40 });
     await sql.unsafe(def);
     // the counts of this run, for the test report (vitest hides console output of passing tests)
     writeFileSync(
       join(tmpdir(), "variante-c-c7.json"),
       JSON.stringify({
         mit0192: seen,
-        nachbarAufgabeOhne0191: stock,
+        nachbarAufgabeOhne0192: stock,
         nachbarAufgabeAlteSperre: former,
         version: (await sql`show server_version`)[0]!["server_version"],
       }) + "\n",
@@ -2423,7 +2494,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     void abandoned;
   }, 600000);
 
-  it("C8 die Verklemmung zweier gleichzeitiger Aufgaben BENACHBARTER Dörfer gehört zum Bestand: Schritt für Schritt erzwungen verklemmt sie ohne 0192 (jede Aufgabe hält Zeilen, die die Fremdschlüssel-Folgen der anderen brauchen); dieselben Schritte laufen mit 0192 ohne Verklemmung durch, weil die zweite Aufgabe schon an der Hochzeitssperre wartet", async () => {
+  it("C8 nicht gelöst (dokumentiert, kein heutiger Aufrufpfad): hält eine Transaktion schon Zeilen, BEVOR sie abandon_village aufruft, verklemmen sich zwei Aufgaben benachbarter Dörfer weiter – ohne und mit 0192. Seit 0191 nimmt die zuerst gestartete Aufgabe die gemeinsame Sperre und wartet auf die Zeile; die zweite wartet an der gemeinsamen Sperre. Echte Aufrufe halten vorher nichts (frei laufend: C7 und aufgabe-sperre-0191 P2, ohne Deadlock)", async () => {
     const steps = async (label: string, upTo?: string) => {
       const { sql, name } = await fresh(label, upTo);
       const now = await nowOf(sql);
@@ -2440,7 +2511,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       return [await first, second].sort();
     };
     expect(await steps("c8alt", PREV)).toEqual(["40P01", "ok"]);
-    expect(await steps("c8")).toEqual(["ok", "ok"]);
+    expect(await steps("c8")).toEqual(["40P01", "ok"]);
   }, 300000);
 
   // ================================================================ R – Rechte ===============================================

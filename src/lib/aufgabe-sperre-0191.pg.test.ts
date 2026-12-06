@@ -56,7 +56,11 @@ d("0191 Dorfaufgaben nacheinander (vollständiges Schema, echtes PostgreSQL)", (
     open.push(s);
     return s;
   };
-  /** A database with the full schema (optionally only up to `upTo`); the business guards on the rows the tests insert are off. */
+  /**
+   * A database with the full schema (optionally only up to `upTo`); the business guards on the rows the tests insert are off.
+   * M2–M4 build up to 0191 itself. The concurrency tests (P, G) build the whole journal, so they run with every later
+   * migration as well (0192, Variante C, once it is in the journal).
+   */
   const fresh = async (label: string, upTo?: string) => {
     const name = `aufg_${label}_${stamp}`;
     dbs.push(name);
@@ -133,7 +137,7 @@ d("0191 Dorfaufgaben nacheinander (vollständiges Schema, echtes PostgreSQL)", (
 
   it("M2 Wirkung: gegenüber dem Schema ohne 0191 ändern sich genau abandon_village und purge_user_data, je um genau die zwei eingefügten Zeilen; Eigentümer, Rechte, SECURITY DEFINER und search_path bleiben; die Sperre steht vor der ersten Löschanweisung", async () => {
     const { sql: alt } = await fresh("m2alt", PREV);
-    const { sql: neu } = await fresh("m2neu");
+    const { sql: neu } = await fresh("m2neu", TAG);
     const a = await fnState(alt),
       n = await fnState(neu);
     expect(a.map((r) => r.m)).toEqual(OLD);
@@ -162,7 +166,7 @@ d("0191 Dorfaufgaben nacheinander (vollständiges Schema, echtes PostgreSQL)", (
   }, 300000);
 
   it("M3 Wiederholung und Teilzustand: ein zweiter Lauf ändert nichts; hat nur EINE der beiden Funktionen den neuen Rumpf, bricht die Migration mit ABWEICHUNG ab und ändert nichts", async () => {
-    const { sql } = await fresh("m3");
+    const { sql } = await fresh("m3", TAG);
     const before = await fnState(sql);
     await sql.unsafe(migration(TAG));
     expect(await fnState(sql)).toEqual(before);
@@ -179,7 +183,7 @@ d("0191 Dorfaufgaben nacheinander (vollständiges Schema, echtes PostgreSQL)", (
 
   it("M4 Rücknahme und Zustandsabfrage: 02_ruecknahme.sql stellt beide Funktionen Byte für Byte wie ohne 0191 her, ist eine Anweisung und wiederholbar; danach lässt sich 0191 erneut einspielen; 01_zustand.sql meldet davor/danach/abweichend", async () => {
     const { sql: alt } = await fresh("m4alt", PREV);
-    const { sql } = await fresh("m4");
+    const { sql } = await fresh("m4", TAG);
     const back = readFileSync(join(DOCS, "02_ruecknahme.sql"), "utf8"),
       state = readFileSync(join(DOCS, "01_zustand.sql"), "utf8");
     expect(back.split("DO $samenland_0191_ruecknahme$").length).toBe(2);
