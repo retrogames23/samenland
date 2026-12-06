@@ -73,7 +73,8 @@ Zwei Tests in `strassenarchiv-0189.pg.test.ts` hielten das alte Verhalten fest u
 Prüfpaket `docs/sql/0191-aufgabe-sperre/`: `01_zustand.sql` (nur lesend: davor / danach / abweichend) und
 `02_ruecknahme.sql` (eine Anweisung, wiederholbar, entfernt genau die zwei Zeilen je Funktion).
 
-Vor dem Einspielen auf einer gehosteten Datenbank `01_zustand.sql` ausführen: Beide Zeilen müssen `davor` zeigen. Weicht
+(Für die Produktion erledigt: dort zeigen seit dem 06.12.2026 beide Zeilen `danach`.) Vor dem Einspielen auf einer
+**anderen** gehosteten Datenbank `01_zustand.sql` ausführen: Beide Zeilen müssen `davor` zeigen. Weicht
 ein Rumpf dort ab, bricht auch die Migration ab.
 
 ## Tests

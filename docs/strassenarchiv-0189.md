@@ -222,6 +222,11 @@ dem Einspielen neu.
 
 ## Veröffentlichung: Voraussetzungen und Reihenfolge
 
+> Stand 06.12.2026: Schritt 2 ist am 05.12.2026 geschehen (siehe Kopf) und wird nicht wiederholt. Der Schalter
+> `strict_since` stand im Leseexport vom 06.12.2026 auf 05.12.2026 12:22:55 UTC; ihn setzt der erste geprüfte Aufruf
+> des neuen Servers. Ein Protokoll der Schritte 1, 3 und 4 bis 6 – insbesondere eine Abnahme der Veröffentlichung –
+> liegt im Repository nicht vor; laut Stephans Stand vom 05.12.2026 war der Prüflauf (Schritte 5 und 6) nicht gestartet.
+
 1. `docs/sql/0189/01_vorher.sql` ausführen (nur lesend). Alle Zeilen `pruefung` müssen `ok = true` zeigen (S1).
    Bauzeit-Zeilen mit `belege_im_fenster > 0` nach den Stopp-Regeln S2 bis S4 behandeln (Abschnitt „Einheitliche
    Bauzeit“). Die Liste `belege_gegen_sql_vorher` aufheben.
