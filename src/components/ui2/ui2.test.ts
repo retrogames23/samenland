@@ -43,6 +43,9 @@ describe("UI 2 Grundstruktur", () => {
     expect(css).toContain("Stil A · Pergament und Tinte");
     expect(css).toContain(".ui2-on .font-display");
   });
+  it("phones keep a way to the mayor and his walk (the round crown button beside zoom)", () => {
+    expect(game).toContain('{ui2 && my && <Button size="sm" variant="secondary" className="hit h-9 w-9 rounded-full p-0 opacity-85 shadow" aria-label={t.mayorFind} title={t.mayorFind} onClick={findMayor}>');
+  });
   it("the switch is offered to admins only", () => {
     expect(game).toMatch(/\{isAdmin && <Button[^\n]*writeUi2\(on\)/);
   });
