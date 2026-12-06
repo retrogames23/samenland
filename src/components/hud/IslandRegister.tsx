@@ -10,14 +10,15 @@ import { WareIcon } from "./WareIcon";
 export type RegisterRow = {
   seed: Seed; ready: boolean; rank: string; way: string; wayKey: string;
   citizens: number; homes: number; wares: Ware[];
-  link: "road" | "building" | null; rideMin: number | null; dist: number | null; mine: boolean;
+  link: "road" | "building" | null; rideMin: number | null; dist: number | null; mine: boolean; /** a visit here counts for the open "visit" decree */ visit?: boolean;
   /** Calendar days since the mayor last visited (null = unknown, hint left out). */
   seenDays?: number | null;
 };
 const WAY_MARK: Record<string, string> = { grain: "🌾", workshop: "⚒️", gateway: "⚓" };
 
 /** Island register: whole-map overview of every town; tapping a name flies there. Display only. */
-export function IslandRegister({ lang, island, rows, wayNames, onGo, details }: {
+export function IslandRegister({ lang, island, rows, wayNames, onGo, details, visitMark }: {
+  visitMark?: string;
   lang: Lang; island: string; rows: RegisterRow[]; wayNames: Record<string, string>;
   onGo: (s: Seed) => void; details: (s: Seed) => ReactNode;
 }) {
@@ -68,6 +69,7 @@ export function IslandRegister({ lang, island, rows, wayNames, onGo, details }: 
                       : r.link === "road" ? <span className="text-primary">{R.road}</span>
                       : r.link === "building" ? <span>{R.building}</span>
                       : r.rideMin != null && <span>{R.ride(r.rideMin)}</span>}
+                    {r.visit && visitMark && <span data-testid="visit-mark" className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-primary">👑 {visitMark}</span>}
                   </div>
                 </div>
                 <button className="hit shrink-0 rounded p-1 text-muted-foreground hover:bg-accent" aria-expanded={isOpen} aria-label={isOpen ? R.less : R.more} onClick={() => setOpen(isOpen ? null : s.id)}>
