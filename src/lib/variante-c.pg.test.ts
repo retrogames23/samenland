@@ -1,8 +1,8 @@
-// Variante C, Migration 0191 (Schattenbetrieb) against a throw-away PostgreSQL with the COMPLETE schema
+// Variante C, Migration 0192 (Schattenbetrieb) against a throw-away PostgreSQL with the COMPLETE schema
 // (full-schema.testkit.ts: every journal migration, files unchanged). BUILD_MAIL_TEST_PG=postgres://… ; own databases.
 //
 // What is proven here:
-//   S  Schattenbetrieb – 0191 changes no existing function except the lock mode of eight named ones, and no existing
+//   S  Schattenbetrieb – 0192 changes no existing function except the lock mode of eight named ones, and no existing
 //      reader or guard touches the new tables; the Rücknahme restores the schema exactly.
 //   D  Differential – the projected balance, the balance at any instant and civic_cash_from_v2 equal the unchanged
 //      village_balance / village_balance_walk / civic_cash_from on random histories over every booking path, through the
@@ -17,7 +17,7 @@
 //   R  rights.
 //
 // The business guards (purchase_guard, gift_guard, …) are switched OFF in these databases so that instants and amounts
-// can be chosen freely; the lock and booking triggers of 0191 stay on. The session time zone is UTC: the existing chest
+// can be chosen freely; the lock and booking triggers of 0192 stay on. The session time zone is UTC: the existing chest
 // walk orders tax days by `created_at + make_interval(days => d)`, which depends on the session time zone across a
 // clock change (finding, docs/variante-c-schattenbetrieb.md) — under UTC, as on the hosted database, old and new agree.
 import { createHash } from "node:crypto";
@@ -35,7 +35,7 @@ if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"]))
   throw new Error("BUILD_MAIL_TEST_PG missing: Variante C DB tests must run");
 const d = BASE ? describe : describe.skip;
 
-const TAG = "0191_variante_c_schattenbetrieb",
+const TAG = "0192_variante_c_schattenbetrieb",
   PREV = "0190_apply_0188_0189_produktionsfreigabe";
 const SINCE = "2026-11-12 00:00:00+00",
   SINCE_MS = Date.parse("2026-11-12T00:00:00Z");
@@ -56,7 +56,7 @@ const MONEY_TABLES = [
   "princely_tasks",
   "tax_receipts",
 ];
-/** The seven functions whose village lock 0191 rewrites, plus tax_spend_lock which it replaces. */
+/** The seven functions whose village lock 0192 rewrites, plus tax_spend_lock which it replaces. */
 const LOCK_FUNCTIONS = [
   "civic_open(uuid,text,integer)",
   "civic_place(uuid,text)",
@@ -380,7 +380,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
   }, 600000);
 
   // ================================================================ S – Schattenbetrieb =====================================
-  it("S1 Schattenbetrieb: gegenüber dem Schema ohne 0191 ändern sich genau tax_spend_lock und die sieben benannten Funktionen, diese nur in der Sperranweisung; neu sind nur money_*, civic_cash_from_v2 und der Schutz der Ereignistabelle", async () => {
+  it("S1 Schattenbetrieb: gegenüber dem Schema ohne 0192 ändern sich genau tax_spend_lock und die sieben benannten Funktionen, diese nur in der Sperranweisung; neu sind nur money_*, civic_cash_from_v2 und der Schutz der Ereignistabelle", async () => {
     const { sql: old } = await fresh("alt", PREV);
     const a = await facts(old),
       b = await facts(main);
@@ -403,8 +403,8 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       ),
       added.join(", "),
     ).toBe(true);
-    // triggers: every trigger of the schema without 0191 is still there unchanged, except the lock trigger (now on twelve
-    // tables, for INSERT, UPDATE and DELETE); added are only the triggers of 0191
+    // triggers: every trigger of the schema without 0192 is still there unchanged, except the lock trigger (now on twelve
+    // tables, for INSERT, UPDATE and DELETE); added are only the triggers of 0192
     const gone = a.trg.filter((t) => !b.trg.includes(t)),
       came = b.trg.filter((t) => !a.trg.includes(t));
     expect(
@@ -448,7 +448,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       ),
       users.join(", "),
     ).toBe(true);
-    // the money readers of the guards are byte-identical to the schema without 0191 (S1 already proved it for all functions)
+    // the money readers of the guards are byte-identical to the schema without 0192 (S1 already proved it for all functions)
     for (const f of [
       "village_balance(uuid)",
       "village_balance_walk(uuid,timestamp with time zone,timestamp with time zone)",
@@ -529,11 +529,11 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
   };
   const undoText = () =>
     readFileSync(
-      new globalThis.URL("../../docs/sql/0191/03_ruecknahme.sql", import.meta.url),
+      new globalThis.URL("../../docs/sql/0192/03_ruecknahme.sql", import.meta.url),
       "utf8",
     );
 
-  it("S4 Rücknahme: docs/sql/0191/03_ruecknahme.sql stellt jede Funktion (Definition, Rechte, Eigentümer), jeden Trigger und jede Tabelle des Schemas ohne 0191 wieder her; Fachtabellen und alles aus 0189 bleiben unberührt – Straßenarchiv, Weltstand-Marke, Schalter der geprüften Buchungswege, Quarantäne, Steuerwächter; die Zustandsprüfung von 0189 meldet vorher wie nachher 32 von 32", async () => {
+  it("S4 Rücknahme: docs/sql/0192/03_ruecknahme.sql stellt jede Funktion (Definition, Rechte, Eigentümer), jeden Trigger und jede Tabelle des Schemas ohne 0192 wieder her; Fachtabellen und alles aus 0189 bleiben unberührt – Straßenarchiv, Weltstand-Marke, Schalter der geprüften Buchungswege, Quarantäne, Steuerwächter; die Zustandsprüfung von 0189 meldet vorher wie nachher 32 von 32", async () => {
     const { sql } = await fresh("rueck", PREV);
     const before = await facts(sql),
       now = await nowOf(sql);
@@ -580,7 +580,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     expect(
       await stateCheck(sql, "0189_strassenarchiv_wirtschaftsintegritaet", "$samenland_0189_pruef$"),
     ).toMatchObject({ passt: 32, erwartet: 32 });
-    expect(await stateCheck(sql, TAG, "$samenland_0191_pruef$")).toMatchObject({
+    expect(await stateCheck(sql, TAG, "$samenland_0192_pruef$")).toMatchObject({
       passt: 0,
       fehlt: 34,
       weicht_ab: 0,
@@ -594,15 +594,15 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     expect((await sql`select count(*)::int n from public.gifts`)[0]!["n"]).toBe(2);
   });
 
-  it("S6 Rücknahme ist EINE Anweisung, wiederholbar und unverändert als Folgemigration tauglich: ein Lauf in einer Datenbank ohne 0191 und ein zweiter Lauf ändern nichts; das Journal wird nie angefasst; danach lässt sich 0191 erneut einspielen und rechnet wie der Bestand", async () => {
+  it("S6 Rücknahme ist EINE Anweisung, wiederholbar und unverändert als Folgemigration tauglich: ein Lauf in einer Datenbank ohne 0192 und ein zweiter Lauf ändern nichts; das Journal wird nie angefasst; danach lässt sich 0192 erneut einspielen und rechnet wie der Bestand", async () => {
     const undo = undoText();
     const code = undo
       .split("\n")
       .filter((l) => !l.startsWith("--"))
       .join("\n")
       .trim();
-    expect(code.startsWith("DO $samenland_0191_ruecknahme$")).toBe(true);
-    expect(code.endsWith("END $samenland_0191_ruecknahme$;")).toBe(true); // one DO statement, nothing after it
+    expect(code.startsWith("DO $samenland_0192_ruecknahme$")).toBe(true);
+    expect(code.endsWith("END $samenland_0192_ruecknahme$;")).toBe(true); // one DO statement, nothing after it
     expect(code).not.toMatch(/__drizzle_migrations/);
     expect(code).not.toMatch(
       /road_archive|village_world_rev|economy_sync|tax_receipts_sync_guard|tax_receipts_book|wedding_|integrity_events/,
@@ -621,7 +621,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     await sql.unsafe(undo); // second run
     expect(await facts(sql)).toEqual(before);
     await sql.unsafe(migration(TAG)); // re-entry
-    expect(await stateCheck(sql, TAG, "$samenland_0191_pruef$")).toMatchObject({
+    expect(await stateCheck(sql, TAG, "$samenland_0192_pruef$")).toMatchObject({
       passt: 34,
       fehlt: 0,
       weicht_ab: 0,
@@ -629,21 +629,21 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     expect(await compare(sql, v, rng(41), now)).toEqual([]);
   });
 
-  it("S7 Prüfpakete passen zur Migrationsdatei: der Journal-Hash (sha256 der Datei) steht in 01 und 02, die Rumpf-Hashes der acht Funktionen in 02 sind die der eingespielten Datenbank, die in 01 die des Schemas ohne 0191", async () => {
+  it("S7 Prüfpakete passen zur Migrationsdatei: der Journal-Hash (sha256 der Datei) steht in 01 und 02, die Rumpf-Hashes der acht Funktionen in 02 sind die der eingespielten Datenbank, die in 01 die des Schemas ohne 0192", async () => {
     const read = (f: string) =>
       readFileSync(new globalThis.URL("../../" + f, import.meta.url), "utf8");
     const sha = createHash("sha256")
       .update(read(`drizzle/migrations/${TAG}.sql`))
       .digest("hex");
-    const pre = read("docs/sql/0191/01_vorher.sql"),
-      post = read("docs/sql/0191/02_nachher.sql");
+    const pre = read("docs/sql/0192/01_vorher.sql"),
+      post = read("docs/sql/0192/02_nachher.sql");
     expect(pre).toContain(sha);
     expect(post).toContain(sha);
     // the read-only state check carries the same query as the migration, word for word
     const text = read(`drizzle/migrations/${TAG}.sql`),
-      mark = "$samenland_0191_pruef$",
+      mark = "$samenland_0192_pruef$",
       i = text.indexOf(mark) + mark.length;
-    expect(read("docs/sql/0191/04_zustand.sql")).toContain(
+    expect(read("docs/sql/0192/04_zustand.sql")).toContain(
       text.slice(i, text.indexOf(mark, i)).trim(),
     );
     const { sql: old } = await fresh("alt2", PREV);
@@ -659,7 +659,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       }
   });
 
-  it("S8 der installierte drizzle-Migrator (derselbe wie in migration-atomar-0188-0189) spielt 0191 aus dem Stand von 0190 ein und registriert Hash und Journal-Zeitpunkt der Datei; alle 34 Stellen liegen vor, die Schattentabellen sind leer, 0189 meldet weiter 32 von 32; ein zweiter Lauf findet nichts zu tun", async () => {
+  it("S8 der installierte drizzle-Migrator (derselbe wie in migration-atomar-0188-0189) spielt 0192 aus dem Stand von 0190 ein und registriert Hash und Journal-Zeitpunkt der Datei; alle 34 Stellen liegen vor, die Schattentabellen sind leer, 0189 meldet weiter 32 von 32; ein zweiter Lauf findet nichts zu tun", async () => {
     const { sql, name } = await fresh("mig", PREV);
     const dir = new globalThis.URL("../../drizzle/migrations", import.meta.url).pathname;
     const journal = (
@@ -686,7 +686,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       `${sha(PREV)}/${whenOf(PREV)}`,
       `${sha(TAG)}/${whenOf(TAG)}`,
     ]);
-    expect(await stateCheck(sql, TAG, "$samenland_0191_pruef$")).toMatchObject({
+    expect(await stateCheck(sql, TAG, "$samenland_0192_pruef$")).toMatchObject({
       passt: 34,
       fehlt: 0,
       weicht_ab: 0,
@@ -713,18 +713,18 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       .filter((l) => !l.startsWith("--"))
       .join("\n")
       .trim();
-    expect(code.startsWith("DO $samenland_0191_atomar$")).toBe(true);
-    expect(code.endsWith("END $samenland_0191_atomar$;")).toBe(true);
+    expect(code.startsWith("DO $samenland_0192_atomar$")).toBe(true);
+    expect(code.endsWith("END $samenland_0192_atomar$;")).toBe(true);
     expect(text).not.toMatch(/statement-breakpoint/);
     const inner = text.slice(
-      text.indexOf("EXECUTE $samenland_0191_text$") + 29,
-      text.lastIndexOf("$samenland_0191_text$;"),
+      text.indexOf("EXECUTE $samenland_0192_text$") + 29,
+      text.lastIndexOf("$samenland_0192_text$;"),
     );
     expect(text).toContain(
       "SHA-256 des eingebetteten Textes: " + createHash("sha256").update(inner).digest("hex"),
     );
     const before = await facts(main);
-    expect(await stateCheck(main, TAG, "$samenland_0191_pruef$")).toMatchObject({
+    expect(await stateCheck(main, TAG, "$samenland_0192_pruef$")).toMatchObject({
       passt: 34,
       fehlt: 0,
       weicht_ab: 0,
@@ -745,7 +745,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
           await tx.unsafe(damage);
           await tx.unsafe(text);
         }),
-      ).rejects.toThrow(/0191: TEILZUSTAND ODER ABWEICHUNG/);
+      ).rejects.toThrow(/0192: TEILZUSTAND ODER ABWEICHUNG/);
       expect(await facts(sql), damage).toEqual(whole);
     }
   });
@@ -783,7 +783,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     expect(bad, `${checks} Vergleiche, ${events} Ereignisse`).toEqual([]);
   }, 900000);
 
-  it("D2 Differential über die Übernahme: Altbestand ohne 0191 angelegt, dann 0191 eingespielt – erste Berührung übernimmt das Dorf; danach rückdatierte Buchungen (K1) – alles wie der Bestand", async () => {
+  it("D2 Differential über die Übernahme: Altbestand ohne 0192 angelegt, dann 0192 eingespielt – erste Berührung übernimmt das Dorf; danach rückdatierte Buchungen (K1) – alles wie der Bestand", async () => {
     let bad: string[] = [];
     for (const run of [1, 2]) {
       const { sql } = await fresh("d2_" + run, PREV);
@@ -1899,7 +1899,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       await expect(taxBook(q, [dayRow(1, 50)], 0)).rejects.toThrow(
         /wedding settlement quarantined/,
       );
-      // the old direct ways are refused from now on; the lock trigger of 0191 runs first and changes nothing about that
+      // the old direct ways are refused from now on; the lock trigger of 0192 runs first and changes nothing about that
       await expect(
         x`insert into public.tax_receipts (seed_id, day, population, households, income, assessed_at) values (${v.id}, 9, 10, 3, 60, now())`,
       ).rejects.toThrow(/server outdated/);
@@ -2252,7 +2252,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       expect(await waitsOn(sql, pid)).toBe("Lock:advisory");
       expect(await outcome(c1`select public.abandon_village(${a.id})`)).toBe("ok");
       await c1.unsafe("commit");
-      expect(await tax).toBe("23503"); // the village is gone: foreign key, exactly as without 0191
+      expect(await tax).toBe("23503"); // the village is gone: foreign key, exactly as without 0192
       expect(
         (await sql`select count(*)::int n from public.tax_receipts where seed_id = ${a.id}`)[0]![
           "n"
@@ -2380,14 +2380,14 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
             );
         }
       }
-    // The one pair with deadlocks is the simultaneous abandon of two NEIGHBOURING villages. It exists without 0191 as
+    // The one pair with deadlocks is the simultaneous abandon of two NEIGHBOURING villages. It exists without 0192 as
     // well (each abandon holds rows the other's foreign-key clean-up needs; known and left as it is by decision in
     // PR #117). It is counted against the stock below, not asserted to be zero.
     const NEIGH = "Aufgabe × Aufgabe des Nachbardorfs";
     const deadlocks = Object.entries(seen).filter(([k, r]) => k !== NEIGH && r["40P01"]);
     expect(deadlocks, JSON.stringify(seen)).toEqual([]);
     expect(bad).toEqual([]);
-    // the same pair on the schema WITHOUT 0191
+    // the same pair on the schema WITHOUT 0192
     const { sql: alt, name: altName } = await fresh("c7alt", PREV);
     const [a1, a2] = [connect(altName), connect(altName)];
     const stock: Record<string, number> = {};
@@ -2396,7 +2396,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       for (const r of await Promise.all([abandon(a1, t.a), abandon(a2, t.b)].map(outcome)))
         stock[r] = (stock[r] ?? 0) + 1;
     }
-    // and with 0191 but the previous lock trigger (village row first)
+    // and with 0192 but the previous lock trigger (village row first)
     const def = (
       await sql`select pg_get_functiondef('public.tax_spend_lock()'::regprocedure) d`
     )[0]!["d"] as string;
@@ -2412,7 +2412,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     writeFileSync(
       join(tmpdir(), "variante-c-c7.json"),
       JSON.stringify({
-        mit0191: seen,
+        mit0192: seen,
         nachbarAufgabeOhne0191: stock,
         nachbarAufgabeAlteSperre: former,
         version: (await sql`show server_version`)[0]!["server_version"],
@@ -2423,7 +2423,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
     void abandoned;
   }, 600000);
 
-  it("C8 die Verklemmung zweier gleichzeitiger Aufgaben BENACHBARTER Dörfer gehört zum Bestand: Schritt für Schritt erzwungen verklemmt sie ohne 0191 (jede Aufgabe hält Zeilen, die die Fremdschlüssel-Folgen der anderen brauchen); dieselben Schritte laufen mit 0191 ohne Verklemmung durch, weil die zweite Aufgabe schon an der Hochzeitssperre wartet", async () => {
+  it("C8 die Verklemmung zweier gleichzeitiger Aufgaben BENACHBARTER Dörfer gehört zum Bestand: Schritt für Schritt erzwungen verklemmt sie ohne 0192 (jede Aufgabe hält Zeilen, die die Fremdschlüssel-Folgen der anderen brauchen); dieselben Schritte laufen mit 0192 ohne Verklemmung durch, weil die zweite Aufgabe schon an der Hochzeitssperre wartet", async () => {
     const steps = async (label: string, upTo?: string) => {
       const { sql, name } = await fresh(label, upTo);
       const now = await nowOf(sql);
@@ -2433,7 +2433,7 @@ d("Variante C – Schattenbetrieb (vollständiges Schema, echtes PostgreSQL)", (
       await c2.unsafe("begin");
       await c2.unsafe(`set local test.uid = '${b.user}'`);
       await c2`delete from public.village_visits where visitor_seed = ${b.id}`; // B's abandon, first statement: holds the visit row b→a
-      const first = outcome(abandon(c1, a)); // A's abandon: its foreign-key clean-up needs that row (stock) / waits at the wedding lock (0191)
+      const first = outcome(abandon(c1, a)); // A's abandon: its foreign-key clean-up needs that row (stock) / waits at the wedding lock (0192)
       await pause(400);
       const second = await outcome(c2`select public.abandon_village(${b.id})`);
       await c2.unsafe(second === "ok" ? "commit" : "rollback");

@@ -1,4 +1,4 @@
--- Migration 0191 in der Form EINER Anweisung (atomare Fassung, wie 0188 und 0189).
+-- Migration 0192 in der Form EINER Anweisung (atomare Fassung, wie 0188 und 0189).
 --
 -- Variante C, Migration A – SCHATTENBETRIEB (vorbereitet, NICHT eingespielt bis zur Freigabe durch Stephan).
 -- Zwischen den beiden Textmarken der EXECUTE-Zeile steht der eigentliche Migrationstext
@@ -10,20 +10,20 @@
 -- Die Registrierung im Migrationsregister übernimmt das Werkzeug wie bei jeder Migration.
 --
 -- Reihenfolge: 0188 (Steingrube) und 0189 (Straßenarchiv, Wirtschaftsintegrität) müssen vollständig vorliegen.
--- Wiederholungsschutz: 0191 hinterlässt 34 Stellen (2 Tabellen, 20 neue Funktionen, 4 Trigger – davon der Sperr-Trigger
+-- Wiederholungsschutz: 0192 hinterlässt 34 Stellen (2 Tabellen, 20 neue Funktionen, 4 Trigger – davon der Sperr-Trigger
 -- a_tax_spend_lock umgestellt von fünf auf zwölf Tabellen –, 8 umgestellte Funktionen). Die Abfrage "pruef" vergleicht
 -- jede Stelle mit ihrer erwarteten FASSUNG, nach demselben Verfahren wie 0189: Funktionen über vollständige Signatur,
 -- Eigenschaften, Rechte und den MD5 ihres Quelltextes; Trigger über Tabellen, Funktion, Art, Zustand und vollständige
 -- Definition; Tabellen über Spalten, Constraints, Indizes, Zeilensicherheit, Richtlinien und Rechte. Dieselbe Abfrage
--- steht wortgleich in docs/sql/0191/04_zustand.sql. Sie läuft mit leerem search_path.
+-- steht wortgleich in docs/sql/0192/04_zustand.sql. Sie läuft mit leerem search_path.
 --   34 passen                              -> bereits vollständig in der erwarteten Fassung: nichts tun
 --   34 fehlen (keine neue Stelle vorhanden) -> ausführen (die acht umzustellenden Funktionen prüft der eingebettete
 --                                              Text einzeln gegen den MD5 ihres Rumpfs und bricht bei Abweichung ab)
 --   alles andere                             -> Abbruch mit Befund; nichts ausgeführt
 -- Nach der Ausführung müssen alle 34 Stellen passen, sonst wird alles zurückgenommen.
-DO $samenland_0191_atomar$
+DO $samenland_0192_atomar$
 DECLARE
-  pruef CONSTANT text := $samenland_0191_pruef$
+  pruef CONSTANT text := $samenland_0192_pruef$
 WITH soll(art, stelle, soll) AS (VALUES
   ('tabelle', 'village_accounts', '98a306e151e975591cc2070090cf105f'),
   ('tabelle', 'village_money_events', '3d83b025978b485aec77cc3ffb8ea3aa'),
@@ -114,10 +114,10 @@ SELECT count(*) FILTER (WHERE i.ist IS NOT DISTINCT FROM i.soll)::integer AS pas
        count(*) FILTER (WHERE i.ist IS NULL OR (i.art IN ('umstellung', 'umtrigger') AND i.ist IS DISTINCT FROM i.soll))::integer AS fehlt,
        count(*) FILTER (WHERE i.ist IS NOT NULL AND i.ist IS DISTINCT FROM i.soll AND i.art NOT IN ('umstellung', 'umtrigger'))::integer AS weicht_ab,
        count(*)::integer AS erwartet,
-       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art IN ('umstellung', 'umtrigger') THEN ' nicht in der Fassung von 0191'
+       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art IN ('umstellung', 'umtrigger') THEN ' nicht in der Fassung von 0192'
                              ELSE ' weicht ab' END, '; ' ORDER BY i.art, i.stelle) FILTER (WHERE i.ist IS DISTINCT FROM i.soll), '-') AS befund
   FROM ist i
-$samenland_0191_pruef$;
+$samenland_0192_pruef$;
   preise integer[];
   suchpfad text;
   passt integer; fehlt integer; weicht_ab integer; erwartet integer; befund text;
@@ -127,22 +127,22 @@ BEGIN
   -- Reihenfolge: 0188 muss vollständig eingespielt sein (alle sechs Prüfpreise); 0189 prüft der eingebettete Text
   preise := ARRAY[public.move_price('steingrube'), public.move_price('herbs'), public.move_price('backhaus'), public.move_price('school'), public.move_price('belfry1'), public.move_price('rank2')];
   IF preise <> ARRAY[50, 20, 50, 100, 150, NULL]::integer[] THEN
-    RAISE EXCEPTION '0191: Migration 0188 liegt nicht vollständig vor (steingrube, herbs, backhaus, school, belfry1, rank2 = %) – nichts ausgeführt', preise;
+    RAISE EXCEPTION '0192: Migration 0188 liegt nicht vollständig vor (steingrube, herbs, backhaus, school, belfry1, rank2 = %) – nichts ausgeführt', preise;
   END IF;
   suchpfad := current_setting('search_path');
   PERFORM set_config('search_path', '', true);
   EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;
   PERFORM set_config('search_path', suchpfad, true);
-  IF erwartet <> 34 THEN RAISE EXCEPTION '0191: die Zustandsprüfung umfasst % statt 34 Stellen', erwartet; END IF;
+  IF erwartet <> 34 THEN RAISE EXCEPTION '0192: die Zustandsprüfung umfasst % statt 34 Stellen', erwartet; END IF;
   IF passt = 34 THEN
-    RAISE NOTICE '0191: bereits vollständig in der erwarteten Fassung eingespielt (34 von 34) – nichts zu tun';
+    RAISE NOTICE '0192: bereits vollständig in der erwarteten Fassung eingespielt (34 von 34) – nichts zu tun';
     RETURN;
   END IF;
   IF fehlt <> 34 THEN
-    RAISE EXCEPTION '0191: TEILZUSTAND ODER ABWEICHUNG – % von 34 Stellen in der erwarteten Fassung, % fehlen, % weichen ab. Nichts ausgeführt, nichts reparieren, melden. Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
+    RAISE EXCEPTION '0192: TEILZUSTAND ODER ABWEICHUNG – % von 34 Stellen in der erwarteten Fassung, % fehlen, % weichen ab. Nichts ausgeführt, nichts reparieren, melden. Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
   END IF;
-  EXECUTE $samenland_0191_text$-- Variante C, Migration A – SCHATTENBETRIEB (vorbereitet, NICHT eingespielt bis zur Freigabe durch Stephan).
--- Notizen, Prüfpaket und Rücknahme: docs/variante-c-schattenbetrieb.md, docs/sql/0191. Tests: src/lib/variante-c.pg.test.ts.
+  EXECUTE $samenland_0192_text$-- Variante C, Migration A – SCHATTENBETRIEB (vorbereitet, NICHT eingespielt bis zur Freigabe durch Stephan).
+-- Notizen, Prüfpaket und Rücknahme: docs/variante-c-schattenbetrieb.md, docs/sql/0192. Tests: src/lib/variante-c.pg.test.ts.
 --
 -- Was diese Migration tut: Sie führt neben dem bestehenden Kassengang eine Ereignisliste je Dorf (village_money_events)
 -- und einen daraus projizierten Kontostand (village_accounts). Trigger auf den zwölf Geldtabellen buchen jede Änderung mit.
@@ -177,17 +177,17 @@ BEGIN
 -- Dieser Text steht eingebettet in der einen Anweisung der Migrationsdatei; den Wiederholungsschutz trägt der Rahmen.
 
 DO $do$ BEGIN
-  IF to_regclass('public.village_money_events') IS NOT NULL THEN RAISE EXCEPTION 'Variante C (0191) ist in dieser Datenbank bereits eingespielt'; END IF;
+  IF to_regclass('public.village_money_events') IS NOT NULL THEN RAISE EXCEPTION 'Variante C (0192) ist in dieser Datenbank bereits eingespielt'; END IF;
   IF to_regprocedure('public.village_balance_walk(uuid,timestamptz,timestamptz)') IS NULL OR to_regprocedure('public.village_raid_list(uuid,timestamptz,timestamptz)') IS NULL
      OR to_regprocedure('public.village_wedding_list(uuid,timestamptz,text[])') IS NULL OR to_regprocedure('public.village_balance_legacy(uuid,timestamptz)') IS NULL THEN
-    RAISE EXCEPTION 'Variante C (0191): Voraussetzung fehlt (Kassengang 0118 / Hochzeitsliste / Überfallliste / Altbestand)'; END IF;
+    RAISE EXCEPTION 'Variante C (0192): Voraussetzung fehlt (Kassengang 0118 / Hochzeitsliste / Überfallliste / Altbestand)'; END IF;
   -- 0189 (Straßenarchiv, Weltstand-Marke, geprüfte Buchungswege) muss vorliegen: der Schatten liest die Hochzeitsliste
   -- des Bestands, die seit 0189 das Archiv mitzählt, und die Weltstand-Marke
   IF to_regclass('public.road_archive') IS NULL OR to_regclass('public.village_world_rev') IS NULL
      OR to_regprocedure('public.tax_receipts_book(uuid,jsonb,bigint)') IS NULL OR to_regprocedure('public.economy_sync_strict()') IS NULL OR to_regprocedure('public.wedding_lock_key(uuid)') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.tax_receipts'::regclass AND t.tgname = 'tax_receipts_sync_guard' AND NOT t.tgisinternal)
      OR position('road_archive' in pg_get_functiondef('public.village_civic_wealth(uuid,timestamptz)'::regprocedure)) = 0 THEN
-    RAISE EXCEPTION 'Variante C (0191): Migration 0189 (Straßenarchiv, Wirtschaftsintegrität) liegt nicht vollständig vor'; END IF;
+    RAISE EXCEPTION 'Variante C (0192): Migration 0189 (Straßenarchiv, Wirtschaftsintegrität) liegt nicht vollständig vor'; END IF;
 END $do$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -572,7 +572,7 @@ END $$;
 CREATE OR REPLACE FUNCTION public.tax_spend_lock() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE j jsonb; ids uuid[] := '{}'; s uuid; w uuid;
 BEGIN
-  -- Eine Änderung, die kein Geld bewegt, sperrt nichts (wie vor 0191, als es für UPDATE keinen Sperr-Trigger gab). Das
+  -- Eine Änderung, die kein Geld bewegt, sperrt nichts (wie vor 0192, als es für UPDATE keinen Sperr-Trigger gab). Das
   -- betrifft vor allem die Fremdschlüssel-Folgen beim Aufgeben eines Dorfes (0159: from_seed/to_seed, referrer_seed/
   -- referee_seed, visited_seed, partner_id werden NULL): die Buchung des ANDEREN Dorfes bleibt, wie sie ist. Ohne diese
   -- Ausnahme nähme das Aufgeben eines Dorfes die Sperren aller Dörfer, mit denen es je zu tun hatte, in beliebiger
@@ -710,20 +710,20 @@ BEGIN
       ('public.civic_place(uuid,text)',                        'bdf47696f9ac35e9d6159d36668c0b4a', 'SELECT s.user_id INTO owner FROM public.seeds s WHERE s.id = _seed FOR UPDATE;')
     ) AS v(sig, body_md5, stmt) LOOP
     oid_ := to_regprocedure(f.sig);
-    IF oid_ IS NULL THEN RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: Funktion % fehlt', f.sig; END IF;
+    IF oid_ IS NULL THEN RAISE EXCEPTION 'Variante C (0192) Sperrumstellung: Funktion % fehlt', f.sig; END IF;
     IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = oid_) <> f.body_md5 THEN
-      RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: % hat nicht den erwarteten Rumpf (md5 %, erwartet %) – Definition weicht vom Repository ab',
+      RAISE EXCEPTION 'Variante C (0192) Sperrumstellung: % hat nicht den erwarteten Rumpf (md5 %, erwartet %) – Definition weicht vom Repository ab',
         f.sig, (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = oid_), f.body_md5; END IF;
     d := pg_get_functiondef(oid_);
     IF (length(d) - length(replace(d, f.stmt, ''))) / length(f.stmt) <> 1 THEN
-      RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: Sperranweisung in % nicht genau einmal gefunden', f.sig; END IF;
+      RAISE EXCEPTION 'Variante C (0192) Sperrumstellung: Sperranweisung in % nicht genau einmal gefunden', f.sig; END IF;
     d2 := replace(d, f.stmt, replace(f.stmt, 'FOR UPDATE;', 'FOR NO KEY UPDATE;'));
     EXECUTE d2;
-    IF pg_get_functiondef(oid_) <> d2 THEN RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: % wurde nicht wie erwartet neu angelegt', f.sig; END IF;
+    IF pg_get_functiondef(oid_) <> d2 THEN RAISE EXCEPTION 'Variante C (0192) Sperrumstellung: % wurde nicht wie erwartet neu angelegt', f.sig; END IF;
   END LOOP;
   SELECT string_agg(p.oid::regprocedure::text, ', ') INTO left_ FROM pg_proc p JOIN pg_namespace ns ON ns.oid = p.pronamespace
    WHERE ns.nspname = 'public' AND p.prosrc ~* 'seeds[^;]*FOR UPDATE';
-  IF left_ IS NOT NULL THEN RAISE EXCEPTION 'Variante C (0191) Sperrumstellung: diese Funktionen sperren die Dorfzeile weiter mit FOR UPDATE: %', left_; END IF;
+  IF left_ IS NOT NULL THEN RAISE EXCEPTION 'Variante C (0192) Sperrumstellung: diese Funktionen sperren die Dorfzeile weiter mit FOR UPDATE: %', left_; END IF;
 END $do$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -784,16 +784,16 @@ BEGIN
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.sig);
   END LOOP;
 END $do$;
-$samenland_0191_text$;
+$samenland_0192_text$;
   -- Nachprüfung in derselben Anweisung: scheitert sie, wird alles zurückgenommen
   suchpfad := current_setting('search_path');
   PERFORM set_config('search_path', '', true);
   EXECUTE pruef INTO passt, fehlt, weicht_ab, erwartet, befund;
   PERFORM set_config('search_path', suchpfad, true);
   IF passt <> 34 THEN
-    RAISE EXCEPTION '0191: nach der Ausführung liegen nur % von 34 Stellen in der erwarteten Fassung vor (% fehlen, % weichen ab). Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
+    RAISE EXCEPTION '0192: nach der Ausführung liegen nur % von 34 Stellen in der erwarteten Fassung vor (% fehlen, % weichen ab). Befund: %', passt, fehlt, weicht_ab, left(befund, 1800);
   END IF;
   IF EXISTS (SELECT 1 FROM public.village_accounts) OR EXISTS (SELECT 1 FROM public.village_money_events) THEN
-    RAISE EXCEPTION '0191: unerwarteter Anfangszustand (Schattentabellen nicht leer)';
+    RAISE EXCEPTION '0192: unerwarteter Anfangszustand (Schattentabellen nicht leer)';
   END IF;
-END $samenland_0191_atomar$;
+END $samenland_0192_atomar$;

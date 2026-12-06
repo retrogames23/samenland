@@ -1,5 +1,5 @@
--- Variante C, Migration 0191 (Schattenbetrieb) – 01 VORHER-Prüfung. NUR LESEND.
--- Ausführen unmittelbar VOR dem Einspielen von 0191. Jede Zeile der Art "pruefung" muss ok = true zeigen.
+-- Variante C, Migration 0192 (Schattenbetrieb) – 01 VORHER-Prüfung. NUR LESEND.
+-- Ausführen unmittelbar VOR dem Einspielen von 0192. Jede Zeile der Art "pruefung" muss ok = true zeigen.
 -- Bei ok = false: nicht einspielen, nichts reparieren, Befund melden.
 -- Die Migration prüft die sieben Funktionen beim Einspielen selbst noch einmal (Rumpf-md5, Sperranweisung genau
 -- einmal) und bricht sonst ab; diese Vorprüfung zeigt denselben Befund vorab und ohne Schreibzugriff.
@@ -11,7 +11,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0191 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS ok, '-' AS befund
+  SELECT '0192 noch nicht im Journal' AS pruefung, NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS ok, '-' AS befund
   UNION ALL
   SELECT 'die neuen Tabellen und Funktionen existieren noch nicht',
          to_regclass('public.village_money_events') IS NULL AND to_regclass('public.village_accounts') IS NULL
@@ -51,7 +51,7 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
          coalesce((SELECT string_agg(f.oid::regprocedure::text, ', ') FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace AND f.prosrc ~* 'seeds[^;]*FOR UPDATE'), '-')
 ) p;
 
--- Die acht Funktionen, deren Dorfsperre 0191 umstellt: jede einzeln, mit dem Rumpf-Hash des Repositorys (main 132eb6d, unverändert seit a7aecfd).
+-- Die acht Funktionen, deren Dorfsperre 0192 umstellt: jede einzeln, mit dem Rumpf-Hash des Repositorys (main 132eb6d, unverändert seit a7aecfd).
 SELECT 'pruefung' AS art, 'Funktion ' || w.sig || ' hat den erwarteten Rumpf' AS pruefung,
        coalesce(md5(f.prosrc) = w.md5, false) AS ok, coalesce(md5(f.prosrc), 'fehlt') AS befund
 FROM (VALUES

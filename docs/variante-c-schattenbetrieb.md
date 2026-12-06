@@ -1,11 +1,11 @@
-# Variante C – Migration A (0191): Schattenbetrieb
+# Variante C – Migration A (0192): Schattenbetrieb
 
 Stand: 05.12.2026 · Basis: `main` 61f942c (mit 0188 Steingrube, 0189 Straßenarchiv/Wirtschaftsintegrität, 0190) · Status: **vorbereitet, NICHT eingespielt**. Einspielen, Merge und Publish
 nur nach Stephans Freigabe; Einspielen auf Live ausschließlich durch Lovable.
 
 ## 1. Was der Schattenbetrieb ist
 
-Migration 0191 legt das neue Geldmodell **neben** das bestehende. Die Fachtabellen (Käufe, Gaben, Steuerbelege …)
+Migration 0192 legt das neue Geldmodell **neben** das bestehende. Die Fachtabellen (Käufe, Gaben, Steuerbelege …)
 bleiben die Quelle. Trigger auf den zwölf Geldtabellen führen daraus ein Ereignisbuch (`village_money_events`) und
 einen fortgeschriebenen Kontostand (`village_accounts`) mit. **Kein Lesepfad wird umgestellt:** `village_balance`,
 `village_balance_walk`, `civic_cash_from` und alle Wächter rechnen unverändert mit dem Kassengang von 0118. Was das
@@ -15,7 +15,7 @@ Last gegen den Bestand zu vergleichen (`money_verify`), bevor irgendetwas davon 
 Nicht Bestandteil: Migration B (Umschaltung der Lesefunktionen), Marktfunktionen, neues Geschenk-RPC.
 Produktentscheidungen zum Dorfmarkt werden hier nicht berührt.
 
-Nummer: **0191** (bis 04.12. als 0188 geführt; 0188–0190 sind auf `main` inzwischen andere Migrationen und bleiben
+Nummer: **0192** (bis 04.12. als 0188 geführt; 0188–0190 sind auf `main` inzwischen andere Migrationen und bleiben
 unverändert). Form: **eine Anweisung** mit strengem Wiederholungsschutz, wie 0188 und 0189 seit PR #121 (Abschnitt 6).
 
 ### Was sich trotzdem ändert (ehrlich benannt)
@@ -56,7 +56,7 @@ alle acht unverändert gegenüber a7aecfd – 0188 ändert nur `move_price`, 018
 Die zweite Sperre in `civic_raise_budget_v2` (auf `civic_stages`) bleibt unverändert. Andere Funktionen mit
 `FOR UPDATE` auf anderen Tabellen (`build_mail_claim`, `civic_deposit_price`, `civic_day`, `stift_row_price`,
 `stift_deposit`, `stift_close`) werden nicht berührt. Test S1 vergleicht die Definitionen ALLER Funktionen des Schemas
-mit und ohne 0191: geändert sind genau diese acht, die sieben umgeschriebenen ausschließlich in der einen Klausel.
+mit und ohne 0192: geändert sind genau diese acht, die sieben umgeschriebenen ausschließlich in der einen Klausel.
 
 ## 2. Modell in Kürze
 
@@ -163,7 +163,7 @@ Dörfer stimmen mit dem Bestand überein. U3 wiederholt Betrag/Zeit/Dorf/Lösche
    Dorf, Partner werden NULL) sind UPDATEs. Der Sperr-Trigger sperrte dabei jedes Dorf, mit dem das aufgegebene je zu
    tun hatte – in beliebiger Reihenfolge, also mit Deadlock-Gefahr gegen eine gleichzeitige Gabe des Partners. Am Geld
    des anderen Dorfes ändert sich dabei nichts. **Jetzt:** Ein UPDATE, dessen Geldereignisse und Anteil am
-   Eröffnungswert gleich bleiben, sperrt nichts und bucht nichts (wie vor 0191, als UPDATE gar keinen Sperr-Trigger
+   Eröffnungswert gleich bleiben, sperrt nichts und bucht nichts (wie vor 0192, als UPDATE gar keinen Sperr-Trigger
    hatte). Test U5: das Aufgeben läuft durch, während eine andere Transaktion die Sperre des Partners hält; mit der
    ersten Fassung lief derselbe Test in die Sperrwartezeit.
 2. *Gebäudekauf mit Fernwirkung.* Wurde ein Gebäudekauf einem anderen Dorf zugeordnet, las nur das neue Dorf seine
@@ -211,7 +211,7 @@ gebucht hat (`economy_sync_strict()`); `tax_receipts_sync_guard` verweigert dann
 
 - Reihenfolge auf `tax_receipts` (Test X1, Nachher-Prüfung 02): `a_tax_spend_lock` → `tax_receipts_sync_guard` →
   Zeile → `zz_money_book` → `zz_money_flush`. Verweigert der Wächter, ist nichts gebucht (die Anweisung wird ganz
-  zurückgenommen). Der Wächter ist unverändert und eingeschaltet; 0191 ändert keine Funktion und keinen Trigger aus
+  zurückgenommen). Der Wächter ist unverändert und eingeschaltet; 0192 ändert keine Funktion und keinen Trigger aus
   0189 (Test S1 vergleicht alle Funktions- und Triggerdefinitionen).
 - Zulässiger Weg (Tests X2, X3): `tax_receipts_book` bucht mehrere Tage in einer Anweisung; der Schatten führt jeden
   Tag ab dem festen Beginn als Ereignis, frühere Tage im Eröffnungswert. Wiederholung, veralteter Weltstand
@@ -227,14 +227,14 @@ gebucht hat (`economy_sync_strict()`); `tax_receipts_sync_guard` verweigert dann
 *Sperrpfade.* Im Bestand gilt überall: erst die Hochzeitssperre (Advisory-Lock `wedding_lock_key`, 0189), dann eine
 Dorfzeile.
 
-| Vorgang | Bestand (ohne 0191) | 0191, erste Fassung | 0191, jetzt |
+| Vorgang | Bestand (ohne 0192) | 0192, erste Fassung | 0192, jetzt |
 |---|---|---|---|
 | `tax_receipts_book(A)` | Hochzeitssperre A → Quittung (Fremdschlüssel liest Dorfzeile A) | Hochzeitssperre A → **Dorfzeile A** → Schatten | unverändert |
 | `abandon_village(A)` | löscht Geldzeilen A → Straßen: Hochzeitssperren A + Partner (aufsteigend) → Dorf | **Dorfzeile A** (erste gelöschte Geldzeile) → Schatten → Hochzeitssperren → Dorf | **Hochzeitssperren A + Partner (aufsteigend)** → Dorfzeile A → Schatten → Straßen (Sperren schon gehalten) → Dorf |
 | Kauf, Gabe, Einnahme, Gemeindebau | Dorfzeile(n), nie Hochzeitssperre | unverändert | unverändert |
 | Hochzeitsbuchung | Hochzeitssperre, keine Dorfzeile | unverändert | unverändert |
 
-Die erste Fassung von 0191 drehte die Reihenfolge allein in der Dorfaufgabe um (Dorfzeile vor Hochzeitssperre) und
+Die erste Fassung von 0192 drehte die Reihenfolge allein in der Dorfaufgabe um (Dorfzeile vor Hochzeitssperre) und
 erzeugte damit die Verklemmung gegen die Steuerbuchung desselben Dorfes. **Lösung:** Der Sperr-Trigger nimmt bei einem
 DELETE zuerst genau die Hochzeitssperren, die der Archiv-Trigger aus 0189 später ohnehin nimmt – das Dorf und seine
 Straßenpartner, in derselben aufsteigenden Reihenfolge –, erst dann die Dorfzeile. Einmal je Transaktion und Dorf.
@@ -256,11 +256,11 @@ C6 prüfen die Archivzeile des Nachbarn).
 
 *Was bleibt – und nicht von dieser Lösung kommt.* Die gleichzeitige Aufgabe zweier **benachbarter** Dörfer verklemmt
 sich schon im Bestand: jede Aufgabe hält Zeilen (z. B. den Besuch beim Nachbarn), die die Fremdschlüssel-Folgen der
-anderen brauchen. Das ist aus PR #117 bekannt und dort bewusst nicht gehärtet. C8 erzwingt den Ablauf: ohne 0191
-verklemmt er; dieselbe Schrittfolge läuft mit 0191 durch. Frei laufend (C7, 20 Runden mit Dörfern, die sich gegenseitig
-besucht und beschenkt haben, beide Aufgaben im selben Augenblick gestartet) trat die Verklemmung auf bei: ohne 0191
-3–6, mit 0191 und der ersten Fassung des Sperr-Triggers 11–15, mit 0191 jetzt 7–13 von 20 Runden (neun Läufe,
-16.15 und 17.11). 0191 macht diesen
+anderen brauchen. Das ist aus PR #117 bekannt und dort bewusst nicht gehärtet. C8 erzwingt den Ablauf: ohne 0192
+verklemmt er; dieselbe Schrittfolge läuft mit 0192 durch. Frei laufend (C7, 20 Runden mit Dörfern, die sich gegenseitig
+besucht und beschenkt haben, beide Aufgaben im selben Augenblick gestartet) trat die Verklemmung auf bei: ohne 0192
+3–6, mit 0192 und der ersten Fassung des Sperr-Triggers 11–15, mit 0192 jetzt 7–13 von 20 Runden (neun Läufe,
+16.15 und 17.11). 0192 macht diesen
 schon bestehenden Fall also **wahrscheinlicher**, weil eine Dorfaufgabe mit Schattenbuchung länger dauert und die
 zweite an der Hochzeitssperre wartet, während sie ihre erste Zeile schon hält; die neue Reihenfolge ist dabei etwas
 besser als die erste Fassung, nicht schlechter. Im Betrieb setzt der Fall zwei Spieler benachbarter Dörfer voraus, die
@@ -303,18 +303,18 @@ Verbleibend: Innerhalb EINER Anweisung wächst der Aufwand über etwa 10.000 Zei
 ## 4. Befunde am Bestand (nicht Teil dieser Änderung)
 
 - Der Kassengang ordnet Steuertage mit `created_at + make_interval(days => d)` – abhängig von der Sitzungszeitzone über
-  eine Zeitumstellung hinweg. 0191 rechnet mit festen 86.400 Sekunden. Unter UTC stimmen beide überein. **Offen:**
+  eine Zeitumstellung hinweg. 0192 rechnet mit festen 86.400 Sekunden. Unter UTC stimmen beide überein. **Offen:**
   Lovable bestätigt `SHOW timezone;` = UTC auf Lab und auf Live (Vorprüfung 01 verlangt es und schlägt sonst fehl).
 - Ein Überfall setzt einen negativen Stand auf null zurück. Unverändert übernommen (Entscheidung Stephan).
 
 ## 5. Tests
 
 `src/lib/variante-c.pg.test.ts` (59 Fälle, echtes PostgreSQL, vollständiges Schema aus allen Journal-Migrationen
-einschließlich 0188, 0189 und 0190, danach 0191):
+einschließlich 0188, 0189 und 0190, danach 0192):
 
 | Gruppe | Inhalt |
 |---|---|
-| S1–S8 | Schattenbeweis: Vergleich aller Funktions- und Triggerdefinitionen mit/ohne 0191; keine bestehende Funktion nutzt Neues; Triggerreihenfolge je Tabelle und je INSERT/UPDATE/DELETE; Rücknahme stellt das Schema exakt wieder her und lässt 0189 unberührt (dessen Zustandsprüfung 32/32 vorher und nachher, Archiv, Weltstand, Schalter, Quarantäne, Steuerwächter); Rücknahme ist eine Anweisung, wiederholbar, Wiedereinspielen möglich; Wiederholungsschutz (zweiter Lauf tut nichts, Teilzustand bricht ab); Prüfpakete und Zustandsprüfung passen zur Datei; der installierte drizzle-Migrator spielt 0191 aus dem Stand von 0190 ein und registriert sie (S8) |
+| S1–S8 | Schattenbeweis: Vergleich aller Funktions- und Triggerdefinitionen mit/ohne 0192; keine bestehende Funktion nutzt Neues; Triggerreihenfolge je Tabelle und je INSERT/UPDATE/DELETE; Rücknahme stellt das Schema exakt wieder her und lässt 0189 unberührt (dessen Zustandsprüfung 32/32 vorher und nachher, Archiv, Weltstand, Schalter, Quarantäne, Steuerwächter); Rücknahme ist eine Anweisung, wiederholbar, Wiedereinspielen möglich; Wiederholungsschutz (zweiter Lauf tut nichts, Teilzustand bricht ab); Prüfpakete und Zustandsprüfung passen zur Datei; der installierte drizzle-Migrator spielt 0192 aus dem Stand von 0190 ein und registriert sie (S8) |
 | D1–D3 | Differential gegen `village_balance` / `village_balance_walk` / `civic_cash_from` auf Zufallshistorien über alle zwölf Buchungswege – über die Trigger, über die Übernahme von Altbestand, und mit Straßen, Archiv und aufgegebenem Dorf; jeweils mit rückdatierten Buchungen danach |
 | T/G | Fälle der Gegenprüfung: Deckel, Truhenstufen, gleiche Zeitpunkte, Rückdatierung, Storno, Suffix-Minimum, Überfall-Untergrenze, zwei Dörfer |
 | U1–U5 | UPDATE und DELETE: `gifts`, `referrals`, neun weitere Tabellen, Gebäudekäufe mit Fernwirkung, Aufgeben eines Dorfes – Sperren, Storno, Projektion |
@@ -324,16 +324,16 @@ einschließlich 0188, 0189 und 0190, danach 0191):
 | I1–I2 | Idempotenz; Abbruch mitten in der Transaktion und Wiederanlauf |
 | P1–P6 | False Negatives der alten Probe; Prüffrequenz; fällige Probe ohne Befund |
 | K1–K2 | Schlüssel abgeleiteter Ereignisse; wann die Listen gelesen werden |
-| C1–C8 | Konkurrenz mit echten parallelen Verbindungen: ein Dorf, Gaben A↔B, erzwungene Fremdschlüssel-Verklemmung (alt verklemmt, neu nicht), gemischter Betrieb, Übernahme unter Last; Dorfaufgabe gegen Steuerbuchung in beiden Reihenfolgen mit Gegenprobe (C6), Dorfaufgabe gegen jeden anderen Buchungsweg (C7), benachbarte Aufgaben ohne und mit 0191 (C8) |
+| C1–C8 | Konkurrenz mit echten parallelen Verbindungen: ein Dorf, Gaben A↔B, erzwungene Fremdschlüssel-Verklemmung (alt verklemmt, neu nicht), gemischter Betrieb, Übernahme unter Last; Dorfaufgabe gegen Steuerbuchung in beiden Reihenfolgen mit Gegenprobe (C6), Dorfaufgabe gegen jeden anderen Buchungsweg (C7), benachbarte Aufgaben ohne und mit 0192 (C8) |
 | R1 | Rechte |
 
 Ausführen: `BUILD_MAIL_TEST_PG=postgres://… npx vitest run src/lib/variante-c.pg.test.ts` (Sitzungszeitzone UTC setzt
 der Test selbst). Die Fachwächter sind in den Testdatenbanken abgeschaltet, damit Zeitpunkte und Beträge frei wählbar
-sind. Eingeschaltet bleiben: die Trigger von 0191, der Steuerwächter und der Archiv-Trigger aus 0189, in Gruppe U die
+sind. Eingeschaltet bleiben: die Trigger von 0192, der Steuerwächter und der Archiv-Trigger aus 0189, in Gruppe U die
 Aufräum-Trigger von 0159.
 
 Ergebnisse vom 05.12.2026, Abschlussrunde (lokal; Server- und Sitzungszeitzone UTC; Basis `main` 61f942c).
-Migrationsweg: jede Journal-Datei bis 0190 als eine Anweisung, danach 0191 (`full-schema.testkit.ts`); in Test S8 und
+Migrationsweg: jede Journal-Datei bis 0190 als eine Anweisung, danach 0192 (`full-schema.testkit.ts`); in Test S8 und
 in `migration-atomar-0188-0189.pg.test.ts` über den installierten drizzle-Migrator.
 
 | Lauf | PostgreSQL 16.15 (Ubuntu-Paket) | PostgreSQL 17.11 (Binärpaket `@embedded-postgres`) |
@@ -353,7 +353,7 @@ das Standardlimit von zehn Sekunden (alle Fälle bestanden, die Datei galt trotz
 mit 17.11 ebenfalls beobachtet). Verbleibende Fehlschläge, beide **auf `main` ebenso** und hier nicht angefasst:
 
 - `paket-c.pg.test.ts` C-R: Objekte späterer Migrationen ohne Eintrag im Änderungsverzeichnis (auf `main` 38; mit
-  0191 kommen dessen Objekte hinzu, 61). Gehört in eine eigene Bereinigung.
+  0192 kommen dessen Objekte hinzu, 61). Gehört in eine eigene Bereinigung.
 - nur auf 17.11: `g0-platzierung.pg.test.ts` M1 – eine Liste kommt in anderer Reihenfolge zurück (Sortierung der
   Testdatenbank); Ursache nicht weiter untersucht.
 
@@ -371,9 +371,9 @@ Verfahren wie 0189: eine Zustandsabfrage vergleicht 34 Stellen mit ihrer erwarte
 Funktionen, 4 Trigger, 8 umgestellte Funktionen). 34 passen → nichts tun; keine neue Stelle vorhanden → ausführen;
 alles andere → Abbruch mit Befund. Voraussetzung: 0188 und 0189 liegen vollständig vor (wird geprüft).
 
-1. `docs/sql/0191/01_vorher.sql` (nur lesend) – jede `pruefung` muss `ok = true` zeigen.
-2. Migration `0191_variante_c_schattenbetrieb.sql` einspielen (über den regulären Migrationsweg, als eine Anweisung).
-3. `docs/sql/0191/02_nachher.sql` (nur lesend); bei unklarem Ausgang jederzeit `docs/sql/0191/04_zustand.sql`
+1. `docs/sql/0192/01_vorher.sql` (nur lesend) – jede `pruefung` muss `ok = true` zeigen.
+2. Migration `0192_variante_c_schattenbetrieb.sql` einspielen (über den regulären Migrationsweg, als eine Anweisung).
+3. `docs/sql/0192/02_nachher.sql` (nur lesend); bei unklarem Ausgang jederzeit `docs/sql/0192/04_zustand.sql`
    (nur lesend, dieselbe Abfrage wie in der Migration).
 4. Auf Lab zuerst; Live erst nach eigener Freigabe.
 5. Beobachtung: `select * from public.money_verify(<seed>)` liefert für ein Dorf keine Zeile, wenn Schatten und
@@ -381,7 +381,7 @@ alles andere → Abbruch mit Befund. Voraussetzung: 0188 und 0189 liegen vollst�
 
 ### Rücknahme
 
-`docs/sql/0191/03_ruecknahme.sql` – ebenfalls **eine Anweisung**: entfernt die drei Trigger je Tabelle, stellt
+`docs/sql/0192/03_ruecknahme.sql` – ebenfalls **eine Anweisung**: entfernt die drei Trigger je Tabelle, stellt
 `tax_spend_lock` und die sieben Funktionen im Wortlaut wieder her (`FOR UPDATE`), legt `a_tax_spend_lock` wieder auf
 die fünf Ausgabentabellen und löscht die zwei neuen Tabellen samt Funktionen. Fachdaten werden nicht berührt; die
 Schattendaten gehen verloren (sie sind vollständig aus den Quellen ableitbar).
@@ -390,12 +390,12 @@ Schattendaten gehen verloren (sie sind vollständig aus den Quellen ableitbar).
 (Test S4): Straßenarchiv mit Inhalt, Weltstand-Marken, `economy_sync_state.strict_since`, Quarantänen, Steuerwächter,
 `tax_receipts_book` und die Hochzeitsbuchungswege sind danach bitgleich; die Zustandsprüfung von 0189 meldet vorher
 wie nachher 32 von 32; eine direkte Steuerquittung wird weiter mit „server outdated“ verweigert, der geprüfte Weg
-bucht. Reihenfolge bei mehreren Rücknahmen: erst 0191, dann – falls überhaupt – 0189 nach dessen eigenen Skripten.
+bucht. Reihenfolge bei mehreren Rücknahmen: erst 0192, dann – falls überhaupt – 0189 nach dessen eigenen Skripten.
 
-Wiederholbar: ein zweiter Lauf und ein Lauf in einer Datenbank ohne 0191 ändern nichts; 0191 lässt sich danach erneut
+Wiederholbar: ein zweiter Lauf und ein Lauf in einer Datenbank ohne 0192 ändern nichts; 0192 lässt sich danach erneut
 einspielen (Test S6).
 
-Grenze: Das Skript gilt für den Schemastand von 0191. Ändert eine spätere Migration die Sperranweisung einer der
+Grenze: Das Skript gilt für den Schemastand von 0192. Ändert eine spätere Migration die Sperranweisung einer der
 sieben Funktionen, bricht es mit Meldung ab und muss angepasst werden.
 
 ### Rücknahme und Drizzle-Journal
@@ -405,25 +405,25 @@ sieben Funktionen, bricht es mit Meldung ab und muss angepasst werden.
 ein, deren `when` im Journal größer ist. Hashes werden geschrieben, aber nicht verglichen. Es gibt keine
 Rückwärtsmigration.
 
-Daraus folgt für einen bereits eingetragenen Lauf von 0191 auf Lab oder Live:
+Daraus folgt für einen bereits eingetragenen Lauf von 0192 auf Lab oder Live:
 
-1. **Den Journal-Eintrag nie löschen oder ändern.** Ist 0191 der jüngste Eintrag und wird er gelöscht, spielt der
-   nächste Migrationslauf 0191 stillschweigend wieder ein. Ist er nicht der jüngste, bewirkt das Löschen nichts, außer
+1. **Den Journal-Eintrag nie löschen oder ändern.** Ist 0192 der jüngste Eintrag und wird er gelöscht, spielt der
+   nächste Migrationslauf 0192 stillschweigend wieder ein. Ist er nicht der jüngste, bewirkt das Löschen nichts, außer
    dass das Journal nicht mehr zeigt, was gelaufen ist.
 2. **Sofortmaßnahme (Störung):** Lovable führt `03_ruecknahme.sql` von Hand aus. Die Datenbank ist danach auf dem Stand
-   ohne 0191; der Journal-Eintrag bleibt stehen. Folgemigrationen laufen normal weiter (ihr `when` ist größer).
+   ohne 0192; der Journal-Eintrag bleibt stehen. Folgemigrationen laufen normal weiter (ihr `when` ist größer).
    In diesem Zwischenstand weicht die Datenbank vom Repository ab – eine neu aus dem Repository gebaute Datenbank
-   hätte 0191. Deshalb folgt Schritt 3.
+   hätte 0192. Deshalb folgt Schritt 3.
 3. **Dauerhaft und nachvollziehbar – Rücknahme als Folgemigration:** `03_ruecknahme.sql` wird unverändert (eine
    Anweisung) als neue Migration mit der nächsten Nummer und größerem `when` ins Repository gelegt (eigener
    PR, eigene Freigabe). Auf einer Datenbank, in der Schritt 2 schon lief, ändert sie nichts; auf jeder anderen nimmt
-   sie 0191 zurück; eine neu gebaute Datenbank durchläuft 0191 und die Rücknahme und endet auf demselben Stand. Das
+   sie 0192 zurück; eine neu gebaute Datenbank durchläuft 0192 und die Rücknahme und endet auf demselben Stand. Das
    Journal bleibt lückenlos und nur anfügend. Ohne Störung kann Schritt 2 entfallen.
-4. **Wieder einspielen:** als weitere neue Migration mit neuer Nummer (Inhalt von 0191). Die Sperre gegen doppeltes
+4. **Wieder einspielen:** als weitere neue Migration mit neuer Nummer (Inhalt von 0192). Die Sperre gegen doppeltes
    Einspielen prüft das Vorhandensein der Tabellen, nicht das Journal, und lässt das nach einer Rücknahme zu (Test S6).
-   Nicht: die Datei 0191 von Hand erneut ausführen – dann stünde im Journal ein Lauf, in der Datenbank zwei.
+   Nicht: die Datei 0192 von Hand erneut ausführen – dann stünde im Journal ein Lauf, in der Datenbank zwei.
 5. **Nachweis:** `02_nachher.sql` zeigt nach einer Rücknahme erwartungsgemäß Fehlschläge; `01_vorher.sql` zeigt bis auf
-   die Journal-Zeile („0191 noch nicht im Journal“ = false, weil der Eintrag bewusst stehen bleibt) wieder alles ok.
+   die Journal-Zeile („0192 noch nicht im Journal“ = false, weil der Eintrag bewusst stehen bleibt) wieder alles ok.
 
 **Nicht verifiziert:** Ob Lovables Einspielweg genau der drizzle-Migrator ist. Das Live-Journal trägt nach den
 früheren Prüfpaketen Hash und Zeitstempel im drizzle-Format; ob Lovable zusätzlich Hashes vergleicht, ist aus dem
@@ -432,7 +432,7 @@ richtig, weil er nur anfügt.
 
 ## 7. Offene Risiken
 
-- **Gleichzeitige Aufgabe zweier benachbarter Dörfer (3.6):** Verklemmung des Bestands (PR #117), durch 0191
+- **Gleichzeitige Aufgabe zweier benachbarter Dörfer (3.6):** Verklemmung des Bestands (PR #117), durch 0192
   wahrscheinlicher, von PostgreSQL erkannt, wiederholbar. Die Verklemmung Dorfaufgabe ↔ Steuerbuchung ist gelöst.
 - **Zeitzone:** Voraussetzung bleibt UTC als Sitzungszeitzone der Datenbank (Abschnitt 4); `01_vorher.sql` verlangt
   sie und schlägt sonst fehl. Auf Lab und Live noch nicht bestätigt.

@@ -1,6 +1,6 @@
--- Variante C, Migration 0191 (Schattenbetrieb) – 02 NACHHER-Prüfung. NUR LESEND.
--- Ausführen unmittelbar NACH dem Einspielen von 0191. Jede Zeile der Art "pruefung" muss ok = true zeigen.
--- Bei ok = false: Befund melden; Rücknahme nur nach Freigabe (docs/sql/0191/03_ruecknahme.sql).
+-- Variante C, Migration 0192 (Schattenbetrieb) – 02 NACHHER-Prüfung. NUR LESEND.
+-- Ausführen unmittelbar NACH dem Einspielen von 0192. Jede Zeile der Art "pruefung" muss ok = true zeigen.
+-- Bei ok = false: Befund melden; Rücknahme nur nach Freigabe (docs/sql/0192/03_ruecknahme.sql).
 BEGIN TRANSACTION READ ONLY;
 
 SELECT 'identitaet' AS art, current_database() AS datenbank,
@@ -9,7 +9,7 @@ SELECT 'identitaet' AS art, current_database() AS datenbank,
        (SELECT max(id) FROM drizzle.__drizzle_migrations) AS hoechste_live_id;
 
 SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
-  SELECT '0191 steht im Journal' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS ok, '-' AS befund
+  SELECT '0192 steht im Journal' AS pruefung, EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS ok, '-' AS befund
   UNION ALL
   SELECT 'die zwei Tabellen bestehen, Zeilenregeln aktiv',
          (SELECT count(*) = 2 FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN ('village_accounts', 'village_money_events') AND c.relrowsecurity), '-'
@@ -50,7 +50,7 @@ SELECT 'pruefung' AS art, p.pruefung, p.ok, p.befund FROM (
              AND c.relname IN ('building_moves','encounters','gifts','market_sales','princely_tasks','purchases','quest_claims','referrals','tax_receipts','twin_works','village_visits','wonder_finds')
              AND ((t.tgtype & 1) = 0 OR (t.tgtype & 64) = 64 OR (t.tgtype & 32) = 32)), '-'
   UNION ALL
-  SELECT 'Reservierungen sind nicht Teil von 0191 (späteres Markt-Arbeitspaket)',
+  SELECT 'Reservierungen sind nicht Teil von 0192 (späteres Markt-Arbeitspaket)',
          to_regclass('public.village_res' || 'ervations') IS NULL AND NOT EXISTS (SELECT 1 FROM pg_proc f WHERE f.pronamespace = 'public'::regnamespace AND f.proname IN ('money_res' || 'erve', 'money_release', 'money_available')), '-'
   UNION ALL
   SELECT '0189 unberührt: Straßenarchiv, Weltstand-Marke, Schalter, geprüfte Buchungswege und Wächter vorhanden (vollständige Prüfung: docs/sql/0189/05_zustand.sql)',

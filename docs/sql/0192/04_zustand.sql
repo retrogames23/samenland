@@ -1,5 +1,5 @@
--- Variante C, Migration 0191 (Schattenbetrieb) – 04 ZUSTAND. NUR LESEND.
--- Stellt fest, ob 0191 nicht, vollständig oder nur teilweise bzw. abweichend eingespielt ist. Jederzeit ausführbar,
+-- Variante C, Migration 0192 (Schattenbetrieb) – 04 ZUSTAND. NUR LESEND.
+-- Stellt fest, ob 0192 nicht, vollständig oder nur teilweise bzw. abweichend eingespielt ist. Jederzeit ausführbar,
 -- insbesondere nach einem Verbindungsabbruch oder unklaren Ergebnis eines Migrationslaufs.
 --   * Kriterien: DIESELBEN wie in der Migrationsdatei – die Abfrage unten steht dort wortgleich ("pruef") und vergleicht
 --     34 Stellen mit ihrer erwarteten Fassung (2 Tabellen, 20 neue Funktionen, 4 Trigger, 8 umgestellte Funktionen).
@@ -13,7 +13,7 @@ BEGIN TRANSACTION READ ONLY;
 SET LOCAL lock_timeout = '3s';
 SET LOCAL search_path = '';
 
-SELECT 'register' AS art, (SELECT count(*) FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS eintraege_0191,
+SELECT 'register' AS art, (SELECT count(*) FROM drizzle.__drizzle_migrations m WHERE m.hash = '3181f02a22e3164b8ef38b569388caaa64e0aec4115564dcd53c6de699dd11a5') AS eintraege_0192,
        (SELECT max(m.id) FROM drizzle.__drizzle_migrations m) AS hoechste_id, pg_catalog.current_setting('server_version') AS version;
 
 SELECT 'zustand_1' AS art, z.* FROM (
@@ -107,7 +107,7 @@ SELECT count(*) FILTER (WHERE i.ist IS NOT DISTINCT FROM i.soll)::integer AS pas
        count(*) FILTER (WHERE i.ist IS NULL OR (i.art IN ('umstellung', 'umtrigger') AND i.ist IS DISTINCT FROM i.soll))::integer AS fehlt,
        count(*) FILTER (WHERE i.ist IS NOT NULL AND i.ist IS DISTINCT FROM i.soll AND i.art NOT IN ('umstellung', 'umtrigger'))::integer AS weicht_ab,
        count(*)::integer AS erwartet,
-       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art IN ('umstellung', 'umtrigger') THEN ' nicht in der Fassung von 0191'
+       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art IN ('umstellung', 'umtrigger') THEN ' nicht in der Fassung von 0192'
                              ELSE ' weicht ab' END, '; ' ORDER BY i.art, i.stelle) FILTER (WHERE i.ist IS DISTINCT FROM i.soll), '-') AS befund
   FROM ist i
 
@@ -204,7 +204,7 @@ SELECT count(*) FILTER (WHERE i.ist IS NOT DISTINCT FROM i.soll)::integer AS pas
        count(*) FILTER (WHERE i.ist IS NULL OR (i.art IN ('umstellung', 'umtrigger') AND i.ist IS DISTINCT FROM i.soll))::integer AS fehlt,
        count(*) FILTER (WHERE i.ist IS NOT NULL AND i.ist IS DISTINCT FROM i.soll AND i.art NOT IN ('umstellung', 'umtrigger'))::integer AS weicht_ab,
        count(*)::integer AS erwartet,
-       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art IN ('umstellung', 'umtrigger') THEN ' nicht in der Fassung von 0191'
+       coalesce(string_agg(i.art || ' ' || i.stelle || CASE WHEN i.ist IS NULL THEN ' fehlt' WHEN i.art IN ('umstellung', 'umtrigger') THEN ' nicht in der Fassung von 0192'
                              ELSE ' weicht ab' END, '; ' ORDER BY i.art, i.stelle) FILTER (WHERE i.ist IS DISTINCT FROM i.soll), '-') AS befund
   FROM ist i
 
