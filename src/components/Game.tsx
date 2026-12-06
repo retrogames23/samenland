@@ -1,6 +1,7 @@
 import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
+import { readErrands, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
 import { personHit } from "@/game/hit";
@@ -1181,7 +1182,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       ]).then(([q, m, rf, vv, wf, pt]) => {
         if (!live()) return;
         princelyRows.current = (pt.data ?? []) as PrincelyRow[]; setHeraldRows(princelyRows.current); bumpPrince((n) => n + 1);
-        loadErrands(epoch);
+        loadErrands(epoch, uid);
         mapRows<{ seed_id: string }>(ids, (c) => supabase.from("knighthoods").select("seed_id").in("seed_id", c), "seed_id").then((data) => { if (live()) { knights.current = new Set(data.map((k) => k.seed_id)); setKnights(knights.current); } });
         // only this player's own visits mark a town as seen — other players' visits must not block the welcome gift
         // (repeat visits are still reported once per session: they count for the prince's "visit" decree, never a second gift)
@@ -2088,10 +2089,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [errandNote, setErrandNote] = useState<string | null>(null);
   const [, bumpErrand] = useState(0);
   const courtTask = (seedId: string) => { const o = openTaskOf(princelyRows.current, seedId); return o && o.task === "court" ? o : null; };
-  // epoch of the map load that asked: a superseded load never writes late errands
-  const loadErrands = (epoch: number) => {
-    mapRows<{ task_id: string; errand: string }>(mapIds.current, (c) => supabase.from("princely_errands").select("id, task_id, errand").in("seed_id", c))
-      .then((data) => { if (!rtGate.current.isCurrent(epoch)) return; errandDone.current = data; errNear.current = null; bumpErrand((n) => n + 1); });
+  // epoch of the map load that asked: a superseded load never writes late errands. Only a signed-in player is asked (the rows are
+  // owner-only: a guest has none, and without a read right the request would fail); a failed read keeps what is shown (readErrands).
+  const loadErrands = (epoch: number, uid: string | null) => {
+    void readErrands<ErrandRow>(uid, mapIds.current, (ids) => mapRows<ErrandRow>(ids, (c) => supabase.from("princely_errands").select("id, task_id, errand").in("seed_id", c)))
+      .then((data) => { if (!data || !rtGate.current.isCurrent(epoch)) return; errandDone.current = data; errNear.current = null; bumpErrand((n) => n + 1); });
   };
   const doErrand = async (seedId: string, e: Errand) => {
     const P = PRINCELY[lang], ct = courtTask(seedId);
