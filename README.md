@@ -36,7 +36,7 @@ npm run dev        # starts the dev server on http://localhost:8080
 npm test           # runs the test suite
 ```
 
-The app expects backend credentials in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`). Database migrations live in `drizzle/migrations/` (plain SQL, numbered in journal order); `supabase/` holds only the project configuration.
+The app expects backend credentials in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`). Database migrations live in `drizzle/migrations/` (plain SQL, numbered in journal order); `supabase/` holds only the project configuration. How migrations reach production through Lovable (companion migration, checklist, journal rules) is described in [docs/lovable-datenbankmigrationen.md](docs/lovable-datenbankmigrationen.md) — read it before any database work.
 
 ## Project structure
 
