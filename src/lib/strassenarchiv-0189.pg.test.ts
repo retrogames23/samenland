@@ -514,7 +514,8 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
           throw new Error("undo");                                                     // the deletion is only observed, never committed
         }));
         const locks = async () => (await sql`select ((l.classid::bigint << 32) | l.objid::bigint)::text k, l.granted from pg_locks l where l.locktype = 'advisory' and l.pid = ${pid}`)
-          .map((r) => ({ id: keys.get(r["k"] as string), granted: r["granted"] as boolean }));
+          .map((r) => ({ id: keys.get(r["k"] as string), granted: r["granted"] as boolean }))
+          .filter((l) => l.id !== undefined);                                          // since 0191 abandon_village also holds the one shared abandon lock – no village lock
         let seen = await locks();
         for (let i = 0; i < 200 && !seen.some((l) => !l.granted); i++) { await new Promise((r) => setTimeout(r, 10)); seen = await locks(); }
         expect(seen.filter((l) => !l.granted).map((l) => l.id), `${way}: waits for`).toEqual([stop]);
@@ -536,7 +537,7 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
     }
     throw new Error(`never saw ${n} waiting sessions`);
   };
-  it("A15 two neighbours of one village deleted at the same time, one having visited the other: PostgreSQL may stop ONE deletion as a deadlock — it is rolled back whole, the other is archived exactly, and the repetition succeeds", async () => {
+  it("A15 two neighbours of one village deleted at the same time, one having visited the other: before 0191 PostgreSQL could stop ONE deletion as a deadlock; since 0191 (shared abandon lock) the second deletion waits for the first and both go through, each archived exactly once", async () => {
     // S has a finished road to X1 and to X2; X1 and X2 have no road to each other; X2 once visited X1.
     const s = await k.village({ ageDays: 6 }), x1 = await k.neighbour(s, 5, 0), x2 = await k.neighbour(s, 0, 5);
     await k.road(x1, s, s.created + H); await k.road(s, x2, s.created + 2 * H);
@@ -544,11 +545,10 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
     const done = [(await k.roadDoneSql(s, x1))!, (await k.roadDoneSql(s, x2))!];
     const h = postgres(url(DB), { max: 1, onnotice: () => {} }), a = postgres(url(DB), { max: 1, onnotice: () => {} }), b = postgres(url(DB), { max: 1, onnotice: () => {} });
     try {
-      // The interleaving, made deterministic with S's village lock held by a third session:
-      //   deletion 1 (X1) stops in the archive trigger; deletion 2 (X2) has by then deleted its visit rows (first
-      //   statement of abandon_village) and stops in the trigger behind it; released, deletion 1 goes on to delete the
-      //   village row X1 — whose foreign key (village_visits.visited_seed, ON DELETE SET NULL) needs the visit row that
-      //   deletion 2 holds, while deletion 2 waits for the village lock that deletion 1 holds.
+      // The interleaving that deadlocked before 0191, made deterministic with S's village lock held by a third session:
+      //   deletion 1 (X1) stops in the archive trigger; deletion 2 (X2) used to delete its visit rows and stop in the
+      //   trigger behind it, holding the row deletion 1's foreign key needs. Since 0191 deletion 2 waits at the shared
+      //   abandon lock BEFORE it holds any row (migration 0191, aufgabe-sperre-0191.pg.test.ts), so nothing crosses.
       let release!: () => void; const held = new Promise<void>((r) => { release = r; });
       let ready!: () => void; const locked = new Promise<void>((r) => { ready = r; });
       const holding = h.begin(async (tx) => { await tx`select pg_advisory_xact_lock(public.wedding_lock_key(${s.id}))`; ready(); await held; });
@@ -557,23 +557,15 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
       await blocked(1);
       const d2 = err(b.begin((tx) => k.abandon(x2, tx)));
       await blocked(2);
+      // deletion 2 holds no row yet: its visit row is still there and unlocked
+      expect(Number((await sql`select count(*) c from public.village_visits where visitor_seed = ${x2.id}`)[0]!["c"])).toBe(1);
       release(); await holding;
-      const out = await Promise.all([d1, d2]);
-      expect([...out].sort()[0]).toMatch(/deadlock detected/);                         // exactly one is stopped …
-      expect(out.filter((m) => m === "ok").length).toBe(1);                            // … the other one goes through
-      const gone = out[0] === "ok" ? x1 : x2, kept = out[0] === "ok" ? x2 : x1, i = out[0] === "ok" ? 0 : 1;
-      // nothing half done: the stopped deletion left every row of its village, the other one is archived exactly once
-      expect((await sql`select count(*) c from public.seeds where id in (${x1.id}, ${x2.id})`)[0]!["c"]).toBe("1");
-      expect((await k.archive(s)).map((r) => r.done)).toEqual([done[i]]);
-      expect(await k.rev(s)).toBe(1);
-      expect(await k.roadDoneSql(s, kept)).toBe(done[1 - i]);                          // the other road still lives
-      expect(Number((await sql`select count(*) c from public.road_archive where seed_id = ${gone.id}`)[0]!["c"])).toBe(0);
-      expect(Number((await sql`select count(*) c from public.village_visits where visitor_seed = ${x2.id}`)[0]!["c"])).toBe(kept.id === x2.id ? 1 : 0);
-      for (const [name, bad] of Object.entries(await k.integrity())) expect(bad, name).toBe(0);
-      // the player (or tomorrow's idle sweep) simply repeats the stopped deletion
-      await k.abandon(kept);
-      expect((await k.archive(s)).map((r) => r.done).sort()).toEqual([...done].sort());
+      expect(await Promise.all([d1, d2])).toEqual(["ok", "ok"]);
+      expect((await sql`select count(*) c from public.seeds where id in (${x1.id}, ${x2.id})`)[0]!["c"]).toBe("0");
+      expect((await k.archive(s)).map((r) => r.done).sort()).toEqual([...done].sort());   // each road archived exactly once
       expect(await k.rev(s)).toBe(2);
+      expect(Number((await sql`select count(*) c from public.road_archive where seed_id in (${x1.id}, ${x2.id})`)[0]!["c"])).toBe(0);
+      expect(Number((await sql`select count(*) c from public.village_visits where visitor_seed = ${x2.id}`)[0]!["c"])).toBe(0);
       for (const [name, bad] of Object.entries(await k.integrity())) expect(bad, name).toBe(0);
     } finally { await h.end(); await a.end(); await b.end(); }
   });

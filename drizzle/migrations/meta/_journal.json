@@ -1338,6 +1338,13 @@
       "when": 1796473365246,
       "tag": "0190_apply_0188_0189_produktionsfreigabe",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1796520600000,
+      "tag": "0191_aufgabe_sperre",
+      "breakpoints": true
     }
   ]
 }
