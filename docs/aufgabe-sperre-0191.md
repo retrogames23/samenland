@@ -89,7 +89,7 @@ der gehosteten Datenbank gibt es sie). Der Test P3 legt dafür einen Platzhalter
 
 ## Verhältnis zu PR #109 (Variante C)
 
-PR #109 führt auf seinem Branch ebenfalls eine Migration mit der Nummer 0191. Wird dieser PR zuerst gemergt, muss PR #109
-auf die nächste freie Nummer (0192) mit späterem Journal-Zeitpunkt umnummeriert werden; der Inhalt seiner Migration
-bleibt gleich. Die Testdatei `migration-atomar-0188-0189.pg.test.ts` ist hier in der Fassung von PR #109 übernommen
-(F2/D1 zählen das Journal bis 0190 und lesen spätere Migrationen nicht).
+Variante C trägt seit dem 06.12.2026 die Nummer 0192 und setzt 0191 voraus: Ihre Migration bricht ab, wenn die beiden
+Funktionen nicht den Rumpf von 0191 haben oder 0191 im Migrationsregister fehlt. Sie ändert die beiden Funktionen nicht,
+ihre Rücknahme auch nicht. Einzelheiten: `docs/variante-c-schattenbetrieb.md`, Abschnitt 0. Die Testdatei
+`migration-atomar-0188-0189.pg.test.ts` zählt das Journal bis 0190 und liest spätere Migrationen nicht.

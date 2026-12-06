@@ -328,6 +328,9 @@ dann nächste freie Nummer – nach heutigem Stand 0190 – umnummeriert werden:
 neuem `idx`/`tag` und einem `when` nach dem von 0189 (1796405371232), Verweise in Tests und Dokumentation anpassen.
 PR #109 selbst ist nicht verändert; über Variante C ist damit nichts entschieden.
 
+Nachtrag 06.12.2026: Der Hinweis ist überholt. 0190 (Produktionsfreigabe) und 0191 (Aufgabe-Sperre, PR #133) sind
+vergeben; Variante C trägt in PR #109 die Nummer 0192.
+
 ### Geprüft
 
 `src/lib/migration-atomar-0188-0189.pg.test.ts` mit dem echten Drizzle-Migrator auf **PostgreSQL 16.15**: Form (F1),
