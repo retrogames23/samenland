@@ -1,6 +1,18 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { VISIT_REACH, visitCounts, screenArrow, visitTargets, visitList } from "./visit-reach";
+import {
+  VISIT_REACH,
+  VISIT_NEAR,
+  VISIT_LEAVE_MARGIN,
+  visitCounts,
+  screenArrow,
+  visitTargets,
+  visitList,
+  visitZone,
+  visitArrives,
+  type VisitZone,
+} from "./visit-reach";
+import { radiusOf } from "./world";
 import { VISIT_REACH_TEXT } from "./lang/visit-reach";
 
 // Player question of 6.12.2026: Sellenthin walked to Antifanti for the Prince's "visit" decree and got no answer.
@@ -147,19 +159,159 @@ describe("built in wherever the decree is shown", () => {
       '{r.visit && visitMark && <span data-testid="visit-mark"',
     );
   });
-  it("arrival in a village out of reach: the note names the decree and the villages in reach, and comes again on every arrival", () => {
+  it("arrival in a village out of reach: the note names the decree and the villages in reach", () => {
     expect(game).toContain("if (Math.hypot(my.x - o.x, my.y - o.y) > VISIT_REACH) {");
     expect(game).not.toContain("> 200) { setVisitNote");
     expect(game).toContain(
       "setVisitNote(l === null ? t.visit.far(o.name) : l ? VISIT_REACH_TEXT[lang].far(o.name, l) : VISIT_REACH_TEXT[lang].farNone(o.name));",
     );
-    expect(game).toContain(
-      "if (visitFar.current.has(o.id) && d > 45) { visitFar.current.delete(o.id); visitSeen.current.delete(o.id); }",
-    );
+    expect(game).toContain("visitFar.current.add(o.id);");
   });
-  it("arrival is noticed in the whole grown village, not only in the circle of its plain age", () => {
+  it("the stroll loop uses the one arrival rule, with the grown radius asked lazily; no limit of its own", () => {
     expect(game).toContain(
-      "if (d <= radiusOf((nw - Date.parse(o.created_at)) / 36e5) || (d <= 40 && d <= radiusOf(effAge(o, S.seeds, nw)))) { visitSeen.current.add(o.id); visitFn.current(o, my); }",
+      "const zone = visitZone(Math.hypot(q.x - o.x, q.y - o.y), radiusOf((nw - Date.parse(o.created_at)) / 36e5), () => radiusOf(effAge(o, S.seeds, nw)));",
     );
+    expect(game).toContain(
+      "if (visitArrives(visitSeen.current, visitFar.current, o.id, zone)) visitFn.current(o, my); }",
+    );
+    expect(game).not.toContain("d > 45");
+    expect(game).not.toMatch(/visitSeen\.current\.add\(/); // only visitArrives marks a village as seen
+  });
+});
+
+// Review finding on PR #138 (6.12.2026): leaving was decided by a fixed 45 tiles, arriving by the village's radius.
+// A village older than about 2.3 years has a plain-age radius above 45, so standing in its outer part reset the state
+// and arrived again every frame: the "too far" note was set over and over.
+describe("arrival and leaving use one radius", () => {
+  const HOURS = 24 * 365.25;
+  const oldR = radiusOf(4 * HOURS),
+    youngR = radiusOf(16 * 24);
+  /** A stroll: per frame the distance to the village; the handler marks a village out of reach as far, as Game.tsx does. */
+  const stroll = (
+    dists: number[],
+    plainR: number,
+    grownR: number,
+    far: boolean,
+    arrives: (seen: Set<string>, farSet: Set<string>, zone: VisitZone, d: number) => boolean,
+  ) => {
+    const seen = new Set<string>(),
+      farSet = new Set<string>();
+    let notes = 0,
+      grownAsked = 0;
+    for (const d of dists) {
+      const zone = visitZone(d, plainR, () => {
+        grownAsked++;
+        return grownR;
+      });
+      if (arrives(seen, farSet, zone, d)) {
+        notes++;
+        if (far) farSet.add("v");
+      }
+    }
+    return { notes, grownAsked };
+  };
+  const now = (seen: Set<string>, farSet: Set<string>, zone: VisitZone) =>
+    visitArrives(seen, farSet, "v", zone);
+  // the rule as first shipped in PR #138, kept here only to show that the scenario catches the fault
+  const before =
+    (plainR: number, grownR: number) =>
+    (seen: Set<string>, farSet: Set<string>, _z: VisitZone, d: number) => {
+      if (seen.has("v")) {
+        if (farSet.has("v") && d > 45) {
+          farSet.delete("v");
+          seen.delete("v");
+        }
+        return false;
+      }
+      if (d <= plainR || (d <= 40 && d <= grownR)) {
+        seen.add("v");
+        return true;
+      }
+      return false;
+    };
+  const stay = (d: number, frames: number) => Array.from({ length: frames }, () => d);
+  const walk = (from: number, to: number, step = 0.25) => {
+    const out: number[] = [];
+    for (let d = from; from < to ? d <= to : d >= to; d += from < to ? step : -step) out.push(d);
+    return out;
+  };
+
+  it("a four-year-old village really is wider than 45 tiles by its plain age; a young one is not", () => {
+    expect(oldR).toBeGreaterThan(50);
+    expect(youngR).toBeLessThan(15);
+  });
+
+  it("the fault: out of reach, standing 48 tiles from the centre of the old village, the first rule noted every other frame", () => {
+    const frames = stay(48, 600);
+    expect(stroll(frames, oldR, oldR, true, before(oldR, oldR)).notes).toBe(300);
+    expect(stroll(frames, oldR, oldR, true, now).notes).toBe(1);
+  });
+
+  it("old village out of reach: one note per stay, anywhere inside it, also while walking about in the outer part", () => {
+    const about = [
+      ...walk(70, 46),
+      ...stay(46, 200),
+      ...walk(46, oldR - 0.5),
+      ...walk(oldR - 0.5, 30),
+      ...stay(30, 200),
+      ...walk(30, oldR),
+    ];
+    expect(stroll(about, oldR, oldR, true, now).notes).toBe(1);
+  });
+
+  it("standing exactly on the edge, drifting a little in and out, is still one stay", () => {
+    const edge = Array.from({ length: 400 }, (_, i) => oldR + (i % 2 ? 0.4 : -0.4));
+    expect(stroll(edge, oldR, oldR, true, now).notes).toBe(1);
+    const edgeYoung = Array.from(
+      { length: 400 },
+      (_, i) => youngR + (i % 2 ? VISIT_LEAVE_MARGIN - 0.1 : -0.1),
+    );
+    expect(stroll(edgeYoung, youngR, youngR, true, now).notes).toBe(1);
+  });
+
+  it("after really leaving and coming back the note comes again — old village and young village alike", () => {
+    for (const r of [oldR, youngR]) {
+      const there = [...walk(r + 20, r - 3), ...stay(r - 3, 50)],
+        away = walk(r - 3, r + VISIT_LEAVE_MARGIN + 1);
+      expect(stroll([...there, ...away, ...there], r, r, true, now).notes).toBe(2);
+      expect(stroll([...there, ...away, ...there, ...away, ...there], r, r, true, now).notes).toBe(
+        3,
+      );
+    }
+  });
+
+  it("a village within reach is unchanged: asked once per session, however often he comes and goes", () => {
+    for (const r of [oldR, youngR]) {
+      const there = [...walk(r + 20, r - 3), ...stay(r - 3, 50)],
+        away = walk(r - 3, r + 30);
+      expect(stroll([...there, ...away, ...there, ...away, ...there], r, r, false, now).notes).toBe(
+        1,
+      );
+    }
+  });
+
+  it("a town grown beyond its plain age: arrival at its real edge, leaving beyond that same edge", () => {
+    const plain = 12,
+      grown = 26;
+    expect(visitZone(25.9, plain, () => grown)).toBe("in");
+    expect(visitZone(26.5, plain, () => grown)).toBe("edge");
+    expect(visitZone(26 + VISIT_LEAVE_MARGIN + 0.1, plain, () => grown)).toBe("out");
+    // standing at 20 tiles — outside the plain circle, inside the grown town — is one stay
+    expect(stroll(stay(20, 300), plain, grown, true, now).notes).toBe(1);
+    // the grown circle counts only close by (cap), and is not even computed far away
+    expect(visitZone(VISIT_NEAR + 0.5, plain, () => 80)).toBe("edge");
+    expect(visitZone(VISIT_NEAR + VISIT_LEAVE_MARGIN + 0.1, plain, () => 80)).toBe("out");
+    expect(stroll(walk(200, 60), plain, 80, true, now).grownAsked).toBe(0);
+    expect(stroll(stay(5, 100), plain, 80, true, now).grownAsked).toBe(0); // inside the plain circle it is not needed either
+  });
+
+  it("entry and exit are the same radius for every size: nothing between 'in' and 'out' but the margin", () => {
+    for (const plain of [3, 11, 33, 44.9, 45.1, 59, 90])
+      for (const grown of [plain, plain + 10, 200]) {
+        const r = Math.max(plain, Math.min(VISIT_NEAR, grown));
+        expect(visitZone(r, plain, () => grown)).toBe("in");
+        expect(visitZone(r + VISIT_LEAVE_MARGIN, plain, () => grown)).toBe("edge");
+        expect(visitZone(r + VISIT_LEAVE_MARGIN + 0.01, plain, () => grown)).toBe("out");
+      }
   });
 });

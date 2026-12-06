@@ -147,7 +147,7 @@ import { paymentsEnvOrNull } from "@/lib/stripe";
 import { PRINCELY } from "@/game/lang/princely";
 import { FIRE_HIT } from "@/game/lang/fire-name";
 import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS } from "@/game/lang/edicts";
-import { VISIT_REACH, visitCounts, visitList } from "@/game/visit-reach";
+import { VISIT_REACH, visitCounts, visitList, visitZone, visitArrives } from "@/game/visit-reach";
 import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
 import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMet, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind } from "@/game/princely";
 import { courtPoses, courtCenter, atCourt, audienceHost, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
@@ -1552,11 +1552,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             else if (walkDriven) { driveMayor(me, tw, S.seeds, nw, 0, 0, dt / 1000); walkDriven = false; }
             const q = poseOf(me, tw, S.seeds, nw), [ix, iy] = iso(q.x, q.y), k = 1 - Math.exp(-dt / 220);
             if (now - strollSaved > 2000) { strollSaved = now; try { localStorage.setItem(STROLL_KEY, JSON.stringify({ sid: my.id, x: q.x, y: q.y, t: Date.now() })); } catch { /* storage full/blocked */ } }
-            // arrival: inside the village's circle by its plain age, or — close by — inside the circle it has really
-            // grown to (blessings and trade make a town larger than its age alone; the edge used to stay silent)
-            for (const o of S.seeds) { if (o.id === my.id) continue; const d = Math.hypot(q.x - o.x, q.y - o.y);
-              if (visitSeen.current.has(o.id)) { if (visitFar.current.has(o.id) && d > 45) { visitFar.current.delete(o.id); visitSeen.current.delete(o.id); } continue; }
-              if (d <= radiusOf((nw - Date.parse(o.created_at)) / 36e5) || (d <= 40 && d <= radiusOf(effAge(o, S.seeds, nw)))) { visitSeen.current.add(o.id); visitFn.current(o, my); } }
+            // arrival and leaving use one radius per village (visit-reach.ts visitZone): the circle of its plain age or,
+            // close by, the circle it has really grown to — the edge used to stay silent
+            for (const o of S.seeds) { if (o.id === my.id) continue;
+              const zone = visitZone(Math.hypot(q.x - o.x, q.y - o.y), radiusOf((nw - Date.parse(o.created_at)) / 36e5), () => radiusOf(effAge(o, S.seeds, nw)));
+              if (visitArrives(visitSeen.current, visitFar.current, o.id, zone)) visitFn.current(o, my); }
             for (const w of wonders()) if (!wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my); }
             { const near = atCourt(q.x, q.y); if (near !== courtNear.current) { courtNear.current = near; setNearCourt(near); } }
             { const ct = courtTask(my.id); const e = ct ? errandNear(worldHour(nw), nw, q.x, q.y, new Set(errandDone.current.filter((r) => r.task_id === ct.id).map((r) => r.errand))) : null; if (e !== errNear.current) { errNear.current = e; setNearErrand(e); } }
