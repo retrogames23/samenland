@@ -1,9 +1,28 @@
 # P6 – öffentliche Aktivierung der neuen Wirtschaft
 
-Stand 01.12.2026 · Branch `claude/p6-aktivierung` (baut auf G0, PR #92, auf) · Migration 0182 (+ Begleitmigration 0183)
-**in Produktion eingespielt** (Funktionen laut Leseexport vom 06.12.2026 vorhanden; die Datei wurde nach dem
-Einspielen noch einmal präzisiert, siehe unten – Produktion führt sie nicht erneut aus; kein Laufprotokoll mit Datum im
-Repository). Nicht erneut einspielen; über eine Veröffentlichung sagt das nichts. Grundlage: Stephans Entscheidungen vom 01.12.2026 (D7, D8, D4, D10b, V3/V4).
+Vorbereitet am 01.12.2026 auf dem Branch `claude/p6-aktivierung` (baut auf G0, PR #92, auf), Migration 0182 mit
+Begleitmigration 0183. Grundlage: Stephans Entscheidungen vom 01.12.2026 (D7, D8, D4, D10b, V3/V4).
+
+## Aktueller Stand (06.12.2026)
+
+Dieser Abschnitt ist der aktuelle Stand. Alles darunter ist der Text aus der Vorbereitung und beschreibt den damaligen
+Plan; Abläufe dort sind Historie und werden **nicht erneut ausgeführt**.
+
+| Frage | Stand | Beleg |
+|---|---|---|
+| Im Repository vorhanden | ja: 0182 und Begleitmigration 0183 | `drizzle/migrations/` |
+| Lauf ausgelöst | ja, am 02.12.2026 um 18:34 UTC | Lovable-Commit `703ebc7` „Begleitmigration 0186: freigegebenen Migrationslauf 0180–0186 ausgelöst“ |
+| In der Produktion ausgeführt | ja | `resources_since` und `stift_since` tragen laut Abgleich des Leseexports vom 06.12.2026 den Stand nach 0182; `AGENTS.md` hält fest, dass die Datei „live“ gelaufen ist |
+| Im Produktionsjournal registriert | nicht einzeln belegt | ein Journalauszug mit Hash liegt im Repository nicht vor; vor dem Lauf von 0193 am 06.12.2026 stand laut Lovables Vorprüfung keine andere Migration aus |
+| Datei nachträglich verändert | ja, am 04.12.2026 (Commit `f31f94c`, Besitzerprüfung der Kalenderprüfungen) – nach dem Lauf | `git log` der Datei |
+| Nachkontrolle (`02_nachher.sql`), Prüfschritte im Spiel, Veröffentlichung des Codes | im Repository nicht dokumentiert | hier weder als erledigt noch als offen behauptet |
+
+**Nicht erneut einspielen.** Die Datei wurde nach dem Lauf geändert; die Produktion hat die Fassung vom 02.12.2026 ausgeführt und führt die
+heutige nicht aus. Das ist weder eine Reparatur noch eine erneute Ausführung, und das Journal wird deswegen nicht angefasst.
+Der Stichtag 04.12.2026 00:00 UTC ist vorbei: Die Rücknahme vor dem Stichtag (`03_ruecknahme_vor_stichtag.sql`) ist
+nicht mehr anwendbar. Ablauf von Migrationen über Lovable: `docs/lovable-datenbankmigrationen.md`.
+
+---
 
 ## Was am Stichtag beginnt
 
@@ -85,11 +104,18 @@ der Fassung, die in Live eingespielt wurde.
 
 ## Rücknahme
 
+> Stand 06.12.2026: Der Stichtag ist vorbei; es gilt der letzte Satz dieses Abschnitts.
+
 Nur **vor** dem Stichtag sauber: `docs/sql/0182/03_ruecknahme_vor_stichtag.sql` setzt die drei Schalter zurück (kein
 Teil des Journals, nur auf Stephans Anweisung); der Code muss dann ebenfalls zurück und neu veröffentlicht werden.
 Nach dem Stichtag gibt es keine Rücknahme mehr, nur Korrekturen nach vorn.
 
-## Auftrag an Lovable (Reihenfolge verbindlich, alles vor dem 03.12.2026 23:00 UTC)
+## Auftrag an Lovable (historisch, Plan vom 01./02.12.2026)
+
+> Historie. Schritt 4 (und Schritt 1, Migration 0180/0181) ist am 02.12.2026 geschehen (siehe „Aktueller Stand“). Ob
+> und mit welchem Ergebnis die übrigen Schritte – Bestandsexport, Vor- und Nachprüfung, Veröffentlichung, Prüfungen im
+> Spiel, Auskunft zu `sandbox_exec` – ausgeführt wurden, ist im Repository nicht dokumentiert. Nichts davon erneut
+> ausführen; die Fristen sind verstrichen.
 
 1. **G0 zuerst** (falls noch nicht geschehen): `docs/sql/0180/01_vorher.sql` → Migration 0180/0181 →
    `docs/sql/0180/02_nachher.sql`.

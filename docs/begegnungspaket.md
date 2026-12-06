@@ -1,9 +1,28 @@
 # Begegnungspaket – Obergrenze, neue Wachstumsantworten, Rohstoffantworten
 
-Stand 02.12.2026 · Branch `claude/begegnungspaket` · Migration 0184 (+ Begleitmigration 0185) **in Produktion eingespielt** (Funktionen laut Leseexport vom 06.12.2026 vorhanden; die Datei wurde nach dem
-Einspielen noch einmal präzisiert, siehe unten – Produktion führt sie nicht erneut aus; kein Laufprotokoll mit Datum im
-Repository). Nicht erneut einspielen; über eine Veröffentlichung sagt das nichts. Freigabe: Stephan, 02.12.2026 (A, B, C). Analyse und Rohdaten: Branch `claude/begegnungsboni`,
+Vorbereitet am 02.12.2026 auf dem Branch `claude/begegnungspaket`, Migration 0184 mit Begleitmigration 0185.
+Freigabe: Stephan, 02.12.2026 (A, B, C). Analyse und Rohdaten: Branch `claude/begegnungsboni`,
 `docs/begegnungsboni/`.
+
+## Aktueller Stand (06.12.2026)
+
+Dieser Abschnitt ist der aktuelle Stand. Alles darunter ist der Text aus der Vorbereitung und beschreibt den damaligen
+Plan; Abläufe dort sind Historie und werden **nicht erneut ausgeführt**.
+
+| Frage | Stand | Beleg |
+|---|---|---|
+| Im Repository vorhanden | ja: 0184 und Begleitmigration 0185 | `drizzle/migrations/` |
+| Lauf ausgelöst | ja, am 02.12.2026 um 18:34 UTC | Lovable-Commit `703ebc7` „Begleitmigration 0186: freigegebenen Migrationslauf 0180–0186 ausgelöst“ |
+| In der Produktion ausgeführt | ja | `encounter_pack_since` und `encounter_resources` stehen im Leseexport der Produktion vom 06.12.2026; `AGENTS.md` hält fest, dass die Datei „live“ gelaufen ist |
+| Im Produktionsjournal registriert | nicht einzeln belegt | ein Journalauszug mit Hash liegt im Repository nicht vor; vor dem Lauf von 0193 am 06.12.2026 stand laut Lovables Vorprüfung keine andere Migration aus |
+| Datei nachträglich verändert | ja, am 04.12.2026 (Commit `f31f94c`, Besitzerprüfung der Stichtagssperre) – nach dem Lauf | `git log` der Datei |
+| Nachkontrolle (`02_nachher.sql`), Prüfschritte im Spiel, Veröffentlichung des Codes | im Repository nicht dokumentiert | hier weder als erledigt noch als offen behauptet |
+
+**Nicht erneut einspielen.** Die Datei wurde nach dem Lauf geändert; die Produktion hat die Fassung vom 02.12.2026 ausgeführt und führt die
+heutige nicht aus. Das ist weder eine Reparatur noch eine erneute Ausführung, und das Journal wird deswegen nicht angefasst.
+Beide Stichtage (Lab 03.12., öffentlich 04.12.2026) sind vorbei. Ablauf von Migrationen über Lovable: `docs/lovable-datenbankmigrationen.md`.
+
+---
 
 ## Was das Paket tut
 
@@ -75,7 +94,8 @@ sieben Vorprüfungen grün.** 115 ist ein Befund, keine Sollzahl: Regel und Test
 Migration 0184 nannten 74 Zeilen. Diese Zahl war falsch. Im Kopfkommentar von 0184 steht sie weiter; sie hat dort keine Wirkung
 (die Datei wurde am 04.12.2026 nur für die Besitzerprüfung ihrer Stichtagssperre präzisiert, siehe unten). Die erste Fassung von 0184 nahm an, solche Zeilen gebe es nicht: Ihre Vorprüfung brach deshalb ab, und
 die Zählung hing allein am Preis, sodass eine alte Zeile mit ausreichend hohem Preis als Paketbonus oder als
-Rohstoffgeschäft (Pause) gezählt hätte. Korrigiert (0184 war live nicht eingespielt, die Datei wurde direkt geändert):
+Rohstoffgeschäft (Pause) gezählt hätte. Korrigiert am 02.12.2026 um 14:40 Uhr, vor dem Lauf vom selben Abend (0184 war zu diesem Zeitpunkt live noch nicht
+eingespielt, die Datei wurde deshalb direkt geändert):
 
 - Die Vorprüfung der Migration und `docs/sql/0184/01_vorher.sql` brechen nur noch ab, wenn eine der fünf Antworten
   **ab dem Paketzeitpunkt ihrer Karte** einen Preis trägt (lab und öffentliche Karten getrennt). Altbestand davor wird
@@ -99,7 +119,10 @@ Hinweis zur Sichtbarkeit: Preis, Stärke und Dauer der Wachstumsantworten zeigt 
 Neu sind die Liste der laufenden Boni, die Sperrgründe und die Materialanzeige. (Die frühere Aussage, vor der Antwort
 werde nichts angezeigt, war falsch.)
 
-## Migrationsreihenfolge – das Paket kann nicht isoliert live gehen
+## Migrationsreihenfolge – das Paket kann nicht isoliert live gehen (historisch, Stand 02.12.2026)
+
+> Historie. Der Lauf 0180–0186 wurde am 02.12.2026 um 18:34 UTC ausgelöst (siehe „Aktueller Stand“). Die offene
+> Entscheidung unten ist damit erledigt: 0184 lief im selben Durchgang wie 0180–0183.
 
 Stand der Mitteilung vom 02.12.2026: Das Live-Journal steht bei **ID 181**. Die nächste Migration, die das
 Lovable-Verfahren ausführt, ist damit 0180; es führt alle noch nicht eingespielten Journal-Einträge **der Reihe nach**
@@ -127,7 +150,10 @@ Folgen:
   Migrationsdateien, kein Einspielen von SQL von Hand an der Reihenfolge vorbei.
 - Die Vorher-Prüfungen der drei Pakete (`docs/sql/0180`, `0182`, `0184`) gehören jeweils unmittelbar vor ihre Migration.
 
-## Auftrag an Lovable
+## Auftrag an Lovable (historisch, Plan vom 02.12.2026)
+
+> Historie. Schritt 2 ist am 02.12.2026 geschehen. Ob und mit welchem Ergebnis Vor- und Nachprüfung, Veröffentlichung
+> und die Prüfungen im Spiel ausgeführt wurden, ist im Repository nicht dokumentiert. Nichts davon erneut ausführen.
 
 1. **Vor allem anderen, nur lesend:** `docs/sql/0184/01_vorher.sql`. Es prüft, dass Wächter, Wirkungstabelle und
    Ratsbuch-Stichtag live dem Repository-Stand entsprechen, dass keine gespeicherte Paketantwort einen Preis trägt,

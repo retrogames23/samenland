@@ -118,7 +118,8 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 - Hashes: 0188 `6930af46deca6e1cf2e817e02b6ca88e2c6294cbe4a5a5c681fe212b3e066d30`, 0189
   `79619319095948d35690cb1680dc58e6b7924091170d07391e1b91c6abf97844`.
 - Erster mit Vor- und Nachkontrolle dokumentierter Lauf. Begleitmigrationen gab es schon früher (0177, 0178, 0181,
-  0183, 0185, 0186 – jeweils `SELECT 1;`); deren Läufe sind hier nicht belegt.
+  0183, 0185, 0186 – jeweils `SELECT 1;`); für deren Läufe liegt hier kein Vorher-/Nachher-Bericht vor (zum Lauf
+  0180–0186 vom 02.12.2026 siehe die Übersicht unten).
 
 **06.12.2026 – 0191 mit Begleitmigration 0192**
 
@@ -160,7 +161,7 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 | 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
 | 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
 | 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
-| 0180, 0182, 0184 (+ 0181, 0183, 0185) | in der Produktion vorhanden; Lauf hier nicht dokumentiert | ihre Funktionen stehen im Leseexport vom 06.12.2026; 0182 und 0184 wurden laut `docs/p6-aktivierung.md` und `docs/begegnungspaket.md` nach dem Einspielen präzisiert (historisch veränderte Dateien, nicht erneut ausgeführt) |
+| 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
 Stand nach dem letzten Lauf: Produktion bei ID 196 (0194), keine ausstehende Migration. Diese Zeile veraltet mit dem

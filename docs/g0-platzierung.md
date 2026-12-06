@@ -1,7 +1,25 @@
 # G0 – Gemeindebauten auf der Karte (Spital und Waage)
 
-Stand 01.12.2026 · Branch `claude/g0-platzierung` (auf `main` `4602d4d`) · Migration 0180 (+ Begleitmigration 0181) **in Produktion eingespielt** (Funktionen laut Leseexport vom 06.12.2026 vorhanden; kein Laufprotokoll mit Datum im Repository). Nicht erneut einspielen; über eine Veröffentlichung sagt das nichts.
-Grundlage: Masterplan v7.2, G0-Entscheidung vom 27.11.2026 (Modell A), E6/E7, Freigabe der Umsetzung am 01.12.2026.
+Vorbereitet am 01.12.2026 auf dem Branch `claude/g0-platzierung` (auf `main` `4602d4d`), Migration 0180 mit
+Begleitmigration 0181. Grundlage: Masterplan v7.2, G0-Entscheidung vom 27.11.2026 (Modell A), E6/E7, Freigabe der Umsetzung am 01.12.2026.
+
+## Aktueller Stand (06.12.2026)
+
+Dieser Abschnitt ist der aktuelle Stand. Alles darunter ist der Text aus der Vorbereitung und beschreibt den damaligen
+Plan; Abläufe dort sind Historie und werden **nicht erneut ausgeführt**.
+
+| Frage | Stand | Beleg |
+|---|---|---|
+| Im Repository vorhanden | ja: 0180 und Begleitmigration 0181 | `drizzle/migrations/` |
+| Lauf ausgelöst | ja, am 02.12.2026 um 18:34 UTC | Lovable-Commit `703ebc7` „Begleitmigration 0186: freigegebenen Migrationslauf 0180–0186 ausgelöst“ |
+| In der Produktion ausgeführt | ja | `civic_place` und `civic_site_progress` stehen im Leseexport der Produktion vom 06.12.2026 |
+| Im Produktionsjournal registriert | nicht einzeln belegt | ein Journalauszug mit Hash liegt im Repository nicht vor; vor dem Lauf von 0193 am 06.12.2026 stand laut Lovables Vorprüfung keine andere Migration aus |
+| Datei nachträglich verändert | nein, seit dem 01.12.2026 unverändert (SHA-256 `0903a58c…`) | `git log` der Datei |
+| Nachkontrolle (`02_nachher.sql`), Prüfschritte im Spiel, Veröffentlichung des Codes | im Repository nicht dokumentiert | hier weder als erledigt noch als offen behauptet |
+
+**Nicht erneut einspielen.** Ablauf von Migrationen über Lovable: `docs/lovable-datenbankmigrationen.md`.
+
+---
 
 ## Was das Paket tut
 
@@ -51,7 +69,10 @@ weiter, Wirkungen ebenfalls.
 - Der Stand ist öffentlich (jeder Besucher sieht ihn): `civic_sites.stage/build_from/build_until`, vom Trigger
   gepflegt. Maßgeblich für jede Wirkung bleibt der Fertigstellungsbeleg in `purchases`.
 
-## Reihenfolge beim Veröffentlichen (verbindlich)
+## Reihenfolge beim Veröffentlichen (historisch, Plan vom 01.12.2026)
+
+> Historie. Schritt 2 ist am 02.12.2026 geschehen (siehe „Aktueller Stand“); ob und wann die Schritte 1, 3 und 4
+> ausgeführt wurden, ist im Repository nicht dokumentiert. Nichts davon erneut ausführen.
 
 1. `docs/sql/0180/01_vorher.sql` ausführen (nur lesend); jede Prüfung muss `ok = true` zeigen.
 2. Migration 0180 und 0181 einspielen.
@@ -63,7 +84,9 @@ Grund: Der neue Code liest `civic_sites`. Fehlt die Tabelle, verhält er sich wi
 erste Stufen ein Zertifikat, das nur der neue Code holt. Zwischen Schritt 2 und 4 kann auf `lab` also niemand eine
 erste Stufe öffnen (Fehlermeldung, keine Buchung). Öffentliche Karten sind nicht betroffen (Gemeinwesen dort aus).
 
-## Prüfschritte für Lovable im Lab
+## Prüfschritte für Lovable im Lab (historisch, Plan vom 01.12.2026)
+
+> Ob diese Prüfschritte durchgeführt wurden und mit welchem Ergebnis, ist im Repository nicht dokumentiert.
 
 Nach Schritt 4, mit einem Lab-Dorf ab dem nötigen Rang:
 

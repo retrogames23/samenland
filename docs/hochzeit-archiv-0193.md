@@ -107,7 +107,9 @@ Zustände je Dorf:
 Sie ändert keinen Hochzeitsbeleg, keine Steuerquittung, keine Funktion, keine Tabelle, kein anderes Dorf und bucht
 selbst nichts.
 
-## 4. Reihenfolge
+## 4. Reihenfolge (Plan; ausgeführt am 06.12.2026)
+
+> Historie. Die Schritte 1 bis 5 sind erledigt (siehe Stand im Kopf); nichts davon erneut ausführen.
 
 1. Fachliche Freigabe durch Stephan – erteilt am 06.12.2026 (Abschnitt 8).
 2. 0191 getrennt davor – erledigt am 06.12.2026 (Begleitmigration 0192, nachgeprüft). Vor dem Lauf von 0193 muss sie
@@ -127,6 +129,11 @@ Straße verloren hat und dadurch eine reguläre Archivzeile trägt), bricht 0193
 die Migration bleibt offen und blockiert spätere Migrationen, bis entschieden ist. Deshalb Schritt 3 unmittelbar davor.
 
 ## 5. Abnahme – erwartete Ergebnisse
+
+> Stand 06.12.2026: Die Punkte, die unmittelbar nach dem Lauf prüfbar sind, hat die Nachkontrolle bestätigt
+> (Archivzeilen, Freigaben, unveränderte Belege, `kasse_snapshot`, Integrität). **Noch offen** ist die Kontrolle nach
+> dem ersten regulären Abgleich jedes Dorfs (Folgehochzeiten und Steuertage gebucht, keine neue Quarantäne) sowie die
+> Kalenderkontrolle am 08.12. und 20.12.
 
 Unabhängig vom Tag der Ausführung:
 
@@ -158,6 +165,9 @@ Beleg, sondern eine neue Quarantäne (`sql_divergent` oder `legacy_divergent`) �
 „danach, aber wieder auffällig“. Lokal stimmen beide überein (echter Servercode gegen die Kopie des Snapshots).
 
 ## 6. Rücknahme
+
+> Stand 06.12.2026: Der Lauf war erfolgreich. Es gelten nur noch die beiden letzten Fälle (vor bzw. nach dem ersten
+> Abgleich eines Dorfs).
 
 - **Während des Einspielens:** Jeder Fehler nimmt alles zurück (eine Anweisung).
 - **Danach, solange ein Dorf noch nicht wieder abgeglichen hat:** `02_ruecknahme_entwurf.sql` stellt den Zustand vor
@@ -191,8 +201,9 @@ Beleg, sondern eine neue Quarantäne (`sql_divergent` oder `legacy_divergent`) �
 - Die Testdaten sind auf das reduziert, was den Hochzeitskalender bestimmt; Nachbarn und Besitzer tragen künstliche
   Kennungen, Kaufpreise fehlen. Die Kassen im Test sind deshalb nicht die Produktionskassen, ihre Änderung ist es.
 
-Grenze: Nichts davon ist in der Produktion gelaufen. Der veröffentlichte Stand von Server und Client ist von hier aus
-nicht prüfbar.
+Grenze dieser lokalen Prüfungen: Sie liefen nicht in der Produktion. Der Produktionslauf und seine Nachkontrolle sind
+im Kopf dieses Dokuments und in `docs/lovable-datenbankmigrationen.md` festgehalten. Der veröffentlichte Stand von
+Server und Client war von hier aus nicht prüfbar.
 
 ## 8. Entscheidungen (Stephan, 06.12.2026)
 
@@ -205,4 +216,5 @@ nicht prüfbar.
 5. Die Freigabebegründung hat den Wortlaut aus Abschnitt 3. Er nennt „Migration 0193“ – die fachliche
    Korrekturmigration, nicht die Begleitmigration 0192 (von Stephan am 06.12.2026 so bestätigt).
 
-Offen: Zeitpunkt des Einspielens, wer abnimmt, und die Freigabe jedes einzelnen Produktionsschritts.
+Eingespielt mit Stephans ausdrücklicher Freigabe am 06.12.2026 (siehe Kopf). Offen: die Kontrolle nach dem ersten
+Abgleich der vier Dörfer (Abschnitt 5).
