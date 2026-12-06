@@ -5,7 +5,7 @@ import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodie
 import { WalkStick } from "./WalkStick";
 import { maxZoom } from "@/game/camera";
 import { personHit } from "@/game/hit";
-import { CharacterBadge, CharacterDetails } from "./hud/CharacterBadge";
+import { CharacterBadge, CharacterDetails, CharacterShield } from "./hud/CharacterBadge";
 import { tileHits } from "@/game/disasters";
 import { GenderMark } from "@/components/gender-mark";
 import { BOOK, firstRules } from "@/game/lang/book";
@@ -40,7 +40,19 @@ import { closeTopEscapeLayer, closeViaRule, escapeConsumed, pushEscapeLayer, ESC
 import { SIDE_BY_SIDE_QUERY, settingsMustClose, drawerMustClose } from "@/components/window-rule";
 import { Maximize2, Minimize2, Volume2, VolumeX, Hammer, Bell, Signpost as SignIcon, Map as MapIcon, Sprout, Settings, Plus, Minus, Home, Crown, X, LogIn, Footprints } from "lucide-react";
 import { Panel, WoodButton } from "@/components/hud/Panel";
-import { Parchment, WaxSeal, buzz } from "@/components/hud/Parchment";
+import { Nav, type Area } from "@/components/ui2/Nav";
+import { DorfPanel } from "@/components/ui2/DorfPanel";
+import { TopBar } from "@/components/ui2/TopBar";
+import { BuildList, Stock, type BuildEntry, type StockRow } from "@/components/ui2/BuildList";
+import { Gipfelbuch, Hof, WorldOverview } from "@/components/ui2/World";
+import { Tabs as Tabs2 } from "@/components/ui2/primitives";
+import { townTiles } from "@/game/households";
+import { FLAT } from "@/game/world";
+import { Panel as Panel2 } from "@/components/ui2/primitives";
+import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
+import { UI2 } from "@/game/lang/ui2";
+import { careMissing } from "@/game/world";
+import { Parchment, WaxSeal, buzz, Dock, type DockValue } from "@/components/hud/Parchment";
 import { EncounterDialog, RoadDialog, PactDialog, CharterDialog } from "@/components/dialogs/DecisionDialogs";
 import { ART, pickDecision } from "@/game/decisions";
 import { ITEM_RANK } from "@/game/disasters";
@@ -486,6 +498,34 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [forgot, setForgot] = useState(false);
   const [acct, setAcct] = useState<null | "recovery" | "pw" | "mail">(null);
   const [settings, setSettings] = useState(false);
+  // UI 2 (new interface, Modell C): off unless this browser opted in (?ui=2 or the admin switch) — the HUD below stays the default
+  const [ui2, setUi2] = useState(true); // on by default; readUi2 turns it off for a browser that chose ?ui=1
+  const [area, setArea] = useState<Area | null>(null);
+  // UI 2 › Bauen: the five sections; the existing blocks of the build drawer are shown in the section they belong to
+  type BTab = "baubar" | "bestand" | "spaeter" | "projekte" | "aufstieg";
+  const [btab, setBtab] = useState<BTab>("baubar");
+  const bsec = (g: BTab) => !ui2 || (tab === "build" && btab === g);
+  // UI 2 › Welt: overview first (decision of 2026-12-05); roads, trade and signposts are shown under Handel & Wege
+  type WTab = "uebersicht" | "orte" | "handel" | "gipfel" | "hof";
+  const [wtab, setWtab] = useState<WTab>("uebersicht");
+  const wsec = (g: WTab) => !ui2 || (tab === "towns" && wtab === g);
+  const [dtab, setDtab] = useState<"lage" | "bauten">("lage");
+  type DTab = "lage" | "heute" | "bauten" | "leute" | "chronik";
+  // one row of Dorf tabs: Lage and Bauten are UI 2 views, Heute is the existing Zuwendung content in the new window, Leute and Chronik open their existing windows
+  const dorfTab = (k: DTab) => {
+    if (k === "lage" || k === "bauten") { setTab(null); setRollOpen(false); setChronOpen(false); setDtab(k); setArea("dorf"); }
+    else if (k === "heute") { setArea(null); setRollOpen(false); setChronOpen(false); setTab("rituals"); }
+    else if (k === "leute") { setTab(null); setArea(null); setChronOpen(false); setRollOpen(true); }
+    else { setTab(null); setArea(null); setRollOpen(false); openChron(); }
+  };
+  // UI 2: windows one looks things up in are docked beside the map; Leute and Chronik sit under the Dorf head with its tabs
+  const dock = (o?: { dorf?: DTab; width?: number }): DockValue | null => !ui2 ? null : o?.dorf && my
+    ? { barH, title: UI2[lang].dorf, sub: my.name, width: 900, tabs: <Tabs2 items={dorfTabs()} active={o.dorf} onPick={(k: DTab) => { setRollOpen(false); setChronOpen(false); dorfTab(k); }} /> }
+    : { barH, width: o?.width ?? 640 };
+  const dorfTabs = (): { k: DTab; label: string }[] => [{ k: "lage", label: UI2[lang].lageTab }, { k: "heute", label: UI2[lang].today }, { k: "bauten", label: UI2[lang].bauten },
+    ...(owner && myTown ? [{ k: "leute" as const, label: UI2[lang].people }] : []), ...(owner ? [{ k: "chronik" as const, label: UI2[lang].chronicle }] : [])];
+  useEffect(() => { const on = readUi2(); setUi2(on); if (on) ensureUi2Fonts(); }, []);
+  useEffect(() => { if (tab) setArea(null); }, [tab]); // one window at a time: a drawer replaces the Dorf panel
   const [imprint, setImprint] = useState(false);
   const [thanks, setThanks] = useState(false);
   // feast-day parchment: once per feast and game year (receipt in this browser), derived from the realm clock
@@ -2370,7 +2410,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     timer = window.setTimeout(step, 30);
     return () => { dead = true; clearTimeout(timer); };
   }, [tab, seeds, townsTick]);
-  const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint } = useMemo(() => {
+  const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care } = useMemo(() => {
     // accounting.balance (DB village_balance) is the only spendable money; without a settled, confirmed answer it is 0
     // (never a local forecast), so every purchase control stays disabled until the server has answered
     const cash = my ? (confirmedBalance(accounting, my.id) ?? 0) : 0;
@@ -2388,10 +2428,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const season = (Object.keys(sw) as (keyof typeof sw)[]).reduce((a, b) => (sw[b] > sw[a] ? b : a));
     const nbs = my ? links(seeds).filter((l) => l.a.id === my.id || l.b.id === my.id).map((l) => (l.a.id === my.id ? l.b : l.a)) : [];
     // what is still missing for the next rank, e.g. "Bis Dorf fehlen noch: 12 Bürger, 3 Häuser"
-    const need = my ? nextRankNeed(rankInput(my, seeds, slow)) : null;
+    const rin = my ? rankInput(my, seeds, slow) : null;
+    const need = rin ? nextRankNeed(rin) : null;
+    // UI 2: stage progress and the growth brake, from the very functions the outlook uses (rankInput, RANK_NEED, careMissing)
+    const want = RANK_NEED[myRank];
+    const rankBars = rin && want ? [{ k: "cit" as const, have: rin.citizens, want: want[0] }, { k: "homes" as const, have: rin.homes, want: want[1] }, { k: "roads" as const, have: rin.roads, want: want[2] }].filter((b) => b.want > 0) : [];
+    const rankProg = rankBars.length ? Math.min(...rankBars.map((b) => Math.min(1, b.have / b.want))) : null;
+    const cm = my ? careMissing(my, slow) : null;
+    const care = cm && cm.stage <= myRank + 1 && (cm.food > 0 || cm.health > 0) ? cm : null;
     const parts = need ? [need.citizens > 0 ? t.needCitizens(need.citizens) : "", need.homes > 0 ? t.needHomes(need.homes) : "", need.roads > 0 ? t.needRoads(need.roads) : ""].filter(Boolean) : [];
     const rankHint = need && parts.length ? t.nextRank(t.stages[myRank + 1] ?? "", parts) : "";
-    return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint };
+    return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care };
   }, [my, seeds, purchases, slow, accounting, t]);
   const [larderOpen, setLarderOpen] = useState(false);
   // "come back later": purse too thin for anything new while builders still work — say so once per session
@@ -2778,6 +2825,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (placing) { setPlacing(null); setMsg(null); return; }
       if (mode !== "look") return setMode("look");
       if (who || place) { setWho(null); setPlace(null); return; }
+      if (area) return setArea(null);
       if (tab) return setTab(null);
       if (walk) { stick.current = { dx: 0, dy: 0 }; setWalk(false); }
       return;
@@ -2822,16 +2870,57 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>
     );
   })() : null;
+  // UI 2: one prepared list of the village's buildings for Dorf › Bauten and Bauen › Bestand. Built only while one of the two
+  // is on screen, from what the game already knows: purchase rows (owned items), their derived sites and the town's own tiles.
+  const stockOpen = ui2 && !!my && ((tab === "build" && btab === "bestand") || (area === "dorf" && dtab === "bauten"));
+  const stock = useMemo(() => {
+    if (!stockOpen || !my || !at) return null;
+    const show = (x: number, y: number) => () => { setTab(null); setArea(null); focus(x, y); };
+    const sites = [...specialSites(my)].filter(([, v]) => !(v.until != null && slow >= v.until));
+    const siteOf = (kind: string | undefined) => { const hit = kind ? sites.find(([, v]) => v.kind === kind) : undefined; return hit ? show(hit[0] % MAP, Math.floor(hit[0] / MAP)) : undefined; };
+    const kinds = t.kind as Record<string, string>;
+    const bought: StockRow[] = (Object.keys(ITEMS) as Item[]).filter((it) => at.has(it)).map((it) => ({ id: it, name: t.items[it]?.[0] ?? it, img: spriteUrl(SPECIAL_KIND[it]!) || undefined, onShow: siteOf(SPECIAL_KIND[it]) }));
+    if (purchases.some((p) => p.seed_id === my.id && p.item === STEINGRUBE)) bought.push({ id: STEINGRUBE, name: kinds["quarry"] ?? STEINGRUBE, img: spriteUrl("quarry") || undefined, onShow: siteOf("quarry") });
+    const special = new Set<string>([...Object.values(SPECIAL_KIND), ...sites.map(([, v]) => v.kind)]);
+    const tt = townTiles(my, seeds, slow);
+    const grown: StockRow[] = [...tt.byKind].filter(([k]) => !FLAT.has(k) && k !== "hay" && !special.has(k) && !!kinds[k]).sort((a, b) => b[1].length - a[1].length)
+      .map(([k, tiles]) => ({ id: k, name: `${kinds[k] ?? k}${tiles.length > 1 ? ` ×${tiles.length}` : ""}`, onShow: show(tiles[0]![0], tiles[0]![1]) }));
+    // Ausbaustufen, Brunnen, Gemeindebauten, Prestigebauten: the same purchase rows the build blocks read
+    const paid = purchases.filter((p) => p.seed_id === my.id).map((p) => p.item), works: StockRow[] = [];
+    for (const b of AUSBAU_BASES) { const i = AUSBAU_STEPS[b].reduce((a, k, j) => (paid.includes(k) ? j : a), -1); if (i >= 0) works.push({ id: `ausbau-${b}`, name: `${AUSBAU[lang].names[b]} · ${AUSBAU[lang].stage(i + 2)}`, sub: AUSBAU[lang].steps[AUSBAU_STEPS[b][i]!]![0] }); }
+    const fount = FOUNTAIN_STEPS.filter((k) => paid.includes(k)).length;
+    if (fount > 0) works.push({ id: "fountain", name: FOUNTAIN[lang].title, sub: UI2[lang].hCount(fount, FOUNTAIN_STEPS.length) });
+    for (const r of civic) if (civicPhase(r, slow) === "done") works.push({ id: `civic-${r.item}`, name: CIVIC_T[lang].stages[r.item][0] });
+    for (const key of MONUMENT_KEYS) { const steps = monumentSteps(key), n = steps.filter((k) => paid.includes(k)).length; if (n > 0) works.push({ id: `mon-${key}`, name: t.monuments[key]!.title, sub: UI2[lang].hCount(n, steps.length), img: spriteUrl(MONUMENT_DEFS[key].kind) || undefined }); }
+    return { bought, works, grown, building: tt.sites.length };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stockOpen, my, seeds, slow, purchases, at, lang, civic]);
+  const stockView = stock && <Stock bought={stock.bought} works={stock.works} grown={stock.grown} labels={{ all: UI2[lang].all, works: UI2[lang].works, bought: UI2[lang].bought, grown: UI2[lang].grown, show: UI2[lang].show, none: UI2[lang].noneBought, building: stock.building > 0 ? UI2[lang].building(stock.building) : undefined }} />;
+  const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
+    .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
+    .map((it) => {
+      const rank = ITEM_RANK[it] ?? 0, locked = rank > myStage, gap = ITEMS[it] + kontorOf(it) - cash;
+      return {
+        id: it, name: t.items[it]![0], img: spriteUrl(SPECIAL_KIND[it]!) || undefined, price: t.taler(ITEMS[it]), desc: t.items[it]![1],
+        badges: [GUILD[it] ? t.charter.guild : "", WAY_ITEM[it] ? TOWN_CHARACTER[lang].names[WAY_ITEM[it]!] : ""].filter(Boolean),
+        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : ""].filter(Boolean),
+        material: <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />,
+        state: locked ? "locked" as const : gap > 0 ? "short" as const : "ok" as const,
+        shortText: gap > 0 ? UI2[lang].missing(t.taler(gap)) : undefined,
+        lockText: locked ? t.needStage(t.stages[rank] ?? "") : undefined, group: locked ? t.needStage(t.stages[rank] ?? "") : undefined,
+        onBuild: () => { if (!SPECIAL_KIND[it]) { void buy(it); return; } setPlacing(it); setTab(null); setMsg(t.place.pick(t.items[it]![0])); focus(my.x, my.y); },
+      };
+    });
   const drawer = tab && (
     <div className="space-y-3 p-3 pt-0 text-sm">
       <div className="sticky top-0 z-10 -mx-3 flex items-center justify-between bg-card/95 px-3 pb-2 pt-3 backdrop-blur-[1px]">
         <Head>{tabs.find((x) => x.k === tab)?.label}</Head>
         <button type="button" aria-label={t.hud.close} onClick={() => setTab(null)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
       </div>
-      {tab === "build" && my && at && (
+      {(tab === "build" || (ui2 && tab === "towns" && wtab === "handel")) && my && at && (
         <div className="space-y-2">
-          <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />
-          {my.user_id && (() => {
+          {bsec("aufstieg") && <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />}
+          {bsec("aufstieg") && my.user_id && (() => {
             const ct = CHEST[lang], lvl = chestLevel(my.id, purchases), cap = chestCap(my.id, purchases), blk = chestBlock(my, purchases, myStage);
             const step = CHEST_STEPS[Math.min(lvl - 1, 2)]!, fill = Math.min(1, Math.max(0, cash) / cap);
             return (
@@ -2848,7 +2937,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {(() => {
+          {wsec("handel") && (() => {
             const b = roadBuilding(my, now, seeds), inc = b ? null : roadIncoming(my, seeds, now), cs = roadCandidates(my, seeds), to = b ? seeds.find((s) => s.id === b.target) : null;
             return (
               <div className="rounded-md border border-border bg-secondary/60 p-2">
@@ -2864,7 +2953,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {myCharter && (
+          {bsec("aufstieg") && myCharter && (
             <div className="rounded-md border border-brass/60 bg-brass/15 p-2 text-xs">
               <b>{PATH_ICON[myCharter]} {t.charter.paths[myCharter]![0]}:</b> {t.charter.bonus[myCharter]}
               {my && (() => {
@@ -2907,7 +2996,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               })()}
             </div>
           )}
-          {my && res?.active && (() => {
+          {bsec("baubar") && my && res?.active && (() => {
             // Steingrube (Paket 2): 150 Mark + 20 wood, offered from the first day, at most one per village
             const rt = RESOURCE_T[lang], site = res.site ?? "grain", owned = purchases.some((p) => p.seed_id === my.id && p.item === STEINGRUBE);
             const fmt = (n: number) => n.toLocaleString(LOCALE[lang]);
@@ -2925,7 +3014,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {(Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, my ? wayOf(my) : undefined) && !at.has(it))
+          {!ui2 && (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, my ? wayOf(my) : undefined) && !at.has(it))
             .sort((a, b) => ((ITEM_RANK[a] ?? 0) > myStage ? 1 : 0) - ((ITEM_RANK[b] ?? 0) > myStage ? 1 : 0) || (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
             .map((it) => {
             const lockedIt = (ITEM_RANK[it] ?? 0) > myStage;
@@ -2949,7 +3038,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })}
-          {my && (() => {
+          {bsec("bestand") && my && (() => {
             const at = AUSBAU[lang], paid = purchases.filter((p) => p.seed_id === my.id).map((p) => p.item);
             return (
               <div key="ausbau" className="rounded-md border border-brass/60 bg-brass/10 p-2">
@@ -2986,7 +3075,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && (() => {
+          {bsec("projekte") && my && (() => {
             const ft = FOUNTAIN[lang], locked = myStage < FOUNTAIN_RANK;
             const paid = purchases.filter((p) => p.seed_id === my.id && isFountain(p.item)).map((p) => p.item);
             const next = nextFountainStep(paid), chain = fountainChain(my), total = FOUNTAIN_STEPS.reduce((a, k) => a + FOUNTAIN_PRICE[k], 0);
@@ -3014,7 +3103,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && res?.active && (() => {
+          {bsec("projekte") && my && res?.active && (() => {
             // Gemeindebauten (P2 + P3a): only where resources run (lab); one site at a time, effects from the marker on;
             // a later stage opens from its rank once the previous stage stands (civicLock ↔ DB civic_open)
             const ct = CIVIC_T[lang], locked = myStage < CIVIC_MIN_RANK, waage = waageFactor(my, now);
@@ -3094,12 +3183,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && res?.active && stift?.active && (
+          {bsec("projekte") && my && res?.active && stift?.active && (
             // Stiftungen (P4): only where the switch is set (nowhere yet); one card per Bau, every lock with its amount or date
             <StiftungCard key="stift" lang={lang} stift={stift} stageName={(item) => (isCivicStage(item) ? CIVIC_T[lang].stages[item][0] : item)} taler={t.taler} cash={cash}
               pending={!!res.pending} onOpen={(bau) => void stiftOpenNow(bau)} onDeposit={(bau, n, amount) => void stiftPay(bau, n, amount)} onClose={(bau, max) => void stiftCloseNow(bau, max)} />
           )}
-          {my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
             <div key={`lock-${key}`} className="rounded-md border border-brass/40 bg-brass/5 p-2 opacity-60">
               <div className="flex items-center gap-2">
                 {spriteUrl(MONUMENT_DEFS[key].kind) && <img src={spriteUrl(MONUMENT_DEFS[key].kind)} alt="" loading="lazy" className="h-12 w-10 shrink-0 object-contain grayscale" />}
@@ -3110,7 +3199,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
             </div>
           ))}
-          {my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
             const steps = monumentSteps(key), mt = t.monuments[key]!;
             const paid = purchases.filter((p) => p.seed_id === my.id && steps.includes(p.item));
             const next = nextMonumentStep(paid.map((p) => p.item), key);
@@ -3253,7 +3342,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         );
       })()}
-      {tab === "signs" && my && (() => {
+      {(tab === "signs" || (ui2 && tab === "towns" && wtab === "handel")) && my && (() => {
         const mine = (o: Seed) => signs.find((x) => x.seed_id === my.id && x.target_id === o.id);
         const placed = nbs.filter((o) => mine(o)), open = nbs.filter((o) => !mine(o));
         const form = (o: Seed) => (
@@ -3342,7 +3431,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             : <Button type="submit" size="sm" className="w-full" disabled={!form.name.trim() || !form.owner.trim() || !form.gender}>{t.plant}</Button>}
         </form>
       ))}
-      {tab === "build" && my && (() => {
+      {(ui2 ? tab === "towns" && wtab === "handel" : tab === "build") && my && (() => {
         const g = (xs: string[]) => xs.map((x) => t.trade.goods[x] ?? x).join(", ");
         const prof = tradeProfile(my, now), parts = tradePartners(my, seeds, now), hints = tradeHints(my, seeds, now);
         return (
@@ -3387,7 +3476,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         );
       })()}
-      {tab === "towns" && (() => {
+      {tab === "towns" && (!ui2 || !my || wtab === "orte") && (() => {
         const nw = clock(), lk = links(seeds), rb = my ? roadBuilding(my, nw, seeds) : null;
         const rows: RegisterRow[] = seeds.map((s) => { const tc = townsCache.current.get(s.id), mine = !!my && s.id === my.id;
           const road = !!my && !mine && lk.some((l) => nw >= l.since && ((l.a.id === my.id && l.b.id === s.id) || (l.b.id === my.id && l.a.id === s.id)));
@@ -3458,7 +3547,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   return (
 
 
-    <div className={`relative h-[100dvh] w-full overflow-hidden bg-background ${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
+    <div className={`relative h-[100dvh] w-full overflow-hidden bg-background ${ui2 ? "ui2-on " : ""}${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
       {visitNote && (
         <div data-walk role="status" className="pointer-events-auto absolute inset-x-0 top-[22%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-4 text-center font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setVisitNote(null)}>
           <div className="text-2xl" aria-hidden>🪙</div>
@@ -3715,7 +3804,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           gets tight the least important parts drop out one by one — big attribute bars, chest limit, date, daily tax,
           resident count — instead of wrapping into several lines or squeezing the village name and the buttons. */}
       <div ref={barRef} className="@container pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
-        <Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5 @max-[30rem]:flex-wrap @max-[30rem]:gap-y-0.5">
+        {!ui2 && (<Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5 @max-[30rem]:flex-wrap @max-[30rem]:gap-y-0.5">
           {my && <CharacterBadge seed={my} lang={lang} />}
           {/* F2: on a phone-wide bar the fixed parts (chest, wood, stone, bars, four buttons) alone fill the row and left the
               name one letter. Below 30rem the name takes the first row to itself and the rest wraps below it. */}
@@ -3800,7 +3889,23 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <Settings className="h-4 w-4" />
             </button>
           </div>
-        </Panel>
+        </Panel>)}
+        {ui2 && (
+          <TopBar
+            guest={!my} title={my ? my.name : "Samenland"} crest={my ? <CharacterShield seed={my} /> : undefined}
+            sub={my ? `${t.stages[myRank] ?? ""} · ${TOWN_CHARACTER[lang].names[wayOf(my)]}` : t.taglineShort}
+            progress={my ? rankProg : null} progressLabel={my && t.stages[myRank + 1] ? OUTLOOK[lang].next(t.stages[myRank + 1]!) : ""}
+            chest={my ? (() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
+            resources={my ? <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} /> : undefined}
+            warn={my && care ? { label: UI2[lang].stalled, onClick: () => { setTab(null); setArea("dorf"); } } : undefined}
+            date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
+            onIdentity={() => { setTab(null); setArea(area === "dorf" ? null : "dorf"); }} identityLabel={UI2[lang].openDorf}
+            onSignIn={() => setAuthOpen(true)} signIn={t.signIn}
+            extra={my && weddingJoy(my, now) ? <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} /> : undefined}
+            onHelp={() => setGuideOpen(true)} help={t.guide.menu}
+            onSettings={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} settings={t.hud.settings} settingsOpen={settings}
+          />
+        )}
         {deskOpen && isAdmin && realm === "lab" && <LabDesk lang={lang} onChange={() => tick((n) => n + 1)} onClose={() => setDeskOpen(false)} onTrigger={labTrigger} />}
         {settings && <div className="fixed inset-0 -z-10" aria-hidden onClick={() => setSettings(false)} />}
         {settings && (
@@ -3810,6 +3915,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <span className="font-display text-sm text-foreground">{t.hud.settings}</span>
               <button type="button" data-testid="settings-close" aria-label={t.hud.close} title={t.hud.close} onClick={() => setSettings(false)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
             </div>
+            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.spiel}</div>}
+            {ui2 && (<>
+              <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound} onClick={toggleSound}>{sound ? t.soundOff : t.soundOn}</Button>
+              <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound && music} disabled={!sound} onClick={toggleMusic}>{!sound ? MUSIC[lang].muted : music ? MUSIC[lang].off : MUSIC[lang].on}</Button>
+              <Button size="sm" variant="secondary" className="w-full max-md:hidden" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>{fs ? t.exitFullscreen : t.fullscreen}</Button>
+            </>)}
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               {t.hud.language}
               <select value={lang} aria-label={t.hud.language} onChange={(e) => switchLang(e.target.value as Lang)}
@@ -3844,17 +3955,39 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 ✉ {t.guide.notify.label}
               </label>
             )}
-            <Button asChild size="sm" variant="secondary" className="w-full"><a href={UKRAINE_URL[lang]} target="_blank" rel="noopener noreferrer" onClick={() => setSettings(false)}>🇺🇦 {SUPPORT[lang].ukraine}</a></Button>
-            <Button size="sm" variant="secondary" className="w-full" onClick={() => { setSettings(false); if (userId) setSupportOpen(true); else setAuthOpen(true); }}>🌱 {SUPPORT[lang].button}</Button>
-            {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setInviteOpen(true); setSettings(false); }}>✉ {t.invite.button}</Button>}
-            {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={openRename}>✎ {RENAME[lang].change}</Button>}
-            {userId && home && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setQuitOpen(true); setSettings(false); }}>{t.quit.button}</button>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("pw"); setSettings(false); }}>🔑 {t.account.changePw}</Button>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("mail"); setSettings(false); }}>✉ {t.account.changeMail}</Button>}
-            {userId && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setDelOpen(true); setSettings(false); }}>{t.delAcc.button}</button>}
-            {userId ? <Button size="sm" variant="secondary" className="w-full" onClick={() => { supabase.auth.signOut(); setSettings(false); }}>{t.signOut}</Button>
-              : <Button size="sm" className="w-full" onClick={() => { setAuthOpen(true); setSettings(false); }}>{t.signIn}</Button>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setBugOpen(true); setSettings(false); }}>📜 {BUGS[lang].button}</Button>}
+            {(() => {
+              // the same entries in both interfaces; UI 2 only groups them (Dorf, Konto, Hilfe und Unterstützen, Gefahrenzone)
+              const head = (k: keyof (typeof UI2)["de"]["set"]) => <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set[k]}</div>;
+              const support = (<>
+                <Button asChild size="sm" variant="secondary" className="w-full"><a href={UKRAINE_URL[lang]} target="_blank" rel="noopener noreferrer" onClick={() => setSettings(false)}>🇺🇦 {SUPPORT[lang].ukraine}</a></Button>
+                <Button size="sm" variant="secondary" className="w-full" onClick={() => { setSettings(false); if (userId) setSupportOpen(true); else setAuthOpen(true); }}>🌱 {SUPPORT[lang].button}</Button>
+              </>);
+              const dorf = (<>
+                {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setInviteOpen(true); setSettings(false); }}>✉ {t.invite.button}</Button>}
+                {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={openRename}>✎ {RENAME[lang].change}</Button>}
+              </>);
+              const quit = userId && home && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setQuitOpen(true); setSettings(false); }}>{t.quit.button}</button>;
+              const konto = (<>
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("pw"); setSettings(false); }}>🔑 {t.account.changePw}</Button>}
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("mail"); setSettings(false); }}>✉ {t.account.changeMail}</Button>}
+              </>);
+              const del = userId && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setDelOpen(true); setSettings(false); }}>{t.delAcc.button}</button>;
+              const sign = (<>
+                {userId ? <Button size="sm" variant="secondary" className="w-full" onClick={() => { supabase.auth.signOut(); setSettings(false); }}>{t.signOut}</Button>
+                : <Button size="sm" className="w-full" onClick={() => { setAuthOpen(true); setSettings(false); }}>{t.signIn}</Button>}
+              </>);
+              const help = (<>
+                {isAdmin && <Button size="sm" variant="secondary" className="w-full" onClick={() => { const on = !ui2; writeUi2(on); setUi2(on); if (on) ensureUi2Fonts(); setArea(null); setSettings(false); }}>{UI2[lang].adminSwitch}{ui2 ? " ✓" : ""}</Button>}
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setBugOpen(true); setSettings(false); }}>📜 {BUGS[lang].button}</Button>}
+              </>);
+              if (!ui2) return <>{support}{dorf}{quit}{konto}{del}{sign}{help}</>;
+              return (<>
+                {userId && home && head("dorf")}{dorf}
+                {head("konto")}{konto}{sign}
+                {head("hilfe")}{support}{help}
+                {userId && head("gefahr")}{quit}{del}
+              </>);
+            })()}
             <div className="flex flex-wrap justify-center gap-x-2 gap-y-1 border-t border-border/60 pt-2 text-[10px] uppercase tracking-wider text-muted-foreground">
               <a href="https://lovable.dev/invite/LN0I260" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">♥ {t.imprint.built}</a>
               <button type="button" onClick={() => { setThanks(true); setImprint(false); setSettings(false); }} className="uppercase hover:text-foreground">{THANKS[lang].title}</button>
@@ -3865,7 +3998,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>
 
       {/* build rail: left on desktop, bottom on phones */}
-      <div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[var(--dock-bottom)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[max(0.75rem,env(safe-area-inset-left))] rtl:md:left-auto rtl:md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[var(--bar-h,6rem)]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+      {!ui2 && (<div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[var(--dock-bottom)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[max(0.75rem,env(safe-area-inset-left))] rtl:md:left-auto rtl:md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[var(--bar-h,6rem)]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
         <Panel className="md:max-h-[calc(100dvh-var(--bar-h,6rem)-2.5rem)] md:overflow-y-auto md:[scrollbar-width:none]" inner="!bg-wood !border-0 flex gap-1 p-1 md:flex-col">
           {tabs.map(({ k, icon: I, label }) => (
             <WoodButton key={k} label={label} active={tab === k} onClick={() => { setMoreOpen(false); pick(k); }} className={`h-11 flex-1 flex-col gap-0.5 md:flex md:h-14 md:w-14 [@media(min-width:768px)_and_(max-height:760px)]:md:h-11 [@media(min-width:768px)_and_(max-height:760px)]:md:mt-0 md:flex-none ${k === "rituals" || k === "signs" ? "max-md:hidden" : ""}`}>
@@ -3913,8 +4046,78 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             </Panel>
           </>
         )}
-      </div>
-      {tab && (
+      </div>)}
+      {ui2 && (
+        <Nav
+          active={area === "dorf" || tab === "rituals" ? "dorf" : tab === "build" || tab === "plant" ? "bauen" : tab === "towns" || tab === "signs" ? "welt" : tavernOpen ? "taverne" : null}
+          labels={{ dorf: UI2[lang].dorf, bauen: my ? t.hud.build : t.hud.plant, welt: UI2[lang].welt, taverne: t.tavern.menu }}
+          dots={{ taverne: chatUnread > 0 }}
+          style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}
+          onPick={(a) => {
+            setMoreOpen(false);
+            if (a === "dorf" && my) { setTab(null); setArea(area === "dorf" ? null : "dorf"); return; }
+            setArea(null);
+            if (a === "dorf" || a === "bauen") pick(my ? "build" : "plant");
+            else if (a === "welt") pick("towns");
+            else if (userId) setTavernOpen(true);
+            else setAuthOpen(true);
+          }}
+        />
+      )}
+      {ui2 && area === "dorf" && my && at && !larderOpen && (/* the larder takes the window's place while it is open, it does not lie on top of it */
+        <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+          <div data-testid="sheet-catcher-dorf" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setArea(null)} />
+          <DorfPanel swipe={sheetSwipe(() => setArea(null))}
+            lang={lang} name={my.name} stages={t.stages} rank={myRank} rankHint={rankHint}
+            bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
+            stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
+            attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
+            residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            larder={{ label: t.goods.larder, onClick: () => setLarderOpen(true) }}
+            tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
+            closeLabel={t.hud.close} onClose={() => setArea(null)}
+          />
+        </div>
+      )}
+      {tab && ui2 && (
+        <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+          {/* until Bauen and Welt have their own UI 2 views, the existing drawer content is shown inside the new window */}
+          <div data-testid="sheet-catcher-ui2" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setTab(null)} />
+          <Panel2 key={tab} swipe={sheetSwipe(() => setTab(null))} title={tab === "towns" ? UI2[lang].welt : tab === "rituals" ? UI2[lang].dorf : tabs.find((x) => x.k === tab)?.label ?? ""} width={my && (tab === "build" || tab === "towns" || tab === "rituals") ? 900 : 560 /* one width per area: a tab changes the content, not the window */} onClose={() => setTab(null)} closeLabel={t.hud.close}
+            tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: k === "bestand" ? UI2[lang].bauten : UI2[lang].bt[k] }))} active={btab} onPick={setBtab} />
+              : tab === "towns" && my ? <Tabs2 items={(["uebersicht", "orte", "handel", "gipfel", "hof"] as const).map((k) => ({ k, label: UI2[lang].wt[k] }))} active={wtab} onPick={setWtab} />
+              : tab === "rituals" && my ? <Tabs2 items={dorfTabs()} active={"heute" as DTab} onPick={dorfTab} /> : undefined}>
+            {tab === "build" && my && btab === "baubar" && <BuildList entries={buildEntries().filter((x) => x.state !== "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneBuildable} />}
+            {tab === "build" && my && btab === "spaeter" && <BuildList entries={buildEntries().filter((x) => x.state === "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneLater} />}
+            {tab === "build" && my && btab === "bestand" && stockView}
+            {tab === "towns" && my && wtab === "uebersicht" && (() => {
+              const mine = wonderRows.current.filter((r) => r.seed_id === my.id).length, o = openTaskOf(princelyRows.current, my.id), fav = favourOf(princelyRows.current, my.id);
+              const go = (k: WTab) => () => setWtab(k), U = UI2[lang];
+              return <WorldOverview cards={[
+                { k: "orte", title: U.wt.orte, line: U.places(seeds.length), open: U.open, onOpen: go("orte") },
+                { k: "handel", title: U.wt.handel, line: U.roads(nbs.length), open: U.open, onOpen: go("handel") },
+                { k: "gipfel", title: U.wt.gipfel, line: U.gCount(mine, wonders().length), open: U.open, onOpen: go("gipfel") },
+                { k: "hof", title: U.wt.hof, line: o ? ((o.task !== "court" ? edictText(lang, o.step) : null) ?? PRINCELY[lang].task[o.task as PrincelyKind] ?? "") : U.hNone, sub: U.hCount(o ? o.step : fav, PRINCELY_COUNT), open: U.open, onOpen: go("hof") },
+              ]} />;
+            })()}
+            {tab === "towns" && my && wtab === "gipfel" && (() => {
+              const U = UI2[lang], names = t.wonder.names as Record<string, string>, total = wonders().length;
+              // only the village's own rows, and of a site only its kind — never its place (the row's site key holds coordinates)
+              const found = wonderRows.current.filter((r) => r.seed_id === my.id).sort((a2, b2) => a2.created_at.localeCompare(b2.created_at))
+                .map((r) => ({ id: r.id, name: names[r.site.split(":")[0] ?? ""] ?? "", when: U.gWhen(new Date(r.created_at).toLocaleDateString(LOCALE[lang])), first: r.first, reward: t.taler(r.reward) }));
+              return <Gipfelbuch found={found} total={total} text={{ count: U.gCount(found.length, total), rest: U.gRest(Math.max(0, total - found.length)), none: U.gNone, yours: U.gYours, first: U.gFirst }} />;
+            })()}
+            {tab === "towns" && my && wtab === "hof" && (() => {
+              const U = UI2[lang], rows = princelyRows.current.filter((r) => r.seed_id === my.id);
+              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)) });
+              const o = rows.find((r) => !r.done_at);
+              return <Hof open={o ? line(o) : null} done={rows.filter((r) => r.done_at).sort((a2, b2) => b2.step - a2.step).map(line)} total={PRINCELY_COUNT} text={{ now: U.hNow, none: U.hNone, past: U.hPast, count: U.hCount, fulfilled: U.hDone }} />;
+            })()}
+            <div className="u-legacy">{drawer}</div>
+          </Panel2>
+        </div>
+      )}
+      {tab && !ui2 && (
         <div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[calc(var(--dock-bottom)+4.5rem)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[calc(max(0.75rem,env(safe-area-inset-left))+5rem)] rtl:md:left-auto rtl:md:right-[calc(max(0.75rem,env(safe-area-inset-right))+5rem)] md:top-[var(--bar-h,6rem)] md:w-72" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           {/* F3: the tap catcher covers the map only — not the top bar and not the bottom rail, so a tap on another
               navigation target reaches it at once instead of merely closing this sheet */}
@@ -3931,7 +4134,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </div>
       )}
       {/* minimap + zoom */}
-      <div className="pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block">
+      <div className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block${ui2 ? ` ui2-lift${tab || area ? " ui2-sheet" : ""}` : ""}`}>
         <Panel inner="p-1.5">
           <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} onJump={(x, y) => focus(x, y)} /></div>
           <div className="mt-1.5 flex gap-1">
@@ -3976,7 +4179,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         );
       })()}
       {larderOpen && larder && (
-        <Parchment title={t.goods.larder} later={t.close} onLater={() => setLarderOpen(false)}>
+        <Dock value={dock({ width: 900 })}><Parchment title={t.goods.larder} later={t.close} onLater={() => setLarderOpen(false)}>
           {at && <div className="mb-3 grid grid-cols-3 gap-3">{(["food", "health", "wealth"] as const).map((k) => (
             <div key={k} className="text-xs"><div className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span className="tabular-nums">{at[k]}</span></div>
               <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></div></div>
@@ -4001,7 +4204,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               );
             })()}
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {econNotice && !introOpen && !feast && (() => {
         const et = ECONOMY[lang], rm = seeds.find((x) => x.id === mine)?.realm ?? realm;
@@ -4044,7 +4247,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
       {(dupOf || renameOpen) && mySeed && (
-        <Parchment title={dupOf ? RENAME[lang].title : RENAME[lang].manualTitle} later={dupOf ? RENAME[lang].later : t.cancel} onLater={dupOf ? skipRename : closeRename}>
+        <Dock value={dupOf ? null : dock()}><Parchment title={dupOf ? RENAME[lang].title : RENAME[lang].manualTitle} later={dupOf ? RENAME[lang].later : t.cancel} onLater={dupOf ? skipRename : closeRename}>
           <div className="space-y-3 text-center text-ink">
             <p>{dupOf ? RENAME[lang].body(mySeed.name) : RENAME[lang].manualBody}</p>
             {renameDays > 0 && <p className="text-sm text-ink/70">{RENAME[lang].cooldown(renameDays)}</p>}
@@ -4055,33 +4258,33 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             {renameErr && <p className="text-sm text-destructive">{renameErr}</p>}
             <Button disabled={renameBusy || renameDays > 0} onClick={() => void saveRename()}>{RENAME[lang].save}</Button>
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {imprint && (
-        <Parchment title={t.imprint.title} later={t.close} onLater={() => setImprint(false)}>
+        <Dock value={dock()}><Parchment title={t.imprint.title} later={t.close} onLater={() => setImprint(false)}>
           <div className="space-y-3 text-center text-ink">
             <div>Stephan Dörner<br />Bornholmer Str. 89<br />10439 Berlin</div>
             <div>{t.imprint.contact}: <a href="mailto:stephan.doerner@posteo.de" className="underline decoration-ink/30 underline-offset-2">stephan.doerner@posteo.de</a></div>
             <p className="text-sm italic text-ink/80">{t.imprint.note}</p>
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {supportOpen && (
-        <Parchment title={SUPPORT[lang].title} later={t.cancel} onLater={() => { setSupportOpen(false); void loadSupport(); }}>
+        <Dock value={dock()}><Parchment title={SUPPORT[lang].title} later={t.cancel} onLater={() => { setSupportOpen(false); void loadSupport(); }}>
           <SupportBox lang={lang} seedId={home?.id ?? null} owned={home ? support.get(home.id) ?? new Set() : new Set()} signedIn={!!userId} hasDog={!!home && (support.get(home.id)?.has("dog") || (home.name === "Roggenfeld" && /id-preview|localhost|lovableproject/.test(location.hostname)))} dogName={home ? dogNames.get(home.id) ?? "" : ""} onDogName={async (n) => { if (!home) return false; const { error } = await supabase.from("village_dogs").upsert({ seed_id: home.id, name: n, updated_at: new Date().toISOString() }); if (!error) setDogNames((m) => new Map(m).set(home.id, n)); return !error; }} />
-        </Parchment>
+        </Parchment></Dock>
       )}
       {bugOpen && userId && (
-        <Parchment title={BUGS[lang].button} later={t.cancel} onLater={() => setBugOpen(false)}>
+        <Dock value={dock()}><Parchment title={BUGS[lang].button} later={t.cancel} onLater={() => setBugOpen(false)}>
           <BugReport lang={lang} userId={userId} context={{ realm, lang, town: home?.name ?? null, url: typeof location !== "undefined" ? location.href : "", ua: typeof navigator !== "undefined" ? navigator.userAgent : "", screen: typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}` : "" }} onClose={() => setBugOpen(false)} />
-        </Parchment>
+        </Parchment></Dock>
       )}
       {inviteOpen && home && (() => {
         const ok = clock() - Date.parse(home.created_at) >= 24 * 3600e3 && !!inviteCode;
         const link = inviteCode ? `https://samenland.app/?ref=${inviteCode}` : "";
         const n = claims.filter((c) => c.seed_id === home.id && c.quest.startsWith("ref:")).length;
         return (
-          <Parchment image={ART["surveyor"]} title={t.invite.title} later={t.cancel} onLater={() => setInviteOpen(false)}>
+          <Dock value={dock()}><Parchment image={ART["surveyor"]} title={t.invite.title} later={t.cancel} onLater={() => setInviteOpen(false)}>
             {ok ? (<>
               <p className="mt-2 text-center text-sm leading-snug">{t.invite.body}</p>
               <Input className="mt-3 text-xs" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
@@ -4112,7 +4315,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               })()}
               {n > 0 && <p className="mt-2 text-center text-xs text-muted-foreground">{t.invite.count(n)}</p>}
             </>) : <p className="mt-2 text-center text-sm">{t.invite.locked}</p>}
-          </Parchment>
+          </Parchment></Dock>
         );
       })()}
       {quitOpen && home && (
@@ -4162,17 +4365,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {charterOpen && my && <CharterDialog t={t} my={my} now={now} pick={charterPick} setPick={setCharterPick} later={later} seal={sealCharter} />}
 
       {profile && (
-        <TownProfile t={t} lang={lang} town={seeds.find((x) => x.id === profile.id) ?? profile} me={my ?? null} seeds={seeds} now={clock()} seenDays={seenDays[profile.id] ?? null} onClose={() => setProfile(null)} onLook={() => { glideTo(profile.x, profile.y, LOOK_TOWN); setProfile(null); }} />
+        <Dock value={dock()}><TownProfile t={t} lang={lang} town={seeds.find((x) => x.id === profile.id) ?? profile} me={my ?? null} seeds={seeds} now={clock()} seenDays={seenDays[profile.id] ?? null} onClose={() => setProfile(null)} onLook={() => { glideTo(profile.x, profile.y, LOOK_TOWN); setProfile(null); }} /></Dock>
       )}
       {rollOpen && my && myTown && (
-        <VillageRoll t={t} lang={lang} town={myTown} hue={my.hue} character={<><CharacterDetails seed={my} lang={lang} /><div className="mt-2"><Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} /></div>{guestbook}</>} onClose={() => setRollOpen(false)} onPick={(p) => {
+        <Dock value={dock({ dorf: "leute" })}><VillageRoll t={t} lang={lang} town={myTown} hue={my.hue} character={<><CharacterDetails seed={my} lang={lang} /><div className="mt-2"><Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} /></div>{guestbook}</>} onClose={() => setRollOpen(false)} onPick={(p) => {
           setRollOpen(false);
           const z = lookPerson(p);
           setMsg(z.visible ? null : `${p.first} ${z.act === "sleep" || z.act === "home" || z.act === "sick" ? t.roll.home : t.roll.inside}`);
-        }} />
+        }} /></Dock>
       )}
       {labOpen && <FigureLab onClose={() => setLabOpen(false)} />}
-      <Tavern t={t} open={tavernOpen} onClose={() => { setTavernOpen(false); setDmPeer(null); }} peer={dmPeer} userId={userId} my={my} seeds={seeds} realm={realm} lang={lang} onUnread={setChatUnread} />
+      <Tavern t={t} open={tavernOpen} onClose={() => { setTavernOpen(false); setDmPeer(null); }} peer={dmPeer} userId={userId} my={my} seeds={seeds} realm={realm} lang={lang} onUnread={setChatUnread} overview={ui2} pickText={UI2[lang].tavPick} />
       {waitDone && !waitShut && !anyOpen && !decision.open && !menuOpen && (
         <div className="pointer-events-none absolute inset-x-2 z-20 flex justify-center" style={{ top: barH + 56 }}>
           <Panel className="w-full max-w-md" inner="relative p-3 text-center">
@@ -4185,8 +4388,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </Panel>
         </div>
       )}
-      {welcome && !my && !guideOpen && (
-        <div className="pointer-events-none absolute inset-x-2 top-20 z-30 flex justify-center md:top-24">
+      {welcome && !my && !guideOpen && !(ui2 && (tab || settings)) && (
+        <div className={`pointer-events-none absolute inset-x-2 z-30 flex justify-center ${ui2 ? "" : "top-20 md:top-24"}`} style={ui2 ? { top: barH + 8 } : undefined}>{/* UI 2: below the bar however tall it is, and out of the way of an open window */}
           <Panel className="w-full max-w-md" inner="relative p-3 text-center">
             <button type="button" aria-label={t.hud.close} onClick={() => setWelcome(false)} className="pointer-events-auto absolute right-0 top-0 p-2.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
             <p className="px-4 font-display text-lg leading-snug text-wood">{t.guide.welcome.pitch}</p>
@@ -4212,8 +4415,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <ol className="list-decimal space-y-1 ps-5 text-sm">
             {firstRules(book, (my ?? home)?.mayor_gender).map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
+          {ui2 && (
+            <nav aria-label={UI2[lang].chapters} className="mt-3 flex flex-wrap gap-1.5">
+              {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
+                <button key={h} type="button" className="hit relative rounded border border-ink/25 px-2 py-1 text-xs text-ink hover:bg-ink/10" onClick={() => document.getElementById(`guide-ch-${ci}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{h}</button>
+              ))}
+            </nav>
+          )}
           {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
-            <section key={h} className="mt-4">
+            <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
                 {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler([800, CHEST_CAP.chest2, CHEST_CAP.chest3, CHEST_CAP.chest4][i]!)}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}
@@ -4228,7 +4438,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
 
-      {heraldBtn && my && (
+      {heraldBtn && my && !(ui2 && (tab || area)) && (/* UI 2: not on top of an open window */
         <div className="absolute inset-x-0 z-30 max-md:mt-12 flex justify-center pointer-events-none" style={{ top: barH + 8 }}>
           <WoodButton label={HERALD[lang].button} onClick={() => { const hs = heraldSpots.get(my.id); if (hs) { cam.current.x = hs.x; cam.current.y = hs.y - 6; } openHerald(); }} className="pointer-events-auto h-10 px-3 animate-in fade-in"><span className="text-sm font-semibold">📜 {HERALD[lang].button}</span></WoodButton>
         </div>
@@ -4382,7 +4592,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
       {chronOpen && chron && my && (
-        <Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
+        <Dock value={chron.manual ? dock({ dorf: "chronik" }) : null}><Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
           {!chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.away(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.recent(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {!chron.manual && <p className="mt-3 text-center font-display text-xl leading-snug text-ink">{scribe === undefined ? <span className="animate-pulse text-ink/60">{t.chron.writing}</span> : scribe ?? addr(t.chron.greet)}</p>}
@@ -4400,7 +4610,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               ))}
             </ul>
           )}
-        </Parchment>
+        </Parchment></Dock>
       )}
 
       {my && owner && !walk && saplingsOwed(my.decisions ?? [], plantings.filter((p) => p.seed_id === my.id)).length > 0 && (

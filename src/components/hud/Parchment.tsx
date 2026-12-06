@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Panel } from "@/components/ui2/primitives";
 import { X } from "lucide-react";
 import { useEscapeLayer } from "@/components/escape-layers";
 
 /** Short haptic tick on phones that support it; silently ignored elsewhere. */
 export const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
+
+/** UI 2: a parchment rendered inside <Dock> becomes a docked window (beside the map, not modal) instead of a sheet in the
+ *  middle — for things one looks up (larder, town profile, villagers, chronicle, settings pages). `title`/`tabs` put it
+ *  under an area's own head, so a tab never opens a second window on top of the first. */
+export type DockValue = { barH: number; title?: string | undefined; sub?: string | undefined; tabs?: ReactNode | undefined; width?: number | undefined };
+const DockCtx = createContext<DockValue | null>(null);
+export function Dock({ value, children }: { value: DockValue | null; children: ReactNode }) { return <DockCtx.Provider value={value}>{children}</DockCtx.Provider>; }
 
 /** Illustrated parchment overlay for decisions (road, charter, encounters).
  *  On phones it rises from the bottom as a sheet within thumb reach and closes with a downward swipe. */
@@ -17,6 +25,20 @@ export function Parchment({ image, title, later, onLater, wide, action, children
   // soft fade + chevron while the parchment can be scrolled further down
   const checkMore = () => { const el = body.current; if (el) setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 8); };
   useEffect(() => { checkMore(); const el = body.current; if (!el) return; const ro = new ResizeObserver(checkMore); ro.observe(el); return () => ro.disconnect(); }, [children]);
+  const dock = useContext(DockCtx);
+  if (dock) return (
+    <div className="contents" style={{ "--bar-h": `${dock.barH + 8}px` } as CSSProperties}>
+      <div data-testid="sheet-catcher-dock" className="ui2 u-catch" style={{ top: dock.barH }} aria-hidden onClick={onLater} />
+      <Panel title={dock.title ?? title} sub={dock.sub} width={dock.width ?? 900} tabs={dock.tabs} onClose={onLater} closeLabel={later}>
+        <div className="u-legacy u-docked">
+          {dock.title && <h2 className="u-ct">{title}</h2>}
+          {children}
+          {/* a text button below only where there is a real choice; plain closing is the cross */}
+          {action && <div className="u-actions">{action}<button type="button" className="u-btn" data-kind="ghost" onClick={onLater}>{later}</button></div>}
+        </div>
+      </Panel>
+    </div>
+  );
   return (
     <div className="absolute inset-0 z-40 grid place-items-center bg-foreground/40 p-3 backdrop-blur-[1px] max-md:place-items-end max-md:p-0">
       <div ref={body} onScroll={checkMore}
