@@ -941,6 +941,43 @@ d("0195 Wächter für alle Kasseneingänge (vollständiges Schema, echtes Postgr
         )[0]!["reward"],
       ),
     ).toBe(80);
+    // the two control tables stay as they were: wedding_settle advances the settlement (insert, then the upsert's update),
+    // wedding_quarantine_release closes a quarantine — both as the trusted server
+    await raw(
+      sql,
+      (tx) =>
+        tx`insert into public.wedding_receipts (seed_id, wedding_index, occurred_at, dowry, is_grand, is_town, version, next_at)
+          values (${w.a.id}, 1, ${iso(w.t0 + 8 * D)}, 30, false, false, 1, ${iso(w.now + 5 * D)})`,
+    );
+    const settle = (through: number) =>
+      err(
+        asService(
+          sql,
+          (tx) =>
+            tx`select public.wedding_settle(${w.a.id}, ${tx.json([] as never)}, ${iso(through)})`,
+        ),
+      );
+    expect([await settle(w.now - 2 * D), await settle(w.now - D)]).toEqual(["ok", "ok"]);
+    expect(
+      await count(
+        sql,
+        "wedding_settlement",
+        `seed_id = '${w.a.id}' and settled_through = '${iso(w.now - D)}'`,
+      ),
+    ).toBe(1);
+    await sql`insert into public.wedding_quarantine (seed_id, reason) values (${w.a.id}, 'verify_failed')`;
+    expect(
+      await err(
+        asService(
+          sql,
+          (tx) =>
+            tx`select public.wedding_quarantine_release(${w.a.id}, 'Test: Freigabe unter den Wächtern von 0195')`,
+        ),
+      ),
+    ).toBe("ok");
+    expect(
+      await count(sql, "wedding_quarantine", `seed_id = '${w.a.id}' and released_at is not null`),
+    ).toBe(1);
     // abandon_village as the owner; a stranger cannot
     expect(await err(as(w.b, (tx) => tx`select public.abandon_village(${w.a.id})`))).not.toBe("ok");
     expect(await count(sql, "seeds", `id = '${w.a.id}'`)).toBe(1);

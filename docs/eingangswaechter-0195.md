@@ -78,10 +78,13 @@ SET NULL` läuft als UPDATE durch den Wächter. Er lässt genau den Übergang �
 
 ## 5. Schreib- und Löschpfade
 
-Im Schema des Repositorys ändern oder löschen in diesen Tabellen genau acht Funktionen: `abandon_village`,
-`purge_user_data`, `rename_seed`, `update_mayor`, `claim_visit`, `princely_audience`, `princely_swap`,
-`finance_orphan_cleanup`. Alle sind getestet (Tests P und K); die Tests halten die Liste fest und schlagen fehl, wenn eine
-Funktion dazukommt. Im Quelltext unter `src/` gibt es kein UPDATE oder DELETE auf diese Tabellen.
+Lovables Produktionsbefund vom 06.12.2026 nennt acht Funktionen mit UPDATE, DELETE oder UPSERT auf Kassen- oder
+Kontrolltabellen: `claim_visit`, `princely_audience`, `princely_swap`, `wedding_settle`, `wedding_quarantine_release`,
+`finance_orphan_cleanup`, `abandon_village`, `purge_user_data`. Das Schema des Repositorys zeigt dieselben acht und
+zusätzlich `rename_seed` und `update_mayor` (nur Anzeigefelder in `seeds`). `wedding_settle` schreibt `wedding_settlement`,
+`wedding_quarantine_release` schreibt `wedding_quarantine`; beide Tabellen berührt 0195 nicht. Alle zehn sind unter den
+Wächtern getestet (Tests P und K); die Tests halten die Listen der ändernden und löschenden Funktionen fest und schlagen
+fehl, wenn eine dazukommt. Im Quelltext unter `src/` gibt es kein UPDATE oder DELETE auf diese Tabellen.
 
 Produktion (laut Stephans Zusammenfassung der Prüfung durch Lovable vom 06.12.2026; der Bericht selbst lag beim Bauen
 nicht vor): dieselben vier Kaskaden; `princely_errand` schreibt nur in `princely_errands`; `claim_referral` ist
@@ -118,7 +121,7 @@ Tests im Repository: Vorbereitende Änderungen an diesen Tabellen in Testdatenba
 
 ## 8. Reihenfolge für die Produktion (nach Freigabe)
 
-1. `docs/sql/0195/01_zustand.sql` lesend: erwartet `davor`; „umgehung“ ohne Zeile; „widerspruch“: eine Zeile in
+1. `docs/sql/0195/01_zustand.sql` lesend: erwartet `davor`; „loeschweg“ zwei Zeilen mit `ja`; „umgehung“ ohne Zeile; „widerspruch“: eine Zeile in
    `tax_cutover`; Integrität neunmal 0. Ergebnis sichern.
 2. PR mergen – erst wenn der Lauf freigegeben ist; ab dem Merge steht 0195 aus.
 3. Lovable legt die Begleitmigration `SELECT 1;` an; 0195 muss die einzige ausstehende Migration sein.
@@ -143,7 +146,7 @@ Daten sind nicht betroffen.
 | T    | TRUNCATE auf jeder Tabelle, gemeinsam, mit CASCADE                                                                                                                                                                                                                                                             |
 | D    | Einzellöschung je Tabelle: scheitert am Ende und bei vorgezogener Prüfung; mit dem Dorf geht sie; `tax_cutover` nie; Dorf nur per Funktion                                                                                                                                                                     |
 | K    | vier Kaskaden: erstes Dorf, zweites Dorf, beide in einer Transaktion, je über `abandon_village` und `purge_user_data`; `finance_orphan_cleanup`; direktes Leeren scheitert                                                                                                                                     |
-| P    | die acht Funktionen laufen; Liste aller löschenden Funktionen                                                                                                                                                                                                                                                  |
+| P    | die zehn Funktionen laufen (acht laut Produktionsbefund, dazu `rename_seed`, `update_mayor`); Liste aller löschenden Funktionen                                                                                                                                                                                |
 | N3   | Wohlstand, Kalender und Kasse vergangener Zeitpunkte bleiben nach Buchungen jeder Art und zwei gelöschten Nachbarn gleich                                                                                                                                                                                      |
 | N6   | 13 Arten beschädigter Wächter einschließlich aufgeweichter Ausnahmen; Triggerfunktion geleert, ohne SECURITY DEFINER, anderer `search_path`, aufrufbar; `service_role` kann nichts abschalten; sechs Sitzungsvariablen wirkungslos; Umgehungsrollen gemeldet; der kontrollierte Weg der Migration funktioniert |
 | H    | die vier Hochzeitsfälle aus 0193 unter den Wächtern                                                                                                                                                                                                                                                            |

@@ -12,6 +12,10 @@
 -- Ergebnis 5 "integritaet": davor 9 Zeilen, danach 26 (dazu je Tabelle waechter_<tabelle> und waechter_umgehung);
 --                         alle fehler = 0.
 -- Ergebnis 6 "widerspruch": Zeilen, die den neuen Regeln schon heute widersprechen würden. Erwartet: überall 0.
+-- Ergebnis 7 "loeschweg": die Funktionen, die Dörfer löschen. 0195 nimmt anon, authenticated und service_role das Recht
+--                         DELETE auf seeds; die Funktionen löschen weiter, wenn sie SECURITY DEFINER sind und ihrem
+--                         Eigentümer die Tabelle gehört (oder er Superuser ist). Erwartet: zwei Zeilen, beide 'ja'.
+--                         Steht irgendwo 'PRÜFEN', 0195 NICHT einspielen: Dorfaufgabe oder Kontolöschung könnte danach scheitern.
 BEGIN TRANSACTION READ ONLY;
 
 WITH z AS (
@@ -65,3 +69,10 @@ SELECT 'widerspruch' AS art,
   (SELECT count(*) FROM public.tax_cutover) AS zeilen_tax_cutover_erwartet_1;
 
 ROLLBACK;
+
+SELECT 'loeschweg' AS art, p.oid::regprocedure AS funktion, pg_get_userbyid(p.proowner) AS eigentuemer, p.prosecdef AS security_definer,
+       CASE WHEN p.prosecdef AND (r.rolsuper OR p.proowner = (SELECT c.relowner FROM pg_class c WHERE c.oid = 'public.seeds'::regclass))
+            THEN 'ja' ELSE 'PRÜFEN' END AS loescht_nach_0195_weiter
+FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
+WHERE p.pronamespace = 'public'::regnamespace AND p.prosrc ~* 'delete\s+from\s+(only\s+)?(public\.)?seeds\M'
+ORDER BY 2;
