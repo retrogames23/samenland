@@ -147,6 +147,8 @@ import { paymentsEnvOrNull } from "@/lib/stripe";
 import { PRINCELY } from "@/game/lang/princely";
 import { FIRE_HIT } from "@/game/lang/fire-name";
 import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS } from "@/game/lang/edicts";
+import { VISIT_REACH, visitCounts, visitList } from "@/game/visit-reach";
+import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
 import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMet, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind } from "@/game/princely";
 import { courtPoses, courtCenter, atCourt, audienceHost, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
 import { BUGS } from "@/game/lang/bugs";
@@ -1550,7 +1552,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             else if (walkDriven) { driveMayor(me, tw, S.seeds, nw, 0, 0, dt / 1000); walkDriven = false; }
             const q = poseOf(me, tw, S.seeds, nw), [ix, iy] = iso(q.x, q.y), k = 1 - Math.exp(-dt / 220);
             if (now - strollSaved > 2000) { strollSaved = now; try { localStorage.setItem(STROLL_KEY, JSON.stringify({ sid: my.id, x: q.x, y: q.y, t: Date.now() })); } catch { /* storage full/blocked */ } }
-            for (const o of S.seeds) if (o.id !== my.id && !visitSeen.current.has(o.id) && Math.hypot(q.x - o.x, q.y - o.y) <= radiusOf((nw - Date.parse(o.created_at)) / 36e5)) { visitSeen.current.add(o.id); visitFn.current(o, my); }
+            // arrival: inside the village's circle by its plain age, or — close by — inside the circle it has really
+            // grown to (blessings and trade make a town larger than its age alone; the edge used to stay silent)
+            for (const o of S.seeds) { if (o.id === my.id) continue; const d = Math.hypot(q.x - o.x, q.y - o.y);
+              if (visitSeen.current.has(o.id)) { if (visitFar.current.has(o.id) && d > 45) { visitFar.current.delete(o.id); visitSeen.current.delete(o.id); } continue; }
+              if (d <= radiusOf((nw - Date.parse(o.created_at)) / 36e5) || (d <= 40 && d <= radiusOf(effAge(o, S.seeds, nw)))) { visitSeen.current.add(o.id); visitFn.current(o, my); } }
             for (const w of wonders()) if (!wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my); }
             { const near = atCourt(q.x, q.y); if (near !== courtNear.current) { courtNear.current = near; setNearCourt(near); } }
             { const ct = courtTask(my.id); const e = ct ? errandNear(worldHour(nw), nw, q.x, q.y, new Set(errandDone.current.filter((r) => r.task_id === ct.id).map((r) => r.errand))) : null; if (e !== errNear.current) { errNear.current = e; setNearErrand(e); } }
@@ -2056,6 +2062,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [fest, setFest] = useState<ChronEvent[]>([]);
   // mayor visits: the first walk into a neighbour town brings a welcome gift scaled by its size
   const visitSeen = useRef(new Set<string>());
+  const visitFar = useRef(new Set<string>()); // villages that answered "too far": asked again when the mayor comes back
   const repeatVisits = useRef<string[]>([]);
   const visitFn = useRef<(o: Seed, my: Seed) => void>(() => {});
   const [visitNote, setVisitNote] = useState<string | null>(null);
@@ -2142,7 +2149,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (fresh.length) { setClaims((c) => [...c, ...princelyClaims(fresh)]); jingle("coins"); }
     const open = openTaskOf(rows, seedId), last = [...rows].sort((a, b) => b.step - a.step)[0];
     const txt = (k: string) => (open && k === open.task && k !== "court" ? edictText(lang, open.step) : null) ?? P.task[k as PrincelyKind] ?? k;
-    setDecree(data === "done" ? P.done(last?.reward ?? 0) : data === "new" && open ? P.newTask(txt(open.task), open.reward) : data === "open" && open ? P.open(txt(open.task)) : data === "all" ? (knights.current.has(seedId) ? P.knighted : P.all) : P.rest);
+    const me = st.current.seeds.find((x) => x.id === seedId), reach = open?.task === "visit" && me ? ` ${reachLine(me)}` : "";
+    setDecree(data === "done" ? P.done(last?.reward ?? 0) : data === "new" && open ? P.newTask(txt(open.task), open.reward) + reach : data === "open" && open ? P.open(txt(open.task)) + reach : data === "all" ? (knights.current.has(seedId) ? P.knighted : P.all) : P.rest);
     if (data === "done" || data === "new") bumpHerald((n) => n + 1);
   };
   const swapDecree = async (seedId: string) => {
@@ -2189,10 +2197,20 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => { if (!walk) { courtGoal.current = null; courtNear.current = false; setNearCourt(false); setAudience(null); errNear.current = null; setNearErrand(null); } }, [walk]);
   useEffect(() => { if (!errandNote) return; const h = setTimeout(() => setErrandNote(null), 9000); return () => clearTimeout(h); }, [errandNote]);
   useEffect(() => { if (!visitNote) return; const h = setTimeout(() => setVisitNote(null), 9000); return () => clearTimeout(h); }, [visitNote]);
+  // the Prince's "visit" decree: players cannot see tile distances, so every place that shows the decree names the
+  // villages a visit counts in (visit-reach.ts)
+  const visitDecree = (sid: string) => openTaskOf(princelyRows.current, sid)?.task === "visit";
+  const reachLine = (my: Seed) => { const l = visitList(my, seeds); return l ? VISIT_REACH_TEXT[lang].inReach(l) : VISIT_REACH_TEXT[lang].none; };
   visitFn.current = (o, my) => {
     if (!owner || my.user_id !== userId) { visitSeen.current.delete(o.id); return; }
-    // claim_visit only pays within 200 tiles of the own village — say so instead of staying silent
-    if (Math.hypot(my.x - o.x, my.y - o.y) > 200) { setVisitNote(t.visit.far(o.name)); return; }
+    // claim_visit only books within VISIT_REACH tiles of the own village — say so instead of staying silent, and with
+    // an open "visit" decree say that it does not count and where a visit would; shown again on every arrival
+    if (Math.hypot(my.x - o.x, my.y - o.y) > VISIT_REACH) {
+      visitFar.current.add(o.id);
+      const l = visitDecree(my.id) ? visitList(my, st.current.seeds) : null;
+      setVisitNote(l === null ? t.visit.far(o.name) : l ? VISIT_REACH_TEXT[lang].far(o.name, l) : VISIT_REACH_TEXT[lang].farNone(o.name));
+      return;
+    }
     supabase.rpc("claim_visit", { _seed: my.id, _visited: o.id }).then(({ data, error }) => {
       if (error) return;
       if (!data) {
@@ -3478,9 +3496,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         const rows: RegisterRow[] = seeds.map((s) => { const tc = townsCache.current.get(s.id), mine = !!my && s.id === my.id;
           const road = !!my && !mine && lk.some((l) => nw >= l.since && ((l.a.id === my.id && l.b.id === s.id) || (l.b.id === my.id && l.a.id === s.id)));
           return { seed: s, ready: !!tc, rank: tc ? t.stages[tc.rank] ?? "" : "", way: TOWN_CHARACTER[lang].names[wayOf(s)], wayKey: wayOf(s), citizens: tc?.citizens ?? 0, homes: tc?.homes ?? 0, wares: tc?.wares ?? [],
-            link: road ? "road" : rb?.target === s.id ? "building" : null, rideMin: my && !mine ? Math.round(rideTime(my, s) / 60000) : null, dist: my ? Math.hypot(my.x - s.x, my.y - s.y) : null, mine, seenDays: seenDays[s.id] ?? null };
+            link: road ? "road" : rb?.target === s.id ? "building" : null, rideMin: my && !mine ? Math.round(rideTime(my, s) / 60000) : null, dist: my ? Math.hypot(my.x - s.x, my.y - s.y) : null, mine, seenDays: seenDays[s.id] ?? null, visit: !!my && visitDecree(my.id) && visitCounts(my, s) };
         });
-        return <IslandRegister lang={lang} island={ISLAND[realm] ?? ISLAND.europe} rows={rows} wayNames={TOWN_CHARACTER[lang].names as Record<string, string>}
+        return <IslandRegister lang={lang} island={ISLAND[realm] ?? ISLAND.europe} rows={rows} visitMark={VISIT_REACH_TEXT[lang].mark} wayNames={TOWN_CHARACTER[lang].names as Record<string, string>}
           onGo={(s) => { setTab(null); glideTo(s.x, s.y, LOOK_TOWN); }}
           details={(s) => { const tc = townsCache.current.get(s.id); if (!tc) return <span className="text-xs text-muted-foreground">…</span>; const rk = tc.rank; return (<>
               <button className="w-full rounded px-2 py-1 text-left hover:bg-accent" onClick={() => { setProfile(s); setTab(null); }}>
@@ -4107,7 +4125,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             })()}
             {tab === "towns" && my && wtab === "hof" && (() => {
               const U = UI2[lang], rows = princelyRows.current.filter((r) => r.seed_id === my.id);
-              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)) });
+              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)), hint: r.task === "visit" && !r.done_at ? reachLine(my) : undefined });
               const o = rows.find((r) => !r.done_at);
               return <Hof open={o ? line(o) : null} done={rows.filter((r) => r.done_at).sort((a2, b2) => b2.step - a2.step).map(line)} total={PRINCELY_COUNT} text={{ now: U.hNow, none: U.hNone, past: U.hPast, count: U.hCount, fulfilled: U.hDone }} />;
             })()}
@@ -4136,7 +4154,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {/* minimap + zoom */}
       <div className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block${ui2 ? ` ui2-lift${tab || area ? " ui2-sheet" : ""}` : ""}`}>
         <Panel inner="p-1.5">
-          <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} onJump={(x, y) => focus(x, y)} /></div>
+          <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} onJump={(x, y) => focus(x, y)} marks={my && visitDecree(my.id) ? new Set(seeds.filter((o) => visitCounts(my, o)).map((o) => o.id)) : undefined} /></div>
           <div className="mt-1.5 flex gap-1">
             <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.hud.zoomOut} onClick={() => zoomBy(1 / 1.6)}><Minus className="h-4 w-4" /></Button>
             <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.hud.zoomIn} onClick={() => zoomBy(1.6)}><Plus className="h-4 w-4" /></Button>
@@ -4504,6 +4522,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   <div className="font-display text-sm leading-tight">👑 {DECREE_HEAD[lang]} <span dir="ltr" className="text-xs opacity-60">· {o.step}/{PRINCELY_COUNT}</span></div>
                   {flavour && <div className="text-xs italic opacity-80">{flavour}</div>}
                   <div className="text-xs font-semibold">{P.task[k] ?? k}</div>
+                  {k === "visit" && <div data-testid="visit-reach" className="text-xs">{reachLine(my)}</div>}
                   {(() => {
                     const mineC = claims.filter((c) => c.seed_id === my.id);
                     const met = decreeMet(o.task, o.accepted_at, {

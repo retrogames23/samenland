@@ -43,11 +43,11 @@ export function Gipfelbuch({ found, total, text }: { found: { id: string; name: 
 }
 
 /** Welt › Fürstenhof: the open decree and the ones already fulfilled, in the game's own wording. */
-export function Hof({ open, done, total, text }: { open: { step: number; text: string; reward: string } | null; done: { step: number; text: string; reward: string }[]; total: number; text: { now: string; none: string; past: string; count: (a: number, b: number) => string; fulfilled: string } }) {
+export function Hof({ open, done, total, text }: { open: { step: number; text: string; reward: string; hint?: string | undefined } | null; done: { step: number; text: string; reward: string }[]; total: number; text: { now: string; none: string; past: string; count: (a: number, b: number) => string; fulfilled: string } }) {
   return (
     <>
       <Card title={text.now} action={<span className="u-pill">{text.count(open ? open.step : done.length, total)}</span>}>
-        {open ? (<><div style={{ fontWeight: 700 }}>{open.text}</div><div className="u-row" style={{ marginTop: 8 }}><span className="u-pill">{open.reward}</span></div></>) : <div className="u-mut">{text.none}</div>}
+        {open ? (<><div style={{ fontWeight: 700 }}>{open.text}</div>{open.hint && <div data-testid="visit-reach" className="u-mut" style={{ marginTop: 4 }}>{open.hint}</div>}<div className="u-row" style={{ marginTop: 8 }}><span className="u-pill">{open.reward}</span></div></>) : <div className="u-mut">{text.none}</div>}
         <div style={{ marginTop: 10 }}><Bar value={done.length} max={total} tone="blue" /></div>
       </Card>
       {done.length > 0 && (
