@@ -1,6 +1,8 @@
 # Migration 0191 – Dorfaufgaben laufen nacheinander
 
-Stand: 06.12.2026. Vorbereitet, NICHT eingespielt. Einspielen nur durch Lovable auf Stephans Freigabe.
+Stand: am 06.12.2026 über die Begleitmigration 0192 **in Produktion eingespielt und nachgeprüft**. Nicht erneut
+einspielen. Über eine Veröffentlichung der Anwendung sagt das nichts. Ablauf: `docs/lovable-datenbankmigrationen.md`.
+Der Text unten beschreibt die Migration so, wie sie vorbereitet wurde.
 
 ## Fehler im Bestand
 

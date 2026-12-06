@@ -1,7 +1,9 @@
 # Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (Migration 0189)
 
-Stand: vorbereitet, **nicht eingespielt und nicht veröffentlicht**. Einspielen und Veröffentlichen nur nach Stephans
-ausdrücklicher Freigabe.
+Stand: am 05.12.2026 zusammen mit 0188 über die Begleitmigration 0190 **in Produktion eingespielt und nachgeprüft**.
+Nicht erneut einspielen. Über eine Veröffentlichung der Anwendung sagt das nichts; sie ist ein eigener Schritt mit
+Stephans ausdrücklicher Freigabe. Ablauf: `docs/lovable-datenbankmigrationen.md`. Der Text unten beschreibt die
+Migration so, wie sie vorbereitet wurde.
 
 ## Der ursprüngliche Fehler
 
