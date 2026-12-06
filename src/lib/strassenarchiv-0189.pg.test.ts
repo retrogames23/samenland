@@ -16,7 +16,7 @@ import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
 import type { Seed } from "@/game/world";
-import { roadHours, roadDone } from "@/game/world";
+import { MAP, roadHours, roadDone } from "@/game/world";
 import { civicWealth } from "@/game/prosperity";
 import { weddingCalendar } from "@/game/weddings";
 import { planReceipts } from "@/game/wedding-receipts";
@@ -1230,9 +1230,9 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
   });
 
   // ================================================== D Bauzeit ==================================================
-  it("D1 build hours: SQL road_hours = TypeScript roadHours for every pair of map coordinates (0 … 511 in both directions)", async () => {
-    const rows = await sql`select dx, dy, public.road_hours(0, 0, dx, dy) h from generate_series(0, 511) dx, generate_series(0, 511) dy where dy >= dx`;
-    expect(rows.length).toBe(512 * 513 / 2);
+  it("D1 build hours: SQL road_hours = TypeScript roadHours for every pair of map coordinates (0 … MAP − 1 = 1023 in both directions, the bounds of seeds.x/y since migration 0197)", async () => {
+    const rows = await sql`select dx, dy, public.road_hours(0, 0, dx, dy) h from generate_series(0, ${MAP - 1}::integer) dx, generate_series(0, ${MAP - 1}::integer) dy where dy >= dx`;
+    expect(rows.length).toBe(MAP * (MAP + 1) / 2);
     let bad = 0;
     for (const r of rows) if (roadHours({ x: 0, y: 0 }, { x: r["dx"] as number, y: r["dy"] as number }) !== r["h"]) bad++;
     expect(bad).toBe(0);
@@ -1551,6 +1551,8 @@ d("0189 Migration: Bestand unverändert, Prüfung der Live-Definitionen, sichere
       const rows = await k.snapshot(tables);
 
       // the script's list of offsets where the former code (Math.round(Math.hypot(…) / 2)) differs from the uniform rule is the one this runtime computes
+      // (0 … 511 on purpose: the list is part of the applied check package of 0189 and stays as it ran. A road is at most 120 tiles long
+      //  (first_road_guard), so the further offsets of the 1024 map — 64 in all — can never be a road; D1 covers the whole map.)
       const former: string[] = [];
       for (let dx = 0; dx < 512; dx++) for (let dy = dx; dy < 512; dy++)
         if (Math.max(8, Math.round(Math.hypot(dx, dy) * 0.5)) !== roadHours({ x: 0, y: 0 }, { x: dx, y: dy })) former.push(`(${dx},${dy})`);

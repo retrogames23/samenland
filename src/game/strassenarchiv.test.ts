@@ -2,7 +2,7 @@
 // archived roads in the civic ledger (interval, cap, cache keys), the server world and the client's own roads.
 // The database side and the parity with SQL: src/lib/strassenarchiv-0189.pg.test.ts.
 import { describe, expect, it } from "vitest";
-import { ROAD_MIN, isqrt, roadDone, roadHours, roadKinetics, type Seed } from "./world";
+import { MAP, ROAD_MIN, isqrt, roadDone, roadHours, roadKinetics, type Seed } from "./world";
 import { civicRoadCounts, civicWealth, infraCount } from "./prosperity";
 import { dowryAt, weddingCalendar } from "./weddings";
 import { planReceipts, weddingReceiptRows } from "./wedding-receipts";
@@ -17,14 +17,21 @@ describe("0189 Bauzeit: whole-number hours", () => {
   /** half the distance rounded half up, at least ROAD_MIN — the exact reference in BigInt */
   const exact = (dx: number, dy: number) => {
     const d2 = BigInt(dx) * BigInt(dx) + BigInt(dy) * BigInt(dy);
-    let h = 0n;
-    while ((2n * h + 1n) * (2n * h + 1n) <= d2) h++;                    // h = round-half-up(√d2 / 2): the smallest h with (2h+1)² > d2
-    return Math.max(ROAD_MIN, Number(h));
+    // h = round-half-up(√d2 / 2): the smallest h with (2h+1)² > d2 — found by bisection (h < MAP: (2·MAP+1)² exceeds every d2 of the map)
+    let lo = 0n, hi = BigInt(MAP);
+    while (lo < hi) { const m = (lo + hi) / 2n; if ((2n * m + 1n) * (2n * m + 1n) <= d2) lo = m + 1n; else hi = m; }
+    return Math.max(ROAD_MIN, Number(lo));
   };
-  it("equals the exact value for every pair of map coordinates (0 … 511 in both directions)", () => {
-    let bad = 0;
-    for (let dx = 0; dx <= 511; dx++) for (let dy = dx; dy <= 511; dy++) if (roadHours({ x: 0, y: 0 }, { x: dx, y: dy }) !== exact(dx, dy)) bad++;
-    expect(bad).toBe(0);
+  it("the bisection of the reference is the plain search (the smallest h with (2h+1)² > d²)", () => {
+    const plain = (dx: number, dy: number) => { const d2 = BigInt(dx) * BigInt(dx) + BigInt(dy) * BigInt(dy); let h = 0n; while ((2n * h + 1n) * (2n * h + 1n) <= d2) h++; return Math.max(ROAD_MIN, Number(h)); };
+    for (let dx = 0; dx < MAP; dx += 37) for (let dy = dx; dy < MAP; dy += 41) expect(exact(dx, dy), `${dx},${dy}`).toBe(plain(dx, dy));
+    expect([exact(0, 0), exact(MAP - 1, MAP - 1), exact(0, MAP - 1)]).toEqual([plain(0, 0), plain(MAP - 1, MAP - 1), plain(0, MAP - 1)]);
+  });
+  it("equals the exact value for every pair of map coordinates (0 … MAP − 1 = 1023 in both directions, the bounds of seeds.x/y since migration 0197)", () => {
+    expect(MAP).toBe(1024);
+    let bad = 0, n = 0;
+    for (let dx = 0; dx < MAP; dx++) for (let dy = dx; dy < MAP; dy++) { n++; if (roadHours({ x: 0, y: 0 }, { x: dx, y: dy }) !== exact(dx, dy)) bad++; }
+    expect([n, bad]).toEqual([(MAP * (MAP + 1)) / 2, 0]);
   });
   it("the former trouble spots: half distances (the database rounded to even) and offsets where Math.hypot misses the whole number", () => {
     const h = (dx: number, dy: number) => roadHours({ x: 7, y: 9 }, { x: 7 + dx, y: 9 + dy });
