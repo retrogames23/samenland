@@ -82,6 +82,9 @@ const { loadEconomyInput, settleWeddings, calculateTreasury, bookedReceipts, act
   await import("./treasury.server");
 
 const TAG = "0192_hochzeit_archiv_vier_doerfer";
+/** The release note, worded by Stephan on 2026-12-06 — immutable once written. */
+const RELEASE_NOTE =
+  "Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.";
 const FOOD = "array['fisher','hunter','granary','dairy']";
 const SINCE = "timestamptz '2026-11-12 00:00:00+00'",
   SNAPSHOT = "timestamptz '2026-12-06 09:20:13.425081+00'";
@@ -520,9 +523,7 @@ d("Migration 0192 – vier historische Hochzeitsabweichungen", () => {
         const q =
           await sql`select released_at, release_note from public.wedding_quarantine where seed_id = ${p.id}`;
         expect(q.length, p.name).toBe(1);
-        expect(String(q[0]!["release_note"]), p.name).toMatch(
-          /^Migration 0192: belegte Archivzeile \d+ \[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} UTC, \+1 ms\)/,
-        );
+        expect(String(q[0]!["release_note"]), p.name).toBe(RELEASE_NOTE);
       }
       expect(await snapshot(sql, untouched)).toBe(keptBefore);
       expect(Number((await sql`select count(*) n from public.road_archive`)[0]!["n"])).toBe(4);

@@ -1,5 +1,6 @@
 -- Migration 0192: vier historische Hochzeitsabweichungen – je EINE belegte Archivzeile, danach Freigabe der Quarantäne.
--- EINE Anweisung (wie seit 0188). NICHT eingespielt und NICHT freigegeben, bis Stephan es ausdrücklich freigibt.
+-- EINE Anweisung (wie seit 0188). Fachlich freigegeben von Stephan am 06.12.2026; NICHT eingespielt – jeder Schritt in
+-- der Produktion bleibt Stephans ausdrückliche Entscheidung. Migration 0191 läuft getrennt davor.
 --
 -- Anlass: Vor Migration 0189 löschte die Aufgabe eines Dorfs auch die Straßenzeilen seiner Nachbarn. Vier Dörfer haben
 -- deshalb einen gebuchten Hochzeitsbeleg, dessen Mitgift sechs Mark über der heutigen Rechnung liegt, und stehen in der
@@ -34,6 +35,9 @@
 DO $samenland_0192_atomar$
 DECLARE
   food CONSTANT text[] := ARRAY['fisher','hunter','granary','dairy'];
+  -- Freigabebegründung (Wortlaut von Stephan, 06.12.2026). Sie steht danach unveränderlich in der Quarantänezeile und
+  -- ist zusammen mit der Archivzeile das Kennzeichen 'hier ist 0192 gelaufen'.
+  begruendung CONSTANT text := 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.';
   -- Zeitpunkt des Beweis-Snapshots und fester Beginn des Kassengangs (wie in village_balance)
   snapshot CONSTANT timestamptz := timestamptz '2026-12-06 09:20:13.425081+00';
   kasse_ab CONSTANT timestamptz := timestamptz '2026-11-12 00:00:00+00';
@@ -100,7 +104,7 @@ BEGIN
     -- nicht Sache dieser Migration: Sie tut nichts und meldet den Stand.
     IF archiv_genau = 1 AND EXISTS (
          SELECT 1 FROM public.wedding_quarantine q JOIN public.road_archive a ON a.seed_id = q.seed_id AND a.done_at = f.von AND a.ended_at = f.bis
-          WHERE q.seed_id = f.seed AND q.released_at IS NOT NULL AND q.release_note LIKE 'Migration 0192: belegte Archivzeile ' || a.id || ' [%') THEN
+          WHERE q.seed_id = f.seed AND q.released_at IS NOT NULL AND q.release_note = begruendung) THEN
       schon := schon + 1;
       RAISE NOTICE '0192: % ist bereits korrigiert (Archivzeile und Freigabe dieser Migration vorhanden; jetzt: Archivzeilen %, aktive Quarantänen %, Belege gegen Kalender abweichend %) – nichts zu tun',
         f.dorf, archiv, q_aktiv, abw;
@@ -150,9 +154,7 @@ BEGIN
     END IF;
 
     -- 5) Freigabe der Quarantäne mit Begründung (der Datensatz bleibt erhalten)
-    freigabe := public.wedding_quarantine_release(f.seed,
-      'Migration 0192: belegte Archivzeile ' || archiv_id || ' [' || to_char(f.von AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS') || ' UTC, +1 ms) – '
-      || 'Beweisauswertung Phase 3 vom 06.12.2026: zum Beleg ' || f.idx || ' zählte eine inzwischen verlorene fertige Straße. Freigabe durch Stephan.');
+    freigabe := public.wedding_quarantine_release(f.seed, begruendung);
     korrigiert := korrigiert + 1;
     RAISE NOTICE '0192: % korrigiert – Archivzeile %, Quarantäne % freigegeben, Kasse zum Snapshot % -> %, Kasse jetzt % -> % (Hochzeiten bis jetzt % -> %)',
       f.dorf, archiv_id, freigabe, snap_vor, snap_nach, kasse_vor, kasse_nach, anzahl_vor, anzahl_nach;

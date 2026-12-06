@@ -45,7 +45,7 @@ WITH ziel(seed, dorf, von, bis, belegt, q_indizes, snapshot_davor, snapshot_dana
               CASE WHEN q.released_at IS NULL THEN ' AKTIV' ELSE ' freigegeben ' || to_char(q.released_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') || ' – ' || coalesce(q.release_note, '') END), ' | ' ORDER BY q.id)
        FROM public.wedding_quarantine q WHERE q.seed_id = z.seed) AS quarantaenen,
     EXISTS (SELECT 1 FROM public.wedding_quarantine q JOIN public.road_archive a ON a.seed_id = q.seed_id AND a.done_at = z.von AND a.ended_at = z.bis
-             WHERE q.seed_id = z.seed AND q.released_at IS NOT NULL AND q.release_note LIKE 'Migration 0192: belegte Archivzeile ' || a.id || ' [%') AS freigabe_0192,
+             WHERE q.seed_id = z.seed AND q.released_at IS NOT NULL AND q.release_note = 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.') AS freigabe_0192,
     (SELECT v.rev FROM public.village_world_rev v WHERE v.seed_id = z.seed) AS weltstand,
     (SELECT count(*) FROM public.tax_receipts t WHERE t.seed_id = z.seed)::integer AS steuertage_gebucht,
     (SELECT max(t.day) FROM public.tax_receipts t WHERE t.seed_id = z.seed) AS letzter_steuertag

@@ -66,7 +66,7 @@ BEGIN
     SELECT a.id INTO archiv_id FROM public.road_archive a WHERE a.seed_id = f.seed AND a.done_at = f.von AND a.ended_at = f.bis;
     SELECT q.id, q.released_at INTO freigabe FROM public.wedding_quarantine q
      WHERE q.seed_id = f.seed AND q.reason = 'legacy_divergent' AND q.indices = ARRAY[f.idx] AND q.released_at IS NOT NULL
-       AND q.release_note LIKE 'Migration 0192: belegte Archivzeile ' || archiv_id || ' [%'
+       AND q.release_note = 'Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.'
      ORDER BY q.id DESC LIMIT 1;
     IF NOT (belege_fremd = 0 AND archiv = 1 AND archiv_id IS NOT NULL AND q_aktiv = 0 AND abw = 0 AND freigabe.id IS NOT NULL) THEN
       RAISE EXCEPTION '0192-Rücknahme: % (%) – keine automatische Rücknahme (Belege abweichend von den belegten: %, Archivzeilen: %, die von 0192: %, aktive Quarantänen: %, abweichende Belege: %, Freigabe durch 0192: %). Seit 0192 ist gebucht worden oder der Zustand ist ein anderer. Nichts geändert',

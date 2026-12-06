@@ -1,7 +1,7 @@
 # Migration 0192 – vier historische Hochzeitsabweichungen
 
-**Stand: vorbereitet. Nicht eingespielt, nicht veröffentlicht, nicht freigegeben.** Über die fachliche Freigabe und jeden
-Schritt in der Produktion entscheidet Stephan.
+**Stand: fachlich freigegeben von Stephan am 06.12.2026 (Bedingungen in Abschnitt 8). Nicht eingespielt, nicht
+veröffentlicht.** Über jeden Schritt in der Produktion entscheidet Stephan.
 
 Dateien: `drizzle/migrations/0192_hochzeit_archiv_vier_doerfer.sql` (die Korrektur), `docs/sql/0192/01_zustand.sql` (nur
 lesend, vor und nach dem Einspielen), `docs/sql/0192/02_ruecknahme_entwurf.sql` (Entwurf, kein Teil des Journals),
@@ -87,7 +87,8 @@ Reihenfolge, unter derselben Dorfsperre wie Buchung und Abgleich:
 3. **Nachprüfung** – kein gebuchter Beleg weicht mehr ab; der gespeicherte Folgetermin ist der des Kalenders; die Kasse
    zum Snapshot-Zeitpunkt steigt genau um 6 / 71 / 59 / 6 Mark; die heutige Kasse ändert sich höchstens um die Änderung
    des Kalenders und nie nach unten.
-4. **Freigabe** der Quarantäne über `wedding_quarantine_release` mit Begründung (Archivzeilen-ID, Intervall, Beleg).
+4. **Freigabe** der Quarantäne über `wedding_quarantine_release` mit Stephans Wortlaut:
+   „Fachliche Freigabe durch Stephan; technische Ausführung mit Migration 0192. Beweisauswertung Phase 3 vom 06.12.2026: Zum Belegzeitpunkt zählte eine inzwischen verlorene fertige Straße.“
 5. Am Ende die Integritätsprüfung der Wirtschaft: neun Zeilen, alle 0.
 
 Zustände je Dorf:
@@ -104,10 +105,10 @@ selbst nichts.
 
 ## 4. Reihenfolge
 
-1. Fachliche Freigabe durch Stephan (Abschnitt 8).
-2. 0191 einspielen und abnehmen (`docs/sql/0191-aufgabe-sperre/01_zustand.sql`), falls noch nicht geschehen. Empfohlen
-   in einem eigenen Lauf, damit ein Fehler eindeutig zuzuordnen ist. Technisch können 0191 und 0192 auch im selben Lauf
-   eingespielt werden – das Journal führt sie in dieser Reihenfolge aus.
+1. Fachliche Freigabe durch Stephan – erteilt am 06.12.2026 (Abschnitt 8).
+2. 0191 in einem eigenen Lauf einspielen und abnehmen (`docs/sql/0191-aufgabe-sperre/01_zustand.sql`, beide Funktionen
+   `danach`) – so entschieden. Erst danach 0192. Achtung: Ein Lauf, der 0192 enthält, führt auch 0191 aus, wenn es noch
+   offen ist; für die Trennung darf 0192 beim Lauf von 0191 also noch nicht auf `main` liegen.
 3. Unmittelbar vor 0192: `01_zustand.sql` lesend ausführen. Erwartet: viermal `davor`, alle Funktionen `gleich`,
    Integrität neunmal 0. Ergebnis sichern. Bei `abweichend` oder `ANDERS`: nicht einspielen.
 4. 0192 einspielen (Begleitmigration durch Lovable wie bisher). Die Hinweise des Laufs sichern (Archivzeilen-IDs).
@@ -126,7 +127,7 @@ die Migration bleibt offen und blockiert spätere Migrationen, bis entschieden i
 Unabhängig vom Tag der Ausführung:
 
 - Je Dorf genau eine Archivzeile mit dem Intervall aus Abschnitt 1; in `road_archive` sonst nichts Neues.
-- Quarantänen der vier Dörfer freigegeben, Begründung beginnt mit „Migration 0192: belegte Archivzeile …“; keine aktive
+- Quarantänen der vier Dörfer freigegeben, Begründung im festgelegten Wortlaut (Abschnitt 3); keine aktive
   Quarantäne. Quarantänen anderer Dörfer unverändert (Ergebnis 2 von `01_zustand.sql`: Prüfsummen „andere“ gleich).
 - Die fünf ursprünglichen Belege unverändert: Thunis 0 (16.11. 14:06:59.922, 38) und 1 (01.12. 03:06:59.922, 68,
   Folgetermin 06.12. 16:06:59.922), Starigard 0 (23.11. 22:19:53.546, 56), Antifanti 0 (22.11. 14:31:04.483, 50),
@@ -158,8 +159,8 @@ Beleg, sondern eine neue Quarantäne (`sql_divergent` oder `legacy_divergent`) �
 - **Danach, solange ein Dorf noch nicht wieder abgeglichen hat:** `02_ruecknahme_entwurf.sql` stellt den Zustand vor
   0192 her – Archivzeile gelöscht (der Schutz-Trigger wird innerhalb der Anweisung aus- und wieder eingeschaltet),
   Weltstand-Marke erhöht, neue aktive Quarantäne über die reguläre Funktion. Die von 0192 freigegebene Quarantänezeile
-  bleibt als Geschichte stehen. Die Archivzeile ist eindeutig bestimmt durch Dorf-ID und Intervall und durch ihre ID in
-  der Freigabebegründung. In der Produktion wäre das eine eigene Migration mit eigener Freigabe. Realistisch ist dieses
+  bleibt als Geschichte stehen. Die Archivzeile ist eindeutig bestimmt durch Dorf-ID und Intervall; ihre ID steht im
+  Hinweis des Laufs. In der Produktion wäre das eine eigene Migration mit eigener Freigabe. Realistisch ist dieses
   Fenster kurz: Ein Dorf mit aktivem Spieler gleicht binnen Minuten ab.
 - **Nachdem ein Dorf wieder gebucht hat:** keine automatische Rücknahme; der Entwurf verweigert und ändert nichts. Die
   seither gebuchten Folgehochzeiten stehen unter dem Kalender **mit** Archivzeile. Löscht man die Zeile, weichen sie
@@ -189,13 +190,14 @@ Beleg, sondern eine neue Quarantäne (`sql_divergent` oder `legacy_divergent`) �
 Grenze: Nichts davon ist in der Produktion gelaufen. Der veröffentlichte Stand von Server und Client ist von hier aus
 nicht prüfbar.
 
-## 8. Offene Entscheidungen (Stephan)
+## 8. Entscheidungen (Stephan, 06.12.2026)
 
-1. Fachliche Freigabe: das belegte Mindestintervall als Archivzeile, obwohl die echte Lebensdauer der Straße unbekannt
-   ist.
-2. Wirkung auf die Kassen: bleibend +6 Mark je Dorf; bei Thunis, Starigard und Antifanti kommen die Folgehochzeiten
-   früher (dieselbe Mitgift, früherer Zeitpunkt); einzelne spätere Steuertage können sich um wenige Mark verschieben.
-3. 0191: eigener Lauf vor 0192 (empfohlen) oder gemeinsam.
-4. Verhalten bei einem abweichenden Dorf: alles abbrechen (so gebaut) oder nur dieses Dorf überspringen.
-5. Wortlaut der Freigabebegründung in der Quarantänezeile (sie ist danach unveränderlich).
-6. Zeitpunkt des Einspielens und wer die Abnahme durchführt.
+1. Das Intervall von einer Millisekunde ist ausdrücklich die technische Repräsentation des bewiesenen Straßenbestands
+   zum Hochzeitszeitpunkt, keine Behauptung über die tatsächliche Lebensdauer der Straße.
+2. Die finanzielle Wirkung ist akzeptiert: bleibend +6 Mark je Dorf, frühere Folgehochzeiten in drei Dörfern, geringe
+   Verschiebungen einzelner künftiger Steuerbemessungen.
+3. 0191 wird getrennt vor 0192 ausgeführt.
+4. Bei jedem abweichenden Dorfzustand bricht die gesamte Migration ab.
+5. Die Freigabebegründung hat den Wortlaut aus Abschnitt 3.
+
+Offen: Zeitpunkt des Einspielens, wer abnimmt, und die Freigabe jedes einzelnen Produktionsschritts.
