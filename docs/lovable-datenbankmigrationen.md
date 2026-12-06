@@ -122,7 +122,7 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 - Abnahmebericht: `0191_0192_Produktionsabnahme.txt` (bei Stephan, nicht im Repository). Fachliche Beschreibung und
   Prüfpaket: `docs/aufgabe-sperre-0191.md`, `docs/sql/0191-aufgabe-sperre/`.
 - Nebenwirkung, die sich wiederholen wird: Die Begleitmigration belegte die Nummer 0192. Der zu diesem Zeitpunkt
-  offene PR mit einer eigenen Datei 0192 musste umnummeriert werden.
+  offene PR #134 trägt eine eigene Datei 0192 und muss deshalb vor seinem Merge umnummeriert werden.
 
 ## 6. Vorlage für einen Lovable-Auftrag
 
