@@ -198,7 +198,7 @@ nicht prüfbar.
    Verschiebungen einzelner künftiger Steuerbemessungen.
 3. 0191 wird getrennt vor der Korrektur ausgeführt (geschehen am 06.12.2026).
 4. Bei jedem abweichenden Dorfzustand bricht die gesamte Migration ab.
-5. Die Freigabebegründung hat den Wortlaut aus Abschnitt 3. Stephans Wortlaut nannte „Migration 0192“; mit der
-   Umnummerierung steht dort „Migration 0193“, sonst unverändert – **von Stephan noch zu bestätigen.**
+5. Die Freigabebegründung hat den Wortlaut aus Abschnitt 3. Er nennt „Migration 0193“ – die fachliche
+   Korrekturmigration, nicht die Begleitmigration 0192 (von Stephan am 06.12.2026 so bestätigt).
 
 Offen: Zeitpunkt des Einspielens, wer abnimmt, und die Freigabe jedes einzelnen Produktionsschritts.
