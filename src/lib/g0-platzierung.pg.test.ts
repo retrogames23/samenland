@@ -23,8 +23,10 @@ type J = Record<string, unknown>;
 type V = { id: string; owner: string; realm: string };
 let n = 0;
 const uid = () => `00000000-0000-0000-0000-${(0x900000 + ++n).toString(16).padStart(12, "0")}`;
+// Ordered by signature: without it the rows come in the physical order of pg_proc, which a CREATE OR REPLACE changes
+// (a new row version may land on another page) — the second run of the migration then looked like a difference.
 const fnHashes = async (q: postgres.Sql) => new Map((await q`select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) || '|' || coalesce(p.proacl::text, '') || '|' || p.prosecdef h
-  from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace where ns.nspname = 'public' and p.prokind = 'f'`).map((r) => [r["f"] as string, r["h"] as string]));
+  from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace where ns.nspname = 'public' and p.prokind = 'f' order by 1`).map((r) => [r["f"] as string, r["h"] as string]));
 
 d("G0 – Standort und Platzierungszertifikat der Gemeindebauten (0180)", () => {
   const DB = `g0_${process.pid}_${Date.now()}`;
@@ -116,7 +118,9 @@ d("G0 – Standort und Platzierungszertifikat der Gemeindebauten (0180)", () => 
     expect(tables.filter((t) => !tablesBefore.includes(t))).toEqual(["civic_place_certs", "civic_sites"]);
     expect(tablesBefore.filter((t) => !tables.includes(t))).toEqual([]);
     await sql.unsafe(migration(TAG));
+    // every function — signature, source checksum, privileges, DEFINER — exactly as after the first run (all 146, none more, none less)
     expect([...(await fnHashes(sql))]).toEqual([...after]);
+    expect(after.size).toBe(146);
     const def = (await sql`select pg_get_functiondef('public.civic_open(uuid,text,integer)'::regprocedure) d`)[0]!["d"] as string;
     expect(def.split("civic_place_redeem").length - 1).toBe(1);
     // the stage list is the one TypeScript knows: every stage belongs to spital or waage
