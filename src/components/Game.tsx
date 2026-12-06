@@ -1,7 +1,7 @@
 import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
-import { readErrands, type ErrandRow } from "@/lib/errand-rows";
+import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
 import { personHit } from "@/game/hit";
@@ -2090,10 +2090,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [, bumpErrand] = useState(0);
   const courtTask = (seedId: string) => { const o = openTaskOf(princelyRows.current, seedId); return o && o.task === "court" ? o : null; };
   // epoch of the map load that asked: a superseded load never writes late errands. Only a signed-in player is asked (the rows are
-  // owner-only: a guest has none, and without a read right the request would fail); a failed read keeps what is shown (readErrands).
+  // owner-only: a guest has none, and without a read right the request would fail); a failed read keeps what is shown and never
+  // touches the map load (loadErrandRows resolves always).
   const loadErrands = (epoch: number, uid: string | null) => {
-    void readErrands<ErrandRow>(uid, mapIds.current, (ids) => mapRows<ErrandRow>(ids, (c) => supabase.from("princely_errands").select("id, task_id, errand").in("seed_id", c)))
-      .then((data) => { if (!data || !rtGate.current.isCurrent(epoch)) return; errandDone.current = data; errNear.current = null; bumpErrand((n) => n + 1); });
+    void loadErrandRows<ErrandRow>({
+      uid, ids: mapIds.current, read: (ids) => mapRows<ErrandRow>(ids, (c) => errandQuery(supabase, c)),
+      isCurrent: () => rtGate.current.isCurrent(epoch),
+      apply: (data) => { errandDone.current = data; errNear.current = null; bumpErrand((n) => n + 1); },
+    });
   };
   const doErrand = async (seedId: string, e: Errand) => {
     const P = PRINCELY[lang], ct = courtTask(seedId);
