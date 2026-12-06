@@ -143,6 +143,49 @@ d("0197 Kartenraster 1024 (vollständiges Schema, echtes PostgreSQL)", () => {
       union all select 'idx ' || i.indexrelid::regclass::text || ' ' || pg_get_indexdef(i.indexrelid) from pg_index i join pg_class c on c.oid = i.indrelid where c.relnamespace = 'public'::regnamespace
       union all select 'nsp ' || n.nspname || ' ' || coalesce(n.nspacl::text, '-') from pg_namespace n where n.nspname = 'public') q`)
     )[0]!;
+  /** The four definitions exactly as production carries them (schema check of 2026-12-06, confirmed by Stephan) — written out, not built. */
+  const PRODUCTION: Record<string, string> = {
+    seeds_x_check: "CHECK (((x >= 0) AND (x < 1024)))",
+    seeds_y_check: "CHECK (((y >= 0) AND (y < 1024)))",
+    plantings_x_check: "CHECK (((x >= 0) AND (x < 1024)))",
+    plantings_y_check: "CHECK (((y >= 0) AND (y < 1024)))",
+  };
+  /** Every row of every table of the game, and every sequence position: one checksum per table. */
+  const allData = async (sql: Sql) => {
+    const tables = (
+      await sql.unsafe(
+        "select c.relname t from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') order by 1",
+      )
+    ).map((r) => r["t"] as string);
+    const out: Record<string, string> = {};
+    for (const tab of tables) {
+      const r = (
+        await sql.unsafe(
+          `select count(*)::int n, md5(coalesce(string_agg(x::text, '|' order by x::text), '')) h from public."${tab}" x`,
+        )
+      )[0]!;
+      out[tab] = `${r["n"]}:${r["h"]}`;
+    }
+    out["(sequences)"] = String(
+      (
+        await sql.unsafe(
+          "select coalesce(string_agg(sequencename || '=' || coalesce(last_value::text, '-'), ',' order by sequencename), '') s from pg_sequences where schemaname = 'public'",
+        )
+      )[0]!["s"],
+    );
+    return out;
+  };
+  /** Every privilege: of each relation, column, function and of the schema, each default privilege, and each policy with its roles and conditions. */
+  const rights = async (sql: Sql) =>
+    (
+      await sql.unsafe(`select string_agg(z, E'\\n' order by z) a from (
+        select 'rel ' || c.oid::regclass::text || ' ' || coalesce(c.relacl::text, '-') || ' owner=' || c.relowner::regrole::text || ' rls=' || c.relrowsecurity || '/' || c.relforcerowsecurity z from pg_class c where c.relnamespace = 'public'::regnamespace
+        union all select 'col ' || a.attrelid::regclass::text || '.' || a.attname || ' ' || a.attacl::text from pg_attribute a join pg_class c on c.oid = a.attrelid where c.relnamespace = 'public'::regnamespace and a.attacl is not null
+        union all select 'fn ' || p.oid::regprocedure::text || ' ' || coalesce(p.proacl::text, '-') || ' owner=' || p.proowner::regrole::text || ' definer=' || p.prosecdef from pg_proc p where p.pronamespace = 'public'::regnamespace
+        union all select 'schema ' || coalesce(n.nspacl::text, '-') from pg_namespace n where n.nspname = 'public'
+        union all select 'default ' || d.defaclrole::regrole::text || ' ' || d.defaclobjtype::text || ' ' || d.defaclacl::text from pg_default_acl d
+        union all select 'policy ' || p.polrelid::regclass::text || ' ' || p.polname || ' ' || p.polcmd::text || ' ' || p.polroles::text || ' ' || coalesce(pg_get_expr(p.polqual, p.polrelid), '-') || ' ' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '-') from pg_policy p) q`)
+    )[0]!["a"] as string;
   const integrity = async (sql: Sql) =>
     (
       await sql.unsafe(
@@ -162,6 +205,30 @@ d("0197 Kartenraster 1024 (vollständiges Schema, echtes PostgreSQL)", () => {
       i = tags.indexOf(TAG);
     expect([i > 0, tags[i - 1]]).toEqual([true, PREV]);
     expect(j.entries[i]!.idx).toBe(197);
+    // strictly after the last value of the journal before it (0196, the companion of 0195) — drizzle skips a migration that is not later
+    expect([j.entries[i - 1]!.when, j.entries[i]!.when > 1796573867629]).toEqual([
+      1796573867629,
+      true,
+    ]);
+    // the snapshot continues the chain of the companion's snapshot
+    const snap = (tag: string) =>
+      JSON.parse(
+        readFileSync(
+          join(
+            __dirname,
+            "..",
+            "..",
+            "drizzle",
+            "migrations",
+            "meta",
+            `${tag.slice(0, 4)}_snapshot.json`,
+          ),
+          "utf8",
+        ),
+      ) as { id: string; prevId: string };
+    expect(snap(TAG).prevId).toBe(snap(PREV).id);
+    // the target of the migration is, letter for letter, what production carries
+    expect(allNew).toEqual(PRODUCTION);
     expect(j.entries[i]!.when).toBeGreaterThan(
       Math.max(...j.entries.slice(0, i).map((e) => e.when)),
     );
@@ -242,7 +309,7 @@ d("0197 Kartenraster 1024 (vollständiges Schema, echtes PostgreSQL)", () => {
   }, 600_000);
 
   // ================================================== P the production state ==================================================
-  it("P the production state stays exactly as it is: same catalog rows (oid and xmin), no lock on seeds or plantings, rows and rights untouched", async () => {
+  it("P the production state stays exactly as it is: the four definitions letter for letter, same catalog rows (oid and xmin), nothing stronger than a read lock, every row of every table and every privilege untouched", async () => {
     const notices: string[] = [],
       { sql, name } = await before("p", notices);
     await likeProduction(sql);
@@ -257,6 +324,10 @@ d("0197 Kartenraster 1024 (vollständiges Schema, echtes PostgreSQL)", () => {
     const id0 = await four(sql),
       rows = await rowsHash(sql),
       cat = await catalog(sql);
+    expect(await defs(sql)).toEqual(PRODUCTION); // exactly the four production definitions
+    const data0 = await allData(sql),
+      rights0 = await rights(sql);
+    expect(Object.keys(data0).length).toBeGreaterThan(60);
     const files = async () =>
       (
         await sql.unsafe(
@@ -290,6 +361,21 @@ d("0197 Kartenraster 1024 (vollständiges Schema, echtes PostgreSQL)", () => {
     expect(await rowsHash(sql)).toEqual(rows);
     expect(rows["s"]).toBe(7); // three example villages of 0000 and the four placed above
     expect(await catalog(sql)).toEqual(cat); // rights, policies, triggers, functions, other constraints
+    expect(await defs(sql)).toEqual(PRODUCTION); // still the four production definitions, letter for letter
+    expect(await allData(sql)).toEqual(data0); // not one row of any table, no sequence moved
+    expect(await rights(sql)).toBe(rights0); // not one privilege, owner, default privilege or policy
+    // the two comparisons above are not blind: one more privilege and one more row each show up
+    await sql.unsafe("grant insert on table public.plantings to anon");
+    expect(await rights(sql)).not.toBe(rights0);
+    await sql.unsafe("revoke insert on table public.plantings from anon");
+    expect(await rights(sql)).toBe(rights0);
+    expect(await place(sql, 1, 2)).toBe("ok");
+    const data1 = await allData(sql);
+    expect(
+      Object.keys(data1)
+        .filter((k) => data1[k] !== data0[k])
+        .sort(),
+    ).toEqual(["plantings", "seeds"]);
     expect(await integrity(sql)).toEqual({ n: 26, f: 0 });
   }, 300_000);
 
@@ -424,23 +510,14 @@ d("0197 Kartenraster 1024 (vollständiges Schema, echtes PostgreSQL)", () => {
 
   // ================================================== R rights ==================================================
   it("R no table right changes: the privileges of every relation, column and function, the schema's and every policy are the same before and after — in a new database and in the production state", async () => {
-    const acl = async (sql: Sql) =>
-      (
-        await sql.unsafe(`select string_agg(z, E'\\n' order by z) a from (
-        select c.oid::regclass::text || ' ' || coalesce(c.relacl::text, '-') z from pg_class c where c.relnamespace = 'public'::regnamespace
-        union all select a.attrelid::regclass::text || '.' || a.attname || ' ' || a.attacl::text from pg_attribute a join pg_class c on c.oid = a.attrelid where c.relnamespace = 'public'::regnamespace and a.attacl is not null
-        union all select p.oid::regprocedure::text || ' ' || coalesce(p.proacl::text, '-') from pg_proc p where p.pronamespace = 'public'::regnamespace
-        union all select 'schema ' || coalesce(n.nspacl::text, '-') from pg_namespace n where n.nspname = 'public'
-        union all select 'policy ' || p.polrelid::regclass::text || ' ' || p.polname || ' ' || p.polroles::text from pg_policy p) q`)
-      )[0]!["a"] as string;
     const a = await before("r1"),
       b = await before("r2");
     await likeProduction(b.sql);
     for (const { sql } of [a, b]) {
-      const r0 = await acl(sql);
+      const r0 = await rights(sql);
       expect(r0.split("\n").length).toBeGreaterThan(300);
       await run(sql);
-      expect(await acl(sql)).toBe(r0);
+      expect(await rights(sql)).toBe(r0);
     }
   }, 300_000);
 

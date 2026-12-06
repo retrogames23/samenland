@@ -1,7 +1,10 @@
 # Migration 0195 – Wächter für alle Kasseneingänge (P2)
 
-**Stand: vorbereitet. Nicht eingespielt, nicht veröffentlicht.** Über jeden Schritt in der Produktion entscheidet
-Stephan. Ablauf von Migrationen: `docs/lovable-datenbankmigrationen.md`.
+**Stand: am 06.12.2026 über die Begleitmigration 0196 in Produktion eingespielt und nachgeprüft** (Produktionsjournal:
+0195 = ID 197, 0196 = ID 198; 47 Trigger auf 16 Tabellen, Integritätsprüfung 26 Zeilen × 0; keine Migration dieses
+Laufs steht noch aus). Nicht erneut einspielen. Über eine Veröffentlichung der Anwendung sagt das nichts. Ablauf von
+Migrationen: `docs/lovable-datenbankmigrationen.md`. Der Text unten beschreibt die Migration so, wie sie vorbereitet
+wurde.
 
 Dateien: `drizzle/migrations/0195_wirtschaft_eingangswaechter.sql`, `docs/sql/0195/01_zustand.sql` (nur lesend),
 `src/lib/eingangswaechter-0195.pg.test.ts`. Angepasst: `docs/sql/0189/05_zustand.sql`, `docs/sql/0193/01_zustand.sql`.

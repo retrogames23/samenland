@@ -94,7 +94,12 @@ Zielbild (Entscheidung Stephan 06.12.2026):
 Abgesichert durch `src/lib/table-write-grants.pg.test.ts`: Der Bestand steht Buchstabe für Buchstabe in
 `src/lib/table-write-grants.ts` (`LEGACY_WRITE_GRANTS`) und darf nur schrumpfen. Eine neue Tabelle mit Schreibrechten
 für `anon` oder `authenticated` lässt den Test scheitern, bis sie mit Begründung und Freigabe in
-`APPROVED_WRITE_GRANTS` steht.
+`APPROVED_WRITE_GRANTS` steht. Gezählt wird das wirksame Recht der Rolle: ihr eigenes, das über PUBLIC, das über eine
+Rollenmitgliedschaft und das auf einzelnen Spalten; Sichten zählen wie Tabellen.
+
+Die 41 Tabellen einzeln, mit dem, was RLS einem Client tatsächlich zu schreiben erlaubt, den Wächter-Triggern und der
+Zugehörigkeit zu den Kassentabellen: `docs/tabellenrechte-bestand.md`. Kurz: `anon` kann in keiner wirksam schreiben,
+`authenticated` in 20; in 21 ist das Schreibprivileg wirkungslos.
 
 Hinweis: Die Liste beschreibt den Neuaufbau. In der Produktion kommt `princely_errands` hinzu (A6).
 

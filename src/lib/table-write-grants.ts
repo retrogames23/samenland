@@ -10,7 +10,9 @@
 // table, when a table is reviewed and hardened — never grow, and no entry may get a further letter.
 // table-write-grants.pg.test.ts compares both lists with the database letter for letter.
 //
-// Letters: a = INSERT, w = UPDATE, d = DELETE, D = TRUNCATE (effective privilege, PUBLIC and memberships included).
+// Letters: a = INSERT, w = UPDATE, d = DELETE, D = TRUNCATE — the EFFECTIVE privilege of the role: granted to it, to PUBLIC,
+// to a role it is a member of, or (a, w) on single columns. The 41 tables one by one, with what row level security
+// really lets a client write: docs/tabellenrechte-bestand.md.
 export type WriteGrant = { anon: string; authenticated: string };
 
 /** Frozen stock of 2026-12-06. Do not add a table and do not add a letter — only remove what a migration has revoked. */
