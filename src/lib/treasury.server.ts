@@ -3,13 +3,14 @@ import type { CivicSiteRow } from "@/game/civic-site";
 import { archivedRoad, economyWorldAt, type EconomyWorld, type RoadArchiveRow } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
 import type { Seed } from "@/game/world";
-import { inRealm, DEFAULT_REALM, type Realm } from "@/game/time";
+import { inRealm, asRealm, type Realm } from "@/game/time";
 import { planReceipts, type AnchorAudit, type BookedReceipt, type QuarantineReason, type WeddingClass, type WeddingReceiptRow } from "@/game/wedding-receipts";
 import { weddingSwitchSince, type WeddingAnchor } from "@/game/weddings";
 import { isSettlementPending } from "./settlement-pending";
 
-/** The map a village is derived under (realm isolation, time.ts inRealm). A row without a realm: the start map. */
-export const realmOf = (s: { realm?: string | null }): Realm => (s.realm ?? DEFAULT_REALM) as Realm;
+/** The map a village row is derived under (realm isolation, time.ts inRealm). seeds.realm is NOT NULL in the database:
+ *  a row without a realm, or with one this build does not know, is refused (asRealm throws) — never read as Europe. */
+export const realmOf = (s: { realm?: string | null }): Realm => asRealm(s.realm);
 
 const DAY = 86400000;
 /** Days simulated per request; kept small so a full map stays inside the worker CPU budget. */
@@ -165,7 +166,7 @@ export async function certifyRank(id: string, realm: string) {
   const { seaWays } = await import("@/game/world");
   const now = Date.now();
   // realm isolation (time.ts inRealm): every module is loaded first, then the village is derived in one synchronous piece
-  const cert = inRealm(realm as Realm, () => {
+  const cert = inRealm(asRealm(realm), () => {
     const seeds = economyWorldAt(input, now), seed = seeds.find(s => s.id === id);
     return seed ? { rank: townRank(seed, seeds, now), citizens: rankInput(seed, seeds, now).citizens, ways: seaWays(seed, now) } : null;
   });
@@ -519,7 +520,7 @@ export async function settleBeforeSpendById(id: string, now: number): Promise<We
   if (sw.mismatch) return new WeddingSettlementError("switch_mismatch", "Wedding switch differs between server and database");
   if (now < Math.min(sw.ts, sw.db)) return null;
   const input = await loadEconomyInput(realm);
-  const seed = inRealm(realm as Realm, () => economyWorldAt(input, now).find((s) => s.id === id));
+  const seed = inRealm(asRealm(realm), () => economyWorldAt(input, now).find((s) => s.id === id));
   if (!seed) throw new Error("Missing village");
   return settleBeforeSpend(seed, now);
 }
@@ -591,7 +592,7 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   // shared with the wedding answer, Nothilfe and the sweep). Calendar inputs are not touched by the resource booking
   // below (Gemeindebau, Kontor and Ankauf rows; O1 release review T15), so this input is the right one.
   {
-    const atNow = inRealm(realm as Realm, () => economyWorldAt(input, now).find(s => s.id === id));
+    const atNow = inRealm(asRealm(realm), () => economyWorldAt(input, now).find(s => s.id === id));
     if (!atNow) throw new Error("Missing village");
     const problem = weddingSettlementProblem(await settleWeddings(atNow, now));
     if (problem) { console.error("Wedding settlement stopped", id, problem.reason, problem.indices); throw problem; }
@@ -611,14 +612,14 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   const recorded = await bookedDays(id, first);
   const pending: number[] = [];
   for (let d=first; d<=days && pending.length<BATCH; d++) if (!recorded.has(d)) pending.push(d);
-  const rows = inRealm(realm as Realm, () => pending.map(d => {
+  const rows = inRealm(asRealm(realm), () => pending.map(d => {
     const at = created+d*DAY, seeds = economyWorldAt(input, at), seed = seeds.find(s => s.id===id);
     if (!seed) throw new Error("Missing historical village");
     const tax = residentTax(seed, seeds, at);
     return { seed_id:id, day:d, population:tax.population, households:tax.households, income:tax.income, assessed_at:new Date(at).toISOString(), version:1 };
   }));
   const deferred = await bookTaxDays(id, worldRevOf(input, id), rows);
-  const daily = inRealm(realm as Realm, () => {
+  const daily = inRealm(asRealm(realm), () => {
     const currentSeeds = economyWorldAt(input, now), current = currentSeeds.find(s => s.id===id);
     return current ? residentTax(current, currentSeeds, now) : null;
   });
@@ -650,7 +651,7 @@ export async function bookNothilfe(id: string, realm: string, userId: string, ki
   const { seaWays } = await import("@/game/world");
   // realm isolation (time.ts inRealm): the village is derived here, the ruin and the rank after the wedding settlement
   // below — each in its own synchronous piece under the village's map, never across the await between them
-  const now = Date.now(), seeds = inRealm(realm as Realm, () => economyWorldAt(input, now)), seed = seeds.find(s => s.id === id);
+  const now = Date.now(), seeds = inRealm(asRealm(realm), () => economyWorldAt(input, now)), seed = seeds.find(s => s.id === id);
   if (!seed) throw new Error("Missing village");
   const item = nothilfeItem(kind, at);
   if ((seed.bought ?? []).some(b => b.item === item)) return { ok: false as const, code: "already" };
@@ -659,7 +660,7 @@ export async function bookNothilfe(id: string, realm: string, userId: string, ki
   // answers 'wedding settlement pending' when it does not cover it (step 5) — nothing is booked then.
   const settleProblem = await settleBeforeSpend(seed, now).catch((e: unknown) => e);
   if (settleProblem) console.error("Nothilfe: wedding settlement not complete", id, settleProblem instanceof Error ? settleProblem.message : settleProblem);
-  const found = inRealm(realm as Realm, () => {
+  const found = inRealm(asRealm(realm), () => {
     const ruin = activeRuins(seed, now).find(r => r.kind === kind && Math.floor(r.at) === at);
     return ruin ? { ruin, rank: townRank(seed, seeds, now), citizens: rankInput(seed, seeds, now).citizens, ways: seaWays(seed, now) } : null;
   });

@@ -89,8 +89,24 @@ const switchHooks: (() => void)[] = [];
 /** Register a cache reset that runs whenever the applied map changes (biome, time zone or lab flag). Every module
  *  cache whose content depends on terrain, the realm clock or the lab desk registers here — or keys by realmGen(). */
 export const onRealmSwitch = (f: () => void) => { switchHooks.push(f); };
+/** Is `v` one of the maps this build knows (the public maps and lab)? */
+export const isRealm = (v: unknown): v is Realm => typeof v === "string" && Object.prototype.hasOwnProperty.call(REALM_TZ, v);
+/**
+ * The map named by a value from outside (a database row, a request, a cron option) — or an error. The trusted server
+ * never guesses a map: seeds.realm is NOT NULL in the database, so a missing or unknown value is a fault, and deriving
+ * the village under Europe instead would book wrong money without anyone noticing.
+ */
+export function asRealm(v: unknown): Realm {
+  if (!isRealm(v)) throw new Error(`Unknown realm: ${typeof v === "string" ? JSON.stringify(v.slice(0, 40)) : String(v)}`);
+  return v;
+}
+/** A switch that failed half-way (a cache reset threw): some caches may still hold the previous map. The state then
+ *  counts as not applied, and the next computation or read applies its map again from the start, running every reset. */
+let dirty = false;
 function apply(r: Realm) {
+  if (!isRealm(r)) throw new Error(`Unknown realm: ${String(r)}`); // before anything changes
   realmSet++;
+  dirty = true;
   applied = r;
   lab = r === "lab";
   setBiome(r);
@@ -100,42 +116,69 @@ function apply(r: Realm) {
     cache = { min: -1, base: 0 };
     hours = new Map();
   }
-  for (const f of switchHooks) f();
+  // every reset runs, also after one of them threw: one faulty module must not leave the others with the old map
+  let failed = false, fault: unknown;
+  for (const f of switchHooks) { try { f(); } catch (e) { if (!failed) { failed = true; fault = e; } } }
+  if (failed) throw fault; // `dirty` stays set
+  dirty = false;
 }
 /** Every reader of map state passes here first. */
 function ensure() {
   if (depth > 0) return;
   if (realmGuard.strict) throw new Error("Realm state read outside inRealm(): a server computation must name its map");
-  if (release) { release = false; apply(home); }
+  if (release || dirty) { apply(home); release = false; }
 }
 setBiomeGuard(ensure);
 /** Sets the map for good (a browser tab, a test, the simulation). Not for the trusted server: use inRealm there. */
 export function setRealm(r: Realm) {
   if (depth > 0) { if (r !== held) throw new Error(`setRealm(${r}) inside inRealm(${held})`); return; }
+  if (!isRealm(r)) throw new Error(`Unknown realm: ${String(r)}`);
   home = r; release = false;
   // the same map again (a tab re-affirming its map): counted as before, but nothing derived is forgotten
-  if (r === applied) { realmSet++; return; }
+  if (r === applied && !dirty) { realmSet++; return; }
   apply(r);
 }
+/** `F` itself when it cannot return a promise or thenable, `never` otherwise — so an async callback, or a plain
+ *  function declared to return a promise (also as one member of a union), is a compile error at the call. */
+export type SyncComputation<F extends () => unknown> = Extract<ReturnType<F>, PromiseLike<unknown>> extends never ? F : never;
+const NOT_SYNC = new Set(["[object AsyncFunction]", "[object AsyncGeneratorFunction]", "[object GeneratorFunction]"]);
 /**
  * Runs one synchronous computation under map `r` and releases the map afterwards (see above). Nested calls for the
- * same map are fine; another map inside a computation and an asynchronous computation are refused.
+ * same map are fine; another map inside a computation is refused.
+ *
+ * Asynchronous computations are refused in three layers — what each can and cannot guarantee:
+ *  1. Types: the callback must not return a promise or thenable (SyncComputation). An `async` arrow or a function
+ *     typed `() => Promise<…>` does not compile. Not caught: a callback typed `() => unknown` or `() => any`.
+ *  2. Before the call: a native async function, async generator or generator is recognised by its tag and refused
+ *     WITHOUT being started — none of its code runs. Not recognisable: an async function compiled down to a plain
+ *     function (this project builds ES2022, where async stays native) and a plain function that returns a promise.
+ *  3. After the call: a result with a callable `then` is refused. By then the function's synchronous part HAS run
+ *     (under the right map), and whatever it started asynchronously cannot be cancelled — its later parts run outside
+ *     any computation and see the process's start state (or throw under the strict guard). A rejection of the refused
+ *     promise is swallowed here, so the refusal never surfaces a second time as an unhandled rejection.
  */
-export function inRealm<T>(r: Realm, f: () => T): T extends PromiseLike<unknown> ? never : T {
-  type Out = T extends PromiseLike<unknown> ? never : T;
+export function inRealm<F extends () => unknown>(r: Realm, f: F & SyncComputation<F>): ReturnType<F> {
+  if (typeof f !== "function") throw new Error("inRealm: the computation must be a function");
+  if (NOT_SYNC.has(Object.prototype.toString.call(f))) throw new Error("inRealm: the computation must be synchronous (an async function or generator is refused before it starts)");
   if (depth > 0) {
     if (r !== held) throw new Error(`inRealm(${r}) inside inRealm(${held})`);
     depth++;
-    try { return syncOnly(f()) as Out; } finally { depth--; }
+    try { return syncOnly((f as () => unknown)()) as ReturnType<F>; } finally { depth--; }
   }
-  held = r; depth = 1; release = false;
-  if (r !== applied) apply(r);
-  try { return syncOnly(f()) as Out; }
-  finally { depth = 0; held = null; release = applied !== home; }
+  if (!isRealm(r)) throw new Error(`Unknown realm: ${String(r)}`);
+  held = r; depth = 1;
+  try {
+    // inside the try: a switch that throws (a cache reset failed) must leave depth and held clean as well
+    if (r !== applied || dirty) apply(r);
+    return syncOnly((f as () => unknown)()) as ReturnType<F>;
+  } finally { depth = 0; held = null; release = applied !== home; }
 }
 function syncOnly<T>(v: T): T {
-  if (v !== null && (typeof v === "object" || typeof v === "function") && typeof (v as { then?: unknown }).then === "function")
-    throw new Error("inRealm: the computation must be synchronous (a map is never held across an await)");
+  if (v !== null && (typeof v === "object" || typeof v === "function") && typeof (v as { then?: unknown }).then === "function") {
+    // the promise is dropped: without a handler its rejection would be reported as unhandled later
+    try { (v as unknown as PromiseLike<unknown>).then(undefined, () => {}); } catch { /* a thenable whose then throws */ }
+    throw new Error("inRealm: the computation must be synchronous (it returned a promise; a map is never held across an await)");
+  }
   return v;
 }
 export const worldTz = () => { ensure(); return tz; };

@@ -60,6 +60,9 @@ const geoHooks: (() => void)[] = [];
 /** Register a cache reset that runs when the map geography switches (admin realm change). */
 export const onGeoChange = (f: () => void) => { geoHooks.push(f); };
 export const geoKey = () => biomeKey();
+/** Measurement only (scripts/realm-switch-messung.ts): how often the caches of this module were emptied and what had to
+ *  be derived again — whole-map fields (ocean mask, river field) and single terrain tiles. Never read by game rules. */
+export const realmCacheStats = { voids: 0, oceans: 0, rivers: 0, terrain: 0 };
 function syncGeo() {
   const b = biomeKey();
   if (b === geo) return;
@@ -76,7 +79,7 @@ function syncGeo() {
  * switch). A new module cache in this file belongs into this function.
  */
 function voidWorld() {
-  geoGen++;
+  geoGen++; realmCacheStats.voids++;
   tcache.fill(0); riverField = null; oceanMask = null;
   shapeCache.clear(); shapeFront.clear(); lmCache.clear(); waterNearCache.clear(); birthCache.clear(); keptCache.clear();
   snId = null; snVal = 0; spokeCache.clear(); spokeFront.clear(); bendCache.clear(); bendFront.clear(); pathSheets.fill(null);
@@ -267,6 +270,7 @@ let oceanMask: Uint8Array | null = null;
 /** Low ground connected to the open sea (inland hollows stay dry land, never stagnant puddles). */
 function ocean(): Uint8Array {
   if (oceanMask) return oceanMask;
+  realmCacheStats.oceans++;
   const m = new Uint8Array(MAP * MAP), st: number[] = [];
   for (let i = 0; i < MAP; i++) for (const k of [i, (MAP - 1) * MAP + i, i * MAP, i * MAP + MAP - 1]) if (!m[k]) { m[k] = 1; st.push(k); }
   while (st.length) {
@@ -280,6 +284,7 @@ function ocean(): Uint8Array {
 }
 function rivers(): Float32Array {
   if (riverField) return riverField;
+  realmCacheStats.rivers++;
   const sea = ocean();
   const f = new Float32Array(MAP * MAP).fill(99);
   const owner = new Int32Array(MAP * MAP).fill(-1);
@@ -352,6 +357,7 @@ export function terrain(x: number, y: number): Terrain {
   const k = y * MAP + x;
   const c = tcache[k]!;
   if (c) return TLIST[c - 1]!;
+  realmCacheStats.terrain++;
   const rv = rivers()[k]!;
   let h = heightAt(x, y);
   if (h < 0.35 && !ocean()[k]) h = 0.38;

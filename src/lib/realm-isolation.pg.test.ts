@@ -28,7 +28,9 @@ const { certifyCivicPlace } = await import("./civic-place.server");
 const { certifySite } = await import("./resources.server");
 const { sweepWeddings } = await import("./wedding-sweep.server");
 const { auditWeddings } = await import("./wedding-audit.server");
-const { realmGuard, realmDepth, worldTz } = await import("@/game/time");
+const { realmGuard, realmDepth, worldTz, inRealm } = await import("@/game/time");
+const { activeRuins } = await import("@/game/disasters");
+const { householdsOf } = await import("@/game/households");
 
 const DB = "samenland_realm_isolation", D = 864e5, H = 3.6e6;
 const iso = (t: number) => new Date(t).toISOString();
@@ -45,6 +47,8 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
   /** the frozen "now" of every server call: results of two runs are comparable row by row */
   let T0 = 0;
   const hub: Record<string, V> = {};
+  /** a Europe village with a house being rebuilt after a fire at T0 (found in beforeAll), and that fire's instant */
+  let burnt: V, fireAt = 0;
 
   /** Server calls run with the strict guard: any map state read outside inRealm throws (time.ts realmGuard). */
   const strictly = async <T,>(f: () => Promise<T>): Promise<T> => { const was = realmGuard.strict; realmGuard.strict = true; try { return await f(); } finally { realmGuard.strict = was; } };
@@ -100,6 +104,37 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
           await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${h.id}, ${h.owner}, ${item}, 0, ${iso(h.created + day * D)})`;
       });
     }
+    // A village whose fire calendar has a ruin under repair at T0. Fires are a pure calendar of village id and founding
+    // instant (disasters.ts), so the founding instant is searched hour by hour until the calendar has one — deterministic
+    // for the T0 of this run. It stands far from the other test villages and has a neighbour with a finished road.
+    const rid = uid(), rowner = uid();
+    const draft = (x: number, y: number, c: number) => ({ id: rid, x, y, realm: "europe", user_id: rowner, created_at: iso(c), bought: [] }) as never;
+    let created = 0;
+    for (let h = 22 * 24; h < 70 * 24 && !created; h++) {
+      const c = T0 - h * H;
+      const ruin = inRealm("europe", () => activeRuins(draft(240, 380, c), T0).find((r) => r.kind === "f"));
+      if (ruin) { created = c; fireAt = Math.floor(ruin.at); }
+    }
+    if (!created) throw new Error("no founding instant with an active fire ruin found");
+    // … on a spot where the Europe and the US-East island really differ for a village of that age (so a rank derived
+    // under the wrong map would show), away from the other test villages
+    let rx = 0, ry = 0;
+    for (let y = 150; y <= 900 && !rx; y += 75) for (let x = 150; x <= 900 && !rx; x += 75) {
+      if (SPOTS.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 140)) continue;
+      const count = (realm: "europe" | "us-east") => inRealm(realm, () => { const v = draft(x, y, created); return householdsOf(v, [v], T0).length; });
+      const eu = count("europe"), us = count("us-east");
+      if (eu > 30 && Math.abs(eu - us) >= 8) { rx = x; ry = y; }
+    }
+    if (!rx) throw new Error("no spot found where the two maps differ");
+    burnt = { id: rid, owner: rowner, realm: "europe", x: rx, y: ry, created };
+    const mate: V = { id: uid(), owner: uid(), realm: "europe", x: rx + 60, y: ry + 10, created: created - 3 * D };
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      for (const v of [burnt, mate]) await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${v.id}, ${v.owner}, 'Test', 'Brandort', ${v.x}, ${v.y}, 'europe', ${iso(v.created)})`;
+      await tx`insert into public.first_roads (seed_id, target_id, user_id, created_at) values (${burnt.id}, ${mate.id}, ${burnt.owner}, ${iso(created + 2 * H)})`;
+      for (const [item, day] of [["herbs", 0.01], ["hunter", 2], ["granary", 9]] as const)
+        await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${burnt.id}, ${burnt.owner}, ${item}, 0, ${iso(created + day * D)})`;
+    });
     resetWeddingSwitchCache();
     vi.spyOn(Date, "now").mockReturnValue(T0);
   }, 300000);
@@ -164,6 +199,65 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
     const answers = await strictly(() => Promise.all(MAPS.map((r) => session(hub[r]!))));
     MAPS.forEach((r, i) => expect(answers[i], r).toEqual(alone[r]!.answer));
     for (const r of MAPS) expect(await snapshot(hub[r]!), r).toEqual(alone[r]!.books);
+  }, 600000);
+
+  it("B4 Nothilfe with an active ruin — the whole branch: ruin found, weddings settled (awaits), ruin and rank derived afterwards, certificate written — with another map's requests at every await", async () => {
+    const nothilfeRows = () => sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.purchases where seed_id = ${burnt.id} and item like 'nothilfe-%'`; await tx`delete from public.rank_certificates where seed_id = ${burnt.id}`; });
+    const state = async () => ({
+      cert: (await sql`select rank, citizens, ways from public.rank_certificates where seed_id = ${burnt.id}`).map((r) => `${r["rank"]}/${r["citizens"]}/${r["ways"]}`),
+      bought: (await sql`select item, cost from public.purchases where seed_id = ${burnt.id} and item like 'nothilfe-%'`).map((r) => `${r["item"]}:${r["cost"]}`),
+    });
+    // alone
+    await wipe(BOOKED);
+    await strictly(() => calculateTreasury(burnt.id, "europe"));           // the chest of the village (tax days since the cut-over)
+    await nothilfeRows();
+    const alone1 = await strictly(() => bookNothilfe(burnt.id, "europe", burnt.owner, "f", fireAt));
+    const books1 = await state();
+    // the branch really ran to its end: not refused for a missing ruin, a certificate written from real citizens, the help booked
+    expect(alone1).toMatchObject({ ok: true });
+    expect(books1.cert).toHaveLength(1);
+    expect(Number(books1.cert[0]!.split("/")[1])).toBeGreaterThan(30);
+    expect(books1.bought).toEqual([`nothilfe-f${fireAt}:80`]);
+    // the same call with a US-East session at every await of it
+    await nothilfeRows();
+    const seen = new Set<string>(); let inside = false, runs = 0;
+    pg.before = async (op) => { const key = `${op.kind}:${op.name}`; if (inside || seen.has(key)) return; seen.add(key); inside = true; try { runs++; await session(hub["us-east"]!); } finally { inside = false; } };
+    // the wedding switch is read from the database again (not from the server's cache): that read is the await between
+    // "village and ruin item derived" and "ruin and rank derived" — exactly where the old code kept a map set
+    resetWeddingSwitchCache();
+    const mixed = await strictly(() => bookNothilfe(burnt.id, "europe", burnt.owner, "f", fireAt));
+    pg.before = null;
+    expect(runs).toBeGreaterThan(5);
+    expect(seen.has("rpc:wedding_switch_since")).toBe(true);               // B ran at that await
+    expect(mixed.ok).toBe(true);
+    expect(await state()).toEqual(books1);
+    // a ruin of another instant, and a second help for the same ruin, end where they should
+    expect(await strictly(() => bookNothilfe(burnt.id, "europe", burnt.owner, "f", fireAt + 1))).toEqual({ ok: false, code: "noRuin" });
+    expect(await strictly(() => bookNothilfe(burnt.id, "europe", burnt.owner, "f", fireAt))).toEqual({ ok: false, code: "already" });
+    // (the hubs of the session have no ruin: there the call ends at noRuin)
+    expect(alone["europe"]!.answer.nothilfe).toEqual({ ok: false, code: "noRuin" });
+  }, 600000);
+
+  it("B5 an unknown or missing map is refused before anything is derived or booked — never read as Europe", async () => {
+    await wipe(BOOKED);
+    const h = hub["europe"]!;
+    for (const bad of ["mars", "", "Europe"]) {
+      await expect(calculateTreasury(h.id, bad), bad).rejects.toThrow();
+      await expect(certifyRank(h.id, bad), bad).rejects.toThrow();
+      await expect(bookEncounter(h.id, bad, h.owner, "beggar", "give"), bad).rejects.toThrow();
+      await expect(bookMarket(h.id, bad, h.owner, false), bad).rejects.toThrow();
+      await expect(bookNothilfe(h.id, bad, h.owner, "f", fireAt), bad).rejects.toThrow();
+      await expect(certifyCivicPlace(h.id, bad, h.owner, "spital", h.x + 4, h.y + 3), bad).rejects.toThrow();
+    }
+    // a village row with a map this build does not know cannot even be stored: the database refuses it (seeds_realm_check,
+    // and the column is NOT NULL) — so a trusted row always names a known map, and asRealm is the second fence behind it
+    const odd = uid();
+    const stored = await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${odd}, ${uid()}, 'Test', 'Fremd', 700, 120, 'atlantis', ${iso(T0 - 20 * D)})`; }).then(() => "stored", (e: Error) => e.message);
+    expect(stored).toMatch(/seeds_realm_check/);
+    // nothing was derived or booked for the village under a wrong name
+    for (const t of ["tax_receipts", "rank_certificates", "wedding_receipts", "market_sales", "encounters"])
+      expect((await sql.unsafe(`select count(*)::int c from public.${t} where seed_id = '${h.id}'`))[0]!["c"], t).toBe(0);
+    expect(realmDepth()).toBe(0);
   }, 600000);
 
   it("C1 the batch runs (wedding sweep, wedding audit) of one map interleaved with sessions of another find nothing to quarantine", async () => {

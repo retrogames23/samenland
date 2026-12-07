@@ -1,12 +1,12 @@
 # Realm-Isolation auf dem Server
 
-Stand 07.12.2026 · Ausgangspunkt `main` `3f393d7c` (nach PR #154) · Auslöser: Kranichfeld-Forensik vom 07.12.2026
+Stand 07.12.2026 (mit Nachbesserung vor der PR-Freigabe) · Ausgangspunkt `main` `3f393d7c49dd1c6f19cef90f5f95f3b4e57ea1b4` (nach PR #154) · Auslöser: Kranichfeld-Forensik vom 07.12.2026
 
 Dieses Dokument hält fest, was gefunden wurde, wie es behoben ist und welche Regel daraus für jeden künftigen Serverpfad folgt. Es ändert keine Spielregel, keine Formel, keine Migration und keinen gebuchten Beleg.
 
 **Nicht behauptet:** dass dieser Fehler die beiden Kranichfelder Belege vom 02.12. und 06.12.2026 verursacht hat. Der Fehler ist im Code nachgewiesen und im Test reproduziert; die historischen Belege bleiben bis zu einem gesonderten Nachweis ungeklärt.
 
-## 1. Der Fehler
+## 1. Nachgewiesene Codefehler
 
 Die aktive Karte ist Modulzustand:
 
@@ -23,14 +23,14 @@ Ein Browser-Tab zeigt eine Karte und setzt sie einmal. Ein Server-Isolate bedien
 
 **B. Reihenfolge.** Beim Kartenwechsel wurden nicht alle Zwischenspeicher geleert. Dieselbe Rechnung lieferte je nach vorher gerechneter Karte verschiedene Ergebnisse – auch ganz ohne Gleichzeitigkeit.
 
-### Reproduktion auf `main` (`3f393d7c`), vor der Korrektur
+## 1a. Reproduzierte Fehler vor der Korrektur (auf `main` `3f393d7c`)
 
 | Test | Ergebnis auf `main` |
 |---|---|
 | Sequenztest (`realm-sequence.test.ts`, mit `setRealm` statt `inRealm`): Europe nach Europe II, Europe III, US-East, Asia; umgekehrt; warm; gleiches Dorf erst unter fremder Karte; gleiches `Seed[]` über Karten | **11 von 12 Fällen schlagen fehl** |
-| Nebenläufigkeitstest auf dem echten Serverpfad (`realm-isolation.pg.test.ts`): eine US-East-Anfrage läuft an jedem `await` des Europe-Kassenabgleichs | **4 von 6 Fällen schlagen fehl.** Gebuchte Tageseinnahmen des Europe-Dorfs: 195, 197, 206, 214, 219, 214 statt 230, 267, 271, 274, 281, 278 |
+| Nebenläufigkeitstest auf dem echten Serverpfad (`realm-isolation.pg.test.ts`): eine US-East-Anfrage läuft an jedem `await` der Europe-Sitzung | **5 von 8 Fällen schlagen fehl.** Gebuchte Tageseinnahmen des Europe-Dorfs: 195, 197, 206, 214, 219, 214 statt 230, 267, 271, 274, 281, 278. Die Nothilfe für eine tatsächlich vorhandene Brandruine wird abgelehnt, weil der Rang nach dem Wartepunkt unter der fremden Karte gerechnet wird |
 
-Beide Tests laufen nach der Korrektur vollständig durch.
+Beide Tests laufen nach der Korrektur vollständig durch. Protokolle der Läufe auf `main` liegen dem Übergabepaket bei.
 
 ## 2. Bestandsaufnahme: alle Zugriffe auf den Realm-Zustand im Server (Stand `main`)
 
@@ -77,11 +77,31 @@ inRealm(realm, () => { /* synchrone Rechnung */ })
 - JavaScript führt eine synchrone Funktion ohne Unterbrechung aus. Innerhalb von `inRealm` kann keine andere Anfrage die Karte ändern. Das ist keine Sperre und keine Warteschlange: Datenbankaufrufe bleiben außerhalb, unabhängige Anfragen warten nie aufeinander.
 - Der Realm steht an jeder Rechnung ausdrücklich dabei. Es gibt kein „gesetzt und später benutzt" mehr.
 - Nach dem Abschnitt ist die Karte freigegeben. Was außerhalb rechnet, sieht den Startzustand des Prozesses, nie die Karte einer früheren Anfrage.
-- Eine asynchrone Funktion wird abgelehnt (Typ und Laufzeit), ebenso eine andere Karte innerhalb eines Abschnitts.
+- Eine asynchrone Funktion wird abgelehnt, in drei Schichten (Abschnitt 3a), ebenso eine andere Karte innerhalb eines Abschnitts und eine unbekannte Karte.
 
 Das ist der Weg, den `certifySite` und `certifyCivicPlace` bereits von Hand gingen („setRealm → reset → compute is synchronous"). Er ist jetzt eine Funktion mit Prüfungen statt einer Konvention in Kommentaren.
 
 Der Einwand aus dem Auftrag – ein erneutes `setRealm` vor einem einzelnen `await` beweise nichts – trifft diesen Weg nicht: Hier wird nicht an einer Stelle nachgesetzt, sondern es gibt serverseitig kein `setRealm` mehr. Das prüft ein Test über alle Serverdateien.
+
+### 3a. Was die Ablehnung asynchroner Rechnungen garantiert – und was nicht
+
+| Schicht | Garantie | Grenze |
+|---|---|---|
+| 1. Typen | Der Callback-Parameter ist beschränkt (`SyncComputation<F>`): `inRealm("asia", async () => …)` ist ein Compilerfehler, ebenso eine Funktion mit Rückgabetyp `Promise<…>`, `PromiseLike<…>` oder einer Vereinigung, die ein Promise enthält. Belegt durch sechs `@ts-expect-error` in `realm-async.test.ts`; `tsc --noEmit` schlägt fehl, wenn eine davon kein Fehler mehr ist | Ein Callback vom Typ `() => unknown` oder `() => any` und ein erzwungener Cast gehen am Typ vorbei |
+| 2. Vor dem Aufruf | Eine native `async`-Funktion, ein asynchroner Generator und ein Generator werden an ihrer Kennung erkannt und abgelehnt, **ohne gestartet zu werden**. Kein Code davon läuft, auch nicht der Teil vor dem ersten `await`; es wird keine Karte gesetzt | Eine `async`-Funktion, die ein Build zu einer gewöhnlichen Funktion heruntercompiliert hätte, ist nicht erkennbar. Dieses Projekt baut mit Ziel ES2022; dort bleibt `async` nativ |
+| 3. Nach dem Aufruf | Gibt eine gewöhnliche Funktion ein Promise oder Thenable zurück, wird das Ergebnis abgelehnt und die Karte freigegeben. Eine spätere Ablehnung dieses Promise wird abgefangen, es entsteht kein unbehandelter Promise-Fehler | Der synchrone Teil der Funktion **ist dann schon gelaufen** (unter der richtigen Karte). Was sie asynchron angestoßen hat, lässt sich nicht abbrechen: Es läuft später weiter, außerhalb jedes Abschnitts, und sieht den Startzustand – nie die Karte des abgelehnten Aufrufs. Unter dem strengen Wächter wirft es |
+
+Der statische Test über die Serverdateien (kein `async`, kein `await` in einem `inRealm`-Aufruf) ist die vierte Schicht für den Code im Repository.
+
+### 3b. Fehler beim Kartenwechsel
+
+`depth` und `held` werden auch dann zurückgesetzt, wenn der Wechsel selbst fehlschlägt (er steht jetzt im `try`). Wirft ein Cache-Rücksetzer, laufen alle übrigen trotzdem, die Rechnung startet nicht, und der Zustand gilt als nicht angewendet: Der nächste Abschnitt oder der nächste Lesezugriff wendet seine Karte erneut vollständig an. Eine unbekannte Karte wird abgelehnt, bevor sich irgendetwas ändert.
+
+### 3c. Realm-Werte von außen
+
+`seeds.realm` ist in der Datenbank `NOT NULL` mit einer Prüfbedingung (`seeds_realm_check`); eine Dorfzeile nennt also immer eine bekannte Karte. Der Server verlässt sich darauf nicht stillschweigend: Jeder Realm-Wert, der in eine Rechnung geht – aus einer Dorfzeile, einer Anfrage oder einem Cron-Aufruf –, läuft durch `asRealm()`. Ein fehlender oder unbekannter Wert wirft, **bevor** etwas abgeleitet oder gebucht wird. Es gibt keinen Rückfall auf Europa mehr: weder das frühere `as Realm` (ein unbekannter Wert hätte die Zeitzone der Laufzeitumgebung und das Biom `undefined` ergeben) noch `realm ?? "europe"` im Baumail-Lauf.
+
+`DEFAULT_REALM` bezeichnet nur noch den Startzustand des Prozesses (den auch das Server-Rendering sieht). Für Testwelten ohne `realm` ändert sich nichts an den reinen Spielfunktionen (`weddingSwitchSince(null)` usw.); nur die Serverfunktionen verlangen den Wert.
 
 ### Zwischenspeicher
 
@@ -96,36 +116,95 @@ Zu viel zu leeren kostet Rechenzeit, zu wenig liefert falsche Ergebnisse. Die Li
 
 | Datei | Änderung |
 |---|---|
-| `src/game/time.ts` | `inRealm`, `onRealmSwitch`, `realmGuard`, `realmDepth`, `DEFAULT_REALM`; alle Leser des Kartenzustands gehen durch eine Prüfung; `setRealm` bleibt für Browser, Tests und Simulation |
+| `src/game/time.ts` | `inRealm` (mit `SyncComputation`), `asRealm`, `isRealm`, `onRealmSwitch`, `realmGuard`, `realmDepth`, `DEFAULT_REALM`; alle Leser des Kartenzustands gehen durch eine Prüfung; `setRealm` bleibt für Browser, Tests und Simulation |
 | `src/game/biome.ts` | Leser des Bioms gehen durch dieselbe Prüfung |
-| `src/game/world.ts` | `voidWorld`: vollständige Leerung, angemeldet bei `onRealmSwitch` |
+| `src/game/world.ts` | `voidWorld`: vollständige Leerung, angemeldet bei `onRealmSwitch`; `realmCacheStats` (reine Messzähler, von keiner Regel gelesen) |
 | `disasters.ts`, `character.ts`, `commons.ts`, `weddings.ts`, `goods.ts`, `economy.ts`, `moving-family.ts`, `weather.ts`, `people.ts` | je eine Anmeldung bei `onRealmSwitch` |
 | `treasury.server.ts` | `calculateTreasuryOnce`, `settleWeddings`, `certifyRank`, `bookNothilfe`, `settleBeforeSpendById` rechnen in `inRealm`; `realmOf` |
 | `encounter.server.ts`, `market.server.ts`, `wedding-audit.server.ts`, `wedding-sweep.server.ts`, `resources.server.ts`, `civic-place.server.ts`, `routes/api/public/build-mail.ts` | rechnen in `inRealm`; Module werden vor dem Abschnitt geladen |
-| `pg-supabase.testkit.ts` | Testersatz kennt `insert(...).select().single()` und `upsert` mit Überschreiben (nur Tests) |
+| `pg-supabase.testkit.ts` | Testersatz kennt `insert(...).select().single()` und `upsert` mit Überschreiben und setzt den Rollen-Anspruch des Servers, den die Wächter über `auth.role()` lesen (nur Tests) |
+| `scripts/realm-switch-messung.ts` | Messskript zu Abschnitt 7b |
 
 Keine Rechenregel ist angefasst. In den Serverdateien ist nur verschoben, **wann** und **unter welcher Karte** dieselben Funktionen aufgerufen werden.
 
-## 5. Tests
+## 5. Nachgewiesene Korrektheit nach der Korrektur
 
 | Datei | Was sie belegt |
 |---|---|
-| `src/game/realm-sequence.test.ts` | A: gleiche Rechnung, gleiches Ergebnis nach jeder anderen Karte, in beiden Richtungen, kalt und warm; gleiches Dorf erst unter fremder Karte; gleiches `Seed[]` über Karten. Vergleich jeweils mit einem frisch geladenen Modulgraphen. Dazu das Verhalten von `inRealm` selbst |
-| `src/lib/realm-isolation.pg.test.ts` | B und C auf dem echten Serverpfad gegen PostgreSQL mit vollständigem Schema: Eine Anfrage einer anderen Karte läuft an **jedem** Datenbankaufruf der Europe-Sitzung vollständig durch (gesteuert über den Testersatz, ohne Wartezeiten); die gebuchten Steuerbelege, Hochzeitsbelege, Rangzertifikate und Ortslagen müssen denen der Sitzung allein gleichen. Umgekehrte Richtung, drei Karten echt parallel, Hochzeitslauf und Hochzeitsprüfung unter Störung. Der strenge Wächter ist dabei scharf |
-| `src/lib/realm-server-paths.test.ts` | keine Serverdatei ruft `setRealm`; kein `inRealm`-Abschnitt im Server ist `async` oder enthält `await` |
+| `src/game/realm-sequence.test.ts` | **Sequenz:** gleiche Rechnung, gleiches Ergebnis nach jeder anderen Karte, in beiden Richtungen, kalt und warm; gleiches Dorf erst unter fremder Karte; gleiches `Seed[]` über Karten. Vergleich jeweils mit einem frisch geladenen Modulgraphen |
+| `src/lib/realm-isolation.pg.test.ts` | **Nebenläufigkeit und Wirtschaftsintegrität** auf dem echten Serverpfad gegen PostgreSQL mit vollständigem Schema. Eine Anfrage einer anderen Karte läuft an **jedem** Datenbankaufruf der Europe-Sitzung vollständig durch (gesteuert über den Testersatz, ohne Wartezeiten, ohne Zufall); Steuerbelege, Hochzeitsbelege, Rangzertifikate, Ortslagen und Antworten müssen denen der Sitzung allein gleichen. Gegenrichtung; drei Karten echt parallel; Hochzeitslauf und Hochzeitsprüfung unter Störung. Der strenge Wächter ist scharf |
+| … darin B4 | **Nothilfe, vollständiger Erfolgszweig:** ein Dorf mit laufendem Wiederaufbau nach einem Brand; Ruine gefunden, Hochzeitsabrechnung abgewartet, Ruine erneut geprüft, Rang, Bürger und Wege abgeleitet, Rangzertifikat geschrieben, Nothilfe für 80 Mark gebucht. Die fremde Anfrage läuft genau am Wartepunkt zwischen „Ruine gefunden" und „Rang gerechnet". Das Dorf steht an einer Stelle, an der sich Europe und US-East um mindestens 8 Haushalte unterscheiden. Die Hauptdörfer der Sitzung haben keine Ruine; dort endet der Aufruf wie zuvor bei `noRuin` |
+| … darin B5 | **Unbekannte Karte:** jeder vertrauenswürdige Pfad lehnt `"mars"`, `""` und `"Europe"` ab, ohne etwas zu buchen; die Datenbank lehnt eine Dorfzeile mit unbekannter Karte ab |
+| `src/game/realm-async.test.ts` | **Negativfälle von `inRealm`:** Typschranke; `async`-Funktion läuft nicht an (Nebenwirkung vor und nach dem `await` bleibt aus); Generatoren; Promise aus gewöhnlicher Funktion ohne unbehandelten Fehler; die dokumentierte Grenze; Thenables; unbekannte Karte; fehlschlagender Rücksetzer; verschachtelter Fehler |
+| `src/components/game-ssr-realm.test.tsx` | **Server-Rendering:** siehe Abschnitt 7a |
+| `src/lib/realm-server-paths.test.ts` | keine Serverdatei ruft `setRealm`; kein `inRealm`-Abschnitt im Server ist `async` oder enthält `await`; **Speicherkatalog:** jeder leer angelegte Modul-Zwischenspeicher in `src/game` wird beim Kartenwechsel geleert oder steht mit Begründung in der Liste der kartenunabhängigen |
 | `src/test/realm-battery.ts` | gemeinsame Testwelt und Rechenbatterie: Steuer, Rang, Haushalte, Straßen, Standorte, Brände, Fluten, Vorrat, Ortscharakter, Hochzeiten, Gemeindebau-Platzierung, Realm-Uhr |
+
+Gesamtlauf am Endstand: Typprüfung ohne Fehler, Build erfolgreich, 372 Testdateien und 3043 Tests bestanden, keiner fehlgeschlagen (PostgreSQL 16).
+
+### Prüfung aller `setRealm`-Fundstellen am Endstand
+
+| Fundstelle | Einordnung |
+|---|---|
+| `src/game/time.ts` | Definition |
+| `src/components/Game.tsx:1130` | Browser, in `loadRealm` innerhalb eines `useEffect`; läuft beim Server-Rendering nicht (Abschnitt 7a) |
+| `src/game/simulation/engine.ts`, `validate.ts` | Langzeitsimulation, kein Serverpfad |
+| `src/lib/**`, `src/routes/**` | keine (durch Test gesichert) |
+
+### Speicherkatalog
+
+`world.ts`: 36 leer angelegte `Map`/`WeakMap`/`Front`, alle in `voidWorld`. `disasters` 4, `commons` 2, `river-flow` 2, `weddings`, `goods`, `economy`, `moving-family`, `character` je 1 und `people` 6 von 7: geleert über `onRealmSwitch` oder `onGeoChange`. `time.ts hours` wird mit der Zeitzone ersetzt. Als kartenunabhängig geprüft: `people.remote` (Positionen anderer Spieler im Browser), `stiftungszeit.spanCache` (nur aus Kaufzeilen), `traits.chosen` (Spielerwahl). Zeichen-, Sprite- und Tonspeicher des Browsers (`render.ts` und andere) laufen in keinem Serverpfad. Dazu die Einzelwert-Speicher `weather.cache`/`coverCache` (geleert) und `sun.cache`, `feasts.fmt`, `wdFmt`, `dsFmt` (führen die Zeitzone im Schlüssel).
 
 ## 6. Regel für künftigen Servercode
 
 1. Serverdateien (`src/lib/**`, `src/routes/**`) rufen nie `setRealm`.
-2. Jede Ableitung aus Dorfzeilen steht in `inRealm(realm, () => …)`. Module werden davor geladen, Datenbankaufrufe stehen davor oder danach.
-3. Ein neuer Zwischenspeicher, dessen Inhalt von Gelände, Realm-Uhr oder Labor-Schalter abhängt, gehört in `voidWorld` (in `world.ts`) oder meldet sich bei `onRealmSwitch` an.
+2. Jede Ableitung aus Dorfzeilen steht in `inRealm(asRealm(realm), () => …)`. Module werden davor geladen, Datenbankaufrufe stehen davor oder danach. Kein `as Realm` und kein Rückfallwert für einen Realm von außen.
+3. Ein neuer Zwischenspeicher, dessen Inhalt von Gelände, Realm-Uhr oder Labor-Schalter abhängt, gehört in `voidWorld` (in `world.ts`) oder meldet sich bei `onRealmSwitch` an. Der Katalogtest schlägt fehl, bis er dort steht oder als kartenunabhängig begründet ist.
 4. Ein neuer vertrauenswürdiger Pfad kommt in die `session` von `realm-isolation.pg.test.ts`.
 
-## 7. Offen und bewusst nicht Teil dieser Korrektur
+## 7. Server-Rendering, Messung, verbleibende Unsicherheiten
 
-- **Der strenge Wächter ist in der Produktion nicht scharf.** Er wirft, sobald Kartenzustand außerhalb von `inRealm` gelesen wird. Die Startseite rendert `Game` auch auf dem Server; ob dieses Rendern Kartenzustand liest, habe ich nicht geprüft. Ein scharfer Wächter könnte dann die Seite brechen. Ohne ihn gilt: Außerhalb eines Abschnitts sieht Code den Startzustand, nicht die Karte einer anderen Anfrage. Das Scharfschalten ist eine eigene Entscheidung nach einer Prüfung des Server-Renderings.
-- **Rechenzeit beim Kartenwechsel.** Wechseln sich Anfragen verschiedener Karten ab, wird das Gelände jedes Mal neu abgeleitet. Das war für die meisten Speicher schon vorher so. Eigene Speichersätze je Karte wären eine spätere Optimierung; gemessen habe ich in der Produktion nichts.
+### 7a. Server-Rendering (geklärt)
+
+Geprüft am Stand des Zweigs, belegt durch `game-ssr-realm.test.tsx` (rendert `<Game>` mit `react-dom/server`):
+
+- `routes/index.tsx` rendert `Game` nach dem Loader `getServerTime()`.
+- Der einzige `setRealm`-Aufruf in `Game.tsx` steht in `loadRealm`, das aus einem `useEffect` gestartet wird. Effekte laufen beim Server-Rendering nicht: Der Test zählt null Aufrufe von `setRealm` und `inRealm`.
+- Das Rendern liest trotzdem Kartenzustand: `clock()` in `Game.tsx` (Zeile 1990 am Stand des Zweigs) – mit dem Startzustand Europa.
+- Nach Rechenabschnitten anderer Karten (Asia, Labor) ist das gerenderte HTML zeichengleich mit dem davor; Zeitzone, Labor-Schalter und Gelände stehen wieder im Startzustand. Zwischen Anfragen bleibt kein Kartenzustand zurück.
+
+**Grenze:** Der strenge Wächter (`realmGuard.strict`) darf in der Produktion nicht global eingeschaltet werden. Der Test zeigt, dass das Server-Rendering dann mit „Realm state read outside inRealm()" abbricht. Der Wächter ist ein Testwerkzeug. In der Produktion gilt stattdessen: Außerhalb eines Abschnitts sieht Code den Startzustand (Europa), nie die Karte einer anderen Anfrage. Das serverseitig gerenderte HTML zeigt damit für jeden Spieler die Europa-Uhr, bis der Tab seine Karte lädt – so wie vor der Korrektur in einem frisch gestarteten Prozess.
+
+### 7b. Performance-Messung
+
+Messung mit `scripts/realm-switch-messung.ts` (Rechenbatterie aus `realm-battery.ts` für ein Dorf: Steuer an drei Tagen, Rang, Haushalte, Straßen, Standorte, Brände, Vorrat, Ortscharakter, Hochzeiten, Platzierung, Uhr). Node 22, Container mit 2 Kernen, 30 Rechnungen je Folge nach Aufwärmen. Keine Produktionsmessung. Vergleich `main` mit derselben Batterie und `setRealm`.
+
+| Folge | Zweig: ms je Rechnung (Median) | `main` | Kartenwechsel | je Wechsel neu abgeleitet |
+|---|---|---|---|---|
+| nur Europe | 4,1 | 4,1 | 0 | nichts |
+| nur US-East | 2,4–3,2 | 3,2 | 0 | nichts |
+| Europe / US-East abwechselnd | 474–489 | 422 | 30 von 30 | 1 Ozeanmaske, 1 Flussfeld, rund 66 000 Geländekacheln |
+| Europe / US-East / Asia reihum | 477–484 | 436 | 30 von 30 | 1 Ozeanmaske, 1 Flussfeld, rund 62 000 Geländekacheln |
+| Europe ×3, dann US-East | Mittel 233–242 | Mittel 205 | 15 von 30 | wie oben |
+| Europe / Europe II abwechselnd | 423–426 | 368 | 30 von 30 | wie oben |
+
+(Zeile „nur Europe": 400 Rechnungen, dreimal abwechselnd gegen `main` gemessen; Mediane 3,9–4,1 ms auf beiden Ständen.)
+
+Einordnung:
+
+- **Innerhalb einer Karte kostet die Korrektur nichts Messbares.** Die Prüfung vor jedem Lesezugriff und die träge Freigabe fallen nicht ins Gewicht.
+- **Ein Kartenwechsel war schon auf `main` teuer** (0,37–0,44 s für die nächste Dorfrechnung). Ursache: Ozeanmaske und Flussfeld werden für die ganze Karte neu berechnet – gemessen 374 ms –, dazu die Geländekacheln des Dorfs. Das tat `syncGeo` bereits vorher.
+- **Die Korrektur legt je Wechsel rund 50 ms drauf (etwa 13 %).** Ursache: Jetzt werden auch die Speicher geleert, die vorher fälschlich stehen blieben (Speichen, Wegbiegungen, Straßenverläufe, `WeakMap`s); eine Dorfrechnung nach dem Wechsel braucht dafür rund 35 ms mehr Ableitung. Das reine Leeren aller Speicher kostet 0,06–0,12 ms.
+- Je Wechsel wird `voidWorld` zweimal durchlaufen (sofort beim Wechsel und einmal beim ersten Geländezugriff, wenn `syncGeo` das neue Biom sieht). Das ist in den 0,06–0,12 ms enthalten und nicht optimiert.
+
+Bewertung: Die Architektur ist für einen Betrieb vertretbar, in dem ein Isolate überwiegend eine Karte bedient; dort ändert sich nichts. Wechseln sich in einem Isolate zwei Karten bei jeder Anfrage ab, kostet jede abgeleitete Anfrage knapp eine halbe Sekunde Rechenzeit – das war auf `main` mit 0,42 s schon so und ist kein Ergebnis der Korrektur, aber eine reale Last. Wie oft das in der Produktion vorkommt, ist nicht gemessen. Eine Optimierung (Kartenfelder je Karte behalten) ist bewusst nicht Teil dieser Korrektur.
+
+### 7c. Verbleibende Unsicherheiten
+
 - **Laufzeitmodell des Hostings.** Dass ein Isolate mehrere Anfragen verschachtelt bearbeitet, entnehme ich der Buildkonfiguration (Cloudflare als Standardziel), nicht einer Beobachtung der Produktion.
-- **Historische Belege.** Gebuchte Steuer- und Hochzeitsbelege werden nicht angefasst. Ob und welche früheren Belege betroffen sind, ist nicht untersucht.
+- **Häufigkeit von Kartenwechseln in der Produktion** und damit die tatsächliche Last aus 7b sind nicht gemessen.
+- **Laufzeitprüfung asynchroner Rechnungen** hat die in 3a genannten Grenzen.
+- **Der Baumail-Lauf** (`build-mail.ts`) ist nur statisch geprüft, nicht mit dem strengen Wächter.
+- **PostgreSQL 17 und die Langzeitsimulationen** sind lokal nicht gelaufen.
+- **Historische Belege.** Gebuchte Steuer- und Hochzeitsbelege werden nicht angefasst. Ob und welche früheren Belege betroffen sind, ist nicht untersucht. Die Kranichfelder Belege bleiben ungeklärt.
 - **Bestehende Hochzeitsquarantänen.** Der Fehler konnte eine unbegründete Quarantäne auslösen. Ob eine bestehende darauf zurückgeht, ist nicht untersucht.

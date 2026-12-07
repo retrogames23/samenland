@@ -1,5 +1,4 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { Realm } from "@/game/time";
 
 /**
  * Certifies the village's location for wood and stone (Wirtschaft Paket 2, DB village_sites): the main way from
@@ -13,11 +12,11 @@ export async function certifySite(id: string): Promise<{ site: "grain" | "worksh
     .eq("id", id)
     .maybeSingle();
   if (error || !seed) throw new Error("Missing village");
-  const { inRealm } = await import("@/game/time");
+  const { inRealm, asRealm } = await import("@/game/time");
   const { townCharacter } = await import("@/game/character");
   // realm isolation (time.ts inRealm): one synchronous piece under the village's map. The character cache is keyed by
   // position only; it is forgotten whenever the map state switches (character.ts), so no map reads another map's terrain
-  const site = inRealm(seed.realm as Realm, () => townCharacter({ x: seed.x, y: seed.y }).main);
+  const site = inRealm(asRealm(seed.realm), () => townCharacter({ x: seed.x, y: seed.y }).main);
   const { error: we } = await supabaseAdmin
     .from("village_sites")
     .upsert({ seed_id: id, way: site }, { onConflict: "seed_id", ignoreDuplicates: true });

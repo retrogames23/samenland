@@ -185,7 +185,7 @@ export async function auditVillage(seed: Seed, now: number, apply: boolean): Pro
 export async function auditWeddings(opts: AuditOptions = {}): Promise<AuditReport> {
   const { loadEconomyInput, weddingSwitchState, logIntegrity, auditCursor, auditAdvance, auditTouch, auditRetries, auditRetrySet, auditRetryClear, isWorldStale } = await import("./treasury.server");
   const { economyWorldAt } = await import("@/game/economy-world");
-  const { inRealm, REALMS } = await import("@/game/time");
+  const { inRealm, asRealm, REALMS } = await import("@/game/time");
   const apply = opts.apply === true;
   const realms = [...(REALMS as string[]), "lab"];
   const state = await auditCursor();
@@ -212,7 +212,7 @@ export async function auditWeddings(opts: AuditOptions = {}): Promise<AuditRepor
   }
   // realm isolation (time.ts inRealm): the run below awaits the database per village; the map is held only while the
   // villages are built here and while one village's calendar is planned (auditVillage)
-  const seeds = inRealm(realm as import("@/game/time").Realm, () => economyWorldAt(input, now));
+  const seeds = inRealm(asRealm(realm), () => economyWorldAt(input, now));
   // A noted village without an owner is not audited (as every ownerless village) and its note is KEPT: nothing of the
   // check history is deleted here. Should the village get an owner again, the next run repeats it first.
   const report = await runAudit(seeds, (s) => auditVillage(s, now, apply), { realm, apply, after, retries, ...(opts.limit !== undefined ? { limit: opts.limit } : {}) }, now, {

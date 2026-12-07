@@ -8,7 +8,8 @@ import type { Realm } from "./time";
 
 const REALMS: Realm[] = ["europe", "europe-2", "europe-3", "us-east", "asia"];
 /** One server computation under `realm` (inRealm: set, compute synchronously, release). */
-const under = <T,>(m: GameMods, realm: Realm, f: () => T): T => m.time.inRealm(realm, f);
+// (generic helper: the callers below pass synchronous functions; the typed fence of inRealm is tested in realm-async.test.ts)
+const under = <T,>(m: GameMods, realm: Realm, f: () => T): T => (m.time.inRealm as (r: Realm, f: () => unknown) => unknown)(realm, f) as T;
 const fresh = async () => { vi.resetModules(); return loadMods(); };
 const cold = new Map<Realm, ReturnType<typeof battery>>();
 const coldOf = async (r: Realm) => { let c = cold.get(r); if (!c) { const m = await fresh(); c = under(m, r, () => battery(m, worldInput(r))); cold.set(r, c); } return c; };

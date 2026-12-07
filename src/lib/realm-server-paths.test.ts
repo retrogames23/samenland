@@ -43,3 +43,61 @@ describe("server code and the active map", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// The cache catalogue. Every module-level Map / WeakMap / Front in src/game that starts empty is a cache or a store.
+// Each one is either emptied when the map state switches (named in world.ts voidWorld or in the module's own
+// onRealmSwitch / onGeoChange reset) or listed below with the reason why it does not depend on the map. A new cache
+// fails this test until it is put into one of the two — so "forgotten in the reset" cannot happen silently again.
+describe("cache catalogue: every module cache is reset on a map switch or reviewed as map-independent", () => {
+  const GAME = join(ROOT, "game");
+  const EMPTY = /^(?:export )?(?:const|let) (\w+)(?:\s*:[^=]*)? = new (?:Map|WeakMap|Front)(?:<.*?>)?\(\);/gm;
+  /** file → names that are deliberately NOT reset, with the reason */
+  const REVIEWED: Record<string, Record<string, string>> = {
+    "time.ts": { hours: "replaced in apply() together with the time zone" },
+    "character.ts": { cache: "emptied by resetCharacters, registered with onRealmSwitch" },
+    "people.ts": { remote: "positions of other players' mayors received over realtime in the browser; no derived terrain" },
+    "stiftungszeit.ts": { spanCache: "folded from purchase rows alone, keyed by the rows array; no terrain, no realm clock" },
+    "traits.ts": { chosen: "traits a player chose, from the seed row, keyed by person id" },
+    // drawing, sprites and sound of the browser tab (never run by a trusted server path; a tab shows one map, and on an
+    // admin's map change render.ts and water-look.ts reset their terrain-derived parts through onGeoChange)
+    "render.ts": { "*": "canvas drawing caches of the browser tab" },
+    "nature-sprites.ts": { "*": "loaded images and canvas patterns" },
+    "building-sprites.ts": { "*": "sprite shadows and outlines" },
+    "folk-sprites.ts": { "*": "loaded and tinted sprites" },
+    "walk-rig.ts": { "*": "animation frames" },
+    "man-walk8.ts": { "*": "animation frame pairs" },
+    "figure.ts": { "*": "figure layer tables" },
+    "fire.ts": { "*": "flame sprites" },
+    "season-art.ts": { "*": "seasonal sprite variants" },
+    "winter-way.ts": { "*": "canvas patterns" },
+    "water-look.ts": { brushes: "canvas brushes (the terrain-derived masks are reset through onGeoChange)" },
+    "dog.ts": { "*": "the tab's own dog animation state" },
+    "audio.ts": { "*": "decoded sound buffers" },
+    "perf-probe.ts": { "*": "measurement counters" },
+  };
+  const gameFiles = readdirSync(GAME).filter((n) => n.endsWith(".ts") && !/\.(test|bench)\.ts$/.test(n));
+
+  it("finds the caches (the scan is not empty)", () => {
+    const world = readFileSync(join(GAME, "world.ts"), "utf8");
+    expect([...world.matchAll(EMPTY)].length).toBeGreaterThan(30);
+  });
+  it("every empty module-level Map, WeakMap and Front in src/game is reset or reviewed", () => {
+    const open: string[] = [];
+    for (const n of gameFiles) {
+      const src = readFileSync(join(GAME, n), "utf8");
+      const names = [...src.matchAll(EMPTY)].map((m) => m[1]!);
+      if (!names.length) continue;
+      // the text of the module's resets: voidWorld (world.ts) and every onRealmSwitch / onGeoChange callback
+      let reset = [...src.matchAll(/on(?:RealmSwitch|GeoChange)\(([\s\S]*?)\);\n/g)].map((m) => m[1]).join("\n");
+      const v = src.indexOf("function voidWorld()");
+      if (v >= 0) reset += src.slice(v, src.indexOf("\n}\n", v));
+      const ok = REVIEWED[n] ?? {};
+      for (const name of names) if (!new RegExp(`\\b${name}\\b`).test(reset) && !ok[name] && !ok["*"]) open.push(`${n}: ${name}`);
+    }
+    expect(open).toEqual([]);
+  });
+  it("world.ts: voidWorld is registered for every switch of the map state, and after every declaration", () => {
+    const world = readFileSync(join(GAME, "world.ts"), "utf8");
+    expect(world.trimEnd().endsWith("onRealmSwitch(voidWorld);")).toBe(true);
+  });
+});

@@ -1,6 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { economyWorldAt } from "@/game/economy-world";
-import type { Realm } from "@/game/time";
 import { isWorldStale, loadEconomyInput } from "./treasury.server";
 import { isSettlementPending } from "./settlement-pending";
 
@@ -54,14 +53,14 @@ export async function bookEncounter(
   // migration 0189: inputs that kept changing while read (world_stale) answer nothing — pending, the client syncs and retries
   const input = await loadEconomyInput(realm, { moves: true }).catch((e: unknown) => { if (isWorldStale(e)) return null; throw e; });
   if (!input) return { ok: false, code: "pending" };
-  const { inRealm } = await import("@/game/time");
+  const { inRealm, asRealm } = await import("@/game/time");
   const { verifyEncounterChoice, EVENT_RANK } = await import("@/game/encounter-verify");
   const { townRank, rankInput } = await import("@/game/rank");
   const { seaWays } = await import("@/game/world");
   const now = Date.now();
   // realm isolation (time.ts inRealm): every module is loaded first; the village, the open encounter and the rank are
   // then derived in one synchronous piece under the village's map — nothing of it after an await
-  const judged = inRealm(realm as Realm, () => {
+  const judged = inRealm(asRealm(realm), () => {
     const seeds = economyWorldAt(input, now), seed = seeds.find((s) => s.id === id);
     if (!seed) return null;
     const code = verifyEncounterChoice(seed, seeds, now, event, choice);

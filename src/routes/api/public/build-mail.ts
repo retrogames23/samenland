@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/public/build-mail")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { specialSites, monumentOf } = await import("@/game/world");
         const { buildMailDue, enqueueWindow } = await import("@/game/build-mail");
-        const { inRealm } = await import("@/game/time");
+        const { inRealm, asRealm } = await import("@/game/time");
         const { DICT } = await import("@/game/i18n");
         const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
         const now = Date.now();
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/api/public/build-mail")({
           } as unknown as import("@/game/world").Seed;
           // night rest follows the village's own realm clock, building sites its own terrain: one synchronous piece
           // under the village's map (realm isolation, time.ts inRealm)
-          inRealm((s0.realm ?? "europe") as import("@/game/time").Realm, () => {
+          inRealm(asRealm(s0.realm), () => {
             const placed = new Set([...specialSites(s).values()].map((v) => v.at));
             for (const b of mine) {
               if (!buildMailDue(s, b.item, Date.parse(b.created_at), placed, now, WINDOW, optedAt)) continue;

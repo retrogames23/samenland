@@ -81,7 +81,7 @@ export async function runSweep(
 export async function sweepWeddings(opts: SweepOptions): Promise<SweepReport> {
   const { loadEconomyInput, settleWeddings, isWorldStale } = await import("./treasury.server");
   const { economyWorldAt } = await import("@/game/economy-world");
-  const { inRealm } = await import("@/game/time");
+  const { inRealm, asRealm } = await import("@/game/time");
   const now = Date.now();
   let input: Awaited<ReturnType<typeof loadEconomyInput>>;
   try { input = await loadEconomyInput(opts.realm); }
@@ -93,6 +93,6 @@ export async function sweepWeddings(opts: SweepOptions): Promise<SweepReport> {
   }
   // realm isolation (time.ts inRealm): the villages are built under their map here; settleWeddings plans each calendar
   // under the village's map itself, so the long run never holds a map across its awaits
-  const seeds = inRealm(opts.realm as import("@/game/time").Realm, () => economyWorldAt(input, now));
+  const seeds = inRealm(asRealm(opts.realm), () => economyWorldAt(input, now));
   return runSweep(seeds, (s, apply) => settleWeddings(s, now, { apply }), opts, now);
 }

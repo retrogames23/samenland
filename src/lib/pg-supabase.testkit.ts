@@ -18,6 +18,8 @@ export function pgSupabase(pg: { sql: postgres.Sql; before?: PgBefore | null }, 
     try {
       const rows = await pg.sql.begin(async (tx) => {
         await tx.unsafe(`set local role ${ident(role)}`);
+        // the server's key carries the role claim: guards that ask auth.role() (0125 Nothilfe, 0138 encounters) see it
+        await tx.unsafe(`select set_config('test.role', '${ident(role)}', true)`);
         return tx.unsafe(text, params as never[]);
       });
       return { rows: rows as unknown as Record<string, unknown>[] };
