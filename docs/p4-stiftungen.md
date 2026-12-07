@@ -60,6 +60,10 @@ wird auf Millisekunden gerundet gespeichert (Marker `created_at` = `stift_stages
 Markerzeilen exakt dasselbe Ende rechnet. Für einen früheren Zeitpunkt gilt das damals gebuchte Ende; ein späterer
 Abschluss verändert keinen früheren Zeitpunkt und keinen Steuerbeleg.
 
+**Bekannter Punkt Zeitzone:** SQL rechnet die 14 und 28 Tage als Kalendertage der Sitzungszeitzone, TypeScript als feste
+336 und 672 Stunden. In UTC ist das gleich, in einer Zeitzone mit Sommerzeit weicht es um die Umstellungen um eine Stunde
+ab. Nicht behoben; Beschreibung, Messwerte und Testregel: `docs/zeitzone-datenbanktests.md`.
+
 ## Bezeichner
 
 - Tabelle `stift_stages (seed_id, bau, nr, price, paid, opened_at, funded_at, done_at, until_at, kontor, wood_store, stone_store)`.
