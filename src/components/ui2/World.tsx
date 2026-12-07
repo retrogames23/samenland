@@ -18,7 +18,9 @@ export function WorldOverview({ cards }: { cards: { k: string; title: string; li
 }
 
 /** Welt › Gipfelbuch: a counter and the village's own finds. Never a place, a key or the kind of a wonder not yet found. */
-export function Gipfelbuch({ found, total, text }: { found: { id: string; name: string; when: string; first: boolean; reward: string }[]; total: number; text: { count: string; rest: string; none: string; yours: string; first: string } }) {
+export function Gipfelbuch({ found, total, text, loading }: { found: { id: string; name: string; when: string; first: boolean; reward: string }[]; total: number; text: { count: string; rest: string; none: string; yours: string; first: string }; loading?: string | undefined }) {
+  // finds not read yet: say so — never a "0 of n" that looks like a reset
+  if (loading) return <Card><div className="u-mut" data-testid="gipfel-loading" style={{ fontSize: 15 }}>{loading}</div></Card>;
   return (
     <>
       <Card>
