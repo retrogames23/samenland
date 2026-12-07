@@ -148,7 +148,11 @@ d(
 
     it("F form and journal: 0199 and 0200 follow 0198, each later than the one before; one DO block each, no GRANT, no transaction statement, exactly one signature", () => {
       const tags = journalTags();
-      expect(tags.slice(tags.indexOf(PREV))).toEqual([PREV, T199, T200]);
+      // 0199 directly after 0198 and 0200 directly after 0199. What follows 0200 is not this test's business: the run
+      // that applies them adds a companion migration (0201), and later migrations come after that.
+      const at = tags.indexOf(PREV);
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(tags.slice(at, at + 3)).toEqual([PREV, T199, T200]);
       const journal = JSON.parse(
         readFileSync(join(process.cwd(), "drizzle/migrations/meta/_journal.json"), "utf8"),
       ) as {
