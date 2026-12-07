@@ -1569,6 +1569,8 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
         bo.p = age < mr.at ? 1 - (mr.at - age) / buildTime(mr.at) : 1; bo.at = mr.at; k = "watermill";
       }
       if (k && bo.p < 1 && (FLAT.has(k) || k === "hay" || k === "fence")) continue;
+      // behind a 2×2 ensemble no house grows any more: a garden takes its place (ringLocked)
+      if (k && RING_YIELDS.has(k) && ringLocked(s, ck, now)) { k = "garden"; bo.p = 1; }
       if (k) {
         let doneAt: number | undefined;
         if (bo.p < 1) {
@@ -2661,6 +2663,39 @@ function bigClash(kind: Kind, x: number, y: number, seeds: Seed[]): boolean {
     }
   }
   return false;
+}
+/**
+ * The tiles right behind a standing 2×2 ensemble stay free of village houses for good (from RING_SINCE). canPlaceSpecial
+ * only checked them at the moment of building; the village kept growing afterwards, and a house that came up there looked
+ * built into the courtyard, because the ensemble sprite paints most of its height over those tiles (Gebbingen, 6.12.2026).
+ * Ordinary village fabric gives way to a garden there; landmarks, workplaces with a role of their own, paths and bought
+ * sites are untouched. Known cost, accepted by Stephan until the growth rules are rebuilt: a village limited by its number
+ * of houses loses the households of those tiles (about 0.5 % of its residents in simulation, never the footprint itself).
+ */
+export const RING_SINCE = Date.UTC(2026, 11, 8, 0, 0, 0); // 2026-12-08T00:00:00Z — publish before it; checked against `now`, so no earlier day changes
+export const RING_YIELDS: ReadonlySet<Kind> = new Set<Kind>(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb", "barn", "coop", "stall", "workshop", "warehouse", "fence", "hay"]);
+const ringQuick = new WeakMap<object, Map<number, { at: number; until?: number }[]> | null>();
+/** Ring tiles (FOOT2_RING_BACK) of the village's 2×2 ensembles with the time each ensemble stands there; null when it has none. */
+function ringTiles(s: Seed): Map<number, { at: number; until?: number }[]> | null {
+  const sites = specialSites(s);
+  const hit = ringQuick.get(sites); if (hit !== undefined) return hit;
+  let out: Map<number, { at: number; until?: number }[]> | null = null;
+  for (const [k, v] of sites) {
+    if (!FOOT2.has(v.kind)) continue;
+    const x = k % MAP, y = Math.floor(k / MAP);
+    for (const [i, j] of FOOT2_RING_BACK) {
+      const rk = (y + j) * MAP + x + i, list = (out ??= new Map()).get(rk) ?? [];
+      list.push({ at: v.at, ...(v.until != null ? { until: v.until } : {}) }); out.set(rk, list);
+    }
+  }
+  ringQuick.set(sites, out);
+  return out;
+}
+/** Whether tile key `ck` lies right behind a 2×2 ensemble of `s` that stands at `now` (never before RING_SINCE). */
+export function ringLocked(s: Seed, ck: number, now: number): boolean {
+  if (now < RING_SINCE || !s.bought?.length) return false;
+  const spans = ringTiles(s)?.get(ck);
+  return !!spans && spans.some((v) => now >= v.at && (v.until == null || now < v.until));
 }
 const shoreMemo = new Map<string, boolean>();
 /** Whether `item` (a fishery) could stand on some shore tile (water within 2) inside its placement reach right now (per map).
