@@ -2,8 +2,9 @@
 
 **Stand 06.12.2026. Bekannter technischer Punkt, nicht behoben.** Dieses Dokument beschreibt den Ist-Zustand und die
 Regel für Tests. Es ändert nichts an der Datenbank: Migration 0165 bleibt unverändert, es gibt keine neue Migration.
-Sobald das Register `docs/produktionsabweichungen.md` (PR #139) auf `main` liegt, gehört dort ein Verweis auf dieses
-Dokument hinein; bis dahin steht der Punkt nur hier.
+Im Register `docs/produktionsabweichungen.md` ist der Punkt als T1 geführt (Abschnitt 7, „Bekannte technische Punkte
+ohne Abweichung“): Er ist keine Abweichung zwischen Repository und Produktion, sondern eine Abhängigkeit von der
+Sitzungszeitzone.
 
 ## 1. Der Punkt
 

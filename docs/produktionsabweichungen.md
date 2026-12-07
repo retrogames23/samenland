@@ -1,6 +1,6 @@
 # Register der bekannten Produktionsabweichungen
 
-Stand: 06.12.2026. Dieses Register hält fest, wo die Produktionsdatenbank und das Repository (ein Neuaufbau aus dem
+Stand: 07.12.2026. Dieses Register hält fest, wo die Produktionsdatenbank und das Repository (ein Neuaufbau aus dem
 Migrationsjournal) bekanntermaßen voneinander abweichen – mit Ursache, Bewertung und Status. Es ist die eine Stelle
 dafür; andere Dokumente verweisen hierher.
 
@@ -33,9 +33,15 @@ nachvollziehbar; Vermutungen sind als solche bezeichnet.
 
 Zu A6 gehört ein Fehler des Repository-Stands, den die Produktion verdeckt: Der Client fragt `princely_errands` beim
 Laden jeder Karte auch für Gäste ab. Ohne Leserecht für `anon` scheitert diese Abfrage. Eine eigene Änderung am Client
-(`loadErrands` nur für Angemeldete) behebt das unabhängig von den Rechten.
+(`loadErrands` nur für Angemeldete) behebt das unabhängig von den Rechten. Diese Änderung liegt seit dem 07.12.2026 auf
+`main` (PR #140, Merge-Commit `322f0f8`); veröffentlicht ist sie nicht.
 
-## 2. Mit Migration 0197 behoben (sobald sie eingespielt ist)
+## 2. Mit Migration 0197 behoben (eingespielt am 07.12.2026)
+
+0197 lief am 07.12.2026 in der Produktion (Journal-ID 199, Begleitmigration 0198 = ID 200). Die Produktion war schon im
+Zielzustand und blieb unverändert (Nachprüfung: vier Constraints im Zielzustand, Objektkennungen 17737–17740 gleich
+geblieben). Seitdem ergibt auch ein Neuaufbau aus dem Repository diese vier Definitionen; die Abweichung besteht nicht
+mehr.
 
 | Objekt | Produktion | Repository vor 0197 | Bemerkung |
 |---|---|---|---|
@@ -51,7 +57,9 @@ Laden jeder Karte auch für Gäste ab. Ohne Leserecht für `anon` scheitert dies
 ## 4. Migrationsjournal
 
 Das Produktionsjournal (`drizzle.__drizzle_migrations`) enthält genau die 197 Einträge des Dateijournals bis 0196,
-keinen mehr und keinen weniger. Bekannte Besonderheiten:
+keinen mehr und keinen weniger (vollständiger Abgleich vom 06.12.2026). Seitdem kamen 0197 (ID 199) und 0198 (ID 200)
+hinzu, gemeldet aus der Journalrücklesung des Laufs vom 07.12.2026; der vollständige Abgleich wurde dafür nicht
+wiederholt. Bekannte Besonderheiten:
 
 | Besonderheit | Erklärung |
 |---|---|
@@ -109,3 +117,17 @@ Tabelleninhalte (auch Konfigurationszeilen), Sequenzstände, Cron-Aufträge, Sto
 Realtime-Einstellungen, Edge Functions. Fremde Schemata wurden nur gezählt, nicht inhaltlich verglichen. Das Soll der
 Tabellenrechte stützt sich auf die Nachbildung der Supabase-Vorgaberechte im Testaufbau
 (`src/lib/full-schema.testkit.ts`).
+
+## 7. Bekannte technische Punkte ohne Abweichung
+
+Hier steht, was **keine** Abweichung zwischen Repository und Produktion ist – beide haben denselben SQL-Text –, aber
+vom Zustand der Umgebung abhängt und deshalb bei Produktionsbefunden mitgedacht werden muss.
+
+| Nr. | Punkt | Beschreibung | Status |
+|---|---|---|---|
+| T1 | Stiftungszeit hängt an der Sitzungszeitzone | Migration 0165 rechnet die Stiftungszeit in 14 und 28 Kalendertagen (`interval '14 days'` / `'28 days'`), TypeScript in festen 336 und 672 Stunden. In einer UTC-Sitzung stimmen beide Rechnungen überein. In einer Sitzungszeitzone mit Sommerzeit weichen sie rund um die Zeitumstellung um eine Stunde ab; die Bedingung `stift_stages_until` kann dann ein von TypeScript gerechnetes Ende ablehnen. | bekannt, **nicht behoben**. Tests laufen zentral in UTC; ein Regressionstest hält die Abweichung fest. Die Angleichung auf feste Intervalle ist eine eigene Entscheidung mit eigener Migration und Produktionsfreigabe. `docs/zeitzone-datenbanktests.md` |
+
+Zu T1 nicht geprüft: ob jede Verbindung, die in der Produktion `stift_close` aufruft, in UTC läuft. Abgefragt wurde
+eine Sitzung; die Einstellungen der Worker-Verbindung gibt Lovable nicht heraus
+(`docs/lovable-datenbankmigrationen.md`, Abschnitt 7 Punkt 9).
+
