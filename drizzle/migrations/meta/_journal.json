@@ -1394,6 +1394,20 @@
       "when": 1796628116513,
       "tag": "0198_apply_0197_kartenraster_1024",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1796636864639,
+      "tag": "0199_haertung_village_estate_tax",
+      "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1796636865639,
+      "tag": "0200_haertung_tax_receipt_start",
+      "breakpoints": true
     }
   ]
 }
