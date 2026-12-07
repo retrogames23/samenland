@@ -367,26 +367,31 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
   // membership — must be classified in the client registry. Scope: the application's functions in schema public; what an
   // extension owns is left out, other schemas (PostgreSQL, Supabase) are not looked at.
   describe("C-X jede für anon oder authenticated ausführbare Funktion ist in der Client-Registry klassifiziert", () => {
-    type Fn = { name: string; args: string; trigger: boolean; volatile: string; definer: boolean; anon: boolean; authenticated: boolean; reads: boolean };
+    type Fn = { name: string; args: string; kind: string; trigger: boolean; volatile: string; definer: boolean; anon: boolean; authenticated: boolean; reads: boolean };
     /** has_function_privilege is the EFFECTIVE right: the role's own grant, PUBLIC's, and those of every role it is a member of. */
     const EXECUTABLE = `with tabs as (select string_agg(c.relname, '|') re from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm'))
-      select p.proname n, pg_get_function_identity_arguments(p.oid) args, p.prorettype = 'trigger'::regtype trg, p.provolatile v, p.prosecdef d,
+      select p.proname n, pg_get_function_identity_arguments(p.oid) args, p.prokind k, p.prorettype = 'trigger'::regtype trg, p.provolatile v, p.prosecdef d,
         has_function_privilege('anon', p.oid, 'EXECUTE') anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') auth,
         coalesce(p.prosrc ~* ('\\m(' || (select re from tabs) || ')\\M'), false) reads
       from pg_proc p where p.pronamespace = 'public'::regnamespace
         and not exists (select 1 from pg_depend x where x.classid = 'pg_proc'::regclass and x.objid = p.oid and x.deptype = 'e')
         and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE')) order by 1, 2`;
     const executable = async (q: { unsafe: (s: string) => PromiseLike<Record<string, unknown>[]> }): Promise<Fn[]> =>
-      (await q.unsafe(EXECUTABLE)).map((r) => ({ name: r["n"] as string, args: r["args"] as string, trigger: r["trg"] as boolean, volatile: r["v"] as string, definer: r["d"] as boolean,
+      (await q.unsafe(EXECUTABLE)).map((r) => ({ name: r["n"] as string, args: r["args"] as string, kind: r["k"] as string, trigger: r["trg"] as boolean, volatile: r["v"] as string, definer: r["d"] as boolean,
         anon: r["anon"] as boolean, authenticated: r["auth"] as boolean, reads: r["reads"] as boolean }));
     const unclassified = (fns: Fn[]) => fns.map((f) => f.name).filter((n) => !(n in CLIENT_RPCS) && !(n in EXECUTABLE_NOT_CALLED));
+    /** Every executable signature whose name is executable under more than one signature. The registry classifies NAMES, so a
+     *  second executable signature would ride on the classification of the first. */
+    const overloaded = (fns: Fn[]) => fns.filter((f) => fns.filter((g) => g.name === f.name).length > 1).map((f) => `${f.name}(${f.args})`).sort();
+    const OVERLOAD = "überladen: unter einem Namen sind mehrere Signaturen für anon/authenticated ausführbar. Die Registry klassifiziert je Name genau eine Signatur — die neue Überladung umbenennen, entfernen oder ihr die Rechte entziehen (REVOKE ALL ON FUNCTION … FROM PUBLIC, anon, authenticated)";
+    const expectNoOverload = (fns: Fn[]) => { const o = overloaded(fns); expect(o, o.length ? `${OVERLOAD}. Betroffen: ${o.join(", ")}` : OVERLOAD).toEqual([]); };
     let fns: Fn[] = [];
     beforeAll(async () => { fns = await executable(sql); });
 
     it("C-X keine ausführbare Funktion ohne Klassifizierung — und jede Klassifizierung trifft zu (Name, Rollen, Art, DEFINER)", () => {
       expect(unclassified(fns), "ausführbar für anon/authenticated, aber weder in CLIENT_RPCS noch in EXECUTABLE_NOT_CALLED: Rechte entziehen oder mit Grund eintragen").toEqual([]);
       // one function per name, so a name classifies exactly one signature
-      expect(fns.map((f) => f.name).filter((n, i, a) => a.indexOf(n) !== i)).toEqual([]);
+      expectNoOverload(fns);
       const byName = new Map(fns.map((f) => [f.name, f]));
       // the two lists are disjoint and together exactly the executable functions (princely_errand exists only in production)
       expect(Object.keys(EXECUTABLE_NOT_CALLED).filter((n) => n in CLIENT_RPCS)).toEqual([]);
@@ -424,9 +429,9 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
       expect(Object.entries(answers).filter(([, a]) => !/trigger functions can only be called as triggers/.test(a))).toEqual([]);
     });
 
-    it("C-X die Prüfung erkennt jeden Weg zu einem Ausführungsrecht — PUBLIC, eigenes Recht, Rollenmitgliedschaft; lesend, ändernd, SECURITY DEFINER, Prozedur — und meldet jede neue Funktion als nicht klassifiziert", async () => {
+    it("C-X die Prüfung erkennt jeden Weg zu einem Ausführungsrecht — PUBLIC, eigenes Recht, Rollenmitgliedschaft; lesend, ändernd, SECURITY DEFINER, Prozedur, Aggregat — und meldet jede neue Funktion als nicht klassifiziert", async () => {
       class Undo extends Error {}
-      let probes: Record<string, string> = {}, flagged: string[] = [];
+      let probes: Record<string, string> = {}, flagged: string[] = [], kinds: Record<string, string> = {};
       // one transaction, rolled back: the probe functions, the probe role and anon's membership never exist outside it
       await sql.begin(async (tx) => {
         await tx.unsafe(`
@@ -441,12 +446,14 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
           create function public.xp_definer_read() returns bigint language sql stable security definer set search_path to 'public' as 'select count(*) from public.seeds';
           create function public.xp_write() returns void language plpgsql security definer set search_path to 'public' as 'begin update public.user_activity set last_active_at = now() where false; end';
           create procedure public.xp_proc() language sql as 'select 1';
+          create aggregate public.xp_agg(integer) (sfunc = int4pl, stype = integer);
           create function public.xp_revoked() returns integer language sql stable as 'select 1';
           revoke all on function public.xp_revoked() from public, anon, authenticated;
           create function public.xp_service_only() returns integer language sql stable as 'select 1';
           revoke all on function public.xp_service_only() from public, anon, authenticated; grant execute on function public.xp_service_only() to service_role;`);
         const now = await executable(tx);
         probes = Object.fromEntries(now.filter((f) => f.name.startsWith("xp_")).map((f) => [f.name, `${f.anon ? "anon+" : ""}${f.authenticated ? "authenticated" : ""}${f.definer ? " definer" : ""} ${f.volatile}${f.reads ? " reads" : ""}`]));
+        kinds = Object.fromEntries(now.filter((f) => f.name.startsWith("xp_")).map((f) => [f.name, f.kind]));
         flagged = unclassified(now);
         throw new Undo();
       }).catch((e: unknown) => { if (!(e instanceof Undo)) throw e; });
@@ -458,11 +465,44 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
         xp_definer_read: "anon+authenticated definer s reads", // a read-only SECURITY DEFINER function
         xp_write: "anon+authenticated definer v reads", // a changing SECURITY DEFINER function
         xp_proc: "anon+authenticated v",                // a procedure
+        xp_agg: "anon+authenticated i",                 // an aggregate (CREATE AGGREGATE leaves the same default rights as CREATE FUNCTION)
       });
-      expect(flagged.sort()).toEqual(["xp_default", "xp_definer_read", "xp_direct", "xp_member", "xp_proc", "xp_public_only", "xp_write"]);
+      // the scan is not limited to plain functions: the procedure and the aggregate are seen as what they are
+      expect([kinds["xp_default"], kinds["xp_proc"], kinds["xp_agg"]]).toEqual(["f", "p", "a"]);
+      expect(flagged.sort()).toEqual(["xp_agg", "xp_default", "xp_definer_read", "xp_direct", "xp_member", "xp_proc", "xp_public_only", "xp_write"]);
       // nothing is left behind, and today's schema is still fully classified
       expect((await sql.unsafe("select (select count(*) from pg_proc where proname like 'xp\\_%')::int + (select count(*) from pg_roles where rolname = 'xp_role')::int n"))[0]!["n"]).toBe(0);
       expect(unclassified(await executable(sql))).toEqual([]);
+    });
+
+    // An overload is the one way a new executable function could slip past a check by NAME: its name is classified already.
+    it("C-X eine zusätzliche ausführbare Überladung eines klassifizierten Namens scheitert mit einer verständlichen Meldung — bei einem Eintrag aus EXECUTABLE_NOT_CALLED wie bei einer Client-RPC; eine Überladung ohne Clientrecht nicht", async () => {
+      class Undo extends Error {}
+      let seen: string[] = [], message = "", byName: string[] = [];
+      await sql.begin(async (tx) => {
+        await tx.unsafe(`
+          create function public.move_price(_item text, _rabatt integer) returns integer language sql immutable as 'select 1';
+          create function public.claim_visit(_seed uuid) returns integer language plpgsql security definer set search_path to 'public' as 'begin return 1; end';
+          create function public.visit_reward(_age_hours double precision, _x integer) returns integer language sql immutable as 'select 1';
+          revoke all on function public.visit_reward(double precision, integer) from public, anon, authenticated;`);
+        const now = await executable(tx);
+        seen = overloaded(now);
+        byName = unclassified(now);
+        try { expectNoOverload(now); } catch (e) { message = (e as Error).message; }      // the very check of the first C-X test
+        throw new Undo();
+      }).catch((e: unknown) => { if (!(e instanceof Undo)) throw e; });
+      // by name alone nothing is new — both names are classified; this is exactly why the overload check exists
+      expect(byName).toEqual([]);
+      expect(seen).toEqual(["claim_visit(_seed uuid)", "claim_visit(_seed uuid, _visited uuid)", "move_price(_item text)", "move_price(_item text, _rabatt integer)"]);
+      // the failure says what is wrong and what to do, and names both signatures of each name; the overload without a client right is no part of it
+      expect(message).toContain("überladen: unter einem Namen sind mehrere Signaturen für anon/authenticated ausführbar");
+      expect(message).toContain("REVOKE ALL ON FUNCTION");
+      expect(message).toContain("move_price(_item text, _rabatt integer)");
+      expect(message).toContain("claim_visit(_seed uuid)");
+      expect(message).not.toContain("visit_reward");
+      // nothing is left behind: one signature per name again, and the three names have one function each
+      expectNoOverload(await executable(sql));
+      expect((await sql.unsafe("select count(*)::int n from pg_proc where pronamespace = 'public'::regnamespace and proname in ('move_price', 'claim_visit', 'visit_reward')"))[0]!["n"]).toBe(3);
     });
   });
 
