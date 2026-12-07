@@ -70,8 +70,8 @@ Vorgänger enthält den Guard noch nicht“ ließ sich damit unterlaufen.
 - Aktivitäten vor dem Zeitpunkt werden ausgelassen; der Lauf nennt ihre Zahl.
 - Alles danach wird beurteilt, auch wenn Vorgänger oder Ziel den Guard nicht enthalten.
 - Ein neu angelegter oder wiederhergestellter `main` ist ein Verstoß, ebenso ein gelöschter.
-- **Nicht einordenbar ist kein PASS:** Fehlt einem Eintrag der Zeitstempel, ist er kein Datum oder liegt er in der
-  Zukunft, fehlen Vorgänger oder Ziel, ist die Art unbekannt oder der Ref ein anderer, schlägt der Lauf fehl und
+- **Nicht einordenbar ist kein PASS:** Fehlt einem Eintrag der Zeitstempel, ist er kein Datum oder liegt er nach dem
+  Prüfzeitpunkt (ohne Toleranz, auch eine Sekunde zählt), fehlen Vorgänger oder Ziel, ist die Art unbekannt oder der Ref ein anderer, schlägt der Lauf fehl und
   meldet den Eintrag per Issue. Der Lauf schlägt auch fehl, wenn die Liste nicht lesbar ist oder unvollständig sein
   könnte. Mehrere Seiten liest er bis zum Ende des Prüfzeitraums.
 - Der Zeitpunkt wird nie nach vorn verlegt. Eine Änderung daran ist eine Änderung an einer Guard-Datei und damit
@@ -123,14 +123,15 @@ Weitere Grenzen:
 
 ## Tests
 
-`src/lib/main-guard.test.ts` (24 Tests, laufen in der normalen Suite und damit in der CI): echte Git-Repositorys in
+`src/lib/main-guard.test.ts` (25 Tests, laufen in der normalen Suite und damit in der CI): echte Git-Repositorys in
 einem Wegwerf-Ordner, GitHubs Auskünfte durch einen Ersatz. Abgedeckt: PR-Merge; Lovable-Lauf, auch mehrere in einem
 Push; die Ausnahme `types.ts` und ihre Grenzen; direkte Codeänderung; gemischter Push; mehrere Commits; Löschen und
 Umbenennen; 15 Fälle fehlerhafter Journale; Guard- und Workflow-Dateien; Identität; Force-Push; Abbruch der Prüfung;
-Push-Lauf des Einstiegspunkts mit Issue; die Workflow-Datei selbst. Nachlauf (N1–N7): erlaubter Push; Force-Push auf
+Push-Lauf des Einstiegspunkts mit Issue; die Workflow-Datei selbst. Nachlauf (N1–N8): erlaubter Push; Force-Push auf
 einen alten Stand ohne Guard und der Push darauf; derselbe Fall mit unterdrücktem Push-Lauf; Löschen der Guard-Dateien
 und Abschalten des Workflows; historischer Push; fehlende und ungültige Zeitstempel, unvollständige Einträge und
-Listen, mehrere Seiten; neu angelegter und wiederhergestellter Branch.
+Listen, mehrere Seiten; neu angelegter und wiederhergestellter Branch; Zeitstempel nach dem Prüfzeitpunkt ohne jede Toleranz (eine Sekunde,
+59 Minuten).
 
 Zusätzlich vor der Einführung von Hand geprüft: die Logik gegen die letzten 45 echten Pushes auf `main` (38 PR-Merges
 und 6 Lovable-Läufe ohne Verstoß, davon 2 mit Warnung; 1 Verstoß: Lovable-Commit `7548330`, `README.md` und

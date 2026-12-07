@@ -900,6 +900,59 @@ describe("Main Guard (echte Git-Repositorys, ohne Netz)", () => {
       ]);
     });
   });
+  it("N8 follow-up run: a time stamp after now is never tolerated — one second and 59 minutes in the future fail the run and are reported; exactly now and the past are valid", async () => {
+    await quiet(async (out) => {
+      reset();
+      const good = commit(run(3, "apply_drei"));
+      const stamped = (ms: number) => ({
+        ...act("push", base, good, 0),
+        timestamp: new Date(ms).toISOString(),
+      });
+      const future: [string, number][] = [
+        ["one second", NOW + 1000],
+        ["59 minutes", NOW + 59 * 60e3],
+        ["one hour", NOW + 3600e3],
+        ["one day", NOW + 24 * 3600e3],
+      ];
+      for (const [name, ms] of future) {
+        const r = await followUp({ activity: [stamped(ms)] });
+        expect(r.failed, name).toBe(true);
+        expect(r.issues, name).toEqual([
+          `Main Guard: Aktivität auf main nicht auswertbar (${good.slice(0, 7)})`,
+        ]);
+        expect(r.bodies[0], name).toContain(new Date(ms).toISOString());
+        // not judged as a push: the commit was never asked for
+        expect(
+          r.calls.some((c) => c.path.includes("/commits/")),
+          name,
+        ).toBe(false);
+      }
+      // valid: exactly now, one second ago, an hour ago — judged (the commit is asked for) and passed
+      for (const [name, ms] of [
+        ["now", NOW],
+        ["one second ago", NOW - 1000],
+        ["an hour ago", NOW - 3600e3],
+      ] as [string, number][]) {
+        const r = await followUp({ activity: [stamped(ms)] });
+        expect(r, name).toMatchObject({ failed: false, issues: [] });
+        expect(
+          r.calls.some((c) => c.path.includes(`/commits/${good}/pulls`)),
+          name,
+        ).toBe(true);
+      }
+      expect(out()).toContain("1 Aktivitäten auf main zu beurteilen");
+      // a future entry does not hide a valid one beside it: both are handled, the run fails for the future one only
+      reset();
+      const bad = commit({ "README.md": "# n8\n" }, BOT);
+      const mixed = await followUp({ activity: [stamped(NOW + 1000), act("push", base, bad, 5)] });
+      expect(mixed.failed).toBe(true);
+      // entries that cannot be placed are reported while the list is read, the pushes afterwards
+      expect(mixed.issues).toEqual([
+        `Main Guard: Aktivität auf main nicht auswertbar (${good.slice(0, 7)})`,
+        issue(bad),
+      ]);
+    });
+  });
   it("N7 follow-up run: a newly created or restored main is never passed over — creation, deletion and deletion followed by re-creation are violations", async () => {
     await quiet(async () => {
       reset();

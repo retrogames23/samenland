@@ -377,7 +377,7 @@ async function main(env = process.env, opts = {}) {
       const usable =
         a &&
         Number.isFinite(t) &&
-        t <= now + 3600e3 &&
+        t <= now && // strictly: no tolerance for a time stamp after now
         typeof a.before === "string" &&
         SHA.test(a.before) &&
         typeof a.after === "string" &&
