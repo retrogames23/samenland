@@ -91,8 +91,18 @@ export const NOT_IN_MIGRATIONS = ["princely_errand", "build_mail"] as const;
  *  rollen: "anon" = anon and authenticated, "authenticated" = authenticated only. */
 export type ExecutableOnly = { art: "trigger" | "rechenregel" | "lesend"; rollen: "anon" | "authenticated"; definer: boolean; grund: string };
 
-/** The stock of 2026-12-06 (journal up to 0196): 48 functions whose EXECUTE comes from PostgreSQL's default for PUBLIC or
- *  from Supabase's default privileges and was never revoked. Together with CLIENT_RPCS this is EVERY function anon or
+/** The stock of 2026-12-06 (journal up to 0196): 48 functions anon or authenticated can execute although the client never
+ *  calls them. Where the right comes from differs (audit of 2026-12-07):
+ *    - 40 were never touched: PostgreSQL's EXECUTE for PUBLIC plus Supabase's default privileges for anon and
+ *      authenticated (the 24 trigger functions, the 11 formulas, resource_cap/_rate/_stock, road_done, village_raids);
+ *    - 7 had PUBLIC and anon revoked and authenticated granted on purpose by their migrations (has_role,
+ *      princely_road_open, realm_day_start, village_civic_wealth, village_estate_tax, village_estate_tax_legacy,
+ *      village_tax_pop) — `rollen: "authenticated"`;
+ *    - tax_receipt_start had only PUBLIC revoked and authenticated/service_role granted; anon's default privilege stayed
+ *      (probably not intended) — `rollen: "anon"`.
+ *  Only has_role needs its right (an RLS policy calls it with the caller's rights); for the other 47 the right is
+ *  unnecessary — every caller is a SECURITY DEFINER function, the server (service_role) or nothing. Revoking them is a
+ *  migration with its own release. Together with CLIENT_RPCS this is EVERY function anon or
  *  authenticated can execute — paket-c.pg.test.ts (C-X) compares both lists with the database, name by name and role by
  *  role. A new function fails that test until it is entered in CLIENT_RPCS (the client calls it) or here (with its
  *  reason) — or, better, until its migration revokes what nobody needs:
@@ -133,7 +143,7 @@ export const EXECUTABLE_NOT_CALLED: Record<string, ExecutableOnly> = {
   village_dowry: { art: "rechenregel", rollen: "anon", definer: false, grund: "Mitgift aus Dorfalter (Altregel); liest keine Tabelle" },
   village_tax: { art: "rechenregel", rollen: "anon", definer: false, grund: "Steuer aus Dorfalter (Altregel); liest keine Tabelle" },
   visit_reward: { art: "rechenregel", rollen: "anon", definer: false, grund: "Besuchsbelohnung aus dem Alter des Dorfes; liest keine Tabelle" },
-  wedding_switch_since: { art: "rechenregel", rollen: "anon", definer: false, grund: "Schalter der Hochzeitsumstellung je Karte; liest keine Tabelle" },
+  wedding_switch_since: { art: "rechenregel", rollen: "anon", definer: false, grund: "Schalter der Hochzeitsumstellung je Karte; liest keine Tabelle. Nicht vom Client, aber vom Server mit service_role aufgerufen (treasury.server.ts), dazu von SECURITY-DEFINER-Funktionen" },
   has_role: { art: "lesend", rollen: "authenticated", definer: false, grund: "liest user_roles mit den Rechten des Aufrufers (RLS: nur die eigenen Rollen, 0168); von einer RLS-Richtlinie und von Wächter-Funktionen verwendet" },
   resource_cap: { art: "lesend", rollen: "anon", definer: false, grund: "Lagergrenze eines Dorfes; liest purchases mit den Rechten des Aufrufers (RLS gilt)" },
   resource_rate: { art: "lesend", rollen: "anon", definer: false, grund: "Tagesrate eines Dorfes; liest purchases und village_sites mit den Rechten des Aufrufers (RLS gilt)" },
