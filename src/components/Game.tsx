@@ -3,6 +3,7 @@ import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, 
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { loadWithRetry } from "@/lib/retry-load";
 import { tradeShown } from "@/game/trade-shown";
+import { KNIGHT_HOURS_TEXT } from "@/game/lang/knight-hours";
 import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
@@ -153,7 +154,7 @@ import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS, DECREE_STANDING_TEXT } f
 import { VISIT_REACH, visitCounts, visitList, visitZone, visitArrives } from "@/game/visit-reach";
 import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
 import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMetBy, DECREE_STANDING, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind, type StandingKind } from "@/game/princely";
-import { courtPoses, courtCenter, atCourt, audienceHost, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
+import { courtPoses, courtCenter, atCourt, audienceHost, PRINCE_HOURS, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
 import { BUGS } from "@/game/lang/bugs";
 import { ALWAYS_DAY } from "@/game/lang/daylight";
 import { isAlwaysDay, setAlwaysDay } from "@/game/sun";
@@ -2165,7 +2166,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const open = openTaskOf(rows, seedId), last = [...rows].sort((a, b) => b.step - a.step)[0];
     const txt = (k: string) => (open && k === open.task && k !== "court" ? edictText(lang, open.step) : null) ?? P.task[k as PrincelyKind] ?? k;
     const me = st.current.seeds.find((x) => x.id === seedId), reach = open?.task === "visit" && me ? ` ${reachLine(me)}` : "";
-    setDecree(data === "done" ? P.done(last?.reward ?? 0) : data === "new" && open ? P.newTask(txt(open.task), open.reward) + reach : data === "open" && open ? P.open(txt(open.task)) + reach : data === "all" ? (knights.current.has(seedId) ? P.knighted : P.all) : P.rest);
+    setDecree(data === "done" ? P.done(last?.reward ?? 0) : data === "new" && open ? P.newTask(txt(open.task), open.reward) + reach : data === "open" && open ? P.open(txt(open.task)) + reach : data === "all" ? (knights.current.has(seedId) ? P.knighted : audience === "herald" ? KNIGHT_HOURS_TEXT[lang](PRINCE_HOURS[0], PRINCE_HOURS[1]) : P.all) : P.rest);
     if (data === "done" || data === "new") bumpHerald((n) => n + 1);
   };
   const swapDecree = async (seedId: string) => {
