@@ -205,8 +205,12 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 - Journal danach (von Lovable bestätigt, mitgeteilt von Stephan): ID 201 = 0199, ID 202 = 0200, ID 203 = 0201; keine
   ausstehende Migration.
 - Nachprüfung der Rechte und Funktionen bestanden; Einzelheiten in `docs/haertung-0199-0200.md`.
-- **Offen:** `economy_integrity_check()` wurde nach diesem Lauf nicht ausgeführt (Lovable konnte die Funktion mit seinen
-  Leserechten nicht aufrufen; es wurden dafür keine Rechte geändert).
+- Integritätsprüfung nachgeholt und bestanden. Im Migrationslauf selbst wurde `economy_integrity_check()` nicht
+  ausgeführt (Lovable konnte die Funktion mit seinen Leserechten nicht aufrufen; es wurden dafür keine Rechte
+  geändert). Ausführung am 07.12.2026 um 13:29:34 UTC, einmalig über den bestehenden `supabaseAdmin`-RPC-Pfad mit
+  `service_role`: 26 Prüfungen, alle mit 0 Fehlern. `economy_integrity_check()` und `economy_guard_check()` sind
+  read-only und `STABLE SECURITY DEFINER`. Keine Rechte-, Datenbankobjekt- oder Datenänderungen durch die Prüfung;
+  keine Migration und keine Veröffentlichung durch diesen Prüflauf.
 - Keine Veröffentlichung.
 
 ### Was belegt ist und was nur vorhanden ist
@@ -216,7 +220,7 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 | 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
 | 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
 | 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
-| 0199, 0200 (+ 0201) | ausgeführt, 07.12.2026; Rechte und Funktionen nachkontrolliert, Integritätsprüfung offen | Lauf oben; Lovable-Commit `b14c852`; 0199 = ID 201, 0200 = ID 202, 0201 = ID 203 |
+| 0199, 0200 (+ 0201) | ausgeführt und nachkontrolliert, 07.12.2026; Integritätsprüfung nachgeholt am 07.12.2026 13:29:34 UTC, 26 × 0 | Lauf oben; Lovable-Commit `b14c852`; 0199 = ID 201, 0200 = ID 202, 0201 = ID 203 |
 | 0197 (+ 0198) | ausgeführt und nachkontrolliert, 07.12.2026 | Lauf oben; Lovable-Commit `70cee2a`; 0197 = ID 199, 0198 = ID 200 |
 | 0195 (+ 0196) | ausgeführt und nachkontrolliert, 06.12.2026 | Lovable-Commit `4b9cbcb`; Journalauszug vom 06.12.2026 (0195 = ID 197, 0196 = ID 198, Hash und `when` wie im Dateijournal); 47 Trigger auf 16 Tabellen, Integrität 26 × 0. `docs/eingangswaechter-0195.md` |
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
