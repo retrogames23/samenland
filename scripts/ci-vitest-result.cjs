@@ -19,6 +19,7 @@ const esc = (s) =>
 const rel = (p) => String(p).replace(process.cwd() + "/", "");
 const line = `Tests: ${r.numTotalTests}, bestanden ${r.numPassedTests}, fehlgeschlagen ${r.numFailedTests}, übersprungen ${r.numPendingTests}, todo ${r.numTodoTests}`;
 console.log(`${label}: ${line}`);
+if (process.env.GITHUB_ACTIONS) console.log(`::notice title=${esc(label)}::${esc(line)}`);
 if (process.env.GITHUB_STEP_SUMMARY)
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${label}: ${line}\n`);
 const failures = [];
