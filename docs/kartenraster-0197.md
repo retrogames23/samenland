@@ -1,8 +1,10 @@
 # Migration 0197 – Kartenraster 1024
 
-Stand: vorbereitet, **nicht eingespielt**. Einspielen nur nach Stephans Freigabe für genau diesen Lauf. Ablauf:
-`docs/lovable-datenbankmigrationen.md`. Die Nummer 0197 gilt nur, solange `main` bei 0196 steht; legt Lovable vorher
-eine andere Migration an, wird dieser Zweig umnummeriert (nächste freie Nummer, späteres `when`).
+Stand: **am 07.12.2026 in der Produktion eingespielt** über die Begleitmigration 0198 (Journal-ID 199 und 200), vorher
+und nachher geprüft; nie erneut einspielen. In der Produktion hat sie nichts geändert: vier Constraints im Zielzustand,
+Objektkennungen 17737–17740 vorher und nachher gleich, keine Werte außerhalb 0 … 1023. Keine Veröffentlichung. Der
+Lauf im Einzelnen: `docs/lovable-datenbankmigrationen.md`, Abschnitt 5. Der Rest dieses Dokuments beschreibt die
+Migration, wie sie vorbereitet wurde; die Abschnitte „Für den Lauf“ und „Risiken“ sind damit erledigt.
 
 ## Anlass
 

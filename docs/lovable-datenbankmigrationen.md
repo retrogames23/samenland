@@ -4,8 +4,18 @@ Für jede ChatGPT- und Claude-Instanz, die an Migrationen dieses Projekts arbeit
 Über jeden Schritt in der Produktion entscheidet Stephan; ausgeführt wird er von Lovable. Agenten ohne Lovable-Zugang
 bereiten vor und prüfen, sie spielen nichts ein.
 
-Quellen dieser Seite: die Auskünfte von Lovable zum eigenen Workflow und die drei abgenommenen Produktionsläufe vom
-05.12. und 06.12.2026 (Abschnitt 5). Was darüber hinausgeht, ist hier nicht behauptet.
+Quellen dieser Seite: die Auskünfte von Lovable zum eigenen Workflow, die Auskunft des Lovable-Supports vom 07.12.2026
+(Abschnitt 7) und die abgenommenen Produktionsläufe vom 05.12. bis 07.12.2026 (Abschnitt 5). Was darüber hinausgeht,
+ist hier nicht behauptet.
+
+Jede Aussage dieser Seite gehört zu einer von vier Arten; wo es darauf ankommt, steht die Art dabei:
+
+| Art | Bedeutung |
+|---|---|
+| Lovable-Support bestätigt | Auskunft von Lovable, von uns nicht nachgemessen |
+| lokal verifiziert | im Repository oder auf einer lokalen Datenbank nachgeprüft (Tests, Dateien, Hashes) |
+| produktiv durch Nachprüfung bestätigt | nur lesende Abfrage in der Produktion, ausgeführt von Lovable |
+| nicht einsehbar / nicht geprüft | weder Auskunft noch eigene Prüfung |
 
 ## 1. Wie Lovables Migrationsworkflow funktioniert
 
@@ -91,11 +101,12 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 - Der Hash ist der SHA-256 der Migrationsdatei. Eine Datei, die irgendwo dauerhaft eingespielt ist, wird deshalb nie
   mehr geändert.
 - **Die Produktions-ID ist nicht die Dateinummer.** In den beobachteten Fällen lag sie um zwei höher (Datei 0191 →
-  ID 193, Datei 0193 → ID 195); darauf verlassen darf man sich nicht. Zugeordnet wird über Hash **und** Zeitkennung:
+  ID 193, Datei 0193 → ID 195, Datei 0197 → ID 199); darauf verlassen darf man sich nicht. Zugeordnet wird über Hash **und** Zeitkennung:
   Alle Begleitmigrationen mit exakt `SELECT 1;` haben denselben Hash (`17db4fd3…`, etwa 0192 und 0194).
 - `when` ist die Zeitkennung aus dem Dateijournal, **kein** unabhängig protokollierter Ausführungszeitpunkt.
 - `when` muss strikt größer sein als beim jüngsten bereits ausgeführten Eintrag: Drizzle überspringt eine Migration,
-  deren `when` nicht später liegt (`migration-journal.test.ts` hält das für das Dateijournal fest).
+  deren `when` nicht später liegt (`migration-journal.test.ts` hält das für das Dateijournal fest; vom Lovable-Support
+  am 07.12.2026 für den Produktionslauf bestätigt, Abschnitt 7 Punkt 6).
 - Historische `edited`-Einträge und andere Journalauffälligkeiten sind ein eigener Vorgang. Sie werden nicht nebenbei
   repariert, nur weil der Worker sie anzeigt. Sie entstehen, wenn eine Datei nach dem Einspielen geändert wurde (so
   bei 0182 und 0184, deren Aufrufprüfung am 04.12.2026 präzisiert wurde): Der Hash in der Produktion ist dann der der
@@ -103,9 +114,17 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
   sie nicht noch einmal aus, und das Journal bleibt, wie es ist.
 - **Eine Erfolgsmeldung von Lovable belegt keine erfolgreiche Migration.** Entscheidend ist die anschließende Prüfung
   von Journal und fachlichem Datenbankzustand.
-- Ob der Worker eine Migration und ihre Registrierung in einer gemeinsamen Transaktion ausführt, ist nicht belegt.
-  Fachliche Migrationen sind deshalb seit 0188 je **eine** unteilbare Anweisung mit eigener Zustandsprüfung, die einen
-  zweiten Lauf erkennt (`docs/strassenarchiv-0189.md`, Abschnitt „Atomare Form“).
+- Transaktion des Laufs: Laut Lovable-Support (07.12.2026, Abschnitt 7 Punkte 2 und 3) laufen alle ausstehenden
+  Migrationen eines Laufs samt ihren Journaleinträgen in **einer** gemeinsamen Transaktion; scheitert eine, wird der
+  ganze Lauf zurückgerollt. Selbst gemessen haben wir das nicht (bis zum 06.12.2026 stand hier „nicht belegt“). Die
+  Projektregel bleibt deshalb bestehen: Fachliche Migrationen sind seit 0188 je **eine** unteilbare Anweisung mit
+  eigener Zustandsprüfung, die einen zweiten Lauf erkennt (`docs/strassenarchiv-0189.md`, Abschnitt „Atomare Form“).
+  Sie schützt auch dann, wenn die Auskunft einmal nicht mehr zutrifft.
+- Eine Migrationsdatei enthält kein eigenes `BEGIN`, `COMMIT` oder `ROLLBACK` und keine Anweisung, die außerhalb einer
+  Transaktion laufen muss (etwa `CREATE INDEX CONCURRENTLY`): Laut Lovable-Support scheitert daran der ganze Lauf
+  (Abschnitt 7 Punkte 4 und 5). Lokal verifiziert am 07.12.2026: Keine der Migrationsdateien bis 0198 enthält eine
+  solche Anweisung. Prüfpakete unter `docs/sql/` sind keine Migrationen und dürfen `BEGIN TRANSACTION READ ONLY`
+  verwenden.
 - `drizzle/schema.ts` bleibt leer, Snapshots bleiben leer (Projektkonvention, siehe `AGENTS.md`).
 
 ## 5. Belegte Läufe
@@ -154,6 +173,29 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 - Abnahmebericht: `0193_0194_Produktionsabnahme.txt` (bei Stephan, nicht im Repository). Beschreibung und Prüfpaket:
   `docs/hochzeit-archiv-0193.md`, `docs/sql/0193/`.
 
+**07.12.2026 – 0197 mit Begleitmigration 0198 (Kartenraster 1024)**
+
+- Auslöser: Stephans Freigabe für genau diesen Lauf. PR #139 gemergt (Merge-Commit `52c2266`); ab dem Merge stand 0197
+  als einzige Migration aus.
+- Vorprüfung, produktiv durch Nachprüfung bestätigt (Lovable, 07.12.2026 07:14:50 UTC, PostgreSQL 17.11,
+  `docs/sql/0197/01_zustand.sql` unverändert im Nur-Lese-Rahmen): vier Constraints im Stand `ziel`, Aktion viermal
+  `nichts`, Objektkennungen `seeds_x_check` 17737, `seeds_y_check` 17738, `plantings_x_check` 17739,
+  `plantings_y_check` 17740; `ausserhalb_0_1023` = 0 in `seeds` (243 Zeilen) und `plantings` (80 Zeilen).
+- Ausführung: Lovable legte `0198_apply_0197_kartenraster_1024.sql` an (Lovable-Commit `70cee2a`). Lokal verifiziert:
+  Inhalt exakt `SELECT 1;`, Hash `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a`, `when`
+  1796628116513 im Dateijournal; 0197 unverändert mit Hash
+  `8f20cdcda56a0ed3dd9c6a4f63113cec79b2bf632e0f507abc3a8763f6021252`.
+- Journal danach (Rückmeldung von Lovable, mitgeteilt von Stephan): ID 199 = 0197 (Hash wie oben, `when`
+  1796588400000), ID 200 = 0198.
+- Nachprüfung, produktiv bestätigt (mitgeteilt von Stephan): vier Constraints im Zielzustand, Objektkennungen
+  17737–17740 unverändert, keine Werte außerhalb 0 … 1023. Die Migration hat in der Produktion also nichts ersetzt.
+- Nicht zurückgegeben: Die Meldung der Migration („0 Constraint(s) ersetzt, 4 bereits im Zielzustand“, eine NOTICE)
+  hat das Werkzeug nicht ausgegeben. Das Ergebnis ist durch die Nachprüfung belegt, nicht durch die Meldung. Für
+  künftige Migrationen heißt das: Eine NOTICE ist kein verlässlicher Rückkanal; was nachgewiesen werden soll, muss
+  eine lesende Nachprüfung zeigen.
+- Keine Veröffentlichung.
+- Beschreibung und Prüfpaket: `docs/kartenraster-0197.md`, `docs/sql/0197/`.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
@@ -161,11 +203,12 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 | 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
 | 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
 | 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
+| 0197 (+ 0198) | ausgeführt und nachkontrolliert, 07.12.2026 | Lauf oben; Lovable-Commit `70cee2a`; 0197 = ID 199, 0198 = ID 200 |
 | 0195 (+ 0196) | ausgeführt und nachkontrolliert, 06.12.2026 | Lovable-Commit `4b9cbcb`; Journalauszug vom 06.12.2026 (0195 = ID 197, 0196 = ID 198, Hash und `when` wie im Dateijournal); 47 Trigger auf 16 Tabellen, Integrität 26 × 0. `docs/eingangswaechter-0195.md` |
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf: Produktion bei ID 198 (0196), 197 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf (07.12.2026): Produktion bei ID 200 (0198), 199 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag
@@ -194,3 +237,38 @@ Freigegebenes Ausführungspaket (vollständig):
 5. Bericht: Vorher und Nachher vollständig, mit den Rohausgaben.
 6. Keine Veröffentlichung. Sie braucht eine gesonderte Freigabe.
 ```
+
+## 7. Auskunft des Lovable-Supports vom 07.12.2026
+
+Supportkontakt: Ulrik (Lovable), 07.12.2026, mitgeteilt von Stephan. **Alles in diesem Abschnitt ist eine Aussage des
+Lovable-Supports, keine eigene Messung.** Wo wir etwas davon unabhängig wissen, steht es in der rechten Spalte.
+
+| Nr. | Aussage des Lovable-Supports | Eigener Stand dazu |
+|---|---|---|
+| 1 | Das Migrationstool verwendet den Standard-Drizzle-Migrator `migrate()` aus `drizzle-orm`. | nicht einsehbar; passt zu Tabelle, Hash und `when`-Regel, die wir beobachten |
+| 2 | Alle ausstehenden Migrationen eines Laufs werden über eine dedizierte Verbindung in einer gemeinsamen Transaktion ausgeführt. | nicht gemessen |
+| 3 | Scheitert eine Migration, wird der gesamte Lauf zurückgerollt. Auch die Journaleinträge werden in dieser Transaktion geschrieben. | nicht gemessen; bisher ist kein Lauf gescheitert |
+| 4 | Migrationen dürfen keine eigenen `BEGIN`, `COMMIT` oder `ROLLBACK` enthalten. | lokal verifiziert: keine Migrationsdatei bis 0198 enthält eine |
+| 5 | Nicht-transaktionale Anweisungen wie `CREATE INDEX CONCURRENTLY` werden nicht außerhalb der Transaktion ausgeführt, sondern lassen den gesamten Lauf scheitern. | lokal verifiziert: keine Migrationsdatei bis 0198 enthält `CONCURRENTLY` |
+| 6 | Drizzle berücksichtigt nur Journaleinträge, deren `when` neuer ist als der zuletzt angewendete Eintrag. Ältere werden übersprungen. | lokal verifiziert für das Dateijournal (`migration-journal.test.ts`); deckt sich mit Abschnitt 4 |
+| 7 | Lovable liest nach dem Lauf das Journal zurück und meldet registrierte und übersprungene Einträge. | Rückmeldungen dieser Art liegen für die Läufe in Abschnitt 5 vor; sie ersetzen die fachliche Nachprüfung nicht |
+| 8 | Ein Test Draft mit eigenem Backend verwendet eine separate Datenbank. Änderungen dort betreffen zunächst nicht die Produktion. Vor Tests ist das Banner mit den Beispieldaten zu kontrollieren. | von uns nicht genutzt und nicht geprüft |
+| 9 | Lovable gibt keine internen Details zur Worker-Verbindung oder zu internen Umgebungsvariablen heraus. | folglich nicht einsehbar: Rolle, Sitzungseinstellungen (auch die Zeitzone) und Zeitlimits der Worker-Verbindung |
+
+Was daraus für die Arbeit folgt – als Regel dieses Projekts, nicht als Aussage von Lovable:
+
+- Ein Lauf ist nach dieser Auskunft ganz oder gar nicht. Steht neben der freigegebenen Migration eine weitere aus und
+  scheitert eine von beiden, ist keine eingespielt. Die Regel „eine unerwartete ausstehende Migration bedeutet STOPP“
+  (Abschnitt 3) gilt unverändert.
+- Eine Migration, die absichtlich mit einem Fehler abbricht (so 0197 bei unbekanntem Zustand), lässt den ganzen Lauf
+  scheitern, auch die Begleitmigration. Das ist gewollt; die lesende Vorprüfung zeigt den Fall vorher.
+- Kein `BEGIN`/`COMMIT`/`ROLLBACK` und kein `CONCURRENTLY` in Migrationsdateien (Abschnitt 4). Ein Index auf einer
+  großen Tabelle braucht deshalb eine eigene Planung, weil er die Tabelle für die Dauer des Laufs sperrt.
+- Die unteilbare Form fachlicher Migrationen seit 0188 bleibt, obwohl die Auskunft sie teilweise überflüssig macht:
+  Sie hängt nicht davon ab, dass die Auskunft dauerhaft zutrifft.
+- Weiterhin gilt: Eine Erfolgsmeldung belegt keine erfolgreiche Migration. Entscheidend ist die lesende Nachprüfung.
+- Wegen Punkt 9 darf keine Migration von Sitzungseinstellungen der Worker-Verbindung abhängen. Das betrifft
+  insbesondere die Zeitzone (`docs/zeitzone-datenbanktests.md`).
+- Ein Test Draft (Punkt 8) ist kein freigegebener Weg dieses Projekts. Wer ihn nutzen will, klärt das vorher mit
+  Stephan.
+
