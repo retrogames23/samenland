@@ -125,8 +125,10 @@ export function courtPoses(hour: number, t: number): CourtPose[] {
 export const AUDIENCE_REACH = 9;
 export type AudienceHost = "prince" | "herald" | "closed";
 /** Prince in the morning hall, the steward while he walks or dines, nobody at night. */
+/** The hours (realm clock) in which the prince himself holds court: only then can a mayor kneel for the accolade. */
+export const PRINCE_HOURS = [9, 13] as const;
 export function audienceHost(hour: number): AudienceHost {
-  if (hour >= 9 && hour < 13) return "prince";
+  if (hour >= PRINCE_HOURS[0] && hour < PRINCE_HOURS[1]) return "prince";
   if (hour >= 7 && hour < 21) return "herald";
   return "closed";
 }
