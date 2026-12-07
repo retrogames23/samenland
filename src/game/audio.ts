@@ -182,7 +182,7 @@ function horn(at: number, f: number, dur: number, vol: number) {
 const N = (semi: number) => 261.63 * Math.pow(2, semi / 12); // semitones from C4
 const ok = () => !!ctx && enabled;
 
-export type Jingle = "coins" | "fanfare" | "wedding" | "stage" | "built" | "road" | "welcome" | "letter" | "woe" | "relief" | "twin" | "gift";
+export type Jingle = "coins" | "fanfare" | "wedding" | "stage" | "built" | "road" | "welcome" | "letter" | "woe" | "relief" | "twin" | "gift" | "accolade";
 /** Short themed cue for game events and rewards. */
 export function jingle(k: Jingle) {
   if (!ok()) return;
@@ -202,6 +202,11 @@ export function jingle(k: Jingle) {
     }
     case "stage": // longer fanfare plus bell
       jingle("fanfare"); setTimeout(() => ok() && [[0, 12], [0, 16], [0, 19], [0, 24]].forEach(([, s]) => horn(0, N(s!), 1.1, 0.035)), 750); setTimeout(() => bell(0), 900);
+      break;
+    case "accolade": // the sword on both shoulders (two bright steel taps), the long fanfare with its bell, then two more bell strokes
+      [0, 0.55].forEach((at) => { note(at, 2637, 0.5, 0.05, "sine"); note(at, 3951, 0.35, 0.02, "sine"); });
+      setTimeout(() => ok() && jingle("stage"), 1300);
+      setTimeout(() => ok() && bell(0), 4300); setTimeout(() => ok() && bell(0), 6300);
       break;
     case "built": // carpenters' hammer taps + bright chord
       for (let i = 0; i < 3; i++) setTimeout(() => ok() && burst(0, 0.2, 400, 0.08, "lowpass"), i * 160);

@@ -4,6 +4,7 @@ import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { loadWithRetry } from "@/lib/retry-load";
 import { tradeShown } from "@/game/trade-shown";
 import { KNIGHT_HOURS_TEXT } from "@/game/lang/knight-hours";
+import { KNIGHT_FEST } from "@/game/lang/knight-fest";
 import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
@@ -2130,8 +2131,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (error || !data) { setDecree(P.fail); return; }
     if (data === "not_yet") { setDecree(P.notYet); return; }
     knights.current = new Set([...knights.current, seedId]); setKnights(knights.current); bumpKnight((n) => n + 1);
-    setDecree(P.dubbed(P.sir(female))); jingle("fanfare");
+    setDecree(P.dubbed(P.sir(female)));
+    // 'already' (a second browser, a repeated click) confirms the horse without a second ceremony
+    if (data !== "knighted") { jingle("fanfare"); return; }
+    // the accolade is a feast of its own: the audience window makes way for the parchment, with the long call and bells
+    setAudience(null); setKnightFest({ seedId, female }); jingle("accolade");
   };
+  const [knightFest, setKnightFest] = useState<{ seedId: string; female: boolean } | null>(null);
   const [decree, setDecree] = useState<string | null>(null);
   /** Courier: the prince's messenger rides into the own village, so decrees no longer need a trip to court (DB princely_audience has no location check). */
   const [herald, setHerald] = useState(false);
@@ -3643,6 +3649,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         );
       })()}
+      {knightFest && (() => { const v = seeds.find((x) => x.id === knightFest.seedId); const K = KNIGHT_FEST[lang]; return (
+        <div data-testid="knight-fest" className="contents">
+          <Parchment image={ART["charter"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>
+            <p className="text-center font-display text-xl leading-snug text-ink">{K.body(v?.owner || v?.name || "", v?.name ?? "", PRINCELY[lang].sir(knightFest.female))}</p>
+            <p className="mt-3 text-center text-sm text-ink/80">🐎 {K.horse}</p>
+          </Parchment>
+        </div>
+      ); })()}
       {walk && audience && (
         <div data-walk role="dialog" aria-label={COURT[lang].ask} className="absolute inset-x-0 top-[12%] z-50 mx-auto w-[min(26rem,90vw)] rounded-md border-2 border-wood bg-card px-5 py-4 text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
           <div className="text-center font-display text-lg font-bold">{COURT[lang][audience]}</div>
