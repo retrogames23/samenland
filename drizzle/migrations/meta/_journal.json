@@ -1387,6 +1387,13 @@
       "when": 1796588400000,
       "tag": "0197_kartenraster_1024",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1796628116513,
+      "tag": "0198_apply_0197_kartenraster_1024",
+      "breakpoints": true
     }
   ]
 }
