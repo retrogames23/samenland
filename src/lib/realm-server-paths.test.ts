@@ -44,14 +44,22 @@ describe("server code and the active map", () => {
   });
 });
 
-// The cache catalogue. Every module-level Map / WeakMap / Front in src/game that starts empty is a cache or a store.
-// Each one is either emptied when the map state switches (named in world.ts voidWorld or in the module's own
-// onRealmSwitch / onGeoChange reset) or listed below with the reason why it does not depend on the map. A new cache
-// fails this test until it is put into one of the two — so "forgotten in the reset" cannot happen silently again.
+// The cache catalogue. Every module-level Map / WeakMap / Front in src/game — in every subdirectory — that starts empty
+// is a cache or a store. Each one is either emptied when the map state switches (named in world.ts voidWorld or in the
+// module's own onRealmSwitch / onGeoChange reset) or listed below with the reason why it does not depend on the map.
+// A new cache fails this test until it is put into one of the two — so "forgotten in the reset" cannot happen silently.
+//
+// Scope, exactly: productive .ts/.tsx files under src/game, recursively (today: the game modules themselves, lang/ —
+// texts —, simulation/ — the offline long-run tool, never imported by the live game — and __ref/ — legacy reference
+// implementations that comparison tests run against). Excluded: *.test.* and *.bench.* files only; no directory is
+// left out. Detected: a declaration at the start of a line of the form `const|let name = new Map|WeakMap|Front(...)()`
+// with an empty argument list. NOT detected by this scan: single-value caches (`let cache: X | null = null`), caches
+// held in an object field or array, and caches created inside functions — those are listed by hand in
+// docs/realm-isolation.md (Speicherkatalog).
 describe("cache catalogue: every module cache is reset on a map switch or reviewed as map-independent", () => {
   const GAME = join(ROOT, "game");
   const EMPTY = /^(?:export )?(?:const|let) (\w+)(?:\s*:[^=]*)? = new (?:Map|WeakMap|Front)(?:<.*?>)?\(\);/gm;
-  /** file → names that are deliberately NOT reset, with the reason */
+  /** file (path below src/game) → names that are deliberately NOT reset, with the reason */
   const REVIEWED: Record<string, Record<string, string>> = {
     "time.ts": { hours: "replaced in apply() together with the time zone" },
     "character.ts": { cache: "emptied by resetCharacters, registered with onRealmSwitch" },
@@ -75,16 +83,12 @@ describe("cache catalogue: every module cache is reset on a map switch or review
     "audio.ts": { "*": "decoded sound buffers" },
     "perf-probe.ts": { "*": "measurement counters" },
   };
-  const gameFiles = readdirSync(GAME).filter((n) => n.endsWith(".ts") && !/\.(test|bench)\.ts$/.test(n));
-
-  it("finds the caches (the scan is not empty)", () => {
-    const world = readFileSync(join(GAME, "world.ts"), "utf8");
-    expect([...world.matchAll(EMPTY)].length).toBeGreaterThan(30);
-  });
-  it("every empty module-level Map, WeakMap and Front in src/game is reset or reviewed", () => {
-    const open: string[] = [];
-    for (const n of gameFiles) {
-      const src = readFileSync(join(GAME, n), "utf8");
+  const productive = (p: string) => /\.tsx?$/.test(p) && !/\.(test|bench)\.tsx?$/.test(p);
+  const gameFiles = files(GAME).filter(productive).map((p) => ({ name: p.slice(GAME.length + 1).split("\\").join("/"), src: readFileSync(p, "utf8") }));
+  /** The caches of `list` that are neither reset on a switch nor reviewed. */
+  function open(list: { name: string; src: string }[]): string[] {
+    const out: string[] = [];
+    for (const { name: n, src } of list) {
       const names = [...src.matchAll(EMPTY)].map((m) => m[1]!);
       if (!names.length) continue;
       // the text of the module's resets: voidWorld (world.ts) and every onRealmSwitch / onGeoChange callback
@@ -92,12 +96,40 @@ describe("cache catalogue: every module cache is reset on a map switch or review
       const v = src.indexOf("function voidWorld()");
       if (v >= 0) reset += src.slice(v, src.indexOf("\n}\n", v));
       const ok = REVIEWED[n] ?? {};
-      for (const name of names) if (!new RegExp(`\\b${name}\\b`).test(reset) && !ok[name] && !ok["*"]) open.push(`${n}: ${name}`);
+      for (const name of names) if (!new RegExp(`\\b${name}\\b`).test(reset) && !ok[name] && !ok["*"]) out.push(`${n}: ${name}`);
     }
-    expect(open).toEqual([]);
+    return out;
+  }
+
+  it("scans src/game recursively: the game modules and every subdirectory, tests and benchmarks left out", () => {
+    const names = gameFiles.map((f) => f.name);
+    expect(names).toContain("world.ts");
+    for (const dir of ["lang/", "simulation/", "__ref/"]) expect(names.filter((n) => n.startsWith(dir)).length, dir).toBeGreaterThan(0);
+    expect(names.filter((n) => n.includes("/")).length).toBeGreaterThan(50);
+    // every directory below src/game is represented (none is skipped by name)
+    const dirs = readdirSync(GAME).filter((n) => statSync(join(GAME, n)).isDirectory());
+    for (const dir of dirs) if (files(join(GAME, dir)).some(productive)) expect(names.some((n) => n.startsWith(`${dir}/`)), dir).toBe(true);
+    expect(names.some((n) => /\.(test|bench)\./.test(n))).toBe(false);
+    expect([...gameFiles.find((f) => f.name === "world.ts")!.src.matchAll(EMPTY)].length).toBeGreaterThan(30);
   });
-  it("world.ts: voidWorld is registered for every switch of the map state, and after every declaration", () => {
-    const world = readFileSync(join(GAME, "world.ts"), "utf8");
-    expect(world.trimEnd().endsWith("onRealmSwitch(voidWorld);")).toBe(true);
+  it("every empty module-level Map, WeakMap and Front under src/game is reset or reviewed", () => {
+    expect(open(gameFiles)).toEqual([]);
+  });
+  it("the scan really finds an unsorted cache — at the top level and in a subdirectory, as const or let, typed or not", () => {
+    const sample = (name: string, decl: string) => ({ name, src: `import { x } from "./y";\n${decl}\nexport const f = () => 1;\n` });
+    expect(open([sample("neu.ts", "const roofCache = new Map<string, number>();")])).toEqual(["neu.ts: roofCache"]);
+    expect(open([sample("tief/unten/neu.ts", "export let seenMemo = new WeakMap<object, number[]>();")])).toEqual(["tief/unten/neu.ts: seenMemo"]);
+    expect(open([sample("simulation/neu.ts", "const front: Front<number> = new Front<number>();")])).toEqual(["simulation/neu.ts: front"]);
+    // a reviewed name in ANOTHER file does not excuse it, and a wildcard only covers its own file
+    expect(open([sample("lang/people.ts", "const remote = new Map<string, number>();")])).toEqual(["lang/people.ts: remote"]);
+    expect(open([sample("lang/render.ts", "const boxCache = new Map<string, number>();")])).toEqual(["lang/render.ts: boxCache"]);
+    // registered with a reset: fine
+    expect(open([{ name: "neu.ts", src: "const roofCache = new Map<string, number>();\nonRealmSwitch(() => { roofCache.clear(); });\n" }])).toEqual([]);
+    expect(open([{ name: "neu.ts", src: "const roofCache = new Map<string, number>();\nconst other = new Map<string, number>();\nonGeoChange(() => other.clear());\n" }])).toEqual(["neu.ts: roofCache"]);
+  });
+  it("world.ts: the reset is registered for every switch of the map state, after every declaration, and notes the geography", () => {
+    const world = gameFiles.find((f) => f.name === "world.ts")!.src;
+    expect(world.trimEnd().endsWith("onRealmSwitch(worldSwitched);")).toBe(true);
+    expect(world).toMatch(/function worldSwitched\(\) \{\s*geo = biomeNow\(\);\s*voidWorld\(\);\s*\}/);
   });
 });

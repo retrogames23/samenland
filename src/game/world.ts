@@ -5,7 +5,7 @@ import { worldDayStart } from "./time";
 import { nearCourt, resetCourt } from "./court";
 import { resetWonders } from "./wonders";
 import { townCharacter, resetCharacters, type TownWay } from "./character";
-import { biomeKey, type Biome } from "./biome";
+import { biomeKey, biomeNow, type Biome } from "./biome";
 import { marketBoost } from "./freimarkt";
 import { bauhuetteDone } from "./vorhaben";
 import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, onRealmSwitch, type Realm } from "./time";
@@ -66,7 +66,16 @@ export const realmCacheStats = { voids: 0, oceans: 0, rivers: 0, terrain: 0 };
 function syncGeo() {
   const b = biomeKey();
   if (b === geo) return;
+  // only reached when the biome was changed WITHOUT a switch of the map state (setBiome called directly): a switch
+  // through time.ts has already emptied everything and noted the new geography (worldSwitched below)
   geo = b;
+  voidWorld();
+}
+/** The reset of this module for a switch of the map state (time.ts onRealmSwitch). It notes the geography it emptied
+ *  the caches for, so the next terrain lookup does not find "a new biome" and empty everything a second time:
+ *  exactly one voidWorld — and so one run of every onGeoChange reset — per switch. */
+function worldSwitched() {
+  geo = biomeNow();
   voidWorld();
 }
 /**
@@ -2807,4 +2816,4 @@ setUniversityHook((s, at) => universityDone(s, at));
 /** Test-only read access to two internal functions (twin regression tests compare against the pre-P.8d reference). Never call from game code. */
 export const __twinTestHooks = { effAgeBase, twinHours };
 // registered last: voidWorld touches every cache declared above (realm isolation, time.ts onRealmSwitch)
-onRealmSwitch(voidWorld);
+onRealmSwitch(worldSwitched);

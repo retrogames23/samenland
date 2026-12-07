@@ -1,6 +1,6 @@
 # Realm-Isolation auf dem Server
 
-Stand 07.12.2026 (mit Nachbesserung vor der PR-Freigabe) · Ausgangspunkt `main` `3f393d7c49dd1c6f19cef90f5f95f3b4e57ea1b4` (nach PR #154) · Auslöser: Kranichfeld-Forensik vom 07.12.2026
+Stand 08.12.2026 (mit zwei Nachbesserungen vor der PR-Freigabe) · Ausgangspunkt `main` `3f393d7c49dd1c6f19cef90f5f95f3b4e57ea1b4` (nach PR #154) · Auslöser: Kranichfeld-Forensik vom 07.12.2026
 
 Dieses Dokument hält fest, was gefunden wurde, wie es behoben ist und welche Regel daraus für jeden künftigen Serverpfad folgt. Es ändert keine Spielregel, keine Formel, keine Migration und keinen gebuchten Beleg.
 
@@ -53,7 +53,7 @@ Beide Tests laufen nach der Korrektur vollständig durch. Protokolle der Läufe 
 | `components/Game.tsx` | – (Browser, eine Karte) | – | nicht betroffen |
 | `game/simulation/engine.ts`, `validate.ts` | – (Simulation, kein Server) | – | nicht betroffen |
 
-Serverdateien mit Spielcode, aber ohne Realm-Zustand (nur Konstanten oder Funktionen, die den Realm als Argument bekommen): `chest-mail.ts` (`chestCap`), `ratsbuch.server.ts` (`requestChoices`), `client-protocol.ts` (`weddingSwitchSince`), `support.functions.ts`, `payments/webhook.ts`, `civic-place.functions.ts` (`MAP`). Der strenge Wächter (Abschnitt 5) läuft über Kassenabgleich, Rangzertifikat, Ortslage, Markt, Begegnung, Nothilfe, Gemeindebau-Platzierung, Hochzeitsabrechnung, Hochzeitslauf und Hochzeitsprüfung: Keiner dieser Pfade liest Kartenzustand außerhalb von `inRealm`. Der Baumail-Lauf (`build-mail.ts`) und die hier genannten Dateien ohne Realm-Zustand sind nur statisch geprüft, nicht mit dem Wächter.
+Serverdateien mit Spielcode, aber ohne Realm-Zustand (nur Konstanten oder Funktionen, die den Realm als Argument bekommen): `chest-mail.ts` (`chestCap`), `ratsbuch.server.ts` (`requestChoices`), `client-protocol.ts` (`weddingSwitchSince`), `support.functions.ts`, `payments/webhook.ts`, `civic-place.functions.ts` (`MAP`). Der strenge Wächter (Abschnitt 5) läuft über Kassenabgleich, Rangzertifikat, Ortslage, Markt, Begegnung, Nothilfe, Gemeindebau-Platzierung, Hochzeitsabrechnung, Hochzeitslauf und Hochzeitsprüfung: Keiner dieser Pfade liest Kartenzustand außerhalb von `inRealm`. Der Baumail-Lauf (`build-mail.ts`) hat einen eigenen Test mit scharfem Wächter (`build-mail-realm.test.ts`). Die hier genannten Dateien ohne Realm-Zustand sind statisch geprüft.
 
 Betroffen waren also nicht nur Steuerbelege, sondern jede serverseitige Ableitung eines Dorfs: Steuer, Hochzeiten, Rang, Begegnungen, Markt, Nothilfe, Hochzeitsprüfung.
 
@@ -109,6 +109,7 @@ Der statische Test über die Serverdateien (kein `async`, kein `await` in einem 
 - `world.ts` leert dabei **alle** seine Zwischenspeicher in einer Funktion (`voidWorld`), auch die nach `Seed[]`-Identität geführten `WeakMap`s. Vorher fehlten dort unter anderem Speichenrichtungen, Wegbiegungen, Geburtszeiten, Mühlenausweichplätze, Teiche und sämtliche `WeakMap`s.
 - Die übrigen Module mit gelände- oder uhrabhängigen Zwischenspeichern melden sich selbst an (`disasters`, `character`, `commons`, `weddings`, `goods`, `economy`, `moving-family`, `weather`, `people`).
 - Geleert wird sofort beim Wechsel, nicht erst bei der nächsten Geländeabfrage. Die Freigabe nach einem Abschnitt ist dagegen träge: Zwei Abschnitte derselben Karte hintereinander behalten alles.
+- **Genau eine Leerung je Wechsel.** Der Rücksetzer von `world.ts` für einen Kartenwechsel (`worldSwitched`) merkt sich die Geografie, für die er geleert hat. Die nächste Geländeabfrage findet in `syncGeo` deshalb kein „neues Biom" mehr und leert nicht ein zweites Mal. Vorher lief `voidWorld` – und mit ihm jeder `onGeoChange`-Rücksetzer – je Wechsel zweimal: einmal über `onRealmSwitch`, einmal über `syncGeo`, weil `voidWorld` den Wert `geo` nicht setzte (die Messung zeigte 60 Leerungen bei 30 Wechseln). `syncGeo` bleibt als Absicherung bestehen: Wird das Biom direkt geändert (`setBiome` ohne `time.ts`), leert die nächste Geländeabfrage `world.ts` einmal.
 
 Zu viel zu leeren kostet Rechenzeit, zu wenig liefert falsche Ergebnisse. Die Liste ist deshalb absichtlich vollständig und nicht auf die Speicher beschränkt, die heute nachweislich falsch waren.
 
@@ -117,8 +118,8 @@ Zu viel zu leeren kostet Rechenzeit, zu wenig liefert falsche Ergebnisse. Die Li
 | Datei | Änderung |
 |---|---|
 | `src/game/time.ts` | `inRealm` (mit `SyncComputation`), `asRealm`, `isRealm`, `onRealmSwitch`, `realmGuard`, `realmDepth`, `DEFAULT_REALM`; alle Leser des Kartenzustands gehen durch eine Prüfung; `setRealm` bleibt für Browser, Tests und Simulation |
-| `src/game/biome.ts` | Leser des Bioms gehen durch dieselbe Prüfung |
-| `src/game/world.ts` | `voidWorld`: vollständige Leerung, angemeldet bei `onRealmSwitch`; `realmCacheStats` (reine Messzähler, von keiner Regel gelesen) |
+| `src/game/biome.ts` | Leser des Bioms gehen durch dieselbe Prüfung; `biomeNow` (ungeprüfter Lesezugriff nur für den Rücksetzer, der innerhalb eines Wechsels läuft) |
+| `src/game/world.ts` | `voidWorld`: vollständige Leerung; `worldSwitched` meldet sie bei `onRealmSwitch` an und merkt sich die Geografie; `realmCacheStats` (reine Messzähler, von keiner Regel gelesen) |
 | `disasters.ts`, `character.ts`, `commons.ts`, `weddings.ts`, `goods.ts`, `economy.ts`, `moving-family.ts`, `weather.ts`, `people.ts` | je eine Anmeldung bei `onRealmSwitch` |
 | `treasury.server.ts` | `calculateTreasuryOnce`, `settleWeddings`, `certifyRank`, `bookNothilfe`, `settleBeforeSpendById` rechnen in `inRealm`; `realmOf` |
 | `encounter.server.ts`, `market.server.ts`, `wedding-audit.server.ts`, `wedding-sweep.server.ts`, `resources.server.ts`, `civic-place.server.ts`, `routes/api/public/build-mail.ts` | rechnen in `inRealm`; Module werden vor dem Abschnitt geladen |
@@ -137,10 +138,12 @@ Keine Rechenregel ist angefasst. In den Serverdateien ist nur verschoben, **wann
 | … darin B5 | **Unbekannte Karte:** jeder vertrauenswürdige Pfad lehnt `"mars"`, `""` und `"Europe"` ab, ohne etwas zu buchen; die Datenbank lehnt eine Dorfzeile mit unbekannter Karte ab |
 | `src/game/realm-async.test.ts` | **Negativfälle von `inRealm`:** Typschranke; `async`-Funktion läuft nicht an (Nebenwirkung vor und nach dem `await` bleibt aus); Generatoren; Promise aus gewöhnlicher Funktion ohne unbehandelten Fehler; die dokumentierte Grenze; Thenables; unbekannte Karte; fehlschlagender Rücksetzer; verschachtelter Fehler |
 | `src/components/game-ssr-realm.test.tsx` | **Server-Rendering:** siehe Abschnitt 7a |
-| `src/lib/realm-server-paths.test.ts` | keine Serverdatei ruft `setRealm`; kein `inRealm`-Abschnitt im Server ist `async` oder enthält `await`; **Speicherkatalog:** jeder leer angelegte Modul-Zwischenspeicher in `src/game` wird beim Kartenwechsel geleert oder steht mit Begründung in der Liste der kartenunabhängigen |
+| `src/game/realm-reset-count.test.ts` | **Eine Rücksetzung je Wechsel:** je Kartenwechsel genau eine Leerung von `world.ts` und genau ein Lauf jedes `onRealmSwitch`- und `onGeoChange`-Rücksetzers, auch nach Geländeabfragen und für ganze Dorfrechnungen; keine bei gleicher Karte; die träge Freigabe; Europe ↔ Labor; `setRealm` im Browser; direkte Biomänderung leert weiterhin einmal. Ohne die Korrektur schlagen vier der sechs Fälle fehl |
+| `src/lib/build-mail-realm.test.ts` | **Baumail-Lauf:** der echte Routen-Handler mit drei Dörfern gleicher Lage und gleicher Käufe auf Europe, US-East und Europe III, in drei Reihenfolgen. Jedes Dorf wird in einem `inRealm`-Abschnitt seiner Karte gerechnet (Tiefe 1, Zeitzone, Biom); die Bauplätze aus `specialSites` sind die des jeweiligen Geländes; die Due-Einträge gleichen Referenzwerten, die je Karte in einem eigenen Prozess allein berechnet wurden; danach ist kein Abschnitt offen und der Startzustand sichtbar; strenger Wächter scharf. Eine Dorfzeile mit unbekannter Karte bricht den Lauf ab, bevor etwas eingereiht wird. Datenbank, Cron-Geheimnis, Postausgang und Versand sind ersetzt; es wird keine E-Mail verschickt |
+| `src/lib/realm-server-paths.test.ts` | keine Serverdatei ruft `setRealm`; kein `inRealm`-Abschnitt im Server ist `async` oder enthält `await`; **Speicherkatalog** (Umfang siehe unten) |
 | `src/test/realm-battery.ts` | gemeinsame Testwelt und Rechenbatterie: Steuer, Rang, Haushalte, Straßen, Standorte, Brände, Fluten, Vorrat, Ortscharakter, Hochzeiten, Gemeindebau-Platzierung, Realm-Uhr |
 
-Gesamtlauf am Endstand: Typprüfung ohne Fehler, Build erfolgreich, 372 Testdateien und 3043 Tests bestanden, keiner fehlgeschlagen (PostgreSQL 16).
+Prüfstand: Nach dem zweiten Commit lief die gesamte Suite (372 Dateien, 3043 Tests, PostgreSQL 16, keiner fehlgeschlagen). Der dritte Commit ändert im Spielcode nur den Rücksetzer in `world.ts` und einen Lesezugriff in `biome.ts`; danach liefen Typprüfung, Build, alle Realm-Tests (Sequenz, Nebenläufigkeit mit Nothilfe, Negativfälle, Server-Rendering, Rücksetzzähler, Baumail, Katalog) und alle Tests unter `src/game`, die `setRealm` oder `setBiome` verwenden. Zahlen im Übergabepaket.
 
 ### Prüfung aller `setRealm`-Fundstellen am Endstand
 
@@ -153,7 +156,21 @@ Gesamtlauf am Endstand: Typprüfung ohne Fehler, Build erfolgreich, 372 Testdate
 
 ### Speicherkatalog
 
-`world.ts`: 36 leer angelegte `Map`/`WeakMap`/`Front`, alle in `voidWorld`. `disasters` 4, `commons` 2, `river-flow` 2, `weddings`, `goods`, `economy`, `moving-family`, `character` je 1 und `people` 6 von 7: geleert über `onRealmSwitch` oder `onGeoChange`. `time.ts hours` wird mit der Zeitzone ersetzt. Als kartenunabhängig geprüft: `people.remote` (Positionen anderer Spieler im Browser), `stiftungszeit.spanCache` (nur aus Kaufzeilen), `traits.chosen` (Spielerwahl). Zeichen-, Sprite- und Tonspeicher des Browsers (`render.ts` und andere) laufen in keinem Serverpfad. Dazu die Einzelwert-Speicher `weather.cache`/`coverCache` (geleert) und `sun.cache`, `feasts.fmt`, `wdFmt`, `dsFmt` (führen die Zeitzone im Schlüssel).
+**Was der Katalogtest abdeckt:** alle produktiven `.ts`- und `.tsx`-Dateien unter `src/game`, rekursiv – die Spielmodule selbst sowie `lang/` (Texte), `simulation/` (Langzeitsimulation, vom Spiel nie importiert) und `__ref/` (alte Referenzfassungen, gegen die Vergleichstests rechnen). Ausgenommen sind nur Test- und Benchmarkdateien; kein Verzeichnis wird ausgelassen, auch nicht `__ref/` oder `simulation/` (beide enthalten derzeit keinen solchen Speicher). Erkannt wird eine Deklaration am Zeilenanfang der Form `const|let name = new Map|WeakMap|Front(…)()` mit leerer Argumentliste. Jeder Fund muss beim Kartenwechsel geleert werden (genannt in `voidWorld` oder in einem `onRealmSwitch`-/`onGeoChange`-Rücksetzer derselben Datei) oder mit Begründung in der Liste der kartenunabhängigen stehen. Der Test prüft an Beispielen, dass er einen neuen, nicht eingeordneten Speicher findet – auch in einem Unterverzeichnis.
+
+**Was er nicht erkennt:** Einzelwert-Speicher (`let cache: X | null = null`), Speicher in Objektfeldern oder Arrays und Speicher, die in Funktionen angelegt werden. Diese sind von Hand durchgesehen:
+
+| Speicher | Stand |
+|---|---|
+| `world.ts`: `tcache`, `riverField`, `oceanMask`, `snId`/`snVal`, `lastSeeds`/`lastTick`/`lastLab`/`lastCache`, `linkKey`/`linkCache`/`roadIdx`, `pathSheets`, `chainMemo` | in `voidWorld` geleert |
+| `weather.ts`: `cache`, `coverCache` | über `onRealmSwitch` geleert |
+| `people.ts`: `paintedSolid`/`paintedKey`, `wetMemo` | über `onRealmSwitch` geleert |
+| `time.ts`: `cache`, `hours` | mit der Zeitzone ersetzt |
+| `time.ts`: `wdFmt`, `dsFmt`; `feasts.ts`: `fmt`; `sun.ts`: `cache` | führen die Zeitzone im Schlüssel |
+| `wonders.ts`: `cache`; `court.ts`: `site`, `pieceM`; `character.ts`: `cache` | über `resetWonders`, `resetCourt`, `resetCharacters` in `voidWorld` |
+| `river-flow.ts`: `seaDist`, `blocks`; `water-look.ts`: Masken | über `onGeoChange` |
+
+**Vom Test erfasst (leer angelegte `Map`/`WeakMap`/`Front`):** `world.ts` 36, alle in `voidWorld`. `disasters` 4, `commons` 2, `river-flow` 2, `weddings`, `goods`, `economy`, `moving-family` je 1 und `people` 6 von 7: geleert über `onRealmSwitch` oder `onGeoChange`. Als kartenunabhängig begründet: `time.hours` (wird mit der Zeitzone ersetzt), `character.cache` (über `resetCharacters`), `people.remote` (Positionen anderer Spieler im Browser), `stiftungszeit.spanCache` (nur aus Kaufzeilen), `traits.chosen` (Spielerwahl) sowie die Zeichen-, Sprite-, Ton- und Messspeicher des Browsers (`render.ts`, `nature-sprites.ts`, `building-sprites.ts`, `folk-sprites.ts`, `walk-rig.ts`, `man-walk8.ts`, `figure.ts`, `fire.ts`, `season-art.ts`, `winter-way.ts`, `water-look.brushes`, `dog.ts`, `audio.ts`, `perf-probe.ts`), die in keinem Serverpfad laufen.
 
 ## 6. Regel für künftigen Servercode
 
@@ -177,25 +194,25 @@ Geprüft am Stand des Zweigs, belegt durch `game-ssr-realm.test.tsx` (rendert `<
 
 ### 7b. Performance-Messung
 
-Messung mit `scripts/realm-switch-messung.ts` (Rechenbatterie aus `realm-battery.ts` für ein Dorf: Steuer an drei Tagen, Rang, Haushalte, Straßen, Standorte, Brände, Vorrat, Ortscharakter, Hochzeiten, Platzierung, Uhr). Node 22, Container mit 2 Kernen, 30 Rechnungen je Folge nach Aufwärmen. Keine Produktionsmessung. Vergleich `main` mit derselben Batterie und `setRealm`.
+Messung mit `scripts/realm-switch-messung.ts` (Rechenbatterie aus `realm-battery.ts` für ein Dorf: Steuer an drei Tagen, Rang, Haushalte, Straßen, Standorte, Brände, Vorrat, Ortscharakter, Hochzeiten, Platzierung, Uhr). Node 22, Container mit 2 Kernen, 30 Rechnungen je Folge nach Aufwärmen. Keine Produktionsmessung. Vergleich `main` mit derselben Batterie und `setRealm`. Stand: dritter Commit (eine Leerung je Wechsel).
 
-| Folge | Zweig: ms je Rechnung (Median) | `main` | Kartenwechsel | je Wechsel neu abgeleitet |
-|---|---|---|---|---|
-| nur Europe | 4,1 | 4,1 | 0 | nichts |
-| nur US-East | 2,4–3,2 | 3,2 | 0 | nichts |
-| Europe / US-East abwechselnd | 474–489 | 422 | 30 von 30 | 1 Ozeanmaske, 1 Flussfeld, rund 66 000 Geländekacheln |
-| Europe / US-East / Asia reihum | 477–484 | 436 | 30 von 30 | 1 Ozeanmaske, 1 Flussfeld, rund 62 000 Geländekacheln |
-| Europe ×3, dann US-East | Mittel 233–242 | Mittel 205 | 15 von 30 | wie oben |
-| Europe / Europe II abwechselnd | 423–426 | 368 | 30 von 30 | wie oben |
+| Folge | Zweig: ms je Rechnung (Median) | `main` | Kartenwechsel | Leerungen von `world.ts` | Läufe je Rücksetzer | je Wechsel neu abgeleitet |
+|---|---|---|---|---|---|---|
+| nur Europe | 4,1–4,9 | 4,1–4,7 | 0 | 0 | 0 | nichts |
+| nur US-East | 2,9 | 3,2 | 0 | 0 | 0 | nichts |
+| Europe / US-East abwechselnd | 471 | 422 | 30 | 30 | 30 | 1 Ozeanmaske, 1 Flussfeld, rund 66 000 Geländekacheln |
+| Europe / US-East / Asia reihum | 477 | 436 | 30 | 30 | 30 | 1 Ozeanmaske, 1 Flussfeld, rund 62 000 Geländekacheln |
+| Europe ×3, dann US-East | Mittel 234 | Mittel 205 | 15 | 15 | 15 | wie oben |
+| Europe / Europe II abwechselnd | 430 | 368 | 30 | 30 | 30 | wie oben |
 
-(Zeile „nur Europe": 400 Rechnungen, dreimal abwechselnd gegen `main` gemessen; Mediane 3,9–4,1 ms auf beiden Ständen.)
+(„nur Europe" zusätzlich mit 400 Rechnungen dreimal abwechselnd gegen `main` gemessen: Mediane 3,9–4,1 ms auf beiden Ständen.)
 
 Einordnung:
 
-- **Innerhalb einer Karte kostet die Korrektur nichts Messbares.** Die Prüfung vor jedem Lesezugriff und die träge Freigabe fallen nicht ins Gewicht.
+- **Innerhalb einer Karte kostet die Korrektur nichts Messbares.**
 - **Ein Kartenwechsel war schon auf `main` teuer** (0,37–0,44 s für die nächste Dorfrechnung). Ursache: Ozeanmaske und Flussfeld werden für die ganze Karte neu berechnet – gemessen 374 ms –, dazu die Geländekacheln des Dorfs. Das tat `syncGeo` bereits vorher.
-- **Die Korrektur legt je Wechsel rund 50 ms drauf (etwa 13 %).** Ursache: Jetzt werden auch die Speicher geleert, die vorher fälschlich stehen blieben (Speichen, Wegbiegungen, Straßenverläufe, `WeakMap`s); eine Dorfrechnung nach dem Wechsel braucht dafür rund 35 ms mehr Ableitung. Das reine Leeren aller Speicher kostet 0,06–0,12 ms.
-- Je Wechsel wird `voidWorld` zweimal durchlaufen (sofort beim Wechsel und einmal beim ersten Geländezugriff, wenn `syncGeo` das neue Biom sieht). Das ist in den 0,06–0,12 ms enthalten und nicht optimiert.
+- **Die Korrektur legt je Wechsel rund 50 ms drauf (etwa 12 %).** Ursache: Jetzt werden auch die Speicher geleert, die vorher fälschlich stehen blieben (Speichen, Wegbiegungen, Straßenverläufe, `WeakMap`s); eine Dorfrechnung nach dem Wechsel braucht dafür rund 35 ms mehr Ableitung.
+- **Die doppelte Leerung ist beseitigt:** je Kartenwechsel eine Leerung von `world.ts` und ein Lauf jedes Rücksetzers (vorher zwei). Auf die Laufzeit wirkt das kaum – das Leeren selbst kostet rund 0,07 ms, die zweite Leerung traf zudem fast leere Speicher –, die Messwerte liegen im Rahmen der Streuung der vorigen Messung (474–489 ms). Der Gewinn ist Eindeutigkeit, nicht Geschwindigkeit.
 
 Bewertung: Die Architektur ist für einen Betrieb vertretbar, in dem ein Isolate überwiegend eine Karte bedient; dort ändert sich nichts. Wechseln sich in einem Isolate zwei Karten bei jeder Anfrage ab, kostet jede abgeleitete Anfrage knapp eine halbe Sekunde Rechenzeit – das war auf `main` mit 0,42 s schon so und ist kein Ergebnis der Korrektur, aber eine reale Last. Wie oft das in der Produktion vorkommt, ist nicht gemessen. Eine Optimierung (Kartenfelder je Karte behalten) ist bewusst nicht Teil dieser Korrektur.
 
@@ -204,7 +221,7 @@ Bewertung: Die Architektur ist für einen Betrieb vertretbar, in dem ein Isolate
 - **Laufzeitmodell des Hostings.** Dass ein Isolate mehrere Anfragen verschachtelt bearbeitet, entnehme ich der Buildkonfiguration (Cloudflare als Standardziel), nicht einer Beobachtung der Produktion.
 - **Häufigkeit von Kartenwechseln in der Produktion** und damit die tatsächliche Last aus 7b sind nicht gemessen.
 - **Laufzeitprüfung asynchroner Rechnungen** hat die in 3a genannten Grenzen.
-- **Der Baumail-Lauf** (`build-mail.ts`) ist nur statisch geprüft, nicht mit dem strengen Wächter.
-- **PostgreSQL 17 und die Langzeitsimulationen** sind lokal nicht gelaufen.
+- **Der Baumail-Lauf** ist jetzt mit dem echten Handler getestet, aber gegen ersetzte Datenbankabfragen; die Abfragen selbst und der Postausgang sind dort nicht Gegenstand (dafür gibt es `build-mail-outbox.pg.test.ts`).
+- **PostgreSQL 17 und die Langzeitsimulationen** sind lokal nicht gelaufen. Nach dem dritten Commit lief nicht noch einmal die gesamte Suite, sondern die im Abschnitt 5 genannte Auswahl.
 - **Historische Belege.** Gebuchte Steuer- und Hochzeitsbelege werden nicht angefasst. Ob und welche früheren Belege betroffen sind, ist nicht untersucht. Die Kranichfelder Belege bleiben ungeklärt.
 - **Bestehende Hochzeitsquarantänen.** Der Fehler konnte eine unbegründete Quarantäne auslösen. Ob eine bestehende darauf zurückgeht, ist nicht untersucht.
