@@ -1408,6 +1408,13 @@
       "when": 1796636865639,
       "tag": "0200_haertung_tax_receipt_start",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1796639178065,
+      "tag": "0201_apply_0199_0200_haertung",
+      "breakpoints": true
     }
   ]
 }
