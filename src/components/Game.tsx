@@ -2,6 +2,7 @@ import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { loadWithRetry } from "@/lib/retry-load";
+import { tradeShown } from "@/game/trade-shown";
 import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
@@ -3540,7 +3541,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   {TOWN_CHARACTER[lang].names[wayOf(s)]} · {t.stages[rk]} · {(() => { const f = s.mayor_gender === "w" ? true : s.mayor_gender === "m" ? false : hash(s.x, s.y, 880) < 0.5; return <>{s.mayor_gender === "d" || rk >= 3 ? mayorWord(lang, (s.mayor_gender ?? (f ? "w" : "m")) as "m" | "w" | "d", rk) : t.roll.role["mayor"]![f ? 0 : 1]}{honour(s) && ` · ${honour(s)}`}: {s.owner}{support.get(s.id)?.has("seal") && <span title={SUPPORT[lang].seal} className="ms-1 text-primary">⚜️</span>}</>; })()} · {t.age(ageHours(s, now))}
                   {(() => { const p = tc.parts; const chips = [
                     p.bless > 0.005 && t.blessBonus(Math.round(p.bless * 100)),
-                    p.trade > 0.005 && t.tradeBonus(Math.round(p.trade * 100)) + (p.raw - p.trade > 0.005 ? ` (${t.tradeCap(Math.round(p.raw * 100), Math.round(p.cap * 100))})` : ""),
+                    p.trade > 0.005 && t.tradeBonus(tradeShown(p.trade, p.cap, lang)) + (p.raw - p.trade > 0.005 ? ` (${t.tradeCap(Math.round(p.raw * 100), Math.round(p.cap * 100))})` : ""),
                     p.farm > 0.005 && t.farmBonus(Math.round(p.farm * 100)),
                   ].filter(Boolean) as string[]; return chips.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1">{chips.map((c) => <span key={c} className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-[11px] text-primary">{c}</span>)}</span>
