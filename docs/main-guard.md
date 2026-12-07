@@ -57,8 +57,31 @@ Die Prüfung fängt Versehen ab (ein Mensch oder ein anderes Werkzeug pusht dire
 
 1. **Bei jedem Push auf `main`:** beurteilt genau diesen Push.
 2. **Nachlauf, alle sechs Stunden und von Hand (`workflow_dispatch`):** liest GitHubs Aktivitätsliste von `main` und
-   beurteilt jeden Push der letzten 72 Stunden erneut. Er hängt nicht am Push-Ereignis und sieht deshalb auch einen
-   Push, dessen Lauf unterdrückt wurde. Pushes aus der Zeit vor dem Guard beurteilt er nicht.
+   beurteilt jede Aktivität der letzten 72 Stunden erneut: Push, Force-Push, PR-Merge, Anlegen und Löschen des
+   Branches. Er hängt nicht am Push-Ereignis und sieht deshalb auch einen Push, dessen Lauf unterdrückt wurde.
+
+### Was der Nachlauf als „vor dem Guard“ auslässt
+
+Der Guard gilt ab einem festen Zeitpunkt: `GUARD_SINCE` in `scripts/main-guard.cjs`, **2026-12-07 14:00 UTC**. Ob eine
+Aktivität davor oder danach liegt, entscheidet allein ihr Zeitstempel in GitHubs Aktivitätsliste, nie der Inhalt der
+Commits davor oder danach. Ein Force-Push kann jeden alten Commit an diese Stellen setzen; das frühere Kriterium „der
+Vorgänger enthält den Guard noch nicht“ ließ sich damit unterlaufen.
+
+- Aktivitäten vor dem Zeitpunkt werden ausgelassen; der Lauf nennt ihre Zahl.
+- Alles danach wird beurteilt, auch wenn Vorgänger oder Ziel den Guard nicht enthalten.
+- Ein neu angelegter oder wiederhergestellter `main` ist ein Verstoß, ebenso ein gelöschter.
+- **Nicht einordenbar ist kein PASS:** Fehlt einem Eintrag der Zeitstempel, ist er kein Datum oder liegt er in der
+  Zukunft, fehlen Vorgänger oder Ziel, ist die Art unbekannt oder der Ref ein anderer, schlägt der Lauf fehl und
+  meldet den Eintrag per Issue. Der Lauf schlägt auch fehl, wenn die Liste nicht lesbar ist oder unvollständig sein
+  könnte. Mehrere Seiten liest er bis zum Ende des Prüfzeitraums.
+- Der Zeitpunkt wird nie nach vorn verlegt. Eine Änderung daran ist eine Änderung an einer Guard-Datei und damit
+  nur per Pull Request zulässig.
+
+Grenze: GitHub führt geplante Läufe nur aus der Workflow-Datei auf `main` aus. Steht `main` nach einem Force-Push auf
+einem Stand ohne diese Datei, gibt es keinen Nachlauf, bis der Guard wieder auf `main` liegt. Danach beurteilt der
+Nachlauf alle Aktivitäten der letzten 72 Stunden, auch den Force-Push und alles, was auf dem alten Stand aufbaute.
+Der Push-Lauf zum Force-Push selbst läuft noch aus dem Skript des Vorgängers und meldet ihn, sofern er nicht
+unterdrückt wurde.
 
 ## Meldung bei einem Verstoß
 
@@ -100,11 +123,14 @@ Weitere Grenzen:
 
 ## Tests
 
-`src/lib/main-guard.test.ts` (18 Tests, laufen in der normalen Suite und damit in der CI): echte Git-Repositorys in
+`src/lib/main-guard.test.ts` (24 Tests, laufen in der normalen Suite und damit in der CI): echte Git-Repositorys in
 einem Wegwerf-Ordner, GitHubs Auskünfte durch einen Ersatz. Abgedeckt: PR-Merge; Lovable-Lauf, auch mehrere in einem
 Push; die Ausnahme `types.ts` und ihre Grenzen; direkte Codeänderung; gemischter Push; mehrere Commits; Löschen und
 Umbenennen; 15 Fälle fehlerhafter Journale; Guard- und Workflow-Dateien; Identität; Force-Push; Abbruch der Prüfung;
-Push-Lauf und Nachlauf des Einstiegspunkts mit Issue; die Workflow-Datei selbst.
+Push-Lauf des Einstiegspunkts mit Issue; die Workflow-Datei selbst. Nachlauf (N1–N7): erlaubter Push; Force-Push auf
+einen alten Stand ohne Guard und der Push darauf; derselbe Fall mit unterdrücktem Push-Lauf; Löschen der Guard-Dateien
+und Abschalten des Workflows; historischer Push; fehlende und ungültige Zeitstempel, unvollständige Einträge und
+Listen, mehrere Seiten; neu angelegter und wiederhergestellter Branch.
 
 Zusätzlich vor der Einführung von Hand geprüft: die Logik gegen die letzten 45 echten Pushes auf `main` (38 PR-Merges
 und 6 Lovable-Läufe ohne Verstoß, davon 2 mit Warnung; 1 Verstoß: Lovable-Commit `7548330`, `README.md` und
