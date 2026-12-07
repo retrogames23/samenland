@@ -1,6 +1,7 @@
 import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
+import { loadWithRetry } from "@/lib/retry-load";
 import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
@@ -21,7 +22,7 @@ import { useModeCursor } from "@/components/hooks/useModeCursor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { wonders, wonderClaims, firstFinder, daysSince, ownSites, WONDER_REACH, type WonderFind } from "@/game/wonders";
-import { draw, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setKnights, signpostMap, type Camera } from "@/game/render";
+import { draw, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
 /** Stroll position kept across reloads (browser only, never stored on the server). */
 const STROLL_KEY = "samenland-stroll", STROLL_TTL = 30 * 60e3, VIEW_KEY = "samenland-view";
 /** Tiles within which strangers in a foreign village speak to the strolling mayor. */
@@ -1116,6 +1117,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       // a newer map load supersedes this one: after that, this load must not touch any state
       const epoch = rtGate.current.begin();
       const live = () => rtGate.current.isCurrent(epoch);
+      // the player's own rows (claims, visits, wonder finds, decrees) belong to this map load, not to its epoch: a refresh
+      // (tab woke up) moves the epoch but loads no such rows, so it must not make them stale — only another map load does.
+      // Until they are read, the finds count as unknown: no counter, no glimmer, no claim (never "0 found").
+      const packId = ++ownLoad.current, packLive = () => ownLoad.current === packId;
+      wonderReady.current = false; setWonderReady(false); setWondersLoaded(false);
       perfMark("loadRealm");
       try {
       if (!uid) uid = (await supabase.auth.getSession()).data.session?.user.id ?? null;
@@ -1169,7 +1175,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         }); }
       const ss = (a.data ?? []) as Seed[];
       const meId = uid ? ss.find((s) => s.user_id === uid)?.id ?? null : null;
-      Promise.all([
+      // a failed read is repeated after a pause (lib/retry-load.ts) — it used to be dropped without a word, and the game
+      // then showed no finds, no decree and every wonder glimmering again until the page was reloaded
+      void loadWithRetry({ isCurrent: packLive, onFail: (n, e) => console.warn(`own rows: read ${n} failed, retrying`, e), read: () => Promise.all([
         // private rows: only the own village (P.2b) — never realm-wide, guests query nothing
         (meId ? allPages(() => supabase.from("quest_claims").select("id, seed_id, quest, reward, created_at").eq("seed_id", meId)) : Promise.resolve([])).then((data) => ({ data: data as { id: string; seed_id: string; quest: string; reward: number; created_at: string }[] })),
         (meId ? allPages(() => supabase.from("market_sales").select("id, seed_id, day, reward, created_at").eq("seed_id", meId)) : Promise.resolve([])).then((data) => ({ data: data as { id: string; seed_id: string; day: string; reward: number; created_at: string }[] })),
@@ -1179,17 +1187,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         (meId ? allPages(() => supabase.from("village_visits").select("id, visitor_seed, visited_seed, reward, created_at, last_at").eq("visitor_seed", meId)) : Promise.resolve([])).then((data) => ({ data: data as { id: string; visitor_seed: string; visited_seed: string; reward: number; created_at: string; last_at: string | null }[] })),
         allRows<unknown>(() => supabase.from("wonder_finds").select("id, seed_id, site, realm, first, reward, created_at").eq("realm", r)),
         mapRows<unknown>(ids, (c) => supabase.from("princely_tasks").select("id, seed_id, step, task, reward, accepted_at, done_at").in("seed_id", c)).then((data) => ({ data })),
-      ]).then(([q, m, rf, vv, wf, pt]) => {
-        if (!live()) return;
+      ]), apply: ([q, m, rf, vv, wf, pt]) => {
         princelyRows.current = (pt.data ?? []) as PrincelyRow[]; setHeraldRows(princelyRows.current); bumpPrince((n) => n + 1);
         loadErrands(epoch, uid);
-        mapRows<{ seed_id: string }>(ids, (c) => supabase.from("knighthoods").select("seed_id").in("seed_id", c), "seed_id").then((data) => { if (live()) { knights.current = new Set(data.map((k) => k.seed_id)); setKnights(knights.current); } });
+        mapRows<{ seed_id: string }>(ids, (c) => supabase.from("knighthoods").select("seed_id").in("seed_id", c), "seed_id").then((data) => { if (packLive()) { knights.current = new Set(data.map((k) => k.seed_id)); setKnights(knights.current); } }).catch(() => { /* knights stay as shown */ });
         // only this player's own visits mark a town as seen — other players' visits must not block the welcome gift
         // (repeat visits are still reported once per session: they count for the prince's "visit" decree, never a second gift)
         // repeat visits persist as last_at — keep them after reload so the "visit" decree stays met (mirrors princely_task_met)
         { const me = ss.find((s) => uid && s.user_id === uid); repeatVisits.current = [...new Set([...repeatVisits.current, ...(vv.data ?? []).filter((x) => me && x.visitor_seed === me.id && x.last_at).map((x) => x.last_at as string)])]; }
         wonderRows.current = (wf.data ?? []) as unknown as WonderFind[];
         syncWonders(meId);
+        wonderReady.current = true; setWonderReady(true); setWondersLoaded(true);
         setClaims([...(q.data ?? []), ...visitClaims(vv.data ?? []), ...wonderClaims(wonderRows.current), ...(m.data ?? []).map((x) => ({ id: x.id, seed_id: x.seed_id, quest: `market:${x.day}`, reward: x.reward, created_at: x.created_at }) as QuestClaim), ...referralClaims(rf.data ?? []), ...princelyClaims(princelyRows.current)]);
         setClaimsReady(true);
         // tell the inviter once when a friend has answered the call
@@ -1201,7 +1209,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           setMsg(tRef.current.invite.got(last?.name ?? "?"));
           localStorage.setItem("samenland-ref-seen", String(got.length));
         }
-      });
+      } });
       setBlessings(snapRows(bl.data ?? [], (x) => keep(x.seed_id)));
       setPurchases(snapRows(pu.data ?? [], (x) => keep(x.seed_id)));
       setSigns(snapRows((sg.data ?? []) as Signpost[], (x) => keep(x.seed_id)));
@@ -1558,7 +1566,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             for (const o of S.seeds) { if (o.id === my.id) continue;
               const zone = visitZone(Math.hypot(q.x - o.x, q.y - o.y), radiusOf((nw - Date.parse(o.created_at)) / 36e5), () => radiusOf(effAge(o, S.seeds, nw)));
               if (visitArrives(visitSeen.current, visitFar.current, o.id, zone)) visitFn.current(o, my); }
-            for (const w of wonders()) if (!wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my); }
+            for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my); }
             { const near = atCourt(q.x, q.y); if (near !== courtNear.current) { courtNear.current = near; setNearCourt(near); } }
             { const ct = courtTask(my.id); const e = ct ? errandNear(worldHour(nw), nw, q.x, q.y, new Set(errandDone.current.filter((r) => r.task_id === ct.id).map((r) => r.errand))) : null; if (e !== errNear.current) { errNear.current = e; setNearErrand(e); } }
             { const gl = courtGoal.current; if (gl && (gl === "audience" ? courtNear.current : errNear.current === gl)) { courtGoal.current = null; courtArrive.current(gl); } }
@@ -2233,6 +2241,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   // wonders in the wild: the first village on a map is named in the summit book, every later one still gets its own find
   const wonderRows = useRef<WonderFind[]>([]);
+  // false until the own rows of this map are read (see loadRealm): the finds are unknown then, not empty
+  const wonderReady = useRef(false), ownLoad = useRef(0);
+  const [wondersLoaded, setWondersLoaded] = useState(false);
   const wonderSeen = useRef(new Set<string>());
   const wonderFn = useRef<(key: string, kind: string, my: Seed) => void>(() => {});
   // the own village's discoveries: the explorer map shows no golden glimmer on these any more (survives reload)
@@ -4118,7 +4129,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               return <WorldOverview cards={[
                 { k: "orte", title: U.wt.orte, line: U.places(seeds.length), open: U.open, onOpen: go("orte") },
                 { k: "handel", title: U.wt.handel, line: U.roads(nbs.length), open: U.open, onOpen: go("handel") },
-                { k: "gipfel", title: U.wt.gipfel, line: U.gCount(mine, wonders().length), open: U.open, onOpen: go("gipfel") },
+                { k: "gipfel", title: U.wt.gipfel, line: wondersLoaded ? U.gCount(mine, wonders().length) : U.gLoading, open: U.open, onOpen: go("gipfel") },
                 { k: "hof", title: U.wt.hof, line: o ? ((o.task !== "court" ? edictText(lang, o.step) : null) ?? PRINCELY[lang].task[o.task as PrincelyKind] ?? "") : U.hNone, sub: U.hCount(o ? o.step : fav, PRINCELY_COUNT), open: U.open, onOpen: go("hof") },
               ]} />;
             })()}
@@ -4127,7 +4138,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               // only the village's own rows, and of a site only its kind — never its place (the row's site key holds coordinates)
               const found = wonderRows.current.filter((r) => r.seed_id === my.id).sort((a2, b2) => a2.created_at.localeCompare(b2.created_at))
                 .map((r) => ({ id: r.id, name: names[r.site.split(":")[0] ?? ""] ?? "", when: U.gWhen(new Date(r.created_at).toLocaleDateString(LOCALE[lang])), first: r.first, reward: t.taler(r.reward) }));
-              return <Gipfelbuch found={found} total={total} text={{ count: U.gCount(found.length, total), rest: U.gRest(Math.max(0, total - found.length)), none: U.gNone, yours: U.gYours, first: U.gFirst }} />;
+              return <Gipfelbuch found={found} total={total} text={{ count: U.gCount(found.length, total), rest: U.gRest(Math.max(0, total - found.length)), none: U.gNone, yours: U.gYours, first: U.gFirst }} loading={wondersLoaded ? undefined : U.gLoading} />;
             })()}
             {tab === "towns" && my && wtab === "hof" && (() => {
               const U = UI2[lang], rows = princelyRows.current.filter((r) => r.seed_id === my.id);

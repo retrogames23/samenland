@@ -3416,6 +3416,9 @@ function drawVane(c: C, cx: number, top: number) {
 }
 /** Sites the own village already explored (no more sparkle). */
 export function setWonderFound(keys: Set<string>) { wonderFound = keys; }
+/** False while the own finds are not loaded yet: nothing glimmers then (an unread list is not "nothing found"). */
+let wonderReady = true;
+export function setWonderReady(ready: boolean) { wonderReady = ready; }
 function drawWonder(c: C, k: WonderKind, cx: number, cy: number, t: number, fresh: boolean, L: Light[]) {
   const [u, w] = WONDER_ART[k], im = huntIm(`wonder-${k}`, u);
   if (im) { const h = (w * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx - w / 2, cy + 6 - h, w, h); }
@@ -5050,7 +5053,7 @@ export function draw(
       if (focused) L.push({ x: cx + 5, y: cy + 1, r: 6 });
     }
     if (!st) { const cp = courtPieces().get(y * MAP + x); if (cp) drawCourtPiece(c, cp, cx, cy, L, t); for (const q of courtFigures(t).get(y * MAP + x) ?? []) drawCourtFigure(c, q, t); }
-    if (!st) { const wk = wonderMap().get(y * MAP + x); if (wk) drawWonder(c, wk, cx, cy, t, !wonderFound.has(`${wk}:${x}:${y}`), L); }
+    if (!st) { const wk = wonderMap().get(y * MAP + x); if (wk) drawWonder(c, wk, cx, cy, t, wonderReady && !wonderFound.has(`${wk}:${x}:${y}`), L); }
     if (decor && (!st || (DECOR_GROUND.has(st.kind) && st.build === undefined))) { const dk = decor.get(y * MAP + x); if (dk) drawSupport(c, dk, cx, cy, L, decorNight); }
     if ((!st || st.kind === "square") && fountains) { const fk = fountains.get(y * MAP + x); if (fk) drawMarketFountain(c, fk, cx, cy, L, decorNight, !!st); }
     { const pl = plantings.get(`${x},${y}`); if (pl && (pl.kind === "cherry" || pl.kind === "quince") && !st && !pondsNow.has(y * MAP + x)) drawRareTree(c, cx, cy, pl.kind, (now - Date.parse(pl.created_at)) / 3.6e6, now, t, x * 31 + y); }
