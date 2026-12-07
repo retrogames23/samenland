@@ -2214,6 +2214,22 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // the Prince's "visit" decree: players cannot see tile distances, so every place that shows the decree names the
   // villages a visit counts in (visit-reach.ts)
   const visitDecree = (sid: string) => openTaskOf(princelyRows.current, sid)?.task === "visit";
+  /** How the open decree `o` of village `sid` is met right now (princely.ts decreeMetBy), from the rows the client holds. */
+  const decreeWay = (o: PrincelyRow, sid: string) => {
+    const mineC = claims.filter((c) => c.seed_id === sid);
+    return decreeMetBy(o.task, o.accepted_at, {
+      purchases: purchases.filter((x) => x.seed_id === sid && countsAsBuilding(x.item)).map((x) => x.created_at),
+      letters: letters.filter((x) => x.from_seed === sid).map((x) => x.created_at),
+      visits: [...mineC.filter((c) => c.quest.startsWith("visit:")).map((c) => c.created_at), ...repeatVisits.current],
+      gifts: gifts.filter((x) => x.from_seed === sid).map((x) => x.created_at),
+      wonders: mineC.filter((c) => c.quest.startsWith("wonder:")).map((c) => c.created_at),
+      roadsOwn: firstRoads.filter((x) => x.seed_id === sid).map((x) => x.created_at),
+      roadsAll: firstRoads.filter((x) => x.seed_id === sid || x.target_id === sid).length,
+      errands: new Set(errandDone.current.filter((e) => e.task_id === o.id).map((e) => e.errand)).size,
+    });
+  };
+  /** The line that says why a decree already counts although nothing was done since (only for build, wonder, road). */
+  const standingLine = (o: PrincelyRow, sid: string) => (!o.done_at && o.task in DECREE_STANDING && decreeWay(o, sid) === "standing" ? DECREE_STANDING_TEXT[lang][o.task as StandingKind](DECREE_STANDING[o.task as StandingKind]) : undefined);
   const reachLine = (my: Seed) => { const l = visitList(my, seeds); return l ? VISIT_REACH_TEXT[lang].inReach(l) : VISIT_REACH_TEXT[lang].none; };
   visitFn.current = (o, my) => {
     if (!owner || my.user_id !== userId) { visitSeen.current.delete(o.id); return; }
@@ -4142,7 +4158,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             })()}
             {tab === "towns" && my && wtab === "hof" && (() => {
               const U = UI2[lang], rows = princelyRows.current.filter((r) => r.seed_id === my.id);
-              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)), hint: r.task === "visit" && !r.done_at ? reachLine(my) : undefined });
+              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)), hint: r.task === "visit" && !r.done_at ? reachLine(my) : standingLine(r, my.id) });
               const o = rows.find((r) => !r.done_at);
               return <Hof open={o ? line(o) : null} done={rows.filter((r) => r.done_at).sort((a2, b2) => b2.step - a2.step).map(line)} total={PRINCELY_COUNT} text={{ now: U.hNow, none: U.hNone, past: U.hPast, count: U.hCount, fulfilled: U.hDone }} />;
             })()}
@@ -4541,22 +4557,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   <div className="text-xs font-semibold">{P.task[k] ?? k}</div>
                   {k === "visit" && <div data-testid="visit-reach" className="text-xs">{reachLine(my)}</div>}
                   {(() => {
-                    const mineC = claims.filter((c) => c.seed_id === my.id);
-                    const met = decreeMetBy(o.task, o.accepted_at, {
-                      purchases: purchases.filter((x) => x.seed_id === my.id && countsAsBuilding(x.item)).map((x) => x.created_at),
-                      letters: letters.filter((x) => x.from_seed === my.id).map((x) => x.created_at),
-                      visits: [...mineC.filter((c) => c.quest.startsWith("visit:")).map((c) => c.created_at), ...repeatVisits.current],
-                      gifts: gifts.filter((x) => x.from_seed === my.id).map((x) => x.created_at),
-                      wonders: mineC.filter((c) => c.quest.startsWith("wonder:")).map((c) => c.created_at),
-                      roadsOwn: firstRoads.filter((x) => x.seed_id === my.id).map((x) => x.created_at),
-                      roadsAll: firstRoads.filter((x) => x.seed_id === my.id || x.target_id === my.id).length,
-                      errands: new Set(errandDone.current.filter((e) => e.task_id === o.id).map((e) => e.errand)).size,
-                    });
+                    const met = decreeWay(o, my.id);
                     if (!met) return null;
                     const S = DECREE_STATUS[lang], left = heraldArrives(o) - clock();
                     return (<>
                       <div className="text-xs font-bold text-primary">{S.done}</div>
-                      {met === "standing" && o.task in DECREE_STANDING && <div data-testid="decree-standing" className="text-xs">{DECREE_STANDING_TEXT[lang][o.task as StandingKind](DECREE_STANDING[o.task as StandingKind])}</div>}
+                      {met === "standing" && standingLine(o, my.id) && <div data-testid="decree-standing" className="text-xs">{standingLine(o, my.id)}</div>}
                       <div className="text-xs italic opacity-80">{left > 0 ? S.coming(Math.max(1, Math.ceil(left / 3600e3))) : S.waiting}</div>
                     </>);
                   })()}

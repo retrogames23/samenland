@@ -98,7 +98,9 @@ describe("the thresholds are the database's", () => {
       .filter((f) => f.endsWith(".sql"))
       .sort()
       .filter((f) =>
-        /CREATE OR REPLACE FUNCTION public\.princely_task_met/i.test(readFileSync(`${dir}/${f}`, "utf8")),
+        /CREATE OR REPLACE FUNCTION public\.princely_task_met/i.test(
+          readFileSync(`${dir}/${f}`, "utf8"),
+        ),
       )
       .pop()!;
     const sql = readFileSync(`${dir}/${file}`, "utf8"),
@@ -124,11 +126,15 @@ describe('the hint under "fulfilled"', () => {
       "Der Fürst rechnet dir deine bisherigen Bauten an: Ab 8 errichteten Gebäuden gilt dieser Erlass sofort als erfüllt.",
     );
   });
-  it("Game.tsx shows it only when the decree is met by standing alone", () => {
+  it("Game.tsx shows it in both views, only when the decree is met by standing alone", () => {
     const src = readFileSync("src/components/Game.tsx", "utf8");
+    expect(src).toContain('decreeWay(o, sid) === "standing" ? DECREE_STANDING_TEXT[lang]');
+    // task card (classic) and Hof card (UI 2)
     expect(src).toContain(
-      '{met === "standing" && o.task in DECREE_STANDING && <div data-testid="decree-standing"',
+      '{met === "standing" && standingLine(o, my.id) && <div data-testid="decree-standing"',
     );
-    expect(src).toContain("const met = decreeMetBy(o.task, o.accepted_at, {");
+    expect(src).toContain(
+      'hint: r.task === "visit" && !r.done_at ? reachLine(my) : standingLine(r, my.id) });',
+    );
   });
 });

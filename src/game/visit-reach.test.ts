@@ -138,7 +138,7 @@ describe("built in wherever the decree is shown", () => {
       '{k === "visit" && <div data-testid="visit-reach" className="text-xs">{reachLine(my)}</div>}',
     );
     expect(game).toContain(
-      'hint: r.task === "visit" && !r.done_at ? reachLine(my) : undefined });',
+      'hint: r.task === "visit" && !r.done_at ? reachLine(my) : standingLine(r, my.id) });',
     );
     expect(readFileSync("src/components/ui2/World.tsx", "utf8")).toContain(
       '{open.hint && <div data-testid="visit-reach" className="u-mut"',
