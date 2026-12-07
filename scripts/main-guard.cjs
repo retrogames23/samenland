@@ -23,24 +23,23 @@ const JOURNAL = "drizzle/migrations/meta/_journal.json";
 const TYPES = "src/integrations/supabase/types.ts";
 /** The guard's own files: a direct push that touches them is named as such (it is a violation by the path rule anyway). */
 const GUARD_FILES = [".github/workflows/main-guard.yml", "scripts/main-guard.cjs"];
+/** The guard applies to every push to main from this instant on. A fixed instant on purpose: whether a push belongs
+ *  to the time before the guard is decided by WHEN it happened (GitHub's activity list), never by what the commits
+ *  before or after it contain — a force push can put any old commit there. Never move it forward. */
+const GUARD_SINCE = Date.parse("2026-12-07T14:00:00Z");
+const SHA = /^[0-9a-f]{40}$/;
+const ACTIVITY_TYPES = [
+  "push",
+  "force_push",
+  "branch_creation",
+  "branch_deletion",
+  "pr_merge",
+  "merge_queue_merge",
+];
 const LOVABLE = {
   login: "lovable-dev[bot]",
   email: /^\d+\+gpt-engineer-app\[bot\]@users\.noreply\.github\.com$/,
 };
-
-/** Did the commit already carry the guard script? */
-function hasGuard(cwd, sha) {
-  if (!sha || ZERO.test(sha)) return false;
-  try {
-    execFileSync("git", ["cat-file", "-e", `${sha}:scripts/main-guard.cjs`], {
-      cwd,
-      stdio: "ignore",
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 const gitIn =
   (cwd) =>
@@ -246,7 +245,7 @@ function report(push, result, who) {
 
 /** Entry point of the workflow; resolves to true when the run must fail. Event data comes from the environment, never
  *  from interpolated text. */
-async function main(env = process.env) {
+async function main(env = process.env, opts = {}) {
   const repo = env.REPO,
     API = env.GITHUB_API_URL || "https://api.github.com";
   const headers = {
@@ -292,72 +291,20 @@ async function main(env = process.env) {
 
   // which pushes: the one of this event, or — scheduled / started by hand — every push of the last hours.
   // The second way does not depend on the push event: it also sees a push whose run was suppressed ("[skip ci]").
-  let pushes = [];
-  const audit = env.EVENT_NAME !== "push";
-  if (!audit) pushes = [{ before: env.BEFORE, after: env.AFTER, forced: env.FORCED === "true" }];
-  else {
-    const hours = Number(env.AUDIT_HOURS || 72),
-      since = Date.now() - hours * 3600e3;
-    try {
-      const acts = await get(
-        `/repos/${repo}/activity?ref=refs/heads/main&time_period=week&per_page=100`,
-      );
-      pushes = acts
-        .filter((a) => Date.parse(a.timestamp) >= since)
-        .reverse()
-        .map((a) => ({
-          before: a.before,
-          after: a.after,
-          forced: a.activity_type === "force_push",
-          actor: a.actor && a.actor.login,
-          type: a.activity_type,
-        }));
-    } catch (e) {
-      console.log(
-        `::error title=Main Guard::Nachlauf: Aktivitätsliste nicht lesbar (${String(e && e.message)})`,
-      );
-      return true;
-    }
-    console.log(`Nachlauf über ${hours} Stunden: ${pushes.length} Pushes auf main.`);
-  }
-
   const esc = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  const cwd = env.GUARD_CWD || process.cwd();
+  const audit = env.EVENT_NAME !== "push";
   let failed = false,
     known = null;
-  const cwd = env.GUARD_CWD || process.cwd();
-  let skipped = 0;
-  for (const p of pushes) {
-    // the follow-up run judges only pushes made while the guard existed: a push whose predecessor has no guard script
-    // is older than the guard (or is the merge that introduced it)
-    if (audit && !hasGuard(cwd, p.before)) {
-      skipped++;
-      continue;
-    }
-    const result = await judgeSafely({ cwd, ...p, mergedPr, apiCommit });
-    const who = audit
-      ? `Nachlauf; Aktivität: ${p.type}, Akteur ${p.actor}`
-      : `github.actor=${env.ACTOR} · triggering_actor=${env.TRIGGERING_ACTOR} · sender=${env.SENDER} (${env.SENDER_TYPE}) · pusher=${env.PUSHER}`;
-    const text = report(p, result, who);
-    if (!audit || result.violations.length || result.warnings.length) {
-      console.log(text);
-      if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, text + "\n\n");
-    }
-    for (const w of result.warnings) console.log(`::warning title=Main Guard – WARNUNG::${esc(w)}`);
-    if (!result.violations.length) continue;
-    let fail = true;
-    for (const v of result.violations.slice(0, 9))
-      console.log(`::error title=Main Guard – unzulässiger Push auf main::${esc(v)}`);
-    // a notification that does not depend on anyone watching the Actions tab: one issue per push, assigned to the owner
-    const title = `Main Guard: unzulässiger Push auf main (${p.after.slice(0, 7)})`;
+  /** Red run plus one issue per finding, assigned to the owner; an issue that exists is not opened twice. Returns
+   *  false when the finding was already reported. */
+  const raise = async (title, text) => {
     try {
       if (!known)
         known = (await get(`/repos/${repo}/issues?state=all&per_page=100`)).map((i) => i.title);
       if (known.includes(title)) {
-        // already reported. The push run fails all the same; a follow-up run does not turn red a second time for it.
         console.log(`Issue besteht bereits: ${title}`);
-        if (audit) fail = false;
-        failed = failed || fail;
-        continue;
+        return false;
       }
       const owner = repo.split("/")[0];
       const r = await fetch(`${API}/repos/${repo}/issues`, {
@@ -379,15 +326,121 @@ async function main(env = process.env) {
         `::warning title=Main Guard::Issue konnte nicht angelegt werden (${String(e && e.message)})`,
       );
     }
-    failed = failed || fail;
+    return true;
+  };
+
+  // Which pushes: the one of this event, or — scheduled / started by hand — every push of the last hours.
+  // The second way does not depend on the push event: it also sees a push whose run was suppressed.
+  let pushes = [];
+  if (!audit) pushes = [{ before: env.BEFORE, after: env.AFTER, forced: env.FORCED === "true" }];
+  else {
+    const hours = Number(env.AUDIT_HOURS || 72),
+      guardSince = opts.since ?? GUARD_SINCE,
+      now = opts.now ?? Date.now(),
+      since = Math.max(now - hours * 3600e3, guardSince);
+    if (!(hours > 0) || !Number.isFinite(since)) {
+      console.log("::error title=Main Guard::Nachlauf: Prüfzeitraum nicht bestimmbar");
+      return true;
+    }
+    // The whole list of the window, newest first, page by page. Anything that cannot be read or placed in time fails
+    // the run: an entry the guard cannot date might be a push it has to judge.
+    const acts = [];
+    try {
+      let path = `/repos/${repo}/activity?ref=refs/heads/main&time_period=week&per_page=100`;
+      for (let page = 0; path; page++) {
+        if (page >= 20) throw new Error("mehr als 20 Seiten");
+        const r = await fetch(`${API}${path}`, { headers });
+        if (!r.ok) throw new Error(`GET ${path}: ${r.status}`);
+        const rows = await r.json();
+        if (!Array.isArray(rows)) throw new Error("keine Liste");
+        acts.push(...rows);
+        const last = rows.length
+          ? Date.parse(rows[rows.length - 1] && rows[rows.length - 1].timestamp)
+          : NaN;
+        const link = (r.headers && r.headers.get && r.headers.get("link")) || "";
+        const next = /<([^>]+)>;\s*rel="next"/.exec(link);
+        // go on while the page was full or a next page is named, until an entry older than the window is reached
+        path = next && !(Number.isFinite(last) && last < since) ? next[1].replace(API, "") : null;
+        if (!next && rows.length >= 100 && !(Number.isFinite(last) && last < since))
+          throw new Error("Liste möglicherweise unvollständig (100 Einträge, keine Folgeseite)");
+      }
+    } catch (e) {
+      console.log(
+        `::error title=Main Guard::Nachlauf: Aktivitätsliste nicht lesbar (${String(e && e.message)})`,
+      );
+      return true;
+    }
+    let historic = 0,
+      outside = 0;
+    for (const a of acts.slice().reverse()) {
+      const t = a && typeof a.timestamp === "string" ? Date.parse(a.timestamp) : NaN;
+      const usable =
+        a &&
+        Number.isFinite(t) &&
+        t <= now + 3600e3 &&
+        typeof a.before === "string" &&
+        SHA.test(a.before) &&
+        typeof a.after === "string" &&
+        SHA.test(a.after) &&
+        ACTIVITY_TYPES.includes(a.activity_type) &&
+        a.ref === "refs/heads/main";
+      if (!usable) {
+        // fail closed: not datable or not complete — reported, never skipped
+        const what = `Zeit ${JSON.stringify(a && a.timestamp)}, Art ${JSON.stringify(a && a.activity_type)}, Ref ${JSON.stringify(a && a.ref)}, ${String(a && a.before).slice(0, 7)}..${String(a && a.after).slice(0, 7)}`;
+        console.log(`::error title=Main Guard – Aktivität nicht auswertbar::${esc(what)}`);
+        if (
+          await raise(
+            `Main Guard: Aktivität auf main nicht auswertbar (${String(a && a.after).slice(0, 7)})`,
+            `Der Nachlauf konnte einen Eintrag der Aktivitätsliste von main nicht einordnen und hat ihn deshalb nicht beurteilt:\n\n${what}`,
+          )
+        )
+          failed = true;
+        continue;
+      }
+      if (t < guardSince) historic++;
+      else if (t < since) outside++;
+      else
+        pushes.push({
+          before: a.before,
+          after: a.after,
+          forced: a.activity_type === "force_push",
+          actor: a.actor && a.actor.login,
+          type: a.activity_type,
+          at: a.timestamp,
+        });
+    }
+    console.log(
+      `Nachlauf über ${hours} Stunden, Guard gilt seit ${new Date(guardSince).toISOString()}: ${pushes.length} Aktivitäten auf main zu beurteilen, ${historic} aus der Zeit vor dem Guard ausgelassen, ${outside} älter als der Prüfzeitraum.`,
+    );
   }
-  if (audit && skipped)
-    console.log(`Nachlauf: ${skipped} Pushes aus der Zeit vor dem Guard nicht beurteilt.`);
-  if (!failed && audit) console.log("Nachlauf: kein Verstoß.");
+
+  for (const p of pushes) {
+    const result = await judgeSafely({ cwd, ...p, mergedPr, apiCommit });
+    const who = audit
+      ? `Nachlauf; Aktivität ${p.type} vom ${p.at}, Akteur ${p.actor}`
+      : `github.actor=${env.ACTOR} · triggering_actor=${env.TRIGGERING_ACTOR} · sender=${env.SENDER} (${env.SENDER_TYPE}) · pusher=${env.PUSHER}`;
+    const text = report(p, result, who);
+    if (!audit || result.violations.length || result.warnings.length) {
+      console.log(text);
+      if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, text + "\n\n");
+    }
+    for (const w of result.warnings) console.log(`::warning title=Main Guard – WARNUNG::${esc(w)}`);
+    if (!result.violations.length) continue;
+    for (const v of result.violations.slice(0, 9))
+      console.log(`::error title=Main Guard – unzulässiger Push auf main::${esc(v)}`);
+    // one issue per push. The push run fails in any case; a follow-up run does not turn red a second time for a push
+    // that is already reported.
+    const fresh = await raise(
+      `Main Guard: unzulässiger Push auf main (${p.after.slice(0, 7)})`,
+      text,
+    );
+    if (fresh || !audit) failed = true;
+  }
+  if (!failed && audit) console.log("Nachlauf: kein neuer Verstoß.");
   return failed;
 }
 
-module.exports = { judge, judgeSafely, report, main, GUARD_FILES };
+module.exports = { judge, judgeSafely, report, main, GUARD_FILES, GUARD_SINCE };
 if (require.main === module)
   main().then(
     (failed) => {

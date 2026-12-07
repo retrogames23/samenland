@@ -31,7 +31,11 @@ const guard = createRequire(import.meta.url)(join(process.cwd(), "scripts/main-g
   judge: (o: Opts) => Promise<Result>;
   judgeSafely: (o: Opts) => Promise<Result>;
   report: (p: { before: string; after: string }, r: Result, who?: string) => string;
-  main: (env: Record<string, string | undefined>) => Promise<boolean>;
+  main: (
+    env: Record<string, string | undefined>,
+    opts?: { since?: number; now?: number },
+  ) => Promise<boolean>;
+  GUARD_SINCE: number;
   GUARD_FILES: string[];
 };
 
@@ -548,24 +552,35 @@ describe("Main Guard (echte Git-Repositorys, ohne Netz)", () => {
   // ---- the workflow's entry point, with GitHub's API replaced by a stand-in over the same repository ----
   type Body = { title: string; body: string; assignees: string[] };
   type Call = { method: string; path: string; body?: Body | undefined };
-  const api = (o: { activity?: unknown[]; issues?: string[]; down?: RegExp }) => {
+  /** GitHub's API over the test repository. `activity` is the list of main's activity (newest first) or its pages. */
+  const api = (o: {
+    activity?: unknown;
+    pages?: unknown[][];
+    issues?: string[];
+    down?: RegExp;
+  }) => {
     const calls: Call[] = [];
     vi.stubGlobal("fetch", async (url: string, init?: { method?: string; body?: string }) => {
       const path = url.replace("https://api.github.com", "");
       const method = init?.method ?? "GET";
-      calls.push({
-        method,
-        path,
-        ...(init?.body ? { body: JSON.parse(init.body) as Body } : {}),
-      });
-      const res = (status: number, body: unknown) => ({
+      calls.push({ method, path, ...(init?.body ? { body: JSON.parse(init.body) as Body } : {}) });
+      const res = (status: number, body: unknown, link = "") => ({
         ok: status < 300,
         status,
         json: async () => body,
+        headers: { get: (h: string) => (h.toLowerCase() === "link" ? link : null) },
       });
       if (o.down?.test(path)) return res(503, {});
       if (method === "POST") return res(201, { html_url: "https://example.invalid/1" });
-      if (path.includes("/activity")) return res(200, o.activity ?? []);
+      if (path.includes("/activity")) {
+        if (!o.pages) return res(200, o.activity ?? []);
+        const n = Number(/[?&]page=(\d+)/.exec(path)?.[1] ?? 1);
+        const next =
+          n < o.pages.length
+            ? `<https://api.github.com/repos/o/r/activity?ref=refs/heads/main&page=${n + 1}>; rel="next"`
+            : "";
+        return res(200, o.pages[n - 1] ?? [], next);
+      }
       if (path.includes("/issues"))
         return res(
           200,
@@ -661,67 +676,269 @@ describe("Main Guard (echte Git-Repositorys, ohne Netz)", () => {
       log.mockRestore();
     }
   });
-  it("S5 the follow-up run (schedule): judges every push of the window made while the guard existed — also one whose push run never happened ('[skip ci]') — reports a new violation once and stays green for a reported one", async () => {
+  // ---- the follow-up run (schedule / by hand). Whether a push belongs to the time before the guard is decided by WHEN
+  // it happened, never by what its commits contain: a force push can put any old commit before or after it. ----
+  const SINCE = Date.parse("2026-01-10T00:00:00Z"),
+    NOW = SINCE + 24 * 3600e3;
+  const at = (minutes: number) => new Date(SINCE + minutes * 60e3).toISOString();
+  const act = (type: string, before: string, after: string, minutes: number) => ({
+    activity_type: type,
+    before,
+    after,
+    timestamp: at(minutes),
+    ref: "refs/heads/main",
+    actor: { login: "retrogames23" },
+  });
+  const followUp = (o: Parameters<typeof api>[0], more: Record<string, string> = {}) => {
+    const calls = api(o);
+    return guard
+      .main(env({ EVENT_NAME: "schedule", AUDIT_HOURS: "72", ...more }), { since: SINCE, now: NOW })
+      .then((failed) => ({
+        failed,
+        issues: calls.filter((c) => c.method === "POST").map((c) => c.body!.title),
+        bodies: calls.filter((c) => c.method === "POST").map((c) => c.body!.body),
+        calls,
+      }));
+  };
+  const issue = (sha: string) => `Main Guard: unzulässiger Push auf main (${sha.slice(0, 7)})`;
+  /** An old commit from before the guard existed: the same tree as `base` without the guard's files. */
+  const oldCommit = () => {
+    reset();
+    return commit(
+      { ".github/workflows/main-guard.yml": null, "scripts/main-guard.cjs": null },
+      HUMAN,
+      HUMAN,
+      "alter Stand ohne Guard",
+    );
+  };
+  const quiet = async <T>(body: (out: () => string) => Promise<T>) => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      // a history: the guard script exists in `base`; an older commit without it stands for the time before the guard
-      reset();
-      const old = commit({ "scripts/main-guard.cjs": null }, HUMAN);
-      const older = commit({ "README.md": "# vor dem Guard\n" }, HUMAN); // a direct change before the guard existed
+      return await body(() => log.mock.calls.flat().join("\n"));
+    } finally {
+      log.mockRestore();
+    }
+  };
+
+  it("N1 follow-up run: a normal allowed push after the guard's introduction is judged and passes — and the fixed instant of the introduction is what the script uses by default", async () => {
+    expect(new Date(guard.GUARD_SINCE).toISOString()).toBe("2026-12-07T14:00:00.000Z");
+    await quiet(async (out) => {
       reset();
       const good = commit(run(3, "apply_drei"));
-      const skipped = commit(
-        { "src/game/world.ts": "export const MAP = 5;\n" },
+      const r = await followUp({ activity: [act("push", base, good, 10)] });
+      expect(r).toMatchObject({ failed: false, issues: [] });
+      expect(out()).toContain(
+        "1 Aktivitäten auf main zu beurteilen, 0 aus der Zeit vor dem Guard ausgelassen, 0 älter als der Prüfzeitraum.",
+      );
+      expect(out()).toContain("Nachlauf: kein neuer Verstoß.");
+      // it really looked: the commit was asked for
+      expect(r.calls.some((c) => c.path.includes(`/commits/${good}/pulls`))).toBe(true);
+    });
+  });
+  it("N2 follow-up run: a force push after the introduction onto an old commit WITHOUT the guard is a violation, and so is the push that follows on top of that old commit (its predecessor has no guard)", async () => {
+    await quiet(async () => {
+      const old = oldCommit();
+      const evil = commit({ "src/game/world.ts": "export const MAP = 7;\n" }, BOT);
+      reset();
+      const tip = commit(run(3, "apply_drei")); // main as it stood, with the guard
+      expect(git("ls-tree", "-r", "--name-only", old)).not.toContain("scripts/main-guard.cjs");
+      const r = await followUp({
+        activity: [
+          act("push", old, evil, 30),
+          act("force_push", tip, old, 20),
+          act("push", base, tip, 10),
+        ],
+      });
+      expect(r.failed).toBe(true);
+      expect(r.issues).toEqual([issue(old), issue(evil)]);
+      expect(r.bodies[0]).toMatch(/Force-Push: .* ist kein Vorgänger von /);
+      expect(r.bodies[1]).toContain("unzulässig geändert: src/game/world.ts");
+      // the same force push reported by GitHub as a plain push: recognised from the history all the same
+      const plain = await followUp({ activity: [act("push", tip, old, 20)] });
+      expect(plain.issues).toEqual([issue(old)]);
+      expect(plain.bodies[0]).toMatch(/Force-Push/);
+    });
+  });
+  it("N3 follow-up run: the same force push whose push run never happened because of the skip marker in the commit message is found — the follow-up run does not depend on the push event", async () => {
+    await quiet(async () => {
+      reset();
+      const tip = commit(run(3, "apply_drei"));
+      reset();
+      const old = commit(
+        { ".github/workflows/main-guard.yml": null, "scripts/main-guard.cjs": null },
+        HUMAN,
+        HUMAN,
+        "zurück [skip ci]",
+      );
+      const evil = commit(
+        { "src/game/world.ts": "export const MAP = 8;\n" },
         BOT,
         BOT,
         "heimlich [skip ci]",
       );
-      const now = new Date().toISOString(),
-        long = new Date(Date.now() - 100 * 3600e3).toISOString();
-      const activity = [
-        {
-          before: good,
-          after: skipped,
-          activity_type: "push",
-          timestamp: now,
-          actor: { login: "x" },
-        },
-        { before: base, after: good, activity_type: "push", timestamp: now, actor: { login: "x" } },
-        { before: old, after: older, activity_type: "push", timestamp: now, actor: { login: "x" } },
-        {
-          before: base,
-          after: skipped,
-          activity_type: "push",
-          timestamp: long,
-          actor: { login: "x" },
-        }, // outside the window
-      ];
-      let calls = api({ activity });
-      expect(await guard.main(env({ EVENT_NAME: "schedule", AUDIT_HOURS: "72" }))).toBe(true);
-      let posts = calls.filter((c) => c.method === "POST");
-      expect(posts.map((p) => p.body!.title)).toEqual([
-        `Main Guard: unzulässiger Push auf main (${skipped.slice(0, 7)})`,
-      ]);
-      expect(posts[0]!.body!.body).toContain("unzulässig geändert: src/game/world.ts");
-      const out = log.mock.calls.flat().join("\n");
-      expect(out).toContain("Nachlauf über 72 Stunden: 3 Pushes auf main.");
-      expect(out).toContain("Nachlauf: 1 Pushes aus der Zeit vor dem Guard nicht beurteilt.");
-      // the next follow-up run finds the issue: nothing new, green
-      calls = api({
-        activity,
-        issues: [`Main Guard: unzulässiger Push auf main (${skipped.slice(0, 7)})`],
+      expect(git("show", "-s", "--format=%B", evil)).toContain("[skip ci]");
+      // no push run is simulated: only the scheduled run sees these two pushes
+      const r = await followUp({
+        activity: [act("push", old, evil, 30), act("force_push", tip, old, 20)],
       });
-      expect(await guard.main(env({ EVENT_NAME: "schedule", AUDIT_HOURS: "72" }))).toBe(false);
-      posts = calls.filter((c) => c.method === "POST");
-      expect(posts).toEqual([]);
-      // nothing but correct pushes: green; an unreadable activity list: red
-      api({ activity: [activity[1]] });
-      expect(await guard.main(env({ EVENT_NAME: "workflow_dispatch" }))).toBe(false);
-      api({ activity, down: /\/activity/ });
-      expect(await guard.main(env({ EVENT_NAME: "schedule" }))).toBe(true);
-    } finally {
-      log.mockRestore();
-    }
+      expect(r.failed).toBe(true);
+      expect(r.issues).toEqual([issue(old), issue(evil)]);
+      // reported once: the next follow-up run finds the issues and stays green
+      const again = await followUp({
+        activity: [act("push", old, evil, 30), act("force_push", tip, old, 20)],
+        issues: [issue(old), issue(evil)],
+      });
+      expect(again).toMatchObject({ failed: false, issues: [] });
+    });
+  });
+  it("N4 follow-up run: a push that deletes the guard's files or disables the workflow is a violation, and every push after it is still judged", async () => {
+    await quiet(async () => {
+      reset();
+      const gone = commit(
+        { ".github/workflows/main-guard.yml": null, "scripts/main-guard.cjs": null },
+        BOT,
+      );
+      const after = commit({ "README.md": "# nach dem Löschen\n" }, BOT);
+      reset();
+      const off = commit(
+        { ".github/workflows/main-guard.yml": "name: Main Guard\non: workflow_dispatch\n" },
+        BOT,
+      );
+      const r = await followUp({
+        activity: [act("push", gone, after, 30), act("push", base, gone, 20)],
+      });
+      expect(r.failed).toBe(true);
+      expect(r.issues).toEqual([issue(gone), issue(after)]);
+      expect(r.bodies[0]).toContain("Guard-Datei gelöscht: .github/workflows/main-guard.yml");
+      expect(r.bodies[0]).toContain("Guard-Datei gelöscht: scripts/main-guard.cjs");
+      expect(r.bodies[1]).toContain("unzulässig geändert: README.md");
+      const disabled = await followUp({ activity: [act("push", base, off, 20)] });
+      expect(disabled.issues).toEqual([issue(off)]);
+      expect(disabled.bodies[0]).toContain(
+        "Guard-Datei geändert: .github/workflows/main-guard.yml",
+      );
+    });
+  });
+  it("N5 follow-up run: a push from before the guard's introduction is left out as historic — by its time, and the run says so; a push older than the window is counted apart", async () => {
+    await quiet(async (out) => {
+      reset();
+      const before = commit({ "README.md": "# vor dem Guard\n" }, HUMAN); // would be a violation today
+      const r = await followUp({ activity: [act("push", base, before, -5)] });
+      expect(r).toMatchObject({ failed: false, issues: [] });
+      expect(out()).toContain(
+        "0 Aktivitäten auf main zu beurteilen, 1 aus der Zeit vor dem Guard ausgelassen, 0 älter als der Prüfzeitraum.",
+      );
+      expect(r.calls.some((c) => c.path.includes("/commits/"))).toBe(false); // not judged at all
+      // one minute later it is the guard's business — whatever its commits contain
+      const inside = await followUp({ activity: [act("push", base, before, 1)] });
+      expect(inside.issues).toEqual([issue(before)]);
+      // with a short window: after the introduction but older than the window
+      const calls = api({ activity: [act("push", base, before, 60)] });
+      expect(
+        await guard.main(env({ EVENT_NAME: "schedule", AUDIT_HOURS: "2" }), {
+          since: SINCE,
+          now: NOW,
+        }),
+      ).toBe(false);
+      expect(calls.filter((c) => c.method === "POST")).toEqual([]);
+      expect(out()).toContain(
+        "0 aus der Zeit vor dem Guard ausgelassen, 1 älter als der Prüfzeitraum.",
+      );
+    });
+  });
+  it("N6 follow-up run: missing or invalid time stamps and incomplete activity data fail the run — an entry that cannot be placed is reported, never skipped", async () => {
+    await quiet(async () => {
+      reset();
+      const good = commit(run(3, "apply_drei"));
+      const ok = act("push", base, good, 10);
+      const broken: [string, unknown][] = [
+        ["no time stamp", { ...ok, timestamp: undefined }],
+        ["time stamp null", { ...ok, timestamp: null }],
+        ["time stamp not a date", { ...ok, timestamp: "gestern" }],
+        ["time stamp a number", { ...ok, timestamp: 1700000000 }],
+        [
+          "time stamp in the future",
+          { ...ok, timestamp: new Date(NOW + 2 * 3600e3).toISOString() },
+        ],
+        ["no predecessor", { ...ok, before: undefined }],
+        ["short commit id", { ...ok, after: good.slice(0, 7) }],
+        ["no activity type", { ...ok, activity_type: undefined }],
+        ["unknown activity type", { ...ok, activity_type: "etwas_neues" }],
+        ["another ref", { ...ok, ref: "refs/heads/andere" }],
+        ["no ref", { ...ok, ref: undefined }],
+        ["not an object", null],
+        ["a string", "push"],
+      ];
+      for (const [name, entry] of broken) {
+        const r = await followUp({ activity: [entry, ok] });
+        expect(r.failed, name).toBe(true);
+        expect(r.issues, name).toHaveLength(1);
+        expect(r.issues[0], name).toMatch(/^Main Guard: Aktivität auf main nicht auswertbar \(/);
+      }
+      // the list itself: not reachable, not a list, a full page without a following page
+      expect((await followUp({ activity: [ok], down: /\/activity/ })).failed).toBe(true);
+      expect((await followUp({ activity: { message: "Not Found" } })).failed).toBe(true);
+      expect((await followUp({ activity: Array.from({ length: 100 }, () => ok) })).failed).toBe(
+        true,
+      );
+      // an unusable window
+      api({ activity: [ok] });
+      expect(
+        await guard.main(env({ EVENT_NAME: "schedule", AUDIT_HOURS: "abc" }), {
+          since: SINCE,
+          now: NOW,
+        }),
+      ).toBe(true);
+      // several pages are read to the end: a violation on the second page is found
+      reset();
+      const bad = commit({ "README.md": "# seite zwei\n" }, BOT);
+      const paged = await followUp({ pages: [[ok], [act("push", base, bad, 5)]] });
+      expect(paged.issues).toEqual([issue(bad)]);
+      expect(paged.calls.filter((c) => c.path.includes("/activity")).map((c) => c.path)).toEqual([
+        "/repos/o/r/activity?ref=refs/heads/main&time_period=week&per_page=100",
+        "/repos/o/r/activity?ref=refs/heads/main&page=2",
+      ]);
+    });
+  });
+  it("N7 follow-up run: a newly created or restored main is never passed over — creation, deletion and deletion followed by re-creation are violations", async () => {
+    await quiet(async () => {
+      reset();
+      const good = commit(run(3, "apply_drei"));
+      const created = await followUp({ activity: [act("branch_creation", ZERO, good, 10)] });
+      expect(created.failed).toBe(true);
+      expect(created.issues).toEqual([issue(good)]);
+      expect(created.bodies[0]).toContain("main wurde neu angelegt");
+      const restored = await followUp({
+        activity: [act("branch_creation", ZERO, good, 30), act("branch_deletion", base, ZERO, 20)],
+      });
+      expect(restored.failed).toBe(true);
+      expect(restored.issues).toEqual([issue(ZERO), issue(good)]);
+      expect(restored.bodies[0]).toContain("main wurde gelöscht");
+      // a creation GitHub reports as a plain push (no predecessor) is the same
+      const plain = await followUp({ activity: [act("push", ZERO, good, 10)] });
+      expect(plain.bodies[0]).toContain("main wurde neu angelegt");
+      // a pull request merge in the window passes as in the push run
+      reset();
+      git("checkout", "-q", "-b", "feature-n7");
+      const tip = commit({ "README.md": "# n7\n" }, HUMAN);
+      git("checkout", "-q", "--detach", base);
+      execFileSync("git", ["merge", "-q", "--no-ff", "-m", "Merge pull request #9", tip], {
+        cwd: dir,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "S",
+          GIT_AUTHOR_EMAIL: "s@example.com",
+          GIT_COMMITTER_NAME: "GitHub",
+          GIT_COMMITTER_EMAIL: "noreply@github.com",
+        },
+      });
+      const m = git("rev-parse", "HEAD");
+      merged.set(m, 9);
+      expect(await followUp({ activity: [act("pr_merge", base, m, 10)] })).toMatchObject({
+        failed: false,
+        issues: [],
+      });
+    });
   });
   it("S6 the workflow: runs on every push to main and on a schedule, uses no secret, may only read and write issues, and judges a push with the script from BEFORE it", () => {
     const yml = readFileSync(join(process.cwd(), ".github/workflows/main-guard.yml"), "utf8");
