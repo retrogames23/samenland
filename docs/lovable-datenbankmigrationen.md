@@ -161,10 +161,11 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 | 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
 | 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
 | 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
+| 0195 (+ 0196) | ausgeführt und nachkontrolliert, 06.12.2026 | Lovable-Commit `4b9cbcb`; Journalauszug vom 06.12.2026 (0195 = ID 197, 0196 = ID 198, Hash und `when` wie im Dateijournal); 47 Trigger auf 16 Tabellen, Integrität 26 × 0. `docs/eingangswaechter-0195.md` |
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf: Produktion bei ID 196 (0194), keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf: Produktion bei ID 198 (0196), 197 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag
