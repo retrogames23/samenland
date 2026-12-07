@@ -148,10 +148,10 @@ import { renameDaysLeft, renameReadyAt } from "@/game/rename";
 import { paymentsEnvOrNull } from "@/lib/stripe";
 import { PRINCELY } from "@/game/lang/princely";
 import { FIRE_HIT } from "@/game/lang/fire-name";
-import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS } from "@/game/lang/edicts";
+import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS, DECREE_STANDING_TEXT } from "@/game/lang/edicts";
 import { VISIT_REACH, visitCounts, visitList, visitZone, visitArrives } from "@/game/visit-reach";
 import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
-import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMet, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind } from "@/game/princely";
+import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMetBy, DECREE_STANDING, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind, type StandingKind } from "@/game/princely";
 import { courtPoses, courtCenter, atCourt, audienceHost, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
 import { BUGS } from "@/game/lang/bugs";
 import { ALWAYS_DAY } from "@/game/lang/daylight";
@@ -4542,7 +4542,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   {k === "visit" && <div data-testid="visit-reach" className="text-xs">{reachLine(my)}</div>}
                   {(() => {
                     const mineC = claims.filter((c) => c.seed_id === my.id);
-                    const met = decreeMet(o.task, o.accepted_at, {
+                    const met = decreeMetBy(o.task, o.accepted_at, {
                       purchases: purchases.filter((x) => x.seed_id === my.id && countsAsBuilding(x.item)).map((x) => x.created_at),
                       letters: letters.filter((x) => x.from_seed === my.id).map((x) => x.created_at),
                       visits: [...mineC.filter((c) => c.quest.startsWith("visit:")).map((c) => c.created_at), ...repeatVisits.current],
@@ -4556,6 +4556,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                     const S = DECREE_STATUS[lang], left = heraldArrives(o) - clock();
                     return (<>
                       <div className="text-xs font-bold text-primary">{S.done}</div>
+                      {met === "standing" && o.task in DECREE_STANDING && <div data-testid="decree-standing" className="text-xs">{DECREE_STANDING_TEXT[lang][o.task as StandingKind](DECREE_STANDING[o.task as StandingKind])}</div>}
                       <div className="text-xs italic opacity-80">{left > 0 ? S.coming(Math.max(1, Math.ceil(left / 3600e3))) : S.waiting}</div>
                     </>);
                   })()}
