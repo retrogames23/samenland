@@ -91,21 +91,11 @@ jobs:
           test "$(docker exec ci-postgres psql -U postgres -Atc "show server_version_num" | cut -c1-2)" = "${{ matrix.postgres }}"
 
       - name: Vollständige Testsuite
-        run: npx vitest run --reporter=default --reporter=json --outputFile.json=vitest-result.json
+        run: npx vitest run --reporter=default --reporter=github-actions --reporter=json --outputFile.json=vitest-result.json
 
-      - name: Kein Test übersprungen
+      - name: Ergebnis prüfen – kein Test fehlgeschlagen oder übersprungen
         if: always()
-        run: |
-          node -e '
-            const r = JSON.parse(require("fs").readFileSync("vitest-result.json", "utf8"));
-            const line = `Tests: ${r.numTotalTests}, bestanden ${r.numPassedTests}, fehlgeschlagen ${r.numFailedTests}, übersprungen ${r.numPendingTests}, todo ${r.numTodoTests}`;
-            console.log(line);
-            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY || "/dev/null", `PostgreSQL ${process.env.PG}: ${line}\n`);
-            if (r.numPendingTests > 0 || r.numTodoTests > 0) { console.error("Übersprungene Tests sind in der CI ein Fehler (fehlende Datenbank oder vergessenes skip)."); process.exit(1); }
-            if (r.numFailedTests > 0 || !r.success) process.exit(1);
-          '
-        env:
-          PG: ${{ matrix.postgres }}
+        run: node scripts/ci-vitest-result.cjs vitest-result.json "PostgreSQL ${{ matrix.postgres }}"
 
       - name: Serverprotokoll bei Fehler
         if: failure()
