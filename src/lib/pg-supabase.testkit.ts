@@ -33,7 +33,26 @@ export function pgSupabase(pg: { sql: postgres.Sql; before?: PgBefore | null }, 
     let cols = "*", limit = "", single: "maybe" | "one" | null = null, head = false;
     const p = (v: unknown) => { params.push(v); return `$${params.length}`; };
     const q = {
-      upsert(rows: Record<string, unknown>[], o?: { onConflict?: string; ignoreDuplicates?: boolean }) { return upsert(table, rows, o); },
+      upsert(rows: Record<string, unknown>[] | Record<string, unknown>, o?: { onConflict?: string; ignoreDuplicates?: boolean }) { return upsert(table, Array.isArray(rows) ? rows : [rows], o); },
+      /** `insert(row).select(cols).single()` — the bookings the database guards judge (purchases, encounters, market_sales). */
+      insert(row: Record<string, unknown>) {
+        let back = "*";
+        const ins = {
+          select(c = "*") { back = c.trim() === "*" ? "*" : c.split(",").map((x) => ident(x.trim())).join(", "); return ins; },
+          single() { return ins; },
+          async exec(): Promise<Result> {
+            const fault = await pg.before?.({ kind: "write", name: table, eq: {}, args: {} });
+            if (typeof fault === "string") return { data: null, error: { message: fault } };
+            const keys = Object.keys(row).map(ident);
+            const r = await run(`with new_ as (insert into public.${ident(table)} (${keys.join(", ")}) select ${keys.join(", ")} from jsonb_populate_record(null::public.${ident(table)}, $1::jsonb) returning ${back})
+              select to_jsonb(new_) as j from new_`, [row]);
+            if ("error" in r) return { data: null, error: r.error };
+            return { data: r.rows[0]?.["j"] ?? null, error: null };
+          },
+          then<A, B>(ok?: ((v: Result) => A) | null, bad?: ((e: unknown) => B) | null) { return ins.exec().then(ok, bad); },
+        };
+        return ins;
+      },
       select(c = "*", o?: { count?: string; head?: boolean }) {
         cols = c.trim() === "*" ? "*" : c.split(",").map((x) => ident(x.trim())).join(", ");
         head = !!o?.head;
@@ -76,15 +95,17 @@ export function pgSupabase(pg: { sql: postgres.Sql; before?: PgBefore | null }, 
     return q;
   };
 
-  /** `upsert(rows, { onConflict, ignoreDuplicates: true })` — the tax booking of a server before migration 0189. */
+  /** `upsert(rows, { onConflict, ignoreDuplicates: true })` — the tax booking of a server before migration 0189 — and
+   *  `upsert(row, { onConflict })`, which overwrites the other columns (rank and placement certificates). */
   const upsert = async (table: string, rows: Record<string, unknown>[], o?: { onConflict?: string; ignoreDuplicates?: boolean }): Promise<Result> => {
-    if (!o?.ignoreDuplicates || !o.onConflict) throw new Error("upsert: only ignoreDuplicates with onConflict");
+    if (!o?.onConflict) throw new Error("upsert: only with onConflict");
     if (!rows.length) return { data: null, error: null };
     const fault = await pg.before?.({ kind: "write", name: table, eq: {}, args: {} });
     if (typeof fault === "string") return { data: null, error: { message: fault } };
     const cols = Object.keys(rows[0]!).map(ident);
     const r = await run(`insert into public.${ident(table)} (${cols.join(", ")}) select ${cols.join(", ")} from jsonb_populate_recordset(null::public.${ident(table)}, $1::jsonb)
-      on conflict (${o.onConflict.split(",").map((c) => ident(c.trim())).join(", ")}) do nothing`, [rows]);
+      on conflict (${o.onConflict.split(",").map((c) => ident(c.trim())).join(", ")}) do ${o.ignoreDuplicates ? "nothing"
+        : "update set " + cols.filter((c) => !o.onConflict!.split(",").map((x) => x.trim()).includes(c)).map((c) => `${c} = excluded.${c}`).join(", ")}`, [rows]);
     return "error" in r ? { data: null, error: r.error } : { data: null, error: null };
   };
 

@@ -1,4 +1,5 @@
 import { MAP, terrain, isWater, riverDistAt, type Terrain } from "./world";
+import { onRealmSwitch } from "./time";
 
 export type TownWay = "grain" | "workshop" | "gateway";
 export type TownCharacter = {
@@ -9,6 +10,8 @@ export type TownCharacter = {
 const ORDER: TownWay[] = ["grain", "workshop", "gateway"];
 const cache = new Map<string, TownCharacter>();
 export const resetCharacters = () => cache.clear();
+// keyed by position only; two maps share coordinates (realm isolation, time.ts inRealm)
+onRealmSwitch(resetCharacters);
 
 /** Equal-area terrain shares; woodland belongs to the land-based food route.
  * Sand is shore, not a penalty; no age, purchases or stored growth enter this label. */

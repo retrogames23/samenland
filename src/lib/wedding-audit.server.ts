@@ -166,7 +166,10 @@ export async function auditVillage(seed: Seed, now: number, apply: boolean): Pro
       throw e;
     }
   };
-  const plan = planReceipts(seed, booked, now);
+  const { inRealm } = await import("@/game/time");
+  const { realmOf } = await import("./treasury.server");
+  // realm isolation: planned under the village's own map, after the awaits above (time.ts inRealm)
+  const plan = inRealm(realmOf(seed), () => planReceipts(seed, booked, now));
   if (plan.quarantine) {
     const a = plan.audit;
     return record("typescript", plan.quarantine.reason, anchorDivergent(a), { holes: a.holes, changed: a.changed, unexpected: a.unexpected, unanchored: a.unanchored, chain: a.chain });
@@ -182,7 +185,7 @@ export async function auditVillage(seed: Seed, now: number, apply: boolean): Pro
 export async function auditWeddings(opts: AuditOptions = {}): Promise<AuditReport> {
   const { loadEconomyInput, weddingSwitchState, logIntegrity, auditCursor, auditAdvance, auditTouch, auditRetries, auditRetrySet, auditRetryClear, isWorldStale } = await import("./treasury.server");
   const { economyWorldAt } = await import("@/game/economy-world");
-  const { setRealm, REALMS } = await import("@/game/time");
+  const { inRealm, REALMS } = await import("@/game/time");
   const apply = opts.apply === true;
   const realms = [...(REALMS as string[]), "lab"];
   const state = await auditCursor();
@@ -207,8 +210,9 @@ export async function auditWeddings(opts: AuditOptions = {}): Promise<AuditRepor
     await logIntegrity("world_stale", null, `audit:${realm}`, { realm, at: "audit load" });
     return halt("world_stale");
   }
-  setRealm(realm as import("@/game/time").Realm);
-  const seeds = economyWorldAt(input, now);
+  // realm isolation (time.ts inRealm): the run below awaits the database per village; the map is held only while the
+  // villages are built here and while one village's calendar is planned (auditVillage)
+  const seeds = inRealm(realm as import("@/game/time").Realm, () => economyWorldAt(input, now));
   // A noted village without an owner is not audited (as every ownerless village) and its note is KEPT: nothing of the
   // check history is deleted here. Should the village get an owner again, the next run repeats it first.
   const report = await runAudit(seeds, (s) => auditVillage(s, now, apply), { realm, apply, after, retries, ...(opts.limit !== undefined ? { limit: opts.limit } : {}) }, now, {

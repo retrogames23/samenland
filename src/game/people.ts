@@ -1,7 +1,7 @@
 import { labEvent, labVersion } from "./lab-ctl";
 import { NAMES_F, NAMES_M, SURNAMES } from "./names";
 import { setChosenTraits } from "./traits";
-import { cacheTick } from "./time";
+import { cacheTick, onRealmSwitch } from "./time";
 import { feastOn, isRestDay, realmDate, FEASTS, type FeastCode } from "./feasts";
 import { pickStarSingers, starRound, STAR_FROM, STAR_STOP } from "./feast-walkers";
 import { estateOf, sharesAt, type Estate } from "./prosperity";
@@ -746,9 +746,12 @@ const RANK_STEP = 15 * 60e3;
  *  (snapshot refresh after a sleeping tab, moved buildings). Only the last RANK_KEYS contents are kept. */
 const RANK_KEYS = 4, rankMemo = new Map<string, Map<string, number>>();
 export const rankMemoStats = { hits: 0, misses: 0 };
-const rkMemo = new WeakMap<Seed[], string>();
+let rkMemo = new WeakMap<Seed[], string>();
 /** Tests only: forget every cached historical rank so a reference run really recomputes. */
 export const resetRankMemo = () => { rankMemo.clear(); };
+// realm isolation (time.ts inRealm): the caches of this module that the trusted server reaches through rank and estate
+// shares, plus the town and spot caches derived from terrain — forgotten whenever the map state switches
+onRealmSwitch(() => { rankMemo.clear(); rkMemo = new WeakMap(); sharesMemo.clear(); towns.clear(); paintedSolid = new Set(); paintedKey = ""; spotCache.clear(); wetMemo.key = ""; spanMemo = new WeakMap(); poseMemo.clear(); });
 const SEAT_OF = (r: number) => (r >= 4 ? "townhall" : r === 3 ? "seat3" : r === 2 ? "seat2" : "seat1") as Kind;
 function rankAtStep(s: Seed, seeds: Seed[], t: number) {
   // realm list + content: rank reads terrain (biome per realm) and links(), whose own key is the same
@@ -1418,7 +1421,7 @@ export const setMounted = (v: boolean) => { mounted = v; };
 type Drive = { id: number; sid: string; x: number; y: number; dir: [number, number]; moving: boolean; dist: number };
 let drive: Drive | null = null;
 /** Straight bridge decks (bank tile to bank tile) exactly as the renderer draws them; cached per seed array. */
-const spanMemo = new WeakMap<Seed[], [Tile, Tile][]>();
+let spanMemo = new WeakMap<Seed[], [Tile, Tile][]>();
 function bridgeSpans(seeds: Seed[]): [Tile, Tile][] {
   const hit = spanMemo.get(seeds); if (hit) return hit;
   const out: [Tile, Tile][] = [];

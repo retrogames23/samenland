@@ -1,4 +1,5 @@
 import { isNothilfe, NOTHILFE_RANK } from "./nothilfe";
+import { onRealmSwitch } from "./time";
 import type { TownWay } from "./character";
 import { giftBalance, type Gift } from "./gifts";
 import { FOOD_CRAFTS } from "./food-crafts";
@@ -91,6 +92,8 @@ const worldAt = (s: Seed, seeds: Seed[] | undefined, at: number) => {
 };
 /** Past settlement days are stable for identical inputs: memo keyed by day plus a fingerprint of the network. */
 const taxMemo = new Map<string, number>();
+// tax follows households, households follow terrain (realm isolation, time.ts inRealm)
+onRealmSwitch(() => taxMemo.clear());
 /** Fingerprint of every tax-relevant network input (ids, positions, founding, purchases, roads, civic roads, blessings, charter, twin votes/works, aid) — content, not counts, so any change re-assesses. */
 const h32 = (k: string, v: string) => { let h = 2166136261; for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v.charCodeAt(i), 16777619); return k + (h >>> 0).toString(36); };
 const netKey = (seeds: Seed[]) => h32("", seeds.map((o) => JSON.stringify([o.id, o.x, o.y, o.created_at, o.user_id ?? null, o.bought ?? null, o.roads ?? null, o.civicRoads ?? null, o.blessed ?? null, o.charter ?? null, (o as { twins?: unknown }).twins ?? null, o.works ?? null, (o as { aid?: unknown }).aid ?? null])).join("|")) + ":" + seeds.length;

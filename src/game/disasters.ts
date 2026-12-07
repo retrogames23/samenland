@@ -1,4 +1,5 @@
 import { labEvent } from "./lab-ctl";
+import { onRealmSwitch } from "./time";
 import { aidFactor } from "./gifts";
 import { townCharacter } from "./character";
 import { marketHelp } from "./freimarkt";
@@ -247,6 +248,9 @@ export function rebuildAt(s: Seed, x: number, y: number, now: number): { kind: N
   return null;
 }
 const tcache = new Map<string, Map<number, TileHit>>();
+// realm isolation (time.ts inRealm): these four are keyed by village or position, not by map — two maps share
+// coordinates, so they are forgotten whenever the map state switches
+onRealmSwitch(() => { spotCache.clear(); fcache.clear(); rvCache.clear(); tcache.clear(); });
 /** What disasters do to each tile right now: burning, rebuilding after fire/flood, or under water. */
 export function tileHits(s: Seed, now: number): Map<number, TileHit> {
   // own key while labFireSpot scans (test fire left out): that result must not stand in for the burning town

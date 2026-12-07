@@ -54,22 +54,26 @@ export async function bookEncounter(
   // migration 0189: inputs that kept changing while read (world_stale) answer nothing — pending, the client syncs and retries
   const input = await loadEconomyInput(realm, { moves: true }).catch((e: unknown) => { if (isWorldStale(e)) return null; throw e; });
   if (!input) return { ok: false, code: "pending" };
-  const { setRealm } = await import("@/game/time");
-  setRealm(realm as Realm);
-  const now = Date.now(),
-    seeds = economyWorldAt(input, now),
-    seed = seeds.find((s) => s.id === id);
-  if (!seed) throw new Error("Missing village");
+  const { inRealm } = await import("@/game/time");
   const { verifyEncounterChoice, EVENT_RANK } = await import("@/game/encounter-verify");
-  const code = verifyEncounterChoice(seed, seeds, now, event, choice);
-  if (code) return { ok: false, code };
-  if (EVENT_RANK[event] !== undefined) {
+  const { townRank, rankInput } = await import("@/game/rank");
+  const { seaWays } = await import("@/game/world");
+  const now = Date.now();
+  // realm isolation (time.ts inRealm): every module is loaded first; the village, the open encounter and the rank are
+  // then derived in one synchronous piece under the village's map — nothing of it after an await
+  const judged = inRealm(realm as Realm, () => {
+    const seeds = economyWorldAt(input, now), seed = seeds.find((s) => s.id === id);
+    if (!seed) return null;
+    const code = verifyEncounterChoice(seed, seeds, now, event, choice);
     // town-life questions: the DB guard reads a fresh certificate, exactly like rank-gated purchases
-    const { townRank, rankInput } = await import("@/game/rank");
-    const { seaWays } = await import("@/game/world");
-    const rank = townRank(seed, seeds, now),
-      citizens = rankInput(seed, seeds, now).citizens,
-      ways = seaWays(seed, now);
+    const cert = !code && EVENT_RANK[event] !== undefined ? { rank: townRank(seed, seeds, now), citizens: rankInput(seed, seeds, now).citizens, ways: seaWays(seed, now) } : null;
+    return { seed, code, cert };
+  });
+  if (!judged) throw new Error("Missing village");
+  const { seed, code, cert } = judged;
+  if (code) return { ok: false, code };
+  if (cert) {
+    const { rank, citizens, ways } = cert;
     const { error: ce } = await supabaseAdmin
       .from("rank_certificates")
       .upsert(

@@ -3,10 +3,13 @@ import type { CivicSiteRow } from "@/game/civic-site";
 import { archivedRoad, economyWorldAt, type EconomyWorld, type RoadArchiveRow } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
 import type { Seed } from "@/game/world";
+import { inRealm, DEFAULT_REALM, type Realm } from "@/game/time";
 import { planReceipts, type AnchorAudit, type BookedReceipt, type QuarantineReason, type WeddingClass, type WeddingReceiptRow } from "@/game/wedding-receipts";
-import type { Realm } from "@/game/time";
 import { weddingSwitchSince, type WeddingAnchor } from "@/game/weddings";
 import { isSettlementPending } from "./settlement-pending";
+
+/** The map a village is derived under (realm isolation, time.ts inRealm). A row without a realm: the start map. */
+export const realmOf = (s: { realm?: string | null }): Realm => (s.realm ?? DEFAULT_REALM) as Realm;
 
 const DAY = 86400000;
 /** Days simulated per request; kept small so a full map stays inside the worker CPU budget. */
@@ -158,13 +161,16 @@ export async function loadCivicSites(realm: string): Promise<CivicSiteRow[]> {
 export async function certifyRank(id: string, realm: string) {
   // (inputs that kept changing while read fail with world_stale: no certificate is written from a mixed state)
   const input = await loadEconomyInput(realm, { moves: true });
-  const { setRealm } = await import("@/game/time");
   const { townRank, rankInput } = await import("@/game/rank");
-  setRealm(realm as Realm);
-  const now = Date.now(), seeds = economyWorldAt(input, now), seed = seeds.find(s => s.id === id);
-  if (!seed) throw new Error("Missing village");
   const { seaWays } = await import("@/game/world");
-  const rank = townRank(seed, seeds, now), citizens = rankInput(seed, seeds, now).citizens, ways = seaWays(seed, now);
+  const now = Date.now();
+  // realm isolation (time.ts inRealm): every module is loaded first, then the village is derived in one synchronous piece
+  const cert = inRealm(realm as Realm, () => {
+    const seeds = economyWorldAt(input, now), seed = seeds.find(s => s.id === id);
+    return seed ? { rank: townRank(seed, seeds, now), citizens: rankInput(seed, seeds, now).citizens, ways: seaWays(seed, now) } : null;
+  });
+  if (!cert) throw new Error("Missing village");
+  const { rank, citizens, ways } = cert;
   const { error } = await supabaseAdmin.from("rank_certificates").upsert({ seed_id: id, rank, citizens, ways, certified_at: new Date(now).toISOString() }, { onConflict: "seed_id" });
   if (error) throw new Error("Rank certificate failed");
   return { rank };
@@ -430,7 +436,10 @@ export async function settleWeddings(seed: Seed, now: number, opts: { apply?: bo
   const fence = Math.min(sw.ts, sw.db);
   const fenced = (rows: WeddingReceiptRow[]) => rows.filter((r) => sw.ts === sw.db || Date.parse(r.occurred_at) < fence);
   const before = await bookedReceipts(seed.id);
-  let plan = planReceipts(seed, before, now);
+  // realm isolation (time.ts inRealm): the calendar reads the village's realm clock and terrain, and every call below
+  // follows an await — each plan is derived under the village's own map, in one synchronous piece
+  const planOf = (booked: BookedReceipt[]) => inRealm(realmOf(seed), () => planReceipts(seed, booked, now));
+  let plan = planOf(before);
   const report = (booked: number, p: typeof plan, extra: Partial<WeddingSettlement> = {}): WeddingSettlement => {
     const rows = fenced(p.rows);
     return { kind: p.kind, anchor: p.anchor, computed: booked + rows.length, booked, missing: rows.length, inserted: 0, mismatches: p.quarantine?.indices ?? [],
@@ -467,7 +476,7 @@ export async function settleWeddings(seed: Seed, now: number, opts: { apply?: bo
     if (outcome === "quarantined") { const q = await activeQuarantine(seed.id); return report(before.length, plan, { quarantine: q ?? { reason: "verify_failed", indices: [], since: null, recorded: false } }); }
     if (attempt >= 1) throw new WeddingSettlementError("booking_failed", "Wedding settlement conflict");
     const now2 = await bookedReceipts(seed.id);
-    plan = planReceipts(seed, now2, now);
+    plan = planOf(now2);
     if (plan.quarantine) return quarantine(now2.length, plan);
     rows = fenced(plan.rows);
     if (!rows.length) {
@@ -477,7 +486,7 @@ export async function settleWeddings(seed: Seed, now: number, opts: { apply?: bo
     }
   }
   const after = await bookedReceipts(seed.id);
-  const check = planReceipts(seed, after, now);
+  const check = planOf(after);
   if (check.quarantine) return { ...(await quarantine(after.length, check, "verify_failed")), kind, inserted, verified: true };
   // `kind` is the classification found before booking, `anchor` the one after it; `missing` what this settlement found
   // to book (what is left afterwards is in audit.missing); `inserted` what its own booking calls stored
@@ -510,9 +519,7 @@ export async function settleBeforeSpendById(id: string, now: number): Promise<We
   if (sw.mismatch) return new WeddingSettlementError("switch_mismatch", "Wedding switch differs between server and database");
   if (now < Math.min(sw.ts, sw.db)) return null;
   const input = await loadEconomyInput(realm);
-  const { setRealm } = await import("@/game/time");
-  setRealm(realm as Realm);
-  const seed = economyWorldAt(input, now).find((s) => s.id === id);
+  const seed = inRealm(realm as Realm, () => economyWorldAt(input, now).find((s) => s.id === id));
   if (!seed) throw new Error("Missing village");
   return settleBeforeSpend(seed, now);
 }
@@ -573,18 +580,18 @@ async function calculateTreasuryOnce(id: string, realm: string) {
     return { seed:id, balance:b.balance, daily:0, population:0, earned:0, active:false, settled:true, pending:!b.settled,
       roadArchive: (await loadRoadArchive(id)).map(archivedRoad) };
   }
-  const { setRealm } = await import("@/game/time");
   // one shared read of all simulation inputs (previously duplicated here)
   let input = await loadEconomyInput(realm);
-  // Lazy import avoids loading visual art; the realm is fixed for this synchronous calculation.
-  setRealm(realm as Realm);
+  // Realm isolation (time.ts inRealm): the map is module state and this function awaits the database many times, while
+  // other requests of the same isolate compute other maps. So the map is never "set once": every derivation below —
+  // the village now, the tax days, today's tax — runs inside its own inRealm, synchronously, between two awaits.
   // Paket B (O2), steps 1–3: the weddings first — booked and proven complete (settleWeddings → wedding_settle) before any
   // resource or money booking reads the chest. Fail closed: a switch mismatch, a quarantine or a divergent receipt stops
   // the sync with an error instead of returning a balance computed under an unknown rule state (weddingSettlementProblem,
   // shared with the wedding answer, Nothilfe and the sweep). Calendar inputs are not touched by the resource booking
   // below (Gemeindebau, Kontor and Ankauf rows; O1 release review T15), so this input is the right one.
   {
-    const atNow = economyWorldAt(input, now).find(s => s.id === id);
+    const atNow = inRealm(realm as Realm, () => economyWorldAt(input, now).find(s => s.id === id));
     if (!atNow) throw new Error("Missing village");
     const problem = weddingSettlementProblem(await settleWeddings(atNow, now));
     if (problem) { console.error("Wedding settlement stopped", id, problem.reason, problem.indices); throw problem; }
@@ -595,7 +602,7 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   let resources: Awaited<ReturnType<typeof refreshResources>> = "inactive";
   if (now >= resourcesSince(realm)) {
     resources = await refreshResources(id);
-    if (resources === "booked") { input = await loadEconomyInput(realm); setRealm(realm as Realm); }
+    if (resources === "booked") input = await loadEconomyInput(realm);
   }
   const target = input.seeds.find(s => s.id === id);
   if (!target) throw new Error("Missing village");
@@ -604,16 +611,17 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   const recorded = await bookedDays(id, first);
   const pending: number[] = [];
   for (let d=first; d<=days && pending.length<BATCH; d++) if (!recorded.has(d)) pending.push(d);
-  const rows = pending.map(d => {
+  const rows = inRealm(realm as Realm, () => pending.map(d => {
     const at = created+d*DAY, seeds = economyWorldAt(input, at), seed = seeds.find(s => s.id===id);
     if (!seed) throw new Error("Missing historical village");
     const tax = residentTax(seed, seeds, at);
     return { seed_id:id, day:d, population:tax.population, households:tax.households, income:tax.income, assessed_at:new Date(at).toISOString(), version:1 };
-  });
+  }));
   const deferred = await bookTaxDays(id, worldRevOf(input, id), rows);
-  const currentSeeds = economyWorldAt(input, now), current = currentSeeds.find(s => s.id===id);
-  setRealm(realm as Realm);
-  const daily = current ? residentTax(current, currentSeeds, now) : null;
+  const daily = inRealm(realm as Realm, () => {
+    const currentSeeds = economyWorldAt(input, now), current = currentSeeds.find(s => s.id===id);
+    return current ? residentTax(current, currentSeeds, now) : null;
+  });
   // Kasse und Vollständigkeit in einem Aufruf: `pending` tells the client that the wedding settlement (or the resource
   // booking that waits for it) is still outstanding — never a lack of money.
   const { balance, settled: weddingsSettled } = await checkedBalance(id);
@@ -636,12 +644,13 @@ export async function bookNothilfe(id: string, realm: string, userId: string, ki
   // migration 0189: inputs that kept changing while read (world_stale) book nothing — pending, the client syncs and retries
   const input = await loadEconomyInput(realm, { moves: true }).catch((e: unknown) => { if (isWorldStale(e)) return null; throw e; });
   if (!input) return { ok: false as const, code: "pending" };
-  const { setRealm } = await import("@/game/time");
   const { townRank, rankInput } = await import("@/game/rank");
   const { activeRuins } = await import("@/game/disasters");
   const { nothilfeItem } = await import("@/game/nothilfe");
-  setRealm(realm as Realm);
-  const now = Date.now(), seeds = economyWorldAt(input, now), seed = seeds.find(s => s.id === id);
+  const { seaWays } = await import("@/game/world");
+  // realm isolation (time.ts inRealm): the village is derived here, the ruin and the rank after the wedding settlement
+  // below — each in its own synchronous piece under the village's map, never across the await between them
+  const now = Date.now(), seeds = inRealm(realm as Realm, () => economyWorldAt(input, now)), seed = seeds.find(s => s.id === id);
   if (!seed) throw new Error("Missing village");
   const item = nothilfeItem(kind, at);
   if ((seed.bought ?? []).some(b => b.item === item)) return { ok: false as const, code: "already" };
@@ -650,10 +659,12 @@ export async function bookNothilfe(id: string, realm: string, userId: string, ki
   // answers 'wedding settlement pending' when it does not cover it (step 5) — nothing is booked then.
   const settleProblem = await settleBeforeSpend(seed, now).catch((e: unknown) => e);
   if (settleProblem) console.error("Nothilfe: wedding settlement not complete", id, settleProblem instanceof Error ? settleProblem.message : settleProblem);
-  const ruin = activeRuins(seed, now).find(r => r.kind === kind && Math.floor(r.at) === at);
-  if (!ruin) return { ok: false as const, code: "noRuin" };
-  const { seaWays } = await import("@/game/world");
-  const rank = townRank(seed, seeds, now), citizens = rankInput(seed, seeds, now).citizens, ways = seaWays(seed, now);
+  const found = inRealm(realm as Realm, () => {
+    const ruin = activeRuins(seed, now).find(r => r.kind === kind && Math.floor(r.at) === at);
+    return ruin ? { ruin, rank: townRank(seed, seeds, now), citizens: rankInput(seed, seeds, now).citizens, ways: seaWays(seed, now) } : null;
+  });
+  if (!found) return { ok: false as const, code: "noRuin" };
+  const { ruin, rank, citizens, ways } = found;
   const { error: ce } = await supabaseAdmin.from("rank_certificates").upsert({ seed_id: id, rank, citizens, ways, certified_at: new Date(now).toISOString() }, { onConflict: "seed_id" });
   if (ce) throw new Error("Rank certificate failed");
   const { data, error } = await supabaseAdmin.from("purchases").insert({ seed_id: id, user_id: userId, item, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single();
