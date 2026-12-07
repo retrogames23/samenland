@@ -1,10 +1,16 @@
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 // a canvas stand-in: every 2D call is a no-op, so the cache bookkeeping can be checked without a real canvas
+// The cache measures its own work with performance.now() and plans by what it measured. Here that clock is virtual:
+// time passes only when a draw "takes" time (busy), never by itself. Every count below is therefore the same on every
+// machine and under any load — with the real clock a single slow step (a busy CI runner) changed how many cells a
+// frame started and finished.
+let clock = 0;
+const realNow = performance.now;
+const nowSpy = vi.spyOn(performance, "now").mockImplementation(() => clock);
 let drawDelay = 0; // ms each drawImage takes, to imitate a slow phone
 const busy = (ms: number) => {
-  const t = performance.now();
-  while (performance.now() - t < ms);
+  clock += ms;
 };
 const ctx = new Proxy(
   {},
@@ -22,7 +28,17 @@ vi.stubGlobal("document", {
     return c;
   },
 });
-afterAll(() => vi.unstubAllGlobals());
+afterEach(() => {
+  drawDelay = 0; // a failed test must not leave the next one a slow device
+});
+afterAll(() => {
+  // runs after failures too: nothing of this file's stand-ins is left behind
+  vi.unstubAllGlobals();
+  nowSpy.mockRestore();
+  expect(vi.isMockFunction(performance.now)).toBe(false);
+  expect(performance.now).toBe(realNow);
+  expect(typeof document).toBe("undefined");
+});
 
 const R = await import("./walk-rig");
 const atlas = { naturalWidth: 316, naturalHeight: 240 } as HTMLImageElement;
@@ -43,9 +59,10 @@ describe("rig cell cache", () => {
     R.rigFrame(atlas, 4, 0, 1); // the scaled atlas copy for this cell size is made once, outside the count
     const before = made.length;
     for (let f = 10; f < 30; f++) R.rigFrame(atlas, 4, f, 1, 1000);
-    // count- and time-limited: at least one cell per frame, never more than the count limit
-    expect(made.length - before).toBeGreaterThanOrEqual(1);
-    expect(made.length - before).toBeLessThanOrEqual(R.RIG_BUILDS_PER_FRAME);
+    // building costs no time here, so the count limit alone decides: exactly that many cells are started — and
+    // finished — in the frame, the other sixteen requests get a stand-in
+    expect(made.length - before).toBe(R.RIG_BUILDS_PER_FRAME);
+    expect(R.rigBuildStats()).toMatchObject({ started: R.RIG_BUILDS_PER_FRAME, jobs: 0, spent: 0 });
     const next = made.length;
     R.rigFrame(atlas, 4, 20, 1, 1016); // next frame: budget refilled
     expect(made.length).toBe(next + 1);
@@ -101,5 +118,53 @@ describe("rig cell cache", () => {
     drawDelay = 0;
     // abandoning half-built cells whenever the walkers moved on finished almost none of them
     expect(R.rigCacheSize() - before).toBeGreaterThan(6);
+  });
+  it("two unfinished cells: the next frame finishes the oldest first and starts no new one; below the limit a new cell starts again", async () => {
+    // the case behind a sporadic CI failure: a frame may end with two cells still being built, and then "the budget is
+    // refilled" does NOT mean "a new cell starts". A fresh module, so nothing of the tests above (cells, open jobs,
+    // learned step costs) plays a part.
+    vi.resetModules();
+    const F = await import("./walk-rig");
+    const base = F.rigFrame(atlas, 2, 0, 1); // built at once: the stand-in for everything below
+    expect(F.rigBuildStats().jobs).toBe(0);
+    const size0 = F.rigCacheSize();
+
+    drawDelay = 3; // one draw already costs more than a frame's budget: a cell gets one step per frame
+    let n = made.length;
+    expect(F.rigFrame(atlas, 2, 10, 1, 1000)).toBe(base); // A is started, runs its first step, stays unfinished
+    const cellA = made[n];
+    expect(made.length).toBe(n + 1);
+    expect(F.rigBuildStats()).toMatchObject({ started: 1, steps: 2, jobs: 1 });
+    expect(F.rigBuildSpent()).toBeGreaterThan(F.RIG_BUILD_MS);
+    expect(F.rigFrame(atlas, 2, 20, 1, 1000)).toBe(base); // same frame, budget used up: B is not started
+    expect(made.length).toBe(n + 1);
+
+    n = made.length;
+    expect(F.rigFrame(atlas, 2, 20, 1, 1016)).toBe(base); // next frame: B is started (one open cell is below the limit)
+    const cellB = made[n];
+    expect(made.length).toBe(n + 1);
+    expect(F.rigBuildStats()).toMatchObject({ started: 1, jobs: 2 });
+    expect(F.rigCacheSize()).toBe(size0); // neither is finished
+
+    // the frame after, with two cells open: a third pose starts NOTHING — the oldest cell (A) is worked on instead
+    n = made.length;
+    drawDelay = 0; // its remaining steps are free now, so the one call finishes it
+    // (the stand-in is A itself, just finished: of the finished poses of this stride it is the nearest to pose 30)
+    expect(F.rigFrame(atlas, 2, 30, 1, 1032)).toBe(cellA);
+    expect(made.length).toBe(n); // no new canvas: exactly what the sporadic failure saw (7 instead of 8)
+    expect(F.rigBuildStats()).toMatchObject({ started: 0, jobs: 1 });
+    expect(F.rigCacheSize()).toBe(size0 + 1); // one cell finished …
+    expect(F.rigFrame(atlas, 2, 10, 1, 1032)).toBe(cellA); // … and it is A, the older one, served from the cache
+    expect(made.length).toBe(n);
+    expect(F.rigFrame(atlas, 2, 20, 1, 1032)).toBe(cellB); // B was still open: this request finishes it, on its own canvas
+    expect(made.length).toBe(n);
+    expect(F.rigBuildStats().jobs).toBe(0);
+    expect(F.rigCacheSize()).toBe(size0 + 2);
+
+    // with no cell open the next frame starts the third pose after all
+    expect(F.rigFrame(atlas, 2, 30, 1, 1048)).toBe(made[n]);
+    expect(made.length).toBe(n + 1);
+    expect(F.rigBuildStats()).toMatchObject({ started: 1, jobs: 0 });
+    expect(F.rigCacheSize()).toBe(size0 + 3);
   });
 });
