@@ -15,7 +15,7 @@ Nicht enthalten: die langen Simulationen (`npm run test:sim`, eigene Konfigurati
 in älteren Dateien nicht formatierungssauber).
 
 Abhängigkeiten: `bun install --frozen-lockfile` aus `bun.lock` (der einzigen Lockdatei), Node 22. Dazu Python 3.13 mit
-Pillow und numpy: Zwei Grafikprüfungen der Suite (`src/game/walk.test.ts`, `src/game/field-rows.test.ts`) rufen
+Pillow, numpy und scipy: Zwei Grafikprüfungen der Suite (`src/game/walk.test.ts`, `src/game/field-rows.test.ts`) rufen
 `scripts/check-walk-sheets.py` und `scripts/check-field-rows.py` auf. Ohne diese Pakete scheitern genau diese beiden
 Dateien mit „Unexpected end of JSON input“ (so im ersten Lauf auf GitHub).
 

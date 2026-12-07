@@ -392,16 +392,33 @@ d("0188 und 0189 als je eine Anweisung (vollständiges Schema bis 0187, echtes P
       c.release();
     }
   };
+  // "laeuft_noch" of the script counts matching active statements on the whole SERVER (pg_stat_activity is not per
+  // database). When many test files share one server, another file's statement can match for a moment (anything that
+  // names road_archive) — seen on the 4-core CI runner. Such a foreign statement is not this test's subject: the script
+  // is read again until the count is free of them. A matching statement in THIS database is never waited away, and the
+  // expected values stay exact.
   const verdict = async (sql: postgres.Sql) => {
-    const r = await script(sql, "0189/05_zustand.sql");
-    expect(r["zustand_1"]![0]!["migration_0189"]).toBe(r["zustand_2"]![0]!["migration_0189"]);
-    const z = r["zustand_2"]![0]!;
-    return [
-      String(z["migration_0188"]).split(" ")[0],
-      String(z["migration_0189"]).split(" ")[0],
-      Number(z["stellen_passen"]),
-      Number(r["laeuft"]![0]!["laeuft_noch"]),
-    ];
+    for (let i = 0; ; i++) {
+      const r = await script(sql, "0189/05_zustand.sql");
+      expect(r["zustand_1"]![0]!["migration_0189"]).toBe(r["zustand_2"]![0]!["migration_0189"]);
+      const z = r["zustand_2"]![0]!;
+      const running = Number(r["laeuft"]![0]!["laeuft_noch"]);
+      const own = Number(
+        (
+          await sql`select count(*)::int n from pg_stat_activity a where a.pid <> pg_backend_pid() and a.state <> 'idle'
+            and a.datname = current_database()
+            and (a.query like '%$samenland_018%_atomar$%' or a.query like '%m0189_patch%' or a.query like '%road_archive%')`
+        )[0]!["n"],
+      );
+      if (running === 0 || own > 0 || i >= 100)
+        return [
+          String(z["migration_0188"]).split(" ")[0],
+          String(z["migration_0189"]).split(" ")[0],
+          Number(z["stellen_passen"]),
+          running,
+        ];
+      await new Promise((r2) => setTimeout(r2, 100));
+    }
   };
   it("Z1 05_zustand.sql (read-only) tells the three states apart: not applied, completely applied and registered, partial — and a migration still running", async () => {
     const sql = await fresh("z1"),
