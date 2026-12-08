@@ -2303,9 +2303,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!walk) { wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); return; }
     const tick = () => {
       if (wayNode) return;
-      const me = lastPeople.find((o) => o.q.p.role === "mayor" && o.q.p.seed.id === mine);
-      if (!me) return;
-      const nw = clock(), w = waysideNear(me.q.x, me.q.y, nw, readWayMem(userId), (x, y) => freeLand(x, y, st.current.seeds, nw));
+      // where the mayor really is — from his pose, not from the figures last painted: zoomed out to the whole map
+      // no figures are painted, and the encounters used to stop appearing there
+      const sd = st.current.seeds, own = sd.find((x) => x.id === mine); if (!own) return;
+      const nw = clock(), tw = townOf(own, sd, nw), mp = tw.people.find((q) => q.role === "mayor"); if (!mp) return;
+      const mq = poseOf(mp, tw, sd, nw);
+      const w = waysideNear(mq.x, mq.y, nw, readWayMem(userId), (x, y) => freeLand(x, y, sd, nw));
       if (w?.id !== wayRef.current?.id || w?.key !== wayRef.current?.key) {
         wayRef.current = w; setWay(w);
         setWayside(w ? { x: w.x, y: w.y, fig: WAYSIDE[w.key].fig, carry: (WAYSIDE[w.key] as { carry?: string }).carry, prop: WAY_PROP[w.key], sd: Math.abs((w.x * 977 + w.y * 131) | 0) } : null);

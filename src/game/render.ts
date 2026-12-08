@@ -1961,6 +1961,10 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
     const q = sd ? townPosesSmooth(sd, seeds, now).find((p) => p.p.role === "mayor") : null;
     if (q) drawMayorDiamond(c, q, cam, z, w, h, dpr, performance.now());
   }
+  // the wayside encounter waiting by the stroll: on the whole map its figure is not painted, but the speech bubble marks
+  // the place and reports it for tapping, as in the close view
+  lastWayside.length = 0;
+  if (waysideNow) { const [wx, wy] = iso(waysideNow.x, waysideNow.y); lastWayside.push({ x: wx, y: wy }); drawWayMark(c, wx, wy, cam, z, w, h, dpr, performance.now()); }
 }
 /**
  * Screen-space mark over a waiting wayside encounter: a small parchment speech bubble with three dots, bobbing gently.

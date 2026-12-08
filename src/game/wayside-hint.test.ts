@@ -40,6 +40,21 @@ describe("nothing about the encounters themselves changes", () => {
   });
 });
 
+describe("zoomed out to the whole map", () => {
+  const game = readFileSync("src/components/Game.tsx", "utf8"), render = readFileSync("src/game/render.ts", "utf8");
+  it("the encounter is looked for from the mayor's pose, not from the figures last painted (none are painted there)", () => {
+    const tick = game.slice(game.indexOf("const tick = () => {\n      if (wayNode) return;"), game.indexOf("tick(); const h = setInterval(tick, 2000);"));
+    expect(tick).toContain("const mq = poseOf(mp, tw, sd, nw);");
+    expect(tick).toContain("waysideNear(mq.x, mq.y, nw, readWayMem(userId)");
+    expect(tick).not.toContain("lastPeople");
+  });
+  it("the overview draws the speech bubble at the encounter's place and reports it for tapping", () => {
+    const ov = render.slice(render.indexOf("// own steered mayor: same constant-size diamond as in the close view"), render.indexOf("function drawWayMark("));
+    expect(ov).toContain("if (waysideNow) { const [wx, wy] = iso(waysideNow.x, waysideNow.y); lastWayside.push({ x: wx, y: wy }); drawWayMark(c, wx, wy, cam, z, w, h, dpr, performance.now()); }");
+    expect(ov).toContain("lastWayside.length = 0;");
+  });
+});
+
 describe("wiring (source)", () => {
   const game = readFileSync("src/components/Game.tsx", "utf8"), render = readFileSync("src/game/render.ts", "utf8");
   it("the hint is part of the stroll (data-walk, so stroll mode does not hide it) and a tap walks the mayor over", () => {
