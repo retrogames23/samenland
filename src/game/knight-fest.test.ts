@@ -37,7 +37,7 @@ describe("the accolade parchment", () => {
   it("Game.tsx: the parchment shows the picture for a mayor or a mayoress (the scene before it: accolade.test.ts)", () => {
     const src = readFileSync("src/components/Game.tsx", "utf8");
     expect(src).toContain(
-      '<Parchment image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>',
+      '<KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>',
     );
   });
   it("the sound is a jingle of its own, built on the long fanfare with bell", () => {
