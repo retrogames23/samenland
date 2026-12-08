@@ -231,6 +231,13 @@ describe("wiring (source)", () => {
     const fn = game.slice(game.indexOf("homeFn.current = (s, tw, me, from) => {"), game.indexOf("const rideHome = (): boolean => {"));
     expect(fn.indexOf("noteWelcomedHome(s.id);")).toBeLessThan(fn.indexOf("startHomecoming("));
     expect(fn).toContain("festivePeal();");
+    // the welcome has a note of its own with a bell — not the gift note, whose coin stood above it at first
+    expect(fn).toContain("setHomeNote(KNIGHT_HOME[lang].home(");
+    expect(fn).not.toContain("setVisitNote(");
+    const note = game.slice(game.indexOf("{homeNote && ("), game.indexOf("{visitNote && ("));
+    expect(note).toContain('<div data-walk role="status" data-testid="home-note"');
+    expect(note).toContain("🔔");
+    expect(note).not.toContain("🪙");
     expect(game).toContain("useEffect(() => () => endHomecoming(), []);");
   });
 });
