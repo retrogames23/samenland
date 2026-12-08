@@ -10,9 +10,12 @@ const fresh = async () => { vi.resetModules(); const m = await loadMods(); retur
 /** Counters of one module graph: world.ts resets, and one registered reset of each kind. */
 function counters(m: Awaited<ReturnType<typeof loadMods>>) {
   const c = { switchHook: 0, geoHook: 0 };
+  // the module's own count of its resets: measurement probe, switched on for this test only (off by default)
+  const probe = { voids: 0, oceans: 0, rivers: 0, terrain: 0 };
+  m.world.setRealmProbe(probe);
   m.time.onRealmSwitch(() => { c.switchHook++; });
   m.world.onGeoChange(() => { c.geoHook++; });
-  const base = () => ({ voids: m.world.realmCacheStats.voids, switchHook: c.switchHook, geoHook: c.geoHook, gen: m.time.realmGen() });
+  const base = () => ({ voids: probe.voids, switchHook: c.switchHook, geoHook: c.geoHook, gen: m.time.realmGen() });
   let from = base();
   return { take: () => { const now = base(), d = { voids: now.voids - from.voids, switchHook: now.switchHook - from.switchHook, geoHook: now.geoHook - from.geoHook, switches: now.gen - from.gen }; from = now; return d; } };
 }
@@ -51,6 +54,28 @@ describe("one cache reset per switch of the map state", () => {
     expect(c.take()).toEqual(ONE);
     m.world.terrain(10, 10); m.time.worldHour(Date.parse("2026-12-06T12:00:00Z"));
     expect(c.take()).toEqual(NONE);
+  });
+
+  it("a reset is told the map that was applied (it runs inside the switch and reads no map state itself)", async () => {
+    const { m } = await fresh(), got: string[] = [];
+    m.time.onRealmSwitch((r) => { got.push(r); });
+    under(m, "us-east", () => m.world.terrain(304, 405));
+    under(m, "asia", () => 0);
+    m.world.terrain(304, 405);                                               // release: back to the start map
+    expect(got).toEqual(["us-east", "asia", "europe"]);
+  });
+
+  it("the measurement probe is off by default: nothing is counted unless it is switched on", async () => {
+    const { m } = await fresh(), probe = { voids: 0, oceans: 0, rivers: 0, terrain: 0 };
+    under(m, "us-east", () => { m.world.terrain(304, 405); m.world.riverDistAt(5, 5); });
+    expect(probe).toEqual({ voids: 0, oceans: 0, rivers: 0, terrain: 0 });
+    m.world.setRealmProbe(probe);
+    under(m, "asia", () => { m.world.terrain(304, 405); m.world.riverDistAt(5, 5); });
+    expect(probe.voids).toBe(1); expect(probe.oceans).toBe(1); expect(probe.rivers).toBe(1); expect(probe.terrain).toBeGreaterThan(0);
+    m.world.setRealmProbe(null);
+    const frozen = { ...probe };
+    under(m, "us-east", () => { m.world.terrain(304, 405); m.world.riverDistAt(5, 5); });
+    expect(probe).toEqual(frozen);
   });
 
   it("a map with the same island (Europe ↔ lab): the lab flag switches, one reset, none added by the terrain lookup", async () => {

@@ -1,6 +1,6 @@
 # Realm-Isolation auf dem Server
 
-Stand 08.12.2026 (mit zwei Nachbesserungen vor der PR-Freigabe) · Ausgangspunkt `main` `3f393d7c49dd1c6f19cef90f5f95f3b4e57ea1b4` (nach PR #154) · Auslöser: Kranichfeld-Forensik vom 07.12.2026
+Stand 08.12.2026 (mit drei Nachbesserungen vor der PR-Freigabe) · Ausgangspunkt `main` `3f393d7c49dd1c6f19cef90f5f95f3b4e57ea1b4` (nach PR #154) · Auslöser: Kranichfeld-Forensik vom 07.12.2026
 
 Dieses Dokument hält fest, was gefunden wurde, wie es behoben ist und welche Regel daraus für jeden künftigen Serverpfad folgt. Es ändert keine Spielregel, keine Formel, keine Migration und keinen gebuchten Beleg.
 
@@ -109,7 +109,7 @@ Der statische Test über die Serverdateien (kein `async`, kein `await` in einem 
 - `world.ts` leert dabei **alle** seine Zwischenspeicher in einer Funktion (`voidWorld`), auch die nach `Seed[]`-Identität geführten `WeakMap`s. Vorher fehlten dort unter anderem Speichenrichtungen, Wegbiegungen, Geburtszeiten, Mühlenausweichplätze, Teiche und sämtliche `WeakMap`s.
 - Die übrigen Module mit gelände- oder uhrabhängigen Zwischenspeichern melden sich selbst an (`disasters`, `character`, `commons`, `weddings`, `goods`, `economy`, `moving-family`, `weather`, `people`).
 - Geleert wird sofort beim Wechsel, nicht erst bei der nächsten Geländeabfrage. Die Freigabe nach einem Abschnitt ist dagegen träge: Zwei Abschnitte derselben Karte hintereinander behalten alles.
-- **Genau eine Leerung je Wechsel.** Der Rücksetzer von `world.ts` für einen Kartenwechsel (`worldSwitched`) merkt sich die Geografie, für die er geleert hat. Die nächste Geländeabfrage findet in `syncGeo` deshalb kein „neues Biom" mehr und leert nicht ein zweites Mal. Vorher lief `voidWorld` – und mit ihm jeder `onGeoChange`-Rücksetzer – je Wechsel zweimal: einmal über `onRealmSwitch`, einmal über `syncGeo`, weil `voidWorld` den Wert `geo` nicht setzte (die Messung zeigte 60 Leerungen bei 30 Wechseln). `syncGeo` bleibt als Absicherung bestehen: Wird das Biom direkt geändert (`setBiome` ohne `time.ts`), leert die nächste Geländeabfrage `world.ts` einmal.
+- **Genau eine Leerung je Wechsel.** Der Rücksetzer von `world.ts` für einen Kartenwechsel (`worldSwitched`) merkt sich die Geografie, für die er geleert hat. Er bekommt die angewendete Karte von `time.ts` übergeben und liest das Biom aus der Konstantentabelle `BIOME_OF` – nicht aus dem Zustand. Ein ungeprüfter Lesezugriff auf das aktive Biom (`biomeNow`, im dritten Commit vorübergehend eingeführt) ist wieder entfernt; ein Test sichert, dass `biome.ts` keinen solchen Zugriff exportiert, damit der strenge Wächter nicht umgangen werden kann. Die nächste Geländeabfrage findet in `syncGeo` deshalb kein „neues Biom" mehr und leert nicht ein zweites Mal. Vorher lief `voidWorld` – und mit ihm jeder `onGeoChange`-Rücksetzer – je Wechsel zweimal: einmal über `onRealmSwitch`, einmal über `syncGeo`, weil `voidWorld` den Wert `geo` nicht setzte (die Messung zeigte 60 Leerungen bei 30 Wechseln). `syncGeo` bleibt als Absicherung bestehen: Wird das Biom direkt geändert (`setBiome` ohne `time.ts`), leert die nächste Geländeabfrage `world.ts` einmal.
 
 Zu viel zu leeren kostet Rechenzeit, zu wenig liefert falsche Ergebnisse. Die Liste ist deshalb absichtlich vollständig und nicht auf die Speicher beschränkt, die heute nachweislich falsch waren.
 
@@ -118,13 +118,13 @@ Zu viel zu leeren kostet Rechenzeit, zu wenig liefert falsche Ergebnisse. Die Li
 | Datei | Änderung |
 |---|---|
 | `src/game/time.ts` | `inRealm` (mit `SyncComputation`), `asRealm`, `isRealm`, `onRealmSwitch`, `realmGuard`, `realmDepth`, `DEFAULT_REALM`; alle Leser des Kartenzustands gehen durch eine Prüfung; `setRealm` bleibt für Browser, Tests und Simulation |
-| `src/game/biome.ts` | Leser des Bioms gehen durch dieselbe Prüfung; `biomeNow` (ungeprüfter Lesezugriff nur für den Rücksetzer, der innerhalb eines Wechsels läuft) |
-| `src/game/world.ts` | `voidWorld`: vollständige Leerung; `worldSwitched` meldet sie bei `onRealmSwitch` an und merkt sich die Geografie; `realmCacheStats` (reine Messzähler, von keiner Regel gelesen) |
+| `src/game/biome.ts` | Leser des Bioms gehen durch dieselbe Prüfung. Es gibt keinen ungeprüften Lesezugriff auf das aktive Biom |
+| `src/game/world.ts` | `voidWorld`: vollständige Leerung; `worldSwitched(realm)` meldet sie bei `onRealmSwitch` an und merkt sich die Geografie aus der übergebenen Karte und der Tabelle `BIOME_OF`; `setRealmProbe` (Messsonde, standardmäßig aus) |
 | `disasters.ts`, `character.ts`, `commons.ts`, `weddings.ts`, `goods.ts`, `economy.ts`, `moving-family.ts`, `weather.ts`, `people.ts` | je eine Anmeldung bei `onRealmSwitch` |
 | `treasury.server.ts` | `calculateTreasuryOnce`, `settleWeddings`, `certifyRank`, `bookNothilfe`, `settleBeforeSpendById` rechnen in `inRealm`; `realmOf` |
 | `encounter.server.ts`, `market.server.ts`, `wedding-audit.server.ts`, `wedding-sweep.server.ts`, `resources.server.ts`, `civic-place.server.ts`, `routes/api/public/build-mail.ts` | rechnen in `inRealm`; Module werden vor dem Abschnitt geladen |
 | `pg-supabase.testkit.ts` | Testersatz kennt `insert(...).select().single()` und `upsert` mit Überschreiben und setzt den Rollen-Anspruch des Servers, den die Wächter über `auth.role()` lesen (nur Tests) |
-| `scripts/realm-switch-messung.ts` | Messskript zu Abschnitt 7b |
+| `scripts/realm-switch-messung.ts` | Messskript zu Abschnitt 7b; schaltet die Sonde nur mit `--sonde` ein und misst die Zeiten ohne sie |
 
 Keine Rechenregel ist angefasst. In den Serverdateien ist nur verschoben, **wann** und **unter welcher Karte** dieselben Funktionen aufgerufen werden.
 
@@ -143,7 +143,7 @@ Keine Rechenregel ist angefasst. In den Serverdateien ist nur verschoben, **wann
 | `src/lib/realm-server-paths.test.ts` | keine Serverdatei ruft `setRealm`; kein `inRealm`-Abschnitt im Server ist `async` oder enthält `await`; **Speicherkatalog** (Umfang siehe unten) |
 | `src/test/realm-battery.ts` | gemeinsame Testwelt und Rechenbatterie: Steuer, Rang, Haushalte, Straßen, Standorte, Brände, Fluten, Vorrat, Ortscharakter, Hochzeiten, Gemeindebau-Platzierung, Realm-Uhr |
 
-Prüfstand: Nach dem zweiten Commit lief die gesamte Suite (372 Dateien, 3043 Tests, PostgreSQL 16, keiner fehlgeschlagen). Der dritte Commit ändert im Spielcode nur den Rücksetzer in `world.ts` und einen Lesezugriff in `biome.ts`; danach liefen Typprüfung, Build, alle Realm-Tests (Sequenz, Nebenläufigkeit mit Nothilfe, Negativfälle, Server-Rendering, Rücksetzzähler, Baumail, Katalog) und alle Tests unter `src/game`, die `setRealm` oder `setBiome` verwenden. Zahlen im Übergabepaket.
+Prüfstand: Nach dem zweiten Commit lief die gesamte Suite (372 Dateien, 3043 Tests, PostgreSQL 16, keiner fehlgeschlagen). Der dritte und der vierte Commit ändern im Spielcode nur den Rücksetzer in `world.ts`, die Übergabe der Karte an die Rücksetzer in `time.ts`, die Messsonde und einen Lesezugriff in `biome.ts`; nach beiden liefen Typprüfung, Build, alle Realm-Tests (Sequenz, Nebenläufigkeit mit Nothilfe, Negativfälle, Server-Rendering, Rücksetzzähler, Baumail, Katalog) und alle Tests unter `src/game`, die `setRealm` oder `setBiome` verwenden. Zahlen im Übergabepaket.
 
 ### Prüfung aller `setRealm`-Fundstellen am Endstand
 
@@ -194,25 +194,43 @@ Geprüft am Stand des Zweigs, belegt durch `game-ssr-realm.test.tsx` (rendert `<
 
 ### 7b. Performance-Messung
 
-Messung mit `scripts/realm-switch-messung.ts` (Rechenbatterie aus `realm-battery.ts` für ein Dorf: Steuer an drei Tagen, Rang, Haushalte, Straßen, Standorte, Brände, Vorrat, Ortscharakter, Hochzeiten, Platzierung, Uhr). Node 22, Container mit 2 Kernen, 30 Rechnungen je Folge nach Aufwärmen. Keine Produktionsmessung. Vergleich `main` mit derselben Batterie und `setRealm`. Stand: dritter Commit (eine Leerung je Wechsel).
+**Messinstrumentierung.** Im zweiten und dritten Commit zählte `world.ts` bei jedem Cache-Miss von `terrain()` und bei jeder Neuberechnung von Ozeanmaske und Flussfeld mit (`realmCacheStats`), ohne dass das abschaltbar war. Im vierten Commit ist das bereinigt: Die vier Zähler liegen hinter einer Messsonde (`setRealmProbe`), die standardmäßig aus ist und nur vom Messskript und von einem Test eingeschaltet wird. Ohne Sonde bleibt an den vier Stellen eine Nullprüfung – an einer Stelle, an der ohnehin neu gerechnet wird (Cache-Miss, Kartenfeld, Leerung), nie bei einem Cache-Treffer. Keine Spielregel liest die Zähler.
 
-| Folge | Zweig: ms je Rechnung (Median) | `main` | Kartenwechsel | Leerungen von `world.ts` | Läufe je Rücksetzer | je Wechsel neu abgeleitet |
-|---|---|---|---|---|---|---|
-| nur Europe | 4,1–4,9 | 4,1–4,7 | 0 | 0 | 0 | nichts |
-| nur US-East | 2,9 | 3,2 | 0 | 0 | 0 | nichts |
-| Europe / US-East abwechselnd | 471 | 422 | 30 | 30 | 30 | 1 Ozeanmaske, 1 Flussfeld, rund 66 000 Geländekacheln |
-| Europe / US-East / Asia reihum | 477 | 436 | 30 | 30 | 30 | 1 Ozeanmaske, 1 Flussfeld, rund 62 000 Geländekacheln |
-| Europe ×3, dann US-East | Mittel 234 | Mittel 205 | 15 | 15 | 15 | wie oben |
-| Europe / Europe II abwechselnd | 430 | 368 | 30 | 30 | 30 | wie oben |
+**Die Zahlen der früheren Fassungen dieses Abschnitts (Übergabepakete 2 und 3) sind als möglicherweise durch die Messinstrumentierung beeinflusst zu lesen.** Sie wurden mit ständig mitlaufenden Zählern genommen, und der Vergleich mit `main` lief über ein zweites, eigenes Skript. Die folgende Messung ersetzt sie.
 
-(„nur Europe" zusätzlich mit 400 Rechnungen dreimal abwechselnd gegen `main` gemessen: Mediane 3,9–4,1 ms auf beiden Ständen.)
+**Verfahren.** Ein Skript (`scripts/realm-switch-messung.ts`) für alle Stände, jeweils im Checkout des gemessenen Standes aufgerufen; es bricht ab, wenn das Arbeitsverzeichnis nicht der gemessene Checkout ist (sonst löst der Alias der Batterie unbemerkt den Spielcode eines anderen Standes auf – beim ersten Versuch dieser Messung ist genau das passiert und aufgefallen). Rechenbatterie aus `realm-battery.ts` für ein Dorf (Steuer an drei Tagen, Rang, Haushalte, Straßen, Standorte, Brände, Vorrat, Ortscharakter, Hochzeiten, Platzierung, Uhr). Node 22, Container mit 2 Kernen, 30 Rechnungen je Folge nach Aufwärmen, drei Runden in wechselnder Reihenfolge der Stände. Keine Produktionsmessung.
+
+Vier Stände: `main` `3f393d7c` (Kartenwechsel über `setRealm`); dritter Commit (Zähler laufen immer mit); vierter Commit ohne Sonde (so läuft der Code in der Produktion); vierter Commit mit Sonde.
+
+Median in ms je Dorfrechnung, drei Runden:
+
+| Folge | `main` | Commit 3 (Zähler immer an) | Commit 4, Sonde aus | Commit 4, Sonde ein |
+|---|---|---|---|---|
+| nur Europe (400 Rechnungen) | 3,8 / 4,1 / 4,2 | 3,9 / 4,1 / 4,1 | 4,0 / 4,2 / 4,3 | 4,0 |
+| nur US-East (400 Rechnungen) | 2,4 / 2,6 / 2,6 | 2,4 / 2,4 / 2,6 | 2,4 / 2,5 / 2,5 | 2,4 |
+| Europe / US-East abwechselnd | 422 / 424 / 425 | 475 / 482 / 486 | 469 / 474 / 474 | 472 / 477 / 483 |
+| Europe / US-East / Asia reihum | 447 / 448 / 459 | 471 / 480 / 485 | 466 / 471 / 476 | 478 / 484 / 486 |
+| Europe ×3, dann US-East (Mittel) | 206 / 212 / 213 | 234 / 234 / 239 | 228 / 233 / 242 | 230 / 234 / 237 |
+| Europe / Europe II abwechselnd | 374 / 380 / 385 | 421 / 427 / 429 | 415 / 415 / 427 | 421 / 427 / 430 |
+
+Mit Sonde gezählt (vierter Commit): je Kartenwechsel eine Leerung von `world.ts`, ein Lauf jedes `onRealmSwitch`- und `onGeoChange`-Rücksetzers, eine Ozeanmaske, ein Flussfeld und rund 62 000–66 000 Geländekacheln für die Dorfrechnung.
+
+Aufteilung der Kosten einer Dorfrechnung nach einem Kartenwechsel (Europe / US-East abwechselnd):
+
+| Anteil | Größe | Beleg |
+|---|---|---|
+| **Geländeneuberechnung** – Ozeanmaske und Flussfeld der ganzen Karte | 378–390 ms auf `main`, 383–390 ms auf dem Zweig | Einzelmessung im Skript; das tat `syncGeo` schon auf `main` |
+| … dazu die Ableitung des Dorfs auf neuem Gelände | rund 35–45 ms auf `main` | Rest bis 422–425 ms |
+| **Zusätzliche Kosten der korrekten Cache-Rücksetzung** | rund 45–50 ms (etwa 11–12 %); bei drei Karten rund 20–25 ms, bei Europe / Europe II rund 35–45 ms | Commit 4 ohne Sonde gegen `main`. Ursache: Speicher, die auf `main` fälschlich stehen blieben (Speichen, Wegbiegungen, Straßenverläufe, `WeakMap`s), werden jetzt neu abgeleitet. Das reine Leeren kostet 0,07–0,25 ms je Wechsel (auf `main` 0,035 ms) |
+| **Kosten der Messinstrumentierung** | nicht von der Streuung zu trennen: Commit 3 liegt 1–12 ms über Commit 4 ohne Sonde, Commit 4 mit Sonde 3–9 ms darüber; die Runden desselben Standes streuen um bis zu 11 ms | Vergleich der Spalten. Größenordnung höchstens 1–2 % |
+| Innerhalb einer Karte | kein Unterschied zwischen den vier Ständen | 3,8–4,3 ms und 2,4–2,6 ms |
 
 Einordnung:
 
 - **Innerhalb einer Karte kostet die Korrektur nichts Messbares.**
-- **Ein Kartenwechsel war schon auf `main` teuer** (0,37–0,44 s für die nächste Dorfrechnung). Ursache: Ozeanmaske und Flussfeld werden für die ganze Karte neu berechnet – gemessen 374 ms –, dazu die Geländekacheln des Dorfs. Das tat `syncGeo` bereits vorher.
-- **Die Korrektur legt je Wechsel rund 50 ms drauf (etwa 12 %).** Ursache: Jetzt werden auch die Speicher geleert, die vorher fälschlich stehen blieben (Speichen, Wegbiegungen, Straßenverläufe, `WeakMap`s); eine Dorfrechnung nach dem Wechsel braucht dafür rund 35 ms mehr Ableitung.
-- **Die doppelte Leerung ist beseitigt:** je Kartenwechsel eine Leerung von `world.ts` und ein Lauf jedes Rücksetzers (vorher zwei). Auf die Laufzeit wirkt das kaum – das Leeren selbst kostet rund 0,07 ms, die zweite Leerung traf zudem fast leere Speicher –, die Messwerte liegen im Rahmen der Streuung der vorigen Messung (474–489 ms). Der Gewinn ist Eindeutigkeit, nicht Geschwindigkeit.
+- **Ein Kartenwechsel war schon auf `main` teuer** (rund 0,42 s für die nächste Dorfrechnung), fast ganz wegen der Kartenfelder.
+- **Die Korrektur legt je Wechsel rund 50 ms drauf.** Die Aussage der früheren Fassungen hält damit auch ohne Messinstrumentierung.
+- **Die Messinstrumentierung hat die früheren Zahlen nicht erkennbar verfälscht**; ihr Einfluss liegt innerhalb der Streuung. Im Produktionspfad läuft sie nicht mehr.
 
 Bewertung: Die Architektur ist für einen Betrieb vertretbar, in dem ein Isolate überwiegend eine Karte bedient; dort ändert sich nichts. Wechseln sich in einem Isolate zwei Karten bei jeder Anfrage ab, kostet jede abgeleitete Anfrage knapp eine halbe Sekunde Rechenzeit – das war auf `main` mit 0,42 s schon so und ist kein Ergebnis der Korrektur, aber eine reale Last. Wie oft das in der Produktion vorkommt, ist nicht gemessen. Eine Optimierung (Kartenfelder je Karte behalten) ist bewusst nicht Teil dieser Korrektur.
 
@@ -222,6 +240,7 @@ Bewertung: Die Architektur ist für einen Betrieb vertretbar, in dem ein Isolate
 - **Häufigkeit von Kartenwechseln in der Produktion** und damit die tatsächliche Last aus 7b sind nicht gemessen.
 - **Laufzeitprüfung asynchroner Rechnungen** hat die in 3a genannten Grenzen.
 - **Der Baumail-Lauf** ist jetzt mit dem echten Handler getestet, aber gegen ersetzte Datenbankabfragen; die Abfragen selbst und der Postausgang sind dort nicht Gegenstand (dafür gibt es `build-mail-outbox.pg.test.ts`).
-- **PostgreSQL 17 und die Langzeitsimulationen** sind lokal nicht gelaufen. Nach dem dritten Commit lief nicht noch einmal die gesamte Suite, sondern die im Abschnitt 5 genannte Auswahl.
+- **PostgreSQL 17 und die Langzeitsimulationen** sind lokal nicht gelaufen. Nach dem dritten und vierten Commit lief nicht noch einmal die gesamte Suite, sondern die im Abschnitt 5 genannte Auswahl.
+- **Messung:** ein Container, zwei Kerne, Streuung zwischen den Runden bis rund 11 ms; Unterschiede in dieser Größe sind nicht belastbar.
 - **Historische Belege.** Gebuchte Steuer- und Hochzeitsbelege werden nicht angefasst. Ob und welche früheren Belege betroffen sind, ist nicht untersucht. Die Kranichfelder Belege bleiben ungeklärt.
 - **Bestehende Hochzeitsquarantänen.** Der Fehler konnte eine unbegründete Quarantäne auslösen. Ob eine bestehende darauf zurückgeht, ist nicht untersucht.

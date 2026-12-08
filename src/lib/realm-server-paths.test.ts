@@ -127,9 +127,20 @@ describe("cache catalogue: every module cache is reset on a map switch or review
     expect(open([{ name: "neu.ts", src: "const roofCache = new Map<string, number>();\nonRealmSwitch(() => { roofCache.clear(); });\n" }])).toEqual([]);
     expect(open([{ name: "neu.ts", src: "const roofCache = new Map<string, number>();\nconst other = new Map<string, number>();\nonGeoChange(() => other.clear());\n" }])).toEqual(["neu.ts: roofCache"]);
   });
+  it("biome.ts offers no unchecked read of the active biome (nothing to walk around the strict guard with)", () => {
+    const biome = readFileSync(join(GAME, "biome.ts"), "utf8");
+    // every exported reader of the module variable passes the check first; setBiome is the only writer
+    const readers = biome.split("\n").filter((l) => /^export (const|function) /.test(l) && /\bbiome\b/.test(l.replace(/^export (const|function) \w+/, "")));
+    expect(readers.length).toBeGreaterThanOrEqual(3);
+    for (const l of readers) expect(/^export const setBiome = /.test(l) || l.includes("guard?.()"), l).toBe(true);
+    expect(biome).not.toMatch(/biomeNow/);
+    // world.ts takes the new geography from the realm handed to its reset and the constant table, not from the state
+    const all = gameFiles.map((f) => f.src).join("\n");
+    expect(all).not.toMatch(/biomeNow/);
+  });
   it("world.ts: the reset is registered for every switch of the map state, after every declaration, and notes the geography", () => {
     const world = gameFiles.find((f) => f.name === "world.ts")!.src;
     expect(world.trimEnd().endsWith("onRealmSwitch(worldSwitched);")).toBe(true);
-    expect(world).toMatch(/function worldSwitched\(\) \{\s*geo = biomeNow\(\);\s*voidWorld\(\);\s*\}/);
+    expect(world).toMatch(/function worldSwitched\(r: Realm\) \{\s*geo = BIOME_OF\[r\];\s*voidWorld\(\);\s*\}/);
   });
 });

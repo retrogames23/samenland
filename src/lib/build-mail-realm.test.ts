@@ -30,7 +30,7 @@ vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: async ()
 // same call inside the same computation returns the handler's result from the site cache — its tiles show the terrain.
 vi.mock("@/game/build-mail", async (orig) => {
   const real = await orig<typeof import("@/game/build-mail")>(), time = await import("@/game/time"), biome = await import("@/game/biome"), world = await import("@/game/world");
-  const note = (fn: string, s: Parameters<typeof real.buildMailDue>[0]) => db.calls.push({ fn, seed: s.id, depth: time.realmDepth(), tz: time.realmDepth() ? time.worldTz() : "-", lab: time.realmDepth() ? time.isLab() : false, biome: biome.biomeNow(),
+  const note = (fn: string, s: Parameters<typeof real.buildMailDue>[0]) => db.calls.push({ fn, seed: s.id, depth: time.realmDepth(), tz: time.realmDepth() ? time.worldTz() : "-", lab: time.realmDepth() ? time.isLab() : false, biome: time.realmDepth() ? biome.biomeKey() : "-",
     sites: time.realmDepth() ? [...world.specialSites(s)].map(([k, v]) => `${k}:${v.kind}`).join(",") : "-" });
   return { ...real,
     buildMailDue: (...a: Parameters<typeof real.buildMailDue>) => { note("buildMailDue", a[0]); return real.buildMailDue(...a); },

@@ -85,10 +85,13 @@ let release = false;
  *  computes without naming its map fails there instead of using whatever map is applied. */
 export const realmGuard = { strict: false };
 export const realmDepth = () => depth;
-const switchHooks: (() => void)[] = [];
+const switchHooks: ((r: Realm) => void)[] = [];
 /** Register a cache reset that runs whenever the applied map changes (biome, time zone or lab flag). Every module
- *  cache whose content depends on terrain, the realm clock or the lab desk registers here — or keys by realmGen(). */
-export const onRealmSwitch = (f: () => void) => { switchHooks.push(f); };
+ *  cache whose content depends on terrain, the realm clock or the lab desk registers here — or keys by realmGen().
+ *  The reset is told the map that has just been applied. It runs INSIDE the switch, so it must not read map state
+ *  through the checked readers (worldTz, biomeKey, isLab …): what it needs to know about the new map it takes from
+ *  this argument and the constant tables (REALM_TZ, BIOME_OF). */
+export const onRealmSwitch = (f: (r: Realm) => void) => { switchHooks.push(f); };
 /** Is `v` one of the maps this build knows (the public maps and lab)? */
 export const isRealm = (v: unknown): v is Realm => typeof v === "string" && Object.prototype.hasOwnProperty.call(REALM_TZ, v);
 /**
@@ -118,7 +121,7 @@ function apply(r: Realm) {
   }
   // every reset runs, also after one of them threw: one faulty module must not leave the others with the old map
   let failed = false, fault: unknown;
-  for (const f of switchHooks) { try { f(); } catch (e) { if (!failed) { failed = true; fault = e; } } }
+  for (const f of switchHooks) { try { f(r); } catch (e) { if (!failed) { failed = true; fault = e; } } }
   if (failed) throw fault; // `dirty` stays set
   dirty = false;
 }

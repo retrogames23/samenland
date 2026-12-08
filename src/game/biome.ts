@@ -49,9 +49,6 @@ let guard: (() => void) | null = null;
 export const setBiomeGuard = (f: () => void) => { guard = f; };
 export const setBiome = (r: Realm) => { biome = BIOME_OF[r]; };
 export const biomeKey = () => { guard?.(); return biome; };
-/** The biome as it stands, without the check — only for a cache reset that runs INSIDE a switch of the map state
- *  (world.ts), where the check would start the switch again. Everything else reads biomeKey(). */
-export const biomeNow = () => biome;
 export const biomeLook = () => { guard?.(); return LOOK[biome]; };
 
 /** Tree pick: conifer threshold and birch threshold for a tile's random v. */
