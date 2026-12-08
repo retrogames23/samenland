@@ -1,5 +1,6 @@
 import { streetHouse, streetFront, streetHouseNeedsFront, type StreetFront } from "./street-layout";
-import { paintedFlame } from "./building-sprites";
+import { paintedFlame, roofLine } from "./building-sprites";
+import { FIRE, blazeSpots, fireLevel, glowSprite, lampSprite, noise1, puffSprite, soft, swing } from "./fire";
 import { weatherAt, wetness, snowiness, stormDark, setWeatherPreview, type WeatherKind } from "./weather";
 import deerWalkUrl from "@/assets/sprites/deer-walk.webp";
 import wayCross from "@/assets/sprites/wayside/cross.webp.asset.json";
@@ -47,26 +48,35 @@ import { houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
 const sunNow = () => sunTimes(clock());
 import { setArtTime, seasonalImage, standIns } from "./season-art";
+import { chunkKey, pickChunk, nextShown } from "./ground-chunks";
+import { flatQ } from "./field-rows";
+import { FLOW_BLOCK, STREAKS, flowBlock, flowBlockIfReady, flowBuild, flowCacheSize, flowPatch, streakAt, zoomKeep } from "./river-flow";
+import { SEA_FAR, coastDist, crescent, isSea, onshore, seaBlock, seaBlockIfReady, seaPrepare, sheenDir, sheenIndex, surfFront, surfOffsetD, swellPhase, waterBuild, waterCacheStats, waterConcept, waterFrameGap, waterQuality, waterQualityLevel, type SeaBlock } from "./water-look";
 import { seasonKey, seasonAt } from "./season";
 import { treeKind } from "./biome";
 import { drawBuildingSprite, drawBuildingNight, hasNightSprite, spriteBox, setSpriteTime, type HouseStyle } from "./building-sprites";
 import { townCharacter } from "./character";
-import { texture, textureAlt, drawNature, texSample, allTexturesReady, natureReady, setNatureTime, boatImage, sheepImage, sheepWalkImage, cartImage, cartBackImage, cartAxisImage, wagonImage, fieldRowImage, oxWalkImage, planksPattern, riderImage, horseImage, stallImage, type Tex } from "./nature-sprites";
-import { townOf, onFireTile, feastRoute, townPosesSmooth, sickHome, isHomeKind, mayorGoal, steeredMayor, remoteMayor, ownMayorSid, type Pose, type Person } from "./people";
+import { texture, textureAlt, drawNature, texSample, allTexturesReady, natureReady, setNatureTime, boatImage, sheepImage, sheepWalkImage, cartImage, cartBackImage, cartAxisImage, wagonImage, fieldRowImage, rowSurface, rowImagesReady, type RowKind, oxWalkImage, planksPattern, riderImage, horseImage, stallImage, type Tex } from "./nature-sprites";
+import { townOf, onFireTile, feastRoute, townPosesSmooth, sickHome, isHomeKind, mayorGoal, steeredMayor, remoteMayor, ownMayorSid, setPaintedSolid, type Pose, type Person } from "./people";
 import { fig, drawLegged, drawRobeWalk, frameShift, drawMantled, walkBob, gaitFrame, LEG_RATIO, type FigureConfig } from "./figure";
-import { folkImage, walkSheet, standSprite, standSheetOf, walkFramesOf, walkScaleOf, mayorWalk, workSheet, WALK_FRAMES, bannerCloth, JOB_WORK, mayorSheet, type FolkSprite } from "./folk-sprites";
+import { RIG_FRAMES, RIG_H, RIG_W, rigFrame, rigScaleFor, rigSlide, stepGait } from "./walk-rig";
+import { WALK8_FRAMES, WALK8_HIP, WALK8_LOOP, WALK8_REST, WALK8_SCALE, walk8Bob, walk8Frame, walk8PairOffset } from "./man-walk8";
+const W8_GAIT = { len: WALK8_LOOP, rest: WALK8_REST };
+/** Legs are sheared only once a figure is this tall on screen (canvas px): below, the in-frame glide is < ~3 px. */
+const WALK8_SHEAR_MIN_PX = 32;
+import { folkImage, walkSheet, standSprite, standPoseOf, walkFramesOf, walkScaleOf, mayorWalk, workSheet, WALK_FRAMES, bannerCloth, JOB_WORK, mayorSheet, type FolkSprite } from "./folk-sprites";
 import { titleOfSeed } from "./economy";
 import { townRank, seatKindForRank } from "./rank";
 import { sacksAt, breadOut, ovenLit, fishingNow, workshopCraft, workshopOpen } from "./crafts";
 import { fieldLook, sheafDays, farmTask, type Look } from "./rotation";
 import { wayTexture } from "./winter-way";
-import { sheavesOn, woodpileLevel, frost, waySnow, strawOn, springWork, laundryOut, dryingSmoke } from "./seasonal-props";
+import { sheavesOn, woodpileLevel, freezing, troughLook, woodpileFits, waySnow, pondIce, strawOn, springWork, laundryOut, dryingSmoke } from "./seasonal-props";
 import { pealPause } from "./time";
 import { isRestDay, bonfireLit, christmasNight, feastOn, FEASTS, type FeastCode } from "./feasts";
 import { oxWalk, martinWalk, herdsmanWalk, type Walk } from "./feast-walkers";
 import { activeRaid, RAID_LEN, tileHits, type TileHit } from "./disasters";
 import { wonders, type WonderKind } from "./wonders";
-import { decorMap, seatTile, type RewardKey } from "./supporter";
+import { decorMap, seatTile, DECOR_GROUND, type RewardKey } from "./supporter";
 import { fountainDone, pickFountainTile } from "./civic-fountain";
 import { dogStep, dogTile, dogSleepsOutside, type DogPose } from "./dog";
 import dogTrotU from "@/assets/sprites/support/dog-trot.webp";
@@ -95,9 +105,14 @@ import heraldU from "@/assets/sprites/court/herald.webp";
 import guardU from "@/assets/sprites/court/guard.webp";
 import gardenerU from "@/assets/sprites/court/gardener.webp";
 import courtGroomU from "@/assets/sprites/court/groom.webp";
+import kneelMU from "@/assets/sprites/court/mayor-kneel.webp";
+import kneelFU from "@/assets/sprites/court/mayor-f-kneel.webp";
+import { accoladeFrame, accoladeClear, PRINCE_SPOT, HORSE_SPOT, type AccoladeFrame } from "./accolade";
 import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
-import { SEAT_KINDS, onGeoChange, hash, vnoise, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, isTwin, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
+import { drawBurntSite } from "./burnt-site";
+import { isCivicKind } from "./world";
+import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, isTwin, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
 
 export const TW = 32, TH = 16;
 export const iso = (x: number, y: number) => [(x - y) * (TW / 2), (x + y) * (TH / 2)] as const;
@@ -112,7 +127,13 @@ type Pt = [number, number];
 
 const INK = "rgba(34,26,18,0.72)";
 /** Base texture of a field tile under the three-field rotation. */
-const LOOK_TEX: Record<Look, Tex> = { green: "crops", ripe: "wheat", stubble: "wheat", ploughed: "fertileAcker", fallow: "grass" };
+/** Ground under a field: the soil shows between the painted rows (drawFieldRows); fallow stays grassland. */
+const LOOK_TEX: Record<Look, Tex> = { green: "fertileAcker", ripe: "fertileAcker", stubble: "fertileAcker", ploughed: "fertileAcker", fallow: "grass" };
+/** Painted row strip per field look (fallow has none) and its standing height in world units. */
+const ROW_OF: Partial<Record<Look, RowKind>> = { green: "green", ripe: "ripe", stubble: "stubble", ploughed: "furrow" };
+/** Strip heights (world units). Row spacing on screen is ~1.33 units, so crop and stubble strips close the stand (their
+ *  own painted ground fills the space to the next row); winter rye and furrows leave the soil showing between them. */
+const ROW_H: Record<RowKind | "winter", number> = { green: 2.4, ripe: 3.0, stubble: 1.5, furrow: 0.85, winter: 1.3 };
 /** Scythe only on ripe grain; gardens and pastures keep their usual work cycle. */
 const farmReaps = (p: { work: [number, number] | null; seed: Seed }, now: number) => { const w = p.work!, st = structureAt(w[0], w[1], soloSeeds(p.seed), now); return st?.kind !== "field" || farmTask(fieldLook(acreOf(w[0], w[1], p.seed).id, now)) === "reap"; };
 const fieldTex = (x: number, y: number, s: Seed, now: number): Tex => LOOK_TEX[fieldLook(acreOf(x, y, s).id, now)];
@@ -197,20 +218,20 @@ function tree(c: C, x: number, y: number, s: number, t: number, v: number, sd: n
 }
 let smokeWind = 0.3;
 /** Soft drifting smoke haze: feathered puffs with no hard edge, fading as they rise. */
-function smoke(c: C, x: number, y: number, t: number, sd: number, big = 1) {
+/** Rising puffs from a cached soft sprite (no gradient per puff and frame); `dark` = soot from a burning roof. */
+function smoke(c: C, x: number, y: number, t: number, sd: number, big = 1, dark = false, density = 0.22) {
+  const sp = puffSprite(dark);
   for (let i = 0; i < 5; i++) {
     const ph = (t / (3600 * big) + hash(sd, 1, 1) + i / 5) % 1;
     const wd = smokeWind;
     const px = x + ph * (2 + 14 * wd) * big + Math.sin(ph * 5 + sd) * 1.2, py = y - ph * (18 - 10 * wd) * big, r = (1.6 + ph * 4.5) * big;
-    const a = 0.22 * Math.sin(Math.PI * Math.min(1, ph * 1.3));
-    const g = c.createRadialGradient(px, py, 0, px, py, r);
-    g.addColorStop(0, `rgba(214,210,202,${a})`); g.addColorStop(1, "rgba(214,210,202,0)");
-    c.fillStyle = g; c.fillRect(px - r, py - r, r * 2, r * 2);
+    soft(c, sp, px, py, r, density * Math.sin(Math.PI * Math.min(1, ph * 1.3)));
   }
 }
 
 /** win: a small window pane (rendered as a warm rectangle), otherwise an open flame/forge. */
-export type Light = { x: number; y: number; r: number; building?: { kind: Kind; variant: number; seed: number; flip?: boolean; style?: HouseStyle | undefined } };
+/** fl: the light's own flicker (fires pass their fireLevel-based value so the light moves with the flame; default candle). */
+export type Light = { x: number; y: number; r: number; fl?: number; building?: { kind: Kind; variant: number; seed: number; flip?: boolean; style?: HouseStyle | undefined } };
 
 /** Local clock hour, cached per second (house lights depend on it). */
 let hrCache = { at: 0, hr: 12 };
@@ -254,6 +275,9 @@ const roofHue = (s: Structure, slate = false) => slate ? [215, 12, 46] : [12 + s
 
 /** Construction site: staked plot with materials → rising walls in a timber scaffold → finished. */
 function drawSite(c: C, s: Structure, cx: number, cy: number, t: number, detail: boolean) {
+  // Gemeindebau (E7): the building progress is shown only by the finished painting rising from the bottom — no
+  // scaffold, no material piles. The staked plot marks the claimed tile while money and material are gathered (p = 0).
+  const civic = isCivicKind(s.kind);
   const p = s.build ?? 1, sd = Math.floor(s.v * 9973);
   const box = spriteBox(s.kind, s.v);
   const w = Math.min(FOOT2.has(s.kind) ? 60 : 30, (box?.w ?? 24) * 0.75), hw = w / 2, hh = w / 4;
@@ -267,6 +291,8 @@ function drawSite(c: C, s: Structure, cx: number, cy: number, t: number, detail:
     c.fillStyle = i % 2 ? "rgba(60,42,24,0.7)" : "rgba(130,100,66,0.6)";
     c.beginPath(); c.ellipse(cx + (a - b) * hw * 0.9, cy + (a + b) * hh * 0.9, 0.9, 0.45, 0, 0, 7); c.fill();
   }
+  // a rebuild after a fire: soot, ash and charred beams under the new walls
+  if (s.burnt) drawBurntSite(c, cx, cy, hw, hh, p, sd, t, detail);
   // foundation trench is cut first, stones follow
   {
     const f = p > 0.15 ? Math.min(1, (p - 0.15) / 0.2) : 0, k = 0.78;
@@ -275,26 +301,27 @@ function drawSite(c: C, s: Structure, cx: number, cy: number, t: number, detail:
     if (f > 0) { c.strokeStyle = `rgba(150,140,125,${f})`; c.lineWidth = 1.6; c.stroke(); c.strokeStyle = `rgba(60,52,44,${0.6 * f})`; c.lineWidth = 0.35; c.stroke(); }
   }
   // walls rise from the ground up
-  if (p > 0.35 && box) {
+  if (civic) { if (p > 0 && box) drawBuildingSprite(c, s.kind, cx, cy, s.v, Math.min(1, p)); }
+  else if (p > 0.35 && box) {
     c.globalAlpha = 0.95;
     drawBuildingSprite(c, s.kind, cx, cy, s.v, Math.min(1, 0.12 + (p - 0.35) / 0.65 * 0.95));
     c.globalAlpha = 1;
   }
   c.restore();
   // material piles: full timber stack and stone blocks delivered at once, used up as the house grows
-  const left = Math.max(0, 1 - p);
+  const left = civic ? 0 : Math.max(0, 1 - p);
   if (left > 0) {
     prop(c, "logs", cx + hw * 0.95, cy + hh * 0.6, 5 + 5 * left);
     prop(c, "blocks", cx - hw * 0.95, cy + hh * 0.55, 4 + 4.5 * left);
   }
   if (!detail) return;
   // timber scaffold around the rising house
-  if (p > 0.25 && p < 0.97) {
+  if (!civic && p > 0.25 && p < 0.97) {
     const im = folkImage("scaffold");
     if (im) { const sw = w * 1.05, sh = (sw * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx - sw / 2, cy + hh * 1.1 - sh, sw, sh); }
   }
-  // stakes and string while the plot is still being marked out
-  if (p < 0.3) {
+  // stakes and string while the plot is still being marked out (a burnt-out plot keeps its old lines: no staking)
+  if (p < 0.3 && !s.burnt) {
     const corners: Pt[] = [[cx, cy - hh], [cx - hw, cy], [cx + hw, cy], [cx, cy + hh]];
     // hemp twine sags softly between the pegs (drawn first, the pegs stand over its knots)
     c.strokeStyle = "rgba(196,178,138,0.85)"; c.lineWidth = 0.5; c.lineCap = "round"; c.beginPath();
@@ -420,20 +447,65 @@ const VENTS: Partial<Record<Kind, { cw: number; smoke: [number, number, number][
   woodcamp: { cw: 480, smoke: [[322, 318, 0.55], [326, 316, 0.4]] },
   lighthouse: { cw: 352, smoke: [[120, 4, 0.7]], fire: [[118, 40, 1.4]] },
 };
-/** Small living flame (forge, oven mouth, fire bowl): warm amber tongues added with light, never pink. */
-function glowFlame(c: C, x: number, y: number, h: number, t: number, sd: number) {
-  const op = c.globalCompositeOperation; c.globalCompositeOperation = "lighter";
-  const fl = 0.8 + 0.12 * Math.sin(t / 120 + sd) + 0.08 * Math.sin(t / 53 + sd * 2);
-  const g = c.createRadialGradient(x, y - h * 0.3, 0, x, y - h * 0.3, h * 1.1);
-  g.addColorStop(0, `rgba(255,170,70,${0.35 * fl})`); g.addColorStop(1, "rgba(255,140,40,0)");
-  c.fillStyle = g; c.fillRect(x - h * 1.1, y - h * 1.4, h * 2.2, h * 2.2);
-  c.globalCompositeOperation = op; paintedFlame(c, x, y, h * 0.9, t, sd, 2);
+/** Small living flame (forge, oven mouth, fire bowl): warm amber tongues added with light, never pink.
+ *  Glow, flame and the returned light flicker share one intensity (fireLevel). */
+function glowFlame(c: C, x: number, y: number, h: number, t: number, sd: number): number {
+  const lvl = fireLevel("hearth", t, sd), op = c.globalCompositeOperation;
+  c.globalCompositeOperation = "lighter";
+  soft(c, glowSprite(), x, y - h * 0.3, h * 1.1, 0.35 * swing(lvl, FIRE.hearth.glow));
+  c.globalCompositeOperation = op; paintedFlame(c, x, y, h * 0.9, t, sd, 2, "hearth");
+  return swing(lvl, FIRE.hearth.light);
 }
+/** Draws on the frame and, after dark, on the light layer too, so flames stay bright above the night grade
+ *  (buildings drawn later erase it there like window light). */
+function withLit(c: C, f: (cc: C) => void) {
+  f(c);
+  if (lit) { lit.c.save(); lit.c.setTransform(c.getTransform()); lit.c.globalCompositeOperation = "source-over"; f(lit.c); lit.c.restore(); }
+}
+/** Open fire on the ground (feast bonfire on its log pile): flames, glow, sparks and smoke, light moving with them. */
 function drawFire(c: C, cx: number, cy: number, t: number, sd: number, L: Light[]) {
+  const lvl = fireLevel("campfire", t, sd);
   smoke(c, cx + 2, cy - 22, t * 2.5, sd, 1.6); smoke(c, cx - 3, cy - 18, t * 2, sd + 7, 1.2);
-  paintedFlame(c, cx, cy - 2, 20, t, sd, 3);
-  for (let i = 0; i < 4; i++) { const ph = (t / 900 + i / 4 + hash(sd, i, 8)) % 1; c.fillStyle = `rgba(255,190,90,${1 - ph})`; c.fillRect(cx + Math.sin(ph * 6 + i) * 6, cy - 16 - ph * 22, 0.6, 0.6); }
-  L.push({ x: cx, y: cy - 10, r: 26 });
+  const op = c.globalCompositeOperation; c.globalCompositeOperation = "lighter";
+  soft(c, glowSprite(), cx, cy - 4, 16, 0.3 * swing(lvl, FIRE.campfire.glow), 9);
+  c.globalCompositeOperation = op;
+  withLit(c, (cc) => paintedFlame(cc, cx, cy - 1, 20, t, sd, 3, "campfire"));
+  for (let i = 0; i < 4; i++) { const ph = (t / 900 + i / 4 + hash(sd, i, 8)) % 1; c.fillStyle = `rgba(255,190,90,${(1 - ph) * (0.5 + 0.5 * lvl)})`; c.fillRect(cx + (noise1(t / 700 + i * 2.7, i) - 0.5) * 12, cy - 16 - ph * 22, 0.6, 0.6); }
+  L.push({ x: cx, y: cy - 10, r: 26, fl: swing(lvl, FIRE.campfire.light) });
+}
+/** A burning house, keyed to its own painting: roof line (fractions of the actual image, mirrored with it), flame
+ *  size from its height. Main tongues are drawn *before* the house with their roots inside the roof, so the painted
+ *  roof hides the root and the fire breaks through it — never perched on the ridge or floating in front of a wall. */
+function blazeGeom(s: Structure, cx: number, cy: number, flip: boolean, style: HouseStyle | undefined, sd: number) {
+  const rl = roofLine(s.kind, cx, cy, s.v, flip, style); if (!rl) return null;
+  const spots = blazeSpots(rl.width, sd), fh = Math.min(28, Math.max(10, rl.height * 0.55));
+  let ridge = rl.at(0.5);
+  for (const u of spots) { const p = rl.at(u); if (p[1] < ridge[1]) ridge = p; }
+  return { rl, spots, fh, ridge };
+}
+/** Before the house sprite: the tongues rising from inside the roof (frame and night light layer). */
+function drawBlazeBehind(c: C, s: Structure, cx: number, cy: number, flip: boolean, style: HouseStyle | undefined, t: number, sd: number) {
+  const g = blazeGeom(s, cx, cy, flip, style, sd); if (!g) return;
+  const root = g.rl.height * 0.13;
+  withLit(c, (cc) => g.spots.forEach((u, i) => { const [px, py] = g.rl.at(u); paintedFlame(cc, px, py + root, (g.fh + root) * (i % 2 ? 0.8 : 1), t, sd + i * 0.37, 2, "blaze"); }));
+}
+/** After the house sprite: glowing windows, a tongue licking on the roof face, glow, soot, sparks and the cast light —
+ *  all driven by the same intensity. Falls back to a ground fire while the painting is still loading. */
+function drawBlaze(c: C, s: Structure, cx: number, cy: number, flip: boolean, style: HouseStyle | undefined, t: number, sd: number, L: Light[]) {
+  const g = blazeGeom(s, cx, cy, flip, style, sd);
+  if (!g) { drawFire(c, cx, cy, t, sd, L); return; }
+  const { rl, spots, fh, ridge } = g, lvl = fireLevel("blaze", t, sd), F = FIRE.blaze;
+  // heat in the walls: the house's own window mask lit from inside, stronger when the fire surges
+  if (hasNightSprite(s.kind)) withLit(c, (cc) => { const op = cc.globalCompositeOperation; cc.globalCompositeOperation = "lighter"; drawBuildingNight(cc, s.kind, cx, cy, s.v, 0.55 + 0.45 * lvl, flip, style); cc.globalCompositeOperation = op; });
+  // one smaller tongue on the roof face, rooted well inside the roof surface
+  const mid = spots[Math.floor(spots.length / 2)]!, [mx, my] = rl.at(mid);
+  withLit(c, (cc) => paintedFlame(cc, mx + rl.width * 0.04, my + rl.height * 0.1, fh * 0.42, t, sd + 2.9, 1, "blaze"));
+  const op = c.globalCompositeOperation; c.globalCompositeOperation = "lighter";
+  soft(c, glowSprite(), cx, rl.top + rl.height * 0.4, rl.width * 0.75, 0.28 * swing(lvl, F.glow), rl.height * 0.6);
+  for (let i = 0; i < 6; i++) { const ph = (t / 1300 + i / 6 + hash(sd, i, 8)) % 1; c.fillStyle = `rgba(255,${200 - ph * 70},90,${(1 - ph) * (0.45 + 0.55 * lvl)})`; c.fillRect(ridge[0] + (noise1(t / 800 + i * 2.3, i) - 0.5) * rl.width * 0.5 + ph * 3, ridge[1] - fh * 0.4 - ph * fh * 1.3, 0.55, 0.55); }
+  c.globalCompositeOperation = op;
+  smoke(c, ridge[0], ridge[1] - fh * 0.75, t * 1.4, sd, Math.max(1.2, rl.height / 18), true, 0.3);
+  L.push({ x: cx, y: rl.top + rl.height * 0.4, r: Math.max(18, rl.width * 1.1), fl: swing(lvl, F.light) });
 }
 const floodMap = new Map<number, TileHit>();
 /** Water depth 0..1 under a world point this frame (flooded tiles only). */
@@ -641,7 +713,7 @@ const houseStyle = (s: Structure): HouseStyle | undefined => { const m = townCha
 function drawStructure(c: C, s: Structure, cx: number, cy: number, x: number, y: number, t: number, L: Light[], front?: StreetFront | null) {
   const behind = s.build === undefined && isHomeKind(s.kind);
   // firewood is stacked against the north wall, so the house in front hides most of it
-  if (behind) { const lv = woodpileLevel(renderNow), im = folkImage("woodpile"); if (im && hash(x, y, 81) < 0.7) {
+  if (behind) { const lv = woodpileLevel(renderNow), im = folkImage("woodpile"); if (im && hash(x, y, 81) < 0.7 && woodpileFits(structureAt(x - 1, y, renderSeeds, renderNow)?.kind)) {
     const w = 9, h = (w * im.naturalHeight) / im.naturalWidth, vis = 0.45 + 0.55 * lv, sx = cx - 7, sy = cy - 4;
     c.drawImage(im, 0, im.naturalHeight * (1 - vis), im.naturalWidth, im.naturalHeight * vis, sx - w / 2, sy - h * vis, w, h * vis); } }
   pFB(s.build !== undefined ? "p2.s.site" : FLAT.has(s.kind) ? "p2.s.flatKind" : "p2.s.building"); drawStructureBase(c, s, cx, cy, x, y, t, L, front); pFE();
@@ -652,7 +724,7 @@ function seasonalTrace(c: C, s: Structure, cx: number, cy: number, x: number, y:
   const sd = x * 1000 + y, now = renderNow, k = s.kind;
   if (k === "field") { const n = sheafDays(acreOf(x, y, s.seed).id, now) ? sheavesOn(sd, now) || 1 : 0; for (let i = 0; i < n; i++) prop(c, "sheaf", cx + (hash(x, y, 90 + i) - 0.5) * 12, cy + (hash(x, y, 95 + i) - 0.5) * 5, 3.2); return; }
   if (k === "garden" && springWork(now) && hash(x, y, 82) < 0.5) { prop(c, "wattle", cx + 5, cy + 3, 8); return; }
-  if (k === "well" && frost(now)) { prop(c, "iceTrough", cx + 6, cy + 3, 5); return; }
+  if (k === "well") { const look = troughLook(now); prop(c, look === "snow" ? "iceTrough" : look === "ice" ? "troughIce" : "troughWater", cx + 6, cy + 3, 5); return; }
   if (isHomeKind(k)) {
     if (laundryOut(sd, now) && hash(x, y, 84) < 0.5) prop(c, "laundry", cx + 8, cy + 4, 8);
     if (strawOn(now) && hash(x, y, 85) < 0.18) prop(c, "strawWrap", cx - 9, cy + 5, 3.4);
@@ -728,15 +800,18 @@ function drawStructureBase(c: C, s: Structure, cx: number, cy: number, x: number
   // plinthless thatched hut: soft contact shadow along the foundation, cast down-right (light from upper left)
   if (s.kind === "hut" && !s.flood) { c.fillStyle = "rgba(30,22,12,0.22)"; c.beginPath(); c.ellipse(cx + 0.8, cy + 3.4, 9.6, 3.2, 0, 0, 7); c.fill(); c.fillStyle = "rgba(30,22,12,0.12)"; c.beginPath(); c.ellipse(cx + 2, cy + 4.2, 11, 3.8, 0, 0, 7); c.fill(); }
   if (s.flood && !FLAT.has(s.kind)) drawReflection(c, s, cx, cy, t, flip, style);
+  if (s.fire) drawBlazeBehind(c, s, cx, cy, flip, style, t, sd);
   if (drawBuildingSprite(c, s.kind, cx, cy, s.v, 1, flip, style)) {
+    // Gemeindebau: the next stage rises on the standing complex — same canvas and anchor, revealed from the bottom (E7)
+    if (s.next) drawBuildingSprite(c, s.next.kind, cx, cy, s.v, s.next.p, flip, style);
     // window light lives on its own layer: every building drawn later (in front) erases the lights behind it
     if (lit) { lit.c.setTransform(c.getTransform()); lit.c.globalCompositeOperation = "destination-out"; drawBuildingSprite(lit.c, s.kind, cx, cy, s.v, 1, flip, style); }
     if (s.kind === "campfire") {
-      L.push({x:cx,y:cy-3,r:7}); smoke(c,cx,cy-6,t,sd,0.25);
+      L.push({ x: cx, y: cy - 3, r: 7, fl: swing(fireLevel("campfire", t, x * 7 + y * 13), FIRE.campfire.light) }); smoke(c, cx, cy - 6, t, sd, 0.25);
     }
     // plain thatched hut: hearth smoke rises animated from the roof hole (no chimney, painted smoke removed)
     if (s.kind === "hut" && !style && !s.fire) smoke(c, cx + (flip ? 0.33 : -0.33), cy - 4.6, t, sd, 0.35);
-    if (s.fire) drawFire(c, cx, cy, t, sd, L);
+    if (s.fire) drawBlaze(c, s, cx, cy, flip, style, t, sd, L);
     if (hasNightSprite(s.kind) && (houseLit(s.kind, sd, localHour(), sunNow().rise, sunNow().set) || (stormDark(renderNow) > 0.4 && STORM_LIT.has(s.kind) && localHour() >= 7 && localHour() < 20) || (isHomeKind(s.kind) && (sickLit(x, y) || christmasNight(renderNow))))) {
       if (lit) { lit.c.globalCompositeOperation = "source-over"; drawBuildingNight(lit.c, s.kind, cx, cy, s.v, candleFlicker(t, sd) * lampStrength(s.kind), flip, style); }
     }
@@ -756,7 +831,7 @@ function drawStructureBase(c: C, s: Structure, cx: number, cy: number, x: number
       if (b) {
         const k = b.w / vents.cw, at = (u: number, v: number): [number, number] => [cx + (flip ? -1 : 1) * (u * k - b.w / 2), cy + b.base - b.h + v * k];
         for (const [u, v, big] of vents.smoke) { const [px, py] = at(u, v); smoke(c, px, py, t, sd + u, big); }
-        for (const [u, v, h] of vents.fire ?? []) { const [px, py] = at(u, v); glowFlame(c, px, py, h * k * 40, t, sd + u); L.push({ x: px, y: py - 1, r: 8 }); }
+        for (const [u, v, h] of vents.fire ?? []) { const [px, py] = at(u, v), fl = glowFlame(c, px, py, h * k * 40, t, sd + u); L.push({ x: px, y: py - 1, r: 8, fl }); }
       }
     } else if (s.kind === "steamworks" || s.kind === "inn") smoke(c, cx + 4, cy - 18, t, sd, 0.6);
     return;
@@ -1362,6 +1437,16 @@ function insignia(c: C, q: Pose, hgt: number) {
       if (cloth) { const ch2 = h * 0.38, cw = (ch2 * cloth.width) / cloth.height; c.drawImage(cloth, hgt * 0.32, -h * 0.95, cw, ch2); } }
   }
 }
+/** The ordinary villager ("man") walks on the painted 8-frame sheet (man-walk8, man-walk8.ts). The P6d skeletal cycle
+ *  (walk-rig.ts) stays available for comparison: ?rig=1 or window.__setRig(true). Display only. */
+let manRigOn = (() => { try { return /[?&]rig=1/.test(location.search); } catch { return false; } })();
+if (typeof window !== "undefined") (window as unknown as { __setRig?: (on: boolean) => void }).__setRig = (on) => { manRigOn = on; };
+/** Source px (of the 240 px sheet) a figure of height hgt covers on screen per unit of path phase in tile direction d:
+ *  phase = distance / STRIDE with 0.34 tiles per 2π (people.ts); a tile step spans 16 px across and 8 px down. */
+function rigPxPerPhase(d: readonly [number, number], hgt: number) {
+  const l = Math.hypot(d[0], d[1]) || 1, scr = Math.hypot(16 * (d[0] - d[1]), 8 * (d[0] + d[1])) / l;
+  return (0.34 / 6.2832) * scr * (RIG_H / hgt);
+}
 /** World matrix of the main canvas while villagers are drawn: lets drawFolk place sprites without save()/getTransform(). */
 let folkCtx: C | null = null, folkM: DOMMatrix | null = null, folkFrame = -1;
 function drawFolk(c: C, X: number, Y: number, q: Pose, t: number): Pt | null {
@@ -1371,7 +1456,14 @@ function drawFolk(c: C, X: number, Y: number, q: Pose, t: number): Pt | null {
   const w = (hgt * im.naturalWidth) / im.naturalHeight;
   const face = screenFacing(q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2), ph = q.phase + hash(q.p.id, 77, 5) * 6.2832;
   const painted = q.walking && (!!walkSheet(k) || legsFor(q));
-  const bob = q.walking ? Math.abs(Math.sin(ph)) * 0.07 : 0;
+  // the reference walker carries its own pelvis bob in the cycle; the whole-sprite bob is for painted sheets
+  const refMan = k === "man" && !q.working && q.p.job !== "mayor";
+  const rigged = refMan && manRigOn ? folkImage("manRig") : null;
+  // painted 8-frame walk: the frame follows the distance walked on screen (one loop = the painted stride), and a stop
+  // closes the step on the spot to a passing frame before the standing picture takes over
+  const w8 = refMan && !rigged ? walkSheet(k) : null;
+  const g8 = w8 ? stepGait(-1 - q.p.id, q.phase, q.walking, rigPxPerPhase(q.dir, hgt), t, 0, W8_GAIT) : null;
+  const bob = g8 ? (g8.ai > 0 ? walk8Bob(g8.u) * 0.07 : 0) : q.walking && !rigged ? Math.abs(Math.sin(ph)) * 0.07 : 0;
   // working: asymmetric tool rhythm — slow wind-up, quick stroke, short rest (not a pendulum)
   const skirt = q.walking && !painted && SKIRTS.has(k);
   let tilt = 0;
@@ -1386,7 +1478,7 @@ function drawFolk(c: C, X: number, Y: number, q: Pose, t: number): Pt | null {
   c.setTransform(B.a * fs, B.b * fs, B.a * fs * lean + B.c, B.b * fs * lean + B.d, B.a * X + B.c * (Y - bob) + B.e, B.b * X + B.d * (Y - bob) + B.f);
   if (!c.imageSmoothingEnabled) c.imageSmoothingEnabled = true;
   // frost and snow: a faint breath puff rises before the face every few seconds
-  if (snowiness(renderNow) > 0.15 || (frost(renderNow) && !q.walking)) {
+  if (snowiness(renderNow) > 0.15 || (freezing(renderNow) && !q.walking)) {
     const u = ((t / 1000 + hash(q.p.id, 79, 5) * 4) % 4) / 4;
     if (u < 0.45) { const k = u / 0.45; c.fillStyle = `rgba(240,244,250,${0.35 * (1 - k)})`; c.beginPath(); c.ellipse(hgt * 0.16 + k * 0.9, -hgt * 0.86 - k * 0.8, 0.35 + k * 0.5, 0.25 + k * 0.35, 0, 0, 7); c.fill(); }
   }
@@ -1437,7 +1529,37 @@ function drawFolk(c: C, X: number, Y: number, q: Pose, t: number): Pt | null {
     c.setTransform(B);
     return [X, Y - hgt - bob];
   }
-  const sheet = q.walking ? walkSheet(k) : null;
+  if (rigged) {
+    // skeletal reference cycle: the stride follows the distance the figure moves on screen, so the planted foot
+    // stays put; standing is the same rig at zero stride (same body), and starting/stopping steps through shorter strides
+    const g = stepGait(q.p.id, q.phase, q.walking, rigPxPerPhase(q.dir, hgt), t, hash(q.p.id, 77, 5));
+    const px = hgt * Math.hypot(B.c, B.d); // drawn height in canvas px: close-ups get the full-resolution cells
+    const uf = g.u * RIG_FRAMES, fi = Math.floor(uf) % RIG_FRAMES, fr = rigFrame(rigged, g.ai, fi, rigScaleFor(px), t);
+    if (fr) {
+      if (!q.walking) { // standing: slow breathing, as for every other figure
+        const id = q.p.id, br = Math.sin(t / (1900 + hash(id, 41, 3) * 900) + id);
+        c.transform(1 - br * 0.004, 0, 0, 1 + br * 0.012, 0, 0);
+      }
+      const rw = (hgt * RIG_W) / RIG_H, slide = (rigSlide(g.ai, uf - Math.floor(uf)) * hgt) / RIG_H;
+      c.drawImage(fr, -rw / 2 + slide, -hgt, rw, hgt);
+      insignia(c, q, hgt); c.setTransform(B);
+      return [X, Y - hgt];
+    }
+  }
+  if (w8 && g8 && g8.ai > 0) {
+    const fw = w8.naturalWidth / WALK8_FRAMES, sh = hgt * walkScaleOf(k) * WALK8_SCALE, wf = walk8Frame(g8.u);
+    // the planted boot would glide with the body: the legs (below the hip) are sheared back by the ground the figure
+    // covers while one stance pair shows (two frames), so the sole stays put while the upper body moves on undisturbed
+    // (small on screen the glide stays under a few px and the split draw would only cost: one plain frame there)
+    const ww = (sh * fw) / w8.naturalHeight, big = hgt * Math.hypot(B.c, B.d) >= WALK8_SHEAR_MIN_PX;
+    const pair = walk8PairOffset(-1 - q.p.id, g8.u, q.walking, q.dir) * (hgt / 240); // kept current at every size
+    const off = big ? pair : 0;
+    if (off) drawSheetSheared(c, w8, wf.f, fw, ww, sh, off, WALK8_HIP);
+    else drawSheetFrame(c, w8, wf.f, fw, ww, sh, 0);
+    insignia(c, q, hgt); c.setTransform(B);
+    return [X, Y - hgt - bob];
+  }
+  const sheet = q.walking && !w8 ? walkSheet(k) : null;
   const legs = q.walking && !sheet && legsFor(q) ? legsImg(HIPS[k] ?? DEFAULT_FIG) : null;
   const frameOf = (fw: number) => { void fw; return gaitFrame(ph); };
   if (sheet) {
@@ -1461,11 +1583,11 @@ function drawFolk(c: C, X: number, Y: number, q: Pose, t: number): Pt | null {
     c.transform(sx, 0, lean, sy, 0, 0);
     // real standing pose: both boots planted side by side under the trade torso (no frozen mid-stride)
     // whole-body figures stand in the passing frame of their own walk sheet (feet together, same body as walking)
-    const ss = !q.working ? standSheetOf(k) : null, ws4 = ss ? folkImage(ss[0]) : null;
+    const ss = standPoseOf(k, q.working), ws4 = ss ? folkImage(ss[0]) : null;
     const stand = !ws4 && !q.working && k !== "watchman" && legsFor(q) ? folkImage("legsStand") : null;
     const st = ws4 ? standSprite(k) : null;
     if (st) { const sh = hgt * walkScaleOf(k) * 0.985, sw = (sh * st.naturalWidth) / st.naturalHeight; c.drawImage(st, -sw / 2, -sh, sw, sh); }
-    else if (ws4 && ss) { const sfw = ws4.naturalWidth / ss[1], sh = hgt * walkScaleOf(k); drawSheetFrame(c, ws4, ss[2], sfw, (sh * sfw) / ws4.naturalHeight, sh, 0); }
+    else if (ws4 && ss) { const sfw = ws4.naturalWidth / ss[1], sh = hgt * walkScaleOf(k) * (ss[0] === "manStand8" ? WALK8_SCALE : 1); drawSheetFrame(c, ws4, ss[2], sfw, (sh * sfw) / ws4.naturalHeight, sh, 0); }
     else if (stand) drawLegged(c, im, 0, im.naturalWidth, im.naturalHeight, stand, 0, w, hgt, HIPS[k] ?? DEFAULT_FIG);
     else c.drawImage(im, -w / 2, -hgt, w, hgt);
   }
@@ -1757,6 +1879,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
     const y0 = Math.max(0, Math.min(...cs.map((p) => p[1])) - 2), y1 = Math.min(MAP - 1, Math.max(...cs.map((p) => p[1])) + 8);
     c.drawImage(overviewMap(), -(MAP * TW) / 2, 0, MAP * TW, MAP * TH); // under not-yet-baked chunks
     drawGroundChunks(c, x0, x1, y0, y1, z, cam.x - w / 2 / z, cam.x + w / 2 / z, cam.y - h / 2 / z, cam.y + h / 2 / z, true);
+    drawWater(c, x0, x1, y0, y1, z, performance.now(), cam.x - w / 2 / z, cam.x + w / 2 / z, cam.y - h / 2 / z, cam.y + h / 2 / z);
   } else c.drawImage(overviewMap(), -(MAP * TW) / 2, 0, MAP * TW, MAP * TH);
   const px = 1 / z;
   const maxEntries = overviewCapacity(seeds.length);
@@ -1790,7 +1913,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
         if (st.kind === "field") { g.fillStyle = texture(g, fieldTex(x, y, st.seed, now)) ?? "#c9b46a"; diamond(g, cx, cy, step); g.fill(); }
         else if (PATHLIKE.has(st.kind) || st.kind === "square") { g.fillStyle = texture(g, st.kind === "street" || st.kind === "square" ? "cobble" : "dirt") ?? "#bfa47a"; diamond(g, cx, cy, step * 0.8); g.fill(); }
         else if (st.build !== undefined) drawSite(g, st, cx, cy, 0, false);
-        else if (!FLAT.has(st.kind)) drawBuildingSprite(g, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v);
+        else if (!FLAT.has(st.kind)) { drawBuildingSprite(g, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v); if (st.next) drawBuildingSprite(g, st.next.kind, cx, cy, st.v, st.next.p); }
       }
     };
     if (!drawOverviewTown(c, s, Ri, step, z, ix, iy, now, maxEntries, paint)) paint(c);
@@ -1838,6 +1961,31 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
     const q = sd ? townPosesSmooth(sd, seeds, now).find((p) => p.p.role === "mayor") : null;
     if (q) drawMayorDiamond(c, q, cam, z, w, h, dpr, performance.now());
   }
+  // the wayside encounter waiting by the stroll: on the whole map its figure is not painted, but the speech bubble marks
+  // the place and reports it for tapping, as in the close view
+  lastWayside.length = 0;
+  if (waysideNow) { const [wx, wy] = iso(waysideNow.x, waysideNow.y); lastWayside.push({ x: wx, y: wy }); drawWayMark(c, wx, wy, cam, z, w, h, dpr, performance.now()); }
+}
+/**
+ * Screen-space mark over a waiting wayside encounter: a small parchment speech bubble with three dots, bobbing gently.
+ * Its size never scales with zoom, so the figure is found from far away; `wx`, `wy` are the figure's feet in world px.
+ */
+export const WAY_MARK = { w: 22, h: 15, lift: 8.5 } as const;
+function drawWayMark(c: C, wx: number, wy: number, cam: Camera, z: number, w: number, h: number, dpr: number, t: number) {
+  const sx = (wx - cam.x) * z + w / 2, sy = (wy - WAY_MARK.lift - cam.y) * z + h / 2 - 8 * dpr + Math.sin(t / 420) * 1.5 * dpr;
+  if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) return;
+  const bw = WAY_MARK.w * dpr, bh = WAY_MARK.h * dpr, r = 5 * dpr, x0 = sx - bw / 2, y0 = sy - bh;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.95; c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(x0 + r, y0); c.lineTo(x0 + bw - r, y0); c.quadraticCurveTo(x0 + bw, y0, x0 + bw, y0 + r);
+  c.lineTo(x0 + bw, y0 + bh - r); c.quadraticCurveTo(x0 + bw, y0 + bh, x0 + bw - r, y0 + bh);
+  c.lineTo(sx + 4 * dpr, y0 + bh); c.lineTo(sx, y0 + bh + 5 * dpr); c.lineTo(sx - 4 * dpr, y0 + bh);
+  c.lineTo(x0 + r, y0 + bh); c.quadraticCurveTo(x0, y0 + bh, x0, y0 + bh - r);
+  c.lineTo(x0, y0 + r); c.quadraticCurveTo(x0, y0, x0 + r, y0); c.closePath();
+  c.fillStyle = "#f6eedc"; c.fill(); c.lineWidth = 1.5 * dpr; c.strokeStyle = "rgba(60,40,18,0.85)"; c.stroke();
+  c.fillStyle = "rgba(60,40,18,0.9)";
+  for (const k of [-1, 0, 1]) { c.beginPath(); c.arc(sx + k * 5 * dpr, y0 + bh / 2, 1.5 * dpr, 0, 7); c.fill(); }
+  c.restore();
 }
 /** Screen-space golden diamond over the own mayor's actual position; size never scales with zoom. */
 function drawMayorDiamond(c: C, q: Pose, cam: Camera, z: number, w: number, h: number, dpr: number, t: number) {
@@ -2190,6 +2338,7 @@ function drawGround(c: C, x0: number, x1: number, y0: number, y1: number, t: num
     for (const [cx, cy] of G.deep) { c.moveTo(cx + TW * 0.8, cy); c.ellipse(cx, cy, TW * 0.8, TH * 0.8, 0, 0, 7); }
     c.fill();
   }
+  if (waterConcept() !== "main") waterBase(c, G.water, G.shore, x0, x1, y0, y1);
   // ---- pass 1: land as stacked layers (sand < fields < meadow < grass < hill < forest < rock).
   for (let L = 1; L <= 7; L++) {
     if (L === 6 && G.forestX) { c.fillStyle = texture(c, "forest") ?? "#7a8a50"; c.fill(G.forestX); }
@@ -2237,6 +2386,7 @@ function drawGround(c: C, x0: number, x1: number, y0: number, y1: number, t: num
 // ---- mid-zoom ground cache: static terrain (+ forests, crags) baked per 32x32-tile chunk ----
 const CH = 16, PAD_TOP = 40; // 16 tiles: one bake costs a quarter of the old 32-tile chunk, so panning never stalls on a big raster
 const chunkCache = new Map<string, HTMLCanvasElement>();
+const CHUNK_CAP = 200; // baked ground chunks kept (LRU); a season swap holds old + new of the view only while both fit
 // Tiles a town could ever cover: their trees/rocks are drawn live (and cleared by buildings);
 // everywhere else they are baked into ground chunks — same placement either way, so zoom never changes the scene.
 let maskKey = "", mask: { x: number; y: number; r2: number }[] = [];
@@ -2349,7 +2499,7 @@ function acrePath(c: C, cx: number, cy: number, hx: number, hy: number, outer: b
   c.closePath();
   return q;
 }
-type AgriSpec = { kind: "field" | "garden" | "pasture"; ripe: boolean; look?: Look | undefined; along: boolean; outer: boolean[]; winter: boolean; hx: number; hy: number; k2: number };
+type AgriSpec = { kind: "field" | "garden" | "pasture"; ripe: boolean; look?: Look | undefined; along: boolean; outer: boolean[]; winter: boolean; hx: number; hy: number; k2: number; strips?: boolean };
 /** Furrows, plants, wattle, bean poles, tufts and troughs — everything except the textured base fill. */
 let gCabbage: HTMLImageElement | null = null, gLeek: HTMLImageElement | null = null, gBeans: HTMLImageElement | null = null;
 let pastureClover: HTMLImageElement | null = null, pastureTussock: HTMLImageElement | null = null;
@@ -2388,7 +2538,7 @@ function agriDetail(c: C, cx: number, cy: number, a: AgriSpec) {
       c.strokeStyle = "rgba(92,62,36,0.55)"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.stroke();
       c.strokeStyle = "rgba(168,128,84,0.35)"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(a0[0] - 0.2, a0[1] - 0.7); c.lineTo(a1[0] - 0.2, a1[1] - 0.7); c.stroke();
     }
-  } else {
+  } else if (!a.strips) {
     for (let k = -2; k <= 2; k++) {
       const f = k / 4, [a0, a1] = along ? [pp(-0.6, f), pp(0.6, f)] : [pp(f, -0.6), pp(f, 0.6)];
       c.strokeStyle = "rgba(35,24,12,0.38)"; c.lineWidth = 1.3; c.beginPath(); c.moveTo(a0[0], a0[1] + 0.9); c.lineTo(a1[0], a1[1] + 0.9); c.stroke();
@@ -2426,6 +2576,8 @@ function agriDetail(c: C, cx: number, cy: number, a: AgriSpec) {
       for (let n = 0; n < 7; n++) { const [px, py] = pp((hash(x, y, 810 + n) - 0.5) * 0.9, (hash(x, y, 820 + n) - 0.5) * 0.9); for (let b = -1; b <= 1; b++) { c.moveTo(px + b * 0.3, py); c.lineTo(px + b * 0.45, py - 0.7); } }
       c.stroke();
       c.fillStyle = "rgba(230,215,120,0.85)"; for (let n = 0; n < 4; n++) { const [px, py] = pp((hash(x, y, 830 + n) - 0.5) * 0.9, (hash(x, y, 840 + n) - 0.5) * 0.9); c.beginPath(); c.arc(px, py - 0.8, 0.35, 0, 7); c.fill(); }
+    } else if (a.strips) {
+      // stubble, furrows and standing crop are continuous painted rows (drawFieldRows), only the balk is added here
     } else if (a.look === "stubble") {
       // reaped rows: pale straw stubble with a dark foot, plus a few loose straw wisps
       for (let k = -3; k <= 3; k++) for (let m = -6; m <= 6; m++) {
@@ -2450,7 +2602,7 @@ function agriDetail(c: C, cx: number, cy: number, a: AgriSpec) {
         c.fillStyle = "rgba(150,110,70,0.6)"; c.beginPath(); c.ellipse(px - 0.1, py - 0.1, r * 0.7, r * 0.32, 0, 0, 7); c.fill();
       }
     }
-    if (row && !a.winter && grows) {
+    if (row && !a.winter && grows && !a.strips) {
       const w = ripe ? 3.4 : 3.1, hgt = (w * row.height) / row.width, flipRow = !along;
       for (let k = -3; k <= 3; k++) for (let m = -5; m <= 5; m += 2) {
         const f = k / 6, gg = m * 0.085 + (hash(x * 5 + k, y * 3 + m, 640) - 0.5) * 0.05;
@@ -2480,7 +2632,7 @@ function agriSprite(a: AgriSpec, key: string): HTMLCanvasElement | null {
   let cv = agriSprites.get(key);
   if (cv) return cv;
   // plant art not loaded yet: draw nothing cached (the fill is still shown) and retry next frame
-  if (a.kind !== "pasture" && !a.winter && !fieldRowImage(a.kind === "field" && a.ripe)) { agriMiss = true; return null; }
+  if (a.kind !== "pasture" && !a.winter && !a.strips && !fieldRowImage(a.kind === "field" && a.ripe)) { agriMiss = true; return null; }
   if (a.kind === "garden" && !a.winter && !(gCabbage && gLeek && gBeans)) { agriMiss = true; return null; }
   if (a.kind === "pasture" && !(pastureClover && pastureTussock)) { agriMiss = true; return null; }
   cv = document.createElement("canvas"); cv.width = AGRI_W * AGRI_S; cv.height = AGRI_H * AGRI_S;
@@ -2489,6 +2641,15 @@ function agriSprite(a: AgriSpec, key: string): HTMLCanvasElement | null {
   agriSprites.set(key, cv);
   while (agriSprites.size > 500) agriSprites.delete(agriSprites.keys().next().value!);
   return cv;
+}
+/** Grain around 1500 is broadcast-sown on ridged strips (Wölbäcker), never drilled: the rows overlap into a closed
+ *  stand, and every third one lies a little lower and darker — the furrow between two ridges. */
+const RIDGE_SHADE = "rgba(42,30,12,0.16)";
+/** Crop rows over one acre tile: a single world-anchored fill with the pre-composed surface (nature-sprites
+ *  rowSurface) — rows run on unbroken across the whole acre, cost like the old base fill plus sprite. */
+function drawFieldRows(c: C, cx: number, cy: number, hx: number, hy: number, outer: boolean[], along: boolean, kind: RowKind, height: number) {
+  const p = rowSurface(c, kind, along, height, RIDGE_SHADE); if (!p) { agriMiss = true; return; }
+  acrePath(c, cx, cy, hx, hy, outer); c.fillStyle = p; c.fill();
 }
 /** One farmland tile: a textured base fill (few ops) plus one cached detail sprite. */
 function drawAgri(c: C, x: number, y: number, cx: number, cy: number, st: Structure, seeds: Seed[], now: number) {
@@ -2512,8 +2673,10 @@ function drawAgri(c: C, x: number, y: number, cx: number, cy: number, st: Struct
       c.fillStyle = texture(c, "fertileGarten") ?? hsl(25, 35, 30); c.fill();
       c.globalAlpha = 0.5; c.fillStyle = texture(c, "dirt") ?? hsl(30, 35, 55); c.fill(); c.globalAlpha = 1;
     } else { c.fillStyle = texture(c, LOOK_TEX[look!]) ?? hsl(ripe ? 44 : 80, 50, 60); c.fill(); if (look === "stubble") { c.globalAlpha = 0.35; c.fillStyle = texture(c, "dirt") ?? hsl(30, 35, 55); c.fill(); c.globalAlpha = 1; } }
-    a = { kind: st.kind as "field" | "garden", ripe, look, along: ac.along, outer, winter, hx, hy, k2: 0 };
-    key = `${st.kind[0]}${look ?? ""}${+ac.along}${outer.map((o) => +o).join("")}${+winter}|${v}`;
+    const rows = st.kind === "field" && look ? ROW_OF[look] : undefined;
+    if (rows) drawFieldRows(c, cx, cy, hx, hy, outer, ac.along, rows, look === "green" && winter ? ROW_H.winter : ROW_H[rows]);
+    a = { kind: st.kind as "field" | "garden", ripe, look, along: ac.along, outer, winter, hx, hy, k2: 0, strips: !!rows };
+    key = `${st.kind[0]}${look ?? ""}${+ac.along}${outer.map((o) => +o).join("")}${+winter}${rows ? "s" : ""}|${v}`;
   }
   const sp = agriSprite(a, key + seasonKey(now));
   if (sp) c.drawImage(sp, cx - AGRI_W / 2, cy - AGRI_UP, AGRI_W, AGRI_H);
@@ -2527,8 +2690,11 @@ function roofInFront(x: number, y: number, seeds: Seed[], now: number): boolean 
   return false;
 }
 /** Wild trees, bushes, crags and ore rocks of one tile — the single source for every zoom level. */
+/** No wild nature (trees, crags, boulders) on this tile: estate lawns, and dug carp ponds, which have no structure
+ *  of their own (sparePlanted reports null) and so used to get the tile's wild tree drawn into the water. */
+export const natureBlocked = (x: number, y: number, ponds: ReadonlySet<number>) => inCourt(x, y) || ponds.has(y * MAP + x);
 function natureAt(g: C, x: number, y: number, cx: number, cy: number, t: number, free: boolean, turf = true, px = 0) {
-  if (inCourt(x, y)) return; // the estate keeps open lawns
+  if (natureBlocked(x, y, pondsNow)) return;
   const tr = terrain(x, y);
   // lone boulders only; ore/bog-iron deposits stay invisible (they have no in-game use, loose heaps looked wrong)
   if ((tr === "hill" || tr === "mountain") && resourceAt(x, y) === "stone") {
@@ -2590,7 +2756,7 @@ function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCa
   (cv as HTMLCanvasElement & { ox?: number; oy?: number }).oy = top;
   if (missing) return cv; // not cached: re-bake once images have loaded
   chunkCache.set(key, cv);
-  while (chunkCache.size > 200) { chunkCache.delete(chunkCache.keys().next().value!); pEvict("ground"); }
+  while (chunkCache.size > CHUNK_CAP) { chunkCache.delete(chunkCache.keys().next().value!); pEvict("ground"); }
   return cv;
 }
 
@@ -2646,34 +2812,517 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
     outDone.add(iy * 4096 + ix);
   }
 }
+type BakedChunk = HTMLCanvasElement & { ox: number; oy: number };
+// ---- river current: a live overlay on the baked water (river-flow.ts), the only moving part of the river surface ----
+const FLOW_A = [0.08, 0.15, 0.22, 0.3, 0.38], FLOW_GLINT = [0.2, 0.36, 0.52];
+const crestBuckets: number[][] = FLOW_A.map(() => []), troughBuckets: number[][] = FLOW_A.map(() => []), glintBuckets: number[][] = FLOW_GLINT.map(() => []);
+/** Small wave crests lie across the current and drift downstream along each reach, fading in and out (no popping, no
+ *  fixed beat); a darker trough rides just upstream of each crest; light bands travel with the water; sun glints wink
+ *  on the surface. Density thins smoothly with zoom, so the current stays readable from afar at little cost.
+ *  Batched into a few strokes per frame; nothing is allocated per tile. */
+function drawRiverFlow(c: C, x0: number, x1: number, y0: number, y1: number, z: number, t: number, vx0: number, vx1: number, vy0: number, vy1: number) {
+  const keep = Math.min(1, Math.max(0.22, z / 1.1)), glints = z > 0.8;
+  const lw = Math.min(3.2, Math.max(0.22, 1.25 / z)), half = Math.min(0.75, Math.max(0.2, 0.16 + 0.22 / Math.sqrt(z)));
+  for (const b of crestBuckets) b.length = 0; for (const b of troughBuckets) b.length = 0; for (const b of glintBuckets) b.length = 0;
+  const bx0 = Math.floor(Math.max(0, x0) / FLOW_BLOCK), bx1 = Math.floor(Math.min(MAP - 1, x1) / FLOW_BLOCK);
+  const by0 = Math.floor(Math.max(0, y0) / FLOW_BLOCK), by1 = Math.floor(Math.min(MAP - 1, y1) / FLOW_BLOCK);
+  let n = 0;
+  for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+    if (groundHoles.has(by * 4096 + bx)) continue; // water not painted yet under this block
+    const B = flowBlock(bx, by); if (!B) continue;
+    const X0 = bx * FLOW_BLOCK, Y0 = by * FLOW_BLOCK, X1 = X0 + FLOW_BLOCK, Y1 = Y0 + FLOW_BLOCK;
+    if (iso(X1, Y0)[0] + TW < vx0 || iso(X0, Y1)[0] - TW > vx1 || iso(X1, Y1)[1] + TH < vy0 || iso(X0, Y0)[1] - TH > vy1) continue;
+    for (let i = 0; i < B.n; i++) {
+      const x = B.x[i]!, y = B.y[i]!, fl: [number, number] = [B.fx[i]!, B.fy[i]!], sp = B.sp[i]!, room = B.room[i]!;
+      const patch = flowPatch(x, y, t, fl, sp);
+      // screen vectors per tile: along the current (f) and across it (q)
+      const fx = (fl[0] - fl[1]) * TW / 2, fy = (fl[0] + fl[1]) * TH / 2, qx = (-fl[1] - fl[0]) * TW / 2, qy = (-fl[1] + fl[0]) * TH / 2;
+      for (let j = 0; j < STREAKS; j++) {
+        const kz = zoomKeep(x, y, j, keep); if (kz <= 0 || room < 0.2) continue;
+        const st = streakAt(x, y, j, t, sp, fl, room), a = st.a * kz * (0.2 + 1.1 * patch);
+        if (a < 0.08) continue;
+        const bi = Math.min(FLOW_A.length - 1, Math.floor(a * 4.2)), [px, py] = iso(st.px, st.py), bow = 0.12;
+        const h = Math.min(half * (0.7 + 0.6 * hash(x, y, 1010 + j)), room * 0.6);
+        crestBuckets[bi]!.push(px - qx * h, py - qy * h, px + fx * bow, py + fy * bow, px + qx * h, py + qy * h); n++;
+        const ux = px - fx * 0.07, uy = py - fy * 0.07;
+        troughBuckets[bi]!.push(ux - qx * h * 0.9, uy - qy * h * 0.9, ux + fx * bow, uy + fy * bow, ux + qx * h * 0.9, uy + qy * h * 0.9);
+      }
+      if (glints && hash(x, y, 1020) < 0.3) {
+        const g = streakAt(x, y, 7, t * 0.55, sp, fl), tw = vnoise(t / 650 + x * 0.37, y * 0.41, 1021), a = g.a * g.a * Math.max(0, tw * 1.6 - 0.6) * keep;
+        if (a > 0.05) { const [px, py] = iso(g.px, g.py); glintBuckets[Math.min(2, Math.floor(a * 3))]!.push(px, py); }
+      }
+    }
+  }
+  if (!n) return;
+  c.save(); c.lineCap = "round";
+  const curves = (b: number[]) => { c.beginPath(); for (let k = 0; k < b.length; k += 6) { c.moveTo(b[k]!, b[k + 1]!); c.quadraticCurveTo(b[k + 2]!, b[k + 3]!, b[k + 4]!, b[k + 5]!); } c.stroke(); };
+  c.lineWidth = lw * 1.6;
+  troughBuckets.forEach((b, i) => { if (!b.length) return; c.strokeStyle = `rgba(12,36,46,${(FLOW_A[i]! * 0.5).toFixed(3)})`; curves(b); });
+  // foam ridge: a soft wide body, then a brighter narrow core
+  c.lineWidth = lw * 2.2;
+  crestBuckets.forEach((b, i) => { if (!b.length) return; c.strokeStyle = `rgba(200,222,218,${(FLOW_A[i]! * 0.45).toFixed(3)})`; curves(b); });
+  c.lineWidth = lw * 0.9;
+  crestBuckets.forEach((b, i) => { if (!b.length) return; c.strokeStyle = `rgba(236,244,238,${FLOW_A[i]})`; curves(b); });
+  const gs = lw * 1.2;
+  glintBuckets.forEach((b, i) => { if (!b.length) return; c.fillStyle = `rgba(255,250,228,${FLOW_GLINT[i]})`; for (let k = 0; k < b.length; k += 2) c.fillRect(b[k]! - gs, b[k + 1]! - gs * 0.5, gs * 2, gs); });
+  c.restore();
+  pCount("flow.crests", n);
+}
+// ======== P4b water concepts (temporary switch ?water=a|b|c; "main" draws exactly as before) ========
+type Seg = { a: Pt; b: Pt; w: Pt; nx: number; ny: number; mx: number; my: number; len: number; join?: boolean; sea?: number[]; foam?: Float32Array };
+const seaShoreCache = new Map<number, Seg[]>();
+/** Sea coast of one 16×16 block as short segments with the normal pointing into the water (river banks excluded). */
+const shoreBuild = { ms: 0, blocks: 0 };
+/** Just the water line of groundGeom (layer-1 contour, same soft field and noise, so it matches the drawn coast
+ *  exactly) without building the chunk's paths, layers and edges: a few hundred lookups instead of a full geometry,
+ *  and independent of the small geometry cache. */
+function shoreOnly(x0: number, x1: number, y0: number, y1: number): { a: Pt; b: Pt; w: Pt }[] {
+  const gx0 = x0 - 1, gy0 = y0 - 1, GW = x1 - x0 + 3, GH = y1 - y0 + 3, lay = new Uint8Array(GW * GH);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) lay[j * GW + i] = LAYER[terrain(gx0 + i, gy0 + j)]! >= 1 ? 1 : 0;
+  const memo = new Float32Array(GW * GH).fill(-1);
+  const M = (x: number, y: number) => {
+    const k = (y - gy0) * GW + (x - gx0), hv = memo[k]!; if (hv >= 0) return hv;
+    let s = lay[k]! * 4, w = 4;
+    for (const [dx, dy] of NB8) {
+      const nx = x + dx, ny = y + dy; if (nx < gx0 || ny < gy0 || nx >= gx0 + GW || ny >= gy0 + GH) continue;
+      const f = dx && dy ? 0.5 : 1; s += lay[(ny - gy0) * GW + (nx - gx0)]! * f; w += f;
+    }
+    const v = s / w + (vnoise(x * 0.7, y * 0.7, 71) - 0.5) * 0.22; memo[k] = v; return v;
+  };
+  const cross = (ax: number, ay: number, ma: number, bx: number, by: number, mb: number): Pt => {
+    const f = Math.max(0.08, Math.min(0.92, (0.5 - ma) / (mb - ma || 1e-6))); const p = iso(ax + (bx - ax) * f, ay + (by - ay) * f); return [p[0], p[1]];
+  };
+  const shore: { a: Pt; b: Pt; w: Pt }[] = [];
+  for (let y = gy0; y < gy0 + GH - 1; y++) for (let x = gx0; x < gx0 + GW - 1; x++) {
+    const cs: [number, number][] = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], m = cs.map(([a, b]) => M(a, b));
+    if (Math.max(...m) < 0.5 || Math.min(...m) >= 0.5) continue;
+    const xs: Pt[] = [];
+    for (let k = 0; k < 4; k++) { const [ax, ay] = cs[k]!, [bx, by] = cs[(k + 1) & 3]!; if ((m[k]! >= 0.5) !== (m[(k + 1) & 3]! >= 0.5)) xs.push(cross(ax, ay, m[k]!, bx, by, m[(k + 1) & 3]!)); }
+    if (xs.length < 2) continue;
+    let wx = 0, wy = 0, n = 0; cs.forEach(([a, b], k) => { if (m[k]! < 0.5) { const p = iso(a, b); wx += p[0]; wy += p[1]; n++; } });
+    for (let k = 0; k + 1 < xs.length; k += 2) shore.push({ a: xs[k]!, b: xs[k + 1]!, w: [wx / n, wy / n] });
+  }
+  return shore;
+}
+/** Orders a block's shore segments into connected runs (flipping where needed); join = starts where the previous one
+ *  ended, so the surf can be stroked as polylines (one pair of caps per run instead of per tile edge). */
+function chainSegs(segs: Seg[]) {
+  const n = segs.length; if (n < 2) return;
+  const key = (p: Pt) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`, byPt = new Map<string, number[]>();
+  segs.forEach((s, i) => { for (const p of [s.a, s.b]) { const k = key(p); const l = byPt.get(k); if (l) l.push(i); else byPt.set(k, [i]); } });
+  const used = new Uint8Array(n), out: Seg[] = [];
+  const next = (p: Pt) => (byPt.get(key(p)) ?? []).find((j) => !used[j]);
+  for (let i = 0; i < n; i++) {
+    if (used[i]) continue;
+    // walk back to the start of this run, then forward along it
+    let start = i, end: Pt = segs[i]!.a; const seen = new Set<number>([i]);
+    for (;;) { const j = (byPt.get(key(end)) ?? []).find((q) => !used[q] && !seen.has(q)); if (j === undefined) break; seen.add(j); start = j; const s = segs[j]!; end = key(s.a) === key(end) ? s.b : s.a; }
+    let cur = start, from = end, first = true;
+    while (cur !== undefined && !used[cur]) {
+      used[cur] = 1; const s = segs[cur]!, flip = key(s.b) === key(from) && !first ? true : first ? key(s.b) === key(from) : false;
+      const seg = flip ? { ...s, a: s.b, b: s.a } : s; seg.join = !first; out.push(seg); first = false;
+      from = seg.b; const j = next(from); if (j === undefined) break; cur = j;
+    }
+  }
+  for (let i = 0; i < n; i++) segs[i] = out[i]!;
+}
+const seaShoreReady = (bx: number, by: number) => seaShoreCache.has(by * 4096 + bx);
+/** Per-frame time budget (ms) for building water data on first sight; on already slow frames up to 8 % of the frame
+ *  (at most 30 ms), so a slow device does not drag the build out over a minute. */
+const D_BUILD_MS = 3;
+function seaShore(bx: number, by: number): Seg[] {
+  const key = by * 4096 + bx, hit = seaShoreCache.get(key); if (hit) return hit;
+  const t0 = performance.now();
+  const X0 = bx * 16, Y0 = by * 16, G = { shore: shoreOnly(X0, Math.min(MAP - 1, X0 + 15), Y0, Math.min(MAP - 1, Y0 + 15)) };
+  const out: Seg[] = [];
+  for (const s of G.shore) {
+    const [tx, ty] = toTile(s.w[0], s.w[1]); if (!isSea(tx, ty)) continue;
+    const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], l = Math.hypot(dx, dy) || 1, mx = (s.a[0] + s.b[0]) / 2, my = (s.a[1] + s.b[1]) / 2;
+    let nx = -dy / l, ny = dx / l; if (nx * (s.w[0] - mx) + ny * (s.w[1] - my) < 0) { nx = -nx; ny = -ny; }
+    out.push({ a: s.a, b: s.b, w: s.w, nx, ny: ny * 0.6, mx, my, len: l });
+  }
+  chainSegs(out);
+  if (seaShoreCache.size > 4000) seaShoreCache.clear();
+  seaShoreCache.set(key, out); shoreBuild.ms += performance.now() - t0; shoreBuild.blocks++; return out;
+}
+/** Baked water base (P4b): painted tone, depth offshore from the coast distance, shallows as a fine gradient along
+ *  the sea coast only, and a soft darker mirror of the bank at rivers and lakes (no light rim). Runs only in
+ *  ground-chunk bakes — no per-frame cost. */
+const seaSide = (s: { w?: Pt }) => !!s.w && isSea(...toTile(s.w[0], s.w[1]));
+const SHALLOWS: [number, string][] = [[50, "rgba(104,170,164,0.06)"], [43, "rgba(106,172,165,0.07)"], [36, "rgba(110,176,168,0.08)"], [29, "rgba(116,182,172,0.09)"],
+  [23, "rgba(124,188,176,0.1)"], [17, "rgba(134,194,182,0.11)"], [12, "rgba(146,200,186,0.12)"], [7, "rgba(158,206,190,0.13)"]];
+function waterBase(c: C, water: Path2D, shore: { a: Pt; b: Pt; w?: Pt }[], x0: number, x1: number, y0: number, y1: number) {
+  c.save(); c.clip(water);
+  c.fillStyle = "rgba(60,112,118,0.7)"; c.fill(water); // painted tone, a little texture left
+  // offshore depth: quantised alpha buckets, one path per bucket, ellipses wide enough to melt into each other
+  const buckets = new Map<number, Path2D>();
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(MAP - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(MAP - 1, x1 + 1); x++) {
+    if (!isWater(terrain(x, y)) || riverDistAt(x, y) < 0) continue;
+    const d = coastDist(x, y), a = Math.round((d <= 2 ? 0 : Math.min(0.34, (d - 2) * 0.026) * 0.4) * 20) / 20; if (a < 0.02) continue;
+    const [cx, cy] = iso(x, y); let p = buckets.get(a); if (!p) buckets.set(a, (p = new Path2D()));
+    p.moveTo(cx + TW * 1.25, cy); p.ellipse(cx, cy, TW * 1.25, TH * 1.25, 0, 0, 7);
+  }
+  c.fillStyle = "rgba(12,40,62,1)"; for (const [a, p] of buckets) { c.globalAlpha = a; c.fill(p); }
+  c.globalAlpha = 1;
+  if (shore.length) {
+    c.lineCap = "round"; c.lineJoin = "round";
+    const inland = new Path2D(); let any = false; for (const s of shore) if (!seaSide(s)) { inland.moveTo(s.a[0], s.a[1]); inland.lineTo(s.b[0], s.b[1]); any = true; }
+    if (any) for (const [w, col] of [[16, "rgba(28,56,44,0.09)"], [7, "rgba(28,56,44,0.1)"]] as const) { c.strokeStyle = col; c.lineWidth = w; c.stroke(inland); }
+    const path = new Path2D(); for (const s of shore) { if (!seaSide(s)) continue; path.moveTo(s.a[0], s.a[1]); path.lineTo(s.b[0], s.b[1]); }
+    // the shallows of a coast in a neighbouring chunk reach into this one too: take the sea shore of the 3×3 blocks
+    // around it (cached), otherwise the bands stop at chunk edges and leave wedge-shaped seams
+    if (chunkHasSea(x0, x1, y0, y1)) { const bx = Math.floor(x0 / 16), by = Math.floor(y0 / 16); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) for (const s of seaShore(bx + i, by + j)) { path.moveTo(s.a[0], s.a[1]); path.lineTo(s.b[0], s.b[1]); } }
+    for (const [wd, col] of SHALLOWS) { c.lineWidth = wd; c.strokeStyle = col; c.stroke(path); }
+  }
+  c.restore();
+}
+// --- sprite stamping in world space without allocations ---
+/** Visible 16×16 blocks of a tile range (iso culled). */
+function visBlocks(x0: number, x1: number, y0: number, y1: number, vx0: number, vx1: number, vy0: number, vy1: number, f: (bx: number, by: number) => void) {
+  const bx0 = Math.floor(Math.max(0, x0) / 16), bx1 = Math.floor(Math.min(MAP - 1, x1) / 16), by0 = Math.floor(Math.max(0, y0) / 16), by1 = Math.floor(Math.min(MAP - 1, y1) / 16);
+  for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+    if (groundHoles.has(by * 4096 + bx)) continue;
+    const X0 = bx * 16, Y0 = by * 16, X1 = X0 + 16, Y1 = Y0 + 16;
+    if (iso(X1, Y0)[0] + TW < vx0 || iso(X0, Y1)[0] - TW > vx1 || iso(X1, Y1)[1] + TH < vy0 || iso(X0, Y0)[1] - TH > vy1) continue;
+    f(bx, by);
+  }
+}
+const scr = (fx: number, fy: number): [number, number] => [(fx - fy) * TW / 2, (fx + fy) * TH / 2];
+/** Live water per concept: rivers (current), sea (waves) and surf, budgeted by zoom. */
+/** Perf probe only (?perf=1&waterflush=1): force the canvas to rasterise before and after the water layer, so the
+ *  span "water.total" holds recording plus rasterisation of the water marks, not just the recorded commands. */
+const waterFlush = (() => { try { return /[?&]waterflush=1/.test(location.search) && /[?&]perf=1/.test(location.search); } catch { return false; } })();
+function drawWater(c: C, x0: number, x1: number, y0: number, y1: number, z: number, t: number, vx0: number, vx1: number, vy0: number, vy1: number) {
+  if (!waterFlush) { drawWaterAny(c, x0, x1, y0, y1, z, t, vx0, vx1, vy0, vy1); return; }
+  c.getImageData(0, 0, 1, 1); pBegin("water.total");
+  drawWaterAny(c, x0, x1, y0, y1, z, t, vx0, vx1, vy0, vy1);
+  c.getImageData(0, 0, 1, 1); pEnd();
+}
+function drawWaterAny(c: C, x0: number, x1: number, y0: number, y1: number, z: number, t: number, vx0: number, vx1: number, vy0: number, vy1: number) {
+  if (waterConcept() === "main") drawRiverFlow(c, x0, x1, y0, y1, z, t, vx0, vx1, vy0, vy1); // ?water=main: the earlier look
+  else drawWaterD(c, x0, x1, y0, y1, z, t, vx0, vx1, vy0, vy1);
+}
+/** Zoom tier: 3 near, 2 mid, 1 far, 0 overview (screen px per world unit, dpr included). */
+const tierOf = (z: number) => (z > 2 ? 3 : z > 0.8 ? 2 : z > 0.45 ? 1 : 0);
+/** Per tier, at full quality: how many marks of each kind a frame may carry. Densities follow from these budgets and
+ *  the water actually on screen, so a big river or a wide sea thins out evenly instead of being cut off at a cap. */
+const D_TIER = [
+  { rip: 40, sheen: 8, swell: 0, swellStride: 8, crest: 0, surf: false },   // overview: the map is blurred, a hint of current is enough
+  { rip: 180, sheen: 16, swell: 36, swellStride: 5, crest: 60, surf: true }, // far
+  { rip: 220, sheen: 24, swell: 56, swellStride: 3, crest: 160, surf: true }, // mid
+  { rip: 180, sheen: 24, swell: 64, swellStride: 2, crest: 130, surf: true }, // near
+] as const;
+/** Ripples grow when zoomed out, so a few marks still read as current instead of shrinking to specks. */
+const RIP_GROW = [2.4, 2.5, 1.6, 1] as const;
+const dBlocks: number[] = [];
+/** Batches, reused every frame (no allocation): crescents per alpha level, sheen draws, surf lines per alpha level. */
+const LEVELS = 4;
+const ripB: number[][] = Array.from({ length: LEVELS }, () => []), crB: number[][] = Array.from({ length: LEVELS }, () => []);
+const surfB: number[][] = Array.from({ length: LEVELS }, () => []), surf2B: number[][] = Array.from({ length: LEVELS }, () => []), wetB: number[][] = Array.from({ length: 2 }, () => []);
+/** Surf as filled ribbons (quads of 8 numbers along the front): foam body and its bright core per alpha level, the
+ *  soft wash behind the front. Neighbouring quads share their ends, so each level fills as one seamless band. */
+/** A band along a run of the coast, built point by point (centre, across-direction, half width) and closed into one
+ *  polygon per run (one edge out, the other back): a whole stretch of coast is a single subpath, not a quad per piece. */
+type Band = { out: number[]; l: number[]; r: number[]; lx: number; ly: number };
+const band = (): Band => ({ out: [], l: [], r: [], lx: NaN, ly: NaN });
+function bandEnd(b: Band) {
+  if (b.l.length >= 4) { b.out.push(b.l.length / 2 + b.r.length / 2); for (let i = 0; i < b.l.length; i++) b.out.push(b.l[i]!); for (let i = b.r.length - 2; i >= 0; i -= 2) b.out.push(b.r[i]!, b.r[i + 1]!); }
+  b.l.length = 0; b.r.length = 0; b.lx = NaN;
+}
+/** Adds the piece from (ax,ay) to (bx,by); continues the current run when it starts where the last piece ended. */
+function ribbon(b: Band, ax: number, ay: number, bx: number, by: number, anx: number, any: number, bnx: number, bny: number, wa: number, wb: number) {
+  if (ax !== b.lx || ay !== b.ly) { bandEnd(b); b.l.push(ax + anx * wa, ay + any * wa); b.r.push(ax - anx * wa, ay - any * wa); }
+  b.l.push(bx + bnx * wb, by + bny * wb); b.r.push(bx - bnx * wb, by - bny * wb); b.lx = bx; b.ly = by;
+}
+const foamB = band(), softB = band(), washB = band(), foam2B = band();
+function bandReset(b: Band) { b.out.length = 0; b.l.length = 0; b.r.length = 0; b.lx = NaN; }
+function fillBand(c: C, b: Band) {
+  bandEnd(b); const o = b.out; if (!o.length) return 0;
+  c.beginPath(); let runs = 0;
+  for (let i = 0; i < o.length; ) { const n = o[i++]!; c.moveTo(o[i]!, o[i + 1]!); for (let k = 1; k < n; k++) c.lineTo(o[i + 2 * k]!, o[i + 2 * k + 1]!); c.closePath(); i += 2 * n; runs++; }
+  c.fill(); return runs;
+}
+/** Static foam samples for a shore segment: 7 points each (u = 0..1 in sixths) for the foam band, the wash and the
+ *  second wave. Shared segment ends sample the same world point, so neighbouring segments join seamlessly. */
+function foamSamples(s: Seg): Float32Array {
+  const o = new Float32Array(21);
+  for (let i = 0; i <= 6; i++) {
+    const x = s.a[0] + (s.b[0] - s.a[0]) * (i / 6), y = s.a[1] + (s.b[1] - s.a[1]) * (i / 6);
+    o[i] = foamAt(x, y, 0); o[7 + i] = foamAt(x - 70, y + 30, 0); o[14 + i] = foamAt(x + 40, y, 0);
+  }
+  return o;
+}
+/** Foam thickness along the coast (0..~1.3): noise in world space, drifting slowly, with real gaps where it runs out —
+ *  irregular clumps and breaks instead of a dash pattern. */
+const foamAt = (x: number, y: number, t: number) => Math.max(0, Math.min(1.2, (vnoise(x * 0.05 + t * 0.00004, y * 0.08 - t * 0.00003, 1331) * 0.65 + vnoise(x * 0.19, y * 0.29, 1332) * 0.35) * 2.6 - 0.95));
+/** Foam thins out where the swash has climbed onto the sand (offset below zero): only a lacy edge reaches the beach. */
+/** Near: clumps with real gaps; far: a thin continuous band with swellings, so the surf line stays readable. */
+const foamShape = (f: number, near: boolean) => (near ? f * 1.1 : 0.45 + 0.8 * f);
+const onSand = (off: number) => (off >= 0 ? 1 : Math.max(0.3, 1 + off * 4.5));
+const shB: number[] = [], swB: number[][] = Array.from({ length: LEVELS * 3 }, () => []);
+const lvl = (a: number) => Math.min(LEVELS - 1, Math.max(0, Math.ceil(a * LEVELS) - 1));
+function fillCrescents(c: C, buf: number[], dx: number, dy: number) {
+  c.beginPath();
+  for (let i = 0; i < buf.length; i += 8) {
+    c.moveTo(buf[i]! + dx, buf[i + 1]! + dy); c.quadraticCurveTo(buf[i + 2]! + dx, buf[i + 3]! + dy, buf[i + 4]! + dx, buf[i + 5]! + dy);
+    c.quadraticCurveTo(buf[i + 6]! + dx, buf[i + 7]! + dy, buf[i]! + dx, buf[i + 1]! + dy); c.closePath();
+  }
+  c.fill();
+}
+/** Polyline buffer: triples x, y, move (1 = start a new run). A segment continues the run when it joins the previous
+ *  segment of its chain and that one went into the same buffer (its end is then the buffer's last point). */
+function polyPush(buf: number[], join: boolean, ax: number, ay: number, bx: number, by: number) {
+  const n = buf.length;
+  if (!(join && n >= 3 && buf[n - 3] === ax && buf[n - 2] === ay)) buf.push(ax, ay, 1);
+  buf.push(bx, by, 0);
+}
+function strokeLines(c: C, buf: number[]) {
+  c.beginPath(); for (let i = 0; i < buf.length; i += 3) { if (buf[i + 2]) c.moveTo(buf[i]!, buf[i + 1]!); else c.lineTo(buf[i]!, buf[i + 1]!); } c.stroke();
+}
+const waterStats = () => ({
+  build: { ...waterBuild, flowMs: flowBuild.ms, flowBlocks: flowBuild.blocks, shoreMs: shoreBuild.ms, shoreBlocks: shoreBuild.blocks },
+  caches: { ...waterCacheStats(), flowBlocks: flowCacheSize(), shoreBlocks: seaShoreCache.size },
+});
+const perfProbe = (() => { try { return /[?&]perf=1/.test(location.search); } catch { return false; } })();
+/** Whether a chunk holds any sea water (sampled every second tile): only then do neighbouring coasts matter to it. */
+function chunkHasSea(x0: number, x1: number, y0: number, y1: number) { for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) if (isSea(x, y)) return true; return false; }
+/** Per flow block, built once: river tiles sorted by the ripple and the sheen selection hash (with the hashes). */
+type RiverOrder = { rip: Int16Array; hRip: Float32Array; sheen: Int16Array; hSheen: Float32Array };
+const riverOrders = new WeakMap<object, RiverOrder>();
+function sortedBy(n: number, h: (i: number) => number): [Int16Array, Float32Array] {
+  const ix = Array.from({ length: n }, (_, i) => i), hv = ix.map(h); ix.sort((a, b) => hv[a]! - hv[b]!);
+  return [Int16Array.from(ix), Float32Array.from(ix.map((i) => hv[i]!))];
+}
+function riverOrder(R: { n: number; x: Int16Array; y: Int16Array }): RiverOrder {
+  let o = riverOrders.get(R); if (o) return o;
+  const [rip, hRip] = sortedBy(R.n, (i) => hash(R.x[i]!, R.y[i]!, 1501)), [sheen, hSheen] = sortedBy(R.n, (i) => hash(R.x[i]!, R.y[i]!, 1505));
+  riverOrders.set(R, (o = { rip, hRip, sheen, hSheen })); return o;
+}
+/** Per sea block, built once: tiles sorted by the crest hash, and a 16×16 map from block position to tile index. */
+type SeaOrder = { crest: Int16Array; hCrest: Float32Array; at: Int16Array };
+const seaOrders = new WeakMap<object, SeaOrder>();
+function seaOrder(S: SeaBlock, bx: number, by: number): SeaOrder {
+  let o = seaOrders.get(S); if (o) return o;
+  const [crest, hCrest] = sortedBy(S.n, (i) => hash(S.x[i]!, S.y[i]!, 1510)), at = new Int16Array(256).fill(-1);
+  for (let i = 0; i < S.n; i++) at[(S.y[i]! - by * 16) * 16 + S.x[i]! - bx * 16] = i;
+  seaOrders.set(S, (o = { crest, hCrest, at })); return o;
+}
+/** Seaward ground direction (world px per px of run-in) at a shoreline point, from the smoothed onshore field. */
+function seaward(p: Pt): [number, number] { const [tx, ty] = toTile(p[0], p[1]), [fx, fy] = onshore(tx, ty), [sx, sy] = scr(-fx, -fy); return [sx / 17.9, sy / 17.9]; }
+/** How open the water in front of a shore point is (0..1): a narrow lagoon or a pond gets only a faint lap, open
+ *  coast the full surf. Looks five tiles out along the seaward direction. */
+function exposure(p: Pt): number {
+  const [tx, ty] = toTile(p[0], p[1]), [fx, fy] = onshore(tx, ty), d = coastDist(Math.round(tx - fx * 5), Math.round(ty - fy * 5));
+  return d >= SEA_FAR ? 0.15 : Math.min(1, 0.15 + (d - 1) * 0.18);
+}
+/** Water quality state for the probe: shapes drawn and canvas operations issued in the last frame. */
+function drawWaterD(c: C, x0: number, x1: number, y0: number, y1: number, z: number, t: number, vx0: number, vx1: number, vy0: number, vy1: number) {
+  pBegin("water.concept");
+  // bound by the drawing module instance itself (the dev server may load this module more than once)
+  if (perfProbe) (window as unknown as { __waterStats?: () => unknown }).__waterStats = waterStats;
+  const qs = waterQuality(performance.now()), ql = waterQualityLevel(), tier = tierOf(z), T = D_TIER[tier]!;
+  // What the quality levels give up, in this order: shading layers, drifting sheens, the second wave and the wash —
+  // never the moving marks themselves (density only drops to 75 %), so the low level still flows and breaks.
+  // what is on screen: blocks plus counts, so each kind of mark gets an even density that fits its budget
+  // Cold start: sea data not built yet is built here within a small time budget per frame; blocks over budget get
+  // their sea marks a frame or two later instead of the whole coast stalling one frame (they fade in anyway).
+  pBegin("water.d.prep");
+  dBlocks.length = 0; let nRiv = 0, nSea = 0; const reach = tier > 0 ? 255 : 16, deadline = performance.now() + Math.min(30, Math.max(D_BUILD_MS, waterFrameGap() * 0.08));
+  const canBuild = () => performance.now() < deadline;
+  visBlocks(x0, x1, y0, y1, vx0, vx1, vy0, vy1, (bx, by) => {
+    let R = flowBlockIfReady(bx, by); if (R === undefined && canBuild()) R = flowBlock(bx, by);
+    let S = seaBlockIfReady(bx, by); if (S === undefined && canBuild() && seaPrepare(bx, by, deadline)) S = seaBlock(bx, by);
+    const shoreOk = !!S && (seaShoreReady(bx, by) || canBuild()); // surf only where sea is, with its data prepared
+    dBlocks.push(bx, by, R === undefined ? 0 : 1, S === undefined ? 0 : 1, shoreOk ? 1 : 0);
+    if (R) nRiv += R.n; if (S && S.minD <= reach) nSea += S.n;
+  });
+  pEnd(); pBegin("water.d.marks");
+  const pRip = Math.min(0.6, (T.rip * qs) / Math.max(1, nRiv * 0.6)), pSheen = Math.min(0.25, (T.sheen * qs) / Math.max(1, nRiv * 0.4));
+  const pCrest = Math.min(0.3, (T.crest * qs) / Math.max(1, nSea)), sStride = Math.max(T.swellStride, Math.ceil(Math.sqrt(nSea / Math.max(1, T.swell * Math.max(qs, 0.5)))));
+  const swLayers = ql + 1, swA = 0.15 / swLayers; // fewer, slightly stronger swell layers in the lower levels
+  const mx0 = vx0 - 48, mx1 = vx1 + 48, my0 = vy0 - 48, my1 = vy1 + 48, on = (px: number, py: number) => px > mx0 && px < mx1 && py > my0 && py < my1;
+  for (const b of ripB) b.length = 0; for (const b of crB) b.length = 0; for (const b of surfB) b.length = 0; for (const b of surf2B) b.length = 0; bandReset(foamB); bandReset(softB); bandReset(washB); bandReset(foam2B); for (const b of wetB) b.length = 0; for (const b of swB) b.length = 0; shB.length = 0;
+  // surf geometry: run-in distance, beach run-up and line widths keep a readable size on screen at every zoom
+  const RUN_IN = Math.max(24, Math.min(40, 30 / z)), lwWash = Math.max(4, 6.5 / z), lwWet = Math.max(2, 3 / z), foamW = z > 1.6 ? Math.max(2.4, 3.2 / z) : Math.max(2, 3 / z);
+  // Surf detail by screen scale (canvas px per world px, dpr included), not by tier: below ~1.6 the soft halo, the wash,
+  // the second wave and the wet sand are a few pixels wide and cost far more than they show, so far views draw one
+  // narrower foam band; crests and swells are smaller there too.
+  const detail = z > 1.6, wash = detail && ql >= 1, second = detail && ql >= 1;
+  for (let k = 0; k < dBlocks.length; k += 5) {
+    const bx = dBlocks[k]!, by = dBlocks[k + 1]!, R = dBlocks[k + 2] ? flowBlock(bx, by) : null;
+    // only the tiles that can carry a mark are visited: per block the tiles are kept sorted by their selection
+    // hash, so a frame walks just the head of the list (at far zoom a block can hold hundreds of river tiles)
+    const RO = R ? riverOrder(R) : null;
+    if (R && RO) for (let pass = 0; pass < 2; pass++) for (let o = 0; o < R.n; o++) {
+      const i = pass ? RO.sheen[o]! : RO.rip[o]!, hv = pass ? RO.hSheen[o]! : RO.hRip[o]!;
+      if (hv >= (pass ? pSheen : pRip)) break;
+      const x = R.x[i]!, y = R.y[i]!, room = R.room[i]!;
+      const rip = !pass && (room >= 0.25 || hv < pRip * 0.3), shn = pass === 1 && room >= 0.6 && ql >= 2;
+      if (!rip && !shn) continue;
+      const fl: [number, number] = [R.fx[i]!, R.fy[i]!], sp = R.sp[i]!;
+      if (rip) { // a few clear ripples riding the current, each its own length, bend, thickness and lean
+        const bank = room < 0.25, st = streakAt(x, y, bank ? 1 : 0, bank ? t * 0.5 : t, sp, fl, room), [px, py] = iso(st.px, st.py);
+        if (on(px, py)) {
+          const L = bank ? 0.4 : (0.5 + 0.45 * hash(x, y, 1503)) * Math.min(1.1, Math.max(0.45, room)) * RIP_GROW[tier]!;
+          const a = st.a * (bank ? 0.35 : 0.62 + 0.4 * flowPatch(x, y, t, fl, sp)), g = 0.6 + 0.4 * Math.min(1, a * 1.4), f = hash(x, y, 1504) < 0.5 ? -1 : 1;
+          const [ux, uy] = scr(-fl[1] * f, fl[0] * f), [nx, ny] = scr(fl[0], fl[1]), hl = (L * g) / 2;
+          if (a > 0.08) crescent(ripB[lvl(a)]!, px, py, ux * hl, uy * hl, nx * hl, ny * hl, 0.15 + 0.12 * hash(x, y, 1502), 0.1 + 0.06 * hash(x, y, 1506), (hash(x, y, 1507) - 0.5) * 0.6);
+        }
+      }
+      if (shn) { // broad light drifting with the current
+        const st = streakAt(x, y, 2, t * 0.55, sp, fl, room), [px, py] = iso(st.px, st.py), [fx, fy] = scr(fl[0], fl[1]), L = (1.8 + hash(x, y, 1506)) * Math.hypot(fx, fy);
+        if (on(px, py) && st.a > 0.1) shB.push(px, py, L, sheenIndex(fx, fy), st.a * 0.15);
+      }
+    }
+    const S = dBlocks[k + 3] ? seaBlock(bx, by) : null;
+    const SO = S && S.minD <= reach ? seaOrder(S, bx, by) : null, sx0 = Math.ceil((bx * 16) / sStride) * sStride, sy0 = Math.ceil((by * 16) / sStride) * sStride;
+    const gw = Math.max(0, Math.ceil((bx * 16 + 16 - sx0) / sStride)), nGrid = T.swell > 0 ? Math.max(0, Math.ceil((by * 16 + 16 - sy0) / sStride)) * gw : 0;
+    if (S && SO) for (let o = 0; o < S.n + nGrid; o++) {
+      let i: number, cr = false, sw = false;
+      if (o < S.n) { if (SO.hCrest[o]! >= pCrest) { o = S.n - 1; continue; } i = SO.crest[o]!; cr = true; } // crests: head of the hash-sorted list
+      else { const g = o - S.n, gx = sx0 + (g % gw) * sStride, gy = sy0 + ((g / gw) | 0) * sStride; i = SO.at[(gy - by * 16) * 16 + gx - bx * 16]!; if (i < 0) continue; sw = true; } // swells: the stride grid only
+      const x = S.x[i]!, y = S.y[i]!, d = S.d[i]!; if (d === 0 || d > reach || (cr && d <= 1)) continue;
+      const fl: [number, number] = [S.fx[i]!, S.fy[i]!], calm = Math.min(1, d / 3);
+      if (cr) { // painted crests rolling toward the coast, bulging shoreward
+        const st = streakAt(x, y, 5, t, 0.26, fl), [px, py] = iso(st.px, st.py), a = st.a * calm * 0.85;
+        if (a > 0.08 && on(px, py)) {
+          const L = (z > 1.6 ? Math.max(0.9, 0.32 * sStride) : 1.3) * (0.7 + 0.5 * hash(x, y, 1511)) * (0.65 + 0.35 * Math.min(1, a * 1.4)), [ux, uy] = scr(-fl[1], fl[0]), [nx, ny] = scr(fl[0], fl[1]), hl = L / 2;
+          crescent(crB[lvl(a)]!, px, py, ux * hl, uy * hl, nx * hl, ny * hl, 0.34 + 0.2 * hash(x, y, 1512), 0.15 + 0.08 * hash(x, y, 1513), (hash(x, y, 1514) - 0.5) * 0.6);
+        }
+      }
+      if (sw) { // large slow swells: light bands marching onshore, the darker water between them is the trough
+        const ph = swellPhase(x, y, fl, t, 5, 0.3), crest = Math.pow(Math.max(0, Math.cos((ph - 0.25) * 6.283)), 3), [px, py] = iso(x, y), [qx, qy] = scr(-fl[1], fl[0]);
+        // drawn as a broad flat lens (painted, no gradient sprite): its area is about a third of a soft sprite's box
+        if (crest > 0.2 && on(px, py)) {
+          // three nested flat lenses: each edge is only a faint step, together they read as a soft band
+          const [fx, fy] = scr(fl[0], fl[1]), hl = (z > 1.6 ? 0.6 : 0.45) * sStride * (0.8 + 0.4 * hash(x, y, 1520)), le = (hash(x, y, 1521) - 0.5) * 0.4, lv = lvl(crest * calm);
+          for (let m = 0; m < swLayers; m++) { const f = 1 - m * 0.27; crescent(swB[lv * 3 + m]!, px, py, qx * hl * f, qy * hl * f, fx * hl * 0.32 * f, fy * hl * 0.32 * f, 0.5, 0.5, le); }
+        }
+      }
+    }
+    // surf: the foam front runs in along the real coastline, climbs the beach and draws back, leaving wet sand.
+    // Offsets are taken at the segment ends from a phase that is continuous along the coast, so the line never tears.
+    if (T.surf && dBlocks[k + 4]) for (const s of seaShore(bx, by)) {
+      if (!on(s.mx, s.my)) continue;
+      // seaward direction at each end from the smoothed onshore field: shared ends get the same direction, so the
+      // offset line stays smooth instead of copying the tile staircase of the shoreline
+      const sd = s.sea ?? (s.sea = [...seaward(s.a), ...seaward(s.b), exposure(s.a), exposure(s.b), surfOffsetD(s.a[0], s.a[1]), surfOffsetD(s.b[0], s.b[1])]);
+      // narrow water (lagoon, inlet) also shortens the run-in, so fronts from opposite shores never cross; all of it per
+      // segment end, so neighbouring segments meet exactly and each stretch of coast stays one band
+      const eA = sd[4]!, eB = sd[5]!, ex = (eA + eB) / 2, rA = 0.15 + 0.85 * eA * eA, rB = 0.15 + 0.85 * eB * eB;
+      const ax = sd[0]! * rA, ay = sd[1]! * rA, bx2 = sd[2]! * rB, by2 = sd[3]! * rB;
+      const tb = t / 7600, pa = (((tb + sd[6]!) % 1) + 1) % 1, pb = (((tb + sd[7]!) % 1) + 1) % 1, // beat offsets cached per segment
+         A = surfFront(pa), B = surfFront(pb), a = ((A.a + B.a) / 2) * ex;
+      const nAx = sd[0]!, nAy = sd[1]!, nBx = sd[2]!, nBy = sd[3]!; // seaward (unit-ish, iso-squashed): across the band
+      const Px = s.a[0] + ax * A.off * RUN_IN, Py = s.a[1] + ay * A.off * RUN_IN, Qx = s.b[0] + bx2 * B.off * RUN_IN, Qy = s.b[1] + by2 * B.off * RUN_IN;
+      // static foam pattern along this segment, sampled once (7 points per band): the band's swellings and gaps are
+      // fixed to the coast, the wave carries them in and out — no noise is evaluated per frame
+      const fs = s.foam ?? (s.foam = foamSamples(s));
+      const kk = detail ? (s.len * z > 30 ? 6 : s.len * z > 16 ? 3 : 2) : 1, st6 = 6 / kk;
+      if (a > 0.06) {
+        // foam: thicker just after the break, thinning as it draws back and where it climbs the sand; one brightness for
+        // all foam — the wave's fade shows as the band thinning out, so there are no cut steps between brightness levels
+        let px0 = Px, py0 = Py, nx0 = nAx, ny0 = nAy, g0 = foamW * foamShape(fs[0]!, detail) * A.a * eA * onSand(A.off);
+        let wx0 = Px + nAx * lwWash * 0.7, wy0 = Py + nAy * lwWash * 0.7, h0 = lwWash * (0.5 + 0.7 * fs[7]!) * A.a * eA;
+        for (let i = 1; i <= kk; i++) {
+          const u = i / kk, j = i * st6, au = (A.a + (B.a - A.a) * u) * (eA + (eB - eA) * u), px1 = Px + (Qx - Px) * u, py1 = Py + (Qy - Py) * u, nx1 = nAx + (nBx - nAx) * u, ny1 = nAy + (nBy - nAy) * u;
+          const g1 = foamW * foamShape(fs[j]!, detail) * au * onSand(A.off + (B.off - A.off) * u);
+          ribbon(foamB, px0, py0, px1, py1, nx0, ny0, nx1, ny1, g0, g1);
+          if (detail) ribbon(softB, px0, py0, px1, py1, nx0, ny0, nx1, ny1, g0 * 1.9 + 0.6, g1 * 1.9 + 0.6);
+          if (wash) { // the water the wave just crossed stays milky: a patchy wash behind the front
+            const wx1 = px1 + nx1 * lwWash * 0.7, wy1 = py1 + ny1 * lwWash * 0.7, h1 = lwWash * (0.5 + 0.7 * fs[7 + j]!) * au;
+            ribbon(washB, wx0, wy0, wx1, wy1, nx0, ny0, nx1, ny1, h0, h1); wx0 = wx1; wy0 = wy1; h0 = h1;
+          }
+          px0 = px1; py0 = py1; nx0 = nx1; ny0 = ny1; g0 = g1;
+        }
+      }
+      // the next wave half a beat behind, fainter: there is always some foam on the move (not in the low level / far)
+      const A2 = surfFront((pa + 0.5) % 1), B2 = surfFront((pb + 0.5) % 1), a2 = (A2.a + B2.a) * 0.3 * ex;
+      if (a2 > 0.03 && second) {
+        const X0 = s.a[0] + ax * A2.off * RUN_IN, Y0 = s.a[1] + ay * A2.off * RUN_IN, X1 = s.b[0] + bx2 * B2.off * RUN_IN, Y1 = s.b[1] + by2 * B2.off * RUN_IN;
+        let x0 = X0, y0 = Y0, m0x = nAx, m0y = nAy, v0 = foamW * 0.7 * foamShape(fs[14]!, true) * A2.a * eA;
+        for (let i = 1; i <= kk; i++) {
+          const u = i / kk, m1x = nAx + (nBx - nAx) * u, m1y = nAy + (nBy - nAy) * u, x1 = X0 + (X1 - X0) * u, y1 = Y0 + (Y1 - Y0) * u, v1 = foamW * 0.7 * foamShape(fs[14 + i * st6]!, true) * (A2.a + (B2.a - A2.a) * u) * (eA + (eB - eA) * u);
+          ribbon(foam2B, x0, y0, x1, y1, m0x, m0y, m1x, m1y, v0, v1); x0 = x1; y0 = y1; m0x = m1x; m0y = m1y; v0 = v1;
+        }
+      }
+      const w = ((A.wet + B.wet) / 2) * ex;
+      if (w > 0.1 && detail) polyPush(wetB[w > 0.55 ? 1 : 0]!, s.join ?? false, s.a[0] - ax * 0.1 * RUN_IN, s.a[1] - ay * 0.1 * RUN_IN, s.b[0] - bx2 * 0.1 * RUN_IN, s.b[1] - by2 * 0.1 * RUN_IN);
+    }
+  }
+  pEnd(); pBegin("water.d.draw");
+  // draw: a handful of batched fills and strokes, plus axis-aligned pre-rotated sheens
+  c.save(); c.imageSmoothingQuality = "low"; let ops = 0, marks = 0;
+  for (let i = 0; i < shB.length; i += 5) {
+    const im = sheenDir(shB[i + 3]!); if (!im) break; const L = shB[i + 2]!;
+    c.globalAlpha = shB[i + 4]!; c.drawImage(im, shB[i]! - L / 2, shB[i + 1]! - L / 2, L, L); ops++; marks++;
+  }
+  c.globalAlpha = 1; const dy = Math.max(1.1, 1.6 / z);
+  for (let l = 0; l < LEVELS * 3; l++) { // swell: nested faint lenses, flat painted tones
+    const buf = swB[l]!; if (!buf.length) continue; const al = (((l / 3) | 0) + 1) / LEVELS; if (l % 3 === 0) marks += buf.length / 8;
+    c.fillStyle = `rgba(182,222,214,${(swA * al).toFixed(3)})`; fillCrescents(c, buf, 0, 0); ops++;
+  }
+  for (let l = 0; l < LEVELS; l++) {
+    const al = (l + 1) / LEVELS;
+    for (const [buf, light] of [[ripB[l]!, "200,226,218"], [crB[l]!, "206,230,224"]] as const) {
+      if (!buf.length) continue; marks += buf.length / 8;
+      if (ql >= 1) { c.fillStyle = `rgba(16,48,60,${(0.45 * al).toFixed(3)})`; fillCrescents(c, buf, 0, dy); ops++; } // shade under the crest
+      c.fillStyle = `rgba(${light},${(0.75 * al).toFixed(3)})`; fillCrescents(c, buf, 0, 0); ops++;
+    }
+  }
+  c.lineCap = "round"; c.lineJoin = "bevel";
+  for (let l = 0; l < 2; l++) if (wetB[l]!.length) { c.strokeStyle = `rgba(62,52,34,${l ? 0.16 : 0.08})`; c.lineWidth = lwWet; strokeLines(c, wetB[l]!); ops++; }
+  // foam: soft wash behind the front, the foam band, and its brighter core — one fill per kind and level
+  c.fillStyle = "rgba(206,234,226,0.13)"; ops += fillBand(c, washB) ? 1 : 0;
+  c.fillStyle = "rgba(222,238,232,0.16)"; ops += fillBand(c, softB) ? 1 : 0;
+  c.fillStyle = "rgba(236,246,240,0.62)"; { const r = fillBand(c, foamB); if (r) { ops++; marks += r; } } // marks: foam runs
+  c.fillStyle = "rgba(232,244,238,0.3)"; ops += fillBand(c, foam2B) ? 1 : 0;
+  c.setLineDash([]);
+  c.restore(); pEnd();
+  pCount("water.ops", ops); pCount("water.marks", marks); pCount("water.quality", waterQualityLevel()); pEnd();
+}
+/** Ground chunks painted only as a placeholder this frame (CH = FLOW_BLOCK, so one key per flow block). */
+const groundHoles = new Set<number>();
+/** Season key the ground chunks currently show (P2b swap, see ground-chunks.ts). */
+let shownSk = "";
+const chunkHas = (k: string) => chunkCache.has(k);
 /** P.5a: while the initial camera is still provisional, no chunk is baked (placeholders only). */
 let bakeHold = false;
 export function setBakeHold(on: boolean) { bakeHold = on; }
 function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, z: number, vx0: number, vx1: number, vy0: number, vy1: number, far = false): number {
-  const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + (labEdge() ? `|e${labEdge()!.core},${labEdge()!.grain}${labEdge()!.v2 ? "v2" : ""}` : "");
-  let baked = 0, drawn = 0;
+  const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + (labEdge() ? `|e${labEdge()!.core},${labEdge()!.grain}${labEdge()!.v2 ? "v2" : ""}` : "") + (waterConcept() !== "main" ? `|w${waterConcept()}` : "");
+  let baked = 0, drawn = 0, missing = 0, vis = 0;
+  groundHoles.clear();
   const cx0 = Math.floor(x0 / CH), cx1 = Math.floor(x1 / CH), cy0 = Math.floor(y0 / CH), cy1 = Math.floor(y1 / CH);
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
     const iy = s - ix;
     const X0 = ix * CH, Y0 = iy * CH, X1 = X0 + CH - 1, Y1 = Y0 + CH - 1;
     if (iso(X1, Y0)[0] + TW < vx0 || iso(X0, Y1)[0] - TW > vx1 || iso(X1, Y1)[1] + TH < vy0 || iso(X0, Y0)[1] - TH - PAD_TOP > vy1) continue;
-    const cached = chunkCache.has(`${ix},${iy},${q},${sk}`);
-    if (!cached && (baked >= 1 || frameBakes >= 1)) { // spread baking over frames; fall back to another cached quality if any
-      const oq = [2, 1, 0.5].find((o) => o !== q && chunkCache.has(`${ix},${iy},${o},${sk}`));
-      const lo = oq ? chunkCache.get(`${ix},${iy},${oq},${sk}`) as (HTMLCanvasElement & { ox: number; oy: number }) : undefined;
-      if (lo && oq) c.drawImage(lo, lo.ox, lo.oy, lo.width / oq, lo.height / oq);
-      else if (far) { /* overview bitmap already underneath */ }
-      else { const [a, b] = iso(X0 + CH / 2, Y0 + CH / 2); c.fillStyle = "#7a8a50"; c.beginPath(); c.moveTo(a, b - CH * TH / 2); c.lineTo(a + CH * TW / 2, b); c.lineTo(a, b + CH * TH / 2); c.lineTo(a - CH * TW / 2, b); c.fill(); }
+    const cur = chunkKey(ix, iy, q, sk);
+    let fresh: BakedChunk | null = null, tried = false;
+    vis++;
+    if (!chunkCache.has(cur)) {
+      if (baked < 1 && frameBakes < 1) { baked++; frameBakes++; tried = true; fresh = groundChunk(ix, iy, q, sk) as BakedChunk | null; } // spread baking over frames
+      if (!chunkCache.has(cur)) missing++;
+    } else if (shownSk !== sk) { const n = chunkCache.get(cur)!; chunkCache.delete(cur); chunkCache.set(cur, n); } // keep new bakes alive until the swap
+    // P2b: while a new season key bakes, the last complete key stays on screen (no placeholder, no piecewise swap)
+    const pick = pickChunk(chunkHas, ix, iy, q, sk, shownSk);
+    if (pick) {
+      const [pk, pq] = pick, cv = chunkCache.get(pk)! as HTMLCanvasElement & { ox: number; oy: number };
+      chunkCache.delete(pk); chunkCache.set(pk, cv); pCount("cache.ground.hit"); // LRU touch: the chunk on screen is evicted last
+      c.drawImage(cv, cv.ox, cv.oy, cv.width / pq, cv.height / pq); drawn++;
       continue;
     }
-    if (!cached) { baked++; frameBakes++; }
-    const cv = groundChunk(ix, iy, q, sk) as (HTMLCanvasElement & { ox: number; oy: number }) | null;
-    if (cv && cv.width > 0) { c.drawImage(cv, cv.ox, cv.oy, cv.width / q, cv.height / q); drawn++; }
-    else { // bake failed: never let the sea colour show through on land — paint the chunk's ground live
-      try { c.save(); drawGround(c, X0, Math.min(MAP - 1, X1), Y0, Math.min(MAP - 1, Y1), 0, false); c.restore(); }
-      catch { c.restore(); const [a, b] = iso(X0 + CH / 2, Y0 + CH / 2); c.fillStyle = "#7a8a50"; c.beginPath(); c.moveTo(a, b - CH * TH / 2); c.lineTo(a + CH * TW / 2, b); c.lineTo(a, b + CH * TH / 2); c.lineTo(a - CH * TW / 2, b); c.fill(); }
+    if (fresh && fresh.width > 0) { c.drawImage(fresh, fresh.ox, fresh.oy, fresh.width / q, fresh.height / q); drawn++; continue; } // incomplete bake (art loading)
+    if (tried) { // bake failed: never let the sea colour show through on land — paint the chunk's ground live
+      try { c.save(); drawGround(c, X0, Math.min(MAP - 1, X1), Y0, Math.min(MAP - 1, Y1), 0, false); c.restore(); continue; }
+      catch { c.restore(); }
     }
+    if (far) continue; // overview bitmap already underneath
+    groundHoles.add(iy * 4096 + ix); // placeholder only: no river current may be drawn over it
+    const [a, b] = iso(X0 + CH / 2, Y0 + CH / 2); c.fillStyle = "#7a8a50"; c.beginPath(); c.moveTo(a, b - CH * TH / 2); c.lineTo(a + CH * TW / 2, b); c.lineTo(a, b + CH * TH / 2); c.lineTo(a - CH * TW / 2, b); c.fill();
   }
+  shownSk = nextShown(shownSk, sk, missing, vis, CHUNK_CAP);
   return drawn;
 }
 
@@ -2795,6 +3444,9 @@ function drawVane(c: C, cx: number, top: number) {
 }
 /** Sites the own village already explored (no more sparkle). */
 export function setWonderFound(keys: Set<string>) { wonderFound = keys; }
+/** False while the own finds are not loaded yet: nothing glimmers then (an unread list is not "nothing found"). */
+let wonderReady = true;
+export function setWonderReady(ready: boolean) { wonderReady = ready; }
 function drawWonder(c: C, k: WonderKind, cx: number, cy: number, t: number, fresh: boolean, L: Light[]) {
   const [u, w] = WONDER_ART[k], im = huntIm(`wonder-${k}`, u);
   if (im) { const h = (w * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx - w / 2, cy + 6 - h, w, h); }
@@ -2869,7 +3521,8 @@ let courtFrame = -1; const courtFig = new Map<number, CourtPose[]>();
 function courtFigures(t: number) {
   if (courtFrame === t) return courtFig;
   courtFrame = t; courtFig.clear();
-  for (const q of courtPoses(localHour(), clock())) { const k = Math.round(q.y) * MAP + Math.round(q.x); (courtFig.get(k) ?? courtFig.set(k, []).get(k)!).push(q); }
+  const acc = accoladeFrame(), cs = courtSite();
+  for (const q0 of courtPoses(localHour(), clock())) { const q = acc ? accoladeClear(q0, cs.x, cs.y, acc.t) : q0; const k = Math.round(q.y) * MAP + Math.round(q.x); (courtFig.get(k) ?? courtFig.set(k, []).get(k)!).push(q); }
   return courtFig;
 }
 /** Court anatomy: legs keep LEG_RATIO height from the hip; the prince wears a floor-length ermine
@@ -2881,6 +3534,59 @@ const COURT_GAIT: Record<CourtRole, FigureConfig> = {
 };
 // the guard sprite: halberd tip only a little above the helmet (body ~88 % of the height)
 const courtHeight = (r: CourtRole) => (r === "prince" ? 4.9 : r === "guard" ? 5.3 : 4.6);
+/** The running accolade scene of this frame (accolade.ts), or null — read once per frame in the people pass. */
+let accNow: AccoladeFrame | null = null;
+/** Kneeling figure heights in world px beside the 5.2-px villager (measured against the standing sprites). */
+const KNEEL_H = { m: 3.64, f: 3.2 };
+/**
+ * The own mayor during the accolade: standing as usual, then the painted kneeling figure facing the prince (who stands
+ * to the screen-left), the prince's sword drawn by code over the shoulder, and the riding horse led up behind.
+ */
+function drawAccoladeMayor(c: C, px: number, py: number, q: Pose, t: number, f: AccoladeFrame) {
+  if (f.horse > 0) {
+    const s = courtSite(), [hx, hy] = iso(s.x + HORSE_SPOT[0], s.y + HORSE_SPOT[1]);
+    c.save(); c.globalAlpha = f.horse; drawTetheredHorse(c, hx, hy, t, true); c.restore();
+  }
+  const kn = huntIm(f.female ? "accolade-kneel-f" : "accolade-kneel-m", f.female ? kneelFU : kneelMU);
+  const h = f.female ? KNEEL_H.f : KNEEL_H.m;
+  if (!kn || f.kneel < 0.5) drawPerson(c, px, py, q, t, false);
+  else {
+    const w = (h * kn.naturalWidth) / kn.naturalHeight;
+    c.save(); c.translate(px, py); c.scale(-1, 1);
+    c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(0, 0.1, w * 0.45, 0.6, 0, 0, 7); c.fill();
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(kn, -w / 2, -h, w, h);
+    c.restore();
+  }
+  if (f.sword) drawAccoladeSword(c, px, py, h, f.female, f.sword);
+}
+/** Sword geometry in world px: hilt at the prince's hands, tip upright or on the kneeling mayor's near / far shoulder. */
+export function accoladeSword(princeX: number, princeY: number, kneelX: number, kneelY: number, kneelH: number, female: boolean, sw: { down: number; far: number }): { hx: number; hy: number; tx: number; ty: number } {
+  const hx = princeX + 0.55, hy = princeY - 2.75;
+  // both touches land on the shoulder turned to the prince, the second a little further in: in side view the far shoulder
+  // lies behind the neck, and a blade drawn across the throat reads as a threat (measured on the kneeling sprites)
+  const S = female ? { nx: -0.5, ny: 0.64, fx: -0.34, fy: 0.65 } : { nx: -0.72, ny: 0.62, fx: -0.42, fy: 0.64 };
+  const near: [number, number] = [kneelX + S.nx, kneelY - kneelH * S.ny], far: [number, number] = [kneelX + S.fx, kneelY - kneelH * S.fy];
+  const goal: [number, number] = [near[0] + (far[0] - near[0]) * sw.far, near[1] + (far[1] - near[1]) * sw.far];
+  // swing about the hilt: angle and length go from the upright blade to the blade on the shoulder
+  const upA = -Math.PI / 2 + 0.11, upL = 3.2, gA = Math.atan2(goal[1] - hy, goal[0] - hx), gL = Math.hypot(goal[0] - hx, goal[1] - hy);
+  const a = upA + (gA - upA) * sw.down, l = upL + (gL - upL) * sw.down;
+  return { hx, hy, tx: hx + Math.cos(a) * l, ty: hy + Math.sin(a) * l };
+}
+function drawAccoladeSword(c: C, kx: number, ky: number, kneelH: number, female: boolean, sw: { down: number; far: number; alpha: number }) {
+  const s = courtSite(), [ppx, ppy] = iso(s.x + PRINCE_SPOT[0], s.y + PRINCE_SPOT[1]);
+  const g = accoladeSword(ppx, ppy, kx, ky, kneelH, female, sw), dx = g.tx - g.hx, dy = g.ty - g.hy, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+  c.save(); c.globalAlpha = sw.alpha; c.lineCap = "round";
+  // blade: dark edge, bright steel, a thin light along it
+  c.strokeStyle = "#565b63"; c.lineWidth = 0.3; c.beginPath(); c.moveTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.lineTo(g.tx, g.ty); c.stroke();
+  c.strokeStyle = "#dfe4ea"; c.lineWidth = 0.18; c.beginPath(); c.moveTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.lineTo(g.tx, g.ty); c.stroke();
+  c.strokeStyle = "rgba(255,255,255,0.8)"; c.lineWidth = 0.06; c.beginPath(); c.moveTo(g.hx + ux * 0.5, g.hy + uy * 0.5); c.lineTo(g.tx - ux * 0.3, g.ty - uy * 0.3); c.stroke();
+  // grip, cross-guard and pommel in gold
+  c.strokeStyle = "#5a3b1e"; c.lineWidth = 0.2; c.beginPath(); c.moveTo(g.hx - ux * 0.45, g.hy - uy * 0.45); c.lineTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.stroke();
+  c.strokeStyle = "#d9a93a"; c.lineWidth = 0.16; c.beginPath(); c.moveTo(g.hx + ux * 0.3 - uy * 0.36, g.hy + uy * 0.3 + ux * 0.36); c.lineTo(g.hx + ux * 0.3 + uy * 0.36, g.hy + uy * 0.3 - ux * 0.36); c.stroke();
+  c.fillStyle = "#d9a93a"; c.beginPath(); c.arc(g.hx - ux * 0.5, g.hy - uy * 0.5, 0.13, 0, 7); c.fill();
+  c.restore();
+}
 function drawCourtFigure(c: C, q: CourtPose, t: number) {
   const im = huntIm(`courtfig-${q.role}`, COURT_FIG[q.role]); if (!im) return;
   // same human scale as villagers/mayors (5.2); the prince stands a touch taller
@@ -2892,6 +3598,8 @@ function drawCourtFigure(c: C, q: CourtPose, t: number) {
   c.save(); c.translate(px, py); if (q.dx < 0) c.scale(-1, 1);
   c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(cx0, 0.1, w * 0.45, 0.6, 0, 0, 7); c.fill();
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  // the accolade: whoever of the court stands still bows towards the scene (a lean from the feet reads as a bow at this size)
+  if (accNow && accNow.bow > 0 && !q.walking && q.role !== "prince") c.rotate(0.2 * accNow.bow);
   if (!q.walking) {
     const br = Math.sin(t / 2100 + q.x * 5); c.transform(1 - br * 0.004, 0, 0, 1 + br * 0.012, 0, 0);
     drawCourtStand(c, q.role, im, h, g0); c.restore(); return;
@@ -2923,6 +3631,16 @@ function drawCourtWalk(c: C, im: HTMLImageElement, role: CourtRole, w: number, h
   else c.drawImage(im, -w / 2, -h - bob, w, h);
 }
 
+/** A walk-sheet cell whose lower part (from source row `cut`, the hip) is sheared so the soles shift by `off` while
+ *  everything above the hip stays put: the legs pivot at the hip. Continuous at the cut (zero shear there). */
+function drawSheetSheared(c: C, sheet: HTMLImageElement, f: number, fw: number, ww: number, hgt: number, off: number, cut: number) {
+  const k = SHEET_INSET, sw = fw - 2 * k, dw = (ww * sw) / fw, H = sheet.naturalHeight, yc = -hgt + (hgt * cut) / H, yg = -hgt * (3 / H);
+  c.drawImage(sheet, f * fw + k, 0, sw, cut + 1, -dw / 2, -hgt, dw, (hgt * (cut + 1)) / H);
+  const sh = off / (yg - yc), M = c.getTransform();
+  c.transform(1, 0, sh, 1, -sh * yc, 0);
+  c.drawImage(sheet, f * fw + k, cut, sw, H - cut, -dw / 2, yc, dw, (hgt * (H - cut)) / H);
+  c.setTransform(M);
+}
 /** One walk-sheet cell, inset by SHEET_INSET source px so neighbour frames' toes never bleed in. */
 const SHEET_INSET = 3;
 function drawSheetFrame(c: C, sheet: HTMLImageElement, f: number, fw: number, ww: number, hgt: number, dx: number) {
@@ -2944,10 +3662,10 @@ function labEntries(): LabEntry[] {
   let pid = 1;
   /** A villager drawn exactly like on the map (drawFolk + bucket + lantern), in every situation the game gives them. */
   const person = (row: string, cat: LabCat, job: string, sex: "m" | "f", age: number, sits: LabSit[], o: { estate?: string; festive?: "bride" | "groom" } = {}) => {
-    const id = pid++;
-    const p = { id, seed: LAB_SEED, first: row, last: "", sex, age, job, home: [0, 0], work: null, workIndoor: false, speed: 1,
+    const pp = { id: 0, seed: LAB_SEED, first: row, last: "", sex, age, job, home: [0, 0], work: null, workIndoor: false, speed: 1,
       looks: { skin: 0, hair: 0, shirt: 0, pants: 0, hat: false, stick: false }, estate: o.estate } as unknown as Person;
     for (const sit of sits) {
+      const p = { ...pp, id: pid++ } as Person; // one id per card: per-figure display state (gait) must not be shared
       const walking = sit === "walk" || sit === "carry" || sit === "lantern" || sit === "rain" || sit === "storm";
       const pose = (ph: number): Pose => ({ p, x: 0, y: 0, visible: true, walking: walking && (labWalk ?? true), dir: labDir ?? [1, 0], phase: ph, act: sit === "work" ? "work" : "stroll",
         working: sit === "work", talk: null, talkTurn: false, carry: sit === "carry" || sit === "carryStand" ? "grain" : null, dest: null, festive: o.festive, bucket: sit === "bucket" });
@@ -3258,6 +3976,14 @@ function drawSignpost(c: C, cx: number, cy: number, sd: number) {
 }
 
 /** Wooden pail in a fire helper's hand; while standing at the blaze, water arcs toward the flames. */
+/** Height above a building's ground point where flung water meets the burning roof (eaves to lower roof). */
+export const ROOF_LIFT = 11;
+/** Path of a bucket throw from the pail rim (sx, sy) to the blaze (tx, ty) in world screen units: a parabola along
+ *  the throw vector, higher for longer throws. Pure, s from 0 (rim) to 1 (target). */
+export function throwArc(sx: number, sy: number, tx: number, ty: number) {
+  const dx = tx - sx, dy = ty - sy, d = Math.hypot(dx, dy), h = Math.min(14, Math.max(6, 4 + d * 0.22));
+  return { d, h, at: (s: number): [number, number] => [sx + dx * s, sy + dy * s - Math.sin(s * Math.PI) * h] };
+}
 function drawBucket(c: C, x: number, y: number, q: Pose, t: number) {
   // a real pail (~30 cm) hanging from the hand at the hip, bobbing with the stride
   const f = bodyFace(q), bob = q.walking ? Math.abs(Math.sin(q.phase + hash(q.p.id, 77, 5) * 6.2832)) * 0.07 : 0;
@@ -3271,12 +3997,16 @@ function drawBucket(c: C, x: number, y: number, q: Pose, t: number) {
     if (u < 0.5) {
       // a painted sheet of water flung from the rim: a tapering ribbon along the arc,
       // a pale highlight stroke, scattered spray, then hiss-steam where it meets the blaze
-      const k = u / 0.5, arc = (s: number): [number, number] => [bx + f * (0.6 + s * 5.5), by - 1.2 - Math.sin(s * Math.PI) * 2.6 + s * 2.6];
+      // fighting a fire: the sheet flies along the throw vector onto the burning roof (the fire's tile, lifted to the eaves);
+      // without a blaze (sprite lab) a short splash in front of the feet as before
+      const fete = q.p.fete, aim = fete?.fire ? iso(fete.face[0], fete.face[1]) : null;
+      const th = aim ? throwArc(bx + f * 0.6, by - 1.2, aim[0], aim[1] - ROOF_LIFT) : null, wide = th ? Math.min(2.2, 1 + th.d / 40) : 1;
+      const k = u / 0.5, arc = th ? th.at : (s: number): [number, number] => [bx + f * (0.6 + s * 5.5), by - 1.2 - Math.sin(s * Math.PI) * 2.6 + s * 2.6];
       const head = Math.min(1, k * 1.6), tail = Math.max(0, k * 1.6 - 0.6), fade = k < 0.75 ? 1 : (1 - k) / 0.25;
       if (head > tail + 0.02) {
         const N = 10, up: [number, number][] = [], dn: [number, number][] = [];
         for (let i = 0; i <= N; i++) {
-          const s = tail + ((head - tail) * i) / N, [px, py] = arc(s), wd = 0.42 * (1 - s * 0.55) * Math.sin((i / N) * Math.PI * 0.9 + 0.15);
+          const s = tail + ((head - tail) * i) / N, [px, py] = arc(s), wd = 0.42 * wide * (1 - s * 0.55) * Math.sin((i / N) * Math.PI * 0.9 + 0.15);
           up.push([px, py - wd]); dn.push([px, py + wd]);
         }
         c.fillStyle = `rgba(150,182,198,${0.55 * fade})`;
@@ -3297,7 +4027,7 @@ function drawBucket(c: C, x: number, y: number, q: Pose, t: number) {
       if (head >= 1) {
         const [ex, ey] = arc(1), g = Math.min(1, (k - 0.62) / 0.2) * fade;
         for (let i = 0; i < 3; i++) {
-          const r = 0.5 + i * 0.35 + k * 0.6;
+          const r = (0.5 + i * 0.35 + k * 0.6) * wide;
           c.fillStyle = `rgba(225,225,220,${0.22 * g * (1 - i / 3)})`;
           c.beginPath(); c.ellipse(ex + (i - 1) * 0.35, ey - 0.6 - i * 0.55 - k * 0.8, r, r * 0.65, 0, 0, 7); c.fill();
         }
@@ -3509,6 +4239,7 @@ function bakeFlatInner(e: FlatChunk, ix: number, iy: number, q: number, seeds: S
 // touch devices: cap bake resolution (4x chunks at DPR 2-3 exceed mobile canvas memory)
 const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 const FLAT_QMAX = TOUCH ? 2 : 4;
+
 /** Flat cache budget in estimated pixel-buffer bytes (canvas + bitmap counted separately, both may coexist);
  *  ?flatbudget=<MB> overrides it for measurements. An estimate of buffer sizes, not measured RAM/GPU use. */
 const FLAT_BUDGET = (() => {
@@ -3538,7 +4269,7 @@ const visKeys: number[] = [], visPrio = new Map<number, number>(), admitted = ne
 function drawFlatChunks(c: C, x0: number, x1: number, y0: number, y1: number, z: number, seeds: Seed[], now: number, t: number): Set<number> {
   flatSet.clear();
   // near zoom: bake farmland/paths at screen resolution so acres stay as crisp as the buildings
-  const q = Math.min(FLAT_QMAX, z > 3.2 ? 4 : z > 1.6 ? 2.5 : z > 0.6 ? 1 : 0.5), sk = seasonKey(now) + ":" + waySnow(now), ready = allTexturesReady() && natureReady();
+  const q = flatQ(z, FLAT_QMAX), sk = seasonKey(now) + ":" + waySnow(now), ready = allTexturesReady() && natureReady() && rowImagesReady();
   const cx0 = Math.floor(x0 / FC), cx1 = Math.floor(x1 / FC), cy0 = Math.floor(y0 / FC), cy1 = Math.floor(y1 / FC);
   const est = flatEstBytes(q);
   // 1. admission: visible chunks sorted by distance to the view centre (tie: key) fill the budget in that fixed
@@ -3629,17 +4360,17 @@ function sparePlanted(x: number, y: number, st: Structure | null): Structure | n
   if (!st || KEEP_KINDS.has(st.kind)) return st;
   return isPlantedRare(plantedNow, x, y) ? null : st;
 }
-/** Dug carp pond beside a dry-land fishery: earthen dam rim, sluice board, reeds, carp; frozen with snow in winter.
+/** Dug carp pond beside a dry-land fishery: earthen dam rim, sluice board, reeds, carp; frozen with a snowy rim while snow lies (pondIce).
  *  The art is a 2:1 footprint (480x239) drawn exactly one tile wide, so the rim never leaves its tile. */
 function drawPond(c: C, x: number, y: number, cx: number, cy: number) {
   const im = huntIm("pond", pondUrl);
   if (im) {
     const w = TW, h = (w * im.naturalHeight) / im.naturalWidth, fl = hash(x, y, 91) < 0.5, top = cy - h * 0.56;
-    const sw = seasonAt(renderNow), ice = huntIm("pondWinter", pondWinterUrl);
+    const frozen = pondIce(renderNow), ice = huntIm("pondWinter", pondWinterUrl);
     const B = c.getTransform();
     if (fl) { c.translate(cx * 2, 0); c.scale(-1, 1); }
     c.drawImage(seasonalImage(im, "ground"), cx - w / 2, top, w, h);
-    if (ice && sw.winter > 0.02) { const a = c.globalAlpha; c.globalAlpha = a * Math.min(1, sw.winter * 1.4); c.drawImage(ice, cx - w / 2, top, w, h); c.globalAlpha = a; }
+    if (ice && frozen > 0) { const a = c.globalAlpha; c.globalAlpha = a * frozen; c.drawImage(ice, cx - w / 2, top, w, h); c.globalAlpha = a; }
     c.setTransform(B); return;
   }
   const rx = TW * 0.4, ry = TH * 0.4;
@@ -3843,6 +4574,8 @@ export function draw(
   frameBakes = bakeHold ? 1 : 0;
   pEnd(); pBegin("near.ground");
   renderStats.chunks = drawGroundChunks(c, x0, x1, y0, y1, z, cs0x, cs1x, cs0y, cs1y);
+  pEnd(); pBegin("near.riverFlow");
+  drawWater(c, x0, x1, y0, y1, z, t, cs0x, cs1x, cs0y, cs1y);
   // frayed edges: a few grass tufts and pebbles breaking up the borderline
   if (detail) {
     for (const e of edges) {
@@ -3911,6 +4644,7 @@ export function draw(
   lastPeople.length = 0; lastTraders.length = 0;
   const folkOn = cam.zoom >= 0.9; // villagers are sub-pixel below this; skipping them changes nothing visible
   const steer = steeredMayor();
+  accNow = accoladeFrame();
   const dogMayors = new Map<string, Pose>();
   const riddenOut = new Set<string>();
   let ownPose: Pose | null = null, ownDrawn = false;
@@ -4277,6 +5011,7 @@ export function draw(
   // supporter decorations: one lookup per frame instead of a fresh cache key per empty tile
   const decor = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP) : null, decorNight = worldHour(now) >= 19 || worldHour(now) < 7;
   const fountains = fountainMap(seeds, now, decor);
+  setPaintedSolid(fountains ? fountains.keys() : null); // the Marktbrunnen is painted, not a structure: people walk round it
   type Item = Body & { q?: Pose; sh?: { k: number; m: ReturnType<typeof sheepSpots>[number]["m"] } };
   const fineP = perfFine();
   for (let ti = 0; ti < nTiles; ti++) {
@@ -4295,7 +5030,7 @@ export function draw(
     if (st?.kind === "avenue" && hash(x,y,92)>0.5) drawNature(c,"oak",cx+9,cy+2,0.22);
     if (!detail) {
       if (st?.build !== undefined) drawSite(c, st, cx, cy, t, false);
-      else if (st && !FLAT.has(st.kind)) drawBuildingSprite(c, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v);
+      else if (st && !FLAT.has(st.kind)) { drawBuildingSprite(c, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v); if (st.next) drawBuildingSprite(c, st.next.kind, cx, cy, st.v, st.next.p); }
       continue; // forests and crags are baked into the ground chunks
     }
     if (!st && !fountains?.has(y * MAP + x) && (sharp || nearTown(x, y)) && !(outDone.has(((y / CH) | 0) * 4096 + ((x / CH) | 0)) && outskirt(x, y))) natureAt(c, x, y, cx, cy, t, !roofInFront(x, y, seeds, now), false, z); // turf already lies in the flat pass
@@ -4323,7 +5058,7 @@ export function draw(
         if (it.sh) { const m = it.sh.m; drawSheep(c, it.x, it.y, m.flip, t + it.sh.k * 1700, m.walking, m.graze, m.sleeping); return; }
         const q = it.q!, px = it.x, py = it.y;
         // golden glow under the player's own strolling mayor so he is easy to spot anywhere
-        if (steer && q.p.role === "mayor" && q.act === "stroll" && q.p.seed.id === steer.sid) {
+        if (steer && !accNow && q.p.role === "mayor" && q.act === "stroll" && q.p.seed.id === steer.sid) { // not during the accolade: the glow would lie over the prince
           const pu = 1 + Math.sin(t / 420) * 0.1;
           c.save();
           const g = c.createRadialGradient(px, py, 0.5, px, py, 9 * pu);
@@ -4339,7 +5074,7 @@ export function draw(
           c.fillStyle = `rgba(255,214,140,${sel ? 0.35 : pulse * 0.4})`; c.beginPath(); c.ellipse(px, py, 4, 2, 0, 0, 7); c.fill();
           c.strokeStyle = sel ? "rgba(255,226,160,0.95)" : "rgba(255,236,190,0.7)"; c.lineWidth = sel ? 0.8 : 0.6; c.stroke();
         }
-        const fig = (context: C) => q.mounted ? drawRider(context, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(context, px, py, q, t, simpleFolk);
+        const fig = (context: C) => q === ownPose && accNow ? drawAccoladeMayor(context, px, py, q, t, accNow) : q.mounted ? drawRider(context, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(context, px, py, q, t, simpleFolk);
         // rescued sheep trots alongside, on the side away from the viewer
         if (q.lead) { const sx = px - q.dir[0] * 2.2 + 2.4, sy = py - q.dir[1] * 1.1 - 0.6; drawSheep(c, sx, sy, q.dir[0] < 0, t + q.p.id * 997, q.walking, false, false); }
         // wading: feet vanish below the water line, a ripple ring rings the shins
@@ -4403,10 +5138,10 @@ export function draw(
       if (focused) L.push({ x: cx + 5, y: cy + 1, r: 6 });
     }
     if (!st) { const cp = courtPieces().get(y * MAP + x); if (cp) drawCourtPiece(c, cp, cx, cy, L, t); for (const q of courtFigures(t).get(y * MAP + x) ?? []) drawCourtFigure(c, q, t); }
-    if (!st) { const wk = wonderMap().get(y * MAP + x); if (wk) drawWonder(c, wk, cx, cy, t, !wonderFound.has(`${wk}:${x}:${y}`), L); }
-    if (!st && decor) { const dk = decor.get(y * MAP + x); if (dk) drawSupport(c, dk, cx, cy, L, decorNight); }
+    if (!st) { const wk = wonderMap().get(y * MAP + x); if (wk) drawWonder(c, wk, cx, cy, t, wonderReady && !wonderFound.has(`${wk}:${x}:${y}`), L); }
+    if (decor && (!st || (DECOR_GROUND.has(st.kind) && st.build === undefined))) { const dk = decor.get(y * MAP + x); if (dk) drawSupport(c, dk, cx, cy, L, decorNight); }
     if ((!st || st.kind === "square") && fountains) { const fk = fountains.get(y * MAP + x); if (fk) drawMarketFountain(c, fk, cx, cy, L, decorNight, !!st); }
-    { const pl = plantings.get(`${x},${y}`); if (pl && (pl.kind === "cherry" || pl.kind === "quince") && !st) drawRareTree(c, cx, cy, pl.kind, (now - Date.parse(pl.created_at)) / 3.6e6, now, t, x * 31 + y); }
+    { const pl = plantings.get(`${x},${y}`); if (pl && (pl.kind === "cherry" || pl.kind === "quince") && !st && !pondsNow.has(y * MAP + x)) drawRareTree(c, cx, cy, pl.kind, (now - Date.parse(pl.created_at)) / 3.6e6, now, t, x * 31 + y); }
     if (y * MAP + x === goalK) {
       // golden waymark where the player's mayor is heading
       const pu = 1 + Math.sin(now / 260) * 0.08;
@@ -4432,7 +5167,7 @@ export function draw(
     const [px, py] = iso(ownPose.x, ownPose.y);
     if (px > cs0x - 20 && px < cs1x + 20 && py > cs0y - 20 && py < cs1y + 30) {
       const q = ownPose;
-      q.mounted ? drawRider(c, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(c, px, py, q, t, simpleFolk);
+      accNow ? drawAccoladeMayor(c, px, py, q, t, accNow) : q.mounted ? drawRider(c, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(c, px, py, q, t, simpleFolk);
     }
   }
   for (const [bx, by, gull, sd] of birds) drawBird(c, bx, by, gull === 1, sd);
@@ -4508,7 +5243,7 @@ export function draw(
       const r = l.r * z * 2.2;
       if (sx < -r || sy < -r || sx > w + r || sy > h + r) continue;
       // Window light is painted from the actual image, never guessed wall coordinates.
-      const fl = candleFlicker(t, l.building?.seed ?? l.x * 7 + l.y * 13);
+      const fl = l.fl ?? candleFlicker(t, l.building?.seed ?? l.x * 7 + l.y * 13);
       if (l.building) {
         c.save();
         c.setTransform(z, 0, 0, z, w / 2 - cam.x * z, h / 2 - cam.y * z);
@@ -4516,11 +5251,7 @@ export function draw(
         c.restore();
         continue;
       }
-      const g = c.createRadialGradient(sx, sy, 0, sx, sy, r);
-      g.addColorStop(0, `rgba(255,190,100,${0.7 * night * fl})`);
-      g.addColorStop(0.25, `rgba(255,150,60,${0.32 * night * fl})`);
-      g.addColorStop(1, "rgba(255,130,50,0)");
-      c.fillStyle = g; c.fillRect(sx - r, sy - r, r * 2, r * 2);
+      soft(c, lampSprite(), sx, sy, r, night * fl); // cached light pool, scaled by alpha (same stops as before)
     }
     c.globalCompositeOperation = "source-over";
   }
@@ -4541,6 +5272,8 @@ export function draw(
   // own steered mayor: a small golden diamond floats above his actual position (not his goal), constant screen size
   // so it stays findable when zoomed out; drawn above roofs and the night mask. The goal is a ground ellipse — never confused.
   if (steer && ownPose) drawMayorDiamond(c, ownPose, cam, z, w, h, dpr, t);
+  // a wayside encounter waiting by the stroll carries a small speech bubble, so it is noticed and found (wayside.ts)
+  if (lastWayside[0]) drawWayMark(c, lastWayside[0].x, lastWayside[0].y, cam, z, w, h, dpr, t);
 
   c.font = `700 ${Math.round(22 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`; c.textAlign = "center";
   c.lineJoin = "round";

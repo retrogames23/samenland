@@ -6,69 +6,70 @@ import type { Seed } from "./world";
  * function of (seed id, day); only the chosen answer is stored. Effects are temporary boons derived from
  * the decision timestamp, so every client computes the same bonuses. Costs mirror the database guard.
  */
-export type Effect = { h?: number; growth?: number; food?: number; health?: number; wealth?: number };
+/** Only real, derived effects: growth hours via boonHours; h also sets the orphan's stay (orphan.ts). */
+export type Effect = { h?: number; growth?: number };
 export type Choice = { cost: number; fx: Effect };
 export const ENCOUNTERS = {
-  journeyman: { host: { cost: 30, fx: { h: 72, growth: 0.15 } }, settle: { cost: 80, fx: { h: 168, growth: 0.08, wealth: 5 } }, pass: { cost: 0, fx: {} } },
-  merchant: { market: { cost: 50, fx: { h: 48, wealth: 15 } }, inn: { cost: 20, fx: { h: 48, health: 5, wealth: 5 } }, pass: { cost: 0, fx: {} } },
-  boundary: { common: { cost: 0, fx: { h: 72, health: 10 } }, award: { cost: -20, fx: {} }, tavern: { cost: 10, fx: { h: 72, health: 8, wealth: 5 } } },
-  ruin: { shrine: { cost: 60, fx: { h: 120, growth: 0.1, health: 5 } }, stones: { cost: 0, fx: { h: 48, wealth: 5 } } },
-  harvest: { feast: { cost: 40, fx: { h: 48, food: 10, health: 10 } }, store: { cost: 0, fx: { h: 96, food: 15 } } },
-  healer: { invite: { cost: 35, fx: { h: 96, health: 15 } }, pass: { cost: 0, fx: {} } },
-  minstrel: { play: { cost: 15, fx: { h: 48, health: 5, wealth: 5 } }, pass: { cost: 0, fx: {} } },
-  widow: { shelter: { cost: 40, fx: { h: 168, growth: 0.06 } }, alms: { cost: 10, fx: { h: 48, health: 5 } }, pass: { cost: 0, fx: {} } },
-  monk: { teach: { cost: 25, fx: { h: 96, food: 10 } }, copy: { cost: 45, fx: { h: 120, growth: 0.08 } }, pass: { cost: 0, fx: {} } },
-  storm: { repair: { cost: 30, fx: { h: 72, health: 10 } }, together: { cost: 0, fx: { h: 48, health: 5 } } },
-  wolf: { fence: { cost: 35, fx: { h: 120, food: 10 } }, hunter: { cost: 20, fx: { h: 72, food: 5, wealth: 5 } }, wait: { cost: 0, fx: {} } },
-  wedding: { gift: { cost: 25, fx: { h: 72, health: 10, wealth: 5 } }, feast: { cost: 60, fx: { h: 120, growth: 0.1, health: 5 } }, congrat: { cost: 0, fx: { h: 24, health: 3 } } },
-  bees: { hive: { cost: 15, fx: { h: 168, food: 8 } }, leave: { cost: 0, fx: {} } },
-  surveyor: { guide: { cost: 0, fx: { h: 48, wealth: 5 } }, map: { cost: 40, fx: { h: 168, growth: 0.05 } } },
-  pilgrims: { lodge: { cost: 30, fx: { h: 72, wealth: 10 } }, water: { cost: 0, fx: { h: 24, health: 3 } } },
-  orphan: { adopt: { cost: 20, fx: { h: 168, growth: 0.05, health: 5 } }, apprentice: { cost: 0, fx: { h: 96, wealth: 5 } } },
-  tinker: { mend: { cost: 15, fx: { h: 72, wealth: 8 } }, scrap: { cost: -15, fx: {} }, pass: { cost: 0, fx: {} } },
-  well: { dig: { cost: 50, fx: { h: 168, health: 15 } }, dowser: { cost: 15, fx: { h: 72, health: 8 } } },
-  fair: { stall: { cost: 40, fx: { h: 96, wealth: 15 } }, visit: { cost: 10, fx: { h: 48, health: 8 } }, stay: { cost: 0, fx: {} } },
-  cow: { show: { cost: 10, fx: { h: 72, wealth: 8 } }, sell: { cost: -30, fx: {} }, keep: { cost: 0, fx: { h: 96, food: 8 } } },
-  painter: { portrait: { cost: 45, fx: { h: 168, wealth: 10 } }, sign: { cost: 15, fx: { h: 72, wealth: 5 } }, pass: { cost: 0, fx: {} } },
-  flood: { dam: { cost: 40, fx: { h: 120, food: 12 } }, meadow: { cost: 0, fx: { h: 72, food: 5 } } },
-  tithe: { pay: { cost: 25, fx: { h: 168, health: 5, wealth: 5 } }, bargain: { cost: 10, fx: {} }, plead: { cost: 0, fx: {} } },
-  nursery: { cherry: { cost: 40, fx: { h: 168, health: 5 } }, quince: { cost: 35, fx: { h: 168, food: 8 } }, pass: { cost: 0, fx: {} } },
-  maypole: { pole: { cost: 20, fx: { h: 96, health: 10 } }, games: { cost: 0, fx: { h: 48, health: 5 } } },
+  journeyman: { host: { cost: 30, fx: { h: 72, growth: 0.15 } }, settle: { cost: 80, fx: { h: 168, growth: 0.08 } }, pass: { cost: 0, fx: {} } },
+  merchant: { market: { cost: 0, fx: {} }, inn: { cost: 0, fx: {} }, pass: { cost: 0, fx: {} } },
+  boundary: { common: { cost: 0, fx: {} }, award: { cost: -20, fx: {} }, tavern: { cost: 0, fx: {} } },
+  ruin: { shrine: { cost: 60, fx: { h: 120, growth: 0.1 } }, stones: { cost: 0, fx: {} } },
+  harvest: { feast: { cost: 0, fx: {} }, store: { cost: 0, fx: {} } },
+  healer: { invite: { cost: 0, fx: {} }, pass: { cost: 0, fx: {} } },
+  minstrel: { play: { cost: 0, fx: {} }, pass: { cost: 0, fx: {} } },
+  widow: { shelter: { cost: 40, fx: { h: 168, growth: 0.06 } }, alms: { cost: 0, fx: {} }, pass: { cost: 0, fx: {} } },
+  monk: { teach: { cost: 0, fx: {} }, copy: { cost: 45, fx: { h: 120, growth: 0.08 } }, pass: { cost: 0, fx: {} } },
+  storm: { repair: { cost: 0, fx: {} }, together: { cost: 0, fx: {} } },
+  wolf: { fence: { cost: 0, fx: {} }, hunter: { cost: 0, fx: {} }, wait: { cost: 0, fx: {} } },
+  wedding: { gift: { cost: 0, fx: {} }, feast: { cost: 60, fx: { h: 120, growth: 0.1 } }, congrat: { cost: 0, fx: {} } },
+  bees: { hive: { cost: 0, fx: {} }, leave: { cost: 0, fx: {} } },
+  surveyor: { guide: { cost: 0, fx: {} }, map: { cost: 40, fx: { h: 168, growth: 0.05 } } },
+  pilgrims: { lodge: { cost: 0, fx: {} }, water: { cost: 0, fx: {} } },
+  orphan: { adopt: { cost: 20, fx: { h: 168, growth: 0.05 } }, apprentice: { cost: 0, fx: { h: 96 } } },
+  tinker: { mend: { cost: 0, fx: {} }, scrap: { cost: -15, fx: {} }, pass: { cost: 0, fx: {} } },
+  well: { dig: { cost: 0, fx: {} }, dowser: { cost: 0, fx: {} } },
+  fair: { stall: { cost: 0, fx: {} }, visit: { cost: 0, fx: {} }, stay: { cost: 0, fx: {} } },
+  cow: { show: { cost: 0, fx: {} }, sell: { cost: -30, fx: {} }, keep: { cost: 0, fx: {} } },
+  painter: { portrait: { cost: 0, fx: {} }, sign: { cost: 0, fx: {} }, pass: { cost: 0, fx: {} } },
+  flood: { dam: { cost: 0, fx: {} }, meadow: { cost: 0, fx: {} } },
+  tithe: { pay: { cost: 0, fx: {} }, bargain: { cost: 0, fx: {} }, plead: { cost: 0, fx: {} } },
+  nursery: { cherry: { cost: 0, fx: {} }, quince: { cost: 0, fx: {} }, pass: { cost: 0, fx: {} } },
+  maypole: { pole: { cost: 0, fx: {} }, games: { cost: 0, fx: {} } },
   // Allmende questions (commons.ts): asked by residents about once a week, never drawn as visitors
-  hutewald: { mast: { cost: 0, fx: { h: 168, food: 10 } }, wild: { cost: 0, fx: { h: 168, food: 4, health: 4 } } },
-  backtag: { bake: { cost: 10, fx: { h: 168, health: 10, food: 4 } }, home: { cost: 0, fx: {} } },
-  steg: { together: { cost: 0, fx: { h: 96, health: 8 } }, carpenter: { cost: 40, fx: { h: 96, wealth: 8 } } },
+  hutewald: { mast: { cost: 0, fx: {} }, wild: { cost: 0, fx: {} } },
+  backtag: { bake: { cost: 0, fx: {} }, home: { cost: 0, fx: {} } },
+  steg: { together: { cost: 0, fx: {} }, carpenter: { cost: 0, fx: {} } },
   // village life around 1500 (commons.ts LIFE): disputes, common work and pastimes, same weekly slot
-  zaun: { buss: { cost: 0, fx: { h: 72, health: 6 } }, holz: { cost: 10, fx: { h: 96, food: 6, wealth: 4 } }, pfand: { cost: 0, fx: { h: 48, wealth: 3 } } },
-  flur: { schau: { cost: 0, fx: { h: 72, health: 6 } }, hilfe: { cost: 8, fx: { h: 96, food: 8 } } },
-  plaggen: { mass: { cost: 0, fx: { h: 168, food: 4, health: 4 } }, laub: { cost: 0, fx: { h: 120, food: 8 } } },
-  schelte: { widerruf: { cost: 0, fx: { h: 96, health: 8 } }, spende: { cost: 0, fx: { h: 96, health: 6, wealth: 2 } } },
-  scharwerk: { aufgebot: { cost: 0, fx: { h: 96, health: 6, food: 4 } }, dingen: { cost: 25, fx: { h: 168, food: 8, wealth: 4 } } },
-  pfingsten: { preis: { cost: 12, fx: { h: 72, health: 10, wealth: 3 } }, reigen: { cost: 0, fx: { h: 48, health: 6 } } },
-  lichtstube: { reigen: { cost: 0, fx: { h: 120, growth: 0.05, health: 4 } }, andacht: { cost: 0, fx: { h: 96, health: 5 } } },
-  besthaupt: { loesen: { cost: 20, fx: { h: 168, food: 6, health: 6 } }, bitte: { cost: 0, fx: { h: 72, health: 4 } }, geben: { cost: 0, fx: { h: 96, health: 5 } } },
-  schwarm: { teilen: { cost: 0, fx: { h: 120, food: 4, health: 4 } }, korb: { cost: 0, fx: { h: 96, food: 6 } }, pfarrer: { cost: 0, fx: { h: 72, health: 6 } } },
-  funken: { kalt: { cost: 0, fx: { h: 72, health: 6 } }, helfer: { cost: 0, fx: { h: 96, health: 6, wealth: 2 } }, lehm: { cost: 8, fx: { h: 120, health: 8 } } },
-  rotte: { kuhle: { cost: 0, fx: { h: 96, health: 6 } }, unten: { cost: 0, fx: { h: 72, health: 3, wealth: 3 } }, bier: { cost: 6, fx: { h: 72, health: 6, wealth: 2 } } },
-  wolfspur: { treib: { cost: 0, fx: { h: 96, food: 6 } }, stall: { cost: 0, fx: { h: 120, food: 4, health: 2 } }, fallen: { cost: 10, fx: { h: 168, food: 8 } } },
-  frevel: { pflanz: { cost: 0, fx: { h: 168, food: 4, health: 2 } }, pfand: { cost: 0, fx: { h: 96, wealth: 4 } }, warn: { cost: 0, fx: { h: 48, health: 4 } } },
-  miete: { arbeit: { cost: 0, fx: { h: 96, food: 4, health: 2 } }, korn: { cost: 10, fx: { h: 120, health: 8 } }, stein: { cost: 0, fx: { h: 48, wealth: 2 } } },
+  zaun: { buss: { cost: 0, fx: {} }, holz: { cost: 0, fx: {} }, pfand: { cost: 0, fx: {} } },
+  flur: { schau: { cost: 0, fx: {} }, hilfe: { cost: 0, fx: {} } },
+  plaggen: { mass: { cost: 0, fx: {} }, laub: { cost: 0, fx: {} } },
+  schelte: { widerruf: { cost: 0, fx: {} }, spende: { cost: 0, fx: {} } },
+  scharwerk: { aufgebot: { cost: 0, fx: {} }, dingen: { cost: 0, fx: {} } },
+  pfingsten: { preis: { cost: 0, fx: {} }, reigen: { cost: 0, fx: {} } },
+  lichtstube: { reigen: { cost: 0, fx: { h: 120, growth: 0.05 } }, andacht: { cost: 0, fx: {} } },
+  besthaupt: { loesen: { cost: 0, fx: {} }, bitte: { cost: 0, fx: {} }, geben: { cost: 0, fx: {} } },
+  schwarm: { teilen: { cost: 0, fx: {} }, korb: { cost: 0, fx: {} }, pfarrer: { cost: 0, fx: {} } },
+  funken: { kalt: { cost: 0, fx: {} }, helfer: { cost: 0, fx: {} }, lehm: { cost: 0, fx: {} } },
+  rotte: { kuhle: { cost: 0, fx: {} }, unten: { cost: 0, fx: {} }, bier: { cost: 0, fx: {} } },
+  wolfspur: { treib: { cost: 0, fx: {} }, stall: { cost: 0, fx: {} }, fallen: { cost: 0, fx: {} } },
+  frevel: { pflanz: { cost: 0, fx: {} }, pfand: { cost: 0, fx: {} }, warn: { cost: 0, fx: {} } },
+  miete: { arbeit: { cost: 0, fx: {} }, korn: { cost: 0, fx: {} }, stein: { cost: 0, fx: {} } },
   // town life from Kleinstadt (commons.ts CITY): market police, guilds, beer, gate, watch; sea and Hanse from Handelsstadt
-  brot: { busse: { cost: -10, fx: { h: 72, wealth: 4 } }, spital: { cost: 0, fx: { h: 96, health: 8 } } },
-  stoerer: { zunft: { cost: 0, fx: { h: 96, wealth: 6 } }, dulden: { cost: -10, fx: { h: 96, growth: 0.03 } } },
-  bier: { zoll: { cost: 0, fx: { h: 120, wealth: 6 } }, frei: { cost: -10, fx: { h: 72, health: 6 } } },
-  torschluss: { zu: { cost: 0, fx: { h: 72, health: 6 } }, nachzoll: { cost: -8, fx: { h: 48, wealth: 3 } } },
-  wache: { pflicht: { cost: 0, fx: { h: 120, health: 8 } }, loskauf: { cost: -15, fx: { h: 96, wealth: 4 } } },
-  kaper: { geleit: { cost: 60, fx: { h: 168, wealth: 14 } }, selbst: { cost: 0, fx: { h: 48, wealth: 2 } } },
-  gast: { streng: { cost: 0, fx: { h: 120, wealth: 8 } }, frei: { cost: 0, fx: { h: 96, growth: 0.04 } } },
-  hansetag: { gefolge: { cost: 80, fx: { h: 168, wealth: 15, health: 5 } }, vollmacht: { cost: 15, fx: { h: 96, wealth: 6 } } },
-  strand: { berge: { cost: 0, fx: { h: 120, wealth: 8 } }, fischer: { cost: 0, fx: { h: 96, food: 8, health: 4 } } },
-  seuche: { absondern: { cost: 30, fx: { h: 168, health: 15 } }, offen: { cost: 0, fx: { h: 72, wealth: 6 } } },
+  brot: { busse: { cost: -10, fx: {} }, spital: { cost: 0, fx: {} } },
+  stoerer: { zunft: { cost: 0, fx: {} }, dulden: { cost: -10, fx: { h: 96, growth: 0.03 } } },
+  bier: { zoll: { cost: 0, fx: {} }, frei: { cost: -10, fx: {} } },
+  torschluss: { zu: { cost: 0, fx: {} }, nachzoll: { cost: -8, fx: {} } },
+  wache: { pflicht: { cost: 0, fx: {} }, loskauf: { cost: -15, fx: {} } },
+  kaper: { geleit: { cost: 0, fx: {} }, selbst: { cost: 0, fx: {} } },
+  gast: { streng: { cost: 0, fx: {} }, frei: { cost: 0, fx: { h: 96, growth: 0.04 } } },
+  hansetag: { gefolge: { cost: 0, fx: {} }, vollmacht: { cost: 0, fx: {} } },
+  strand: { berge: { cost: 0, fx: {} }, fischer: { cost: 0, fx: {} } },
+  seuche: { absondern: { cost: 0, fx: {} }, offen: { cost: 0, fx: {} } },
   // historical news 1500/1501 (HISTORY below): dated, once per village, mirrored by DB encounter_guard
-  werber: { fodder: { cost: 30, fx: { h: 120, health: 8 } }, quarter: { cost: 0, fx: { h: 72, wealth: 5 } } },
-  weser: { carts: { cost: 0, fx: { h: 96, wealth: 5 } }, ransom: { cost: 40, fx: { h: 168, health: 10 } } },
-  sund: { buy: { cost: 45, fx: { h: 168, wealth: 12 } }, shelter: { cost: 15, fx: { h: 96, health: 6, wealth: 4 } }, pass: { cost: 0, fx: {} } },
-  ablass: { give: { cost: 25, fx: { h: 168, health: 12 } }, sermon: { cost: 0, fx: { h: 48, health: 4 } } },
+  werber: { fodder: { cost: 0, fx: {} }, quarter: { cost: 0, fx: {} } },
+  weser: { carts: { cost: 0, fx: {} }, ransom: { cost: 0, fx: {} } },
+  sund: { buy: { cost: 0, fx: {} }, shelter: { cost: 0, fx: {} }, pass: { cost: 0, fx: {} } },
+  ablass: { give: { cost: 0, fx: {} }, sermon: { cost: 0, fx: {} } },
 } as const satisfies Record<string, Record<string, Choice>>;
 export type EventKey = keyof typeof ENCOUNTERS;
 /**
@@ -99,7 +100,24 @@ export function historyDue(seed: Pick<Seed, "created_at">, decisions: Decision[]
 }
 const NOT_DRAWN: ReadonlySet<string> = new Set(["wedding", "flood", ...COMMONS_KEYS, ...HISTORY.map((h) => h.key)]);
 export const EVENT_KEYS = (Object.keys(ENCOUNTERS) as EventKey[]).filter((k) => !NOT_DRAWN.has(k));
-export type Decision = { event: string; choice: string; at: number; cost: number };
+/** `request`: the Ratsbuch request this row answers (encounters.request_id) — a guest, but never part of the visitor rhythm. */
+export type Decision = { event: string; choice: string; at: number; cost: number; request?: string | null };
+
+/**
+ * Ratsbuch (M1 Paket 2b): from RATSBUCH_SINCE the six growth visitors no longer come through the lottery but as
+ * requests in the council book (DB ratsbuch_requests, created lazily by ratsbuch_refresh). Mirrored by DB
+ * ratsbuch_since() — change both together. Far future until Paket 4 sets the real cut-over (a Monday, 00:00 UTC).
+ */
+export const RATSBUCH_SINCE = Date.UTC(2100, 0, 4);
+/** A visitor window opened before the cut-over keeps its old draw for this long (DB encounter_guard: 24 hours). */
+export const RATSBUCH_GRACE = 24 * 3.6e6;
+/** Growth visitors that ask via the Ratsbuch, with their request weight (= EVENT_WEIGHT; DB ratsbuch_kind). */
+export const RATSBUCH_KINDS = ["journeyman", "orphan", "widow", "monk", "ruin", "surveyor"] as const satisfies readonly EventKey[];
+/** At most this many growth boons are active at once, and at most this many requests wait (DB encounter_guard, ratsbuch_refresh). */
+export const BOON_LIMIT = 6;
+export const RATSBUCH_OPEN = 4;
+/** The visitor lottery from the cut-over: the same visitors, weights, seasons and eras, without the six. */
+export const EVENT_KEYS_RB: readonly EventKey[] = EVENT_KEYS.filter((k) => !(RATSBUCH_KINDS as readonly string[]).includes(k));
 
 /** Villages meet their first visitor once they are this many hours old (3 minutes). */
 export const ENCOUNTER_FROM = 0.05;
@@ -151,9 +169,9 @@ const dominantSeason = (t: number): Season => {
   return (Object.keys(w) as Season[]).reduce((a, b) => (w[b] > w[a] ? b : a));
 };
 /** The village's n-th encounter: weighted pseudo-random draw from (seed id, n), filtered by era, season and the last few events. */
-export function eventOf(seedId: string, n: number, ctx: EventCtx = { ageH: 1e6, season: "summer", recent: [] }): EventKey {
-  const opts = EVENT_KEYS.map((e) => [e, eventWeight(e, ctx)] as const).filter(([, w]) => w > 0);
-  const pool = opts.length ? opts : EVENT_KEYS.map((e) => [e, 1] as const);
+export function eventOf(seedId: string, n: number, ctx: EventCtx = { ageH: 1e6, season: "summer", recent: [] }, keys: readonly EventKey[] = EVENT_KEYS): EventKey {
+  const opts = keys.map((e) => [e, eventWeight(e, ctx)] as const).filter(([, w]) => w > 0);
+  const pool = opts.length ? opts : keys.map((e) => [e, 1] as const);
   const total = pool.reduce((s, [, w]) => s + w, 0);
   let r = strHash(`${seedId}:draw:${n}`) * total;
   for (const [e, w] of pool) { r -= w; if (r < 0) return e; }
@@ -166,39 +184,89 @@ export const choiceOf = (e: string, c: string): Choice | undefined => (ENCOUNTER
  * Open encounter, or null when too young or the last decision is more recent than the gap.
  * At most one is ever open — encounters never pile up while nobody watches.
  */
-export function pendingEncounter(seed: Pick<Seed, "id" | "created_at"> & Partial<Seed>, decisions: Decision[], now: number): EventKey | null {
+export function pendingEncounter(seed: Pick<Seed, "id" | "created_at"> & Partial<Seed>, decisions: Decision[], now: number, since = RATSBUCH_SINCE): EventKey | null {
   const ageH = (now - Date.parse(seed.created_at)) / 3.6e6;
   if (ageH < ENCOUNTER_FROM) return null;
   // a real wedding (weddings.ts calendar) is answered once, regardless of the visitor rhythm
   // in a village every wedding calls the mayor; in a town only the council weddings (WedDate.grand)
   const w = weddingLive(seed as Seed, now);
   if (w && w.grand && !decisions.some((d) => d.event === "wedding" && d.at >= w.at)) return "wedding";
-  const last = decisions.reduce((m, d) => d.event === "wedding" ? m : Math.max(m, d.at), -Infinity);
+  // Ratsbuch rows (request) never move the visitor rhythm: not in the gap, the window start or the draw count
+  const last = decisions.reduce((m, d) => d.event === "wedding" || d.request ? m : Math.max(m, d.at), -Infinity);
   if ((now - last) / 3.6e6 < encounterGap(ageH)) return null;
   // context is anchored at the window start, so the open encounter never changes while it waits
   // commons answers keep the visitor rhythm (gap) but not the visitor lottery, so visitor draws stay stable
-  const past = decisions.filter((d) => d.event !== "wedding" && !(COMMONS_KEYS as readonly string[]).includes(d.event) && !isHistory(d.event)).sort((a, b) => a.at - b.at);
+  const past = decisions.filter((d) => d.event !== "wedding" && !d.request && !(COMMONS_KEYS as readonly string[]).includes(d.event) && !isHistory(d.event)).sort((a, b) => a.at - b.at);
   const c0 = Date.parse(seed.created_at), from = past.length ? last : c0 + ENCOUNTER_FROM * 3.6e6;
   const ctx = { ageH: (from - c0) / 3.6e6, season: dominantSeason(from), recent: past.slice(-EVENT_COOLDOWN).map((d) => d.event) };
-  return eventOf(seed.id, past.length, ctx);
+  // from the cut-over the six growth visitors are drawn no more; a window opened before keeps its draw RATSBUCH_GRACE long
+  return eventOf(seed.id, past.length, ctx, from >= since || now >= since + RATSBUCH_GRACE ? EVENT_KEYS_RB : EVENT_KEYS);
 }
 
-/** Sum of attribute boons active at `now`. */
-export function activeBoons(decisions: Decision[], now: number) {
-  const r = { food: 0, health: 0, wealth: 0 };
-  for (const d of decisions) {
-    const fx = choiceOf(d.event, d.choice)?.fx;
-    if (!fx?.h || d.at > now || now - d.at >= fx.h * 3.6e6) continue;
-    r.food += fx.food ?? 0; r.health += fx.health ?? 0; r.wealth += fx.wealth ?? 0;
-  }
-  return r;
+/**
+ * Begegnungspaket (migration 0184, released by Stephan 2026-12-02; docs/begegnungspaket.md). From
+ * encounterPackSince(realm) ↔ DB encounter_pack_since:
+ *  A) at most BOON_LIMIT growth boons run at once — every answer with a growth boon is refused while six run, paid,
+ *     free or paying alike (DB encounter_guard 'boons full'); running boons are never cut;
+ *  B) three more growth answers and C) two resource answers, PACK_ANSWERS, with a price from that instant on.
+ * Before the instant these five answers are without effect. A pack answer counts as a boon or a resource deal only when
+ * it was given FROM the instant of its map on AND paid (cost ≥ its price) — packCounts. Nothing acts backwards: stored
+ * rows of these five answers that carry a price from earlier price lists (115 on live in the read-only check of 2026-12-02 13:58 UTC; their number is no rule) stay as they are and
+ * count for nothing, whatever they cost.
+ * Keep prices, effects and dates equal to the migration (begegnungspaket.pg.test.ts).
+ * Dates (Stephan, 2026-12-02): public maps 2026-12-04 00:00 UTC — the common go-live with P6 (economy-since.ts) — and
+ * the lab map one day earlier, 2026-12-03 00:00 UTC, so the pack can be tested there first. Change them only together
+ * with migration 0184 (and the hash in docs/sql/0184).
+ */
+export const ENCOUNTER_PACK_LAB_SINCE = Date.UTC(2026, 11, 3);
+export const ENCOUNTER_PACK_SINCE = Date.UTC(2026, 11, 4);
+export const encounterPackSince = (realm: string | null | undefined) => (realm === "lab" ? ENCOUNTER_PACK_LAB_SINCE : realm ? ENCOUNTER_PACK_SINCE : Date.UTC(2100, 0, 4));
+export const encounterPack = (realm: string | null | undefined, at: number) => at >= encounterPackSince(realm);
+export type Boon = { h: number; growth: number };
+export type PackAnswer = { cost: number; fx?: Boon; res?: { wood: number; stone: number } };
+export const PACK_ANSWERS: Readonly<Record<string, Readonly<Record<string, PackAnswer>>>> = {
+  merchant: { market: { cost: 60, res: { wood: 12, stone: 6 } }, inn: { cost: 15, fx: { h: 72, growth: 0.05 } } },
+  fair: { stall: { cost: 50, res: { wood: 10, stone: 5 } }, visit: { cost: 20, fx: { h: 72, growth: 0.05 } } },
+  harvest: { feast: { cost: 20, fx: { h: 72, growth: 0.05 } } },
+};
+/** Days between two resource deals of one village — one pause for merchant and fair together; only a booked deal starts it. */
+export const RES_PAUSE_DAYS = 14;
+export const packAnswer = (event: string, choice: string): PackAnswer | undefined => PACK_ANSWERS[event]?.[choice];
+/** Price and effect of an answer as offered to a village at a moment (the pack answers only from their instant). */
+export function answerAt(event: string, choice: string, realm: string | null | undefined, at: number): { cost: number; fx: Boon | null; res: { wood: number; stone: number } | null } | undefined {
+  const c = choiceOf(event, choice); if (!c) return undefined;
+  const p = encounterPack(realm, at) ? packAnswer(event, choice) : undefined;
+  const fx = c.fx as { h?: number; growth?: number };
+  return { cost: p ? p.cost : c.cost, fx: p ? p.fx ?? null : fx.growth && fx.h ? { h: fx.h, growth: fx.growth } : null, res: p?.res ?? null };
 }
+/** A stored decision is an answer of the pack: given from the pack's instant on this map on and paid (DB: created_at >= encounter_pack_since(realm) AND cost >= min_cost). */
+export const packCounts = (d: Pick<Decision, "cost" | "at">, p: PackAnswer, realm: string | null | undefined) => d.at >= encounterPackSince(realm) && d.cost >= p.cost;
+/** The growth boon a stored decision carries: the table's, or a pack answer's when it counts (packCounts). */
+export function boonOf(d: Pick<Decision, "event" | "choice" | "cost" | "at">, realm: string | null | undefined): Boon | null {
+  const fx = choiceOf(d.event, d.choice)?.fx as { h?: number; growth?: number } | undefined;
+  if (fx?.growth && fx.h) return { h: fx.h, growth: fx.growth };
+  const p = packAnswer(d.event, d.choice);
+  return p?.fx && packCounts(d, p, realm) ? p.fx : null;
+}
+/** The growth boons running at `now`, oldest first (DB active_boons counts the same rows). */
+export const activeBoons = (decisions: Decision[], realm: string | null | undefined, now: number) =>
+  decisions.filter((d) => { const b = boonOf(d, realm); return !!b && d.at <= now && now < d.at + b.h * 3.6e6; }).sort((x, y) => x.at - y.at);
+/** Six boons run and the limit is in force: no further answer with a growth boon may be taken. */
+export const boonsFull = (decisions: Decision[], realm: string | null | undefined, now: number) => encounterPack(realm, now) && activeBoons(decisions, realm, now).length >= BOON_LIMIT;
+/** The moment the village may strike its next resource deal (null: at once) — the pause after the last deal OF THE PACK, at merchant or fair alike (paid rows from before the pack start none). */
+export function resourcePauseUntil(decisions: Decision[], realm: string | null | undefined, now: number): number | null {
+  let last = -Infinity;
+  for (const d of decisions) { const p = packAnswer(d.event, d.choice); if (p?.res && packCounts(d, p, realm) && d.at <= now && d.at > last) last = d.at; }
+  const until = last + RES_PAUSE_DAYS * 864e5;
+  return until > now ? until : null;
+}
+
 /** Extra growth hours accumulated from encounter boons (monotonic, like the blessing). */
-export function boonHours(decisions: Decision[], now: number) {
+export function boonHours(decisions: Decision[], now: number, realm: string | null | undefined) {
   let h = 0;
   for (const d of decisions) {
-    const fx = choiceOf(d.event, d.choice)?.fx;
-    if (!fx?.growth || !fx.h || d.at > now) continue;
+    const fx = boonOf(d, realm);
+    if (!fx || d.at > now) continue;
     h += Math.min(now - d.at, fx.h * 3.6e6) / 3.6e6 * fx.growth;
   }
   return h;
@@ -228,7 +296,9 @@ export function guestNow(seed: Pick<Seed, "id" | "created_at"> & Partial<Seed>, 
   const last = vis.reduce<Decision | null>((m, d) => (!m || d.at > m.at ? d : m), null);
   if (p && p !== "wedding" && GUEST_EVENTS.has(p)) {
     const c0 = Date.parse(seed.created_at);
-    const at = last ? last.at + encounterGap((last.at - c0) / 3.6e6) * 3.6e6 : c0 + ENCOUNTER_FROM * 3.6e6;
+    // the waiting visitor arrived one gap after the last visitor answer (Ratsbuch guests keep their own place)
+    const lv = vis.reduce<Decision | null>((m, d) => (d.request ? m : !m || d.at > m.at ? d : m), null);
+    const at = lv ? lv.at + encounterGap((lv.at - c0) / 3.6e6) * 3.6e6 : c0 + ENCOUNTER_FROM * 3.6e6;
     return { event: p, at: Math.min(at, now), until: Infinity };
   }
   if (last && GUEST_EVENTS.has(last.event) && last.choice !== "pass" && now - last.at < GUEST_H * 3.6e6)

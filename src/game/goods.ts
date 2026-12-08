@@ -2,7 +2,7 @@ import { backhausGrain, granaryExtra } from "./ausbau";
 import { structureAt, seedsKey, stepsDone, lighthouseDone, HARVEST_GRAIN, type Kind, type Seed } from "./world";
 import { townOf, type Job, type Person } from "./people";
 import { seasonAt } from "./season";
-import { worldHour } from "./time";
+import { worldHour, onRealmSwitch } from "./time";
 import { floodFood } from "./disasters";
 import { farmRecipe } from "./food-route";
 
@@ -34,6 +34,8 @@ export type Larder = { flows: Flow[]; food: number; eaters: number; byKind: Map<
 type Tile = [number, number];
 
 const cache = new Map<string, Larder>();
+// the larder reads terrain, jobs and the realm clock (realm isolation, time.ts inRealm)
+onRealmSwitch(() => cache.clear());
 const eaters0 = (t: { people: unknown[] }) => t.people.length;
 
 /** Share of today's work done at this world hour (work 7–18). */

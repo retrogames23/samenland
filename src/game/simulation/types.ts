@@ -1,5 +1,6 @@
 /** Economy simulation types (offline analysis tool, never imported by the live game). */
 import type { CharterPath } from "../world";
+import type { BuiltOptions, BuiltResult } from "./built";
 
 export type ProfileKey = "gelegenheit" | "regelmaessig" | "optimierer" | "vielspieler" | "sparsam";
 export type LocationKey = string;
@@ -35,6 +36,9 @@ export type SimConfig = {
   /** Rank is recounted every n days until Hansestadt (townRank is expensive). */
   rankEvery?: number;
   start?: string;
+  /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
+   *  Absent = the money-only model as before; true = default behaviour assumptions. */
+  built?: BuiltOptions | true;
 };
 
 export type Booking = {
@@ -72,9 +76,14 @@ export type SimResult = {
   taxShare: number; lostShare: number;
   bySource: Record<string, number>;
   bought: { item: string; day: number; cost: number }[];
+  /** The village's purchase rows as the rule functions saw them at the end — the purchases above plus the rows the model
+   *  of the built rules marks (Gemeindebau stages, Stiftungen). For checking a run against a fresh computation. */
+  finalBought?: { item: string; at: number }[];
   remaining: string[];
   /** Averages per phase: before Hansestadt, Hansestadt → saturation, after saturation. */
   phases: { name: string; from: number; to: number; incomePerDay: number; spentPerDay: number; lostShare: number; balanceEnd: number }[];
   daily: DayRow[];
   ledger: Booking[];
+  /** only with SimConfig.built */
+  built?: BuiltResult;
 };

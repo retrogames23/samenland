@@ -21,11 +21,19 @@ describe("prince's seat", () => {
 });
 
 import { audienceHost, atCourt } from "./court";
+import { COURT } from "./lang/court";
 describe("audience", () => {
   it("prince receives 9-13, steward by day, closed at night", () => {
     expect(audienceHost(9)).toBe("prince"); expect(audienceHost(12)).toBe("prince");
     expect(audienceHost(13)).toBe("herald"); expect(audienceHost(7)).toBe("herald");
     expect(audienceHost(21)).toBe("closed"); expect(audienceHost(3)).toBe("closed");
+  });
+  it("the night watch names the hour the gate really opens", () => {
+    // the text promises seven: the rule must open exactly then, in every language
+    expect(audienceHost(6.99)).toBe("closed"); expect(audienceHost(7)).not.toBe("closed");
+    const seven: Record<string, string> = { de: "sieben Uhr", en: "seven in the morning", fr: "sept heures", es: "las siete", ar: "السابعة", hi: "सात बजे", zh: "七点", ja: "七時" };
+    expect(Object.keys(COURT).sort()).toEqual(Object.keys(seven).sort());
+    for (const [l, w] of Object.entries(seven)) expect(COURT[l as keyof typeof COURT].closedSays).toContain(w);
   });
   it("reach around the estate centre", () => {
     const c = courtCenter();

@@ -1,6 +1,6 @@
 import { weddingTimes } from "./weddings";
 import { describe, it, expect } from "vitest";
-import { eventOf, eventWeight, pendingEncounter, activeBoons, boonHours, ENCOUNTERS, encounterGap } from "./encounters";
+import { eventOf, eventWeight, pendingEncounter, boonHours, ENCOUNTERS, encounterGap } from "./encounters";
 import { treasury, START_TALER } from "./economy";
 const t0 = Date.UTC(2026, 9, 1, 12), H = 3.6e6, seed = { id: "s", name: "S", owner: "o", x: 0, y: 0, hue: 0, created_at: new Date(t0).toISOString() };
 describe("encounters", () => {
@@ -22,13 +22,13 @@ describe("encounters", () => {
   it("hosting the journeyman costs 30 Taler and boosts growth 15% for 3 days", () => {
     const d = [{ event: "journeyman", choice: "host", cost: ENCOUNTERS.journeyman.host.cost, at: t0 }];
     expect(treasury({ ...seed, decisions: d }, [], t0)).toBe(START_TALER - 30);
-    expect(boonHours(d, t0 + 200 * H)).toBeCloseTo(72 * 0.15);
+    expect(boonHours(d, t0 + 200 * H, null)).toBeCloseTo(72 * 0.15);
   });
-  it("awarding the meadow earns 20 Taler; boons expire", () => {
+  it("awarding the meadow earns 20 Taler; growth boons stop with their duration", () => {
     expect(treasury({ ...seed, decisions: [{ event: "boundary", choice: "award", cost: -20, at: t0 }] }, [], t0)).toBe(START_TALER + 20);
-    const d = [{ event: "healer", choice: "invite", cost: 35, at: t0 }];
-    expect(activeBoons(d, t0 + H).health).toBe(15);
-    expect(activeBoons(d, t0 + 97 * H).health).toBe(0);
+    const d = [{ event: "ruin", choice: "shrine", cost: 60, at: t0 }];
+    expect(boonHours(d, t0 + 120 * H, null)).toBeCloseTo(12);
+    expect(boonHours(d, t0 + 500 * H, null)).toBeCloseTo(12);
   });
 });
 

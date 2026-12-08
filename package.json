@@ -15,9 +15,10 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:sim:engine": "vitest run -c vitest.sim.config.ts src/game/simulation/engine.test.ts",
-    "test:sim:regelmaessig": "vitest run -c vitest.sim.config.ts src/game/simulation/model-c.test.ts -t \"real 730-day base runs regelmaessig\"",
-    "test:sim:optimierer": "vitest run -c vitest.sim.config.ts src/game/simulation/model-c.test.ts -t \"real 730-day base runs optimierer\"",
+    "test:sim:regelmaessig": "vitest run -c vitest.sim.config.ts src/game/simulation/model-c-730-regelmaessig.test.ts",
+    "test:sim:optimierer": "vitest run -c vitest.sim.config.ts src/game/simulation/model-c-730-optimierer.test.ts",
     "test:sim": "vitest run -c vitest.sim.config.ts",
+    "sim:matrix": "bun src/game/simulation/matrix.ts",
     "test:all": "vitest run && vitest run -c vitest.sim.config.ts",
     "test:watch": "vitest"
   },
@@ -89,7 +90,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "2.27.1",
+    "@lovable.dev/vite-tanstack-config": "2.28.0",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.0.0",
     "@types/node": "^22.16.5",

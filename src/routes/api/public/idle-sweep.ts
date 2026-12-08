@@ -30,6 +30,8 @@ export const Route = createFileRoute("/api/public/idle-sweep")({
         const { data: due } = (await db.from("user_activity").select("*").not("warning_sent_at", "is", null).lt("warning_sent_at", graceBefore).limit(100)) as { data: Row[] | null };
         for (const r of due ?? []) {
           if (safe.has(r.user_id) || Date.parse(r.last_active_at) > now - IDLE_DAYS * DAY) continue;
+          const { purgeBugShots } = await import("@/lib/bug-shots.server");
+          if (!(await purgeBugShots(db, r.user_id))) continue;
           // login first, data second: the user_activity row survives a failed step, so tomorrow's sweep retries
           const { error: e2 } = await supabaseAdmin.auth.admin.deleteUser(r.user_id);
           if (e2 && !/not.?found/i.test(e2.message)) { console.error("idle deleteUser", e2); continue; }

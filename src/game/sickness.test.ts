@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { sickChance, SICK_BASE } from "./sickness";
 import { residentTax } from "./resident-tax";
 import { sickRate } from "./people";
@@ -6,6 +6,10 @@ import { sickLoss, sickTaxRate } from "./prosperity";
 import { ORANGERY_SICK, type Seed } from "./world";
 import { weddingDates, WED_JOY } from "./weddings";
 import { HERBS_SICK } from "./sickness";
+// "europe" in this file stands for a map on which the rule is NOT active: the comparisons below pin the rule against
+// today's count. The public start of the new economy (P6, economy-since.ts) is therefore switched off here; the real
+// instant and its effect on public maps are tested in p6-aktivierung.test.ts.
+vi.mock("./economy-since", () => ({ ECONOMY_PUBLIC_SINCE: Date.UTC(2100, 0, 4), ECONOMY_NEVER: Date.UTC(2100, 0, 4) }));
 
 const SUMMER = Date.UTC(2027, 6, 15, 12), WINTER = Date.UTC(2027, 0, 20, 12), T0 = Date.UTC(2026, 0, 1);
 const seed = (items: string[] = [], extra: Partial<Seed> = {}): Seed => ({
@@ -85,5 +89,63 @@ describe("Monument- und Festeffekte auf Krankheit", () => {
     expect(sickChance(s, at - 6e4)).toBeGreaterThan(0);
     const after = at + WED_JOY + 6e4;
     if (!weddingDates(s, after).some((d) => d.grand && d.at > at)) expect(sickChance(s, after)).toBeGreaterThan(0);
+  });
+});
+
+describe("Badestube: halbiert den Winterzuschlag ab dem Gemeinwesen-Stichtag (multiplikativ mit Erntedankhalle 3)", () => {
+  // Labor ab 25.11.2026 aktiv; öffentliche Karten behalten den Platzhalter 04.01.2100
+  const W = Date.UTC(2027, 0, 20, 12),
+    S = Date.UTC(2027, 6, 15, 12),
+    WOLD = Date.UTC(2026, 0, 20, 12);
+  const C0 = Date.UTC(2025, 0, 1),
+    B = C0 + 864e5;
+  const harvest = Array.from({ length: 3 }, (_, i) => ({
+    item: `harvest${i + 1}`,
+    at: Date.UTC(2025, 2, 1) + i,
+  }));
+  const town = (realm: string, bad: boolean, hall: boolean): Seed =>
+    ({
+      id: `bad-${realm}-${bad}-${hall}`,
+      name: "B",
+      owner: "o",
+      hue: 1,
+      x: 400,
+      y: 540,
+      user_id: null,
+      realm,
+      created_at: new Date(C0).toISOString(),
+      bought: [...(bad ? [{ item: "badestube", at: B }] : []), ...(hall ? harvest : [])].sort(
+        (a, b) => a.at - b.at,
+      ),
+    }) as unknown as Seed;
+  const surcharge = (s: Seed, t: number) => sickChance(s, t) - SICK_BASE;
+  it("Winter: Badestube allein halbiert, Erntedankhalle allein halbiert, zusammen ein Viertel", () => {
+    const plain = surcharge(town("lab", false, false), W);
+    expect(plain).toBeGreaterThan(0.02);
+    expect(surcharge(town("lab", true, false), W)).toBeCloseTo(plain / 2, 9);
+    expect(surcharge(town("lab", false, true), W)).toBeCloseTo(plain / 2, 9);
+    expect(surcharge(town("lab", true, true), W)).toBeCloseTo(plain / 4, 9);
+  });
+  it("Sommer: kein Winterzuschlag, Badestube ohne Wirkung", () => {
+    for (const hall of [false, true])
+      expect(sickChance(town("lab", true, hall), S)).toBeCloseTo(
+        sickChance(town("lab", false, hall), S),
+        9,
+      );
+  });
+  it("vor dem Stichtag und auf öffentlichen Karten: Badestube ohne Wirkung, Erntedankhalle wie bisher", () => {
+    expect(sickChance(town("lab", true, false), WOLD)).toBeCloseTo(
+      sickChance(town("lab", false, false), WOLD),
+      9,
+    );
+    for (const hall of [false, true])
+      expect(sickChance(town("europe", true, hall), W)).toBeCloseTo(
+        sickChance(town("europe", false, hall), W),
+        9,
+      );
+    expect(surcharge(town("europe", false, true), W)).toBeCloseTo(
+      surcharge(town("europe", false, false), W) / 2,
+      9,
+    );
   });
 });

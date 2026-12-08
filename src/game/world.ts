@@ -5,20 +5,24 @@ import { worldDayStart } from "./time";
 import { nearCourt, resetCourt } from "./court";
 import { resetWonders } from "./wonders";
 import { townCharacter, resetCharacters, type TownWay } from "./character";
-import { biomeKey, type Biome } from "./biome";
+import { biomeKey, BIOME_OF, type Biome } from "./biome";
 import { marketBoost } from "./freimarkt";
 import { bauhuetteDone } from "./vorhaben";
-import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, type Realm } from "./time";
+import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, onRealmSwitch, type Realm } from "./time";
+import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
 import { tileHits, canBurn } from "./disasters";
-import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook } from "./prosperity";
+import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook } from "./prosperity";
+import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 // Pure, deterministic world + town growth logic (shared by every player).
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string; work: WorkKind; cost: number; at: number }[]; sent?: { to: string; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[] };
+export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
-export type CivicRoad = { at: number };
+/** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
+ *  (DB road_archive, migration 0189) counts only before `until`. */
+export type CivicRoad = { at: number; until?: number };
 
 export function hash(x: number, y: number, s = 0): number {
   let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0;
@@ -42,7 +46,7 @@ function fbm(x: number, y: number, s: number) {
 
 export type Terrain = "deep" | "water" | "sand" | "grass" | "meadow" | "fertile" | "forest" | "hill" | "mountain";
 const TLIST: Terrain[] = ["deep", "water", "sand", "grass", "meadow", "fertile", "forest", "hill", "mountain"];
-let tcache = new Uint8Array(MAP * MAP); // 0 = not computed, else index+1
+const tcache = new Uint8Array(MAP * MAP); // 0 = not computed, else index+1
 
 /**
  * Regional geography: each biome (realm) has its own island outline, mountains and rivers.
@@ -50,17 +54,57 @@ let tcache = new Uint8Array(MAP * MAP); // 0 = not computed, else index+1
  * maps are protected: their surroundings are lifted to dry lowland and no river crosses them.
  */
 let geo: Biome = "heartland";
+/** Counts the switches of the map geography; what was derived from the terrain under an older count is void. */
+let geoGen = 0;
 const geoHooks: (() => void)[] = [];
 /** Register a cache reset that runs when the map geography switches (admin realm change). */
 export const onGeoChange = (f: () => void) => { geoHooks.push(f); };
 export const geoKey = () => biomeKey();
+/** Measurement only: how often the caches of this module were emptied and what had to be derived again — whole-map
+ *  fields (ocean mask, river field) and single terrain tiles. Never read by game rules. */
+export type RealmProbe = { voids: number; oceans: number; rivers: number; terrain: number };
+/** Off (null) unless a measurement or a test switches it on explicitly (scripts/realm-switch-messung.ts,
+ *  realm-reset-count.test.ts). While it is off nothing is counted: the four places below do one null check where a
+ *  cache is rebuilt anyway (a terrain cache MISS, a whole-map field, a reset) — never on a cache hit. */
+let probe: RealmProbe | null = null;
+export const setRealmProbe = (p: RealmProbe | null) => { probe = p; };
 function syncGeo() {
   const b = biomeKey();
   if (b === geo) return;
+  // only reached when the biome was changed WITHOUT a switch of the map state (setBiome called directly): a switch
+  // through time.ts has already emptied everything and noted the new geography (worldSwitched below)
   geo = b;
-  tcache = new Uint8Array(MAP * MAP); riverField = null; oceanMask = null;
-  shapeCache.clear(); lmCache.clear(); waterNearCache.clear(); birthCache.clear(); keptCache.clear();
-  siteCache.clear(); scaches.clear(); lastCache = null; lastSeeds = null; charCache.clear(); linkCache = []; linkKey = ""; pathCache.clear(); linkSets.clear();
+  voidWorld();
+}
+/** The reset of this module for a switch of the map state (time.ts onRealmSwitch). It notes the geography it emptied
+ *  the caches for, so the next terrain lookup does not find "a new biome" and empty everything a second time:
+ *  exactly one voidWorld — and so one run of every onGeoChange reset — per switch. */
+function worldSwitched(r: Realm) {
+  geo = BIOME_OF[r];
+  voidWorld();
+}
+/**
+ * Forgets everything this module derived under the map that was active so far. Runs on every switch of the map state
+ * (time.ts onRealmSwitch: biome, time zone or lab flag) and when the geography is found switched (syncGeo).
+ *
+ * The list is complete on purpose — every module cache, also those whose key happens to name the map today. A server
+ * isolate computes many maps one after another (time.ts inRealm); one cache left out here answers the next map with
+ * the terrain of the previous one (the fault of 2026-12: spoke directions, road bends and the river check survived a
+ * switch). A new module cache in this file belongs into this function.
+ */
+function voidWorld() {
+  geoGen++;
+  if (probe) probe.voids++;
+  tcache.fill(0); riverField = null; oceanMask = null;
+  shapeCache.clear(); shapeFront.clear(); lmCache.clear(); waterNearCache.clear(); birthCache.clear(); keptCache.clear();
+  snId = null; snVal = 0; spokeCache.clear(); spokeFront.clear(); bendCache.clear(); bendFront.clear(); pathSheets.fill(null);
+  siteCache.clear(); siteQuick = new WeakMap(); skMemo = new WeakMap(); bornMemo.clear();
+  scaches.clear(); lastCache = null; lastSeeds = null; lastTick = -1; lastLab = -1; soloMemo = new WeakMap(); pickMemo = new WeakMap();
+  charCache.clear(); linkCache = []; linkKey = ""; roadIdx = new Map(); pathCache.clear(); linkSets.clear(); lkMemo = new WeakMap();
+  refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap();
+  sinceStore.clear(); sinceMemo = new WeakMap(); siteMemo = new WeakMap(); midMemo = new WeakMap(); twLazy = new WeakMap();
+  ringQuick = new WeakMap(); shoreMemo.clear(); pondCache.clear();
+  if (chainMemo) { chainMemo = new WeakMap(); memoRealm = realmGen(); }
   resetCourt(); resetWonders(); resetCharacters();
   for (const f of geoHooks) f();
 }
@@ -72,6 +116,7 @@ const ANCHORS: Record<Biome, [number, number][]> = {
   westwild: [[304, 405], [330, 354]],
   westwood: [[297, 415]],
   heath: [[374, 379], [404, 411]],
+  weser: [],
 };
 const ANCHOR_R = 30;
 function anchorNear(x: number, y: number, r: number) {
@@ -93,6 +138,7 @@ function heightAt(x: number, y: number) {
   if (geo === "halligen") return heightHalligen(x, y);
   if (geo === "bodden") return heightBodden(x, y);
   if (geo === "moor") return heightMoor(x, y);
+  if (geo === "weser") return heightWeser(x, y);
   const h = geo === "westwild" ? heightFjords(x, y) : geo === "westwood" ? heightCoastPlain(x, y) : heightArchipelago(x, y);
   return protect(x, y, h);
 }
@@ -169,6 +215,22 @@ function heightMoor(x: number, y: number) {
   const ridge = 1 - Math.abs(fbm(x / 100, y / 100, 925) * 2 - 1);
   return fbm(x / 85, y / 85, 901) * 0.68 + ridge * ridge * 0.16 + rim - edge;
 }
+/**
+ * Weserau (Europa IV): a tall island crossed north to south by a meandering river with a broad, low meadow valley (Aue);
+ * wooded sandstone hill ridges rise on both banks, highest away from the river.
+ */
+function heightWeser(x: number, y: number) {
+  const wx = x + (fbm(x / 150, y / 150, 1021) - 0.5) * 130, wy = y + (fbm(x / 150, y / 150, 1022) - 0.5) * 130;
+  const cx = wx / MAP - 0.5, cy = wy / MAP - 0.5, ang = Math.atan2(cy, cx);
+  const coast = 0.8 + (vnoise(Math.cos(ang) * 4 + 110, Math.sin(ang) * 4 + 110, 1023) - 0.5) * 0.3;
+  const edge = Math.max(0, Math.hypot(cx * 1.2, cy) * 2 - coast) * 2.2;
+  const bend = cx + 0.03 - Math.sin(cy * 6 + 0.5) * 0.05; // the river winds from north to south
+  const river = Math.max(0, 1 - Math.abs(bend) / 0.018) * (cy < 0.36 ? 1 : 0); // opens into the sea in the north, rises in the south
+  const aue = Math.max(0, 1 - Math.abs(bend) / 0.11); // flat meadow valley along the river
+  const ridge = 1 - Math.abs(fbm(x / 90, y / 90, 1025) * 2 - 1);
+  const hills = ridge * ridge * (0.2 + Math.min(0.24, Math.max(0, Math.abs(bend) - 0.08) * 0.9));
+  return fbm(x / 95, y / 95, 1001) * 0.64 + 0.04 + hills - aue * 0.06 - edge - river * 0.6;
+}
 /** West isles: a long, tilted island with ragged fjords and a granite spine along its eastern side. */
 function heightFjords(x: number, y: number) {
   const wx = x + (fbm(x / 130, y / 130, 221) - 0.5) * 110;
@@ -223,6 +285,7 @@ let oceanMask: Uint8Array | null = null;
 /** Low ground connected to the open sea (inland hollows stay dry land, never stagnant puddles). */
 function ocean(): Uint8Array {
   if (oceanMask) return oceanMask;
+  if (probe) probe.oceans++;
   const m = new Uint8Array(MAP * MAP), st: number[] = [];
   for (let i = 0; i < MAP; i++) for (const k of [i, (MAP - 1) * MAP + i, i * MAP, i * MAP + MAP - 1]) if (!m[k]) { m[k] = 1; st.push(k); }
   while (st.length) {
@@ -236,6 +299,7 @@ function ocean(): Uint8Array {
 }
 function rivers(): Float32Array {
   if (riverField) return riverField;
+  if (probe) probe.rivers++;
   const sea = ocean();
   const f = new Float32Array(MAP * MAP).fill(99);
   const owner = new Int32Array(MAP * MAP).fill(-1);
@@ -308,6 +372,7 @@ export function terrain(x: number, y: number): Terrain {
   const k = y * MAP + x;
   const c = tcache[k]!;
   if (c) return TLIST[c - 1]!;
+  if (probe) probe.terrain++;
   const rv = rivers()[k]!;
   let h = heightAt(x, y);
   if (h < 0.35 && !ocean()[k]) h = 0.38;
@@ -354,11 +419,66 @@ export const stageOf = (h: number) => {
 /** Mixed sqrt/log expansion: ~43 tiles at two years, continuing beyond that. */
 export const radiusOf = (h: number) => 1.6 + 0.18 * Math.sqrt(Math.max(0, h)) + 3 * Math.log1p(Math.max(0, h) / 60);
 
-/** Coastal towns fan inland: unit vector away from water plus a stretch that compensates lost sea area. Pure, cached. */
+/**
+ * Coastal towns fan inland: unit vector away from water plus a stretch k that compensates lost sea area. Pure, cached.
+ *
+ * Two rules for k, chosen by founding date (a stretch can never change for a standing town: every house, ring road and
+ * field is laid out in town-space distance, so a new k would move about half of its houses):
+ * - founded before COAST_AREA_SINCE: the land-share estimate 1 + (0.9 − f) × 3.6 (f = buildable share within 16 tiles).
+ *   It overshoots on strongly coastal sites: median 15–19 % more building land than a flat inland town of the same
+ *   radius, single sites over 30 % (docs/kuesten-balance.md).
+ * - founded from COAST_AREA_SINCE (and every prospective site without a founding date): the equal-area stretch — the
+ *   smallest k at which the town shape holds as much buildable land as a full inland circle, averaged over
+ *   COAST_AREA_RADII. Coast is then neither a bonus nor a penalty in building land; at most COAST_K_MAX.
+ */
+export const COAST_AREA_SINCE = Date.UTC(2026, 10, 30, 0, 0, 0); // 2026-11-30T00:00:00Z, confirmed by Stephan; publish before it
+export const COAST_AREA_RADII = [8, 12, 16, 24] as const, COAST_K_MAX = 2.8;
+type ShapeSeed = { id: string; x: number; y: number; created_at?: string | null };
+/** Test hook, like roadSettleCfg: tests of other rules pin the cut-over; production never changes it. */
+export const coastAreaCfg = { since: COAST_AREA_SINCE };
+export const coastAreaRule = (s: ShapeSeed) => !s.created_at || Date.parse(s.created_at) >= coastAreaCfg.since;
+/** Buildable land inside the town shape of radius R, as a share of a full circle of that radius (1 = flat inland town). */
+export function coastLandShare(x: number, y: number, ux: number, uy: number, k: number, radii: readonly number[] = COAST_AREA_RADII) {
+  let sum = 0;
+  for (const R of radii) {
+    let n = 0; const B = Math.ceil(R * k) + 1;
+    for (let j = -B; j <= B; j++) for (let i = -B; i <= B; i++) {
+      let p = i * ux + j * uy; const q = -i * uy + j * ux;
+      if (p > 0) p /= k;
+      if (Math.hypot(p, q) <= R && buildable(terrain(x + i, y + j))) n++;
+    }
+    sum += n / (Math.PI * R * R);
+  }
+  return sum / radii.length;
+}
+/**
+ * The last few answers of a per-town lookup, found without building its text key. The town geometry (landShape,
+ * spokeDirs, spokeBends) is asked for once per tile and path test, millions of times in a long simulation, always for
+ * the same handful of towns. An entry answers only for the very same id, position, founding date and cut-over that
+ * make up the text key, and every entry mirrors one that is in the map behind it: it is written only together with
+ * the map and emptied whenever the map is. So it returns exactly what the map would.
+ */
+class Front<T> {
+  private id: (string | null)[] = [null, null, null, null]; private x = [0, 0, 0, 0]; private y = [0, 0, 0, 0];
+  private c: (string | null | undefined)[] = [null, null, null, null]; private n = [0, 0, 0, 0]; private v: (T | undefined)[] = [undefined, undefined, undefined, undefined]; private at = 0;
+  get(id: string, x: number, y: number, c: string | null | undefined, n: number): T | undefined {
+    for (let i = 0; i < 4; i++) if (this.id[i] === id && this.x[i] === x && this.y[i] === y && this.c[i] === c && this.n[i] === n) return this.v[i];
+    return undefined;
+  }
+  put(id: string, x: number, y: number, c: string | null | undefined, n: number, v: T) {
+    const i = this.at; this.at = (i + 1) & 3;
+    this.id[i] = id; this.x[i] = x; this.y[i] = y; this.c[i] = c; this.n[i] = n; this.v[i] = v;
+  }
+  clear() { this.id.fill(null); this.v.fill(undefined); }
+}
 const shapeCache = new Map<string, { ux: number; uy: number; k: number }>();
-export function landShape(s: { id: string; x: number; y: number }) {
-  const ck = `${s.id}|${s.x}|${s.y}`;
-  const hit = shapeCache.get(ck); if (hit) return hit;
+const shapeFront = new Front<{ ux: number; uy: number; k: number }>();
+export function landShape(s: ShapeSeed) {
+  // created_at and the cut-over decide `area`, the rest of the key is id and position
+  const quick = shapeFront.get(s.id, s.x, s.y, s.created_at, coastAreaCfg.since); if (quick) return quick;
+  const area = coastAreaRule(s);
+  const ck = `${s.id}|${s.x}|${s.y}|${area ? 1 : 0}`;
+  const hit = shapeCache.get(ck); if (hit) { shapeFront.put(s.id, s.x, s.y, s.created_at, coastAreaCfg.since, hit); return hit; }
   let land = 0, tot = 0, vx = 0, vy = 0;
   const R = 16;
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
@@ -367,12 +487,20 @@ export function landShape(s: { id: string; x: number; y: number }) {
     if (buildable(terrain(Math.round(s.x) + i, Math.round(s.y) + j))) { land++; vx += i / d; vy += j / d; }
   }
   const f = tot ? land / tot : 1, m = Math.hypot(vx, vy);
-  const out = m > 1e-6 && f < 0.9 ? { ux: vx / m, uy: vy / m, k: Math.min(2.8, 1 + (0.9 - f) * 3.6) } : { ux: 1, uy: 0, k: 1 };
-  shapeCache.set(ck, out);
+  let out = m > 1e-6 && f < 0.9 ? { ux: vx / m, uy: vy / m, k: Math.min(2.8, 1 + (0.9 - f) * 3.6) } : { ux: 1, uy: 0, k: 1 };
+  if (area && out.k > 1) {
+    const { ux, uy } = out, X = Math.round(s.x), Y = Math.round(s.y);
+    const share = (k: number) => coastLandShare(X, Y, ux, uy, k);
+    let lo = 1, hi = COAST_K_MAX;
+    if (share(1) >= 1) hi = 1;
+    else if (share(hi) > 1) for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (share(mid) < 1) lo = mid; else hi = mid; }
+    out = hi === 1 ? { ux: 1, uy: 0, k: 1 } : { ux, uy, k: hi };
+  }
+  shapeCache.set(ck, out); shapeFront.put(s.id, s.x, s.y, s.created_at, coastAreaCfg.since, out);
   return out;
 }
 /** Town-space distance: tiles landward count as closer, so a harbour town reaches k× deeper inland. */
-export function townDist(x: number, y: number, s: { id: string; x: number; y: number }): number {
+export function townDist(x: number, y: number, s: ShapeSeed): number {
   const { ux, uy, k } = landShape(s);
   const dx = x - s.x, dy = y - s.y;
   if (k === 1) return Math.hypot(dx, dy);
@@ -381,7 +509,7 @@ export function townDist(x: number, y: number, s: { id: string; x: number; y: nu
   return Math.hypot(p, q);
 }
 /** Max real-tile reach of a town with town-space radius r (for bounding boxes). */
-export const reachOf = (s: { id: string; x: number; y: number }, r: number) => r * landShape(s).k;
+export const reachOf = (s: ShapeSeed, r: number) => r * landShape(s).k;
 /** Monotonic numeric inverse; no artificial maximum town size. */
 export const birthAt = (d: number) => {
   if (d <= 1.6) return 0;
@@ -399,11 +527,15 @@ export type Kind =
   | "campfire" | "hut" | "coop" | "fence" | "chapel" | "watermill" | "harbor"
   | "stall" | "townhall" | "gatehouse" | "manufactory" | "steamworks" | "station" | "suburb" | "avenue"
   | "patrician" | "villa" | "tenement" | "townhouse2" | "fachwerk" | "steinhaus" | "handwerker"
-  | "fishery" | "granary" | "infirmary" | "school" | "markethall" | "guildhall" | "library" | "dairy" | "firehouse" | "firerack" | "guardhouse" | "lodge" | "herbhut" | "woodcamp" | "belfry"
+  | "fishery" | "granary" | "infirmary" | "school" | "markethall" | "guildhall" | "library" | "dairy" | "firehouse" | "firerack" | "guardhouse" | "lodge" | "herbhut" | "woodcamp" | "quarry" | "belfry"
   | "backhaus" | "herberge" | "beginenhof" | "badestube" | "bigstore" | "millrow" | "stonemason" | "hammerworks" | "smokehouse" | "saltquay"
-  | "theater" | "opera" | "university" | "exchange" | "orangery" | "harvesthall" | "guildtower" | "lighthouse" | "seat1" | "seat2" | "seat3";
+  | "theater" | "opera" | "university" | "exchange" | "orangery" | "harvesthall" | "guildtower" | "lighthouse" | "seat1" | "seat2" | "seat3"
+  // Gemeindebauten on the map (G0): one tile per chain, the kind is the stage whose painting stands (civic-site.ts)
+  | "spital1" | "spital2" | "spital3" | "waage1" | "waage2";
 /** build < 1: still a construction site (0 = staked out, 1 = finished). doneAt: real ms when it stands (estimate for organic growth). */
-export type Structure = { kind: Kind; seed: Seed; v: number; build?: number; doneAt?: number | undefined; fire?: boolean; flood?: boolean; wet?: number; silt?: number; levee?: number; homeKind?: Kind };
+/** `burnt`: a site that is a rebuild after a fire (paint only: soot and charred beams, see burnt-site.ts). */
+/** `next`: a Gemeindebau stage rising on the standing complex (the next stage's painting, revealed bottom-up by p). */
+export type Structure = { kind: Kind; seed: Seed; v: number; build?: number; doneAt?: number | undefined; next?: { kind: Kind; p: number }; fire?: boolean; burnt?: true; flood?: boolean; wet?: number; silt?: number; levee?: number; homeKind?: Kind };
 /** Construction time (in growth hours) before a building at birth age `at` is finished. */
 export const buildTime = (at: number) => Math.min(96, Math.max(1.5, at * 0.06));
 /** Ordinary homes, barns and workshops take a fixed short site phase (growth hours, ≈1.7 real h at base pace):
@@ -411,6 +543,7 @@ export const buildTime = (at: number) => Math.min(96, Math.max(1.5, at * 0.06));
 export const HOUSE_BUILD = 0.6;
 /** Site progress of one tile evaluation; owned by the caller, never shared module state. */
 type BuildOut = { p: number; at: number };
+export const WELL_DIG = 0.15;
 /** Homes that may be mirrored so their front turns toward the street (pure, all clients agree). */
 export const MIRROR_KINDS: ReadonlySet<Kind> = new Set(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb", "barn", "workshop", "stall", "coop"]);
 /**
@@ -490,6 +623,44 @@ export function landmarkSpots(s: Seed): Map<string, number[]> {
 }
 const SPOKE_AT = [0, 0, 48, 168, 720, 2160, 4380, 8760];
 const RINGS = [{ r: 5, at: 240 }, { r: 10, at: 2160 }, { r: 16, at: 4380 }, { r: 24, at: 8760 }, { r: 34, at: 15000 }];
+/**
+ * Road openings (a spoke at SPOKE_AT, a ring at RINGS.at) give many old lots their road at one instant. Lots whose
+ * nominal birth already lies in the past used to stand finished in that same instant (Ehrenberg, Gebbingen 27.11.2026:
+ * +24 / +29 houses at 240 h). From ROAD_SETTLE_SINCE such a lot is built after the opening instead: its site starts
+ * at a pure per-tile offset within roadSettle(T) and takes the ordinary HOUSE_BUILD. Nothing is stored — the opening
+ * hour T and the offset are derived. Openings a village had passed by ROAD_SETTLE_SINCE keep the old rule, so no
+ * standing house turns back into a site.
+ * Duration: twice the build time of a landmark of that era (buildTime) — 28.8 growth hours at 240 h, so on average
+ * less than one site at a time even for 30 lots; later openings take longer, as landmarks do.
+ *
+ * RELEASE CUTOVER — 2026-11-28 12:00 UTC; publish no later than 09:00 UTC (at least three hours beforehand).
+ * Openings already passed at this instant keep the old rule. Never move this date after activation: an earlier
+ * date resets houses, a later one makes sites jump to finished.
+ */
+export const ROAD_SETTLE_OFF = Date.UTC(2100, 0, 4);
+export const ROAD_SETTLE_SINCE = Date.UTC(2026, 10, 28, 12, 0, 0);
+/** Test switch: the cutover in effect (tests set a real date; production always reads ROAD_SETTLE_SINCE). */
+export const roadSettleCfg = { since: ROAD_SETTLE_SINCE };
+export const roadSettle = (t: number) => 2 * buildTime(t);
+/** A tile's share 0…1 of the settling window; hashed twice so it is independent of the tile's birth and kind hashes. */
+const settleShare = (x: number, y: number) => hash((hash(x, y, 31) * 1048576) | 0, x - y, 9);
+/** Finish hour of a lot that was due before opening `t` and got its road only through it; null when `t` did not open it
+ *  (already on a road before, or still without one). `r` is the village radius the roads are read with. */
+function settledBirth(x: number, y: number, s: Seed, t: number, r: number): number | null {
+  let now = false, before = false;
+  for (let j = -1; j <= 1 && !before; j++) for (let i = -1; i <= 1; i++) {
+    if (!i && !j) continue;
+    if (pathAt(x + i, y + j, s, t - 1e-9, r)) { before = true; break; }
+    now ||= pathAt(x + i, y + j, s, t, r);
+  }
+  return now && !before ? t + HOUSE_BUILD + settleShare(x, y) * roadSettle(t) : null;
+}
+const ROAD_OPENINGS = [...new Set([...SPOKE_AT, ...RINGS.map((g) => g.at)])].filter((t) => t > 0).sort((a, b) => a - b);
+/** The opening hour whose settling window contains `age`, or null (windows never overlap; see road-settle.test.ts). */
+export const roadOpeningAt = (age: number): number | null => {
+  for (const t of ROAD_OPENINGS) if (age >= t && age < t + roadSettle(t) + HOUSE_BUILD) return t;
+  return null;
+};
 const waterNearCache = new Map<number, boolean>();
 export function waterNearby(x: number, y: number): boolean {
   const key = y * MAP + x, hit = waterNearCache.get(key); if (hit !== undefined) return hit;
@@ -506,7 +677,14 @@ export const tileBirth = (d: number) => { let h = birthCache.get(d); if (h === u
 /** Test hook: start from an empty tile-birth cache (fresh process). */
 export const resetBirthCache = () => birthCache.clear();
 
-function seedNum(s: Seed) { let h = 0; for (const ch of s.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return h; }
+let snId: string | null = null, snVal = 0;
+/** Number of a town's id (pure function of the id text; the last one is kept, it is asked per path test). */
+function seedNum(s: Seed) {
+  if (s.id === snId) return snVal;
+  let h = 0; for (const ch of s.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  snId = s.id; snVal = h;
+  return h;
+}
 
 /**
  * Farmland is laid out in large acres (several tiles each) per village, so one field is far bigger than
@@ -538,14 +716,16 @@ const rayDry = (s: { x: number; y: number }, ang: number, to: number) => {
 };
 const angGap = (p: number, q: number) => { let g = Math.abs(p - q) % (Math.PI * 2); return g > Math.PI ? Math.PI * 2 - g : g; };
 const spokeCache = new Map<string, number[]>();
+const spokeFront = new Front<number[]>();
 /**
  * Base heading of each village spoke (pure from seed + terrain). Spokes keep their nominal golden-angle
  * heading unless water blocks them within SPOKE_PROBE tiles (rock never turns a spoke); those are turned, in spoke order, to the
  * open land heading farthest from every other spoke — same eight spokes, never forced across water.
  */
 export function spokeDirs(s: { id: string; x: number; y: number }): number[] {
+  const quick = spokeFront.get(s.id, s.x, s.y, null, 0); if (quick) return quick;
   const ck = `${s.id}|${s.x}|${s.y}`;
-  const hit = spokeCache.get(ck); if (hit) return hit;
+  const hit = spokeCache.get(ck); if (hit) { spokeFront.put(s.id, s.x, s.y, null, 0, hit); return hit; }
   let sn = 0; for (const ch of s.id) sn = (sn * 31 + ch.charCodeAt(0)) | 0;
   const base = hash(sn, 1, 2) * Math.PI * 2;
   const dirs = SPOKE_AT.map((_, k) => base + k * 2.39996);
@@ -565,8 +745,8 @@ export function spokeDirs(s: { id: string; x: number; y: number }): number[] {
       dirs[k] = best; fixed.push(best);
     }
   }
-  if (spokeCache.size > 500) spokeCache.clear();
-  spokeCache.set(ck, dirs);
+  if (spokeCache.size > 500) { spokeCache.clear(); spokeFront.clear(); }
+  spokeCache.set(ck, dirs); spokeFront.put(s.id, s.x, s.y, null, 0, dirs);
   return dirs;
 }
 
@@ -576,6 +756,7 @@ export const BEND_REACH = 40;
 const BEND_TURNS = [0.15, 0.3, 0.45, 0.6];
 type Bend = { at: number; turn: number; len: number } | null;
 const bendCache = new Map<string, Bend[]>();
+const bendFront = new Front<Bend[]>();
 const bendOff = (b: Bend, d: number) => !b || d <= b.at ? 0 : b.turn * Math.min(1, (d - b.at) / b.len);
 /**
  * Local obstacle bypass (pure from seed + terrain): a spoke whose straight run meets water (rock never bends one) between
@@ -584,8 +765,9 @@ const bendOff = (b: Bend, d: number) => !b || d <= b.at ? 0 : b.turn * Math.min(
  * Unobstructed spokes keep their exact course.
  */
 export function spokeBends(s: { id: string; x: number; y: number }): Bend[] {
+  const quick = bendFront.get(s.id, s.x, s.y, null, 0); if (quick) return quick;
   const ck = `${s.id}|${s.x}|${s.y}`;
-  const hit = bendCache.get(ck); if (hit) return hit;
+  const hit = bendCache.get(ck); if (hit) { bendFront.put(s.id, s.x, s.y, null, 0, hit); return hit; }
   const dirs = spokeDirs(s);
   const ok = (d: number, a: number) => buildable(terrain(Math.round(s.x + Math.cos(a) * d), Math.round(s.y + Math.sin(a) * d)));
   let sn = 0; for (const ch of s.id) sn = (sn * 31 + ch.charCodeAt(0)) | 0;
@@ -610,14 +792,83 @@ export function spokeBends(s: { id: string; x: number; y: number }): Bend[] {
       if (good) { out[k] = b; return; }
     }
   });
-  if (bendCache.size > 500) bendCache.clear();
-  bendCache.set(ck, out);
+  if (bendCache.size > 500) { bendCache.clear(); bendFront.clear(); }
+  bendCache.set(ck, out); bendFront.put(s.id, s.x, s.y, null, 0, out);
   return out;
 }
 
+/**
+ * Which spoke and which ring run over a tile is a matter of the town's place and the terrain alone; the town's age
+ * and radius only decide which spokes and rings exist yet. pathAt is asked for every tile of a town again and again
+ * (each simulated day anew), so the unchanging half is worked out once per tile: the first spoke and the first ring
+ * that cross it. The answer for a given age and radius then follows from two comparisons — exactly the answer the
+ * loops below give, which stop at the first spoke or ring that does not exist yet.
+ *
+ * A note is valid only for the very geometry it was made from: the same town id and position, the same landShape,
+ * spokeDirs and spokeBends objects and the same map geography. Anything else starts an empty note sheet.
+ */
+const SPOKE_FROM = SPOKE_AT.map((_, k) => Math.max(...SPOKE_AT.slice(0, k + 1)));
+const RING_FROM = RINGS.map((_, i) => Math.max(...RINGS.slice(0, i + 1).map((q) => q.at)));
+const RING_REACH = RINGS.map((_, i) => Math.max(...RINGS.slice(0, i + 1).map((q) => q.r)));
+const NO_SPOKE = SPOKE_AT.length, NO_RING = RINGS.length, PATH_SPAN_MAX = 400;
+type PathSheet = { id: string; x: number; y: number; shape: object; dirs: number[]; bends: Bend[]; gen: number; cx: number; cy: number; h: number; cell: Uint8Array };
+const pathSheets: (PathSheet | null)[] = [null, null, null, null]; let pathSheetAt = 0;
+/** Test hook: the per-tile notes on or off (off = every answer worked out in full, as before the notes existed). */
+export const pathNoteCfg = { on: true };
+/** First spoke and first ring over the tile, packed as 1 + spoke + (spokes + 1) × ring; "none" is the count itself. */
+function pathNote(x: number, y: number, s: Seed, d: number): number {
+  if (!buildable(terrain(x, y))) return 1 + NO_SPOKE + (NO_SPOKE + 1) * NO_RING;
+  const dx = x - s.x, dy = y - s.y, sn = seedNum(s), a = Math.atan2(dy, dx);
+  const dirs = spokeDirs(s), bends = spokeBends(s);
+  let spoke = NO_SPOKE, ring = NO_RING;
+  for (let k = 0; k < SPOKE_AT.length; k++) {
+    const ang = dirs[k]! + bendOff(bends[k]!, d) + (vnoise(d * 0.18, k * 7.3, sn & 1023) - 0.5) * 1.1;
+    let diff = Math.abs(a - ang) % (Math.PI * 2);
+    if (diff > Math.PI) diff = Math.PI * 2 - diff;
+    if (diff < Math.PI / 2 && d * Math.sin(diff) < 0.55) { spoke = k; break; }
+  }
+  const wob = (vnoise(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5, sn & 511) - 0.5) * 1.6;
+  for (let i = 0; i < RINGS.length; i++) if (Math.abs(d - RINGS[i]!.r - wob) < 0.5) { ring = i; break; }
+  return 1 + spoke + (NO_SPOKE + 1) * ring;
+}
+function pathSheet(s: Seed): PathSheet {
+  const shape = landShape(s), dirs = spokeDirs(s), bends = spokeBends(s);
+  for (let i = 0; i < 4; i++) {
+    const e = pathSheets[i];
+    if (e && e.id === s.id && e.x === s.x && e.y === s.y) {
+      if (e.shape !== shape || e.dirs !== dirs || e.bends !== bends || e.gen !== geoGen) { e.shape = shape; e.dirs = dirs; e.bends = bends; e.gen = geoGen; e.cell.fill(0); }
+      return e;
+    }
+  }
+  const h = 48, e: PathSheet = { id: s.id, x: s.x, y: s.y, shape, dirs, bends, gen: geoGen, cx: Math.round(s.x), cy: Math.round(s.y), h, cell: new Uint8Array((2 * h + 1) * (2 * h + 1)) };
+  pathSheets[pathSheetAt] = e; pathSheetAt = (pathSheetAt + 1) & 3;
+  return e;
+}
 function pathAt(x: number, y: number, s: Seed, age: number, r: number): boolean {
-  const dx = x - s.x, dy = y - s.y, d = townDist(x, y, s);
+  const d = townDist(x, y, s);
   if (d < 0.8 || d > r + 0.5) return false; // same edge as lots/structureAt, so a finished house is never overrun later
+  if (!pathNoteCfg.on || (x | 0) !== x || (y | 0) !== y || x < 0 || y < 0 || x >= MAP || y >= MAP) return pathAtFull(x, y, s, age, r, d);
+  syncGeo(); // as the terrain lookup of the full answer does: a switched geography voids the notes first
+  const e = pathSheet(s), ox = x - e.cx, oy = y - e.cy, need = Math.max(Math.abs(ox), Math.abs(oy));
+  if (need > PATH_SPAN_MAX) return pathAtFull(x, y, s, age, r, d);
+  if (need > e.h) {
+    const h = Math.min(PATH_SPAN_MAX, Math.max(need, e.h * 2)), w = 2 * h + 1, ow = 2 * e.h + 1, cell = new Uint8Array(w * w);
+    for (let j = 0; j < ow; j++) cell.set(e.cell.subarray(j * ow, (j + 1) * ow), (j + h - e.h) * w + (h - e.h));
+    e.h = h; e.cell = cell;
+  }
+  const at = (oy + e.h) * (2 * e.h + 1) + ox + e.h;
+  let c = e.cell[at]!;
+  if (!c) { c = pathNote(x, y, s, d); e.cell[at] = c; }
+  const spoke = (c - 1) % (NO_SPOKE + 1), ring = ((c - 1) / (NO_SPOKE + 1)) | 0;
+  // "not (age < …)" as in the loops: they stop at the first spoke or ring whose time has not come or that lies beyond r
+  if (spoke < NO_SPOKE && !(age < SPOKE_FROM[spoke]!)) return true;
+  return ring < NO_RING && !(age < RING_FROM[ring]!) && !(RING_REACH[ring]! > r);
+}
+/** Test hook: pathAt as the rest of this file asks it. */
+export const pathProbe = (x: number, y: number, s: Seed, age: number, r: number) => pathAt(x, y, s, age, r);
+/** The full answer, spoke by spoke and ring by ring (the rule itself; pathAt above only remembers its unchanging half). */
+function pathAtFull(x: number, y: number, s: Seed, age: number, r: number, d: number): boolean {
+  const dx = x - s.x, dy = y - s.y;
   if (!buildable(terrain(x, y))) return false;
   const sn = seedNum(s);
   const a = Math.atan2(dy, dx);
@@ -650,8 +901,8 @@ const keptCache = new Map<string, Set<number>>();
  * Village paths that actually lead somewhere: raw spokes/rings are pruned from their loose ends
  * until every remaining end touches a building or the village square.
  */
-function keptPaths(s: Seed, age: number, r: number): Set<number> {
-  const ck = `${s.id}|${Math.floor(age * 60)}|${seedsKey(soloSeeds(s))}`; // anchors depend on purchases/charter, not only age
+function keptPaths(s: Seed, age: number, r: number, open: number | null = null): Set<number> {
+  const ck = `${s.id}|${Math.floor(age * 60)}|${open ?? ""}|${seedsKey(soloSeeds(s))}`; // anchors depend on purchases/charter, not only age
   const hit = keptCache.get(ck); if (hit) return hit;
   const R = Math.ceil(reachOf(s, r) + 1), cx = Math.round(s.x), cy = Math.round(s.y);
   const paths = new Set<number>(), anchor = new Set<number>();
@@ -660,7 +911,7 @@ function keptPaths(s: Seed, age: number, r: number): Set<number> {
     const d = townDist(x, y, s);
     if (d > r + 0.5) continue;
     if (pathAt(x, y, s, age, r)) { paths.add(y * MAP + x); continue; }
-    const k = forSeed(x, y, s, age, r, d, true);
+    const k = forSeed(x, y, s, age, r, d, true, undefined, open);
     if (k && !NOT_ANCHOR.has(k)) anchor.add(y * MAP + x);
   }
   const nbrs = (k: number) => { const x = k % MAP, y = (k / MAP) | 0, o: number[] = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) o.push((y + j) * MAP + x + i); return o; };
@@ -708,9 +959,16 @@ function barnOfYard(x: number, y: number, s: Seed, age: number, r: number, stage
   }
   return farm;
 }
-function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: number, raw = false, out?: BuildOut): Kind | null {
+function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: number, raw = false, out?: BuildOut, open: number | null = null): Kind | null {
   const dx = x - s.x, dy = y - s.y, stage = stageOf(age);
-  if (dx === 0 && dy === 0) return age < 0.15 ? "campfire" : "well";
+  // the village well is dug during the first 9 minutes: a building site, not a second campfire next to the core one at (+1,+1)
+  if (dx === 0 && dy === 0) {
+    if (age < WELL_DIG && out) {
+      out.p = age / WELL_DIG;
+      out.at = WELL_DIG;
+    }
+    return "well";
+  }
   const core = CORE[`${dx},${dy}`];
   if (core) {
     if (age < 0.05 && core !== "hut") return null;
@@ -730,7 +988,13 @@ function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: numbe
   }
   if (stage >= 3 && d > 3 && d < r * 0.8 && waterNearby(x,y) && hash(x,y,89) > 0.985) return "harbor";
   if (pathAt(x,y,s,age,r)) {
-    if (!raw && !keptPaths(s, age, r).has(y * MAP + x)) return null;
+    // a building in the way of a road just opened stands until the road reaches it, in the second half of the window
+    // (when about half of the new lots are built), so an opening never removes houses at one instant either
+    if (open !== null && age < open + (0.5 + 0.5 * settleShare(x, y)) * roadSettle(open) && !pathAt(x,y,s,open-1e-9,r)) {
+      const was = forSeed(x, y, s, open - 1e-9, r, d, true);
+      if (was && !NOT_ANCHOR.has(was)) return was;
+    }
+    if (!raw && !keptPaths(s, age, r, open).has(y * MAP + x)) return null;
     return stage >= 4 && d > r * 0.55 ? "avenue" : stage >= 3 && d < r * 0.6 ? "street" : "path";
   }
   if (stage >= 2 && d < SQUARE_R) return "square";
@@ -739,6 +1003,14 @@ function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: numbe
   if (age < birth && out) { out.p = 1 - (birth - age) / HOUSE_BUILD; out.at = birth; }
   let near = false;
   for (let j=-1;j<=1 && !near;j++) for (let i=-1;i<=1;i++) if ((i||j) && pathAt(x+i,y+j,s,age,r)) { near=true; break; }
+  // a lot that was due before the road opening and got its road only through it is built after the opening (roadSettle)
+  if (near && open !== null && birth <= open) {
+    const born = settledBirth(x, y, s, open, r);
+    if (born !== null) {
+      if (age < born - HOUSE_BUILD) near = false; // not started yet: the land stays what it was before the opening
+      else if (age < born && out) { out.p = 1 - (born - age) / HOUSE_BUILD; out.at = born; }
+    }
+  }
   const h = hash(x,y,4);
   if (!near) {
     if (stage >= 4 && d < r * 0.5) return h < 0.45 ? "garden" : null;
@@ -790,7 +1062,7 @@ export const monumentSteps = (k: MonumentKey) => Array.from({ length: MONUMENT_D
 const MONUMENT_ITEMS = new Map<string, MonumentKey>(MONUMENT_KEYS.flatMap((k) => monumentSteps(k).map((i) => [i, k] as const)));
 export const monumentOf = (item: string): MonumentKey | null => MONUMENT_ITEMS.get(item) ?? null;
 export const MONUMENT_BY_KIND = new Map<Kind, MonumentKey>(MONUMENT_KEYS.map((k) => [MONUMENT_DEFS[k].kind, k]));
-export const SPECIAL_KIND: Record<string, Kind> = { backhaus: "backhaus", herberge: "herberge", badestube: "badestube", beginen: "beginenhof", fisher: "fishery", granary: "granary", healer: "infirmary", school: "school", markethall: "markethall", guildhall: "guildhall", library: "library", dairy: "dairy", firehouse: "firehouse", fireorder: "firerack", guard: "guardhouse", hunter: "lodge", herbs: "herbhut", woodcamp: "woodcamp", bigstore: "bigstore", millrow: "millrow", stonemason: "stonemason", hammerworks: "hammerworks", smokehouse: "smokehouse", saltquay: "saltquay",
+export const SPECIAL_KIND: Record<string, Kind> = { backhaus: "backhaus", herberge: "herberge", badestube: "badestube", beginen: "beginenhof", fisher: "fishery", granary: "granary", healer: "infirmary", school: "school", markethall: "markethall", guildhall: "guildhall", library: "library", dairy: "dairy", firehouse: "firehouse", fireorder: "firerack", guard: "guardhouse", hunter: "lodge", herbs: "herbhut", woodcamp: "woodcamp", steingrube: "quarry", bigstore: "bigstore", millrow: "millrow", stonemason: "stonemason", hammerworks: "hammerworks", smokehouse: "smokehouse", saltquay: "saltquay",
   ...Object.fromEntries(MONUMENT_KEYS.map((k) => [`${k}1`, MONUMENT_DEFS[k].kind])) };
 /** Belfry steps (kept for the guild-rank requirement). */
 export const MONUMENT_STEPS = ["belfry1", "belfry2", "belfry3", "belfry4"] as const;
@@ -856,7 +1128,7 @@ export function monumentChain(s: Seed, key: MonumentKey, until = Infinity): Chai
     try {
       let prev = e.out.length ? e.out[e.out.length - 1]!.done : -Infinity;
       for (let i = e.out.length; i < n; i++) {
-        const at = e.ats[i]!, start = Math.max(at, prev); prev = specialDone(s, [s], start); e.out.push({ at, start, done: prev });
+        const at = e.ats[i]!, start = Math.max(at, prev); prev = specialDone(s, soloSeeds(s), start); e.out.push({ at, start, done: prev });
       }
     } finally { e.busy = false; if (guard) lightBusy.delete(s.id); }
   } else chainMemoCfg.hits++;
@@ -871,7 +1143,7 @@ function chainRaw(s: Seed, key: MonumentKey, until: number): ChainStep[] {
   if (guard) lightBusy.add(s.id);
   try {
   for (const at of (s.bought ?? []).filter((b) => monumentOf(b.item) === key && b.at <= until).map((b) => b.at).sort((a, b) => a - b)) {
-    const start = Math.max(at, prev); prev = specialDone(s, [s], start); out.push({ at, start, done: prev });
+    const start = Math.max(at, prev); prev = specialDone(s, soloSeeds(s), start); out.push({ at, start, done: prev });
   }
   } finally { if (guard) lightBusy.delete(s.id); }
   return out;
@@ -915,7 +1187,7 @@ export function seaWays(s: Seed, now: number): number {
   let n = lighthouseDone(s, now) >= 1 ? 1 : 0;
   for (const b of s.bought ?? []) {
     if (b.at > now || !(b.item === "smokehouse" || b.item === "saltquay" || b.item === "fisher")) continue;
-    if (specialDone(s, [s], b.at) > now) continue;
+    if (specialDone(s, soloSeeds(s), b.at) > now) continue;
     if (b.item === "fisher") { const t = specialTile(s, "fishery"); if (!t || !waterNearby(t[0], t[1])) continue; }
     n++;
   }
@@ -991,7 +1263,7 @@ export function guildtowerDone(s: Seed, t: number): number {
     const start = Math.max(e.paid[i]!, prev); if (start > t) break;
     if (i >= e.done.length) {
       e.busy = true;
-      try { e.done.push(doneWith(s, [s], start, i)); } finally { e.busy = false; }
+      try { e.done.push(doneWith(s, soloSeeds(s), start, i)); } finally { e.busy = false; }
     }
     prev = e.done[i]!;
     if (prev <= t) n++; else break;
@@ -1003,7 +1275,7 @@ function guildtowerRaw(s: Seed, t: number): number {
   let prev = -Infinity, n = 0;
   for (const at of paid) {
     const start = Math.max(at, prev); if (start > t) break;
-    prev = doneWith(s, [s], start, n);
+    prev = doneWith(s, soloSeeds(s), start, n);
     if (prev <= t) n++; else break;
   }
   return n;
@@ -1015,8 +1287,13 @@ function doneWith(s: Seed, seeds: Seed[], at: number, gt: number) {
 }
 /** Build time of a bought building/monument step started at `at` (default: with every Zunftturm step finished by now). */
 export const specialBuild = (s: Seed, mill = false, at = Infinity) => buildWith(s, mill, guildtowerDone(s, at));
-/** When a bought (non-monument) building started at `at` is finished – same rule as structureAt. */
-export function specialDone(s: Seed, seeds: Seed[], at: number): number {
+/** Site phase of the Steingrube in builders' work hours: a pit and a hoist, far quicker than a building (production
+ *  counts from the purchase anyway, DB resource_rate). */
+export const QUARRY_BUILD = 1 * 3600000;
+/** When a bought (non-monument) building started at `at` is finished – same rule as structureAt. `kind` only matters
+ *  for the Steingrube (quarry), whose short site phase takes no build bonuses. */
+export function specialDone(s: Seed, seeds: Seed[], at: number, kind?: Kind): number {
+  if (kind === "quarry") return workDone(at, QUARRY_BUILD);
   // builders rest at night (workClock), the day shift makes up for it
   return marketBoost(s, at, bauhuetteDone(s, at, doneWith(s, seeds, at, guildtowerDone(s, at))));
 }
@@ -1036,7 +1313,34 @@ export const FARM_BONUS = 0.05;
 export const SPECIAL_BUILD = 6 * 3600000;
 const CORE_SPOTS = new Set([...Object.keys(CORE), ...LANDMARKS.map((l) => `${l.dx},${l.dy}`), "0,0"]);
 /** A bought site; `until` = moved away at that time, `mv` = rebuilt here by a relocation (plain build phase). */
-export type Site = { kind: Kind; at: number; until?: number; mv?: true };
+/** The player-chosen tile of a Gemeindebau chain (G0, DB civic_sites): a real 1×1 claim from `at` on. `stage`/`from`/
+ *  `until` name the stage whose material is complete and its building time (public, kept by a DB trigger); they only
+ *  drive the picture — every effect keeps reading the completion marker in `bought` (civic.ts). */
+export type CivicSite = { chain: "spital" | "waage"; x: number; y: number; at: number; stage?: string | null; from?: number | null; until?: number | null };
+/** Site kind of a chain: its first stage (structureAt turns it into the stage that stands). */
+export const CIVIC_SITE_KIND = { spital: "spital1", waage: "waage1" } as const satisfies Record<CivicSite["chain"], Kind>;
+const CIVIC_CHAIN_KINDS: Record<CivicSite["chain"], readonly Kind[]> = { spital: ["spital1", "spital2", "spital3"], waage: ["waage1", "waage2"] };
+export const isCivicKind = (k: Kind) => k === "spital1" || k === "spital2" || k === "spital3" || k === "waage1" || k === "waage2";
+const civicChainOf = (k: Kind): CivicSite["chain"] => (k.startsWith("spital") ? "spital" : "waage");
+/**
+ * What stands on a Gemeindebau tile at `now`: the highest stage whose completion marker is booked (or whose building
+ * time has run out — the marker follows with the next booked day), a first stage still to rise (`build` < 1: 0 while
+ * money and material are gathered) or a later stage rising on the standing complex (`next`). Pure.
+ */
+export function civicView(s: Seed, site: CivicSite, now: number): { kind: Kind; build?: number; doneAt?: number; next?: { kind: Kind; p: number } } {
+  const kinds = CIVIC_CHAIN_KINDS[site.chain];
+  let done = 0;
+  for (let i = 0; i < kinds.length; i++) if ((s.bought ?? []).some((b) => b.item === kinds[i] && b.at <= now)) done = i + 1;
+  const bi = site.stage ? kinds.indexOf(site.stage as Kind) : -1;
+  const from = site.from ?? null, until = site.until ?? null;
+  // the stage in its building time; finished by the clock counts as standing even before the marker row is booked
+  if (bi >= 0 && bi >= done && from != null && until != null && now >= until) done = bi + 1;
+  const rising = bi >= 0 && bi === done && from != null && until != null && now < until;
+  const p = rising ? Math.max(0, Math.min(1, (now - from!) / Math.max(1, until! - from!))) : 0;
+  if (done === 0) return { kind: kinds[0]!, build: p, ...(rising ? { doneAt: until! } : {}) };
+  return { kind: kinds[done - 1]!, ...(rising ? { next: { kind: kinds[done]!, p }, doneAt: until! } : {}) };
+}
+export type Site = { kind: Kind; at: number; until?: number; mv?: true; auto?: true };
 const siteCache = new Map<string, Map<number, Site>>();
 /** Ensembles painted as whole complexes (courtyards, wings) stand on 2×2 tiles: the sprite sits on the
  * front (south) tile, the three tiles behind become its paved ground ("square") — nothing else grows there. */
@@ -1049,42 +1353,65 @@ function coverBack(out: Map<number, Site>, x: number, y: number, at: number, unt
  * Where each bought building stands: a pure function of the seed and its purchases. The fishery
  * looks for the shore, the healer for the forest edge, the school for the village core, the granary for the fields.
  */
-/** Seed inputs are immutable (src/game/AGENTS.md): every identity-keyed memo (seedsKey, soloSeeds, picksOf, effAge, …)
- *  assumes a changed village arrives as a new Seed object in a new array. Outside production builds (tests, simulation,
- *  dev server) everything such a memo has seen is frozen, so an in-place change throws at the writer instead of answering
- *  from a stale cache. Production builds skip the freeze, so a missed writer can never break a player's game. */
+/**
+ * Seed inputs are immutable (src/game/AGENTS.md): every identity-keyed memo here (siteQuick, seedsKey, soloSeeds, the
+ * pick and age memos, …) assumes that a changed village arrives as a NEW Seed object with new lists in a new array —
+ * as the client (Game.tsx) and the server (economy-world.ts) build them. Outside production builds (tests, simulation,
+ * dev server) everything such a memo has seen is frozen, so a writer that changes a seed, one of its lists or a row in
+ * place throws at the write instead of being answered from a stale cache later. Production builds skip the freeze: it
+ * is a tripwire for development, never a behaviour of the game. `seedGuard.on = false` is for the few tests that
+ * mutate on purpose to prove what a cache does without the tripwire.
+ */
 export const seedGuard = { on: !import.meta.env?.PROD };
+/** Freezes a seed, its lists and their rows (one level of nested objects such as `charter` too). */
 export function lockSeed(s: Seed): Seed {
   if (!seedGuard.on || Object.isFrozen(s)) return s;
-  for (const v of Object.values(s)) if (v && typeof v === "object") { if (Array.isArray(v)) for (const r of v) if (r && typeof r === "object") Object.freeze(r); Object.freeze(v); }
+  for (const v of Object.values(s)) if (v && typeof v === "object") {
+    if (Array.isArray(v)) for (const r of v) if (r && typeof r === "object") Object.freeze(r);
+    Object.freeze(v);
+  }
   return Object.freeze(s);
 }
-export function lockSeeds(seeds: Seed[]): void { if (seedGuard.on && !Object.isFrozen(seeds)) { for (const s of seeds) lockSeed(s); Object.freeze(seeds); } }
-/** Fast path keyed by the bought array, verified element by element against a flat copy of every bought and move row
- *  (item, at, x, y): a list grown, edited or replaced in place is never answered with old sites — that once froze bought
- *  buildings in the simulation. */
-const siteQuick = new WeakMap<object, { id: string; x: number; y: number; rows: unknown[]; m: Map<number, Site> }>();
+export function lockSeeds(seeds: Seed[]): void {
+  if (!seedGuard.on || Object.isFrozen(seeds)) return;
+  for (const s of seeds) lockSeed(s);
+  Object.freeze(seeds);
+}
+/**
+ * Fast path of specialSites, keyed by the bought array and verified row by row against a flat copy of everything the
+ * sites are built from (bought: item, at, x, y; moves: item, at, x, y; civic: chain, at, x, y — the fields of the cache
+ * key below). A list grown, cut or edited in place is therefore never answered with old sites: appending in place is
+ * what once froze the bought buildings of the simulation (PR 15) — its towns then had 7–11 % too many homes.
+ * The comparison costs about 0.1 µs for a town with 27 purchases, beside some 19 µs for the structureAt call around it.
+ */
+type SiteQuick = { id: string; x: number; y: number; rows: unknown[]; m: Map<number, Site> };
+let siteQuick = new WeakMap<object, SiteQuick>();
 const siteRows = (s: Seed): unknown[] => {
   const r: unknown[] = [];
-  for (const b of s.bought ?? []) r.push(b.item, b.at, b.x, b.y);
+  for (const b of s.bought ?? NO_BOUGHT) r.push(b.item, b.at, b.x, b.y);
   r.push(null);
   for (const m of s.moves ?? []) r.push(m.item, m.at, m.x, m.y);
+  r.push(null);
+  for (const c of s.civic ?? []) r.push(c.chain, c.at, c.x, c.y);
   return r;
 };
 function sameRows(r: unknown[], s: Seed): boolean {
-  const B = s.bought ?? [], M = s.moves ?? [];
-  if (r.length !== 4 * (B.length + M.length) + 1) return false;
+  const B = s.bought ?? NO_BOUGHT, M = s.moves, C = s.civic;
+  if (r.length !== 4 * (B.length + (M?.length ?? 0) + (C?.length ?? 0)) + 2) return false;
   let i = 0;
   for (const b of B) if (r[i++] !== b.item || r[i++] !== b.at || r[i++] !== b.x || r[i++] !== b.y) return false;
-  if (r[i++] !== null) return false;
-  for (const m of M) if (r[i++] !== m.item || r[i++] !== m.at || r[i++] !== m.x || r[i++] !== m.y) return false;
+  i++;
+  if (M) for (const m of M) if (r[i++] !== m.item || r[i++] !== m.at || r[i++] !== m.x || r[i++] !== m.y) return false;
+  i++;
+  if (C) for (const c of C) if (r[i++] !== c.chain || r[i++] !== c.at || r[i++] !== c.x || r[i++] !== c.y) return false;
   return true;
 }
+const NO_BOUGHT: NonNullable<Seed["bought"]> = [];
 export function specialSites(s: Seed): Map<number, Site> {
   const quick = s.bought ? siteQuick.get(s.bought) : undefined;
   if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && sameRows(quick.rows, s)) return quick.m;
   const items = (s.bought ?? []).filter((b) => SPECIAL_KIND[b.item]);
-  const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}`;
+  const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}|${(s.civic ?? []).map((c) => `${c.chain}${c.at}@${c.x},${c.y}`).join(",")}`;
   const hit = siteCache.get(key); if (hit) { if (s.bought) { lockSeed(s); siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, rows: siteRows(s), m: hit }); } return hit; }
   const out = new Map<number, Site>();
   // relocations (Umsetzen): original sites are placed exactly as before (no auto spot ever shifts), moves overlay them afterwards
@@ -1092,8 +1419,11 @@ export function specialSites(s: Seed): Map<number, Site> {
   const moved = new Set(ms.map((m) => m.item));
   const firstMove = (item: string) => ms.find((m) => m.item === item)?.at;
   const seen = new Set<string>();
+  let oldQuarry: (typeof items)[number] | undefined;
   for (const b of [...items].sort((a, c) => a.at - c.at)) {
     if (seen.has(b.item)) continue; seen.add(b.item);
+    // a Steingrube bought before it had a place (0143, lab only) is placed last, so it can never displace another building
+    if (b.item === "steingrube" && (b.x == null || b.y == null)) { oldQuarry = b; continue; }
     const kind = SPECIAL_KIND[b.item]!;
     const big = FOOT2.has(kind);
     // the player chose the spot in the build preview (for 2×2 ensembles: the front tile)
@@ -1123,19 +1453,41 @@ export function specialSites(s: Seed): Map<number, Site> {
     }
     if (best >= 0) { out.set(best, site(b.at)); if (big) coverBack(out, best % MAP, Math.floor(best / MAP), b.at, until); }
   }
+  // auto: structureAt shows it only on a tile nothing else claims (it cannot see neighbouring villages from here)
+  // (once it is moved — Umsetzen, migration 0188 — the auto site ends like any other original site)
+  if (oldQuarry) { const k = oldQuarrySpot(s, oldQuarry.at, out), until = moved.has("steingrube") ? firstMove("steingrube") : undefined; if (k >= 0) out.set(k, { kind: "quarry", at: oldQuarry.at, auto: true, ...(until != null ? { until } : {}) }); }
   for (let i = 0; i < ms.length; i++) {
     const m = ms[i]!, kind = SPECIAL_KIND[m.item]!;
     const next = ms.slice(i + 1).find((o) => o.item === m.item);
     out.set(m.y * MAP + m.x, { kind, at: m.at, mv: true, ...(next ? { until: next.at } : {}) });
     if (FOOT2.has(kind)) for (const [i2, j] of FOOT2_BACK) out.set((m.y + j) * MAP + m.x + i2, { kind: "square", at: m.at, ...(next ? { until: next.at } : {}) });
   }
+  // Gemeindebauten (G0): the certified tile was free when it was claimed, and nothing is placed on it afterwards
+  // (canPlaceSpecial sees it as taken). Added last and only on a free key, so no earlier site ever shifts.
+  for (const c of s.civic ?? []) { const k = c.y * MAP + c.x; if (!out.has(k)) out.set(k, { kind: CIVIC_SITE_KIND[c.chain], at: c.at }); }
   if (siteCache.size > 200) siteCache.clear();
   siteCache.set(key, out);
   if (s.bought) { lockSeed(s); siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, rows: siteRows(s), m: out }); }
   return out;
 }
+/** Spot for a Steingrube bought without a position (migration 0143, lab only): the nearest buildable tile just outside
+ *  the village's largest possible reach at purchase time (effAgeBound of the village alone + QUARRY_MARGIN), so it
+ *  stands on land that was free then and displaces neither a bought building (`taken`) nor a grown house. Pure. */
+export const QUARRY_MARGIN = 2;
+function oldQuarrySpot(s: Seed, at: number, taken: Map<number, Site>): number {
+  const inner = radiusOf(effAgeBound(s, soloSeeds(s), at)) + 0.5 + QUARRY_MARGIN;
+  let best = -1, bs = Infinity;
+  for (let dy = -Math.ceil(inner + 8); dy <= inner + 8; dy++) for (let dx = -Math.ceil(inner + 8); dx <= inner + 8; dx++) {
+    const x = s.x + dx, y = s.y + dy, k = y * MAP + x, d = townDist(x, y, s);
+    if (d < inner || d > inner + 8 || taken.has(k)) continue;
+    if (!buildable(terrain(x, y)) || terrain(x, y) === "forest" || pathAt(x, y, s, 20000, 10)) continue;
+    const sc = d + hash(x, y, 778) * 0.5;
+    if (sc < bs) { bs = sc; best = k; }
+  }
+  return best;
+}
 /** Cache key that changes whenever seed positions, ages or purchases change. */
-const skMemo = new WeakMap<Seed[], string>();
+let skMemo = new WeakMap<Seed[], string>();
 export const seedsKey = (seeds: Seed[]) => { let k = skMemo.get(seeds); if (k === undefined) { lockSeeds(seeds); k = seedsKeyRaw(seeds); skMemo.set(seeds, k); } return k; };
 const tup = (xs: string[] | undefined) => (xs ?? []).slice().sort().join("/");
 /** Full content fingerprint of every seed input that drives growth, buildings, households and citizens (sorted tuples, order-independent). */
@@ -1150,24 +1502,52 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.aid?.map(String)),
   tup(s.moves?.map((m) => `${m.item}@${m.at}@${m.x}.${m.y}`)),
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
-  tup(s.civicRoads?.map((c) => String(c.at))),
+  tup(s.civicRoads?.map((c) => (c.until === undefined ? String(c.at) : `${c.at}-${c.until}`))),
+  tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
 ].join(":")).join(";");
 
 /** Growth hour at which the building on this tile is finished (0 for the founding core). */
-export function bornAt(x: number, y: number, s: Seed): number {
+/** With `seeds`, a lot settled after a road opening (roadSettle) reports that later finish hour — the hour its house
+ *  really stands — so arrivals, first-name order, wedding eligibility and the chronicle follow the map. Openings under
+ *  the old rule keep the nominal hour, exactly as before. */
+const bornMemo = new Map<string, number>();
+export function bornAt(x: number, y: number, s: Seed, seeds?: Seed[]): number {
   const dx = x - s.x, dy = y - s.y;
   if (CORE[`${dx},${dy}`] || (!dx && !dy)) return 0;
   const here = landmarkSpots(s).get(`${dx},${dy}`);
   if (here?.length) return LANDMARKS[here[here.length - 1]!]!.at;
-  return tileBirth(Math.hypot(dx, dy)) * (0.75 + 0.5 * hash(x, y, 3));
+  const b = tileBirth(Math.hypot(dx, dy)) * (0.75 + 0.5 * hash(x, y, 3));
+  const was = seeds ? settledFrom(s, seeds) : Infinity;
+  if (was === Infinity) return b;
+  const first = ROAD_OPENINGS.findIndex((t) => t > was);
+  if (first < 0) return b;
+  const ck = `${s.id}|${s.x}|${s.y}|${x}|${y}|${first}|${landShape(s).k}`, hit = bornMemo.get(ck);
+  if (hit !== undefined) return hit;
+  // "due before the opening" exactly as the map decides it (forSeed reads the lot's birth from townDist)
+  const due = tileBirth(townDist(x, y, s)) * (0.75 + 0.5 * hash(x, y, 3));
+  let out = b;
+  for (let n = first; n < ROAD_OPENINGS.length; n++) {
+    const t = ROAD_OPENINGS[n]!;
+    if (due > t) continue;
+    // read with the radius at the end of the window, the widest the map uses while it settles this opening
+    const v = settledBirth(x, y, s, t, radiusOf(t + roadSettle(t) + HOUSE_BUILD));
+    if (v !== null) { out = v; break; }
+    // already on a road by then: the nominal hour stands
+    let near = false;
+    for (let j = -1; j <= 1 && !near; j++) for (let i = -1; i <= 1; i++) if ((i || j) && pathAt(x + i, y + j, s, t, radiusOf(t))) { near = true; break; }
+    if (near) break;
+  }
+  if (bornMemo.size > 20000) bornMemo.clear();
+  bornMemo.set(ck, out);
+  return out;
 }
 
 // several seed sets (whole realm, single village) are queried per frame: keep one cache each instead of thrashing one
 const scaches = new Map<string, Map<number, Structure | null>>();
-let lastSeeds: Seed[] | null = null, lastTick = -1, lastCache: Map<number, Structure | null> | null = null;
-const soloMemo = new WeakMap<Seed, Seed[]>();
+let lastSeeds: Seed[] | null = null, lastTick = -1, lastLab = -1, lastCache: Map<number, Structure | null> | null = null;
+let soloMemo = new WeakMap<Seed, Seed[]>();
 /** Stable one-element seed list, so per-village queries hit the same cache every frame. */
-export const soloSeeds = (s: Seed): Seed[] => { let a = soloMemo.get(s); if (!a) { a = [lockSeed(s)]; lockSeeds(a); soloMemo.set(s, a); } return a; };
+export const soloSeeds = (s: Seed): Seed[] => { let a = soloMemo.get(s); if (!a) { a = [s]; soloMemo.set(s, a); } return a; };
 /** Gated estate shares (people.ts estateSharesLive, same rule as resident tax); registered there to avoid an import cycle. */
 let estateHook: ((s: Seed, seeds: Seed[], now: number) => { skilled: number; wealthy: number } | null) | null = null;
 export const setEstateHook = (f: typeof estateHook) => { estateHook = f; };
@@ -1179,7 +1559,7 @@ export const setEstateHook = (f: typeof estateHook) => { estateHook = f; };
  */
 const PICK_CELL = 32;
 type Pick = { now: number; sites: Map<number, number[]>; grid: Map<number, number[]> | null; rb: Float64Array | null };
-const pickMemo = new WeakMap<Seed[], Pick[]>();
+let pickMemo = new WeakMap<Seed[], Pick[]>();
 export const PICK_SLOTS = 16;
 /** Test/measurement switches: cheap = gridOf sized by effAgeBound (no effAgeBase), lazyTwin = twin sites per region
  *  via the midpoint index; false restores the previous reference paths. Counters are diagnostics only. */
@@ -1187,11 +1567,11 @@ export const pickCfg = { cheap: true, lazyTwin: true, distPre: true, slots: PICK
 /** Test helper: forget cached structureAt results so a reference and an optimised pass never share entries. */
 export function clearStructureCaches() { scaches.clear(); lastCache = null; lastSeeds = null; }
 function picksOf(seeds: Seed[], now: number): Pick {
-  let slots = pickMemo.get(seeds); if (!slots) { lockSeeds(seeds); slots = []; pickMemo.set(seeds, slots); }
+  let slots = pickMemo.get(seeds); if (!slots) { slots = []; pickMemo.set(seeds, slots); }
   const i = slots.findIndex((c) => c.now === now);
   if (i >= 0) { const c = slots[i]!; if (i > 0) { slots.splice(i, 1); slots.unshift(c); } return c; }
   const sites = new Map<number, number[]>();
-  seeds.forEach((s, i) => { if (s.bought?.length) for (const k of specialSites(s).keys()) { const a = sites.get(k); if (a) a.push(i); else sites.set(k, [i]); } });
+  seeds.forEach((s, i) => { if (s.bought?.length || s.civic?.length) for (const k of specialSites(s).keys()) { const a = sites.get(k); if (a) a.push(i); else sites.set(k, [i]); } });
   const p: Pick = { now, sites, grid: null, rb: null };
   slots.unshift(p); while (slots.length > Math.max(1, pickCfg.slots)) slots.pop();
   return p;
@@ -1217,39 +1597,49 @@ function gridOf(p: Pick, seeds: Seed[], now: number): Map<number, number[]> {
 }
 const NO_PICK: number[] = [];
 export function structureAt(x: number, y: number, seeds: Seed[], now: number): Structure | null {
-  const tick = cacheTick(now);
+  // labVersion: a fire or flood set off on the test map's control desk shows at once, not with the next minute
+  const tick = cacheTick(now), lab = labVersion();
   let scache: Map<number, Structure | null>;
-  if (seeds === lastSeeds && tick === lastTick && lastCache) scache = lastCache;
+  if (seeds === lastSeeds && tick === lastTick && lab === lastLab && lastCache) scache = lastCache;
   else {
-    const key = `${tick}|${seedsKey(seeds)}`;
+    const key = `${tick}|${lab}|${seedsKey(seeds)}`;
     let m = scaches.get(key);
     if (!m) { m = new Map(); scaches.set(key, m); if (scaches.size > 24) scaches.delete(scaches.keys().next().value!); }
-    scache = m; lastSeeds = seeds; lastTick = tick; lastCache = m;
+    scache = m; lastSeeds = seeds; lastTick = tick; lastLab = lab; lastCache = m;
   }
   const ck = y * MAP + x;
   const c = scache.get(ck);
   if (c !== undefined) { pSA(false); return c; }
   pSA(true);
   let best: Structure | null = null;
+  // an old Steingrube without a position (auto site) yields to anything else on its tile: never overwrites a building
+  let autoQuarry: Structure | null = null;
   const tw = pickCfg.lazyTwin ? twinSiteGet(ck, seeds, now) : twinSites(seeds, now).get(ck);
   if (tw) { best = { kind: tw.kind, seed: tw.seed, v: hash(x, y, 5) }; scache.set(ck, best); return best; }
   const pick = picksOf(seeds, now);
   for (const si of pick.sites.get(ck) ?? NO_PICK) {
     const s = seeds[si]!;
     if (now < Date.parse(s.created_at)) continue;
-    if (!s.bought?.length) continue;
+    if (!s.bought?.length && !s.civic?.length) continue;
     const sp = specialSites(s).get(ck);
     if (!sp || now < sp.at || (sp.until != null && now >= sp.until)) continue;
+    // a Gemeindebau tile shows the stage that stands or rises (civicView); no build bonus or work clock applies
+    if (isCivicKind(sp.kind)) {
+      const site = (s.civic ?? []).find((c) => c.y * MAP + c.x === ck);
+      if (site) { best = { seed: s, v: hash(x, y, 5), ...civicView(s, site, now) }; scache.set(ck, best); return best; }
+      continue;
+    }
     // the fire-order rack gives way once the fire-hook shed is bought
-    if (sp.kind === "firerack" && s.bought.some((b) => b.item === "firehouse" && b.at <= now)) continue;
+    if (sp.kind === "firerack" && (s.bought ?? NO_BOUGHT).some((b) => b.item === "firehouse" && b.at <= now)) continue;
     if (sp.kind === "square") { best = { kind: "square", seed: s, v: hash(x, y, 5) }; scache.set(ck, best); return best; }
     const mk = sp.mv ? undefined : MONUMENT_BY_KIND.get(sp.kind);
     const mill = sawmillUp(s, seeds, now);
-    const p0 = mk ? monumentProgress(s, now, mk) : (workClock(now) - workClock(sp.at)) / specialBuild(s, mill, sp.at);
+    const p0 = mk ? monumentProgress(s, now, mk) : (workClock(now) - workClock(sp.at)) / (sp.kind === "quarry" ? QUARRY_BUILD : specialBuild(s, mill, sp.at));
     // Freimarkt carpenters may finish a running site early (marketBoost inside specialDone)
-    const p = !mk && p0 < 1 && specialDone(s, seeds, sp.at) <= now ? 1 : p0;
-    const doneAt = p < 1 ? (mk ? monumentDone(s, seeds, mk) ?? undefined : specialDone(s, seeds, sp.at)) : undefined;
+    const p = !mk && p0 < 1 && specialDone(s, seeds, sp.at, sp.kind) <= now ? 1 : p0;
+    const doneAt = p < 1 ? (mk ? monumentDone(s, seeds, mk) ?? undefined : specialDone(s, seeds, sp.at, sp.kind)) : undefined;
     best = { kind: sp.kind, seed: s, v: hash(x, y, 5), ...(p < 1 ? { build: p, doneAt } : {}) };
+    if (sp.auto) { autoQuarry ??= best; best = null; continue; }
     scache.set(ck, best);
     return best;
   }
@@ -1265,13 +1655,15 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
       const r = radiusOf(age);
       if (d > r + 0.5 || d >= bestD) continue;
       const bo: BuildOut = { p: 1, at: 0 };
-      let k = forSeed(x, y, s, age, r, d, false, bo);
+      let k = forSeed(x, y, s, age, r, d, false, bo, roadOpening(s, seeds, age));
       // watermill displaced by a bridge head moves to its refuge tile on the same shore
       const mr = millRefuge(s, seeds, now);
       if (mr && mr.x === x && mr.y === y && age >= mr.at - buildTime(mr.at)) {
         bo.p = age < mr.at ? 1 - (mr.at - age) / buildTime(mr.at) : 1; bo.at = mr.at; k = "watermill";
       }
       if (k && bo.p < 1 && (FLAT.has(k) || k === "hay" || k === "fence")) continue;
+      // behind a 2×2 ensemble no house grows any more: a garden takes its place (ringLocked)
+      if (k && RING_YIELDS.has(k) && ringLocked(s, ck, now)) { k = "garden"; bo.p = 1; }
       if (k) {
         let doneAt: number | undefined;
         if (bo.p < 1) {
@@ -1297,7 +1689,7 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     if (hit?.levee) best = { ...best, levee: hit.levee };
     if (hit && canBurn(best.kind)) {
       if (hit.fire) best = { ...best, fire: true };
-      else if (hit.build !== undefined) best = { ...best, build: hit.build };
+      else if (hit.build !== undefined) best = { ...best, build: hit.build, ...(hit.burnt ? { burnt: true as const } : {}) };
     }
   }
   // Paint prosperity without changing household capacity or construction history.
@@ -1312,6 +1704,7 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     const rd = roadAt(x, y, seeds, now);
     if (rd) best = { kind: rd.bridge ? "bridge" : isTwin(rd.link, seeds, now) ? "street" : "road", seed: rd.link.a, v: hash(x, y, 5) };
   }
+  if (!best && autoQuarry) best = autoQuarry;
   scache.set(ck, best);
   return best;
 }
@@ -1349,9 +1742,26 @@ export const BONUS_DIST = 80;
 /** Road is founded once the younger town is this many hours old, then built from both ends over ROAD_BUILD hours. */
 export const ROAD_AT = 6;
 export const ROAD_BUILD = 24;
-/** Build time of a decided road in hours: half an hour per tile of distance, at least 8 h (max reach 120 tiles → 60 h). Mirrored by DB road_done. */
+/** Build time of a decided road in hours: half an hour per tile of distance, at least 8 h (max reach 120 tiles → 60 h). Mirrored by DB road_hours. */
 export const ROAD_MIN = 8, ROAD_PER_TILE = 0.5, ROAD_MAX = Math.max(ROAD_MIN, Math.round(TRADE_DIST * ROAD_PER_TILE));
-export const roadHours = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(ROAD_MIN, Math.round(Math.hypot(a.x - b.x, a.y - b.y) * ROAD_PER_TILE));
+/** floor(√n) for a non-negative integer, exact (the float root is only the first guess). */
+export function isqrt(n: number): number {
+  let r = Math.floor(Math.sqrt(n));
+  while (r * r > n) r--;
+  while ((r + 1) * (r + 1) <= n) r++;
+  return r;
+}
+/**
+ * Half the distance, rounded half up, at least ROAD_MIN — in whole numbers (migration 0189, DB road_hours): village
+ * coordinates are integers, so H = floor((floor(√d²) + 1) / 2) is exact. No Math.hypot and no rounding of a float
+ * product: both gave different hours than the database for some whole distances (17, 21 … and 101, 117).
+ * Non-integer positions (test fixtures only) keep the float formula.
+ */
+export const roadHours = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+  if (!Number.isInteger(d2)) return Math.max(ROAD_MIN, Math.round(Math.sqrt(d2) * ROAD_PER_TILE));
+  return Math.max(ROAD_MIN, Math.floor((isqrt(d2) + 1) / 2));
+};
 /** since = start (t0), baseBuild = one-crew build time D, joinAt = effective counter-decision t1 (t0 <= t1 < t0 + D), doneAt = the single finish time. */
 export type Link = { a: Seed; b: Seed; d: number; since: number; baseBuild: number; joinAt?: number; doneAt: number; tiles: [number, number][]; water: boolean[] };
 
@@ -1375,7 +1785,7 @@ function cachedLink(a: Seed, b: Seed, d: number): Link | null {
 }
 
 /** links() key per seeds array (same immutability assumption as seedsKey): building it was most of structureAt's cost. */
-const lkMemo = new WeakMap<Seed[], string>();
+let lkMemo = new WeakMap<Seed[], string>();
 export function links(seeds: Seed[]): Link[] {
   syncGeo();
   let key = lkMemo.get(seeds);
@@ -1476,7 +1886,8 @@ export function roadKinetics(a: Seed, b: Seed, now = Infinity): { since: number;
   const ta = first(a, b), tb = first(b, a), t0 = Math.min(ta, tb), t1 = Math.max(ta, tb);
   if (t0 === Infinity) return null;
   const baseBuild = roadHours(a, b) * 3.6e6, end = t0 + baseBuild;
-  return t1 < end ? { since: t0, baseBuild, joinAt: t1, doneAt: t1 + (end - t1) / 2 } : { since: t0, baseBuild, doneAt: end };
+  // the halved rest ends on a full millisecond (rounded up), exactly as DB road_finish stores it (migration 0189)
+  return t1 < end ? { since: t0, baseBuild, joinAt: t1, doneAt: t1 + Math.ceil((end - t1) / 2) } : { since: t0, baseBuild, doneAt: end };
 }
 /** Finish time from all decisions, or (with `now`) only from decisions taken by then. */
 export function roadDone(a: Seed, b: Seed, now?: number): number | null {
@@ -1505,8 +1916,25 @@ export const roadAllowed = (s: Seed, o: Seed, seeds: Seed[]) => {
   const d = Math.hypot(o.x - s.x, o.y - s.y);
   return d <= roadReach(s, seeds) || (d <= TRADE_DIST && (o.roads ?? []).some((r) => r.target === s.id));
 };
+/**
+ * Longest bridge a NEW trade road may need. River crossings stay short (95 % of sampled roads need at most 4 water tiles,
+ * almost all at most 10); longer runs cross open sea and look like a pier across the sea. Existing roads are untouched:
+ * buildLink keeps its own rule (at most 6 deep tiles), this limit only filters which new roads are offered.
+ */
+export const MAX_BRIDGE = 10;
+/** Longest run of water tiles on the road path a–b (the same A* and cache as built roads), or null when no road can be built. */
+export function roadBridge(a: Seed, b: Seed): number | null {
+  const l = cachedLink(a, b, Math.hypot(a.x - b.x, a.y - b.y));
+  if (!l) return null;
+  let run = 0, max = 0;
+  for (const w of l.water) { run = w ? run + 1 : 0; if (run > max) max = run; }
+  return max;
+}
+/** Can a new trade road a–b be built without a sea-crossing bridge? */
+export const roadReachable = (a: Seed, b: Seed) => { const r = roadBridge(a, b); return r !== null && r <= MAX_BRIDGE; };
+/** New road partners: in reach, no decision yet, and reachable over land or with a river bridge (never across open sea). */
 export const roadCandidates = (s: Seed, seeds: Seed[]) =>
-  seeds.filter((o) => roadAllowed(s, o, seeds) && roadGate(s, o) === null)
+  seeds.filter((o) => roadAllowed(s, o, seeds) && roadGate(s, o) === null && roadReachable(s, o))
     .sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y));
 /** The road this village decided that is still being built (only one at a time), or null. */
 export function roadBuilding(s: Seed, now: number, seeds?: Seed[]): { target: string; at: number; done: number } | null {
@@ -1596,6 +2024,14 @@ function roadAt(x: number, y: number, seeds: Seed[], now: number) {
   if (!r.link.water[r.i] && !buildable(terrain(x, y))) return null;
   return { link: r.link, i: r.i, bridge: r.link.water[r.i]! };
 }
+
+/** On the course of a trade road decided by `now` (built or still to come)? Only for placing bought buildings. */
+function onRoadCourse(x: number, y: number, seeds: Seed[], now: number): boolean {
+  links(seeds);
+  const r = roadIdx.get(y * MAP + x);
+  return !!r && now >= r.link.since;
+}
+export const onRoadCourseForTest = onRoadCourse;
 
 /** Test hook for historical tile occupancy. */
 export const roadAtForTest = (x: number, y: number, seeds: Seed[], now: number) => roadAt(x, y, seeds, now);
@@ -1705,12 +2141,31 @@ export function speedOf(s: Seed, seeds: Seed[], now: number) {
 /** Up to AGE_SLOTS timestamps per seed array (LRU, most recent first), so structureAt's now / now + 1h pairs never evict each other. */
 export const AGE_SLOTS = 4;
 type AgeSlot = { now: number; m: Map<string, number> };
-const ageMemo = new WeakMap<Seed[], AgeSlot[]>();
+let ageMemo = new WeakMap<Seed[], AgeSlot[]>();
 /** Count of real effAge computations (cache misses); test/benchmark instrumentation only. */
 export const ageMemoStats = { misses: 0 };
+/** Growth hours the village had at the cutover: openings up to that hour keep the old rule. Infinity while the rule is
+ *  off (placeholder date), -1 for a village founded after the cutover. Pure; memoized per seeds array and cutover. */
+let settleMemo = new WeakMap<Seed[], { since: number; m: Map<string, number> }>();
+export function settledFrom(s: Seed, seeds: Seed[]): number {
+  const since = roadSettleCfg.since;
+  if (since >= ROAD_SETTLE_OFF) return Infinity;
+  if (Date.parse(s.created_at) >= since) return -1;
+  let c = settleMemo.get(seeds);
+  if (!c || c.since !== since) { c = { since, m: new Map() }; settleMemo.set(seeds, c); }
+  let was = c.m.get(s.id);
+  if (was === undefined) { was = effAge(s, seeds, since); c.m.set(s.id, was); }
+  return was;
+}
+/** The road opening this village is settling at `age` (roadOpeningAt), unless it had passed that opening by the
+ *  cutover (old rule: its houses already stand). */
+export function roadOpening(s: Seed, seeds: Seed[], age: number): number | null {
+  const t = roadOpeningAt(age);
+  return t !== null && t > settledFrom(s, seeds) ? t : null;
+}
 export function effAge(s: Seed, seeds: Seed[], now: number) {
   let slots = ageMemo.get(seeds);
-  if (!slots) { lockSeeds(seeds); slots = []; ageMemo.set(seeds, slots); }
+  if (!slots) { slots = []; ageMemo.set(seeds, slots); }
   let i = 0;
   while (i < slots.length && slots[i]!.now !== now) i++;
   let c: AgeSlot;
@@ -1729,7 +2184,7 @@ export const viewAge = (s: Seed, seeds: Seed[], now: number) => effAge(s, seeds,
  *  founding, times GROWTH_PACE. Calls no twinSince, so no bisection. */
 export const twinRateMax = () => TWIN_BONUS + Math.max(...Object.values(PACT_GROWTH)) + WORK_BONUS + BLESS_BONUS;
 /** Links touching each seed, in links() order (built once per links array). */
-const bySeedMemo = new WeakMap<Link[], Map<string, Link[]>>();
+let bySeedMemo = new WeakMap<Link[], Map<string, Link[]>>();
 export function linksOfSeed(seeds: Seed[], id: string): Link[] {
   const ls = links(seeds); let m = bySeedMemo.get(ls);
   if (!m) { m = new Map(); for (const l of ls) for (const k of [l.a.id, l.b.id]) { const a = m.get(k); if (a) a.push(l); else m.set(k, [l]); } bySeedMemo.set(ls, m); }
@@ -1744,7 +2199,7 @@ export function linksOfSeed(seeds: Seed[], id: string): Link[] {
  *    the younger founding and every vote/work row of the pair (twinSince, pact `at` and work done are never earlier). */
 export function effAgeBound(s: Seed, seeds: Seed[], now: number) {
   const age = ageHours(s, now), bless = blessHours(s, now);
-  let base = age + bless + boonHours(s.decisions ?? [], now);
+  let base = age + bless + boonHours(s.decisions ?? [], now, s.realm);
   if (s.charter?.path === "farm" && now > s.charter.at) base += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const ceil = Math.max(TRADE_CAP, ...OPERA_CEIL_MAX);
   let h = base + Math.max(0, base) * ceil + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
@@ -1773,13 +2228,13 @@ export function effAgeUpper(s: Seed, seeds: Seed[], now: number) {
  *  One historical rank check (people.ts seatFete) asks the same seed/time pair many times through
  *  gridOf/twinSites → twinSiteAt → touch; the value depends only on (seed rows, seeds array, now), so reuse is bit-identical. */
 export const BASE_SLOTS = 16;
-const baseMemo = new WeakMap<Seed[], AgeSlot[]>();
+let baseMemo = new WeakMap<Seed[], AgeSlot[]>();
 /** Test switch: false bypasses the memo (reference path for equality tests). */
 export const baseMemoCfg = { on: true, misses: 0 };
 function effAgeBase(s: Seed, seeds: Seed[], now: number) {
   if (!baseMemoCfg.on) return effAgeBaseRaw(s, seeds, now);
   let slots = baseMemo.get(seeds);
-  if (!slots) { lockSeeds(seeds); slots = []; baseMemo.set(seeds, slots); }
+  if (!slots) { slots = []; baseMemo.set(seeds, slots); }
   let i = 0;
   while (i < slots.length && slots[i]!.now !== now) i++;
   let c: AgeSlot;
@@ -1790,7 +2245,7 @@ function effAgeBase(s: Seed, seeds: Seed[], now: number) {
   return v;
 }
 function effAgeBaseRaw(s: Seed, seeds: Seed[], now: number) {
-  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now);
+  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm);
   if (s.charter?.path === "farm" && now > s.charter.at) h += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const base = h;
   for (const l of links(seeds)) {
@@ -1843,11 +2298,11 @@ export type Transit = { to: Seed; via: Seed; since: number; d: number; bonus: (n
 /** Exact memo of transitRoutes/hubRoutes per seeds array AND per links() result: both are pure in (s, seeds) and read
  *  only the link set and the queried Seed object (keyed by object, so a changed copy never reuses a closure) (no `now`), so a new seeds array or any new link set recomputes. Results are frozen (never mutated). */
 type RouteMemo = { ls: Link[]; t: Map<Seed, readonly Transit[]>; h: Map<Seed, readonly { since: number }[]> };
-const routeMemo = new WeakMap<Seed[], RouteMemo>();
+let routeMemo = new WeakMap<Seed[], RouteMemo>();
 export const routeMemoCfg = { on: true, transitMisses: 0, hubMisses: 0, hits: 0 };
 function routeSlot(seeds: Seed[]): RouteMemo {
   const ls = links(seeds); let m = routeMemo.get(seeds);
-  if (!m || m.ls !== ls) { lockSeeds(seeds); m = { ls, t: new Map(), h: new Map() }; routeMemo.set(seeds, m); }
+  if (!m || m.ls !== ls) { m = { ls, t: new Map(), h: new Map() }; routeMemo.set(seeds, m); }
   return m;
 }
 export function transitRoutes(s: Seed, seeds: Seed[]): Transit[] {
@@ -1895,14 +2350,15 @@ export function hubRoutesRaw(s: Seed, seeds: Seed[]): { since: number }[] {
 /** System C (care gate): bought infrastructure a player town needs before each later era (Kleinstadt, Handelsstadt, Hansestadt).
  * It checks purchases only — never larder stock or momentary supply — and caps further expansion, never existing households.
  * CARE_FOOD = "Versorgung" (four FOOD_CRAFTS plus market hall and guild hall, broader on purpose);
- * CARE_HEALTH = "Gemeinwesen" (herb hut, healer, library, plus careHealthExtra). */
+ * CARE_HEALTH = "Gemeinwesen" (herb hut, healer, library, plus careHealthExtra); from gemeinwesenSince any of the five
+ * Gemeinwesen count, without a cap (gemeinwesen.ts gemeinwesenGate). */
 export const CARE_FOOD: string[] = [...FOOD_CRAFTS, "markethall", "guildhall"], CARE_HEALTH = ["herbs", "healer", "library"];
 export const CARE_NEED: [number, number][] = [[1, 0], [2, 1], [3, 2]];
 /** Highest growth stage a town may reach with the care bought by `now` (sample towns are never gated). */
 export function careStage(s: Seed, now: number) {
   if (!s.user_id) return 5;
   const own = new Set((s.bought ?? []).filter((b) => b.at <= now).map((b) => b.item));
-  const f = CARE_FOOD.filter((i) => own.has(i)).length + careFoodExtra(s, now), hl = CARE_HEALTH.filter((i) => own.has(i)).length + careHealthExtra(s, now, own);
+  const f = CARE_FOOD.filter((i) => own.has(i)).length + careFoodExtra(s, now), hl = gemeinwesenGate(s.realm, own, now) + careHealthExtra(s, now, own);
   let st = 2;
   for (const [nf, nh] of CARE_NEED) { if (f >= nf && hl >= nh) st++; else break; }
   return st;
@@ -1912,9 +2368,10 @@ export function careMissing(s: Seed, now: number) {
   const st = careStage(s, now), need = CARE_NEED[st - 2];
   if (!need) return null;
   const own = new Set((s.bought ?? []).filter((b) => b.at <= now).map((b) => b.item));
-  const f = CARE_FOOD.filter((i) => own.has(i)).length + careFoodExtra(s, now), hl = CARE_HEALTH.filter((i) => own.has(i)).length + careHealthExtra(s, now, own);
+  const f = CARE_FOOD.filter((i) => own.has(i)).length + careFoodExtra(s, now), hl = gemeinwesenGate(s.realm, own, now) + careHealthExtra(s, now, own);
+  const healthOffer: readonly string[] = gemeinwesenActive(s.realm, now) ? GEMEINWESEN : CARE_HEALTH;
   return { stage: st, food: Math.max(0, need[0] - f), health: Math.max(0, need[1] - hl),
-    foodItems: CARE_FOOD.filter((i) => !own.has(i)), healthItems: CARE_HEALTH.filter((i) => !own.has(i)) };
+    foodItems: CARE_FOOD.filter((i) => !own.has(i)), healthItems: healthOffer.filter((i) => !own.has(i)) };
 }
 /** Soft ceiling: a neglected town levels off just below the next era and resumes as soon as care is bought. */
 function careCeiling(s: Seed, now: number, v: number) {
@@ -1967,11 +2424,15 @@ export function tradePartners(s: Seed, seeds: Seed[], now: number) {
     };
   });
 }
-/** Imports nobody delivers yet, with the nearest town (any distance) that could. */
+/** Imports nobody delivers yet — neither a direct road nor transit trade through a neighbour (transitRoutes) —
+ *  with the nearest town a new road could really reach (roadCandidates), else null. Display only. */
 export function tradeHints(s: Seed, seeds: Seed[], now: number) {
+  const mine = tradeProfile(s, now).imports;
   const got = new Set(tradePartners(s, seeds, now).flatMap((p) => p.buy));
-  return tradeProfile(s, now).imports.filter((g) => !got.has(g)).map((g) => {
-    const o = seeds.filter((x) => x.id !== s.id && TRADE_TABLE[characterOf(x.x, x.y)].exports.includes(g))
+  for (const r of transitRoutes(s, seeds)) if (now > r.since) for (const g of tradeProfile(r.to, now).exports) if (mine.includes(g)) got.add(g);
+  const reach = mine.some((g) => !got.has(g)) ? roadCandidates(s, seeds) : [];
+  return mine.filter((g) => !got.has(g)).map((g) => {
+    const o = reach.filter((x) => TRADE_TABLE[characterOf(x.x, x.y)].exports.includes(g))
       .sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y))[0];
     return { good: g, from: o ?? null };
   });
@@ -1993,7 +2454,7 @@ const pairHash = (l: Link) => hash(l.a.x + l.b.x, l.a.y + l.b.y, 21);
  *  SINCE_MAX covers a 7-day treasury batch plus live map/solo sets with headroom. */
 export const SINCE_MAX = 128;
 const sinceStore = new Map<string, Map<string, number | null>>();
-const sinceMemo = new WeakMap<Seed[], Map<string, number | null>>();
+let sinceMemo = new WeakMap<Seed[], Map<string, number | null>>();
 export const sinceStats = { calls: 0, hits: 0, misses: 0, size: () => sinceStore.size };
 function sinceMap(seeds: Seed[]) {
   let m = sinceMemo.get(seeds);
@@ -2031,7 +2492,7 @@ export function isTwin(l: Link, seeds: Seed[], now: number) {
 export function twinLinks(s: Seed, seeds: Seed[], now: number) {
   return links(seeds).filter((l) => (l.a.id === s.id || l.b.id === s.id) && isTwin(l, seeds, now));
 }
-const latest = <T extends { partner: string; at: number }>(xs: T[] | undefined, id: string, now: number) =>
+const latest = <T extends { partner: string | null; at: number }>(xs: T[] | undefined, id: string, now: number) =>
   (xs ?? []).filter((v) => v.partner === id && v.at <= now).sort((a, b) => b.at - a.at)[0];
 
 /** Agreed pact between two twins, derived from both votes; sample towns follow the player, silence for 7 days adopts the partner's choice. */
@@ -2106,7 +2567,7 @@ export function twinSiteAt(l: Link, seeds: Seed[], now: number) {
   return now > hi ? touch(hi) : touch(now);
 }
 /** Gate square, border well, market stalls and the joint building on the twin road's midpoint. Pure. */
-const siteMemo = new WeakMap<Seed[], { key: number; map: Map<number, { kind: Kind; seed: Seed }> }>();
+let siteMemo = new WeakMap<Seed[], { key: number; map: Map<number, { kind: Kind; seed: Seed }> }>();
 export function twinSites(seeds: Seed[], now: number) {
   const key = cacheTick(now), c = siteMemo.get(seeds);
   if (c && c.key === key) return c.map;
@@ -2129,15 +2590,15 @@ export function twinSites(seeds: Seed[], now: number) {
       put(m, WORK_KIND[w.work], px || 2, py);
     }
   }
-  lockSeeds(seeds); siteMemo.set(seeds, { key, map });
+  siteMemo.set(seeds, { key, map });
   return map;
 }
 /** Regional twin sites: links indexed by midpoint cell; a tile's entry only comes from links whose midpoint lies within
  *  2 tiles, so a cell is evaluated from the neighbouring midpoints in links() order (same last-writer as twinSites).
  *  Per seeds array an LRU of TW_SLOTS ticks, each reusing the first `now` of its tick like twinSites. */
 const TW_CELL = 8, TW_SLOTS = 16;
-const midMemo = new WeakMap<Link[], Map<number, number[]>>();
-const twLazy = new WeakMap<Seed[], { key: number; now: number; cells: Map<number, Map<number, { kind: Kind; seed: Seed }>> }[]>();
+let midMemo = new WeakMap<Link[], Map<number, number[]>>();
+let twLazy = new WeakMap<Seed[], { key: number; now: number; cells: Map<number, Map<number, { kind: Kind; seed: Seed }>> }[]>();
 export function twinSiteGet(ck: number, seeds: Seed[], now: number) {
   const ls = links(seeds);
   let mid = midMemo.get(ls);
@@ -2148,7 +2609,7 @@ export function twinSiteGet(ck: number, seeds: Seed[], now: number) {
     midMemo.set(ls, mm);
   }
   const key = cacheTick(now);
-  let slots = twLazy.get(seeds); if (!slots) { lockSeeds(seeds); slots = []; twLazy.set(seeds, slots); }
+  let slots = twLazy.get(seeds); if (!slots) { slots = []; twLazy.set(seeds, slots); }
   let si = slots.findIndex((c) => c.key === key), slot;
   if (si < 0) { slot = { key, now, cells: new Map() }; slots.unshift(slot); if (slots.length > TW_SLOTS) slots.pop(); }
   else { slot = slots[si]!; if (si > 0) { slots.splice(si, 1); slots.unshift(slot); } }
@@ -2232,7 +2693,8 @@ export function signTile(seeds: Seed[], fromId: string, toId: string, now = cloc
  * Free ground means buildable, not forest, no path and no standing building; fields and meadows may be built over.
  */
 export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, seeds: Seed[], now: number): string | null {
-  const kind = SPECIAL_KIND[item]; if (!kind) return "ground";
+  // a Gemeindebau chain (G0: "spital" | "waage") is placed like a plain 1×1 bought building; its further rules: civic-site.ts
+  const kind = SPECIAL_KIND[item] ?? (item === "spital" || item === "waage" ? CIVIC_SITE_KIND[item] : undefined); if (!kind) return "ground";
   const d = townDist(x, y, s);
   // the fisher walks to the shore, so his hut may stand well outside the village
   const reach = radiusOf(effAge(s, seeds, now)) + 2;
@@ -2242,6 +2704,8 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   // woodland is cleared for a bought building: its trees are simply not drawn under a structure
   const tt = terrain(x, y);
   if (!buildable(tt)) return "ground";
+  // the whole course of a decided trade road stays free, also the part not yet built: a building put there would cut it
+  if (onRoadCourse(x, y, seeds, now)) return "road";
   const st = structureAt(x, y, seeds, now);
   const agri = (k?: Kind) => k === "field" || k === "pasture" || k === "garden";
   if (st && !agri(st.kind)) return "taken";
@@ -2249,11 +2713,23 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   if (FOOT2.has(kind)) for (const [i, j] of FOOT2_BACK) {
     const xx = x + i, yy = y + j, t2 = terrain(xx, yy);
     if (!buildable(t2)) return "ground";
+    if (onRoadCourse(xx, yy, seeds, now)) return "road";
     const b = structureAt(xx, yy, seeds, now);
     if (b && !agri(b.kind)) return "taken";
   }
   // 2×2 ensembles paint beyond their diamond: keep one free ring between them and any other bought building
   if (bigClash(kind, x, y, seeds)) return "taken";
+  // ...and the tiles right behind it free of houses and roads: the courtyard sprite paints most of its height over them,
+  // so a house or road there looks built over (it paints nothing in front, so the front ring stays usable)
+  if (FOOT2.has(kind)) for (const [i, j] of FOOT2_RING_BACK) {
+    const xx = x + i, yy = y + j;
+    if (onRoadCourse(xx, yy, seeds, now)) return "ring";
+    const b = structureAt(xx, yy, seeds, now);
+    // the ensemble's own old site (a relocation) and other bought sites are bigClash's business
+    if (b && !agri(b.kind) && b.kind !== kind && b.kind !== "square") return "ring";
+  }
+  // the fisher belongs at the water: a carp pond only where the village cannot place the hut on any shore spot
+  if (kind === "fishery" && !waterBeside(x, y) && shoreSpotFor(item, s, seeds, now)) return "shore";
   // the carp pond must not cover a standing building (it would be hidden yet still block the way)
   if (kind === "fishery" && !waterBeside(x, y)) { const p = pondSpot(x, y); if (p) { const b = structureAt(p[0], p[1], seeds, now); if (b && !agri(b.kind)) return "taken"; } }
   // away from water the fisher digs a carp pond beside his hut, so it needs one free neighbour tile
@@ -2261,13 +2737,16 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   return null;
 }
 
+/** Ring tiles behind a 2×2 ensemble (front tile at 0,0; footprint −1..0): the back column and row. Measured on the four
+ *  ensemble sprites, these carry most of the painted area outside the footprint; the front ring carries none. */
+export const FOOT2_RING_BACK: readonly (readonly [number, number])[] = [[-2, -2], [-2, -1], [-2, 0], [-1, -2], [0, -2]];
 /** Tiles of a placement (2×2 for ensembles) and their one-tile ring; a clash when another bought site of a different kind
  * sits in the ring of a 2×2 ensemble — so wide courtyard sprites never paint over a neighbouring bought house. */
 function bigClash(kind: Kind, x: number, y: number, seeds: Seed[]): boolean {
   const big = FOOT2.has(kind);
   const x0 = big ? x - 2 : x - 1, y0 = big ? y - 2 : y - 1, x1 = x + 1, y1 = y + 1;
   for (const o of seeds) {
-    if (!o.bought?.length) continue;
+    if (!o.bought?.length && !o.civic?.length) continue;
     for (const [k, v] of specialSites(o)) {
       if (v.until != null || v.kind === kind) continue;
       const sx = k % MAP, sy = Math.floor(k / MAP);
@@ -2277,6 +2756,55 @@ function bigClash(kind: Kind, x: number, y: number, seeds: Seed[]): boolean {
     }
   }
   return false;
+}
+/**
+ * The tiles right behind a standing 2×2 ensemble stay free of village houses for good (from RING_SINCE). canPlaceSpecial
+ * only checked them at the moment of building; the village kept growing afterwards, and a house that came up there looked
+ * built into the courtyard, because the ensemble sprite paints most of its height over those tiles (Gebbingen, 6.12.2026).
+ * Ordinary village fabric gives way to a garden there; landmarks, workplaces with a role of their own, paths and bought
+ * sites are untouched. Known cost, accepted by Stephan until the growth rules are rebuilt: a village limited by its number
+ * of houses loses the households of those tiles (about 0.5 % of its residents in simulation, never the footprint itself).
+ */
+export const RING_SINCE = Date.UTC(2026, 11, 8, 0, 0, 0); // 2026-12-08T00:00:00Z — publish before it; checked against `now`, so no earlier day changes
+export const RING_YIELDS: ReadonlySet<Kind> = new Set<Kind>(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb", "barn", "coop", "stall", "workshop", "warehouse", "fence", "hay"]);
+let ringQuick = new WeakMap<object, Map<number, { at: number; until?: number }[]> | null>();
+/** Ring tiles (FOOT2_RING_BACK) of the village's 2×2 ensembles with the time each ensemble stands there; null when it has none. */
+function ringTiles(s: Seed): Map<number, { at: number; until?: number }[]> | null {
+  const sites = specialSites(s);
+  const hit = ringQuick.get(sites); if (hit !== undefined) return hit;
+  let out: Map<number, { at: number; until?: number }[]> | null = null;
+  for (const [k, v] of sites) {
+    if (!FOOT2.has(v.kind)) continue;
+    const x = k % MAP, y = Math.floor(k / MAP);
+    for (const [i, j] of FOOT2_RING_BACK) {
+      const rk = (y + j) * MAP + x + i, list = (out ??= new Map()).get(rk) ?? [];
+      list.push({ at: v.at, ...(v.until != null ? { until: v.until } : {}) }); out.set(rk, list);
+    }
+  }
+  ringQuick.set(sites, out);
+  return out;
+}
+/** Whether tile key `ck` lies right behind a 2×2 ensemble of `s` that stands at `now` (never before RING_SINCE). */
+export function ringLocked(s: Seed, ck: number, now: number): boolean {
+  if (now < RING_SINCE || !s.bought?.length) return false;
+  const spans = ringTiles(s)?.get(ck);
+  return !!spans && spans.some((v) => now >= v.at && (v.until == null || now < v.until));
+}
+const shoreMemo = new Map<string, boolean>();
+/** Whether `item` (a fishery) could stand on some shore tile (water within 2) inside its placement reach right now (per map).
+ *  Only shore tiles are tried, and for them canPlaceSpecial never comes back here. Memoized per map, minute and seed set. */
+function shoreSpotFor(item: string, s: Seed, seeds: Seed[], now: number): boolean {
+  const key = `${item}|${s.id}|${realmGen()}|${cacheTick(now)}|${seedsKey(seeds)}`; // realmGen: terrain is per map
+  const hit = shoreMemo.get(key); if (hit !== undefined) return hit;
+  const R = Math.ceil(Math.max(16, radiusOf(effAge(s, seeds, now)) + 2 + 12)) + 2;
+  let found = false;
+  for (let dy = -R; dy <= R && !found; dy++) for (let dx = -R; dx <= R && !found; dx++) {
+    const x = s.x + dx, y = s.y + dy;
+    if (!waterBeside(x, y)) continue;
+    if (canPlaceSpecial(item, x, y, s, seeds, now) === null) found = true;
+  }
+  if (shoreMemo.size > 64) shoreMemo.clear();
+  shoreMemo.set(key, found); return found;
 }
 const waterBeside = (x: number, y: number) => {
   for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (isWater(terrain(x + i, y + j))) return true;
@@ -2298,7 +2826,8 @@ export function pondTiles(seeds: Seed[]): Set<number> {
   const key = seedsKey(seeds); const hit = pondCache.get(key); if (hit) return hit;
   const out = new Set<number>();
   for (const s of seeds) for (const [k, v] of specialSites(s)) {
-    if (v.kind !== "fishery") continue;
+    // a hut moved away (until) no longer has its pond: only the rebuilt hut digs a new one
+    if (v.kind !== "fishery" || v.until != null) continue;
     const x = k % MAP, y = Math.floor(k / MAP);
     if (waterBeside(x, y)) continue;
     const p = pondSpot(x, y); if (p) out.add(p[1] * MAP + p[0]);
@@ -2341,5 +2870,8 @@ export const CHARTER_FIT: Record<Character, CharterPath> = { plains: "farm", for
 export const charterReady = (createdAt: string, now: number) => (now - Date.parse(createdAt)) / 3.6e6 >= CHARTER_FROM;
 export const charterFits = (c: Character, p: CharterPath) => CHARTER_FIT[c] === p;
 setMonumentHook((s, at, key) => monumentProgress(s, at, key as MonumentKey) >= 1);
+setUniversityHook((s, at) => universityDone(s, at));
 /** Test-only read access to two internal functions (twin regression tests compare against the pre-P.8d reference). Never call from game code. */
 export const __twinTestHooks = { effAgeBase, twinHours };
+// registered last: voidWorld touches every cache declared above (realm isolation, time.ts onRealmSwitch)
+onRealmSwitch(worldSwitched);

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
 import { specialSites, clearStructureCaches, seedsKey, soloSeeds, seedGuard, type Seed } from "./world";
 import { householdsOf } from "./households";
 import { rankInput } from "./rank";
@@ -126,5 +127,87 @@ describe("seed inputs are immutable: in-place changes never answer from a stale 
     expect(soloSeeds(s2)).not.toBe(solo);
     expect(seedsKey(soloSeeds(s2))).not.toBe(ks);
     expect(kinds(specialSites(s2))).toContain("school");
+  });
+});
+
+// Added when PR 15 was brought up to main on 8.12.2026. Since the first version main gained the Gemeindebau tiles
+// (Seed.civic, a third list the sites are built from) and the model of the built rules (simulation/built.ts), whose
+// hook appended to seed.bought in place again — so the simulation on main counted too many homes once more.
+describe("PR 15 on today's main", () => {
+  setRealm("europe");
+  const mk = (): Seed => ({ id: "00000000-civ", name: "C", owner: "c", x, y, hue: 0, realm: "europe", user_id: "u", created_at: new Date(c0).toISOString(),
+    bought: [{ item: "hunter", at: c0 + DAY }], civic: [{ chain: "spital", x: x + 3, y: y + 2, at: c0 + 2 * DAY }] });
+  const copy = (s: Seed): Seed => ({ ...s, bought: s.bought!.map((b) => ({ ...b })), civic: s.civic!.map((c) => ({ ...c })) });
+
+  it("gap 5: a Gemeindebau tile added or moved in place (Seed.civic, new since the first version)", () => {
+    unguarded(() => {
+      const s = mk(); specialSites(s);
+      s.civic!.push({ chain: "waage", x: x - 3, y: y + 2, at: c0 + 3 * DAY });
+      expect([...specialSites(s).keys()].sort()).toEqual([...specialSites(copy(s)).keys()].sort());
+      expect(specialSites(s).has((y + 2) * 1024 + x - 3)).toBe(true);
+      s.civic![0]!.x = x + 5;
+      expect([...specialSites(s).keys()].sort()).toEqual([...specialSites(copy(s)).keys()].sort());
+      expect(specialSites(s).has((y + 2) * 1024 + x + 5)).toBe(true);
+    });
+    const s = mk(); specialSites(s);
+    expect(() => s.civic!.push({ chain: "waage", x: x - 3, y: y + 2, at: c0 + 3 * DAY })).toThrow(TypeError);
+    expect(() => { s.civic![0]!.x = x + 5; }).toThrow(TypeError);
+  });
+
+  it("every in-place edit of the three lists gives the sites a fresh copy gives — in any order of the edits and the lookups", () => unguarded(() => {
+    const edits: ((s: Seed) => void)[] = [
+      (s) => { s.bought!.push({ item: "school", at: c0 + 4 * DAY }); },
+      (s) => { s.bought![0] = { item: "herbs", at: c0 + DAY }; },
+      (s) => { const last = s.bought![s.bought!.length - 1]; if (last) { last.x = x + 6; last.y = y - 4; } },
+      (s) => { (s.moves ??= []).push({ item: s.bought![0]?.item ?? "hunter", x: x - 5, y: y - 3, at: c0 + 9 * DAY }); },
+      (s) => { s.civic!.push({ chain: "waage", x: x - 3, y: y + 2, at: c0 + 3 * DAY }); },
+      (s) => { s.bought!.pop(); },
+    ];
+    const full = (s: Seed): Seed => ({ ...copy(s), ...(s.moves ? { moves: s.moves.map((m) => ({ ...m })) } : {}) });
+    const view = (m: Map<number, { kind: string }>) => [...m].map(([k, v]) => `${k}:${v.kind}`).sort();
+    // every order of three different edits, with a lookup (which warms the cache) after each
+    for (let a = 0; a < edits.length; a++) for (let b = 0; b < edits.length; b++) for (let c = 0; c < edits.length; c++) {
+      if (a === b || b === c || a === c) continue;
+      const s = mk(); specialSites(s);
+      for (const e of [edits[a]!, edits[b]!, edits[c]!]) { e(s); expect(view(specialSites(s)), `${a}${b}${c}`).toEqual(view(specialSites(full(s)))); }
+    }
+  }));
+
+  it("the simulation with the model of the built rules reports the households of a fresh computation too", () => {
+    const days = 60, now = c0 + days * DAY;
+    const r = simulate({ profile: { ...PROFILES.regelmaessig, repeat: true, ausbau: true }, charter: "farm", location: "workshop", days, rankEvery: 10, built: true });
+    // the built model marks further rows on the village (Gemeindebau stages, Stiftungen) besides the purchases: rebuild
+    // the village from the engine's own final list and compare with the engine's own count — on fresh objects
+    const fresh = (bought: NonNullable<Seed["bought"]>): Seed[] => {
+      const s: Seed = { id: `00000000-sim-${PROFILES.regelmaessig.key}-farm-workshop`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(c0).toISOString(),
+        charter: { path: "farm", at: c0 + DAY }, bought: bought.map((b) => ({ ...b })), roads: [{ target: "nb1", at: c0 + 14 * DAY }, { target: "nb2", at: c0 + 45 * DAY }], civicRoads: [{ at: c0 + 14 * DAY }, { at: c0 + 45 * DAY }] };
+      const nb = (id: string, dx: number): Seed => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(c0 - 60 * DAY).toISOString() });
+      return [s, nb("nb1", 15), nb("nb2", -15)];
+    };
+    expect(r.finalBought, "the engine hands out the village's final purchase list").toBeTruthy();
+    clearStructureCaches();
+    expect({ homes: r.households, citizens: r.population }).toEqual(count(fresh(r.finalBought!), now));
+  });
+
+  it("no code outside tests changes a village's lists in place", () => {
+    // every .ts/.tsx under src that is not a test or a test fixture: no push/splice/sort/… on a seed list reached
+    // through a seed, no index or field write on one. (Sorting a list that was just built, before any seed holds it —
+    // as Game.tsx does — is fine and is not matched: those lists are local variables, not seed fields.)
+    const LISTS = "bought|moves|roads|civicRoads|civic|decisions|blessed|aid|votes|works|gifts";
+    const bad = [
+      new RegExp(`\\.(${LISTS})!?\\.(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin)\\(`),
+      new RegExp(`\\.(${LISTS})!?\\[[^\\]]+\\]!?(\\.[A-Za-z_]+)?\\s*(=[^=>]|\\+=|-=)`),
+      new RegExp(`\\b(seed|sd|s0)\\.(${LISTS}|x|y|created_at|charter|realm|user_id)\\s*(=[^=>]|\\?\\?=|\\|\\|=)`),
+    ];
+    const hits: string[] = [];
+    const walk = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) { if (e.name !== "__ref" && e.name !== "test") walk(p); continue; }
+      if (!/\.(ts|tsx)$/.test(e.name) || /\.(test|bench)\.tsx?$/.test(e.name) || /testkit/.test(e.name)) continue;
+      readFileSync(p, "utf8").split("\n").forEach((line, i) => { if (bad.some((re) => re.test(line))) hits.push(`${p}:${i + 1}: ${line.trim().slice(0, 120)}`); });
+    } };
+    walk("src");
+    // the model of the built rules keeps its own list of Gemeindebau sites (this.civic: not a seed's list)
+    expect(hits.filter((h) => !/simulation\/built\.ts:\d+: \s*this\.civic\.push\(site\);/.test(h))).toEqual([]);
   });
 });

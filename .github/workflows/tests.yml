@@ -1,0 +1,108 @@
+# Runs the whole test suite — the PostgreSQL tests included — on every pull request and on every push to main.
+# Notes: docs/ci-tests.md.
+#
+# Safety: the database is a throw-away PostgreSQL container on the runner itself, reachable only on 127.0.0.1. The
+# workflow uses no secret and no address of any hosted database; the token it gets can only read the repository.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Typecheck und Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+      - name: Build
+        run: npm run build
+
+  tests:
+    name: Tests (PostgreSQL ${{ matrix.postgres }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["16", "17"]
+    env:
+      # The one database the tests may use: the container started below. Never replace this by a repository secret or
+      # by the address of a shared database — the tests create and drop databases and roles on this server.
+      BUILD_MAIL_TEST_PG: postgres://postgres:ci@127.0.0.1:5432/postgres
+      # Missing database tests must fail, not be skipped.
+      REQUIRE_PG: "1"
+      # No test needs the hosted backend. Point every client at a closed local port, so a test that forgets its mock
+      # fails here instead of reading from the live project named in .env.
+      VITE_SUPABASE_URL: http://127.0.0.1:9
+      SUPABASE_URL: http://127.0.0.1:9
+      VITE_SUPABASE_PUBLISHABLE_KEY: ci-no-backend
+      SUPABASE_PUBLISHABLE_KEY: ci-no-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      # two asset checks of the suite run Python scripts (scripts/check-walk-sheets.py, scripts/check-field-rows.py);
+      # the versions are those the suite was run with locally
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python3 -m pip install pillow==12.3.0 numpy==2.5.3 scipy==1.18.1
+
+      - name: PostgreSQL ${{ matrix.postgres }} starten (Wegwerf-Container, nur 127.0.0.1)
+        run: |
+          docker run -d --name ci-postgres \
+            -e POSTGRES_PASSWORD=ci \
+            -e POSTGRES_INITDB_ARGS="--locale=C.UTF-8" \
+            -p 127.0.0.1:5432:5432 \
+            postgres:${{ matrix.postgres }} \
+            -c max_connections=200 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          for i in $(seq 1 60); do
+            if docker exec ci-postgres psql -U postgres -Atc "select 1" >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec ci-postgres psql -U postgres -Atc "select version()"
+
+      - name: Sicherung – die Testadresse zeigt auf den Container dieses Laufs
+        run: |
+          node -e '
+            const u = new URL(process.env.BUILD_MAIL_TEST_PG);
+            if (u.hostname !== "127.0.0.1" || u.port !== "5432") { console.error("BUILD_MAIL_TEST_PG zeigt nicht auf 127.0.0.1:5432 – Abbruch"); process.exit(1); }
+          '
+          test "$(docker exec ci-postgres psql -U postgres -Atc "select count(*) from pg_database where not datistemplate and datname <> 'postgres'")" = "0"
+          test "$(docker exec ci-postgres psql -U postgres -Atc "show server_version_num" | cut -c1-2)" = "${{ matrix.postgres }}"
+
+      - name: Vollständige Testsuite
+        run: npx vitest run --reporter=default --reporter=github-actions --reporter=json --outputFile.json=vitest-result.json
+
+      - name: Ergebnis prüfen – kein Test fehlgeschlagen oder übersprungen
+        if: always()
+        run: node scripts/ci-vitest-result.cjs vitest-result.json "PostgreSQL ${{ matrix.postgres }}"
+
+      - name: Serverprotokoll bei Fehler
+        if: failure()
+        run: docker logs --tail 200 ci-postgres

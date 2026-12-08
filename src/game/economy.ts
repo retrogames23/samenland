@@ -1,4 +1,5 @@
 import { isNothilfe, NOTHILFE_RANK } from "./nothilfe";
+import { onRealmSwitch } from "./time";
 import type { TownWay } from "./character";
 import { giftBalance, type Gift } from "./gifts";
 import { FOOD_CRAFTS } from "./food-crafts";
@@ -6,7 +7,6 @@ import { civicWealth, estateAssessment, sickLoss, sickTaxRate, prosperityAt } fr
 import { householdsOf } from "./households";
 import { residentTax } from "./resident-tax";
 import { questEarned, type QuestClaim } from "./quests";
-import { activeBoons } from "./encounters";
 import { raidLoss, raids, floodFood, ITEM_RANK } from "./disasters";
 import { FOUNTAIN_RANK, isFountain } from "./civic-fountain";
 import { FREIMARKT_RANK, isFreimarkt } from "./freimarkt";
@@ -50,8 +50,8 @@ export const nextMonumentStep = (paid: string[], key: MonumentKey = "belfry"): s
 /** Bonuses of the early buildings that work without water. */
 /** Community buildings (Schritt 4): communal bakehouse, journeymen's hostel, beguinage. */
 export const BACKHAUS_HEALTH = 5, HERBERGE_WEALTH = 5, BEGINEN_WEALTH = 15, BEGINEN_HEALTH = 10;
-/** Badestube (ab Kleinstadt): bath, shave, cupping — health first, a little prosperity. */
-export const BADESTUBE_HEALTH = 10, BADESTUBE_WEALTH = 5;
+/** Badestube (ab Dorf): no HUD health points — its only health effect is real (winter sickness, sickness.ts, from the
+ *  Gemeinwesen cut-over); its prosperity is the civic work in PROSPER_WORKS. */
 export const HUNTER_FOOD = 15, HERBS_HEALTH = 10, WOODCAMP_WEALTH = 5;
 /** Guild buildings: only villages with the matching charter may buy them (mirrored in the database guard). */
 export const GUILD: Partial<Record<Item, CharterPath>> = { markethall: "trade", guildhall: "craft", library: "culture", dairy: "farm" };
@@ -92,6 +92,8 @@ const worldAt = (s: Seed, seeds: Seed[] | undefined, at: number) => {
 };
 /** Past settlement days are stable for identical inputs: memo keyed by day plus a fingerprint of the network. */
 const taxMemo = new Map<string, number>();
+// tax follows households, households follow terrain (realm isolation, time.ts inRealm)
+onRealmSwitch(() => taxMemo.clear());
 /** Fingerprint of every tax-relevant network input (ids, positions, founding, purchases, roads, civic roads, blessings, charter, twin votes/works, aid) — content, not counts, so any change re-assesses. */
 const h32 = (k: string, v: string) => { let h = 2166136261; for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v.charCodeAt(i), 16777619); return k + (h >>> 0).toString(36); };
 const netKey = (seeds: Seed[]) => h32("", seeds.map((o) => JSON.stringify([o.id, o.x, o.y, o.created_at, o.user_id ?? null, o.bought ?? null, o.roads ?? null, o.civicRoads ?? null, o.blessed ?? null, o.charter ?? null, (o as { twins?: unknown }).twins ?? null, o.works ?? null, (o as { aid?: unknown }).aid ?? null])).join("|")) + ":" + seeds.length;
@@ -120,6 +122,13 @@ export function taxEarned(s: Seed, now: number, seeds?: Seed[]) {
   for (let d = 1; d <= days; d++) t += taxOnDay(s, d, seeds);
   return t;
 }
+/** Tax of the settlement days after `from` up to `now`: equal to taxEarned(now) − taxEarned(from) (whole-Mark days), but walks only the window. */
+export function taxBetween(s: Seed, from: number, now: number, seeds?: Seed[]) {
+  const c0 = Date.parse(s.created_at), d0 = Math.max(0, Math.floor((from - c0) / 86400000)), d1 = Math.floor((now - c0) / 86400000);
+  let t = 0;
+  for (let d = d0 + 1; d <= d1; d++) t += taxOnDay(s, d, seeds);
+  return t;
+}
 /** Today's income per day, including the trade charter bonus. */
 export const dailyTax = (s: Seed, h: number, seeds?: Seed[]) => {
   const at = Date.parse(s.created_at) + h * 3.6e6;
@@ -131,17 +140,19 @@ export const dailyTax = (s: Seed, h: number, seeds?: Seed[]) => {
 
 /** Friend-invite bonus (mirrors DB referrals in village_balance): both villages get the reward. */
 export const REFERRAL_TALER = 50;
-export type Referral = { id: string; referrer_seed: string; referee_seed: string; reward: number; created_at: string };
+/** A side is null once that village was deleted (0159): the other side keeps its bonus. */
+export type Referral = { id: string; referrer_seed: string | null; referee_seed: string | null; reward: number; created_at: string };
 export const referralClaims = (rows: Referral[]): QuestClaim[] => rows.flatMap((r) => [
-  { id: `${r.id}:a`, seed_id: r.referrer_seed, quest: `ref:${r.referee_seed}`, reward: r.reward, created_at: r.created_at },
-  { id: `${r.id}:b`, seed_id: r.referee_seed, quest: `ref:${r.referrer_seed}`, reward: r.reward, created_at: r.created_at },
+  ...(r.referrer_seed ? [{ id: `${r.id}:a`, seed_id: r.referrer_seed, quest: `ref:${r.referee_seed ?? "gone"}`, reward: r.reward, created_at: r.created_at }] : []),
+  ...(r.referee_seed ? [{ id: `${r.id}:b`, seed_id: r.referee_seed, quest: `ref:${r.referrer_seed ?? "gone"}`, reward: r.reward, created_at: r.created_at }] : []),
 ]);
 
 /** Mayor visit welcome gift by the visited town's raw age (mirrors DB visit_reward): 30 → 150 Mark. */
 export const VISIT_STEPS: [number, number][] = [[8760, 150], [4380, 100], [2160, 75], [168, 50], [24, 40], [0, 30]];
 export const visitReward = (h: number) => VISIT_STEPS.find(([a]) => h >= a)![1];
-export type Visit = { id: string; visitor_seed: string; visited_seed: string; reward: number; created_at: string };
-export const visitClaims = (rows: Visit[]): QuestClaim[] => rows.map((v) => ({ id: `${v.id}:v`, seed_id: v.visitor_seed, quest: `visit:${v.visited_seed}`, reward: v.reward, created_at: v.created_at }));
+/** visited_seed is null once the visited village was deleted (0159): the visitor keeps the welcome gift. */
+export type Visit = { id: string; visitor_seed: string; visited_seed: string | null; reward: number; created_at: string };
+export const visitClaims = (rows: Visit[]): QuestClaim[] => rows.map((v) => ({ id: `${v.id}:v`, seed_id: v.visitor_seed, quest: `visit:${v.visited_seed ?? "gone"}`, reward: v.reward, created_at: v.created_at }));
 
 // ---------------- treasure chest (Gemeindetruhe) ----------------
 /**
@@ -296,7 +307,8 @@ export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: n
     + Math.min(15, trade * (path === "trade" ? 8 : 5)) + (path === "farm" ? 15 : 0));
   const health = clamp(HEALTH_BASE + (food - 50) * 0.3 + k * ((has("healer") ? 20 : 0) + (has("herbs") ? HERBS_HEALTH : 0) + (has("library") ? 10 : 0))
     + (path === "culture" ? 15 : 0) + (near("healer") ? 15 : 0) + (shield ? 10 : 0));
-  const b = activeBoons(s.decisions ?? [], now);
+  // encounters give no food/health bar values any more (only real growth via boonHours)
+  const b = { food: 0, health: 0 };
   const rb = rankBoons(s, purchases); b.food += rb.food; b.health += rb.health;
   const tb = titleBoons(s, purchases); b.food += tb.food; b.health += tb.health;
   for (const k of MONUMENT_KEYS) {
@@ -308,7 +320,6 @@ export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: n
   for (const [it, wb] of Object.entries(WAY_BONUS)) if (has(it as Item)) { b.food += wb.food ?? 0; b.health += wb.health ?? 0; }
   b.health += has("backhaus") ? BACKHAUS_HEALTH : 0;
   if (has("beginen")) b.health += BEGINEN_HEALTH;
-  if (has("badestube")) { b.health += BADESTUBE_HEALTH; }
   b.food += floodFood(s, now); b.health += has("firehouse") ? 5 : 0;
   // weddings: a day of joy (health, prosperity) and lasting craft alliances between families
   const joy = festJoy(s, now);

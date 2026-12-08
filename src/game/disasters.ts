@@ -1,4 +1,5 @@
 import { labEvent } from "./lab-ctl";
+import { onRealmSwitch } from "./time";
 import { aidFactor } from "./gifts";
 import { townCharacter } from "./character";
 import { marketHelp } from "./freimarkt";
@@ -11,7 +12,7 @@ export const STONE_FIRE = 0.6;
  * and purchases (fire house, town guard). Nothing is stored: every client sees the same fire at the same moment.
  * Raid losses are mirrored by the database function village_raids, so the treasury stays tamper-proof.
  */
-import { structureAt, stepsDone, terrain, isWater, waterNearby, riverDistAt, radiusOf, reachOf, ageHours, MAP, type Seed } from "./world";
+import { structureAt, clearStructureCaches, stepsDone, terrain, isWater, waterNearby, riverDistAt, radiusOf, reachOf, ageHours, MAP, type Seed } from "./world";
 
 const H = 3.6e6, DAY = 864e5, WEEK = 7 * DAY;
 export const FIRE_CHANCE = 0.3, FIRE_CHANCE_GUARDED = 0.08;
@@ -96,7 +97,11 @@ function labFireSpot(s: Seed, at: number): [number, number] {
       const st = structureAt(s.x + i, s.y + j, [s], at);
       if (st && st.build === undefined && canBurn(st.kind)) { bd = d; spot = [s.x + i, s.y + j]; }
     }
-  } finally { scanning = false; }
+  } finally {
+    scanning = false;
+    // the scan saw the town without this fire: drop what structureAt memoized meanwhile, or the fire stayed hidden until the minute turned
+    clearStructureCaches();
+  }
   spotCache.set(key, spot); return spot;
 }
 
@@ -180,7 +185,8 @@ export const raidLoss = (s: Seed, now: number) => raids(s, now).reduce((a, r) =>
 
 /** Craft charter: the guild masons rebuild after fire and flood twice as fast. */
 export const craftRepair = (s: Seed, at: number) => (s.charter?.path === "craft" && s.charter.at <= at ? 2 : 1);
-export type TileHit = { fire?: true; build?: number; flood?: true; wet?: number; silt?: number; levee?: number };
+/** `burnt`: the site is a rebuild after a fire (drawn with soot and charred beams). */
+export type TileHit = { fire?: true; build?: number; burnt?: true; flood?: true; wet?: number; silt?: number; levee?: number };
 /** Silt lies on the fields for a few days after the water has gone. */
 export const SILT_LEN = 4 * DAY;
 /** How deep the water stands on a tile (0..1): rises from the river bank inland, then drains in reverse. */
@@ -195,6 +201,8 @@ export function floodLevel(f: Flood, tile: number, now: number) {
   const down = Math.max(0, Math.min(1, ((f.end - now) / fall - delay * 0.6) / (1 - delay * 0.3)));
   return Math.min(up, down);
 }
+/** Water depth of a tile as far as it is shown (0 = drawn dry): one rule for the picture (tileHits) and for the steered mayor (people.ts). */
+export const floodWet = (f: Flood, tile: number, now: number) => { const w = floodLevel(f, tile, now); return w > 0.02 ? w : 0; };
 /** Dry tiles on the landward edge of the water, where villagers pile fascines, and a camera point there. */
 export function floodFront(f: Flood): { levee: number[]; x: number; y: number } {
   const wet = new Set(f.tiles), levee: number[] = [];
@@ -229,10 +237,24 @@ export function activeRuins(s: Seed, now: number): Ruin[] {
   for (const f of floods(s, now)) if (f.ruined.length && now >= f.end) { const p = rebuildProgress(s, "w", f, now); if (p < 1) { const t = f.ruined[0]!; out.push({ kind: "w", at: f.at, end: f.end, x: t % MAP, y: Math.floor(t / MAP), progress: p, left: rebuildLeft(s, "w", f, now) }); } }
   return out;
 }
+/**
+ * The rebuild running on this tile after a fire or flood, with the time left — so the map can say why this site takes
+ * far longer than an ordinary house (FIRE_REBUILD 36 h, FLOOD_REBUILD) instead of looking stuck. Display only.
+ */
+export function rebuildAt(s: Seed, x: number, y: number, now: number): { kind: NotKind; left: number } | null {
+  const t = y * MAP + x;
+  for (const f of fires(s, now)) if (!f.guarded && now >= f.end && f.tiles.includes(t) && rebuildProgress(s, "f", f, now) < 1) return { kind: "f", left: rebuildLeft(s, "f", f, now) };
+  for (const f of floods(s, now)) if (now >= f.end && f.ruined.includes(t) && rebuildProgress(s, "w", f, now) < 1) return { kind: "w", left: rebuildLeft(s, "w", f, now) };
+  return null;
+}
 const tcache = new Map<string, Map<number, TileHit>>();
+// realm isolation (time.ts inRealm): these four are keyed by village or position, not by map — two maps share
+// coordinates, so they are forgotten whenever the map state switches
+onRealmSwitch(() => { spotCache.clear(); fcache.clear(); rvCache.clear(); tcache.clear(); });
 /** What disasters do to each tile right now: burning, rebuilding after fire/flood, or under water. */
 export function tileHits(s: Seed, now: number): Map<number, TileHit> {
-  const key = `${labEvent("fire") ?? 0}:${labEvent("flood") ?? 0}:${s.id}:${s.created_at}:${(s.bought ?? []).map((b) => b.item + b.at).join(",")}:${(s.aid ?? []).join(",")}:${s.charter?.path ?? ""}${s.charter?.at ?? ""}:${Math.floor(now / 6e4)}`;
+  // own key while labFireSpot scans (test fire left out): that result must not stand in for the burning town
+  const key = `${scanning ? "scan:" : ""}${labEvent("fire") ?? 0}:${labEvent("flood") ?? 0}:${s.id}:${s.created_at}:${(s.bought ?? []).map((b) => b.item + b.at).join(",")}:${(s.aid ?? []).join(",")}:${s.charter?.path ?? ""}${s.charter?.at ?? ""}:${Math.floor(now / 6e4)}`;
   const hit = tcache.get(key); if (hit) return hit;
   const m = new Map<number, TileHit>();
   for (const f of fires(s, now)) {
@@ -240,7 +262,7 @@ export function tileHits(s: Seed, now: number): Map<number, TileHit> {
     if (fb >= 1) continue;
     for (const t of f.tiles) {
       if (now < f.end) m.set(t, { fire: true });
-      else if (!f.guarded) m.set(t, { build: fb });
+      else if (!f.guarded) m.set(t, { build: fb, burnt: true });
     }
   }
   for (const f of floods(s, now)) {
@@ -248,7 +270,7 @@ export function tileHits(s: Seed, now: number): Map<number, TileHit> {
     if (now >= f.end + SILT_LEN && wb >= 1) continue;
     // the fascine wall grows during the flood and is cleared away a day after the water drains
     if (now < f.end + DAY) { const lv = now < f.end ? Math.min(1, (now - f.at) / ((f.end - f.at) / 3)) : 1 - (now - f.end) / DAY; if (lv > 0.05) for (const t of floodFront(f).levee) m.set(t, { ...m.get(t), levee: lv }); }
-    if (now < f.end) { for (const t of f.tiles) { const w = floodLevel(f, t, now); if (w > 0.02) m.set(t, { ...m.get(t), flood: true, wet: w }); } }
+    if (now < f.end) { for (const t of f.tiles) { const w = floodWet(f, t, now); if (w) m.set(t, { ...m.get(t), flood: true, wet: w }); } }
     else {
       const sl = 1 - (now - f.end) / SILT_LEN;
       if (sl > 0) for (const t of f.tiles) m.set(t, { ...m.get(t), silt: sl });

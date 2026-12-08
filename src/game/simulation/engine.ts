@@ -20,6 +20,7 @@ import { LOCATIONS, VISIT_GIFT, WONDER_FIND } from "./profiles";
 import type { Booking, DayRow, Profile, SimConfig, SimResult } from "./types";
 import { AUSBAU_BASES, AUSBAU_STEPS, AUSBAU_PRICE, AUSBAU_RANK } from "../ausbau";
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
+import { Built } from "./built";
 
 const DAY = 86400000;
 /** Quest index → town rank the quest's milestone needs (assumption: other quest conditions are met by then). */
@@ -112,13 +113,29 @@ export function simulate(cfg: SimConfig): SimResult {
     if (r.lost > 0 && firstOverflow === null) firstOverflow = day;
     ledger.push({ day, kind: "credit", source, amount, booked: r.booked, lost: r.lost, balance, cap: caps[chest]! });
   };
-  const buy = (item: string, cost: number, reserve = P.reserve) => {
-    if (owned.has(item) || balance < cost + reserve) return false;
+  // Modell der gebauten Regeln (built.ts): only with cfg.built; without it every number below is as before
+  let B: Built | null = null;
+  const buy = (item: string, price: number, reserve = P.reserve) => {
+    if (owned.has(item)) return false;
+    // built rules: the purchase also takes its material; what the store lacks comes from the Kontor on top of the price
+    const m = B ? B.material(item, c0 + day * DAY) : null, cost = price + (m?.cost ?? 0);
+    if (balance < cost + reserve) return false;
+    m?.apply();
     balance -= cost; spent += cost; daySpent += cost; invested += cost; owned.add(item);
     put({ bought: [...seed.bought!, { item, at: c0 + day * DAY }] }); bought.push({ item, day, cost });
     ledger.push({ day, kind: "debit", source: item, amount: cost, booked: -cost, lost: 0, balance, cap: caps[chest]! });
     return true;
   };
+  /** A payment that is no purchase of the offer list (instalment, Kontor of a site, Stiftung); the caller checked the balance. */
+  const pay = (source: string, amount: number) => {
+    if (amount <= 0) return;
+    if (amount > balance) throw new Error(`built: ${source} ${amount} above the chest ${balance}`);
+    balance -= amount; spent += amount; daySpent += amount; invested += amount;
+    ledger.push({ day, kind: "debit", source, amount, booked: -amount, lost: 0, balance, cap: caps[chest]! });
+  };
+  // the model always reads the village as it is now: `seed` is replaced, never changed, with every purchase (put)
+  if (cfg.built) B = new Built({ get seed() { return seed; }, way, reserve: P.reserve, balance: () => balance, credit, pay, buy: (item, cost) => buy(item, cost),
+    mark: (item, at) => { put({ bought: [...seed.bought!, { item, at }] }); } }, cfg.built === true ? {} : cfg.built);
   const rep: Record<string, number> = {}, repAt: Record<string, number> = {}; let lastTax = 0;
   let saturation: number | null = null, unlockedDone: number | null = null, pop = 0, hh = 0;
 
@@ -139,6 +156,7 @@ export function simulate(cfg: SimConfig): SimResult {
     const weds = weddingDates(seed, now);
     for (const w of weds.slice(wedSeen)) credit("dowry", w.dowry);
     wedSeen = weds.length;
+    B?.dayStart(day, now);
 
     if ((day - 1) % P.loginEvery === 0) {
       if (P.quests) while (q < QUESTS.length && questRank(q) <= rank) { credit("quest", QUEST_REWARD[QUESTS[q]!]); q++; }
@@ -147,6 +165,7 @@ export function simulate(cfg: SimConfig): SimResult {
       for (let i = 0; i < Math.min(3 * P.loginEvery, perDay(P.wondersPerWeek)); i++) credit("wonder", WONDER_FIND);
       for (let i = 0; i < perDay(P.visitsPerWeek); i++) credit("visit", VISIT_GIFT);
 
+      B?.login(day, now, rank, lastTax);
       const before = bought.length;
       chest = attemptPurchases({ day, rank, chest, profile: P, charter: cfg.charter, way, owned, buy });
       // Gemeindevorhaben (vorhaben.ts) — ASSUMPTION: profiles with repeat=true pay each one as soon as its pause is over
@@ -167,6 +186,7 @@ export function simulate(cfg: SimConfig): SimResult {
     const open = all.filter((o) => !owned.has(o.item)), openUnlocked = open.filter((o) => o.rank <= rank).length;
     if (unlockedDone === null && openUnlocked === 0) unlockedDone = day;
     if (saturation === null && open.length === 0) saturation = day;
+    B?.dayEnd(day);
     daily.push({ day, rank, population: pop, households: hh, balance, cap: caps[chest]!, income: dayIncome, tax: dayTax, booked: dayBooked, lost: dayLost, spent: daySpent, raid: dayRaid, invested, open: open.length, openUnlocked });
   }
 
@@ -187,10 +207,10 @@ export function simulate(cfg: SimConfig): SimResult {
     strategyDoneDay: bought.at(-1)?.day ?? null, unlockedDoneDay: unlockedDone, saturationDay: saturation, idleDays: saturation === null ? 0 : days - saturation,
     volume, overflowDays: daily.filter((r) => r.lost > 0).length, population: pop, households: hh, housing,
     firstOverflowDay: firstOverflow, regularOverflowDay: regular, gross, booked, lost, spent, finalBalance: balance,
-    taxShare: +((bySource["tax"] ?? 0) / gross).toFixed(3), lostShare: +(lost / gross).toFixed(3), bySource, bought,
+    taxShare: +((bySource["tax"] ?? 0) / gross).toFixed(3), lostShare: +(lost / gross).toFixed(3), bySource, bought, finalBought: seed.bought!.map((b) => ({ item: b.item, at: b.at })),
     remaining: all.filter((o) => !owned.has(o.item)).map((o) => o.item),
     phases: [phase("bis Hansestadt", 1, h), phase("Hansestadt bis Sättigung", h + 1, Math.max(h, s)), phase("nach Sättigung", Math.max(h, s) + 1, days)],
-    daily, ledger };
+    daily, ledger, ...(B ? { built: B.result() } : {}) };
 }
 
 /** Report only (final day): physical dwellings, households per building kind, dwellings by number of families. */

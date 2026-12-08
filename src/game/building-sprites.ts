@@ -1,4 +1,5 @@
 import { seasonalImage } from "./season-art";
+import { FIRE, FLAME_FRAMES, FLAME_H, FLAME_W, fireLevel, flamePhase, flameStrip, glowSprite, noise1, soft, swing, type FireKind } from "./fire";
 import waterWheelUrl from "@/assets/sprites/water-wheel.webp";
 import campfire from "@/assets/sprites/campfire.webp";
 import flameUrl from "@/assets/sprites/flame.webp";
@@ -107,6 +108,8 @@ import smokehouseLight from "@/assets/sprites/cohesive/night/smokehouse.webp";
 import saltquayImg from "@/assets/sprites/cohesive/saltquay.webp";
 import saltquayLight from "@/assets/sprites/cohesive/night/saltquay.webp";
 import woodcamp from "@/assets/sprites/cohesive/woodcamp.webp";
+// Steingrube: the painted field of boulders (approved by Stephan 2026-12-01; docs/steingrube-grafik-einbindung.md); no windows, deliberately unlit
+import quarryImg from "@/assets/sprites/cohesive/quarry.webp";
 import lodgeLight from "@/assets/sprites/cohesive/night/lodge.webp";
 import herbhutLight from "@/assets/sprites/cohesive/night/herbhut.webp";
 import woodcampLight from "@/assets/sprites/cohesive/night/woodcamp.webp";
@@ -229,6 +232,18 @@ import gatewayPatrician2 from "@/assets/sprites/cohesive/gateway-patrician-2.web
 import gatewayPatrician2Light from "@/assets/sprites/cohesive/night/gateway-patrician-2.webp";
 import gatewayPatrician3 from "@/assets/sprites/cohesive/gateway-patrician-3.webp";
 import gatewayPatrician3Light from "@/assets/sprites/cohesive/night/gateway-patrician-3.webp";
+// Spital (Gemeindebau, three stages on one canvas): approved paintings, registered below in civicPaintings
+import spital1 from "@/assets/sprites/cohesive/spital1.webp";
+import spital1Light from "@/assets/sprites/cohesive/night/spital1.webp";
+import spital2 from "@/assets/sprites/cohesive/spital2.webp";
+import spital2Light from "@/assets/sprites/cohesive/night/spital2.webp";
+import spital3 from "@/assets/sprites/cohesive/spital3.webp";
+import spital3Light from "@/assets/sprites/cohesive/night/spital3.webp";
+// Waage (Gemeindebau, two stages on one canvas): Waagehaus, + Tretradkran; registered below in civicPaintings
+import waage1 from "@/assets/sprites/cohesive/waage1.webp";
+import waage1Light from "@/assets/sprites/cohesive/night/waage1.webp";
+import waage2 from "@/assets/sprites/cohesive/waage2.webp";
+import waage2Light from "@/assets/sprites/cohesive/night/waage2.webp";
 
 
 /** `night`: aligned light-only mask (same crop) or null = deliberately unlit. Single source of day/night pairs. */
@@ -288,6 +303,8 @@ const sprites: Partial<Record<Kind, Sprite>> = {
   saltquay: { url: saltquayImg, night: saltquayLight, crop: [0, 0, 472, 480], width: 26, base: 4 },
   herbhut: { url: herbhut, night: herbhutLight, crop: [0, 0, 480, 463], width: 19, base: 4 },
   woodcamp: { url: woodcamp, night: woodcampLight, crop: [0, 0, 480, 427], width: 24, base: 4 },
+  // open pit, no windows: deliberately unlit (night: null)
+  quarry: { url: quarryImg, night: null, crop: [0, 0, 480, 397], width: 24, base: 4 },
   granary: { url: granary, night: granaryLight, crop: [0, 0, 408, 480], width: 25, base: 4 },
   infirmary: { url: infirmary, night: infirmaryLight, crop: [0, 0, 442, 480], width: 25, base: 4 },
   firerack: { url: firerack, night: null, crop: [0, 0, 390, 480], width: 17, base: 3 },
@@ -310,15 +327,35 @@ const sprites: Partial<Record<Kind, Sprite>> = {
   dairy: { url: dairy, night: dairyLight, crop: [0, 0, 480, 391], width: 24, base: 4 },
 };
 
+/** Gemeindebau paintings of the Spital chain (Krankensaal, + Kapelle, + Wirtschaftshof) and the Waage chain
+ *  (Waagehaus, + Tretradkran), keyed by civic stage — since G0 each stage is also the map Kind of its picture: the
+ *  chain stands on the tile its player chose (world.ts civicView, civic-site.ts) and shows the stage that stands; a
+ *  stage under construction is this painting revealed from the bottom (E7). They are kept apart from `sprites` so they
+ *  are not preloaded for every visitor: the image is loaded when a Gemeindebau is first drawn.
+ *  One canvas per chain: every stage is 480 px wide with the same ground anchor (bottom edge), the first stage stays at
+ *  the same pixels and later stages only add their part — so one width and base fit a whole chain and a later stage
+ *  can be revealed over the standing one (spital-grafiken.test.ts, waage-grafiken.test.ts). */
+export type CivicPainting = "spital1" | "spital2" | "spital3" | "waage1" | "waage2";
+export const civicPaintings: Record<CivicPainting, Omit<Sprite, "image">> = {
+  spital1: { url: spital1, night: spital1Light, crop: [0, 0, 480, 265], width: 26, base: 4 },
+  spital2: { url: spital2, night: spital2Light, crop: [0, 0, 480, 277], width: 26, base: 4 },
+  // the yard is unlit: its mask is the stage-2 mask, kept as an own file (a mask never serves two paintings)
+  spital3: { url: spital3, night: spital3Light, crop: [0, 0, 480, 277], width: 26, base: 4 },
+  waage1: { url: waage1, night: waage1Light, crop: [0, 0, 480, 361], width: 24, base: 4 },
+  // the crane is unlit: its mask is the stage-1 mask, kept as an own file (a mask never serves two paintings)
+  waage2: { url: waage2, night: waage2Light, crop: [0, 0, 480, 361], width: 24, base: 4 },
+};
+
 /** Placement preview sizing: a thin prop (the fire rack) would disappear over the pulsing footprint
  *  at its painted size, so its ghost floats a little larger. Paint-only — the finished building keeps
  *  the width in the registry above. */
 export const GHOST_WIDTH: Partial<Record<Kind, number>> = { firerack: 18 };
 
 const nightImages: Partial<Record<Kind, HTMLImageElement>> = {};
-export const hasNightSprite = (kind: Kind) => Boolean(sprites[kind]?.night);
+export const hasNightSprite = (kind: Kind) => Boolean(spriteOf(kind)?.night);
 
-const spriteOf = (kind: Kind, _style?: HouseStyle) => sprites[kind];
+/** Painting of a kind; the Gemeindebau stages (kinds spital1…waage2) live in civicPaintings and are loaded on first use. */
+const spriteOf = (kind: Kind, _style?: HouseStyle): Sprite | undefined => sprites[kind] ?? (civicPaintings as Partial<Record<Kind, Sprite>>)[kind];
 const draftStyle = (_kind: Kind, style: HouseStyle | undefined, _variant: number) => style;
 
 /** Town-character house styles (stone hill towns, brick harbour towns); same width, base and night framing as the base kind,
@@ -364,7 +401,7 @@ const load = (url: string) => {
 const ready = (im?: HTMLImageElement) => !!(im?.complete && im.naturalWidth);
 
 /** Image URL of a building, for previews in menus. */
-export const spriteUrl = (kind: Kind) => sprites[kind]?.url;
+export const spriteUrl = (kind: Kind) => spriteOf(kind)?.url;
 /** Browser images are created only when the canvas draws, never during SSR. */
 /** Drawn width/height and ground offset of a building sprite (null while unknown). */
 const HOME_SIZE: ReadonlySet<string> = new Set(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb"]);
@@ -380,7 +417,7 @@ export function spriteBox(kind: Kind, variant: number, style?: HouseStyle): { w:
 }
 /** Paintings that already carry painted ground (yard, paving, garden, stacks) — every other building gets a soft contact
  * shadow derived from its own silhouette, so hard-cut plinths never float. Keys: kind, `<style>-<kind>`, `<style>-<kind>-<slot>`. */
-const GROUNDED = new Set(["campfire", "chapel", "barn", "villa", "tenement", "sawmill", "beginenhof", "orangery", "stonemason", "saltquay", "herbhut", "woodcamp",
+const GROUNDED = new Set(["quarry", "campfire", "chapel", "barn", "villa", "tenement", "sawmill", "beginenhof", "orangery", "stonemason", "saltquay", "herbhut", "woodcamp",
   "infirmary", "firehouse", "guardhouse", "school", "university", "exchange", "lighthouse", "hay", "well", "market", "steinhaus",
   "workshop-cottage", "workshop-farmhouse", "workshop-villa", "workshop-steinhaus",
   "gateway-cottage", "gateway-villa", "gateway-steinhaus", "gateway-farmhouse-3"]);
@@ -455,6 +492,47 @@ export function drawBuildingSprite(c: CanvasRenderingContext2D, kind: Kind, x: n
   return true;
 }
 
+// ---- roof silhouette of the painting actually drawn (where a burning house's flames break through) ----
+const PROF_W = 32, PROF_H = 64;
+const profiles = new WeakMap<HTMLImageElement, Float32Array | null>();
+/** Topmost opaque row (0..1 of the height) per column of a painting, measured once on a small copy. */
+function profileOf(im: HTMLImageElement): Float32Array | null {
+  if (profiles.has(im)) return profiles.get(im)!;
+  if (typeof document === "undefined" || !im.complete || !im.naturalWidth) return null;
+  let out: Float32Array | null = null;
+  try {
+    const cv = document.createElement("canvas"); cv.width = PROF_W; cv.height = PROF_H;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    if (g) {
+      g.drawImage(im, 0, 0, PROF_W, PROF_H);
+      const d = g.getImageData(0, 0, PROF_W, PROF_H).data; out = new Float32Array(PROF_W).fill(NaN);
+      for (let x = 0; x < PROF_W; x++) for (let y = 0; y < PROF_H; y++) if (d[(y * PROF_W + x) * 4 + 3]! > 110) { out[x] = (y + 0.5) / PROF_H; break; }
+    }
+  } catch { out = null; }
+  profiles.set(im, out); return out;
+}
+/** Roof line of the building as drawn at (x, y): the painting's world rectangle and, for a screen fraction u of its
+ *  width (0 = left edge), the world point on the top silhouette. Same image, scale and mirroring as drawBuildingSprite;
+ *  null while the painting is still loading. */
+export function roofLine(kind: Kind, x: number, y: number, variant: number, flip = false, style?: HouseStyle): { left: number; top: number; width: number; height: number; at: (u: number) => [number, number] } | null {
+  style = draftStyle(kind, style, variant);
+  const sprite = spriteOf(kind, style); if (!sprite?.image) return null;
+  const st = styledOf(kind, style, variant);
+  const image = st && ready(st.image) && st.image ? st.image : sprite.image;
+  if (!ready(image)) return null;
+  if (image === st?.image && st.mirror) flip = !flip;
+  const [, , sw, sh] = image === st?.image ? st.crop : sprite.crop;
+  const width = sprite.width * scaleOf(kind, variant), height = width * sh / sw, left = x - width / 2, top = y + sprite.base - height;
+  const prof = profileOf(image); if (!prof) return null;
+  const at = (u: number): [number, number] => {
+    const col = Math.min(PROF_W - 1, Math.max(0, Math.floor((flip ? 1 - u : u) * PROF_W)));
+    let v = prof[col]!;
+    for (let k = 1; Number.isNaN(v) && k < PROF_W; k++) { const r = prof[Math.min(PROF_W - 1, col + k)]!, l = prof[Math.max(0, col - k)]!; v = Number.isNaN(r) ? l : r; }
+    return [left + u * width, top + (Number.isNaN(v) ? 0.3 : v) * height];
+  };
+  return { left, top, width, height, at };
+}
+
 /** The light-only layer uses exactly the daylight sprite's framing, scale and mirroring. */
 export function drawBuildingNight(c: CanvasRenderingContext2D, kind: Kind, x: number, y: number, variant: number, intensity: number, flip = false, style?: HouseStyle) {
   style = draftStyle(kind, style, variant);
@@ -463,7 +541,7 @@ export function drawBuildingNight(c: CanvasRenderingContext2D, kind: Kind, x: nu
   const own = !!st && ready(st.image) && ready(st.light);
   if (st && !own) return; // never pair a variant's walls with another painting's windows
   if (!own && !ready(spriteOf(kind, style)?.image)) return; // never light windows before their walls are painted
-  if (!own && !nightImages[kind] && sprites[kind]?.night) nightImages[kind] = load(sprites[kind]!.night!);
+  if (!own && !nightImages[kind] && spriteOf(kind)?.night) nightImages[kind] = load(spriteOf(kind)!.night!);
   const image = own ? st?.light : nightImages[kind], box = spriteBox(kind, variant, own ? style : undefined);
   if (!image?.complete || !image.naturalWidth || !box) return;
   if (own && st?.mirror) flip = !flip;
@@ -477,10 +555,11 @@ export function drawBuildingNight(c: CanvasRenderingContext2D, kind: Kind, x: nu
 }
 
 /** Every day painting with its night mask (or null = deliberately unlit) — read by the mask audit test and the Figure-Lab. */
-export type NightPair = { key: string; kind: Kind; style: "grain" | HouseStyle; slot: number; day: string; night: string | null; crop: [number, number, number, number]; mirror: boolean };
+export type NightPair = { key: string; kind: Kind | CivicPainting; style: "grain" | HouseStyle; slot: number; day: string; night: string | null; crop: [number, number, number, number]; mirror: boolean };
 export function nightPairs(): NightPair[] {
   const out: NightPair[] = [];
   for (const [k, sp] of Object.entries(sprites)) if (sp) out.push({ key: k, kind: k as Kind, style: "grain", slot: 0, day: sp.url, night: sp.night, crop: sp.crop, mirror: false });
+  for (const [k, sp] of Object.entries(civicPaintings)) out.push({ key: k, kind: k as CivicPainting, style: "grain", slot: 0, day: sp.url, night: sp.night, crop: sp.crop, mirror: false });
   for (const [style, set] of Object.entries(styled)) for (const [k, v] of Object.entries(set)) out.push({ key: `${style}-${k}`, kind: k as Kind, style: style as HouseStyle, slot: 0, day: v.day, night: v.night, crop: v.crop, mirror: !!v.mirror });
   for (const [k, sets] of Object.entries(variants)) for (const [style, list] of Object.entries(sets)) list.forEach((v, i) => out.push({ key: `${style}-${k}-${i + 2}`, kind: k as Kind, style: style as "grain" | HouseStyle, slot: i + 1, day: v.day, night: v.night, crop: v.crop, mirror: !!v.mirror }));
   return out;
@@ -553,36 +632,47 @@ function waterWheel(c: CanvasRenderingContext2D, x: number, y: number, r: number
 
 let flameImg: HTMLImageElement | undefined;
 if (typeof Image !== "undefined") { flameImg = new Image(); flameImg.decoding = "async"; flameImg.src = flameUrl; }
-/** Painted flame (watercolour sprite): a few mirrored copies flicker in height and lean in the draught — no vector shapes. */
-export function paintedFlame(c: CanvasRenderingContext2D, x: number, y: number, h: number, t: number, sd: number, n = 3) {
+/** Painted flame: a few tongues from the pre-rendered wavering strip (fire.ts), each with its own smooth intensity,
+ *  lean and phase; frames crossfade so the motion never steps. The main tongue follows fireLevel(kind, t, sd) — the
+ *  same value the caller uses for glow and cast light. */
+export function paintedFlame(c: CanvasRenderingContext2D, x: number, y: number, h: number, t: number, sd: number, n = 3, kind: FireKind = "campfire") {
   const im = flameImg; if (!im?.complete || !im.naturalWidth) return;
-  const ar = im.naturalWidth / im.naturalHeight;
-  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  const strip = flameStrip(im); if (!strip) return;
+  const F = FIRE[kind], ar = FLAME_W / FLAME_H, px = h * Math.hypot(c.getTransform().a, c.getTransform().b);
+  // small on screen (forge, distant fires): medium resampling looks the same and costs far less than high
+  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = px < 60 ? "medium" : "high";
   for (let i = 0; i < n; i++) {
-    const ph = t / (110 + i * 37) + i * 2.1 + sd;
-    const k = (i === 0 ? 1 : 0.62 - i * 0.06) * (0.86 + 0.14 * Math.abs(Math.sin(ph)) + 0.05 * Math.sin(ph * 2.7));
-    const hh = h * k, ww = hh * ar * (0.92 + 0.08 * Math.sin(ph * 1.3)), off = n > 1 ? (i - (n - 1) / 2) * h * 0.18 * (i ? 1 : 0) : 0;
-    c.save(); c.translate(x + (i === 0 ? 0 : (i % 2 ? -1 : 1) * h * 0.16) + off * 0, y);
-    c.transform(i % 2 ? -1 : 1, 0, Math.sin(ph * 0.9) * 0.08, 1, 0, 0);
-    c.globalAlpha = i === 0 ? 1 : 0.9; c.drawImage(im, -ww / 2, -hh, ww, hh); c.restore();
+    const s = sd + i * 1.618, lvl = fireLevel(kind, t, s);
+    const hh = h * (i === 0 ? 1 : 0.66 - i * 0.07) * swing(lvl, F.size), ww = hh * ar * (i === 0 ? 1 : 0.92);
+    const lean = F.lean * (noise1((t / 1000) * 0.8, Math.floor(s * 7919) + 5) * 2 - 1);
+    const side = i === 0 ? 0 : (i % 2 ? -1 : 1) * h * (0.14 + 0.03 * i), drift = h * 0.03 * (noise1((t / 1000) * 0.6, Math.floor(s * 7919) + 9) - 0.5);
+    const ph = flamePhase(kind, t, s), f0 = Math.floor(ph), f1 = (f0 + 1) % FLAME_FRAMES, fr = ph - f0;
+    c.save(); c.translate(x + side + drift, y);
+    c.transform(i % 2 ? -1 : 1, 0, lean, 1, 0, 0);
+    c.globalAlpha = i === 0 ? 1 : 0.88;
+    c.drawImage(strip, f0 * FLAME_W, 0, FLAME_W, FLAME_H, -ww / 2, -hh, ww, hh);
+    if (fr > 0.06) { // next frame laid over with rising weight: smooth motion, never a dimming blend
+      c.globalAlpha *= fr;
+      c.drawImage(strip, f1 * FLAME_W, 0, FLAME_W, FLAME_H, -ww / 2, -hh, ww, hh);
+    }
+    c.restore();
   }
   c.restore();
 }
 
 function flames(c: CanvasRenderingContext2D, x: number, y: number, h: number, t: number, sd: number) {
   c.save();
-  // breathing glow on stones and ground
-  const fl = 0.75 + 0.15 * Math.sin(t / 110 + sd) + 0.1 * Math.sin(t / 47 + sd * 3);
-  const g = c.createRadialGradient(x, y - h * 0.1, 0, x, y - h * 0.1, h * 0.9);
-  g.addColorStop(0, `rgba(255,170,70,${0.28 * fl})`); g.addColorStop(1, "rgba(255,140,50,0)");
-  c.globalCompositeOperation = "lighter"; c.fillStyle = g; c.fillRect(x - h, y - h, h * 2, h * 2);
-  c.globalCompositeOperation = "source-over"; paintedFlame(c, x, y + h * 0.02, h * 0.62, t, sd);
+  // glow on stones and ground breathes with the flame (same intensity value)
+  const lvl = fireLevel("campfire", t, sd);
   c.globalCompositeOperation = "lighter";
-  // sparks rising and drifting
+  soft(c, glowSprite(), x, y - h * 0.1, h * 0.9, 0.28 * swing(lvl, FIRE.campfire.glow));
+  c.globalCompositeOperation = "source-over"; paintedFlame(c, x, y + h * 0.02, h * 0.62, t, sd, 3, "campfire");
+  c.globalCompositeOperation = "lighter";
+  // sparks rising and drifting, more of them when the fire surges
   for (let i = 0; i < 7; i++) {
     const ph = (t / 1400 + i / 7 + (sd % 1)) % 1;
-    const sx = x + Math.sin(i * 4.1 + ph * 6) * h * 0.18 + ph * h * 0.12, sy = y - h * 0.3 - ph * h * 0.9;
-    c.fillStyle = `rgba(255,${200 - ph * 80},90,${0.9 * (1 - ph)})`;
+    const sx = x + (noise1(t / 900 + i * 3.1, i) - 0.5) * h * 0.36 + ph * h * 0.12, sy = y - h * 0.3 - ph * h * 0.9;
+    c.fillStyle = `rgba(255,${200 - ph * 80},90,${0.9 * (1 - ph) * (0.6 + 0.4 * lvl)})`;
     c.fillRect(sx, sy, h * 0.012, h * 0.012);
   }
   c.restore();

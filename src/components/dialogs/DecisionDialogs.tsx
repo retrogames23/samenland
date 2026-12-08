@@ -7,7 +7,8 @@ import { DICT, TOWN_CHARACTER, type Lang } from "@/game/i18n";
 import { clock } from "@/game/time";
 import { townRank } from "@/game/rank";
 import { townOf, poseOf, jobKey, type Person } from "@/game/people";
-import { ENCOUNTERS, choiceOf } from "@/game/encounters";
+import { BOON_LIMIT, ENCOUNTERS, activeBoons, answerAt, boonOf, boonsFull, encounterPack, resourcePauseUntil } from "@/game/encounters";
+import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
 import { COMMONS_TEXT } from "@/game/lang/commons";
 import { fillLife } from "@/game/lang/village-life";
@@ -23,17 +24,39 @@ type Later = (k: DecisionKind, ms?: number) => void;
 export const PATH_ICON: Record<string, string> = { trade: "⚖️", craft: "🔨", culture: "📜", farm: "🌾" };
 export const CHAR_ICON: Record<TownWay, string> = { grain: "🌾", workshop: "⚒", gateway: "⚓" };
 const wayOf = (p: { x: number; y: number }) => townCharacter(p).main;
+/** An answer is refused on the spot only when it costs more than the confirmed chest (free and gaining answers always pass). */
+export const answerBlocked = (cost: number, cash: number) => cost > cash;
 
-export function EncounterDialog({ t, lang, my, seeds, slow, cash, later, decide, focus, setWho }: {
+export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, decide, focus, setWho }: {
   t: T; lang: Lang; my: Seed; seeds: Seed[]; slow: number; cash: number;
-  later: Later; decide: (event: string, choice: string) => void;
+  /** free room in the own store (wood, stone), null while unknown or where wood and stone do not run */
+  store: { wood: number; stone: number } | null;
+  later: Later; decide: (event: string, choice: string, cost: number) => void;
   focus: (x: number, y: number) => void; setWho: (p: Person) => void;
 }) {
   const ev = pendingAll(my, my.decisions ?? [], clock(), effAge(my, seeds, clock()), townRank(my, seeds, slow));
+  // Begegnungspaket: price and effect as offered to this village now (encounters.ts answerAt), the limit of six
+  // running boons and the pause between resource deals — the same refusals the server and the database give
+  const nowE = clock(), pt = ENCOUNTER_PACK[lang], ds = my.decisions ?? [];
+  const full = boonsFull(ds, my.realm, nowE), pauseUntil = resourcePauseUntil(ds, my.realm, nowE), running = activeBoons(ds, my.realm, nowE);
   const fxText = (e: string, c: string) => {
-    const ch = choiceOf(e, c)!; const f = ch.fx as { h?: number; growth?: number; food?: number; health?: number; wealth?: number };
-    const parts = [f.growth ? t.enc.growth(Math.round(f.growth * 100)) : "", f.food ? `+${f.food} ${t.enc.food}` : "", f.health ? `+${f.health} ${t.enc.health}` : "", f.wealth ? `+${f.wealth} ${t.enc.wealth}` : ""].filter(Boolean);
-    return parts.length && f.h ? `${parts.join(" · ")} · ${t.enc.lasts(f.h)}` : parts.join(" · ");
+    const a = answerAt(e, c, my.realm, nowE)!;
+    if (a.res) return pt.res(a.res.wood, a.res.stone);
+    return a.fx ? `${t.enc.growth(Math.round(a.fx.growth * 100))} · ${t.enc.lasts(a.fx.h)}` : "";
+  };
+  /** Why an answer is closed (null: open). */
+  const closed = (e: string, c: string): string | null => {
+    const a = answerAt(e, c, my.realm, nowE)!;
+    if (a.fx && full) return pt.full;
+    if (a.res && pauseUntil !== null) return pt.pause(Math.max(1, Math.ceil((pauseUntil - nowE) / 864e5)));
+    if (a.res && store && store.wood <= 0 && store.stone <= 0) return pt.storeFull;
+    return null;
+  };
+  /** A delivery that fits only in part says so before the answer. */
+  const partly = (e: string, c: string): string | null => {
+    const a = answerAt(e, c, my.realm, nowE)!;
+    if (!a.res || !store || (store.wood >= a.res.wood && store.stone >= a.res.stone)) return null;
+    return pt.fits(Math.max(0, Math.min(a.res.wood, store.wood)), Math.max(0, Math.min(a.res.stone, store.stone)));
   };
   const created = Date.parse(my.created_at);
   return (
@@ -64,20 +87,31 @@ export function EncounterDialog({ t, lang, my, seeds, slow, cash, later, decide,
           })()}
           <div className="mt-4 grid gap-2">
             {Object.keys(ENCOUNTERS[ev]).map((c) => {
-              const cost = bakeCost(my, ev, c, choiceOf(ev, c)!.cost), poor = cost > cash, fx = fxText(ev, c);
+              const cost = bakeCost(my, ev, c, answerAt(ev, c, my.realm, nowE)!.cost), poor = answerBlocked(cost, cash), fx = fxText(ev, c), shut = closed(ev, c), part = shut ? null : partly(ev, c);
               return (
-                <button key={c} type="button" disabled={poor} onClick={() => decide(ev, c)} className="rounded-md border-2 border-border p-2 text-left hover:border-brass hover:bg-brass/20 disabled:opacity-50">
+                <button key={c} type="button" disabled={poor || !!shut} onClick={() => decide(ev, c, cost)} className="rounded-md border-2 border-border p-2 text-left hover:border-brass hover:bg-brass/20 disabled:opacity-50">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-wood">{t.enc.choices[`${ev}:${c}`]}</span>
                     <span className="text-xs font-semibold tabular-nums">{cost > 0 ? t.taler(cost) : cost < 0 ? t.enc.gain(-cost) : t.enc.free}</span>
                   </div>
-                  {(fx || poor) && <div className="text-xs text-muted-foreground">{poor ? t.enc.poor : fx}</div>}
+                  {(fx || poor || shut) && <div className="text-xs text-muted-foreground">{shut ? `${fx ? `${fx} – ` : ""}${shut}` : poor ? t.enc.poor : fx}</div>}
+                  {part && <div className="text-xs text-muted-foreground">{part}</div>}
                 </button>
               );
             })}
           </div>
         </>
       )}
+      {(running.length > 0 || encounterPack(my.realm, nowE)) && <div className="mt-4 rounded-md border border-brass/50 bg-brass/10 p-2 text-xs">
+        <div className="font-semibold text-wood">{encounterPack(my.realm, nowE) ? pt.running(running.length, BOON_LIMIT) : pt.running(running.length, running.length)}</div>
+        {running.length === 0 ? <div className="text-muted-foreground">{pt.none}</div> : (
+          <ul className="mt-1 space-y-0.5 text-muted-foreground">
+            {running.map((d) => { const b = boonOf(d, my.realm)!; return (
+              <li key={d.at}>{t.enc.choices[`${d.event}:${d.choice}`]}: {t.enc.growth(Math.round(b.growth * 100))} · {pt.left((d.at + b.h * 3.6e6 - nowE) / 3.6e6)}</li>
+            ); })}
+          </ul>
+        )}
+      </div>}
       <h3 className="mt-5 font-display text-2xl text-wood">{t.enc.chronicle}</h3>
       {(my.decisions ?? []).length === 0 ? <p className="text-xs text-muted-foreground">{t.enc.none}</p> : (
         <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">

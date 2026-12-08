@@ -1,7 +1,10 @@
 import { townCharacter } from "./character";
 import { dwellingSlots, MAX_SLOTS } from "./density";
 import { leaversOf } from "./wander";
-import { hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind } from "./world";
+import { gemeinwesenCapacity } from "./gemeinwesen";
+import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
+import { fountainDone } from "./civic-fountain";
+import { cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -18,8 +21,14 @@ export const foodCatchment = (r: number) => Math.ceil(Math.PI * r * r);
 function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: number, catchment: (r: number) => number) {
   if (!s.user_id) return Infinity;
   const own = new Set((s.bought ?? []).filter(b => b.at <= now).map(b => b.item));
-  const food = ["fisher", "hunter", "granary", "dairy", "markethall", "guildhall"].filter(i => own.has(i)).length;
-  const health = ["herbs", "healer", "library"].filter(i => own.has(i)).length;
+  // D15 (from monumentSince, monument-price.ts): the finished Domspital (Dom step 4) carries households like half a
+  // Gemeinwesen unit, the finished Klostergarten feeds like a quarter food building. Finished steps only, never by payment.
+  const d15 = monumentEffects(s.realm, now);
+  const food = ["fisher", "hunter", "granary", "dairy", "markethall", "guildhall"].filter(i => own.has(i)).length
+    + (d15 && own.has("orangery3") && stepsDone(s, "orangery", now) >= 3 ? ORANGERY_FOOD : 0)
+    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD : 0);   // D5: the finished Brunnensäule counts as a quarter supply building here (FOUNTAIN_FOOD), not in the care gate
+  const health = gemeinwesenCapacity(s.realm, own, now) // series 1/1/0.25/0.25 + library from the cut-over (gemeinwesen.ts)
+    + (d15 && own.has("cathedral4") && cathedralDone(s, now) >= 4 ? DOM_CAPACITY : 0);
   // System B (household capacity): long-term carrying limit, year-round and independent of the momentary larder.
   // Winter acts only on larder stock and sickness — never on this capacity or on growth (FEED_WINTER is unused here).
   const w = 1;
@@ -33,11 +42,19 @@ export const foodCapacity = (s: Seed, byKind: Map<Kind, unknown[]>, now: number,
 
 export function townTiles(s: Seed, seeds: Seed[], now: number) {
   const rad = radiusOf(effAge(s, seeds, now)), r = reachOf(s, rad);
-  const x0 = Math.floor(s.x - r - 2), x1 = Math.ceil(s.x + r + 2), y0 = Math.floor(s.y - r - 2), y1 = Math.ceil(s.y + r + 2);
+  let x0 = Math.floor(s.x - r - 2), x1 = Math.ceil(s.x + r + 2), y0 = Math.floor(s.y - r - 2), y1 = Math.ceil(s.y + r + 2);
   const byKind = new Map<Kind, HomeTile[]>(), sites: HomeTile[] = [];
   // Exact pre-filter: structureAt only gives this town a tile inside townDist <= rad + 0.5,
   // unless the tile is one of its bought sites, a twin-town site or a trade-road tile credited to it — those are always checked.
   const own = specialSites(s), twins = pickCfg.lazyTwin ? null : twinSites(seeds, now);
+  // A bought site may stand beyond the growth radius (the fisher's hut sits at the shore, up to 16 tiles out; auto spots reach 9):
+  // widen the scan box to still-standing own sites, otherwise a young village never sees its hut and hires no fisher.
+  for (const [k, v] of own) {
+    if (v.until != null && now >= v.until) continue;
+    const ox = k % MAP, oy = Math.floor(k / MAP);
+    if (ox < x0) x0 = ox; if (ox > x1) x1 = ox;
+    if (oy < y0) y0 = oy; if (oy > y1) y1 = oy;
+  }
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (townDist(x, y, s) > rad + 0.5) { const k = y * MAP + x; if (!own.has(k) && (twins ? twins.get(k) : twinSiteGet(k, seeds, now))?.seed.id !== s.id && roadOwnerAt(x, y, seeds) !== s.id) continue; }
     const st = structureAt(x, y, seeds, now);

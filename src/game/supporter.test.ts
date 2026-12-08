@@ -27,3 +27,11 @@ describe("supporter rewards", () => {
     expect(allowedSet("support_3", ["seal"])).toBe(true);
   });
 });
+
+describe("supporter decoration placement", () => {
+  it("decorations may stand on open farmland and squares, never on houses or ways", async () => {
+    const { DECOR_GROUND } = await import("./supporter");
+    for (const k of ["field", "garden", "pasture", "fence", "square"]) expect(DECOR_GROUND.has(k)).toBe(true);
+    for (const k of ["cottage", "farmhouse", "path", "street", "road"]) expect(DECOR_GROUND.has(k)).toBe(false);
+  });
+});
