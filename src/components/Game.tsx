@@ -2195,6 +2195,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const accoladeGuard = useRef<number | undefined>(undefined);
   /** Homecoming of the new knight (homecoming.ts): has he been away from the village, and where his seat is while the line stands. */
   const homeAway = useRef({ away: false });
+  /** The line shown when the bells ring for the new knight — a note of its own with a bell, not the gift note with its coin. */
+  const [homeNote, setHomeNote] = useState<string | null>(null);
+  useEffect(() => { if (!homeNote) return; const h = setTimeout(() => setHomeNote(null), 12000); return () => clearTimeout(h); }, [homeNote]);
   const homeSeat = useRef<[number, number] | null>(null);
   const homeFn = useRef<(s: Seed, tw: ReturnType<typeof townOf>, me: Person, from: [number, number]) => void>(() => {});
   homeFn.current = (s, tw, me, from) => {
@@ -2203,7 +2206,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const plan = planHomecoming(s, tw, seeds, nw, from, (p) => poseOf(p, tw, seeds, nw));
     if (plan) { startHomecoming(plan, nw); homeSeat.current = seatFront(s, tw, seeds); }
     festivePeal();
-    setVisitNote(KNIGHT_HOME[lang].home(s.name, PRINCELY[lang].sir((s as { mayor_gender?: string | null }).mayor_gender === "w"), s.owner || s.name));
+    setHomeNote(KNIGHT_HOME[lang].home(s.name, PRINCELY[lang].sir((s as { mayor_gender?: string | null }).mayor_gender === "w"), s.owner || s.name));
     void me;
   };
   /** "Return home" as a new knight: instead of ending the stroll he rides in from the village's edge to his seat. False: nothing owed, go home as usual. */
@@ -3722,6 +3725,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <button type="button" data-walk data-testid="way-hint" onClick={wayGo} className="pointer-events-auto absolute inset-x-0 top-[6%] z-40 mx-auto flex w-fit max-w-[88vw] items-center gap-3 rounded-md border-2 border-wood bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
           <span aria-hidden>💬</span><span>{WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
         </button>
+      )}
+      {homeNote && (
+        <div data-walk role="status" data-testid="home-note" className="pointer-events-auto absolute inset-x-0 top-[22%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-4 text-center font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setHomeNote(null)}>
+          <div className="text-2xl" aria-hidden>🔔</div>
+          {homeNote}
+        </div>
       )}
       {visitNote && (
         <div data-walk role="status" className="pointer-events-auto absolute inset-x-0 top-[22%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-4 text-center font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setVisitNote(null)}>
