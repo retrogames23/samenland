@@ -1961,6 +1961,31 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
     const q = sd ? townPosesSmooth(sd, seeds, now).find((p) => p.p.role === "mayor") : null;
     if (q) drawMayorDiamond(c, q, cam, z, w, h, dpr, performance.now());
   }
+  // the wayside encounter waiting by the stroll: on the whole map its figure is not painted, but the speech bubble marks
+  // the place and reports it for tapping, as in the close view
+  lastWayside.length = 0;
+  if (waysideNow) { const [wx, wy] = iso(waysideNow.x, waysideNow.y); lastWayside.push({ x: wx, y: wy }); drawWayMark(c, wx, wy, cam, z, w, h, dpr, performance.now()); }
+}
+/**
+ * Screen-space mark over a waiting wayside encounter: a small parchment speech bubble with three dots, bobbing gently.
+ * Its size never scales with zoom, so the figure is found from far away; `wx`, `wy` are the figure's feet in world px.
+ */
+export const WAY_MARK = { w: 22, h: 15, lift: 8.5 } as const;
+function drawWayMark(c: C, wx: number, wy: number, cam: Camera, z: number, w: number, h: number, dpr: number, t: number) {
+  const sx = (wx - cam.x) * z + w / 2, sy = (wy - WAY_MARK.lift - cam.y) * z + h / 2 - 8 * dpr + Math.sin(t / 420) * 1.5 * dpr;
+  if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) return;
+  const bw = WAY_MARK.w * dpr, bh = WAY_MARK.h * dpr, r = 5 * dpr, x0 = sx - bw / 2, y0 = sy - bh;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.95; c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(x0 + r, y0); c.lineTo(x0 + bw - r, y0); c.quadraticCurveTo(x0 + bw, y0, x0 + bw, y0 + r);
+  c.lineTo(x0 + bw, y0 + bh - r); c.quadraticCurveTo(x0 + bw, y0 + bh, x0 + bw - r, y0 + bh);
+  c.lineTo(sx + 4 * dpr, y0 + bh); c.lineTo(sx, y0 + bh + 5 * dpr); c.lineTo(sx - 4 * dpr, y0 + bh);
+  c.lineTo(x0 + r, y0 + bh); c.quadraticCurveTo(x0, y0 + bh, x0, y0 + bh - r);
+  c.lineTo(x0, y0 + r); c.quadraticCurveTo(x0, y0, x0 + r, y0); c.closePath();
+  c.fillStyle = "#f6eedc"; c.fill(); c.lineWidth = 1.5 * dpr; c.strokeStyle = "rgba(60,40,18,0.85)"; c.stroke();
+  c.fillStyle = "rgba(60,40,18,0.9)";
+  for (const k of [-1, 0, 1]) { c.beginPath(); c.arc(sx + k * 5 * dpr, y0 + bh / 2, 1.5 * dpr, 0, 7); c.fill(); }
+  c.restore();
 }
 /** Screen-space golden diamond over the own mayor's actual position; size never scales with zoom. */
 function drawMayorDiamond(c: C, q: Pose, cam: Camera, z: number, w: number, h: number, dpr: number, t: number) {
@@ -5247,6 +5272,8 @@ export function draw(
   // own steered mayor: a small golden diamond floats above his actual position (not his goal), constant screen size
   // so it stays findable when zoomed out; drawn above roofs and the night mask. The goal is a ground ellipse — never confused.
   if (steer && ownPose) drawMayorDiamond(c, ownPose, cam, z, w, h, dpr, t);
+  // a wayside encounter waiting by the stroll carries a small speech bubble, so it is noticed and found (wayside.ts)
+  if (lastWayside[0]) drawWayMark(c, lastWayside[0].x, lastWayside[0].y, cam, z, w, h, dpr, t);
 
   c.font = `700 ${Math.round(22 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`; c.textAlign = "center";
   c.lineJoin = "round";
