@@ -130,8 +130,8 @@ describe("accolade scene: where it stands", () => {
     const s = courtSite();
     for (const [i, j] of [KNEEL_SPOT, HORSE_SPOT])
       expect(
-        inCourt(Math.round(s.x + i), Math.round(s.y + j)),
-        `${i},${j} is not inside a court building`,
+        courtSolid(Math.round(s.x + i), Math.round(s.y + j)),
+        `${i},${j} must not lie inside a court building`,
       ).toBe(false);
     // the horse is led up behind him, further right
     expect(HORSE_SPOT[0] - HORSE_SPOT[1]).toBeGreaterThan(KNEEL_SPOT[0] - KNEEL_SPOT[1]);
