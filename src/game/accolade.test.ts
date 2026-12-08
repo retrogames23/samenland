@@ -11,8 +11,7 @@ import {
   startAccolade,
   endAccolade,
 } from "./accolade";
-import { courtPoses, courtSite, inCourt } from "./court";
-import { TW } from "./world";
+import { courtPoses, courtSite, courtSolid } from "./court";
 
 // The accolade scene at court (display only): the order of its moments, where it stands, and that it always ends.
 describe("accolade scene: timeline", () => {
@@ -124,7 +123,7 @@ describe("accolade scene: where it stands", () => {
   it("the mayor kneels a sword's length to the prince's screen-right, on the same screen line, on open ground", () => {
     const dx = KNEEL_SPOT[0] - PRINCE_SPOT[0] - (KNEEL_SPOT[1] - PRINCE_SPOT[1]),
       dy = KNEEL_SPOT[0] - PRINCE_SPOT[0] + (KNEEL_SPOT[1] - PRINCE_SPOT[1]);
-    const px = (dx * TW) / 2;
+    const px = (dx * 32) / 2; // TW = 32 world px per tile
     expect(px).toBeGreaterThan(3.5);
     expect(px).toBeLessThan(5.5); // the code-drawn sword is about 3.3 world px long
     expect(Math.abs(dy)).toBeLessThan(0.01);
@@ -155,10 +154,11 @@ describe("accolade scene: wiring (source)", () => {
       "accoladeEnd.current = () => { accoladeWant.current = null; holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };",
     );
     // nothing mounts or opens the parchment before the scene's end
-    const start = kneel.indexOf('if (data !== "knighted")');
-    expect(kneel.slice(start).replace(/accoladeEnd\.current = \(\) => \{[^}]*\};/, "")).not.toMatch(
-      /mount\(\);|setKnightFest\(/,
-    );
+    const start = kneel.indexOf("setAudience(null);");
+    expect(start).toBeGreaterThan(0);
+    expect(
+      kneel.slice(start).replace(/accoladeEnd\.current = \(\) => \{[^\n]*\};\n/, ""),
+    ).not.toMatch(/mount\(\);|setKnightFest\(/);
     expect(kneel.indexOf('data === "not_yet"')).toBeLessThan(start);
   });
   it("the mayor is never left held: a safety timer, leaving stroll mode and unmounting all release him", () => {
