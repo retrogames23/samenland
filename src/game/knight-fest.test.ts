@@ -29,7 +29,11 @@ describe("the accolade parchment", () => {
     expect(KNIGHT_FEST.de.horse).toContain("mehr als doppelt so schnell");
     expect(KNIGHT_FEST.en.horse).toContain("more than twice as fast");
   });
-  it("uses an illustration that exists", () => expect(ART["charter"]).toBeTruthy());
+  it("uses illustrations that exist: one for a mayor, one for a mayoress", () => {
+    expect(ART["accolade"]).toBeTruthy();
+    expect(ART["accolade-f"]).toBeTruthy();
+    expect(ART["accolade-f"]).not.toBe(ART["accolade"]);
+  });
   it("Game.tsx: the parchment shows the picture for a mayor or a mayoress (the scene before it: accolade.test.ts)", () => {
     const src = readFileSync("src/components/Game.tsx", "utf8");
     expect(src).toContain(
