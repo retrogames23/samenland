@@ -1,5 +1,4 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { Realm } from "@/game/time";
 
 /**
  * Certifies the village's location for wood and stone (Wirtschaft Paket 2, DB village_sites): the main way from
@@ -13,15 +12,11 @@ export async function certifySite(id: string): Promise<{ site: "grain" | "worksh
     .eq("id", id)
     .maybeSingle();
   if (error || !seed) throw new Error("Missing village");
-  const { setRealm } = await import("@/game/time");
-  const { townCharacter, resetCharacters } = await import("@/game/character");
-  setRealm(seed.realm as Realm);
-  // the character cache is keyed by position only; a worker serves several maps, so never reuse another map's terrain
-  resetCharacters();
-  // setRealm → reset → compute is synchronous (no await), so no other request of this isolate can interleave
-  const site = townCharacter({ x: seed.x, y: seed.y }).main;
-  // and leave no entry behind that another map's request could read for the same coordinates
-  resetCharacters();
+  const { inRealm, asRealm } = await import("@/game/time");
+  const { townCharacter } = await import("@/game/character");
+  // realm isolation (time.ts inRealm): one synchronous piece under the village's map. The character cache is keyed by
+  // position only; it is forgotten whenever the map state switches (character.ts), so no map reads another map's terrain
+  const site = inRealm(asRealm(seed.realm), () => townCharacter({ x: seed.x, y: seed.y }).main);
   const { error: we } = await supabaseAdmin
     .from("village_sites")
     .upsert({ seed_id: id, way: site }, { onConflict: "seed_id", ignoreDuplicates: true });

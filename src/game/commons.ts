@@ -6,7 +6,7 @@
  */
 import { terrain, buildable, riverDistAt, hash, MAP, type Seed } from "./world";
 import { pendingEncounter, historyDue, ENCOUNTER_FROM, COMMONS_KEYS, type Decision, type EventKey } from "./encounters";
-import { worldHour, workDone } from "./time";
+import { worldHour, workDone, onRealmSwitch } from "./time";
 import { easterDay, realmDate } from "./feasts";
 import { seasonAt } from "./season";
 import type { Person, Job } from "./people";
@@ -97,6 +97,8 @@ export function lifeSeason(key: CommonsKey, at: number): boolean {
 }
 
 const coastCache = new Map<string, boolean>();
+// terrain-derived, keyed by village or position (realm isolation, time.ts inRealm)
+onRealmSwitch(() => { spotCache.clear(); coastCache.clear(); });
 /** Open sea (deep water) within reach of the town: ships, privateers and strandings concern it. */
 export function onCoast(s: Pick<Seed, "x" | "y">): boolean {
   const key = `${s.x},${s.y}`; const hit = coastCache.get(key); if (hit !== undefined) return hit;

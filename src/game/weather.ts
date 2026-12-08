@@ -1,5 +1,5 @@
 import { seasonAt, setSnowCoverFn } from "./season";
-import { worldTz, worldHour } from "./time";
+import { worldTz, worldHour, onRealmSwitch } from "./time";
 import { labWeather, labVersion } from "./lab-ctl";
 
 /** Weather is display only: pure from realm zone + clock, never stored, never touches economy. */
@@ -100,6 +100,8 @@ export const coverOf = (d: number) => Math.max(0, Math.min(1, (d - 1.5) / 4));
 /** Lying snow 0..1 from the past ten days of slots via snowStep. Never stored — all clients agree. */
 const COVER_SLOTS = 80;
 let coverCache: { key: string; v: number } | null = null;
+// `cache` is keyed by the minute only, but the weather is drawn per time zone (realm isolation, time.ts inRealm)
+onRealmSwitch(() => { cache = null; coverCache = null; });
 export function snowCover(now: number): number {
   const winter = seasonAt(now).winter; if (winter < 0.05) return 0;
   if ((preview ?? labWeather() ?? override) === "snow") return winter;

@@ -5,10 +5,10 @@ import { worldDayStart } from "./time";
 import { nearCourt, resetCourt } from "./court";
 import { resetWonders } from "./wonders";
 import { townCharacter, resetCharacters, type TownWay } from "./character";
-import { biomeKey, type Biome } from "./biome";
+import { biomeKey, BIOME_OF, type Biome } from "./biome";
 import { marketBoost } from "./freimarkt";
 import { bauhuetteDone } from "./vorhaben";
-import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, type Realm } from "./time";
+import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, onRealmSwitch, type Realm } from "./time";
 import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
 import { tileHits, canBurn } from "./disasters";
@@ -46,7 +46,7 @@ function fbm(x: number, y: number, s: number) {
 
 export type Terrain = "deep" | "water" | "sand" | "grass" | "meadow" | "fertile" | "forest" | "hill" | "mountain";
 const TLIST: Terrain[] = ["deep", "water", "sand", "grass", "meadow", "fertile", "forest", "hill", "mountain"];
-let tcache = new Uint8Array(MAP * MAP); // 0 = not computed, else index+1
+const tcache = new Uint8Array(MAP * MAP); // 0 = not computed, else index+1
 
 /**
  * Regional geography: each biome (realm) has its own island outline, mountains and rivers.
@@ -60,13 +60,51 @@ const geoHooks: (() => void)[] = [];
 /** Register a cache reset that runs when the map geography switches (admin realm change). */
 export const onGeoChange = (f: () => void) => { geoHooks.push(f); };
 export const geoKey = () => biomeKey();
+/** Measurement only: how often the caches of this module were emptied and what had to be derived again — whole-map
+ *  fields (ocean mask, river field) and single terrain tiles. Never read by game rules. */
+export type RealmProbe = { voids: number; oceans: number; rivers: number; terrain: number };
+/** Off (null) unless a measurement or a test switches it on explicitly (scripts/realm-switch-messung.ts,
+ *  realm-reset-count.test.ts). While it is off nothing is counted: the four places below do one null check where a
+ *  cache is rebuilt anyway (a terrain cache MISS, a whole-map field, a reset) — never on a cache hit. */
+let probe: RealmProbe | null = null;
+export const setRealmProbe = (p: RealmProbe | null) => { probe = p; };
 function syncGeo() {
   const b = biomeKey();
   if (b === geo) return;
-  geo = b; geoGen++;
-  tcache = new Uint8Array(MAP * MAP); riverField = null; oceanMask = null;
+  // only reached when the biome was changed WITHOUT a switch of the map state (setBiome called directly): a switch
+  // through time.ts has already emptied everything and noted the new geography (worldSwitched below)
+  geo = b;
+  voidWorld();
+}
+/** The reset of this module for a switch of the map state (time.ts onRealmSwitch). It notes the geography it emptied
+ *  the caches for, so the next terrain lookup does not find "a new biome" and empty everything a second time:
+ *  exactly one voidWorld — and so one run of every onGeoChange reset — per switch. */
+function worldSwitched(r: Realm) {
+  geo = BIOME_OF[r];
+  voidWorld();
+}
+/**
+ * Forgets everything this module derived under the map that was active so far. Runs on every switch of the map state
+ * (time.ts onRealmSwitch: biome, time zone or lab flag) and when the geography is found switched (syncGeo).
+ *
+ * The list is complete on purpose — every module cache, also those whose key happens to name the map today. A server
+ * isolate computes many maps one after another (time.ts inRealm); one cache left out here answers the next map with
+ * the terrain of the previous one (the fault of 2026-12: spoke directions, road bends and the river check survived a
+ * switch). A new module cache in this file belongs into this function.
+ */
+function voidWorld() {
+  geoGen++;
+  if (probe) probe.voids++;
+  tcache.fill(0); riverField = null; oceanMask = null;
   shapeCache.clear(); shapeFront.clear(); lmCache.clear(); waterNearCache.clear(); birthCache.clear(); keptCache.clear();
-  siteCache.clear(); scaches.clear(); lastCache = null; lastSeeds = null; charCache.clear(); linkCache = []; linkKey = ""; pathCache.clear(); linkSets.clear();
+  snId = null; snVal = 0; spokeCache.clear(); spokeFront.clear(); bendCache.clear(); bendFront.clear(); pathSheets.fill(null);
+  siteCache.clear(); siteQuick = new WeakMap(); skMemo = new WeakMap(); bornMemo.clear();
+  scaches.clear(); lastCache = null; lastSeeds = null; lastTick = -1; lastLab = -1; soloMemo = new WeakMap(); pickMemo = new WeakMap();
+  charCache.clear(); linkCache = []; linkKey = ""; roadIdx = new Map(); pathCache.clear(); linkSets.clear(); lkMemo = new WeakMap();
+  refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap();
+  sinceStore.clear(); sinceMemo = new WeakMap(); siteMemo = new WeakMap(); midMemo = new WeakMap(); twLazy = new WeakMap();
+  ringQuick = new WeakMap(); shoreMemo.clear(); pondCache.clear();
+  if (chainMemo) { chainMemo = new WeakMap(); memoRealm = realmGen(); }
   resetCourt(); resetWonders(); resetCharacters();
   for (const f of geoHooks) f();
 }
@@ -247,6 +285,7 @@ let oceanMask: Uint8Array | null = null;
 /** Low ground connected to the open sea (inland hollows stay dry land, never stagnant puddles). */
 function ocean(): Uint8Array {
   if (oceanMask) return oceanMask;
+  if (probe) probe.oceans++;
   const m = new Uint8Array(MAP * MAP), st: number[] = [];
   for (let i = 0; i < MAP; i++) for (const k of [i, (MAP - 1) * MAP + i, i * MAP, i * MAP + MAP - 1]) if (!m[k]) { m[k] = 1; st.push(k); }
   while (st.length) {
@@ -260,6 +299,7 @@ function ocean(): Uint8Array {
 }
 function rivers(): Float32Array {
   if (riverField) return riverField;
+  if (probe) probe.rivers++;
   const sea = ocean();
   const f = new Float32Array(MAP * MAP).fill(99);
   const owner = new Int32Array(MAP * MAP).fill(-1);
@@ -332,6 +372,7 @@ export function terrain(x: number, y: number): Terrain {
   const k = y * MAP + x;
   const c = tcache[k]!;
   if (c) return TLIST[c - 1]!;
+  if (probe) probe.terrain++;
   const rv = rivers()[k]!;
   let h = heightAt(x, y);
   if (h < 0.35 && !ocean()[k]) h = 0.38;
@@ -1312,7 +1353,7 @@ function coverBack(out: Map<number, Site>, x: number, y: number, at: number, unt
  * Where each bought building stands: a pure function of the seed and its purchases. The fishery
  * looks for the shore, the healer for the forest edge, the school for the village core, the granary for the fields.
  */
-const siteQuick = new WeakMap<object, { id: string; x: number; y: number; mv: unknown; cv: unknown; m: Map<number, Site> }>();
+let siteQuick = new WeakMap<object, { id: string; x: number; y: number; mv: unknown; cv: unknown; m: Map<number, Site> }>();
 const NO_BOUGHT: NonNullable<Seed["bought"]> = [];
 export function specialSites(s: Seed): Map<number, Site> {
   const quick = s.bought ? siteQuick.get(s.bought) : undefined;
@@ -1394,7 +1435,7 @@ function oldQuarrySpot(s: Seed, at: number, taken: Map<number, Site>): number {
   return best;
 }
 /** Cache key that changes whenever seed positions, ages or purchases change. */
-const skMemo = new WeakMap<Seed[], string>();
+let skMemo = new WeakMap<Seed[], string>();
 export const seedsKey = (seeds: Seed[]) => { let k = skMemo.get(seeds); if (k === undefined) { k = seedsKeyRaw(seeds); skMemo.set(seeds, k); } return k; };
 const tup = (xs: string[] | undefined) => (xs ?? []).slice().sort().join("/");
 /** Full content fingerprint of every seed input that drives growth, buildings, households and citizens (sorted tuples, order-independent). */
@@ -1452,7 +1493,7 @@ export function bornAt(x: number, y: number, s: Seed, seeds?: Seed[]): number {
 // several seed sets (whole realm, single village) are queried per frame: keep one cache each instead of thrashing one
 const scaches = new Map<string, Map<number, Structure | null>>();
 let lastSeeds: Seed[] | null = null, lastTick = -1, lastLab = -1, lastCache: Map<number, Structure | null> | null = null;
-const soloMemo = new WeakMap<Seed, Seed[]>();
+let soloMemo = new WeakMap<Seed, Seed[]>();
 /** Stable one-element seed list, so per-village queries hit the same cache every frame. */
 export const soloSeeds = (s: Seed): Seed[] => { let a = soloMemo.get(s); if (!a) { a = [s]; soloMemo.set(s, a); } return a; };
 /** Gated estate shares (people.ts estateSharesLive, same rule as resident tax); registered there to avoid an import cycle. */
@@ -1466,7 +1507,7 @@ export const setEstateHook = (f: typeof estateHook) => { estateHook = f; };
  */
 const PICK_CELL = 32;
 type Pick = { now: number; sites: Map<number, number[]>; grid: Map<number, number[]> | null; rb: Float64Array | null };
-const pickMemo = new WeakMap<Seed[], Pick[]>();
+let pickMemo = new WeakMap<Seed[], Pick[]>();
 export const PICK_SLOTS = 16;
 /** Test/measurement switches: cheap = gridOf sized by effAgeBound (no effAgeBase), lazyTwin = twin sites per region
  *  via the midpoint index; false restores the previous reference paths. Counters are diagnostics only. */
@@ -1692,7 +1733,7 @@ function cachedLink(a: Seed, b: Seed, d: number): Link | null {
 }
 
 /** links() key per seeds array (same immutability assumption as seedsKey): building it was most of structureAt's cost. */
-const lkMemo = new WeakMap<Seed[], string>();
+let lkMemo = new WeakMap<Seed[], string>();
 export function links(seeds: Seed[]): Link[] {
   syncGeo();
   let key = lkMemo.get(seeds);
@@ -2048,12 +2089,12 @@ export function speedOf(s: Seed, seeds: Seed[], now: number) {
 /** Up to AGE_SLOTS timestamps per seed array (LRU, most recent first), so structureAt's now / now + 1h pairs never evict each other. */
 export const AGE_SLOTS = 4;
 type AgeSlot = { now: number; m: Map<string, number> };
-const ageMemo = new WeakMap<Seed[], AgeSlot[]>();
+let ageMemo = new WeakMap<Seed[], AgeSlot[]>();
 /** Count of real effAge computations (cache misses); test/benchmark instrumentation only. */
 export const ageMemoStats = { misses: 0 };
 /** Growth hours the village had at the cutover: openings up to that hour keep the old rule. Infinity while the rule is
  *  off (placeholder date), -1 for a village founded after the cutover. Pure; memoized per seeds array and cutover. */
-const settleMemo = new WeakMap<Seed[], { since: number; m: Map<string, number> }>();
+let settleMemo = new WeakMap<Seed[], { since: number; m: Map<string, number> }>();
 export function settledFrom(s: Seed, seeds: Seed[]): number {
   const since = roadSettleCfg.since;
   if (since >= ROAD_SETTLE_OFF) return Infinity;
@@ -2091,7 +2132,7 @@ export const viewAge = (s: Seed, seeds: Seed[], now: number) => effAge(s, seeds,
  *  founding, times GROWTH_PACE. Calls no twinSince, so no bisection. */
 export const twinRateMax = () => TWIN_BONUS + Math.max(...Object.values(PACT_GROWTH)) + WORK_BONUS + BLESS_BONUS;
 /** Links touching each seed, in links() order (built once per links array). */
-const bySeedMemo = new WeakMap<Link[], Map<string, Link[]>>();
+let bySeedMemo = new WeakMap<Link[], Map<string, Link[]>>();
 export function linksOfSeed(seeds: Seed[], id: string): Link[] {
   const ls = links(seeds); let m = bySeedMemo.get(ls);
   if (!m) { m = new Map(); for (const l of ls) for (const k of [l.a.id, l.b.id]) { const a = m.get(k); if (a) a.push(l); else m.set(k, [l]); } bySeedMemo.set(ls, m); }
@@ -2135,7 +2176,7 @@ export function effAgeUpper(s: Seed, seeds: Seed[], now: number) {
  *  One historical rank check (people.ts seatFete) asks the same seed/time pair many times through
  *  gridOf/twinSites → twinSiteAt → touch; the value depends only on (seed rows, seeds array, now), so reuse is bit-identical. */
 export const BASE_SLOTS = 16;
-const baseMemo = new WeakMap<Seed[], AgeSlot[]>();
+let baseMemo = new WeakMap<Seed[], AgeSlot[]>();
 /** Test switch: false bypasses the memo (reference path for equality tests). */
 export const baseMemoCfg = { on: true, misses: 0 };
 function effAgeBase(s: Seed, seeds: Seed[], now: number) {
@@ -2205,7 +2246,7 @@ export type Transit = { to: Seed; via: Seed; since: number; d: number; bonus: (n
 /** Exact memo of transitRoutes/hubRoutes per seeds array AND per links() result: both are pure in (s, seeds) and read
  *  only the link set and the queried Seed object (keyed by object, so a changed copy never reuses a closure) (no `now`), so a new seeds array or any new link set recomputes. Results are frozen (never mutated). */
 type RouteMemo = { ls: Link[]; t: Map<Seed, readonly Transit[]>; h: Map<Seed, readonly { since: number }[]> };
-const routeMemo = new WeakMap<Seed[], RouteMemo>();
+let routeMemo = new WeakMap<Seed[], RouteMemo>();
 export const routeMemoCfg = { on: true, transitMisses: 0, hubMisses: 0, hits: 0 };
 function routeSlot(seeds: Seed[]): RouteMemo {
   const ls = links(seeds); let m = routeMemo.get(seeds);
@@ -2361,7 +2402,7 @@ const pairHash = (l: Link) => hash(l.a.x + l.b.x, l.a.y + l.b.y, 21);
  *  SINCE_MAX covers a 7-day treasury batch plus live map/solo sets with headroom. */
 export const SINCE_MAX = 128;
 const sinceStore = new Map<string, Map<string, number | null>>();
-const sinceMemo = new WeakMap<Seed[], Map<string, number | null>>();
+let sinceMemo = new WeakMap<Seed[], Map<string, number | null>>();
 export const sinceStats = { calls: 0, hits: 0, misses: 0, size: () => sinceStore.size };
 function sinceMap(seeds: Seed[]) {
   let m = sinceMemo.get(seeds);
@@ -2474,7 +2515,7 @@ export function twinSiteAt(l: Link, seeds: Seed[], now: number) {
   return now > hi ? touch(hi) : touch(now);
 }
 /** Gate square, border well, market stalls and the joint building on the twin road's midpoint. Pure. */
-const siteMemo = new WeakMap<Seed[], { key: number; map: Map<number, { kind: Kind; seed: Seed }> }>();
+let siteMemo = new WeakMap<Seed[], { key: number; map: Map<number, { kind: Kind; seed: Seed }> }>();
 export function twinSites(seeds: Seed[], now: number) {
   const key = cacheTick(now), c = siteMemo.get(seeds);
   if (c && c.key === key) return c.map;
@@ -2504,8 +2545,8 @@ export function twinSites(seeds: Seed[], now: number) {
  *  2 tiles, so a cell is evaluated from the neighbouring midpoints in links() order (same last-writer as twinSites).
  *  Per seeds array an LRU of TW_SLOTS ticks, each reusing the first `now` of its tick like twinSites. */
 const TW_CELL = 8, TW_SLOTS = 16;
-const midMemo = new WeakMap<Link[], Map<number, number[]>>();
-const twLazy = new WeakMap<Seed[], { key: number; now: number; cells: Map<number, Map<number, { kind: Kind; seed: Seed }>> }[]>();
+let midMemo = new WeakMap<Link[], Map<number, number[]>>();
+let twLazy = new WeakMap<Seed[], { key: number; now: number; cells: Map<number, Map<number, { kind: Kind; seed: Seed }>> }[]>();
 export function twinSiteGet(ck: number, seeds: Seed[], now: number) {
   const ls = links(seeds);
   let mid = midMemo.get(ls);
@@ -2674,7 +2715,7 @@ function bigClash(kind: Kind, x: number, y: number, seeds: Seed[]): boolean {
  */
 export const RING_SINCE = Date.UTC(2026, 11, 8, 0, 0, 0); // 2026-12-08T00:00:00Z — publish before it; checked against `now`, so no earlier day changes
 export const RING_YIELDS: ReadonlySet<Kind> = new Set<Kind>(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb", "barn", "coop", "stall", "workshop", "warehouse", "fence", "hay"]);
-const ringQuick = new WeakMap<object, Map<number, { at: number; until?: number }[]> | null>();
+let ringQuick = new WeakMap<object, Map<number, { at: number; until?: number }[]> | null>();
 /** Ring tiles (FOOT2_RING_BACK) of the village's 2×2 ensembles with the time each ensemble stands there; null when it has none. */
 function ringTiles(s: Seed): Map<number, { at: number; until?: number }[]> | null {
   const sites = specialSites(s);
@@ -2780,3 +2821,5 @@ setMonumentHook((s, at, key) => monumentProgress(s, at, key as MonumentKey) >= 1
 setUniversityHook((s, at) => universityDone(s, at));
 /** Test-only read access to two internal functions (twin regression tests compare against the pre-P.8d reference). Never call from game code. */
 export const __twinTestHooks = { effAgeBase, twinHours };
+// registered last: voidWorld touches every cache declared above (realm isolation, time.ts onRealmSwitch)
+onRealmSwitch(worldSwitched);

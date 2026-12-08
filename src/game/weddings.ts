@@ -8,7 +8,7 @@ import { labEvent } from "./lab-ctl";
 import { stepsDone, careHealthExtra, type Seed } from "./world";
 import { gemeinwesenGate } from "./gemeinwesen";
 import { feastOn } from "./feasts";
-import { isSunday } from "./time";
+import { isSunday, onRealmSwitch } from "./time";
 import { civicWealth } from "./prosperity";
 import { FOOD_CRAFTS } from "./food-crafts";
 
@@ -93,6 +93,8 @@ export function wedGapHours(s: Seed, t: number) {
 
 export type WedDate = { at: number; k: number; dowry: number; town: boolean; grand: boolean };
 const cache = new Map<string, { list: WedDate[]; next: number }>();
+// the calendar reads the realm clock (Sundays, feasts) and the residents: never carried from one map to the next
+onRealmSwitch(() => cache.clear());
 /** From the switch, finished Dom/university steps feed the rhythm; their build chain reads blessings, decisions and aid,
  *  so those join the key — only for villages that bought such a step (all others keep today's cheap key). */
 const MONUMENT_STAGE = /^(cathedral|university)\d$/;
