@@ -1368,6 +1368,7 @@ export function mayorRoute(t: Town, a: Tile, b: Tile, seeds: Seed[]): Tile[] {
 }
 /** Local-only steering of the player's own figure; never stored, other clients keep seeing the routine. */
 export function commandMayor(p: Person, t: Town, seeds: Seed[], now: number, to: Tile): boolean {
+  if (held) return false;
   if (p.role !== "mayor") return false;
   let g: Tile = [Math.round(to[0]), Math.round(to[1])];
   // a tap on water (flood water too), rock or a roof snaps to the nearest walkable tile within 3 tiles
@@ -1447,8 +1448,17 @@ export function onDeck(t: Town, x: number, y: number, seeds: Seed[]): boolean {
   return bridgeSpans(seeds).some(([a, b]) => nearSeg(x, y, a, b, 0.4));
 }
 /** Stroll mode: steer the own mayor directly by a tile-space direction; local-only, never stored. Walls and water block. */
-export function driveMayor(p: Person, t: Town, seeds: Seed[], now: number, dx: number, dy: number, dt: number) {
+/** While a scene holds the mayor (the accolade at court), steering and tap orders are ignored. Display only. */
+let held = false;
+export const holdMayor = (v: boolean) => { held = v; };
+/** Puts the steered mayor on an exact spot, standing still and facing along `dir` — for the accolade scene. */
+export function placeMayor(p: Person, x: number, y: number, dir: [number, number]): void {
   if (p.role !== "mayor") return;
+  drive = { id: p.id, sid: p.seed.id, x, y, dir, moving: false, dist: 0 };
+  order = null;
+}
+export function driveMayor(p: Person, t: Town, seeds: Seed[], now: number, dx: number, dy: number, dt: number) {
+  if (p.role !== "mayor" || held) return;
   if (!drive || drive.id !== p.id) {
     const q = poseOf(p, t, seeds, now);
     const [x, y] = q.visible ? [q.x, q.y] : doorOf(t, p.home, seeds);

@@ -105,6 +105,9 @@ import heraldU from "@/assets/sprites/court/herald.webp";
 import guardU from "@/assets/sprites/court/guard.webp";
 import gardenerU from "@/assets/sprites/court/gardener.webp";
 import courtGroomU from "@/assets/sprites/court/groom.webp";
+import kneelMU from "@/assets/sprites/court/mayor-kneel.webp";
+import kneelFU from "@/assets/sprites/court/mayor-f-kneel.webp";
+import { accoladeFrame, PRINCE_SPOT, HORSE_SPOT, type AccoladeFrame } from "./accolade";
 import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { drawBurntSite } from "./burnt-site";
@@ -3505,6 +3508,59 @@ const COURT_GAIT: Record<CourtRole, FigureConfig> = {
 };
 // the guard sprite: halberd tip only a little above the helmet (body ~88 % of the height)
 const courtHeight = (r: CourtRole) => (r === "prince" ? 4.9 : r === "guard" ? 5.3 : 4.6);
+/** The running accolade scene of this frame (accolade.ts), or null — read once per frame in the people pass. */
+let accNow: AccoladeFrame | null = null;
+/** Kneeling figure heights in world px beside the 5.2-px villager (measured against the standing sprites). */
+const KNEEL_H = { m: 3.64, f: 3.2 };
+/**
+ * The own mayor during the accolade: standing as usual, then the painted kneeling figure facing the prince (who stands
+ * to the screen-left), the prince's sword drawn by code over the shoulder, and the riding horse led up behind.
+ */
+function drawAccoladeMayor(c: C, px: number, py: number, q: Pose, t: number, f: AccoladeFrame) {
+  if (f.horse > 0) {
+    const s = courtSite(), [hx, hy] = iso(s.x + HORSE_SPOT[0], s.y + HORSE_SPOT[1]);
+    c.save(); c.globalAlpha = f.horse; drawTetheredHorse(c, hx, hy, t, true); c.restore();
+  }
+  const kn = huntIm(f.female ? "accolade-kneel-f" : "accolade-kneel-m", f.female ? kneelFU : kneelMU);
+  const h = f.female ? KNEEL_H.f : KNEEL_H.m;
+  if (!kn || f.kneel < 0.5) drawPerson(c, px, py, q, t, false);
+  else {
+    const w = (h * kn.naturalWidth) / kn.naturalHeight;
+    c.save(); c.translate(px, py); c.scale(-1, 1);
+    c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(0, 0.1, w * 0.45, 0.6, 0, 0, 7); c.fill();
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(kn, -w / 2, -h, w, h);
+    c.restore();
+  }
+  if (f.sword) drawAccoladeSword(c, px, py, h, f.female, f.sword);
+}
+/** Sword geometry in world px: hilt at the prince's hands, tip upright or on the kneeling mayor's near / far shoulder. */
+export function accoladeSword(princeX: number, princeY: number, kneelX: number, kneelY: number, kneelH: number, female: boolean, sw: { down: number; far: number }): { hx: number; hy: number; tx: number; ty: number } {
+  const hx = princeX + 0.55, hy = princeY - 2.75;
+  // both touches land on the shoulder turned to the prince, the second a little further in: in side view the far shoulder
+  // lies behind the neck, and a blade drawn across the throat reads as a threat (measured on the kneeling sprites)
+  const S = female ? { nx: -0.42, ny: 0.69, fx: -0.26, fy: 0.7 } : { nx: -0.72, ny: 0.62, fx: -0.42, fy: 0.64 };
+  const near: [number, number] = [kneelX + S.nx, kneelY - kneelH * S.ny], far: [number, number] = [kneelX + S.fx, kneelY - kneelH * S.fy];
+  const goal: [number, number] = [near[0] + (far[0] - near[0]) * sw.far, near[1] + (far[1] - near[1]) * sw.far];
+  // swing about the hilt: angle and length go from the upright blade to the blade on the shoulder
+  const upA = -Math.PI / 2 + 0.11, upL = 3.2, gA = Math.atan2(goal[1] - hy, goal[0] - hx), gL = Math.hypot(goal[0] - hx, goal[1] - hy);
+  const a = upA + (gA - upA) * sw.down, l = upL + (gL - upL) * sw.down;
+  return { hx, hy, tx: hx + Math.cos(a) * l, ty: hy + Math.sin(a) * l };
+}
+function drawAccoladeSword(c: C, kx: number, ky: number, kneelH: number, female: boolean, sw: { down: number; far: number; alpha: number }) {
+  const s = courtSite(), [ppx, ppy] = iso(s.x + PRINCE_SPOT[0], s.y + PRINCE_SPOT[1]);
+  const g = accoladeSword(ppx, ppy, kx, ky, kneelH, female, sw), dx = g.tx - g.hx, dy = g.ty - g.hy, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+  c.save(); c.globalAlpha = sw.alpha; c.lineCap = "round";
+  // blade: dark edge, bright steel, a thin light along it
+  c.strokeStyle = "#565b63"; c.lineWidth = 0.3; c.beginPath(); c.moveTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.lineTo(g.tx, g.ty); c.stroke();
+  c.strokeStyle = "#dfe4ea"; c.lineWidth = 0.18; c.beginPath(); c.moveTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.lineTo(g.tx, g.ty); c.stroke();
+  c.strokeStyle = "rgba(255,255,255,0.8)"; c.lineWidth = 0.06; c.beginPath(); c.moveTo(g.hx + ux * 0.5, g.hy + uy * 0.5); c.lineTo(g.tx - ux * 0.3, g.ty - uy * 0.3); c.stroke();
+  // grip, cross-guard and pommel in gold
+  c.strokeStyle = "#5a3b1e"; c.lineWidth = 0.2; c.beginPath(); c.moveTo(g.hx - ux * 0.45, g.hy - uy * 0.45); c.lineTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.stroke();
+  c.strokeStyle = "#d9a93a"; c.lineWidth = 0.16; c.beginPath(); c.moveTo(g.hx + ux * 0.3 - uy * 0.36, g.hy + uy * 0.3 + ux * 0.36); c.lineTo(g.hx + ux * 0.3 + uy * 0.36, g.hy + uy * 0.3 - ux * 0.36); c.stroke();
+  c.fillStyle = "#d9a93a"; c.beginPath(); c.arc(g.hx - ux * 0.5, g.hy - uy * 0.5, 0.13, 0, 7); c.fill();
+  c.restore();
+}
 function drawCourtFigure(c: C, q: CourtPose, t: number) {
   const im = huntIm(`courtfig-${q.role}`, COURT_FIG[q.role]); if (!im) return;
   // same human scale as villagers/mayors (5.2); the prince stands a touch taller
@@ -3516,6 +3572,8 @@ function drawCourtFigure(c: C, q: CourtPose, t: number) {
   c.save(); c.translate(px, py); if (q.dx < 0) c.scale(-1, 1);
   c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(cx0, 0.1, w * 0.45, 0.6, 0, 0, 7); c.fill();
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  // the accolade: whoever of the court stands still bows towards the scene (a lean from the feet reads as a bow at this size)
+  if (accNow && accNow.bow > 0 && !q.walking && q.role !== "prince") c.rotate(0.2 * accNow.bow);
   if (!q.walking) {
     const br = Math.sin(t / 2100 + q.x * 5); c.transform(1 - br * 0.004, 0, 0, 1 + br * 0.012, 0, 0);
     drawCourtStand(c, q.role, im, h, g0); c.restore(); return;
@@ -4560,6 +4618,7 @@ export function draw(
   lastPeople.length = 0; lastTraders.length = 0;
   const folkOn = cam.zoom >= 0.9; // villagers are sub-pixel below this; skipping them changes nothing visible
   const steer = steeredMayor();
+  accNow = accoladeFrame();
   const dogMayors = new Map<string, Pose>();
   const riddenOut = new Set<string>();
   let ownPose: Pose | null = null, ownDrawn = false;
@@ -4989,7 +5048,7 @@ export function draw(
           c.fillStyle = `rgba(255,214,140,${sel ? 0.35 : pulse * 0.4})`; c.beginPath(); c.ellipse(px, py, 4, 2, 0, 0, 7); c.fill();
           c.strokeStyle = sel ? "rgba(255,226,160,0.95)" : "rgba(255,236,190,0.7)"; c.lineWidth = sel ? 0.8 : 0.6; c.stroke();
         }
-        const fig = (context: C) => q.mounted ? drawRider(context, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(context, px, py, q, t, simpleFolk);
+        const fig = (context: C) => q === ownPose && accNow ? drawAccoladeMayor(context, px, py, q, t, accNow) : q.mounted ? drawRider(context, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(context, px, py, q, t, simpleFolk);
         // rescued sheep trots alongside, on the side away from the viewer
         if (q.lead) { const sx = px - q.dir[0] * 2.2 + 2.4, sy = py - q.dir[1] * 1.1 - 0.6; drawSheep(c, sx, sy, q.dir[0] < 0, t + q.p.id * 997, q.walking, false, false); }
         // wading: feet vanish below the water line, a ripple ring rings the shins
@@ -5082,7 +5141,7 @@ export function draw(
     const [px, py] = iso(ownPose.x, ownPose.y);
     if (px > cs0x - 20 && px < cs1x + 20 && py > cs0y - 20 && py < cs1y + 30) {
       const q = ownPose;
-      q.mounted ? drawRider(c, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(c, px, py, q, t, simpleFolk);
+      accNow ? drawAccoladeMayor(c, px, py, q, t, accNow) : q.mounted ? drawRider(c, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(c, px, py, q, t, simpleFolk);
     }
   }
   for (const [bx, by, gull, sd] of birds) drawBird(c, bx, by, gull === 1, sd);

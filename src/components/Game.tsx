@@ -5,6 +5,7 @@ import { loadWithRetry } from "@/lib/retry-load";
 import { tradeShown } from "@/game/trade-shown";
 import { KNIGHT_HOURS_TEXT } from "@/game/lang/knight-hours";
 import { KNIGHT_FEST } from "@/game/lang/knight-fest";
+import { ACCOLADE, ACCOLADE_WALK_MAX, KNEEL_SPOT, startAccolade, endAccolade } from "@/game/accolade";
 import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
@@ -32,7 +33,7 @@ const STROLL_KEY = "samenland-stroll", STROLL_TTL = 30 * 60e3, VIEW_KEY = "samen
 const MEET_TILES = 4;
 const pkey = (p: { id: number; seed: { id: string } }) => `${p.seed.id}:${p.id}`;
 import { townRank, rankInput, nextRankNeed, roadsFor } from "@/game/rank";
-import { townOf, poseOf, jobKey, weddingFocus, kinOf, FETE_SECS, commandMayor, driveMayor, restoreDrive, clearMayorOrder, parkMayor, mayorAway, setMounted, setStrollHold, setOwnMayor, citizensOf, isHomeKind, type Person } from "@/game/people";
+import { townOf, poseOf, jobKey, weddingFocus, kinOf, FETE_SECS, commandMayor, driveMayor, placeMayor, holdMayor, restoreDrive, clearMayorOrder, parkMayor, mayorAway, setMounted, setStrollHold, setOwnMayor, citizensOf, isHomeKind, type Person } from "@/game/people";
 import { traitsOf, thoughtOf } from "@/game/traits";
 import { banter } from "@/game/banter";
 import { weddingJoy, weddingLive } from "@/game/weddings";
@@ -155,7 +156,7 @@ import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS, DECREE_STANDING_TEXT } f
 import { VISIT_REACH, visitCounts, visitList, visitZone, visitArrives } from "@/game/visit-reach";
 import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
 import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMetBy, DECREE_STANDING, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind, type StandingKind } from "@/game/princely";
-import { courtPoses, courtCenter, atCourt, audienceHost, PRINCE_HOURS, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
+import { courtPoses, courtCenter, atCourt, audienceHost, PRINCE_HOURS, courtSite, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
 import { BUGS } from "@/game/lang/bugs";
 import { ALWAYS_DAY } from "@/game/lang/daylight";
 import { isAlwaysDay, setAlwaysDay } from "@/game/sun";
@@ -1563,6 +1564,20 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             if (keys.size) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
             else if (walkDriven) { driveMayor(me, tw, S.seeds, nw, 0, 0, dt / 1000); walkDriven = false; }
             const q = poseOf(me, tw, S.seeds, nw), [ix, iy] = iso(q.x, q.y), k = 1 - Math.exp(-dt / 220);
+            const aw = accoladeWant.current;
+            if (aw && aw.seedId === my.id) {
+              const cs = courtSite(), kx = cs.x + KNEEL_SPOT[0], ky = cs.y + KNEEL_SPOT[1], real = Date.now();
+              if (!aw.started) {
+                // he walks up to the spot before the prince; from there on nobody steers him until the scene is over
+                if (!aw.sent) { aw.sent = true; commandMayor(me, tw, S.seeds, nw, [Math.round(kx), Math.round(ky)]); holdMayor(true); camFree.current = false; }
+                if (Math.hypot(q.x - kx, q.y - ky) < 0.9 || real - aw.since > ACCOLADE_WALK_MAX) {
+                  // exactly onto the spot, facing the prince (he stands to the screen-left) — the scene begins
+                  placeMayor(me, kx, ky, [-1, 0.2]);
+                  aw.started = real; startAccolade(aw.female);
+                  window.setTimeout(() => { if (accoladeWant.current === aw) jingle("accolade"); }, ACCOLADE.touch1);
+                }
+              } else if (real - aw.started >= ACCOLADE.end) accoladeEnd.current();
+            }
             if (now - strollSaved > 2000) { strollSaved = now; try { localStorage.setItem(STROLL_KEY, JSON.stringify({ sid: my.id, x: q.x, y: q.y, t: Date.now() })); } catch { /* storage full/blocked */ } }
             // arrival and leaving use one radius per village (visit-reach.ts visitZone): the circle of its plain age or,
             // close by, the circle it has really grown to — the edge used to stay silent
@@ -2125,18 +2140,30 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const knights = useRef<Set<string>>(new Set());
   const [, bumpKnight] = useState(0);
   const kneel = async (seedId: string, female: boolean) => {
+    if (accoladeWant.current) return; // the scene is running: a second click must not mount him in the middle of it
     const P = PRINCELY[lang];
     const rpc = supabase.rpc.bind(supabase) as unknown as (f: string, a: Record<string, string>) => PromiseLike<{ data: string | null; error: unknown }>;
     const { data, error } = await rpc("princely_knight", { _seed: seedId });
     if (error || !data) { setDecree(P.fail); return; }
     if (data === "not_yet") { setDecree(P.notYet); return; }
-    knights.current = new Set([...knights.current, seedId]); setKnights(knights.current); bumpKnight((n) => n + 1);
     setDecree(P.dubbed(P.sir(female)));
+    const mount = () => { knights.current = new Set([...knights.current, seedId]); setKnights(knights.current); bumpKnight((n) => n + 1); };
     // 'already' (a second browser, a repeated click) confirms the horse without a second ceremony
-    if (data !== "knighted") { jingle("fanfare"); return; }
-    // the accolade is a feast of its own: the audience window makes way for the parchment, with the long call and bells
-    setAudience(null); setKnightFest({ seedId, female }); jingle("accolade");
+    if (data !== "knighted") { mount(); jingle("fanfare"); return; }
+    // the accolade is a feast of its own: the audience window makes way for the scene at court (accolade.ts) — the mayor
+    // steps before the prince, kneels, is dubbed — and only then for the horse and the parchment. The knighthood is
+    // already booked; the scene only delays what is shown.
+    setAudience(null);
+    accoladeEnd.current = () => { accoladeWant.current = null; holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };
+    const want = { seedId, female, since: Date.now(), started: 0, sent: false };
+    accoladeWant.current = want;
+    // whatever happens to the stroll loop: the horse and the parchment come, and the mayor is never left held
+    window.setTimeout(() => { if (accoladeWant.current === want) accoladeEnd.current(); }, ACCOLADE_WALK_MAX + ACCOLADE.end + 2000);
   };
+  useEffect(() => () => { holdMayor(false); endAccolade(); }, []);
+  /** The accolade scene in progress: wanted since (walking up), started at (0 = not yet). Driven by the stroll loop. */
+  const accoladeWant = useRef<{ seedId: string; female: boolean; since: number; started: number; sent: boolean } | null>(null);
+  const accoladeEnd = useRef<() => void>(() => {});
   const [knightFest, setKnightFest] = useState<{ seedId: string; female: boolean } | null>(null);
   const [decree, setDecree] = useState<string | null>(null);
   /** Courier: the prince's messenger rides into the own village, so decrees no longer need a trip to court (DB princely_audience has no location check). */
@@ -2216,7 +2243,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setMsg(WAYSIDE_TEXT[lang].ui.far);
     return true;
   };
-  useEffect(() => { if (!walk) { courtGoal.current = null; courtNear.current = false; setNearCourt(false); setAudience(null); errNear.current = null; setNearErrand(null); } }, [walk]);
+  useEffect(() => { if (!walk) { courtGoal.current = null; courtNear.current = false; setNearCourt(false); setAudience(null); errNear.current = null; setNearErrand(null); if (accoladeWant.current) accoladeEnd.current(); } }, [walk]);
   useEffect(() => { if (!errandNote) return; const h = setTimeout(() => setErrandNote(null), 9000); return () => clearTimeout(h); }, [errandNote]);
   useEffect(() => { if (!visitNote) return; const h = setTimeout(() => setVisitNote(null), 9000); return () => clearTimeout(h); }, [visitNote]);
   // the Prince's "visit" decree: players cannot see tile distances, so every place that shows the decree names the
