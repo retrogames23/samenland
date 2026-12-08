@@ -34,22 +34,11 @@ describe("the accolade parchment", () => {
     expect(ART["accolade-f"]).toBeTruthy();
     expect(ART["accolade-f"]).not.toBe(ART["accolade"]);
   });
-  it("Game.tsx: only a fresh accolade opens the feast; a repeated call ('already') does not", () => {
+  it("Game.tsx: the parchment shows the picture for a mayor or a mayoress (the scene before it: accolade.test.ts)", () => {
     const src = readFileSync("src/components/Game.tsx", "utf8");
-    expect(src).toContain('if (data !== "knighted") { jingle("fanfare"); return; }');
-    expect(src).toContain(
-      'setAudience(null); setKnightFest({ seedId, female }); jingle("accolade");',
-    );
     expect(src).toContain(
       '<Parchment image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>',
     );
-    // 'not_yet' and errors return before any of it
-    const kneel = src.slice(
-      src.indexOf("const kneel = async"),
-      src.indexOf("const [knightFest, setKnightFest]"),
-    );
-    expect(kneel.indexOf('data === "not_yet"')).toBeLessThan(kneel.indexOf("setKnightFest("));
-    expect(kneel.indexOf("if (error || !data)")).toBeLessThan(kneel.indexOf('data === "not_yet"'));
   });
   it("the sound is a jingle of its own, built on the long fanfare with bell", () => {
     const audio = readFileSync("src/game/audio.ts", "utf8");

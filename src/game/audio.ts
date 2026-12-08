@@ -203,10 +203,11 @@ export function jingle(k: Jingle) {
     case "stage": // longer fanfare plus bell
       jingle("fanfare"); setTimeout(() => ok() && [[0, 12], [0, 16], [0, 19], [0, 24]].forEach(([, s]) => horn(0, N(s!), 1.1, 0.035)), 750); setTimeout(() => bell(0), 900);
       break;
-    case "accolade": // the sword on both shoulders (two bright steel taps), the long fanfare with its bell, then two more bell strokes
-      [0, 0.55].forEach((at) => { note(at, 2637, 0.5, 0.05, "sine"); note(at, 3951, 0.35, 0.02, "sine"); });
-      setTimeout(() => ok() && jingle("stage"), 1300);
-      setTimeout(() => ok() && bell(0), 4300); setTimeout(() => ok() && bell(0), 6300);
+    case "accolade": // the sword on both shoulders (two bright steel taps), the long fanfare with its bell, then two more bell strokes.
+      // Started at the first touch of the scene (accolade.ts): taps at touch1 / touch2, fanfare with the bowing court.
+      [0, 1.1].forEach((at) => { note(at, 2637, 0.5, 0.05, "sine"); note(at, 3951, 0.35, 0.02, "sine"); });
+      setTimeout(() => ok() && jingle("stage"), 2000);
+      setTimeout(() => ok() && bell(0), 5000); setTimeout(() => ok() && bell(0), 7000);
       break;
     case "built": // carpenters' hammer taps + bright chord
       for (let i = 0; i < 3; i++) setTimeout(() => ok() && burst(0, 0.2, 400, 0.08, "lowpass"), i * 160);
