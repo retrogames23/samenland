@@ -2,7 +2,6 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   ACCOLADE,
-  ACCOLADE_WALK_MAX,
   KNEEL_SPOT,
   PRINCE_SPOT,
   HORSE_SPOT,
@@ -148,10 +147,11 @@ describe("accolade scene: wiring (source)", () => {
       game.indexOf("const kneel = async"),
       game.indexOf("const [knightFest, setKnightFest]"),
     );
-    expect(kneel).toContain("if (accoladeWant.current) return;");
+    // one knighting call at a time, shut before the request leaves (accolade-walk.test.ts, F3)
+    expect(kneel).toContain("const r = await knightOnce(knightDoor.current, () => rpc(\"princely_knight\", { _seed: seedId }));");
     expect(kneel).toContain('if (data !== "knighted") { mount(); jingle("fanfare"); return; }');
     expect(kneel).toContain(
-      "accoladeEnd.current = () => { accoladeWant.current = null; holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };",
+      "accoladeEnd.current = () => { window.clearTimeout(accoladeGuard.current); accoladeWant.current = null; holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };",
     );
     // nothing mounts or opens the parchment before the scene's end
     const start = kneel.indexOf("setAudience(null);");
@@ -163,19 +163,17 @@ describe("accolade scene: wiring (source)", () => {
   });
   it("the mayor is never left held: a safety timer, leaving stroll mode and unmounting all release him", () => {
     expect(game).toContain(
-      "window.setTimeout(() => { if (accoladeWant.current === want) accoladeEnd.current(); }, ACCOLADE_WALK_MAX + ACCOLADE.end + 2000);",
+      "accoladeGuard.current = window.setTimeout(() => { if (accoladeWant.current === want) accoladeEnd.current(); }, ms); };",
     );
+    // armed with the click (in case the stroll loop never takes the scene up), then re-armed with the walk's real length
+    expect(game).toContain("armAccoladeGuard(want, 8000);");
+    expect(game).toContain("armGuardRef.current(aw, approachBudget(aw.walk, ACCOLADE.end));");
     expect(game).toContain("if (accoladeWant.current) accoladeEnd.current(); } }, [walk]);");
-    expect(game).toContain("useEffect(() => () => { holdMayor(false); endAccolade(); }, []);");
-    expect(ACCOLADE_WALK_MAX).toBeLessThanOrEqual(8000);
+    expect(game).toContain("useEffect(() => () => { window.clearTimeout(accoladeGuard.current); holdMayor(false); endAccolade(); }, []);");
   });
-  it("the stroll loop walks him up, starts the scene on arrival or after the time limit, and ends it after ACCOLADE.end", () => {
-    expect(game).toContain(
-      "commandMayor(me, tw, S.seeds, nw, [Math.round(kx), Math.round(ky)]); holdMayor(true);",
-    );
-    expect(game).toContain(
-      "if (Math.hypot(q.x - kx, q.y - ky) < 0.9 || real - aw.since > ACCOLADE_WALK_MAX) {",
-    );
+  it("the stroll loop walks him up, starts the scene only once he stands on the spot (accolade-walk.test.ts, F2), and ends it after ACCOLADE.end", () => {
+    expect(game).toContain("aw.walk = approachStart(me, tw, S.seeds, nw, real, [kx, ky]);");
+    expect(game).toContain('if (ap === "arrived") {');
     expect(game).toContain("} else if (real - aw.started >= ACCOLADE.end) accoladeEnd.current();");
     expect(game).toContain(
       'window.setTimeout(() => { if (accoladeWant.current === aw) jingle("accolade"); }, ACCOLADE.touch1);',

@@ -1394,6 +1394,19 @@ export function commandMayor(p: Person, t: Town, seeds: Seed[], now: number, to:
   order = { id: p.id, sid: p.seed.id, from, to: to2, at: now, v: mounted ? DRIVE_SPEED * KNIGHT_SPEED : hold ? DRIVE_SPEED : ORDER_SPEED, pts, mounted }; drive = null;
   return true;
 }
+/** Accolade scene: sends the mayor on foot to the exact spot (not only its tile) and returns how long the walk takes
+ *  (ms of realm clock). Null when no way leads there or he may not be sent: then nothing is ordered and he stays
+ *  exactly where and as he was. Unlike a tap, a route that ends short of the goal counts as no way. Local-only. */
+export function walkMayorTo(p: Person, t: Town, seeds: Seed[], now: number, spot: Tile): number | null {
+  const o0 = order, d0 = drive;
+  const g: Tile = [Math.round(spot[0]), Math.round(spot[1])];
+  if (!free(t, g[0], g[1], seeds) || floodedAt(seeds, now, g[0], g[1])) return null; // commandMayor would snap to a tile nearby
+  if (!commandMayor(p, t, seeds, now, g)) return null;
+  const o = order!;
+  if (o.to[0] !== g[0] || o.to[1] !== g[1]) { order = o0; drive = d0; return null; }
+  o.pts[o.pts.length - 1] = spot; o.to = spot;
+  return (lenOf(o.pts) / o.v) * 1000;
+}
 /** Current goal of the steered mayor, or null when idle (for the marker). */
 export function mayorGoal(now: number): Tile | null {
   if (!order) return null;

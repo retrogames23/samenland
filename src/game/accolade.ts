@@ -21,8 +21,6 @@ export const ACCOLADE = {
   rise: 7600,
   end: 9000,
 } as const;
-/** Longest wait (ms) for the mayor to walk up to the prince before the scene starts where he would have stood. */
-export const ACCOLADE_WALK_MAX = 6000;
 
 /** Tile offsets from the court site (court.ts courtSite). The prince holds court at [7.4, 6.9], facing screen-right. */
 export const PRINCE_SPOT: readonly [number, number] = [7.4, 6.9];
