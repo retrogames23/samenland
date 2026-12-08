@@ -29,10 +29,10 @@ describe("stroll mode on a phone", () => {
     expect(walk).toContain("{coarse ? t.hud.walkTap : t.hud.walkHint}</span>");
   });
 
-  it("the three buttons are unchanged: end the stroll, follow the mayor, go home", () => {
+  it("the three buttons are unchanged: end the stroll, follow the mayor, go home (a new knight's first return rides in instead: homecoming.test.ts)", () => {
     expect(walk).toContain("<WoodButton label={t.hud.walkExit} onClick={() => setWalk(false)}");
     expect(walk).toContain("{camLoose && <WoodButton label={t.hud.walkFollow}");
-    expect(walk).toContain("{mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { clearMayorOrder(); setWalk(false); }}");
+    expect(walk).toContain("{mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { if (rideHome()) return; clearMayorOrder(); setWalk(false); }}");
   });
 
   it("keys still steer him, and a tap in stroll mode still sends him there", () => {

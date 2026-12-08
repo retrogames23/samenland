@@ -155,6 +155,11 @@ function strike(pan: number, v: number) {
 function peal(pan: number, v: number) {
   for (let i = 0; i < 7; i++) setTimeout(() => ctx && enabled && strike(pan, v * (i % 2 ? 0.8 : 1)), i * 900);
 }
+/** The village rings for its new knight: two rounds of the bell (homecoming.ts). */
+export function festivePeal() {
+  if (!ctx || !enabled) return;
+  peal(0, 0.9); setTimeout(() => ctx && enabled && peal(0, 0.8), 7 * 900 + 300);
+}
 export function tap(pan = 0) {
   if (!ctx || !enabled) return;
   burst(pan, 0.18, 300, 0.12, "lowpass"); tone(pan, 0.05, 880, 860, 0.5, "sine");

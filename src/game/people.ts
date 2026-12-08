@@ -957,6 +957,10 @@ function floodedTiles(seeds: Seed[], now: number): ReadonlySet<number> {
 }
 const floodedAt = (seeds: Seed[], now: number, x: number, y: number) => floodedTiles(seeds, now).has(Math.round(y) * MAP + Math.round(x));
 /** The tile in front of a building where people step in and out (never through the walls). */
+/** Can a villager stand on this tile (not in a building, pond, rock or water)? */
+export const standable = (t: Town, x: number, y: number, seeds: Seed[]) => free(t, Math.round(x), Math.round(y), seeds);
+/** The walkable tile in front of a building tile (its door), or the tile itself when it is open ground. */
+export const frontOf = (t: Town, tl: Tile, seeds: Seed[]): Tile => doorOf(t, tl, seeds);
 function doorOf(t: Town, tl: Tile, seeds: Seed[]): Tile {
   const tx = Math.round(tl[0]), ty = Math.round(tl[1]);
   if (free(t, tx, ty, seeds)) return [tx, ty];
@@ -1194,7 +1198,22 @@ function travelled(secs: number, len: number, v: number): number {
 }
 const travelTime = (len: number, v: number) => { const r = Math.min(0.25, len / 2); return (len - 2 * r) / v + (4 * r) / v; };
 
+/**
+ * Local display hook (homecoming.ts: the villagers line the way when their mayor first rides home as a knight). It may
+ * show a villager somewhere else for a while; `plain` gives the pose without the hook. Only ever set in a browser tab,
+ * local-only like the steered mayor: no rule, no server computation and no other player sees it.
+ */
+export type PoseHook = (p: Person, t: Town, seeds: Seed[], now: number, plain: () => Pose) => Pose | null;
+let poseHook: PoseHook | null = null, inPoseHook = false;
+export const setPoseHook = (f: PoseHook | null) => { poseHook = f; };
 export function poseOf(p: Person, t: Town, seeds: Seed[], now: number): Pose {
+  if (poseHook && !inPoseHook) {
+    inPoseHook = true;
+    try { const h = poseHook(p, t, seeds, now, () => plainPose(p, t, seeds, now)); if (h) return h; } finally { inPoseHook = false; }
+  }
+  return plainPose(p, t, seeds, now);
+}
+function plainPose(p: Person, t: Town, seeds: Seed[], now: number): Pose {
   if (p.guest) return guestPose(p, t, seeds, now, { p, x: p.guest.spot[0], y: p.guest.spot[1], visible: false, walking: false, dir: [0, 1], phase: 0, act: "guest", working: false, talk: null, talkTurn: false, carry: null, dest: null });
   const hr = hourOf(now);
   const pl = planOf(p, t);
