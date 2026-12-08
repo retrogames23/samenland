@@ -29,9 +29,10 @@ describe("the accolade parchment", () => {
     expect(KNIGHT_FEST.de.horse).toContain("mehr als doppelt so schnell");
     expect(KNIGHT_FEST.en.horse).toContain("more than twice as fast");
   });
-  it("uses illustrations that exist: the accolade for a mayor, the sealed patent for a mayoress until her picture is painted", () => {
+  it("uses illustrations that exist: one for a mayor, one for a mayoress", () => {
     expect(ART["accolade"]).toBeTruthy();
-    expect(ART["charter"]).toBeTruthy();
+    expect(ART["accolade-f"]).toBeTruthy();
+    expect(ART["accolade-f"]).not.toBe(ART["accolade"]);
   });
   it("Game.tsx: only a fresh accolade opens the feast; a repeated call ('already') does not", () => {
     const src = readFileSync("src/components/Game.tsx", "utf8");
@@ -40,7 +41,7 @@ describe("the accolade parchment", () => {
       'setAudience(null); setKnightFest({ seedId, female }); jingle("accolade");',
     );
     expect(src).toContain(
-      '<Parchment image={knightFest.female ? ART["charter"] : ART["accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>',
+      '<Parchment image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>',
     );
     // 'not_yet' and errors return before any of it
     const kneel = src.slice(
