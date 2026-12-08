@@ -9,6 +9,9 @@ import { ACCOLADE, KNEEL_SPOT, startAccolade, endAccolade } from "@/game/accolad
 import { approachStart, approachStep, approachBudget, knightGate, knightOnce, type Approach } from "@/game/accolade-walk";
 import { KnightFest } from "./hud/KnightFest";
 import { noteKnightFest, owedKnightFest } from "@/lib/knight-fest-pending";
+import { homecomingOwed, ridesIn, welcomedHome, noteWelcomedHome, planHomecoming, startHomecoming, homecomingArrived, homecomingRuns, endHomecoming, seatFront, entryTile } from "@/game/homecoming";
+import { KNIGHT_HOME } from "@/game/lang/knight-home";
+import { withKnight } from "@/game/chronicle";
 import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
@@ -169,7 +172,7 @@ import { MUSIC } from "@/game/lang/music";
 import { suggestTownName } from "@/game/town-names";
 import { seasonAt } from "@/game/season";
 import { frameDue } from "@/game/frame-rate";
-import { setScene, setSound, unlock, audioRunning, animalCall, hm, tap, bell, jingle, disposeAudio } from "@/game/audio";
+import { setScene, setSound, unlock, audioRunning, animalCall, hm, tap, bell, jingle, festivePeal, disposeAudio } from "@/game/audio";
 import {
   canPlant,
   MIN_SEED_DISTANCE,
@@ -1197,7 +1200,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       ]), apply: ([q, m, rf, vv, wf, pt]) => {
         princelyRows.current = (pt.data ?? []) as PrincelyRow[]; setHeraldRows(princelyRows.current); bumpPrince((n) => n + 1);
         loadErrands(epoch, uid);
-        mapRows<{ seed_id: string }>(ids, (c) => supabase.from("knighthoods").select("seed_id").in("seed_id", c), "seed_id").then((data) => { if (packLive()) { knights.current = new Set(data.map((k) => k.seed_id)); setKnights(knights.current); } }).catch(() => { /* knights stay as shown */ });
+        mapRows<{ seed_id: string; created_at: string }>(ids, (c) => supabase.from("knighthoods").select("seed_id, created_at").in("seed_id", c), "seed_id").then((data) => { if (packLive()) { knights.current = new Set(data.map((k) => k.seed_id)); knightAt.current = new Map(data.map((k) => [k.seed_id, Date.parse(k.created_at)])); setKnights(knights.current); if (meId) setChron((c) => (c ? withKnight(c, knightAt.current.get(meId)) : c)); } }).catch(() => { /* knights stay as shown */ });
         // only this player's own visits mark a town as seen — other players' visits must not block the welcome gift
         // (repeat visits are still reported once per session: they count for the prince's "visit" decree, never a second gift)
         // repeat visits persist as last_at — keep them after reload so the "visit" decree stays met (mirrors princely_task_met)
@@ -1594,6 +1597,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               const zone = visitZone(Math.hypot(q.x - o.x, q.y - o.y), radiusOf((nw - Date.parse(o.created_at)) / 36e5), () => radiusOf(effAge(o, S.seeds, nw)));
               if (visitArrives(visitSeen.current, visitFar.current, o.id, zone)) visitFn.current(o, my); }
             for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my); }
+            // a new knight rides home for the first time: bells and a line of villagers to his seat (homecoming.ts, local display)
+            if (homecomingRuns(nw)) { const sf = homeSeat.current; if (sf && Math.hypot(q.x - sf[0], q.y - sf[1]) < 1.5) { homecomingArrived(nw); homeSeat.current = null; } }
+            else if (knights.current.has(my.id) && !accoladeWant.current) {
+              const rad = radiusOf(effAge(my, S.seeds, nw));
+              if (ridesIn(homeAway.current, Math.hypot(q.x - my.x, q.y - my.y), rad) && homecomingOwed(knightAt.current.get(my.id), welcomedHome(my.id), worldHour(nw))) homeFn.current(my, tw, me, [q.x, q.y]);
+            }
             { const near = atCourt(q.x, q.y); if (near !== courtNear.current) { courtNear.current = near; setNearCourt(near); } }
             { const ct = courtTask(my.id); const e = ct ? errandNear(worldHour(nw), nw, q.x, q.y, new Set(errandDone.current.filter((r) => r.task_id === ct.id).map((r) => r.errand))) : null; if (e !== errNear.current) { errNear.current = e; setNearErrand(e); } }
             { const gl = courtGoal.current; if (gl && (gl === "audience" ? courtNear.current : errNear.current === gl)) { courtGoal.current = null; courtArrive.current(gl); } }
@@ -2075,7 +2084,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const monRest = (step: string) => Math.max(0, monPrice(step) - monPaid(step).paid);
   const placePrice = (item: string) => isCivicChain(item) ? 0 : item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
   const fireName = (e: ChronEvent) => e.code === "fire" && e.kind ? " " + FIRE_HIT[lang][e.guarded ? "saved" : "hit"](t.kind[e.kind] ?? (t.kinds as Record<string, string>)[e.kind] ?? e.kind) : "";
-  const chronLine = (e: ChronEvent) => e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) + fireName(e) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
+  const chronLine = (e: ChronEvent) => e.code === "knight" ? KNIGHT_HOME[lang].chron(PRINCELY[lang].sir((my as { mayor_gender?: string | null } | undefined)?.mayor_gender === "w"), my?.owner || my?.name || "") : e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) + fireName(e) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
   useEffect(() => {
     if (!owner || !my || seeds.length === 0 || chronDone.current === my.id) return;
     chronDone.current = my.id;
@@ -2086,7 +2095,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!last) return;
     const gap = now - last;
     if (gap < CHRON_BANNER) return;
-    const c = chronicle(my, seeds, last, now);
+    const c = withKnight(chronicle(my, seeds, last, now), knightAt.current.get(my.id));
     setChron(c);
     if (gap >= CHRON_LETTER) {
       setChronOpen(true);
@@ -2147,6 +2156,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   courtArrive.current = (gl) => { if (!my) return; if (gl === "audience") { setAudience(audienceHost(worldHour(clock()))); jingle("fanfare"); } else void doErrand(my.id, gl); };
   const knights = useRef<Set<string>>(new Set());
+  /** When each knighted village received the accolade (DB knighthoods.created_at): chronicle entry and homecoming. */
+  const knightAt = useRef<Map<string, number>>(new Map());
   const [, bumpKnight] = useState(0);
   const kneel = async (seedId: string, female: boolean) => {
     const P = PRINCELY[lang];
@@ -2159,7 +2170,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (error || !data) { setDecree(P.fail); return; }
     if (data === "not_yet") { setDecree(P.notYet); return; }
     setDecree(P.dubbed(P.sir(female)));
-    const mount = () => { knights.current = new Set([...knights.current, seedId]); setKnights(knights.current); bumpKnight((n) => n + 1); };
+    const mount = () => { knights.current = new Set([...knights.current, seedId]); if (!knightAt.current.has(seedId)) knightAt.current.set(seedId, clock()); setKnights(knights.current); bumpKnight((n) => n + 1); };
     // 'already' (knighted in another browser) confirms the horse without a second ceremony
     if (data !== "knighted") { mount(); jingle("fanfare"); return; }
     // the accolade is a feast of its own: the audience window makes way for the scene at court (accolade.ts) — the mayor
@@ -2181,6 +2192,36 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   type AccoladeWant = { seedId: string; female: boolean; started: number; walk: Approach | null };
   const accoladeWant = useRef<AccoladeWant | null>(null);
   const accoladeGuard = useRef<number | undefined>(undefined);
+  /** Homecoming of the new knight (homecoming.ts): has he been away from the village, and where his seat is while the line stands. */
+  const homeAway = useRef({ away: false });
+  const homeSeat = useRef<[number, number] | null>(null);
+  const homeFn = useRef<(s: Seed, tw: ReturnType<typeof townOf>, me: Person, from: [number, number]) => void>(() => {});
+  homeFn.current = (s, tw, me, from) => {
+    const nw = clock();
+    noteWelcomedHome(s.id); // once — also when the village is too small for a line
+    const plan = planHomecoming(s, tw, seeds, nw, from, (p) => poseOf(p, tw, seeds, nw));
+    if (plan) { startHomecoming(plan, nw); homeSeat.current = seatFront(s, tw, seeds); }
+    festivePeal();
+    setVisitNote(KNIGHT_HOME[lang].home(s.name, PRINCELY[lang].sir((s as { mayor_gender?: string | null }).mayor_gender === "w"), s.owner || s.name));
+    void me;
+  };
+  /** "Return home" as a new knight: instead of ending the stroll he rides in from the village's edge to his seat. False: nothing owed, go home as usual. */
+  const rideHome = (): boolean => {
+    if (!my || !knights.current.has(my.id)) return false;
+    const nw = clock();
+    if (!homecomingOwed(knightAt.current.get(my.id), welcomedHome(my.id), worldHour(nw))) return false;
+    const tw = townOf(my, seeds, nw), me = tw.people.find((q) => q.role === "mayor"); if (!me) return false;
+    const q = poseOf(me, tw, seeds, nw), rad = radiusOf(effAge(my, seeds, nw));
+    const gate = entryTile(my, tw, seeds, rad, [q.x, q.y]); if (!gate) return false;
+    const seat = seatFront(my, tw, seeds);
+    setMounted(true); holdMayor(false);
+    placeMayor(me, gate[0], gate[1], [my.x - gate[0] || 0.01, my.y - gate[1]]);
+    if (!commandMayor(me, tw, seeds, nw, seat)) return false;
+    camFree.current = false; homeAway.current.away = false;
+    homeFn.current(my, tw, me, gate);
+    return true;
+  };
+  useEffect(() => () => endHomecoming(), []);
   const armAccoladeGuard = (want: AccoladeWant, ms: number) => { window.clearTimeout(accoladeGuard.current); accoladeGuard.current = window.setTimeout(() => { if (accoladeWant.current === want) accoladeEnd.current(); }, ms); };
   const armGuardRef = useRef(armAccoladeGuard); armGuardRef.current = armAccoladeGuard;
   const knightDoor = useRef(knightGate());
@@ -2472,7 +2513,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   function openChron() {
     if (!my) return;
     const now = clock();
-    setChron((c) => c ?? { ...chronicle(my, seeds, now - 7 * 864e5, now), manual: true });
+    setChron((c) => c ?? { ...withKnight(chronicle(my, seeds, now - 7 * 864e5, now), knightAt.current.get(my.id)), manual: true });
     setScribe((x) => (x === undefined ? null : x));
     setChronBanner(false); setChronOpen(true);
     localStorage.setItem(`samenland-chron-read-${my.id}`, String(now)); setChronRead(now);
@@ -3731,7 +3772,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <X className="h-4 w-4" /><span className="text-xs">{t.hud.walkExit}</span>
           </WoodButton>
           {camLoose && <WoodButton label={t.hud.walkFollow} onClick={() => { fling.current = { vx: 0, vy: 0, t: performance.now() }; camFree.current = false; }} className="pointer-events-auto h-9 gap-1.5 px-3"><Crown className="h-4 w-4" /><span className="text-xs">{t.hud.walkFollow}</span></WoodButton>}
-          {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
+          {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { if (rideHome()) return; clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
         </div>
       )}
       <LoadingScreen title="Samenland" lines={t.loading} onDone={openGuide} />
