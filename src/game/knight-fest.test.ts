@@ -37,7 +37,7 @@ describe("the accolade parchment", () => {
   it("Game.tsx: the parchment shows the picture for a mayor or a mayoress (the scene before it: accolade.test.ts)", () => {
     const src = readFileSync("src/components/Game.tsx", "utf8");
     expect(src).toContain(
-      '<KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>',
+      '<KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={closeKnightFest}>',
     );
   });
   it("the sound is a jingle of its own, built on the long fanfare with bell", () => {
@@ -45,6 +45,6 @@ describe("the accolade parchment", () => {
     expect(audio).toMatch(/export type Jingle = [^;]*"accolade"/);
     const part = audio.slice(audio.indexOf('case "accolade"'), audio.indexOf('case "built"'));
     expect(part).toContain('jingle("stage")');
-    expect((part.match(/bell\(0\)/g) ?? []).length).toBe(2);
+    expect((part.match(/bell\(0\)/g) ?? []).length).toBe(1); // one more bell after the fanfare's own (ritterschlag-maengel.test.ts)
   });
 });

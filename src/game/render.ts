@@ -107,7 +107,7 @@ import gardenerU from "@/assets/sprites/court/gardener.webp";
 import courtGroomU from "@/assets/sprites/court/groom.webp";
 import kneelMU from "@/assets/sprites/court/mayor-kneel.webp";
 import kneelFU from "@/assets/sprites/court/mayor-f-kneel.webp";
-import { accoladeFrame, PRINCE_SPOT, HORSE_SPOT, type AccoladeFrame } from "./accolade";
+import { accoladeFrame, accoladeClear, PRINCE_SPOT, HORSE_SPOT, type AccoladeFrame } from "./accolade";
 import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { drawBurntSite } from "./burnt-site";
@@ -3496,7 +3496,8 @@ let courtFrame = -1; const courtFig = new Map<number, CourtPose[]>();
 function courtFigures(t: number) {
   if (courtFrame === t) return courtFig;
   courtFrame = t; courtFig.clear();
-  for (const q of courtPoses(localHour(), clock())) { const k = Math.round(q.y) * MAP + Math.round(q.x); (courtFig.get(k) ?? courtFig.set(k, []).get(k)!).push(q); }
+  const acc = accoladeFrame(), cs = courtSite();
+  for (const q0 of courtPoses(localHour(), clock())) { const q = acc ? accoladeClear(q0, cs.x, cs.y, acc.t) : q0; const k = Math.round(q.y) * MAP + Math.round(q.x); (courtFig.get(k) ?? courtFig.set(k, []).get(k)!).push(q); }
   return courtFig;
 }
 /** Court anatomy: legs keep LEG_RATIO height from the hip; the prince wears a floor-length ermine
@@ -5032,7 +5033,7 @@ export function draw(
         if (it.sh) { const m = it.sh.m; drawSheep(c, it.x, it.y, m.flip, t + it.sh.k * 1700, m.walking, m.graze, m.sleeping); return; }
         const q = it.q!, px = it.x, py = it.y;
         // golden glow under the player's own strolling mayor so he is easy to spot anywhere
-        if (steer && q.p.role === "mayor" && q.act === "stroll" && q.p.seed.id === steer.sid) {
+        if (steer && !accNow && q.p.role === "mayor" && q.act === "stroll" && q.p.seed.id === steer.sid) { // not during the accolade: the glow would lie over the prince
           const pu = 1 + Math.sin(t / 420) * 0.1;
           c.save();
           const g = c.createRadialGradient(px, py, 0.5, px, py, 9 * pu);

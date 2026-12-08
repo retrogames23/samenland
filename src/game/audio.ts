@@ -138,12 +138,14 @@ export function hm(pan = 0) {
 }
 /** Festive bell: a few slowly decaying, slightly inharmonic strikes. */
 let lastPeal = -1;
+/** ms between the three strokes of bell(), and after the start of the long fanfare ('stage') until its bell. */
+export const BELL_BEAT = 1100, STAGE_BELL = 900;
 export function bell(pan = 0) {
   if (!ctx || !enabled) return;
   for (let k = 0; k < 3; k++) setTimeout(() => {
     if (!ctx || !enabled) return;
     tone(pan, 0.2, 392, 390, 2.4, "sine", 3000); tone(pan, 0.08, 940, 935, 1.6, "sine", 3000); tone(pan, 0.05, 1290, 1285, 1.0, "triangle", 3000);
-  }, k * 1100);
+  }, k * BELL_BEAT);
 }
 /** One bronze strike of the town bell: fundamental, hum and inharmonic partials with a long decay. */
 function strike(pan: number, v: number) {
@@ -201,13 +203,14 @@ export function jingle(k: Jingle) {
       break;
     }
     case "stage": // longer fanfare plus bell
-      jingle("fanfare"); setTimeout(() => ok() && [[0, 12], [0, 16], [0, 19], [0, 24]].forEach(([, s]) => horn(0, N(s!), 1.1, 0.035)), 750); setTimeout(() => bell(0), 900);
+      jingle("fanfare"); setTimeout(() => ok() && [[0, 12], [0, 16], [0, 19], [0, 24]].forEach(([, s]) => horn(0, N(s!), 1.1, 0.035)), 750); setTimeout(() => bell(0), STAGE_BELL);
       break;
-    case "accolade": // the sword on both shoulders (two bright steel taps), the long fanfare with its bell, then two more bell strokes.
+    case "accolade": // the sword on both shoulders (two bright steel taps), the long fanfare with its bell (three strokes), then three more
+      // strokes in the same beat: bell() strikes three times BELL_BEAT apart, so the second bell starts exactly three beats after the first.
       // Started at the first touch of the scene (accolade.ts): taps at touch1 / touch2, fanfare with the bowing court.
       [0, 1.1].forEach((at) => { note(at, 2637, 0.5, 0.05, "sine"); note(at, 3951, 0.35, 0.02, "sine"); });
       setTimeout(() => ok() && jingle("stage"), 2000);
-      setTimeout(() => ok() && bell(0), 5000); setTimeout(() => ok() && bell(0), 7000);
+      setTimeout(() => ok() && bell(0), 2000 + STAGE_BELL + 3 * BELL_BEAT);
       break;
     case "built": // carpenters' hammer taps + bright chord
       for (let i = 0; i < 3; i++) setTimeout(() => ok() && burst(0, 0.2, 400, 0.08, "lowpass"), i * 160);

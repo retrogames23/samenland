@@ -67,6 +67,24 @@ export function accoladeAt(t: number, female: boolean): AccoladeFrame | null {
   return { t, female, kneel, sword: alpha > 0.01 ? { down, far, alpha } : null, bow, horse };
 }
 
+/** Radius (tiles) around the middle between prince and kneeling mayor that strolling court folk keep clear of during the scene. */
+export const ACCOLADE_CLEAR = 1.1;
+/**
+ * Court folk do not walk through the ceremony: whoever would be inside ACCOLADE_CLEAR is shown on its rim instead, so a
+ * stroller passes around the two. The ring opens within 600 ms at the start and closes in the last 600 ms, so nobody is
+ * seen to jump. The prince and his herald (who stands beside him) stay where they are. Display only. Pure.
+ */
+export function accoladeClear<Q extends { role: string; x: number; y: number }>(q: Q, siteX: number, siteY: number, t: number): Q {
+  if (q.role === "prince" || q.role === "herald") return q;
+  const r = ACCOLADE_CLEAR * Math.min(ramp(t, 0, 600), 1 - ramp(t, ACCOLADE.end - 600, ACCOLADE.end));
+  const cx = siteX + (PRINCE_SPOT[0] + KNEEL_SPOT[0]) / 2, cy = siteY + (PRINCE_SPOT[1] + KNEEL_SPOT[1]) / 2;
+  const dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy);
+  if (!(r > 0) || d >= r) return q;
+  // dead centre: step aside towards the viewer (screen-down)
+  const ux = d > 1e-6 ? dx / d : Math.SQRT1_2, uy = d > 1e-6 ? dy / d : Math.SQRT1_2;
+  return { ...q, x: cx + ux * r, y: cy + uy * r };
+}
+
 let scene: { female: boolean; at: number } | null = null;
 /** Starts the scene now (realm clock). */
 export function startAccolade(female: boolean, now = clock()): void {

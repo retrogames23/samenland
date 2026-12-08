@@ -8,6 +8,7 @@ import { KNIGHT_FEST } from "@/game/lang/knight-fest";
 import { ACCOLADE, KNEEL_SPOT, startAccolade, endAccolade } from "@/game/accolade";
 import { approachStart, approachStep, approachBudget, knightGate, knightOnce, type Approach } from "@/game/accolade-walk";
 import { KnightFest } from "./hud/KnightFest";
+import { noteKnightFest, owedKnightFest } from "@/lib/knight-fest-pending";
 import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
@@ -1581,8 +1582,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   window.setTimeout(() => { if (accoladeWant.current === aw) jingle("accolade"); }, ACCOLADE.touch1);
                 } else if (ap === "failed") {
                   // no way to the spot, or he did not get there: he is never put there — the scene is left out, the
-                  // horse and the parchment come where he stands, with the fanfare
-                  jingle("stage"); accoladeEnd.current();
+                  // horse and the parchment come where he stands, with the fanfare (accoladeEnd)
+                  accoladeEnd.current();
                 }
               } else if (real - aw.started >= ACCOLADE.end) accoladeEnd.current();
             }
@@ -2166,8 +2167,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     // already booked; the scene only delays what is shown.
     setAudience(null);
     const want: AccoladeWant = { seedId, female, started: 0, walk: null };
-    accoladeEnd.current = () => { window.clearTimeout(accoladeGuard.current); accoladeWant.current = null; holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };
-    accoladeWant.current = want;
+    // the parchment is owed from now on, also across a reload during the walk or the scene (knight-fest-pending.ts)
+    noteKnightFest({ seedId, female });
+    // an end before the scene began (stroll left during the walk, no way to the prince) still gets its fanfare
+    accoladeEnd.current = () => { window.clearTimeout(accoladeGuard.current); if (!want.started) jingle("stage"); accoladeWant.current = null; setAccolading(false); holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };
+    accoladeWant.current = want; setAccolading(true);
     // whatever happens to the stroll loop: the horse and the parchment come, and the mayor is never left held. This first
     // limit only covers the loop never taking the scene up; once the walk is ordered the limit follows its real length.
     armAccoladeGuard(want, 8000);
@@ -2182,6 +2186,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const knightDoor = useRef(knightGate());
   const accoladeEnd = useRef<() => void>(() => {});
   const [knightFest, setKnightFest] = useState<{ seedId: string; female: boolean } | null>(null);
+  /** True from the knighting until the scene has ended: the audience button stays away meanwhile. */
+  const [accolading, setAccolading] = useState(false);
+  const closeKnightFest = () => { noteKnightFest(null); setKnightFest(null); };
+  // a reload during the walk or the scene: the parchment that was owed opens now
+  useEffect(() => { const owed = owedKnightFest(my?.user_id === userId ? my?.id : null); if (owed && !accoladeWant.current) setKnightFest((v) => v ?? owed); }, [my?.id, my?.user_id, userId]);
   const [decree, setDecree] = useState<string | null>(null);
   /** Courier: the prince's messenger rides into the own village, so decrees no longer need a trip to court (DB princely_audience has no location check). */
   const [herald, setHerald] = useState(false);
@@ -3672,7 +3681,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {walk && errandNote && (
         <div data-walk role="status" className="pointer-events-auto absolute inset-x-0 top-[30%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-3 text-center text-sm italic text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setErrandNote(null)}>{errandNote}</div>
       )}
-      {walk && nearCourt && !audience && (
+      {walk && nearCourt && !audience && !accolading && (
         <div data-walk className="absolute inset-x-0 top-[14%] z-40 flex justify-center">
           <WoodButton label={COURT[lang].ask} onClick={() => { setAudience(audienceHost(worldHour(clock()))); jingle("fanfare"); }} className="h-11 px-4"><span className="text-sm font-semibold">👑 {COURT[lang].ask}</span></WoodButton>
         </div>
@@ -3694,7 +3703,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         );
       })()}
       {knightFest && (() => { const v = seeds.find((x) => x.id === knightFest.seedId); const K = KNIGHT_FEST[lang]; return (
-        <KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>
+        <KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={closeKnightFest}>
           <p className="text-center font-display text-xl leading-snug text-ink">{K.body(v?.owner || v?.name || "", v?.name ?? "", PRINCELY[lang].sir(knightFest.female))}</p>
           <p className="mt-3 text-center text-sm text-ink/80">🐎 {K.horse}</p>
         </KnightFest>

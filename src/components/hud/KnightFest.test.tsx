@@ -107,7 +107,7 @@ describe("F1: the accolade parchment can be seen during the stroll", () => {
   });
 
   it("Game.tsx shows the accolade parchment through this frame, with the stroll state, for a mayor or a mayoress", () => {
-    expect(game).toContain('<KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>');
+    expect(game).toContain('<KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={closeKnightFest}>');
     expect(game).not.toContain('<div data-testid="knight-fest"');
   });
 });
