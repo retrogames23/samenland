@@ -1,0 +1,134 @@
+// Validation tool of the offline simulation (simulation/validierung.ts + the SimConfig set-ups) on the immutability
+// rule of world.ts seedGuard: every purchase, road and monument instalment replaces the village (copy-on-write), the
+// model of the built rules reads the current village, and the guard stays on. Short runs — regular suite.
+import { beforeAll, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { clearStructureCaches, seedGuard, type Seed } from "./world";
+import { householdsOf } from "./households";
+import { roadsFor, townRank } from "./rank";
+import { setRealm } from "./time";
+import { simulate } from "./simulation/engine";
+import { PROFILES, LOCATIONS } from "./simulation/profiles";
+import { NEIGHBOUR_DISTANCE, START, canonical, configHash, customScenario, d15Plan, deriveV2Stop, runScenario, scenarios, type Scen } from "./simulation/validierung";
+import type { SimConfig, SimResult } from "./simulation/types";
+
+const DAY = 864e5, c0 = Date.parse(START), DAYS = 150;
+const cfg: SimConfig = { profile: { ...PROFILES.regelmaessig, monumentsFrom: 0 }, charter: "farm", location: "grain", start: START, neighbourDistance: NEIGHBOUR_DISTANCE,
+  days: DAYS, track: true, built: true, monumentPlan: d15Plan() };
+/** The village as a new process would build it from the engine's own final purchase list — fresh objects throughout. */
+const fresh = (r: SimResult): Seed[] => {
+  const [x, y] = LOCATIONS["grain"]!.at;
+  const s: Seed = { id: `00000000-sim-${cfg.profile.key}-farm-grain`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(c0).toISOString(),
+    charter: { path: "farm", at: c0 + DAY }, bought: r.finalBought!.map((b) => ({ ...b })), roads: [{ target: "nb1", at: c0 + 14 * DAY }, { target: "nb2", at: c0 + 45 * DAY }], civicRoads: [{ at: c0 + 14 * DAY }, { at: c0 + 45 * DAY }] };
+  const nb = (id: string, dx: number): Seed => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(c0 - 60 * DAY).toISOString() });
+  return [s, nb("nb1", NEIGHBOUR_DISTANCE), nb("nb2", -NEIGHBOUR_DISTANCE)];
+};
+
+describe("simulation set-ups work copy-on-write (seedGuard stays on)", () => {
+  let r: SimResult;
+  beforeAll(() => { r = simulate(cfg); });
+
+  it("the guard is on before, during and after a regular run — the tool never switches it off", () => {
+    expect(seedGuard.on).toBe(true);
+    simulate({ ...cfg, days: 20 });
+    expect(seedGuard.on).toBe(true);
+    for (const f of ["engine.ts", "built.ts", "diagnose.ts", "validierung.ts", "rank-metrics.ts"])
+      expect(readFileSync(new URL(`./simulation/${f}`, import.meta.url), "utf8"), f).not.toMatch(/seedGuard\s*\.\s*on\s*=|import[^;]*\bseedGuard\b/);
+  });
+  it("monument instalments (D15 plan) are booked and every finished step stands on the village", () => {
+    const steps = r.bought.filter((b) => /^(harvest|belfry)\d$/.test(b.item));
+    expect(steps.length).toBeGreaterThanOrEqual(2);
+    expect(r.ledger.some((l) => l.source.startsWith("mon:"))).toBe(true);
+    for (const b of steps) expect(r.finalBought!.find((q) => q.item === b.item)?.at, b.item).toBe(c0 + b.day * DAY);
+  });
+  it("repeated purchases stay visible in full: every purchase of the run is on the final village, none lost, none twice", () => {
+    const items = r.finalBought!.map((b) => b.item);
+    for (const b of r.bought) expect(items, b.item).toContain(b.item);
+    expect(new Set(items).size).toBe(items.length);
+    expect(r.finalBought!.length).toBeGreaterThan(r.bought.length);            // the built model's own rows (Gemeindebau, Stiftung) are there too
+  });
+  it("roads are seen by the caches on the day they are opened", () => {
+    const ways = (day: number) => r.track!.find((t) => t.day === day)!.ways;
+    expect([ways(10), ways(20), ways(40), ways(50)]).toEqual([0, 1, 1, 2]);
+  });
+  it("the model of the built rules sees the changes: a Stiftung opens only after its Bau stands on the current village", () => {
+    const waage = r.built!.civic.find((c) => c.item === "waage1")!;
+    expect(waage.doneDay).not.toBeNull();
+    expect(r.finalBought!.some((b) => b.item === "waage1")).toBe(true);
+    const first = r.built!.stift.rows[0]!;
+    expect(first, "a Stiftung was opened").toBeTruthy();
+    expect(Date.parse(first.opened_at)).toBeGreaterThanOrEqual(c0 + waage.doneDay! * DAY);
+  });
+  it("the run reports what a fresh computation gives: households, citizens, rank and trade ways", () => {
+    setRealm("europe");
+    clearStructureCaches();
+    const seeds = fresh(r), now = c0 + DAYS * DAY, h = householdsOf(seeds[0]!, seeds, now), end = r.track!.at(-1)!;
+    expect({ homes: r.households, citizens: r.population }).toEqual({ homes: h.length, citizens: h.reduce((n, q) => n + q.size, 0) });
+    expect({ day: end.day, rank: end.rank, ways: end.ways }).toEqual({ day: DAYS, rank: townRank(seeds[0]!, seeds, now), ways: roadsFor(seeds[0]!, seeds, now) });
+  });
+  it("a second run in the same process gives the same result, byte for byte", () => expect(JSON.stringify(simulate(cfg))).toBe(JSON.stringify(r)));
+  it("the rank track ends on the last simulated day and carries the metrics for every rank", () => {
+    const odd = simulate({ ...cfg, days: 47 });
+    expect(odd.track!.at(-1)!.day).toBe(47);
+    expect(odd.rankMetrics![2]).toMatchObject({ firstReachedDay: odd.rankDays[2], endDay: 47, stillAtTargetAtEnd: true });
+    expect(odd.rankMetrics![5]!.firstReachedDay).toBeNull();
+    expect(simulate({ ...cfg, days: 47, track: false }).rankMetrics).toBeUndefined();
+  });
+});
+
+describe("V2: the login stop is derived from the reference run", () => {
+  const base: SimConfig = { profile: PROFILES.regelmaessig, charter: "farm", location: "grain", start: START, neighbourDistance: NEIGHBOUR_DISTANCE, days: 800, track: true, built: true, monumentPlan: d15Plan() };
+  const s: Scen = { id: "T-V2-dorf", test: "V2", cfg: base, v2: { targetRank: 2, afterDays: 30, referenceDays: 60 } };
+  it("stop day = the first day the reference run counts the target rank; the stopped run lasts afterDays longer", () => {
+    const d = deriveV2Stop(s);
+    expect(d.stopDay).toBe(d.reference.rankDays[2]);
+    expect(d.cfg).toMatchObject({ loginUntil: d.stopDay, days: d.stopDay + 30 });
+    expect(d.reference.config.loginUntil).toBeUndefined();
+    expect(deriveV2Stop(s)).toEqual(d);                                         // reproducible
+  });
+  it("after the stop nothing is bought or paid, and the rank at the stop is the target rank", () => {
+    const j = runScenario(s);
+    expect(j.v2).toMatchObject({ targetRank: 2, stopDay: j.loginUntil, afterDays: 30 });
+    expect(j.afterStop).toMatchObject({ rankAtStop: 2, spent: 0 });
+    expect(j.afterStop!.rankMin).toBeGreaterThanOrEqual(2);
+    expect(j.lastDay).toBe(j.loginUntil! + 30);
+    expect(j.config.monumentPlan?.instalments).toBe(true);
+  });
+  it("a target rank the reference run never reaches is an error, not a guessed day", () =>
+    expect(() => deriveV2Stop({ ...s, v2: { targetRank: 4, afterDays: 30, referenceDays: 40 } })).toThrow(/erreicht Rang 4/));
+});
+
+describe("scenario list and run identity", () => {
+  const S = scenarios();
+  it("every regular scenario stands on 40 tiles or more, founded 2026-11-30, with the D15 plan; ids are unique", () => {
+    expect(new Set(S.map((s) => s.id)).size).toBe(S.length);
+    for (const s of S.filter((q) => !q.historic)) {
+      expect(s.cfg.neighbourDistance, s.id).toBeGreaterThanOrEqual(NEIGHBOUR_DISTANCE);
+      expect(s.cfg.start, s.id).toBe(START);
+      expect(s.cfg.monumentPlan?.instalments, s.id).toBe(true);
+    }
+    for (const t of ["V2", "ANNAHME", "PROFIL"]) expect(S.filter((s) => s.test === t).length, t).toBeGreaterThan(0);
+  });
+  it("the 15-tile runs exist only as marked history: group HIST15, id prefix, historic flag", () => {
+    const near = S.filter((s) => (s.cfg.neighbourDistance ?? 15) < NEIGHBOUR_DISTANCE);
+    expect(near.length).toBeGreaterThan(0);
+    for (const s of near) expect([s.id.startsWith("HIST15-"), s.test, s.historic], s.id).toEqual([true, "HIST15", true]);
+    expect(customScenario(`J:x:${Buffer.from(JSON.stringify({ charter: "farm", location: "grain", neighbourDistance: 15 })).toString("base64")}`).historic).toBe(true);
+    expect(customScenario(`J:x:${Buffer.from(JSON.stringify({ charter: "farm", location: "grain" })).toString("base64")}`).cfg.neighbourDistance).toBe(NEIGHBOUR_DISTANCE);
+  });
+  it("V2 has no stop day written down; V3 (iv) runs long enough to reach its rank", () => {
+    for (const s of S.filter((q) => q.test === "V2")) { expect(s.v2, s.id).toBeTruthy(); expect(s.cfg.loginUntil, s.id).toBeUndefined(); }
+    expect(S.find((s) => s.id === "V3-iv-kueste-0")!.cfg).toMatchObject({ neighbours: 0, days: 1100, location: "gateway", charter: "trade" });
+  });
+  it("the configuration hash depends on the configuration only, not on key order; the result names run, hash and full parameters", () => {
+    const a = S.find((s) => s.id === "V4-grain-farm")!, b = { ...a, cfg: Object.fromEntries(Object.entries(a.cfg).reverse()) as SimConfig };
+    expect(configHash(b)).toBe(configHash(a));
+    expect(configHash({ ...a, cfg: { ...a.cfg, neighbourDistance: 41 } })).not.toBe(configHash(a));
+    expect(canonical({ b: 1, a: undefined, c: [{ z: 1, y: 2 }] })).toBe('{"b":1,"c":[{"y":2,"z":1}]}');
+    const j = runScenario({ id: "T-kurz", test: "T", cfg: { ...a.cfg, days: 20 } });
+    expect(j.runId).toBe(`T-kurz@${j.configHash.slice(0, 12)}`);
+    expect(j.config).toMatchObject({ days: 20, neighbourDistance: 40, start: START, location: "grain", charter: "farm" });
+    expect(j.setup).toMatchObject({ neighbourDistance: 40, neighbourTowns: 2, roads: 2, d15Instalments: true, regular: true });
+    expect(j.hansestadt).toMatchObject({ target: 5, firstReachedDay: null, stillAtTargetAtEnd: false, firstHeldFor30Days: null });
+  });
+});
