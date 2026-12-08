@@ -3539,7 +3539,7 @@ export function accoladeSword(princeX: number, princeY: number, kneelX: number, 
   const hx = princeX + 0.55, hy = princeY - 2.75;
   // both touches land on the shoulder turned to the prince, the second a little further in: in side view the far shoulder
   // lies behind the neck, and a blade drawn across the throat reads as a threat (measured on the kneeling sprites)
-  const S = female ? { nx: -0.42, ny: 0.69, fx: -0.26, fy: 0.7 } : { nx: -0.72, ny: 0.62, fx: -0.42, fy: 0.64 };
+  const S = female ? { nx: -0.5, ny: 0.64, fx: -0.34, fy: 0.65 } : { nx: -0.72, ny: 0.62, fx: -0.42, fy: 0.64 };
   const near: [number, number] = [kneelX + S.nx, kneelY - kneelH * S.ny], far: [number, number] = [kneelX + S.fx, kneelY - kneelH * S.fy];
   const goal: [number, number] = [near[0] + (far[0] - near[0]) * sw.far, near[1] + (far[1] - near[1]) * sw.far];
   // swing about the hilt: angle and length go from the upright blade to the blade on the shoulder
