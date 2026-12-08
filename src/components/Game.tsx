@@ -3651,7 +3651,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       })()}
       {knightFest && (() => { const v = seeds.find((x) => x.id === knightFest.seedId); const K = KNIGHT_FEST[lang]; return (
         <div data-testid="knight-fest" className="contents">
-          <Parchment image={ART["charter"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>
+          <Parchment image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={() => setKnightFest(null)}>
             <p className="text-center font-display text-xl leading-snug text-ink">{K.body(v?.owner || v?.name || "", v?.name ?? "", PRINCELY[lang].sir(knightFest.female))}</p>
             <p className="mt-3 text-center text-sm text-ink/80">🐎 {K.horse}</p>
           </Parchment>
