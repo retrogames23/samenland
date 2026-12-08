@@ -37,7 +37,10 @@ world.onGeoChange(() => { hooks.geo++; });
 
 const inputs = new Map<Realm, ReturnType<typeof B.worldInput>>();
 const run = (r: Realm) => { let i = inputs.get(r); if (!i) { i = B.worldInput(r, r.slice(0, 1) + r.slice(-1)); inputs.set(r, i); } return under(r, () => B.battery(m, i!)); };
-const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]!; };
+// Kennzahl "oberer Median": der mittlere Wert der sortierten Messwerte; bei GERADER Anzahl der größere der beiden
+// mittleren Werte (bei 30 Werten der 16.), NICHT ihr Mittel wie beim üblichen Median. So sind die veröffentlichten
+// Zahlen genommen; die Benennung in Ausgabe und Doku (docs/realm-isolation.md, 7b) folgt dem.
+const upperMedian = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]!; };
 
 function folge(name: string, order: Realm[]) {
   for (const r of new Set(order)) run(r);                                  // Aufwärmen
@@ -47,7 +50,7 @@ function folge(name: string, order: Realm[]) {
   const total = performance.now() - t0;
   // (auf einem Stand ohne inRealm zählt realmGen jeden setRealm-Aufruf, auch für dieselbe Karte)
   const wechsel = time.inRealm ? time.realmGen() - gen : order.length > 1 ? N : 0;
-  return { Folge: name, "ms je Rechnung (Median)": +median(ms).toFixed(1), "ms je Rechnung (Mittel)": +(total / N).toFixed(1), Kartenwechsel: wechsel,
+  return { Folge: name, "ms je Rechnung (oberer Median)": +upperMedian(ms).toFixed(1), "ms je Rechnung (Mittel)": +(total / N).toFixed(1), Kartenwechsel: wechsel,
     ...(time.onRealmSwitch ? { "onRealmSwitch-Läufe": hooks.realm - hb.realm } : {}), "onGeoChange-Läufe": hooks.geo - hb.geo,
     ...(SONDE ? { "Leerungen world.ts": probe.voids - pb.voids, "Ozeanmaske neu": probe.oceans - pb.oceans, "Flussfeld neu": probe.rivers - pb.rivers, "Geländekacheln neu": probe.terrain - pb.terrain } : {}) };
 }
@@ -71,7 +74,7 @@ if (!KURZ) {
   for (let k = 0; k < 10; k++) { const r: Realm = k % 2 ? "europe" : "us-east", i = inputs.get(r)!;
     under(r, () => { let a = performance.now(); world.riverDistAt(5, 5); feld.push(performance.now() - a);
       a = performance.now(); const w = m.eco.economyWorldAt(i, at); m.tax.residentTax(w[0]!, w, at); steuer.push(performance.now() - a); }); }
-  console.log(`Nach einem Kartenwechsel: Ozeanmaske und Flussfeld der ganzen Karte ${median(feld).toFixed(0)} ms; danach ein Steuerbeleg (Straßen, Ortsform, Häuser, Gelände des Dorfs) ${median(steuer).toFixed(0)} ms`);
+  console.log(`Nach einem Kartenwechsel: Ozeanmaske und Flussfeld der ganzen Karte ${upperMedian(feld).toFixed(0)} ms; danach ein Steuerbeleg (Straßen, Ortsform, Häuser, Gelände des Dorfs) ${upperMedian(steuer).toFixed(0)} ms (oberer Median aus 10)`);
   const a = performance.now(); for (let k = 0; k < 200; k++) under(k % 2 ? "europe" : "us-east", () => 0);
   console.log(`Reiner Kartenwechsel ohne Rechnung (Leeren aller Speicher): ${((performance.now() - a) / 200).toFixed(3)} ms je Wechsel`);
 }

@@ -183,7 +183,7 @@ Prüfstand: Nach dem zweiten Commit lief die gesamte Suite (372 Dateien, 3043 Te
 
 ### 7a. Server-Rendering (geklärt)
 
-Geprüft am Stand des Zweigs, belegt durch `game-ssr-realm.test.tsx` (rendert `<Game>` mit `react-dom/server`):
+Geprüft am Stand des Zweigs, belegt durch `game-ssr-realm.test.tsx`. **Das ist ein Komponententest des Server-Renderings, kein vollständiger End-to-End-SSR-Test** (Testgrenze am Ende dieses Abschnitts): Er ruft `renderToString(<Game serverTime=… />)` aus `react-dom/server` direkt auf.
 
 - `routes/index.tsx` rendert `Game` nach dem Loader `getServerTime()`.
 - Der einzige `setRealm`-Aufruf in `Game.tsx` steht in `loadRealm`, das aus einem `useEffect` gestartet wird. Effekte laufen beim Server-Rendering nicht: Der Test zählt null Aufrufe von `setRealm` und `inRealm`.
@@ -191,6 +191,8 @@ Geprüft am Stand des Zweigs, belegt durch `game-ssr-realm.test.tsx` (rendert `<
 - Nach Rechenabschnitten anderer Karten (Asia, Labor) ist das gerenderte HTML zeichengleich mit dem davor; Zeitzone, Labor-Schalter und Gelände stehen wieder im Startzustand. Zwischen Anfragen bleibt kein Kartenzustand zurück.
 
 **Grenze:** Der strenge Wächter (`realmGuard.strict`) darf in der Produktion nicht global eingeschaltet werden. Der Test zeigt, dass das Server-Rendering dann mit „Realm state read outside inRealm()" abbricht. Der Wächter ist ein Testwerkzeug. In der Produktion gilt stattdessen: Außerhalb eines Abschnitts sieht Code den Startzustand (Europa), nie die Karte einer anderen Anfrage. Das serverseitig gerenderte HTML zeigt damit für jeden Spieler die Europa-Uhr, bis der Tab seine Karte lädt – so wie vor der Korrektur in einem frisch gestarteten Prozess.
+
+**Testgrenze.** Der Test rendert die Komponente `Game` direkt, ohne den Router, ohne die Route `routes/index.tsx` mit ihrem Loader, ohne den Server-Einstieg (nitro/Cloudflare) und ohne HTTP-Anfrage. Dabei schreibt der Lauf mehrfach die Warnung „useRouter must be used inside a <RouterProvider> component!“ auf die Fehlerausgabe (im Protokoll sichtbar): Router-Hooks in `Game` laufen im Test außerhalb eines `RouterProvider`. Das Rendern bricht daran nicht ab, aber was erst über den Router entsteht, ist nicht mitgerendert. Belegt ist damit: Das Rendern von `Game` setzt keine Karte, liest die Uhr im Startzustand, und Rechenabschnitte anderer Karten hinterlassen im selben Prozess nichts. **Nicht** belegt ist: das Verhalten der ganzen Anfragekette im echten Server-Build, Hydration im Browser und das Verhalten mehrerer Isolates in der Produktion. Dass die Route `Game` nach dem Loader rendert, ist am Code gelesen, nicht durch einen Lauf geprüft.
 
 ### 7b. Performance-Messung
 
@@ -202,7 +204,9 @@ Geprüft am Stand des Zweigs, belegt durch `game-ssr-realm.test.tsx` (rendert `<
 
 Vier Stände: `main` `3f393d7c` (Kartenwechsel über `setRealm`); dritter Commit (Zähler laufen immer mit); vierter Commit ohne Sonde (so läuft der Code in der Produktion); vierter Commit mit Sonde.
 
-Median in ms je Dorfrechnung, drei Runden:
+**Kennzahl.** Die Tabelle nennt den *oberen Median*: den mittleren der sortierten Messwerte einer Folge, bei gerader Anzahl den größeren der beiden mittleren Werte (bei 30 Rechnungen den 16., bei 400 den 201., bei den 10 Einzelmessungen der Kartenfelder den 6.) – nicht deren Mittel wie beim üblichen mathematischen Median. Alle Folgen haben eine gerade Anzahl; die Werte sind deshalb gleich dem üblichen Median oder größer, nie kleiner. Die Einzelwerte sind nicht aufbewahrt, der übliche Median lässt sich aus den Protokollen nicht nachrechnen. In den Protokollen dieser Messung heißt die Spalte noch „Median“; das Skript benennt sie seit dem fünften Commit richtig, gerechnet wird unverändert. Die Zeile „Europe ×3, dann US-East“ nennt das arithmetische Mittel.
+
+Oberer Median in ms je Dorfrechnung, drei Runden:
 
 | Folge | `main` | Commit 3 (Zähler immer an) | Commit 4, Sonde aus | Commit 4, Sonde ein |
 |---|---|---|---|---|
@@ -221,7 +225,7 @@ Aufteilung der Kosten einer Dorfrechnung nach einem Kartenwechsel (Europe / US-E
 |---|---|---|
 | **Geländeneuberechnung** – Ozeanmaske und Flussfeld der ganzen Karte | 378–390 ms auf `main`, 383–390 ms auf dem Zweig | Einzelmessung im Skript; das tat `syncGeo` schon auf `main` |
 | … dazu die Ableitung des Dorfs auf neuem Gelände | rund 35–45 ms auf `main` | Rest bis 422–425 ms |
-| **Zusätzliche Kosten der korrekten Cache-Rücksetzung** | rund 45–50 ms (etwa 11–12 %); bei drei Karten rund 20–25 ms, bei Europe / Europe II rund 35–45 ms | Commit 4 ohne Sonde gegen `main`. Ursache: Speicher, die auf `main` fälschlich stehen blieben (Speichen, Wegbiegungen, Straßenverläufe, `WeakMap`s), werden jetzt neu abgeleitet. Das reine Leeren kostet 0,07–0,25 ms je Wechsel (auf `main` 0,035 ms) |
+| **Zusätzliche Kosten der korrekten Cache-Rücksetzung** | **nur für Europe / US-East abwechselnd:** rund 45–50 ms (etwa 11–12 %). Andere Folgen haben andere gemessene Differenzen: drei Karten reihum rund 20–25 ms, Europe / Europe II rund 35–45 ms, Europe ×3 dann US-East rund 20–25 ms im Mittel je Rechnung (dort folgt nur jede zweite Rechnung auf einen Wechsel) | Commit 4 ohne Sonde gegen `main`. Ursache: Speicher, die auf `main` fälschlich stehen blieben (Speichen, Wegbiegungen, Straßenverläufe, `WeakMap`s), werden jetzt neu abgeleitet. Das reine Leeren kostet 0,07–0,25 ms je Wechsel (auf `main` 0,035 ms) |
 | **Kosten der Messinstrumentierung** | nicht von der Streuung zu trennen: Commit 3 liegt 1–12 ms über Commit 4 ohne Sonde, Commit 4 mit Sonde 3–9 ms darüber; die Runden desselben Standes streuen um bis zu 11 ms | Vergleich der Spalten. Größenordnung höchstens 1–2 % |
 | Innerhalb einer Karte | kein Unterschied zwischen den vier Ständen | 3,8–4,3 ms und 2,4–2,6 ms |
 
@@ -229,7 +233,7 @@ Einordnung:
 
 - **Innerhalb einer Karte kostet die Korrektur nichts Messbares.**
 - **Ein Kartenwechsel war schon auf `main` teuer** (rund 0,42 s für die nächste Dorfrechnung), fast ganz wegen der Kartenfelder.
-- **Die Korrektur legt je Wechsel rund 50 ms drauf.** Die Aussage der früheren Fassungen hält damit auch ohne Messinstrumentierung.
+- **Die Korrektur legt in der Folge Europe / US-East rund 45–50 ms je Rechnung nach einem Wechsel drauf**; in den anderen gemessenen Folgen sind es rund 20–45 ms. Eine allgemeine Zahl „je Kartenwechsel“ gibt die Messung nicht her. Die Größenordnung der früheren Fassungen hält damit auch ohne Messinstrumentierung.
 - **Die Messinstrumentierung hat die früheren Zahlen nicht erkennbar verfälscht**; ihr Einfluss liegt innerhalb der Streuung. Im Produktionspfad läuft sie nicht mehr.
 
 Bewertung: Die Architektur ist für einen Betrieb vertretbar, in dem ein Isolate überwiegend eine Karte bedient; dort ändert sich nichts. Wechseln sich in einem Isolate zwei Karten bei jeder Anfrage ab, kostet jede abgeleitete Anfrage knapp eine halbe Sekunde Rechenzeit – das war auf `main` mit 0,42 s schon so und ist kein Ergebnis der Korrektur, aber eine reale Last. Wie oft das in der Produktion vorkommt, ist nicht gemessen. Eine Optimierung (Kartenfelder je Karte behalten) ist bewusst nicht Teil dieser Korrektur.

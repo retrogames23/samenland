@@ -1,4 +1,7 @@
-// Realm isolation and server rendering. The start page renders <Game> on the server after its loader (routes/index.tsx).
+// Realm isolation and server rendering. A COMPONENT test, not an end-to-end SSR test: it calls renderToString(<Game>)
+// directly — no router, no route loader, no server entry, no HTTP request. Router hooks in Game therefore warn
+// ("useRouter must be used inside a <RouterProvider>") on stderr; that is expected here (docs/realm-isolation.md, 7a).
+// The start page renders <Game> on the server after its loader (routes/index.tsx).
 // That render must not set a player's map (the tab does that itself, in an effect), and it must not see the map of an
 // earlier request's computation. It does read the realm clock — with the process's start state (Europe) — which is why
 // the strict guard (time.ts realmGuard) cannot simply be armed in production.
