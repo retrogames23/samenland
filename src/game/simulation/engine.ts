@@ -89,10 +89,13 @@ export function simulate(cfg: SimConfig): SimResult {
   const c0 = Date.parse(cfg.start ?? "2026-11-12T00:00:00Z");
   const [x, y] = LOCATIONS[cfg.location]!.at;
   const way = townCharacter({ x, y }).main;
-  const seed: Seed = { id: `00000000-sim-${P.key}-${cfg.charter}-${cfg.location}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim",
+  let seed: Seed = { id: `00000000-sim-${P.key}-${cfg.charter}-${cfg.location}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim",
     created_at: new Date(c0).toISOString(), charter: { path: cfg.charter, at: c0 + DAY }, bought: [], roads: [], civicRoads: [] };
   const nb = (id: string, dx: number): Seed => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(c0 - 60 * DAY).toISOString() });
-  const seeds = [seed, nb("nb1", 15), nb("nb2", -15)];
+  let seeds = [seed, nb("nb1", 15), nb("nb2", -15)];
+  // Copy-on-write, never in-place changes: seed inputs are cached by object and array identity (world.ts seedGuard),
+  // exactly like client and server, which rebuild every village and list when data changes.
+  const put = (patch: Partial<Seed>) => { seed = { ...seed, ...patch }; seeds = [seed, seeds[1]!, seeds[2]!]; };
   const all = offerFor(cfg.charter, way), volume = all.reduce((a, o) => a + o.cost, 0);
 
   let balance = START_TALER, chest = 0, rank = 1, hanse: number | null = null, invested = 0;
@@ -119,7 +122,7 @@ export function simulate(cfg: SimConfig): SimResult {
     if (balance < cost + reserve) return false;
     m?.apply();
     balance -= cost; spent += cost; daySpent += cost; invested += cost; owned.add(item);
-    seed.bought!.push({ item, at: c0 + day * DAY }); bought.push({ item, day, cost });
+    put({ bought: [...seed.bought!, { item, at: c0 + day * DAY }] }); bought.push({ item, day, cost });
     ledger.push({ day, kind: "debit", source: item, amount: cost, booked: -cost, lost: 0, balance, cap: caps[chest]! });
     return true;
   };
@@ -130,16 +133,17 @@ export function simulate(cfg: SimConfig): SimResult {
     balance -= amount; spent += amount; daySpent += amount; invested += amount;
     ledger.push({ day, kind: "debit", source, amount, booked: -amount, lost: 0, balance, cap: caps[chest]! });
   };
-  if (cfg.built) B = new Built({ seed, way, reserve: P.reserve, balance: () => balance, credit, pay, buy: (item, cost) => buy(item, cost),
-    mark: (item, at) => { seed.bought!.push({ item, at }); } }, cfg.built === true ? {} : cfg.built);
+  // the model always reads the village as it is now: `seed` is replaced, never changed, with every purchase (put)
+  if (cfg.built) B = new Built({ get seed() { return seed; }, way, reserve: P.reserve, balance: () => balance, credit, pay, buy: (item, cost) => buy(item, cost),
+    mark: (item, at) => { put({ bought: [...seed.bought!, { item, at }] }); } }, cfg.built === true ? {} : cfg.built);
   const rep: Record<string, number> = {}, repAt: Record<string, number> = {}; let lastTax = 0;
   let saturation: number | null = null, unlockedDone: number | null = null, pop = 0, hh = 0;
 
   for (day = 1; day <= days; day++) {
     const now = c0 + day * DAY;
     dayIncome = dayTax = dayBooked = dayLost = daySpent = dayRaid = 0;
-    if (day === 14) { seed.roads!.push({ target: "nb1", at: now }); seed.civicRoads!.push({ at: now }); }
-    if (day === 45) { seed.roads!.push({ target: "nb2", at: now }); seed.civicRoads!.push({ at: now }); }
+    if (day === 14) put({ roads: [...seed.roads!, { target: "nb1", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
+    if (day === 45) put({ roads: [...seed.roads!, { target: "nb2", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
     if (hanse === null && (day % every === 0 || day === 1)) {
       const r = townRank(seed, [...seeds], now);
       for (let k = rank + 1; k <= r; k++) rankDays[k] = day;
@@ -203,7 +207,7 @@ export function simulate(cfg: SimConfig): SimResult {
     strategyDoneDay: bought.at(-1)?.day ?? null, unlockedDoneDay: unlockedDone, saturationDay: saturation, idleDays: saturation === null ? 0 : days - saturation,
     volume, overflowDays: daily.filter((r) => r.lost > 0).length, population: pop, households: hh, housing,
     firstOverflowDay: firstOverflow, regularOverflowDay: regular, gross, booked, lost, spent, finalBalance: balance,
-    taxShare: +((bySource["tax"] ?? 0) / gross).toFixed(3), lostShare: +(lost / gross).toFixed(3), bySource, bought,
+    taxShare: +((bySource["tax"] ?? 0) / gross).toFixed(3), lostShare: +(lost / gross).toFixed(3), bySource, bought, finalBought: seed.bought!.map((b) => ({ item: b.item, at: b.at })),
     remaining: all.filter((o) => !owned.has(o.item)).map((o) => o.item),
     phases: [phase("bis Hansestadt", 1, h), phase("Hansestadt bis Sättigung", h + 1, Math.max(h, s)), phase("nach Sättigung", Math.max(h, s) + 1, days)],
     daily, ledger, ...(B ? { built: B.result() } : {}) };

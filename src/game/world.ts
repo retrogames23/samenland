@@ -1353,14 +1353,66 @@ function coverBack(out: Map<number, Site>, x: number, y: number, at: number, unt
  * Where each bought building stands: a pure function of the seed and its purchases. The fishery
  * looks for the shore, the healer for the forest edge, the school for the village core, the granary for the fields.
  */
-let siteQuick = new WeakMap<object, { id: string; x: number; y: number; mv: unknown; cv: unknown; m: Map<number, Site> }>();
+/**
+ * Seed inputs are immutable (src/game/AGENTS.md): every identity-keyed memo here (siteQuick, seedsKey, soloSeeds, the
+ * pick and age memos, …) assumes that a changed village arrives as a NEW Seed object with new lists in a new array —
+ * as the client (Game.tsx) and the server (economy-world.ts) build them. Outside production builds (tests, simulation,
+ * dev server) everything such a memo has seen is frozen, so a writer that changes a seed, one of its lists or a row in
+ * place throws at the write instead of being answered from a stale cache later. Production builds skip the freeze: it
+ * is a tripwire for development, never a behaviour of the game. `seedGuard.on = false` is for the few tests that
+ * mutate on purpose to prove what a cache does without the tripwire.
+ */
+export const seedGuard = { on: !import.meta.env?.PROD };
+/** Freezes a seed, its lists and their rows (one level of nested objects such as `charter` too). */
+export function lockSeed(s: Seed): Seed {
+  if (!seedGuard.on || Object.isFrozen(s)) return s;
+  for (const v of Object.values(s)) if (v && typeof v === "object") {
+    if (Array.isArray(v)) for (const r of v) if (r && typeof r === "object") Object.freeze(r);
+    Object.freeze(v);
+  }
+  return Object.freeze(s);
+}
+export function lockSeeds(seeds: Seed[]): void {
+  if (!seedGuard.on || Object.isFrozen(seeds)) return;
+  for (const s of seeds) lockSeed(s);
+  Object.freeze(seeds);
+}
+/**
+ * Fast path of specialSites, keyed by the bought array and verified row by row against a flat copy of everything the
+ * sites are built from (bought: item, at, x, y; moves: item, at, x, y; civic: chain, at, x, y — the fields of the cache
+ * key below). A list grown, cut or edited in place is therefore never answered with old sites: appending in place is
+ * what once froze the bought buildings of the simulation (PR 15) — its towns then had 7–11 % too many homes.
+ * The comparison costs about 0.1 µs for a town with 27 purchases, beside some 19 µs for the structureAt call around it.
+ */
+type SiteQuick = { id: string; x: number; y: number; rows: unknown[]; m: Map<number, Site> };
+let siteQuick = new WeakMap<object, SiteQuick>();
+const siteRows = (s: Seed): unknown[] => {
+  const r: unknown[] = [];
+  for (const b of s.bought ?? NO_BOUGHT) r.push(b.item, b.at, b.x, b.y);
+  r.push(null);
+  for (const m of s.moves ?? []) r.push(m.item, m.at, m.x, m.y);
+  r.push(null);
+  for (const c of s.civic ?? []) r.push(c.chain, c.at, c.x, c.y);
+  return r;
+};
+function sameRows(r: unknown[], s: Seed): boolean {
+  const B = s.bought ?? NO_BOUGHT, M = s.moves, C = s.civic;
+  if (r.length !== 4 * (B.length + (M?.length ?? 0) + (C?.length ?? 0)) + 2) return false;
+  let i = 0;
+  for (const b of B) if (r[i++] !== b.item || r[i++] !== b.at || r[i++] !== b.x || r[i++] !== b.y) return false;
+  i++;
+  if (M) for (const m of M) if (r[i++] !== m.item || r[i++] !== m.at || r[i++] !== m.x || r[i++] !== m.y) return false;
+  i++;
+  if (C) for (const c of C) if (r[i++] !== c.chain || r[i++] !== c.at || r[i++] !== c.x || r[i++] !== c.y) return false;
+  return true;
+}
 const NO_BOUGHT: NonNullable<Seed["bought"]> = [];
 export function specialSites(s: Seed): Map<number, Site> {
   const quick = s.bought ? siteQuick.get(s.bought) : undefined;
-  if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && quick.mv === s.moves && quick.cv === s.civic) return quick.m;
+  if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && sameRows(quick.rows, s)) return quick.m;
   const items = (s.bought ?? []).filter((b) => SPECIAL_KIND[b.item]);
   const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}|${(s.civic ?? []).map((c) => `${c.chain}${c.at}@${c.x},${c.y}`).join(",")}`;
-  const hit = siteCache.get(key); if (hit) { if (s.bought) siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, mv: s.moves, cv: s.civic, m: hit }); return hit; }
+  const hit = siteCache.get(key); if (hit) { if (s.bought) { lockSeed(s); siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, rows: siteRows(s), m: hit }); } return hit; }
   const out = new Map<number, Site>();
   // relocations (Umsetzen): original sites are placed exactly as before (no auto spot ever shifts), moves overlay them afterwards
   const ms = (s.moves ?? []).filter((m) => SPECIAL_KIND[m.item] && items.some((b) => b.item === m.item)).sort((a, c) => a.at - c.at);
@@ -1415,7 +1467,7 @@ export function specialSites(s: Seed): Map<number, Site> {
   for (const c of s.civic ?? []) { const k = c.y * MAP + c.x; if (!out.has(k)) out.set(k, { kind: CIVIC_SITE_KIND[c.chain], at: c.at }); }
   if (siteCache.size > 200) siteCache.clear();
   siteCache.set(key, out);
-  if (s.bought) siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, mv: s.moves, cv: s.civic, m: out });
+  if (s.bought) { lockSeed(s); siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, rows: siteRows(s), m: out }); }
   return out;
 }
 /** Spot for a Steingrube bought without a position (migration 0143, lab only): the nearest buildable tile just outside
@@ -1436,7 +1488,7 @@ function oldQuarrySpot(s: Seed, at: number, taken: Map<number, Site>): number {
 }
 /** Cache key that changes whenever seed positions, ages or purchases change. */
 let skMemo = new WeakMap<Seed[], string>();
-export const seedsKey = (seeds: Seed[]) => { let k = skMemo.get(seeds); if (k === undefined) { k = seedsKeyRaw(seeds); skMemo.set(seeds, k); } return k; };
+export const seedsKey = (seeds: Seed[]) => { let k = skMemo.get(seeds); if (k === undefined) { lockSeeds(seeds); k = seedsKeyRaw(seeds); skMemo.set(seeds, k); } return k; };
 const tup = (xs: string[] | undefined) => (xs ?? []).slice().sort().join("/");
 /** Full content fingerprint of every seed input that drives growth, buildings, households and citizens (sorted tuples, order-independent). */
 const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.created_at, s.user_id ?? "",

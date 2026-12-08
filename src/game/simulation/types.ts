@@ -76,6 +76,9 @@ export type SimResult = {
   taxShare: number; lostShare: number;
   bySource: Record<string, number>;
   bought: { item: string; day: number; cost: number }[];
+  /** The village's purchase rows as the rule functions saw them at the end — the purchases above plus the rows the model
+   *  of the built rules marks (Gemeindebau stages, Stiftungen). For checking a run against a fresh computation. */
+  finalBought?: { item: string; at: number }[];
   remaining: string[];
   /** Averages per phase: before Hansestadt, Hansestadt → saturation, after saturation. */
   phases: { name: string; from: number; to: number; incomePerDay: number; spentPerDay: number; lostShare: number; balanceEnd: number }[];
