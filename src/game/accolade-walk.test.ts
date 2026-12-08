@@ -280,12 +280,14 @@ describe("F2 / F3: wiring (source)", () => {
     expect(loop.match(/placeMayor\(/g)!.length).toBe(1);
     expect(loop.match(/startAccolade\(/g)!.length).toBe(1);
     expect(loop.indexOf("startAccolade(")).toBeLessThan(loop.indexOf('} else if (ap === "failed") {'));
-    expect(loop).toContain('jingle("stage"); accoladeEnd.current();');
+    // the end before the scene began plays the fanfare itself (accoladeEnd), so the 'failed' branch only ends
+    expect(loop.slice(loop.indexOf('} else if (ap === "failed") {'))).toContain("accoladeEnd.current();");
+    expect(game).toContain('if (!want.started) jingle("stage");');
     expect(game).not.toContain("ACCOLADE_WALK_MAX");
     expect(readFileSync("src/game/accolade.ts", "utf8")).not.toContain("ACCOLADE_WALK_MAX");
   });
   it("the safety limit follows the walk and is cleared when the show ends", () => {
     expect(loop).toContain("armGuardRef.current(aw, approachBudget(aw.walk, ACCOLADE.end));");
-    expect(game).toContain("accoladeEnd.current = () => { window.clearTimeout(accoladeGuard.current); accoladeWant.current = null; holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };");
+    expect(game).toContain("accoladeEnd.current = () => { window.clearTimeout(accoladeGuard.current); if (!want.started) jingle(\"stage\"); accoladeWant.current = null; setAccolading(false); holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };");
   });
 });

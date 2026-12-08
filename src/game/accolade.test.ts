@@ -151,13 +151,13 @@ describe("accolade scene: wiring (source)", () => {
     expect(kneel).toContain("const r = await knightOnce(knightDoor.current, () => rpc(\"princely_knight\", { _seed: seedId }));");
     expect(kneel).toContain('if (data !== "knighted") { mount(); jingle("fanfare"); return; }');
     expect(kneel).toContain(
-      "accoladeEnd.current = () => { window.clearTimeout(accoladeGuard.current); accoladeWant.current = null; holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };",
+      "accoladeEnd.current = () => { window.clearTimeout(accoladeGuard.current); if (!want.started) jingle(\"stage\"); accoladeWant.current = null; setAccolading(false); holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };",
     );
     // nothing mounts or opens the parchment before the scene's end
     const start = kneel.indexOf("setAudience(null);");
     expect(start).toBeGreaterThan(0);
     expect(
-      kneel.slice(start).replace(/accoladeEnd\.current = \(\) => \{[^\n]*\};\n/, ""),
+      kneel.slice(start).replace(/accoladeEnd\.current = \(\) => \{[^\n]*\};\n/, "").replace("noteKnightFest({ seedId, female });", ""),
     ).not.toMatch(/mount\(\);|setKnightFest\(/);
     expect(kneel.indexOf('data === "not_yet"')).toBeLessThan(start);
   });
