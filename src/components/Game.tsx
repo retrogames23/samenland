@@ -115,7 +115,8 @@ import { MAYOR } from "@/game/lang/mayor";
 import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address";
 import { COURT } from "@/game/lang/court";
 import { setWayside, lastWayside } from "@/game/render";
-import { waysideNear, freeLand, readWayMem, markMet, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
+import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
+import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
 import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
 import { setCourtLabel, setSupportOwned, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
@@ -2282,6 +2283,22 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [way, setWay] = useState<Wayside | null>(null);
   const [wayNode, setWayNode] = useState<string | null>(null);
   const wayRef = useRef<Wayside | null>(null);
+  /** "Something stirs by the wayside": shown once for each encounter that comes into sight during the stroll. */
+  const [wayHint, setWayHint] = useState(false);
+  const wayHinted = useRef<string | null>(null);
+  useEffect(() => {
+    const id = wayHintDue(wayHinted.current, walk ? way : null, !!wayNode);
+    if (id) { wayHinted.current = id; setWayHint(true); const h = setTimeout(() => setWayHint(false), WAY_HINT_MS); return () => clearTimeout(h); }
+    if (!walk || !way || wayNode) setWayHint(false);
+    return undefined;
+  }, [walk, way, wayNode]);
+  /** Tapped the hint: the mayor walks over to the encounter (it may be off the screen). */
+  const wayGo = () => {
+    const w = wayRef.current, my = seeds.find((x) => x.id === mine); setWayHint(false);
+    if (!w || !my) return;
+    const nw = clock(), tw = townOf(my, seeds, nw), mp = tw.people.find((q) => q.role === "mayor");
+    if (mp && commandMayor(mp, tw, seeds, nw, [w.x + 1, w.y])) camFree.current = false;
+  };
   useEffect(() => {
     if (!walk) { wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); return; }
     const tick = () => {
@@ -3698,6 +3715,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
 
     <div data-strolling={walk || undefined} className={`relative h-[100dvh] w-full overflow-hidden bg-background ${ui2 ? "ui2-on " : ""}${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
+      {walk && wayHint && way && !wayNode && (
+        <button type="button" data-walk data-testid="way-hint" onClick={wayGo} className="pointer-events-auto absolute inset-x-0 top-[6%] z-40 mx-auto flex w-fit max-w-[88vw] items-center gap-3 rounded-md border-2 border-wood bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
+          <span aria-hidden>💬</span><span>{WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
+        </button>
+      )}
       {visitNote && (
         <div data-walk role="status" className="pointer-events-auto absolute inset-x-0 top-[22%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-4 text-center font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setVisitNote(null)}>
           <div className="text-2xl" aria-hidden>🪙</div>
