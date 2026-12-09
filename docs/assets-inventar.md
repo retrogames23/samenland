@@ -76,12 +76,15 @@ Geprüft am Repository (`main` `18b135dc`): Dateien und Maße, `building-sprites
 | F3 | Wirtschaftshof (Spital 3) | `spital3.webp` 480×277 | `night/spital3.webp` (Inhalt wie Stufe 2, der Hof ist unbeleuchtet) | `civicPaintings.spital3`, 26 / 4 | dieselbe Kachel, Stufe 3 |
 | F4 | Waagehaus (Waage 1) | `waage1.webp` 480×361 | `night/waage1.webp` | `civicPaintings.waage1`, Breite 24, Basis 4 | Kartenart `waage1` auf der gewählten Kachel der Waage-Kette |
 | F5 | Tretradkran (Waage 2) | `waage2.webp` 480×361 | `night/waage2.webp` (Inhalt wie Stufe 1, der Kran ist unbeleuchtet) | `civicPaintings.waage2`, 24 / 4 | dieselbe Kachel, Stufe 2 |
-| F6 | Steingrube | `quarry.webp` 480×397 | keine, bewusst unbeleuchtet | `quarry`, Breite 24, Basis 4 | Kartenart `quarry`, vom Spieler platziertes Gebäude |
+| F6 | Steingrube | `quarry.webp` 480×397 | keine, bewusst unbeleuchtet | `quarry`, Breite 24, Basis 4 | Kartenart `quarry`; der Spieler wählt den Platz in der Bauvorschau. Käufe aus der Zeit vor der Platzwahl ohne gespeicherte Position setzt `world.ts` selbst an den Dorfrand (`oldQuarrySpot`) |
 
-Alle Dateien liegen unter `src/assets/sprites/cohesive/` bzw. `…/night/`.
+Alle Dateien liegen unter `src/assets/sprites/cohesive/` bzw. `…/night/`. `night-masks.lock.json` führt mit diesen fünf
+Masken jetzt 121 Einträge (107 abgenommen, 14 bewusst unbeleuchtet); die Zahlen 116 und 102 in der Einleitung sind
+der Stand vom 30.11.2026.
 
 **Platzierung und Baustelle (Code):** Jede Kette (Spital, Waage) steht auf einer gespeicherten 1×1-Kachel, die der
-Spieler beim Öffnen der ersten Stufe wählt (`src/game/civic-site.ts`, `docs/g0-platzierung.md`). `structureAt` zeigt
+Spieler beim Öffnen der ersten Stufe wählt; eine Kette, die vor Einführung der Platzwahl geöffnet wurde, wählt sie
+nachträglich (`src/game/civic-site.ts`, `docs/g0-platzierung.md`). `structureAt` zeigt
 die Stufe, die steht oder entsteht (`world.ts` `civicView`). Eigene Baustellenbilder gibt es nicht: Das fertige Bild
 wird von unten freigelegt, eine spätere Stufe über der stehenden (`render.ts`).
 
@@ -124,7 +127,7 @@ Repository liegt kein Bild für Spital oder Waage, und `building-sprites.ts` hat
 falsche Zuordnung und wurde nicht vorgenommen. Zusätzlich fehlt die Platzierung (Entscheidung G0: Spieler wählt eine
 1×1-Kachel) – das ist ein eigenes technisches Paket.
 
-## Asset-Spezifikation für F1–F6 (nach den Konventionen der vorhandenen Bilder)
+## Asset-Spezifikation für F1–F6 (nach den Konventionen der vorhandenen Bilder) – überholt
 
 > **Überholt (09.12.2026).** Ab hier steht der Planungsstand vom 30.11.2026 – Spezifikation, Bildauftrag und
 > Folgepaket. Alle sechs Bilder sind seither gemalt und eingebunden; die tatsächlichen Maße und Einträge stehen im
@@ -153,7 +156,10 @@ Gemeinsam für alle sechs:
 Je Objekt zusätzlich ein **Baustellenzustand** (Gerüst am Bau bzw. am Anbau); das vorhandene Gerüst-Requisit ist auf
 Eignung zu prüfen. Jede Grafik braucht Stephans optische Freigabe im Spiel (Tag, Nacht, Baustelle, mehrere Zoomstufen).
 
-## Stand der Umsetzung (30.11.2026) und Auftrag zur Bilderzeugung
+## Stand der Umsetzung (30.11.2026) und Auftrag zur Bilderzeugung – überholt
+
+> **Überholt (09.12.2026).** Die sechs Bilder sind seither erzeugt und eingebunden; siehe „Gemeindebauten und
+> Steingrube: Stand 09.12.2026“. Der Text unten ist der Planungsstand vom 30.11.2026.
 
 **Die sechs Bilder sind nicht erzeugt.** Grund, exakt: Die Gebäudebilder des Spiels sind gemalte Rastergrafiken aus
 einem Bildgenerator mit Nachbearbeitung. In Claudes Arbeitsumgebung gibt es kein Werkzeug zur Bilderzeugung; mit Code
