@@ -67,6 +67,7 @@ import { careMissing } from "@/game/world";
 import { Parchment, WaxSeal, buzz, Dock, type DockValue } from "@/components/hud/Parchment";
 import { ChestBook } from "@/components/hud/ChestBook";
 import { chestBook, CAP_ALL_SINCE } from "@/game/economy";
+import { bookLabel } from "@/game/chest-book-names";
 import { worldDayStart } from "@/game/time";
 import { CHEST_BOOK } from "@/game/lang/chest-book";
 import { EncounterDialog, RoadDialog, PactDialog, CharterDialog } from "@/components/dialogs/DecisionDialogs";
@@ -4271,7 +4272,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         />
       )}
       {ui2 && area === "dorf" && my && at && !larderOpen && (/* the larder takes the window's place while it is open, it does not lie on top of it */
-        <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+        !bookOpen && /* nor does the chest book */ <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           <div data-testid="sheet-catcher-dorf" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setArea(null)} />
           <DorfPanel swipe={sheetSwipe(() => setArea(null))}
             lang={lang} name={my.name} stages={t.stages} rank={myRank} rankHint={rankHint}
@@ -4388,10 +4389,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         );
       })()}
       {bookOpen && my && (
-        <Dock value={dock({ width: 900 })}><Parchment title={CHEST_BOOK[lang].title} later={t.close} onLater={() => setBookOpen(false)}>
+        <Dock value={dock({ width: 640 })}><Parchment title={CHEST_BOOK[lang].title} later={t.close} onLater={() => setBookOpen(false)}>
           {chestLedger ? <ChestBook text={CHEST_BOOK[lang]} lines={chestLedger.lines} start={chestLedger.start} recount={chestLedger.balance} chest={Math.max(0, cash)} now={clock()} since={CAP_ALL_SINCE}
             dayOf={worldDayStart} date={(d) => gameDate(d, LOCALE[lang], "short")} fmt={(n) => n.toLocaleString(LOCALE[lang])}
-            name={(kind, item) => { if (kind === "giftIn" || kind === "giftOut") return seeds.find((s) => s.id === item)?.name ?? ""; try { const n = itemName(item); return n === item ? "" : n; } catch { return ""; } }} />
+            label={(l) => bookLabel(lang, l, { village: (id) => seeds.find((s) => s.id === id)?.name, title: titleName })} />
             : <p className="text-sm text-muted-foreground">{CHEST_BOOK[lang].wait}</p>}
         </Parchment></Dock>
       )}
