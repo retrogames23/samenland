@@ -1,5 +1,8 @@
 # Entscheidungsvorlage Wirtschaftsumbau – offene Punkte (30.11.2026)
 
+> **Überholt seit 09.12.2026.** Gültig ist `entscheidungsvorlage_2026-12-09.md`. Die Zahlen unten stammen vom Stand vor der öffentlichen
+> Wirtschaft (PR #94) und enthalten den Simulationsfehler aus PR #15; sie bleiben nur zur Nachvollziehbarkeit stehen.
+
 Grundlage: `main` `8400d31` (mit D15), Validierung V1–V4 (`v1-v4-bericht_2026-11-28.md` samt Nachtrag), 31 mit D15
 wiederholte Kernläufe (`v1-v4-d15-laeufe_2026-11-30.csv`), `docs/geldschwemme-d15.md`. Nur Offline-Simulation;
 nichts davon ist im Spiel gesichtet.

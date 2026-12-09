@@ -1,0 +1,80 @@
+# Entscheidungsvorlage Wirtschaftsumbau – offene Punkte (Neufassung 09.12.2026)
+
+Ersetzt `entscheidungsvorlage_2026-11-30.md`. Grundlage: `main` `8803fc64`, `v1-v4-bericht_2026-12-09.md`, 111 Läufe
+in `v1-v4-laeufe_2026-12-09.csv`. Nur Offline-Simulation; nichts davon ist im Spiel gesichtet.
+
+## 1. V3 (iv): Küstendorf ohne Landnachbarn
+
+- **Befund:** Erreicht die Hansestadt an Tag 810 (`V3-iv-kueste-0`). Der faire Vergleich im Binnenland mit zwei
+  Straßen braucht 490–510 Tage. Ursache ist das Wachstumstempo: Ohne Nachbarn gibt es keinen Handel; Seewege zählen
+  für den Rang, beschleunigen aber nicht.
+- **Auswirkung im Spiel:** Wer an der Küste ohne Nachbarn in Straßenreichweite gründet, braucht rund 2,2 statt
+  1,3–1,4 Jahre bis zur Hansestadt und 500 statt 280–290 Tage bis zur Handelsstadt. Mit dem ersten Nachbarn entfällt
+  der Nachteil (`V3-v-kueste-1`: Tag 460).
+- **Verändert seit 30.11.:** Alle Zahlen sind kleiner, der relative Abstand ist etwas größer (59–65 % statt 53–61 %).
+- **Empfehlung:** So belassen. Verzögerung, keine Blockade; passt zu D13 und endet mit dem ersten Nachbarn.
+- **Entscheidung:** „V3 (iv) akzeptiert“ oder „Seewege sollen Handel beitragen“ (eigenes Paket mit eigener Simulation).
+
+## 2. V4: Grenzwert
+
+- **Befund:** Alle 24 Kernkombinationen erreichen die Hansestadt an Tag 390–470 und halten sie. Verhältnis 1,21, mit
+  Rasterfehler 1,26. Satzung bis zu 60 Tage, Standort höchstens 30.
+- **Auswirkung im Spiel:** Kein Standort und keine Satzung ist abgehängt; die Satzung kostet höchstens rund zwei Monate.
+- **Empfehlung:** Grenzwert **1,35** und „alle Kernkombinationen erreichen und halten die Hansestadt“. Stressfälle
+  bleiben ohne Wertung.
+- **Entscheidung:** Grenzwert bestätigen oder anderen Wert nennen. Damit ist V4 bestanden.
+
+## 3. Abgeschnittene Standorte (`grain-trap`)
+
+- **Befund:** `grain-trap` erreicht die Hansestadt mit drei von vier Satzungen (zwei Handelswege); nur die
+  Bauernsatzung bleibt bei einem Weg. `grain-trap2` bleibt mit allen Satzungen bei einem Weg.
+- **Verändert seit 30.11.:** Günstiger als berichtet (vorher 0 von 8).
+- **Empfehlung:** Unverändert nach D13 als regelgerecht führen. Die Frage betrifft jetzt weniger Fälle.
+- **Entscheidung:** keine nötig, außer D13 soll neu bewertet werden.
+
+## 4. Küstenform
+
+- **Befund:** Neue Küstenform seit 30.11.2026 für Neugründungen. `gateway` hat rund 83 % des Baulands eines
+  Binnenkreises und ist trotzdem der schnellste Standort (Tag 390–450); Grenze ist die Versorgung.
+- **Empfehlung:** Unverändert in Kraft lassen.
+- **Entscheidung:** „Küstenform bleibt“ oder „Dehnung für Gründungen ab neuem Stichtag nachstimmen“ (eigenes Paket).
+
+## 5. Gegenwert der Stiftungen
+
+- **Befund:** Wer immer stiftet, zahlt in 600 Tagen 1.129.104 Mark in Stiftungen und nimmt 119.744 Mark weniger
+  Steuer ein als ohne Stiftungen (−5,5 %); die Hansestadt kommt 10 Tage später. Zugleich sind Stiftungen die einzige
+  große Senke: mit ihnen verfallen 9,9 % der Einnahmen, ohne sie 65,6 %.
+- **Verändert seit 30.11.:** Ungünstiger. Die alte Vorlage nannte rund 650 Mark Mehreinnahme; sie stammte aus einer
+  Messung ohne D15-Monumente. Der Anteil an den Ausgaben ist 53–55 %, nicht 82–90 %.
+- **Auswirkung im Spiel:** Rechnerisch lohnt sich eine Stiftung nie und bremst sogar leicht. Stiften Spieler nicht,
+  bleibt die Geldschwemme. Der Grundsatz „jede Ausgabe braucht einen spielmechanischen Gegenwert“ (AGENTS.md) ist
+  damit berührt: Die Stiftungszeit wirkt (Krankheit, Kontorpreis je ×0,85), aber weit unter ihrem Preis.
+- **Empfehlung:** Nicht mehr (C) „unverändert“. Zwischen (A) und (B) entscheiden; (B) braucht eine eigene Simulation,
+  weil jede echte Rendite die Senke wieder schwächt.
+- **Entscheidung:** (A) Ehrensache mit sichtbarer Anerkennung, ohne Renditeversprechen, oder (B) spürbare Wirkung als
+  neue Regel.
+
+## 6. Verlassene Dörfer steigen weiter auf
+
+- **Befund (neu):** Nach dem letzten Login wächst ein Dorf mit stehenden Handelswegen weiter und steigt im Rang:
+  Dorf → Kleinstadt, Kleinstadt → Handelsstadt innerhalb von 180 Tagen. Kein Rangverlust, kein Geldabfluss außer
+  Überfällen.
+- **Auswirkung im Spiel:** Rang ist kein Beleg für Aktivität. Das ist die Folge der Regel „Wachstum ist eine reine
+  Funktion von Lage und Alter“ und so gewollt; die Inaktivitätsregel (Warnung nach 90 Tagen) greift unabhängig davon.
+- **Empfehlung:** Zur Kenntnis nehmen, keine Änderung.
+
+## 7. Abhängigkeiten für P6 – Sachstand überholt
+
+Die Tabelle vom 30.11. gilt nicht mehr. Laut Repository (AGENTS.md) wurden die Migrationen 0180 (Platzierung der
+Gemeindebauten) und 0182 (öffentlicher Start der neuen Wirtschaft, Stichtag 04.12.2026) am 02.12.2026 in Produktion
+ausgeführt; Nachprüfung und Veröffentlichung sind dort nicht dokumentiert. **Nicht geprüft:** der tatsächliche
+Produktionsstand, die Tagesbilder, die Sichtprüfung der Stiftungskarte. Ein neuer Sachstand gehört in ein eigenes
+Dokument, nicht in diese Simulationsvorlage.
+
+## 8. D10b: Windmühlenreihe, Hammerwerk, Ausbaustufen
+
+- **Befund:** Weiterhin offen; im Code keine Rechenwirkung. Die frühere Aussage „ein Bürgerwerk verschiebt kein
+  Ergebnis um mehr als einen Prozentpunkt“ ist mit dem Validierungswerkzeug nicht nachgerechnet.
+- **Empfehlung:** Unverändert: D10b schließen mit „keine Rechenwirkung“ – als Designentscheidung, nicht als
+  Simulationsergebnis.
+- **Entscheidung:** „D10b geschlossen: keine Wirkung“ oder „je ein Bürgerwerk“ (dann vorher simulieren).
