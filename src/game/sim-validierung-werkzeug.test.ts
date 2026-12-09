@@ -7,6 +7,7 @@ import { clearStructureCaches, seedGuard, type Seed } from "./world";
 import { householdsOf } from "./households";
 import { roadsFor, townRank } from "./rank";
 import { setRealm } from "./time";
+import { MONUMENT_PRICES_NEW, monumentStepPrice } from "./monument-price";
 import { simulate } from "./simulation/engine";
 import { PROFILES, LOCATIONS } from "./simulation/profiles";
 import { NEIGHBOUR_DISTANCE, PASSIVE_SOURCE, START, canonical, configHash, customScenario, d15Plan, deriveV2Stop, runScenario, scenarios, type Scen } from "./simulation/validierung";
@@ -141,6 +142,40 @@ describe("login stop: after loginUntil the player does nothing, the world goes o
     expect(src(cut, STOP, /^dowry$/).length).toBeGreaterThan(0);
     const stock = cut.built!.daily;
     expect(stock.at(-1)!.wood).toBeGreaterThanOrEqual(stock.find((q) => q.day === STOP)!.wood);
+  });
+});
+
+describe("D15 monument plan against the game's own price rule (monument-price.ts)", () => {
+  const c0 = Date.parse(START);
+  for (const [name, P] of [["regelmaessig", { ...PROFILES.regelmaessig, monumentsFrom: 0 }], ["optimierer", { ...PROFILES.optimierer, monumentsFrom: 0 }]] as const)
+    it(`${name}: every finished step costs the live D15 price (+ Kontor material), is paid once, above the reserve, and stands only when paid in full`, () => {
+      const r = simulate({ profile: P, charter: "farm", location: "grain", start: START, neighbourDistance: NEIGHBOUR_DISTANCE, days: 180, track: true, built: true, monumentPlan: d15Plan() });
+      const steps = r.bought.filter((b) => /^(belfry|theater|harvest|guildtower|lighthouse|cathedral|university|exchange|orangery|opera)\d$/.test(b.item)), before: { item: string; at: number }[] = [];
+      expect(steps.length).toBeGreaterThanOrEqual(6);
+      expect(new Set(steps.map((b) => b.item.replace(/\d$/, ""))).size).toBeGreaterThanOrEqual(2);
+      for (const b of steps) {
+        const rows = r.ledger.filter((l) => l.source === `mon:${b.item}`), paid = rows.reduce((a, l) => a + l.amount, 0), live = monumentStepPrice(b.item, before, "europe", c0 + b.day * DAY);
+        expect(paid, `${b.item}: paid = booked cost`).toBe(b.cost);
+        expect(b.cost, `${b.item}: at least the live price`).toBeGreaterThanOrEqual(live);
+        expect(b.cost - live, `${b.item}: the rest is Kontor material, a fraction of the price`).toBeLessThan(Math.max(60, live * 0.2));
+        expect(rows.every((l) => l.kind === "debit" && l.day <= b.day && l.balance >= P.reserve), `${b.item}: rows`).toBe(true);
+        expect(rows.at(-1)!.day, `${b.item}: stands on the day of the last instalment`).toBe(b.day);
+        expect(r.finalBought!.filter((q) => q.item === b.item).map((q) => q.at), `${b.item}: once on the village`).toEqual([c0 + b.day * DAY]);
+        before.push({ item: b.item, at: c0 + b.day * DAY });
+      }
+      // steps of one monument in order, never the next before the previous stands
+      for (const b of steps) { const n = +b.item.slice(-1); if (n > 1) expect(steps.find((q) => q.item === `${b.item.slice(0, -1)}${n - 1}`)!.day, b.item).toBeLessThanOrEqual(b.day); }
+      // what is paid into a step that never got finished is not booked as a purchase
+      const open = [...new Set(r.ledger.filter((l) => l.source.startsWith("mon:")).map((l) => l.source.slice(4)))].filter((i) => !steps.some((b) => b.item === i));
+      for (const i of open) expect(r.finalBought!.some((q) => q.item === i), i).toBe(false);
+    });
+  it("the plan holds exactly the game's D15 table; without instalments a step is one payment of that price", () => {
+    const plan = d15Plan();
+    for (const [m, ps] of Object.entries(MONUMENT_PRICES_NEW)) ps.forEach((p, i) => expect(plan.prices[`${m}${i + 1}`], `${m}${i + 1}`).toBe(p));
+    expect(Object.keys(plan.prices).length).toBe(Object.values(MONUMENT_PRICES_NEW).reduce((a, ps) => a + ps.length, 0));
+    const one = simulate({ profile: { ...PROFILES.regelmaessig, monumentsFrom: 0 }, charter: "farm", location: "grain", start: START, neighbourDistance: NEIGHBOUR_DISTANCE, days: 140, monumentPlan: { ...plan, instalments: false } });
+    expect(one.ledger.some((l) => l.source.startsWith("mon:"))).toBe(false);
+    expect(one.bought.find((b) => b.item === "harvest1")?.cost).toBe(MONUMENT_PRICES_NEW["harvest"]![0]);
   });
 });
 
