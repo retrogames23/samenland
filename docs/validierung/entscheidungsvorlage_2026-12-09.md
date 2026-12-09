@@ -46,13 +46,20 @@ in `v1-v4-laeufe_2026-12-09.csv`. Nur Offline-Simulation; nichts davon ist im Sp
   große Senke: mit ihnen verfallen 9,9 % der Einnahmen, ohne sie 65,6 %.
 - **Verändert seit 30.11.:** Ungünstiger. Die alte Vorlage nannte rund 650 Mark Mehreinnahme; sie stammte aus einer
   Messung ohne D15-Monumente. Der Anteil an den Ausgaben ist 53–55 %, nicht 82–90 %.
-- **Auswirkung im Spiel:** Rechnerisch lohnt sich eine Stiftung nie und bremst sogar leicht. Stiften Spieler nicht,
-  bleibt die Geldschwemme. Der Grundsatz „jede Ausgabe braucht einen spielmechanischen Gegenwert“ (AGENTS.md) ist
+- **Reichweite:** Das Modell „stiftet immer“ ist eine Obergrenze. Belegt ist, dass dieser Modellspieler schlechter
+  abschneidet als einer, der nie stiftet – nicht, dass Stiftungen im tatsächlichen Spielverhalten grundsätzlich
+  unrentabel sind. Wie Spieler stiften, ist nicht gemessen.
+- **Auswirkung im Spiel:** Im Modell lohnt sich dauerndes Stiften rechnerisch nicht und bremst leicht. Stiften
+  Spieler nicht, bleibt die Geldschwemme. Der Grundsatz „jede Ausgabe braucht einen spielmechanischen Gegenwert“ (AGENTS.md) ist
   damit berührt: Die Stiftungszeit wirkt (Krankheit, Kontorpreis je ×0,85), aber weit unter ihrem Preis.
 - **Empfehlung:** Nicht mehr (C) „unverändert“. Zwischen (A) und (B) entscheiden; (B) braucht eine eigene Simulation,
   weil jede echte Rendite die Senke wieder schwächt.
-- **Entscheidung:** (A) Ehrensache mit sichtbarer Anerkennung, ohne Renditeversprechen, oder (B) spürbare Wirkung als
-  neue Regel.
+- **Maßstab für (A):** Die Anerkennung muss selbst ein spielerischer Gegenwert sein – etwas, das der Spieler erhält,
+  im Spiel sieht und das ohne Stiftung nicht zu haben ist. Ein anderer Text zur selben Wirkung wäre nur die
+  nachträgliche Rechtfertigung einer Ausgabe ohne ausreichende Wirkung und genügt dem Grundsatz nicht. Welche
+  Anerkennung diesen Maßstab erfüllt, ist eine Designentscheidung und vor der Umsetzung zu benennen.
+- **Entscheidung:** (A) Ehrensache mit einer Anerkennung, die diesen Maßstab erfüllt, ohne Renditeversprechen, oder
+  (B) spürbare Wirkung als neue Regel.
 
 ## 6. Verlassene Dörfer steigen weiter auf
 
@@ -62,8 +69,13 @@ in `v1-v4-laeufe_2026-12-09.csv`. Nur Offline-Simulation; nichts davon ist im Sp
 - **Auswirkung im Spiel:** Rang ist kein Beleg für Aktivität. Das ist die Folge der Regel „Wachstum ist eine reine
   Funktion von Lage und Alter“ und so gewollt; die Inaktivitätsregel (Warnung nach 90 Tagen) greift unabhängig davon.
 - **Empfehlung:** Zur Kenntnis nehmen, keine Änderung.
+- **Offene Prüflücke zu V2:** Ob die Krankheit nach dem letzten Login ansteigt, ist nicht gemessen. V2 gilt in den
+  geprüften Punkten (Rang, Geld, Haushalte) als bestanden; dieser Punkt steht aus.
 
-## 7. Abhängigkeiten für P6 – Sachstand überholt
+## 7. Abhängigkeiten für P6 – Sachstand überholt, hier keine Produktionsprüfung
+
+**Diese Vorlage und der PR, der sie trägt, bestätigen keinen Live-Zustand.** Sie beruhen auf Offline-Simulation und
+auf dem, was im Repository steht.
 
 Die Tabelle vom 30.11. gilt nicht mehr. Laut Repository (AGENTS.md) wurden die Migrationen 0180 (Platzierung der
 Gemeindebauten) und 0182 (öffentlicher Start der neuen Wirtschaft, Stichtag 04.12.2026) am 02.12.2026 in Produktion
