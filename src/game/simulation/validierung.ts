@@ -114,9 +114,23 @@ export const PASSIVE_SOURCE = /^(tax|dowry|ankauf|raid|(spital|waage)[1-9][0-9]*
 /** Canonical JSON (sorted keys, undefined dropped): the same configuration always gives the same text and hash. */
 export const canonical = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => [k, x[k]])) : x));
 export const configHash = (s: Pick<Scen, "cfg" | "v2">) => createHash("sha256").update(canonical({ cfg: s.cfg, v2: s.v2 ?? null })).digest("hex");
-function toolCommit(): string {
+export function toolCommit(): string {
   if (process.env["SIM_COMMIT"]) return process.env["SIM_COMMIT"];
   try { const q = (c: string) => execSync(c, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); return q("git rev-parse HEAD") + (q("git status --porcelain -- src") ? "+geändert" : ""); } catch { return "unbekannt"; }
+}
+
+/**
+ * May an existing result file stand in for this run? Only when BOTH its configuration hash and its tool commit are the
+ * current ones — then "skip". Anything else is an error, never a silent reuse and never an overwrite: another
+ * configuration under the same name, the same configuration computed by another tool state, or a tool state that cannot
+ * be named exactly (uncommitted changes under src, no git). FORCE=1 is the one explicit way to recompute and overwrite.
+ */
+export function existingResult(have: { configHash?: unknown; tool?: { commit?: unknown } } | null, hash: string, commit: string, file = "Ergebnisdatei"): "skip" {
+  const hadHash = typeof have?.configHash === "string" ? have.configHash : null, hadCommit = typeof have?.tool?.commit === "string" ? have.tool.commit : null;
+  if (hadHash !== hash) throw new Error(`${file} gehört zu einer anderen Konfiguration (${hadHash ?? "ohne Kennung"}); anderes SIM_OUT wählen oder FORCE=1`);
+  if (hadCommit !== commit) throw new Error(`${file} ist veraltet: gleiche Konfiguration, aber mit Werkzeugstand ${hadCommit ?? "ohne Angabe"} gerechnet, aktuell ist ${commit}; anderes SIM_OUT wählen oder FORCE=1`);
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`${file}: der Werkzeugstand "${commit}" ist nicht eindeutig (nicht eingecheckte Änderungen oder kein Git), ein vorhandenes Ergebnis wird damit nicht wiederverwendet; anderes SIM_OUT wählen oder FORCE=1`);
+  return "skip";
 }
 
 /** V2: the derived stop — the reference run is this scenario without a login stop, to Hansestadt or day 800. */
@@ -201,10 +215,10 @@ function main(argv: string[]) {
   for (const [s, arg] of pick) {
     const file = `${out}/${s.id}.json`;
     if (existsSync(file) && process.env["FORCE"] !== "1") {
-      // never overwrite: the same configuration is skipped, another one under the same name is an error
-      const have = JSON.parse(readFileSync(file, "utf8")).configHash;
-      if (have === configHash(s)) { console.log(s.id, "vorhanden"); continue; }
-      throw new Error(`${file} gehört zu einer anderen Konfiguration (${have ?? "ohne Kennung"}); anderes SIM_OUT wählen oder FORCE=1`);
+      // never overwrite, never reuse silently: skipped only with the same configuration AND the same tool commit
+      existingResult(JSON.parse(readFileSync(file, "utf8")), configHash(s), toolCommit(), file);
+      console.log(s.id, "vorhanden");
+      continue;
     }
     const j = runScenario(s, arg), h = j.hansestadt;
     writeFileSync(file, JSON.stringify(j));

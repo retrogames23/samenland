@@ -10,7 +10,7 @@ import { setRealm } from "./time";
 import { MONUMENT_PRICES_NEW, monumentStepPrice } from "./monument-price";
 import { simulate } from "./simulation/engine";
 import { PROFILES, LOCATIONS } from "./simulation/profiles";
-import { NEIGHBOUR_DISTANCE, PASSIVE_SOURCE, START, canonical, configHash, customScenario, d15Plan, deriveV2Stop, runScenario, scenarios, type Scen } from "./simulation/validierung";
+import { NEIGHBOUR_DISTANCE, PASSIVE_SOURCE, START, canonical, configHash, customScenario, d15Plan, deriveV2Stop, existingResult, runScenario, scenarios, type Scen } from "./simulation/validierung";
 import type { SimConfig, SimResult } from "./simulation/types";
 
 const DAY = 864e5, c0 = Date.parse(START), DAYS = 150;
@@ -212,5 +212,42 @@ describe("scenario list and run identity", () => {
     expect(j.setup).toMatchObject({ neighbourDistance: 40, neighbourTowns: 2, roads: 2, d15Instalments: true, regular: true });
     expect(j.hansestadt).toMatchObject({ target: 5, firstReachedDay: null, stillAtTargetAtEnd: false, firstHeldFor30Days: null });
     expect(runScenario({ id: "T-passiv", test: "T", cfg: { ...a.cfg, days: 20, passive: true } }).setup.roads).toBe(0);   // no login, no road
+  });
+});
+
+describe("an existing result file is reused only for the same configuration AND the same tool commit", () => {
+  const HASH = "a".repeat(64), OTHER = "b".repeat(64), C1 = "1".repeat(40), C2 = "2".repeat(40), file = { configHash: HASH, tool: { commit: C1 } };
+  it("same configuration hash and same tool commit: may be skipped", () => expect(existingResult(file, HASH, C1)).toBe("skip"));
+  it("same configuration hash, other tool commit: error, the result is stale", () => {
+    expect(() => existingResult(file, HASH, C2)).toThrow(/veraltet/);
+    expect(() => existingResult(file, HASH, C2)).toThrow(new RegExp(`${C1}.*${C2}`));
+    expect(() => existingResult({ configHash: HASH }, HASH, C1)).toThrow(/veraltet.*ohne Angabe/);            // a file from before the commit was recorded
+  });
+  it("other configuration hash: error, another configuration — whatever the commit", () => {
+    expect(() => existingResult(file, OTHER, C1)).toThrow(/anderen Konfiguration/);
+    expect(() => existingResult(file, OTHER, C2)).toThrow(/anderen Konfiguration/);
+    expect(() => existingResult({}, HASH, C1)).toThrow(/anderen Konfiguration \(ohne Kennung\)/);
+    expect(() => existingResult(null, HASH, C1)).toThrow(/anderen Konfiguration/);
+  });
+  it("a tool state that cannot be named exactly is never reused, even when both sides say the same", () => {
+    for (const c of [`${C1}+geändert`, "unbekannt"]) expect(() => existingResult({ configHash: HASH, tool: { commit: c } }, HASH, c), c).toThrow(/nicht eindeutig/);
+  });
+  it("the command line: skip, stale, other configuration, and FORCE=1 as the only overwrite", async () => {
+    const { mkdtempSync, readFileSync: read, writeFileSync: write } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path"), { execFileSync } = await import("node:child_process");
+    const out = mkdtempSync(join(tmpdir(), "sim-val-")), arg = `J:T-cli:${Buffer.from(JSON.stringify({ charter: "farm", location: "grain", days: 12 })).toString("base64")}`;
+    const tsx = new URL("../../node_modules/.bin/tsx", import.meta.url).pathname, tool = new URL("./simulation/validierung.ts", import.meta.url).pathname;
+    const cli = (env: Record<string, string>) => { try { return { ok: true, text: execFileSync(tsx, [tool, arg], { env: { ...process.env, SIM_OUT: out, ...env }, stdio: ["ignore", "pipe", "pipe"] }).toString() }; } catch (e) { return { ok: false, text: String((e as { stderr?: Buffer }).stderr) }; } };
+    const f = join(out, "T-cli.json"), load = () => JSON.parse(read(f, "utf8"));
+    expect(cli({ SIM_COMMIT: C1 }).ok).toBe(true);                                                           // first run writes the file
+    expect(load().tool.commit).toBe(C1);
+    write(f, JSON.stringify({ ...load(), marke: "alt" }));
+    expect(cli({ SIM_COMMIT: C1 })).toMatchObject({ ok: true, text: expect.stringContaining("vorhanden") });   // same hash, same commit: skipped
+    expect(load().marke).toBe("alt");
+    expect(cli({ SIM_COMMIT: C2 })).toMatchObject({ ok: false, text: expect.stringContaining("veraltet") });   // same hash, other commit: error
+    expect(load().marke, "the stale file is not overwritten").toBe("alt");
+    expect(cli({ SIM_COMMIT: C1, D15: "0" })).toMatchObject({ ok: false, text: expect.stringContaining("anderen Konfiguration") });   // other configuration, same name
+    expect(load().marke).toBe("alt");
+    expect(cli({ SIM_COMMIT: C2, FORCE: "1" }).ok).toBe(true);                                                // only FORCE=1 recomputes and overwrites
+    expect([load().marke, load().tool.commit]).toEqual([undefined, C2]);
   });
 });
