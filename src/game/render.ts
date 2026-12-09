@@ -3448,21 +3448,19 @@ export function setWonderFound(keys: Set<string>) { wonderFound = keys; }
 /** False while the own finds are not loaded yet: nothing glimmers then (an unread list is not "nothing found"). */
 let wonderReady = true;
 export function setWonderReady(ready: boolean) { wonderReady = ready; }
-/** `sprite` false = the tile is covered by a structure (wonder-look.ts wonderLook): nothing of the wonder is painted over it,
- *  only the glimmer while unexplored. */
-function drawWonder(c: C, k: WonderKind, cx: number, cy: number, t: number, fresh: boolean, L: Light[], sprite = true) {
-  if (sprite) {
-    const [u, w] = WONDER_ART[k], im = huntIm(`wonder-${k}`, u);
-    if (im) { const h = (w * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx - w / 2, cy + 6 - h, w, h); }
-    if (k === "cave" || k === "wreck") L.push({ x: cx - 6, y: cy - 8, r: 3 });
-  }
-  if (fresh) {
-    // a soft golden glimmer marks a place this village has not explored yet
-    const a = 0.35 + Math.sin(t / 380 + cx) * 0.25;
-    c.save(); c.fillStyle = `rgba(255,214,120,${a})`;
-    for (let i = 0; i < 3; i++) { const ph = t / 900 + i * 2.1, px = cx + Math.cos(ph) * 14, py = cy - 18 + Math.sin(ph * 1.3) * 8; c.beginPath(); c.arc(px, py, 1.3, 0, 7); c.fill(); }
-    c.restore();
-  }
+/** The wonder's picture and its night light — only where nothing covers it (wonder-look.ts wonderLook: free tile or open ground). */
+function drawWonder(c: C, k: WonderKind, cx: number, cy: number, L: Light[]) {
+  const [u, w] = WONDER_ART[k], im = huntIm(`wonder-${k}`, u);
+  if (im) { const h = (w * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx - w / 2, cy + 6 - h, w, h); }
+  if (k === "cave" || k === "wreck") L.push({ x: cx - 6, y: cy - 8, r: 3 });
+}
+/** A soft golden glimmer marks a place this village has not explored yet. Painted as the LAST fixed thing of its tile —
+ *  after the structure, a supporter decoration, a market fountain and a rare tree — so nothing standing on the tile hides it. */
+function drawWonderGlimmer(c: C, cx: number, cy: number, t: number) {
+  const a = 0.35 + Math.sin(t / 380 + cx) * 0.25;
+  c.save(); c.fillStyle = `rgba(255,214,120,${a})`;
+  for (let i = 0; i < 3; i++) { const ph = t / 900 + i * 2.1, px = cx + Math.cos(ph) * 14, py = cy - 18 + Math.sin(ph * 1.3) * 8; c.beginPath(); c.arc(px, py, 1.3, 0, 7); c.fill(); }
+  c.restore();
 }
 // ---------------- the prince's seat (src/game/court.ts) ----------------
 let courtName = "Fürstenhof";
@@ -5144,10 +5142,12 @@ export function draw(
     }
     if (!st) { const cp = courtPieces().get(y * MAP + x); if (cp) drawCourtPiece(c, cp, cx, cy, L, t); for (const q of courtFigures(t).get(y * MAP + x) ?? []) drawCourtFigure(c, q, t); }
     // a wonder under a village: on open ground it still shows, under a house or way only its glimmer does (wonder-look.ts wonderLook)
-    { const wk = wonderMap().get(y * MAP + x); if (wk) { const wp = wonderPaint(wonderLook(st), wonderReady && !wonderFound.has(`${wk}:${x}:${y}`)); if (wp.sprite || wp.glimmer) drawWonder(c, wk, cx, cy, t, wp.glimmer, L, wp.sprite); } }
+    const wk = wonderMap().get(y * MAP + x), wp = wk ? wonderPaint(wonderLook(st), wonderReady && !wonderFound.has(`${wk}:${x}:${y}`)) : null;
+    if (wk && wp!.sprite) drawWonder(c, wk, cx, cy, L);
     if (decor && (!st || (DECOR_GROUND.has(st.kind) && st.build === undefined))) { const dk = decor.get(y * MAP + x); if (dk) drawSupport(c, dk, cx, cy, L, decorNight); }
     if ((!st || st.kind === "square") && fountains) { const fk = fountains.get(y * MAP + x); if (fk) drawMarketFountain(c, fk, cx, cy, L, decorNight, !!st); }
     { const pl = plantings.get(`${x},${y}`); if (pl && (pl.kind === "cherry" || pl.kind === "quince") && !st && !pondsNow.has(y * MAP + x)) drawRareTree(c, cx, cy, pl.kind, (now - Date.parse(pl.created_at)) / 3.6e6, now, t, x * 31 + y); }
+    if (wp?.glimmer) drawWonderGlimmer(c, cx, cy, t);   // last fixed layer of the tile: above structure, decoration, fountain and tree
     if (y * MAP + x === goalK) {
       // golden waymark where the player's mayor is heading
       const pu = 1 + Math.sin(now / 260) * 0.08;

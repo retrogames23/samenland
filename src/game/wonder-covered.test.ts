@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { wonders, WONDER_KINDS, WONDER_REACH } from "./wonders";
 import { wonderLook, wonderPaint, wonderName, type WonderLook } from "./wonder-look";
-import { DECOR_GROUND } from "./supporter";
+import { DECOR_GROUND, REWARDS, decorMap } from "./supporter";
 import { DICT, LANGS } from "./i18n";
-import { structureAt, clearStructureCaches, type Seed } from "./world";
+import { MAP, structureAt, clearStructureCaches, type Seed } from "./world";
 import { setRealm } from "./time";
 
 const src = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
@@ -23,6 +23,19 @@ describe("what stands on the wonder's tile", () => {
   it("a building site is covered, also on a ground kind — nothing is painted into the scaffolding", () => {
     expect(wonderLook({ kind: "field", build: 0.4 })).toBe("covered");
     expect(wonderLook({ kind: "house", build: 0 })).toBe("covered");
+    expect(wonderLook({ kind: "square", build: 0 })).toBe("covered");                // progress 0 is still a site
+  });
+  it("the site rule is the map's own: a structure is painted as a site exactly while `build` is set, and decorations use the same test", () => {
+    const r = src("./render.ts");
+    expect(r).toContain("if (s.build !== undefined) { drawSite(c, s, cx, cy, t, true); return; }");
+    expect(r).toContain("if (decor && (!st || (DECOR_GROUND.has(st.kind) && st.build === undefined)))");
+    expect(src("./wonder-look.ts")).toContain('return DECOR_GROUND.has(st.kind) && st.build === undefined ? "ground" : "covered";');
+  });
+  it("other states of a finished structure do not change the look: upgrade in progress, fire, ruin, flood", () => {
+    for (const extra of [{ next: { kind: "villa", p: 0.3 } }, { fire: true }, { burnt: true }, { flood: true }, { wet: 0.5 }]) {
+      expect(wonderLook({ kind: "house", ...extra })).toBe("covered");
+      expect(wonderLook({ kind: "field", ...extra })).toBe("ground");
+    }
   });
 });
 
@@ -39,19 +52,45 @@ describe("what the map paints (the table of the task)", () => {
     expect(wonderPaint(look, true)).toEqual({ sprite: fresh[0], glimmer: fresh[1] });
     expect(wonderPaint(look, false)).toEqual({ sprite: found[0], glimmer: found[1] });
   });
-  it("render.ts paints through this rule: no wonder call left behind `if (!st)`, the sprite only where the rule allows it", () => {
+  it("render.ts paints through this rule: no wonder call left behind `if (!st)`, the picture only where the rule allows it", () => {
     const r = src("./render.ts"), line = r.split("\n").find((l) => l.includes("wonderMap().get(y * MAP + x)"))!;
     expect(line).toBeTruthy();
     expect(line).not.toMatch(/if \(!st\)/);
     expect(line).toContain("wonderPaint(wonderLook(st), wonderReady && !wonderFound.has(");
-    expect(line).toContain("if (wp.sprite || wp.glimmer) drawWonder(c, wk, cx, cy, t, wp.glimmer, L, wp.sprite)");
-    // inside drawWonder the picture and its night light sit behind `sprite`, the glimmer behind `fresh` alone
-    const fn = r.slice(r.indexOf("function drawWonder("), r.indexOf("// ---------------- the prince's seat"));
-    expect(fn.indexOf("if (sprite) {")).toBeGreaterThan(0);
-    expect(fn.indexOf("c.drawImage(im")).toBeGreaterThan(fn.indexOf("if (sprite) {"));
-    expect(fn.indexOf("if (fresh) {")).toBeGreaterThan(fn.indexOf("L.push("));
-    // the structure itself is painted before the wonder line in the tile pass and never skipped for a wonder
-    expect(r.indexOf("drawStructure(c, st, cx, cy, x, y, t, L, front);")).toBeLessThan(r.indexOf(line));
+    expect(r).toContain("if (wk && wp!.sprite) drawWonder(c, wk, cx, cy, L);");
+    expect(r).toContain("if (wp?.glimmer) drawWonderGlimmer(c, cx, cy, t);");
+    // picture and glimmer are two functions: the picture (with its night light) never paints a glimmer, the glimmer no picture
+    const pic = r.slice(r.indexOf("function drawWonder("), r.indexOf("function drawWonderGlimmer(")), glim = r.slice(r.indexOf("function drawWonderGlimmer("), r.indexOf("// ---------------- the prince's seat"));
+    expect(pic).toContain("c.drawImage(im"); expect(pic).not.toContain("c.arc(");
+    expect(glim).toContain("c.arc("); expect(glim).not.toMatch(/drawImage|L\.push/);
+  });
+  it("layer order inside the tile: structure → wonder picture → decoration → fountain → rare tree → glimmer; folk walk in front", () => {
+    const r = src("./render.ts"), at = (t: string) => { const i = r.indexOf(t); expect(i, t).toBeGreaterThan(0); expect(r.indexOf(t, i + 1), `${t} once`).toBe(-1); return i; };
+    const order = [
+      at("drawStructure(c, st, cx, cy, x, y, t, L, front);"),
+      at("if (wk && wp!.sprite) drawWonder(c, wk, cx, cy, L);"),
+      at("if (dk) drawSupport(c, dk, cx, cy, L, decorNight);"),
+      at("if (fk) drawMarketFountain(c, fk, cx, cy, L, decorNight, !!st);"),
+      at("drawRareTree(c, cx, cy, pl.kind,"),
+      at("if (wp?.glimmer) drawWonderGlimmer(c, cx, cy, t);"),
+      at("for (const it of items) if (!behindSet.has(it)) drawItem(it);"),
+    ];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // zoomed out (no detail) the tile pass leaves before any of this: wonders were never painted there, and still are not
+    expect(r.indexOf("continue; // forests and crags are baked into the ground chunks")).toBeLessThan(order[1]!);
+  });
+  it("what can share a wonder's tile: a supporter decoration can (the glimmer is painted above it), a market fountain cannot", () => {
+    setRealm("europe"); clearStructureCaches();
+    const now = Date.parse("2027-06-01T00:00:00Z"), keys = REWARDS.map((q) => q.key);
+    let hits = 0, n = 0;
+    for (const w of wonders().slice(0, 12)) for (let dx = -4; dx <= 4; dx++) for (let dy = -4; dy <= 4; dy++) {
+      if (!dx && !dy) continue;
+      const s: Seed = { id: `d-${w.key}-${dx}-${dy}`, name: "D", owner: "d", x: w.x + dx, y: w.y + dy, hue: 0, realm: "europe", created_at: new Date(now - 30 * 864e5).toISOString() };
+      if (decorMap([s], new Map([[s.id, new Set(keys)]]), now + ++n, MAP).has(w.y * MAP + w.x)) hits++;
+    }
+    expect(hits, "decorations do land on wonder tiles — so the glimmer must be painted after them").toBeGreaterThan(0);
+    // the market fountain never takes a wonder's tile: its tile search refuses them
+    expect(src("./render.ts")).toContain("const free = (x: number, y: number) => !isWater(terrain(x, y)) && !decor?.has(y * MAP + x) && !wonderMap().has(y * MAP + x);");
   });
 });
 
