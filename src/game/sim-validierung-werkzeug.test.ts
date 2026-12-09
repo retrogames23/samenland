@@ -130,5 +130,6 @@ describe("scenario list and run identity", () => {
     expect(j.config).toMatchObject({ days: 20, neighbourDistance: 40, start: START, location: "grain", charter: "farm" });
     expect(j.setup).toMatchObject({ neighbourDistance: 40, neighbourTowns: 2, roads: 2, d15Instalments: true, regular: true });
     expect(j.hansestadt).toMatchObject({ target: 5, firstReachedDay: null, stillAtTargetAtEnd: false, firstHeldFor30Days: null });
+    expect(runScenario({ id: "T-passiv", test: "T", cfg: { ...a.cfg, days: 20, passive: true } }).setup.roads).toBe(0);   // no login, no road
   });
 });

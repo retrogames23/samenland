@@ -142,7 +142,7 @@ function summary(s: Scen, cfg: SimConfig, r: SimResult, secs: number, argument: 
     // identity: the file is tied to exactly this configuration
     runId: `${s.id}@${hash.slice(0, 12)}`, id: s.id, test: s.test, historic: s.historic ?? false, argument, configHash: hash, tool: { commit: toolCommit(), file: "src/game/simulation/validierung.ts" },
     config: cfg, scenarioConfig: s.cfg, v2Plan: s.v2 ?? null,
-    setup: { start: cfg.start ?? "2026-11-12T00:00:00Z", neighbourTowns: towns, roads: Math.min(towns, cfg.roads ?? cfg.neighbours ?? 2), neighbourDistance: dist, coastRule: cfg.coastRule ?? "date", days: cfg.days ?? 730,
+    setup: { start: cfg.start ?? "2026-11-12T00:00:00Z", neighbourTowns: towns, roads: cfg.passive ? 0 : Math.min(towns, cfg.roads ?? cfg.neighbours ?? 2), neighbourDistance: dist, coastRule: cfg.coastRule ?? "date", days: cfg.days ?? 730,
       d15Instalments: !!cfg.monumentPlan?.instalments, regular: !s.historic },
     profile: cfg.profile.key, charter: cfg.noCharter ? null : cfg.charter, location: cfg.location, way: r.way, neighbours: towns, built: !!b, secs,
     lastDay: last.day,
