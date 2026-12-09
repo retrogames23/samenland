@@ -1,4 +1,5 @@
 import { labEvent } from "./lab-ctl";
+import { onRealmSwitch } from "./time";
 import { aidFactor } from "./gifts";
 import { townCharacter } from "./character";
 import { marketHelp } from "./freimarkt";
@@ -200,6 +201,8 @@ export function floodLevel(f: Flood, tile: number, now: number) {
   const down = Math.max(0, Math.min(1, ((f.end - now) / fall - delay * 0.6) / (1 - delay * 0.3)));
   return Math.min(up, down);
 }
+/** Water depth of a tile as far as it is shown (0 = drawn dry): one rule for the picture (tileHits) and for the steered mayor (people.ts). */
+export const floodWet = (f: Flood, tile: number, now: number) => { const w = floodLevel(f, tile, now); return w > 0.02 ? w : 0; };
 /** Dry tiles on the landward edge of the water, where villagers pile fascines, and a camera point there. */
 export function floodFront(f: Flood): { levee: number[]; x: number; y: number } {
   const wet = new Set(f.tiles), levee: number[] = [];
@@ -245,6 +248,9 @@ export function rebuildAt(s: Seed, x: number, y: number, now: number): { kind: N
   return null;
 }
 const tcache = new Map<string, Map<number, TileHit>>();
+// realm isolation (time.ts inRealm): these four are keyed by village or position, not by map — two maps share
+// coordinates, so they are forgotten whenever the map state switches
+onRealmSwitch(() => { spotCache.clear(); fcache.clear(); rvCache.clear(); tcache.clear(); });
 /** What disasters do to each tile right now: burning, rebuilding after fire/flood, or under water. */
 export function tileHits(s: Seed, now: number): Map<number, TileHit> {
   // own key while labFireSpot scans (test fire left out): that result must not stand in for the burning town
@@ -264,7 +270,7 @@ export function tileHits(s: Seed, now: number): Map<number, TileHit> {
     if (now >= f.end + SILT_LEN && wb >= 1) continue;
     // the fascine wall grows during the flood and is cleared away a day after the water drains
     if (now < f.end + DAY) { const lv = now < f.end ? Math.min(1, (now - f.at) / ((f.end - f.at) / 3)) : 1 - (now - f.end) / DAY; if (lv > 0.05) for (const t of floodFront(f).levee) m.set(t, { ...m.get(t), levee: lv }); }
-    if (now < f.end) { for (const t of f.tiles) { const w = floodLevel(f, t, now); if (w > 0.02) m.set(t, { ...m.get(t), flood: true, wet: w }); } }
+    if (now < f.end) { for (const t of f.tiles) { const w = floodWet(f, t, now); if (w) m.set(t, { ...m.get(t), flood: true, wet: w }); } }
     else {
       const sl = 1 - (now - f.end) / SILT_LEN;
       if (sl > 0) for (const t of f.tiles) m.set(t, { ...m.get(t), silt: sl });

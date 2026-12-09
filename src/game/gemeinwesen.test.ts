@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   BADESTUBE_WINTER,
   CAPACITY_SERIES,
@@ -23,6 +23,10 @@ import { wedStage } from "./weddings";
 import { sickChance, SICK_BASE } from "./sickness";
 import { seasonAt } from "./season";
 import { sickLoss } from "./prosperity";
+// "europe" in this file stands for a map on which the rule is NOT active: the comparisons below pin the rule against
+// today's count. The public start of the new economy (P6, economy-since.ts) is therefore switched off here; the real
+// instant and its effect on public maps are tested in p6-aktivierung.test.ts.
+vi.mock("./economy-since", () => ({ ECONOMY_PUBLIC_SINCE: Date.UTC(2100, 0, 4), ECONOMY_NEVER: Date.UTC(2100, 0, 4) }));
 
 const day = 864e5,
   t0 = GEMEINWESEN_LAB_SINCE + day;

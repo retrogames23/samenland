@@ -8,7 +8,7 @@ import { labEvent } from "./lab-ctl";
 import { stepsDone, careHealthExtra, type Seed } from "./world";
 import { gemeinwesenGate } from "./gemeinwesen";
 import { feastOn } from "./feasts";
-import { isSunday } from "./time";
+import { isSunday, onRealmSwitch } from "./time";
 import { civicWealth } from "./prosperity";
 import { FOOD_CRAFTS } from "./food-crafts";
 
@@ -93,6 +93,8 @@ export function wedGapHours(s: Seed, t: number) {
 
 export type WedDate = { at: number; k: number; dowry: number; town: boolean; grand: boolean };
 const cache = new Map<string, { list: WedDate[]; next: number }>();
+// the calendar reads the realm clock (Sundays, feasts) and the residents: never carried from one map to the next
+onRealmSwitch(() => cache.clear());
 /** From the switch, finished Dom/university steps feed the rhythm; their build chain reads blessings, decisions and aid,
  *  so those join the key — only for villages that bought such a step (all others keep today's cheap key). */
 const MONUMENT_STAGE = /^(cathedral|university)\d$/;
@@ -100,7 +102,7 @@ const chainKey = (s: Seed) =>
   (s.bought ?? []).some((b) => MONUMENT_STAGE.test(b.item))
     ? `|${(s.blessed ?? []).join(",")}|${(s.decisions ?? []).map((d) => d.event + d.at).join(",")}|${(s.aid ?? []).join(",")}`
     : "";
-const keyOf = (s: Seed) => `${s.id}|${s.realm ?? ""}|${s.created_at}|${s.user_id ?? ""}|${(s.bought ?? []).map((b) => b.item + "@" + b.at).join(",")}|${s.charter ? s.charter.path + s.charter.at : ""}|${(s.civicRoads ?? []).map((r) => r.at).join(",")}${chainKey(s)}`;
+const keyOf = (s: Seed) => `${s.id}|${s.realm ?? ""}|${s.created_at}|${s.user_id ?? ""}|${(s.bought ?? []).map((b) => b.item + "@" + b.at).join(",")}|${s.charter ? s.charter.path + s.charter.at : ""}|${(s.civicRoads ?? []).map((r) => (r.until === undefined ? r.at : `${r.at}-${r.until}`)).join(",")}${chainKey(s)}`;
 /** One step of the calendar: the wedding at `t` with index `k` and the instant of the next one. The rule itself
  *  (wedStage, wedPop, wedGapHours, dowryAt) is unchanged; the reference calendar and the anchored continuation
  *  (Paket A2) use exactly this step. */

@@ -49,6 +49,7 @@ describe("Validierungsaufbauten", () => {
   it("ohne Optionen unverändert: track, stopAfterHanse und neighbours fehlen im Ergebnis bzw. ändern es nicht", () => {
     const a = simulate(base), b = simulate({ ...base, neighbours: 2 });
     expect(a.track).toBeUndefined();
+    expect(a.rankMetrics).toBeUndefined();
     expect(JSON.stringify(b)).toBe(JSON.stringify(a));
   });
 });

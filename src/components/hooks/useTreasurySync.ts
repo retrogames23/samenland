@@ -27,6 +27,8 @@ export function useTreasurySync(my: Seed | undefined, userId: string | null | un
       if (seedRef.current === id) setAccounting(result);
       return result;
     } catch {
+      // a failed sync makes the last answer unknown: it must not keep counting as confirmed
+      if (seedRef.current === id) setAccounting(null);
       return null;
     }
   });

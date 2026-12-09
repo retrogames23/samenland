@@ -7,7 +7,8 @@ export const MOVE_COOLDOWN = 7 * DAY;
 export const MOVE_BUSY = 12 * H;
 
 const SMALL = new Set(["herbs", "hunter", "fisher", "fireorder", "woodcamp"]);
-const MEDIUM = new Set(["backhaus", "herberge", "granary", "healer", "badestube", "firehouse", "guard", "dairy", "library", "bigstore", "stonemason", "smokehouse"]);
+// the Steingrube since migration 0188 (decision Stephan 2026-12-04: movable for 50 Mark; its yield never depended on its spot)
+const MEDIUM = new Set(["backhaus", "herberge", "granary", "healer", "badestube", "firehouse", "guard", "dairy", "library", "bigstore", "stonemason", "smokehouse", "steingrube"]);
 const LARGE = new Set(["beginen", "school", "markethall", "guildhall", "millrow", "hammerworks", "saltquay"]);
 
 /** Price in Lübische Mark for moving a bought building (by size; mirrors DB move_price). */
@@ -33,7 +34,7 @@ export function moveBlock(s: Seed, item: string, now: number): MoveBlock | null 
   if (!(first <= now)) return "unbuilt";
   const mk = monumentOf(item);
   if (mk) { const d = monumentDone(s, [s], mk); if (d == null || d > now) return "unbuilt"; }
-  else if (specialDone(s, [s], first) > now) return "unbuilt";
+  else if (specialDone(s, [s], first, SPECIAL_KIND[item]) > now) return "unbuilt";
   const moves = s.moves ?? [];
   if (moves.some((m) => m.item === item && now - m.at < MOVE_COOLDOWN)) return "cooldown";
   if (moves.some((m) => now - m.at < MOVE_BUSY)) return "busy";

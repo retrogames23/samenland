@@ -48,12 +48,18 @@ d("Steingrube 0143 on the real purchase guard (real PostgreSQL)", () => {
   let before143: string[] = [];
   let oldSeed = "";
 
+  /**
+   * Times are anchored to the database's UTC day start, never to "some hours ago": the resource booking counts UTC days,
+   * so a village created "now − 4.8 hours" lies on the previous day whenever the suite runs before 04:48 UTC and gets
+   * one production day more. `ageDays` counts whole UTC days back from today's day start (0.2 = today at 00:00 UTC).
+   */
+  const day0 = () => sql`(date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')`;
   const seed = async (
     o: { realm?: string; ageDays?: number; site?: Way | null; money?: number } = {},
   ) => {
     const id = nextSeed();
     await sql`insert into public.seeds (id, user_id, realm, x, y, created_at)
-      values (${id}, ${OWNER}, ${o.realm ?? "lab"}, 500, 340, now() - make_interval(secs => ${(o.ageDays ?? 0.2) * 86400}))`;
+      values (${id}, ${OWNER}, ${o.realm ?? "lab"}, 500, 340, ${day0()} - make_interval(days => ${Math.floor(o.ageDays ?? 0.2)}))`;
     await sql`insert into public.rank_certificates (seed_id, rank, citizens, ways, certified_at) values (${id}, 5, 0, 0, now())`;
     if (o.money != null) await sql`insert into public.test_balance values (${id}, ${o.money})`;
     if (o.site !== null)
@@ -135,7 +141,7 @@ d("Steingrube 0143 on the real purchase guard (real PostgreSQL)", () => {
     await sql.unsafe(M142);
     // a lab village that already has Paket-1 bookings when 0143 arrives (bought woodcamp, three days produced)
     oldSeed = nextSeed();
-    await sql`insert into public.seeds values (${oldSeed}, ${OWNER}, 'lab', 500, 340, now() - interval '5 hours')`;
+    await sql`insert into public.seeds values (${oldSeed}, ${OWNER}, 'lab', 500, 340, ${day0()})`;
     await sql`insert into public.rank_certificates values (${oldSeed}, 5, 0, 0, now())`;
     await sql`insert into public.purchases (seed_id, user_id, item) values (${oldSeed}, ${OWNER}, 'woodcamp')`;
     await refreshTo(oldSeed, 3);

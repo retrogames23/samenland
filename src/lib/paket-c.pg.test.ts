@@ -3,7 +3,14 @@
 // These are PostgreSQL tests: roles anon/authenticated/service_role, RLS and auth.uid() are real PostgreSQL behaviour;
 // PostgREST itself (HTTP, schema cache, overload resolution, JWT → role) is NOT part of them — see docs/hochzeitspaket-betrieb.md.
 //
-// PAKET_C_OUT=<dir> writes the rights overviews (before = without 0161 and 0163, after = with both) as JSON and Markdown.
+// PAKET_C_OUT=<dir> writes the rights overviews (before = without 0161 and 0163, after = with both, today = the whole
+// journal) as JSON and Markdown.
+//
+// Two comparisons, kept apart on purpose:
+//   C-R  what the two rights migrations change: the schema up to 0160 plus 0162 against the schema up to 0163 — exactly ten
+//        objects, each with its reason in CHANGES. Later migrations are not part of it (they are no change of 0161/0163).
+//   C-X  the whole schema as it is today: EVERY function anon or authenticated can execute is classified in the client
+//        registry (CLIENT_RPCS, EXECUTABLE_NOT_CALLED) — that is the guard for everything later migrations add.
 //
 // Abnahme: C-H7 (Abschnitt 3), C-R (Rechte, Abschnitt 4), C-K (Client-Wege, Abschnitt 5), C-I (Inventar, Abschnitt 8).
 import { createHash } from "node:crypto";
@@ -11,7 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CLIENT_GATE_LEAD, CLIENT_PROTOCOL } from "./client-protocol";
-import { CLIENT_RPCS, CLIENT_TABLE_WRITES, NOT_IN_MIGRATIONS } from "./client-rpc-registry";
+import { CLIENT_RPCS, CLIENT_TABLE_WRITES, EXECUTABLE_NOT_CALLED, NOT_IN_MIGRATIONS } from "./client-rpc-registry";
 import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
 import { type RightsEntry, ROLES, key, rightsDiff, rightsMarkdown, rightsReport } from "./rights-audit.testkit";
 
@@ -78,10 +85,11 @@ const EXPECTED: Record<string, Record<string, string>> = {
   "function abandon_village(_seed uuid)": CLIENT,
   "function purge_user_data(_uid uuid)": SRV,
 };
-/** Every privilege change 0161 and 0163 make — and every object a later migration adds (0165) — with the call path that justifies it
- *  (a change without a reason fails the test). */
+/** Every privilege change 0161 and 0163 make, with the call path that justifies it (a change without a reason fails the
+ *  test). The comparison ends with 0163: what later migrations add or change is not listed here — it is governed by the
+ *  schema-wide checks (C-K, C-X, the general rules) and by each migration's own tests. */
+const LAST = "0163_hochzeit_rechte_gates";
 const CHANGES: Record<string, string> = {
-  "function has_role(_user_id uuid, _role app_role)": "0168: nur angemeldete eigene Rollen über RLS; interne Verwaltungsprüfungen bleiben möglich",
   "table wedding_receipts": "H7: nur noch SELECT; geschrieben nur über wedding_receipts_book / wedding_settle (SECURITY DEFINER, Eigentümer); kein Client, kein Server schreibt direkt",
   "function village_weddings(_seed uuid, _at timestamp with time zone)": "kein Client-Aufruf; intern nur aus SECURITY-DEFINER-Funktionen des Eigentümers (encounter_guard, village_balance_walk)",
   "function claim_visit(_seed uuid, _visited uuid)": "Geld-Einnahme; nur der angemeldete Client ruft sie (Game.tsx) — anon/PUBLIC entzogen",
@@ -92,35 +100,18 @@ const CHANGES: Record<string, string> = {
   "function client_protocol_min()": "neu: Protokollkonstante, nur service_role / intern",
   "function client_gate_lead()": "neu: Gate-Vorlauf, nur service_role / intern",
   "function client_gate_open(_seed uuid)": "neu: Gate-Prüfung, nur service_role / intern",
-  // P4 Stiftungen (migration 0165) — neue Objekte; ihre Rechte prüft stiftung.pg.test.ts ("Aufbau")
-  "table stift_stages": "0165 neu: Besitzer liest (RLS); geschrieben nur über stift_open / stift_deposit / stift_close (SECURITY DEFINER)",
-  "function stift_open(_seed uuid, _bau text, _client integer)": "0165 neu: Client-Weg mit Protokoll (useStiftung.ts), nur angemeldet",
-  "function stift_deposit(_seed uuid, _bau text, _n integer, _amount integer, _client integer)": "0165 neu: Client-Weg mit Protokoll (useStiftung.ts), nur angemeldet",
-  "function stift_close(_seed uuid, _bau text, _max integer, _client integer)": "0165 neu: Client-Weg mit Protokoll (useStiftung.ts), nur angemeldet",
-  "function stift_overview(_seed uuid, _client integer)": "0165 neu: lesender Client-Weg mit Protokoll (useStiftung.ts), nur angemeldet",
-  "function stift_since(_realm text)": "0165 neu: Schalter, nur service_role / intern",
-  "function stift_until_at(_seed uuid, _bau text, _at timestamp with time zone)": "0165 neu: Stiftungszeit, nur service_role / intern (resource_kontor_at)",
-  "function stift_endowed_at(_seed uuid, _bau text, _at timestamp with time zone)": "0165 neu: Stiftungszeit, nur service_role / intern (resource_kontor_at)",
-  "function stift_vorrang(_seed uuid)": "0165 neu: Baustellen-Vorrang, nur service_role / intern",
-  "function stift_reserved(_seed uuid, OUT wood integer, OUT stone integer)": "0165 neu: Reservierung, nur service_role / intern",
-  "function stift_free_quota(_seed uuid, OUT wood integer, OUT stone integer)": "0165 neu: freies Kontingent, nur service_role / intern",
-  "function stift_row_price(_seed uuid, _item text, _cost integer)": "0165 neu: nur aus purchase_guard (Eigentümer)",
-  "function monument_price_since(_realm text)": "0172 neu (D15): Schalter, nur service_role / intern",
-  "function monument_base_price(_item text)": "0172 neu (D15): nur aus purchase_material und den Preisfunktionen (Eigentümer)",
-  "function monument_new_price(_item text)": "0172 neu (D15): nur aus monument_step_price (Eigentümer)",
-  "function monument_step_price(_seed uuid, _item text)": "0172 neu (D15): nur aus purchase_guard (Eigentümer)",
-  "function monument_paid(_seed uuid, _item text)": "0172 neu (D15): nur aus purchase_guard (Eigentümer)",
-  "function monument_deposit_price(_seed uuid, _item text, _amount integer)": "0172 neu (D15): nur aus purchase_guard (Eigentümer)",
-  "function stift_enter(_seed uuid, _bau text, _client integer)": "0165 neu: gemeinsamer Einstieg der drei Aktionen, nur intern",
-  "function stift_stages_keep()": "0165 neu: Trigger-Funktion, kein Aufrufrecht",
   "function wedding_receipt_keep()": "neu: H7-Trigger (EXECUTE wird beim Feuern nicht geprüft) — niemandem gewährt",
   "function wedding_activation_inventory()": "neu: Vorabprüfung, nur service_role",
 };
+/** The two old signatures change their definition only, not their privileges — listed for the reader, not part of the diff. */
+const DEFINITION_ONLY = ["function civic_raise_budget(_seed uuid, _item text, _budget integer)", "function resource_overview(_seed uuid)"];
 
 d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase-Standardrechte, echtes PostgreSQL)", () => {
   const DB = `paketc_${process.pid}_${Date.now()}`;
   let sql: postgres.Sql;
-  let before: RightsEntry[] = [], after: RightsEntry[] = [];
+  /** before: up to 0160 plus 0162 · after163: up to 0163 (what C-R compares) · after: the whole journal (everything else) */
+  let before: RightsEntry[] = [], after163: RightsEntry[] = [], after: RightsEntry[] = [];
+  let sql163: postgres.Sql;
   const err = (p: PromiseLike<unknown>) => Promise.resolve(p).then(() => "ok", (e: Error) => e.message);
   const setSwitch = (europe: string, lab: string) => sql.unsafe(`create or replace function public.wedding_switch_since(_realm text) returns timestamptz
       language sql immutable set search_path to 'public' as $$ select case when _realm = 'lab' then timestamptz '${lab}' else timestamptz '${europe}' end $$`);
@@ -186,16 +177,21 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
     await s0.unsafe(migration("0162_hochzeit_vollstaendigkeit"));
     before = await rightsReport(s0);
     await s0.end(); await dropDatabase(BASE!, vor);
+    // "after" for the comparison = the schema right after the second rights migration, nothing later
+    sql163 = postgres(await buildFullSchema(BASE!, `${DB}_0163`, LAST), { max: 1, onnotice: () => {} });
+    after163 = await rightsReport(sql163);
     const url = await buildFullSchema(BASE!, DB);
     sql = postgres(url, { max: 8, onnotice: () => {} });
     after = await rightsReport(sql);
     if (OUT) {
       mkdirSync(OUT, { recursive: true });
       writeFileSync(`${OUT}/rechte_vorher.json`, JSON.stringify(before, null, 1));
-      writeFileSync(`${OUT}/rechte_nachher.json`, JSON.stringify(after, null, 1));
+      writeFileSync(`${OUT}/rechte_nachher.json`, JSON.stringify(after163, null, 1));
+      writeFileSync(`${OUT}/rechte_heute.json`, JSON.stringify(after, null, 1));
       writeFileSync(`${OUT}/rechte_vorher.md`, rightsMarkdown("Rechteübersicht vorher (ohne 0161 und 0163, Supabase-Standardrechte)", before, FOCUS));
-      writeFileSync(`${OUT}/rechte_nachher.md`, rightsMarkdown("Rechteübersicht nachher (mit 0161 und 0163)", after, FOCUS));
-      const diff = rightsDiff(before, after).map((c) => ({ ...c, begruendung: CHANGES[c.object] ?? null }));
+      writeFileSync(`${OUT}/rechte_nachher.md`, rightsMarkdown("Rechteübersicht nachher (mit 0161 und 0163)", after163, FOCUS));
+      writeFileSync(`${OUT}/rechte_heute.md`, rightsMarkdown("Rechteübersicht heute (ganzes Journal)", after, FOCUS));
+      const diff = rightsDiff(before, after163).map((c) => ({ ...c, begruendung: CHANGES[c.object] ?? null }));
       writeFileSync(`${OUT}/rechte_aenderungen.json`, JSON.stringify(diff, null, 1));
     }
     // the inventory tests switch europe to the production placeholder themselves; until then: europe after the switch,
@@ -205,7 +201,7 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
     await sql.unsafe(`create table if not exists public.build_mail (user_id uuid primary key, enabled boolean, lang text);
       create table if not exists public.princely_errands (id uuid primary key default gen_random_uuid(), seed_id uuid, task_id uuid, errand text)`);
   }, 300000);
-  afterAll(async () => { await sql?.end(); if (BASE) await dropDatabase(BASE, DB); });
+  afterAll(async () => { await sql?.end(); await sql163?.end(); if (BASE) { await dropDatabase(BASE, DB); await dropDatabase(BASE, `${DB}_0163`); } });
 
   // ================= Abschnitt 3: H7 Variante 2 =================
   describe("C-H7 einzelne Belege sind unveränderlich, auch für service_role; CASCADE bleibt", () => {
@@ -307,14 +303,37 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
       expect(wrong).toEqual([]);
     });
     it("C-R jede Rechteänderung von 0161 und 0163 ist im Änderungsverzeichnis mit Aufrufweg begründet, und keine andere Änderung", () => {
-      const diff = rightsDiff(before, after).map((c) => c.object);
+      // before = up to 0160 plus 0162, after = up to 0163: exactly what the two rights migrations change
+      const diff = rightsDiff(before, after163).map((c) => c.object);
       expect(diff.filter((k) => !(k in CHANGES)), "Änderung ohne Begründung").toEqual([]);
       // every listed change is real (definition-only changes of the old signatures are not ACL changes and are not in the diff)
-      expect(Object.keys(CHANGES).filter((k) => !diff.includes(k) && !/civic_raise_budget\(|resource_overview\(/.test(k)), "begründet, aber nicht geändert").toEqual([]);
+      expect(Object.keys(CHANGES).filter((k) => !diff.includes(k) && !DEFINITION_ONLY.includes(k)), "begründet, aber nicht geändert").toEqual([]);
+      // exactly the ten changes, by name — none more, none less
+      expect(diff.length).toBe(10);
+      expect([...diff].sort()).toEqual(Object.keys(CHANGES).filter((k) => !DEFINITION_ONLY.includes(k)).sort());
+      expect(DEFINITION_ONLY.filter((k) => diff.includes(k))).toEqual([]);
       // the H7 table: write privileges removed for every API role
-      const wr = before.find((e) => key(e) === "table wedding_receipts")!, wa = after.find((e) => key(e) === "table wedding_receipts")!;
+      const wr = before.find((e) => key(e) === "table wedding_receipts")!, wa = after163.find((e) => key(e) === "table wedding_receipts")!;
       expect(wr.privileges.service_role).toBe("rawdDxt");
       expect([wa.privileges.anon, wa.privileges.authenticated, wa.privileges.service_role]).toEqual(["", "r", "r"]);
+      // … and they are still removed today
+      const today = after.find((e) => key(e) === "table wedding_receipts")!;
+      expect([today.privileges.anon, today.privileges.authenticated, today.privileges.service_role]).toEqual(["", "r", "r"]);
+    });
+    it("C-R der Vergleich ist nicht blind: ein zusätzliches Recht, ein entzogenes Recht und ein neues Objekt im Stand bis 0163 erscheinen als Änderung ohne Begründung", async () => {
+      class Undo extends Error {}
+      let extra: string[] = [];
+      await sql163.begin(async (tx) => {
+        await tx.unsafe(`grant execute on function public.village_balance(uuid) to anon;
+          revoke select on table public.purchases from authenticated;
+          create function public.cr_probe() returns integer language sql stable as 'select 1'`);
+        const probe = await rightsReport(tx as unknown as postgres.Sql);
+        extra = rightsDiff(before, probe).map((c) => c.object).filter((k) => !(k in CHANGES));
+        throw new Undo();
+      }).catch((e: unknown) => { if (!(e instanceof Undo)) throw e; });
+      expect(extra.sort()).toEqual(["function cr_probe()", "function village_balance(_seed uuid)", "table purchases"]);
+      // rolled back: the comparison itself is unchanged
+      expect(rightsDiff(before, await rightsReport(sql163)).length).toBe(10);
     });
     it("C-R allgemeine Regeln im ganzen Schema public: keine Überladung, jede DEFINER-Funktion mit search_path, anon ohne schreibende Funktion und ohne wirksame Tabellen-Schreibrechte", () => {
       const fns = after.filter((e) => e.kind === "function");
@@ -328,8 +347,8 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
       const rows = await sql`select p.proname, p.provolatile, p.prosecdef from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
         and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'EXECUTE') order by 1`;
       expect(rows.filter((r) => r["provolatile"] === "v").map((r) => r["proname"])).toEqual([]);
-      // Role lookups now obey caller RLS and are not executable by anon (0168).
-      expect(rows.filter((r) => r["prosecdef"]).map((r) => r["proname"]).sort()).toEqual(["road_done", "tax_receipt_start", "village_raids"]);
+      // Role lookups now obey caller RLS and are not executable by anon (0168); tax_receipt_start lost anon's right with 0200.
+      expect(rows.filter((r) => r["prosecdef"]).map((r) => r["proname"]).sort()).toEqual(["road_done", "village_raids"]);
     });
     it("C-R die Rechteübersichten sind vollständig (jede Tabelle, Sicht, Sequenz und jede Funktionssignatur) und maschinenlesbar", async () => {
       const [c] = await sql`select (select count(*)::int from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','v','m','S','p')) rel,
@@ -338,7 +357,156 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
       expect(after.length).toBe(c!["rel"] + c!["fn"] - 1);
       expect(after.filter((e) => e.kind === "function").length).toBe(c!["fn"]);
       for (const e of after) for (const r of ROLES) expect(typeof e.privileges[r]).toBe("string");
-      if (OUT) expect(JSON.parse(readFileSync(`${OUT}/rechte_nachher.json`, "utf8")).length).toBe(after.length);
+      if (OUT) expect(JSON.parse(readFileSync(`${OUT}/rechte_heute.json`, "utf8")).length).toBe(after.length);
+    });
+  });
+
+  // ================= Abschnitt 4b: jede ausführbare Funktion ist klassifiziert =================
+  // The guard for the whole schema as it is today (decision Stephan 2026-12-06): a function that anon or authenticated can
+  // EXECUTE — changing or only reading, SECURITY DEFINER or not, by its own grant, through PUBLIC or through a role
+  // membership — must be classified in the client registry. Scope: the application's functions in schema public; what an
+  // extension owns is left out, other schemas (PostgreSQL, Supabase) are not looked at.
+  describe("C-X jede für anon oder authenticated ausführbare Funktion ist in der Client-Registry klassifiziert", () => {
+    type Fn = { name: string; args: string; kind: string; trigger: boolean; volatile: string; definer: boolean; anon: boolean; authenticated: boolean; reads: boolean };
+    /** has_function_privilege is the EFFECTIVE right: the role's own grant, PUBLIC's, and those of every role it is a member of. */
+    const EXECUTABLE = `with tabs as (select string_agg(c.relname, '|') re from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm'))
+      select p.proname n, pg_get_function_identity_arguments(p.oid) args, p.prokind k, p.prorettype = 'trigger'::regtype trg, p.provolatile v, p.prosecdef d,
+        has_function_privilege('anon', p.oid, 'EXECUTE') anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') auth,
+        coalesce(p.prosrc ~* ('\\m(' || (select re from tabs) || ')\\M'), false) reads
+      from pg_proc p where p.pronamespace = 'public'::regnamespace
+        and not exists (select 1 from pg_depend x where x.classid = 'pg_proc'::regclass and x.objid = p.oid and x.deptype = 'e')
+        and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE')) order by 1, 2`;
+    const executable = async (q: { unsafe: (s: string) => PromiseLike<Record<string, unknown>[]> }): Promise<Fn[]> =>
+      (await q.unsafe(EXECUTABLE)).map((r) => ({ name: r["n"] as string, args: r["args"] as string, kind: r["k"] as string, trigger: r["trg"] as boolean, volatile: r["v"] as string, definer: r["d"] as boolean,
+        anon: r["anon"] as boolean, authenticated: r["auth"] as boolean, reads: r["reads"] as boolean }));
+    const unclassified = (fns: Fn[]) => fns.map((f) => f.name).filter((n) => !(n in CLIENT_RPCS) && !(n in EXECUTABLE_NOT_CALLED));
+    /** Every executable signature whose name is executable under more than one signature. The registry classifies NAMES, so a
+     *  second executable signature would ride on the classification of the first. */
+    const overloaded = (fns: Fn[]) => fns.filter((f) => fns.filter((g) => g.name === f.name).length > 1).map((f) => `${f.name}(${f.args})`).sort();
+    const OVERLOAD = "überladen: unter einem Namen sind mehrere Signaturen für anon/authenticated ausführbar. Die Registry klassifiziert je Name genau eine Signatur — die neue Überladung umbenennen, entfernen oder ihr die Rechte entziehen (REVOKE ALL ON FUNCTION … FROM PUBLIC, anon, authenticated)";
+    const expectNoOverload = (fns: Fn[]) => { const o = overloaded(fns); expect(o, o.length ? `${OVERLOAD}. Betroffen: ${o.join(", ")}` : OVERLOAD).toEqual([]); };
+    let fns: Fn[] = [];
+    beforeAll(async () => { fns = await executable(sql); });
+
+    it("C-X keine ausführbare Funktion ohne Klassifizierung — und jede Klassifizierung trifft zu (Name, Rollen, Art, DEFINER)", () => {
+      expect(unclassified(fns), "ausführbar für anon/authenticated, aber weder in CLIENT_RPCS noch in EXECUTABLE_NOT_CALLED: Rechte entziehen oder mit Grund eintragen").toEqual([]);
+      // one function per name, so a name classifies exactly one signature
+      expectNoOverload(fns);
+      const byName = new Map(fns.map((f) => [f.name, f]));
+      // the two lists are disjoint and together exactly the executable functions (princely_errand exists only in production)
+      expect(Object.keys(EXECUTABLE_NOT_CALLED).filter((n) => n in CLIENT_RPCS)).toEqual([]);
+      expect(Object.keys(EXECUTABLE_NOT_CALLED).filter((n) => !byName.has(n)), "eingetragen, aber nicht (mehr) ausführbar: Eintrag entfernen").toEqual([]);
+      expect(Object.keys(CLIENT_RPCS).filter((n) => !byName.has(n))).toEqual(NOT_IN_MIGRATIONS.filter((x) => x in CLIENT_RPCS));
+      expect(fns.length).toBe(Object.keys(EXECUTABLE_NOT_CALLED).length + Object.keys(CLIENT_RPCS).length - 1);
+      // client RPCs: for the signed-in player only, never anon, never a trigger function
+      const wrongRpc = fns.filter((f) => f.name in CLIENT_RPCS && (!f.authenticated || f.anon || f.trigger)).map((f) => f.name);
+      expect(wrongRpc, "Client-RPC: nur authenticated, nie anon").toEqual([]);
+      // everything else: exactly as classified
+      const wrong: string[] = [];
+      for (const [n, c] of Object.entries(EXECUTABLE_NOT_CALLED)) {
+        const f = byName.get(n)!;
+        if ((c.rollen === "anon") !== f.anon || !f.authenticated && c.rollen === "authenticated") wrong.push(`${n}: Rollen ${f.anon ? "anon+authenticated" : "authenticated"} statt ${c.rollen}`);
+        if (c.definer !== f.definer) wrong.push(`${n}: DEFINER ${f.definer} statt ${c.definer}`);
+        if ((c.art === "trigger") !== f.trigger) wrong.push(`${n}: Trigger-Funktion ${f.trigger}, eingetragen als ${c.art}`);
+        if (c.art !== "trigger" && f.volatile === "v") wrong.push(`${n}: VOLATILE — eine ändernde Funktion gehört in CLIENT_RPCS oder ihr Recht wird entzogen`);
+        if (c.art === "rechenregel" && f.reads) wrong.push(`${n}: liest eine Tabelle, eingetragen als rechenregel`);
+        if (c.art === "lesend" && !f.reads) wrong.push(`${n}: liest keine Tabelle, eingetragen als lesend`);
+        if (c.grund.trim().length < 10) wrong.push(`${n}: Grund fehlt`);
+      }
+      expect(wrong).toEqual([]);
+      // the stock, exactly (journal up to 0200): 71 executable functions = 25 client RPCs, 24 trigger functions, 11 formulas,
+      // 11 readers. It was 73 before 0199 (village_estate_tax) and 0200 (tax_receipt_start). A change in either direction is
+      // a decision: enter the new function with its reason, or take the revoked one out of the registry — and correct this.
+      const art = (a: string) => Object.values(EXECUTABLE_NOT_CALLED).filter((c) => c.art === a).length;
+      expect({ ausführbar: fns.length, clientRpcs: fns.filter((f) => f.name in CLIENT_RPCS).length, trigger: art("trigger"), rechenregel: art("rechenregel"), lesend: art("lesend") })
+        .toEqual({ ausführbar: 71, clientRpcs: 25, trigger: 24, rechenregel: 11, lesend: 11 });
+      expect(fns.map((f) => f.name).filter((n) => n === "village_estate_tax" || n === "tax_receipt_start")).toEqual([]);
+    });
+
+    it("C-X eine als Trigger klassifizierte Funktion ist nicht direkt aufrufbar: PostgreSQL lehnt den Aufruf ab, auch mit EXECUTE-Recht", async () => {
+      const triggers = Object.entries(EXECUTABLE_NOT_CALLED).filter(([, c]) => c.art === "trigger").map(([n]) => n);
+      expect(triggers.length).toBeGreaterThanOrEqual(20);
+      const answers: Record<string, string> = {};
+      for (const n of triggers)
+        for (const role of ["anon", "authenticated"])
+          answers[`${n} ${role}`] = await err(sql.begin(async (tx) => { await tx.unsafe(`set local role ${role}`); await tx.unsafe(`select public.${n}()`); }));
+      expect(Object.entries(answers).filter(([, a]) => !/trigger functions can only be called as triggers/.test(a))).toEqual([]);
+    });
+
+    it("C-X die Prüfung erkennt jeden Weg zu einem Ausführungsrecht — PUBLIC, eigenes Recht, Rollenmitgliedschaft; lesend, ändernd, SECURITY DEFINER, Prozedur, Aggregat — und meldet jede neue Funktion als nicht klassifiziert", async () => {
+      class Undo extends Error {}
+      let probes: Record<string, string> = {}, flagged: string[] = [], kinds: Record<string, string> = {};
+      // one transaction, rolled back: the probe functions, the probe role and anon's membership never exist outside it
+      await sql.begin(async (tx) => {
+        await tx.unsafe(`
+          create function public.xp_default() returns integer language sql stable as 'select 1';
+          create function public.xp_public_only() returns integer language sql stable as 'select 1';
+          revoke all on function public.xp_public_only() from anon, authenticated;
+          create function public.xp_direct() returns integer language sql immutable as 'select 1';
+          revoke all on function public.xp_direct() from public, anon; 
+          create function public.xp_member() returns integer language sql stable as 'select 1';
+          revoke all on function public.xp_member() from public, anon, authenticated;
+          create role xp_role nologin; grant execute on function public.xp_member() to xp_role; grant xp_role to anon;
+          create function public.xp_definer_read() returns bigint language sql stable security definer set search_path to 'public' as 'select count(*) from public.seeds';
+          create function public.xp_write() returns void language plpgsql security definer set search_path to 'public' as 'begin update public.user_activity set last_active_at = now() where false; end';
+          create procedure public.xp_proc() language sql as 'select 1';
+          create aggregate public.xp_agg(integer) (sfunc = int4pl, stype = integer);
+          create function public.xp_revoked() returns integer language sql stable as 'select 1';
+          revoke all on function public.xp_revoked() from public, anon, authenticated;
+          create function public.xp_service_only() returns integer language sql stable as 'select 1';
+          revoke all on function public.xp_service_only() from public, anon, authenticated; grant execute on function public.xp_service_only() to service_role;`);
+        const now = await executable(tx);
+        probes = Object.fromEntries(now.filter((f) => f.name.startsWith("xp_")).map((f) => [f.name, `${f.anon ? "anon+" : ""}${f.authenticated ? "authenticated" : ""}${f.definer ? " definer" : ""} ${f.volatile}${f.reads ? " reads" : ""}`]));
+        kinds = Object.fromEntries(now.filter((f) => f.name.startsWith("xp_")).map((f) => [f.name, f.kind]));
+        flagged = unclassified(now);
+        throw new Undo();
+      }).catch((e: unknown) => { if (!(e instanceof Undo)) throw e; });
+      expect(probes).toEqual({
+        xp_default: "anon+authenticated s",             // what CREATE FUNCTION leaves: PostgreSQL's EXECUTE for PUBLIC plus Supabase's default privileges
+        xp_public_only: "anon+authenticated s",         // the roles' own grants revoked — still executable through PUBLIC
+        xp_direct: "authenticated i",                   // PUBLIC and anon revoked, the direct grant to authenticated remains
+        xp_member: "anon+ s",                           // only through a role anon is a member of
+        xp_definer_read: "anon+authenticated definer s reads", // a read-only SECURITY DEFINER function
+        xp_write: "anon+authenticated definer v reads", // a changing SECURITY DEFINER function
+        xp_proc: "anon+authenticated v",                // a procedure
+        xp_agg: "anon+authenticated i",                 // an aggregate (CREATE AGGREGATE leaves the same default rights as CREATE FUNCTION)
+      });
+      // the scan is not limited to plain functions: the procedure and the aggregate are seen as what they are
+      expect([kinds["xp_default"], kinds["xp_proc"], kinds["xp_agg"]]).toEqual(["f", "p", "a"]);
+      expect(flagged.sort()).toEqual(["xp_agg", "xp_default", "xp_definer_read", "xp_direct", "xp_member", "xp_proc", "xp_public_only", "xp_write"]);
+      // nothing is left behind, and today's schema is still fully classified
+      expect((await sql.unsafe("select (select count(*) from pg_proc where proname like 'xp\\_%')::int + (select count(*) from pg_roles where rolname = 'xp_role')::int n"))[0]!["n"]).toBe(0);
+      expect(unclassified(await executable(sql))).toEqual([]);
+    });
+
+    // An overload is the one way a new executable function could slip past a check by NAME: its name is classified already.
+    it("C-X eine zusätzliche ausführbare Überladung eines klassifizierten Namens scheitert mit einer verständlichen Meldung — bei einem Eintrag aus EXECUTABLE_NOT_CALLED wie bei einer Client-RPC; eine Überladung ohne Clientrecht nicht", async () => {
+      class Undo extends Error {}
+      let seen: string[] = [], message = "", byName: string[] = [];
+      await sql.begin(async (tx) => {
+        await tx.unsafe(`
+          create function public.move_price(_item text, _rabatt integer) returns integer language sql immutable as 'select 1';
+          create function public.claim_visit(_seed uuid) returns integer language plpgsql security definer set search_path to 'public' as 'begin return 1; end';
+          create function public.visit_reward(_age_hours double precision, _x integer) returns integer language sql immutable as 'select 1';
+          revoke all on function public.visit_reward(double precision, integer) from public, anon, authenticated;`);
+        const now = await executable(tx);
+        seen = overloaded(now);
+        byName = unclassified(now);
+        try { expectNoOverload(now); } catch (e) { message = (e as Error).message; }      // the very check of the first C-X test
+        throw new Undo();
+      }).catch((e: unknown) => { if (!(e instanceof Undo)) throw e; });
+      // by name alone nothing is new — both names are classified; this is exactly why the overload check exists
+      expect(byName).toEqual([]);
+      expect(seen).toEqual(["claim_visit(_seed uuid)", "claim_visit(_seed uuid, _visited uuid)", "move_price(_item text)", "move_price(_item text, _rabatt integer)"]);
+      // the failure says what is wrong and what to do, and names both signatures of each name; the overload without a client right is no part of it
+      expect(message).toContain("überladen: unter einem Namen sind mehrere Signaturen für anon/authenticated ausführbar");
+      expect(message).toContain("REVOKE ALL ON FUNCTION");
+      expect(message).toContain("move_price(_item text, _rabatt integer)");
+      expect(message).toContain("claim_visit(_seed uuid)");
+      expect(message).not.toContain("visit_reward");
+      // nothing is left behind: one signature per name again, and the three names have one function each
+      expectNoOverload(await executable(sql));
+      expect((await sql.unsafe("select count(*)::int n from pg_proc where pronamespace = 'public'::regnamespace and proname in ('move_price', 'claim_visit', 'visit_reward')"))[0]!["n"]).toBe(3);
     });
   });
 

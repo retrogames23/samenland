@@ -36,16 +36,17 @@ const SQL = readFileSync(
 const ts = (s: string) => Date.parse(s.replace(" ", "T").replace("+00", "Z"));
 
 describe("resources: TypeScript mirrors migration 0142", () => {
-  it("cut-over dates: lab from 2026-11-23, public maps only from the far future (a Monday)", () => {
+  it("cut-over dates: lab from 2026-11-23, public maps from the common start 2026-12-04 (P6), no map never", () => {
     const m = /WHEN _realm = 'lab' THEN '([^']+)'::timestamptz\s+ELSE '([^']+)'::timestamptz/.exec(
       SQL,
     )!;
     expect(ts(m[1]!)).toBe(RESOURCES_LAB_SINCE);
-    expect(ts(m[2]!)).toBe(RESOURCES_SINCE);
+    expect(ts(m[2]!)).toBe(Date.UTC(2100, 0, 4));   // 0142 delivered the placeholder; P6 (0182) set the public start
     expect(resourcesSince("lab")).toBe(RESOURCES_LAB_SINCE);
     for (const r of ["europe", "europe-2", "us-west", "asia-2"])
       expect(resourcesSince(r)).toBe(RESOURCES_SINCE);
-    expect(RESOURCES_SINCE).toBeGreaterThan(Date.UTC(2099, 0, 1));
+    expect(RESOURCES_SINCE).toBe(Date.UTC(2026, 11, 4));
+    expect(resourcesSince("")).toBe(Date.UTC(2100, 0, 4));
   });
   it("the same resources, start stock, Kontor prices and stone threshold", () => {
     expect(SQL).toContain(`resource IN (${RESOURCES.map((r) => `'${r}'`).join(",")})`);

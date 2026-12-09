@@ -1,13 +1,25 @@
 import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
+import { loadWithRetry } from "@/lib/retry-load";
+import { tradeShown } from "@/game/trade-shown";
+import { KNIGHT_HOURS_TEXT } from "@/game/lang/knight-hours";
+import { KNIGHT_FEST } from "@/game/lang/knight-fest";
+import { ACCOLADE, KNEEL_SPOT, startAccolade, endAccolade } from "@/game/accolade";
+import { approachStart, approachStep, approachBudget, knightGate, knightOnce, type Approach } from "@/game/accolade-walk";
+import { KnightFest } from "./hud/KnightFest";
+import { noteKnightFest, owedKnightFest } from "@/lib/knight-fest-pending";
+import { homecomingOwed, ridesIn, welcomedHome, noteWelcomedHome, planHomecoming, startHomecoming, homecomingArrived, homecomingRuns, endHomecoming, seatFront, entryTile } from "@/game/homecoming";
+import { KNIGHT_HOME } from "@/game/lang/knight-home";
+import { withKnight } from "@/game/chronicle";
+import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
-import { WalkStick } from "./WalkStick";
 import { maxZoom } from "@/game/camera";
 import { personHit } from "@/game/hit";
-import { CharacterBadge, CharacterDetails } from "./hud/CharacterBadge";
+import { CharacterBadge, CharacterDetails, CharacterShield } from "./hud/CharacterBadge";
 import { tileHits } from "@/game/disasters";
-import { BOOK } from "@/game/lang/book";
+import { GenderMark } from "@/components/gender-mark";
+import { BOOK, firstRules } from "@/game/lang/book";
 import { PROSPERITY } from "@/game/lang/prosperity";
 import { ESTATE_TAX } from "@/game/prosperity";
 import { AID_TALER, GIFT_TALER, sentToday, thankable, type Gift, type GiftKind } from "@/game/gifts";
@@ -20,14 +32,14 @@ import { useModeCursor } from "@/components/hooks/useModeCursor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { wonders, wonderClaims, firstFinder, daysSince, ownSites, WONDER_REACH, type WonderFind } from "@/game/wonders";
-import { draw, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setKnights, signpostMap, type Camera } from "@/game/render";
+import { draw, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
 /** Stroll position kept across reloads (browser only, never stored on the server). */
 const STROLL_KEY = "samenland-stroll", STROLL_TTL = 30 * 60e3, VIEW_KEY = "samenland-view";
 /** Tiles within which strangers in a foreign village speak to the strolling mayor. */
 const MEET_TILES = 4;
 const pkey = (p: { id: number; seed: { id: string } }) => `${p.seed.id}:${p.id}`;
 import { townRank, rankInput, nextRankNeed, roadsFor } from "@/game/rank";
-import { townOf, poseOf, jobKey, weddingFocus, kinOf, FETE_SECS, commandMayor, driveMayor, restoreDrive, clearMayorOrder, parkMayor, mayorAway, setMounted, setStrollHold, setOwnMayor, citizensOf, isHomeKind, type Person } from "@/game/people";
+import { townOf, poseOf, jobKey, weddingFocus, kinOf, FETE_SECS, commandMayor, driveMayor, placeMayor, holdMayor, restoreDrive, clearMayorOrder, parkMayor, mayorAway, setMounted, setStrollHold, setOwnMayor, citizensOf, isHomeKind, type Person } from "@/game/people";
 import { traitsOf, thoughtOf } from "@/game/traits";
 import { banter } from "@/game/banter";
 import { weddingJoy, weddingLive } from "@/game/weddings";
@@ -35,9 +47,23 @@ import { inspectAt, ensembleOver, paintedKind, type Inspect } from "@/game/inspe
 import { larderOf, storedAt, chainOf, boonsOf, type Ware } from "@/game/goods";
 import { WareIcon } from "@/components/hud/WareIcon";
 import { JoyRing } from "@/components/hud/JoyRing";
+import { closeTopEscapeLayer, closeViaRule, escapeConsumed, pushEscapeLayer, ESC_LEVEL } from "@/components/escape-layers";
+import { SIDE_BY_SIDE_QUERY, settingsMustClose, drawerMustClose } from "@/components/window-rule";
 import { Maximize2, Minimize2, Volume2, VolumeX, Hammer, Bell, Signpost as SignIcon, Map as MapIcon, Sprout, Settings, Plus, Minus, Home, Crown, X, LogIn, Footprints } from "lucide-react";
 import { Panel, WoodButton } from "@/components/hud/Panel";
-import { Parchment, WaxSeal, buzz } from "@/components/hud/Parchment";
+import { Nav, type Area } from "@/components/ui2/Nav";
+import { DorfPanel } from "@/components/ui2/DorfPanel";
+import { TopBar } from "@/components/ui2/TopBar";
+import { BuildList, Stock, type BuildEntry, type StockRow } from "@/components/ui2/BuildList";
+import { Gipfelbuch, Hof, WorldOverview } from "@/components/ui2/World";
+import { Tabs as Tabs2 } from "@/components/ui2/primitives";
+import { townTiles } from "@/game/households";
+import { FLAT } from "@/game/world";
+import { Panel as Panel2 } from "@/components/ui2/primitives";
+import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
+import { UI2 } from "@/game/lang/ui2";
+import { careMissing } from "@/game/world";
+import { Parchment, WaxSeal, buzz, Dock, type DockValue } from "@/components/hud/Parchment";
 import { EncounterDialog, RoadDialog, PactDialog, CharterDialog } from "@/components/dialogs/DecisionDialogs";
 import { ART, pickDecision } from "@/game/decisions";
 import { ITEM_RANK } from "@/game/disasters";
@@ -59,6 +85,7 @@ import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
 import { fresh } from "@/lib/fresh-auth";
 import { callFault, type CallFault } from "@/lib/server-call";
 import { useTreasurySync } from "@/components/hooks/useTreasurySync";
+import { confirmedBalance, paysFromChest } from "@/lib/treasury-confirmed";
 import { useResources } from "@/components/hooks/useResources";
 import { ResourceBar, MaterialLine } from "@/components/hud/ResourceBar";
 import { RESOURCE_T } from "@/game/lang/resources";
@@ -66,7 +93,7 @@ import { kontorQuote, materialOf, STEINGRUBE, STEINGRUBE_PRICE, SITE_STONE } fro
 import { GEMEINWESEN, gemeinwesenActive } from "@/game/gemeinwesen";
 import { GEMEINWESEN_T, BADESTUBE_WINTER_T } from "@/game/lang/gemeinwesen";
 const GEMEINWESEN_ALL: readonly string[] = GEMEINWESEN;
-import { civicRoadsOf } from "@/game/civic-roads";
+import { civicRoadsOf, sameArchivedRoads, withArchivedRoads } from "@/game/civic-roads";
 import { useServerFn } from "@tanstack/react-start";
 import { BookOpen, ScrollText, MoreHorizontal, Feather } from "lucide-react";
 import logoUrl from "@/assets/logo-keimling.png";
@@ -88,7 +115,8 @@ import { MAYOR } from "@/game/lang/mayor";
 import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address";
 import { COURT } from "@/game/lang/court";
 import { setWayside, lastWayside } from "@/game/render";
-import { waysideNear, freeLand, readWayMem, markMet, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
+import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
+import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
 import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
 import { setCourtLabel, setSupportOwned, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
@@ -97,11 +125,13 @@ import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
+import { buildingName } from "@/game/building-name";
+import { KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
-import { ECONOMY_NOTICE_KEY, economyChapter, economyNotice, economyNoticeDue } from "@/game/economy-notice";
+import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
-import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
+import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, kontorChoiceBudget, type KontorChoice as KontorChoiceKind, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
 import { stiftAttempt, useStiftung } from "@/components/hooks/useStiftung";
 import { StiftungCard } from "@/components/hud/StiftungCard";
@@ -129,9 +159,11 @@ import { renameDaysLeft, renameReadyAt } from "@/game/rename";
 import { paymentsEnvOrNull } from "@/lib/stripe";
 import { PRINCELY } from "@/game/lang/princely";
 import { FIRE_HIT } from "@/game/lang/fire-name";
-import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS } from "@/game/lang/edicts";
-import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMet, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind } from "@/game/princely";
-import { courtPoses, courtCenter, atCourt, audienceHost, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
+import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS, DECREE_STANDING_TEXT } from "@/game/lang/edicts";
+import { VISIT_REACH, visitCounts, visitList, visitZone, visitArrives } from "@/game/visit-reach";
+import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
+import { princelyClaims, favourOf, openTaskOf, heraldVisit, decreeMetBy, DECREE_STANDING, heraldArrives, PRINCELY_COUNT, type PrincelyRow, type PrincelyKind, type StandingKind } from "@/game/princely";
+import { courtPoses, courtCenter, atCourt, audienceHost, PRINCE_HOURS, courtSite, errandNear, ERRANDS, type AudienceHost, type Errand } from "@/game/court";
 import { BUGS } from "@/game/lang/bugs";
 import { ALWAYS_DAY } from "@/game/lang/daylight";
 import { isAlwaysDay, setAlwaysDay } from "@/game/sun";
@@ -141,7 +173,7 @@ import { MUSIC } from "@/game/lang/music";
 import { suggestTownName } from "@/game/town-names";
 import { seasonAt } from "@/game/season";
 import { frameDue } from "@/game/frame-rate";
-import { setScene, setSound, unlock, audioRunning, animalCall, hm, tap, bell, jingle, disposeAudio } from "@/game/audio";
+import { setScene, setSound, unlock, audioRunning, animalCall, hm, tap, bell, jingle, festivePeal, disposeAudio } from "@/game/audio";
 import {
   canPlant,
   MIN_SEED_DISTANCE,
@@ -178,6 +210,7 @@ import {
   roadIncoming,
   type Seed,
   canPlaceSpecial,
+  CIVIC_SITE_KIND,
   SPECIAL_KIND,
   CHARTER_PATHS,
   charterReady,
@@ -204,9 +237,12 @@ import { CHEST } from "@/game/lang/chest";
 import { FOUNDING } from "@/game/lang/founding";
 import { foundingCheck } from "@/game/founding-roads";
 import { seedMove } from "@/game/economy-world";
+import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
+import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
-import { titleOfSeed, TITLE_PRICE, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, treasury, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
-import { ENCOUNTERS, choiceOf, saplingsOwed, type Decision } from "@/game/encounters";
+import { titleOfSeed, TITLE_PRICE, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
+import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
+import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
 import { COMMONS_TEXT } from "@/game/lang/commons";
 import { fillLife } from "@/game/lang/village-life";
@@ -301,11 +337,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [charters, setCharters] = useState<{ id: string; seed_id: string; path: string; created_at: string }[]>([]);
   const [charterOpen, setCharterOpen] = useState(false);
   const [firstRoads, setFirstRoads] = useState<{ id: string; seed_id: string; target_id: string; created_at: string }[]>([]);
+  // migration 0189: the own village's roads to neighbours deleted since, from the treasury answer (kept until a new answer differs)
+  const [ownRoads, setOwnRoads] = useState<{ seed: string; roads: { at: number; until?: number }[] } | null>(null);
   const [roadOpen, setRoadOpen] = useState(false);
   type EncRow = { id: string; seed_id: string; event: string; choice: string; cost: number; created_at: string; request_id?: string | null };
   const [encounters, setEncounters] = useState<EncRow[]>([]);
   const [votes, setVotes] = useState<{ id: string; seed_id: string; partner_id: string; pact: string; created_at: string }[]>([]);
   const [moves, setMoves] = useState<MoveRow[]>([]);
+  // Gemeindebau tiles of the loaded map (G0, DB civic_sites): public, like relocations
+  const [civicSites, setCivicSites] = useState<CivicSiteRow[]>([]);
+  /** the stage (and its Kontor limit) waiting for a tile while the player picks one on the map */
+  const civicPending = useRef<{ stage: CivicStage; budget: number } | null>(null);
   const [works, setWorks] = useState<{ id: string; seed_id: string; partner_id: string | null; work: string; cost: number; created_at: string }[]>([]);
   const [pactOpen, setPactOpen] = useState(false);
   const [pactPick, setPactPick] = useState<PactKind | null>(null);
@@ -349,14 +391,16 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const mo = new Map<string, NonNullable<Seed["moves"]>>();
     for (const m of moves) { if (!mo.has(m.seed_id)) mo.set(m.seed_id, []); mo.get(m.seed_id)!.push(seedMove(m)); }
     const civic = civicRoadsOf(rawSeeds, firstRoads);
+    const cs = new Map<string, CivicSiteRow[]>();
+    for (const c of civicSites) { if (!cs.has(c.seed_id)) cs.set(c.seed_id, []); cs.get(c.seed_id)!.push(c); }
     return rawSeeds.map((s0) => {
-      const v0 = vo.get(s0.id), w0 = wo.get(s0.id), m0 = mo.get(s0.id);
-      const s: Seed = v0 || w0 || m0 ? { ...s0, ...(v0 ? { votes: v0 } : {}), ...(w0 ? { works: w0 } : {}), ...(m0 ? { moves: m0 } : {}) } : s0;
+      const v0 = vo.get(s0.id), w0 = wo.get(s0.id), m0 = mo.get(s0.id), c0 = cs.get(s0.id);
+      const s: Seed = v0 || w0 || m0 || c0 ? { ...s0, ...(v0 ? { votes: v0 } : {}), ...(w0 ? { works: w0 } : {}), ...(m0 ? { moves: m0 } : {}), ...(c0 ? { civic: civicSitesAt(c0) } : {}) } : s0;
       const bl = by.get(s.id), bo = buys.get(s.id), ch = charters.find((c) => c.seed_id === s.id), fr0 = firstRoads.filter((f) => f.seed_id === s.id), fr = fr0.length ? fr0 : null, de = decs.get(s.id);
       if (!bl && !bo && !ch && !fr && !de) return s;
       return { ...s, ...(bl ? { blessed: bl.sort((a, b) => a - b) } : {}), ...(bo ? { bought: bo.sort((a, b) => a.at - b.at) } : {}), ...(ch ? { charter: { path: ch.path as CharterPath, at: Date.parse(ch.created_at) } } : {}), ...(fr ? { roads: fr.map((f) => ({ target: f.target_id, at: Date.parse(f.created_at) })).sort((a, b) => a.at - b.at) } : {}), ...(de ? { decisions: de.sort((a, b) => a.at - b.at) } : {}) };
     }).map((s, i) => {
-      s = { ...s, civicRoads: civic[i]! };
+      s = { ...s, civicRoads: ownRoads && ownRoads.seed === s.id ? withArchivedRoads(civic[i]!, ownRoads.roads) : civic[i]! };
       const lt = letters.filter((g) => g.from_seed === s.id).map((g) => ({ id: g.id, to: g.to_seed, at: Date.parse(g.created_at) }));
       return lt.length ? { ...s, letters: lt } : s;
     }).map((s) => {
@@ -364,7 +408,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const aid = gifts.filter((g) => g.to_seed === s.id && g.kind === "aid").map((g) => Date.parse(g.created_at));
       return sent.length || aid.length ? { ...s, ...(sent.length ? { sent } : {}), ...(aid.length ? { aid } : {}) } : s;
     });
-  }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves]);
+  }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites, ownRoads]);
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
@@ -376,6 +420,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const tRef = useRef(t);
   tRef.current = t;
   const [inviteOpen, setInviteOpen] = useState(false);
+  // secret, unguessable invite code of the own village (DB referral_code, owner only)
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (!inviteOpen || !home || inviteCode) return;
+    let live = true;
+    void supabase.rpc("referral_code", { _seed: home.id }).then(({ data }) => { if (live && typeof data === "string") setInviteCode(data); });
+    return () => { live = false; };
+  }, [inviteOpen, home, inviteCode]);
   useEffect(() => { document.title = t.docTitle; }, [t]);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -393,8 +445,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => {
     const own = placing ? seeds.find((x) => x.id === mine) : undefined;
     if (!placing || !own) { st.current.spots = []; return; }
-    const now = clock(), chk = treeGuard(moving ? canMoveTo : canPlaceSpecial, plantings);
-    st.current.spots = goodSpots(placing, own, seeds, now, (x, y) => chk(placing, x, y, own, seeds, now) === null);
+    const now = clock();
+    st.current.spots = goodSpots(placing, own, seeds, now, (x, y) => placeErr(placing, moving, plantings, x, y, own, seeds, now) === null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placing, moving, mine, seeds]);
   const [hover, setHover] = useState<[number, number] | null>(null);
@@ -405,7 +457,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const showTileInfo = (nt: [number, number], fade?: number) => {
     const box = tileInfoRef.current; if (!box || openCard.current) return;
     const f = tileFacts(nt[0], nt[1], st.current.seeds, clock(), isPlantedRare(st.current.plantings, nt[0], nt[1])), ti = TILEINFO[lang];
-    const head = f.kind ? `${t.kind[f.kind] ?? (t.kinds as Record<string, string>)[f.kind] ?? f.kind}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
+    const head = f.kind ? `${buildingName(lang, f.kind)}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
     const parts = [head, ...(f.kind ? [t.terrain[f.terrain]] : []), ...f.animals.map((a) => ti.animals[a])];
     // a rebuild after fire or flood takes far longer than an ordinary site: say so, with the time left
     const eta = (ms: number) => (ms >= 3.6e6 ? t.etaH(Math.ceil(ms / 3.6e6)) : t.etaM(Math.max(1, Math.ceil(ms / 6e4))));
@@ -455,26 +507,59 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [walk, setWalk] = useState(false);
   const walkWas = useRef(false);
   useEffect(() => { if (walkWas.current && !walk) try { localStorage.removeItem(STROLL_KEY); } catch { /* ignore */ } walkWas.current = walk; }, [walk]);
-  const stick = useRef({ dx: 0, dy: 0 });
   const [authOpen, setAuthOpen] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [acct, setAcct] = useState<null | "recovery" | "pw" | "mail">(null);
   const [settings, setSettings] = useState(false);
+  // UI 2 (new interface, Modell C): off unless this browser opted in (?ui=2 or the admin switch) — the HUD below stays the default
+  const [ui2, setUi2] = useState(true); // on by default; readUi2 turns it off for a browser that chose ?ui=1
+  const [area, setArea] = useState<Area | null>(null);
+  // UI 2 › Bauen: the five sections; the existing blocks of the build drawer are shown in the section they belong to
+  type BTab = "baubar" | "bestand" | "spaeter" | "projekte" | "aufstieg";
+  const [btab, setBtab] = useState<BTab>("baubar");
+  const bsec = (g: BTab) => !ui2 || (tab === "build" && btab === g);
+  // UI 2 › Welt: overview first (decision of 2026-12-05); roads, trade and signposts are shown under Handel & Wege
+  type WTab = "uebersicht" | "orte" | "handel" | "gipfel" | "hof";
+  const [wtab, setWtab] = useState<WTab>("uebersicht");
+  const wsec = (g: WTab) => !ui2 || (tab === "towns" && wtab === g);
+  const [dtab, setDtab] = useState<"lage" | "bauten">("lage");
+  type DTab = "lage" | "heute" | "bauten" | "leute" | "chronik";
+  // one row of Dorf tabs: Lage and Bauten are UI 2 views, Heute is the existing Zuwendung content in the new window, Leute and Chronik open their existing windows
+  const dorfTab = (k: DTab) => {
+    if (k === "lage" || k === "bauten") { setTab(null); setRollOpen(false); setChronOpen(false); setDtab(k); setArea("dorf"); }
+    else if (k === "heute") { setArea(null); setRollOpen(false); setChronOpen(false); setTab("rituals"); }
+    else if (k === "leute") { setTab(null); setArea(null); setChronOpen(false); setRollOpen(true); }
+    else { setTab(null); setArea(null); setRollOpen(false); openChron(); }
+  };
+  // UI 2: windows one looks things up in are docked beside the map; Leute and Chronik sit under the Dorf head with its tabs
+  const dock = (o?: { dorf?: DTab; width?: number }): DockValue | null => !ui2 ? null : o?.dorf && my
+    ? { barH, title: UI2[lang].dorf, sub: my.name, width: 900, tabs: <Tabs2 items={dorfTabs()} active={o.dorf} onPick={(k: DTab) => { setRollOpen(false); setChronOpen(false); dorfTab(k); }} /> }
+    : { barH, width: o?.width ?? 640 };
+  const dorfTabs = (): { k: DTab; label: string }[] => [{ k: "lage", label: UI2[lang].lageTab }, { k: "heute", label: UI2[lang].today }, { k: "bauten", label: UI2[lang].bauten },
+    ...(owner && myTown ? [{ k: "leute" as const, label: UI2[lang].people }] : []), ...(owner ? [{ k: "chronik" as const, label: UI2[lang].chronicle }] : [])];
+  useEffect(() => { const on = readUi2(); setUi2(on); if (on) ensureUi2Fonts(); }, []);
+  useEffect(() => { if (tab) setArea(null); }, [tab]); // one window at a time: a drawer replaces the Dorf panel
   const [imprint, setImprint] = useState(false);
   const [thanks, setThanks] = useState(false);
   // feast-day parchment: once per feast and game year (receipt in this browser), derived from the realm clock
   // One-time notice about the Wirtschaftsumbau (economy-notice.ts): shown once per account, receipt only after it was closed.
   const [econNotice, setEconNotice] = useState<"auto" | "again" | null>(null);
+  // which notice is shown: the Dec-1 prices ("d15") or the public start of the new economy ("p6")
+  const [econKind, setEconKind] = useState<"d15" | "p6">("d15");
   useEffect(() => {
     if (!mine || !userId) return;
     let alive = true;
     const check = async () => {
-      const my = seeds.find((x) => x.id === mine); if (!my || !economyNoticeDue(my.realm, my.created_at, clock())) return;
-      const k = `samenland:notice:${userId}:${ECONOMY_NOTICE_KEY}`;
+      if (!ECONOMY_NOTICE_ENABLED) return;   // held back until released (economy-notice.ts)
+      const my = seeds.find((x) => x.id === mine); if (!my) return;
+      const kind = economyNoticeKind(my.realm, my.created_at, clock()); if (!kind) return;
+      const key = kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY;
+      const k = `samenland:notice:${userId}:${key}`;
       try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
-      const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", ECONOMY_NOTICE_KEY).maybeSingle();
+      const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", key).maybeSingle();
       if (!alive || error) return;   // unknown receipt state: rather ask again later than show twice
       if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
+      setEconKind(kind);
       setEconNotice((v) => v ?? "auto");
     };
     void check(); const id = setInterval(() => void check(), 60000); return () => { alive = false; clearInterval(id); };
@@ -482,8 +567,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   }, [mine, userId]);
   const closeEconNotice = () => {
     if (econNotice === "auto" && userId) {
-      try { localStorage.setItem(`samenland:notice:${userId}:${ECONOMY_NOTICE_KEY}`, "1"); } catch { /* private mode */ }
-      void supabase.from("feast_reads").upsert({ user_id: userId, feast: ECONOMY_NOTICE_KEY }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
+      // the newer notice names the older rules too (they stand in the guide): closing it settles both receipts
+      for (const key of econKind === "p6" ? [ECONOMY_NOTICE_P6_KEY, ECONOMY_NOTICE_KEY] : [ECONOMY_NOTICE_KEY]) {
+        try { localStorage.setItem(`samenland:notice:${userId}:${key}`, "1"); } catch { /* private mode */ }
+        void supabase.from("feast_reads").upsert({ user_id: userId, feast: key }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
+      }
     }
     setEconNotice(null);
   };
@@ -582,6 +670,21 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const ids = mapIds.current; if (!ids.length) { setMoves([]); return; }
     let dead = false;
     void mapRows(ids, (c) => supabase.from("building_moves").select("id, seed_id, item, x, y, cost, created_at").in("seed_id", c)).then((rows) => { if (!dead) setMoves(rows as MoveRow[]); });
+    return () => { dead = true; };
+  }, [mapGen]);
+  // Gemeindebau tiles of the loaded map; before migration 0180 the table is missing and the map simply has none
+  useEffect(() => {
+    const ids = mapIds.current; if (!ids.length) { setCivicSites([]); return; }
+    let dead = false;
+    void (async () => {
+      const out: CivicSiteRow[] = [];
+      for (let i = 0; i < ids.length; i += 150) {
+        const { data, error } = await (supabase as unknown as { from: (t: string) => { select: (c: string) => { in: (c: string, v: string[]) => Promise<{ data: CivicSiteRow[] | null; error: unknown }> } } }).from("civic_sites").select("seed_id, chain, x, y, created_at, stage, build_from, build_until").in("seed_id", ids.slice(i, i + 150));
+        if (error || !data) return;
+        out.push(...data);
+      }
+      if (!dead) setCivicSites(out);
+    })();
     return () => { dead = true; };
   }, [mapGen]);
   const [quitOpen, setQuitOpen] = useState(false);
@@ -952,7 +1055,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       location.replace("https://samenland.app" + location.pathname + location.search + location.hash);
     }
     // friend invite: remember the inviting village until the newcomer plants
-    try { const ref = new URLSearchParams(location.search).get("ref"); if (ref && /^[0-9a-f-]{36}$/i.test(ref)) localStorage.setItem("samenland-ref", ref); } catch { /* ignore */ }
+    try { const ref = new URLSearchParams(location.search).get("ref"); if (ref && /^[0-9a-f]{24}$/i.test(ref)) localStorage.setItem("samenland-ref", ref); } catch { /* ignore */ }
     // local session first: a slow/offline network (iPhone waking up) must never look like a logout
     supabase.auth.getSession().then(({ data }) => { if (data.session) setUserId(data.session.user.id); });
     // only an explicit sign-out clears the user: in the editor preview the session arrives
@@ -1025,6 +1128,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       // a newer map load supersedes this one: after that, this load must not touch any state
       const epoch = rtGate.current.begin();
       const live = () => rtGate.current.isCurrent(epoch);
+      // the player's own rows (claims, visits, wonder finds, decrees) belong to this map load, not to its epoch: a refresh
+      // (tab woke up) moves the epoch but loads no such rows, so it must not make them stale — only another map load does.
+      // Until they are read, the finds count as unknown: no counter, no glimmer, no claim (never "0 found").
+      const packId = ++ownLoad.current, packLive = () => ownLoad.current === packId;
+      wonderReady.current = false; setWonderReady(false); setWondersLoaded(false);
       perfMark("loadRealm");
       try {
       if (!uid) uid = (await supabase.auth.getSession()).data.session?.user.id ?? null;
@@ -1078,7 +1186,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         }); }
       const ss = (a.data ?? []) as Seed[];
       const meId = uid ? ss.find((s) => s.user_id === uid)?.id ?? null : null;
-      Promise.all([
+      // a failed read is repeated after a pause (lib/retry-load.ts) — it used to be dropped without a word, and the game
+      // then showed no finds, no decree and every wonder glimmering again until the page was reloaded
+      void loadWithRetry({ isCurrent: packLive, onFail: (n, e) => console.warn(`own rows: read ${n} failed, retrying`, e), read: () => Promise.all([
         // private rows: only the own village (P.2b) — never realm-wide, guests query nothing
         (meId ? allPages(() => supabase.from("quest_claims").select("id, seed_id, quest, reward, created_at").eq("seed_id", meId)) : Promise.resolve([])).then((data) => ({ data: data as { id: string; seed_id: string; quest: string; reward: number; created_at: string }[] })),
         (meId ? allPages(() => supabase.from("market_sales").select("id, seed_id, day, reward, created_at").eq("seed_id", meId)) : Promise.resolve([])).then((data) => ({ data: data as { id: string; seed_id: string; day: string; reward: number; created_at: string }[] })),
@@ -1088,17 +1198,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         (meId ? allPages(() => supabase.from("village_visits").select("id, visitor_seed, visited_seed, reward, created_at, last_at").eq("visitor_seed", meId)) : Promise.resolve([])).then((data) => ({ data: data as { id: string; visitor_seed: string; visited_seed: string; reward: number; created_at: string; last_at: string | null }[] })),
         allRows<unknown>(() => supabase.from("wonder_finds").select("id, seed_id, site, realm, first, reward, created_at").eq("realm", r)),
         mapRows<unknown>(ids, (c) => supabase.from("princely_tasks").select("id, seed_id, step, task, reward, accepted_at, done_at").in("seed_id", c)).then((data) => ({ data })),
-      ]).then(([q, m, rf, vv, wf, pt]) => {
-        if (!live()) return;
+      ]), apply: ([q, m, rf, vv, wf, pt]) => {
         princelyRows.current = (pt.data ?? []) as PrincelyRow[]; setHeraldRows(princelyRows.current); bumpPrince((n) => n + 1);
-        loadErrands(epoch);
-        mapRows<{ seed_id: string }>(ids, (c) => supabase.from("knighthoods").select("seed_id").in("seed_id", c), "seed_id").then((data) => { if (live()) { knights.current = new Set(data.map((k) => k.seed_id)); setKnights(knights.current); } });
+        loadErrands(epoch, uid);
+        mapRows<{ seed_id: string; created_at: string }>(ids, (c) => supabase.from("knighthoods").select("seed_id, created_at").in("seed_id", c), "seed_id").then((data) => { if (packLive()) { knights.current = new Set(data.map((k) => k.seed_id)); knightAt.current = new Map(data.map((k) => [k.seed_id, Date.parse(k.created_at)])); setKnights(knights.current); if (meId) setChron((c) => (c ? withKnight(c, knightAt.current.get(meId)) : c)); } }).catch(() => { /* knights stay as shown */ });
         // only this player's own visits mark a town as seen — other players' visits must not block the welcome gift
         // (repeat visits are still reported once per session: they count for the prince's "visit" decree, never a second gift)
         // repeat visits persist as last_at — keep them after reload so the "visit" decree stays met (mirrors princely_task_met)
         { const me = ss.find((s) => uid && s.user_id === uid); repeatVisits.current = [...new Set([...repeatVisits.current, ...(vv.data ?? []).filter((x) => me && x.visitor_seed === me.id && x.last_at).map((x) => x.last_at as string)])]; }
         wonderRows.current = (wf.data ?? []) as unknown as WonderFind[];
         syncWonders(meId);
+        wonderReady.current = true; setWonderReady(true); setWondersLoaded(true);
         setClaims([...(q.data ?? []), ...visitClaims(vv.data ?? []), ...wonderClaims(wonderRows.current), ...(m.data ?? []).map((x) => ({ id: x.id, seed_id: x.seed_id, quest: `market:${x.day}`, reward: x.reward, created_at: x.created_at }) as QuestClaim), ...referralClaims(rf.data ?? []), ...princelyClaims(princelyRows.current)]);
         setClaimsReady(true);
         // tell the inviter once when a friend has answered the call
@@ -1110,7 +1220,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           setMsg(tRef.current.invite.got(last?.name ?? "?"));
           localStorage.setItem("samenland-ref-seen", String(got.length));
         }
-      });
+      } });
       setBlessings(snapRows(bl.data ?? [], (x) => keep(x.seed_id)));
       setPurchases(snapRows(pu.data ?? [], (x) => keep(x.seed_id)));
       setSigns(snapRows((sg.data ?? []) as Signpost[], (x) => keep(x.seed_id)));
@@ -1173,6 +1283,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "building_moves" }, held((p) => {
         const n = p.new as MoveRow; if (!onMap(n.seed_id)) return;
         setMoves((s) => (s.some((x) => x.id === n.id) ? s : [...s, n]));
+      }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "civic_sites" }, held((p) => {
+        const n = p.new as CivicSiteRow | undefined; if (!n?.seed_id || !onMap(n.seed_id)) return;
+        setCivicSites((s) => [...s.filter((x) => !(x.seed_id === n.seed_id && x.chain === n.chain)), n]);
       }))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "purchases" }, held((p) => {
         const n = p.new as Purchase; if (!onMap(n.seed_id)) return;
@@ -1357,12 +1471,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const gh = s.ghost ?? h;
       if (s.placing && gh && own) {
         // SimCity-style ghost: the building floats over the tile, tinted by whether it may stand there
-        const good = treeGuard(s.moving ? canMoveTo : canPlaceSpecial, s.plantings)(s.placing, gh[0], gh[1], own, s.seeds, clock()) === null;
+        const good = placeErr(s.placing, s.moving, s.plantings, gh[0], gh[1], own, s.seeds, clock()) === null;
         const z = c.zoom * dpr.current, [gx, gy] = iso(gh[0], gh[1]);
         ctx.save();
         ctx.setTransform(z, 0, 0, z, cv.width / 2 - c.x * z, cv.height / 2 - c.y * z);
         // 2×2 ensembles: show the whole four-tile footprint and draw at the same lifted anchor as the finished building
-        const big = FOOT2.has(SPECIAL_KIND[s.placing]!), ay = big ? gy - 8 : gy, hw = big ? 32 : 16, hh = big ? 16 : 8;
+        const big = FOOT2.has(placeKind(s.placing)!), ay = big ? gy - 8 : gy, hw = big ? 32 : 16, hh = big ? 16 : 8;
         const diamond = (x: number, y: number) => { const [px, py] = iso(x, y); ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px + 16, py); ctx.lineTo(px, py + 8); ctx.lineTo(px - 16, py); ctx.closePath(); };
         // good spots nearby: a faint green wash so the player sees at a glance where the building may go
         ctx.fillStyle = "rgba(90,190,90,0.16)";
@@ -1377,7 +1491,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         ctx.beginPath(); ctx.moveTo(gx, ay - hh); ctx.lineTo(gx + hw, ay); ctx.lineTo(gx, ay + hh); ctx.lineTo(gx - hw, ay); ctx.closePath();
         // a bold rim (constant ~2.5 screen px) so the footprint reads even under roofs
         ctx.lineWidth = 2.5 / Math.max(0.5, c.zoom); ctx.strokeStyle = good ? "rgba(30,110,30,0.95)" : "rgba(150,30,25,0.95)"; ctx.stroke();
-        const kind = SPECIAL_KIND[s.placing]!, gw = GHOST_WIDTH[kind];
+        const kind = placeKind(s.placing)!, gw = GHOST_WIDTH[kind];
         // a thin prop (the fire rack) is painted almost opaque so its buckets and ladder read over the footprint
         ctx.globalAlpha = gw ? (good ? 0.95 : 0.8) : good ? 0.55 + 0.15 * pulse : 0.4;
         drawBuildingSprite(ctx, kind, gx, ay, 0.5, 1, false, undefined, gw);
@@ -1429,7 +1543,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const typing = (e: KeyboardEvent) => { const el = e.target as HTMLElement | null; return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable); };
     const onKeyDown = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // form fields keep every key, except Escape: it closes the topmost window from inside a field too. An Escape that
+      // something else already used (a field, an open popover, an input method) is left alone (escape-layers.ts)
+      if (e.key === "Escape" ? escapeConsumed(e) : typing(e)) return;
       if (!KEYMAP[k]) { hotkey.current(e); return; }
       e.preventDefault(); keys.add(k);
     };
@@ -1445,19 +1562,48 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         if (my) {
           let dx = 0, dy = 0;
           for (const k of keys) { const v = KEYMAP[k]; if (v) { dx += v[0]; dy += v[1]; } }
-          const sk = stick.current, held = !!(sk.dx || sk.dy); dx += sk.dx; dy += sk.dy;
           const nw = clock(), tw = townOf(my, S.seeds, nw), me = tw.people.find((q) => q.role === "mayor");
           if (me) {
             setMounted(knights.current.has(my.id));
-            if (keys.size || held) camFree.current = false;
-            // steer only while a key/stick is held; one idle call on release stops the stride, so a later
+            if (keys.size) camFree.current = false;
+            // steer only while a key is held; one idle call on release stops the stride, so a later
             // click order is never overwritten by a lingering drive (which used to cancel every click)
-            if (keys.size || held) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
+            if (keys.size) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
             else if (walkDriven) { driveMayor(me, tw, S.seeds, nw, 0, 0, dt / 1000); walkDriven = false; }
             const q = poseOf(me, tw, S.seeds, nw), [ix, iy] = iso(q.x, q.y), k = 1 - Math.exp(-dt / 220);
+            const aw = accoladeWant.current;
+            if (aw && aw.seedId === my.id) {
+              const cs = courtSite(), kx = cs.x + KNEEL_SPOT[0], ky = cs.y + KNEEL_SPOT[1], real = Date.now();
+              if (!aw.started) {
+                // he walks the whole way to the spot before the prince; from the order on nobody steers him until the
+                // scene is over. The safety limit now follows the real length of this walk.
+                if (!aw.walk) { aw.walk = approachStart(me, tw, S.seeds, nw, real, [kx, ky]); camFree.current = false; if (aw.walk.ok) armGuardRef.current(aw, approachBudget(aw.walk, ACCOLADE.end)); }
+                const ap = approachStep(aw.walk, me, tw, S.seeds, nw, real, [kx, ky]);
+                if (ap === "arrived") {
+                  // he stands on the spot: only turn him to the prince (who stands to the screen-left) — the scene begins
+                  placeMayor(me, kx, ky, [-1, 0.2]);
+                  aw.started = real; startAccolade(aw.female);
+                  window.setTimeout(() => { if (accoladeWant.current === aw) jingle("accolade"); }, ACCOLADE.touch1);
+                } else if (ap === "failed") {
+                  // no way to the spot, or he did not get there: he is never put there — the scene is left out, the
+                  // horse and the parchment come where he stands, with the fanfare (accoladeEnd)
+                  accoladeEnd.current();
+                }
+              } else if (real - aw.started >= ACCOLADE.end) accoladeEnd.current();
+            }
             if (now - strollSaved > 2000) { strollSaved = now; try { localStorage.setItem(STROLL_KEY, JSON.stringify({ sid: my.id, x: q.x, y: q.y, t: Date.now() })); } catch { /* storage full/blocked */ } }
-            for (const o of S.seeds) if (o.id !== my.id && !visitSeen.current.has(o.id) && Math.hypot(q.x - o.x, q.y - o.y) <= radiusOf((nw - Date.parse(o.created_at)) / 36e5)) { visitSeen.current.add(o.id); visitFn.current(o, my); }
-            for (const w of wonders()) if (!wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my); }
+            // arrival and leaving use one radius per village (visit-reach.ts visitZone): the circle of its plain age or,
+            // close by, the circle it has really grown to — the edge used to stay silent
+            for (const o of S.seeds) { if (o.id === my.id) continue;
+              const zone = visitZone(Math.hypot(q.x - o.x, q.y - o.y), radiusOf((nw - Date.parse(o.created_at)) / 36e5), () => radiusOf(effAge(o, S.seeds, nw)));
+              if (visitArrives(visitSeen.current, visitFar.current, o.id, zone)) visitFn.current(o, my); }
+            for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my); }
+            // a new knight rides home for the first time: bells and a line of villagers to his seat (homecoming.ts, local display)
+            if (homecomingRuns(nw)) { const sf = homeSeat.current; if (sf && Math.hypot(q.x - sf[0], q.y - sf[1]) < 1.5) { homecomingArrived(nw); homeSeat.current = null; } }
+            else if (knights.current.has(my.id) && !accoladeWant.current) {
+              const rad = radiusOf(effAge(my, S.seeds, nw));
+              if (ridesIn(homeAway.current, Math.hypot(q.x - my.x, q.y - my.y), rad) && homecomingOwed(knightAt.current.get(my.id), welcomedHome(my.id), worldHour(nw))) homeFn.current(my, tw, me, [q.x, q.y]);
+            }
             { const near = atCourt(q.x, q.y); if (near !== courtNear.current) { courtNear.current = near; setNearCourt(near); } }
             { const ct = courtTask(my.id); const e = ct ? errandNear(worldHour(nw), nw, q.x, q.y, new Set(errandDone.current.filter((r) => r.task_id === ct.id).map((r) => r.errand))) : null; if (e !== errNear.current) { errNear.current = e; setNearErrand(e); } }
             { const gl = courtGoal.current; if (gl && (gl === "audience" ? courtNear.current : errNear.current === gl)) { courtGoal.current = null; courtArrive.current(gl); } }
@@ -1707,10 +1853,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const ref = localStorage.getItem("samenland-ref");
     if (ref) {
       localStorage.removeItem("samenland-ref");
-      const { error: re } = await supabase.rpc("claim_referral", { _seed: data.id, _ref: ref });
-      if (!re) {
+      const { data: refSeed, error: re } = await supabase.rpc("claim_invite", { _seed: data.id, _code: ref });
+      if (!re && refSeed) {
         const now0 = new Date().toISOString();
-        setClaims((c) => [...c, ...referralClaims([{ id: `local-${data.id}`, referrer_seed: ref, referee_seed: data.id, reward: 50, created_at: now0 }])]);
+        setClaims((c) => [...c, ...referralClaims([{ id: `local-${data.id}`, referrer_seed: "", referee_seed: data.id, reward: 50, created_at: now0 }])]);
         setMsg(`${t.planted(data.name)} ${t.quests.got(50)}`); setTimeout(() => jingle("coins"), 900);
       }
     }
@@ -1722,6 +1868,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const nothilfeFn = fresh(useServerFn(callNothilfe));
   const decideFn = fresh(useServerFn(decideEncounter));
   const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [purchases, gifts, claims, encounters, works, moves]);
+  useEffect(() => {
+    // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
+    if (!accounting || !my || accounting.seed !== my.id) return;
+    const roads = accounting.roadArchive ?? [];
+    setOwnRoads((prev) => (sameArchivedRoads(prev && prev.seed === accounting.seed ? prev.roads : [], roads) && (prev === null || prev.seed === accounting.seed) ? prev : { seed: accounting.seed, roads }));
+  }, [accounting, my]);
   // Wirtschaft Paket 1: wood and stone as the database books them; the quote only shows what the guard will charge
   const { res, refreshResources } = useResources(my, userId, [purchases]);
   // Gemeindebauten (P2): stages and quota as the database books them; refreshed with every resource booking
@@ -1739,11 +1891,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
    *  nothing else is ever retried here, so an action with an unknown outcome (timeout) is never sent twice. */
   const syncSettlement = () => refreshAccounting();
   const pendingMsg = () => SETTLEMENT_T[lang].pending;
+  /** Every money action passes here: it books outstanding tax first and releases the action only with a confirmed,
+   *  settled server balance for this village. No answer, a failed sync or an open settlement blocks it (the server guard
+   *  still judges the price itself). */
   const prepareSpend = async () => {
-    // always book outstanding daily tax first — right after load `accounting` is still unknown
-    if (await refreshTreasury()) return true;
-    if (!accounting?.active) return true;
-    setMsg(t.buyFail); return false;
+    const r = await refreshAccounting();
+    if (confirmedBalance(r, my?.id) != null) return true;
+    setMsg(r?.pending ? pendingMsg() : t.buyFail); return false;
   };
   const startWalk = () => { if (!my) return; setTab(null); setWho(null); setPlace(null); setPlacing(null); setWalk(true); };
   const wasWalk = useRef(false);
@@ -1792,13 +1946,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setFirstRoads((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
     setMsg(t.road.sealed(seeds.find((s) => s.id === roadPick)?.name ?? ""));
   };
-  const decide = async (event: string, choice: string) => {
+  const decide = async (event: string, choice: string, cost: number) => {
     if (!my || !userId || encSaving.current) return;
-    // instant feedback: bell and close at once; the server confirms (or we reopen on a money refusal)
     encSaving.current = true;
+    // a paid answer needs a confirmed, settled chest first (prepareSpend); free and gaining answers never wait for it
+    if (paysFromChest(cost) && !await prepareSpend()) { encSaving.current = false; setEncOpen(true); return; }
+    // instant feedback: bell and close at once; the server confirms (or we reopen on a money refusal)
     bell(0); setEncOpen(false);
     // book outstanding tax first, but let the server guard judge the price — free choices must never be blocked here
-    await refreshTreasury().catch(() => false);
+    if (!paysFromChest(cost)) await refreshTreasury().catch(() => false);
     // the trusted server recomputes the open encounter and books the answer (M1: clients never insert encounters)
     // a thrown call (timeout, network) is never retried: its outcome is unknown; only a pending answer is
     // an auth refusal alone is retried once with a refreshed session (fresh): it is refused before anything is booked
@@ -1810,12 +1966,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       { const ids = mapIds.current; refreshMap(rtGate.current, () => mapRows(ids, (c) => supabase.from("encounters").select("*").in("seed_id", c)) as Promise<EncRow[]>,
         (rows) => setEncounters(snapRows(rows, (x) => onIds(mapIds.current, x.seed_id)))); }
       // poor or still pending: the question stays open for a later answer
-      if (r?.code === "poor" || r?.code === "pending") setEncOpen(true);
+      if (r?.code === "poor" || r?.code === "pending" || r?.code === "full" || r?.code === "pause" || r?.code === "store") setEncOpen(true);
       // the short code tells the cases apart for support: auth / net / server (the call threw) or the server's refusal code
+      { const pt = ENCOUNTER_PACK[lang];
+        if (r?.code === "full") return setMsg(pt.full);
+        if (r?.code === "store") return setMsg(pt.storeFull);
+        if (r?.code === "pause") { const u = resourcePauseUntil(my.decisions ?? [], my.realm, clock()); return setMsg(pt.pause(u ? Math.max(1, Math.ceil((u - clock()) / 864e5)) : RES_PAUSE_DAYS)); } }
       return setMsg(r?.code === "pending" ? pendingMsg() : r?.code === "poor" ? t.poor : `${t.enc.fail} (${r?.code ?? fault ?? "server"})`);
     }
     const data = r.row;
     setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
+    // Begegnungspaket: a paid resource answer was booked into the store by the database
+    if (packAnswer(event, choice)?.res && data.cost > 0) void refreshResources();
     if (event === "nursery" && choice !== "pass") { startSapling(); } else setMsg(t.enc.done);
   };
   const twinsOfMine = my ? twinLinks(my, seeds, clock()).map((l) => (l.a.id === my.id ? l.b : l.a)) : [];
@@ -1915,15 +2077,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   /** Address the player's own head by gender and real settlement rank (display only). */
   const addr = (x: string) => addressMayor(x, lang, my?.mayor_gender as "m" | "w" | "d" | null, rankRef.current);
   const rankRef = useRef(0);
-  const itemName = (item: string) => { if (item === STEINGRUBE) return RESOURCE_T[lang].quarry; if (isCivicStage(item)) return CIVIC_T[lang].stages[item][0]; if (/^title[1-3]$/.test(item)) return titleName(+item.slice(5) - 1); const mk = monumentOf(item); return t.items[item]?.[0] ?? (mk ? t.items[`${mk}1`]![0] : item); };
+  const itemName = (item: string) => { if (item === STEINGRUBE) return RESOURCE_T[lang].quarry; if (isCivicChain(item)) return CIVIC_T[lang].stages[civicPending.current?.stage ?? civicStagesOf(item)[0]!][0]; if (isCivicStage(item)) return CIVIC_T[lang].stages[item][0]; if (/^title[1-3]$/.test(item)) return titleName(+item.slice(5) - 1); const mk = monumentOf(item); return t.items[item]?.[0] ?? (mk ? t.items[`${mk}1`]![0] : item); };
   /** List price of a placeable purchase (bought building, monument step or Steingrube), without Kontor material. */
   /** D15: full price of a monument step for this village and what its instalments (`<step>:r<n>`) have already paid. */
   const monPrice = (step: string) => monumentStepPrice(step, my?.bought, my?.realm, clock());
   const monPaid = (step: string) => monumentPaid(purchases.filter((p) => p.seed_id === my?.id), step);
   const monRest = (step: string) => Math.max(0, monPrice(step) - monPaid(step).paid);
-  const placePrice = (item: string) => item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
+  const placePrice = (item: string) => isCivicChain(item) ? 0 : item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
   const fireName = (e: ChronEvent) => e.code === "fire" && e.kind ? " " + FIRE_HIT[lang][e.guarded ? "saved" : "hit"](t.kind[e.kind] ?? (t.kinds as Record<string, string>)[e.kind] ?? e.kind) : "";
-  const chronLine = (e: ChronEvent) => e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) + fireName(e) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
+  const chronLine = (e: ChronEvent) => e.code === "knight" ? KNIGHT_HOME[lang].chron(PRINCELY[lang].sir((my as { mayor_gender?: string | null } | undefined)?.mayor_gender === "w"), my?.owner || my?.name || "") : e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) + fireName(e) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
   useEffect(() => {
     if (!owner || !my || seeds.length === 0 || chronDone.current === my.id) return;
     chronDone.current = my.id;
@@ -1934,7 +2096,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!last) return;
     const gap = now - last;
     if (gap < CHRON_BANNER) return;
-    const c = chronicle(my, seeds, last, now);
+    const c = withKnight(chronicle(my, seeds, last, now), knightAt.current.get(my.id));
     setChron(c);
     if (gap >= CHRON_LETTER) {
       setChronOpen(true);
@@ -1946,6 +2108,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [fest, setFest] = useState<ChronEvent[]>([]);
   // mayor visits: the first walk into a neighbour town brings a welcome gift scaled by its size
   const visitSeen = useRef(new Set<string>());
+  const visitFar = useRef(new Set<string>()); // villages that answered "too far": asked again when the mayor comes back
   const repeatVisits = useRef<string[]>([]);
   const visitFn = useRef<(o: Seed, my: Seed) => void>(() => {});
   const [visitNote, setVisitNote] = useState<string | null>(null);
@@ -1971,10 +2134,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [errandNote, setErrandNote] = useState<string | null>(null);
   const [, bumpErrand] = useState(0);
   const courtTask = (seedId: string) => { const o = openTaskOf(princelyRows.current, seedId); return o && o.task === "court" ? o : null; };
-  // epoch of the map load that asked: a superseded load never writes late errands
-  const loadErrands = (epoch: number) => {
-    mapRows<{ task_id: string; errand: string }>(mapIds.current, (c) => supabase.from("princely_errands").select("id, task_id, errand").in("seed_id", c))
-      .then((data) => { if (!rtGate.current.isCurrent(epoch)) return; errandDone.current = data; errNear.current = null; bumpErrand((n) => n + 1); });
+  // epoch of the map load that asked: a superseded load never writes late errands. Only a signed-in player is asked (the rows are
+  // owner-only: a guest has none, and without a read right the request would fail); a failed read keeps what is shown and never
+  // touches the map load (loadErrandRows resolves always).
+  const loadErrands = (epoch: number, uid: string | null) => {
+    void loadErrandRows<ErrandRow>({
+      uid, ids: mapIds.current, read: (ids) => mapRows<ErrandRow>(ids, (c) => errandQuery(supabase, c)),
+      isCurrent: () => rtGate.current.isCurrent(epoch),
+      apply: (data) => { errandDone.current = data; errNear.current = null; bumpErrand((n) => n + 1); },
+    });
   };
   const doErrand = async (seedId: string, e: Errand) => {
     const P = PRINCELY[lang], ct = courtTask(seedId);
@@ -1989,16 +2157,85 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   courtArrive.current = (gl) => { if (!my) return; if (gl === "audience") { setAudience(audienceHost(worldHour(clock()))); jingle("fanfare"); } else void doErrand(my.id, gl); };
   const knights = useRef<Set<string>>(new Set());
+  /** When each knighted village received the accolade (DB knighthoods.created_at): chronicle entry and homecoming. */
+  const knightAt = useRef<Map<string, number>>(new Map());
   const [, bumpKnight] = useState(0);
   const kneel = async (seedId: string, female: boolean) => {
     const P = PRINCELY[lang];
     const rpc = supabase.rpc.bind(supabase) as unknown as (f: string, a: Record<string, string>) => PromiseLike<{ data: string | null; error: unknown }>;
-    const { data, error } = await rpc("princely_knight", { _seed: seedId });
+    // princely_knight changes the game for good: the gate shuts with the first click, before the request leaves, so a
+    // second click (or a slow answer) never sends a second one. It opens again only when the call failed.
+    const r = await knightOnce(knightDoor.current, () => rpc("princely_knight", { _seed: seedId }));
+    if (!r) return;
+    const { data, error } = r;
     if (error || !data) { setDecree(P.fail); return; }
     if (data === "not_yet") { setDecree(P.notYet); return; }
-    knights.current = new Set([...knights.current, seedId]); setKnights(knights.current); bumpKnight((n) => n + 1);
-    setDecree(P.dubbed(P.sir(female))); jingle("fanfare");
+    setDecree(P.dubbed(P.sir(female)));
+    const mount = () => { knights.current = new Set([...knights.current, seedId]); if (!knightAt.current.has(seedId)) knightAt.current.set(seedId, clock()); setKnights(knights.current); bumpKnight((n) => n + 1); };
+    // 'already' (knighted in another browser) confirms the horse without a second ceremony
+    if (data !== "knighted") { mount(); jingle("fanfare"); return; }
+    // the accolade is a feast of its own: the audience window makes way for the scene at court (accolade.ts) — the mayor
+    // walks up to the prince, kneels, is dubbed — and only then for the horse and the parchment. The knighthood is
+    // already booked; the scene only delays what is shown.
+    setAudience(null);
+    const want: AccoladeWant = { seedId, female, started: 0, walk: null };
+    // the parchment is owed from now on, also across a reload during the walk or the scene (knight-fest-pending.ts)
+    noteKnightFest({ seedId, female });
+    // an end before the scene began (stroll left during the walk, no way to the prince) still gets its fanfare
+    accoladeEnd.current = () => { window.clearTimeout(accoladeGuard.current); if (!want.started) jingle("stage"); accoladeWant.current = null; setAccolading(false); holdMayor(false); endAccolade(); mount(); setKnightFest({ seedId, female }); };
+    accoladeWant.current = want; setAccolading(true);
+    // whatever happens to the stroll loop: the horse and the parchment come, and the mayor is never left held. This first
+    // limit only covers the loop never taking the scene up; once the walk is ordered the limit follows its real length.
+    armAccoladeGuard(want, 8000);
   };
+  useEffect(() => () => { window.clearTimeout(accoladeGuard.current); holdMayor(false); endAccolade(); }, []);
+  /** The accolade scene in progress: wanted since (walking up), started at (0 = not yet). Driven by the stroll loop. */
+  type AccoladeWant = { seedId: string; female: boolean; started: number; walk: Approach | null };
+  const accoladeWant = useRef<AccoladeWant | null>(null);
+  const accoladeGuard = useRef<number | undefined>(undefined);
+  /** Homecoming of the new knight (homecoming.ts): has he been away from the village, and where his seat is while the line stands. */
+  const homeAway = useRef({ away: false });
+  /** The line shown when the bells ring for the new knight — a note of its own with a bell, not the gift note with its coin. */
+  const [homeNote, setHomeNote] = useState<string | null>(null);
+  useEffect(() => { if (!homeNote) return; const h = setTimeout(() => setHomeNote(null), 12000); return () => clearTimeout(h); }, [homeNote]);
+  const homeSeat = useRef<[number, number] | null>(null);
+  const homeFn = useRef<(s: Seed, tw: ReturnType<typeof townOf>, me: Person, from: [number, number]) => void>(() => {});
+  homeFn.current = (s, tw, me, from) => {
+    const nw = clock();
+    noteWelcomedHome(s.id); // once — also when the village is too small for a line
+    const plan = planHomecoming(s, tw, seeds, nw, from, (p) => poseOf(p, tw, seeds, nw));
+    if (plan) { startHomecoming(plan, nw); homeSeat.current = seatFront(s, tw, seeds); }
+    festivePeal();
+    setHomeNote(KNIGHT_HOME[lang].home(s.name, PRINCELY[lang].sir((s as { mayor_gender?: string | null }).mayor_gender === "w"), s.owner || s.name));
+    void me;
+  };
+  /** "Return home" as a new knight: instead of ending the stroll he rides in from the village's edge to his seat. False: nothing owed, go home as usual. */
+  const rideHome = (): boolean => {
+    if (!my || !knights.current.has(my.id)) return false;
+    const nw = clock();
+    if (!homecomingOwed(knightAt.current.get(my.id), welcomedHome(my.id), worldHour(nw))) return false;
+    const tw = townOf(my, seeds, nw), me = tw.people.find((q) => q.role === "mayor"); if (!me) return false;
+    const q = poseOf(me, tw, seeds, nw), rad = radiusOf(effAge(my, seeds, nw));
+    const gate = entryTile(my, tw, seeds, rad, [q.x, q.y]); if (!gate) return false;
+    const seat = seatFront(my, tw, seeds);
+    setMounted(true); holdMayor(false);
+    placeMayor(me, gate[0], gate[1], [my.x - gate[0] || 0.01, my.y - gate[1]]);
+    if (!commandMayor(me, tw, seeds, nw, seat)) return false;
+    camFree.current = false; homeAway.current.away = false;
+    homeFn.current(my, tw, me, gate);
+    return true;
+  };
+  useEffect(() => () => endHomecoming(), []);
+  const armAccoladeGuard = (want: AccoladeWant, ms: number) => { window.clearTimeout(accoladeGuard.current); accoladeGuard.current = window.setTimeout(() => { if (accoladeWant.current === want) accoladeEnd.current(); }, ms); };
+  const armGuardRef = useRef(armAccoladeGuard); armGuardRef.current = armAccoladeGuard;
+  const knightDoor = useRef(knightGate());
+  const accoladeEnd = useRef<() => void>(() => {});
+  const [knightFest, setKnightFest] = useState<{ seedId: string; female: boolean } | null>(null);
+  /** True from the knighting until the scene has ended: the audience button stays away meanwhile. */
+  const [accolading, setAccolading] = useState(false);
+  const closeKnightFest = () => { noteKnightFest(null); setKnightFest(null); };
+  // a reload during the walk or the scene: the parchment that was owed opens now
+  useEffect(() => { const owed = owedKnightFest(my?.user_id === userId ? my?.id : null); if (owed && !accoladeWant.current) setKnightFest((v) => v ?? owed); }, [my?.id, my?.user_id, userId]);
   const [decree, setDecree] = useState<string | null>(null);
   /** Courier: the prince's messenger rides into the own village, so decrees no longer need a trip to court (DB princely_audience has no location check). */
   const [herald, setHerald] = useState(false);
@@ -2032,7 +2269,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (fresh.length) { setClaims((c) => [...c, ...princelyClaims(fresh)]); jingle("coins"); }
     const open = openTaskOf(rows, seedId), last = [...rows].sort((a, b) => b.step - a.step)[0];
     const txt = (k: string) => (open && k === open.task && k !== "court" ? edictText(lang, open.step) : null) ?? P.task[k as PrincelyKind] ?? k;
-    setDecree(data === "done" ? P.done(last?.reward ?? 0) : data === "new" && open ? P.newTask(txt(open.task), open.reward) : data === "open" && open ? P.open(txt(open.task)) : data === "all" ? (knights.current.has(seedId) ? P.knighted : P.all) : P.rest);
+    const me = st.current.seeds.find((x) => x.id === seedId), reach = open?.task === "visit" && me ? ` ${reachLine(me)}` : "";
+    setDecree(data === "done" ? P.done(last?.reward ?? 0) : data === "new" && open ? P.newTask(txt(open.task), open.reward) + reach : data === "open" && open ? P.open(txt(open.task)) + reach : data === "all" ? (knights.current.has(seedId) ? P.knighted : audience === "herald" ? KNIGHT_HOURS_TEXT[lang](PRINCE_HOURS[0], PRINCE_HOURS[1]) : P.all) : P.rest);
     if (data === "done" || data === "new") bumpHerald((n) => n + 1);
   };
   const swapDecree = async (seedId: string) => {
@@ -2048,13 +2286,32 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [way, setWay] = useState<Wayside | null>(null);
   const [wayNode, setWayNode] = useState<string | null>(null);
   const wayRef = useRef<Wayside | null>(null);
+  /** "Something stirs by the wayside": shown once for each encounter that comes into sight during the stroll. */
+  const [wayHint, setWayHint] = useState(false);
+  const wayHinted = useRef<string | null>(null);
+  useEffect(() => {
+    const id = wayHintDue(wayHinted.current, walk ? way : null, !!wayNode);
+    if (id) { wayHinted.current = id; setWayHint(true); const h = setTimeout(() => setWayHint(false), WAY_HINT_MS); return () => clearTimeout(h); }
+    if (!walk || !way || wayNode) setWayHint(false);
+    return undefined;
+  }, [walk, way, wayNode]);
+  /** Tapped the hint: the mayor walks over to the encounter (it may be off the screen). */
+  const wayGo = () => {
+    const w = wayRef.current, my = seeds.find((x) => x.id === mine); setWayHint(false);
+    if (!w || !my) return;
+    const nw = clock(), tw = townOf(my, seeds, nw), mp = tw.people.find((q) => q.role === "mayor");
+    if (mp && commandMayor(mp, tw, seeds, nw, [w.x + 1, w.y])) camFree.current = false;
+  };
   useEffect(() => {
     if (!walk) { wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); return; }
     const tick = () => {
       if (wayNode) return;
-      const me = lastPeople.find((o) => o.q.p.role === "mayor" && o.q.p.seed.id === mine);
-      if (!me) return;
-      const nw = clock(), w = waysideNear(me.q.x, me.q.y, nw, readWayMem(userId), (x, y) => freeLand(x, y, st.current.seeds, nw));
+      // where the mayor really is — from his pose, not from the figures last painted: zoomed out to the whole map
+      // no figures are painted, and the encounters used to stop appearing there
+      const sd = st.current.seeds, own = sd.find((x) => x.id === mine); if (!own) return;
+      const nw = clock(), tw = townOf(own, sd, nw), mp = tw.people.find((q) => q.role === "mayor"); if (!mp) return;
+      const mq = poseOf(mp, tw, sd, nw);
+      const w = waysideNear(mq.x, mq.y, nw, readWayMem(userId), (x, y) => freeLand(x, y, sd, nw));
       if (w?.id !== wayRef.current?.id || w?.key !== wayRef.current?.key) {
         wayRef.current = w; setWay(w);
         setWayside(w ? { x: w.x, y: w.y, fig: WAYSIDE[w.key].fig, carry: (WAYSIDE[w.key] as { carry?: string }).carry, prop: WAY_PROP[w.key], sd: Math.abs((w.x * 977 + w.y * 131) | 0) } : null);
@@ -2076,13 +2333,39 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setMsg(WAYSIDE_TEXT[lang].ui.far);
     return true;
   };
-  useEffect(() => { if (!walk) { courtGoal.current = null; courtNear.current = false; setNearCourt(false); setAudience(null); errNear.current = null; setNearErrand(null); } }, [walk]);
+  useEffect(() => { if (!walk) { courtGoal.current = null; courtNear.current = false; setNearCourt(false); setAudience(null); errNear.current = null; setNearErrand(null); if (accoladeWant.current) accoladeEnd.current(); } }, [walk]);
   useEffect(() => { if (!errandNote) return; const h = setTimeout(() => setErrandNote(null), 9000); return () => clearTimeout(h); }, [errandNote]);
   useEffect(() => { if (!visitNote) return; const h = setTimeout(() => setVisitNote(null), 9000); return () => clearTimeout(h); }, [visitNote]);
+  // the Prince's "visit" decree: players cannot see tile distances, so every place that shows the decree names the
+  // villages a visit counts in (visit-reach.ts)
+  const visitDecree = (sid: string) => openTaskOf(princelyRows.current, sid)?.task === "visit";
+  /** How the open decree `o` of village `sid` is met right now (princely.ts decreeMetBy), from the rows the client holds. */
+  const decreeWay = (o: PrincelyRow, sid: string) => {
+    const mineC = claims.filter((c) => c.seed_id === sid);
+    return decreeMetBy(o.task, o.accepted_at, {
+      purchases: purchases.filter((x) => x.seed_id === sid && countsAsBuilding(x.item)).map((x) => x.created_at),
+      letters: letters.filter((x) => x.from_seed === sid).map((x) => x.created_at),
+      visits: [...mineC.filter((c) => c.quest.startsWith("visit:")).map((c) => c.created_at), ...repeatVisits.current],
+      gifts: gifts.filter((x) => x.from_seed === sid).map((x) => x.created_at),
+      wonders: mineC.filter((c) => c.quest.startsWith("wonder:")).map((c) => c.created_at),
+      roadsOwn: firstRoads.filter((x) => x.seed_id === sid).map((x) => x.created_at),
+      roadsAll: firstRoads.filter((x) => x.seed_id === sid || x.target_id === sid).length,
+      errands: new Set(errandDone.current.filter((e) => e.task_id === o.id).map((e) => e.errand)).size,
+    });
+  };
+  /** The line that says why a decree already counts although nothing was done since (only for build, wonder, road). */
+  const standingLine = (o: PrincelyRow, sid: string) => (!o.done_at && o.task in DECREE_STANDING && decreeWay(o, sid) === "standing" ? DECREE_STANDING_TEXT[lang][o.task as StandingKind](DECREE_STANDING[o.task as StandingKind]) : undefined);
+  const reachLine = (my: Seed) => { const l = visitList(my, seeds); return l ? VISIT_REACH_TEXT[lang].inReach(l) : VISIT_REACH_TEXT[lang].none; };
   visitFn.current = (o, my) => {
     if (!owner || my.user_id !== userId) { visitSeen.current.delete(o.id); return; }
-    // claim_visit only pays within 200 tiles of the own village — say so instead of staying silent
-    if (Math.hypot(my.x - o.x, my.y - o.y) > 200) { setVisitNote(t.visit.far(o.name)); return; }
+    // claim_visit only books within VISIT_REACH tiles of the own village — say so instead of staying silent, and with
+    // an open "visit" decree say that it does not count and where a visit would; shown again on every arrival
+    if (Math.hypot(my.x - o.x, my.y - o.y) > VISIT_REACH) {
+      visitFar.current.add(o.id);
+      const l = visitDecree(my.id) ? visitList(my, st.current.seeds) : null;
+      setVisitNote(l === null ? t.visit.far(o.name) : l ? VISIT_REACH_TEXT[lang].far(o.name, l) : VISIT_REACH_TEXT[lang].farNone(o.name));
+      return;
+    }
     supabase.rpc("claim_visit", { _seed: my.id, _visited: o.id }).then(({ data, error }) => {
       if (error) return;
       if (!data) {
@@ -2099,6 +2382,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   // wonders in the wild: the first village on a map is named in the summit book, every later one still gets its own find
   const wonderRows = useRef<WonderFind[]>([]);
+  // false until the own rows of this map are read (see loadRealm): the finds are unknown then, not empty
+  const wonderReady = useRef(false), ownLoad = useRef(0);
+  const [wondersLoaded, setWondersLoaded] = useState(false);
   const wonderSeen = useRef(new Set<string>());
   const wonderFn = useRef<(key: string, kind: string, my: Seed) => void>(() => {});
   // the own village's discoveries: the explorer map shows no golden glimmer on these any more (survives reload)
@@ -2250,7 +2536,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   function openChron() {
     if (!my) return;
     const now = clock();
-    setChron((c) => c ?? { ...chronicle(my, seeds, now - 7 * 864e5, now), manual: true });
+    setChron((c) => c ?? { ...withKnight(chronicle(my, seeds, now - 7 * 864e5, now), knightAt.current.get(my.id)), manual: true });
     setScribe((x) => (x === undefined ? null : x));
     setChronBanner(false); setChronOpen(true);
     localStorage.setItem(`samenland-chron-read-${my.id}`, String(now)); setChronRead(now);
@@ -2297,10 +2583,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     timer = window.setTimeout(step, 30);
     return () => { dead = true; clearTimeout(timer); };
   }, [tab, seeds, townsTick]);
-  const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint } = useMemo(() => {
-    // accounting.balance (DB village_balance) is authoritative; the local value is only a forecast, using booked receipts where known
-    const own = accounting?.seed === my?.id ? accounting : null;
-    const cash = my ? (own?.active ? own.balance : treasury(my, purchases, slow, gifts, claims, undefined, seeds, own?.receipts)) : 0;
+  const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care } = useMemo(() => {
+    // accounting.balance (DB village_balance) is the only spendable money; without a settled, confirmed answer it is 0
+    // (never a local forecast), so every purchase control stays disabled until the server has answered
+    const cash = my ? (confirmedBalance(accounting, my.id) ?? 0) : 0;
     const myRank = my ? townRank(my, seeds, slow) : 0;
     // shop/monuments: the earned rank alone — the server re-counts it before every rank-gated purchase
     const myStage = myRank;
@@ -2315,11 +2601,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const season = (Object.keys(sw) as (keyof typeof sw)[]).reduce((a, b) => (sw[b] > sw[a] ? b : a));
     const nbs = my ? links(seeds).filter((l) => l.a.id === my.id || l.b.id === my.id).map((l) => (l.a.id === my.id ? l.b : l.a)) : [];
     // what is still missing for the next rank, e.g. "Bis Dorf fehlen noch: 12 Bürger, 3 Häuser"
-    const need = my ? nextRankNeed(rankInput(my, seeds, slow)) : null;
+    const rin = my ? rankInput(my, seeds, slow) : null;
+    const need = rin ? nextRankNeed(rin) : null;
+    // UI 2: stage progress and the growth brake, from the very functions the outlook uses (rankInput, RANK_NEED, careMissing)
+    const want = RANK_NEED[myRank];
+    const rankBars = rin && want ? [{ k: "cit" as const, have: rin.citizens, want: want[0] }, { k: "homes" as const, have: rin.homes, want: want[1] }, { k: "roads" as const, have: rin.roads, want: want[2] }].filter((b) => b.want > 0) : [];
+    const rankProg = rankBars.length ? Math.min(...rankBars.map((b) => Math.min(1, b.have / b.want))) : null;
+    const cm = my ? careMissing(my, slow) : null;
+    const care = cm && cm.stage <= myRank + 1 && (cm.food > 0 || cm.health > 0) ? cm : null;
     const parts = need ? [need.citizens > 0 ? t.needCitizens(need.citizens) : "", need.homes > 0 ? t.needHomes(need.homes) : "", need.roads > 0 ? t.needRoads(need.roads) : ""].filter(Boolean) : [];
     const rankHint = need && parts.length ? t.nextRank(t.stages[myRank + 1] ?? "", parts) : "";
-    return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint };
-  }, [my, seeds, purchases, gifts, claims, slow, accounting, t]);
+    return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care };
+  }, [my, seeds, purchases, slow, accounting, t]);
   const [larderOpen, setLarderOpen] = useState(false);
   // "come back later": purse too thin for anything new while builders still work — say so once per session
   const [waitShut, setWaitShut] = useState(false);
@@ -2474,19 +2767,22 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   /** Gemeindebauten (P2, civic.ts): open a stage with a Kontor budget, then pay it in instalments; the database
    *  checks rank, site, budget, order and money and books the daily material pull itself. */
   const civicBusy = useRef(false);
-  // the player's own choices: Kontor limit before opening, instalment amount while funding (never "all the cash")
-  const [civicBudget, setCivicBudget] = useState<Partial<Record<CivicStage, number>>>({});
+  // the player's own choices: the Kontor answer before opening (none / full / own amount — nothing preselected),
+  // instalment amount while funding (never "all the cash")
+  const [civicChoice, setCivicChoice] = useState<Partial<Record<CivicStage, KontorChoiceKind>>>({});
+  const [civicOwn, setCivicOwn] = useState<Partial<Record<CivicStage, string>>>({});
   const [civicRate, setCivicRate] = useState("");
   const [monRate, setMonRate] = useState<Record<string, string>>({});
   const [civicRaise, setCivicRaise] = useState("");
-  const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
+  const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("place missing") || m.includes("place expired") || m.includes("place taken") ? ct.place : m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
   /** Raise the Kontor limit of the open stage (DB civic_raise_budget books the open days with the old limit first). */
   const civicRaiseBudget = async (stage: CivicStage, budget: number) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
     try {
       tap();
-      const { error } = await retryOnPending(() => (supabase.rpc as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_raise_budget_v2", { _seed: my.id, _item: stage, _budget: budget, _client: CLIENT_PROTOCOL }), dbPending, syncSettlement);
+      if (!await prepareSpend()) return;
+      const { error } = await retryOnPending(() => (supabase.rpc.bind(supabase) as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_raise_budget_v2", { _seed: my.id, _item: stage, _budget: budget, _client: CLIENT_PROTOCOL }), dbPending, syncSettlement);
       if (error) return civicErr(error.message ?? "");
       setCivicRaise(""); jingle("coins"); await refreshResources(); await refreshCivic();
     } finally { civicBusy.current = false; }
@@ -2496,10 +2792,60 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     civicBusy.current = true;
     try {
       tap();
+      if (!await prepareSpend()) return;
       try { await certifyFn({ data: { seed: my.id } }); } catch { return civicErr(""); }
-      const { error } = await (supabase.rpc as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_open", { _seed: my.id, _item: stage, _budget: budget });
+      const { error } = await (supabase.rpc.bind(supabase) as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>)("civic_open", { _seed: my.id, _item: stage, _budget: budget });
       if (error) return civicErr(error.message ?? "");
       jingle("coins"); await refreshCivic();
+    } finally { civicBusy.current = false; }
+  };
+  /** G0: a chain stands on a tile the player chooses. Opening a stage of a chain without a tile first asks for it on
+   *  the map; the server certifies the tile (civic-place.server.ts) and civic_open / civic_place redeem the certificate. */
+  const civicPlaceFn = fresh(useServerFn(certifyMyCivicPlace));
+  const refreshCivicSites = async () => {
+    if (!my) return;
+    const { data, error } = await (supabase as unknown as { from: (t: string) => { select: (c: string) => { eq: (c: string, v: string) => Promise<{ data: CivicSiteRow[] | null; error: unknown }> } } }).from("civic_sites").select("seed_id, chain, x, y, created_at, stage, build_from, build_until").eq("seed_id", my.id);
+    if (error || !data) return;
+    setCivicSites((s) => [...s.filter((x) => x.seed_id !== my.id), ...data]);
+  };
+  const civicPickSite = (chain: CivicChain, pending: { stage: CivicStage; budget: number } | null) => {
+    if (!my) return;
+    civicPending.current = pending;
+    setPlacing(chain); setTab(null); setMsg(t.place.pick(CIVIC_T[lang].stages[pending?.stage ?? civicStagesOf(chain)[0]!][0])); focus(my.x, my.y);
+  };
+  /** Start opening a stage: with a tile already claimed for its chain straight away, otherwise via the map. */
+  const civicStart = (stage: CivicStage, budget: number) => {
+    if (!my) return;
+    const chain = civicChainOf(stage);
+    if (civicSiteOf(my, chain)) return void civicOpen(stage, budget);
+    civicPickSite(chain, { stage, budget });
+  };
+  const civicPlaceAt = async (chain: CivicChain, x: number, y: number) => {
+    if (!my || civicBusy.current) return;
+    const local = placeErr(chain, false, plantings, x, y, my, seeds, clock());
+    if (local) return setMsg((t.place as unknown as Record<string, string>)[local] ?? t.place.ground);
+    civicBusy.current = true;
+    try {
+      if (!await prepareSpend()) return;
+      tap(); setPlacing(null);
+      const pend = civicPending.current; civicPending.current = null;
+      let cert: Awaited<ReturnType<typeof civicPlaceFn>>;
+      try { cert = await civicPlaceFn({ data: { seed: my.id, chain, x, y } }); } catch { return civicErr(""); }
+      if (!cert.ok) return setMsg((t.place as unknown as Record<string, string>)[cert.error === "placed" ? "taken" : cert.error] ?? t.place.ground);
+      const rpc = supabase.rpc.bind(supabase) as unknown as (f: string, a: object) => Promise<{ error: { message?: string } | null }>;
+      // a chain opened before G0 already has stages: the tile is stored on its own; a first stage stores it while opening
+      if (civic.some((r) => civicChainOf(r.item) === chain)) {
+        let error: { message?: string } | null;
+        try { ({ error } = await rpc("civic_place", { _seed: my.id, _chain: chain })); } catch { return civicErr(""); }
+        if (error) return civicErr(error.message ?? "");
+      }
+      if (pend) {
+        try { await certifyFn({ data: { seed: my.id } }); } catch { return civicErr(""); }
+        let error: { message?: string } | null;
+        try { ({ error } = await rpc("civic_open", { _seed: my.id, _item: pend.stage, _budget: pend.budget })); } catch { await refreshCivicSites(); return civicErr(""); }
+        if (error) { await refreshCivicSites(); return civicErr(error.message ?? ""); }
+      }
+      setMsg(null); jingle("coins"); await refreshCivic(); await refreshCivicSites();
     } finally { civicBusy.current = false; }
   };
   const civicPay = async (stage: CivicStage, amount: number) => {
@@ -2540,6 +2886,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     try { tap(); await stiftAttempt(run, () => jingle("coins"), async () => { await refreshResources(); await refreshCivic(); await refreshStiftung(); }); } finally { civicBusy.current = false; }
   };
   const stiftOpenNow = (bau: StiftBau) => stiftDo(async () => {
+    if (!await prepareSpend()) return false;
     const { error } = await stiftOpen(bau);
     if (error) { stiftErr(error.message ?? ""); return false; }
     return true;
@@ -2615,12 +2962,23 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   const [moreOpen, setMoreOpen] = useState(false);
   const pick = (k: Tab) => setTab(tab === k ? null : k);
+  // one rule for the floating windows (F8, window-rule.ts): the settings menu never shares the screen with a person or
+  // place card, and below 1024 px not with the drawer either — whichever opens last closes the other
+  const [roomy, setRoomy] = useState(true);
+  useEffect(() => { const m = window.matchMedia(SIDE_BY_SIDE_QUERY), f = () => setRoomy(m.matches); f(); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  useEffect(() => { if (settingsMustClose({ drawer: !!tab, card: !!(who || place) }, roomy)) setSettings(false); }, [tab, who, place, roomy]);
+  // tavern and Stube take part in the Escape order like every Parchment (escape-layers.ts)
+  useEffect(() => (tavernOpen ? pushEscapeLayer(() => setTavernOpen(false), ESC_LEVEL.window) : undefined), [tavernOpen]);
+  const stubeOpen = !!stube;
+  useEffect(() => (stubeOpen ? pushEscapeLayer(() => setStube(null), ESC_LEVEL.over) : undefined), [stubeOpen]);
   // desktop hotkeys (read fresh every render via the ref; the key listener lives in the canvas effect and skips form fields)
   const overview = useRef<number | null>(null);
   hotkey.current = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase(), done = () => e.preventDefault();
     if (k === "escape") {
       // 1. topmost window, 2. mode / placement / inspection, 3. stroll
+      // windows that registered themselves (every Parchment, account dialogs, tavern, Stube): one per key event, topmost first
+      if (closeTopEscapeLayer(e)) return;
       if (labOpen) return setLabOpen(false);
       if (supportOpen) return setSupportOpen(false);
       if (bugOpen) return setBugOpen(false);
@@ -2640,8 +2998,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (placing) { setPlacing(null); setMsg(null); return; }
       if (mode !== "look") return setMode("look");
       if (who || place) { setWho(null); setPlace(null); return; }
+      if (area) return setArea(null);
       if (tab) return setTab(null);
-      if (walk) { stick.current = { dx: 0, dy: 0 }; setWalk(false); }
+      if (walk) setWalk(false);
       return;
     }
     if (k === " " || k === "spacebar") { done(); if (walk) camFree.current = false; else if (my) { const [gx, gy] = iso(my.x, my.y); fling.current = { vx: 0, vy: 0, t: performance.now() }; glide.current = { x: gx, y: gy }; } return; }
@@ -2684,16 +3043,57 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>
     );
   })() : null;
+  // UI 2: one prepared list of the village's buildings for Dorf › Bauten and Bauen › Bestand. Built only while one of the two
+  // is on screen, from what the game already knows: purchase rows (owned items), their derived sites and the town's own tiles.
+  const stockOpen = ui2 && !!my && ((tab === "build" && btab === "bestand") || (area === "dorf" && dtab === "bauten"));
+  const stock = useMemo(() => {
+    if (!stockOpen || !my || !at) return null;
+    const show = (x: number, y: number) => () => { setTab(null); setArea(null); focus(x, y); };
+    const sites = [...specialSites(my)].filter(([, v]) => !(v.until != null && slow >= v.until));
+    const siteOf = (kind: string | undefined) => { const hit = kind ? sites.find(([, v]) => v.kind === kind) : undefined; return hit ? show(hit[0] % MAP, Math.floor(hit[0] / MAP)) : undefined; };
+    const kinds = t.kind as Record<string, string>;
+    const bought: StockRow[] = (Object.keys(ITEMS) as Item[]).filter((it) => at.has(it)).map((it) => ({ id: it, name: t.items[it]?.[0] ?? it, img: spriteUrl(SPECIAL_KIND[it]!) || undefined, onShow: siteOf(SPECIAL_KIND[it]) }));
+    if (purchases.some((p) => p.seed_id === my.id && p.item === STEINGRUBE)) bought.push({ id: STEINGRUBE, name: kinds["quarry"] ?? STEINGRUBE, img: spriteUrl("quarry") || undefined, onShow: siteOf("quarry") });
+    const special = new Set<string>([...Object.values(SPECIAL_KIND), ...sites.map(([, v]) => v.kind)]);
+    const tt = townTiles(my, seeds, slow);
+    const grown: StockRow[] = [...tt.byKind].filter(([k]) => !FLAT.has(k) && k !== "hay" && !special.has(k) && !!kinds[k]).sort((a, b) => b[1].length - a[1].length)
+      .map(([k, tiles]) => ({ id: k, name: `${kinds[k] ?? k}${tiles.length > 1 ? ` ×${tiles.length}` : ""}`, onShow: show(tiles[0]![0], tiles[0]![1]) }));
+    // Ausbaustufen, Brunnen, Gemeindebauten, Prestigebauten: the same purchase rows the build blocks read
+    const paid = purchases.filter((p) => p.seed_id === my.id).map((p) => p.item), works: StockRow[] = [];
+    for (const b of AUSBAU_BASES) { const i = AUSBAU_STEPS[b].reduce((a, k, j) => (paid.includes(k) ? j : a), -1); if (i >= 0) works.push({ id: `ausbau-${b}`, name: `${AUSBAU[lang].names[b]} · ${AUSBAU[lang].stage(i + 2)}`, sub: AUSBAU[lang].steps[AUSBAU_STEPS[b][i]!]![0] }); }
+    const fount = FOUNTAIN_STEPS.filter((k) => paid.includes(k)).length;
+    if (fount > 0) works.push({ id: "fountain", name: FOUNTAIN[lang].title, sub: UI2[lang].hCount(fount, FOUNTAIN_STEPS.length) });
+    for (const r of civic) if (civicPhase(r, slow) === "done") works.push({ id: `civic-${r.item}`, name: CIVIC_T[lang].stages[r.item][0] });
+    for (const key of MONUMENT_KEYS) { const steps = monumentSteps(key), n = steps.filter((k) => paid.includes(k)).length; if (n > 0) works.push({ id: `mon-${key}`, name: t.monuments[key]!.title, sub: UI2[lang].hCount(n, steps.length), img: spriteUrl(MONUMENT_DEFS[key].kind) || undefined }); }
+    return { bought, works, grown, building: tt.sites.length };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stockOpen, my, seeds, slow, purchases, at, lang, civic]);
+  const stockView = stock && <Stock bought={stock.bought} works={stock.works} grown={stock.grown} labels={{ all: UI2[lang].all, works: UI2[lang].works, bought: UI2[lang].bought, grown: UI2[lang].grown, show: UI2[lang].show, none: UI2[lang].noneBought, building: stock.building > 0 ? UI2[lang].building(stock.building) : undefined }} />;
+  const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
+    .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
+    .map((it) => {
+      const rank = ITEM_RANK[it] ?? 0, locked = rank > myStage, gap = ITEMS[it] + kontorOf(it) - cash;
+      return {
+        id: it, name: t.items[it]![0], img: spriteUrl(SPECIAL_KIND[it]!) || undefined, price: t.taler(ITEMS[it]), desc: t.items[it]![1],
+        badges: [GUILD[it] ? t.charter.guild : "", WAY_ITEM[it] ? TOWN_CHARACTER[lang].names[WAY_ITEM[it]!] : ""].filter(Boolean),
+        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : ""].filter(Boolean),
+        material: <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />,
+        state: locked ? "locked" as const : gap > 0 ? "short" as const : "ok" as const,
+        shortText: gap > 0 ? UI2[lang].missing(t.taler(gap)) : undefined,
+        lockText: locked ? t.needStage(t.stages[rank] ?? "") : undefined, group: locked ? t.needStage(t.stages[rank] ?? "") : undefined,
+        onBuild: () => { if (!SPECIAL_KIND[it]) { void buy(it); return; } setPlacing(it); setTab(null); setMsg(t.place.pick(t.items[it]![0])); focus(my.x, my.y); },
+      };
+    });
   const drawer = tab && (
     <div className="space-y-3 p-3 pt-0 text-sm">
       <div className="sticky top-0 z-10 -mx-3 flex items-center justify-between bg-card/95 px-3 pb-2 pt-3 backdrop-blur-[1px]">
         <Head>{tabs.find((x) => x.k === tab)?.label}</Head>
         <button type="button" aria-label={t.hud.close} onClick={() => setTab(null)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
       </div>
-      {tab === "build" && my && at && (
+      {(tab === "build" || (ui2 && tab === "towns" && wtab === "handel")) && my && at && (
         <div className="space-y-2">
-          <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />
-          {my.user_id && (() => {
+          {bsec("aufstieg") && <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />}
+          {bsec("aufstieg") && my.user_id && (() => {
             const ct = CHEST[lang], lvl = chestLevel(my.id, purchases), cap = chestCap(my.id, purchases), blk = chestBlock(my, purchases, myStage);
             const step = CHEST_STEPS[Math.min(lvl - 1, 2)]!, fill = Math.min(1, Math.max(0, cash) / cap);
             return (
@@ -2710,7 +3110,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {(() => {
+          {wsec("handel") && (() => {
             const b = roadBuilding(my, now, seeds), inc = b ? null : roadIncoming(my, seeds, now), cs = roadCandidates(my, seeds), to = b ? seeds.find((s) => s.id === b.target) : null;
             return (
               <div className="rounded-md border border-border bg-secondary/60 p-2">
@@ -2726,7 +3126,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {myCharter && (
+          {bsec("aufstieg") && myCharter && (
             <div className="rounded-md border border-brass/60 bg-brass/15 p-2 text-xs">
               <b>{PATH_ICON[myCharter]} {t.charter.paths[myCharter]![0]}:</b> {t.charter.bonus[myCharter]}
               {my && (() => {
@@ -2769,7 +3169,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               })()}
             </div>
           )}
-          {my && res?.active && (() => {
+          {bsec("baubar") && my && res?.active && (() => {
             // Steingrube (Paket 2): 150 Mark + 20 wood, offered from the first day, at most one per village
             const rt = RESOURCE_T[lang], site = res.site ?? "grain", owned = purchases.some((p) => p.seed_id === my.id && p.item === STEINGRUBE);
             const fmt = (n: number) => n.toLocaleString(LOCALE[lang]);
@@ -2787,7 +3187,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {(Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, my ? wayOf(my) : undefined) && !at.has(it))
+          {!ui2 && (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, my ? wayOf(my) : undefined) && !at.has(it))
             .sort((a, b) => ((ITEM_RANK[a] ?? 0) > myStage ? 1 : 0) - ((ITEM_RANK[b] ?? 0) > myStage ? 1 : 0) || (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
             .map((it) => {
             const lockedIt = (ITEM_RANK[it] ?? 0) > myStage;
@@ -2811,7 +3211,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })}
-          {my && (() => {
+          {bsec("bestand") && my && (() => {
             const at = AUSBAU[lang], paid = purchases.filter((p) => p.seed_id === my.id).map((p) => p.item);
             return (
               <div key="ausbau" className="rounded-md border border-brass/60 bg-brass/10 p-2">
@@ -2848,7 +3248,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && (() => {
+          {bsec("projekte") && my && (() => {
             const ft = FOUNTAIN[lang], locked = myStage < FOUNTAIN_RANK;
             const paid = purchases.filter((p) => p.seed_id === my.id && isFountain(p.item)).map((p) => p.item);
             const next = nextFountainStep(paid), chain = fountainChain(my), total = FOUNTAIN_STEPS.reduce((a, k) => a + FOUNTAIN_PRICE[k], 0);
@@ -2876,7 +3276,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && res?.active && (() => {
+          {bsec("projekte") && my && res?.active && (() => {
             // Gemeindebauten (P2 + P3a): only where resources run (lab); one site at a time, effects from the marker on;
             // a later stage opens from its rank once the previous stage stands (civicLock ↔ DB civic_open)
             const ct = CIVIC_T[lang], locked = myStage < CIVIC_MIN_RANK, waage = waageFactor(my, now);
@@ -2886,6 +3286,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div key="civic" className={`rounded-md border border-brass/60 bg-brass/10 p-2 ${locked ? "opacity-60" : ""}`}>
                 <div className="font-semibold">🏛 {ct.title}</div>
                 <div className="text-xs text-muted-foreground">{ct.intro}</div>
+                {(["spital", "waage"] as const).filter((ch) => civic.some((r) => civicChainOf(r.item) === ch) && !civicSiteOf(my, ch)).map((ch) => (
+                  // a chain opened before G0 has no tile yet: the owner chooses it now (DB civic_place)
+                  <div key={ch} className="mt-1 rounded border border-ink/15 p-1.5 text-xs">
+                    <div className="font-semibold">{ct.stages[civicStagesOf(ch)[0]!][0]}</div>
+                    <div className="text-muted-foreground">{ct.siteHint}</div>
+                    <Button size="sm" className="mt-1 h-7 w-full" onClick={() => civicPickSite(ch, null)}>{ct.site}</Button>
+                  </div>
+                ))}
                 {locked ? <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[CIVIC_MIN_RANK] ?? "")}</div> : (
                   <ul className="mt-1 space-y-1.5">
                     {CIVIC_STAGES.map((stage) => {
@@ -2896,10 +3304,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       // a later raise of the Kontor limit: only upwards, at most the full Kontor price (civicRaiseRange ↔ DB civic_raise_budget)
                       const span = row ? civicRaiseRange(row, res.site ?? null, waage) : null;
                       const raiseTo = Math.floor(+civicRaise || 0), raiseOk = !!span && raiseTo >= span.min && raiseTo <= span.max;
+                      // the answer to "buy at the Kontor?": null until one of the three is chosen (and a valid amount typed)
+                      const startBudget = kontorChoiceBudget(civicChoice[stage], Math.floor(+(civicOwn[stage] ?? "") || 0), max);
+                      // spent / limit, quota and — only when certain — why the Kontor delivers nothing right now (display only)
+                      const kontorUi = row ? <KontorStatus lang={lang} row={row} site={res.site ?? null} waage={waage} quota={civicQuota} cash={cash} taler={t.taler} /> : null;
                       const raiseUi = span ? (
                         <div className="mt-1 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1">
-                            <Input type="number" inputMode="numeric" className="h-7 min-w-[7rem] flex-1 text-xs" min={span.min} max={span.max} placeholder={`${span.min}–${span.max}`} aria-label={ct.budget(t.taler(span.max))} value={civicRaise} onChange={(e) => setCivicRaise(e.target.value.replace(/[^0-9]/g, ""))} />
+                            <Input type="number" inputMode="numeric" className="h-7 min-w-[7rem] flex-1 text-xs" min={span.min} max={span.max} placeholder={`${span.min}–${span.max}`} aria-label={ct.raise(t.taler(span.max))} value={civicRaise} onChange={(e) => setCivicRaise(e.target.value.replace(/[^0-9]/g, ""))} />
                             <Button size="sm" variant="outline" className="h-7" disabled={!raiseOk} onClick={() => void civicRaiseBudget(stage, raiseTo)}>{ct.raise(t.taler(raiseOk ? raiseTo : span.max))}</Button>
                           </div>
                           <div className="text-[10px] text-muted-foreground">{ct.raiseHint}</div>
@@ -2912,20 +3324,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                           <div className="text-muted-foreground">{need.wood} 🪵 · {need.stone} 🪨 · {FOUNTAIN[lang].days(CIVIC[stage].days)}</div>
                           {!row && lock ? <div className="mt-1 text-muted-foreground">🔒 {"after" in lock ? ct.after(ct.stages[lock.after][0]) : t.needStage(t.stages[lock.rank] ?? "")}</div> : !row ? (active ? <div className="mt-1 text-muted-foreground">{ct.busy}</div> : (
                             <div className="mt-1 space-y-1">
-                              <label className="block text-muted-foreground">{ct.budget(t.taler(max))}</label>
-                              <div className="flex items-center gap-2">
-                                <input type="range" className="flex-1" min={0} max={max} step={1} value={Math.min(max, civicBudget[stage] ?? 0)} onChange={(e) => setCivicBudget({ ...civicBudget, [stage]: +e.target.value })} aria-label={ct.budget(t.taler(max))} />
-                                <Input type="number" inputMode="numeric" className="h-7 w-20 text-xs" min={0} max={max} value={Math.min(max, civicBudget[stage] ?? 0)} onChange={(e) => setCivicBudget({ ...civicBudget, [stage]: Math.max(0, Math.min(max, Math.floor(+e.target.value || 0))) })} />
-                              </div>
-                              <div className="text-[10px] text-muted-foreground">{ct.budgetHint}</div>
-                              <Button size="sm" className="h-7 w-full" onClick={() => void civicOpen(stage, Math.min(max, civicBudget[stage] ?? 0))}>{ct.open(name)}</Button>
+                              <KontorChoice lang={lang} id={stage} max={max} taler={t.taler} choice={civicChoice[stage] ?? null} own={civicOwn[stage] ?? ""}
+                                onChoice={(c) => setCivicChoice({ ...civicChoice, [stage]: c })} onOwn={(v) => setCivicOwn({ ...civicOwn, [stage]: v })} />
+                              <Button size="sm" className="h-7 w-full" disabled={startBudget === null} onClick={() => { if (startBudget !== null) civicStart(stage, startBudget); }}>{ct.open(name)}</Button>
                             </div>
                           )) : phase === "funding" ? (() => {
                             const amount = Math.floor(+civicRate || 0), ok = amount >= 1 && amount <= rest && amount <= cash;
                             return (
                               <div className="mt-1 space-y-1">
                                 <div className="h-1.5 overflow-hidden rounded bg-ink/15"><div className="h-full bg-brass" style={{ width: `${(100 * paid) / Math.max(1, total)}%` }} /></div>
-                                <div className="text-muted-foreground">{ct.paid(t.taler(paid), t.taler(total))} · {ct.kontor(t.taler(row.kontor_spent), t.taler(row.budget))}</div>
+                                <div className="text-muted-foreground">{ct.paid(t.taler(paid), t.taler(total))}</div>
+                                {kontorUi}
                                 <div className="flex flex-wrap items-center gap-1">
                                   <Input type="number" inputMode="numeric" className="h-7 min-w-[7rem] flex-1 text-xs" min={1} max={Math.min(rest, Math.max(0, cash))} placeholder={ct.rate} aria-label={ct.rate} value={civicRate} onChange={(e) => setCivicRate(e.target.value.replace(/[^0-9]/g, ""))} />
                                   <Button size="sm" className="h-7" disabled={!ok} onClick={() => void civicPay(stage, amount)}>{ct.pay(t.taler(ok ? amount : 0))}</Button>
@@ -2934,7 +3343,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                               </div>
                             );
                           })() : phase === "material" ? (
-                            <div className="mt-1 text-muted-foreground">{ct.material(row.wood_got, row.need_wood, row.stone_got, row.need_stone)}{civicQuota ? ` · ${ct.quota(civicQuota.wood, civicQuota.stone)}` : ""} · {ct.kontor(t.taler(row.kontor_spent), t.taler(row.budget))}{raiseUi}</div>
+                            <div className="mt-1 space-y-0.5"><div className="text-muted-foreground">{ct.material(row.wood_got, row.need_wood, row.stone_got, row.need_stone)}</div>{kontorUi}{raiseUi}</div>
                           ) : phase === "building" ? (
                             <div className="mt-1 font-semibold">{ct.building(Math.ceil((Date.parse(row.done_at!) - now) / 864e5))}</div>
                           ) : <div className="mt-1 font-semibold text-primary">✓ {ct.ready}</div>}
@@ -2947,12 +3356,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             );
           })()}
-          {my && res?.active && stift?.active && (
+          {bsec("projekte") && my && res?.active && stift?.active && (
             // Stiftungen (P4): only where the switch is set (nowhere yet); one card per Bau, every lock with its amount or date
             <StiftungCard key="stift" lang={lang} stift={stift} stageName={(item) => (isCivicStage(item) ? CIVIC_T[lang].stages[item][0] : item)} taler={t.taler} cash={cash}
               pending={!!res.pending} onOpen={(bau) => void stiftOpenNow(bau)} onDeposit={(bau, n, amount) => void stiftPay(bau, n, amount)} onClose={(bau, max) => void stiftCloseNow(bau, max)} />
           )}
-          {my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
             <div key={`lock-${key}`} className="rounded-md border border-brass/40 bg-brass/5 p-2 opacity-60">
               <div className="flex items-center gap-2">
                 {spriteUrl(MONUMENT_DEFS[key].kind) && <img src={spriteUrl(MONUMENT_DEFS[key].kind)} alt="" loading="lazy" className="h-12 w-10 shrink-0 object-contain grayscale" />}
@@ -2963,7 +3372,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
             </div>
           ))}
-          {my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
             const steps = monumentSteps(key), mt = t.monuments[key]!;
             const paid = purchases.filter((p) => p.seed_id === my.id && steps.includes(p.item));
             const next = nextMonumentStep(paid.map((p) => p.item), key);
@@ -3106,7 +3515,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         );
       })()}
-      {tab === "signs" && my && (() => {
+      {(tab === "signs" || (ui2 && tab === "towns" && wtab === "handel")) && my && (() => {
         const mine = (o: Seed) => signs.find((x) => x.seed_id === my.id && x.target_id === o.id);
         const placed = nbs.filter((o) => mine(o)), open = nbs.filter((o) => !mine(o));
         const form = (o: Seed) => (
@@ -3163,7 +3572,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           {home.realm === realm && <Button size="sm" variant="secondary" className="w-full" onClick={() => glideTo(home.x, home.y, LOOK_TOWN)}>{t.hasTown.look}</Button>}
         </div>
       ) : (
-        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); startSeedMode(); }}>
+        <form className="space-y-2" onSubmit={(e) => {
+          e.preventDefault();
+          startSeedMode();
+          // the panel has done its job: close it so the map is free for choosing the spot. Name, mayor and address stay
+          // in the form; the banner on the map says what to do next and offers the way back (no "X" needed to go on).
+          if (!home) setTab(null);
+        }}>
           <label className="block space-y-1">
             <span className="block text-xs font-semibold text-foreground">{t.townName}</span>
             <span className="flex items-center gap-1.5">
@@ -3180,7 +3595,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <div className="space-y-1">
             <span className="block text-xs font-semibold text-foreground">{t.gender.label}</span>
             <div className="flex gap-1" role="radiogroup" aria-label={t.gender.label}>
-              {(["m", "w", "d"] as const).map((g) => <Button key={g} type="button" size="sm" className="flex-1 px-1" variant={form.gender === g ? "default" : "outline"} aria-pressed={form.gender === g} onClick={() => setForm({ ...form, gender: g })}>{t.gender[g]}</Button>)}
+              {(["m", "w", "d"] as const).map((g) => <Button key={g} type="button" size="sm" className="flex-1 gap-1 px-1" variant={form.gender === g ? "default" : "outline"} aria-pressed={form.gender === g} onClick={() => setForm({ ...form, gender: g })}><GenderMark g={g} />{t.gender[g]}</Button>)}
             </div>
             <span className="block text-[11px] leading-snug text-muted-foreground">{t.gender.hint}</span>
           </div>
@@ -3189,7 +3604,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             : <Button type="submit" size="sm" className="w-full" disabled={!form.name.trim() || !form.owner.trim() || !form.gender}>{t.plant}</Button>}
         </form>
       ))}
-      {tab === "build" && my && (() => {
+      {(ui2 ? tab === "towns" && wtab === "handel" : tab === "build") && my && (() => {
         const g = (xs: string[]) => xs.map((x) => t.trade.goods[x] ?? x).join(", ");
         const prof = tradeProfile(my, now), parts = tradePartners(my, seeds, now), hints = tradeHints(my, seeds, now);
         return (
@@ -3234,14 +3649,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         );
       })()}
-      {tab === "towns" && (() => {
+      {tab === "towns" && (!ui2 || !my || wtab === "orte") && (() => {
         const nw = clock(), lk = links(seeds), rb = my ? roadBuilding(my, nw, seeds) : null;
         const rows: RegisterRow[] = seeds.map((s) => { const tc = townsCache.current.get(s.id), mine = !!my && s.id === my.id;
           const road = !!my && !mine && lk.some((l) => nw >= l.since && ((l.a.id === my.id && l.b.id === s.id) || (l.b.id === my.id && l.a.id === s.id)));
           return { seed: s, ready: !!tc, rank: tc ? t.stages[tc.rank] ?? "" : "", way: TOWN_CHARACTER[lang].names[wayOf(s)], wayKey: wayOf(s), citizens: tc?.citizens ?? 0, homes: tc?.homes ?? 0, wares: tc?.wares ?? [],
-            link: road ? "road" : rb?.target === s.id ? "building" : null, rideMin: my && !mine ? Math.round(rideTime(my, s) / 60000) : null, dist: my ? Math.hypot(my.x - s.x, my.y - s.y) : null, mine, seenDays: seenDays[s.id] ?? null };
+            link: road ? "road" : rb?.target === s.id ? "building" : null, rideMin: my && !mine ? Math.round(rideTime(my, s) / 60000) : null, dist: my ? Math.hypot(my.x - s.x, my.y - s.y) : null, mine, seenDays: seenDays[s.id] ?? null, visit: !!my && visitDecree(my.id) && visitCounts(my, s) };
         });
-        return <IslandRegister lang={lang} island={ISLAND[realm] ?? ISLAND.europe} rows={rows} wayNames={TOWN_CHARACTER[lang].names as Record<string, string>}
+        return <IslandRegister lang={lang} island={ISLAND[realm] ?? ISLAND.europe} rows={rows} visitMark={VISIT_REACH_TEXT[lang].mark} wayNames={TOWN_CHARACTER[lang].names as Record<string, string>}
           onGo={(s) => { setTab(null); glideTo(s.x, s.y, LOOK_TOWN); }}
           details={(s) => { const tc = townsCache.current.get(s.id); if (!tc) return <span className="text-xs text-muted-foreground">…</span>; const rk = tc.rank; return (<>
               <button className="w-full rounded px-2 py-1 text-left hover:bg-accent" onClick={() => { setProfile(s); setTab(null); }}>
@@ -3250,7 +3665,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   {TOWN_CHARACTER[lang].names[wayOf(s)]} · {t.stages[rk]} · {(() => { const f = s.mayor_gender === "w" ? true : s.mayor_gender === "m" ? false : hash(s.x, s.y, 880) < 0.5; return <>{s.mayor_gender === "d" || rk >= 3 ? mayorWord(lang, (s.mayor_gender ?? (f ? "w" : "m")) as "m" | "w" | "d", rk) : t.roll.role["mayor"]![f ? 0 : 1]}{honour(s) && ` · ${honour(s)}`}: {s.owner}{support.get(s.id)?.has("seal") && <span title={SUPPORT[lang].seal} className="ms-1 text-primary">⚜️</span>}</>; })()} · {t.age(ageHours(s, now))}
                   {(() => { const p = tc.parts; const chips = [
                     p.bless > 0.005 && t.blessBonus(Math.round(p.bless * 100)),
-                    p.trade > 0.005 && t.tradeBonus(Math.round(p.trade * 100)) + (p.raw - p.trade > 0.005 ? ` (${t.tradeCap(Math.round(p.raw * 100), Math.round(p.cap * 100))})` : ""),
+                    p.trade > 0.005 && t.tradeBonus(tradeShown(p.trade, p.cap, lang)) + (p.raw - p.trade > 0.005 ? ` (${t.tradeCap(Math.round(p.raw * 100), Math.round(p.cap * 100))})` : ""),
                     p.farm > 0.005 && t.farmBonus(Math.round(p.farm * 100)),
                   ].filter(Boolean) as string[]; return chips.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1">{chips.map((c) => <span key={c} className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-[11px] text-primary">{c}</span>)}</span>
@@ -3305,7 +3720,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   return (
 
 
-    <div className={`relative h-[100dvh] w-full overflow-hidden bg-background ${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
+    <div data-strolling={walk || undefined} className={`relative h-[100dvh] w-full overflow-hidden bg-background ${ui2 ? "ui2-on " : ""}${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
+      {walk && wayHint && way && !wayNode && (
+        <button type="button" data-walk data-testid="way-hint" onClick={wayGo} className="pointer-events-auto absolute inset-x-0 top-[6%] z-40 mx-auto flex w-fit max-w-[88vw] items-center gap-3 rounded-md border-2 border-wood bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
+          <span aria-hidden>💬</span><span>{WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
+        </button>
+      )}
+      {homeNote && (
+        <div data-walk role="status" data-testid="home-note" className="pointer-events-auto absolute inset-x-0 top-[22%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-4 text-center font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setHomeNote(null)}>
+          <div className="text-2xl" aria-hidden>🔔</div>
+          {homeNote}
+        </div>
+      )}
       {visitNote && (
         <div data-walk role="status" className="pointer-events-auto absolute inset-x-0 top-[22%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-4 text-center font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setVisitNote(null)}>
           <div className="text-2xl" aria-hidden>🪙</div>
@@ -3330,7 +3756,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {walk && errandNote && (
         <div data-walk role="status" className="pointer-events-auto absolute inset-x-0 top-[30%] z-50 mx-auto w-fit max-w-[88vw] rounded-md border-2 border-wood bg-card px-5 py-3 text-center text-sm italic text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95" onClick={() => setErrandNote(null)}>{errandNote}</div>
       )}
-      {walk && nearCourt && !audience && (
+      {walk && nearCourt && !audience && !accolading && (
         <div data-walk className="absolute inset-x-0 top-[14%] z-40 flex justify-center">
           <WoodButton label={COURT[lang].ask} onClick={() => { setAudience(audienceHost(worldHour(clock()))); jingle("fanfare"); }} className="h-11 px-4"><span className="text-sm font-semibold">👑 {COURT[lang].ask}</span></WoodButton>
         </div>
@@ -3351,6 +3777,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         );
       })()}
+      {knightFest && (() => { const v = seeds.find((x) => x.id === knightFest.seedId); const K = KNIGHT_FEST[lang]; return (
+        <KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={closeKnightFest}>
+          <p className="text-center font-display text-xl leading-snug text-ink">{K.body(v?.owner || v?.name || "", v?.name ?? "", PRINCELY[lang].sir(knightFest.female))}</p>
+          <p className="mt-3 text-center text-sm text-ink/80">🐎 {K.horse}</p>
+        </KnightFest>
+      ); })()}
       {walk && audience && (
         <div data-walk role="dialog" aria-label={COURT[lang].ask} className="absolute inset-x-0 top-[12%] z-50 mx-auto w-[min(26rem,90vw)] rounded-md border-2 border-wood bg-card px-5 py-4 text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
           <div className="text-center font-display text-lg font-bold">{COURT[lang][audience]}</div>
@@ -3368,12 +3800,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {walk && (
         <div data-walk className="pointer-events-none absolute inset-x-0 bottom-[var(--dock-bottom)] z-40 flex flex-col items-center gap-2">
-          {coarse ? <WalkStick out={stick} label={t.hud.walk} /> : <span className="rounded border border-wood/40 bg-card/95 px-2 py-0.5 text-[11px] text-foreground shadow-[var(--shadow-cozy)]">{t.hud.walkHint}</span>}
-          <WoodButton label={t.hud.walkExit} onClick={() => { stick.current = { dx: 0, dy: 0 }; setWalk(false); }} className="pointer-events-auto h-11 gap-1.5 px-4">
+          {/* no joystick on touch screens (Stephan, 6.12.2026): tapping the ground is the way to walk there too */}
+          <span data-testid="walk-hint" className="rounded border border-wood/40 bg-card/95 px-2 py-0.5 text-[11px] text-foreground shadow-[var(--shadow-cozy)]">{coarse ? t.hud.walkTap : t.hud.walkHint}</span>
+          <WoodButton label={t.hud.walkExit} onClick={() => setWalk(false)} className="pointer-events-auto h-11 gap-1.5 px-4">
             <X className="h-4 w-4" /><span className="text-xs">{t.hud.walkExit}</span>
           </WoodButton>
           {camLoose && <WoodButton label={t.hud.walkFollow} onClick={() => { fling.current = { vx: 0, vy: 0, t: performance.now() }; camFree.current = false; }} className="pointer-events-auto h-9 gap-1.5 px-3"><Crown className="h-4 w-4" /><span className="text-xs">{t.hud.walkFollow}</span></WoodButton>}
-          {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { stick.current = { dx: 0, dy: 0 }; clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
+          {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { if (rideHome()) return; clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
         </div>
       )}
       <LoadingScreen title="Samenland" lines={t.loading} onDone={openGuide} />
@@ -3491,7 +3924,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             lastTap.current = { t: nowT, x: e.clientX, y: e.clientY };
           }
           if (d && !d.moved) {
-            if (placing) { const [px, py] = tileAt(e); return moving ? relocate(placing, px, py) : buy(placing, px, py); }
+            if (placing) { const [px, py] = tileAt(e); return isCivicChain(placing) ? civicPlaceAt(placing, px, py) : moving ? relocate(placing, px, py) : buy(placing, px, py); }
             if (walk) {
               // stroll mode: tapping a person or house talks to them; elsewhere the mayor walks there
               if (heraldHit(e)) { openHerald(); return; }
@@ -3558,23 +3991,32 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         }}
         onPointerLeave={(e) => { st.current.hover = null; setHover(null); if (e.pointerType === "mouse" && tileInfoRef.current) tileInfoRef.current.style.display = "none"; }}
       />
-      {/* top bar */}
-      <div ref={barRef} className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]">
-        <Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5">
+      {/* top bar. What it shows depends on the bar's own width (container queries, @[…]:), not on the window: when it
+          gets tight the least important parts drop out one by one — big attribute bars, chest limit, date, daily tax,
+          resident count — instead of wrapping into several lines or squeezing the village name and the buttons. */}
+      <div ref={barRef} className="@container pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+        {!ui2 && (<Panel inner="flex items-center gap-1.5 px-1.5 py-1 md:gap-5 md:px-3 md:py-1.5 @max-[30rem]:flex-wrap @max-[30rem]:gap-y-0.5">
           {my && <CharacterBadge seed={my} lang={lang} />}
-          <div className="min-w-0 shrink">
-            <div title={my ? TOWN_CHARACTER[lang].land[wayOf(my)] : undefined} className="-my-[0.34em] truncate py-[0.34em] ps-0.5 pe-1 font-display text-lg leading-none text-wood md:pe-3 md:text-2xl">{my ? my.name : "Samenland"}{my && <span className="ms-1.5 hidden text-sm text-muted-foreground sm:inline md:text-base">{onIsland(lang, realm)}</span>}</div>
-            {my && <div className="truncate ps-0.5 text-[10px] leading-tight text-muted-foreground sm:hidden">{onIsland(lang, realm)}</div>}
-            <div className="hidden truncate text-xs text-muted-foreground sm:block">
-              {my && myStats ? `${CHAR_ICON[wayOf(my)]} ${TOWN_CHARACTER[lang].names[wayOf(my)]}${myCharter ? ` · ${PATH_ICON[myCharter]} ${t.charter.paths[myCharter]![0]}` : ""} · ${t.stages[myRank]}${rankHint ? ` · ${rankHint}` : ""} · ${myStats.buildings} ${t.buildings}` : t.taglineShort}
-            </div>
+          {/* F2: on a phone-wide bar the fixed parts (chest, wood, stone, bars, four buttons) alone fill the row and left the
+              name one letter. Below 30rem the name takes the first row to itself and the rest wraps below it. */}
+          <div className="min-w-0 shrink @max-[30rem]:grow @max-[30rem]:basis-[calc(100%-2.5rem)] @[44rem]:min-w-[5.5rem]">
+            <div title={my ? TOWN_CHARACTER[lang].land[wayOf(my)] : undefined} className="-my-[0.34em] truncate py-[0.34em] ps-0.5 pe-1 font-display text-lg leading-none text-wood md:pe-3 md:text-2xl">{my ? my.name : "Samenland"}{my && <span className="ms-1.5 hidden text-sm text-muted-foreground @max-[30rem]:inline sm:inline md:text-base">{onIsland(lang, realm)}</span>}</div>
+            {my && <div className="truncate ps-0.5 text-[10px] leading-tight text-muted-foreground @max-[30rem]:hidden sm:hidden">{onIsland(lang, realm)}</div>}
+            {/* F9: when the row is full this line is the only part that gives way. It used to lose its end — rank, the way to
+                the next rank, buildings. Now the landscape and charter names shorten first (they are also behind the crest)
+                and the rank part stays; the full line is in the tooltip. */}
+            {(() => { const lead = my && myStats ? `${CHAR_ICON[wayOf(my)]} ${TOWN_CHARACTER[lang].names[wayOf(my)]}${myCharter ? ` · ${PATH_ICON[myCharter]} ${t.charter.paths[myCharter]![0]}` : ""}` : null, rest = my && myStats ? ` · ${t.stages[myRank]}${rankHint ? ` · ${rankHint}` : ""} · ${myStats.buildings} ${t.buildings}` : "";
+              return (
+            <div data-testid="bar-subline" title={lead ? lead + rest : undefined} className="hidden min-w-0 overflow-hidden text-xs text-muted-foreground sm:flex">
+              {lead ? <><span className="min-w-0 truncate">{lead}</span><span className="shrink-0 whitespace-pre">{rest}</span></> : <span className="truncate">{t.taglineShort}</span>}
+            </div>); })()}
           </div>
           {my && at ? (
             <>
               <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums md:gap-2 md:text-sm">
                 {(() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return (
                 <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${Math.max(0, cash)} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
-                  <span aria-hidden className="hidden h-4 w-4 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] md:grid md:h-5 md:w-5">
+                  <span aria-hidden className="hidden h-5 w-5 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] @[69rem]:grid">
                     {/* stylised Lübeck mark: the double-headed eagle */}
                     <svg viewBox="0 0 20 20" className="h-[78%] w-[78%]" fill="currentColor">
                       <circle cx="6.6" cy="4.6" r="1.6" /><circle cx="13.4" cy="4.6" r="1.6" />
@@ -3582,13 +4024,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       <path d="M8 6.2h4l.6 2.4 5.6-1.8-1.2 2.6 1 .4-2.2 1.6.6.6-3.2.8-.8 2.4 1.6 2.6h-1.6L10 15.8l-1.4 2H7l1.6-2.6-.8-2.4-3.2-.8.6-.6-2.2-1.6 1-.4-1.2-2.6 5.6 1.8z" />
                     </svg>
                   </span>
-                  {Math.max(0, cash).toLocaleString(LOCALE[lang])}<span className="font-normal text-muted-foreground"><span className="md:hidden"> {t.talerShort}</span><span className="hidden md:inline">/</span><span className="hidden md:inline"> {t.taler(cap)}</span></span>
+                  {Math.max(0, cash).toLocaleString(LOCALE[lang])}<span className="font-normal text-muted-foreground"><span className="@[69rem]:hidden"> {t.talerShort}</span><span className="hidden @[69rem]:inline">/</span><span className="hidden @[69rem]:inline"> {t.taler(cap)}</span></span>
                 </span>); })()}
                 <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} />
-                <span className="hidden text-xs font-normal text-primary sm:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
+                <span className="hidden whitespace-nowrap text-xs font-normal text-primary @[55rem]:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
               </div>
-              <div className="hidden text-sm sm:block">{t.people(residents)}</div>
-              <button type="button" title={t.goods.larder} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setLarderOpen(true)} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted lg:hidden md:px-1">
+              <div className="hidden whitespace-nowrap text-sm @[50rem]:block">{t.people(residents)}</div>
+              <button type="button" title={t.goods.larder} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setLarderOpen(true)} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted md:px-1 @[86rem]:hidden">
                 {(["food", "health", "wealth"] as const).map((k) => {
                   const Icon = k === "food" ? Wheat : k === "health" ? Heart : Coins;
                   return (
@@ -3599,25 +4041,28 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   );
                 })}
               </button>
-              {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="lg:hidden" />}
-              <div className="hidden gap-3 lg:flex">
+              {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="@[86rem]:hidden" />}
+              <div className="hidden shrink-0 gap-3 @[86rem]:flex">
+                {/* F1: on a wide bar the three big bars are the way into the larder, like the small ones on a narrow bar */}
+                <button type="button" data-testid="larder-wide" title={t.goods.larder} onClick={() => setLarderOpen(true)} className="pointer-events-auto -mx-1 flex gap-3 rounded px-1 text-start hover:bg-muted">
                 {(["food", "health", "wealth"] as const).map((k) => (
-                  <div key={k} className="w-24 text-xs" title={k === "food" && larder ? t.goods.food(larder.food, residents) : undefined}>
-                    <div className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></div>
-                    <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></div>
-                  </div>
+                  <span key={k} className="block w-24 text-xs" title={k === "food" && larder ? t.goods.food(larder.food, residents) : undefined}>
+                    <span className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></span>
+                    <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></span>
+                  </span>
                 ))}
+                </button>
                 {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} />}
               </div>
             </>
           ) : !userId ? (
             <Button size="sm" onClick={() => setAuthOpen(true)}><LogIn className="mr-1 h-4 w-4" />{t.signIn}</Button>
           ) : null}
-          <div className="ms-auto hidden text-end text-xs text-muted-foreground md:block">
+          <div className="ms-auto hidden shrink-0 whitespace-nowrap text-end text-xs text-muted-foreground @[60rem]:block">
             <div>{gameDate(now, LOCALE[lang])}</div>
             <div>{t.seasons[season]} · {new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}</div>
           </div>
-          <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
+          <div className="ms-auto flex shrink-0 items-center gap-1 @[60rem]:ms-0">
             <button type="button" aria-label={sound ? t.soundOff : t.soundOn} title={sound ? t.soundOff : t.soundOn} onClick={toggleSound} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
               {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
@@ -3631,15 +4076,42 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <button type="button" aria-label={t.guide.menu} title={t.guide.menu} onClick={() => setGuideOpen(true)} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:hidden">
               <BookOpen className="h-4 w-4" />
             </button>
-            <button type="button" aria-label={t.hud.settings} title={t.hud.settings} aria-expanded={settings} onClick={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
+            <button type="button" aria-label={t.hud.settings} title={t.hud.settings} aria-expanded={settings} onClick={() => { if (!settings) { setWho(null); setPlace(null); if (drawerMustClose(roomy)) { setTab(null); setMoreOpen(false); } } setSettings(!settings); }} className="hit relative grid h-7 w-7 place-items-center rounded-md hover:bg-accent md:h-8 md:w-8">
               <Settings className="h-4 w-4" />
             </button>
           </div>
-        </Panel>
+        </Panel>)}
+        {ui2 && (
+          <TopBar
+            guest={!my} title={my ? my.name : "Samenland"} crest={my ? <CharacterShield seed={my} /> : undefined}
+            sub={my ? `${t.stages[myRank] ?? ""} · ${TOWN_CHARACTER[lang].names[wayOf(my)]}` : t.taglineShort}
+            progress={my ? rankProg : null} progressLabel={my && t.stages[myRank + 1] ? OUTLOOK[lang].next(t.stages[myRank + 1]!) : ""}
+            chest={my ? (() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
+            resources={my ? <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} /> : undefined}
+            warn={my && care ? { label: UI2[lang].stalled, onClick: () => { setTab(null); setArea("dorf"); } } : undefined}
+            date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
+            onIdentity={() => { setTab(null); setArea(area === "dorf" ? null : "dorf"); }} identityLabel={UI2[lang].openDorf}
+            onSignIn={() => setAuthOpen(true)} signIn={t.signIn}
+            extra={my && weddingJoy(my, now) ? <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} /> : undefined}
+            onHelp={() => setGuideOpen(true)} help={t.guide.menu}
+            onSettings={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} settings={t.hud.settings} settingsOpen={settings}
+          />
+        )}
         {deskOpen && isAdmin && realm === "lab" && <LabDesk lang={lang} onChange={() => tick((n) => n + 1)} onClose={() => setDeskOpen(false)} onTrigger={labTrigger} />}
         {settings && <div className="fixed inset-0 -z-10" aria-hidden onClick={() => setSettings(false)} />}
         {settings && (
-          <Panel className="absolute end-0 top-full mt-2 w-64" inner="space-y-2 p-3 text-sm">
+          <Panel className="absolute end-0 top-full mt-2 w-64" inner="space-y-2 px-3 pb-3 text-sm overflow-y-auto overscroll-contain max-h-[calc(100dvh-var(--bar-h,6rem)-var(--dock-bottom)-5rem)] md:max-h-[calc(100dvh-var(--bar-h,6rem)-14.5rem)]">
+            {/* its own close button: tapping the gear again also closes the menu, but not everyone finds that */}
+            <div className="sticky top-0 z-10 -mx-3 flex items-center justify-between gap-2 bg-card px-3 pb-1 pt-3">
+              <span className="font-display text-sm text-foreground">{t.hud.settings}</span>
+              <button type="button" data-testid="settings-close" aria-label={t.hud.close} title={t.hud.close} onClick={() => setSettings(false)} className="hit relative text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+            </div>
+            {ui2 && <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set.spiel}</div>}
+            {ui2 && (<>
+              <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound} onClick={toggleSound}>{sound ? t.soundOff : t.soundOn}</Button>
+              <Button size="sm" variant="secondary" className="w-full" aria-pressed={sound && music} disabled={!sound} onClick={toggleMusic}>{!sound ? MUSIC[lang].muted : music ? MUSIC[lang].off : MUSIC[lang].on}</Button>
+              <Button size="sm" variant="secondary" className="w-full max-md:hidden" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>{fs ? t.exitFullscreen : t.fullscreen}</Button>
+            </>)}
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               {t.hud.language}
               <select value={lang} aria-label={t.hud.language} onChange={(e) => switchLang(e.target.value as Lang)}
@@ -3674,17 +4146,39 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 ✉ {t.guide.notify.label}
               </label>
             )}
-            <Button asChild size="sm" variant="secondary" className="w-full"><a href={UKRAINE_URL[lang]} target="_blank" rel="noopener noreferrer" onClick={() => setSettings(false)}>🇺🇦 {SUPPORT[lang].ukraine}</a></Button>
-            <Button size="sm" variant="secondary" className="w-full" onClick={() => { setSettings(false); if (userId) setSupportOpen(true); else setAuthOpen(true); }}>🌱 {SUPPORT[lang].button}</Button>
-            {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setInviteOpen(true); setSettings(false); }}>✉ {t.invite.button}</Button>}
-            {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={openRename}>✎ {RENAME[lang].change}</Button>}
-            {userId && home && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setQuitOpen(true); setSettings(false); }}>{t.quit.button}</button>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("pw"); setSettings(false); }}>🔑 {t.account.changePw}</Button>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("mail"); setSettings(false); }}>✉ {t.account.changeMail}</Button>}
-            {userId && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setDelOpen(true); setSettings(false); }}>{t.delAcc.button}</button>}
-            {userId ? <Button size="sm" variant="secondary" className="w-full" onClick={() => { supabase.auth.signOut(); setSettings(false); }}>{t.signOut}</Button>
-              : <Button size="sm" className="w-full" onClick={() => { setAuthOpen(true); setSettings(false); }}>{t.signIn}</Button>}
-            {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setBugOpen(true); setSettings(false); }}>📜 {BUGS[lang].button}</Button>}
+            {(() => {
+              // the same entries in both interfaces; UI 2 only groups them (Dorf, Konto, Hilfe und Unterstützen, Gefahrenzone)
+              const head = (k: keyof (typeof UI2)["de"]["set"]) => <div className="pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{UI2[lang].set[k]}</div>;
+              const support = (<>
+                <Button asChild size="sm" variant="secondary" className="w-full"><a href={UKRAINE_URL[lang]} target="_blank" rel="noopener noreferrer" onClick={() => setSettings(false)}>🇺🇦 {SUPPORT[lang].ukraine}</a></Button>
+                <Button size="sm" variant="secondary" className="w-full" onClick={() => { setSettings(false); if (userId) setSupportOpen(true); else setAuthOpen(true); }}>🌱 {SUPPORT[lang].button}</Button>
+              </>);
+              const dorf = (<>
+                {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setInviteOpen(true); setSettings(false); }}>✉ {t.invite.button}</Button>}
+                {userId && home && <Button size="sm" variant="secondary" className="w-full" onClick={openRename}>✎ {RENAME[lang].change}</Button>}
+              </>);
+              const quit = userId && home && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setQuitOpen(true); setSettings(false); }}>{t.quit.button}</button>;
+              const konto = (<>
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("pw"); setSettings(false); }}>🔑 {t.account.changePw}</Button>}
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setAcct("mail"); setSettings(false); }}>✉ {t.account.changeMail}</Button>}
+              </>);
+              const del = userId && <button type="button" className="w-full rounded border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => { setDelOpen(true); setSettings(false); }}>{t.delAcc.button}</button>;
+              const sign = (<>
+                {userId ? <Button size="sm" variant="secondary" className="w-full" onClick={() => { supabase.auth.signOut(); setSettings(false); }}>{t.signOut}</Button>
+                : <Button size="sm" className="w-full" onClick={() => { setAuthOpen(true); setSettings(false); }}>{t.signIn}</Button>}
+              </>);
+              const help = (<>
+                {isAdmin && <Button size="sm" variant="secondary" className="w-full" onClick={() => { const on = !ui2; writeUi2(on); setUi2(on); if (on) ensureUi2Fonts(); setArea(null); setSettings(false); }}>{UI2[lang].adminSwitch}{ui2 ? " ✓" : ""}</Button>}
+                {userId && <Button size="sm" variant="secondary" className="w-full" onClick={() => { setBugOpen(true); setSettings(false); }}>📜 {BUGS[lang].button}</Button>}
+              </>);
+              if (!ui2) return <>{support}{dorf}{quit}{konto}{del}{sign}{help}</>;
+              return (<>
+                {userId && home && head("dorf")}{dorf}
+                {head("konto")}{konto}{sign}
+                {head("hilfe")}{support}{help}
+                {userId && head("gefahr")}{quit}{del}
+              </>);
+            })()}
             <div className="flex flex-wrap justify-center gap-x-2 gap-y-1 border-t border-border/60 pt-2 text-[10px] uppercase tracking-wider text-muted-foreground">
               <a href="https://lovable.dev/invite/LN0I260" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">♥ {t.imprint.built}</a>
               <button type="button" onClick={() => { setThanks(true); setImprint(false); setSettings(false); }} className="uppercase hover:text-foreground">{THANKS[lang].title}</button>
@@ -3695,7 +4189,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       </div>
 
       {/* build rail: left on desktop, bottom on phones */}
-      <div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[var(--dock-bottom)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[max(0.75rem,env(safe-area-inset-left))] rtl:md:left-auto rtl:md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[var(--bar-h,6rem)]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+      {!ui2 && (<div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[var(--dock-bottom)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[max(0.75rem,env(safe-area-inset-left))] rtl:md:left-auto rtl:md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[var(--bar-h,6rem)]" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
         <Panel className="md:max-h-[calc(100dvh-var(--bar-h,6rem)-2.5rem)] md:overflow-y-auto md:[scrollbar-width:none]" inner="!bg-wood !border-0 flex gap-1 p-1 md:flex-col">
           {tabs.map(({ k, icon: I, label }) => (
             <WoodButton key={k} label={label} active={tab === k} onClick={() => { setMoreOpen(false); pick(k); }} className={`h-11 flex-1 flex-col gap-0.5 md:flex md:h-14 md:w-14 [@media(min-width:768px)_and_(max-height:760px)]:md:h-11 [@media(min-width:768px)_and_(max-height:760px)]:md:mt-0 md:flex-none ${k === "rituals" || k === "signs" ? "max-md:hidden" : ""}`}>
@@ -3743,11 +4237,83 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             </Panel>
           </>
         )}
-      </div>
-      {tab && (
+      </div>)}
+      {ui2 && (
+        <Nav
+          active={area === "dorf" || tab === "rituals" ? "dorf" : tab === "build" || tab === "plant" ? "bauen" : tab === "towns" || tab === "signs" ? "welt" : tavernOpen ? "taverne" : null}
+          labels={{ dorf: UI2[lang].dorf, bauen: my ? t.hud.build : t.hud.plant, welt: UI2[lang].welt, taverne: t.tavern.menu }}
+          dots={{ taverne: chatUnread > 0 }}
+          style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}
+          onPick={(a) => {
+            setMoreOpen(false);
+            if (a === "dorf" && my) { setTab(null); setArea(area === "dorf" ? null : "dorf"); return; }
+            setArea(null);
+            if (a === "dorf" || a === "bauen") pick(my ? "build" : "plant");
+            else if (a === "welt") pick("towns");
+            else if (userId) setTavernOpen(true);
+            else setAuthOpen(true);
+          }}
+        />
+      )}
+      {ui2 && area === "dorf" && my && at && !larderOpen && (/* the larder takes the window's place while it is open, it does not lie on top of it */
+        <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+          <div data-testid="sheet-catcher-dorf" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setArea(null)} />
+          <DorfPanel swipe={sheetSwipe(() => setArea(null))}
+            lang={lang} name={my.name} stages={t.stages} rank={myRank} rankHint={rankHint}
+            bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
+            stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
+            attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
+            residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            larder={{ label: t.goods.larder, onClick: () => setLarderOpen(true) }}
+            tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
+            closeLabel={t.hud.close} onClose={() => setArea(null)}
+          />
+        </div>
+      )}
+      {tab && ui2 && (
+        <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+          {/* until Bauen and Welt have their own UI 2 views, the existing drawer content is shown inside the new window */}
+          <div data-testid="sheet-catcher-ui2" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setTab(null)} />
+          <Panel2 key={tab} swipe={sheetSwipe(() => setTab(null))} title={tab === "towns" ? UI2[lang].welt : tab === "rituals" ? UI2[lang].dorf : tabs.find((x) => x.k === tab)?.label ?? ""} width={my && (tab === "build" || tab === "towns" || tab === "rituals") ? 900 : 560 /* one width per area: a tab changes the content, not the window */} onClose={() => setTab(null)} closeLabel={t.hud.close}
+            tabs={tab === "build" && my ? <Tabs2 items={(["baubar", "bestand", "spaeter", "projekte", "aufstieg"] as const).map((k) => ({ k, label: k === "bestand" ? UI2[lang].bauten : UI2[lang].bt[k] }))} active={btab} onPick={setBtab} />
+              : tab === "towns" && my ? <Tabs2 items={(["uebersicht", "orte", "handel", "gipfel", "hof"] as const).map((k) => ({ k, label: UI2[lang].wt[k] }))} active={wtab} onPick={setWtab} />
+              : tab === "rituals" && my ? <Tabs2 items={dorfTabs()} active={"heute" as DTab} onPick={dorfTab} /> : undefined}>
+            {tab === "build" && my && btab === "baubar" && <BuildList entries={buildEntries().filter((x) => x.state !== "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneBuildable} />}
+            {tab === "build" && my && btab === "spaeter" && <BuildList entries={buildEntries().filter((x) => x.state === "locked")} buildLabel={t.hud.build} empty={UI2[lang].noneLater} />}
+            {tab === "build" && my && btab === "bestand" && stockView}
+            {tab === "towns" && my && wtab === "uebersicht" && (() => {
+              const mine = wonderRows.current.filter((r) => r.seed_id === my.id).length, o = openTaskOf(princelyRows.current, my.id), fav = favourOf(princelyRows.current, my.id);
+              const go = (k: WTab) => () => setWtab(k), U = UI2[lang];
+              return <WorldOverview cards={[
+                { k: "orte", title: U.wt.orte, line: U.places(seeds.length), open: U.open, onOpen: go("orte") },
+                { k: "handel", title: U.wt.handel, line: U.roads(nbs.length), open: U.open, onOpen: go("handel") },
+                { k: "gipfel", title: U.wt.gipfel, line: wondersLoaded ? U.gCount(mine, wonders().length) : U.gLoading, open: U.open, onOpen: go("gipfel") },
+                { k: "hof", title: U.wt.hof, line: o ? ((o.task !== "court" ? edictText(lang, o.step) : null) ?? PRINCELY[lang].task[o.task as PrincelyKind] ?? "") : U.hNone, sub: U.hCount(o ? o.step : fav, PRINCELY_COUNT), open: U.open, onOpen: go("hof") },
+              ]} />;
+            })()}
+            {tab === "towns" && my && wtab === "gipfel" && (() => {
+              const U = UI2[lang], names = t.wonder.names as Record<string, string>, total = wonders().length;
+              // only the village's own rows, and of a site only its kind — never its place (the row's site key holds coordinates)
+              const found = wonderRows.current.filter((r) => r.seed_id === my.id).sort((a2, b2) => a2.created_at.localeCompare(b2.created_at))
+                .map((r) => ({ id: r.id, name: names[r.site.split(":")[0] ?? ""] ?? "", when: U.gWhen(new Date(r.created_at).toLocaleDateString(LOCALE[lang])), first: r.first, reward: t.taler(r.reward) }));
+              return <Gipfelbuch found={found} total={total} text={{ count: U.gCount(found.length, total), rest: U.gRest(Math.max(0, total - found.length)), none: U.gNone, yours: U.gYours, first: U.gFirst }} loading={wondersLoaded ? undefined : U.gLoading} />;
+            })()}
+            {tab === "towns" && my && wtab === "hof" && (() => {
+              const U = UI2[lang], rows = princelyRows.current.filter((r) => r.seed_id === my.id);
+              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)), hint: r.task === "visit" && !r.done_at ? reachLine(my) : standingLine(r, my.id) });
+              const o = rows.find((r) => !r.done_at);
+              return <Hof open={o ? line(o) : null} done={rows.filter((r) => r.done_at).sort((a2, b2) => b2.step - a2.step).map(line)} total={PRINCELY_COUNT} text={{ now: U.hNow, none: U.hNone, past: U.hPast, count: U.hCount, fulfilled: U.hDone }} />;
+            })()}
+            <div className="u-legacy">{drawer}</div>
+          </Panel2>
+        </div>
+      )}
+      {tab && !ui2 && (
         <div className="pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] bottom-[calc(var(--dock-bottom)+4.5rem)] z-30 md:bottom-auto ltr:md:right-auto ltr:md:left-[calc(max(0.75rem,env(safe-area-inset-left))+5rem)] rtl:md:left-auto rtl:md:right-[calc(max(0.75rem,env(safe-area-inset-right))+5rem)] md:top-[var(--bar-h,6rem)] md:w-72" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
-          <div className="pointer-events-auto fixed inset-0 -z-10 md:hidden" aria-hidden onClick={() => pick(tab)} />
-          <div {...sheetSwipe(() => pick(tab))}><Panel className="flex flex-col max-h-[min(70dvh,calc(100dvh-var(--dock-bottom)-11rem))] md:max-h-[calc(100dvh-var(--bar-h,6rem)-2.5rem)] max-md:rounded-t-2xl" inner="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere] overscroll-contain pb-6">{drawer}</Panel></div>
+          {/* F3: the tap catcher covers the map only — not the top bar and not the bottom rail, so a tap on another
+              navigation target reaches it at once instead of merely closing this sheet */}
+          <div data-testid="sheet-catcher" className="pointer-events-auto fixed inset-x-0 -z-10 md:hidden" style={{ top: barH, bottom: "calc(var(--dock-bottom) + 4rem)" }} aria-hidden onClick={() => pick(tab)} />
+          <div {...sheetSwipe(() => pick(tab))}>{/* F4: key — every tab gets its own scroll box, starting at the top */}<Panel key={tab} className="flex flex-col max-h-[min(70dvh,calc(100dvh-var(--dock-bottom)-11rem))] md:max-h-[calc(100dvh-var(--bar-h,6rem)-2.5rem)] max-md:rounded-t-2xl" inner="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere] overscroll-contain pb-6">{drawer}</Panel></div>
         </div>
       )}
 
@@ -3755,13 +4321,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <div className="pointer-events-auto absolute end-[calc(var(--safe-r)+0.5rem)] bottom-[calc(var(--dock-bottom)+5.5rem)] z-20 flex flex-col gap-1.5 md:hidden">
           <Button size="sm" variant={lens ? "default" : "secondary"} className="hit h-9 w-9 rounded-full p-0 opacity-85 shadow" aria-label={STUBE[lang].lens} aria-pressed={lens} title={STUBE[lang].lens} onClick={() => { const on = !lens; setLens(on); setMsg(on ? STUBE[lang].lensOn : null); }}><Search className="h-4 w-4" /></Button>
           <Button size="sm" variant="secondary" className="hit h-9 w-9 rounded-full p-0 opacity-85 shadow" aria-label={t.hud.zoomIn} onClick={() => zoomBy(1.6)}><Plus className="h-4 w-4" /></Button>
+          {/* UI 2 on a phone: the old "Mehr" menu with "Dorfschulze suchen" is gone and the minimap with its crown button is hidden, so the way to the mayor (and his walk) sits here */}
+          {ui2 && my && <Button size="sm" variant="secondary" className="hit h-9 w-9 rounded-full p-0 opacity-85 shadow" aria-label={t.mayorFind} title={t.mayorFind} onClick={findMayor}><Crown className="h-4 w-4" /></Button>}
           <Button size="sm" variant="secondary" className="hit h-9 w-9 rounded-full p-0 opacity-85 shadow" aria-label={t.hud.zoomOut} onClick={() => zoomBy(1 / 1.6)}><Minus className="h-4 w-4" /></Button>
         </div>
       )}
       {/* minimap + zoom */}
-      <div className="pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block">
+      <div className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block${ui2 ? ` ui2-lift${tab || area ? " ui2-sheet" : ""}` : ""}`}>
         <Panel inner="p-1.5">
-          <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} onJump={(x, y) => focus(x, y)} /></div>
+          <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} onJump={(x, y) => focus(x, y)} marks={my && visitDecree(my.id) ? new Set(seeds.filter((o) => visitCounts(my, o)).map((o) => o.id)) : undefined} /></div>
           <div className="mt-1.5 flex gap-1">
             <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.hud.zoomOut} onClick={() => zoomBy(1 / 1.6)}><Minus className="h-4 w-4" /></Button>
             <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.hud.zoomIn} onClick={() => zoomBy(1.6)}><Plus className="h-4 w-4" /></Button>
@@ -3772,7 +4340,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Panel>
       </div>
       <Survey userId={userId} lang={lang} />
-      {stube && <Stube kind={(STUBE_KINDS.has(stube.kind) ? stube.kind : "farmhouse") as StubeKind} seed={stube.seed} seeds={seeds} residents={stube.residents} family={stube.residents.find((p) => p.role === "head")?.last ?? stube.residents[0]?.last ?? stube.seed.name} lang={lang} onClose={() => setStube(null)} />}
+      {stube && <Stube kind={(STUBE_KINDS.has(stube.kind) ? stube.kind : "farmhouse") as StubeKind} seed={stube.seed} seeds={seeds} residents={stube.residents} family={stube.residents.find((p) => p.role === "head")?.last ?? stube.residents[0]?.last ?? stube.seed.name} lang={lang} onClose={() => closeViaRule(window.event, () => setStube(null))} />}
 
       {plantAsk && (() => {
         const [px, py] = plantAsk;
@@ -3804,7 +4372,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         );
       })()}
       {larderOpen && larder && (
-        <Parchment title={t.goods.larder} later={t.close} onLater={() => setLarderOpen(false)}>
+        <Dock value={dock({ width: 900 })}><Parchment title={t.goods.larder} later={t.close} onLater={() => setLarderOpen(false)}>
           {at && <div className="mb-3 grid grid-cols-3 gap-3">{(["food", "health", "wealth"] as const).map((k) => (
             <div key={k} className="text-xs"><div className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span className="tabular-nums">{at[k]}</span></div>
               <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></div></div>
@@ -3829,15 +4397,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               );
             })()}
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {econNotice && !introOpen && !feast && (() => {
         const et = ECONOMY[lang], rm = seeds.find((x) => x.id === mine)?.realm ?? realm;
         return (
-          <Parchment wide image={ART["guide"]} title={et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
-            <p className="text-sm">{et.notice.intro}</p>
+          <Parchment wide image={ART["guide"]} title={econKind === "p6" ? et.notice2.title : et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
+            <p className="text-sm">{econKind === "p6" ? et.notice2.intro : et.notice.intro}</p>
             <ul className="mt-2 space-y-1.5 text-sm">
-              {economyNotice(lang, rm, now).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
+              {(econKind === "p6" ? economyNoticeP6(lang, rm, now) : economyNotice(lang, rm, now)).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
             </ul>
             <p className="mt-3 text-sm text-muted-foreground">{et.notice.guide}</p>
           </Parchment>
@@ -3872,7 +4440,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
       {(dupOf || renameOpen) && mySeed && (
-        <Parchment title={dupOf ? RENAME[lang].title : RENAME[lang].manualTitle} later={dupOf ? RENAME[lang].later : t.cancel} onLater={dupOf ? skipRename : closeRename}>
+        <Dock value={dupOf ? null : dock()}><Parchment title={dupOf ? RENAME[lang].title : RENAME[lang].manualTitle} later={dupOf ? RENAME[lang].later : t.cancel} onLater={dupOf ? skipRename : closeRename}>
           <div className="space-y-3 text-center text-ink">
             <p>{dupOf ? RENAME[lang].body(mySeed.name) : RENAME[lang].manualBody}</p>
             {renameDays > 0 && <p className="text-sm text-ink/70">{RENAME[lang].cooldown(renameDays)}</p>}
@@ -3883,33 +4451,33 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             {renameErr && <p className="text-sm text-destructive">{renameErr}</p>}
             <Button disabled={renameBusy || renameDays > 0} onClick={() => void saveRename()}>{RENAME[lang].save}</Button>
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {imprint && (
-        <Parchment title={t.imprint.title} later={t.close} onLater={() => setImprint(false)}>
+        <Dock value={dock()}><Parchment title={t.imprint.title} later={t.close} onLater={() => setImprint(false)}>
           <div className="space-y-3 text-center text-ink">
             <div>Stephan Dörner<br />Bornholmer Str. 89<br />10439 Berlin</div>
             <div>{t.imprint.contact}: <a href="mailto:stephan.doerner@posteo.de" className="underline decoration-ink/30 underline-offset-2">stephan.doerner@posteo.de</a></div>
             <p className="text-sm italic text-ink/80">{t.imprint.note}</p>
           </div>
-        </Parchment>
+        </Parchment></Dock>
       )}
       {supportOpen && (
-        <Parchment title={SUPPORT[lang].title} later={t.cancel} onLater={() => { setSupportOpen(false); void loadSupport(); }}>
+        <Dock value={dock()}><Parchment title={SUPPORT[lang].title} later={t.cancel} onLater={() => { setSupportOpen(false); void loadSupport(); }}>
           <SupportBox lang={lang} seedId={home?.id ?? null} owned={home ? support.get(home.id) ?? new Set() : new Set()} signedIn={!!userId} hasDog={!!home && (support.get(home.id)?.has("dog") || (home.name === "Roggenfeld" && /id-preview|localhost|lovableproject/.test(location.hostname)))} dogName={home ? dogNames.get(home.id) ?? "" : ""} onDogName={async (n) => { if (!home) return false; const { error } = await supabase.from("village_dogs").upsert({ seed_id: home.id, name: n, updated_at: new Date().toISOString() }); if (!error) setDogNames((m) => new Map(m).set(home.id, n)); return !error; }} />
-        </Parchment>
+        </Parchment></Dock>
       )}
       {bugOpen && userId && (
-        <Parchment title={BUGS[lang].button} later={t.cancel} onLater={() => setBugOpen(false)}>
+        <Dock value={dock()}><Parchment title={BUGS[lang].button} later={t.cancel} onLater={() => setBugOpen(false)}>
           <BugReport lang={lang} userId={userId} context={{ realm, lang, town: home?.name ?? null, url: typeof location !== "undefined" ? location.href : "", ua: typeof navigator !== "undefined" ? navigator.userAgent : "", screen: typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}` : "" }} onClose={() => setBugOpen(false)} />
-        </Parchment>
+        </Parchment></Dock>
       )}
       {inviteOpen && home && (() => {
-        const ok = clock() - Date.parse(home.created_at) >= 24 * 3600e3;
-        const link = `https://samenland.app/?ref=${home.id}`;
+        const ok = clock() - Date.parse(home.created_at) >= 24 * 3600e3 && !!inviteCode;
+        const link = inviteCode ? `https://samenland.app/?ref=${inviteCode}` : "";
         const n = claims.filter((c) => c.seed_id === home.id && c.quest.startsWith("ref:")).length;
         return (
-          <Parchment image={ART["surveyor"]} title={t.invite.title} later={t.cancel} onLater={() => setInviteOpen(false)}>
+          <Dock value={dock()}><Parchment image={ART["surveyor"]} title={t.invite.title} later={t.cancel} onLater={() => setInviteOpen(false)}>
             {ok ? (<>
               <p className="mt-2 text-center text-sm leading-snug">{t.invite.body}</p>
               <Input className="mt-3 text-xs" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
@@ -3940,7 +4508,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               })()}
               {n > 0 && <p className="mt-2 text-center text-xs text-muted-foreground">{t.invite.count(n)}</p>}
             </>) : <p className="mt-2 text-center text-sm">{t.invite.locked}</p>}
-          </Parchment>
+          </Parchment></Dock>
         );
       })()}
       {quitOpen && home && (
@@ -3983,24 +4551,24 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </div>
         </Parchment>
       )}
-      {encOpen && my && <EncounterDialog t={t} lang={lang} my={my} seeds={seeds} slow={slow} cash={cash} later={later} decide={decide} focus={(x, y) => glideTo(x, y, LOOK_PERSON)} setWho={setWho} />}
+      {encOpen && my && <EncounterDialog t={t} lang={lang} my={my} seeds={seeds} slow={slow} cash={cash} store={res?.active ? { wood: Math.floor(res.wood.cap - res.wood.stock), stone: Math.floor(res.stone.cap - res.stone.stock) } : null} later={later} decide={decide} focus={(x, y) => glideTo(x, y, LOOK_PERSON)} setWho={setWho} />}
       {roadOpen && my && <RoadDialog t={t} lang={lang} my={my} seeds={seeds} now={now} charters={charters} pick={roadPick} setPick={setRoadPick} later={later} focus={(x, y) => glideTo(x, y, LOOK_TOWN)} seal={sealRoad} />}
 
       {pactOpen && my && pactPartner && <PactDialog t={t} my={my} partner={pactPartner} pick={pactPick} setPick={setPactPick} later={later} seal={sealPact} />}
       {charterOpen && my && <CharterDialog t={t} my={my} now={now} pick={charterPick} setPick={setCharterPick} later={later} seal={sealCharter} />}
 
       {profile && (
-        <TownProfile t={t} lang={lang} town={seeds.find((x) => x.id === profile.id) ?? profile} me={my ?? null} seeds={seeds} now={clock()} seenDays={seenDays[profile.id] ?? null} onClose={() => setProfile(null)} onLook={() => { glideTo(profile.x, profile.y, LOOK_TOWN); setProfile(null); }} />
+        <Dock value={dock()}><TownProfile t={t} lang={lang} town={seeds.find((x) => x.id === profile.id) ?? profile} me={my ?? null} seeds={seeds} now={clock()} seenDays={seenDays[profile.id] ?? null} onClose={() => setProfile(null)} onLook={() => { glideTo(profile.x, profile.y, LOOK_TOWN); setProfile(null); }} /></Dock>
       )}
       {rollOpen && my && myTown && (
-        <VillageRoll t={t} lang={lang} town={myTown} hue={my.hue} character={<><CharacterDetails seed={my} lang={lang} /><div className="mt-2"><Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} /></div>{guestbook}</>} onClose={() => setRollOpen(false)} onPick={(p) => {
+        <Dock value={dock({ dorf: "leute" })}><VillageRoll t={t} lang={lang} town={myTown} hue={my.hue} character={<><CharacterDetails seed={my} lang={lang} /><div className="mt-2"><Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} /></div>{guestbook}</>} onClose={() => setRollOpen(false)} onPick={(p) => {
           setRollOpen(false);
           const z = lookPerson(p);
           setMsg(z.visible ? null : `${p.first} ${z.act === "sleep" || z.act === "home" || z.act === "sick" ? t.roll.home : t.roll.inside}`);
-        }} />
+        }} /></Dock>
       )}
       {labOpen && <FigureLab onClose={() => setLabOpen(false)} />}
-      <Tavern t={t} open={tavernOpen} onClose={() => { setTavernOpen(false); setDmPeer(null); }} peer={dmPeer} userId={userId} my={my} seeds={seeds} realm={realm} lang={lang} onUnread={setChatUnread} />
+      <Tavern t={t} open={tavernOpen} onClose={() => { setTavernOpen(false); setDmPeer(null); }} peer={dmPeer} userId={userId} my={my} seeds={seeds} realm={realm} lang={lang} onUnread={setChatUnread} overview={ui2} pickText={UI2[lang].tavPick} />
       {waitDone && !waitShut && !anyOpen && !decision.open && !menuOpen && (
         <div className="pointer-events-none absolute inset-x-2 z-20 flex justify-center" style={{ top: barH + 56 }}>
           <Panel className="w-full max-w-md" inner="relative p-3 text-center">
@@ -4013,8 +4581,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </Panel>
         </div>
       )}
-      {welcome && !my && !guideOpen && (
-        <div className="pointer-events-none absolute inset-x-2 top-20 z-30 flex justify-center md:top-24">
+      {welcome && !my && !guideOpen && !(ui2 && (tab || settings)) && (
+        <div className={`pointer-events-none absolute inset-x-2 z-30 flex justify-center ${ui2 ? "" : "top-20 md:top-24"}`} style={ui2 ? { top: barH + 8 } : undefined}>{/* UI 2: below the bar however tall it is, and out of the way of an open window */}
           <Panel className="w-full max-w-md" inner="relative p-3 text-center">
             <button type="button" aria-label={t.hud.close} onClick={() => setWelcome(false)} className="pointer-events-auto absolute right-0 top-0 p-2.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
             <p className="px-4 font-display text-lg leading-snug text-wood">{t.guide.welcome.pitch}</p>
@@ -4028,7 +4596,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {introOpen && (
         <Parchment image={ART["guide"]} title={book.first.title} later={book.first.go} onLater={() => setIntroOpen(false)}>
           <ol className="list-decimal space-y-2 ps-5 text-sm">
-            {book.first.rules.map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
+            {firstRules(book, (my ?? home)?.mayor_gender).map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
           <div className="mt-4 flex justify-center">
             <Button size="sm" variant="secondary" onClick={() => { setIntroOpen(false); setGuideOpen(true); }}>{book.first.more}</Button>
@@ -4038,10 +4606,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       {guideOpen && (
         <Parchment wide image={ART["guide"]} title={book.title} later={t.guide.close} onLater={() => setGuideOpen(false)}>
           <ol className="list-decimal space-y-1 ps-5 text-sm">
-            {book.first.rules.map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
+            {firstRules(book, (my ?? home)?.mayor_gender).map(([b, r]) => <li key={b}><b className="text-ink">{b}</b> {r}</li>)}
           </ol>
+          {ui2 && (
+            <nav aria-label={UI2[lang].chapters} className="mt-3 flex flex-wrap gap-1.5">
+              {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
+                <button key={h} type="button" className="hit relative rounded border border-ink/25 px-2 py-1 text-xs text-ink hover:bg-ink/10" onClick={() => document.getElementById(`guide-ch-${ci}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{h}</button>
+              ))}
+            </nav>
+          )}
           {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
-            <section key={h} className="mt-4">
+            <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
                 {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler([800, CHEST_CAP.chest2, CHEST_CAP.chest3, CHEST_CAP.chest4][i]!)}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}
@@ -4050,13 +4625,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           ))}
           {economyNotice(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now).length > 0 && (
             <div className="mt-4 flex justify-center">
-              <Button size="sm" variant="secondary" onClick={() => { setGuideOpen(false); setEconNotice("again"); }}>{ECONOMY[lang].notice.again}</Button>
+              <Button size="sm" variant="secondary" onClick={() => { const rm = seeds.find((x) => x.id === mine)?.realm ?? realm; setEconKind(rm !== "lab" && economyActive(rm, clock()).works ? "p6" : "d15"); setGuideOpen(false); setEconNotice("again"); }}>{ECONOMY[lang].notice.again}</Button>
             </div>
           )}
         </Parchment>
       )}
 
-      {heraldBtn && my && (
+      {heraldBtn && my && !(ui2 && (tab || area)) && (/* UI 2: not on top of an open window */
         <div className="absolute inset-x-0 z-30 max-md:mt-12 flex justify-center pointer-events-none" style={{ top: barH + 8 }}>
           <WoodButton label={HERALD[lang].button} onClick={() => { const hs = heraldSpots.get(my.id); if (hs) { cam.current.x = hs.x; cam.current.y = hs.y - 6; } openHerald(); }} className="pointer-events-auto h-10 px-3 animate-in fade-in"><span className="text-sm font-semibold">📜 {HERALD[lang].button}</span></WoodButton>
         </div>
@@ -4122,22 +4697,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   <div className="font-display text-sm leading-tight">👑 {DECREE_HEAD[lang]} <span dir="ltr" className="text-xs opacity-60">· {o.step}/{PRINCELY_COUNT}</span></div>
                   {flavour && <div className="text-xs italic opacity-80">{flavour}</div>}
                   <div className="text-xs font-semibold">{P.task[k] ?? k}</div>
+                  {k === "visit" && <div data-testid="visit-reach" className="text-xs">{reachLine(my)}</div>}
                   {(() => {
-                    const mineC = claims.filter((c) => c.seed_id === my.id);
-                    const met = decreeMet(o.task, o.accepted_at, {
-                      purchases: purchases.filter((x) => x.seed_id === my.id && countsAsBuilding(x.item)).map((x) => x.created_at),
-                      letters: letters.filter((x) => x.from_seed === my.id).map((x) => x.created_at),
-                      visits: [...mineC.filter((c) => c.quest.startsWith("visit:")).map((c) => c.created_at), ...repeatVisits.current],
-                      gifts: gifts.filter((x) => x.from_seed === my.id).map((x) => x.created_at),
-                      wonders: mineC.filter((c) => c.quest.startsWith("wonder:")).map((c) => c.created_at),
-                      roadsOwn: firstRoads.filter((x) => x.seed_id === my.id).map((x) => x.created_at),
-                      roadsAll: firstRoads.filter((x) => x.seed_id === my.id || x.target_id === my.id).length,
-                      errands: new Set(errandDone.current.filter((e) => e.task_id === o.id).map((e) => e.errand)).size,
-                    });
+                    const met = decreeWay(o, my.id);
                     if (!met) return null;
                     const S = DECREE_STATUS[lang], left = heraldArrives(o) - clock();
                     return (<>
                       <div className="text-xs font-bold text-primary">{S.done}</div>
+                      {met === "standing" && standingLine(o, my.id) && <div data-testid="decree-standing" className="text-xs">{standingLine(o, my.id)}</div>}
                       <div className="text-xs italic opacity-80">{left > 0 ? S.coming(Math.max(1, Math.ceil(left / 3600e3))) : S.waiting}</div>
                     </>);
                   })()}
@@ -4210,7 +4777,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </Parchment>
       )}
       {chronOpen && chron && my && (
-        <Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
+        <Dock value={chron.manual ? dock({ dorf: "chronik" }) : null}><Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
           {!chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.away(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.recent(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {!chron.manual && <p className="mt-3 text-center font-display text-xl leading-snug text-ink">{scribe === undefined ? <span className="animate-pulse text-ink/60">{t.chron.writing}</span> : scribe ?? addr(t.chron.greet)}</p>}
@@ -4228,7 +4795,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               ))}
             </ul>
           )}
-        </Parchment>
+        </Parchment></Dock>
       )}
 
       {my && owner && !walk && saplingsOwed(my.decisions ?? [], plantings.filter((p) => p.seed_id === my.id)).length > 0 && (
@@ -4278,13 +4845,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       <div className="pointer-events-none absolute bottom-[calc(var(--dock-bottom)+4.5rem)] left-[var(--safe-l)] right-[var(--safe-r)] z-40 flex flex-col items-end space-y-2 text-sm md:bottom-52 ltr:md:left-auto ltr:md:right-3 rtl:md:right-auto rtl:md:left-3 md:w-80">
         {placing && coarse && ghost && (() => {
           const own = seeds.find((s) => s.id === mine);
-          const err = own ? treeGuard(moving ? canMoveTo : canPlaceSpecial, plantings)(placing, ghost[0], ghost[1], own, seeds, clock()) as keyof typeof t.place | null : "ground";
+          const err = own ? placeErr(placing, moving, plantings, ghost[0], ghost[1], own, seeds, clock()) as keyof typeof t.place | null : "ground";
           const nudge = (dx: number, dy: number) => { const g: [number, number] = [ghost[0] + dx, ghost[1] + dy]; setGhost(g); placeFocus(g[0], g[1]); };
           const price = moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing);
           return (
             <div ref={placeBox} className="pointer-events-auto w-full space-y-2 rounded-md border-2 border-wood bg-card p-2 text-foreground shadow-[var(--shadow-panel)]">
               <div className="flex items-center gap-2">
-                {spriteUrl(SPECIAL_KIND[placing]!) && <img src={spriteUrl(SPECIAL_KIND[placing]!)} alt="" className="h-10 w-10 shrink-0 object-contain" />}
+                {spriteUrl(placeKind(placing)!) && <img src={spriteUrl(placeKind(placing)!)} alt="" className="h-10 w-10 shrink-0 object-contain" />}
                 <div className="min-w-0 flex-1 text-xs"><div className="truncate font-semibold">{itemName(placing)}</div>
                   <div className={err ? "text-destructive" : "text-primary"}>{err ? `✕ ${(t.place[err] as string) ?? t.place.ground}` : `✓ ${t.place.drag}`}</div></div>
                 <div className="grid shrink-0 grid-cols-3 gap-0.5">
@@ -4296,22 +4863,29 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" className="h-11 flex-1" onClick={() => { setPlacing(null); setMsg(null); }}>{t.cancel}</Button>
-                <Button className="h-11 flex-[2]" disabled={!!err || cash < price} onClick={() => moving ? relocate(placing, ghost[0], ghost[1]) : buy(placing, ghost[0], ghost[1])}>{moving ? RELOCATE[lang].here : t.place.here} · {t.taler(price)}</Button>
+                <Button className="h-11 flex-[2]" disabled={!!err || cash < price} onClick={() => isCivicChain(placing) ? civicPlaceAt(placing, ghost[0], ghost[1]) : moving ? relocate(placing, ghost[0], ghost[1]) : buy(placing, ghost[0], ghost[1])}>{moving ? RELOCATE[lang].here : t.place.here}{isCivicChain(placing) ? "" : ` · ${t.taler(price)}`}</Button>
               </div>
             </div>
           );
         })()}
         {placing && !(coarse && ghost) && (
           <div className="pointer-events-auto flex w-full max-w-xs items-center gap-2 rounded-md border-2 border-wood bg-card px-3 py-2 text-foreground shadow-[var(--shadow-panel)]">
-            {spriteUrl(SPECIAL_KIND[placing]!) && <img src={spriteUrl(SPECIAL_KIND[placing]!)} alt="" className="h-10 w-10 object-contain" />}
-            <div className="flex-1 text-xs"><div className="font-semibold">{itemName(placing)} · {t.taler(moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing))}</div>{moving ? RELOCATE[lang].hint : t.place.hint}</div>
+            {spriteUrl(placeKind(placing)!) && <img src={spriteUrl(placeKind(placing)!)} alt="" className="h-10 w-10 object-contain" />}
+            <div className="flex-1 text-xs"><div className="font-semibold">{itemName(placing)}{isCivicChain(placing) ? "" : ` · ${t.taler(moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing))}`}</div>{moving ? RELOCATE[lang].hint : t.place.hint}</div>
             <Button size="sm" variant="secondary" onClick={() => { setPlacing(null); setMsg(null); }}>{t.cancel}</Button>
+          </div>
+        )}
+        {mode === "seed" && !plantAsk && tab !== "plant" && (
+          <div data-testid="seed-banner" className="pointer-events-auto flex w-full max-w-xs items-center gap-2 rounded-md border-2 border-wood bg-card px-3 py-2 text-foreground shadow-[var(--shadow-panel)]">
+            <Sprout className="h-6 w-6 shrink-0 text-primary" />
+            <div className="flex-1 text-xs"><div className="font-semibold">{form.name.trim()}</div>{t.clickLand}</div>
+            <Button size="sm" variant="secondary" onClick={() => { setMode("look"); setPlantAsk(null); setPtr(null); setTab("plant"); }}>{t.cancel}</Button>
           </div>
         )}
         {placing && !coarse && hover && ptr && (() => {
           const own = seeds.find((s) => s.id === mine);
           if (!own) return null;
-          const err = treeGuard(moving ? canMoveTo : canPlaceSpecial, plantings)(placing, hover[0], hover[1], own, seeds, clock()) as keyof typeof t.place | null;
+          const err = placeErr(placing, moving, plantings, hover[0], hover[1], own, seeds, clock()) as keyof typeof t.place | null;
           const txt = err ? (t.place[err] as string) ?? t.place.ground : moving ? RELOCATE[lang].hint : t.place.hint;
           return (
             <div className="pointer-events-none fixed z-50 max-w-[16rem] rounded-md border-2 border-wood bg-card px-2 py-1 text-xs text-foreground shadow-[var(--shadow-panel)]" ref={tipRef} style={{ left: (ptrRef.current ?? ptr)[0] + 18, top: (ptrRef.current ?? ptr)[1] + 18 }}>
@@ -4392,7 +4966,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         })()}
         {place && (() => {
           const ins = inspectAt(place.x, place.y, seeds, clock()) ?? place;
-          const name = t.kind[ins.kind] ?? (t.kinds as Record<string, string>)[ins.kind] ?? ins.kind;
+          const name = buildingName(lang, ins.kind, ins.seed, clock());
           const list = (ps: Person[]) => ps.length ? (
             <ul className="mt-0.5 space-y-0.5">
               {ps.slice(0, 6).map((p) => (
@@ -4456,7 +5030,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                             <button type="button" disabled={!c.tile || c.here} title={c.tile ? undefined : t.goods.missing}
                               className={c.here ? "rounded bg-primary/15 px-1 font-semibold" : c.tile ? "rounded px-1 underline-offset-2 hover:underline" : "rounded px-1 text-muted-foreground line-through"}
                               onClick={() => { if (c.tile) { glideTo(c.tile[0], c.tile[1], LOOK_BUILDING); setPlace({ ...ins, x: c.tile[0], y: c.tile[1], kind: c.kind }); } }}>
-                              {t.kind[c.kind] ?? c.kind}
+                              {buildingName(lang, c.kind)}
                             </button>
                           </span>))}</div></div>}
                     </>);
@@ -4475,6 +5049,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
 // The data API returns at most 1000 rows per request — page through growing tables so no claim is ever missed.
 const mapRows = allIn;
+/** Placement check of the build preview: a bought building (or its relocation), or the tile of a Gemeindebau chain (G0). */
+function placeErr(item: string, moving: boolean, planted: Parameters<typeof treeGuard>[1], x: number, y: number, own: Seed, seeds: Seed[], now: number): string | null {
+  if (isCivicChain(item)) { const e = canPlaceCivic(item, x, y, own, seeds, now, planted); return e === "placed" ? "taken" : e; }
+  return treeGuard(moving ? canMoveTo : canPlaceSpecial, planted)(item, x, y, own, seeds, now);
+}
+/** Map kind of what is being placed (a Gemeindebau chain shows its first stage). */
+const placeKind = (item: string) => SPECIAL_KIND[item] ?? (isCivicChain(item) ? CIVIC_SITE_KIND[item] : undefined);
 /** Mounted with the guestbook: asks for the texts of the entries it lists (only those still missing). */
 function EnsureBodies({ ids, ensure }: { ids: string[]; ensure: (ids: string[]) => void }) {
   const key = ids.join(",");

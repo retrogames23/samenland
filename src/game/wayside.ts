@@ -62,6 +62,19 @@ export function freeLand(x: number, y: number, seeds: Seed[], now: number) {
   return true;
 }
 
+/**
+ * The hint "something stirs by the wayside": due once for each encounter that comes into sight — not again while the
+ * same one waits, and not for one whose dialogue is open. `shown` is the id last hinted at. Returns the id to hint at
+ * now, or null. Pure.
+ */
+export function wayHintDue(shown: string | null, w: Wayside | null, talking: boolean): string | null {
+  if (!w || talking) return null;
+  const id = `${w.id}:${w.key}`;
+  return id === shown ? null : id;
+}
+/** How long the hint stays (ms). */
+export const WAY_HINT_MS = 12_000;
+
 const MEM_KEY = "samenland-wayside";
 export function readWayMem(uid: string | null): WayMemory {
   try { const v = JSON.parse(localStorage.getItem(`${MEM_KEY}:${uid ?? ""}`) ?? "null"); if (v && typeof v.last === "number") return v; } catch { /* storage blocked */ }

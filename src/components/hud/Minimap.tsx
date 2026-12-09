@@ -6,7 +6,8 @@ const N = 96;
 const PAL: Record<string, string> = { deep: "#2f5566", water: "#4f7f8a", sand: "#cdb98a", forest: "#4d6a3a", mountain: "#857a6c", rock: "#857a6c", grass: "#7f9a52", hill: "#8f8a5a", fertile: "#6f8a42", meadow: "#8aa45a" };
 
 /** Top-down overview of the whole map; click jumps the camera. */
-export function Minimap({ realm, seeds, mine, view, onJump }: { realm: Realm; seeds: Seed[]; mine: string | null; view: { x: number; y: number; span: number }; onJump: (x: number, y: number) => void }) {
+/** `marks`: villages to ring (today: those a visit counts in while the Prince's "visit" decree is open). */
+export function Minimap({ realm, seeds, mine, view, onJump, marks }: { realm: Realm; seeds: Seed[]; mine: string | null; view: { x: number; y: number; span: number }; onJump: (x: number, y: number) => void; marks?: ReadonlySet<string> | undefined }) {
   const bg = useRef<HTMLCanvasElement | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const [bgGen, setBgGen] = useState(0);
@@ -29,11 +30,12 @@ export function Minimap({ realm, seeds, mine, view, onJump }: { realm: Realm; se
     for (const s of seeds) {
       g.fillStyle = s.id === mine ? "#f2c14e" : "#f4ead2";
       g.beginPath(); g.arc(s.x * k, s.y * k, s.id === mine ? 4 : 2.5, 0, 7); g.fill();
+      if (marks?.has(s.id)) { g.strokeStyle = "#f2c14e"; g.lineWidth = 2; g.beginPath(); g.arc(s.x * k, s.y * k, 6, 0, 7); g.stroke(); }
     }
     const sp = Math.max(6, view.span * k);
     g.strokeStyle = "#f4ead2"; g.lineWidth = 1.5;
     g.strokeRect(view.x * k - sp / 2, view.y * k - sp / 2, sp, sp);
-  }, [seeds, mine, view, bgGen]);
+  }, [seeds, mine, view, bgGen, marks ? [...marks].join() : ""]);
   return (
     <canvas
       ref={ref}

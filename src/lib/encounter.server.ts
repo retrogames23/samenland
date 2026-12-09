@@ -1,7 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { economyWorldAt } from "@/game/economy-world";
-import type { Realm } from "@/game/time";
-import { loadEconomyInput } from "./treasury.server";
+import { isWorldStale, loadEconomyInput } from "./treasury.server";
 import { isSettlementPending } from "./settlement-pending";
 
 export type EncounterRow = {
@@ -16,13 +15,16 @@ export type DecideResult = { ok: true; row: EncounterRow } | { ok: false; code: 
 /** "full": six growth boons are active (M1 Paket 2b) — the growth answer is refused, the others stay open. */
 /** "pending" (Paket B): the wedding settlement is not proven complete and the booked chest does not cover the price —
  *  nothing was booked; the client syncs and retries once. Never shown as a lack of money. */
-export type DecideCode = "already" | "stale" | "poor" | "full" | "fail" | "pending";
+/** "pause": the 14-day pause between resource deals still runs. "store": nothing of the delivery fits into the store. */
+export type DecideCode = "already" | "stale" | "poor" | "full" | "fail" | "pending" | "pause" | "store";
 
 /** Guard messages → result codes, shared by bookEncounter and the Ratsbuch (ratsbuch.server.ts). */
 export function guardCode(m: string): DecideCode {
   if (isSettlementPending(m)) return "pending";
   if (m.includes("not enough money")) return "poor";
   if (m.includes("boons full")) return "full";
+  if (m.includes("resource pause")) return "pause";
+  if (m.includes("store full")) return "store";
   if (
     m.includes("too soon") ||
     m.includes("already") ||
@@ -48,23 +50,29 @@ export async function bookEncounter(
   choice: string,
 ): Promise<DecideResult> {
   // with relocations: the rank certified below must match the village the player sees
-  const input = await loadEconomyInput(realm, { moves: true });
-  const { setRealm } = await import("@/game/time");
-  setRealm(realm as Realm);
-  const now = Date.now(),
-    seeds = economyWorldAt(input, now),
-    seed = seeds.find((s) => s.id === id);
-  if (!seed) throw new Error("Missing village");
+  // migration 0189: inputs that kept changing while read (world_stale) answer nothing — pending, the client syncs and retries
+  const input = await loadEconomyInput(realm, { moves: true }).catch((e: unknown) => { if (isWorldStale(e)) return null; throw e; });
+  if (!input) return { ok: false, code: "pending" };
+  const { inRealm, asRealm } = await import("@/game/time");
   const { verifyEncounterChoice, EVENT_RANK } = await import("@/game/encounter-verify");
-  const code = verifyEncounterChoice(seed, seeds, now, event, choice);
-  if (code) return { ok: false, code };
-  if (EVENT_RANK[event] !== undefined) {
+  const { townRank, rankInput } = await import("@/game/rank");
+  const { seaWays } = await import("@/game/world");
+  const now = Date.now();
+  // realm isolation (time.ts inRealm): every module is loaded first; the village, the open encounter and the rank are
+  // then derived in one synchronous piece under the village's map — nothing of it after an await
+  const judged = inRealm(asRealm(realm), () => {
+    const seeds = economyWorldAt(input, now), seed = seeds.find((s) => s.id === id);
+    if (!seed) return null;
+    const code = verifyEncounterChoice(seed, seeds, now, event, choice);
     // town-life questions: the DB guard reads a fresh certificate, exactly like rank-gated purchases
-    const { townRank, rankInput } = await import("@/game/rank");
-    const { seaWays } = await import("@/game/world");
-    const rank = townRank(seed, seeds, now),
-      citizens = rankInput(seed, seeds, now).citizens,
-      ways = seaWays(seed, now);
+    const cert = !code && EVENT_RANK[event] !== undefined ? { rank: townRank(seed, seeds, now), citizens: rankInput(seed, seeds, now).citizens, ways: seaWays(seed, now) } : null;
+    return { seed, code, cert };
+  });
+  if (!judged) throw new Error("Missing village");
+  const { seed, code, cert } = judged;
+  if (code) return { ok: false, code };
+  if (cert) {
+    const { rank, citizens, ways } = cert;
     const { error: ce } = await supabaseAdmin
       .from("rank_certificates")
       .upsert(
@@ -87,7 +95,8 @@ export async function bookEncounter(
       if (problem) {
         // the wedding answer needs its own booked wedding: a quarantine or divergence refuses it (fail-closed, as before);
         // a call that failed (e.g. a parallel settlement) is transient — pending, the client syncs and retries once
-        const lasting = problem instanceof WeddingSettlementError && problem.reason !== "booking_failed";
+        // (also a booking refused for an outdated world, migration 0189: the next sync reads the inputs again)
+        const lasting = problem instanceof WeddingSettlementError && problem.reason !== "booking_failed" && problem.reason !== "world_stale";
         if (event === "wedding") return { ok: false, code: lasting ? "fail" : "pending" };
         // every other answer: the database judges the price against the booked lower bound (pending when it falls short)
       }

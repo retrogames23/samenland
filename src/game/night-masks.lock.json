@@ -576,12 +576,12 @@
   "note": "2026-11-10: Gruppe G: gezielt korrigiert, im echten Spiel-Renderpfad geprüft"
  },
  "quarry": {
-  "day": "6abe298bec54160c",
+  "day": "664c46b3eb1a340a",
   "night": null,
   "technical": "pass",
   "visual": "inspected",
   "decision": "unlit",
-  "note": "2026-11-24: Steingrube: offene Grube ohne Fenster, bewusst unbeleuchtet (Freigabe Stephan Dörner 24.11.); Tagesbild ist noch die vorläufige Collage"
+  "note": "2026-12-01: Steingrube: endgültiges Tagesbild (Findlingsfeld) von Stephan Dörner am 01.12.2026 ausdrücklich visuell freigegeben; ohne Fenster, bewusst unbeleuchtet, keine Nachtmaske. Keine Prüfung im Figuren-Labor oder im Spiel erfolgt (offen, Lovable)"
  },
  "saltquay": {
   "day": "d4d2cae0b4620a66",
@@ -646,6 +646,30 @@
   "visual": "inspected",
   "decision": "approved",
   "note": "2026-11-10: Gruppe F: im echten Spiel-Renderpfad geprüft, unverändert"
+ },
+ "spital1": {
+  "day": "7e13559621076470",
+  "night": "c4093d15012c28f9",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-11-30: Spital-Kette: Tagesgrafik und Nachtmaske von Stephan Dörner ausdrücklich freigegeben (01.12.2026); Sichtprüfung der Nachtmaske durch Lovable am 30.11.2026 ohne Befund abgeschlossen (laut Mitteilung von Stephan)"
+ },
+ "spital2": {
+  "day": "8589a6be411d6f77",
+  "night": "b317e066f4a23759",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-11-30: Spital-Kette: Tagesgrafik und Nachtmaske von Stephan Dörner ausdrücklich freigegeben (01.12.2026); Sichtprüfung der Nachtmaske durch Lovable am 30.11.2026 ohne Befund abgeschlossen (laut Mitteilung von Stephan)"
+ },
+ "spital3": {
+  "day": "e67e5bf93469c269",
+  "night": "b317e066f4a23759",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-11-30: Spital-Kette: Tagesgrafik und Nachtmaske von Stephan Dörner ausdrücklich freigegeben (01.12.2026); Sichtprüfung der Nachtmaske durch Lovable am 30.11.2026 ohne Befund abgeschlossen (laut Mitteilung von Stephan)"
  },
  "stall": {
   "day": "7a38f874cc62ef48",
@@ -750,6 +774,22 @@
   "visual": "inspected",
   "decision": "approved",
   "note": "2026-11-09: Gruppe C visuell abgenommen"
+ },
+ "waage1": {
+  "day": "45f63dde729fc547",
+  "night": "59fa82e3cc8eafba",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-01: Waage-Kette: Tagesbild und Nachtmaske von Stephan Dörner am 01.12.2026 ausdrücklich freigegeben, einschließlich der Ausnahmen T10, V2 und T15 (docs/waage-grafiken-einbindung.md, Abschnitt 8). Sichtprüfung der Nachtmaske durch Lovable laut Mitteilung von Stephan abgeschlossen; der Lovable-Prüfbericht lag Claude beim Eintrag nicht vor"
+ },
+ "waage2": {
+  "day": "ec6c1d3fd22a6f84",
+  "night": "59fa82e3cc8eafba",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-01: Waage-Kette: Tagesbild und Nachtmaske von Stephan Dörner am 01.12.2026 ausdrücklich freigegeben, einschließlich der Ausnahmen T10, V2 und T15 (docs/waage-grafiken-einbindung.md, Abschnitt 8). Sichtprüfung der Nachtmaske durch Lovable laut Mitteilung von Stephan abgeschlossen; der Lovable-Prüfbericht lag Claude beim Eintrag nicht vor"
  },
  "warehouse": {
   "day": "631badada0b91302",

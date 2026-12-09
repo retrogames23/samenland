@@ -36,7 +36,7 @@ npm run dev        # starts the dev server on http://localhost:8080
 npm test           # runs the test suite
 ```
 
-The app expects backend credentials in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`). Database migrations live in `drizzle/migrations/` (plain SQL, numbered in journal order); `supabase/` holds only the project configuration.
+The app expects backend credentials in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`). Database migrations live in `drizzle/migrations/` (plain SQL, numbered in journal order); `supabase/` holds only the project configuration. How migrations reach production through Lovable (companion migration, checklist, journal rules) is described in [docs/lovable-datenbankmigrationen.md](docs/lovable-datenbankmigrationen.md) — read it before any database work.
 
 ## Project structure
 
@@ -61,4 +61,4 @@ Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Samenland — the source code **and all assets** (sprites, illustrations, music, sounds, texts) — is released under the [MIT License](LICENSE).
 
-Built with [Lovable](https://lovable.dev/invite/LN0I260).
+Developed by **Stephan Dörner** using a combination of [Lovable](https://lovable.dev/invite/LN0I260), Claude Code, ChatGPT and Google Gemini.

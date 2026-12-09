@@ -74,12 +74,11 @@ describe("P4 Stiftungen – Grundwerte und Zeilenmuster", () => {
     expect(stiftSince("lab")).toBe(Date.parse("2026-11-28T00:00:00Z"));
     expect(STIFT_SINCE_LAB).toBe(Date.parse("2026-11-28T00:00:00Z"));
     // the four public time zones, their overflow maps, anything unknown and no realm at all: off
-    for (const r of [
-      "europe", "us-west", "us-east", "asia", "europe-2", "europe-3", "us-west-2", "us-east-2", "asia-2",
-      "Lab", "LAB", "lab ", "lab-2", "", "unknown", null, undefined,
-    ])
-      expect(stiftSince(r), String(r)).toBe(Date.UTC(2100, 0, 4));
-    expect(STIFT_SINCE).toBe(Date.UTC(2100, 0, 4));
+    // P6 (migration 0182): every named map except lab starts 2026-12-04 00:00 UTC; no map at all never
+    for (const r of ["europe", "us-west", "us-east", "asia", "europe-2", "europe-3", "us-west-2", "us-east-2", "asia-2", "Lab", "LAB", "lab ", "lab-2", "unknown"])
+      expect(stiftSince(r), String(r)).toBe(Date.UTC(2026, 11, 4));
+    for (const r of ["", null, undefined]) expect(stiftSince(r), String(r)).toBe(Date.UTC(2100, 0, 4));
+    expect(STIFT_SINCE).toBe(Date.UTC(2026, 11, 4));
     // the opening rule follows the switch: lab may open now, a public village with the same state may not
     const now = Date.parse("2026-11-28T10:00:00Z");
     const s = seed([{ item: "spital1", at: now - 30 * DAY }]);
@@ -89,7 +88,8 @@ describe("P4 Stiftungen – Grundwerte und Zeilenmuster", () => {
     expect(lock("lab", STIFT_SINCE_LAB)).toBeNull();
     expect(lock("lab", STIFT_SINCE_LAB - 1)).toEqual({ why: "inactive" });
     for (const r of ["europe", "us-west", "us-east", "asia", "europe-2"]) expect(lock(r)).toEqual({ why: "inactive" });
-    for (const r of ["europe", "us-west", "us-east", "asia"]) expect(lock(r, Date.UTC(2099, 11, 31))).toEqual({ why: "inactive" });
+    // public maps: inactive until the common start of the new economy (P6), not inactive from it
+    for (const r of ["europe", "us-west", "us-east", "asia"]) { expect(lock(r, STIFT_SINCE - 1)).toEqual({ why: "inactive" }); expect(lock(r, STIFT_SINCE)).not.toEqual({ why: "inactive" }); }
   });
   it("Stiftungszeilen passen nie auf das Gemeindebau-Muster und zählen nicht als Gebäude (Kriterium 7)", () => {
     const rows = [stiftMarker("spital", 1), stiftDeposit("spital", 12, 3), stiftKontor("waage", 2)];
@@ -355,7 +355,7 @@ describe("P4 Stiftungen – Vorrang, Reservierung, Abschlussplan", () => {
             ...r,
           }) as StiftRow,
       );
-    const NOW = STIFT_SINCE + 50 * DAY,
+    const NOW = Date.UTC(2100, 0, 4) + 50 * DAY,   // any instant after every switch
       shift = NOW - T0;
     const s = seed([...base, ...closes("spital", NOW - DAY)]);
     const lock = (o: Partial<Parameters<typeof stiftOpenLock>[0]>) =>

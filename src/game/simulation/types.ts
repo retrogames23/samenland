@@ -71,7 +71,9 @@ export type DayRow = { day: number; rank: number; population: number; households
 export type SimResult = {
   profile: ProfileKey; charter: CharterPath; location: LocationKey; way: string;
   days: number;
+  /** FIRST day Hansestadt was counted (null = never) — not whether it is held; see rankMetrics. */
   hansestadtDay: number | null;
+  /** rank → FIRST day it was counted; see rankMetrics for held / lost. */
   rankDays: Record<number, number>;
   /** State 1: last day the profile bought anything (its strategy buys nothing more afterwards). */
   strategyDoneDay: number | null;
@@ -94,6 +96,9 @@ export type SimResult = {
   taxShare: number; lostShare: number;
   bySource: Record<string, number>;
   bought: { item: string; day: number; cost: number }[];
+  /** The village's purchase rows as the rule functions saw them at the end — the purchases above plus the rows the model
+   *  of the built rules marks (Gemeindebau stages, Stiftungen). For checking a run against a fresh computation. */
+  finalBought?: { item: string; at: number }[];
   remaining: string[];
   /** Averages per phase: before Hansestadt, Hansestadt → saturation, after saturation. */
   phases: { name: string; from: number; to: number; incomePerDay: number; spentPerDay: number; lostShare: number; balanceEnd: number }[];
@@ -101,6 +106,9 @@ export type SimResult = {
   ledger: Booking[];
   /** only with SimConfig.track: the settlement rank as counted that day (0 = below Weiler; may fall) and the trade ways (roads + sea ways) */
   track?: { day: number; rank: number; ways: number }[];
+  /** only with SimConfig.track: per target rank 2–5, reached once vs. held (rank-metrics.ts). `hansestadtDay` and `rankDays`
+   *  stay what they always were: the FIRST day the rank was counted — they do not notice a later fall. */
+  rankMetrics?: Record<number, import("./rank-metrics").RankMetrics>;
   /** only with SimConfig.built */
   built?: BuiltResult;
   /** only with SimConfig.diagnoseAt */

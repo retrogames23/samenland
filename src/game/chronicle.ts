@@ -38,6 +38,8 @@ export type ChronEvent =
   | { at: number; code: "moved"; name: string; other: string; away: boolean }
   | { at: number; code: "letter"; id: string; other: string }
   | { at: number; code: "orphan"; choice: OrphanChoice }
+  /** The accolade at the prince's court (DB knighthoods.created_at) — added by withKnight, not derived from the seeds. */
+  | { at: number; code: "knight" }
   | { at: number; code: "bride"; name: string; sex: "f" | "m"; other: string; away: boolean };
 
 /** Homes whose completion brings a family (mirrors HOMES in people.ts). */
@@ -188,6 +190,16 @@ export function fireKind(s: Seed, seeds: Seed[], f: Fire): Kind | undefined {
 }
 const chronFrom = (s: Seed, from: number, to: number) => Math.max(from, to - CHRON_MAX, Date.parse(s.created_at));
 
+/**
+ * Adds the accolade to a chronicle window. The knighthood is a database row of its own (knighthoods.created_at) and no
+ * growth input, so it is not part of the seeds the chronicle is derived from: the caller hands the instant in.
+ * Only inside the window (from, to], once, in time order; everything else stays as it was. Pure.
+ */
+export function withKnight<C extends { from: number; to: number; events: ChronEvent[] }>(c: C, knightedAt: number | null | undefined): C {
+  if (knightedAt == null || !(knightedAt > c.from && knightedAt <= c.to) || c.events.some((e) => e.code === "knight")) return c;
+  const events = [...c.events, { at: knightedAt, code: "knight" as const }].sort((a, b) => a.at - b.at);
+  return { ...c, events };
+}
 export function chronicle(s: Seed, seeds: Seed[], from: number, to: number): Chronicle {
   const c = chronicleEvents(s, seeds, from, to);
   from = c.from;

@@ -6,6 +6,7 @@ import {
   specialDone,
   soloSeeds,
   ageMemoStats,
+  seedGuard,
   MONUMENT_KEYS,
   type Seed,
 } from "./world";
@@ -17,7 +18,7 @@ import { SCENARIOS, HEAVY, C0, DAY, times } from "./__ref/monument-fixtures";
  * per call, so the identity-keyed effAge memo (via doneWith → sawmillUp) missed on every call; they now use the
  * stable soloSeeds(s). Results must stay exactly those of a fresh, never-cached copy of the same town.
  */
-afterEach(() => setRealm("europe"));
+afterEach(() => { seedGuard.on = true; setRealm("europe"); });
 const fresh = (sc: { seeds: () => Seed[] }) => sc.seeds()[0]!; // new objects: nothing cached for them yet
 const eval1 = (s: Seed, t: number) => ({
   gt: guildtowerDone(s, t),
@@ -75,6 +76,8 @@ describe("town-alone evaluations reuse the stable soloSeeds array", () => {
 
   it("a purchase added to the same seed object after a cached evaluation: chains follow it", () => {
     // (residentTax on an in-place mutated seed differs from a fresh copy already on main without this fix: other memos)
+    // mutates a cached seed in place on purpose, so the development tripwire (world.ts seedGuard) is off here
+    seedGuard.on = false;
     const s = fresh(SCENARIOS[1]!),
       t = C0 + 320 * DAY;
     eval1(s, t);

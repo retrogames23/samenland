@@ -4,12 +4,14 @@
 // Derived, nothing stored, display only: this changes one household's surname per arrival, never how many households
 // or residents a town has (households.ts is untouched).
 import type { HomeTile } from "./households";
+import { onRealmSwitch } from "./time";
 import { walkersOn, type Walker } from "./wander";
 import { bornAt, effAge, hash, links, radiusOf, seedsKey, type Seed } from "./world";
 
 const DAY = 864e5;
 
 const arrMemo = new Map<string, { w: Walker; age: number }[]>();
+onRealmSwitch(() => arrMemo.clear()); // realm isolation (time.ts inRealm)
 /**
  * Every family wagon that has arrived in town s by `now`, oldest first (whole history of its roads), each with the
  * town's growth hours at the moment of arrival.

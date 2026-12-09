@@ -25,6 +25,7 @@ const C = CLIENT_PROTOCOL;
 const LAB = "2026-11-28T00:00:00.000Z", OFF = "2100-01-04T00:00:00.000Z";
 const PUBLIC = ["europe", "us-west", "us-east", "asia", "europe-2", "europe-3", "europe-4", "us-west-2", "us-east-2", "asia-2"];
 const TAG = "0169_stiftungen_lab_aktivierung", COMPANION = "0170_begleitmigration_0170";
+const P6 = "0182_wirtschaft_oeffentlich", BEFORE_P6 = "0181_begleitmigration_0181";
 let n = 0;
 const uid = () => `00000000-0000-0000-0000-${(0xf50000 + ++n).toString(16).padStart(12, "0")}`;
 type V = { id: string; owner: string; realm: string };
@@ -86,7 +87,8 @@ const pruefpaket = async (q: postgres.Sql, file: string) => {
 d("P4 Schritt 2b – Lab-Aktivierung (0169): nur lab ist aktiv, jede andere Welt bleibt abgeschaltet", () => {
   const A = `stiftlab_${process.pid}_${Date.now()}`;
   let sql: postgres.Sql;
-  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, A), { max: 6, onnotice: () => {} }); }, 180000);
+  // the state 0169 delivered and kept until the public activation (P6, migration 0182, tested in p6-aktivierung.pg.test.ts)
+  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, A, BEFORE_P6), { max: 6, onnotice: () => {} }); }, 180000);
   afterAll(async () => { await sql.end(); await dropDatabase(BASE!, A); });
 
   it("L1 Schalter im Auslieferungszustand: lab = 28.11.2026 00:00 UTC; europe, us-west, us-east, asia und alle Überlaufkarten = 04.01.2100; Datenbank und TypeScript gleich", async () => {
@@ -94,23 +96,24 @@ d("P4 Schritt 2b – Lab-Aktivierung (0169): nur lab ist aktiv, jede andere Welt
     const tags = journalTags(), at = tags.indexOf(TAG);
     expect(at).toBeGreaterThan(0);
     expect(tags[at + 1]).toBe(COMPANION);
-    for (const later of tags.slice(at + 2)) expect(migration(later).includes("stift_since"), later).toBe(false);   // nothing after it touches the switch
+    expect(tags[tags.indexOf(P6) - 1]).toBe(BEFORE_P6);
+    for (const later of tags.slice(at + 2, tags.indexOf(P6))) expect(migration(later).includes("stift_since"), later).toBe(false);   // nothing between it and P6 touches the switch
     expect(migration(COMPANION)).toBe("SELECT 1;");
     expect(await since(sql, "lab")).toBe(LAB);
     expect(iso(stiftSince("lab"))).toBe(LAB);
     expect(STIFT_SINCE_LAB).toBe(Date.parse(LAB));
     for (const r of [...PUBLIC, "", "LAB", "Lab", "lab ", "lab-2", "unknown"]) {
       expect(await since(sql, r), r).toBe(OFF);
-      expect(iso(stiftSince(r)), r).toBe(OFF);
     }
     expect(await since(sql, null)).toBe(OFF);
     expect(iso(stiftSince(null))).toBe(OFF);
-    expect(STIFT_SINCE).toBe(Date.parse(OFF));
+    // TypeScript names the public start set by P6 (0182); until that instant a public village stays inactive in both
+    expect(STIFT_SINCE).toBe(Date.parse("2026-12-04T00:00:00Z"));
     // every realm the client knows (time.ts REALM_NEXT chains) except lab is off in the database too
     const realms = (await import("@/game/time")) as unknown as { REALM_NEXT?: Record<string, string> };
     const chain = new Set<string>(Object.entries(realms.REALM_NEXT ?? {}).flat());
     expect(chain.size).toBeGreaterThan(4);
-    for (const r of chain) if (r !== "lab") { expect(await since(sql, r), r).toBe(OFF); expect(iso(stiftSince(r)), r).toBe(OFF); }
+    for (const r of chain) if (r !== "lab") expect(await since(sql, r), r).toBe(OFF);
   });
 
   it("L2 Isolation: nur ein Lab-Dorf kann öffnen, einzahlen und stiften; dieselben Dörfer in jeder anderen Welt werden abgelehnt und sehen nichts", async () => {

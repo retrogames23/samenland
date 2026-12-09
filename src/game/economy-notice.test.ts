@@ -32,20 +32,21 @@ describe("Hinweis zum Wirtschaftsumbau: wann, für wen, was", () => {
     for (const l of LANGS) {
       const t = ECONOMY[l];
       expect(economyNotice(l, "europe", S + DAY)).toEqual([t.prices, t.rates, t.effects]);
-      expect(economyNotice(l, "lab", S + DAY)).toEqual([t.prices, t.rates, t.effects, t.gemeinwesen, t.works, t.stift]);
+      const six = [t.resources, t.material, t.kontor, t.ankauf, t.works, t.quota];   // wood and stone, in reading order
+      expect(economyNotice(l, "lab", S + DAY)).toEqual([t.prices, t.rates, t.effects, t.gemeinwesen, ...six, t.stift]);
       expect(economyNotice(l, "europe", S - DAY)).toEqual([]);
       const [title, items] = economyChapter(l, "europe", S + DAY);
       expect(title).toBe(t.chapter);
       expect(items).toEqual([t.quests, t.hud, t.care, t.prices, t.rates, t.effects]);
       expect(economyChapter(l, "europe", S - DAY)[1]).toEqual([t.quests, t.hud, t.care]);    // before: only what is always true
-      expect(economyChapter(l, "lab", S + DAY)[1].length).toBe(9);
+      expect(economyChapter(l, "lab", S + DAY)[1].length).toBe(14);
     }
   });
 });
 
 describe("Texte in acht Sprachen: vollständig und mit den echten Werten", () => {
   it("jede Sprache hat jeden Abschnitt, keinen Platzhalter und keine Kopie einer anderen Sprache", () => {
-    const keys = ["quests", "hud", "care", "prices", "rates", "effects", "gemeinwesen", "works", "stift"] as const;
+    const keys = ["quests", "hud", "care", "prices", "rates", "effects", "gemeinwesen", "resources", "material", "kontor", "ankauf", "works", "quota", "stift"] as const;
     for (const l of LANGS) {
       const t = ECONOMY[l];
       for (const k of keys) { expect(t[k][0].length, `${l}.${k}`).toBeGreaterThan(1); expect(t[k][1].length, `${l}.${k}`).toBeGreaterThan(l === "zh" || l === "ja" ? 45 : 120); expect(t[k][1]).not.toMatch(/TODO|\?\?\?|Lorem/); }

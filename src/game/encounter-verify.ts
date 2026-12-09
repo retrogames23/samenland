@@ -4,7 +4,7 @@
  * accepts an answer only for that encounter. Atmosphere, draw, prices and texts are untouched: this module only
  * compares. Prices stay the job of the DB encounter_guard.
  */
-import { ENCOUNTERS } from "./encounters";
+import { ENCOUNTERS, answerAt, boonsFull, resourcePauseUntil } from "./encounters";
 import { pendingAll } from "./commons";
 import { effAge, type Seed } from "./world";
 import { townRank } from "./rank";
@@ -24,7 +24,8 @@ export const EVENT_RANK: Readonly<Record<string, number>> = {
   strand: 4,
   hansetag: 5,
 };
-export type VerifyCode = "stale" | "fail";
+/** "full": six growth boons run (Begegnungspaket) — the answer carries a boon. "pause": the resource pause still runs. */
+export type VerifyCode = "stale" | "fail" | "full" | "pause";
 
 const choicesOfAny = (event: string): string[] | null => {
   const e = (ENCOUNTERS as Record<string, Record<string, unknown>>)[event];
@@ -56,6 +57,12 @@ export function verifyEncounterChoice(
   const choices = choicesOfAny(event);
   if (!choices || !choices.includes(choice)) return "fail";
   for (const t of [now, now - VERIFY_TOLERANCE])
-    if (openEncounterAt(seed, seeds, t) === event) return null;
+    if (openEncounterAt(seed, seeds, t) === event) {
+      // Begegnungspaket: the same refusals the DB guard gives, answered before anything is booked
+      const a = answerAt(event, choice, seed.realm, now), ds = seed.decisions ?? [];
+      if (a?.fx && boonsFull(ds, seed.realm, now)) return "full";
+      if (a?.res && resourcePauseUntil(ds, seed.realm, now) !== null) return "pause";
+      return null;
+    }
   return "stale";
 }

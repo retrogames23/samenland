@@ -14,6 +14,7 @@
  * The wedding rhythm (weddings.ts wedHealth) uses gemeinwesenGate + careHealthExtra from weddingSwitchSince(realm)
  * (Hochzeitspaket, migration 0160); before the switch it keeps its legacy count (herb hut + healer).
  */
+import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "./economy-since";
 export const GEMEINWESEN = ["herbs", "healer", "library", "badestube", "beginen"] as const;
 /** Today's Gemeinwesen (care gate and capacity before the cut-over). */
 export const GEMEINWESEN_CLASSIC = ["herbs", "healer", "library"] as const;
@@ -21,11 +22,12 @@ export const GEMEINWESEN_CLASSIC = ["herbs", "healer", "library"] as const;
 export const CAPACITY_SERIES_ITEMS = ["herbs", "healer", "badestube", "beginen"] as const;
 export const CAPACITY_SERIES = [1, 1, 0.25, 0.25] as const;
 export const LIBRARY_WEIGHT = 1;
-/** Lab map from 25.11.2026; public maps keep the safe placeholder until the real date is set (target 30.11. or 7.12.2026). */
+/** Lab map from 25.11.2026; every public map from the common start of the new economy (P6, resources.ts
+ *  ECONOMY_PUBLIC_SINCE); a seed without a map (fixtures, simulation) never switches. */
 export const GEMEINWESEN_LAB_SINCE = Date.UTC(2026, 10, 25);
-export const GEMEINWESEN_SINCE = Date.UTC(2100, 0, 4);
+export const GEMEINWESEN_SINCE = ECONOMY_PUBLIC_SINCE;
 export const gemeinwesenSince = (realm: string | null | undefined) =>
-  realm === "lab" ? GEMEINWESEN_LAB_SINCE : GEMEINWESEN_SINCE;
+  realm === "lab" ? GEMEINWESEN_LAB_SINCE : realm ? GEMEINWESEN_SINCE : ECONOMY_NEVER;
 export const gemeinwesenActive = (realm: string | null | undefined, now: number) =>
   now >= gemeinwesenSince(realm);
 

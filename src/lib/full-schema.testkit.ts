@@ -41,12 +41,15 @@ export function journalTags(): string[] {
 }
 export const migration = (tag: string) => readFileSync(new globalThis.URL(`${tag}.sql`, DIR), "utf8");
 
-/** Creates `name` from scratch and applies every journal migration (optionally only up to and including `upTo`). */
+/** Creates `name` from scratch and applies every journal migration (optionally only up to and including `upTo`):
+ *  every file unchanged, in journal order, with no special handling of any migration. */
 export async function buildFullSchema(adminUrl: string, name: string, upTo?: string): Promise<string> {
   const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });
   try {
     await admin.unsafe(`drop database if exists ${name} with (force)`);
     await admin.unsafe(`create database ${name}`);
+    // every session of this database runs in UTC, like production and whatever the server's own zone is (src/test/db-timezone.ts)
+    await admin.unsafe(`alter database ${name} set timezone to 'UTC'`);
   } finally { await admin.end(); }
   const u = new globalThis.URL(adminUrl); u.pathname = `/${name}`;
   const sql = postgres(u.toString(), { max: 1, onnotice: () => {} });
@@ -58,6 +61,19 @@ export async function buildFullSchema(adminUrl: string, name: string, upTo?: str
     }
   } finally { await sql.end(); }
   return u.toString();
+}
+/** The UTC day start after `ms` — what migration 0151 gives a database as the lab Ankauf start when it runs at `ms`. */
+export const nextUtcDayStart = (ms: number) => (Math.floor(ms / 864e5) + 1) * 864e5;
+/** Is `lab` the lab Ankauf start of a build in which 0151 ran somewhere between `before` and `after`? It is an exact
+ *  UTC day start, and the one after the moment 0151 ran. That moment is only known to lie in the span, so a build that
+ *  crosses a UTC midnight has two right answers: the midnight it crossed (0151 ran before it) or the one after. The
+ *  current time plays no part — a check made after midnight may well find a start that has already passed. */
+export const ankaufStartFits = (lab: number, before: number, after: number) =>
+  lab % 864e5 === 0 && before <= after && lab >= nextUtcDayStart(before) && lab <= nextUtcDayStart(after);
+/** The database server's clock in ms (migrations use the server's now(), not the test host's clock). */
+export async function dbClock(adminUrl: string): Promise<number> {
+  const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });
+  try { return Math.floor(Number((await admin`select extract(epoch from clock_timestamp()) * 1000 as ms`)[0]!["ms"])); } finally { await admin.end(); }
 }
 export async function dropDatabase(adminUrl: string, name: string) {
   const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });
