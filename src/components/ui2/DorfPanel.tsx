@@ -10,7 +10,7 @@ export function DorfPanel(p: {
   bars: { label: string; have: number; want: number }[]; stalled?: { title: string; lines: string[]; action: { label: string; onClick: () => void } } | undefined;
   attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string };
   residents: number; cash: number; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
-  tabs: { k: string; label: string }[]; larder?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
+  tabs: { k: string; label: string }[]; larder?: { label: string; onClick: () => void } | undefined; /** opens the chest book (Truhenbuch) */ book?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
   tab: "lage" | "bauten"; onTab: (t: never) => void; stock: ReactNode;
   closeLabel: string; onClose: () => void; swipe?: Parameters<typeof Panel>[0]["swipe"];
 }) {
@@ -47,7 +47,7 @@ export function DorfPanel(p: {
           </div>
           <div style={{ marginTop: 8 }}><KV label={u.residents}>{p.fmt(p.residents)}</KV></div>
         </Card>
-        <Card title={u.economy}>
+        <Card title={u.economy} action={p.book && <Btn kind="ghost" onClick={p.book.onClick}>{p.book.label}</Btn>}>
           <div className="u-row" style={{ justifyContent: "space-between", marginBottom: 4 }}><span>{u.chest}</span><b>{p.fmt(Math.max(0, p.cash))} / {p.money(p.cap)}</b></div>
           <Bar value={Math.max(0, p.cash)} max={p.cap} tone={p.cash >= p.cap ? "rust" : "green"} />
           <div style={{ marginTop: 8 }}>
