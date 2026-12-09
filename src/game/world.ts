@@ -1669,7 +1669,7 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
         bo.p = age < mr.at ? 1 - (mr.at - age) / buildTime(mr.at) : 1; bo.at = mr.at; k = "watermill";
       }
       // a landmark whose own site a bought building took before it rose stands on its refuge tile instead
-      const rf = landmarkRefuges(s, seeds, now).get(ck);
+      const rf = refugesOf(s, seeds, now)?.get(ck);
       if (rf) { const b2: BuildOut = { p: 1, at: 0 }, k2 = landmarkKind(s, rf, age, x, y, b2); if (k2) { k = k2; bo.p = b2.p; bo.at = b2.at; } }
       if (k && bo.p < 1 && (FLAT.has(k) || k === "hay" || k === "fence")) continue;
       // behind a 2×2 ensemble no house grows any more: a garden takes its place (ringLocked)
@@ -2078,12 +2078,11 @@ export function millRefuge(s: Seed, seeds: Seed[], now: number): { x: number; y:
   refugeMemo.set(ck, best); return best;
 }
 
-const NO_REFUGE: ReadonlyMap<number, readonly number[]> = new Map();
 let refugeOn = true;
 /** Tests only: the map as it was without landmark refuges, to measure what a refuge changes. */
 export function landmarkRefugeForTest(on: boolean) { refugeOn = on; clearStructureCaches(); lmRefugeMemo.clear(); rfMemo = new WeakMap(); }
 // per village and map tick: structureAt asks for every tile it derives
-let rfMemo = new WeakMap<Seed, { seeds: Seed[]; tick: number; res: ReadonlyMap<number, readonly number[]> }>();
+let rfMemo = new WeakMap<Seed, { seeds: Seed[]; tick: number; res: ReadonlyMap<number, readonly number[]> | null }>();
 // the landmark sites of a village as offsets, without the mayor's seat (parsed once per landmarkSpots map)
 let spotList = new WeakMap<Map<string, number[]>, [number, number, number[]][]>();
 /** Growth hours at which a refuge candidate is asked what the village builds there: every era, road opening and ring, and the end. */
@@ -2100,7 +2099,7 @@ function alwaysOpen(x: number, y: number, s: Seed): boolean {
   }
   return true;
 }
-const lmRefugeMemo = new Map<string, ReadonlyMap<number, readonly number[]>>();
+const lmRefugeMemo = new Map<string, ReadonlyMap<number, readonly number[]> | null>();
 const SEAT_SET: ReadonlySet<Kind> = new Set(SEAT_KINDS);
 /** Does this site of the village hold its tile right now (the same reading as structureAt)? */
 function siteHolds(s: Seed, sp: Site | undefined, now: number): boolean {
@@ -2119,14 +2118,18 @@ function siteHolds(s: Seed, sp: Site | undefined, now: number): boolean {
  * is left alone (people and the homecoming read its site directly). A village without such a clash is untouched.
  */
 export function landmarkRefuges(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, readonly number[]> {
-  if (!refugeOn || (!s.bought?.length && !s.civic?.length)) return NO_REFUGE;
+  return refugesOf(s, seeds, now) ?? new Map();
+}
+/** The same, null for the usual village without any such clash (structureAt asks for every tile it derives). */
+function refugesOf(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, readonly number[]> | null {
+  if (!refugeOn || (!s.bought?.length && !s.civic?.length)) return null;
   const tick = cacheTick(now), memo = rfMemo.get(s);
   if (memo && memo.seeds === seeds && memo.tick === tick) return memo.res;
   const res = refugesNow(s, seeds, now);
   rfMemo.set(s, { seeds, tick, res });
   return res;
 }
-function refugesNow(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, readonly number[]> {
+function refugesNow(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, readonly number[]> | null {
   const sites = specialSites(s), spots = landmarkSpots(s);
   let all = spotList.get(spots);
   if (!all) {
@@ -2135,9 +2138,9 @@ function refugesNow(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, re
     spotList.set(spots, all);
   }
   const blocked = all.filter(([dx, dy]) => siteHolds(s, sites.get((s.y + dy) * MAP + s.x + dx), now));
-  if (!blocked.length) return NO_REFUGE;
+  if (!blocked.length) return null;
   const ck = `${s.id}:${s.x}:${s.y}:${blocked.map((b) => `${b[0]},${b[1]}`).join(";")}:${[...sites.keys()].join(",")}:${seedsKey(seeds)}`;
-  const hit = lmRefugeMemo.get(ck); if (hit) return hit;
+  const hit = lmRefugeMemo.get(ck); if (hit !== undefined) return hit;
   const out = new Map<number, readonly number[]>();
   for (const [dx, dy, list] of blocked.sort((a, b) => a[2][0]! - b[2][0]!)) {
     const strict = !list.some((i) => SHORE_LANDMARKS.has(LANDMARKS[i]!.kind));
