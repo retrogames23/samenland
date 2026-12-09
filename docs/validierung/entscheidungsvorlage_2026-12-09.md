@@ -1,7 +1,7 @@
 # Entscheidungsvorlage Wirtschaftsumbau – offene Punkte (Neufassung 09.12.2026)
 
 Ersetzt `entscheidungsvorlage_2026-11-30.md`. Grundlage: `main` `8803fc64`, `v1-v4-bericht_2026-12-09.md`, 111 Läufe
-in `v1-v4-laeufe_2026-12-09.csv`. Nur Offline-Simulation; nichts davon ist im Spiel gesichtet.
+in `v1-v4-laeufe_2026-12-09.csv` und 8 Läufe zur Krankheit nach dem Login-Stopp (`v2-krankheit_2026-12-09.csv`). Nur Offline-Simulation; nichts davon ist im Spiel gesichtet.
 
 ## 1. V3 (iv): Küstendorf ohne Landnachbarn
 
@@ -69,8 +69,14 @@ in `v1-v4-laeufe_2026-12-09.csv`. Nur Offline-Simulation; nichts davon ist im Sp
 - **Auswirkung im Spiel:** Rang ist kein Beleg für Aktivität. Das ist die Folge der Regel „Wachstum ist eine reine
   Funktion von Lage und Alter“ und so gewollt; die Inaktivitätsregel (Warnung nach 90 Tagen) greift unabhängig davon.
 - **Empfehlung:** Zur Kenntnis nehmen, keine Änderung.
-- **Offene Prüflücke zu V2:** Ob die Krankheit nach dem letzten Login ansteigt, ist nicht gemessen. V2 gilt in den
-  geprüften Punkten (Rang, Geld, Haushalte) als bestanden; dieser Punkt steht aus.
+- **Krankheit nach dem letzten Login (gemessen):** Dorf und Kleinstadt: Risiko sinkt (2,81 → 1,87 % und 1,41 → 1,20 %).
+  Handelsstadt: 0,91 → 1,21 %. Davon kommt ein Teil vom Winter, der jedes Dorf trifft, und ein Teil (0,91 → 1,08 %)
+  daher, dass 24 Tage nach dem Stopp die bezahlte Stiftungszeit des Spitals endet. Folge: rund 5 Mark weniger Steuer
+  am Tag bei rund 3.780 Mark; keine Wirkung auf Haushalte, Wachstum oder Rang. Keine Regel straft Abwesenheit.
+- **Entscheidung zu V2:** Der Masterplan verlangt „kein Anstieg der Krankheit“. Empfehlung: als erfüllt werten –
+  das Auslaufen einer befristeten, gekauften Wirkung ist kein Anstieg durch Inaktivität. Wer es strenger liest,
+  müsste die Stiftungszeit über die Abwesenheit hinaus verlängern; das wäre eine Regeländerung und ist nicht
+  vorgeschlagen.
 
 ## 7. Abhängigkeiten für P6 – Sachstand überholt, hier keine Produktionsprüfung
 
