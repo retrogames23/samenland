@@ -1,0 +1,94 @@
+import puppeteer from "puppeteer-core";
+const B = "http://127.0.0.1:5199/zz-truhenbuch", OUT = "/tmp/shot/out/";
+const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--disable-gpu", "--proxy-bypass-list=127.0.0.1;localhost", ...(proxy ? [`--proxy-server=${proxy}`] : [])] });
+const report = {};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function open(vp, qs, dark = false) {
+  const page = await browser.newPage();
+  await page.setViewport(vp);
+  if (dark) await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  const errs = []; page.on("pageerror", (e) => errs.push(String(e))); page.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+  await page.goto(`${B}?${qs}`, { waitUntil: "networkidle2", timeout: 60000 });
+  await page.waitForSelector(".u-nav", { timeout: 30000 });
+  await sleep(800);
+  page.errs = errs;
+  return page;
+}
+const shot = async (page, name) => { await sleep(250); await page.screenshot({ path: `${OUT}${name}.png` }); };
+const geo = (page) => page.evaluate(() => {
+  const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height) }; };
+  const panel = document.querySelector(".u-panel"), body = panel && [...panel.querySelectorAll("*")].find((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2);
+  return { vw: innerWidth, vh: innerHeight, panel: r(".u-panel"), nav: r(".u-nav"), top: r(".u-top"), scrollW: document.documentElement.scrollWidth, panelScrollW: panel ? panel.scrollWidth : null, panelClientW: panel ? panel.clientWidth : null,
+    bodyScroll: body ? { sh: body.scrollHeight, ch: body.clientHeight } : null, dir: document.documentElement.dir, darkClass: document.documentElement.classList.contains("dark"),
+    fonts: [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family).filter((v, i, a) => a.indexOf(v) === i),
+    lines: document.querySelectorAll('[data-testid="chest-book-line"]').length, days: document.querySelectorAll('[data-testid="chest-book"] button[aria-expanded]').length };
+});
+const scrollBody = (page, to) => page.evaluate((to) => { const panel = document.querySelector(".u-panel"); const body = [...panel.querySelectorAll("*")].find((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2); if (body) body.scrollTop = to === "end" ? body.scrollHeight : to; return !!body; }, to);
+const clickText = (page, sel, text) => page.evaluate((sel, text) => { const e = [...document.querySelectorAll(sel)].find((x) => x.textContent.trim() === text || x.textContent.includes(text)); if (e) e.click(); return !!e; }, sel, text);
+const tab = (page, i) => page.evaluate((i) => document.querySelectorAll('[data-testid="chest-book-filter"]')[i].click(), i);
+const day = (page, i) => page.evaluate((i) => document.querySelectorAll('[data-testid="chest-book"] button[aria-expanded]')[i].click(), i);
+const M = { width: 390, height: 710, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, D = { width: 1440, height: 900, deviceScaleFactor: 1 };
+
+// ---------- mobile, German ----------
+let p = await open(M, "lang=de&days=12");
+await shot(p, "m01-dorf-lage"); report.m01 = await geo(p);
+await scrollBody(p, "end"); await shot(p, "m02-dorf-wirtschaft-knopf");
+report.button = await clickText(p, ".u-panel button", "Truhenbuch");
+await shot(p, "m03-buch-offen"); report.m03 = await geo(p);
+await scrollBody(p, 420); await shot(p, "m04-buch-gescrollt");
+await scrollBody(p, 0); await day(p, 0); await day(p, 2); await shot(p, "m05-tag-zu-anderer-auf");
+await scrollBody(p, 300); await shot(p, "m05b-anderer-tag-auf-gescrollt");
+await scrollBody(p, 0); await tab(p, 1); await shot(p, "m06-filter-einnahmen"); report.m06 = await geo(p);
+await tab(p, 2); await shot(p, "m07-filter-ausgaben"); report.m07 = await geo(p);
+await tab(p, 0);
+// close and reopen
+await p.evaluate(() => document.querySelector(".u-panel [aria-label]").closest(".u-panel").querySelector("button[aria-label]").click());
+await sleep(300); report.afterClose = await geo(p); await shot(p, "m08-geschlossen-zurueck-im-dorf");
+await clickText(p, ".u-panel button", "Truhenbuch"); await shot(p, "m09-wieder-offen"); report.m09 = await geo(p);
+report.errsMobile = p.errs; await p.close();
+
+// long list
+p = await open(M, "lang=de&days=60&open=book");
+report.long0 = await geo(p); await shot(p, "m10-lange-liste-anfang");
+await scrollBody(p, "end"); await shot(p, "m11-lange-liste-ende-14-tage");
+await clickText(p, '[data-testid="chest-book"] button', "Ältere Tage anzeigen"); await sleep(200); report.longAll = await geo(p);
+await scrollBody(p, "end"); await shot(p, "m12-lange-liste-alle-tage-ende");
+await p.evaluate(async () => { const b = [...document.querySelectorAll('[data-testid="chest-book"] button[aria-expanded]')].filter((x) => x.querySelector('[data-testid="chest-book-day-lost"]')).pop(); b.click(); await new Promise((r) => setTimeout(r, 200)); b.parentElement.scrollIntoView({ block: "start" }); });
+await shot(p, "m13-verfall-tag-offen");
+report.errsLong = p.errs; await p.close();
+
+// deviation
+p = await open(M, "lang=de&days=12&open=book&off=37"); await shot(p, "m14-abweichung-hinweis"); await p.close();
+
+// ---------- desktop ----------
+p = await open(D, "lang=de&days=12"); await shot(p, "d01-dorf-lage"); report.d01 = await geo(p);
+await clickText(p, ".u-panel button", "Truhenbuch"); await shot(p, "d02-buch-offen"); report.d02 = await geo(p);
+await p.close();
+p = await open(D, "lang=de&days=60&open=book"); await clickText(p, '[data-testid="chest-book"] button', "Ältere Tage anzeigen"); await shot(p, "d03-lange-liste"); report.d03 = await geo(p);
+await scrollBody(p, "end"); await shot(p, "d04-lange-liste-ende"); await p.close();
+
+// ---------- OS dark preference ----------
+p = await open(M, "lang=de&days=12&open=book", true); await shot(p, "k01-mobil-os-dunkel"); report.k01 = await geo(p); await p.close();
+p = await open(M, "lang=de&days=12&open=book", false); await shot(p, "k00-mobil-os-hell-vergleich"); await p.close();
+p = await open(D, "lang=de&days=12&open=book", true); await shot(p, "k02-desktop-os-dunkel"); await p.close();
+
+// ---------- RTL ----------
+p = await open(M, "lang=ar&days=12"); await scrollBody(p, "end"); await shot(p, "r01-ar-dorf-wirtschaft"); report.r01 = await geo(p);
+await clickText(p, ".u-panel button", "دفتر الخزانة"); await shot(p, "r02-ar-buch-offen"); report.r02 = await geo(p);
+await scrollBody(p, 420); await shot(p, "r03-ar-buch-gescrollt");
+await scrollBody(p, 0); await tab(p, 2); await shot(p, "r04-ar-filter-ausgaben"); await p.close();
+p = await open(M, "lang=ar&days=60&open=book"); await clickText(p, '[data-testid="chest-book"] button', "عرض الأيام الأقدم"); await p.evaluate(async () => { const b = [...document.querySelectorAll('[data-testid="chest-book"] button[aria-expanded]')].filter((x) => x.querySelector('[data-testid="chest-book-day-lost"]')).pop(); b.click(); await new Promise((r) => setTimeout(r, 200)); b.parentElement.scrollIntoView({ block: "start" }); }); await shot(p, "r05-ar-verfall"); await p.close();
+p = await open(D, "lang=ar&days=12&open=book"); await shot(p, "r06-ar-desktop"); report.r06 = await geo(p); await p.close();
+
+// other languages, mobile, book open (overflow check only + one shot each)
+for (const l of ["en", "fr", "es", "hi", "zh", "ja"]) { p = await open(M, `lang=${l}&days=12&open=book`); report[`lang_${l}`] = await geo(p); await shot(p, `s-${l}-buch`); await p.close(); }
+p = await open(M, "lang=de&days=60&open=book"); await clickText(p, '[data-testid="chest-book"] button', "Ältere Tage anzeigen");
+await p.evaluate(async () => { const b = [...document.querySelectorAll('[data-testid="chest-book"] button[aria-expanded]')].filter((x) => x.querySelector('[data-testid="chest-book-day-lost"]')).pop(); b.click(); await new Promise((r) => setTimeout(r, 200)); });
+report.colors = await p.evaluate(() => { const c = (sel) => { const e = document.querySelector(sel); return e ? { color: getComputedStyle(e).color, size: getComputedStyle(e).fontSize, weight: getComputedStyle(e).fontWeight } : null; };
+  const root = document.querySelector(".u-panel"); const cs = getComputedStyle(root);
+  return { panelBg: cs.backgroundColor, panelImg: cs.backgroundImage.slice(0, 80), card: cs.getPropertyValue("--u-card"), bg: cs.getPropertyValue("--u-bg"),
+    income: c('[data-testid="chest-book-line"] .font-semibold'), lost: c('[data-testid="chest-book-line-lost"]'), balance: c('[data-testid="chest-book-balance"]'), label: c('[data-testid="chest-book-line"] .break-words'), dayLost: c('[data-testid="chest-book-day-lost"]'), note: c('[data-testid="chest-book"] > p:last-child'), chip: c('.u-chip[aria-pressed="false"]'), chipOn: c('.u-chip[aria-pressed="true"]') }; });
+await p.close();
+console.log(JSON.stringify(report));
+await browser.close();

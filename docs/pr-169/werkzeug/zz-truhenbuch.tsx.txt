@@ -1,0 +1,85 @@
+// TEMPORARY browser harness for PR #169 — never committed. Renders the game's real UI 2 shell parts (TopBar, Nav,
+// DorfPanel, docked Parchment, ChestBook) in the game's own frame, fed by the real chestBook() over a fixture village.
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { TopBar } from "@/components/ui2/TopBar";
+import { Nav } from "@/components/ui2/Nav";
+import { DorfPanel } from "@/components/ui2/DorfPanel";
+import { Dock, Parchment } from "@/components/hud/Parchment";
+import { ChestBook } from "@/components/hud/ChestBook";
+import { ensureUi2Fonts } from "@/components/ui2/flag";
+import { UI2 } from "@/game/lang/ui2";
+import { CHEST_BOOK } from "@/game/lang/chest-book";
+import { OUTLOOK } from "@/game/lang/outlook";
+import { DICT, LOCALE, RTL, type Lang } from "@/game/i18n";
+import { chestBook, chestCap, CAP_ALL_SINCE, type Purchase } from "@/game/economy";
+import { bookLabel } from "@/game/chest-book-names";
+import { gameDate, worldDayStart } from "@/game/time";
+import type { Gift } from "@/game/gifts";
+import type { QuestClaim } from "@/game/quests";
+import type { Seed } from "@/game/world";
+
+export const Route = createFileRoute("/zz-truhenbuch")({ staticData: { sitemap: false }, component: Page });
+
+const DAY = 864e5, T0 = CAP_ALL_SINCE, iso = (t: number) => new Date(t).toISOString();
+function fixture(days: number) {
+  const s = { id: "c", name: "Lindenau", owner: "o", hue: 0, x: 306, y: 420, created_at: iso(T0), user_id: "u", bought: [],
+    decisions: [{ event: "journeyman", choice: "host", at: T0 + (days - 1.3) * DAY, cost: 30 }, { event: "boundary", choice: "award", at: T0 + (days - 1.29) * DAY, cost: -20 }],
+    works: [{ partner: "n1", work: "bridge", cost: 40, at: T0 + (days - 1.2) * DAY }], moves: [{ item: "herbs", x: 1, y: 1, at: T0 + (days - 1.19) * DAY, cost: 10 }] } as unknown as Seed;
+  const buy = (d: number, item: string, cost: number): Purchase => ({ id: `p${d}${item}`, seed_id: "c", item, cost, created_at: iso(T0 + d * DAY) });
+  const claim = (d: number, quest: string, reward: number): QuestClaim => ({ id: `q${d}${quest}`, seed_id: "c", quest, reward, created_at: iso(T0 + d * DAY) });
+  const gift = (d: number, from: string, to: string, kind: string, amount: number): Gift => ({ id: `g${d}`, from_seed: from, to_seed: to, kind, amount, note: 0, created_at: iso(T0 + d * DAY) });
+  const e = days - 1; // the last full day carries every kind
+  const purchases = [buy(0.3, "herbs", 90), buy(4.4, "backhaus", 260), buy(9.4, "granary", 300), buy(13.2, "chest2", 500), buy(e - 6.5, "healer", 550),
+    buy(e + 0.2, "stift:spital:1:r1", 50), buy(e + 0.25, "stift:spital:1:k", 10), buy(e + 0.3, "spital1:r1", 60), buy(e + 0.31, `spital1:k20261201`, 20),
+    buy(e + 0.4, "cathedral1:r1", 30), buy(e + 0.5, "nothilfe-f123", 80), buy(e + 0.6, "ankauf:20261201", -45), buy(e + 0.9, "fireorder", 400)];
+  const gifts = [gift(e + 0.1, "n1", "c", "gift", 25), gift(e + 0.12, "n2", "c", "aid", 40), gift(e + 0.14, "c", "n1", "gift", 25), gift(e + 0.15, "c", "n1", "thanks", 0), gift(e - 0.9, "c", "n2", "aid", 40)];
+  const claims = [claim(0.1, "firstfield", 200), claim(e + 0.7, "ref:n1", 50), claim(e + 0.71, "visit:n2", 5), claim(e + 0.72, "prince:1", 30), claim(e + 0.73, "wonder:a", 100), claim(e + 0.74, "market:3", 20),
+    claim(e - 2.5, "hamlet", 5000), claim(e - 2.4, "village", 60)];
+  const receipts: Record<number, number> = {}; for (let d = 1; d <= days; d++) receipts[d] = 60 + (d % 7) * 9;
+  const now = T0 + days * DAY + 3 * 3600e3;
+  return { s, purchases, now, book: chestBook(s, purchases, now, gifts, claims, T0, undefined, receipts) };
+}
+
+function Page() {
+  const q = typeof location === "undefined" ? new URLSearchParams() : new URLSearchParams(location.search);
+  const lang = (q.get("lang") ?? "de") as Lang, days = Number(q.get("days") ?? 12), off = Number(q.get("off") ?? 0);
+  const [ready, setReady] = useState(false), [area, setArea] = useState<"dorf" | null>(q.get("open") === "none" ? null : "dorf"), [bookOpen, setBookOpen] = useState(q.get("open") === "book");
+  const barRef = useRef<HTMLDivElement>(null), [barH, setBarH] = useState(88);
+  useEffect(() => { ensureUi2Fonts(); document.documentElement.lang = lang; document.documentElement.dir = RTL[lang] ? "rtl" : "ltr"; setReady(true); }, [lang]);
+  useEffect(() => { const el = barRef.current; if (!el) return; const ro = new ResizeObserver(() => setBarH(el.offsetTop + el.offsetHeight)); ro.observe(el); return () => ro.disconnect(); }, [ready]);
+  const f = useMemo(() => fixture(days), [days]);
+  if (!ready) return null;
+  const t = DICT[lang], cash = f.book.balance + off, cap = chestCap("c", f.purchases, f.now), fmt = (n: number) => n.toLocaleString(LOCALE[lang]);
+  const bar = { "--bar-h": `${barH + 8}px` } as CSSProperties;
+  return (
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-background ui2-on" style={{ background: "repeating-linear-gradient(45deg,#7c9a54 0 26px,#739150 26px 52px)" }}>
+      <div ref={barRef} className="@container pointer-events-none absolute left-[var(--safe-l)] right-[var(--safe-r)] top-[max(0.5rem,env(safe-area-inset-top))] z-30 md:left-[max(0.75rem,env(safe-area-inset-left))] md:right-[max(0.75rem,env(safe-area-inset-right))] md:top-[max(0.75rem,env(safe-area-inset-top))]" style={bar}>
+        <TopBar guest={false} title={f.s.name} sub={t.stages[1] ?? ""} progress={0.4} progressLabel={OUTLOOK[lang].next(t.stages[2]!)}
+          chest={{ cash: fmt(cash), cap: t.taler(cap), full: cash >= cap, title: "" }} date={[gameDate(f.now, LOCALE[lang]), ""]}
+          onIdentity={() => setArea(area ? null : "dorf")} identityLabel={UI2[lang].openDorf} onSignIn={() => {}} signIn={t.signIn}
+          onHelp={() => {}} help={t.guide.menu} onSettings={() => {}} settings={t.hud.settings} settingsOpen={false} />
+      </div>
+      <Nav active={area === "dorf" ? "dorf" : null} labels={{ dorf: UI2[lang].dorf, bauen: t.hud.build, welt: UI2[lang].welt, taverne: t.tavern.menu }} onPick={(a) => { setBookOpen(false); setArea(a === "dorf" && area !== "dorf" ? "dorf" : null); }} style={bar} />
+      {area === "dorf" && !bookOpen && (
+        <div className="contents" style={bar}>
+          <div className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setArea(null)} />
+          <DorfPanel lang={lang} name={f.s.name} stages={t.stages} rank={1} rankHint=""
+            bars={[]} attrs={{ food: 72, health: 64, wealth: 31 }} attrLabels={t.attrs}
+            residents={148} cash={cash} cap={cap} daily={96} money={t.taler} fmt={fmt}
+            larder={{ label: t.goods.larder, onClick: () => {} }}
+            book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
+            tabs={[{ k: "lage", label: UI2[lang].lageTab }, { k: "heute", label: UI2[lang].today }, { k: "bauten", label: UI2[lang].bauten }]} tab="lage" onTab={() => {}} stock={null}
+            closeLabel={t.hud.close} onClose={() => setArea(null)} />
+        </div>
+      )}
+      {bookOpen && (
+        <Dock value={{ barH, width: 640 }}><Parchment title={CHEST_BOOK[lang].title} later={t.close} onLater={() => setBookOpen(false)}>
+          <ChestBook text={CHEST_BOOK[lang]} lines={f.book.lines} start={f.book.start} recount={f.book.balance} chest={Math.max(0, cash)} now={f.now} since={CAP_ALL_SINCE}
+            dayOf={worldDayStart} date={(d) => gameDate(d, LOCALE[lang], "short")} fmt={fmt}
+            label={(l) => bookLabel(lang, l, { village: (id) => ({ n1: "Kranichfeld", n2: "Starigard" })[id] })} />
+        </Parchment></Dock>
+      )}
+    </div>
+  );
+}
