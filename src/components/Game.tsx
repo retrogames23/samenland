@@ -32,6 +32,7 @@ import { useModeCursor } from "@/components/hooks/useModeCursor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { wonders, wonderClaims, firstFinder, daysSince, ownSites, WONDER_REACH, type WonderFind } from "@/game/wonders";
+import { wonderLook, wonderName, type WonderLook } from "@/game/wonder-look";
 import { draw, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
 /** Stroll position kept across reloads (browser only, never stored on the server). */
 const STROLL_KEY = "samenland-stroll", STROLL_TTL = 30 * 60e3, VIEW_KEY = "samenland-view";
@@ -1597,7 +1598,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             for (const o of S.seeds) { if (o.id === my.id) continue;
               const zone = visitZone(Math.hypot(q.x - o.x, q.y - o.y), radiusOf((nw - Date.parse(o.created_at)) / 36e5), () => radiusOf(effAge(o, S.seeds, nw)));
               if (visitArrives(visitSeen.current, visitFar.current, o.id, zone)) visitFn.current(o, my); }
-            for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my); }
+            for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my, wonderLook(structureAt(w.x, w.y, S.seeds, nw))); }
             // a new knight rides home for the first time: bells and a line of villagers to his seat (homecoming.ts, local display)
             if (homecomingRuns(nw)) { const sf = homeSeat.current; if (sf && Math.hypot(q.x - sf[0], q.y - sf[1]) < 1.5) { homecomingArrived(nw); homeSeat.current = null; } }
             else if (knights.current.has(my.id) && !accoladeWant.current) {
@@ -2386,7 +2387,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const wonderReady = useRef(false), ownLoad = useRef(0);
   const [wondersLoaded, setWondersLoaded] = useState(false);
   const wonderSeen = useRef(new Set<string>());
-  const wonderFn = useRef<(key: string, kind: string, my: Seed) => void>(() => {});
+  // `look`: what stood on the wonder's tile at the moment of the discovery — the note is written later, when the
+  // database has answered, and must not describe a tile that changed in between
+  const wonderFn = useRef<(key: string, kind: string, my: Seed, look: WonderLook) => void>(() => {});
   // the own village's discoveries: the explorer map shows no golden glimmer on these any more (survives reload)
   const ownFound = useRef(new Set<string>());
   // claims still waiting for the DB, and sites the DB already knew ("seen" though the loaded rows lacked them, e.g. a
@@ -2400,7 +2403,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     ownFound.current = own; wonderSeen.current = new Set([...own, ...wonderBusy.current]); setWonderFound(new Set(own));
   };
   useEffect(() => { syncWonders(); }, [my?.id, userId]);
-  wonderFn.current = (key, kind, my) => {
+  wonderFn.current = (key, kind, my, look) => {
     if (!owner || my.user_id !== userId) { wonderSeen.current.delete(key); return; }
     wonderBusy.current.add(key);
     (supabase.rpc.bind(supabase) as unknown as (f: string, a: Record<string, string>) => PromiseLike<{ data: number | null; error: unknown }>)("claim_wonder", { _seed: my.id, _site: key }).then(({ data, error }) => {
@@ -2426,7 +2429,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       wonderRows.current = [...wonderRows.current, row]; wonderKnown.current.add(`${my.id}|${key}`); syncWonders();
       setClaims((c) => [...c, ...wonderClaims([row])]);
       jingle("fanfare"); setTimeout(() => jingle("coins"), 700);
-      const name = t.wonder.names[kind] ?? kind;
+      const name = wonderName(t.wonder, kind, look);
       const fs = before ? st.current.seeds.find((s) => s.id === before.seed_id) : null;
       const by = fs ? `${fs.owner} (${fs.name})` : "?";
       const o = openTaskOf(princelyRows.current, my.id);
