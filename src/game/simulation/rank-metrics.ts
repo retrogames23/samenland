@@ -1,5 +1,5 @@
 /**
- * Rank metrics of one simulated run (offline tool): tells "reached once" apart from "held".
+ * Rank metrics of one simulated run (offline tool): keeps "reached once" and "held" apart.
  *
  * Input is the rank track of the engine (SimConfig.track): the settlement rank as the game counts it, sampled every
  * `rankEvery` days, on day 1 and on the last day. "At target" means rank >= target (a town that has risen further still
