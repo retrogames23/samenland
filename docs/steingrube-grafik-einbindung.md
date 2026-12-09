@@ -25,7 +25,9 @@ PNG und WebP sind nach dem Dekodieren pixelgleich (geprüft).
 
 ## Technische Prüfung gegen die Grafikrichtlinie
 
-Maßgeblich ist `docs/designrichtlinien-gebaeudegrafiken.md` (Stand PR #88, noch nicht in `main`).
+Geprüft gegen die Arbeitsspezifikation „Designrichtlinien Gebäudegrafiken“ aus PR #88 (`7a2c5a5c`). Sie wurde nicht in
+`main` übernommen und ist keine verbindliche Vorgabe (siehe `docs/archiv/README.md`); die Tabelle zeigt, wogegen am
+01.12.2026 geprüft wurde.
 
 | Vorgabe | Ergebnis |
 |---|---|
