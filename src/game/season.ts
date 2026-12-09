@@ -37,5 +37,11 @@ export function seasonKey(now: number) {
 
 /** Lying snow 0..1, registered by weather.ts (it builds up only after enough snowfall, see snowCover). */
 let coverFn: (now: number) => number = (now) => seasonAt(now).winter;
-export const setSnowCoverFn = (f: (now: number) => number) => { coverFn = f; };
+let coverGen = 0;
+export const setSnowCoverFn = (f: (now: number) => number) => { coverFn = f; coverGen++; };
+/** Counts the changes of what snowCoverAt answers for an unchanged moment, map and lab desk: a new cover function, or
+ *  its owner reporting (touchSnowCover) that state outside those three changed — weather.ts does when its preview
+ *  changes. season-art.ts keys its per-frame season memo by it. */
+export const snowCoverGen = () => coverGen;
+export const touchSnowCover = () => { coverGen++; };
 export const snowCoverAt = (now: number) => coverFn(now);
