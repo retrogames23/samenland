@@ -65,6 +65,10 @@ import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
 import { UI2 } from "@/game/lang/ui2";
 import { careMissing } from "@/game/world";
 import { Parchment, WaxSeal, buzz, Dock, type DockValue } from "@/components/hud/Parchment";
+import { ChestBook } from "@/components/hud/ChestBook";
+import { chestBook, CAP_ALL_SINCE } from "@/game/economy";
+import { worldDayStart } from "@/game/time";
+import { CHEST_BOOK } from "@/game/lang/chest-book";
 import { EncounterDialog, RoadDialog, PactDialog, CharterDialog } from "@/components/dialogs/DecisionDialogs";
 import { ART, pickDecision } from "@/game/decisions";
 import { ITEM_RANK } from "@/game/disasters";
@@ -2617,6 +2621,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care };
   }, [my, seeds, purchases, slow, accounting, t]);
   const [larderOpen, setLarderOpen] = useState(false);
+  // Truhenbuch: recounted from rows this tab already holds, and only while the book is open (no request of its own)
+  const [bookOpen, setBookOpen] = useState(false);
+  const chestLedger = useMemo(() => (bookOpen && my && accounting?.seed === my.id && accounting.receipts ? chestBook(my, purchases, clock(), gifts, claims, CAP_ALL_SINCE, seeds, accounting.receipts) : null), [bookOpen, my, accounting, purchases, gifts, claims, seeds]);
   // "come back later": purse too thin for anything new while builders still work — say so once per session
   const [waitShut, setWaitShut] = useState(false);
   const waitDone = (() => {
@@ -3721,7 +3728,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     settings || !!tab || authOpen ||
     guideOpen || introOpen ||
     supportOpen || bugOpen || inviteOpen || quitOpen || delOpen ||
-    tavernOpen || rollOpen || larderOpen || questOpen ||
+    tavernOpen || rollOpen || larderOpen || bookOpen || questOpen ||
     !!plantAsk || !!postTo || anyOpen || chronOpen;
   const heraldBtn = owner && !!my && my.user_id === userId && claimsReady && !panelOpen && !walk && !herald && heraldDue(my.id);
 
@@ -4273,6 +4280,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
             residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             larder={{ label: t.goods.larder, onClick: () => setLarderOpen(true) }}
+            book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
             closeLabel={t.hud.close} onClose={() => setArea(null)}
           />
@@ -4379,6 +4387,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </Parchment>
         );
       })()}
+      {bookOpen && my && (
+        <Dock value={dock({ width: 900 })}><Parchment title={CHEST_BOOK[lang].title} later={t.close} onLater={() => setBookOpen(false)}>
+          {chestLedger ? <ChestBook text={CHEST_BOOK[lang]} lines={chestLedger.lines} start={chestLedger.start} recount={chestLedger.balance} chest={Math.max(0, cash)} now={clock()} since={CAP_ALL_SINCE}
+            dayOf={worldDayStart} date={(d) => gameDate(d, LOCALE[lang], "short")} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            name={(kind, item) => { if (kind === "giftIn" || kind === "giftOut") return seeds.find((s) => s.id === item)?.name ?? ""; try { const n = itemName(item); return n === item ? "" : n; } catch { return ""; } }} />
+            : <p className="text-sm text-muted-foreground">{CHEST_BOOK[lang].wait}</p>}
+        </Parchment></Dock>
+      )}
       {larderOpen && larder && (
         <Dock value={dock({ width: 900 })}><Parchment title={t.goods.larder} later={t.close} onLater={() => setLarderOpen(false)}>
           {at && <div className="mb-3 grid grid-cols-3 gap-3">{(["food", "health", "wealth"] as const).map((k) => (
