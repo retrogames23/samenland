@@ -1,5 +1,9 @@
 # Grafiken und Nachtmasken der Gebäude bis zur Hansestadt – Inventar und Fehlstellen
 
+**Nachtrag 09.12.2026 (Stand `main` `18b135dc`):** Spital, Waage und Steingrube sind unten neu eingeordnet – Abschnitt
+„Gemeindebauten und Steingrube: Stand 09.12.2026“. Die übrigen Angaben dieses Inventars stehen weiter auf dem Stand
+30.11./01.12.2026 und sind dabei nicht neu geprüft worden.
+
 Stand: 30.11.2026. Geprüft sind Registrierung und Dateien (`src/game/building-sprites.ts`, `src/game/render.ts`,
 `src/game/night-masks.lock.json`, `src/assets/sprites/cohesive/`): Es gibt für jedes baubare Gebäude ein eingebundenes
 Tagesbild; Zuschnitt = Bildgröße; Nachtmaske gleich groß wie das Tagesbild und gleich benannt; jede Maske hat einen
@@ -35,7 +39,7 @@ Ausrichtung auf der Karte) – das ist eine Sichtprüfung und liegt bei Lovable 
 | Windmühlenreihe | `millrow` | `millrow.webp` 480×377 | `night/millrow.webp` | Maske abgenommen | – |
 | Hammerwerk | `hammerworks` | `hammerworks.webp` 414×480 | `night/hammerworks.webp` | Maske abgenommen | – |
 | Salzkontor | `saltquay` | `saltquay.webp` 472×480 | `night/saltquay.webp` | Maske abgenommen | – |
-| Steingrube | `quarry` | `quarry.webp` 480×397 | – | bewusst unbeleuchtet | endgültiges Tagesbild (Findlingsfeld), von Stephan am 01.12.2026 freigegeben; Sichtprüfung im Spiel offen (`docs/steingrube-grafik-einbindung.md`) |
+| Steingrube | `quarry` | `quarry.webp` 480×397 | – | bewusst unbeleuchtet | endgültiges Tagesbild (Findlingsfeld), von Stephan am 01.12.2026 freigegeben; eine Sichtprüfung im Spiel ist im Repository nicht dokumentiert (`docs/steingrube-grafik-einbindung.md`) |
 | Stadtturm | `belfry` | `belfry.webp` 195×480 | `night/belfry.webp` | Maske abgenommen | – |
 | Tanzhaus | `theater` | `theater.webp` 466×480 | `night/theater.webp` | Maske abgenommen | – |
 | Dom | `factory` | `cathedral.webp` 480×474 | `night/cathedral.webp` | Maske abgenommen | – |
@@ -59,7 +63,45 @@ Feuerordnung und Steingrube sind im Lock bewusst unbeleuchtet (offene Schuppen b
 | Ausbaustufen (Backhaus, Herberge, Kornspeicher 2/3) | keine eigene Grafik | Fehlstelle nur, falls Ausbaustufen sichtbar sein sollen – bisher nicht verlangt |
 | Monument-Bauabschnitte | Gerüst und Teilansicht aus dem Tagesbild | vorhanden |
 
-## Fehlstellen
+## Gemeindebauten und Steingrube: Stand 09.12.2026
+
+Die früheren Fehlstellen F1–F6 dieses Inventars sind als Dateien, Registereinträge und Kartenobjekte geschlossen.
+Geprüft am Repository (`main` `18b135dc`): Dateien und Maße, `building-sprites.ts`, `night-masks.lock.json`,
+`civic-site.ts`, `world.ts`, `render.ts`. **Nicht geprüft:** das laufende Spiel und die Produktion.
+
+| Nr. | Objekt | Tagesbild | Nachtmaske | Register | Auf der Karte |
+|---|---|---|---|---|---|
+| F1 | Krankensaal (Spital 1) | `spital1.webp` 480×265 | `night/spital1.webp` | `civicPaintings.spital1`, Breite 26, Basis 4 | Kartenart `spital1` auf der gewählten Kachel der Spital-Kette |
+| F2 | Kapelle (Spital 2) | `spital2.webp` 480×277 | `night/spital2.webp` | `civicPaintings.spital2`, 26 / 4 | dieselbe Kachel, Stufe 2 |
+| F3 | Wirtschaftshof (Spital 3) | `spital3.webp` 480×277 | `night/spital3.webp` (Inhalt wie Stufe 2, der Hof ist unbeleuchtet) | `civicPaintings.spital3`, 26 / 4 | dieselbe Kachel, Stufe 3 |
+| F4 | Waagehaus (Waage 1) | `waage1.webp` 480×361 | `night/waage1.webp` | `civicPaintings.waage1`, Breite 24, Basis 4 | Kartenart `waage1` auf der gewählten Kachel der Waage-Kette |
+| F5 | Tretradkran (Waage 2) | `waage2.webp` 480×361 | `night/waage2.webp` (Inhalt wie Stufe 1, der Kran ist unbeleuchtet) | `civicPaintings.waage2`, 24 / 4 | dieselbe Kachel, Stufe 2 |
+| F6 | Steingrube | `quarry.webp` 480×397 | keine, bewusst unbeleuchtet | `quarry`, Breite 24, Basis 4 | Kartenart `quarry`, vom Spieler platziertes Gebäude |
+
+Alle Dateien liegen unter `src/assets/sprites/cohesive/` bzw. `…/night/`.
+
+**Platzierung und Baustelle (Code):** Jede Kette (Spital, Waage) steht auf einer gespeicherten 1×1-Kachel, die der
+Spieler beim Öffnen der ersten Stufe wählt (`src/game/civic-site.ts`, `docs/g0-platzierung.md`). `structureAt` zeigt
+die Stufe, die steht oder entsteht (`world.ts` `civicView`). Eigene Baustellenbilder gibt es nicht: Das fertige Bild
+wird von unten freigelegt, eine spätere Stufe über der stehenden (`render.ts`).
+
+**Aktivierung (Code):** Gemeindebauten und Steingrube gelten laut `src/game/economy-since.ts` seit dem 04.12.2026,
+00:00 UTC, auf allen öffentlichen Karten, auf `lab` schon früher. Die Angabe „nur Lab“ der früheren Fassung ist damit
+überholt. Was davon in Produktion eingespielt und veröffentlicht ist, ist hier nicht geprüft; den dokumentierten Stand
+nennen `AGENTS.md`, `docs/p6-aktivierung.md` und `docs/g0-platzierung.md`.
+
+**Abnahme, soweit im Repository dokumentiert:**
+
+| Gegenstand | Stand | Fundstelle |
+|---|---|---|
+| Tagesbilder und Nachtmasken Spital 1–3 | von Stephan am 01.12.2026 freigegeben; Sichtprüfung der Nachtmasken durch Lovable am 30.11.2026 ohne Befund (laut Mitteilung von Stephan) | `night-masks.lock.json`, `docs/spital-grafiken-einbindung.md` |
+| Tagesbilder und Nachtmasken Waage 1–2 | von Stephan am 01.12.2026 freigegeben, einschließlich dreier Ausnahmen; Sichtprüfung der Nachtmaske durch Lovable laut Mitteilung von Stephan abgeschlossen, der Prüfbericht lag beim Eintrag nicht vor | `night-masks.lock.json`, `docs/waage-grafiken-einbindung.md`, Abschnitt 8 |
+| Tagesbild Steingrube | von Stephan am 01.12.2026 freigegeben | `night-masks.lock.json`, `docs/steingrube-grafik-einbindung.md` |
+| Darstellung im Spiel auf der Karte (Größe neben Nachbarbauten, Verankerung, Freilegen der Baustelle, Zoomstufen) | **im Repository nicht als erfolgt dokumentiert** – weder für Spital und Waage noch für die Steingrube | `docs/g0-platzierung.md` („nicht visuell geprüft“), Lock-Vermerk der Steingrube |
+
+Offen ist damit nur noch, eine Sichtprüfung im Spiel festzuhalten, falls sie stattgefunden hat oder noch stattfindet.
+
+## Frühere Fassung der Fehlstellen (30.11./01.12.2026) – überholt
 
 | Nr. | Objekt | Was fehlt | Betrifft |
 |---|---|---|---|
@@ -83,6 +125,11 @@ falsche Zuordnung und wurde nicht vorgenommen. Zusätzlich fehlt die Platzierung
 1×1-Kachel) – das ist ein eigenes technisches Paket.
 
 ## Asset-Spezifikation für F1–F6 (nach den Konventionen der vorhandenen Bilder)
+
+> **Überholt (09.12.2026).** Ab hier steht der Planungsstand vom 30.11.2026 – Spezifikation, Bildauftrag und
+> Folgepaket. Alle sechs Bilder sind seither gemalt und eingebunden; die tatsächlichen Maße und Einträge stehen im
+> Abschnitt „Gemeindebauten und Steingrube: Stand 09.12.2026“, die gewählten Motive in den drei Einbindungsberichten.
+> Die Angaben unten sind keine Vorgabe mehr und nur zur Nachvollziehbarkeit stehen geblieben.
 
 Gemeinsam für alle sechs:
 - **Format:** WebP mit Transparenz, 2:1-isometrische Ansicht wie die übrigen `cohesive`-Bilder, Licht von links oben,
