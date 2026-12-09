@@ -1,4 +1,4 @@
-import { seasonAt, setSnowCoverFn } from "./season";
+import { seasonAt, setSnowCoverFn, touchSnowCover } from "./season";
 import { worldTz, worldHour, onRealmSwitch } from "./time";
 import { labWeather, labVersion } from "./lab-ctl";
 
@@ -13,7 +13,11 @@ const zoneId = (tz: string) => { let h = 7; for (let i = 0; i < tz.length; i++) 
 let override: WeatherKind | null = null;
 /** Figure cabinet only: forced weather while a lab card is drawn (set and cleared around each draw). */
 let preview: WeatherKind | null = null;
-export const setWeatherPreview = (k: WeatherKind | null) => { preview = k; };
+export const setWeatherPreview = (k: WeatherKind | null) => {
+  if (k === preview) return;
+  preview = k;
+  touchSnowCover(); // a snow preview changes snowCover() for the same moment: memos keyed by snowCoverGen must not outlive it
+};
 if (typeof location !== "undefined") {
   const q = new URLSearchParams(location.search).get("weather");
   if (q && ["clear", "drizzle", "mist", "snow", "storm"].includes(q)) override = q as WeatherKind;
