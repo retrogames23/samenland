@@ -157,8 +157,10 @@ function simulateRun(cfg: SimConfig): SimResult {
   for (day = 1; day <= days; day++) {
     const now = c0 + day * DAY;
     dayIncome = dayTax = dayBooked = dayLost = daySpent = dayRaid = 0;
-    if (day === 14 && ROADS >= 1 && !cfg.passive) put({ roads: [...seed.roads!, { target: "nb1", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
-    if (day === 45 && ROADS >= 2 && !cfg.passive) put({ roads: [...seed.roads!, { target: "nb2", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
+    // a trade road is a player decision: none without logins, none after the login stop
+    const decides = !cfg.passive && day <= (cfg.loginUntil ?? Infinity);
+    if (day === 14 && ROADS >= 1 && decides) put({ roads: [...seed.roads!, { target: "nb1", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
+    if (day === 45 && ROADS >= 2 && decides) put({ roads: [...seed.roads!, { target: "nb2", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
     if (cfg.track && (day % every === 0 || day === 1)) track.push({ day, rank: townRank(seed, [...seeds], now), ways: roadsFor(seed, [...seeds], now) });
     if (hanse === null && (day % every === 0 || day === 1)) {
       const r = townRank(seed, [...seeds], now);
@@ -174,7 +176,7 @@ function simulateRun(cfg: SimConfig): SimResult {
     wedSeen = weds.length;
     B?.dayStart(day, now);
 
-    if ((day - 1) % P.loginEvery === 0 && !cfg.passive && day <= (cfg.loginUntil ?? Infinity)) {
+    if ((day - 1) % P.loginEvery === 0 && decides) {
       if (P.quests) while (q < QUESTS.length && questRank(q) <= rank) { credit("quest", QUEST_REWARD[QUESTS[q]!]); q++; }
       if (P.princeEvery && ++prLogin % P.princeEvery === 0 && pr < PRINCELY_REWARDS.length && rank >= 2) credit("prince", PRINCELY_REWARDS[pr++]!);
       const perDay = (w: number) => Math.floor((day * w) / 7) - Math.floor(((day - P.loginEvery) * w) / 7);

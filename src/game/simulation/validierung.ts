@@ -107,6 +107,10 @@ export function settleDay(daily: SimResult["daily"]): number | null {
   return null;
 }
 
+/** Ledger sources the rules book without any login: tax, dowries, the Kontor's Ankauf, raids, and the daily material
+ *  pull of an already funded Gemeindebau stage (DB civic_day; `<stage>:k`). Everything else needs the player. */
+export const PASSIVE_SOURCE = /^(tax|dowry|ankauf|raid|(spital|waage)[1-9][0-9]*:k)$/;
+
 /** Canonical JSON (sorted keys, undefined dropped): the same configuration always gives the same text and hash. */
 export const canonical = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => [k, x[k]])) : x));
 export const configHash = (s: Pick<Scen, "cfg" | "v2">) => createHash("sha256").update(canonical({ cfg: s.cfg, v2: s.v2 ?? null })).digest("hex");
@@ -138,6 +142,9 @@ function summary(s: Scen, cfg: SimConfig, r: SimResult, secs: number, argument: 
   const b = r.built, at = (day: number) => d.find((q) => q.day === day), hash = configHash(s), m = r.rankMetrics ?? null, tr = r.track ?? [];
   const sum = (from: number, to: number, f: (q: SimResult["daily"][0]) => number) => d.filter((q) => q.day >= from && q.day <= to).reduce((a, q) => a + f(q), 0);
   const stop = cfg.loginUntil ?? null, late = stop === null ? [] : d.filter((q) => q.day > stop), lateTrack = stop === null ? [] : tr.filter((q) => q.day >= stop);
+  // after the stop only what the rules book without the player may appear in the ledger (PASSIVE_SOURCE)
+  const lateRows = stop === null ? [] : r.ledger.filter((l) => l.day > stop), bySrc = (kind: "credit" | "debit") => {
+    const o: Record<string, number> = {}; for (const l of lateRows) if (l.kind === kind) o[l.source] = (o[l.source] ?? 0) + l.amount; return o; };
   return {
     // identity: the file is tied to exactly this configuration
     runId: `${s.id}@${hash.slice(0, 12)}`, id: s.id, test: s.test, historic: s.historic ?? false, argument, configHash: hash, tool: { commit: toolCommit(), file: "src/game/simulation/validierung.ts" },
@@ -158,7 +165,9 @@ function summary(s: Scen, cfg: SimConfig, r: SimResult, secs: number, argument: 
     loginUntil: stop,
     v2: v2 && stop !== null ? { targetRank: s.v2!.targetRank, stopDay: stop, afterDays: s.v2!.afterDays, rule: "Stopptag = erster Tag, an dem der Referenzlauf (gleicher Aufbau, Logins ohne Ende) den Zielrang zählt", reference: v2.reference } : null,
     afterStop: stop === null ? null : { rankAtStop: lateTrack[0]?.rank ?? null, rankMin: lateTrack.length ? Math.min(...lateTrack.map((q) => q.rank)) : null, rankAtEnd: lateTrack.at(-1)?.rank ?? null,
-      spent: late.reduce((a, q) => a + q.spent, 0), householdsAtStop: at(stop)?.households ?? null, householdsMin: late.length ? Math.min(...late.map((q) => q.households)) : null,
+      spent: late.reduce((a, q) => a + q.spent, 0), credits: bySrc("credit"), debits: bySrc("debit"),
+      loginBookings: lateRows.filter((l) => !PASSIVE_SOURCE.test(l.source)).map((l) => `${l.source}@${l.day}`), waysAtStop: lateTrack[0]?.ways ?? null, waysAtEnd: lateTrack.at(-1)?.ways ?? null,
+      householdsAtStop: at(stop)?.households ?? null, householdsMin: late.length ? Math.min(...late.map((q) => q.households)) : null,
       populationAtStop: at(stop)?.population ?? null, populationMin: late.length ? Math.min(...late.map((q) => q.population)) : null },
     foundingWarning: foundingIsolated(x, y, "europe" as never, nbs as never),
     gross: r.gross, booked: r.booked, lost: r.lost, lostShare: r.lostShare, spent: r.spent, bySource: r.bySource, overflowDays: r.overflowDays,

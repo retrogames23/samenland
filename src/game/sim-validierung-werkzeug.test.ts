@@ -9,7 +9,7 @@ import { roadsFor, townRank } from "./rank";
 import { setRealm } from "./time";
 import { simulate } from "./simulation/engine";
 import { PROFILES, LOCATIONS } from "./simulation/profiles";
-import { NEIGHBOUR_DISTANCE, START, canonical, configHash, customScenario, d15Plan, deriveV2Stop, runScenario, scenarios, type Scen } from "./simulation/validierung";
+import { NEIGHBOUR_DISTANCE, PASSIVE_SOURCE, START, canonical, configHash, customScenario, d15Plan, deriveV2Stop, runScenario, scenarios, type Scen } from "./simulation/validierung";
 import type { SimConfig, SimResult } from "./simulation/types";
 
 const DAY = 864e5, c0 = Date.parse(START), DAYS = 150;
@@ -96,6 +96,52 @@ describe("V2: the login stop is derived from the reference run", () => {
   });
   it("a target rank the reference run never reaches is an error, not a guessed day", () =>
     expect(() => deriveV2Stop({ ...s, v2: { targetRank: 4, afterDays: 30, referenceDays: 40 } })).toThrow(/erreicht Rang 4/));
+});
+
+describe("login stop: after loginUntil the player does nothing, the world goes on", () => {
+  // every login effect switched on: quests, decrees, wonders, visits, repeat projects, monuments from day 0, built rules
+  const P = { ...PROFILES.optimierer, monumentsFrom: 0, repeat: true, princeEvery: 7 }, STOP = 60, DAYS = 150;   // decrees every 7th login: the twelve rewards last past the stop
+  const run: SimConfig = { profile: P, charter: "farm", location: "grain", start: START, neighbourDistance: NEIGHBOUR_DISTANCE, days: DAYS, track: true, built: true, monumentPlan: d15Plan() };
+  let full: SimResult, cut: SimResult;
+  beforeAll(() => { full = simulate(run); cut = simulate({ ...run, loginUntil: STOP }); });
+  const src = (r: SimResult, from: number, re: RegExp) => r.ledger.filter((l) => l.day > from && re.test(l.source));
+
+  it("the full run does all of it after day 60 — so the test would notice", () => {
+    for (const re of [/^quest$/, /^prince$/, /^wonder$/, /^visit$/, /^mon:/, /^(spital|waage)\d:r$/, /^stift:/])
+      expect(src(full, STOP, re).length, String(re)).toBeGreaterThan(0);
+    expect(full.bought.some((b) => b.day > STOP)).toBe(true);
+  });
+  it("up to the stop the stopped run is the full run", () => {
+    expect(cut.ledger.filter((l) => l.day <= STOP)).toEqual(full.ledger.filter((l) => l.day <= STOP));
+    expect(cut.daily.filter((d) => d.day <= STOP)).toEqual(full.daily.filter((d) => d.day <= STOP));
+  });
+  it("after the stop: no purchase, monument instalment, Gemeindebau payment, Stiftung, quest, decree, wonder or visit", () => {
+    expect(cut.bought.filter((b) => b.day > STOP)).toEqual([]);
+    for (const re of [/^quest$/, /^prince$/, /^wonder$/, /^visit$/, /^mon:/, /:r$/, /^stift:/]) expect(src(cut, STOP, re), String(re)).toEqual([]);
+    expect(cut.ledger.filter((l) => l.day > STOP && !PASSIVE_SOURCE.test(l.source))).toEqual([]);
+    for (const k of ["quest", "prince", "wonder", "visit"]) expect(cut.bySource[k] ?? 0, k).toBe(cut.ledger.filter((l) => l.day <= STOP && l.source === k).reduce((a, l) => a + l.amount, 0));
+    expect(cut.built!.stift.rows.every((q) => Date.parse(q.opened_at) <= Date.parse(START) + STOP * DAY)).toBe(true);
+    expect(cut.built!.civic.every((c) => c.openedDay <= STOP)).toBe(true);
+  });
+  it("an instalment paid before the stop stays where it is: the open monument step is neither finished nor refunded", () => {
+    const part = simulate({ ...run, loginUntil: 103 }), rows = part.ledger.filter((l) => l.source.startsWith("mon:")), open = [...new Set(rows.map((l) => l.source.slice(4)))].filter((i) => !part.bought.some((b) => b.item === i));
+    expect(open.length, "a step was begun and not finished").toBe(1);
+    expect(part.finalBought!.some((b) => b.item === open[0])).toBe(false);
+    expect(rows.every((l) => l.day <= 103)).toBe(true);
+  });
+  it("no trade road is decided after the stop: a stop before day 45 leaves one road, a later stop two", () => {
+    const ways = (until: number) => simulate({ ...run, days: 60, loginUntil: until, built: undefined as never, monumentPlan: undefined as never }).track!.at(-1)!.ways;
+    expect([ways(10), ways(30), ways(45)]).toEqual([0, 1, 2]);
+  });
+  it("time goes on: tax and dowries are booked every day, the town keeps growing, the stores keep producing", () => {
+    const late = cut.daily.filter((d) => d.day > STOP);
+    expect(late.length).toBe(DAYS - STOP);
+    expect(late.every((d) => d.tax > 0)).toBe(true);
+    expect(late.at(-1)!.population).toBeGreaterThan(late[0]!.population);
+    expect(src(cut, STOP, /^dowry$/).length).toBeGreaterThan(0);
+    const stock = cut.built!.daily;
+    expect(stock.at(-1)!.wood).toBeGreaterThanOrEqual(stock.find((q) => q.day === STOP)!.wood);
+  });
 });
 
 describe("scenario list and run identity", () => {
