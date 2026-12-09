@@ -71,5 +71,21 @@ export const feastKey = (code: FeastCode, now: number) => `${code}:${realmDate(n
 export const bonfireLit = (now: number) => { const f = feastOn(now); if (!f || FEASTS[f].scene !== "fire") return false; const h = worldHour(now); return h >= 19.5 && h < 23.5; };
 /** Christmas night: every household keeps a light burning for the midnight mass. */
 export const christmasNight = (now: number) => { const f = feastOn(now); if (f !== "christmas") return false; const h = worldHour(now); return h >= 20 || h < 2; };
-/** Sunday or a commanded feast: the shared "no work" test for villagers, workshops and crafts. */
-export const isRestDay = (now: number) => isSunday(now) || isFeastRest(now);
+/** The last isRestDay answer with everything it was derived from. The answer is a function of exactly three things:
+ *  the moment, the realm's time zone (weekday, calendar date and hour all come from the realm formatter) and the lab
+ *  desk's pinned feast (labFeast is null outside the lab map, so it also carries the lab flag). */
+let restMemo: { now: number; tz: string; lab: FeastCode | null; rest: boolean } | null = null;
+/** Sunday or a commanded feast: the shared "no work" test for villagers, workshops and crafts.
+ *  A frame asks this once per villager with the same moment, and each answer costs two Intl formatter runs — so the
+ *  last answer is kept and reused while moment, time zone and lab feast are all unchanged. The rule itself is the
+ *  line in restDayNow. Both key readers are the checked ones (worldTz, labFeast → isLab): a reused answer passes the
+ *  realm guard exactly like a computed one, and a map that is only now being returned to is applied before the compare. */
+export function isRestDay(now: number): boolean {
+  const tz = worldTz(), lab = labFeast(), m = restMemo;
+  if (m && m.now === now && m.tz === tz && m.lab === lab) return m.rest;
+  const rest = restDayNow(now);
+  restMemo = { now, tz, lab, rest };
+  return rest;
+}
+/** The rule behind isRestDay, computed afresh on every call (reference for the memo's tests). */
+export const restDayNow = (now: number) => isSunday(now) || isFeastRest(now);

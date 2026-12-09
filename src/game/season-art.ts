@@ -1,5 +1,7 @@
-import { seasonAt, seasonKey, snowCoverAt, type SeasonWeights } from "./season";
-import { biomeLook } from "./biome";
+import { seasonAt, seasonKey, snowCoverAt, snowCoverGen, type SeasonWeights } from "./season";
+import { biomeKey, biomeLook } from "./biome";
+import { realmGen } from "./time";
+import { labVersion } from "./lab-ctl";
 
 export type ArtRole = "building" | "leaf" | "fir" | "ground" | "field" | "water" | "flower" | "track";
 type Look = ReturnType<typeof biomeLook>;
@@ -31,7 +33,26 @@ export const standIns = () => stand;
 /** True when the last seasonalImage() call returned a stand-in (previous season or original) — callers must not cache it. */
 export const lastWasProvisional = () => provisional;
 
-export const setArtTime = (time: number) => { now = time; spent = 0; pump(); };
+/** Season weights, snow cover and season key of the frame — what every seasonalImage() call of a frame needs, derived
+ *  once instead of per sprite. Valid only while everything the three values depend on is unchanged:
+ *   · the art time (`now`, set by setArtTime — which also drops the memo, so each frame derives afresh),
+ *   · the applied map (biome in the key, lab flag for the pinned season, time zone for the weather): realmGen(),
+ *   · the lab desk (pinned season, lab weather): labVersion(),
+ *   · the snow cover function and its outside state (weather preview): snowCoverGen().
+ *  The three counters are compared on every call because seasonalImage() also runs outside the map's frame and with a
+ *  switched weather preview (render.ts drawLabFigure) — there the art time alone does not tell the states apart. */
+type FrameSeason = { now: number; realm: number; lab: number; cover: number; w: SeasonWeights; sc: number; key: string };
+let frameSeason: FrameSeason | null = null;
+function seasonOfFrame(): FrameSeason {
+  biomeKey(); // checked reader first: the realm guard applies to a reused answer too, and a pending return to the tab's map is applied before realmGen() is read
+  const realm = realmGen(), lab = labVersion(), cover = snowCoverGen(), m = frameSeason;
+  if (m && m.now === now && m.realm === realm && m.lab === lab && m.cover === cover) return m;
+  return (frameSeason = { now, realm, lab, cover, w: seasonAt(now), sc: snowCoverAt(now), key: seasonKey(now) });
+}
+/** What seasonalImage() works with right now: season weights, snow cover and season key (without the role prefix). */
+export const artSeason = (): { readonly w: Readonly<SeasonWeights>; readonly sc: number; readonly key: string } => seasonOfFrame();
+
+export const setArtTime = (time: number) => { now = time; spent = 0; frameSeason = null; pump(); };
 
 /** Recolours rows y0..y1 in place. Arithmetic is the former synchronous loop verbatim (pixel-identical). */
 export function recolorRows(d: Uint8ClampedArray, width: number, height: number, y0: number, y1: number, role: ArtRole, w: SeasonWeights, sc: number, look: Look) {
@@ -114,7 +135,7 @@ function pump() { while (queue.length && spent < ART_BUDGET_MS) { if (!step(queu
  *  the same image and role stands in (the original only before any exists). */
 export function seasonalImage(image: HTMLImageElement, role: ArtRole = "building"): HTMLImageElement | HTMLCanvasElement {
   provisional = false;
-  const w = seasonAt(now), sc = snowCoverAt(now), key = `${role}:${seasonKey(now)}`;
+  const fs = seasonOfFrame(), w = fs.w, sc = fs.sc, key = `${role}:${fs.key}`;
   const look = role === "building" ? null : biomeLook();
   if (!look && (w.winter + w.autumn + w.spring < 0.02 || role === "water" && w.winter < 0.02)) {
     // the original is the current look again: it, not an old season, stands in for the next recolour

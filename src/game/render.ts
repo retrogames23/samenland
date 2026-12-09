@@ -77,6 +77,7 @@ import { oxWalk, martinWalk, herdsmanWalk, type Walk } from "./feast-walkers";
 import { activeRaid, RAID_LEN, tileHits, type TileHit } from "./disasters";
 import { wonders, type WonderKind } from "./wonders";
 import { wonderLook, wonderPaint } from "./wonder-look";
+import { twinInFrame } from "./twin-frame";
 import { decorMap, seatTile, DECOR_GROUND, type RewardKey } from "./supporter";
 import { fountainDone, pickFountainTile } from "./civic-fountain";
 import { dogStep, dogTile, dogSleepsOutside, type DogPose } from "./dog";
@@ -113,7 +114,7 @@ import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { drawBurntSite } from "./burnt-site";
 import { isCivicKind } from "./world";
-import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, isTwin, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
+import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
 
 export const TW = 32, TH = 16;
 export const iso = (x: number, y: number) => [(x - y) * (TW / 2), (x + y) * (TH / 2)] as const;
@@ -4885,7 +4886,7 @@ export function draw(
       const motion = roadMotion(pts, t / 1000 / secsPerTile + hash(sn, k, 2) * (n - 1) * 2);
       const fwd = motion.forward, i = motion.index;
       // travellers show on open road and fade in/out over the last tiles into town – no popping
-      const twin = isTwin(l, seeds, now);
+      const twin = twinInFrame(l, seeds, now);
       const fade = roadFade(l, i, twin);
       if (fade <= 0) continue;
       const [x, y] = motion.position;
@@ -5204,7 +5205,7 @@ export function draw(
 
   // border banners in both town colours and the carved border stone at the twin gate
   for (const l of worldLinks) {
-    if (!isTwin(l, seeds, now)) continue;
+    if (!twinInFrame(l, seeds, now)) continue;
     const g = l.tiles[Math.floor(l.tiles.length / 2)]; if (!g) continue;
     const [gx, gy] = iso(g[0], g[1]);
     if (gx < cs0x - 40 || gx > cs1x + 40 || gy < cs0y - 40 || gy > cs1y + 40) continue;
@@ -5294,7 +5295,7 @@ export function draw(
   // twin towns get a joint ribbon label between them
   c.font = `600 ${Math.round(17 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`;
   for (const l of worldLinks) {
-    if (!isTwin(l, seeds, now)) continue;
+    if (!twinInFrame(l, seeds, now)) continue;
     const [ix, iy] = iso((l.a.x + l.b.x) / 2, (l.a.y + l.b.y) / 2);
     const sx = (ix - cam.x) * z + w / 2, sy = (iy - cam.y) * z + h / 2;
     const txt = `${l.a.name} ∞ ${l.b.name}`;
