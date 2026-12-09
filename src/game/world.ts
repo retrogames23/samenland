@@ -99,6 +99,7 @@ function voidWorld() {
   shapeCache.clear(); shapeFront.clear(); lmCache.clear(); waterNearCache.clear(); birthCache.clear(); keptCache.clear();
   snId = null; snVal = 0; spokeCache.clear(); spokeFront.clear(); bendCache.clear(); bendFront.clear(); pathSheets.fill(null);
   siteCache.clear(); siteQuick = new WeakMap(); skMemo = new WeakMap(); bornMemo.clear();
+  lmRefugeMemo.clear(); rfMemo = new WeakMap(); spotList = new WeakMap();
   scaches.clear(); lastCache = null; lastSeeds = null; lastTick = -1; lastLab = -1; soloMemo = new WeakMap(); pickMemo = new WeakMap();
   charCache.clear(); linkCache = []; linkKey = ""; roadIdx = new Map(); pathCache.clear(); linkSets.clear(); lkMemo = new WeakMap();
   refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap();
@@ -959,6 +960,18 @@ function barnOfYard(x: number, y: number, s: Seed, age: number, r: number, stage
   }
   return farm;
 }
+/** The landmark that stands (or rises) at tile (x, y) from the landmarks of one site, newest first; null before the first. */
+function landmarkKind(s: Seed, here: readonly number[] | undefined, age: number, x: number, y: number, out?: BuildOut): Kind | null {
+  if (!here) return null;
+  for (let n = here.length - 1; n >= 0; n--) {
+    const l = LANDMARKS[here[n]!]; if (!l) continue;
+    if (age < l.at - buildTime(l.at)) continue;
+    if (age < l.at && out) { out.p = 1 - (l.at - age) / buildTime(l.at); out.at = l.at; }
+    if (l.kind === "watermill" && !waterNearby(x,y)) return "mill";
+    return wayLandmark(l.kind, townCharacter(s).main, waterNearby(x, y));
+  }
+  return null;
+}
 function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: number, raw = false, out?: BuildOut, open: number | null = null): Kind | null {
   const dx = x - s.x, dy = y - s.y, stage = stageOf(age);
   // the village well is dug during the first 9 minutes: a building site, not a second campfire next to the core one at (+1,+1)
@@ -978,14 +991,8 @@ function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: numbe
     return stage >= 3 ? "square" : core;
   }
   // Later landmarks replace earlier ones at the same site.
-  const here = landmarkSpots(s).get(`${dx},${dy}`) ?? [];
-  for (let n = here.length - 1; n >= 0; n--) {
-    const l = LANDMARKS[here[n]!]; if (!l) continue;
-    if (age < l.at - buildTime(l.at)) continue;
-    if (age < l.at && out) { out.p = 1 - (l.at - age) / buildTime(l.at); out.at = l.at; }
-    if (l.kind === "watermill" && !waterNearby(x,y)) return "mill";
-    return wayLandmark(l.kind, townCharacter(s).main, waterNearby(x, y));
-  }
+  const lm = landmarkKind(s, landmarkSpots(s).get(`${dx},${dy}`), age, x, y, out);
+  if (lm) return lm;
   if (stage >= 3 && d > 3 && d < r * 0.8 && waterNearby(x,y) && hash(x,y,89) > 0.985) return "harbor";
   if (pathAt(x,y,s,age,r)) {
     // a building in the way of a road just opened stands until the road reaches it, in the second half of the window
@@ -1661,6 +1668,9 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
       if (mr && mr.x === x && mr.y === y && age >= mr.at - buildTime(mr.at)) {
         bo.p = age < mr.at ? 1 - (mr.at - age) / buildTime(mr.at) : 1; bo.at = mr.at; k = "watermill";
       }
+      // a landmark whose own site a bought building took before it rose stands on its refuge tile instead
+      const rf = landmarkRefuges(s, seeds, now).get(ck);
+      if (rf) { const b2: BuildOut = { p: 1, at: 0 }, k2 = landmarkKind(s, rf, age, x, y, b2); if (k2) { k = k2; bo.p = b2.p; bo.at = b2.at; } }
       if (k && bo.p < 1 && (FLAT.has(k) || k === "hay" || k === "fence")) continue;
       // behind a 2×2 ensemble no house grows any more: a garden takes its place (ringLocked)
       if (k && RING_YIELDS.has(k) && ringLocked(s, ck, now)) { k = "garden"; bo.p = 1; }
@@ -2066,6 +2076,85 @@ export function millRefuge(s: Seed, seeds: Seed[], now: number): { x: number; y:
   }
   if (refugeMemo.size > 200) refugeMemo.clear();
   refugeMemo.set(ck, best); return best;
+}
+
+const NO_REFUGE: ReadonlyMap<number, readonly number[]> = new Map();
+let refugeOn = true;
+/** Tests only: the map as it was without landmark refuges, to measure what a refuge changes. */
+export function landmarkRefugeForTest(on: boolean) { refugeOn = on; clearStructureCaches(); lmRefugeMemo.clear(); rfMemo = new WeakMap(); }
+// per village and map tick: structureAt asks for every tile it derives
+let rfMemo = new WeakMap<Seed, { seeds: Seed[]; tick: number; res: ReadonlyMap<number, readonly number[]> }>();
+// the landmark sites of a village as offsets, without the mayor's seat (parsed once per landmarkSpots map)
+let spotList = new WeakMap<Map<string, number[]>, [number, number, number[]][]>();
+/** Growth hours at which a refuge candidate is asked what the village builds there: every era, road opening and ring, and the end. */
+const REFUGE_AGES = [30, 48, 100, 168, 240, 360, 420, 720, 1200, 2160, 3000, 4380, 6000, 8760, 12000, 15000, 20000];
+/** A tile on which the village itself never builds anything but field, garden or meadow — at no era. */
+function alwaysOpen(x: number, y: number, s: Seed): boolean {
+  const d = townDist(x, y, s);
+  for (const age of REFUGE_AGES) {
+    const r = radiusOf(age);
+    if (pathAt(x, y, s, age, r)) return false;
+    if (d > r + 0.5) continue;
+    const k = forSeed(x, y, s, age, r, d);
+    if (k && k !== "field" && k !== "garden" && k !== "pasture") return false;
+  }
+  return true;
+}
+const lmRefugeMemo = new Map<string, ReadonlyMap<number, readonly number[]>>();
+const SEAT_SET: ReadonlySet<Kind> = new Set(SEAT_KINDS);
+/** Does this site of the village hold its tile right now (the same reading as structureAt)? */
+function siteHolds(s: Seed, sp: Site | undefined, now: number): boolean {
+  if (!sp || sp.auto || now < sp.at || (sp.until != null && now >= sp.until)) return false;
+  if (sp.kind === "firerack" && (s.bought ?? NO_BOUGHT).some((b) => b.item === "firehouse" && b.at <= now)) return false;
+  return true;
+}
+/**
+ * Landmarks whose own site one of the village's bought buildings (or Gemeindebau, monument, ensemble ground) holds:
+ * tile → the landmarks of that site, standing on the nearest refuge tile instead. A building placed on a landmark's
+ * site before the landmark rose used to keep it away for good (Dansstedt, 12/2026: a village without any mill).
+ *
+ * The refuge is never a tile that carries or will ever carry a house, a village path or a trade road, never another
+ * landmark's site and never a bought site — so no household is lost; at most a field, garden or meadow gives way.
+ * Once the site is free again (the building was moved), the landmark stands on its own site as before. The mayor's seat
+ * is left alone (people and the homecoming read its site directly). A village without such a clash is untouched.
+ */
+export function landmarkRefuges(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, readonly number[]> {
+  if (!refugeOn || (!s.bought?.length && !s.civic?.length)) return NO_REFUGE;
+  const tick = cacheTick(now), memo = rfMemo.get(s);
+  if (memo && memo.seeds === seeds && memo.tick === tick) return memo.res;
+  const res = refugesNow(s, seeds, now);
+  rfMemo.set(s, { seeds, tick, res });
+  return res;
+}
+function refugesNow(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, readonly number[]> {
+  const sites = specialSites(s), spots = landmarkSpots(s);
+  let all = spotList.get(spots);
+  if (!all) {
+    all = [];
+    for (const [k, list] of spots) if (!list.some((i) => SEAT_SET.has(LANDMARKS[i]!.kind))) { const [dx, dy] = k.split(",").map(Number) as [number, number]; all.push([dx, dy, list]); }
+    spotList.set(spots, all);
+  }
+  const blocked = all.filter(([dx, dy]) => siteHolds(s, sites.get((s.y + dy) * MAP + s.x + dx), now));
+  if (!blocked.length) return NO_REFUGE;
+  const ck = `${s.id}:${s.x}:${s.y}:${blocked.map((b) => `${b[0]},${b[1]}`).join(";")}:${[...sites.keys()].join(",")}:${seedsKey(seeds)}`;
+  const hit = lmRefugeMemo.get(ck); if (hit) return hit;
+  const out = new Map<number, readonly number[]>();
+  for (const [dx, dy, list] of blocked.sort((a, b) => a[2][0]! - b[2][0]!)) {
+    const strict = !list.some((i) => SHORE_LANDMARKS.has(LANDMARKS[i]!.kind));
+    let best = -1, bs = Infinity;
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) {
+      const ox = dx + i, oy = dy + j, x = s.x + ox, y = s.y + oy, key = `${ox},${oy}`, t = y * MAP + x;
+      if ((!i && !j) || spots.has(key) || CORE_SPOTS.has(key) || Math.hypot(ox, oy) < 1.6 || out.has(t) || sites.has(t)) continue;
+      if (x < 0 || y < 0 || x >= MAP || y >= MAP || !buildable(terrain(x, y))) continue;
+      if (strict) { let wet = false; for (let b = -1; b <= 1 && !wet; b++) for (let a = -1; a <= 1; a++) if (isWater(terrain(x + a, y + b))) { wet = true; break; } if (wet) continue; }
+      // never where a house stands or will stand, nor on a village path (now or later) or a trade road
+      if (roadOwnerAt(x, y, seeds) || !alwaysOpen(x, y, s)) continue;
+      const sc = Math.hypot(i, j) + Math.hypot(ox, oy) * 0.15; if (sc < bs) { bs = sc; best = t; }
+    }
+    if (best >= 0) out.set(best, list);
+  }
+  if (lmRefugeMemo.size > 200) lmRefugeMemo.clear();
+  lmRefugeMemo.set(ck, out); return out;
 }
 
 /** Synergy bonus one neighbour gives: +10% .. +25%, more when closer and more mature. */
