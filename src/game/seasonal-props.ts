@@ -4,7 +4,7 @@
  */
 import { seasonAt, snowCoverAt } from "./season";
 import { worldHour, isSunday } from "./time";
-import { wetness, snowiness } from "./weather";
+import { wetness, snowiness, tempNow } from "./weather";
 
 const DAY = 864e5;
 const h3 = (a: number, b: number, c: number) => { let x = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
@@ -24,8 +24,26 @@ export function woodpileLevel(now: number): number {
   return base;
 }
 
-/** Hard frost: troughs freeze, paths are trodden through the snow. */
-export const frost = (now: number) => seasonAt(now).winter >= 0.6;
+/**
+ * It freezes right now: winter, no rain falling, and either snow falling or the air at or below 0 °C. Before, "frost"
+ * was the calendar alone (deep winter), so the trough stood frozen and breath steamed in a mild December rain.
+ */
+export function freezing(now: number): boolean {
+  if (seasonAt(now).winter <= 0.02 || wetness(now) > 0) return false;
+  return snowiness(now) > 0 || tempNow(now) <= 0;
+}
+/** The trough by the well: open water, bare ice in a frost without snow, ice under snow while snow lies or falls. */
+export type TroughLook = "water" | "ice" | "snow";
+export function troughLook(now: number): TroughLook {
+  if (!freezing(now)) return "water";
+  return snowCoverAt(now) > 0.12 || snowiness(now) > 0.3 ? "snow" : "ice";
+}
+/**
+ * The firewood stack is drawn behind its house and so stands on the tile beyond (x − 1). On a way, a square, the
+ * market or at the well it stood in the road — at the well right on top of the trough. There it is left out.
+ */
+const NO_PILE_ON = new Set(["path", "street", "avenue", "road", "bridge", "square", "market", "well"]);
+export const woodpileFits = (behindKind: string | undefined) => !behindKind || !NO_PILE_ON.has(behindKind);
 /**
  * Snow on the ways, quantised so baked ground chunks only refresh on real changes:
  * 0 = none, 1 = thin crust, 2 = light snow (tracks clear), 3 = heavy snow (tracks half filled).

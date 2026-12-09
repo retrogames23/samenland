@@ -98,7 +98,7 @@ describe("Paket B – pending on the client", () => {
     expect(noth.indexOf("settleBeforeSpend(")).toBeLessThan(noth.indexOf('.from("purchases").insert'));
     const calc = tre.slice(tre.indexOf("export async function calculateTreasury"), tre.indexOf("/** Books one Zimmerleute-Nothilfe"));
     // (the first checkedBalance belongs to the path before the tax cut-over, which books nothing; the main path uses the last)
-    const order = [calc.indexOf("await settleWeddings("), calc.indexOf("await refreshResources("), calc.indexOf('.from("tax_receipts").upsert'), calc.lastIndexOf("await checkedBalance(")];
+    const order = [calc.indexOf("await settleWeddings("), calc.indexOf("await refreshResources("), calc.indexOf("await bookTaxDays(id, worldRevOf(input, id), rows)"), calc.lastIndexOf("await checkedBalance(")];
     expect(order.every((x) => x > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(calc).not.toContain('rpc("resource_refresh"');

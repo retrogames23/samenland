@@ -51,18 +51,27 @@ export function heraldVisit(rows: PrincelyRow[], seedId: string, now: number): H
 
 /** Client mirror of DB princely_task_met (0081) for display only — the DB still decides at hand-in. */
 export type DecreeFacts = { purchases: string[]; letters: string[]; visits: string[]; gifts: string[]; wonders: string[]; roadsOwn: string[]; roadsAll: number; errands: number };
-export function decreeMet(task: string, since: string, f: DecreeFacts): boolean {
+/** What a village has already done counts for these decrees without a new deed (DB princely_task_met: total ≥ n). */
+export const DECREE_STANDING = { build: 8, wonder: 6, road: 2 } as const;
+export type StandingKind = keyof typeof DECREE_STANDING;
+/**
+ * How an open decree is met: "deed" — something done after it was accepted; "standing" — only through what the village
+ * had achieved before (DECREE_STANDING), so the player sees "fulfilled" without having done anything; null — not met.
+ */
+export function decreeMetBy(task: string, since: string, f: DecreeFacts): "deed" | "standing" | null {
   const s = Date.parse(since), after = (l: string[]) => l.some((t) => Date.parse(t) > s);
+  const of = (deed: boolean, total = 0, need = Infinity) => (deed ? "deed" : total >= need ? "standing" : null);
   switch (task) {
-    case "wonder": return after(f.wonders) || f.wonders.length >= 6;
-    case "letter": return after(f.letters);
-    case "visit": return after(f.visits);
-    case "build": return after(f.purchases) || f.purchases.length >= 8;
-    case "gift": return after(f.gifts);
-    case "road": return after(f.roadsOwn) || f.roadsAll >= 2;
-    case "court": return f.errands >= 2;
-    default: return false;
+    case "wonder": return of(after(f.wonders), f.wonders.length, DECREE_STANDING.wonder);
+    case "letter": return of(after(f.letters));
+    case "visit": return of(after(f.visits));
+    case "build": return of(after(f.purchases), f.purchases.length, DECREE_STANDING.build);
+    case "gift": return of(after(f.gifts));
+    case "road": return of(after(f.roadsOwn), f.roadsAll, DECREE_STANDING.road);
+    case "court": return of(f.errands >= 2);
+    default: return null;
   }
 }
+export const decreeMet = (task: string, since: string, f: DecreeFacts): boolean => decreeMetBy(task, since, f) !== null;
 /** When the messenger reaches the village for the open decree (ms), mirrors heraldVisit. */
 export const heraldArrives = (open: PrincelyRow) => Date.parse(open.accepted_at) + HERALD_RETURN_H * 3600e3;

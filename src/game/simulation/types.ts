@@ -36,6 +36,24 @@ export type SimConfig = {
   /** Rank is recounted every n days until Hansestadt (townRank is expensive). */
   rankEvery?: number;
   start?: string;
+  /** Validation set-ups (Masterplan V1–V4) — all optional, default = the run as always:
+   *  no Freibrief; no login at all; logins only up to this day; number of neighbour towns with a trade road (0–2,
+   *  default 2); record the true settlement rank and the counted trade ways every `rankEvery` days; stop this many
+   *  days after Hansestadt. */
+  noCharter?: boolean; passive?: boolean; loginUntil?: number; neighbours?: 0 | 1 | 2; track?: boolean; stopAfterHanse?: number;
+  /** Neighbour towns and trade roads set apart (`neighbours` sets both): how many neighbour towns stand, how many of
+   *  them get a road (never more than towns), and how far away they stand (default 15 tiles — NOTE: the game itself
+   *  allows no founding closer than MIN_SEED_DISTANCE = 40). */
+  neighbourTowns?: 0 | 1 | 2; roads?: 0 | 1 | 2; neighbourDistance?: number;
+  /** Force the coastal shape rule for this run: "legacy" = land-share stretch, "area" = equal-area stretch; absent =
+   *  by founding date (COAST_AREA_SINCE), as in the game. */
+  coastRule?: "legacy" | "area";
+  /** D15 (monument-price.ts, in the game from 2026-12-01): monument step prices for this run (item → Mark; missing =
+   *  catalogue price) and whether a step is paid in instalments at every login. Absent = the catalogue prices in one
+   *  payment, as always. NOTE: the D15 effects themselves follow the game rules by date and map, with or without this. */
+  monumentPlan?: { prices: Record<string, number>; instalments: boolean };
+  /** Growth diagnosis (diagnose.ts) on these days and on the last day. */
+  diagnoseAt?: number[];
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */
   built?: BuiltOptions | true;
@@ -53,7 +71,9 @@ export type DayRow = { day: number; rank: number; population: number; households
 export type SimResult = {
   profile: ProfileKey; charter: CharterPath; location: LocationKey; way: string;
   days: number;
+  /** FIRST day Hansestadt was counted (null = never) — not whether it is held; see rankMetrics. */
   hansestadtDay: number | null;
+  /** rank → FIRST day it was counted; see rankMetrics for held / lost. */
   rankDays: Record<number, number>;
   /** State 1: last day the profile bought anything (its strategy buys nothing more afterwards). */
   strategyDoneDay: number | null;
@@ -76,11 +96,21 @@ export type SimResult = {
   taxShare: number; lostShare: number;
   bySource: Record<string, number>;
   bought: { item: string; day: number; cost: number }[];
+  /** The village's purchase rows as the rule functions saw them at the end — the purchases above plus the rows the model
+   *  of the built rules marks (Gemeindebau stages, Stiftungen). For checking a run against a fresh computation. */
+  finalBought?: { item: string; at: number }[];
   remaining: string[];
   /** Averages per phase: before Hansestadt, Hansestadt → saturation, after saturation. */
   phases: { name: string; from: number; to: number; incomePerDay: number; spentPerDay: number; lostShare: number; balanceEnd: number }[];
   daily: DayRow[];
   ledger: Booking[];
+  /** only with SimConfig.track: the settlement rank as counted that day (0 = below Weiler; may fall) and the trade ways (roads + sea ways) */
+  track?: { day: number; rank: number; ways: number }[];
+  /** only with SimConfig.track: per target rank 2–5, reached once vs. held (rank-metrics.ts). `hansestadtDay` and `rankDays`
+   *  stay what they always were: the FIRST day the rank was counted — they do not notice a later fall. */
+  rankMetrics?: Record<number, import("./rank-metrics").RankMetrics>;
   /** only with SimConfig.built */
   built?: BuiltResult;
+  /** only with SimConfig.diagnoseAt */
+  diagnosis?: import("./diagnose").Diagnosis[];
 };

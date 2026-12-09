@@ -1,4 +1,4 @@
-import type { Seed, Kind } from "./world";
+import type { Seed, Kind, CivicRoad } from "./world";
 import { monumentEffects, UNIVERSITY_PROSPER } from "./monument-price";
 
 /** Civic prosperity is deliberately independent of population, stocks and world geometry.
@@ -9,6 +9,9 @@ export const PRESTIGE_BONUS: Record<string, number> = { belfry4: 15, theater3: 1
 export const ESTATE_TAX = { ordinary: 1, skilled: 2, wealthy: 3 } as const;
 export type Estate = keyof typeof ESTATE_TAX;
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
+/** Does a finished road count at `now`? Finished by then and, when archived (DB road_archive, migration 0189: the
+ *  partner village was deleted), not yet ended: at <= now < until. Mirrored by DB village_civic_wealth. */
+export const civicRoadCounts = (r: CivicRoad, now: number) => r.at <= now && (r.until === undefined || now < r.until);
 
 /** Sustainable civic wealth: historical purchases and charter; prestige matures over six hours.
  * No dependency on world.ts at runtime: structure generation may safely call this function. */
@@ -17,7 +20,7 @@ export function civicWealth(s: Seed, now: number): number {
   const stage = [24, 168, 2160, 4380, 8760].filter((a) => h >= a).length;
   const path = s.charter && s.charter.at <= now ? s.charter.path : undefined;
   const own = new Set((s.bought ?? []).filter((b) => b.at <= now).map((b) => b.item));
-  let wealth = 25 + stage * 5 + (path === "craft" ? 10 : 0) + Math.min(30, (s.civicRoads ?? []).filter(r => r.at <= now).length * 10);
+  let wealth = 25 + stage * 5 + (path === "craft" ? 10 : 0) + Math.min(30, (s.civicRoads ?? []).filter(r => civicRoadCounts(r, now)).length * 10);
   for (const [item, bonus] of Object.entries(CIVIC_BONUS)) if (own.has(item)) wealth += bonus;
   for (const [item, bonus] of Object.entries(PRESTIGE_BONUS)) {
     if ((s.bought ?? []).some((b) => b.item === item && b.at + 6 * 3.6e6 <= now)) wealth += bonus;
@@ -124,7 +127,7 @@ export const INFRA_ROAD_CAP = 3;
 /** Qualifying purchases (from purchase time, each once) plus finished roads (r.at <= now, at most three). */
 export function infraCount(s: Seed, now: number): number {
   const own = new Set((s.bought ?? []).filter((b) => b.at <= now && INFRA_SET.has(b.item)).map((b) => b.item));
-  const roads = Math.min(INFRA_ROAD_CAP, (s.civicRoads ?? []).filter((r) => r.at <= now).length);
+  const roads = Math.min(INFRA_ROAD_CAP, (s.civicRoads ?? []).filter((r) => civicRoadCounts(r, now)).length);
   return own.size + roads;
 }
 /** Gated estate shares; L = estateShares(wealth) is the ceiling for every share. Pure: rank comes in as a number. */

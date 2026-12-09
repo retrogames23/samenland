@@ -17,6 +17,11 @@ function Shield({ way }: { way: TownWay }) {
   </span>;
 }
 
+/** The village's crest alone (the shield with the ware of its character), for places that bring their own button. */
+export function CharacterShield({ seed }: { seed: { x: number; y: number } }) {
+  return <Shield way={townCharacter(seed).main} />;
+}
+
 export function CharacterDetails({ seed, lang }: { seed: { x: number; y: number }; lang: Lang }) {
   const c = townCharacter(seed), t = TOWN_CHARACTER[lang];
   const development = TOWN_DEVELOPMENT[lang];

@@ -18,7 +18,7 @@ describe("monument texts", () => {
   it("Schütting names all four stage effects in every language", () => {
     for (const l of lines("exchange1")) {
       expect(l).toMatch(/1 –/);
-      expect(l).toMatch(/80/); expect(l).toMatch(/85/); expect(l).toMatch(/0[.,]05/);
+      expect(l).toMatch(/80/); expect(l).toMatch(/85/); expect(l).toMatch(/\+ ?5 ?%/); // ceiling raise in percent, as in the handbook (was the bare fraction 0,05)
     }
   });
 });

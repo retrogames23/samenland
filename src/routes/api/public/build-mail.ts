@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/public/build-mail")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { specialSites, monumentOf } = await import("@/game/world");
         const { buildMailDue, enqueueWindow } = await import("@/game/build-mail");
-        const { setRealm } = await import("@/game/time");
+        const { inRealm, asRealm } = await import("@/game/time");
         const { DICT } = await import("@/game/i18n");
         const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
         const now = Date.now();
@@ -45,13 +45,15 @@ export const Route = createFileRoute("/api/public/build-mail")({
             bought: mine.map((b) => ({ item: b.item, at: Date.parse(b.created_at), x: b.x, y: b.y })).sort((a, b) => a.at - b.at),
             ...(ch ? { charter: { path: ch.path, at: Date.parse(ch.created_at) } } : {}),
           } as unknown as import("@/game/world").Seed;
-          // night rest follows the village's own realm clock
-          setRealm((s0.realm ?? "europe") as import("@/game/time").Realm);
-          const placed = new Set([...specialSites(s).values()].map((v) => v.at));
-          for (const b of mine) {
-            if (!buildMailDue(s, b.item, Date.parse(b.created_at), placed, now, WINDOW, optedAt)) continue;
-            due.push({ purchaseId: b.id, seedId: s0.id, userId: s0.user_id!, item: b.item, doneAt: buildMailDoneAt(s, b.item, Date.parse(b.created_at), placed)! });
-          }
+          // night rest follows the village's own realm clock, building sites its own terrain: one synchronous piece
+          // under the village's map (realm isolation, time.ts inRealm)
+          inRealm(asRealm(s0.realm), () => {
+            const placed = new Set([...specialSites(s).values()].map((v) => v.at));
+            for (const b of mine) {
+              if (!buildMailDue(s, b.item, Date.parse(b.created_at), placed, now, WINDOW, optedAt)) continue;
+              due.push({ purchaseId: b.id, seedId: s0.id, userId: s0.user_id!, item: b.item, doneAt: buildMailDoneAt(s, b.item, Date.parse(b.created_at), placed)! });
+            }
+          });
         }
         const rpc = (fn: string, args: Record<string, unknown>) =>
           (supabaseAdmin as unknown as import("@supabase/supabase-js").SupabaseClient).rpc(fn, args) as unknown as Promise<{ data: unknown; error: { message: string } | null }>;

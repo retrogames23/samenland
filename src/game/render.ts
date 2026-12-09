@@ -57,7 +57,7 @@ import { treeKind } from "./biome";
 import { drawBuildingSprite, drawBuildingNight, hasNightSprite, spriteBox, setSpriteTime, type HouseStyle } from "./building-sprites";
 import { townCharacter } from "./character";
 import { texture, textureAlt, drawNature, texSample, allTexturesReady, natureReady, setNatureTime, boatImage, sheepImage, sheepWalkImage, cartImage, cartBackImage, cartAxisImage, wagonImage, fieldRowImage, rowSurface, rowImagesReady, type RowKind, oxWalkImage, planksPattern, riderImage, horseImage, stallImage, type Tex } from "./nature-sprites";
-import { townOf, onFireTile, feastRoute, townPosesSmooth, sickHome, isHomeKind, mayorGoal, steeredMayor, remoteMayor, ownMayorSid, type Pose, type Person } from "./people";
+import { townOf, onFireTile, feastRoute, townPosesSmooth, sickHome, isHomeKind, mayorGoal, steeredMayor, remoteMayor, ownMayorSid, setPaintedSolid, type Pose, type Person } from "./people";
 import { fig, drawLegged, drawRobeWalk, frameShift, drawMantled, walkBob, gaitFrame, LEG_RATIO, type FigureConfig } from "./figure";
 import { RIG_FRAMES, RIG_H, RIG_W, rigFrame, rigScaleFor, rigSlide, stepGait } from "./walk-rig";
 import { WALK8_FRAMES, WALK8_HIP, WALK8_LOOP, WALK8_REST, WALK8_SCALE, walk8Bob, walk8Frame, walk8PairOffset } from "./man-walk8";
@@ -70,12 +70,13 @@ import { townRank, seatKindForRank } from "./rank";
 import { sacksAt, breadOut, ovenLit, fishingNow, workshopCraft, workshopOpen } from "./crafts";
 import { fieldLook, sheafDays, farmTask, type Look } from "./rotation";
 import { wayTexture } from "./winter-way";
-import { sheavesOn, woodpileLevel, frost, waySnow, pondIce, strawOn, springWork, laundryOut, dryingSmoke } from "./seasonal-props";
+import { sheavesOn, woodpileLevel, freezing, troughLook, woodpileFits, waySnow, pondIce, strawOn, springWork, laundryOut, dryingSmoke } from "./seasonal-props";
 import { pealPause } from "./time";
 import { isRestDay, bonfireLit, christmasNight, feastOn, FEASTS, type FeastCode } from "./feasts";
 import { oxWalk, martinWalk, herdsmanWalk, type Walk } from "./feast-walkers";
 import { activeRaid, RAID_LEN, tileHits, type TileHit } from "./disasters";
 import { wonders, type WonderKind } from "./wonders";
+import { wonderLook, wonderPaint } from "./wonder-look";
 import { decorMap, seatTile, DECOR_GROUND, type RewardKey } from "./supporter";
 import { fountainDone, pickFountainTile } from "./civic-fountain";
 import { dogStep, dogTile, dogSleepsOutside, type DogPose } from "./dog";
@@ -105,6 +106,9 @@ import heraldU from "@/assets/sprites/court/herald.webp";
 import guardU from "@/assets/sprites/court/guard.webp";
 import gardenerU from "@/assets/sprites/court/gardener.webp";
 import courtGroomU from "@/assets/sprites/court/groom.webp";
+import kneelMU from "@/assets/sprites/court/mayor-kneel.webp";
+import kneelFU from "@/assets/sprites/court/mayor-f-kneel.webp";
+import { accoladeFrame, accoladeClear, PRINCE_SPOT, HORSE_SPOT, type AccoladeFrame } from "./accolade";
 import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { drawBurntSite } from "./burnt-site";
@@ -710,7 +714,7 @@ const houseStyle = (s: Structure): HouseStyle | undefined => { const m = townCha
 function drawStructure(c: C, s: Structure, cx: number, cy: number, x: number, y: number, t: number, L: Light[], front?: StreetFront | null) {
   const behind = s.build === undefined && isHomeKind(s.kind);
   // firewood is stacked against the north wall, so the house in front hides most of it
-  if (behind) { const lv = woodpileLevel(renderNow), im = folkImage("woodpile"); if (im && hash(x, y, 81) < 0.7) {
+  if (behind) { const lv = woodpileLevel(renderNow), im = folkImage("woodpile"); if (im && hash(x, y, 81) < 0.7 && woodpileFits(structureAt(x - 1, y, renderSeeds, renderNow)?.kind)) {
     const w = 9, h = (w * im.naturalHeight) / im.naturalWidth, vis = 0.45 + 0.55 * lv, sx = cx - 7, sy = cy - 4;
     c.drawImage(im, 0, im.naturalHeight * (1 - vis), im.naturalWidth, im.naturalHeight * vis, sx - w / 2, sy - h * vis, w, h * vis); } }
   pFB(s.build !== undefined ? "p2.s.site" : FLAT.has(s.kind) ? "p2.s.flatKind" : "p2.s.building"); drawStructureBase(c, s, cx, cy, x, y, t, L, front); pFE();
@@ -721,7 +725,7 @@ function seasonalTrace(c: C, s: Structure, cx: number, cy: number, x: number, y:
   const sd = x * 1000 + y, now = renderNow, k = s.kind;
   if (k === "field") { const n = sheafDays(acreOf(x, y, s.seed).id, now) ? sheavesOn(sd, now) || 1 : 0; for (let i = 0; i < n; i++) prop(c, "sheaf", cx + (hash(x, y, 90 + i) - 0.5) * 12, cy + (hash(x, y, 95 + i) - 0.5) * 5, 3.2); return; }
   if (k === "garden" && springWork(now) && hash(x, y, 82) < 0.5) { prop(c, "wattle", cx + 5, cy + 3, 8); return; }
-  if (k === "well" && frost(now)) { prop(c, "iceTrough", cx + 6, cy + 3, 5); return; }
+  if (k === "well") { const look = troughLook(now); prop(c, look === "snow" ? "iceTrough" : look === "ice" ? "troughIce" : "troughWater", cx + 6, cy + 3, 5); return; }
   if (isHomeKind(k)) {
     if (laundryOut(sd, now) && hash(x, y, 84) < 0.5) prop(c, "laundry", cx + 8, cy + 4, 8);
     if (strawOn(now) && hash(x, y, 85) < 0.18) prop(c, "strawWrap", cx - 9, cy + 5, 3.4);
@@ -1475,7 +1479,7 @@ function drawFolk(c: C, X: number, Y: number, q: Pose, t: number): Pt | null {
   c.setTransform(B.a * fs, B.b * fs, B.a * fs * lean + B.c, B.b * fs * lean + B.d, B.a * X + B.c * (Y - bob) + B.e, B.b * X + B.d * (Y - bob) + B.f);
   if (!c.imageSmoothingEnabled) c.imageSmoothingEnabled = true;
   // frost and snow: a faint breath puff rises before the face every few seconds
-  if (snowiness(renderNow) > 0.15 || (frost(renderNow) && !q.walking)) {
+  if (snowiness(renderNow) > 0.15 || (freezing(renderNow) && !q.walking)) {
     const u = ((t / 1000 + hash(q.p.id, 79, 5) * 4) % 4) / 4;
     if (u < 0.45) { const k = u / 0.45; c.fillStyle = `rgba(240,244,250,${0.35 * (1 - k)})`; c.beginPath(); c.ellipse(hgt * 0.16 + k * 0.9, -hgt * 0.86 - k * 0.8, 0.35 + k * 0.5, 0.25 + k * 0.35, 0, 0, 7); c.fill(); }
   }
@@ -1958,6 +1962,31 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
     const q = sd ? townPosesSmooth(sd, seeds, now).find((p) => p.p.role === "mayor") : null;
     if (q) drawMayorDiamond(c, q, cam, z, w, h, dpr, performance.now());
   }
+  // the wayside encounter waiting by the stroll: on the whole map its figure is not painted, but the speech bubble marks
+  // the place and reports it for tapping, as in the close view
+  lastWayside.length = 0;
+  if (waysideNow) { const [wx, wy] = iso(waysideNow.x, waysideNow.y); lastWayside.push({ x: wx, y: wy }); drawWayMark(c, wx, wy, cam, z, w, h, dpr, performance.now()); }
+}
+/**
+ * Screen-space mark over a waiting wayside encounter: a small parchment speech bubble with three dots, bobbing gently.
+ * Its size never scales with zoom, so the figure is found from far away; `wx`, `wy` are the figure's feet in world px.
+ */
+export const WAY_MARK = { w: 22, h: 15, lift: 8.5 } as const;
+function drawWayMark(c: C, wx: number, wy: number, cam: Camera, z: number, w: number, h: number, dpr: number, t: number) {
+  const sx = (wx - cam.x) * z + w / 2, sy = (wy - WAY_MARK.lift - cam.y) * z + h / 2 - 8 * dpr + Math.sin(t / 420) * 1.5 * dpr;
+  if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) return;
+  const bw = WAY_MARK.w * dpr, bh = WAY_MARK.h * dpr, r = 5 * dpr, x0 = sx - bw / 2, y0 = sy - bh;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.95; c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(x0 + r, y0); c.lineTo(x0 + bw - r, y0); c.quadraticCurveTo(x0 + bw, y0, x0 + bw, y0 + r);
+  c.lineTo(x0 + bw, y0 + bh - r); c.quadraticCurveTo(x0 + bw, y0 + bh, x0 + bw - r, y0 + bh);
+  c.lineTo(sx + 4 * dpr, y0 + bh); c.lineTo(sx, y0 + bh + 5 * dpr); c.lineTo(sx - 4 * dpr, y0 + bh);
+  c.lineTo(x0 + r, y0 + bh); c.quadraticCurveTo(x0, y0 + bh, x0, y0 + bh - r);
+  c.lineTo(x0, y0 + r); c.quadraticCurveTo(x0, y0, x0 + r, y0); c.closePath();
+  c.fillStyle = "#f6eedc"; c.fill(); c.lineWidth = 1.5 * dpr; c.strokeStyle = "rgba(60,40,18,0.85)"; c.stroke();
+  c.fillStyle = "rgba(60,40,18,0.9)";
+  for (const k of [-1, 0, 1]) { c.beginPath(); c.arc(sx + k * 5 * dpr, y0 + bh / 2, 1.5 * dpr, 0, 7); c.fill(); }
+  c.restore();
 }
 /** Screen-space golden diamond over the own mayor's actual position; size never scales with zoom. */
 function drawMayorDiamond(c: C, q: Pose, cam: Camera, z: number, w: number, h: number, dpr: number, t: number) {
@@ -3416,17 +3445,22 @@ function drawVane(c: C, cx: number, top: number) {
 }
 /** Sites the own village already explored (no more sparkle). */
 export function setWonderFound(keys: Set<string>) { wonderFound = keys; }
-function drawWonder(c: C, k: WonderKind, cx: number, cy: number, t: number, fresh: boolean, L: Light[]) {
+/** False while the own finds are not loaded yet: nothing glimmers then (an unread list is not "nothing found"). */
+let wonderReady = true;
+export function setWonderReady(ready: boolean) { wonderReady = ready; }
+/** The wonder's picture and its night light — only where nothing covers it (wonder-look.ts wonderLook: free tile or open ground). */
+function drawWonder(c: C, k: WonderKind, cx: number, cy: number, L: Light[]) {
   const [u, w] = WONDER_ART[k], im = huntIm(`wonder-${k}`, u);
   if (im) { const h = (w * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx - w / 2, cy + 6 - h, w, h); }
   if (k === "cave" || k === "wreck") L.push({ x: cx - 6, y: cy - 8, r: 3 });
-  if (fresh) {
-    // a soft golden glimmer marks a place this village has not explored yet
-    const a = 0.35 + Math.sin(t / 380 + cx) * 0.25;
-    c.save(); c.fillStyle = `rgba(255,214,120,${a})`;
-    for (let i = 0; i < 3; i++) { const ph = t / 900 + i * 2.1, px = cx + Math.cos(ph) * 14, py = cy - 18 + Math.sin(ph * 1.3) * 8; c.beginPath(); c.arc(px, py, 1.3, 0, 7); c.fill(); }
-    c.restore();
-  }
+}
+/** A soft golden glimmer marks a place this village has not explored yet. Painted as the LAST fixed thing of its tile —
+ *  after the structure, a supporter decoration, a market fountain and a rare tree — so nothing standing on the tile hides it. */
+function drawWonderGlimmer(c: C, cx: number, cy: number, t: number) {
+  const a = 0.35 + Math.sin(t / 380 + cx) * 0.25;
+  c.save(); c.fillStyle = `rgba(255,214,120,${a})`;
+  for (let i = 0; i < 3; i++) { const ph = t / 900 + i * 2.1, px = cx + Math.cos(ph) * 14, py = cy - 18 + Math.sin(ph * 1.3) * 8; c.beginPath(); c.arc(px, py, 1.3, 0, 7); c.fill(); }
+  c.restore();
 }
 // ---------------- the prince's seat (src/game/court.ts) ----------------
 let courtName = "Fürstenhof";
@@ -3490,7 +3524,8 @@ let courtFrame = -1; const courtFig = new Map<number, CourtPose[]>();
 function courtFigures(t: number) {
   if (courtFrame === t) return courtFig;
   courtFrame = t; courtFig.clear();
-  for (const q of courtPoses(localHour(), clock())) { const k = Math.round(q.y) * MAP + Math.round(q.x); (courtFig.get(k) ?? courtFig.set(k, []).get(k)!).push(q); }
+  const acc = accoladeFrame(), cs = courtSite();
+  for (const q0 of courtPoses(localHour(), clock())) { const q = acc ? accoladeClear(q0, cs.x, cs.y, acc.t) : q0; const k = Math.round(q.y) * MAP + Math.round(q.x); (courtFig.get(k) ?? courtFig.set(k, []).get(k)!).push(q); }
   return courtFig;
 }
 /** Court anatomy: legs keep LEG_RATIO height from the hip; the prince wears a floor-length ermine
@@ -3502,6 +3537,59 @@ const COURT_GAIT: Record<CourtRole, FigureConfig> = {
 };
 // the guard sprite: halberd tip only a little above the helmet (body ~88 % of the height)
 const courtHeight = (r: CourtRole) => (r === "prince" ? 4.9 : r === "guard" ? 5.3 : 4.6);
+/** The running accolade scene of this frame (accolade.ts), or null — read once per frame in the people pass. */
+let accNow: AccoladeFrame | null = null;
+/** Kneeling figure heights in world px beside the 5.2-px villager (measured against the standing sprites). */
+const KNEEL_H = { m: 3.64, f: 3.2 };
+/**
+ * The own mayor during the accolade: standing as usual, then the painted kneeling figure facing the prince (who stands
+ * to the screen-left), the prince's sword drawn by code over the shoulder, and the riding horse led up behind.
+ */
+function drawAccoladeMayor(c: C, px: number, py: number, q: Pose, t: number, f: AccoladeFrame) {
+  if (f.horse > 0) {
+    const s = courtSite(), [hx, hy] = iso(s.x + HORSE_SPOT[0], s.y + HORSE_SPOT[1]);
+    c.save(); c.globalAlpha = f.horse; drawTetheredHorse(c, hx, hy, t, true); c.restore();
+  }
+  const kn = huntIm(f.female ? "accolade-kneel-f" : "accolade-kneel-m", f.female ? kneelFU : kneelMU);
+  const h = f.female ? KNEEL_H.f : KNEEL_H.m;
+  if (!kn || f.kneel < 0.5) drawPerson(c, px, py, q, t, false);
+  else {
+    const w = (h * kn.naturalWidth) / kn.naturalHeight;
+    c.save(); c.translate(px, py); c.scale(-1, 1);
+    c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(0, 0.1, w * 0.45, 0.6, 0, 0, 7); c.fill();
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(kn, -w / 2, -h, w, h);
+    c.restore();
+  }
+  if (f.sword) drawAccoladeSword(c, px, py, h, f.female, f.sword);
+}
+/** Sword geometry in world px: hilt at the prince's hands, tip upright or on the kneeling mayor's near / far shoulder. */
+export function accoladeSword(princeX: number, princeY: number, kneelX: number, kneelY: number, kneelH: number, female: boolean, sw: { down: number; far: number }): { hx: number; hy: number; tx: number; ty: number } {
+  const hx = princeX + 0.55, hy = princeY - 2.75;
+  // both touches land on the shoulder turned to the prince, the second a little further in: in side view the far shoulder
+  // lies behind the neck, and a blade drawn across the throat reads as a threat (measured on the kneeling sprites)
+  const S = female ? { nx: -0.5, ny: 0.64, fx: -0.34, fy: 0.65 } : { nx: -0.72, ny: 0.62, fx: -0.42, fy: 0.64 };
+  const near: [number, number] = [kneelX + S.nx, kneelY - kneelH * S.ny], far: [number, number] = [kneelX + S.fx, kneelY - kneelH * S.fy];
+  const goal: [number, number] = [near[0] + (far[0] - near[0]) * sw.far, near[1] + (far[1] - near[1]) * sw.far];
+  // swing about the hilt: angle and length go from the upright blade to the blade on the shoulder
+  const upA = -Math.PI / 2 + 0.11, upL = 3.2, gA = Math.atan2(goal[1] - hy, goal[0] - hx), gL = Math.hypot(goal[0] - hx, goal[1] - hy);
+  const a = upA + (gA - upA) * sw.down, l = upL + (gL - upL) * sw.down;
+  return { hx, hy, tx: hx + Math.cos(a) * l, ty: hy + Math.sin(a) * l };
+}
+function drawAccoladeSword(c: C, kx: number, ky: number, kneelH: number, female: boolean, sw: { down: number; far: number; alpha: number }) {
+  const s = courtSite(), [ppx, ppy] = iso(s.x + PRINCE_SPOT[0], s.y + PRINCE_SPOT[1]);
+  const g = accoladeSword(ppx, ppy, kx, ky, kneelH, female, sw), dx = g.tx - g.hx, dy = g.ty - g.hy, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+  c.save(); c.globalAlpha = sw.alpha; c.lineCap = "round";
+  // blade: dark edge, bright steel, a thin light along it
+  c.strokeStyle = "#565b63"; c.lineWidth = 0.3; c.beginPath(); c.moveTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.lineTo(g.tx, g.ty); c.stroke();
+  c.strokeStyle = "#dfe4ea"; c.lineWidth = 0.18; c.beginPath(); c.moveTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.lineTo(g.tx, g.ty); c.stroke();
+  c.strokeStyle = "rgba(255,255,255,0.8)"; c.lineWidth = 0.06; c.beginPath(); c.moveTo(g.hx + ux * 0.5, g.hy + uy * 0.5); c.lineTo(g.tx - ux * 0.3, g.ty - uy * 0.3); c.stroke();
+  // grip, cross-guard and pommel in gold
+  c.strokeStyle = "#5a3b1e"; c.lineWidth = 0.2; c.beginPath(); c.moveTo(g.hx - ux * 0.45, g.hy - uy * 0.45); c.lineTo(g.hx + ux * 0.3, g.hy + uy * 0.3); c.stroke();
+  c.strokeStyle = "#d9a93a"; c.lineWidth = 0.16; c.beginPath(); c.moveTo(g.hx + ux * 0.3 - uy * 0.36, g.hy + uy * 0.3 + ux * 0.36); c.lineTo(g.hx + ux * 0.3 + uy * 0.36, g.hy + uy * 0.3 - ux * 0.36); c.stroke();
+  c.fillStyle = "#d9a93a"; c.beginPath(); c.arc(g.hx - ux * 0.5, g.hy - uy * 0.5, 0.13, 0, 7); c.fill();
+  c.restore();
+}
 function drawCourtFigure(c: C, q: CourtPose, t: number) {
   const im = huntIm(`courtfig-${q.role}`, COURT_FIG[q.role]); if (!im) return;
   // same human scale as villagers/mayors (5.2); the prince stands a touch taller
@@ -3513,6 +3601,8 @@ function drawCourtFigure(c: C, q: CourtPose, t: number) {
   c.save(); c.translate(px, py); if (q.dx < 0) c.scale(-1, 1);
   c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(cx0, 0.1, w * 0.45, 0.6, 0, 0, 7); c.fill();
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  // the accolade: whoever of the court stands still bows towards the scene (a lean from the feet reads as a bow at this size)
+  if (accNow && accNow.bow > 0 && !q.walking && q.role !== "prince") c.rotate(0.2 * accNow.bow);
   if (!q.walking) {
     const br = Math.sin(t / 2100 + q.x * 5); c.transform(1 - br * 0.004, 0, 0, 1 + br * 0.012, 0, 0);
     drawCourtStand(c, q.role, im, h, g0); c.restore(); return;
@@ -4557,6 +4647,7 @@ export function draw(
   lastPeople.length = 0; lastTraders.length = 0;
   const folkOn = cam.zoom >= 0.9; // villagers are sub-pixel below this; skipping them changes nothing visible
   const steer = steeredMayor();
+  accNow = accoladeFrame();
   const dogMayors = new Map<string, Pose>();
   const riddenOut = new Set<string>();
   let ownPose: Pose | null = null, ownDrawn = false;
@@ -4923,6 +5014,7 @@ export function draw(
   // supporter decorations: one lookup per frame instead of a fresh cache key per empty tile
   const decor = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP) : null, decorNight = worldHour(now) >= 19 || worldHour(now) < 7;
   const fountains = fountainMap(seeds, now, decor);
+  setPaintedSolid(fountains ? fountains.keys() : null); // the Marktbrunnen is painted, not a structure: people walk round it
   type Item = Body & { q?: Pose; sh?: { k: number; m: ReturnType<typeof sheepSpots>[number]["m"] } };
   const fineP = perfFine();
   for (let ti = 0; ti < nTiles; ti++) {
@@ -4969,7 +5061,7 @@ export function draw(
         if (it.sh) { const m = it.sh.m; drawSheep(c, it.x, it.y, m.flip, t + it.sh.k * 1700, m.walking, m.graze, m.sleeping); return; }
         const q = it.q!, px = it.x, py = it.y;
         // golden glow under the player's own strolling mayor so he is easy to spot anywhere
-        if (steer && q.p.role === "mayor" && q.act === "stroll" && q.p.seed.id === steer.sid) {
+        if (steer && !accNow && q.p.role === "mayor" && q.act === "stroll" && q.p.seed.id === steer.sid) { // not during the accolade: the glow would lie over the prince
           const pu = 1 + Math.sin(t / 420) * 0.1;
           c.save();
           const g = c.createRadialGradient(px, py, 0.5, px, py, 9 * pu);
@@ -4985,7 +5077,7 @@ export function draw(
           c.fillStyle = `rgba(255,214,140,${sel ? 0.35 : pulse * 0.4})`; c.beginPath(); c.ellipse(px, py, 4, 2, 0, 0, 7); c.fill();
           c.strokeStyle = sel ? "rgba(255,226,160,0.95)" : "rgba(255,236,190,0.7)"; c.lineWidth = sel ? 0.8 : 0.6; c.stroke();
         }
-        const fig = (context: C) => q.mounted ? drawRider(context, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(context, px, py, q, t, simpleFolk);
+        const fig = (context: C) => q === ownPose && accNow ? drawAccoladeMayor(context, px, py, q, t, accNow) : q.mounted ? drawRider(context, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(context, px, py, q, t, simpleFolk);
         // rescued sheep trots alongside, on the side away from the viewer
         if (q.lead) { const sx = px - q.dir[0] * 2.2 + 2.4, sy = py - q.dir[1] * 1.1 - 0.6; drawSheep(c, sx, sy, q.dir[0] < 0, t + q.p.id * 997, q.walking, false, false); }
         // wading: feet vanish below the water line, a ripple ring rings the shins
@@ -5049,10 +5141,13 @@ export function draw(
       if (focused) L.push({ x: cx + 5, y: cy + 1, r: 6 });
     }
     if (!st) { const cp = courtPieces().get(y * MAP + x); if (cp) drawCourtPiece(c, cp, cx, cy, L, t); for (const q of courtFigures(t).get(y * MAP + x) ?? []) drawCourtFigure(c, q, t); }
-    if (!st) { const wk = wonderMap().get(y * MAP + x); if (wk) drawWonder(c, wk, cx, cy, t, !wonderFound.has(`${wk}:${x}:${y}`), L); }
+    // a wonder under a village: on open ground it still shows, under a house or way only its glimmer does (wonder-look.ts wonderLook)
+    const wk = wonderMap().get(y * MAP + x), wp = wk ? wonderPaint(wonderLook(st), wonderReady && !wonderFound.has(`${wk}:${x}:${y}`)) : null;
+    if (wk && wp!.sprite) drawWonder(c, wk, cx, cy, L);
     if (decor && (!st || (DECOR_GROUND.has(st.kind) && st.build === undefined))) { const dk = decor.get(y * MAP + x); if (dk) drawSupport(c, dk, cx, cy, L, decorNight); }
     if ((!st || st.kind === "square") && fountains) { const fk = fountains.get(y * MAP + x); if (fk) drawMarketFountain(c, fk, cx, cy, L, decorNight, !!st); }
     { const pl = plantings.get(`${x},${y}`); if (pl && (pl.kind === "cherry" || pl.kind === "quince") && !st && !pondsNow.has(y * MAP + x)) drawRareTree(c, cx, cy, pl.kind, (now - Date.parse(pl.created_at)) / 3.6e6, now, t, x * 31 + y); }
+    if (wp?.glimmer) drawWonderGlimmer(c, cx, cy, t);   // last fixed layer of the tile: above structure, decoration, fountain and tree
     if (y * MAP + x === goalK) {
       // golden waymark where the player's mayor is heading
       const pu = 1 + Math.sin(now / 260) * 0.08;
@@ -5078,7 +5173,7 @@ export function draw(
     const [px, py] = iso(ownPose.x, ownPose.y);
     if (px > cs0x - 20 && px < cs1x + 20 && py > cs0y - 20 && py < cs1y + 30) {
       const q = ownPose;
-      q.mounted ? drawRider(c, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(c, px, py, q, t, simpleFolk);
+      accNow ? drawAccoladeMayor(c, px, py, q, t, accNow) : q.mounted ? drawRider(c, px, py, q.dir[0] - q.dir[1], (q.dir[0] + q.dir[1]) / 2, 0, q.walking ? t * 0.8 : 0) : drawPerson(c, px, py, q, t, simpleFolk);
     }
   }
   for (const [bx, by, gull, sd] of birds) drawBird(c, bx, by, gull === 1, sd);
@@ -5183,6 +5278,8 @@ export function draw(
   // own steered mayor: a small golden diamond floats above his actual position (not his goal), constant screen size
   // so it stays findable when zoomed out; drawn above roofs and the night mask. The goal is a ground ellipse — never confused.
   if (steer && ownPose) drawMayorDiamond(c, ownPose, cam, z, w, h, dpr, t);
+  // a wayside encounter waiting by the stroll carries a small speech bubble, so it is noticed and found (wayside.ts)
+  if (lastWayside[0]) drawWayMark(c, lastWayside[0].x, lastWayside[0].y, cam, z, w, h, dpr, t);
 
   c.font = `700 ${Math.round(22 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`; c.textAlign = "center";
   c.lineJoin = "round";

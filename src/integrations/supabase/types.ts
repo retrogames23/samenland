@@ -584,6 +584,22 @@ export type Database = {
           },
         ]
       }
+      economy_sync_state: {
+        Row: {
+          singleton: boolean
+          strict_since: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          singleton?: boolean
+          strict_since?: string | null
+        }
+        Update: {
+          singleton?: boolean
+          strict_since?: string | null
+        }
+        Relationships: []
+      }
       encounters: {
         Row: {
           choice: string
@@ -767,6 +783,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      integrity_events: {
+        Row: {
+          details: NonNullable<Json>
+          fingerprint: string
+          first_seen: string
+          id: number
+          kind: string
+          last_seen: string
+          seed_id: string | null
+          seen: number
+        }
+        ComputedFields: never
+        Insert: {
+          details?: NonNullable<Json>
+          fingerprint: string
+          first_seen?: string
+          id?: never
+          kind: string
+          last_seen?: string
+          seed_id?: string | null
+          seen?: number
+        }
+        Update: {
+          details?: NonNullable<Json>
+          fingerprint?: string
+          first_seen?: string
+          id?: never
+          kind?: string
+          last_seen?: string
+          seed_id?: string | null
+          seen?: number
+        }
+        Relationships: []
       }
       knighthoods: {
         Row: {
@@ -1327,6 +1377,36 @@ export type Database = {
           },
         ]
       }
+      road_archive: {
+        Row: {
+          done_at: string
+          ended_at: string
+          id: number
+          seed_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          done_at: string
+          ended_at: string
+          id?: never
+          seed_id: string
+        }
+        Update: {
+          done_at?: string
+          ended_at?: string
+          id?: never
+          seed_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "road_archive_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: false
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seeds: {
         Row: {
           created_at: string
@@ -1841,6 +1921,91 @@ export type Database = {
           },
         ]
       }
+      village_world_rev: {
+        Row: {
+          changed_at: string
+          rev: number
+          seed_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          rev: number
+          seed_id: string
+        }
+        Update: {
+          changed_at?: string
+          rev?: number
+          seed_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "village_world_rev_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: true
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wedding_audit_retry: {
+        Row: {
+          attempts: number
+          first_failed: string
+          last_failed: string
+          message: string
+          realm: string
+          seed_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          first_failed?: string
+          last_failed?: string
+          message: string
+          realm: string
+          seed_id: string
+        }
+        Update: {
+          attempts?: number
+          first_failed?: string
+          last_failed?: string
+          message?: string
+          realm?: string
+          seed_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wedding_audit_retry_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: true
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wedding_audit_state: {
+        Row: {
+          after_seed: string | null
+          realm: string
+          rounds: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          after_seed?: string | null
+          realm: string
+          rounds?: number
+          updated_at?: string
+        }
+        Update: {
+          after_seed?: string | null
+          realm?: string
+          rounds?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       wedding_quarantine: {
         Row: {
           details: NonNullable<Json>
@@ -2136,6 +2301,28 @@ export type Database = {
       client_gate_lead: { Args: Record<PropertyKey, never>; Returns: string }
       client_gate_open: { Args: { _seed: string }; Returns: boolean }
       client_protocol_min: { Args: Record<PropertyKey, never>; Returns: number }
+      economy_guard_check: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fehler: number
+          pruefung: string
+        }[]
+      }
+      economy_integrity_check: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fehler: number
+          pruefung: string
+        }[]
+      }
+      economy_sync_strict: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      economy_world_check: {
+        Args: { _seed: string; _world_rev: number }
+        Returns: undefined
+      }
       encounter_pack_since: { Args: { _realm: string }; Returns: string }
       encounter_resources: {
         Args: { _ref: string; _seed: string; _stone: number; _wood: number }
@@ -2151,6 +2338,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      integrity_event: {
+        Args: {
+          _details: Json
+          _fingerprint: string
+          _kind: string
+          _seed: string
+        }
+        Returns: number
       }
       monument_base_price: { Args: { _item: string }; Returns: number }
       monument_deposit_price: {
@@ -2250,6 +2446,21 @@ export type Database = {
       }
       resources_since: { Args: { _realm: string }; Returns: string }
       road_done: { Args: { _a: string; _b: string }; Returns: string }
+      road_finish: {
+        Args: {
+          _ax: number
+          _ay: number
+          _bx: number
+          _by: number
+          _ta: string
+          _tb: string
+        }
+        Returns: string
+      }
+      road_hours: {
+        Args: { _ax: number; _ay: number; _bx: number; _by: number }
+        Returns: number
+      }
       send_letter: {
         Args: { _body: string; _from: string; _to: string }
         Returns: string
@@ -2308,6 +2519,10 @@ export type Database = {
         Returns: boolean
       }
       tax_receipt_start: { Args: Record<PropertyKey, never>; Returns: string }
+      tax_receipts_book: {
+        Args: { _rows: Json; _seed: string; _world_rev: number }
+        Returns: Json
+      }
       touch_activity: { Args: { _lang?: string }; Returns: undefined }
       update_mayor: {
         Args: {
@@ -2441,6 +2656,16 @@ export type Database = {
           v2_ohne_anker: number
         }[]
       }
+      wedding_audit_advance: {
+        Args: { _expect: string; _next: string; _realm: string }
+        Returns: boolean
+      }
+      wedding_audit_retry_clear: { Args: { _seed: string }; Returns: boolean }
+      wedding_audit_retry_set: {
+        Args: { _message: string; _realm: string; _seed: string }
+        Returns: number
+      }
+      wedding_audit_touch: { Args: { _realm: string }; Returns: undefined }
       wedding_lock_key: { Args: { _seed: string }; Returns: number }
       wedding_money_check: {
         Args: { _price: number; _seed: string }
@@ -2456,6 +2681,16 @@ export type Database = {
           _indices: number[]
           _reason: string
           _seed: string
+        }
+        Returns: number
+      }
+      wedding_quarantine_set_v2: {
+        Args: {
+          _details: Json
+          _indices: number[]
+          _reason: string
+          _seed: string
+          _world_rev: number
         }
         Returns: number
       }
@@ -2486,8 +2721,21 @@ export type Database = {
         Args: { _rows: Json; _seed: string }
         Returns: Json
       }
+      wedding_receipts_book_v2: {
+        Args: { _rows: Json; _seed: string; _world_rev: number }
+        Returns: Json
+      }
       wedding_settle: {
         Args: { _rows: Json; _seed: string; _through: string }
+        Returns: Json
+      }
+      wedding_settle_v2: {
+        Args: {
+          _rows: Json
+          _seed: string
+          _through: string
+          _world_rev: number
+        }
         Returns: Json
       }
       wedding_settled_at: {

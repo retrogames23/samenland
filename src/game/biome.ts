@@ -43,12 +43,17 @@ const LOOK: Record<Biome, Look | null> = {
 };
 
 let biome: Biome = "heartland";
+/** time.ts installs its check here: every read of the active biome first makes sure the map state is valid
+ *  (realm isolation, time.ts inRealm). Without time.ts loaded there is nothing to check. */
+let guard: (() => void) | null = null;
+export const setBiomeGuard = (f: () => void) => { guard = f; };
 export const setBiome = (r: Realm) => { biome = BIOME_OF[r]; };
-export const biomeKey = () => biome;
-export const biomeLook = () => LOOK[biome];
+export const biomeKey = () => { guard?.(); return biome; };
+export const biomeLook = () => { guard?.(); return LOOK[biome]; };
 
 /** Tree pick: conifer threshold and birch threshold for a tile's random v. */
 export function treeKind(v: number, conifer: number): "fir" | "birch" | "oak" {
+  guard?.();
   const l = LOOK[biome];
   if (!l) return v < conifer ? "fir" : v > 0.82 ? "birch" : "oak";
   const c = l.conifer > 0.5 ? Math.max(conifer, l.conifer) : Math.min(conifer, l.conifer);
