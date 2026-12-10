@@ -215,7 +215,7 @@ describe("useResources: unveränderte Antwort, eine Abfrage zur Zeit", () => {
     const first = result.current.res;
     expect(first).toMatchObject({ active: true, wood: { stock: 60 } });
     await minutes(3);
-    expect(db.count("resource_overview_v2")).toBe(4); // the read itself still happens every minute (M1 is not part of this)
+    expect(db.count("resource_overview_v2")).toBe(4); // the read itself still happens every minute while the tab is visible
     expect(result.current.res).toBe(first);
     const r = resources(); // same content, keys in another order
     db.s.resources = {
@@ -318,13 +318,18 @@ describe("useResources: unveränderte Antwort, eine Abfrage zur Zeit", () => {
     expect(db.heldCount("resource_overview_v2")).toBe(1);
   });
 
-  it("M1 ist nicht umgesetzt: der Minutentakt läuft auch bei verborgenem Tab weiter", async () => {
+  it("M1: im verborgenen Tab ruht der Minutentakt; bei der Rückkehr folgt genau eine Abfrage, danach wieder eine je Minute", async () => {
     db.s.resources = resources();
     renderHook(() => useResources(A, "user-1", []));
     await flush();
+    expect(db.count("resource_overview_v2")).toBe(1);
     await setVisible(false);
     await minutes(5);
-    expect(db.count("resource_overview_v2")).toBe(6);
+    expect(db.count("resource_overview_v2")).toBe(1);
+    await setVisible(true);
+    expect(db.count("resource_overview_v2")).toBe(2);
+    await minutes(3);
+    expect(db.count("resource_overview_v2")).toBe(5);
   });
 
   it("eine Antwort für ein Dorf, das nicht mehr das eigene ist, wird verworfen", async () => {

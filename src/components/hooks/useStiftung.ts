@@ -5,6 +5,7 @@ import { stiftSince, type StiftBau } from "@/game/stiftung";
 import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
 import { refreshGate, type RefreshGate } from "@/lib/refresh-gate";
 import type { Seed } from "@/game/world";
+import { usePageVisible, useVisiblePoll } from "@/components/hooks/useVisiblePoll";
 
 /** One Bau in the overview (DB stift_overview, migration 0165). Times are ISO strings. */
 export type StiftBauView = {
@@ -129,7 +130,6 @@ export function stiftDueAt(o: StiftOverview | null): number | null {
 
 /** A clock that only runs forward (never follows a changed system clock); the fallback is for runtimes without it. */
 const ticks = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
-const tabVisible = (): boolean => typeof document === "undefined" || document.visibilityState === "visible";
 
 /**
  * P4 Stiftungen of the own village as the database reports them (stift_overview: read-only, books nothing) and the
@@ -148,6 +148,10 @@ const tabVisible = (): boolean => typeof document === "undefined" || document.vi
  * All reads go through one gate (refresh-gate.ts): data changes and actions ask `must` (a running read gets exactly
  * one follow-up), the three occasions ask `fresh` (a running read is shared). Two reads never overlap, so an older
  * answer cannot overwrite a newer one; an answer for a village that is no longer the own one is dropped.
+ *
+ * M1 (visible-poll.ts): nothing is read for a hidden tab; a data change that arrives there is read once when the tab
+ * is visible again. The tab's visibility comes from the one shared store (page-visibility.ts). `refreshStiftung`
+ * called by a player's action reads at once, whatever the visibility.
  */
 export function useStiftung(
   my: Seed | undefined,
@@ -219,25 +223,28 @@ export function useStiftung(
       _max: max,
       _client: CLIENT_PROTOCOL,
     }) as Res<StiftCloseResult>;
+  const live = !!my && !!userId && my.user_id === userId && clock() >= stiftSince(my.realm ?? "");
+  // no own village, or before the map's switch: the read only clears (it asks nothing)
   useEffect(() => {
-    void refreshStiftung();
-    // refresh from authoritative rows (purchases, resources), never from pointer or camera changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [my?.id, my?.realm, userId, ...deps]);
-  // the card opens: read (declared after the effect above, so on a first render with an open card both share one read)
+    if (!live) void refreshStiftung();
+  }, [live, my?.id]);
+  // refresh from authoritative rows (purchases, resources), never from pointer or camera changes — and only while the
+  // tab is visible (M1, visible-poll.ts): what changed in a hidden tab is read once when it is visible again
+  useVisiblePoll({
+    enabled: live,
+    key: [my?.id, my?.realm, userId, ...deps],
+    every: null,
+    onDue: () => void refreshStiftung(),
+  });
+  const visible = usePageVisible();
+  // the card opens: read (declared after the read above, so on a first render with an open card both share one read)
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (cardOpen && !wasOpen.current) void freshen();
+    if (cardOpen && !wasOpen.current && visible) void freshen();
     wasOpen.current = cardOpen;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardOpen]);
   // the tab is visible again with the card open and an answer older than STIFT_STALE_MS: read
-  const [visible, setVisible] = useState(tabVisible);
-  useEffect(() => {
-    const on = () => setVisible(tabVisible());
-    on();
-    document.addEventListener("visibilitychange", on);
-    return () => document.removeEventListener("visibilitychange", on);
-  }, []);
   const wasVisible = useRef(visible);
   useEffect(() => {
     const back = visible && !wasVisible.current;
