@@ -2,6 +2,7 @@ import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { loadWithRetry } from "@/lib/retry-load";
+import { treasurySignature } from "@/lib/treasury-signature";
 import { tradeShown } from "@/game/trade-shown";
 import { KNIGHT_HOURS_TEXT } from "@/game/lang/knight-hours";
 import { KNIGHT_FEST } from "@/game/lang/knight-fest";
@@ -1873,7 +1874,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const marketFn = useServerFn(holdMarketSale);
   const nothilfeFn = fresh(useServerFn(callNothilfe));
   const decideFn = fresh(useServerFn(decideEncounter));
-  const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [purchases, gifts, claims, encounters, works, moves]);
+  // M2: the sync follows the village's OWN money rows (count and sum per source), not the map-wide lists — another
+  // village's purchase, gift or answer and a reload with the same rows leave the signature as it is
+  const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);
+  const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [treasurySig]);
   useEffect(() => {
     // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
     if (!accounting || !my || accounting.seed !== my.id) return;
