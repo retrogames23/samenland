@@ -41,6 +41,8 @@ import { draw, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, last
 const STROLL_KEY = "samenland-stroll", STROLL_TTL = 30 * 60e3, VIEW_KEY = "samenland-view";
 /** Tiles within which strangers in a foreign village speak to the strolling mayor. */
 const MEET_TILES = 4;
+/** How often the notice and feast receipts are asked for while the tab is visible (M1: never in a hidden tab). */
+const NOTICE_EVERY_MS = 60_000;
 const pkey = (p: { id: number; seed: { id: string } }) => `${p.seed.id}:${p.id}`;
 import { townRank, rankInput, nextRankNeed, roadsFor } from "@/game/rank";
 import { townOf, poseOf, jobKey, weddingFocus, kinOf, FETE_SECS, commandMayor, driveMayor, placeMayor, holdMayor, restoreDrive, clearMayorOrder, parkMayor, mayorAway, setMounted, setStrollHold, setOwnMayor, citizensOf, isHomeKind, type Person } from "@/game/people";
@@ -94,6 +96,7 @@ import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
 import { fresh } from "@/lib/fresh-auth";
 import { callFault, type CallFault } from "@/lib/server-call";
 import { useTreasurySync } from "@/components/hooks/useTreasurySync";
+import { useVisiblePoll } from "@/components/hooks/useVisiblePoll";
 import { confirmedBalance, paysFromChest } from "@/lib/treasury-confirmed";
 import { useResources } from "@/components/hooks/useResources";
 import { ResourceBar, MaterialLine } from "@/components/hud/ResourceBar";
@@ -317,13 +320,10 @@ function drawBubble(ctx: CanvasRenderingContext2D, cv: HTMLCanvasElement, cam: C
 
 export function Game({ serverTime }: { serverTime?: number } = {}) {
   // shared realm clock: anchor on the server time from the page load, then NTP-lite re-syncs
-  useEffect(() => {
-    if (serverTime) initTimeSync(serverTime);
-    const sync = () => { void syncServerTime(() => getServerTime()); };
-    sync();
-    const iv = setInterval(sync, SYNC_EVERY);
-    return () => clearInterval(iv);
-  }, []);
+  useEffect(() => { if (serverTime) initTimeSync(serverTime); }, []);
+  // M1: the re-sync runs only while the tab is visible (first when it is first seen, then every SYNC_EVERY); a wake-up
+  // has its own sync in wireWake, and syncServerTime drops a call while one is in flight
+  useVisiblePoll({ enabled: true, key: [], every: SYNC_EVERY, onDue: () => { void syncServerTime(() => getServerTime()); } });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // dev diagnostics HUD: written straight to the DOM, never through React state
   const perfRef = useRef<HTMLDivElement>(null);
@@ -555,25 +555,27 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [econNotice, setEconNotice] = useState<"auto" | "again" | null>(null);
   // which notice is shown: the Dec-1 prices ("d15") or the public start of the new economy ("p6")
   const [econKind, setEconKind] = useState<"d15" | "p6">("d15");
-  useEffect(() => {
+  // M1: both receipt checks (this notice and the feast parchment below) ask only while the tab is visible — at once
+  // for a new village or account, then every NOTICE_EVERY_MS. An answer for another village or account is dropped.
+  const noticeFor = useRef({ mine, userId });
+  noticeFor.current = { mine, userId };
+  const checkEconNotice = async () => {
+    const { mine, userId } = noticeFor.current;
     if (!mine || !userId) return;
-    let alive = true;
-    const check = async () => {
-      if (!ECONOMY_NOTICE_ENABLED) return;   // held back until released (economy-notice.ts)
-      const my = seeds.find((x) => x.id === mine); if (!my) return;
-      const kind = economyNoticeKind(my.realm, my.created_at, clock()); if (!kind) return;
-      const key = kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY;
-      const k = `samenland:notice:${userId}:${key}`;
-      try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
-      const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", key).maybeSingle();
-      if (!alive || error) return;   // unknown receipt state: rather ask again later than show twice
-      if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
-      setEconKind(kind);
-      setEconNotice((v) => v ?? "auto");
-    };
-    void check(); const id = setInterval(() => void check(), 60000); return () => { alive = false; clearInterval(id); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mine, userId]);
+    const still = () => noticeFor.current.mine === mine && noticeFor.current.userId === userId;
+    if (!ECONOMY_NOTICE_ENABLED) return;   // held back until released (economy-notice.ts)
+    const my = seeds.find((x) => x.id === mine); if (!my) return;
+    const kind = economyNoticeKind(my.realm, my.created_at, clock()); if (!kind) return;
+    const key = kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY;
+    const k = `samenland:notice:${userId}:${key}`;
+    try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
+    const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", key).maybeSingle();
+    if (!still() || error) return;   // unknown receipt state: rather ask again later than show twice
+    if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
+    setEconKind(kind);
+    setEconNotice((v) => v ?? "auto");
+  };
+  useVisiblePoll({ enabled: !!mine && !!userId, key: [mine, userId], every: NOTICE_EVERY_MS, onDue: () => { void checkEconNotice(); } });
   const closeEconNotice = () => {
     if (econNotice === "auto" && userId) {
       // the newer notice names the older rules too (they stand in the guide): closing it settles both receipts
@@ -585,21 +587,19 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setEconNotice(null);
   };
   const [feast, setFeast] = useState<FeastCode | null>(null);
-  useEffect(() => {
+  // receipt per account (feast_reads) merged with this browser's key, so other devices don't replay the parchment
+  const checkFeast = async () => {
+    const { mine, userId } = noticeFor.current;
     if (!mine || !userId) return;
-    let alive = true;
-    // receipt per account (feast_reads) merged with this browser's key, so other devices don't replay the parchment
-    const check = async () => {
-      const f = feastOn(clock()); if (!f) return;
-      const fk = feastKey(f, clock()), k = `samenland:feast:${userId}:${fk}`;
-      try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
-      const { data } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", fk).maybeSingle();
-      if (!alive) return;
-      if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
-      setFeast(f);
-    };
-    void check(); const id = setInterval(() => void check(), 60000); return () => { alive = false; clearInterval(id); };
-  }, [mine, userId]);
+    const f = feastOn(clock()); if (!f) return;
+    const fk = feastKey(f, clock()), k = `samenland:feast:${userId}:${fk}`;
+    try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
+    const { data } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", fk).maybeSingle();
+    if (noticeFor.current.mine !== mine || noticeFor.current.userId !== userId) return;
+    if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
+    setFeast(f);
+  };
+  useVisiblePoll({ enabled: !!mine && !!userId, key: [mine, userId], every: NOTICE_EVERY_MS, onDue: () => { void checkFeast(); } });
   const closeFeast = () => {
     if (feast && userId) {
       const fk = feastKey(feast, clock());

@@ -5,6 +5,7 @@ import { clock } from "@/game/time";
 import type { CivicRow } from "@/game/civic";
 import { sameContent } from "@/lib/same-content";
 import type { Seed } from "@/game/world";
+import { useVisiblePoll } from "@/components/hooks/useVisiblePoll";
 
 // civic_stages / civic_quota (migration 0147) are not in the generated types yet: one narrow untyped door
 type Q = { eq: (c: string, v: string) => Promise<{ data: unknown; error: unknown }> };
@@ -37,6 +38,9 @@ export const keepCivicRows = (prev: CivicRow[], next: CivicRow[]): CivicRow[] =>
  * depends on both) does not ask again. The rows are compared in a fixed order (civicOrder) — the read has no ORDER BY,
  * so the database may return the same rows in another order. Only the answer of the request started last is taken:
  * an older, slower one never overwrites a newer state.
+ *
+ * M1 (visible-poll.ts): nothing is read for a hidden tab; when it is visible again one read follows if a dependency
+ * changed meanwhile. `refreshCivic` called by a player's action reads at once, whatever the visibility.
  */
 export function useCivic(my: Seed | undefined, userId: string | null | undefined, deps: unknown[]) {
   const [rows, setRows] = useState<CivicRow[]>([]);
@@ -69,10 +73,19 @@ export function useCivic(my: Seed | undefined, userId: string | null | undefined
       prev && qa && prev.wood === qa.wood && prev.stone === qa.stone ? prev : qa,
     );
   };
+  const live =
+    !!my && !!userId && my.user_id === userId && clock() >= resourcesSince(my.realm ?? "");
+  // no own village, or before the map's cut-over: refreshCivic only clears (and drops an answer still on its way)
   useEffect(() => {
-    void refreshCivic();
-    // refresh from authoritative rows (purchases, resources), never from pointer or camera changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [my?.id, my?.realm, userId, ...deps]);
+    if (!live) void refreshCivic();
+  }, [live, my?.id]);
+  // refresh from authoritative rows (purchases, resources), never from pointer or camera changes — and only while the
+  // tab is visible; no time tick
+  useVisiblePoll({
+    enabled: live,
+    key: [my?.id, my?.realm, userId, ...deps],
+    every: null,
+    onDue: () => void refreshCivic(),
+  });
   return { civic: rows, quota, refreshCivic };
 }

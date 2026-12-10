@@ -8,6 +8,7 @@ import { fresh } from "@/lib/fresh-auth";
 import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
 import { refreshGate, type RefreshGate } from "@/lib/refresh-gate";
 import { keepSame } from "@/lib/same-content";
+import { useVisiblePoll } from "@/components/hooks/useVisiblePoll";
 import type { Seed } from "@/game/world";
 
 /**
@@ -22,7 +23,14 @@ import type { Seed } from "@/game/world";
  *    per UTC day and its stocks with every booking;
  *  - one request at a time (refresh-gate.ts): a call during a running request gets exactly one follow-up, the minute
  *    tick shares a running one. An answer for a village that is no longer the own one is dropped.
+ *
+ * M1 (visible-poll.ts, docs/hintergrund-polling-m1.md): nothing is read for a hidden tab — neither the minute tick nor
+ * the read after a changed dependency. When the tab is visible again one read follows if a dependency changed
+ * meanwhile (`must`) or the last read is a minute old (`fresh`). `refreshResources` called by a player's action reads
+ * at once, whatever the visibility.
  */
+/** The minute tick of the resource overview (visible tabs only). */
+export const RESOURCES_EVERY_MS = 60_000;
 export function useResources(
   my: Seed | undefined,
   userId: string | null | undefined,
@@ -66,14 +74,19 @@ export function useResources(
   gate.current ??= refreshGate(() => readRef.current());
   /** The data may have changed (purchase, booking, action): read again, after a running read if there is one. */
   const refreshResources = (): Promise<ResourceOverview | null> => gate.current!.must();
+  const live =
+    !!my && !!userId && my.user_id === userId && clock() >= resourcesSince(my.realm ?? "");
+  // no own village, or before the map's cut-over: nothing is shown and nothing is asked
   useEffect(() => {
-    void refreshResources();
-    if (!my || !userId || my.user_id !== userId || clock() < resourcesSince(my.realm ?? "")) return;
-    // the minute tick only asks whether a day has been booked meanwhile: it shares a read that is already running
-    const timer = setInterval(() => void gate.current!.fresh(), 60000);
-    return () => clearInterval(timer);
-    // refresh from authoritative rows (purchases), never from pointer or camera changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [my?.id, my?.realm, userId, ...deps]);
+    if (!live) setRes(null);
+  }, [live, my?.id]);
+  // refresh from authoritative rows (purchases), never from pointer or camera changes — and only while the tab is
+  // visible. The minute tick only asks whether a day has been booked meanwhile: it shares a read that is running.
+  useVisiblePoll({
+    enabled: live,
+    key: [my?.id, my?.realm, userId, ...deps],
+    every: RESOURCES_EVERY_MS,
+    onDue: (reason) => void (reason === "change" ? gate.current!.must() : gate.current!.fresh()),
+  });
   return { res, refreshResources };
 }

@@ -5,7 +5,8 @@
 // Geprüft wird, was beim Server ankommt:
 //   M3  wann die Karte neu gelesen wird (Hintergrund, Fokus, pageshow, Rechner-Schlaf, Realtime), wie der Kanal lebt;
 //   M2  ob ein Kassenabgleich läuft – bei fremden und eigenen Realtime-Zeilen und bei einer Neuladung;
-//   M4  welche Folgeabfragen die Rohstoffübersicht noch auslöst.
+//   M4  welche Folgeabfragen die Rohstoffübersicht noch auslöst;
+//   M1  dass im verborgenen Tab nichts Automatisches mehr fragt und die Rückkehr kontrolliert nachholt.
 // Die Regeln selbst sind in den Modultests geprüft (lib/map-refresh, lib/realtime-supervisor, lib/realtime-2118,
 // lib/treasury-signature, hooks/m4-refresh, hooks/m2-treasury-trigger); hier geht es um das Zusammenspiel.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,7 +77,10 @@ const be = vi.hoisted(() => {
         st.log.push("auth:stopAutoRefresh");
       },
     },
-    from: (t: string) => builder(t),
+    from: (t: string) => {
+      st.log.push(`from:${t}`);
+      return builder(t);
+    },
     rpc: (fn: string) => {
       st.log.push(`rpc:${fn}`);
       const v = st.rpc[fn];
@@ -591,10 +595,9 @@ describe("M2 in der echten Komponente: was einen Kassenabgleich auslöst", () =>
     expect(settle.mock.calls.length).toBe(syncs);
   });
 
-  it("der Minutentakt des Kassenabgleichs läuft unverändert weiter – auch im verborgenen Tab (M1 ist nicht umgesetzt)", async () => {
+  it("der Minutentakt des Kassenabgleichs läuft im sichtbaren Tab unverändert weiter", async () => {
     await start();
     const syncs = settle.mock.calls.length;
-    await hide();
     for (let i = 0; i < 5; i++) await pass(MIN);
     expect(settle.mock.calls.length).toBe(syncs + 5);
   });
@@ -673,5 +676,195 @@ describe("M4 in der echten Komponente: Folgeabfragen der Rohstoffübersicht", ()
       stift: calls("rpc:stift_overview") - stift,
     }).toEqual({ res: 1, stages: 1, quota: 1, stift: 1 });
     expect(settle.mock.calls.length).toBe(syncs); // M2 holds: no treasury sync, no read of the whole map on the server
+  });
+});
+
+describe("M1 in der echten Komponente: im verborgenen Tab fragt nichts Automatisches", () => {
+  /** Everything a tab asks by itself: treasury sync, display reads, time sync, receipt checks, the map. */
+  const asked = () => ({
+    syncs: settle.mock.calls.length,
+    res: calls("rpc:resource_overview_v2"),
+    stages: reads("civic_stages"),
+    quota: reads("civic_quota"),
+    stift: calls("rpc:stift_overview"),
+    time: timeSync.mock.calls.length,
+    receipts: calls("from:feast_reads"),
+    map: popReads().seeds,
+  });
+  type Asked = ReturnType<typeof asked>;
+  const since = (a: Asked): Asked => {
+    const b = asked();
+    return Object.fromEntries(
+      (Object.keys(b) as (keyof Asked)[]).map((k) => [k, b[k] - a[k]]),
+    ) as Asked;
+  };
+  /** A time answer that takes 100 ms, as over a real connection (the wake-up sync is then still in flight). */
+  const slowTime = () =>
+    timeSync.mockImplementation(
+      () =>
+        new Promise<{ serverTime: number }>((res) =>
+          setTimeout(() => res({ serverTime: Date.now() }), 100),
+        ),
+    );
+
+  it("Gegenprobe sichtbar: in zehn Minuten zehn Kassenabgleiche, zehn Rohstoffabfragen, zehn Belegprüfungen und ein Zeitabgleich", async () => {
+    await start();
+    await pass(5000);
+    const a = asked();
+    for (let i = 0; i < 10; i++) await pass(MIN);
+    const d = since(a);
+    expect(d.syncs).toBe(10);
+    expect(d.res).toBe(10);
+    expect(d.time).toBe(1);
+    // the economy notice is due for this village and stays open: its receipt is asked for every minute
+    expect(d.receipts).toBeGreaterThanOrEqual(10);
+    expect({ stages: d.stages, quota: d.quota, stift: d.stift, map: d.map }).toEqual({
+      stages: 0,
+      quota: 0,
+      stift: 0,
+      map: 0,
+    });
+  });
+
+  it("T3 dreißig Minuten verborgen, jede Minute kauft ein Nachbar und zweimal trifft eine eigene Zeile ein: keine einzige Abfrage", async () => {
+    await start();
+    await pass(5000);
+    await hide();
+    const a = asked();
+    for (let i = 0; i < 30; i++) {
+      await insert("purchases", purchase(`p-foreign-${i}`, NB, 100));
+      if (i === 7 || i === 19) await insert("purchases", purchase(`p-own-${i}`, ME, 40));
+      await pass(MIN);
+    }
+    expect(since(a)).toEqual({
+      syncs: 0,
+      res: 0,
+      stages: 0,
+      quota: 0,
+      stift: 0,
+      time: 0,
+      receipts: 0,
+      map: 0,
+    });
+  });
+
+  it("T5/T10 Rückkehr nach 30 Minuten mit fremden und eigenen Käufen: ein Kassenabgleich, eine Kartenneuladung, kein zweiter Zeitabgleich neben dem des Aufwachens", async () => {
+    await start();
+    await pass(5000);
+    await hide();
+    for (let i = 0; i < 5; i++) {
+      await insert("purchases", purchase(`p-foreign-${i}`, NB, 100));
+      await insert("purchases", purchase(`p-own-${i}`, ME, 40));
+      await pass(6 * MIN);
+    }
+    // the map on the server holds the same rows as realtime delivered
+    be.st.tables["purchases"] = [
+      ...be.st.tables["purchases"]!,
+      ...Array.from({ length: 5 }, (_, i) => purchase(`p-foreign-${i}`, NB, 100)),
+      ...Array.from({ length: 5 }, (_, i) => purchase(`p-own-${i}`, ME, 40)),
+    ];
+    slowTime();
+    const a = asked();
+    await show();
+    await pass(5000);
+    const d = since(a);
+    // ONE sync: the five own rows of the absence and the minute that passed make one run, and the reload that follows
+    // shows the same own rows (M2)
+    expect(d.syncs).toBe(1);
+    expect(d.map).toBe(1);
+    // the wake-up's own time sync and its refinement 2.5 s later (wireWake, as before); the poll's call found the
+    // wake-up sync in flight and was dropped
+    expect(d.time).toBe(2);
+    expect(d.receipts).toBeGreaterThanOrEqual(1);
+    // Known and unchanged (separate follow-up, see "BEKANNT" above): the three display hooks depend on the map-wide
+    // purchase list, so they read once for what changed while hidden and once more after the reload replaced the list
+    expect(d.res).toBeLessThanOrEqual(2);
+    expect(d.res).toBeGreaterThanOrEqual(1);
+    expect(d.stages).toBeLessThanOrEqual(2);
+    expect(d.quota).toBeLessThanOrEqual(2);
+    expect(d.stift).toBeLessThanOrEqual(2);
+    // and then the minute tick again
+    const b = asked();
+    for (let i = 0; i < 3; i++) await pass(MIN);
+    expect(since(b).syncs).toBe(3);
+    expect(since(b).res).toBe(3);
+  });
+
+  it("T7 visibilitychange, pageshow aus dem bfcache, focus und Realtime-Wiederbeitritt im selben Augenblick – in jeder Reihenfolge ein Kassenabgleich und eine Kartenneuladung", async () => {
+    await start();
+    await pass(5000);
+    type Step = () => void;
+    const vis: Step = () => document.dispatchEvent(new Event("visibilitychange")),
+      bf: Step = () =>
+        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })),
+      focus: Step = () => window.dispatchEvent(new Event("focus")),
+      rejoin: Step = () => world().onStatus?.("SUBSCRIBED");
+    const orders: Step[][] = [
+      [vis, bf, focus, rejoin],
+      [rejoin, focus, bf, vis],
+      [focus, vis, rejoin, bf],
+      [bf, rejoin, vis, focus],
+    ];
+    for (const order of orders) {
+      await hide();
+      await pass(5 * MIN);
+      slowTime();
+      const a = asked();
+      visibility = "visible";
+      await act(async () => {
+        for (const step of order) step();
+        await vi.advanceTimersByTimeAsync(50);
+      });
+      await pass(5000);
+      const d = since(a);
+      expect(d.syncs).toBe(1);
+      expect(d.map).toBe(1);
+      expect(d.res).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("T6 Rechner-Schlaf bei sichtbarem Tab (die Uhr springt acht Stunden): ein Kassenabgleich und eine Kartenneuladung – nicht 480", async () => {
+    await start();
+    await pass(5000);
+    const a = asked();
+    vi.setSystemTime(Date.now() + 8 * 60 * MIN);
+    await pass(MIN);
+    const d = since(a);
+    expect(d.syncs).toBe(1);
+    expect(d.map).toBe(1);
+    expect(d.res).toBeLessThanOrEqual(2);
+  });
+
+  it("Entscheidung 4: im Hintergrund geöffnet – die Karte lädt, aber Kasse, Rohstoffe, Zeit und Belege fragen erst beim ersten Sichtbarwerden", async () => {
+    visibility = "hidden";
+    render(<Game serverTime={NOW} />);
+    await pass(4000);
+    await say("SUBSCRIBED");
+    for (let i = 0; i < 10; i++) await pass(MIN);
+    const a = asked();
+    expect({
+      syncs: a.syncs,
+      res: a.res,
+      stages: a.stages,
+      quota: a.quota,
+      stift: a.stift,
+      time: a.time,
+      receipts: a.receipts,
+    }).toEqual({
+      syncs: 0,
+      res: 0,
+      stages: 0,
+      quota: 0,
+      stift: 0,
+      time: 0,
+      receipts: 0,
+    });
+    expect(a.map).toBeGreaterThanOrEqual(1); // the page view's own map load is not a poll
+    await show();
+    await pass(5000);
+    const d = since(a);
+    expect(d.syncs).toBe(1);
+    expect(d.res).toBeGreaterThanOrEqual(1);
+    expect(d.time).toBeGreaterThanOrEqual(1);
   });
 });
