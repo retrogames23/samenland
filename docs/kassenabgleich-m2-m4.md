@@ -7,8 +7,9 @@ Anlass: Die Auswertung von `pg_stat_statements` (15.11.–10.12.2026) zeigte run
 Kassenabgleichs und rund 204.000 Aufrufe von `stift_overview` in gut sechs Tagen. Ursache sind nicht Spieleraktionen,
 sondern Abfragen, die ohne fachlichen Anlass wiederholt werden.
 
-**Nicht Teil des Pakets (M1, zurückgestellt):** Die beiden Minutentakte (`useTreasurySync`, `useResources`) laufen
-weiter auch im verborgenen Tab. Das ist der größte verbleibende Einzelposten und Stephans gesonderte Entscheidung.
+**M1 (später, eigenes Paket):** Beim Stand dieses Dokuments liefen die beiden Minutentakte (`useTreasurySync`,
+`useResources`) auch im verborgenen Tab weiter. Das ist seit M1 nicht mehr so: `docs/hintergrund-polling-m1.md`. Wo
+unten „auch im verborgenen Tab“ steht, beschreibt das den Stand von M2–M4.
 
 ## M4 – Rohstoffe, Gemeindebau, Stiftung
 
@@ -83,7 +84,7 @@ Das sind genau die Zeilen, die `village_balance_walk` für ein Dorf summiert. Gr
 - **Keine Reihenfolge, keine IDs:** Eine inhaltsgleiche Neuladung und der Austausch eines lokalen Eintrags
   (`local-…`) gegen die gespeicherte Zeile ändern nichts.
 
-Unverändert: der Minutentakt (auch im verborgenen Tab, M1), `coalescedRefresh` (ein laufender, ein folgender Abgleich),
+Unverändert: der Minutentakt (bei M2–M4 auch im verborgenen Tab; seit M1 nur im sichtbaren), `coalescedRefresh` (ein laufender, ein folgender Abgleich),
 der Abgleich vor jeder Ausgabe (`prepareSpend`). Ein Auslöser, den die Signatur nicht sähe, könnte deshalb nur die
 Anzeige um höchstens einen Takt verzögern, nie eine Buchung.
 
@@ -182,7 +183,8 @@ eine eigene Freigabe.
 | M3 Verdrahtung                 | `src/components/m3-wiring.test.ts`                     |
 | M2–M4 in der echten `<Game>`   | `src/components/game-refresh.test.tsx`                 |
 
-Die M1-Fälle T1–T4 und T33 sind nicht umgesetzt. T24 und T32 betreffen Datenbank und Server und sind von diesem Paket
+Die M1-Fälle T1–T4 und T33 waren mit diesem Paket nicht umgesetzt (M1 hat einen eigenen Testplan:
+`docs/hintergrund-polling-m1.md`). T24 und T32 betreffen Datenbank und Server und sind von diesem Paket
 nicht berührt (T24: `eingangswaechter-0195.pg.test.ts`; T32 gehört zu M1).
 
 ## Erfolgsmessung
@@ -201,5 +203,5 @@ vergleichbar sind.
 | Kartenabfragen unter `authenticated`/`anon` (encounters, purchases, blessings, first_roads, charters, twin_votes, twin_works, seeds)   |              nicht erhoben | M3       |
 
 Erwartung: `stift_overview` und die Gemeindebau-Abfragen fallen am deutlichsten. Die Weltabfragen sinken um den Anteil,
-den fremde Realtime-Zeilen und Neuladungen bisher ausgelöst haben; der Minutentakt bleibt als Sockel, solange M1
-zurückgestellt ist. Die Miete der Datenbankinstanz ändert sich nicht.
+den fremde Realtime-Zeilen und Neuladungen bisher ausgelöst haben; der Minutentakt blieb als Sockel bis M1
+(`docs/hintergrund-polling-m1.md`). Die Miete der Datenbankinstanz ändert sich nicht.
