@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { clock } from "@/game/time";
 import { stiftSince, type StiftBau } from "@/game/stiftung";
 import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
+import { refreshGate, type RefreshGate } from "@/lib/refresh-gate";
 import type { Seed } from "@/game/world";
 
 /** One Bau in the overview (DB stift_overview, migration 0165). Times are ISO strings. */
@@ -98,16 +99,61 @@ const rpc = (fn: string, args: object) =>
   );
 type Res<T> = PromiseLike<StiftResult<T>>;
 
+/** An answer older than this is read again when the tab comes back with the card open. */
+export const STIFT_STALE_MS = 60_000;
+/** Safety margin after a known instant, so the answer read then lies past it on the database clock; also the shortest
+ *  wait of the timer, so a clock that disagrees with the database can never make it spin. */
+export const STIFT_DUE_MARGIN_MS = 1000;
+/** Longest single wait: a Stiftungszeit ends up to 28 days ahead, more than a browser timer can hold (2^31 ms). After
+ *  this wait the overview is simply read again and the timer armed anew. */
+export const STIFT_DUE_MAX_WAIT_MS = 24 * 3600_000;
+
+/**
+ * The earliest FUTURE instant in an overview at which the card changes by time alone — the end of a Stiftungszeit
+ * (`until`) or of a lock (`lock_from`) of either Bau — as milliseconds on the DATABASE clock, or null when there is
+ * none. "Future" is judged against the answer's own `now`, never against the browser clock; an instant already
+ * reached is no longer due, so it is acted on once and not again.
+ */
+export function stiftDueAt(o: StiftOverview | null): number | null {
+  if (!o?.active || !o.now) return null;
+  const now = Date.parse(o.now);
+  if (!Number.isFinite(now)) return null;
+  let best: number | null = null;
+  for (const v of [o.spital, o.waage])
+    for (const t of [v?.until, v?.lock_from]) {
+      const at = t ? Date.parse(t) : NaN;
+      if (Number.isFinite(at) && at > now && (best === null || at < best)) best = at;
+    }
+  return best;
+}
+
+/** A clock that only runs forward (never follows a changed system clock); the fallback is for runtimes without it. */
+const ticks = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const tabVisible = (): boolean => typeof document === "undefined" || document.visibilityState === "visible";
+
 /**
  * P4 Stiftungen of the own village as the database reports them (stift_overview: read-only, books nothing) and the
  * three player actions. Display only — the database checks every action again. Before the map's switch (stiftSince:
  * the lab map since migration 0169, the placeholder 2100 on every other map) nothing is asked at all, so no public map
  * sends an extra call.
+ *
+ * The overview is read by the Stiftung card alone; every rule effect of a Stiftung (Kontor price, sickness) is derived
+ * from the purchase rows. Its locks, its "endowed" flag and the days left come finished from the database and go stale
+ * by time alone, so besides the data changes in `deps` three occasions read it again (M4):
+ *  - the card opens (`cardOpen` turns true);
+ *  - the tab becomes visible again while the card is open and the last good answer is older than STIFT_STALE_MS;
+ *  - the earliest future instant of the answer (stiftDueAt) is reached — ONE timer, only while card and tab are
+ *    visible, measured from the answer's own `now` on a forward-only clock, so a wrong or changed browser clock does
+ *    not move it.
+ * All reads go through one gate (refresh-gate.ts): data changes and actions ask `must` (a running read gets exactly
+ * one follow-up), the three occasions ask `fresh` (a running read is shared). Two reads never overlap, so an older
+ * answer cannot overwrite a newer one; an answer for a village that is no longer the own one is dropped.
  */
 export function useStiftung(
   my: Seed | undefined,
   userId: string | null | undefined,
   deps: unknown[],
+  cardOpen = false,
 ) {
   const [stift, setStift] = useState<StiftOverview | null>(null);
   const argsRef = useRef({ my, userId });
@@ -116,10 +162,16 @@ export function useStiftung(
     const { my, userId } = argsRef.current;
     return !!my && !!userId && my.user_id === userId && clock() >= stiftSince(my.realm ?? "");
   };
-  const refreshStiftung = async (): Promise<StiftOverview | null> => {
+  /** The last good answer: when it arrived (forward-only clock) and what the database clock said then. */
+  const answered = useRef<{ at: number; dbNow: number } | null>(null);
+  /** What the timer waits for: the due instant and the number of the answer it comes from (a new answer re-arms it). */
+  const [due, setDue] = useState<{ at: number; answer: number } | null>(null);
+  const answers = useRef(0);
+  const read = async (): Promise<StiftOverview | null> => {
     const { my } = argsRef.current;
     if (!my || !active()) {
       setStift(null);
+      setDue(null);
       return null;
     }
     const id = my.id;
@@ -130,8 +182,19 @@ export function useStiftung(
     if (argsRef.current.my?.id !== id) return null;
     const next = error || !data ? null : data;
     setStift(next);
+    const at = stiftDueAt(next);
+    if (next) answered.current = { at: ticks(), dbNow: next.now ? Date.parse(next.now) : NaN };
+    setDue(at === null ? null : { at, answer: ++answers.current });
     return next;
   };
+  const readRef = useRef(read);
+  readRef.current = read;
+  const gate = useRef<RefreshGate<StiftOverview | null> | null>(null);
+  gate.current ??= refreshGate(() => readRef.current());
+  /** The village's data may have changed (purchase, resources, Gemeindebau, a Stiftung action): read again. */
+  const refreshStiftung = (): Promise<StiftOverview | null> => gate.current!.must();
+  /** Only time has passed: share a read that is running, otherwise read once. */
+  const freshen = (): Promise<StiftOverview | null> => gate.current!.fresh();
   /** Öffnen: free; the database fixes the price (4 × last booked daily tax). */
   const stiftOpen = (bau: StiftBau) =>
     rpc("stift_open", {
@@ -161,5 +224,37 @@ export function useStiftung(
     // refresh from authoritative rows (purchases, resources), never from pointer or camera changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [my?.id, my?.realm, userId, ...deps]);
+  // the card opens: read (declared after the effect above, so on a first render with an open card both share one read)
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (cardOpen && !wasOpen.current) void freshen();
+    wasOpen.current = cardOpen;
+  }, [cardOpen]);
+  // the tab is visible again with the card open and an answer older than STIFT_STALE_MS: read
+  const [visible, setVisible] = useState(tabVisible);
+  useEffect(() => {
+    const on = () => setVisible(tabVisible());
+    on();
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    const back = visible && !wasVisible.current;
+    wasVisible.current = visible;
+    if (back && cardOpen && (!answered.current || ticks() - answered.current.at > STIFT_STALE_MS)) void freshen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+  // ONE timer for the earliest future instant; it exists only while card and tab are visible and goes with the card,
+  // the tab, the village and the component. A new answer re-arms it; an instant already reached is no longer due.
+  const dueAt = due?.at ?? null,
+    dueAnswer = due?.answer ?? 0;
+  useEffect(() => {
+    const a = answered.current;
+    if (dueAt === null || !cardOpen || !visible || !a || !Number.isFinite(a.dbNow)) return;
+    const wait = dueAt - (a.dbNow + (ticks() - a.at)) + STIFT_DUE_MARGIN_MS;
+    const timer = setTimeout(() => void freshen(), Math.min(STIFT_DUE_MAX_WAIT_MS, Math.max(STIFT_DUE_MARGIN_MS, wait)));
+    return () => clearTimeout(timer);
+  }, [dueAt, dueAnswer, cardOpen, visible, my?.id]);
   return { stift, refreshStiftung, stiftOpen, stiftDeposit, stiftClose };
 }
