@@ -588,8 +588,20 @@ describe("M2: fremde Änderungen lösen keinen Kassenabgleich aus, eigene immer"
   });
 });
 
-describe("M2 ändert die Auslöser, nicht den Takt (M1 ist nicht umgesetzt)", () => {
-  it("der Minutentakt läuft weiter – auch im verborgenen Tab – und holt, was kein Auslöser gemeldet hat", async () => {
+describe("M2 ändert die Auslöser, nicht den Takt (seit M1: der Takt läuft nur im sichtbaren Tab)", () => {
+  it("der Minutentakt läuft im sichtbaren Tab weiter und holt, was kein Auslöser gemeldet hat", async () => {
+    const h = mount();
+    await flush();
+    expect(syncs()).toBe(1);
+    for (let i = 0; i < 5; i++) await pass(MIN);
+    expect(syncs()).toBe(6);
+    // a booking the client has no row for (e.g. a tax day): the next tick shows it
+    server.claims.push(claim(ME, 77));
+    await pass(MIN);
+    expect(shown(h)).toBe(balanceOf(ME));
+  });
+
+  it("M1: im verborgenen Tab ruht der Takt; bei der Rückkehr holt genau ein Abgleich nach, was kein Auslöser gemeldet hat", async () => {
     const h = mount();
     await flush();
     expect(syncs()).toBe(1);
@@ -598,12 +610,19 @@ describe("M2 ändert die Auslöser, nicht den Takt (M1 ist nicht umgesetzt)", ()
       document.dispatchEvent(new Event("visibilitychange"));
       await settleAll();
     });
-    for (let i = 0; i < 5; i++) await pass(MIN);
-    expect(syncs()).toBe(6);
-    // a booking the client has no row for (e.g. a tax day): the next tick shows it
+    // a booking the client has no row for arrives while nobody looks
     server.claims.push(claim(ME, 77));
-    await pass(MIN);
+    for (let i = 0; i < 5; i++) await pass(MIN);
+    expect(syncs()).toBe(1);
+    visibility = "visible";
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await settleAll();
+    });
+    expect(syncs()).toBe(2);
     expect(shown(h)).toBe(balanceOf(ME));
+    await pass(MIN);
+    expect(syncs()).toBe(3);
   });
 
   it("eine fremde Zeile und eine Neuladung verschieben den Takt nicht: der nächste Abgleich kommt 60 s nach dem letzten Anlass, nicht später", async () => {
@@ -737,11 +756,14 @@ describe("Verdrahtung in Game.tsx und useTreasurySync", () => {
     expect(game).toContain("useTreasurySync(my, userId, [treasurySig])");
     expect(game).not.toMatch(/useTreasurySync\(my, userId, \[purchases/);
   });
-  it("der Effekt hängt an der Dorf-ID statt am Dorf-Objekt; der Takt ist unverändert 60 s ohne Sichtbarkeitsprüfung", () => {
-    expect(hook).toContain("}, [my?.id, my?.user_id, userId, ...deps]);");
-    expect(hook).not.toContain("}, [my, userId, ...deps]);");
-    expect(hook).toContain("const timer = setInterval(() => { void refreshTreasury(); }, 60000);");
-    expect(hook).not.toMatch(/visibilityState|document\.hidden/); // M1 is not part of this package
+  it("der Abgleich hängt an der Dorf-ID statt am Dorf-Objekt; der Takt ist 60 s und läuft seit M1 über useVisiblePoll", () => {
+    expect(hook).toContain("key: [my?.id, my?.user_id, userId, ...deps],");
+    expect(hook).not.toMatch(/\[my, userId, \.\.\.deps\]/);
+    expect(hook).toContain("export const TREASURY_EVERY_MS = 60_000;");
+    expect(hook).toContain("every: TREASURY_EVERY_MS,");
+    expect(hook).toContain("useVisiblePoll({");
+    // one place decides about timers and visibility (visible-poll.ts): the hook has neither of its own
+    expect(hook).not.toMatch(/setInterval|setTimeout|visibilityState|document\.hidden/);
     expect(hook).toContain("coalescedRefresh(");
   });
 });

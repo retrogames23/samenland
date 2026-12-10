@@ -5,7 +5,8 @@
 // Geprüft wird, was beim Server ankommt:
 //   M3  wann die Karte neu gelesen wird (Hintergrund, Fokus, pageshow, Rechner-Schlaf, Realtime), wie der Kanal lebt;
 //   M2  ob ein Kassenabgleich läuft – bei fremden und eigenen Realtime-Zeilen und bei einer Neuladung;
-//   M4  welche Folgeabfragen die Rohstoffübersicht noch auslöst.
+//   M4  welche Folgeabfragen die Rohstoffübersicht noch auslöst;
+//   M1  dass im verborgenen Tab nichts Automatisches mehr fragt und die Rückkehr kontrolliert nachholt.
 // Die Regeln selbst sind in den Modultests geprüft (lib/map-refresh, lib/realtime-supervisor, lib/realtime-2118,
 // lib/treasury-signature, hooks/m4-refresh, hooks/m2-treasury-trigger); hier geht es um das Zusammenspiel.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,7 +77,10 @@ const be = vi.hoisted(() => {
         st.log.push("auth:stopAutoRefresh");
       },
     },
-    from: (t: string) => builder(t),
+    from: (t: string) => {
+      st.log.push(`from:${t}`);
+      return builder(t);
+    },
     rpc: (fn: string) => {
       st.log.push(`rpc:${fn}`);
       const v = st.rpc[fn];
@@ -591,10 +595,9 @@ describe("M2 in der echten Komponente: was einen Kassenabgleich auslöst", () =>
     expect(settle.mock.calls.length).toBe(syncs);
   });
 
-  it("der Minutentakt des Kassenabgleichs läuft unverändert weiter – auch im verborgenen Tab (M1 ist nicht umgesetzt)", async () => {
+  it("der Minutentakt des Kassenabgleichs läuft im sichtbaren Tab unverändert weiter", async () => {
     await start();
     const syncs = settle.mock.calls.length;
-    await hide();
     for (let i = 0; i < 5; i++) await pass(MIN);
     expect(settle.mock.calls.length).toBe(syncs + 5);
   });
