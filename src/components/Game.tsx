@@ -4372,16 +4372,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <Button size="sm" variant="secondary" className="hit h-9 w-9 rounded-full p-0 opacity-85 shadow" aria-label={t.hud.zoomOut} onClick={() => zoomBy(1 / 1.6)}><Minus className="h-4 w-4" /></Button>
         </div>
       )}
-      {/* minimap + zoom */}
-      <div className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block${ui2 ? ` ui2-lift${tab || area ? " ui2-sheet" : ""}` : ""}`}>
+      {/* minimap + zoom. Stays during the mayor's stroll (data-walk) as a map of the neighbourhood; a click does not jump then */}
+      <div data-walk className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] z-20 hidden md:block${ui2 ? ` ui2-lift${tab || area ? " ui2-sheet" : ""}` : ""}`}>
         <Panel inner="p-1.5">
-          <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} onJump={(x, y) => focus(x, y)} marks={my && visitDecree(my.id) ? new Set(seeds.filter((o) => visitCounts(my, o)).map((o) => o.id)) : undefined} /></div>
+          <div dir="ltr"><Minimap key={realm} realm={realm} seeds={seeds} mine={mine} view={view} near={walk} onJump={walk ? undefined : (x, y) => focus(x, y)} marks={my && visitDecree(my.id) ? new Set(seeds.filter((o) => visitCounts(my, o)).map((o) => o.id)) : undefined} /></div>
           <div className="mt-1.5 flex gap-1">
             <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.hud.zoomOut} onClick={() => zoomBy(1 / 1.6)}><Minus className="h-4 w-4" /></Button>
             <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.hud.zoomIn} onClick={() => zoomBy(1.6)}><Plus className="h-4 w-4" /></Button>
-            <Button size="sm" variant={lens ? "default" : "secondary"} className="h-7 flex-1 px-0" aria-label={STUBE[lang].lens} aria-pressed={lens} title={STUBE[lang].lens} onClick={() => { const on = !lens; setLens(on); setMsg(on ? STUBE[lang].lensOn : null); }}><Search className="h-4 w-4" /></Button>
-            {my && <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.toMine} title={t.toMine} onClick={() => glideTo(my.x, my.y, LOOK_TOWN)}><Home className="h-4 w-4" /></Button>}
-            {my && <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.mayorFind} title={t.mayorFind} onClick={findMayor}><Crown className="h-4 w-4" /></Button>}
+            {/* the magnifier, "to my village" and "find the mayor" move the camera or open houses — not during the stroll (its own buttons end it, follow him, send him home) */}
+            {!walk && <Button size="sm" variant={lens ? "default" : "secondary"} className="h-7 flex-1 px-0" aria-label={STUBE[lang].lens} aria-pressed={lens} title={STUBE[lang].lens} onClick={() => { const on = !lens; setLens(on); setMsg(on ? STUBE[lang].lensOn : null); }}><Search className="h-4 w-4" /></Button>}
+            {!walk && my && <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.toMine} title={t.toMine} onClick={() => glideTo(my.x, my.y, LOOK_TOWN)}><Home className="h-4 w-4" /></Button>}
+            {!walk && my && <Button size="sm" variant="secondary" className="h-7 flex-1 px-0" aria-label={t.mayorFind} title={t.mayorFind} onClick={findMayor}><Crown className="h-4 w-4" /></Button>}
           </div>
         </Panel>
       </div>
