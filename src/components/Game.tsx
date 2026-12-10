@@ -2,6 +2,9 @@ import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { loadWithRetry } from "@/lib/retry-load";
+import { treasurySignature } from "@/lib/treasury-signature";
+import { MapRefresher, wireWake } from "@/lib/map-refresh";
+import { superviseChannel } from "@/lib/realtime-supervisor";
 import { tradeShown } from "@/game/trade-shown";
 import { KNIGHT_HOURS_TEXT } from "@/game/lang/knight-hours";
 import { KNIGHT_FEST } from "@/game/lang/knight-fest";
@@ -706,11 +709,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const mapIds = useRef<string[]>([]);
   // holds realtime events while a map loads (see game/realtime.ts)
   const rtGate = useRef(new LoadGate());
-  // tab woke up: re-read every population input of the loaded map through rtGate (stale after a map switch, events held + replayed)
-  const refreshPop = useRef(() => {
+  // tab woke up or realtime joined again: re-read every population input of the loaded map through rtGate (stale after a
+  // map switch, events held + replayed). Resolves true when the fresh rows were applied. WHEN it runs is decided by
+  // MapRefresher (lib/map-refresh.ts), never by a browser event directly.
+  const refreshPop = useRef((): Promise<boolean> => {
     const r = realmRef.current;
     // seeds first: abandon_village deletes the seed row itself, so the map's ids come from a fresh read
-    void refreshMap(rtGate.current, async () => {
+    return refreshMap(rtGate.current, async () => {
       const ss = (await allRows<Seed>(() => supabase.from("seeds").select("*").eq("realm", r), "chrono")).data;
       const ids = ss.map((x) => x.id);
       return [ss, ids, await Promise.all([
@@ -1071,19 +1076,27 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (ev === "PASSWORD_RECOVERY") { setAuthOpen(false); setAcct("recovery"); }
       if (session?.user.id) setUserId(session.user.id);
     });
-    // Safari pauses timers in background tabs: refresh the token as soon as the page is visible again
-    const onVis = () => {
-      if (document.visibilityState === "visible") {
+    // M3: one place decides when the loaded map is read again (lib/map-refresh.ts) — after more than 30 s in the
+    // background, after a restore from the back-forward cache, on a plain window focus at most every ten minutes, when
+    // the computer slept with the tab in front, and whenever realtime joined again. One load at a time; a reconnect
+    // reported during a load is followed by exactly one more.
+    const refresher = new MapRefresher({
+      load: () => refreshPop.current(),
+      ready: () => mapIds.current.length > 0,
+      busy: () => rtGate.current.busy,
+      visible: () => document.visibilityState === "visible",
+    }).start();
+    // Safari pauses timers in background tabs: refresh the token as soon as the page is visible again.
+    // Token refresh, time sync and session check run on every wake-up event as before, whatever the thresholds say.
+    const unwire = wireWake({
+      wake: () => {
         supabase.auth.startAutoRefresh();
         void wakeSync(() => getServerTime());
         supabase.auth.getSession().then(({ data }) => { if (data.session) setUserId(data.session.user.id); });
-        // decisions made on another device while this tab slept
-        if (mapIds.current.length) refreshPop.current();
-      } else supabase.auth.stopAutoRefresh();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("pageshow", onVis);
-    window.addEventListener("focus", onVis);
+      },
+      rest: () => supabase.auth.stopAutoRefresh(),
+      refresher,
+    });
     (async () => {
       let r = detectRealm();
       let uid: string | null = null;
@@ -1131,6 +1144,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         r = openRealm(r, (q) => counts.get(q) ?? 0);
       }
       const loadRealm = async (r: Realm) => {
+      // a map load counts as a load for the refresher: it covers every occasion up to its start
+      const loadStart = refresher.begin(); let loaded = false;
       // a newer map load supersedes this one: after that, this load must not touch any state
       const epoch = rtGate.current.begin();
       const live = () => rtGate.current.isCurrent(epoch);
@@ -1253,7 +1268,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (r === "lab") { const zl = Math.max(cam.current.zoom, 2.6); cam.current.zoom = zl; target.current = { ...target.current, zoom: zl }; }
       if (!own && friend) setMsg(tRef.current.invite.welcome(friend.name));
       refSeed = null; // the welcome is only for the first map
-      } finally { setBakeHold(false); rtGate.current.end(epoch); }
+      loaded = true;
+      } finally { setBakeHold(false); rtGate.current.end(epoch); refresher.end(loadStart, loaded); }
       };
       loadRealmRef.current = loadRealm;
       await loadRealm(r);
@@ -1261,7 +1277,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const onMap = (...xs: (string | null | undefined)[]) => onIds(mapIds.current, ...xs);
     // events arriving while a map loads are held, then judged against the new map's ids
     const held = (fn: (p: any) => void) => (p: any) => rtGate.current.run(() => fn(p)); // eslint-disable-line @typescript-eslint/no-explicit-any
-    const ch = supabase
+    // M3: the channel is built by a function so it can be built again. realtime-js 2.118.0 ends a channel for good on
+    // CLOSED and replays nothing after a reconnect — lib/realtime-supervisor.ts rebuilds it and asks for a re-read.
+    const openWorldChannel = (onStatus: (status: string, err?: unknown) => void) => supabase
       .channel(`world-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "seeds" }, held((p) => {
         const n = p.new as Seed; if ((n as { realm?: string }).realm !== realmRef.current) return;
@@ -1326,16 +1344,21 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       .on("postgres_changes", { event: "*", schema: "public", table: "signposts" }, held((p) => {
         setSigns((s) => applySign(s, p, mapIds.current));
       }))
-      .subscribe();
+      .subscribe(onStatus);
+    const world = superviseChannel({
+      open: openWorldChannel,
+      close: (c) => supabase.removeChannel(c),
+      onReconnect: () => refresher.reconnected(),
+      onStatus: (status, generation, err) => { if (status !== "SUBSCRIBED") console.warn(`realtime ${status} (channel ${generation})`, err ?? ""); },
+    });
     const iv = setInterval(() => tick((n) => n + 1), isLab() && LAB_SPEED > 1 ? 2000 : 30000);
     return () => {
-      supabase.removeChannel(ch);
+      world.stop();
+      refresher.dispose();
+      unwire();
       clearInterval(iv);
       clearInterval(vi);
       sub.subscription.unsubscribe();
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("pageshow", onVis);
-      window.removeEventListener("focus", onVis);
     };
   }, []);
 
@@ -1873,7 +1896,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const marketFn = useServerFn(holdMarketSale);
   const nothilfeFn = fresh(useServerFn(callNothilfe));
   const decideFn = fresh(useServerFn(decideEncounter));
-  const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [purchases, gifts, claims, encounters, works, moves]);
+  // M2: the sync follows the village's OWN money rows (count and sum per source), not the map-wide lists — another
+  // village's purchase, gift or answer and a reload with the same rows leave the signature as it is
+  const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);
+  const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [treasurySig]);
   useEffect(() => {
     // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
     if (!accounting || !my || accounting.seed !== my.id) return;
@@ -1885,7 +1911,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // Gemeindebauten (P2): stages and quota as the database books them; refreshed with every resource booking
   const { civic, quota: civicQuota, refreshCivic } = useCivic(my, userId, [purchases, res]);
   // Stiftungen (P4): overview and the three player actions; asks nothing before stiftSince (only the lab map is active, migration 0169)
-  const { stift, refreshStiftung, stiftOpen, stiftDeposit, stiftClose } = useStiftung(my, userId, [purchases, res, civic]);
+  // the overview is read by the Stiftung card alone (build drawer, "Projekte"): while it shows, the hook also reads when
+  // it opens, when the tab comes back and at the next known instant — its locks and days left go stale by time alone
+  const stiftCardOpen = tab === "build" && (!ui2 || btab === "projekte") && !!res?.active;
+  const { stift, refreshStiftung, stiftOpen, stiftDeposit, stiftClose } = useStiftung(my, userId, [purchases, res, civic], stiftCardOpen);
   const quoteIn = (r: typeof res, item: string) => {
     const need = r?.active ? materialOf(item) : null;
     // a finished Waage 1 makes every Kontor price 15 % cheaper, an endowed Waage (P4) another 15 % (DB resource_kontor_at)

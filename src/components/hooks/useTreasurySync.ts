@@ -8,7 +8,15 @@ import type { Seed } from "@/game/world";
 
 export type Accounting = Awaited<ReturnType<typeof settleTreasury>>;
 
-/** Keeps the own village's chest in step with the trusted server: books open tax days in bounded batches, refreshes every minute and after authoritative row changes. */
+/**
+ * Keeps the own village's chest in step with the trusted server: books open tax days in bounded batches, refreshes
+ * every minute and after authoritative row changes.
+ *
+ * `deps` name what makes a sync due besides the minute: Game.tsx passes the signature of the village's OWN money rows
+ * (src/lib/treasury-signature.ts), not the map-wide lists — another player's purchase or a reload with the same rows
+ * must not start a sync, which reads the whole map on the server. The effect follows the village's id, not the Seed
+ * object: a map refresh replaces every Seed object without changing the village (M2). The minute tick is unchanged.
+ */
 export function useTreasurySync(my: Seed | undefined, userId: string | null | undefined, deps: unknown[]) {
   const treasuryFn = fresh(useServerFn(settleTreasury));
   const [accounting, setAccounting] = useState<Accounting | null>(null);
@@ -41,6 +49,6 @@ export function useTreasurySync(my: Seed | undefined, userId: string | null | un
     return () => clearInterval(timer);
     // Refresh from authoritative rows, never from pointer/camera changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [my, userId, ...deps]);
+  }, [my?.id, my?.user_id, userId, ...deps]);
   return { accounting, setAccounting, refreshAccounting, refreshTreasury };
 }
