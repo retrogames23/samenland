@@ -1885,7 +1885,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // Gemeindebauten (P2): stages and quota as the database books them; refreshed with every resource booking
   const { civic, quota: civicQuota, refreshCivic } = useCivic(my, userId, [purchases, res]);
   // Stiftungen (P4): overview and the three player actions; asks nothing before stiftSince (only the lab map is active, migration 0169)
-  const { stift, refreshStiftung, stiftOpen, stiftDeposit, stiftClose } = useStiftung(my, userId, [purchases, res, civic]);
+  // the overview is read by the Stiftung card alone (build drawer, "Projekte"): while it shows, the hook also reads when
+  // it opens, when the tab comes back and at the next known instant — its locks and days left go stale by time alone
+  const stiftCardOpen = tab === "build" && (!ui2 || btab === "projekte") && !!res?.active;
+  const { stift, refreshStiftung, stiftOpen, stiftDeposit, stiftClose } = useStiftung(my, userId, [purchases, res, civic], stiftCardOpen);
   const quoteIn = (r: typeof res, item: string) => {
     const need = r?.active ? materialOf(item) : null;
     // a finished Waage 1 makes every Kontor price 15 % cheaper, an endowed Waage (P4) another 15 % (DB resource_kontor_at)
