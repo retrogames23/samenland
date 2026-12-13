@@ -61,16 +61,21 @@ export function BuildList({ entries, buildLabel, empty }: { entries: BuildEntry[
 
 export type StockRow = { id: string; name: string; sub?: string | undefined; img?: string | undefined; onShow?: (() => void) | undefined };
 
-/** The village's buildings: bought ones, upgrades and great works, and those that grew by themselves. Shared by Dorf › Bauten and Bauen › Bestand. */
-export function Stock({ bought, works, grown, labels }: { bought: StockRow[]; works: StockRow[]; grown: StockRow[]; labels: { all: string; bought: string; works: string; grown: string; show: string; none: string; building?: string | undefined } }) {
-  const [only, setOnly] = useState<"all" | "bought" | "works" | "grown">("all");
-  const Row = ({ r }: { r: StockRow }) => (
+/** One line of the stock list. Declared at module level so a re-render keeps each line (and its image) mounted —
+ *  a component declared inside Stock was a new type on every tick, remounting all lines and resetting the scroll. */
+function StockLine({ r, show }: { r: StockRow; show: string }) {
+  return (
     <div className="u-brow">
       <span className="u-thumb" aria-hidden>{r.img ? <img src={r.img} alt="" loading="lazy" /> : <Check size={18} />}</span>
       <span style={{ flex: 1, minWidth: 0, lineHeight: 1.2 }}><span className="u-bname">{r.name}</span>{r.sub && <span className="u-mut" style={{ display: "block", fontSize: 13 }}>{r.sub}</span>}</span>
-      {r.onShow && <Btn onClick={r.onShow}>{labels.show}</Btn>}
+      {r.onShow && <Btn onClick={r.onShow}>{show}</Btn>}
     </div>
   );
+}
+
+/** The village's buildings: bought ones, upgrades and great works, and those that grew by themselves. Shared by Dorf › Bauten and Bauen › Bestand. */
+export function Stock({ bought, works, grown, labels }: { bought: StockRow[]; works: StockRow[]; grown: StockRow[]; labels: { all: string; bought: string; works: string; grown: string; show: string; none: string; building?: string | undefined } }) {
+  const [only, setOnly] = useState<"all" | "bought" | "works" | "grown">("all");
   const groups = ([["bought", bought], ["works", works], ["grown", grown]] as const).filter(([k, rows]) => k !== "works" || rows.length > 0);
   const shown = groups.filter(([k]) => only === "all" || only === k);
   return (
@@ -82,7 +87,7 @@ export function Stock({ bought, works, grown, labels }: { bought: StockRow[]; wo
         {shown.map(([k, rows]) => (
           <div key={k} className="u-list">
             <div className="u-h">{labels[k]} · {rows.length}</div>
-            {rows.length ? rows.map((r) => <Row key={r.id} r={r} />) : <div className="u-empty">{labels.none}</div>}
+            {rows.length ? rows.map((r) => <StockLine key={r.id} r={r} show={labels.show} />) : <div className="u-empty">{labels.none}</div>}
             {k === "grown" && labels.building && <div className="u-mut" style={{ fontSize: 13 }}>{labels.building}</div>}
           </div>
         ))}
