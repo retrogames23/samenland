@@ -72,21 +72,22 @@ DPR 2, Touch, 59 künstliche Dörfer ohne Käufe, Winter, Nacht, Entwicklungs-Bu
 Zoom 2,6, je 9 Sekunden. Gezählt werden lebende Canvas und Bitmaps mit Breite × Höhe × 4. **Das ist keine Messung
 des Prozess- oder Grafikspeichers, und die Simulation bildet kein echtes Telefon ab.**
 
-Gezählte Pixelpuffer insgesamt (MB):
+Gezählte Pixelpuffer insgesamt (MB). Drei Läufe der Baseline ergaben nach dem 16. Dorf 1.241,6, 1.263,4 und 1.245,6 MB;
+die Tabelle zeigt den dritten, mit derselben festen Uhr wie die übrigen Spalten:
 
 | Nach Dorf | Baseline | nur K2 | K2 + K1 (96 MB) | K2 + K1 (128 MB) |
 | --- | --- | --- | --- | --- |
 | 1 | 257,2 | 177,0 | 177,0 | 177,0 |
-| 4 | 468,6 | 313,2 | 309,8 | 313,2 |
-| 8 | 777,5 | 494,5 | 380,9 | 411,9 |
-| 12 | 1.056,9 | 659,6 | 434,1 | 466,8 |
-| 16 | 1.263,4 | 790,5 | 484,7 | 515,1 |
+| 4 | 465,7 | 313,2 | 309,8 | 313,2 |
+| 8 | 763,0 | 494,5 | 380,9 | 411,9 |
+| 12 | 1.050,8 | 659,6 | 434,1 | 466,8 |
+| 16 | 1.245,6 | 790,5 | 484,7 | 515,1 |
 
 Nach dem 16. Dorf im Einzelnen:
 
 | Kennzahl | Baseline | nur K2 | K2 + K1 (96 MB) |
 | --- | --- | --- | --- |
-| Canvas (MB) | 807,9 | 334,9 | 335,6 |
+| Canvas (MB) | 790,0 | 334,9 | 335,6 |
 | Bitmaps: MB | 455,6 | 455,6 | 149,1 |
 | Dorfumgebung: Einträge | 118 | 118 | 29 |
 | Dorfumgebung: Canvas + Bitmap (MB) | 406,4 + 406,4 | 0 + 406,4 | 0 + 99,9 |
@@ -98,7 +99,7 @@ Nach dem 16. Dorf im Einzelnen:
 
 Rückkehr zum ersten Dorf nach der Fahrt (K2 + K1, 96 MB): 9 Einträge neu gebacken, zusammen 22 ms, im Mittel
 2,4 ms. Alle Backvorgänge des Laufs: 135 in 441 ms. Bis nichts mehr gebacken wurde, vergingen 1,2 s; in der
-Baseline, wo nichts neu zu backen war, 1,2 bis 1,3 s. Die Abfrage läuft im Sekundentakt, feiner löst sie nicht auf.
+Baseline, wo nichts neu zu backen war, 1,2 bis 2,4 s. Die Abfrage läuft im Sekundentakt, feiner löst sie nicht auf.
 
 ## Bildgleichheit
 
