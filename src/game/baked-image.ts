@@ -99,3 +99,28 @@ export function snapshotBaked<C extends BakedCanvas, B extends BakedBitmap>(
     },
   );
 }
+
+/**
+ * Byte budget over a cache in least-recently-used order (the Map's own order: callers move an entry to the end when
+ * they use it). Entries for which `keep` answers true — those drawn in the frame being painted — are never touched,
+ * so a view larger than the budget stays whole. Returns the bytes still held.
+ */
+export function evictToBudget<K, V extends Baked<BakedCanvas, BakedBitmap>>(
+  cache: Map<K, V>,
+  budget: number,
+  keep: (v: V, k: K) => boolean,
+  onEvict?: (k: K, v: V) => void,
+): number {
+  let total = 0;
+  for (const v of cache.values()) total += bakedBytes(v);
+  if (total <= budget) return total;
+  for (const [k, v] of cache) {
+    if (total <= budget) break;
+    if (keep(v, k)) continue;
+    total -= bakedBytes(v);
+    releaseBaked(v);
+    cache.delete(k);
+    onEvict?.(k, v);
+  }
+  return total;
+}

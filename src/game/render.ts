@@ -112,7 +112,7 @@ import kneelFU from "@/assets/sprites/court/mayor-f-kneel.webp";
 import { accoladeFrame, accoladeClear, PRINCE_SPOT, HORSE_SPOT, type AccoladeFrame } from "./accolade";
 import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
-import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
+import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
 import { isCivicKind } from "./world";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
@@ -2771,6 +2771,17 @@ const OUT_MARGIN = 3;
 type OutChunk = Baked & { used: number };
 const outCache = new Map<string, OutChunk>();
 let outFrame = 0;
+/**
+ * K1: byte budget of the outskirt cache, counted over the buffers that really exist (one per chunk since K2). The cache
+ * is filled on touch devices only. Least recently drawn chunks leave first; a chunk drawn in the frame being painted
+ * never does, so a view that needs more than the budget stays whole and is not baked over and over. `?outbudget=` (MB)
+ * is for measurements.
+ */
+const OUT_BUDGET = (() => {
+  let mb = 96;
+  try { const v = Number(new URLSearchParams(location.search).get("outbudget")); if (v > 0) mb = v; } catch { /* ssr */ }
+  return mb * 1024 * 1024;
+})();
 /** Empties the outskirt cache and gives its buffers back at once (map change; never called while a frame is painted). */
 function clearOut() { for (const e of outCache.values()) releaseBaked(e); outCache.clear(); }
 // diagnostics only (?perf=1): what the outskirt cache did since the page loaded. `gone` remembers the chunks the size
@@ -2799,7 +2810,8 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
     if (!near.length) continue; // fully wild: already in the ground chunk
     const key = `${ix},${iy},${q},${sk},${near.join("|")}`;
     let e = outCache.get(key);
-    if (!e) {
+    if (e) { outCache.delete(key); outCache.set(key, e); } // drawn again: last in the order of eviction
+    else {
       if (outBaked >= 1) continue; // live this frame; own budget of one small bake (flat chunks may hold frameBakes)
       outBaked++; pBegin("out.bake");
       const ot0 = outStat ? performance.now() : 0, oPos = `${ix},${iy},${q}`;
@@ -2820,13 +2832,13 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
         // K2: once the bitmap exists it is what gets drawn and the canvas gives its buffer back; a bitmap that arrives
         // after the entry left the cache is closed instead of being left to the garbage collector
         snapshotBaked(made, () => outCache.get(key) === made);
-        for (const [k, o] of outCache) { if (outCache.size <= 160) break; if (!k.startsWith(`${ix},${iy},`)) { releaseBaked(o, o.used === outFrame); outCache.delete(k); if (outStat) { outStat.evicted++; outStat.gone.add(k.split(",", 3).join(",")); pEvict("out"); } } }
         for (const [k, o] of outCache) if (k !== key && k.startsWith(`${ix},${iy},${q},`)) { releaseBaked(o, o.used === outFrame); outCache.delete(k); }
       } finally { pEnd(); }
     }
     c.drawImage(bakedSource(e)!, e.ox, e.oy, e.w / q, e.h / q); e.used = outFrame;
     outDone.add(iy * 4096 + ix);
   }
+  evictToBudget(outCache, OUT_BUDGET, (o) => o.used === outFrame, outStat ? (k) => { outStat.evicted++; outStat.gone.add(k.split(",", 3).join(",")); pEvict("out"); } : undefined);
 }
 type BakedChunk = HTMLCanvasElement & { ox: number; oy: number };
 // ---- river current: a live overlay on the baked water (river-flow.ts), the only moving part of the river surface ----
@@ -5336,7 +5348,7 @@ pCache("flat", () => ({ entries: flatCache.size, bytes: picSum([...flatCache.val
 pCache("out", () => ({ entries: outCache.size, bytes: picSum(outCache.values()) }));
 if (outStat && typeof window !== "undefined") (window as unknown as { __outState: () => Record<string, number> }).__outState = () => ({
   entries: outCache.size, canvasBytes: picPart(outCache.values(), "cv"), bitmapBytes: picPart(outCache.values(), "bm"),
-  bakes: outStat.bakes, evicted: outStat.evicted, rebakes: outStat.rebakes, bakeMs: outStat.bakeMs, rebakeMs: outStat.rebakeMs,
+  budget: OUT_BUDGET, bakes: outStat.bakes, evicted: outStat.evicted, rebakes: outStat.rebakes, bakeMs: outStat.bakeMs, rebakeMs: outStat.rebakeMs,
 });
 pCache("ovTown", () => ({ entries: ovCache.size, bytes: cvSum([...ovCache.values()].map((e) => e.cv)) }));
 pCache("turf", () => ({ entries: turfSprites.size, bytes: cvSum(turfSprites.values()) }));
