@@ -101,6 +101,16 @@ export function snapshotBaked<C extends BakedCanvas, B extends BakedBitmap>(
 }
 
 /**
+ * Empties a cache of baked pictures and gives every buffer back at once: bitmaps are closed, canvases freed. For the
+ * moments the whole cache is void (the map changed) — never while a frame is being painted. A snapshot still on its
+ * way finds its entry gone and closes its bitmap (snapshotBaked), so nothing of the old map reaches the new one.
+ */
+export function clearBaked<K>(cache: Map<K, Baked<BakedCanvas, BakedBitmap>>) {
+  for (const b of cache.values()) releaseBaked(b);
+  cache.clear();
+}
+
+/**
  * Byte budget over a cache in least-recently-used order (the Map's own order: callers move an entry to the end when
  * they use it). Entries for which `keep` answers true — those drawn in the frame being painted — are never touched,
  * so a view larger than the budget stays whole. Returns the bytes still held.

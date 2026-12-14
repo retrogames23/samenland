@@ -112,7 +112,7 @@ import kneelFU from "@/assets/sprites/court/mayor-f-kneel.webp";
 import { accoladeFrame, accoladeClear, PRINCE_SPOT, HORSE_SPOT, type AccoladeFrame } from "./accolade";
 import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
-import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
+import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, clearBaked, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
 import { isCivicKind } from "./world";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
@@ -2783,7 +2783,7 @@ const OUT_BUDGET = (() => {
   return mb * 1024 * 1024;
 })();
 /** Empties the outskirt cache and gives its buffers back at once (map change; never called while a frame is painted). */
-function clearOut() { for (const e of outCache.values()) releaseBaked(e); outCache.clear(); }
+function clearOut() { clearBaked(outCache); }
 // diagnostics only (?perf=1): what the outskirt cache did since the page loaded. `gone` remembers the chunks the size
 // limit removed (position and quality, not the season part of the key), so a later bake of one counts as a re-bake.
 const outStat = perfOn() ? { bakes: 0, evicted: 0, rebakes: 0, bakeMs: 0, rebakeMs: 0, gone: new Set<string>() } : null;
@@ -4303,6 +4303,8 @@ function flatEstBytes(q: number): number {
 const newFlat = (): FlatChunk => ({ pic: null, q: 0, sk: "", tok: new Int32Array(FC * FC), dirty: true, full: false, baked: -1e9, empty: false });
 let flatSnap: Record<string, number> = {};
 if (perfOn() && typeof window !== "undefined") (window as unknown as { __flatState: () => Record<string, number> }).__flatState = () => ({ ...flatSnap });
+// diagnostics only (?perf=1): the chunks that hold a picture, in the cache's own order (the order of eviction), each with its bake quality
+if (perfOn() && typeof window !== "undefined") (window as unknown as { __flatKeys: () => string[] }).__flatKeys = () => [...flatCache].filter(([, e]) => e.pic).map(([k, e]) => `${k}:${e.q}`);
 const visKeys: number[] = [], visPrio = new Map<number, number>(), admitted = new Set<number>();
 function drawFlatChunks(c: C, x0: number, x1: number, y0: number, y1: number, z: number, seeds: Seed[], now: number, t: number): Set<number> {
   flatSet.clear();

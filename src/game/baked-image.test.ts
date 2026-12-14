@@ -7,6 +7,7 @@ import {
   bakedBuffers,
   bakedBufferBytes,
   bakedSource,
+  clearBaked,
   evictToBudget,
   freeCanvas,
   releaseBaked,
@@ -328,6 +329,237 @@ describe("K1: the outskirt cache is bounded by the bytes it really holds", () =>
     expect(evictToBudget(cache, 1000, () => false)).toBe(800);
     expect([...cache.keys()]).toEqual(["a", "b"]);
     expect(bakedBufferBytes({ w: 10, h: 10 })).toBe(400);
+  });
+});
+
+describe("map change: the whole cache is emptied and nothing of the old map arrives late", () => {
+  /** A cache as it stands in the middle of play: one entry on its bitmap, one waiting for its bitmap, one without bitmap support. */
+  function midPlay() {
+    const d = deferred(),
+      cache = new Map<string, Pic>();
+    const put = (key: string, snap: ((cv: Cv) => Promise<Bm>) | null) => {
+      const made: Pic = { ...bakedOf<Cv, Bm>(canvas(1216, 708, key), 0, 0), used: 0 };
+      cache.set(key, made);
+      snapshotBaked(made, () => cache.get(key) === made, snap);
+      return made;
+    };
+    return { d, cache, put };
+  }
+  it("every bitmap is closed once, every canvas freed, the cache empty", async () => {
+    const { d, cache, put } = midPlay();
+    const done = put("done", d.snapshot),
+      doneCv = done.cv!,
+      doneBm = bitmap("done");
+    d.calls[0]!.ok(doneBm);
+    await tick();
+    const waiting = put("waiting", d.snapshot),
+      waitingCv = waiting.cv!;
+    const plain = put("plain", null),
+      plainCv = plain.cv!;
+    expect([bakedBuffers(done), bakedBuffers(waiting), bakedBuffers(plain)]).toEqual([1, 1, 1]);
+    clearBaked(cache);
+    expect(cache.size).toBe(0);
+    expect(doneBm.closed).toBe(1);
+    for (const cv of [doneCv, waitingCv, plainCv]) expect([cv.width, cv.height]).toEqual([0, 0]);
+    for (const e of [done, waiting, plain]) {
+      expect(bakedSource(e)).toBeNull();
+      expect(bakedBytes(e)).toBe(0);
+    }
+    clearBaked(cache); // a second switch finds nothing and closes nothing twice
+    expect(doneBm.closed).toBe(1);
+  });
+  it("a bitmap that arrives after the map change is closed and attached nowhere", async () => {
+    const { d, cache, put } = midPlay();
+    const a = put("a", d.snapshot),
+      b = put("b", d.snapshot);
+    clearBaked(cache);
+    const lateA = bitmap("a"),
+      lateB = bitmap("b");
+    d.calls[0]!.ok(lateA);
+    d.calls[1]!.ok(lateB);
+    await tick();
+    expect([lateA.closed, lateB.closed]).toEqual([1, 1]);
+    expect([a.bm, b.bm, a.cv, b.cv]).toEqual([null, null, null, null]);
+    expect(cache.size).toBe(0);
+  });
+  it("the new map bakes under the very same key before the old result arrives: the old bitmap never reaches the new entry", async () => {
+    const { d, cache, put } = midPlay();
+    const old = put("7,3,2,winter", d.snapshot);
+    clearBaked(cache);
+    const fresh = put("7,3,2,winter", d.snapshot),
+      freshCv = fresh.cv!; // same key string, a new record
+    const late = bitmap("old map");
+    d.calls[0]!.ok(late);
+    await tick();
+    expect(late.closed).toBe(1);
+    expect(fresh.bm).toBeNull();
+    expect(fresh.cv).toBe(freshCv);
+    expect(freshCv.width).toBe(1216); // the new picture is untouched and still drawable
+    expect(old.bm).toBeNull();
+    const own = bitmap("new map");
+    d.calls[1]!.ok(own);
+    await tick();
+    expect(fresh.bm).toBe(own);
+    expect(own.closed).toBe(0);
+    expect(bakedBytes(fresh)).toBe(1216 * 708 * 4);
+  });
+  it("a snapshot that fails after the map change changes nothing", async () => {
+    const { d, cache, put } = midPlay();
+    const a = put("a", d.snapshot);
+    clearBaked(cache);
+    d.calls[0]!.fail(new Error("gone"));
+    await tick();
+    expect(bakedSource(a)).toBeNull();
+    expect(cache.size).toBe(0);
+  });
+  it("render.ts empties both baked caches on every map change through these rules", () => {
+    const src = readFileSync(join(process.cwd(), "src/game/render.ts"), "utf8");
+    const reset = src.match(/onGeoChange\(\(\) => \{[^\n]*\}\);/)?.[0] ?? "";
+    expect(reset).toContain("clearOut();");
+    expect(reset).toContain("clearFlat();");
+    expect(src).toContain("function clearOut() { clearBaked(outCache); }");
+    expect(src).toMatch(
+      /function clearFlat\(\) \{ for \(const e of flatCache\.values\(\)\) if \(e\.pic\) \{ releaseBaked\(e\.pic\); e\.pic = null; \} flatCache\.clear\(\); \}/,
+    );
+    // the guards that make a late bitmap find its entry gone
+    expect(src).toContain("snapshotBaked(made, () => outCache.get(key) === made);");
+    expect(src).toContain("snapshotBaked(pic, () => e.pic === pic);");
+  });
+});
+
+describe("flat budget: counting one buffer against half the budget decides exactly as counting two against the whole", () => {
+  // The three places where drawFlatChunks compares bytes with FLAT_BUDGET, written once for an accounting
+  // (bytes held per baked chunk, estimate for a chunk not yet baked, budget). Before K2: both buffers against the
+  // whole figure. Since K2: one buffer against the figure divided by the buffers a chunk used to hold.
+  type Chunk = {
+    key: number;
+    w: number;
+    h: number;
+    baked: boolean;
+    sameQ: boolean;
+    empty: boolean;
+    visible: boolean;
+    prio: number;
+  };
+  type Acc = { held: (c: Chunk) => number; est: number; budget: number };
+  const before = (mb: number, estBuf: number, F: number): Acc => ({
+    held: (c) => (c.baked && !c.empty ? c.w * c.h * 4 * F : 0),
+    est: estBuf * F,
+    budget: mb * 1024 * 1024,
+  });
+  const since = (mb: number, estBuf: number, F: number): Acc => ({
+    held: (c) => (c.baked && !c.empty ? c.w * c.h * 4 : 0),
+    est: estBuf,
+    budget: (mb * 1024 * 1024) / F,
+  });
+  function decide(cache: Chunk[], a: Acc) {
+    const vis = cache.filter((c) => c.visible).sort((x, y) => x.prio - y.prio || x.key - y.key);
+    const admitted = new Set<number>();
+    let need = 0;
+    for (const c of vis) {
+      const b = c.baked && c.sameQ ? (c.empty ? 0 : a.held(c)) : a.est; // admission
+      if (need + b > a.budget) break;
+      need += b;
+      admitted.add(c.key);
+    }
+    let total = 0;
+    for (const c of cache) total += a.held(c);
+    const lookahead = total + a.est <= a.budget; // one more chunk may be baked ahead
+    const dropped: number[] = [];
+    if (total > a.budget) {
+      for (const c of cache) {
+        // eviction: cache order, non-visible first
+        if (total <= a.budget) break;
+        if (c.visible) continue;
+        total -= a.held(c);
+        dropped.push(c.key);
+      }
+      for (let i = vis.length - 1; i >= 0 && total > a.budget; i--) {
+        // then visible chunks outside the admitted set
+        const c = vis[i]!;
+        if (admitted.has(c.key)) break;
+        total -= a.held(c);
+        dropped.push(c.key);
+      }
+    }
+    return { admitted: [...admitted], lookahead, dropped };
+  }
+  let seed = 20261214;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;
+  function scenario(): { cache: Chunk[]; estBuf: number } {
+    const dims: [number, number][] = [
+      [2304, 1256],
+      [1152, 628],
+      [576, 314],
+      [288, 157],
+      [1729, 943],
+      [3456, 1884],
+    ]; // q 4, 2, 1, 0.5, an odd size, q 6
+    const [ew, eh] = pick(dims),
+      n = 1 + Math.floor(rnd() * 60);
+    const cache: Chunk[] = Array.from({ length: n }, (_, key) => {
+      const [w, h] = rnd() < 0.7 ? [ew, eh] : pick(dims);
+      return {
+        key,
+        w,
+        h,
+        baked: rnd() < 0.8,
+        sameQ: rnd() < 0.8,
+        empty: rnd() < 0.15,
+        visible: rnd() < 0.5,
+        prio: Math.floor(rnd() * 12),
+      };
+    });
+    return { cache, estBuf: ew * eh * 4 };
+  }
+  for (const [name, mb] of [
+    ["touch, 96 MB", 96],
+    ["desktop, 256 MB", 256],
+    ["?flatbudget=37", 37],
+    ["?flatbudget=0.75", 0.75],
+    ["?flatbudget=1000", 1000],
+  ] as const) {
+    it(`${name}: admission, look-ahead and eviction are the same in 3000 random cache states`, () => {
+      let binding = 0;
+      for (let i = 0; i < 3000; i++) {
+        const { cache, estBuf } = scenario();
+        const was = decide(cache, before(mb, estBuf, 2)),
+          now = decide(cache, since(mb, estBuf, 2));
+        expect(now).toEqual(was);
+        if (
+          was.dropped.length ||
+          !was.lookahead ||
+          was.admitted.length < cache.filter((c) => c.visible).length
+        )
+          binding++;
+        // a browser without bitmaps held one buffer before and holds one now: the same figures, nothing to halve
+        expect(decide(cache, since(mb, estBuf, 1))).toEqual(decide(cache, before(mb, estBuf, 1)));
+      }
+      if (mb < 1000) expect(binding).toBeGreaterThan(300); // the budget really decided, not only idle states
+    });
+  }
+  it("render.ts compares with FLAT_BUDGET in exactly these three places and counts as modelled here", () => {
+    const src = readFileSync(join(process.cwd(), "src/game/render.ts"), "utf8");
+    expect(src).toContain("if (need + b > FLAT_BUDGET) break;");
+    expect(src).toContain("total + est <= FLAT_BUDGET) {");
+    expect(src).toContain("if (total > FLAT_BUDGET || flatCache.size > FLAT_MAX_ENTRIES) {");
+    expect(src).toContain("if (total <= FLAT_BUDGET && flatCache.size <= FLAT_MAX_ENTRIES) break;");
+    expect(src).toContain("i >= 0 && total > FLAT_BUDGET; i--");
+    // every other mention is the definition, a comment or the diagnostics — no further decision reads the budget
+    const uses = src
+      .split("\n")
+      .filter((l) => /FLAT_BUDGET/.test(l) && !/^\s*(\/\/|\*|\/\*\*)/.test(l));
+    expect(uses.length).toBe(8);
+    expect(src).toContain(
+      'const FLAT_BUFFERS_WAS = typeof createImageBitmap === "function" ? 2 : 1;',
+    );
+    expect(src).toContain(
+      "const b = e && e.q === q && e.baked > -1e9 ? (e.empty ? 0 : heldBytes(e)) : est;",
+    );
+    expect(src).toMatch(
+      /b = Math\.ceil\(w \* q\) \* Math\.ceil\(h \* q\) \* 4; flatEst\.set\(q, b\);/,
+    );
   });
 });
 
