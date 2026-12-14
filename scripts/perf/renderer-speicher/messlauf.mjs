@@ -1,5 +1,6 @@
 // Messlauf zum Renderer-Speicher (K1/K2), siehe LIESMICH.md in diesem Ordner.
-//   node scripts/perf/renderer-speicher/messlauf.mjs <name> [outbudget-MB] [full|pix|vis|diag]
+//   node scripts/perf/renderer-speicher/messlauf.mjs <name> [outbudget-MB] [full|pix|vis|diag|flat|realm]
+//   DEVICE=desktop davor: 1440 × 900 mit Maus statt Telefon mit Touch.
 // Steuert Chrome über das DevTools-Protokoll gegen den lokalen Entwicklungsserver (Port 8080) und den Datenersatz
 // (stub.mjs). Kein Teil der CI, kein Zugriff auf Produktion.
 import { spawn } from "node:child_process";
@@ -45,8 +46,18 @@ const ws = new WebSocket(ver.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
 let serial = 0;
 const waits = new Map();
+let pageErrors = 0;
+const errorTexts = [];
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
+  if (d.method === "Runtime.exceptionThrown") {
+    pageErrors++;
+    errorTexts.push(
+      String(
+        d.params.exceptionDetails?.exception?.description ?? d.params.exceptionDetails?.text ?? "",
+      ).slice(0, 200),
+    );
+  }
   if (d.id) {
     const w = waits.get(d.id);
     waits.delete(d.id);
@@ -71,17 +82,26 @@ const ev = async (expression) => {
     throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
   return r.result.value;
 };
+const DESK = process.env.DEVICE === "desktop"; // Desktop: 1440 × 900, DPR 2, Maus; sonst Telefon: 390 × 710, DPR 2, Touch
 await send(
   "Emulation.setDeviceMetricsOverride",
-  { width: 390, height: 710, deviceScaleFactor: 2, mobile: true },
+  DESK
+    ? { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false }
+    : { width: 390, height: 710, deviceScaleFactor: 2, mobile: true },
   S,
 );
-await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }, S);
+if (!DESK)
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }, S);
 await send("Page.enable", {}, S);
+await send("Runtime.enable", {}, S);
+// Zählt jede erzeugte und jede geschlossene Bitmap; mit hold = true hält es fertige Bitmaps zurück, bis der Lauf sie freigibt
+// (so lässt sich ein Ergebnis gezielt "zu spät" zustellen). Ohne hold ändert es am Ablauf nichts.
 await send(
   "Page.addScriptToEvaluateOnNewDocument",
   {
-    source: `try { localStorage.setItem('samenland-realm','europe'); localStorage.setItem('samenland-guide-seen','1'); } catch {}`,
+    source: `try { localStorage.setItem('samenland-realm','europe'); localStorage.setItem('samenland-guide-seen','1'); } catch {}
+  if (typeof createImageBitmap === 'function') { const g = window.__gate = { hold: false, held: [], made: 0, closed: 0 }; const o = window.createImageBitmap.bind(window);
+    window.createImageBitmap = (...a) => o(...a).then((bm) => { g.made++; const c = bm.close.bind(bm); bm.close = () => { g.closed++; c(); }; return g.hold ? new Promise((res) => g.held.push(() => res(bm))) : bm; }); }`,
   },
   S,
 );
@@ -90,7 +110,7 @@ await send(
   { url: `http://127.0.0.1:8080/?perf=1&nosplash=1${BUDGET ? `&outbudget=${BUDGET}` : ""}` },
   S,
 );
-await sleep(30000);
+await sleep(DESK ? 50000 : 30000);
 await ev(
   `import('/src/game/time.ts').then((m) => { window.__tm = m; m.initTimeSync(${T_RUN}); return 1; })`,
 );
@@ -172,6 +192,111 @@ if (MODE === "diag") {
   await sleep(1500);
   out.sGc = await snap();
   out.topGc = await top();
+  console.log(JSON.stringify(out));
+  ws.close();
+  chrome.kill();
+  fs.rmSync(prof, { recursive: true, force: true });
+  process.exit(0);
+}
+
+const FREEZE = `(()=>{ performance.now = () => ${P_FIX}; Date.now = () => ${T_FIX}; window.__tm.initTimeSync(${T_FIX}); return 1; })()`;
+if (MODE === "flat") {
+  // Vergleich der Kachel-Entscheidungen: feste Uhr, feste Haltepunkte, je Haltepunkt warten, bis nichts mehr gebacken wird
+  await ev(FREEZE);
+  const S_ = seeds,
+    stops = DESK
+      ? [
+          [S_[0], 2.6],
+          [S_[1], 2.6],
+          [S_[2], 2.6],
+          [S_[0], 2.6],
+          [S_[0], 1.2],
+          [S_[3], 2.6],
+        ]
+      : [
+          [S_[0], 2.6],
+          [S_[1], 2.6],
+          [S_[2], 2.6],
+          [S_[3], 2.6],
+          [S_[0], 2.6],
+          [S_[0], 1.2],
+          [S_[4], 2.6],
+          [S_[5], 2.6],
+          [S_[0], 2.6],
+        ];
+  const state = () =>
+    ev(
+      `(()=>{const f=window.__flatState(), s=window.__perf.summary(); return {keys: window.__flatKeys(), entries: f.entries, visible: f.visible, admitted: f.admitted, baked: f.baked, q: f.q, held: f.estHeldBytes, budget: f.budget, cv: f.canvasBytes, bm: f.bitmapBytes, evicted: s.evictions.flat ?? 0}})()`,
+    );
+  const settleFlat = async (max = DESK ? 240000 : 90000) => {
+    let last = "",
+      same = 0;
+    const t0 = Date.now();
+    while (Date.now() - t0 < max) {
+      await sleep(1500);
+      const st = await state();
+      const sig = st.keys.join("|") + "#" + st.baked + "#" + st.evicted;
+      if (sig === last) {
+        if (++same >= 4) return true;
+      } else {
+        same = 0;
+        last = sig;
+      }
+    }
+    return false;
+  };
+  out.device = DESK ? "desktop" : "touch";
+  out.touch = await ev("matchMedia('(pointer: coarse)').matches");
+  out.canvas = await ev(
+    "(()=>{const c=document.querySelector('canvas'); return [c.width,c.height]})()",
+  );
+  out.stops = [];
+  for (const [i, [sd, z]] of stops.entries()) {
+    await cam(sd, z);
+    const ok = await settleFlat();
+    const st = await state();
+    out.stops.push({ ...st, settled: ok, hash: await shot("flat" + (DESK ? "D" : "T") + i) });
+  }
+  out.pageErrors = pageErrors;
+  out.errorTexts = errorTexts;
+  console.log(JSON.stringify(out));
+  ws.close();
+  chrome.kill();
+  fs.rmSync(prof, { recursive: true, force: true });
+  process.exit(0);
+}
+if (MODE === "realm") {
+  // Kartenwechsel: Was hält der Zwischenspeicher der Dorfumgebung davor und unmittelbar danach, und was geschieht mit Bitmaps,
+  // die erst nach dem Wechsel fertig werden?
+  const gate = () => ev(`({made: __gate.made, closed: __gate.closed, held: __gate.held.length})`);
+  const look = `({out: window.__outState(), flatHeld: (window.__flatKeys ? window.__flatKeys().length : -1), flat: window.__flatState(), gate: {made: __gate.made, closed: __gate.closed, held: __gate.held.length}, bmBytes: window.__perf.census().bitmap.bytes, cvBytes: window.__perf.census().canvas.bytes})`;
+  await cam(seeds[0]);
+  await settle(20000);
+  out.settled = await ev(look);
+  await ev(`(__gate.hold = true)`);
+  await cam(seeds[1]);
+  await sleep(6000); // neue Kacheln warten jetzt auf ihre Bitmap
+  const r = await ev(
+    `(()=>{ const before = ${look}; window.__tm.setRealm("europe-2"); const after = ${look}; return {before, after}; })()`,
+  );
+  out.before = r.before;
+  out.after = r.after;
+  const H = r.before.gate.held; // so viele Ergebnisse der alten Karte stehen noch aus
+  await sleep(3000);
+  out.newMapPending = await ev(look); // die neue Karte hat inzwischen selbst gebacken; auch ihre Bitmaps werden noch zurückgehalten
+  await ev(
+    `(()=>{ const old = __gate.held.splice(0, ${H}); for (const f of old) f(); return old.length; })()`,
+  );
+  await sleep(1500);
+  out.afterLate = await ev(look);
+  out.lateDelivered = H;
+  await ev(
+    `(()=>{ __gate.hold = false; const rest = __gate.held.splice(0); for (const f of rest) f(); return rest.length; })()`,
+  );
+  await sleep(5000);
+  out.newMapWorks = await ev(look);
+  out.pageErrors = pageErrors;
+  out.errorTexts = errorTexts;
   console.log(JSON.stringify(out));
   ws.close();
   chrome.kill();

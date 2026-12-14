@@ -115,6 +115,79 @@ Bei festgehaltener Uhr (Spieluhr, `performance.now`, `Date.now`) und fester Kame
 Der letzte Punkt ist kein allgemeines Versprechen: Live gezeichnete Bäume bewegen sich im Wind, gebackene nicht. Das
 gilt heute schon beim ersten Besuch eines Dorfs. Im Lauf war es Winter und Nacht.
 
+## Abschließende Prüfung: Budget der Bodenkacheln und Kartenwechsel
+
+### Das halbierte Budget ändert keine Entscheidung
+
+`drawFlatChunks` vergleicht an drei Stellen Bytes mit `FLAT_BUDGET`: bei der Zulassung sichtbarer Kacheln, beim
+Vorausbacken und bei der Verdrängung. Vor K2 standen dort zwei Puffer je Kachel gegen das ganze Budget, jetzt steht
+ein Puffer gegen das halbe. Jede Größe dieser Vergleiche ist exakt halbiert, also fällt jeder Vergleich gleich aus.
+Das gilt für 96 MB (Touch), 256 MB (Desktop) und jeden Wert von `?flatbudget=`. In Browsern ohne Bitmaps hielt eine
+Kachel schon vorher einen Puffer; dort bleibt das Budget unverändert.
+
+Zwei Nachweise:
+
+1. **Test** (`baked-image.test.ts`, „flat budget“): Die drei Vergleiche sind einmal für beide Zählweisen
+   ausgeschrieben und werden auf je 3.000 zufälligen Zuständen für fünf Budgets verglichen. Zugelassene Kacheln,
+   Vorausbacken und verdrängte Kacheln stimmen in jedem Zustand überein. Ein weiterer Test hält am Quelltext von
+   `render.ts` fest, dass es genau diese Vergleiche sind und keine weitere Stelle das Budget liest.
+2. **Vergleich im Browser** (`messlauf.mjs … flat`, `vergleich.mjs`): derselbe Weg über feste Haltepunkte bei
+   eingefrorener Uhr, einmal mit dem Stand vor K2, einmal mit diesem. An jedem Haltepunkt wird gewartet, bis nichts
+   mehr gebacken wird.
+
+| | Touch (390 × 710, DPR 2) | Desktop (1440 × 900, DPR 2, Maus) |
+| --- | --- | --- |
+| Haltepunkte | 9 | 6 |
+| Budget vorher → nachher | 96 → 48 MB | 256 → 128 MB |
+| Gehaltene Kacheln je Haltepunkt | 17 an jedem | 11, 11, 11, 11, 29, 12 |
+| Zugelassen von sichtbar | 9/9, 9/9, 9/9, 6/6, 9/9, 16/16, 9/9, 9/9, 9/9 | 11/16, 11/16, 11/16, 11/16, 29/49, 11/16 |
+| Verdrängte Kacheln über den Weg | 64 | 63 |
+| Backauflösung | 2 | 4, am fünften Haltepunkt (Zoom 1,2) 2,5 |
+| Gehaltene Kacheln samt Reihenfolge und Auflösung | an jedem Haltepunkt gleich | an jedem Haltepunkt gleich |
+| Bild (SHA-256 des PNG) | an jedem Haltepunkt gleich | an jedem Haltepunkt gleich |
+| Verhältnis der gezählten Bytes vorher/nachher | genau 2 | genau 2 |
+
+Die Reihenfolge im Zwischenspeicher ist die Reihenfolge der Verdrängung; dass sie übereinstimmt, heißt, dass auch
+die nächste Verdrängung dieselbe Kachel träfe. Auf dem Desktop reicht das Budget nicht für alle sichtbaren Kacheln
+(11 von 16); gerade dort entscheidet es also in jedem Bild. Zwei Läufe mit dem Stand vor K2 stimmen untereinander
+ebenfalls an jedem Haltepunkt überein, der Vergleich ist also wiederholbar.
+
+Grenze: ein Weg, ein Datensatz, Chrome ohne Grafikkarte. Der allgemeine Fall ruht auf dem Argument oben und dem
+Test, der Browserlauf zeigt, dass der echte Code sich daran hält.
+
+### Kartenwechsel
+
+Jeder Wechsel des Kartenzustands leert die Zwischenspeicher von `world.ts` (`voidWorld`) und ruft dabei jede bei
+`onGeoChange` angemeldete Funktion genau einmal. `render.ts` meldet dort `clearOut()` und `clearFlat()` an.
+`clearOut()` ist `clearBaked(outCache)`: Jede Bitmap wird geschlossen, jede Canvas freigegeben, der
+Zwischenspeicher geleert. Ein Abzug, der danach eintrifft, findet seinen Eintrag nicht mehr vor und wird
+geschlossen; ein Eintrag, den die neue Karte unter demselben Schlüssel gebacken hat, ist ein anderer Datensatz
+und bleibt unberührt.
+
+Tests (`baked-image.test.ts`, „map change“): Zustand mitten im Spiel (ein Eintrag auf seiner Bitmap, einer wartet
+auf sie, einer ohne Bitmap-Unterstützung) wird geleert; spät eintreffende Bitmaps; derselbe Schlüssel auf der
+neuen Karte; ein Fehler nach dem Wechsel; die Anmeldung in `render.ts` am Quelltext.
+
+Im Browser (`messlauf.mjs … realm`): Ein Zähler um `createImageBitmap` zählt erzeugte und geschlossene Bitmaps
+und kann fertige Bitmaps zurückhalten. Ausgelöst wird der Wechsel mit `setRealm("europe-2")`.
+
+| Zeitpunkt | Dorfumgebung | Bodenkacheln mit Bild | Bitmaps erzeugt / geschlossen / zurückgehalten | lebende Bitmap-Puffer |
+| --- | --- | --- | --- | --- |
+| vor dem Wechsel | 15 Einträge: 9 auf Bitmap (31,0 MB), 6 auf Canvas (20,7 MB) | 17 | 38 / 6 / 11 | 65,7 MB |
+| unmittelbar danach, im selben Aufruf | 0 Einträge, 0 MB | 0 | 38 / 27 / 11 | 0 MB |
+| nach Zustellung der 11 verspäteten Bitmaps | 0 Einträge, 0 MB | 0 | 38 / 38 / 0 | 0 MB |
+| nachdem die neue Karte gebacken hat | 9 Einträge auf Bitmap (31,0 MB) | 17 | 64 / 38 / 0 | 80,2 MB |
+
+Vor dem Wechsel hingen 21 Bitmaps an Einträgen (38 − 6 − 11); der Wechsel schloss genau diese 21. Die 11
+verspäteten wurden alle geschlossen, keine gelangte in einen Eintrag. Danach arbeitet die Übernahme auf der neuen
+Karte wie zuvor. Zum Vergleich der Stand vor K2 im selben Lauf: Nach dem Wechsel blieben 31,0 MB Bitmaps der
+Dorfumgebung ungeschlossen, und von den 11 verspäteten wurde keine geschlossen.
+
+Grenze: Der Lauf wechselt den Kartenzustand des Moduls, nicht die Karte über die Oberfläche; die Seite zeichnet
+danach die alten Dörfer auf dem neuen Gelände. Für die Frage, was der Renderer beim Wechsel freigibt, ist das
+derselbe Weg, denn die Oberfläche ruft dasselbe `setRealm`. Die Grundkacheln (`chunkCache`) werden beim Wechsel
+weiterhin nur geleert, nicht freigegeben; das ist unverändert.
+
 ## Bekannte Einschränkungen und offene Punkte
 
 - **Weiterer Zwischenspeicher mit Mengengrenze:** Die Grundkacheln (`chunkCache`, `CHUNK_CAP = 200`) wuchsen in
