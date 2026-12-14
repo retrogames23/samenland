@@ -112,6 +112,7 @@ import kneelFU from "@/assets/sprites/court/mayor-f-kneel.webp";
 import { accoladeFrame, accoladeClear, PRINCE_SPOT, HORSE_SPOT, type AccoladeFrame } from "./accolade";
 import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
+import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
 import { isCivicKind } from "./world";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
@@ -2766,7 +2767,12 @@ function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCa
 // They were redrawn live every frame (p2.nature, the costliest span at mid zoom). Baked per CH chunk, keyed by the
 // current reach of nearby towns, their bought sites and the season; chunks not baked yet stay live — same look.
 const OUT_MARGIN = 3;
-const outCache = new Map<string, HTMLCanvasElement & { ox: number; oy: number; bm?: ImageBitmap }>();
+/** Baked outskirt chunks (touch only). `used`: the frame that last drew the entry (never resize what a frame still shows). */
+type OutChunk = Baked & { used: number };
+const outCache = new Map<string, OutChunk>();
+let outFrame = 0;
+/** Empties the outskirt cache and gives its buffers back at once (map change; never called while a frame is painted). */
+function clearOut() { for (const e of outCache.values()) releaseBaked(e); outCache.clear(); }
 // diagnostics only (?perf=1): what the outskirt cache did since the page loaded. `gone` remembers the chunks the size
 // limit removed (position and quality, not the season part of the key), so a later bake of one counts as a re-bake.
 const outStat = perfOn() ? { bakes: 0, evicted: 0, rebakes: 0, bakeMs: 0, rebakeMs: 0, gone: new Set<string>() } : null;
@@ -2782,6 +2788,7 @@ function outskirt(x: number, y: number) {
 function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: number, seeds: Seed[], now: number) {
   outDone.clear(); let outBaked = 0;
   if (!TOUCH) return; // desktop: outskirt trees stay live so they sway in the wind
+  outFrame++;
   const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + ":" + links(seeds).length;
   const cx0 = Math.floor(x0 / CH), cx1 = Math.floor(x1 / CH), cy0 = Math.floor(y0 / CH), cy1 = Math.floor(y1 / CH);
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
@@ -2791,14 +2798,14 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
     for (let i = 0; i < mask.length; i++) { const m = mask[i]!, rr = Math.sqrt(m.r2) + CH; if ((m.x - mx) ** 2 + (m.y - my) ** 2 <= rr * rr) near.push(outR[i]?.tok ?? ""); }
     if (!near.length) continue; // fully wild: already in the ground chunk
     const key = `${ix},${iy},${q},${sk},${near.join("|")}`;
-    let cv = outCache.get(key);
-    if (!cv) {
+    let e = outCache.get(key);
+    if (!e) {
       if (outBaked >= 1) continue; // live this frame; own budget of one small bake (flat chunks may hold frameBakes)
       outBaked++; pBegin("out.bake");
       const ot0 = outStat ? performance.now() : 0, oPos = `${ix},${iy},${q}`;
       try {
         const left = iso(X0, Y1)[0] - TW * 2, right = iso(X1, Y0)[0] + TW * 2, top = iso(X0, Y0)[1] - TH - PAD_TOP - 30, bottom = iso(X1, Y1)[1] + TH + 12;
-        const n = document.createElement("canvas") as HTMLCanvasElement & { ox: number; oy: number; bm?: ImageBitmap };
+        const n = document.createElement("canvas");
         n.width = Math.ceil((right - left) * q); n.height = Math.ceil((bottom - top) * q);
         const g = n.getContext("2d")!; g.setTransform(q, 0, 0, q, -left * q, -top * q); const si0 = standIns();
         for (let d = X0 + Y0; d <= X1 + Y1; d++) for (let x = Math.max(X0, d - Y1); x <= Math.min(X1, d - Y0); x++) {
@@ -2806,16 +2813,18 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
           if (!nearTown(x, y) || !outskirt(x, y) || sparePlanted(x, y, structureAt(x, y, seeds, now))) continue;
           const [px, py] = iso(x, y); natureAt(g, x, y, px, py, 0, !roofInFront(x, y, seeds, now), false);
         }
-        n.ox = left; n.oy = top;
-        if (!allTexturesReady() || !natureReady() || standIns() !== si0) continue; // art loading: stay live, retry later
-        cv = n; outCache.set(key, cv);
+        if (!allTexturesReady() || !natureReady() || standIns() !== si0) { freeCanvas(n); continue; } // art loading: stay live, retry later (the scratch canvas was never drawn)
+        const made: OutChunk = { ...bakedOf(n, left, top), used: 0 };
+        e = made; outCache.set(key, made);
         if (outStat) { const ms = performance.now() - ot0; outStat.bakes++; outStat.bakeMs += ms; if (outStat.gone.delete(oPos)) { outStat.rebakes++; outStat.rebakeMs += ms; } }
-        if (typeof createImageBitmap === "function") void createImageBitmap(n).then((bm) => { n.bm = bm; }, () => {});
-        for (const k of outCache.keys()) { if (outCache.size <= 160) break; if (!k.startsWith(`${ix},${iy},`)) { outCache.get(k)?.bm?.close(); outCache.delete(k); if (outStat) { outStat.evicted++; outStat.gone.add(k.split(",", 3).join(",")); pEvict("out"); } } }
-        for (const k of outCache.keys()) if (k !== key && k.startsWith(`${ix},${iy},${q},`)) { outCache.get(k)?.bm?.close(); outCache.delete(k); }
+        // K2: once the bitmap exists it is what gets drawn and the canvas gives its buffer back; a bitmap that arrives
+        // after the entry left the cache is closed instead of being left to the garbage collector
+        snapshotBaked(made, () => outCache.get(key) === made);
+        for (const [k, o] of outCache) { if (outCache.size <= 160) break; if (!k.startsWith(`${ix},${iy},`)) { releaseBaked(o, o.used === outFrame); outCache.delete(k); if (outStat) { outStat.evicted++; outStat.gone.add(k.split(",", 3).join(",")); pEvict("out"); } } }
+        for (const [k, o] of outCache) if (k !== key && k.startsWith(`${ix},${iy},${q},`)) { releaseBaked(o, o.used === outFrame); outCache.delete(k); }
       } finally { pEnd(); }
     }
-    c.drawImage(cv.bm ?? cv, cv.ox, cv.oy, cv.width / q, cv.height / q);
+    c.drawImage(bakedSource(e)!, e.ox, e.oy, e.w / q, e.h / q); e.used = outFrame;
     outDone.add(iy * 4096 + ix);
   }
 }
@@ -3337,7 +3346,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
 const WONDER_ART: Record<WonderKind, [string, number]> = { wreck: [wreckU, 36], cave: [caveU, 54], oak: [oakU, 74], ruin: [ruinU, 70], caravan: [caravanU, 24], spring: [springU, 46] };
 let wonderM: Map<number, WonderKind> | null = null;
 // realm switch: drop map-specific caches so no wonder or ground from the previous island lingers
-onGeoChange(() => { wonderM = null; overview = null; chunkCache.clear(); outCache.clear(); geomCache.clear(); clearFlat(); });
+onGeoChange(() => { wonderM = null; overview = null; chunkCache.clear(); clearOut(); geomCache.clear(); clearFlat(); });
 const wonderMap = () => wonderM ??= new Map(wonders().map((w) => [w.y * MAP + w.x, w.kind]));
 let wonderFound = new Set<string>();
 // ---------------- supporter decorations (src/game/supporter.ts): purely cosmetic ----------------
@@ -4192,11 +4201,11 @@ const framePool = {
 // (no extra structure lookups) and marks a chunk dirty when growth changed it. At most one bake per frame;
 // chunks not baked yet are drawn tile by tile as before (identical look, the frame never waits).
 const FC = 16;
-type FlatChunk = { bm?: ImageBitmap | null; cv: (HTMLCanvasElement & { ox: number; oy: number }) | null; q: number; sk: string; tok: Int32Array; dirty: boolean; full: boolean; baked: number; empty: boolean };
+type FlatChunk = { pic: Baked | null; q: number; sk: string; tok: Int32Array; dirty: boolean; full: boolean; baked: number; empty: boolean };
 const flatCache = new Map<number, FlatChunk>();
-/** Evicts a flat chunk and frees its GPU bitmap right away instead of waiting for garbage collection. */
-function dropFlat(key: number) { pEvict("flat"); const e = flatCache.get(key); if (e) { e.bm?.close(); e.bm = null; e.cv = null; } flatCache.delete(key); }
-function clearFlat() { for (const e of flatCache.values()) { e.bm?.close(); e.bm = null; } flatCache.clear(); }
+/** Evicts a flat chunk and frees its buffer right away instead of waiting for garbage collection (`drawn`: it was blitted in the frame still being painted). */
+function dropFlat(key: number, drawn = false) { pEvict("flat"); const e = flatCache.get(key); if (e?.pic) { releaseBaked(e.pic, drawn); e.pic = null; } flatCache.delete(key); }
+function clearFlat() { for (const e of flatCache.values()) if (e.pic) { releaseBaked(e.pic); e.pic = null; } flatCache.clear(); }
 /** Bakes (ground or flat chunk) started this frame: one per frame keeps every frame short while panning. */
 let frameBakes = 0;
 const flatKinds = new Map<string, number>();
@@ -4210,7 +4219,7 @@ function flatTok(x: number, y: number, st: Structure | null): number {
 /** Called from pass 1c for every visible tile: flags the tile's baked chunk (and edge neighbours) when its content changed. */
 function flatCheck(x: number, y: number, st: Structure | null) {
   const ix = (x / FC) | 0, iy = (y / FC) | 0, e = flatCache.get(iy * 4096 + ix);
-  if (!e || !e.cv && !e.empty || e.dirty) return;
+  if (!e || !e.pic && !e.empty || e.dirty) return;
   const i = (y - iy * FC) * FC + (x - ix * FC);
   if (e.tok[i] === flatTok(x, y, st)) return;
   e.dirty = true;
@@ -4230,10 +4239,11 @@ function bakeFlatInner(e: FlatChunk, ix: number, iy: number, q: number, seeds: S
     const st = sparePlanted(x, y, structureAt(x, y, seeds, now)), tk = flatTok(x, y, st);
     e.tok[(y - Y0) * FC + (x - X0)] = tk; sts[(y - Y0) * FC + (x - X0)] = st; if (tk) any = true;
   }
-  e.empty = !any; e.cv = null;
+  // the previous picture goes now: this chunk is baked before it is blitted, so the frame has not drawn it
+  e.empty = !any; if (e.pic) { releaseBaked(e.pic); e.pic = null; }
   if (!any) return;
   const left = iso(X0, Y1)[0] - TW * 1.5, right = iso(X1, Y0)[0] + TW * 1.5, top = iso(X0, Y0)[1] - TH - 30, bottom = iso(X1, Y1)[1] + TH + 12;
-  const cv = document.createElement("canvas") as HTMLCanvasElement & { ox: number; oy: number };
+  const cv = document.createElement("canvas");
   cv.width = Math.ceil((right - left) * q); cv.height = Math.ceil((bottom - top) * q);
   const g = cv.getContext("2d")!;
   g.setTransform(q, 0, 0, q, -left * q, -top * q);
@@ -4241,9 +4251,10 @@ function bakeFlatInner(e: FlatChunk, ix: number, iy: number, q: number, seeds: S
     const y = s - x, [cx, cy] = iso(x, y);
     flatTile(g, x, y, cx, cy, sts[(y - Y0) * FC + (x - X0)] ?? null, seeds, now, t, px);
   }
-  cv.ox = left; cv.oy = top; e.cv = cv; e.bm?.close(); e.bm = null;
-  // snapshot into an immutable bitmap: blitting it is a plain texture copy, not a replay of the recorded sprite draws
-  if (typeof createImageBitmap === "function") void createImageBitmap(cv).then((bm) => { if (e.cv === cv) e.bm = bm; else bm.close(); }, () => {});
+  const pic = bakedOf(cv, left, top); e.pic = pic;
+  // snapshot into an immutable bitmap: blitting it is a plain texture copy, not a replay of the recorded sprite draws.
+  // K2: when it arrives the canvas gives its buffer back; a chunk baked again or evicted meanwhile closes the late bitmap.
+  snapshotBaked(pic, () => e.pic === pic);
 }
 // touch devices: cap bake resolution (4x chunks at DPR 2-3 exceed mobile canvas memory)
 const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -4251,27 +4262,33 @@ const FLAT_QMAX = TOUCH ? 2 : 4;
 
 /** Flat cache budget in estimated pixel-buffer bytes (canvas + bitmap counted separately, both may coexist);
  *  ?flatbudget=<MB> overrides it for measurements. An estimate of buffer sizes, not measured RAM/GPU use. */
+/**
+ * Byte budget of the baked flat chunks, counted over the buffers that really exist. The figures 96 / 256 MB were set when
+ * every chunk held a canvas AND a bitmap; since K2 a chunk holds one buffer, so where bitmaps exist the budget is half of
+ * that — the same number of baked chunks as before at half the memory. Without bitmaps a chunk always held one buffer and
+ * the figure stays. `?flatbudget=` keeps its meaning (MB in the old canvas-plus-bitmap count).
+ */
+const FLAT_BUFFERS_WAS = typeof createImageBitmap === "function" ? 2 : 1;
 const FLAT_BUDGET = (() => {
   let mb = TOUCH ? 96 : 256;
   try { const v = Number(new URLSearchParams(location.search).get("flatbudget")); if (v > 0) mb = v; } catch { /* ssr */ }
-  return mb * 1024 * 1024;
+  return (mb * 1024 * 1024) / FLAT_BUFFERS_WAS;
 })();
 /** Upper bound on bookkeeping entries (empty chunks hold no buffer, only 1 KB of tokens). */
 const FLAT_MAX_ENTRIES = 1024;
-const bufBytes = (e: FlatChunk) => (e.cv ? e.cv.width * e.cv.height * 4 : 0);
-/** Bytes a baked chunk holds once its bitmap snapshot exists (canvas + bitmap). */
-const heldBytes = (e: FlatChunk) => (e.cv ? bufBytes(e) * (typeof createImageBitmap === "function" ? 2 : 1) : 0);
+/** Bytes a baked chunk holds: one buffer — its canvas until the bitmap snapshot exists, the bitmap afterwards. */
+const heldBytes = (e: FlatChunk) => (e.pic ? bakedBufferBytes(e.pic) : 0);
 const flatEst = new Map<number, number>();
-/** Upper-bound bytes of a full 16x16 chunk at bake quality q (same geometry as bakeFlatInner, both buffers). */
+/** Upper-bound bytes of a full 16x16 chunk at bake quality q (same geometry as bakeFlatInner, its one buffer). */
 function flatEstBytes(q: number): number {
   let b = flatEst.get(q);
   if (b === undefined) {
     const w = iso(FC - 1, 0)[0] - iso(0, FC - 1)[0] + TW * 3, h = iso(FC - 1, FC - 1)[1] - iso(0, 0)[1] + TH * 2 + 42;
-    b = Math.ceil(w * q) * Math.ceil(h * q) * 4 * (typeof createImageBitmap === "function" ? 2 : 1); flatEst.set(q, b);
+    b = Math.ceil(w * q) * Math.ceil(h * q) * 4; flatEst.set(q, b);
   }
   return b;
 }
-const newFlat = (): FlatChunk => ({ cv: null, q: 0, sk: "", tok: new Int32Array(FC * FC), dirty: true, full: false, baked: -1e9, empty: false });
+const newFlat = (): FlatChunk => ({ pic: null, q: 0, sk: "", tok: new Int32Array(FC * FC), dirty: true, full: false, baked: -1e9, empty: false });
 let flatSnap: Record<string, number> = {};
 if (perfOn() && typeof window !== "undefined") (window as unknown as { __flatState: () => Record<string, number> }).__flatState = () => ({ ...flatSnap });
 const visKeys: number[] = [], visPrio = new Map<number, number>(), admitted = new Set<number>();
@@ -4309,7 +4326,7 @@ function drawFlatChunks(c: C, x0: number, x1: number, y0: number, y1: number, z:
     if (stale && adm && bakes < 1 && frameBakes < 1) { bakes++; frameBakes++; pCount("flat.bakeCount"); { const si0 = standIns(); bakeFlat(e, ix, iy, q, seeds, now, t, z); e.full = ready && !agriMiss && standIns() === si0; } e.q = q; e.sk = sk; e.baked = t; e.dirty = false; staleAdmitted--; }
     if (e.empty && e.q === q) { flatSet.add(key); vBaked++; continue; }
     // soft fallback: while a re-bake is pending, keep showing the previous bake scaled (never live-draw the whole chunk)
-    if (e.cv && e.sk === sk) { pCount("flat.chunksBlit"); c.drawImage(e.bm ?? e.cv, e.cv.ox, e.cv.oy, e.cv.width / e.q, e.cv.height / e.q); flatSet.add(key); if (e.q === q) vBaked++; }
+    if (e.pic && e.sk === sk) { pCount("flat.chunksBlit"); c.drawImage(bakedSource(e.pic)!, e.pic.ox, e.pic.oy, e.pic.w / e.q, e.pic.h / e.q); flatSet.add(key); if (e.q === q) vBaked++; }
   }
   // 2. lookahead: only once every admitted visible chunk is current and one more chunk fits the budget
   let total = 0;
@@ -4341,12 +4358,12 @@ function drawFlatChunks(c: C, x0: number, x1: number, y0: number, y1: number, z:
     for (let i = visKeys.length - 1; i >= 0 && total > FLAT_BUDGET; i--) {
       const key = visKeys[i]!; if (admitted.has(key)) break;
       const e = flatCache.get(key); if (!e) continue;
-      total -= heldBytes(e); dropFlat(key); vDropped++;
+      total -= heldBytes(e); dropFlat(key, true); vDropped++;
     }
   }
   if (perfOn()) {
     let cvB = 0, bmB = 0, look = 0;
-    for (const [key, e] of flatCache) { const b = bufBytes(e); cvB += b; if (e.bm) bmB += b; if (b && !visPrio.has(key)) look++; }
+    for (const [key, e] of flatCache) { const b = heldBytes(e); if (e.pic?.cv) cvB += b; if (e.pic?.bm) bmB += b; if (b && !visPrio.has(key)) look++; }
     pCount("flat.visibleChunks", visKeys.length); pCount("flat.visibleAdmitted", admitted.size);
     pCount("flat.visibleBaked", vBaked); pCount("flat.visibleUnbaked", visKeys.length - vBaked);
     pCount("flat.lookaheadChunks", look); pCount("flat.cacheEntries", flatCache.size);
@@ -5313,10 +5330,12 @@ export function draw(
 // diagnostics only (?perf=1): estimated uncompressed size of every render cache
 const cvSum = (it: Iterable<{ width: number; height: number } | null | undefined>) => { let b = 0; for (const v of it) b += canvasBytes(v); return b; };
 pCache("ground", () => ({ entries: chunkCache.size, bytes: cvSum(chunkCache.values()) }));
-pCache("flat", () => ({ entries: flatCache.size, bytes: cvSum([...flatCache.values()].map((e) => e.cv)) + cvSum([...flatCache.values()].map((e) => e.bm)) }));
-pCache("out", () => ({ entries: outCache.size, bytes: cvSum(outCache.values()) + cvSum([...outCache.values()].map((e) => e.bm)) }));
+const picSum = (it: Iterable<Baked | null>) => { let b = 0; for (const v of it) if (v) b += bakedBytes(v); return b; };
+const picPart = (it: Iterable<Baked | null>, part: "cv" | "bm") => { let b = 0; for (const v of it) if (v?.[part]) b += bakedBufferBytes(v); return b; };
+pCache("flat", () => ({ entries: flatCache.size, bytes: picSum([...flatCache.values()].map((e) => e.pic)) }));
+pCache("out", () => ({ entries: outCache.size, bytes: picSum(outCache.values()) }));
 if (outStat && typeof window !== "undefined") (window as unknown as { __outState: () => Record<string, number> }).__outState = () => ({
-  entries: outCache.size, canvasBytes: cvSum(outCache.values()), bitmapBytes: cvSum([...outCache.values()].map((e) => e.bm)),
+  entries: outCache.size, canvasBytes: picPart(outCache.values(), "cv"), bitmapBytes: picPart(outCache.values(), "bm"),
   bakes: outStat.bakes, evicted: outStat.evicted, rebakes: outStat.rebakes, bakeMs: outStat.bakeMs, rebakeMs: outStat.rebakeMs,
 });
 pCache("ovTown", () => ({ entries: ovCache.size, bytes: cvSum([...ovCache.values()].map((e) => e.cv)) }));
