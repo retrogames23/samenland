@@ -2767,6 +2767,9 @@ function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCa
 // current reach of nearby towns, their bought sites and the season; chunks not baked yet stay live — same look.
 const OUT_MARGIN = 3;
 const outCache = new Map<string, HTMLCanvasElement & { ox: number; oy: number; bm?: ImageBitmap }>();
+// diagnostics only (?perf=1): what the outskirt cache did since the page loaded. `gone` remembers the chunks the size
+// limit removed (position and quality, not the season part of the key), so a later bake of one counts as a re-bake.
+const outStat = perfOn() ? { bakes: 0, evicted: 0, rebakes: 0, bakeMs: 0, rebakeMs: 0, gone: new Set<string>() } : null;
 const outDone = new Set<number>();
 let outR: { x: number; y: number; r2: number; tok: string }[] = [];
 function syncOutskirts(seeds: Seed[], now: number) {
@@ -2792,6 +2795,7 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
     if (!cv) {
       if (outBaked >= 1) continue; // live this frame; own budget of one small bake (flat chunks may hold frameBakes)
       outBaked++; pBegin("out.bake");
+      const ot0 = outStat ? performance.now() : 0, oPos = `${ix},${iy},${q}`;
       try {
         const left = iso(X0, Y1)[0] - TW * 2, right = iso(X1, Y0)[0] + TW * 2, top = iso(X0, Y0)[1] - TH - PAD_TOP - 30, bottom = iso(X1, Y1)[1] + TH + 12;
         const n = document.createElement("canvas") as HTMLCanvasElement & { ox: number; oy: number; bm?: ImageBitmap };
@@ -2805,8 +2809,9 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
         n.ox = left; n.oy = top;
         if (!allTexturesReady() || !natureReady() || standIns() !== si0) continue; // art loading: stay live, retry later
         cv = n; outCache.set(key, cv);
+        if (outStat) { const ms = performance.now() - ot0; outStat.bakes++; outStat.bakeMs += ms; if (outStat.gone.delete(oPos)) { outStat.rebakes++; outStat.rebakeMs += ms; } }
         if (typeof createImageBitmap === "function") void createImageBitmap(n).then((bm) => { n.bm = bm; }, () => {});
-        for (const k of outCache.keys()) { if (outCache.size <= 160) break; if (!k.startsWith(`${ix},${iy},`)) { outCache.get(k)?.bm?.close(); outCache.delete(k); } }
+        for (const k of outCache.keys()) { if (outCache.size <= 160) break; if (!k.startsWith(`${ix},${iy},`)) { outCache.get(k)?.bm?.close(); outCache.delete(k); if (outStat) { outStat.evicted++; outStat.gone.add(k.split(",", 3).join(",")); pEvict("out"); } } }
         for (const k of outCache.keys()) if (k !== key && k.startsWith(`${ix},${iy},${q},`)) { outCache.get(k)?.bm?.close(); outCache.delete(k); }
       } finally { pEnd(); }
     }
@@ -5309,6 +5314,11 @@ export function draw(
 const cvSum = (it: Iterable<{ width: number; height: number } | null | undefined>) => { let b = 0; for (const v of it) b += canvasBytes(v); return b; };
 pCache("ground", () => ({ entries: chunkCache.size, bytes: cvSum(chunkCache.values()) }));
 pCache("flat", () => ({ entries: flatCache.size, bytes: cvSum([...flatCache.values()].map((e) => e.cv)) + cvSum([...flatCache.values()].map((e) => e.bm)) }));
+pCache("out", () => ({ entries: outCache.size, bytes: cvSum(outCache.values()) + cvSum([...outCache.values()].map((e) => e.bm)) }));
+if (outStat && typeof window !== "undefined") (window as unknown as { __outState: () => Record<string, number> }).__outState = () => ({
+  entries: outCache.size, canvasBytes: cvSum(outCache.values()), bitmapBytes: cvSum([...outCache.values()].map((e) => e.bm)),
+  bakes: outStat.bakes, evicted: outStat.evicted, rebakes: outStat.rebakes, bakeMs: outStat.bakeMs, rebakeMs: outStat.rebakeMs,
+});
 pCache("ovTown", () => ({ entries: ovCache.size, bytes: cvSum([...ovCache.values()].map((e) => e.cv)) }));
 pCache("turf", () => ({ entries: turfSprites.size, bytes: cvSum(turfSprites.values()) }));
 pCache("agri", () => ({ entries: agriSprites.size, bytes: cvSum(agriSprites.values()) }));
