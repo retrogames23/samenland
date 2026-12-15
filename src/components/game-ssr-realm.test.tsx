@@ -42,15 +42,33 @@ describe("server rendering of <Game> and the active map", () => {
   });
 
   it("no map state is left between requests: a render after another map's server computation equals the render before it", () => {
-    const before = render(), europe = world.terrain(304, 405);
-    // a trusted computation of another request, for a map with another clock and another island
-    const asia = time.inRealm("asia", () => ({ tz: time.worldTz(), tile: world.terrain(304, 405), hour: time.worldHour(T) }));
-    expect(asia.tz).toBe("Asia/Tokyo");
-    time.inRealm("lab", () => expect(time.isLab()).toBe(true));
-    const after = render();
-    expect(after).toBe(before);
-    expect(calls.setRealm).toEqual([]);
-    expect({ tz: time.worldTz(), lab: time.isLab(), tile: world.terrain(304, 405) }).toEqual({ tz: "Europe/Berlin", lab: false, tile: europe });
-    expect(time.worldHour(T)).not.toBe(asia.hour);
+    // The top bar shows the wall clock's minute (Game reads clock() while rendering; serverTime only takes hold in an
+    // effect). Frozen here: a minute turning between the two renders is not map state — it failed CI repeatedly (12/2026).
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(T);
+    try {
+      const before = render(), europe = world.terrain(304, 405);
+      // a trusted computation of another request, for a map with another clock and another island
+      const asia = time.inRealm("asia", () => ({ tz: time.worldTz(), tile: world.terrain(304, 405), hour: time.worldHour(T) }));
+      expect(asia.tz).toBe("Asia/Tokyo");
+      time.inRealm("lab", () => expect(time.isLab()).toBe(true));
+      const after = render();
+      expect(after).toBe(before);
+      expect(calls.setRealm).toEqual([]);
+      expect({ tz: time.worldTz(), lab: time.isLab(), tile: world.terrain(304, 405) }).toEqual({ tz: "Europe/Berlin", lab: false, tile: europe });
+      expect(time.worldHour(T)).not.toBe(asia.hour);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("the wall clock is the only thing two renders may differ in: a minute later, only the top bar's date and time change", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.parse("2026-12-14T23:12:59.900Z")); const a = render(), again = render();
+      vi.setSystemTime(Date.parse("2026-12-14T23:13:00.100Z")); const b = render();
+      expect(again).toBe(a);
+      expect(b).not.toBe(a);
+      const DATE = /(<div class="u-date u-mut"><div>)[^<]*(<\/div><div>)[^<]*(<\/div>)/;
+      expect(a).toMatch(DATE);
+      expect(b.replace(DATE, "$1$2$3")).toBe(a.replace(DATE, "$1$2$3"));
+    } finally { vi.useRealTimers(); }
   });
 });
