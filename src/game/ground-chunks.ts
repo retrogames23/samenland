@@ -1,8 +1,29 @@
+import { releaseBaked, type Baked, type BakedBitmap, type BakedCanvas } from "./baked-image";
+
 /**
  * Ground-chunk season swap (display only): when the season/snow key changes, the visible ground keeps the last
  * complete key until every visible chunk of the new key is baked, then swaps in one frame — no placeholder
  * diamonds, no piecewise rebuild. Pure helpers so render.ts stays a thin caller; nothing here touches mechanics.
  */
+/**
+ * Emergency relief when the browser refuses a new canvas: frees up to `max` chunks in least-recently-used order (the
+ * Map's own order) and removes them from the cache. A chunk for which `keep` answers true is passed over and stays
+ * where it is — the caller keeps everything the frame being painted has drawn or may still draw. Returns how many
+ * chunks were freed (0 when everything is in use: then nothing can be given back without tearing the picture).
+ */
+export function freeOldest<K, V extends Baked<BakedCanvas, BakedBitmap>>(cache: Map<K, V>, max: number, keep: (v: V, k: K) => boolean, onEvict?: (k: K, v: V) => void): number {
+  let freed = 0;
+  for (const [k, v] of cache) {
+    if (freed >= max) break;
+    if (keep(v, k)) continue;
+    releaseBaked(v);
+    cache.delete(k);
+    onEvict?.(k, v);
+    freed++;
+  }
+  return freed;
+}
+
 export const chunkKey = (ix: number, iy: number, q: number, sk: string) => `${ix},${iy},${q},${sk}`;
 const QUALITIES = [2, 1, 0.5] as const;
 

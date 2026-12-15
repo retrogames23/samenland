@@ -53,3 +53,29 @@ vergleichen.
 - **Bildvergleich:** `performance.now` und `Date.now` werden festgehalten und die Spieluhr auf einen festen Augenblick
   gesetzt; verglichen werden PNG-Abzüge der Zeichenfläche (SHA-256). `A`/`A2`: zweimal dasselbe Bild (Prüfung, dass
   der Abzug überhaupt reproduzierbar ist), `B`: 120 ms nach der Rückkehr, `C`: nach dem Ende aller Backvorgänge.
+
+## Grundkacheln (`chunkCache`)
+
+`grundkacheln.mjs <name> <modus>` misst den Zwischenspeicher der Grundkacheln (Bericht:
+`docs/renderer-speicher-grundkacheln.md`). Stub und Entwicklungsserver wie oben.
+
+| Modus | Inhalt |
+| --- | --- |
+| `ride` | 16 Dörfer in Sprüngen, Rückkehr, 30 s Ruhe |
+| `pendel` | eigenes Dorf ↔ acht Nachbarn gleitend, zwei Runden |
+| `fast`, `long` | gleitende Fahrt über 16 bzw. alle 59 Dörfer |
+| `zoom` | Zoomwechsel an einem Ort |
+| `wide` | sichtbare Kacheln je Zoomstufe |
+| `wide046` | Zoom 0,46 über `WAIT` Millisekunden: wird die Ansicht fertig? (für `DEVICE=big`) |
+| `season` | Jahreszeitenwechsel bei eingefrorener Uhr (Winter, Sommer, nächster Winter) |
+| `realm` | Kartenwechsel: Einträge und lebende Canvas-Puffer davor und danach |
+| `pix` | Bildvergleich an sieben Haltepunkten |
+| `refuse` | Notfallpfad: `REFUSE` Kachel-Canvases werden verweigert (`REFUSE=0` als Kontrolllauf), `SHIFT` Felder Sprung |
+
+`DEVICE=phone` (Vorgabe), `desktop` (1440 × 900, DPR 2) oder `big` (2560 × 1440, DPR 1). `GQ="groundbudget=64"` hängt
+Adressparameter an. `QN` ist die Zahl der halben Sekunden ohne Backvorgang, nach der ein Zustand als ruhend gilt
+(Vorgabe 4; auf dem Desktop-Profil 14 verwenden, dort dauert ein Bild länger). Ein Stand ohne `__groundState`
+(vor dem Bytebudget) liefert nur Einträge, MB und Abzüge.
+
+Der Abzug bei Zoom 0,5 auf dem Desktop-Profil ist nicht wiederholbar, auch nicht zwischen zwei Läufen desselben
+Stands; er taugt nicht als Vergleich.

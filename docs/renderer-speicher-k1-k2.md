@@ -186,10 +186,13 @@ Dorfumgebung ungeschlossen, und von den 11 verspäteten wurde keine geschlossen.
 Grenze: Der Lauf wechselt den Kartenzustand des Moduls, nicht die Karte über die Oberfläche; die Seite zeichnet
 danach die alten Dörfer auf dem neuen Gelände. Für die Frage, was der Renderer beim Wechsel freigibt, ist das
 derselbe Weg, denn die Oberfläche ruft dasselbe `setRealm`. Die Grundkacheln (`chunkCache`) werden beim Wechsel
-weiterhin nur geleert, nicht freigegeben; das ist unverändert.
+weiterhin nur geleert, nicht freigegeben; das ist unverändert. (Nachtrag 15.12.2026: seit dem Bytebudget der
+Grundkacheln werden sie dabei freigegeben, siehe `docs/renderer-speicher-grundkacheln.md`.)
 
 ## Bekannte Einschränkungen und offene Punkte
 
+- **Nachtrag 15.12.2026:** Der folgende Punkt ist mit dem Bytebudget der Grundkacheln erledigt
+  (`docs/renderer-speicher-grundkacheln.md`); der Text bleibt als Stand vom 14.12.2026 stehen.
 - **Weiterer Zwischenspeicher mit Mengengrenze:** Die Grundkacheln (`chunkCache`, `CHUNK_CAP = 200`) wuchsen in
   derselben Fahrt von 5 auf 81 Einträge, 13,6 auf 220 MB (je 1088 × 624). Rechnerische Obergrenze bei dieser Größe:
   544 MB. Er hält nur Canvas, keine Bitmaps; K2 trifft ihn nicht. Er war nicht Teil dieses Auftrags und ist
