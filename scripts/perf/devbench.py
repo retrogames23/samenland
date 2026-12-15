@@ -7,7 +7,8 @@ async def run():
         async with page.expect_download(timeout=150000) as d:
             await page.goto("http://localhost:8080/?perf=1&bench=1&weather=clear&season=autumn&perfclock=2026-11-10T21:30:00Z")
         dl = await d.value; p = "/tmp/browser/perf/raw/devicebench_selftest.json"; await dl.save_as(p)
-        x = json.load(open(p)); print([(r["scenario"], round(r["fps"],1), round(r["frameInterval"]["p95"],1)) for r in x])
+        # since the combined run: one report object (kind samenland-bench) instead of a list of four rows
+        x = json.load(open(p)); print(x["kind"], x["version"], x["complete"], [(n, round(r["fps"],1), round(r["frameInterval"]["p95"],1)) for n, r in x["scenarios"].items()])
         print(await page.evaluate("()=>new Date().toISOString()"), await page.locator("text=Herbst").first.inner_text())
         await b.close()
 asyncio.run(run())

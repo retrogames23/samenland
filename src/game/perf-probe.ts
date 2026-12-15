@@ -7,7 +7,13 @@
  * Memory: canvases / OffscreenCanvases / ImageBitmaps are tracked through weak references from the
  * moment the probe switches on; bytes are an *estimate* (w × h × 4, uncompressed RGBA) and are
  * reported separately from the real JS heap (performance.memory, Chromium only).
+ *
+ * ?perf=1&bench=1 is the combined run for a real phone (perf-bench.ts): load capture (perf-load.ts) → first view →
+ * four zoom scenes → mid profile → one JSON report with buttons to share or download it. docs/perf/kombinierter-benchmark.md.
  */
+import { BENCH_SCENES as SCENES, exportPlan, runCombined, type BenchHost, type BenchReport, type MemRow } from "./perf-bench";
+import { installLoadCapture } from "./perf-load";
+export { pImgRole } from "./perf-load";
 type SpanAgg = { incl: number; excl: number; calls: number };
 type FrameRow = { t: number; interval: number; draw: number; spans: Record<string, [number, number]>; counts: Record<string, number> };
 
@@ -31,8 +37,12 @@ export const perfOn = () => on;
 /** ?perf=1&perfdetail=1: additional fine spans inside the depth/flat passes, structureAt call attribution
  *  and canvas draw-op counting. Kept separate so the coarse audit-1 spans stay comparable without this overhead. */
 // ?bench=mid also needs the fine spans (flat.structureAt, flat.check, p2.*, folk.poses, setup.*)
-const fine: boolean = on && (() => { try { const q = new URLSearchParams(location.search); return q.get("perfdetail") === "1" || q.get("bench") === "mid"; } catch { return false; } })();
+const fineBase: boolean = on && (() => { try { const q = new URLSearchParams(location.search); return q.get("perfdetail") === "1" || q.get("bench") === "mid"; } catch { return false; } })();
+// the combined run switches the fine spans on for its mid profile only, so its four zoom scenes stay comparable
+let fine = fineBase;
 export const perfFine = () => fine;
+/** The combined run: ?perf=1&bench=1. */
+const combined: boolean = on && (() => { try { return new URLSearchParams(location.search).get("bench") === "1"; } catch { return false; } })();
 /** ?perf=0 keeps the probe off but still exposes the benchmark camera hook, so overhead can be compared at the same scene. */
 export const perfCamOn = (): boolean => { try { return on || (typeof location !== "undefined" && new URLSearchParams(location.search).get("perf") === "0"); } catch { return false; } };
 
@@ -67,12 +77,28 @@ export function pSA(miss: boolean) {
 // canvas draw-op counter (drawImage/fill/stroke/fillRect/fillText on 2D contexts), booked to the current area
 let ops = 0;
 export const pOps = () => ops;
-if (fine && typeof CanvasRenderingContext2D !== "undefined") {
+const OPS = ["drawImage", "fill", "stroke", "fillRect", "fillText", "strokeRect"];
+let opsOrig: Record<string, (...a: unknown[]) => unknown> | null = null;
+function opsHook(want: boolean) {
+  if (typeof CanvasRenderingContext2D === "undefined" || want === !!opsOrig) return;
   const P = CanvasRenderingContext2D.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
-  for (const m of ["drawImage", "fill", "stroke", "fillRect", "fillText", "strokeRect"]) {
-    const f = P[m]!;
+  if (!want) { for (const m of OPS) P[m] = opsOrig![m]!; opsOrig = null; return; }
+  opsOrig = {};
+  for (const m of OPS) {
+    const f = P[m]!; opsOrig[m] = f;
     P[m] = function (this: unknown, ...a: unknown[]) { ops++; const k = "ops." + area; frameCounts[k] = (frameCounts[k] ?? 0) + 1; countTotals.set(k, (countTotals.get(k) ?? 0) + 1); return f.apply(this, a); };
   }
+}
+if (fine) opsHook(true);
+// Combined run: watch requests and image elements from the moment this script is evaluated — before the first render,
+// so before any loader starts. Installed after the draw-call counter above, so taking the paint watcher out again
+// (before the first measured frame) gives back exactly what was there.
+const loadCap = combined && typeof window !== "undefined" ? (() => { try { return installLoadCapture(); } catch { return null; } })() : null;
+/** Named moments of the page (loading screen gone, map data there …), first occurrence only; no-op without ?perf=1. */
+const marks: Record<string, { t: number; detail?: unknown }> = {};
+export function pMark(name: string, detail?: unknown) {
+  if (!on || marks[name]) return;
+  marks[name] = detail === undefined ? { t: now() } : { t: now(), detail };
 }
 export function pEnd() {
   if (!on || !sName.length) return;
@@ -151,12 +177,18 @@ function census() {
 // ---- memory timeline ----
 const memRows: { t: number; scenario: string; jsHeapUsed: number | null; jsHeapTotal: number | null; estGfxBytes: number; liveCanvases: number; liveBitmaps: number; cacheBytes: number }[] = [];
 function cacheSnap() { const o: Record<string, CacheInfo> = {}; let bytes = 0; for (const [k, f] of caches) { try { const v = f(); o[k] = v; bytes += v.bytes; } catch { /* ignore */ } } return { caches: o, bytes }; }
-function memSample() {
+function memNow(label: string): MemRow {
   const m = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
-  const c = census(), cs = cacheSnap();
-  memRows.push({ t: now(), scenario, jsHeapUsed: m?.usedJSHeapSize ?? null, jsHeapTotal: m?.totalJSHeapSize ?? null, estGfxBytes: c.estBytes, liveCanvases: c.canvas.live + c.offscreen.live, liveBitmaps: c.bitmap.live, cacheBytes: cs.bytes });
+  const t = now(), c = census(), cs = cacheSnap();
+  return { label, t, jsHeapUsed: m?.usedJSHeapSize ?? null, jsHeapTotal: m?.totalJSHeapSize ?? null, estGfxBytes: c.estBytes, liveCanvases: c.canvas.live + c.offscreen.live, liveBitmaps: c.bitmap.live, cacheBytes: cs.bytes, censusMs: now() - t };
 }
-if (on && typeof window !== "undefined") setInterval(memSample, 5000);
+function memSample() {
+  const { label: _l, censusMs: _c, ...r } = memNow(scenario);
+  memRows.push({ ...r, scenario });
+}
+// every 5 s — except in the combined run, which samples between its scenes instead: walking all tracked canvases
+// inside a measured window would show up as a long frame on a phone
+if (on && !combined && typeof window !== "undefined") setInterval(memSample, 5000);
 
 const pct = (a: number[], p: number) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]!; };
 function dist(a: number[]) {
@@ -185,7 +217,7 @@ function framesCsv() {
   return [head, ...rows].join("\n");
 }
 if (on && typeof window !== "undefined") {
-  (window as unknown as { __perf: unknown }).__perf = { summary, reset, framesCsv, memRows: () => memRows, memSample, census, frames: () => frames, bench };
+  (window as unknown as { __perf: unknown }).__perf = { summary, reset, framesCsv, memRows: () => memRows, memSample, census, frames: () => frames, bench, marks: () => marks };
 }
 
 /**
@@ -193,7 +225,7 @@ if (on && typeof window !== "undefined") {
  * /?perf=1&bench=1&weather=clear&season=autumn&perfclock=2026-11-10T11:00:00Z — afterwards a JSON file downloads.
  * Camera tile and world come from ?benchtile=306,420 (default: Testwiek on the lab map).
  */
-const BENCH_SCENES: [string, number][] = [["near", 2.6], ["mid", 0.8], ["overview", 0.12], ["maxout", 0.025]];
+const BENCH_SCENES = SCENES;
 /** ?bench=flat: the audit-3 zoom band around the flat cache problem (0.449 overview edge up to 1.0). */
 const FLAT_SCENES: [string, number][] = [["z0.449", 0.449], ["z0.46", 0.46], ["z0.5", 0.5], ["z0.6", 0.6], ["z0.7", 0.7], ["z0.8", 0.8], ["z0.89", 0.89], ["z1.0", 1.0]];
 async function bench() {
@@ -215,7 +247,7 @@ async function bench() {
   a.href = URL.createObjectURL(blob); a.download = `samenland-perf-${Date.now()}.json`; a.click();
   return out;
 }
-if (on && typeof window !== "undefined" && new URLSearchParams(location.search).get("bench") === "1" || on && typeof window !== "undefined" && new URLSearchParams(location.search).get("bench") === "flat") {
+if (on && typeof window !== "undefined" && new URLSearchParams(location.search).get("bench") === "flat") {
   const go = () => { if ((window as unknown as { __perfCam?: unknown }).__perfCam) setTimeout(() => void bench(), 8000); else setTimeout(go, 1000); };
   go();
 }
@@ -229,7 +261,7 @@ if (on && typeof window !== "undefined" && new URLSearchParams(location.search).
 const MID_ZOOM = 0.8, MID_WARM = 20, MID_MIN = 120;
 let midState: "idle" | "warm" | "run" = "idle", midStart0 = 0, midLabel: HTMLElement | null = null;
 const stat = (a: number[]) => { const n = a.length, sum = a.reduce((x, y) => x + y, 0); return { n, total: sum, mean: n ? sum / n : 0, p50: pct(a, 50), p95: pct(a, 95), p99: pct(a, 99), max: n ? Math.max(...a) : 0 }; };
-function midExport() {
+function midData() {
   const fr = frames.slice(1);
   const spanKeys = [...totals.keys()], countKeys = [...countTotals.keys()];
   const spans: Record<string, unknown> = {};
@@ -240,7 +272,7 @@ function midExport() {
   const drawSum = fr.reduce((x, f) => x + f.draw, 0);
   const top3 = spanKeys.map((k) => ({ span: k, exclTotal: totals.get(k)!.excl, shareOfDraw: drawSum ? totals.get(k)!.excl / drawSum : 0 })).sort((a, b) => b.exclTotal - a.exclTotal).slice(0, 3);
   const counts: Record<string, unknown> = {}; for (const k of countKeys) counts[k] = stat(frames.map((f) => f.counts[k] ?? 0));
-  const out = {
+  return {
     kind: "samenland-mid-profile", version: 1,
     device: { ua: navigator.userAgent, viewport: [innerWidth, innerHeight], dpr: devicePixelRatio, screen: [screen.width, screen.height] },
     zoom: MID_ZOOM, warmupFrames: MID_WARM, measuredFrames: fr.length, seconds: fr.length ? (fr[fr.length - 1]!.t - frames[0]!.t) / 1000 : 0,
@@ -249,6 +281,9 @@ function midExport() {
     evictions: Object.fromEntries(evictions), caches: cacheSnap(), graphics: census(),
     frames: frames.map((f) => ({ t: +f.t.toFixed(2), interval: +f.interval.toFixed(2), draw: +f.draw.toFixed(3), spans: f.spans, counts: f.counts })),
   };
+}
+function midExport() {
+  const out = midData();
   const blob = new Blob([JSON.stringify(out)], { type: "application/json" }), a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = `samenland-mid-${Date.now()}.json`; a.click();
   return out;
@@ -286,3 +321,85 @@ if (on && typeof window !== "undefined" && new URLSearchParams(location.search).
   };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", ui); else ui();
 }
+
+/**
+ * ?perf=1&bench=1 — the combined run (perf-bench.ts runCombined). Starts by itself. A small status line shows the
+ * phase (changed only between phases, never inside a measured window); at the end it carries the buttons that hand
+ * the one JSON file to the share sheet, a download or the clipboard — a phone browser may drop a download nobody tapped.
+ */
+function benchHost(status: (phase: string, text: string) => void): BenchHost {
+  const q = new URLSearchParams(location.search), vis: { t: number; hidden: boolean }[] = [];
+  document.addEventListener("visibilitychange", () => vis.push({ t: now(), hidden: document.hidden }));
+  const nv = navigator as unknown as { deviceMemory?: number; connection?: { effectiveType?: string; saveData?: boolean }; standalone?: boolean };
+  const rid = (() => { try { return crypto.randomUUID(); } catch { return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; } })();
+  const n0 = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : null);
+  return {
+    now, timeOrigin: performance.timeOrigin,
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    cam: () => (window as unknown as { __perfCam?: (x: number, y: number, z: number) => void }).__perfCam ?? null,
+    frames: () => frames, reset, summary, memory: memNow,
+    setFine: (want) => { if (!fineBase) { fine = want; opsHook(want); } return fineBase; },
+    // the raw frames of the mid profile at 1/1000 ms: the same figures as the separate run, a third of the file
+    midData: () => { const d = midData(), r3 = (v: number) => Math.round(v * 1000) / 1000; return { ...d, frames: d.frames.map((f) => ({ ...f, spans: Object.fromEntries(Object.entries(f.spans).map(([k, v]) => [k, [r3(v[0]), r3(v[1])]])) })) }; },
+    marks: () => marks, load: loadCap, visibility: () => vis, status,
+    params: Object.fromEntries(q.entries()), runId: rid, origin: location.origin,
+    device: () => ({
+      userAgent: navigator.userAgent, viewport: [innerWidth, innerHeight], screen: [screen.width, screen.height], devicePixelRatio,
+      maxTouchPoints: navigator.maxTouchPoints ?? null, hardwareConcurrency: navigator.hardwareConcurrency ?? null, deviceMemoryGB: nv.deviceMemory ?? null,
+      language: navigator.language ?? null, connection: nv.connection?.effectiveType ?? null, saveData: nv.connection?.saveData ?? null, homeScreenApp: nv.standalone ?? null,
+    }),
+    environment: () => ({
+      url: location.href, origin: location.origin, referrer: document.referrer || null,
+      serviceWorker: !!navigator.serviceWorker?.controller, frameCap: MAX_FRAMES,
+    }),
+    navigation: () => {
+      const e = performance.getEntriesByType("navigation")[0] as unknown as Record<string, unknown> | undefined;
+      if (!e) return null;
+      const paint: Record<string, number | null> = { "first-paint": null, "first-contentful-paint": null };
+      try { for (const p of performance.getEntriesByType("paint")) paint[p.name] = n0(p.startTime); } catch { /* ignore */ }
+      const size = (k: string) => (typeof e[k] === "number" ? (e[k] as number) : null);
+      return {
+        type: typeof e["type"] === "string" ? e["type"] : null, startIso: new Date(performance.timeOrigin).toISOString(), protocol: (e["nextHopProtocol"] as string) || null,
+        redirectCount: size("redirectCount"), fetchStart: n0(e["fetchStart"]), connectEnd: n0(e["connectEnd"]), requestStart: n0(e["requestStart"]),
+        responseStart: n0(e["responseStart"]), responseEnd: n0(e["responseEnd"]), domInteractive: n0(e["domInteractive"]),
+        domContentLoaded: n0(e["domContentLoadedEventEnd"]), domComplete: n0(e["domComplete"]), loadEvent: n0(e["loadEventEnd"]),
+        transferSize: size("transferSize"), encodedBodySize: size("encodedBodySize"), decodedBodySize: size("decodedBodySize"), paint,
+      };
+    },
+  };
+}
+function benchUi() {
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:8px;top:8px;z-index:99999;max-width:min(92vw,360px);display:flex;flex-direction:column;gap:6px;font:13px system-ui;background:rgba(0,0,0,.78);color:#fff;padding:8px 10px;border-radius:8px;pointer-events:none";
+  const label = document.createElement("span"); label.textContent = "Benchmark startet …"; box.appendChild(label);
+  const mount = () => document.body.appendChild(box);
+  if (document.body) mount(); else addEventListener("DOMContentLoaded", mount);
+  const say = (t: string) => { label.textContent = t; };
+  const button = (t: string, f: () => void) => { const e = document.createElement("button"); e.textContent = t; e.style.cssText = "padding:10px 12px;border-radius:6px;background:#fff;color:#000;font:inherit;font-weight:600"; e.onclick = f; box.appendChild(e); return e; };
+  return { box, say, button };
+}
+async function benchRun() {
+  const ui = benchUi();
+  let report: BenchReport | null = null;
+  try { report = await runCombined(benchHost((_p, t) => ui.say(t))); }
+  catch (e) { ui.say(`Benchmark abgebrochen: ${e instanceof Error ? e.message : String(e)}`); ui.box.style.pointerEvents = "auto"; return null; }
+  const json = JSON.stringify(report), name = `samenland-bench-${new Date(performance.timeOrigin).toISOString().replace(/[:.]/g, "-")}.json`;
+  Object.assign((window as unknown as { __perf: Record<string, unknown> }).__perf, { result: report, resultJson: json });
+  const file = (type: string) => { try { return new File([json], name, { type }); } catch { return null; } };
+  const canShare = (f: File | null) => { try { return !!f && typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [f] }); } catch { return false; } };
+  const shareFile = [file("application/json"), file("text/plain")].find(canShare) ?? null;
+  const download = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = name; a.click(); };
+  const plan = exportPlan({ shareFiles: !!shareFile, download: "download" in HTMLAnchorElement.prototype, clipboard: !!navigator.clipboard?.writeText, touch: (navigator.maxTouchPoints ?? 0) > 0 });
+  const kb = Math.round(json.length / 1024), head = report.complete ? "Benchmark fertig" : `Benchmark unvollständig (${report.errors.length} Fehler)`;
+  ui.say(`${head} · ${kb} kB. Bitte Datei sichern:`);
+  ui.box.style.pointerEvents = "auto";
+  for (const b of plan.buttons) {
+    if (b === "share") ui.button("Teilen / In Dateien sichern", () => { navigator.share({ files: [shareFile!], title: name }).then(() => ui.say(`${head} · geteilt.`), (e) => ui.say(`${head} · Teilen nicht abgeschlossen (${e instanceof Error ? e.name : "Fehler"}). Bitte anderen Weg wählen.`)); });
+    if (b === "download") ui.button("Herunterladen", () => { try { download(); ui.say(`${head} · Download ausgelöst (${name}).`); } catch { ui.say(`${head} · Download nicht möglich. Bitte anderen Weg wählen.`); } });
+    if (b === "copy") ui.button("Als Text kopieren", () => { navigator.clipboard.writeText(json).then(() => ui.say(`${head} · in die Zwischenablage kopiert (${kb} kB).`), () => ui.say(`${head} · Kopieren nicht erlaubt. Bitte anderen Weg wählen.`)); });
+  }
+  if (!plan.buttons.length) ui.say(`${head} · dieser Browser bietet keinen Weg, die Datei zu sichern (window.__perf.resultJson).`);
+  if (plan.auto) { try { download(); } catch { /* the buttons remain */ } }
+  return report;
+}
+if (combined && typeof window !== "undefined") void benchRun();
