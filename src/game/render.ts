@@ -114,7 +114,7 @@ import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, clearBaked, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
-import { isCivicKind, isPlacedSite, placedBehind } from "./world";
+import { isCivicKind, isPlacedSite, placedBehind, gardenUnderFlank } from "./world";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
 
 export const TW = 32, TH = 16;
@@ -4449,6 +4449,8 @@ export function isPlantedRare(p: Map<string, Planting>, x: number, y: number) {
 let pondsNow: Set<number> = new Set();
 function sparePlanted(x: number, y: number, st: Structure | null): Structure | null {
   if (pondsNow.has(y * MAP + x)) return null;
+  // beds right behind a long house are not drawn: the house stood in them with its back (display only)
+  if (st?.kind === "garden" && gardenUnderFlank(x, y, renderSeeds, renderNow)) return null;
   if (!st || KEEP_KINDS.has(st.kind)) return st;
   // a building the player bought and placed is drawn even on a tile with a planted tree: it must never be invisible
   return isPlantedRare(plantedNow, x, y) && !isPlacedSite(st, x, y) ? null : st;

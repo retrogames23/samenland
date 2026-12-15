@@ -2934,6 +2934,15 @@ function pondSpot(x: number, y: number, taken?: (k: number) => boolean): [number
  */
 export const isPlacedSite = (st: Structure | null, x: number, y: number): boolean =>
   !!st && !FLAT.has(st.kind) && (!!st.seed.bought?.length || !!st.seed.civic?.length) && specialSites(st.seed).has(y * MAP + x);
+/** Houses painted as long buildings: the flank reaches over a tile behind them (which one depends on painting and facing). */
+export const DEEP_HOUSES: ReadonlySet<Kind> = new Set<Kind>(["patrician"]);
+/** Is this a garden on one of the two tiles right behind a long house? Its beds are then not drawn — the house stood in
+ *  them with its back (player report 12/2026). Display only: the garden stays a garden for every rule of the game. */
+export function gardenUnderFlank(x: number, y: number, seeds: Seed[], now: number): boolean {
+  if (structureAt(x, y, seeds, now)?.kind !== "garden") return false;
+  const a = structureAt(x + 1, y, seeds, now), b = structureAt(x, y + 1, seeds, now);
+  return (!!a && DEEP_HOUSES.has(a.kind)) || (!!b && DEEP_HOUSES.has(b.kind));
+}
 /** A placed building (isPlacedSite) stands directly behind (north of) this tile, so a wild tree here would cover it —
  *  the counterpart of the renderer's roofInFront, which keeps trees from standing in a building's walls (display only). */
 export function placedBehind(x: number, y: number, seeds: Seed[], now: number): boolean {
