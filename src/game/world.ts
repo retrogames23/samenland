@@ -2915,28 +2915,44 @@ const waterBeside = (x: number, y: number) => {
   for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (isWater(terrain(x + i, y + j))) return true;
   return false;
 };
-/** Neighbour tile of a dry-land fishery where its dug carp pond lies; pure function of the hut tile. */
-function pondSpot(x: number, y: number): [number, number] | null {
+/** Neighbour tile of a dry-land fishery where its dug carp pond lies; a function of the hut tile and of the tiles the
+ *  village's own bought buildings hold (`taken`): a pond is never dug where one of them stands — it used to be drawn
+ *  over the building, which then could not be seen at all. */
+function pondSpot(x: number, y: number, taken?: (k: number) => boolean): [number, number] | null {
   const nb: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const o = Math.floor(hash(x, y, 4711) * 4);
   for (let k = 0; k < 4; k++) {
     const [i, j] = nb[(o + k) % 4]!, t = terrain(x + i, y + j);
-    if (buildable(t) && t !== "forest") return [x + i, y + j];
+    if (buildable(t) && t !== "forest" && !taken?.((y + j) * MAP + x + i)) return [x + i, y + j];
   }
   return null;
+}
+/**
+ * Does this structure stand on a tile the village bought or was granted a building for (shop buildings, Steingrube,
+ * Gemeindebauten, Prestigebauten — specialSites), as opposed to what the village grows by itself? Display rules use it:
+ * what the player paid for and placed is never hidden by scenery.
+ */
+export const isPlacedSite = (st: Structure | null, x: number, y: number): boolean =>
+  !!st && !FLAT.has(st.kind) && (!!st.seed.bought?.length || !!st.seed.civic?.length) && specialSites(st.seed).has(y * MAP + x);
+/** A placed building (isPlacedSite) stands directly behind (north of) this tile, so a wild tree here would cover it —
+ *  the counterpart of the renderer's roofInFront, which keeps trees from standing in a building's walls (display only). */
+export function placedBehind(x: number, y: number, seeds: Seed[], now: number): boolean {
+  for (const [i, j] of [[-1, 0], [0, -1], [-1, -1]] as const) if (isPlacedSite(structureAt(x + i, y + j, seeds, now), x + i, y + j)) return true;
+  return false;
 }
 const pondCache = new Map<string, Set<number>>();
 /** Carp-pond tiles of every fishery that stands away from water (Karpfenteich) — derived, never stored. */
 export function pondTiles(seeds: Seed[]): Set<number> {
   const key = seedsKey(seeds); const hit = pondCache.get(key); if (hit) return hit;
   const out = new Set<number>();
-  for (const s of seeds) for (const [k, v] of specialSites(s)) {
+  for (const s of seeds) { const sites = specialSites(s); for (const [k, v] of sites) {
     // a hut moved away (until) no longer has its pond: only the rebuilt hut digs a new one
     if (v.kind !== "fishery" || v.until != null) continue;
     const x = k % MAP, y = Math.floor(k / MAP);
     if (waterBeside(x, y)) continue;
-    const p = pondSpot(x, y); if (p) out.add(p[1] * MAP + p[0]);
-  }
+    // tiles of buildings that stand there now (not ones moved away since)
+    const p = pondSpot(x, y, (t) => { const o = sites.get(t); return !!o && o.until == null; }); if (p) out.add(p[1] * MAP + p[0]);
+  } }
   if (pondCache.size > 20) pondCache.clear();
   pondCache.set(key, out);
   return out;

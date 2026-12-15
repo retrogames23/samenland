@@ -114,7 +114,7 @@ import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, clearBaked, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
-import { isCivicKind } from "./world";
+import { isCivicKind, isPlacedSite, placedBehind } from "./world";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
 
 export const TW = 32, TH = 16;
@@ -439,15 +439,17 @@ function drawFeastKit(c: C, X: number, Y: number, q: Pose, t: number, figH?: num
   }
   c.restore();
 }
-/** Chimneys, kiln vents and fire bowls in sprite pixels (crop width cw): smoke [u, v, size], flame [u, v, height]. */
-const VENTS: Partial<Record<Kind, { cw: number; smoke: [number, number, number][]; fire?: [number, number, number][] }>> = {
+/** Chimneys, kiln vents and fire bowls in sprite pixels (crop width cw): smoke [u, v, size], flame [u, v, height],
+ *  glow [u, v, radius] — embers that light their surroundings at night without a painted flame. */
+const VENTS: Partial<Record<Kind, { cw: number; smoke: [number, number, number][]; fire?: [number, number, number][]; glow?: [number, number, number][] }>> = {
   smithy: { cw: 480, smoke: [[334, 8, 0.6]], fire: [[316, 268, 0.5]] },
   bakery: { cw: 480, smoke: [[251, 10, 0.5], [411, 112, 0.55]], fire: [[386, 300, 0.4]] },
   backhaus: { cw: 480, smoke: [[377, 130, 0.6]], fire: [[310, 298, 0.45]] },
   badestube: { cw: 480, smoke: [[140, 6, 0.55]] },
   hammerworks: { cw: 414, smoke: [[288, 12, 0.65]] },
   smokehouse: { cw: 480, smoke: [[340, 18, 0.7], [338, 20, 0.5]] },
-  woodcamp: { cw: 480, smoke: [[322, 318, 0.55], [326, 316, 0.4]] },
+  // the charcoal kiln glows: without it the camp was almost black at night and could not be found (12/2026)
+  woodcamp: { cw: 480, smoke: [[322, 318, 0.55], [326, 316, 0.4]], glow: [[322, 336, 16]] },
   lighthouse: { cw: 352, smoke: [[120, 4, 0.7]], fire: [[118, 40, 1.4]] },
 };
 /** Small living flame (forge, oven mouth, fire bowl): warm amber tongues added with light, never pink.
@@ -835,6 +837,7 @@ function drawStructureBase(c: C, s: Structure, cx: number, cy: number, x: number
         const k = b.w / vents.cw, at = (u: number, v: number): [number, number] => [cx + (flip ? -1 : 1) * (u * k - b.w / 2), cy + b.base - b.h + v * k];
         for (const [u, v, big] of vents.smoke) { const [px, py] = at(u, v); smoke(c, px, py, t, sd + u, big); }
         for (const [u, v, h] of vents.fire ?? []) { const [px, py] = at(u, v), fl = glowFlame(c, px, py, h * k * 40, t, sd + u); L.push({ x: px, y: py - 1, r: 8, fl }); }
+        for (const [u, v, r] of vents.glow ?? []) { const [px, py] = at(u, v); L.push({ x: px, y: py, r, fl: swing(fireLevel("campfire", t, x * 7 + y * 13), FIRE.campfire.light) }); }
       }
     } else if (s.kind === "steamworks" || s.kind === "inn") smoke(c, cx + 4, cy - 18, t, sd, 0.6);
     return;
@@ -2715,6 +2718,9 @@ function roofInFront(x: number, y: number, seeds: Seed[], now: number): boolean 
   }
   return false;
 }
+/** May wild trees stand on this tile? Not in the walls of a building in front of it (roofInFront), and not directly in
+ *  front of a building the player bought and placed (placedBehind) — it stood hidden behind the foliage (12/2026). */
+const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFront(x, y, seeds, now) && !placedBehind(x, y, seeds, now);
 /** Wild trees, bushes, crags and ore rocks of one tile — the single source for every zoom level. */
 /** No wild nature (trees, crags, boulders) on this tile: estate lawns, and dug carp ponds, which have no structure
  *  of their own (sparePlanted reports null) and so used to get the tile's wild tree drawn into the water. */
@@ -2854,7 +2860,7 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
         for (let d = X0 + Y0; d <= X1 + Y1; d++) for (let x = Math.max(X0, d - Y1); x <= Math.min(X1, d - Y0); x++) {
           const y = d - x;
           if (!nearTown(x, y) || !outskirt(x, y) || sparePlanted(x, y, structureAt(x, y, seeds, now))) continue;
-          const [px, py] = iso(x, y); natureAt(g, x, y, px, py, 0, !roofInFront(x, y, seeds, now), false);
+          const [px, py] = iso(x, y); natureAt(g, x, y, px, py, 0, treeFree(x, y, seeds, now), false);
         }
         if (!allTexturesReady() || !natureReady() || standIns() !== si0) { freeCanvas(n); continue; } // art loading: stay live, retry later (the scratch canvas was never drawn)
         const made: OutChunk = { ...bakedOf(n, left, top), used: 0 };
@@ -4444,7 +4450,8 @@ let pondsNow: Set<number> = new Set();
 function sparePlanted(x: number, y: number, st: Structure | null): Structure | null {
   if (pondsNow.has(y * MAP + x)) return null;
   if (!st || KEEP_KINDS.has(st.kind)) return st;
-  return isPlantedRare(plantedNow, x, y) ? null : st;
+  // a building the player bought and placed is drawn even on a tile with a planted tree: it must never be invisible
+  return isPlantedRare(plantedNow, x, y) && !isPlacedSite(st, x, y) ? null : st;
 }
 /** Dug carp pond beside a dry-land fishery: earthen dam rim, sluice board, reeds, carp; frozen with a snowy rim while snow lies (pondIce).
  *  The art is a 2:1 footprint (480x239) drawn exactly one tile wide, so the rim never leaves its tile. */
@@ -5119,7 +5126,7 @@ export function draw(
       else if (st && !FLAT.has(st.kind)) { drawBuildingSprite(c, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v); if (st.next) drawBuildingSprite(c, st.next.kind, cx, cy, st.v, st.next.p); }
       continue; // forests and crags are baked into the ground chunks
     }
-    if (!st && !fountains?.has(y * MAP + x) && (sharp || nearTown(x, y)) && !(outDone.has(((y / CH) | 0) * 4096 + ((x / CH) | 0)) && outskirt(x, y))) natureAt(c, x, y, cx, cy, t, !roofInFront(x, y, seeds, now), false, z); // turf already lies in the flat pass
+    if (!st && !fountains?.has(y * MAP + x) && (sharp || nearTown(x, y)) && !(outDone.has(((y / CH) | 0) * 4096 + ((x / CH) | 0)) && outskirt(x, y))) natureAt(c, x, y, cx, cy, t, treeFree(x, y, seeds, now), false, z); // turf already lies in the flat pass
     pFE(); pFB("p2.animals");
     if (!original && !floodWild.get(y * MAP + x)?.flood && !inCourt(x, y)) {
       const animal = farmAnimalsAt(x, y, seeds, now, pondsNow, (fx, fy) => onFireTile(fx, fy, seeds, now));
