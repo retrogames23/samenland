@@ -1,7 +1,26 @@
 /** Core sprite preloading with progress, used by the first-visit loading screen.
- * Night windows and hunting sheets are left out: they stream in afterwards. */
-const all = import.meta.glob<string>(["@/assets/sprites/**/*.webp", "@/assets/sprites/**/*.png", "@/assets/terrain/**/*.webp", "@/assets/terrain/**/*.png"], { eager: true, import: "default" });
+ * Night windows and hunting sheets are left out: they stream in afterwards.
+ *
+ * The pattern takes every picture under sprites/ and terrain/ — whatever it matches is built into the page and, unless
+ * LATE, downloaded on every cold visit. Pictures no module imports are therefore named in the exclusions below: they
+ * stay in the repository (sources, replaced paintings kept for an undo) but are neither built nor preloaded.
+ * assets.test.ts keeps both directions: nothing preloaded without an import, nothing excluded that a module imports.
+ * A picture that gets wired up again only needs its exclusion removed. */
+const all = import.meta.glob<string>([
+  "@/assets/sprites/**/*.webp", "@/assets/sprites/**/*.png", "@/assets/terrain/**/*.webp", "@/assets/terrain/**/*.png",
+  // replaced day paintings, kept so a swap can be undone (src/game/AGENTS.md, "Mills")
+  "!@/assets/sprites/cohesive/legacy/{fence-2026-11-08,gateway-handwerker-2026-11-08,gateway-handwerker-2-2026-11-08,gateway-handwerker-3-2026-11-08,manufactory,station,steamworks,watermill-2026-11-08,workshop-handwerker-2026-11-08,workshop-handwerker-2-2026-11-08,workshop-handwerker-3-2026-11-08}.webp",
+  "!@/assets/sprites/legacy/pond.webp",
+  // 1024 px (seat: 816 px) source paintings of the registered WebP crops of the same name
+  "!@/assets/sprites/cohesive/{church,opera,well}.png", "!@/assets/sprites/stube/seat.png",
+  // first-generation pictures directly under sprites/, superseded by sprites/cohesive/<name>.webp
+  "!@/assets/sprites/{birch,boulder,bush,church,exchange,fir,harbor,herbhut,lodge,mill,oak,opera,sawmill,steamworks,tenement,townhouse,townhouse2,university,warehouse,watermill,well,woodcamp}.webp",
+  // no longer wired to any drawing code
+  "!@/assets/sprites/mill-body.webp", "!@/assets/sprites/court/parterre.webp",
+], { eager: true, import: "default" });
 const LATE = /\/night\/|deer|boar|hunter|-night/;
+/** Source paths of every picture the pattern builds (preloaded or late) — for assets.test.ts. */
+export const BUNDLED_SPRITES: readonly string[] = Object.keys(all);
 export const CORE_URLS = Object.entries(all).filter(([p]) => !LATE.test(p)).map(([, u]) => u);
 
 let loaded = 0, started = false;
