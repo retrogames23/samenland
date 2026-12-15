@@ -48,7 +48,7 @@ import { houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
 const sunNow = () => sunTimes(clock());
 import { setArtTime, seasonalImage, standIns } from "./season-art";
-import { chunkKey, pickChunk, nextShown } from "./ground-chunks";
+import { chunkKey, pickChunk, nextShown, freeOldest } from "./ground-chunks";
 import { flatQ } from "./field-rows";
 import { FLOW_BLOCK, STREAKS, flowBlock, flowBlockIfReady, flowBuild, flowCacheSize, flowPatch, streakAt, zoomKeep } from "./river-flow";
 import { SEA_FAR, coastDist, crescent, isSea, onshore, seaBlock, seaBlockIfReady, seaPrepare, sheenDir, sheenIndex, surfFront, surfOffsetD, swellPhase, waterBuild, waterCacheStats, waterConcept, waterFrameGap, waterQuality, waterQualityLevel, type SeaBlock } from "./water-look";
@@ -2408,7 +2408,11 @@ function groundBudget() {
   return (groundBudgetBytes = mb * 1024 * 1024);
 }
 // diagnostics only (?perf=1): what the ground-chunk cache did since the page loaded (`gone`: keys the budget removed).
-const groundStat = perfOn() ? { bakes: 0, evicted: 0, rebakes: 0, bakeMs: 0, rebakeMs: 0, hits: 0, fallback: 0, placeholders: 0, incomplete: 0, frames: 0, visMax: 0, visLast: 0, peak: 0, gone: new Set<string>() } : null;
+const groundStat = perfOn() ? { bakes: 0, refused: 0, evicted: 0, rebakes: 0, bakeMs: 0, rebakeMs: 0, hits: 0, fallback: 0, placeholders: 0, incomplete: 0, frames: 0, visMax: 0, visLast: 0, peak: 0, gone: new Set<string>() } : null;
+/** Every removal from the ground-chunk cache by budget or emergency goes through here, so the counters agree. */
+const groundEvicted = (k: string) => { pEvict("ground"); if (groundStat) { groundStat.evicted++; groundStat.gone.add(k); } };
+/** Set by a bake the browser refused (no canvas): such an attempt is not counted as a bake. */
+let groundRefused = false;
 // Tiles a town could ever cover: their trees/rocks are drawn live (and cleared by buildings);
 // everywhere else they are baked into ground chunks — same placement either way, so zoom never changes the scene.
 let maskKey = "", mask: { x: number; y: number; r2: number }[] = [];
@@ -2746,7 +2750,11 @@ function groundChunk(ix: number, iy: number, q: number, sk: string): HTMLCanvasE
   pCount("cache.ground.miss"); pBegin("ground.bake");
   const gt0 = groundStat ? performance.now() : 0;
   try { return groundChunkBake(key, ix, iy, q); } catch (e) { console.warn("ground bake failed", e); return null; }
-  finally { pEnd(); if (groundStat) { const ms = performance.now() - gt0; groundStat.bakes++; groundStat.bakeMs += ms; if (groundStat.gone.delete(key)) { groundStat.rebakes++; groundStat.rebakeMs += ms; } } }
+  finally {
+    pEnd();
+    if (groundRefused) { groundRefused = false; if (groundStat) groundStat.refused++; } // no picture was made: neither a bake nor a re-bake
+    else if (groundStat) { const ms = performance.now() - gt0; groundStat.bakes++; groundStat.bakeMs += ms; if (groundStat.gone.delete(key)) { groundStat.rebakes++; groundStat.rebakeMs += ms; } }
+  }
 }
 function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCanvasElement | null {
   const X0 = ix * CH, Y0 = iy * CH, X1 = Math.min(MAP - 1, X0 + CH - 1), Y1 = Math.min(MAP - 1, Y0 + CH - 1);
@@ -2756,8 +2764,11 @@ function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCa
   cv.width = Math.ceil((right - left) * q); cv.height = Math.ceil((bottom - top) * q);
   const g = cv.getContext("2d");
   if (!g) { // browser refused a new canvas (memory pressure, e.g. Firefox): free old chunks, caller paints a fallback
-    cv.width = cv.height = 0;
-    for (let i = 0; i < 40 && chunkCache.size; i++) { const k = chunkCache.keys().next().value!; const o = chunkCache.get(k)!; releaseBaked(o, o.used === groundFrame); chunkCache.delete(k); pEvict("ground"); }
+    cv.width = cv.height = 0; groundRefused = true;
+    // This runs in the middle of the frame's ground pass: part of the view is drawn, the rest is still to come and may
+    // need any chunk cached for its position (own or other quality, old or new season version). So every chunk whose
+    // position lies in the view of this pass stays; only chunks off screen are given back.
+    freeOldest(chunkCache, 40, (_e, k) => { const [ix, iy] = k.split(",", 2).map(Number); return groundOnScreen(ix!, iy!); }, groundEvicted);
     return null;
   }
   g.setTransform(q, 0, 0, q, -left * q, -top * q);
@@ -3337,16 +3348,26 @@ const chunkHas = (k: string) => chunkCache.has(k);
 /** P.5a: while the initial camera is still provisional, no chunk is baked (placeholders only). */
 let bakeHold = false;
 export function setBakeHold(on: boolean) { bakeHold = on; }
+/** View of the ground pass being painted (chunk index range and world-pixel rectangle), set at its start. */
+const groundView = { cx0: 0, cx1: -1, cy0: 0, cy1: -1, vx0: 0, vx1: 0, vy0: 0, vy1: 0 };
+/** Whether the chunk at this position belongs to the view of the ground pass being painted — the one test the pass itself uses. */
+function groundOnScreen(ix: number, iy: number): boolean {
+  const v = groundView;
+  if (ix < v.cx0 || ix > v.cx1 || iy < v.cy0 || iy > v.cy1) return false;
+  const X0 = ix * CH, Y0 = iy * CH, X1 = X0 + CH - 1, Y1 = Y0 + CH - 1;
+  return !(iso(X1, Y0)[0] + TW < v.vx0 || iso(X0, Y1)[0] - TW > v.vx1 || iso(X1, Y1)[1] + TH < v.vy0 || iso(X0, Y0)[1] - TH - PAD_TOP > v.vy1);
+}
 function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, z: number, vx0: number, vx1: number, vy0: number, vy1: number, far = false): number {
   const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + (labEdge() ? `|e${labEdge()!.core},${labEdge()!.grain}${labEdge()!.v2 ? "v2" : ""}` : "") + (waterConcept() !== "main" ? `|w${waterConcept()}` : "");
   let baked = 0, drawn = 0, missing = 0, vis = 0;
   groundFrame++;
   groundHoles.clear();
   const cx0 = Math.floor(x0 / CH), cx1 = Math.floor(x1 / CH), cy0 = Math.floor(y0 / CH), cy1 = Math.floor(y1 / CH);
+  groundView.cx0 = cx0; groundView.cx1 = cx1; groundView.cy0 = cy0; groundView.cy1 = cy1; groundView.vx0 = vx0; groundView.vx1 = vx1; groundView.vy0 = vy0; groundView.vy1 = vy1;
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
     const iy = s - ix;
+    if (!groundOnScreen(ix, iy)) continue;
     const X0 = ix * CH, Y0 = iy * CH, X1 = X0 + CH - 1, Y1 = Y0 + CH - 1;
-    if (iso(X1, Y0)[0] + TW < vx0 || iso(X0, Y1)[0] - TW > vx1 || iso(X1, Y1)[1] + TH < vy0 || iso(X0, Y0)[1] - TH - PAD_TOP > vy1) continue;
     const cur = chunkKey(ix, iy, q, sk);
     let fresh: BakedChunk | null = null, tried = false;
     vis++;
@@ -3374,7 +3395,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
     const [a, b] = iso(X0 + CH / 2, Y0 + CH / 2); c.fillStyle = "#7a8a50"; c.beginPath(); c.moveTo(a, b - CH * TH / 2); c.lineTo(a + CH * TW / 2, b); c.lineTo(a, b + CH * TH / 2); c.lineTo(a - CH * TW / 2, b); c.fill();
   }
   shownSk = nextShown(shownSk, sk, missing, vis, SWAP_HOLD_CAP);
-  const held = evictToBudget(chunkCache, groundBudget(), (e) => e.used === groundFrame, (k) => { pEvict("ground"); if (groundStat) { groundStat.evicted++; groundStat.gone.add(k); } });
+  const held = evictToBudget(chunkCache, groundBudget(), (e) => e.used === groundFrame, groundEvicted);
   if (groundStat) { groundStat.frames++; groundStat.visLast = vis; if (missing) groundStat.incomplete++; if (vis > groundStat.visMax) groundStat.visMax = vis; if (held > groundStat.peak) groundStat.peak = held; }
   return drawn;
 }

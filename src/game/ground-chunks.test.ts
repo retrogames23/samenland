@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bakedBytes, bakedOf, clearBaked, evictToBudget, type Baked } from "./baked-image";
-import { chunkKey, nextShown, pickChunk } from "./ground-chunks";
+import { chunkKey, freeOldest, nextShown, pickChunk } from "./ground-chunks";
 
 const MB = 1024 * 1024;
 /** Canvas size of one ground chunk per quality (render.ts: 16 x 16 tiles, bounding box of the diamond). */
@@ -19,28 +19,38 @@ const HOLD = 200; // SWAP_HOLD_CAP in render.ts
 function world(view: [number, number][], budget = 256 * MB, q = 1) {
   const cache = new Map<string, Entry>();
   const made: FakeCanvas[] = [];
-  let shown = "", frameNo = 0, bakes = 0;
+  let shown = "", frameNo = 0, bakes = 0, refuse = 0, refused = 0, freed = 0;
+  /** What the emergency path keeps (render.ts groundOnScreen): every chunk whose position lies in the view being painted. */
+  let onScreen = new Set<string>();
+  let emergencyKeep = (_e: Entry, k: string) => onScreen.has(k.split(",", 2).join(","));
   const has = (k: string) => cache.has(k);
   const touch = (k: string) => { const v = cache.get(k)!; cache.delete(k); cache.set(k, v); v.used = frameNo; return v; };
   /** One frame: returns what each visible chunk showed ("placeholder" if nothing). */
   function frame(sk: string, cells = view, quality = q): string[] {
     let baked = 0, missing = 0; frameNo++;
+    onScreen = new Set(cells.map(([x, y]) => `${x},${y}`));
     const out: string[] = [];
     for (const [ix, iy] of cells) {
       const cur = chunkKey(ix, iy, quality, sk);
+      let tried = false;
       if (!cache.has(cur)) {
-        if (baked < 1) { baked++; bakes++; const cv = { width: SIZE[quality]![0], height: SIZE[quality]![1] }; made.push(cv); cache.set(cur, { ...bakedOf<FakeCanvas, never>(cv, 0, 0), used: frameNo, sk }); }
+        if (baked < 1) {
+          baked++; tried = true;
+          if (refuse > 0) { refuse--; refused++; freed += freeOldest(cache, 40, emergencyKeep); } // the browser gave no canvas
+          else { bakes++; const cv = { width: SIZE[quality]![0], height: SIZE[quality]![1] }; made.push(cv); cache.set(cur, { ...bakedOf<FakeCanvas, never>(cv, 0, 0), used: frameNo, sk }); }
+        }
         if (!cache.has(cur)) missing++;
       } else if (shown !== sk) touch(cur);
       const pick = pickChunk(has, ix, iy, quality, sk, shown);
-      if (pick) out.push(touch(pick[0]).sk + (pick[1] === quality ? "" : `@${pick[1]}`)); else out.push("placeholder");
+      if (pick) out.push(touch(pick[0]).sk + (pick[1] === quality ? "" : `@${pick[1]}`)); else out.push(tried ? "live" : "placeholder"); // a failed bake paints the ground live
     }
     shown = nextShown(shown, sk, missing, cells.length, HOLD);
     evictToBudget(cache, budget, (e) => e.used === frameNo);
     return out;
   }
   const bytes = () => { let b = 0; for (const e of cache.values()) b += bakedBytes(e); return b; };
-  return { frame, cache, made, bytes, bakes: () => bakes, shownKey: () => shown, clear: () => clearBaked(cache) };
+  return { frame, cache, made, bytes, bakes: () => bakes, shownKey: () => shown, clear: () => clearBaked(cache),
+    refuseNext: (n = 1) => { refuse = n; }, refused: () => refused, freed: () => freed, keepNothing: () => { emergencyKeep = () => false; } };
 }
 /** The model from before the byte budget (count cap, eviction while inserting): kept to prove unchanged decisions. */
 function legacyWorld(view: [number, number][], cap = 200, q = 1) {
@@ -260,6 +270,124 @@ describe("ground chunks under the byte budget", () => {
   });
 });
 
+describe("emergency path: the browser refuses a new canvas in the middle of a frame", () => {
+  /** 36 visible chunks plus `off` chunks seen earlier and now off screen; returns the world and the next view, whose FIRST cell is new. */
+  function setup(off: number) {
+    const view = grid(6);
+    const w = world(view, 1024 * MB, 2);
+    const far = Array.from({ length: off }, (_, i) => [100 + i, 0] as [number, number]);
+    for (let i = 0; i < off + 2; i++) w.frame("A", far);
+    settle(w, "A");
+    for (let i = 0; i < 3; i++) w.frame("A");
+    const next: [number, number][] = [[-1, 0], ...view]; // the new cell is reached before any chunk of the view is drawn
+    return { w, view, next };
+  }
+
+  it("frees only chunks off screen: the view not yet drawn in this frame stays, the picture has no hole", () => {
+    const { w, next } = setup(50);
+    const before = [...w.cache.keys()];
+    w.refuseNext();
+    const f = w.frame("A", next);
+    expect(f[0]).toBe("live"); // the refused chunk: ground painted live
+    expect(f.slice(1).every((x) => x === "A")).toBe(true); // every chunk of the view was still there when the loop reached it
+    expect(w.refused()).toBe(1);
+    expect(w.freed()).toBe(40); // at most 40, all from off screen
+    const gone = before.filter((k) => !w.cache.has(k));
+    expect(gone).toEqual(before.slice(0, 40)); // the least recently used ones, in order
+    expect(gone.every((k) => Number(k.split(",")[0]) >= 100)).toBe(true);
+    expect(w.made.filter((cv) => cv.width === 0).length).toBe(40); // freed at once
+    for (const e of w.cache.values()) expect(e.cv!.width).toBeGreaterThan(0); // nothing that remains was resized
+    expect([...w.cache.keys()].slice(0, 46)).toEqual(before.slice(40)); // order of the rest untouched (10 off screen + 36 view)
+    expect(w.bakes()).toBe(50 + 36); // the refused attempt is not a bake
+    const again = w.frame("A", next); // next frame: the bake succeeds
+    expect(again.every((x) => x === "A")).toBe(true);
+    expect(w.bakes()).toBe(50 + 36 + 1);
+  });
+
+  it("the same refusal without that protection tears the view (the form before this fix)", () => {
+    const { w, next } = setup(0); // nothing off screen: the 36 oldest entries ARE the view
+    w.keepNothing();
+    w.refuseNext();
+    const f = w.frame("A", next);
+    expect(f.slice(1).filter((x) => x === "placeholder").length).toBe(36); // the whole view was freed before the loop reached it
+  });
+
+  it("after a camera jump a chunk cached long ago and needed later in this same frame is kept", () => {
+    const view = grid(6), there = shift(view, 50);
+    const w = world(view, 1024 * MB, 2);
+    settle(w, "A"); // 36 chunks at home …
+    for (let i = 0; i < 40; i++) w.frame("A", there); // … then a long stay elsewhere: home is the oldest part of the cache
+    const next: [number, number][] = [[-1, 0], ...view]; // jump home; one new cell first, refused
+    w.refuseNext();
+    const f = w.frame("A", next);
+    expect(f[0]).toBe("live");
+    expect(f.slice(1).every((x) => x === "A")).toBe(true); // home was not on screen in the last pass, yet nothing of it was freed
+    expect(w.freed()).toBe(36); // the 36 chunks of the place just left
+    expect([...w.cache.keys()].every((k) => Number(k.split(",")[0]) < 50)).toBe(true);
+    expect(w.bakes()).toBe(72);
+  });
+
+  it("with everything in use nothing is freed and nothing is lost", () => {
+    const { w, next } = setup(0);
+    w.refuseNext();
+    const f = w.frame("A", next);
+    expect(f[0]).toBe("live");
+    expect(f.slice(1).every((x) => x === "A")).toBe(true);
+    expect(w.freed()).toBe(0);
+    expect(w.cache.size).toBe(36);
+    expect(w.made.every((cv) => cv.width > 0)).toBe(true);
+  });
+
+  it("a chunk already drawn in this frame is kept as well (refusal at the end of the pass)", () => {
+    const { w, view } = setup(10);
+    const next: [number, number][] = [...view, [-1, 0]]; // the new cell comes last: the whole view is drawn before the refusal
+    w.refuseNext();
+    const f = w.frame("A", next);
+    expect(f.slice(0, 36).every((x) => x === "A")).toBe(true);
+    expect(f[36]).toBe("live");
+    expect(w.freed()).toBe(10);
+    expect(w.cache.size).toBe(36);
+    expect(w.frame("A", view).every((x) => x === "A")).toBe(true); // nothing has to be baked again
+    expect(w.bakes()).toBe(10 + 36);
+  });
+
+  it("during a season swap the old view and the new chunks kept for the swap both survive a refusal", () => {
+    const view = grid(6);
+    const w = world(view, 1024 * MB, 2); // budget out of the way: this is about the emergency path alone
+    const far = Array.from({ length: 4 }, (_, i) => [100 + i, 0] as [number, number]);
+    for (let i = 0; i < 6; i++) w.frame("A", far);
+    settle(w, "A");
+    for (let i = 0; i < 10; i++) expect(w.frame("B").every((x) => x === "A")).toBe(true); // 10 of 36 new chunks baked
+    const newBefore = [...w.cache.values()].filter((e) => e.sk === "B").length;
+    expect(newBefore).toBe(10);
+    w.refuseNext(3); // three frames in a row without a canvas
+    for (let i = 0; i < 3; i++) expect(w.frame("B").every((x) => x === "A")).toBe(true); // whole old view, no placeholder, no live patch
+    expect([...w.cache.values()].filter((e) => e.sk === "B").length).toBe(newBefore); // none of the new chunks was given up
+    expect([...w.cache.values()].filter((e) => e.sk === "A").length).toBe(36); // the old version of the view is complete
+    expect(w.freed()).toBe(4); // only the four chunks off screen
+    let swapped = -1;
+    for (let i = 0; i < 40 && swapped < 0; i++) { const f = w.frame("B"); expect(f).not.toContain("placeholder"); if (f.every((x) => x === "B")) swapped = i; }
+    expect(swapped).toBe(26); // the remaining 26 bakes, then the swap in one frame
+    expect(w.bakes()).toBe(4 + 36 + 36); // no chunk was baked twice
+  });
+});
+
+describe("freeOldest", () => {
+  const mk = (n: number) => { const m = new Map<string, Entry>(); for (let i = 0; i < n; i++) m.set(`k${i}`, { ...bakedOf<FakeCanvas, never>({ width: 8, height: 8 }, 0, 0), used: i, sk: "A" }); return m; };
+  it("stops at the limit, passes kept entries over, reports each removal once and returns the count", () => {
+    const m = mk(10), seen: string[] = [];
+    const cvs = [...m.values()].map((e) => e.cv!);
+    expect(freeOldest(m, 3, (e) => e.used === 1 || e.used === 2, (k) => seen.push(k))).toBe(3);
+    expect(seen).toEqual(["k0", "k3", "k4"]);
+    expect([...m.keys()]).toEqual(["k1", "k2", "k5", "k6", "k7", "k8", "k9"]);
+    expect(cvs.map((c) => c.width)).toEqual([0, 8, 8, 0, 0, 8, 8, 8, 8, 8]);
+    expect(freeOldest(m, 40, () => true)).toBe(0);
+    expect(m.size).toBe(7);
+    expect(freeOldest(m, 40, () => false)).toBe(7);
+    expect(m.size).toBe(0);
+  });
+});
+
 describe("render.ts wiring of the ground-chunk cache", () => {
   const src = readFileSync(new URL("./render.ts", import.meta.url), "utf8");
   const code = src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
@@ -278,6 +406,17 @@ describe("render.ts wiring of the ground-chunk cache", () => {
   it("uses 128 MB on touch devices and 256 MB elsewhere", () => {
     expect(code).toContain("let mb = TOUCH ? 128 : 256;");
     expect(code).toContain("groundBudgetBytes = mb * 1024 * 1024");
+  });
+  it("emergency path: keeps this and the previous pass, counts through the same hook as the budget, and a refused attempt is no bake", () => {
+    expect(code).toContain("freeOldest(chunkCache, 40, (_e, k) => { const [ix, iy] = k.split(\",\", 2).map(Number); return groundOnScreen(ix!, iy!); }, groundEvicted);");
+    expect(code.split("groundOnScreen(").length - 1).toBe(3); // definition, the pass itself, the emergency path: one test for both
+    expect(code).toContain("if (!groundOnScreen(ix, iy)) continue;");
+    expect(code).toContain("(e) => e.used === groundFrame, groundEvicted);");
+    expect(code).not.toContain("chunkCache.keys().next()"); // no removal that ignores what the frame needs
+    expect(code.split("chunkCache.delete(").length - 1).toBe(3); // only the three LRU touches (delete + set of the same entry)
+    expect(code).toContain('const groundEvicted = (k: string) => { pEvict("ground"); if (groundStat) { groundStat.evicted++; groundStat.gone.add(k); } };');
+    expect(code).toContain("if (groundRefused) { groundRefused = false; if (groundStat) groundStat.refused++; }");
+    expect(code).toContain("cv.width = cv.height = 0; groundRefused = true;");
   });
   it("frees the canvases when the village list or the map changes", () => {
     expect(code.split("clearBaked(chunkCache)").length - 1).toBe(2);

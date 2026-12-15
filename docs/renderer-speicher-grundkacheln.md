@@ -54,13 +54,13 @@ Ruhende Bilder sind unverändert (siehe Bildvergleich).
 - Verdrahtung: keine Stückzahlgrenze und kein einfaches `clear()` mehr, ein Aufruf von `evictToBudget` mit dem
   Schutz, 128 / 256 MB, `clearBaked` an beiden Stellen.
 
-Gelaufen am 15.12.2026 auf dem Commit des Umbaus:
+Gelaufen am 15.12.2026 auf dem Stand nach der Nachprüfung des Notfallpfads:
 
 | Prüfung                                                                                  | Ergebnis                                                     |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `npx tsc --noEmit -p .`                                                                  | Rückgabewert 0                                               |
 | `npm run build`                                                                          | Rückgabewert 0                                               |
-| `npx vitest run` mit PostgreSQL 16.15, `CI=true`, `REQUIRE_PG=1`, Umgebung wie in der CI | 410 Dateien, 3608 Tests, alle bestanden, keiner übersprungen |
+| `npx vitest run` mit PostgreSQL 16.15, `CI=true`, `REQUIRE_PG=1`, Umgebung wie in der CI | 410 Dateien, 3616 Tests, alle bestanden, keiner übersprungen |
 
 ## Messungen
 
@@ -118,22 +118,25 @@ Die drei Abzüge (`e7284e7ce729cff1`, `1eaac325fdb5e4dd`, `e091b79eec843630`) si
 
 Eingefrorene Uhr, SHA-256 des PNG-Abzugs der Zeichenfläche, `main` `6485edc7` gegen diesen Stand.
 
-| Haltepunkt                                       | Telefon                     | Desktop 1440 × 900, DPR 2   |
-| ------------------------------------------------ | --------------------------- | --------------------------- |
-| Dorf 1 vor der Fahrt, zweimal                    | gleich (`bcf90164194752a9`) | gleich (`ac148572ad678b70`) |
-| Dorf 1 nach Rückkehr von 16 Dörfern, ausgebacken | gleich                      | gleich                      |
-| Zoom 1,2                                         | gleich (`3b0d0b36c0749133`) | gleich (`e360591eedd52c08`) |
-| Zoom 0,5                                         | gleich (`ad5b5ee3b08d83c5`) | keine Aussage, siehe unten  |
-| zurück auf Zoom 2,6                              | gleich                      | gleich                      |
-| Zoom 1,2 nach einer zweiten Fahrt                | gleich                      | gleich                      |
-| Zoom 2,6 am Ende                                 | gleich                      | gleich                      |
+| Haltepunkt                                       | Telefon                     | Desktop 1440 × 900, DPR 2                         |
+| ------------------------------------------------ | --------------------------- | ------------------------------------------------- |
+| Dorf 1 vor der Fahrt, zweimal                    | gleich (`bcf90164194752a9`) | gleich (`ac148572ad678b70`)                       |
+| Dorf 1 nach Rückkehr von 16 Dörfern, ausgebacken | gleich                      | gleich                                            |
+| Zoom 1,2                                         | gleich (`3b0d0b36c0749133`) | gleich (`e360591eedd52c08`)                       |
+| Zoom 0,5                                         | gleich (`ad5b5ee3b08d83c5`) | **nicht auswertbar** (kein Nachweis, siehe unten) |
+| zurück auf Zoom 2,6                              | gleich                      | gleich                                            |
+| Zoom 1,2 nach einer zweiten Fahrt                | gleich                      | gleich                                            |
+| Zoom 2,6 am Ende                                 | gleich                      | gleich                                            |
 
 Auf dem Telefon waren beim Vergleich 174 Kacheln verdrängt und 65 erneut gebacken, auf dem Desktop 148 und 55
 (zweiter Desktop-Lauf mit längerer Wartezeit vor jedem Abzug: 88 und 23, dieselben Abzüge).
 
-**Desktop, Zoom 0,5:** Dieser Abzug ist im Messaufbau nicht wiederholbar. Zwei Läufe von `main` ergaben zwei
-verschiedene Abzüge (`6872552449c780ce`, `97401160978257eb`), zwei Läufe dieses Stands zwei weitere (`eeda2cc4c6893294`, `a42fffdc87fa774e`). Der Haltepunkt
-trägt deshalb keine Aussage, weder für noch gegen Gleichheit. Die Ursache ist nicht untersucht.
+**Desktop, Zoom 0,5: nicht bestanden, sondern nicht auswertbar.** Für diesen Haltepunkt gibt es keinen Nachweis
+der Bildgleichheit. Der Abzug ist im Messaufbau nicht wiederholbar: Zwei Läufe von `main` ergaben zwei verschiedene
+Abzüge (`6872552449c780ce`, `97401160978257eb`), zwei Läufe dieses Stands zwei weitere (`eeda2cc4c6893294`,
+`a42fffdc87fa774e`). Vier Läufe, vier Abzüge: Der Haltepunkt trägt keine Aussage, weder für noch gegen Gleichheit.
+Die Ursache ist nicht untersucht. Der Desktop-Bildvergleich gilt damit für sechs von sieben Haltepunkten als
+bestanden und für diesen einen als offen.
 
 Das Übergangsbild 120 ms nach der Rückkehr unterscheidet sich erwartungsgemäß, weil die Kacheln des ersten Dorfs
 dort neu entstehen.
@@ -155,6 +158,55 @@ dort neu entstehen.
 Telefonprofil, nach sechs Dörfern `setRealm("europe-2")`: vorher 33 Einträge, 33 Canvases, 89,6 MB. Unmittelbar nach
 dem Aufruf 0 Einträge und 0 MB. Die Summe aller lebenden Canvas-Puffer fiel innerhalb von 100 ms von 197,2 auf
 124,0 MB. Auf der neuen Karte entstanden die Kacheln neu (7 Einträge, 19,0 MB nach sechs Sekunden).
+
+## Notfallpfad: der Browser verweigert eine Canvas
+
+`groundChunkBake()` gibt bis zu 40 Kacheln zurück, wenn der Browser für eine neue Kachel keine Canvas mehr liefert.
+Der Pfad läuft mitten im Bodendurchlauf eines Bildes: Ein Teil der Ansicht ist gezeichnet, der Rest folgt noch.
+
+Nachprüfung vom 15.12.2026, Befunde am ersten Stand dieses PR (in gleicher Form schon auf `main`):
+
+1. Der Pfad entfernte die 40 ältesten Einträge ohne Rücksicht darauf, ob das laufende Bild sie noch braucht. Nach
+   einem Kamerasprung oder bei einer Ansicht, die den Großteil des Speichers ausmacht, konnten das Kacheln der
+   Ansicht sein, die der Durchlauf erst noch zeichnet: Platzhalter im selben Bild und ein erneuter Backvorgang.
+2. Die Zähler der Sonde stimmten dort nicht: Die Entfernungen fehlten in `evicted`, ein späteres Neubacken zählte
+   nicht als erneut, und der verweigerte Versuch zählte als Backvorgang.
+3. Die Reihenfolge der verbleibenden Einträge war in Ordnung.
+
+Korrektur:
+
+- Zurückgegeben werden nur Kacheln, deren Position **nicht** in der Ansicht des laufenden Durchlaufs liegt
+  (`groundOnScreen`, dieselbe Prüfung, mit der der Durchlauf selbst seine Kacheln auswählt). Damit bleiben die schon
+  gezeichneten Kacheln, die noch folgenden, jede Ersatz-Qualitätsstufe und beim Jahreszeitenwechsel alter und neuer
+  Stand der Ansicht. Ist alles in Gebrauch, wird nichts zurückgegeben.
+- Reihenfolge wie bisher: die am längsten nicht gezeichneten zuerst, höchstens 40; die Reihenfolge der übrigen
+  bleibt.
+- Budget und Notfall melden jede Entfernung über dieselbe Funktion (`groundEvicted`); ein verweigerter Versuch zählt
+  als `refused`, nicht als Backvorgang.
+
+Tests (`ground-chunks.test.ts`): Verweigerung vor dem Zeichnen der Ansicht, am Ende des Durchlaufs, nach einem
+Kamerasprung zu einer lange nicht gesehenen Stelle, bei vollständig genutztem Speicher und während eines
+Jahreszeitenwechsels; dazu der Gegenfall ohne Schutz (die ganze Ansicht wird zu Platzhaltern) und die Verdrahtung in
+`render.ts`.
+
+Lauf im Browser (Telefonprofil, sechs Dörfer, dann Sprung um 44 Felder; die ersten zwei Kachel-Canvases werden
+verweigert), gegen einen Kontrolllauf ohne Verweigerung:
+
+|                              | Kontrolllauf       | zwei Verweigerungen                                                |
+| ---------------------------- | ------------------ | ------------------------------------------------------------------ |
+| Einträge vor dem Sprung      | 33                 | 33                                                                 |
+| verweigert                   | 0                  | 2                                                                  |
+| zurückgegeben                | 0                  | 32; behalten wurde die eine Kachel, die in der neuen Ansicht liegt |
+| Backvorgänge nach dem Sprung | 4                  | 4                                                                  |
+| davon erneut                 | 0                  | 0                                                                  |
+| ruhendes Bild                | `03800348e34564ec` | `03800348e34564ec`                                                 |
+
+Vor der Korrektur ergab derselbe Lauf 33 zurückgegebene Kacheln und einen erneuten Backvorgang: Die Kachel der neuen
+Ansicht war mit entfernt worden. Die Platzhalter nach dem Sprung (12 gegenüber 6) kommen von den zwei Bildern, in
+denen kein Backvorgang möglich war, nicht von entfernten Kacheln.
+
+Nach der Korrektur wiederholt: Bildvergleich Telefon (alle sieben ruhenden Haltepunkte gleich `main`) und der
+Jahreszeitenwechsel (drei Abzüge gleich, 0 Platzhalter).
 
 ## Echte Geräte: nicht getestet
 
@@ -179,6 +231,9 @@ So lässt es sich nachholen, sobald der Stand auf einem Gerät erreichbar ist (V
 ## Bekannte Grenzen
 
 - Kein echtes Gerät, kein Safari, kein Firefox, kein Produktionsdatensatz.
+- Desktop-Bildvergleich bei Zoom 0,5: nicht auswertbar, kein Nachweis.
+- Der Notfallpfad wurde im Browser durch eine künstlich verweigerte Canvas ausgelöst, nicht durch echten
+  Speichermangel.
 - Die Vorher-Zahlen des Telefonprofils stammen vom Audit-Stand, nicht vom selben Commit.
 - Der Jahreszeitenwechsel wurde auf dem Telefonprofil ausgelöst, nicht auf dem Desktop.
 - Grundkacheln und Bodenkacheln der Dörfer teilen sich einen Backvorgang je Bild. Mehr erneute

@@ -311,6 +311,53 @@ if (MODE === "ride") {
   await sleep(6000);
   out.realm.neueKarte = await st();
   console.log(JSON.stringify(out.realm));
+} else if (MODE === "refuse") {
+  // Notfallpfad: der Browser verweigert REFUSE-mal die Canvas einer Grundkachel (REFUSE=0: Kontrolllauf)
+  const N = Number(process.env.REFUSE ?? 2);
+  for (const sd of seeds.slice(0, 6)) {
+    await cam(sd);
+    await sleep(4000);
+  }
+  await ev(
+    `(()=>{ performance.now = () => ${P_FIX}; Date.now = () => ${T_FIX}; window.__tm.initTimeSync(${T_FIX}); return 1; })()`,
+  );
+  await sleep(1500);
+  await quiet(40000);
+  const st = () =>
+    ev(
+      `(()=>{const G=window.__groundState(); return {entries:G.entries, canvases:G.canvases, MB:Math.round(G.bytes/1e5)/10, vis:G.visLast, bakes:G.bakes, refused:G.refused, evicted:G.evicted, rebakes:G.rebakes, placeholders:G.placeholders, incomplete:G.incomplete, frames:G.frames, keys:window.__groundKeys()}})()`,
+    );
+  const vorher = await st();
+  await ev(
+    `(()=>{ let left=${N}; const orig=HTMLCanvasElement.prototype.getContext; window.__refusedLog=[]; HTMLCanvasElement.prototype.getContext=function(t,...r){ if(left>0 && t==='2d' && this.width===1088 && this.height===624 && !this.isConnected){ left--; const G=window.__groundState(); window.__refusedLog.push({entriesBefore:G.entries, vis:G.visLast}); return null; } return orig.call(this,t,...r); }; return 1; })()`,
+  );
+  await cam({
+    x: seeds[5].x + Number(process.env.SHIFT ?? 14),
+    y: seeds[5].y + Number(process.env.SHIFT ?? 14),
+  });
+  await sleep(400);
+  const kurzDanach = await st();
+  await quiet(40000);
+  const ruhend = await st();
+  const hash = await shot("ruhend");
+  const drop = (a) => {
+    const { keys, ...r } = a;
+    return r;
+  };
+  out.refuse = {
+    N,
+    vorher: drop(vorher),
+    kurzDanach: drop(kurzDanach),
+    ruhend: drop(ruhend),
+    hash,
+    log: await ev(`window.__refusedLog`),
+    entfernt: vorher.keys.filter((k) => !ruhend.keys.includes(k)).length,
+    entfernteWarenAelteste: (() => {
+      const gone = vorher.keys.filter((k) => !kurzDanach.keys.includes(k));
+      return JSON.stringify(gone) === JSON.stringify(vorher.keys.slice(0, gone.length));
+    })(),
+  };
+  console.log(JSON.stringify(out.refuse));
 } else if (MODE === "wide046") {
   // großes Fenster, Zoom 0,46: wird die Ansicht fertig?
   await cam(seeds[0], 0.46);

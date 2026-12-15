@@ -70,6 +70,7 @@ vergleichen.
 | `season` | Jahreszeitenwechsel bei eingefrorener Uhr (Winter, Sommer, nächster Winter) |
 | `realm` | Kartenwechsel: Einträge und lebende Canvas-Puffer davor und danach |
 | `pix` | Bildvergleich an sieben Haltepunkten |
+| `refuse` | Notfallpfad: `REFUSE` Kachel-Canvases werden verweigert (`REFUSE=0` als Kontrolllauf), `SHIFT` Felder Sprung |
 
 `DEVICE=phone` (Vorgabe), `desktop` (1440 × 900, DPR 2) oder `big` (2560 × 1440, DPR 1). `GQ="groundbudget=64"` hängt
 Adressparameter an. `QN` ist die Zahl der halben Sekunden ohne Backvorgang, nach der ein Zustand als ruhend gilt
