@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Probe = typeof import("./perf-probe");
 const srcDesc = () => Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!;
+const getter = (k: "complete" | "naturalWidth") => Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, k)!;
+const origReady = { complete: getter("complete"), naturalWidth: getter("naturalWidth") };
 const orig = { src: srcDesc(), setAttribute: Element.prototype.setAttribute, createElement: document.createElement, share: Object.getOwnPropertyDescriptor(navigator, "share"), canShare: Object.getOwnPropertyDescriptor(navigator, "canShare"), touch: Object.getOwnPropertyDescriptor(navigator, "maxTouchPoints") };
 const perf = () => (window as unknown as { __perf?: Record<string, unknown> }).__perf;
 async function open(query: string): Promise<Probe> {
@@ -21,6 +23,7 @@ beforeEach(() => { clicks = vi.spyOn(HTMLAnchorElement.prototype, "click").mockI
 afterEach(() => {
   vi.clearAllTimers(); vi.useRealTimers(); clicks.mockRestore();
   Object.defineProperty(HTMLImageElement.prototype, "src", orig.src);
+  Object.defineProperty(HTMLImageElement.prototype, "complete", origReady.complete); Object.defineProperty(HTMLImageElement.prototype, "naturalWidth", origReady.naturalWidth);
   Element.prototype.setAttribute = orig.setAttribute; document.createElement = orig.createElement;
   for (const k of ["share", "canShare", "maxTouchPoints"] as const) { delete (navigator as unknown as Record<string, unknown>)[k]; }
 });
@@ -31,6 +34,7 @@ describe("without ?perf=1", () => {
       const p = await open(q);
       expect(p.perfOn()).toBe(false); expect(p.perfFine()).toBe(false);
       expect(srcDesc().set).toBe(orig.src.set);
+      expect(getter("complete").get).toBe(origReady.complete.get); expect(getter("naturalWidth").get).toBe(origReady.naturalWidth.get);
       expect(Element.prototype.setAttribute).toBe(orig.setAttribute);
       expect(document.createElement).toBe(orig.createElement);
       expect(perf()).toBeUndefined();
@@ -129,6 +133,33 @@ describe("?perf=1&bench=1", () => {
       expect(cap.images()[2]!.drawn).toBeNull();            // no longer watching
     } finally { delete (globalThis as unknown as { CanvasRenderingContext2D?: unknown }).CanvasRenderingContext2D; }
   });
+  it("sees which open picture the page asks for — and takes that watcher out again with the paint watcher", async () => {
+    await open("?perf=1&bench=1");
+    const { loadCapture, openState } = await import("./perf-load");
+    const cap = loadCapture()!;
+    expect(cap.askAvailable).toBe(true);
+    expect(getter("complete").get).not.toBe(origReady.complete.get);
+    const wanted = new Image(); wanted.src = "/assets/hut.webp";        // the game's own element: asked before every paint
+    const ahead = new Image(); ahead.src = "/assets/opera.webp";        // only loaded ahead: nobody asks
+    const both = new Image(); both.src = "/assets/well.webp";
+    await vi.advanceTimersByTimeAsync(50);
+    expect(cap.images().every((r) => r.asked === null)).toBe(true);    // the capture's own look at an element is not a question
+    const ready = (im: HTMLImageElement) => !!(im.complete && im.naturalWidth);
+    expect(ready(wanted)).toBe(false); expect(both.naturalWidth).toBe(0);
+    const t = performance.now();
+    expect(cap.images().map((r) => r.asked)).toEqual([t, null, t]);
+    let o = openState(cap.images(), t + 100, 4000, location.origin);
+    expect(o).toMatchObject({ total: 3, neverAsked: 1 }); expect(o.askedRecently.map((a) => a.url)).toEqual(["/assets/hut.webp", "/assets/well.webp"]);
+    // loaded: no longer open, a further question changes nothing
+    wanted.dispatchEvent(new Event("load")); void wanted.complete;
+    await vi.advanceTimersByTimeAsync(5000);
+    o = openState(cap.images(), performance.now(), 4000, location.origin);
+    expect(o).toMatchObject({ total: 2, neverAsked: 1, askedEarlier: 1, askedRecently: [] }); // well: asked five seconds ago, not since
+    cap.drawHook(false);
+    expect(getter("complete").get).toBe(origReady.complete.get); expect(getter("naturalWidth").get).toBe(origReady.naturalWidth.get);
+    void ahead.complete;
+    expect(cap.images()[1]!.asked).toBeNull();                         // no longer watching
+  });
   it("notes each named moment once", async () => {
     const p = await open("?perf=1&bench=1");
     p.pMark("splash.shown"); await vi.advanceTimersByTimeAsync(500); p.pMark("splash.shown"); p.pMark("map.data", { realm: "europe", villages: 3 });
@@ -173,7 +204,10 @@ describe("?perf=1&bench=1", () => {
     expect(r.load.navigation).toBeNull();
     expect(r.load.images.requests).toMatchObject({ total: 0, transferBytes: null, fromCache: null, firstStart: null });
     expect(r.memory.samples.every((s) => s.jsHeapUsed === null && s.jsHeapTotal === null)).toBe(true);
-    expect(r.load.firstView).toMatchObject({ usedImages: 0, imagesDisplayedAt: null, completeAt: null });
+    // no picture was ever painted here: the view has no moment of completion, and that is said, not guessed
+    expect(r.load.firstView).toMatchObject({ status: "complete", usedImages: 0, imagesDisplayedAt: null, completeAt: null, complete: null, lowerBoundAt: null, relevanceKnown: true });
+    expect(r.load.assets).toMatchObject({ status: "settled", limitReached: false, openAtObservationEnd: { total: 0 } });
+    expect(r.version).toBe(2);
     expect(JSON.parse(perf()!["resultJson"] as string)).toEqual(JSON.parse(JSON.stringify(r)));
     const box = overlay()[0]!;
     expect(box.querySelector("span")!.textContent).toMatch(/^Benchmark fertig · \d+ kB/);

@@ -64,7 +64,13 @@ export function classifyResource(e: ResEntryLike): ResRow {
 /** One address given to one image element. `role`: which code asked — "preload" (the start loader of assets.ts, marked
  *  by its caller), "document" (an <img> of the page) or "other" (every other loader: the building loader, which loads
  *  all buildings by itself, and the loaders that fetch a picture when it is first needed — not told apart here). */
-export type ImgRow = { url: string; role: string; set: number; done: number | null; ok: boolean | null; drawn: number | null; inDocument: boolean };
+export type ImgRow = {
+  url: string; role: string; set: number; done: number | null; ok: boolean | null; drawn: number | null; inDocument: boolean;
+  /** last moment the page's code asked this element whether it is ready (`complete`, `naturalWidth`) and it was not:
+   *  the drawing code asks exactly so before it paints a picture, so an open request that is being asked is one the
+   *  view is waiting for; a preloaded picture nobody wants to paint is never asked. null = never asked while open. */
+  asked: number | null;
+};
 
 const sumOrNull = (a: (number | null)[]) => { let s = 0, any = false; for (const v of a) if (v !== null) { s += v; any = true; } return any ? s : null; };
 const stripOrigin = (u: string, origin: string) => (origin && u.startsWith(origin) ? u.slice(origin.length) : u);
@@ -131,18 +137,77 @@ export function lastWaitFrame(frames: FrameLike[], from = 0, keys: readonly stri
   for (let i = frames.length - 1; i >= from; i--) { const c = frames[i]!.counts; for (const k of keys) if ((c[k] ?? 0) > 0) return frames[i]!.t; }
   return null;
 }
+export type OpenState = ReturnType<typeof openState>;
+/**
+ * The image requests still open at `at`, by address, and what is known about each:
+ *  askedRecently  the drawing code asked for it within the last `askedMs` — the view is waiting for this picture;
+ *  askedEarlier   it was asked for once, but not any more (what wanted it has left the view);
+ *  neverAsked     nobody asked: loading ahead only (the start loader, the building loader);
+ *  inDocument     an <img> of the page — the browser paints it by itself, nobody asks, so its part in the view is unknown.
+ * An address counts as open while none of its image elements has finished, or while an element that is being asked
+ * for has not (the same file can sit in the loader's element already and still be on its way into the game's own).
+ * A role counts every open address one of its elements belongs to; an address two loaders want counts under both.
+ */
+export function openState(imgs: ImgRow[], at: number, askedMs: number, origin = "") {
+  const urls = new Map<string, ImgRow[]>();
+  for (const i of imgs) { if (i.set > at) continue; const a = urls.get(i.url); if (a) a.push(i); else urls.set(i.url, [i]); }
+  const isOpen = (i: ImgRow) => i.ok === null || (i.done !== null && i.done > at);
+  const recent = (i: ImgRow) => isOpen(i) && i.asked !== null && i.asked <= at && at - i.asked <= askedMs;
+  const byRole: Record<string, number> = {};
+  const askedRecently: { url: string; roles: string[]; askedAt: number }[] = [];
+  let total = 0, askedEarlier = 0, neverAsked = 0, inDocument = 0;
+  for (const [url, rows] of urls) {
+    const open = rows.filter(isOpen), wanted = open.filter(recent);
+    if (!(open.length === rows.length || wanted.length)) continue;
+    total++;
+    const roles = [...new Set(open.map((i) => i.role))].sort();
+    for (const r of roles) byRole[r] = (byRole[r] ?? 0) + 1;
+    if (wanted.length) askedRecently.push({ url: stripOrigin(url, origin), roles, askedAt: Math.max(...wanted.map((i) => i.asked!)) });
+    else if (open.some((i) => i.inDocument || i.role === "document")) inDocument++;
+    else if (open.some((i) => i.asked !== null && i.asked <= at)) askedEarlier++;
+    else neverAsked++;
+  }
+  askedRecently.sort((a, b) => a.url.localeCompare(b.url));
+  return { total, byRole, askedRecently, askedEarlier, neverAsked, inDocument };
+}
+
+export type FirstViewStatus = "complete" | "uncertain" | "incomplete";
+/**
+ * Whether the first view is complete, from the open requests at the moment it was judged:
+ *  complete    nothing the view waits for is open, and that could be told for every open request;
+ *  uncertain   it looks complete, but for some open requests it cannot be told whether the view needs them
+ *              (no load capture, the readiness question cannot be watched in this browser, or an <img> of the page is open);
+ *  incomplete  the time limit came first: a picture the view asks for is still open, the view was still painting or
+ *              baking, or the map data never arrived.
+ * Open requests nobody asks for never hold the first view up — however many there are.
+ */
+export function firstViewStatus(concluded: boolean, open: OpenState | null, askAvailable: boolean): { status: FirstViewStatus; reasons: string[] } {
+  if (!concluded) {
+    const n = open ? open.askedRecently.length : 0;
+    return { status: "incomplete", reasons: [n ? `Zeitlimit erreicht: ${n} Bilder, nach denen die Ansicht fragt, sind noch nicht geladen.` : "Zeitlimit erreicht, während die Ansicht noch malte oder Kacheln buk, oder die Kartendaten fehlen."] };
+  }
+  const reasons: string[] = [];
+  if (!open) reasons.push("Keine Lade-Erfassung: offene Bildanforderungen sind unbekannt.");
+  else {
+    if (!askAvailable && open.total > 0) reasons.push(`Die Bereitschaftsabfrage lässt sich in diesem Browser nicht beobachten: Für ${open.total} offene Bildanforderungen ist unbekannt, ob die Ansicht sie braucht.`);
+    if (open.inDocument > 0) reasons.push(`${open.inDocument} Bilder der Seite (<img>) sind noch offen; ob sie zur ersten Ansicht gehören, ist nicht feststellbar.`);
+  }
+  return { status: reasons.length ? "uncertain" : "complete", reasons };
+}
+
 export type FirstView = ReturnType<typeof firstView>;
 /**
- * The first view, from what was really painted while the camera stood still after the page opened:
+ * The first view, from what was really painted while the camera stood still after the page opened, up to `endAt`
+ * (the moment the view was judged complete, or the end of the observation when it never was):
  *  usedImages          distinct pictures painted on a canvas up to `endAt` (the pictures this view needed);
  *  imagesLoadedAt      when the last of them had finished loading;
  *  imagesDisplayedAt   when the last of them was painted for the first time;
  *  lastBakeAt          the last frame that still baked or missed a chunk of the view;
- *  completeAt          the later of the three (never before the first frame that had the map data).
- * `settled` false = the observation ended at its time limit while pictures were still arriving: every moment is then
- * only a lower bound. Nothing here is a guess — a value that cannot be told is null.
+ *  lastProgressAt      the later of the three (never before the first frame that had the map data).
+ * Whether that last progress was the end of the view is not decided here (firstViewStatus). A value that cannot be
+ * told is null.
  */
-export function firstView(imgs: ImgRow[], frames: FrameLike[], mapDataAt: number | null, endAt: number, settled: boolean, origin = "") {
+export function firstView(imgs: ImgRow[], frames: FrameLike[], mapDataAt: number | null, endAt: number, origin = "") {
   const firstFrameAt = frames.length ? frames[0]!.t : null;
   const from = mapDataAt === null ? -1 : frames.findIndex((f) => f.t >= mapDataAt);
   const withMap = from >= 0 ? frames[from]!.t : null;
@@ -160,8 +225,8 @@ export function firstView(imgs: ImgRow[], frames: FrameLike[], mapDataAt: number
   return {
     firstFrameAt, mapDataAt, firstFrameWithMapAt: withMap,
     usedImages: rows.length, imagesLoadedAt: loadedAt, imagesDisplayedAt: displayedAt, lastBakeAt,
-    completeAt: withMap !== null && displayedAt !== null ? Math.max(...parts) : null,
-    settled, observedUntil: endAt, images: rows,
+    lastProgressAt: withMap !== null && displayedAt !== null ? Math.max(...parts) : null,
+    judgedAt: endAt, images: rows,
   };
 }
 
@@ -178,7 +243,8 @@ type Capture = {
   role: (name: string | null) => void;
   /** moment an image element was last painted for the first time; null before the first */ lastFirstDraw: () => number | null;
   /** inlined pictures (data: addresses) painted so far — they are no requests and appear nowhere else */ inlineDrawn: () => number;
-  drawHook: (on: boolean) => void; drawHookOn: () => boolean;
+  /** switches both watchers of the load phase: first paint and "is it there yet?" */ drawHook: (on: boolean) => void; drawHookOn: () => boolean;
+  /** false = this browser does not let the readiness question be watched: which open requests the view waits for is then unknown */ askAvailable: boolean;
   bufferFull: () => boolean; observer: boolean;
 };
 let cap: Capture | null = null;
@@ -213,14 +279,17 @@ export function installLoadCapture(withDrawHook = true): Capture | null {
   const cur = new WeakMap<HTMLImageElement, ImgRow>();
   const settleOf = new WeakMap<ImgRow, (ok: boolean) => void>();
   let role: string | null = null, pending = 0;
+  // the capture's own look at an element must not count as the page asking for it
+  let own = false;
+  const isReady = (im: HTMLImageElement) => { own = true; try { return !!(im.complete && im.naturalWidth); } finally { own = false; } };
   const track = (im: HTMLImageElement, as: string) => {
     let url = ""; try { url = im.currentSrc || im.src; } catch { /* ignore */ }
     if (!url || url.startsWith("data:") || url.startsWith("blob:")) return;
     const prev = cur.get(im); if (prev && prev.url === url && prev.ok === null) return;
-    const row: ImgRow = { url, role: as, set: now(), done: null, ok: null, drawn: null, inDocument: false };
+    const row: ImgRow = { url, role: as, set: now(), done: null, ok: null, drawn: null, inDocument: false, asked: null };
     rows.push(row); cur.set(im, row);
     const settle = (ok: boolean) => { if (row.ok !== null) return; row.ok = ok; row.done = now(); pending--; last = row.done; };
-    if (im.complete && im.naturalWidth) { row.ok = true; row.done = row.set; return; } // already there (memory cache or a server-rendered <img>)
+    if (isReady(im)) { row.ok = true; row.done = row.set; return; } // already there (memory cache or a server-rendered <img>)
     pending++; settleOf.set(row, settle);
     im.addEventListener("load", () => settle(true), { once: true });
     im.addEventListener("error", () => settle(false), { once: true });
@@ -241,7 +310,7 @@ export function installLoadCapture(withDrawHook = true): Capture | null {
   type Ctx = { drawImage: (...a: unknown[]) => unknown; createPattern: (...a: unknown[]) => unknown };
   const seen = new WeakSet<object>();
   let lastDraw: number | null = null, inlineDrawn = 0;
-  const note = (im: unknown) => { if (im instanceof HTMLImageElement && !seen.has(im)) { if (!(im.complete && im.naturalWidth)) return; seen.add(im); lastDraw = now();
+  const note = (im: unknown) => { if (im instanceof HTMLImageElement && !seen.has(im)) { if (!isReady(im)) return; seen.add(im); lastDraw = now();
     let r = cur.get(im); if (!r) { track(im, "other"); r = cur.get(im); }
     if (!r) { inlineDrawn++; return; } // a picture inlined in the script (data: address): painted, but never a request
     // complete and painted before its load event was delivered: it counts as loaded from this moment
@@ -265,7 +334,24 @@ export function installLoadCapture(withDrawHook = true): Capture | null {
     });
   };
 
-  if (withDrawHook) drawHook(true);
+  // "is it there yet?" — the question the drawing code puts to an image element before it paints it. Watched together
+  // with the first paint and taken out with it.
+  const IP = typeof HTMLImageElement !== "undefined" ? HTMLImageElement.prototype : null;
+  const dC = IP ? Object.getOwnPropertyDescriptor(IP, "complete") : undefined, dN = IP ? Object.getOwnPropertyDescriptor(IP, "naturalWidth") : undefined;
+  const askAvailable = !!(IP && dC?.get && dC.configurable && dN?.get && dN.configurable);
+  const ask = (im: HTMLImageElement) => { if (own) return; const r = cur.get(im); if (r && r.ok === null) r.asked = now(); };
+  let asking = false;
+  const askHook = (on: boolean) => {
+    if (!askAvailable || on === asking) return;
+    asking = on;
+    if (on) {
+      const gc = dC!.get!, gn = dN!.get!;
+      Object.defineProperty(IP!, "complete", { ...dC!, get(this: HTMLImageElement) { const v = gc.call(this); if (!v) ask(this); return v; } });
+      Object.defineProperty(IP!, "naturalWidth", { ...dN!, get(this: HTMLImageElement) { const v = gn.call(this); if (!v) ask(this); return v; } });
+    } else { Object.defineProperty(IP!, "complete", dC!); Object.defineProperty(IP!, "naturalWidth", dN!); }
+  };
+  const watch = (on: boolean) => { drawHook(on); askHook(on); };
+  if (withDrawHook) watch(true);
   cap = {
     initAt,
     resources: () => { if (!observer) readBuffer(); return [...res.values()].sort((a, b) => a.start - b.start); },
@@ -274,7 +360,7 @@ export function installLoadCapture(withDrawHook = true): Capture | null {
     lastActivity: () => last,
     role: (name) => { role = name; },
     lastFirstDraw: () => lastDraw, inlineDrawn: () => inlineDrawn,
-    drawHook, drawHookOn: () => hooked,
+    drawHook: watch, drawHookOn: () => hooked, askAvailable,
     bufferFull: () => full, observer,
   };
   return cap;

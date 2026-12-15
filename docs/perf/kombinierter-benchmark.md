@@ -6,7 +6,10 @@ Ein Aufruf, ein Lauf, eine JSON-Datei: Ladeverhalten, erste Ansicht, vier Zoomsz
 **Kurzfassung**
 
 - Aufruf: `https://samenland.app/?perf=1&bench=1` — der Lauf startet von selbst und endet mit Knöpfen zum Sichern
-  der einen JSON-Datei (`kind: "samenland-bench"`, `version: 1`).
+  der einen JSON-Datei (`kind: "samenland-bench"`, `version: 2`).
+- Der Bericht beantwortet zwei Fragen getrennt: **Wann ist die erste Dorfansicht vollständig dargestellt?**
+  (`load.firstView`) und **wann sind alle Bildanforderungen der Seite abgeschlossen?** (`load.assets`). Keine der
+  beiden hält die andere auf (Nachbesserung vom 15.12., Abschnitt 2a).
 - Im Browser geprüft (Chrome 158, ferngesteuert): Die Zahl der Bildanforderungen, die Herkunft aus dem
   Zwischenspeicher und die gezeichneten Bilder stimmen mit einer unabhängigen Zählung von außen überein
   (Abschnitt 6).
@@ -72,6 +75,97 @@ Unverändert: vier Szenen (`near` 2,6 · `mid` 0,8 · `overview` 0,12 · `maxout
 Messung je Szene, Mid-Profil mit 20 Frames Aufwärmen und selbsttätigem Ende nach 360 gemessenen Frames
 (mindestens 120), Parameter `benchtile`, `weather`, `season`, `perfclock`.
 
+## 2a. Erste Ansicht und Laden aller Bilder — zwei getrennte Urteile (Nachbesserung, Schema 2)
+
+**Der Fehler der ersten Fassung.** Die erste Ansicht galt erst als abgeschlossen, wenn *keine einzige*
+Bildanforderung der Seite mehr offen war — auch nicht die des Start-Vorladers und des Gebäude-Vorladers, die
+Bilder für andere Dörfer, Zoomstufen und die Stube holen. Im langsamen Netz endete die Beobachtung deshalb am
+Zeitlimit, gleichgültig wie es um die Ansicht stand.
+
+**Was die Rohdaten des langsamen Laufs wirklich zeigen** (`langsam-erster-aufruf.json` der ersten Fassung): Am
+Ende der Beobachtung waren 18 Bilder gemalt und 471 Adressen offen. Die 18 waren aber nicht der ganze Bedarf der
+Ansicht, sondern nur, was bis dahin angekommen war: Von den 65 Bildern, die dieselbe Ansicht im schnellen Lauf
+malt, fehlten 47, und 45 davon standen unter den offenen. Die Ansicht war zu diesem Zeitpunkt also **nicht**
+vollständig — nur konnte die erste Fassung diese 45 nicht von den übrigen 426 unterscheiden. Genau das leistet
+die Nachbesserung.
+
+**Woran erkannt wird, ob eine offene Anforderung zur Ansicht gehört.** Das Spiel fragt jedes Bildelement, bevor es
+es malt, ob es da ist (`complete`, dazu `naturalWidth`) — in allen Ladern und Zeichenstellen, ohne Ausnahme
+(Im Code nachgewiesen: Durchsicht von `src/game` und `src/components`; ein Test schlägt fehl, sobald ein Lader
+anders wartet, etwa über `onload` oder `decode()`). Die Lade-Erfassung beobachtet diese Frage während der
+Ladephase. Daraus folgt je offener Adresse:
+
+| Zustand | Bedeutung | Wirkung auf die erste Ansicht |
+|---|---|---|
+| `askedRecently` | Der Zeichencode hat in den letzten 4 s danach gefragt | **hält sie auf** — die Ansicht wartet auf dieses Bild |
+| `askedEarlier` | Es wurde einmal gefragt, seither nicht mehr (was es brauchte, ist nicht mehr im Bild) | hält sie nicht auf, wird ausgewiesen |
+| `neverAsked` | Niemand fragt: reines Vorladen | hält sie nicht auf |
+| `inDocument` | Ein `<img>` der Seite: Der Browser malt es selbst, niemand fragt | Zugehörigkeit nicht feststellbar → Ansicht `uncertain` |
+
+Vier Sekunden, weil ein direkt gezeichnetes Bild in jedem Frame gefragt wird und eine gebackene Kachel, der noch
+ein Bild fehlt, spätestens alle zwei Sekunden neu gebacken wird. Dieses Backen hält die Ansicht zusätzlich über
+die Zähler der Kacheln auf, auch wenn die Frage einmal länger ausbleibt.
+
+**Erste Ansicht** (`load.firstView.status`):
+
+- `complete` — zwei Sekunden lang wurde kein Bild zum ersten Mal gemalt und keine Kachel gebacken oder vermisst,
+  die Kartendaten sind da, und keine offene Anforderung wird vom Zeichencode gefragt. `completeAt` ist der letzte
+  Fortschritt davor (letztes erstes Malen oder letztes Backen), nicht der Moment des Urteils (`judgedAt`).
+- `uncertain` — sie sieht vollständig aus, aber für offene Anforderungen ist die Zugehörigkeit nicht feststellbar:
+  keine Lade-Erfassung, die Frage lässt sich in diesem Browser nicht beobachten (`relevanceKnown: false`) und es
+  ist etwas offen, oder ein `<img>` der Seite ist offen. Solche Anforderungen werden **nicht** stillschweigend als
+  belanglos gewertet.
+- `incomplete` — das Zeitlimit kam zuerst. `reasons` nennt den Grund, `open.askedRecently` die Bilder, auf die die
+  Ansicht wartete; `completeAt` ist `null`, `lowerBoundAt` der letzte gesehene Fortschritt (Untergrenze).
+
+Nach dem Urteil ist die erste Ansicht eingefroren: Was später zum ersten Mal gemalt wird (eine Figur läuft ins
+Bild), zählt nicht mehr dazu.
+
+**Laden aller Bilder** (`load.assets.status`): `settled` — kein Bildelement wartet mehr und seit zwei Sekunden
+endete keine Anforderung; `settledAt` ist das Ende der letzten Anforderung. `limit` — das Zeitlimit kam zuerst;
+`openAtObservationEnd` zählt die offenen Adressen nach Rolle und Zustand. `unavailable` — keine Lade-Erfassung.
+Das Urteil wird bei jedem Blick neu gefällt: Eine Pause zwischen zwei Ladern ist kein Ende. Es gilt für die
+Beobachtung bis zu ihrem Ende; was die Szenen danach anfordern (andere Zoomstufen), steht in
+`load.images` und `load.assets.openAtReport`.
+
+**Ablauf.** Beide Fragen teilen sich eine Beobachtung und ein Zeitlimit (`benchloadmax`, Vorgabe 120 s). Die
+Beobachtung endet, sobald beide beantwortet sind, sonst am Limit. Ist die Ansicht fertig, während noch geladen
+wird, wechselt die Statuszeile auf „Erste Ansicht fertig – übrige Bilder laden noch …“. Die Szenen beginnen
+weiterhin erst danach, damit sie nicht in das Laden fallen; fiel das Limit vorher, vermerkt der Bericht, dass sie
+während des Ladens liefen.
+
+**Neuer Eingriff, nur in der Ladephase:** Die beiden Abfragen `complete` und `naturalWidth` an Bildelementen
+laufen durch eine dünne Hülle (ein Vergleich je Abfrage; bei einem offenen Bild ein Zeitstempel). Sie wird
+zusammen mit dem Malbeobachter vor der ersten Szene entfernt (Im Code nachgewiesen und im Browser gemessen:
+Zeichenfunktionen und Abfragen danach wieder die ursprünglichen).
+
+**Gemessen mit der neuen Fassung** (Build `routes-DojXu6dv.js`, sonst wie Abschnitt 6):
+
+| Lauf | Erste Ansicht: Status | vollständig (`completeAt`) | gemalte Bilder | offen beim Urteil / am Limit | Alle Bilder: Status | Ende des Ladens (`settledAt`) |
+|---|---|---|---|---|---|---|
+| Telefon, erster Aufruf | `complete` | 8,84 s | 60 | 0 | `settled` | 7,42 s |
+| Telefon, zweiter Aufruf | `complete` | 11,70 s | 57 | 0 | `settled` | 6,73 s |
+| Desktop | `complete` | 22,90 s | 62 | 0 | `settled` | 21,80 s |
+| 9 Mbit/s, 170 ms | `complete` | 33,88 s | 52 | 0 | `settled` | 33,41 s |
+| 1,6 Mbit/s, Limit 300 s | `complete` | 161,99 s | 52 | 1 (nie gefragt, Start-Vorlader) | `settled` | 166,61 s |
+| 1,6 Mbit/s, Limit 15 s | `incomplete` | — (Untergrenze 37,40 s) | 18 | 468: **27 gefragt**, 131 früher gefragt, 310 nie gefragt | `limit` | — (468 offen; am Ende des Laufs 153) |
+
+- **Limit 15 s:** Die Ansicht ist unvollständig wegen genau der 27 Bilder, nach denen der Zeichencode noch fragt —
+  Gehöfte, Bäckerei, Kapelle, Mühle, Brunnen, Kuh, Henne und andere der im Bild stehenden Dörfer (Liste in
+  `load.firstView.open.askedRecently`). Die 441 übrigen offenen Adressen halten sie nicht auf.
+- **Limit 300 s:** Die Ansicht ist fertig, während noch eine Anforderung des Start-Vorladers offen ist; die
+  Statuszeile zeigte „Erste Ansicht fertig – übrige Bilder laden noch …“, das Laden endete 4,6 s später.
+- **Erste Ansicht und Laden liegen in diesen Läufen dicht beieinander**, im langsamen Netz, weil die Bilder der
+  Ansicht hinter den vorgeladenen in der Warteschlange stehen (Grenze 4b in Abschnitt 5); im schnellen, weil das
+  Vorladen nach 1,6 s durch ist und die Ansicht danach noch eigene Bilder nachlädt und bäckt. Dass die Ansicht
+  *vor* dem Ende des Ladens fertig sein kann, zeigen hier nur der 300-s-Lauf und die Tests; wie weit beides auf
+  einem Gerät im echten Netz auseinanderliegt, ist **offen**.
+- Im schnellen Lauf endet das Laden (7,42 s) *vor* der vollständigen Ansicht (8,84 s): Das letzte Bild war da,
+  die letzte Kachel wurde 1,4 s später gebacken. Beide Zeitpunkte sind unabhängig.
+- Gegenprobe wie in Abschnitt 6: Bildanforderungen Mitschnitt / Bericht 515 / 515, 504 / 504, 505 / 505,
+  504 / 504, 504 / 504; gemalte Bilder ohne Abweichung von der unabhängigen Zählung (je + 10 eingebettete); keine
+  Fehler. `?bench=mid` unverändert (359 Frames, 18 Felder).
+
 ## 3. Ablauf und Aufruf
 
 ```
@@ -89,7 +183,7 @@ Für vergleichbare Läufe (Live gegen Vorschau) dieselben Zusätze verwenden, zu
 | `benchtile=x,y` | Kachel, auf die die Kamera in den vier Szenen und im Mid-Profil springt. Ohne Angabe: 306,420 für die Szenen und 324,442 für das Mid-Profil (die bisherigen Vorgaben — beide liegen auf der Testkarte). **Für Live und Vorschau dieselbe Kachel angeben.** |
 | `midtile=x,y` | Nur für das Mid-Profil eine andere Kachel. |
 | `weather`, `season`, `perfclock` | Wie bisher (festes Wetter, feste Jahreszeit nur auf der Testkarte, feste Uhrzeit). |
-| `benchloadmax=Sekunden` | Obergrenze für das Beobachten der ersten Ansicht, Vorgabe 120. |
+| `benchloadmax=Sekunden` | Zeitlimit der Beobachtung (erste Ansicht und Laden aller Bilder gemeinsam), Vorgabe 120. |
 | `perfdetail=1` | Feine Messpunkte im ganzen Lauf (verfälscht die vier Szenen; der Bericht vermerkt es). |
 
 **Schritte** (die Statuszeile oben links wechselt nur zwischen den Schritten, nie in einem Messfenster):
@@ -98,11 +192,11 @@ Für vergleichbare Läufe (Live gegen Vorschau) dieselben Zusätze verwenden, zu
    Malens beginnt.
 2. **Warten auf das Spiel** (Kamerahaken, höchstens 120 s), **auf das erste Bild** (30 s), **auf die Kartendaten**
    (60 s).
-3. **Erste Ansicht beobachten**: Die Kamera bleibt, wo das Spiel sie hinstellt. Ende, sobald 2 s lang kein Bild
-   mehr lädt, keines zum ersten Mal gemalt wird und kein Frame mehr eine Kachel bäckt oder vermisst — oder an der
-   Obergrenze (dann vermerkt der Bericht `settled: false`). Dieses Warten zählt in keine Ladezeit: Alle Zeitpunkte
-   sind Zeitpunkte der Ereignisse selbst.
-4. **Malbeobachter entfernen.** Ab hier laufen die Zeichenfunktionen wieder unverändert.
+3. **Beobachten**: Die Kamera bleibt, wo das Spiel sie hinstellt. Zwei Urteile, getrennt (Abschnitt 2a): erste
+   Ansicht vollständig; alle Bildanforderungen abgeschlossen. Ende, sobald beide gefallen sind, sonst am Zeitlimit
+   (dann steht im Bericht, welches fehlt). Dieses Warten zählt in keine Ladezeit: Alle Zeitpunkte sind Zeitpunkte
+   der Ereignisse selbst.
+4. **Beobachter entfernen** (erstes Malen, Bereitschaftsabfrage). Ab hier laufen die Zeichenfunktionen wieder unverändert.
 5. **Vier Szenen**, je: Kamerasprung → 4 s → Speicherprobe → Zurücksetzen → 8 s Messung → Auswertung →
    Speicherprobe.
 6. **Mid-Profil**: feine Messpunkte ein → Kamera auf Zoom 0,8 → 20 Frames Aufwärmen → Messung bis 360 Frames
@@ -149,10 +243,10 @@ als `{ ms, iso }` mit der wirklichen Uhrzeit (von `perfclock` unberührt). Was d
 
 | Feld | Bedeutung |
 |---|---|
-| `kind`, `version` | `"samenland-bench"`, `1`. Die Versionsnummer steigt, wenn ein Feld seine Bedeutung ändert oder entfällt; neue Felder lassen sie stehen. |
+| `kind`, `version` | `"samenland-bench"`, `2`. Die Versionsnummer steigt, wenn ein Feld seine Bedeutung ändert oder entfällt; neue Felder lassen sie stehen. **Von 1 auf 2:** `load.firstView.settled`, `load.firstView.observedUntil`, `load.phase.settled` und `load.phase.pendingImagesAtEnd` entfallen; `load.firstView.completeAt` ist nur noch bei vollständiger oder unsicherer Ansicht gesetzt (in Schema 1 stand dort bei erreichtem Limit eine Untergrenze); neu sind `load.firstView.status`, `reasons`, `lowerBoundAt`, `judgedAt`, `limitReached`, `relevanceKnown`, `open`, der Abschnitt `load.assets` und `imageElements[].asked`. |
 | `runId` | Zufällige Kennung des Laufs. |
 | `startedAt`, `finishedAt` | Start der Sonde und Ende des Laufs, je `{ ms, iso }`. |
-| `complete` | `true` nur, wenn Kamera, alle vier Szenen und ein vollständiges Mid-Profil vorliegen und kein Fehler vermerkt ist. |
+| `complete` | `true` nur, wenn Kamera, alle vier Szenen und ein vollständiges Mid-Profil vorliegen und kein Fehler vermerkt ist. Sagt, dass der Lauf durchlief — ob die erste Ansicht fertig wurde und das Laden endete, steht in `load.firstView.status` und `load.assets.status`. |
 | `flow` | Die Schritte in der gelaufenen Reihenfolge mit Zeitpunkt. |
 | `errors` | Fehler mit Schritt und Meldung. |
 | `limitations` | Grenzen dieses Laufs in Worten: immer geltende und die, die in diesem Lauf eingetreten sind. |
@@ -179,16 +273,17 @@ als `{ ms, iso }` mit der wirklichen Uhrzeit (von `perfclock` unberührt). Was d
 | `navigation` | Aus dem Navigationseintrag des Browsers: `type` (`navigate`, `reload`, `back_forward`), `startIso`, `protocol`, `fetchStart`, `connectEnd`, `requestStart`, `responseStart`, `responseEnd`, `domInteractive`, `domContentLoaded`, `domComplete`, `loadEvent`, Größen des HTML, `paint` (erstes Malen der Seite; Safari liefert nur `first-contentful-paint`). |
 | `probe` | `initAt` (Start der Sonde), `captureAvailable`, `observer`, `bufferFull`. |
 | `marks` | `splash.shown` oder `splash.skipped` (Ladebildschirm gezeigt oder übersprungen), `splash.fade`, `splash.gone`, `map.data`. |
-| `phase` | `cameraAt`, `observedFrom`, `endedAt`, `settled`, `pendingImagesAtEnd` (Adressen, die am Ende der Beobachtung noch luden), `gotCamera`, `gotFrame`, `gotMapData`. |
+| `phase` | `cameraAt`, `observedFrom`, `endedAt` (Beginn und Ende der Beobachtung), `limitMs`, `gotCamera`, `gotFrame`, `gotMapData`. |
 | `images.requests` | Aus den Einträgen des Browsers, nur Bilder: `total` und `finished` (abgeschlossene Anforderungen — eine laufende meldet der Browser erst nach ihrem Ende), `fromCache`, `revalidated`, `fromNetwork`, `cacheUnknown`, `httpErrors`, `transferBytes` (über das Netz, mit Kopfzeilen), `encodedBytes`, `decodedBytes`, `firstStart`, `lastEnd`. |
 | `images.elements` | Aus den Bildelementen: `assignments` (Zuweisungen), `distinctUrls`, `loaded`, `failed`, `pending`, `used` (während der ersten Ansicht gemalt oder im Dokument stehend), `byRole`, `failedUrls`. |
 | `timeline` | Bildanforderungen in Scheiben von 500 ms: `started`, `finished`, `transferBytes`. |
 | `byKind` | Alle Anforderungen nach Art (`image`, `script`, `style`, `font`, `fetch`, `other`): Anzahl, Bytes, aus dem Zwischenspeicher. |
 | `cache` | `navigationType`, `msFromNavigationToProbe` und ein Hinweis. **Keine Aussage „Kaltstart“** — nur was der Browser je Anforderung meldet. |
-| `firstView` | Siehe unten. |
+| `firstView` | **Frage 1: die erste Dorfansicht.** Siehe unten. |
+| `assets` | **Frage 2: alle Bildanforderungen.** Siehe unten. |
 | `errors` | `failedImages` (Adresse, Rolle, Zeitpunkt), `httpErrors`. |
 | `requests` | Jede Anforderung: `url`, `kind`, `start`, `end`, `transfer`, `encoded`, `decoded`, `cache`, `status`. |
-| `imageElements` | Jede Zuweisung: `url`, `role`, `set`, `done`, `ok`, `drawn`, `inDocument`. |
+| `imageElements` | Jede Zuweisung: `url`, `role`, `set`, `done`, `ok`, `drawn`, `asked` (letzter Moment, in dem der Zeichencode das noch offene Element nach seiner Bereitschaft fragte; `null` = nie), `inDocument`. |
 
 **Herkunft je Anforderung** (`cache`): `"cache"` — der Browser sagt es selbst, oder es ging nichts über das Netz,
 obwohl ein Inhalt da ist; `"revalidated"` — nur Kopfzeilen gingen über das Netz (Antwort 304); `"network"` — der
@@ -199,19 +294,38 @@ alles übrige: der Gebäude-Vorlader und die Nachlader bei Bedarf. Diese beiden 
 Gebäude-Vorlader selbst anzufassen; das war ausgeschlossen. Eine Adresse, die zwei Lader anfordern, zählt unter
 beiden Rollen.
 
-**`firstView` — die erste Ansicht**
+**`firstView` — Frage 1: Wann ist die erste Dorfansicht vollständig dargestellt?**
 
 | Feld | Bedeutung |
 |---|---|
+| `status` | `complete`, `uncertain` oder `incomplete` (Abschnitt 2a). |
+| `reasons` | Bei `uncertain` und `incomplete`: warum, in Worten. |
+| `completeAt` / `complete` | **Die erste Ansicht ist vollständig dargestellt:** der spätere von letztem erstem Malen und letztem Backen. `null` bei `incomplete`, und wenn kein Bild gemalt wurde. |
+| `lowerBoundAt` / `lowerBound` | Nur bei `incomplete`: der letzte gesehene Fortschritt. Die Ansicht war frühestens danach vollständig. |
+| `judgedAt` | Wann der Lauf das Urteil fällte (`completeAt` plus die zwei Sekunden Ruhe, die er abwartete). `null` bei `incomplete`. |
+| `limitReached` | Das Zeitlimit kam vor dem Urteil. |
+| `relevanceKnown` | Ob dieser Browser die Bereitschaftsabfrage beobachten lässt. `false` → offene Anforderungen machen die Ansicht `uncertain`. |
+| `open` | Die Bildanforderungen, die im Moment des Urteils (oder am Limit) offen waren: `total`, `byRole`, `askedRecently` (Liste: `url`, `roles`, `askedAt` — auf diese wartet die Ansicht), `askedEarlier`, `neverAsked`, `inDocument`. `null` ohne Lade-Erfassung. |
 | `firstFrameAt` / `firstFrame` | Erster gezeichneter Frame (kann eine noch leere Karte sein). |
 | `mapDataAt`, `firstFrameWithMapAt` | Kartendaten da; erster Frame danach. |
-| `usedImages`, `images` | Die Bilder, die bis zum Ende der Beobachtung wirklich gemalt wurden, je mit `loadedAt` und `drawnAt`. Das ist der Bedarf dieser Ansicht — nicht die Menge der geladenen Bilder. |
+| `usedImages`, `images` | Die Bilder, die bis zum Urteil (oder Limit) wirklich gemalt wurden, je mit `loadedAt` und `drawnAt`. Das ist der Bedarf dieser Ansicht — nicht die Menge der geladenen Bilder. |
 | `inlineImagesDrawn` | Gemalte Kleinbilder, die im Skript eingebettet sind (keine Anforderungen). |
-| `imagesLoadedAt` | Das letzte dieser Bilder war fertig geladen. |
-| `imagesDisplayedAt` | Das letzte dieser Bilder wurde zum ersten Mal gemalt. |
+| `imagesLoadedAt`, `imagesDisplayedAt` | Das letzte dieser Bilder war fertig geladen / wurde zum ersten Mal gemalt. |
 | `lastBakeAt` | Letzter Frame, der noch eine Kachel der Ansicht buk oder vermisste (Zähler `flat.chunksStale`, `flat.bakeCount`, `cache.ground.miss`, `cache.ovTown.miss`). |
-| `completeAt` / `complete` | Der späteste der drei Zeitpunkte: **die erste Ansicht ist vollständig dargestellt.** `null`, wenn kein Bild gemalt wurde oder die Kartendaten fehlen. |
-| `settled`, `observedUntil` | Ob die Beobachtung zur Ruhe kam oder an der Obergrenze endete (dann sind alle Zeitpunkte Untergrenzen). |
+
+**`assets` — Frage 2: Wann sind alle beobachteten Bildanforderungen abgeschlossen?**
+
+| Feld | Bedeutung |
+|---|---|
+| `status` | `settled`, `limit` oder `unavailable` (Abschnitt 2a). |
+| `settledAt` / `settled` | Ende der letzten Bildanforderung innerhalb der Beobachtung. `null` außer bei `settled`. |
+| `limitReached`, `limitMs` | Ob das Zeitlimit vor dem Ende des Ladens kam; das Limit. |
+| `observedFrom`, `observedUntil` | Beginn und Ende der Beobachtung. |
+| `openAtFirstView` | Offene Adressen im Moment des Urteils über die erste Ansicht: `total`, `byRole`. Zeigt, wie viel Laden die Ansicht *nicht* brauchte. |
+| `openAtObservationEnd` | Offene Adressen am Ende der Beobachtung: `total`, `byRole`, dazu die Zahlen `askedRecently`, `askedEarlier`, `neverAsked`, `inDocument`. |
+| `openAtReport` | Offene Adressen am Ende des ganzen Laufs: `total`, `byRole`. |
+
+`byRole` zählt eine Adresse unter jeder Rolle, deren Lader sie offen hat; die Summe kann `total` übersteigen.
 
 ### `scenarios.near | mid | overview | maxout`
 
@@ -274,9 +388,17 @@ siehe Abschnitt 6, Tabelle „Szenen alt gegen neu“.
    verlangte Eingriffe in die Zeichenlogik; das war ausgeschlossen.
 3. **Die erste Ansicht ist, was gemalt wurde, solange die Kamera stand.** Figuren und Tiere, die in dieser Zeit ins
    Bild laufen, zählen mit; die Menge schwankt von Lauf zu Lauf um wenige Bilder (gemessen 58–65 im Telefonprofil).
-4. **Die Beobachtung wartet auf alle Bilder**, auch auf die nur vorgeladenen. Im langsamen Netz dauert das länger
-   als die Obergrenze: Dann sind die Zeitpunkte Untergrenzen (`settled: false`), und die Szenen laufen, während
-   noch geladen wird. Für eine Messung im Mobilfunknetz `benchloadmax` höher setzen (etwa 300).
+4. **Die Szenen warten auf das Ende des Ladens**, nicht die erste Ansicht (Abschnitt 2a). Im langsamen Netz dauert
+   das Laden länger als das Zeitlimit: Dann steht `load.assets.status: "limit"` im Bericht, und die Szenen laufen,
+   während noch geladen wird. Für eine Messung im Mobilfunknetz `benchloadmax` höher setzen (etwa 300).
+4a. **Die Zuordnung offener Anforderungen ruht auf einer Regel des Codes:** Das Spiel fragt ein Bild, bevor es es
+   malt. Ein Lader, der anders wartet, bliebe unbemerkt; der Test `perf-load.test.ts` („how the game learns that a
+   picture is there“) schlägt in dem Fall fehl. Bilder der Seite (`<img>`) fragt niemand — sind sie offen, ist die
+   Ansicht `uncertain`.
+4b. **Im langsamen Netz kommt die Reihenfolge des Browsers hinzu:** Die Bilder der Ansicht stehen hinter den
+   vorgeladenen in derselben Warteschlange. Die erste Ansicht wird dann kaum früher fertig als das gesamte Laden
+   (gemessen bei 1,6 Mbit/s: 162,0 s gegen 166,6 s). Das ist ein Befund über das Vorladen (K3, Rang 3), kein
+   Messfehler.
 5. **Laufende Anforderungen sind unsichtbar**, bis sie enden. `images.elements.pending` zeigt, wie viele Adressen
    noch offen sind.
 6. **Größen und Herkunft hängen vom Browser ab.** Ältere Safari-Versionen liefern keine Übertragungsgrößen; dann
@@ -297,9 +419,9 @@ siehe Abschnitt 6, Tabelle „Szenen alt gegen neu“.
 
 | Datei | Tests | Inhalt |
 |---|---|---|
-| `src/game/perf-load.test.ts` | 17 | Art einer Anforderung; Herkunft (Netz, Zwischenspeicher, nur Kopfzeilen, unbekannt); fehlende Zeiten und Größen werden `null`; Zählung angefordert / geladen / fehlgeschlagen / benutzt; Zeitleiste; erste Ansicht (auch ohne Kartendaten, ohne Bilder, mit spätem Backen). |
-| `src/game/perf-bench.test.ts` | 24 | Ganzer Ablauf mit künstlicher Uhr: Reihenfolge der Schritte, Malbeobachter vor der ersten Szene entfernt, feine Messpunkte nur im Mid-Profil, 4 s + 8 s je Szene, Mid-Profil 20 + ≥ 120 Frames, Kachel-Parameter; erste Ansicht im Bericht; Obergrenze erreicht; keine Kartendaten; keine Lade-Erfassung; keine Kamera; Szene wirft Fehler; Tab im Hintergrund (Kennzahlen `null`, nicht 0); Schema, Version, `checkReport`; keine Kaltstart-Behauptung; Speicher als Schätzwert; Wege der Übergabe. |
-| `src/game/perf-probe.test.ts` (jsdom) | 17 | Ohne `?perf=1` (vier Adressen): kein Eingriff, kein Zeitgeber, kein Element, kein `window.__perf`. `?perf=1` allein: keine Lade-Erfassung. `?perf=1&bench=1`: Erfassung steht beim Auswerten des Moduls; Bildanforderung mit Rolle, Ende und Fehler, ohne eigene Anforderung; gemalt gegen geladen; Zeichenfunktionen danach unverändert; Marken; ganzer Lauf bis zum Bericht; Telefon: kein Download ohne Tippen, Teilen übergibt die eine Datei; abgebrochenes Teilen wird gesagt; Desktop lädt selbst; Spiel kommt nie hoch → sichtbarer, unvollständiger Bericht. `?perf=1&bench=mid`: eigene Knöpfe, eigener Ablauf, gleiches Format, keine Lade-Erfassung. |
+| `src/game/perf-load.test.ts` | 28 | Offene Anforderungen nach Zustand (gefragt, früher gefragt, nie gefragt, im Dokument) und Rolle, auch rückblickend auf einen Zeitpunkt; Urteil über die erste Ansicht (vollständig, unsicher, unvollständig); Durchsicht des Quelltexts: kein Lader wartet anders als über `complete`. Dazu: Art einer Anforderung; Herkunft (Netz, Zwischenspeicher, nur Kopfzeilen, unbekannt); fehlende Zeiten und Größen werden `null`; Zählung angefordert / geladen / fehlgeschlagen / benutzt; Zeitleiste; erste Ansicht (auch ohne Kartendaten, ohne Bilder, mit spätem Backen). |
+| `src/game/perf-bench.test.ts` | 35 | **Getrennte Urteile (Nachbesserung):** Ansicht fertig bei 420 offenen Vorlade-Bildern; ein benötigtes Bild offen; Ansicht fertig, Vorlader noch tätig; alles abgeschlossen; Limit vor vollständiger Ansicht; Limit vor Ende des Ladens; benötigtes Bild kommt spät unter 400 unbeteiligten; früher gefragtes Bild; Pause zwischen zwei Ladern; Abfrage nicht beobachtbar → unsicher; offenes `<img>` → unsicher; der langsame Lauf der Rohdaten in beiden Lesarten (45 benötigte Bilder offen → unvollständig; keines offen → vollständig trotz 471 offener Adressen). Dazu: Ganzer Ablauf mit künstlicher Uhr: Reihenfolge der Schritte, Malbeobachter vor der ersten Szene entfernt, feine Messpunkte nur im Mid-Profil, 4 s + 8 s je Szene, Mid-Profil 20 + ≥ 120 Frames, Kachel-Parameter; erste Ansicht im Bericht; Obergrenze erreicht; keine Kartendaten; keine Lade-Erfassung; keine Kamera; Szene wirft Fehler; Tab im Hintergrund (Kennzahlen `null`, nicht 0); Schema, Version, `checkReport`; keine Kaltstart-Behauptung; Speicher als Schätzwert; Wege der Übergabe. |
+| `src/game/perf-probe.test.ts` (jsdom) | 18 | Bereitschaftsabfrage wird gesehen, der eigene Blick der Erfassung zählt nicht, nach dem Entfernen sind die Abfragen wieder die ursprünglichen. Dazu: Ohne `?perf=1` (vier Adressen): kein Eingriff, kein Zeitgeber, kein Element, kein `window.__perf`. `?perf=1` allein: keine Lade-Erfassung. `?perf=1&bench=1`: Erfassung steht beim Auswerten des Moduls; Bildanforderung mit Rolle, Ende und Fehler, ohne eigene Anforderung; gemalt gegen geladen; Zeichenfunktionen danach unverändert; Marken; ganzer Lauf bis zum Bericht; Telefon: kein Download ohne Tippen, Teilen übergibt die eine Datei; abgebrochenes Teilen wird gesagt; Desktop lädt selbst; Spiel kommt nie hoch → sichtbarer, unvollständiger Bericht. `?perf=1&bench=mid`: eigene Knöpfe, eigener Ablauf, gleiches Format, keine Lade-Erfassung. |
 
 **Ergebnisse (Gemessen, lokal am Endstand):**
 
@@ -307,8 +429,8 @@ siehe Abschnitt 6, Tabelle „Szenen alt gegen neu“.
 |---|---|
 | TypeScript (`npx tsc --noEmit -p .`) | ohne Befund |
 | Production-Build (`npm run build`) | erfolgreich |
-| Die drei neuen Testdateien | 58 von 58 bestanden |
-| Vollständige Suite (PostgreSQL 16.15, Umgebung wie in der CI) | 414 Dateien, 3682 Tests, alle bestanden, keiner übersprungen (vorher 411 / 3624) |
+| Die drei neuen Testdateien | 81 von 81 bestanden (erste Fassung: 58) |
+| Vollständige Suite (PostgreSQL 16.15, Umgebung wie in der CI) | 414 Dateien, 3705 Tests, alle bestanden, keiner übersprungen (vor dem PR 411 / 3624; erste Fassung 3682) |
 | Vorhandene Benchmark-Selbsttests | Es gab keine selbsttätigen. `scripts/perf/devbench.py` (Playwright, braucht eine Lovable-Sitzung) ist auf das neue Format umgestellt, hier aber **nicht gelaufen**; an seiner Stelle lief der neue Selbsttest unten. |
 
 Ein erster Lauf der Suite schlug in **einem** Test fehl (`m3-wiring.test.ts`): Er verlangt, dass in `loadRealm`
@@ -318,7 +440,11 @@ stammen vom Stand vor dieser Umstellung; ein Telefonlauf am Endstand (`routes-Dm
 Zahlen (515 / 515 Bildanforderungen, 15 / 15 aus dem Zwischenspeicher, 73 / 63 + 10 gemalte Bilder, keine Fehler).
 Die CI auf GitHub (PostgreSQL 16 und 17) läuft mit dem Pull Request.
 
-### Browserläufe (nicht Teil der CI)
+### Browserläufe der ersten Fassung, Schema 1 (nicht Teil der CI)
+
+Die Läufe der Nachbesserung (Schema 2) stehen in Abschnitt 2a. Die Tabellen hier bleiben als Beleg für den
+Vergleich mit dem Netz-Mitschnitt und mit dem früheren Lauf stehen; die Spalte „zur Ruhe“ und die Angabe
+`settled` folgen der alten, inzwischen ersetzten Regel (alle Bildanforderungen mussten enden).
 
 Aufbau: Production-Build dieses Zweigs mit Node-Server lokal, Datenersatz mit 59 künstlichen Dörfern
 (kein Kontakt zur Produktion), Chrome 158 ferngesteuert, Telefonprofil 390 × 710 bei Faktor 2 mit
@@ -411,8 +537,10 @@ Nur am Gerät zu klären — bitte beim ersten Lauf beobachten und die Datei zur
    `load.images.requests` — `null` heißt nein, `cacheUnknown` zählt die nicht erkennbaren.)
 3. **Vollständigkeit der Einträge:** Entspricht `load.images.requests.total` der Zahl der geladenen Adressen in
    `load.images.elements.loaded`, und ist `load.probe.bufferFull` falsch?
-4. **Kommt die erste Ansicht zur Ruhe** (`load.firstView.settled`), und wie lange dauert das im WLAN und im
-   Mobilfunknetz? Danach `benchloadmax` festlegen.
+4. **Welchen Status haben `load.firstView` und `load.assets`**, und wie weit liegen `firstView.completeAt` und
+   `assets.settledAt` im WLAN und im Mobilfunknetz auseinander? Danach `benchloadmax` festlegen.
+4a. **Lässt Safari die Bereitschaftsabfrage beobachten** (`load.firstView.relevanceKnown`)? Bei `false` ist jede
+   Ansicht mit offenen Anforderungen `uncertain`; dann braucht es einen anderen Weg.
 5. **Malen auf Offscreen-Flächen:** Stimmt `load.firstView.usedImages` in der Größenordnung mit den Läufen hier
    überein (rund 60 in der Gastansicht)? Ein Wert nahe 0 hieße, dass der Malbeobachter unter Safari nicht greift.
 6. **Bildtakt:** Zeigen die Szenen 60 oder (ProMotion) bis 120 Bilder je Sekunde, und ist der Stromsparmodus aus?

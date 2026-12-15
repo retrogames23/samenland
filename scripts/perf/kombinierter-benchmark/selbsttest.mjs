@@ -47,7 +47,7 @@ await send("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorag
     for (const P of [CanvasRenderingContext2D.prototype, window.OffscreenCanvasRenderingContext2D && OffscreenCanvasRenderingContext2D.prototype]) { if (!P) continue;
       const di = P.drawImage; P.drawImage = function(im) { note(im); return di.apply(this, arguments); };
       const cp = P.createPattern; P.createPattern = function(im) { note(im); return cp.apply(this, arguments); }; }
-    window.__ctlProto = { di: CanvasRenderingContext2D.prototype.drawImage, fr: CanvasRenderingContext2D.prototype.fillRect };
+    window.__ctlProto = { di: CanvasRenderingContext2D.prototype.drawImage, fr: CanvasRenderingContext2D.prototype.fillRect, co: Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete').get, nw: Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'naturalWidth').get };
     window.__ctlShare = []; })();` }, S);
 const url = `${BASE}/?perf=1&bench=${MODE}&${QUERY}`;
 const result = { name: NAME, url, device: DEV, net: NET, runs: [] };
@@ -77,7 +77,7 @@ async function run(label) {
   fs.writeFileSync(path.join(OUT, `${NAME}-${label}.json`), json);
   const ui = await ev(`(()=>{const b=[...document.body.children].find(e=>e.style&&e.style.zIndex==='99999');return {text:b.querySelector('span').textContent, buttons:[...b.querySelectorAll('button')].map(x=>x.textContent), pointer:b.style.pointerEvents, canShare: typeof navigator.canShare, touch: navigator.maxTouchPoints}})()`);
   // Prototypen nach dem Lauf wieder im Ausgangszustand?
-  const restored = await ev(`CanvasRenderingContext2D.prototype.drawImage === window.__ctlProto.di && CanvasRenderingContext2D.prototype.fillRect === window.__ctlProto.fr`);
+  const restored = await ev(`CanvasRenderingContext2D.prototype.drawImage === window.__ctlProto.di && CanvasRenderingContext2D.prototype.fillRect === window.__ctlProto.fr && Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete').get === window.__ctlProto.co && Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'naturalWidth').get === window.__ctlProto.nw`);
   const ctl = await ev(`window.__ctlDrawn`);
   // Vergleich mit dem Netz-Mitschnitt
   const isImg = (r) => /\.(webp|png|jpe?g|gif|avif|svg|ico)(\?|#|$)/i.test(r.url) || r.type === "Image";
@@ -86,11 +86,13 @@ async function run(label) {
   const cdp = { requests: net.length, images: ni.length, imagesDone: ni.filter((r) => r.done && !r.failed).length, imagesFailed: ni.filter((r) => r.failed || (r.status ?? 0) >= 400).length,
     imagesFromCache: ni.filter((r) => r.fromDisk || r.memCache).length, imageWireBytes: ni.reduce((a, r) => a + (r.wire ?? 0), 0) };
   const ri = rep.load.images;
-  const end = rep.load.phase.endedAt.ms, origin = new URL(BASE).origin;
+  // die erste Ansicht reicht bis zu ihrem Urteil (oder, ohne Urteil, bis zum Ende der Beobachtung)
+  const end = rep.load.firstView.judgedAt ?? rep.load.phase.endedAt.ms, origin = new URL(BASE).origin;
   const ctlSet = new Set(ctl.filter((d) => d[0] <= end).map((d) => d[1].replace(origin, ""))), repSet = new Set(rep.load.firstView.images.map((i) => i.url));
   const cmp = {
+    assets: rep.load.assets,
     cdp, report: { requests: rep.load.requests.length, images: ri.requests.total, finished: ri.requests.finished, fromCache: ri.requests.fromCache, fromNetwork: ri.requests.fromNetwork, revalidated: ri.requests.revalidated, cacheUnknown: ri.requests.cacheUnknown, httpErrors: ri.requests.httpErrors, transferBytes: ri.requests.transferBytes, elements: { ...ri.elements, failedUrls: ri.elements.failedUrls.length, byRole: ri.elements.byRole } },
-    firstView: { ...rep.load.firstView, images: undefined, controlDrawn: ctlSet.size, reportDrawn: repSet.size, onlyControl: [...ctlSet].filter((u) => !repSet.has(u)), onlyReport: [...repSet].filter((u) => !ctlSet.has(u)) },
+    firstView: { ...rep.load.firstView, images: undefined, open: rep.load.firstView.open && { ...rep.load.firstView.open, askedRecently: rep.load.firstView.open.askedRecently.length, askedUrls: rep.load.firstView.open.askedRecently.map((a) => a.url) }, controlDrawn: ctlSet.size, reportDrawn: repSet.size, onlyControl: [...ctlSet].filter((u) => !repSet.has(u)), onlyReport: [...repSet].filter((u) => !ctlSet.has(u)) },
     urlsOnlyCdp: ni.map((r) => r.url.replace(origin, "")).filter((u) => !rep.load.requests.some((q) => q.url === u)).slice(0, 10),
     urlsOnlyReport: rep.load.requests.filter((q) => q.kind === "image").map((q) => q.url).filter((u) => !ni.some((r) => r.url.replace(origin, "") === u)).slice(0, 10),
   };
@@ -98,7 +100,7 @@ async function run(label) {
   const mp = rep.midProfile && { measuredFrames: rep.midProfile.measuredFrames, complete: rep.midProfile.complete, spans: Object.keys(rep.midProfile.spans).length, top3: rep.midProfile.top3.map((t) => `${t.span} ${(t.shareOfDraw * 100).toFixed(1)}%`), ops: Object.keys(rep.midProfile.counts).filter((k) => k.startsWith("ops.")).length, frames: rep.midProfile.frames.length, drawP50: rep.midProfile.drawTime.p50 };
   const r = { label, seconds: (Date.now() - t0) / 1000, bytes: json.length, complete: rep.complete, errors: rep.errors, states, ui, downloads: downloads.map((d) => d[0]), restored, nav: rep.load.navigation, marks: rep.load.marks, phase: rep.load.phase, cmp, scenarios: sc, mid: mp, memory: rep.memory.samples, limitations: rep.limitations, pageErrors: [...errs] };
   result.runs.push(r);
-  console.log(JSON.stringify({ label, s: r.seconds, kB: Math.round(json.length / 1024), complete: rep.complete, errors: rep.errors, ui, downloads: r.downloads, restored, cdp, rep: cmp.report, fv: { ...cmp.firstView, onlyControl: cmp.firstView.onlyControl.length, onlyControlNotInline: cmp.firstView.onlyControl.filter((u) => !u.startsWith('data:')), onlyReport: cmp.firstView.onlyReport.length }, onlyCdp: cmp.urlsOnlyCdp, onlyRep: cmp.urlsOnlyReport, sc, mp, pageErrors: errs }, null, 1));
+  console.log(JSON.stringify({ label, s: r.seconds, kB: Math.round(json.length / 1024), complete: rep.complete, errors: rep.errors, ui, downloads: r.downloads, restored, cdp, rep: cmp.report, assets: cmp.assets, fv: { ...cmp.firstView, askedUrls: undefined, onlyControl: cmp.firstView.onlyControl.length, onlyControlNotInline: cmp.firstView.onlyControl.filter((u) => !u.startsWith('data:')), onlyReport: cmp.firstView.onlyReport.length }, onlyCdp: cmp.urlsOnlyCdp, onlyRep: cmp.urlsOnlyReport, sc, mp, pageErrors: errs }, null, 1));
 }
 await run("erster-aufruf");
 if (process.env.WARM === "1") await run("zweiter-aufruf");
