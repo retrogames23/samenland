@@ -2388,8 +2388,27 @@ function drawGround(c: C, x0: number, x1: number, y0: number, y1: number, t: num
 
 // ---- mid-zoom ground cache: static terrain (+ forests, crags) baked per 32x32-tile chunk ----
 const CH = 16, PAD_TOP = 40; // 16 tiles: one bake costs a quarter of the old 32-tile chunk, so panning never stalls on a big raster
-const chunkCache = new Map<string, HTMLCanvasElement>();
-const CHUNK_CAP = 200; // baked ground chunks kept (LRU); a season swap holds old + new of the view only while both fit
+/** Baked ground chunks (all devices; canvas only, no bitmap). `used`: the frame that last drew the chunk or kept it for a pending season swap. */
+type GroundChunk = Baked & { used: number };
+const chunkCache = new Map<string, GroundChunk>();
+let groundFrame = 0;
+/** A season swap holds old + new of the view only while visible x 2 stays within this count (the rule from before the byte budget, unchanged). */
+const SWAP_HOLD_CAP = 200;
+/**
+ * Byte budget of the ground-chunk cache (128 MB on touch devices, 256 MB elsewhere), counted over the canvases that
+ * really exist. Least recently drawn chunks leave first and their canvas is freed at once; a chunk drawn in the frame
+ * being painted, or kept for a pending season swap, never leaves — so a view that needs more than the budget stays
+ * whole and finishes baking. `?groundbudget=` (MB) is for measurements. Read lazily: TOUCH is defined further down.
+ */
+let groundBudgetBytes = 0;
+function groundBudget() {
+  if (groundBudgetBytes) return groundBudgetBytes;
+  let mb = TOUCH ? 128 : 256;
+  try { const v = Number(new URLSearchParams(location.search).get("groundbudget")); if (v > 0) mb = v; } catch { /* ssr */ }
+  return (groundBudgetBytes = mb * 1024 * 1024);
+}
+// diagnostics only (?perf=1): what the ground-chunk cache did since the page loaded (`gone`: keys the budget removed).
+const groundStat = perfOn() ? { bakes: 0, evicted: 0, rebakes: 0, bakeMs: 0, rebakeMs: 0, hits: 0, fallback: 0, placeholders: 0, incomplete: 0, frames: 0, visMax: 0, visLast: 0, peak: 0, gone: new Set<string>() } : null;
 // Tiles a town could ever cover: their trees/rocks are drawn live (and cleared by buildings);
 // everywhere else they are baked into ground chunks — same placement either way, so zoom never changes the scene.
 let maskKey = "", mask: { x: number; y: number; r2: number }[] = [];
@@ -2397,7 +2416,7 @@ let maskSeeds: Seed[] | null = null;
 function syncMask(seeds: Seed[]) {
   if (seeds === maskSeeds) return; maskSeeds = seeds;
   const k = seeds.map((s) => s.id + s.x + "," + s.y).join("|");
-  if (k !== maskKey) { maskKey = k; mask = seeds.map((s) => { const r = reachOf(s, radiusOf(30000)) + 4; return { x: s.x, y: s.y, r2: r * r }; }); chunkCache.clear(); }
+  if (k !== maskKey) { maskKey = k; mask = seeds.map((s) => { const r = reachOf(s, radiusOf(30000)) + 4; return { x: s.x, y: s.y, r2: r * r }; }); clearBaked(chunkCache); } // start of a frame: nothing of it is painted yet
 }
 // per-tile memo of the mask test (0 = unknown, 1 = no, 2 = yes); reset whenever the mask changes
 let nearMemo = new Uint8Array(0), nearMemoKey = "";
@@ -2723,9 +2742,11 @@ function natureAt(g: C, x: number, y: number, cx: number, cy: number, t: number,
 function groundChunk(ix: number, iy: number, q: number, sk: string): HTMLCanvasElement | null {
   const key = `${ix},${iy},${q},${sk}`;
   const hit = chunkCache.get(key);
-  if (hit) { chunkCache.delete(key); chunkCache.set(key, hit); pCount("cache.ground.hit"); return hit; }
+  if (hit) { chunkCache.delete(key); chunkCache.set(key, hit); pCount("cache.ground.hit"); return hit.cv; }
   pCount("cache.ground.miss"); pBegin("ground.bake");
-  try { return groundChunkBake(key, ix, iy, q); } catch (e) { console.warn("ground bake failed", e); return null; } finally { pEnd(); }
+  const gt0 = groundStat ? performance.now() : 0;
+  try { return groundChunkBake(key, ix, iy, q); } catch (e) { console.warn("ground bake failed", e); return null; }
+  finally { pEnd(); if (groundStat) { const ms = performance.now() - gt0; groundStat.bakes++; groundStat.bakeMs += ms; if (groundStat.gone.delete(key)) { groundStat.rebakes++; groundStat.rebakeMs += ms; } } }
 }
 function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCanvasElement | null {
   const X0 = ix * CH, Y0 = iy * CH, X1 = Math.min(MAP - 1, X0 + CH - 1), Y1 = Math.min(MAP - 1, Y0 + CH - 1);
@@ -2736,7 +2757,7 @@ function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCa
   const g = cv.getContext("2d");
   if (!g) { // browser refused a new canvas (memory pressure, e.g. Firefox): free old chunks, caller paints a fallback
     cv.width = cv.height = 0;
-    for (let i = 0; i < 40 && chunkCache.size; i++) { const k = chunkCache.keys().next().value!; const o = chunkCache.get(k)!; o.width = o.height = 0; chunkCache.delete(k); pEvict("ground"); }
+    for (let i = 0; i < 40 && chunkCache.size; i++) { const k = chunkCache.keys().next().value!; const o = chunkCache.get(k)!; releaseBaked(o, o.used === groundFrame); chunkCache.delete(k); pEvict("ground"); }
     return null;
   }
   g.setTransform(q, 0, 0, q, -left * q, -top * q);
@@ -2758,8 +2779,7 @@ function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCa
   (cv as HTMLCanvasElement & { ox?: number; oy?: number }).ox = left;
   (cv as HTMLCanvasElement & { ox?: number; oy?: number }).oy = top;
   if (missing) return cv; // not cached: re-bake once images have loaded
-  chunkCache.set(key, cv);
-  while (chunkCache.size > CHUNK_CAP) { chunkCache.delete(chunkCache.keys().next().value!); pEvict("ground"); }
+  chunkCache.set(key, { ...bakedOf(cv, left, top), used: groundFrame }); // the budget is applied once per frame, after the view is drawn
   return cv;
 }
 
@@ -3320,6 +3340,7 @@ export function setBakeHold(on: boolean) { bakeHold = on; }
 function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, z: number, vx0: number, vx1: number, vy0: number, vy1: number, far = false): number {
   const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + (labEdge() ? `|e${labEdge()!.core},${labEdge()!.grain}${labEdge()!.v2 ? "v2" : ""}` : "") + (waterConcept() !== "main" ? `|w${waterConcept()}` : "");
   let baked = 0, drawn = 0, missing = 0, vis = 0;
+  groundFrame++;
   groundHoles.clear();
   const cx0 = Math.floor(x0 / CH), cx1 = Math.floor(x1 / CH), cy0 = Math.floor(y0 / CH), cy1 = Math.floor(y1 / CH);
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
@@ -3332,13 +3353,14 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
     if (!chunkCache.has(cur)) {
       if (baked < 1 && frameBakes < 1) { baked++; frameBakes++; tried = true; fresh = groundChunk(ix, iy, q, sk) as BakedChunk | null; } // spread baking over frames
       if (!chunkCache.has(cur)) missing++;
-    } else if (shownSk !== sk) { const n = chunkCache.get(cur)!; chunkCache.delete(cur); chunkCache.set(cur, n); } // keep new bakes alive until the swap
+    } else if (shownSk !== sk) { const n = chunkCache.get(cur)!; chunkCache.delete(cur); chunkCache.set(cur, n); n.used = groundFrame; } // keep new bakes alive until the swap
     // P2b: while a new season key bakes, the last complete key stays on screen (no placeholder, no piecewise swap)
     const pick = pickChunk(chunkHas, ix, iy, q, sk, shownSk);
     if (pick) {
-      const [pk, pq] = pick, cv = chunkCache.get(pk)! as HTMLCanvasElement & { ox: number; oy: number };
-      chunkCache.delete(pk); chunkCache.set(pk, cv); pCount("cache.ground.hit"); // LRU touch: the chunk on screen is evicted last
-      c.drawImage(cv, cv.ox, cv.oy, cv.width / pq, cv.height / pq); drawn++;
+      const [pk, pq] = pick, e = chunkCache.get(pk)!;
+      chunkCache.delete(pk); chunkCache.set(pk, e); e.used = groundFrame; pCount("cache.ground.hit"); // LRU touch; drawn this frame = never evicted this frame
+      if (groundStat) { groundStat.hits++; if (pk !== cur) groundStat.fallback++; }
+      c.drawImage(bakedSource(e)!, e.ox, e.oy, e.w / pq, e.h / pq); drawn++;
       continue;
     }
     if (fresh && fresh.width > 0) { c.drawImage(fresh, fresh.ox, fresh.oy, fresh.width / q, fresh.height / q); drawn++; continue; } // incomplete bake (art loading)
@@ -3347,10 +3369,13 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
       catch { c.restore(); }
     }
     if (far) continue; // overview bitmap already underneath
+    if (groundStat) groundStat.placeholders++;
     groundHoles.add(iy * 4096 + ix); // placeholder only: no river current may be drawn over it
     const [a, b] = iso(X0 + CH / 2, Y0 + CH / 2); c.fillStyle = "#7a8a50"; c.beginPath(); c.moveTo(a, b - CH * TH / 2); c.lineTo(a + CH * TW / 2, b); c.lineTo(a, b + CH * TH / 2); c.lineTo(a - CH * TW / 2, b); c.fill();
   }
-  shownSk = nextShown(shownSk, sk, missing, vis, CHUNK_CAP);
+  shownSk = nextShown(shownSk, sk, missing, vis, SWAP_HOLD_CAP);
+  const held = evictToBudget(chunkCache, groundBudget(), (e) => e.used === groundFrame, (k) => { pEvict("ground"); if (groundStat) { groundStat.evicted++; groundStat.gone.add(k); } });
+  if (groundStat) { groundStat.frames++; groundStat.visLast = vis; if (missing) groundStat.incomplete++; if (vis > groundStat.visMax) groundStat.visMax = vis; if (held > groundStat.peak) groundStat.peak = held; }
   return drawn;
 }
 
@@ -3358,7 +3383,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
 const WONDER_ART: Record<WonderKind, [string, number]> = { wreck: [wreckU, 36], cave: [caveU, 54], oak: [oakU, 74], ruin: [ruinU, 70], caravan: [caravanU, 24], spring: [springU, 46] };
 let wonderM: Map<number, WonderKind> | null = null;
 // realm switch: drop map-specific caches so no wonder or ground from the previous island lingers
-onGeoChange(() => { wonderM = null; overview = null; chunkCache.clear(); clearOut(); geomCache.clear(); clearFlat(); });
+onGeoChange(() => { wonderM = null; overview = null; clearBaked(chunkCache); clearOut(); geomCache.clear(); clearFlat(); });
 const wonderMap = () => wonderM ??= new Map(wonders().map((w) => [w.y * MAP + w.x, w.kind]));
 let wonderFound = new Set<string>();
 // ---------------- supporter decorations (src/game/supporter.ts): purely cosmetic ----------------
@@ -5343,8 +5368,13 @@ export function draw(
 }
 // diagnostics only (?perf=1): estimated uncompressed size of every render cache
 const cvSum = (it: Iterable<{ width: number; height: number } | null | undefined>) => { let b = 0; for (const v of it) b += canvasBytes(v); return b; };
-pCache("ground", () => ({ entries: chunkCache.size, bytes: cvSum(chunkCache.values()) }));
 const picSum = (it: Iterable<Baked | null>) => { let b = 0; for (const v of it) if (v) b += bakedBytes(v); return b; };
+pCache("ground", () => ({ entries: chunkCache.size, bytes: picSum(chunkCache.values()) }));
+if (groundStat && typeof window !== "undefined") Object.assign(window as unknown as Record<string, unknown>, {
+  __groundState: () => { const dims: Record<string, number> = {}; let canvases = 0; for (const e of chunkCache.values()) { if (e.cv && e.cv.width > 0) canvases++; const d = `${e.w}x${e.h}`; dims[d] = (dims[d] ?? 0) + 1; }
+    return { ...groundStat, gone: groundStat.gone.size, entries: chunkCache.size, canvases, bytes: picSum(chunkCache.values()), budget: groundBudget(), dims, shownSk }; },
+  __groundKeys: () => [...chunkCache.keys()],
+});
 const picPart = (it: Iterable<Baked | null>, part: "cv" | "bm") => { let b = 0; for (const v of it) if (v?.[part]) b += bakedBufferBytes(v); return b; };
 pCache("flat", () => ({ entries: flatCache.size, bytes: picSum([...flatCache.values()].map((e) => e.pic)) }));
 pCache("out", () => ({ entries: outCache.size, bytes: picSum(outCache.values()) }));
