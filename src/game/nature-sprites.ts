@@ -244,11 +244,16 @@ export function placeRow(p: CanvasPattern, s0: number, phasePx: number, height: 
 
 import riderUrl from "@/assets/sprites/rider.webp";
 import riderBackUrl from "@/assets/sprites/rider-back.webp";
+import riderFUrl from "@/assets/sprites/rider-f.webp";
+import riderFBackUrl from "@/assets/sprites/rider-f-back.webp";
 import horseUrl from "@/assets/sprites/horse-tethered.webp";
 import stallUrl from "@/assets/sprites/stall.webp";
-if (typeof window !== "undefined") { img(riderUrl); img(riderBackUrl); img(stallUrl); }
+if (typeof window !== "undefined") { img(riderUrl); img(riderBackUrl); img(riderFUrl); img(riderFBackUrl); img(stallUrl); }
 /** 4-frame mounted messenger (front 3/4 facing right, rear 3/4 facing left) and a painted market stall. */
-export const riderImage = (back: boolean) => img(back ? riderBackUrl : riderUrl);
+/** The mounted figure, seen from the front or from behind. `female`: the woman mayor in veil and dress — her own painted
+ *  sheets, fitted onto the same frames and ground line by scripts/fit-rider-f.py. Until a sheet has loaded, nothing is
+ *  drawn rather than the man. */
+export const riderImage = (back: boolean, female = false) => img(female ? (back ? riderFBackUrl : riderFUrl) : back ? riderBackUrl : riderUrl);
 export const stallImage = () => img(stallUrl);
 /** Saddled riding horse standing tethered by a knight's seat (faces right). */
 export const horseImage = () => img(horseUrl);
