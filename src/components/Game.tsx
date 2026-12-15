@@ -320,7 +320,11 @@ function drawBubble(ctx: CanvasRenderingContext2D, cv: HTMLCanvasElement, cam: C
 
 export function Game({ serverTime }: { serverTime?: number } = {}) {
   // shared realm clock: anchor on the server time from the page load, then NTP-lite re-syncs
-  useEffect(() => { if (serverTime) initTimeSync(serverTime); }, []);
+  // `live`: false for the first render — the server's, and the browser's take-over of that HTML. Both then read the page
+  // load's server time instead of their own wall clocks (see `now` below), so they print the same minute; a different
+  // text makes React discard the server-rendered page and build it again in the browser.
+  const [live, setLive] = useState(false);
+  useEffect(() => { if (serverTime) initTimeSync(serverTime); setLive(true); }, []);
   // M1: the re-sync runs only while the tab is visible (first when it is first seen, then every SYNC_EVERY); a wake-up
   // has its own sync in wireWake, and syncServerTime drops a call while one is in flight
   useVisiblePoll({ enabled: true, key: [], every: SYNC_EVERY, onDue: () => { void syncServerTime(() => getServerTime()); } });
@@ -2058,7 +2062,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (r?.error) setMsg(t.authFail);
   };
 
-  const now = clock();
+  const now = !live && serverTime ? serverTime : clock();
   const owner = !!my && !!userId && my.user_id === userId;
   const decision = pickDecision({
     // newcomers first get their bearings: the road question waits for the first claimed task
