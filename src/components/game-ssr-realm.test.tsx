@@ -53,4 +53,28 @@ describe("server rendering of <Game> and the active map", () => {
     expect({ tz: time.worldTz(), lab: time.isLab(), tile: world.terrain(304, 405) }).toEqual({ tz: "Europe/Berlin", lab: false, tile: europe });
     expect(time.worldHour(T)).not.toBe(asia.hour);
   });
+
+  // The top bar prints date and time. Read from the wall clock, the server's page and the browser's take-over of it
+  // printed different minutes whenever a minute turned in between (or the visitor's clock was off) — React 19 then
+  // discards the server-rendered page and builds it again. It also failed the comparison above in CI (12/2026).
+  it("the first render prints the page load's server time, whatever the wall clock says", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.parse("2026-12-14T23:12:59.900Z")); const a = render();
+      vi.setSystemTime(Date.parse("2026-12-14T23:13:00.100Z")); const b = render();
+      vi.setSystemTime(Date.parse("2027-03-02T04:30:00Z")); const c = render();          // a visitor's clock far off
+      expect(b).toBe(a);
+      expect(c).toBe(a);
+      // 7 Dec 2026 12:00 UTC is 13:00 on the Europe map
+      expect(a).toMatch(/<div class="u-date u-mut"><div>7\. Dezember 1500<\/div><div>Winter · 13:00<\/div><\/div>/);
+      // another page load, another time
+      expect(renderToString(<Game serverTime={T + 61e3} />)).toContain("Winter · 13:01");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("without a server time (no loader data) the render falls back to the wall clock", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try { vi.setSystemTime(Date.parse("2026-12-14T23:13:00Z")); expect(renderToString(<Game />)).toContain("Winter · 00:13"); }
+    finally { vi.useRealTimers(); }
+  });
 });
