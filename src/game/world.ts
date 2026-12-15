@@ -1463,11 +1463,14 @@ export function specialSites(s: Seed): Map<number, Site> {
   // auto: structureAt shows it only on a tile nothing else claims (it cannot see neighbouring villages from here)
   // (once it is moved — Umsetzen, migration 0188 — the auto site ends like any other original site)
   if (oldQuarry) { const k = oldQuarrySpot(s, oldQuarry.at, out), until = moved.has("steingrube") ? firstMove("steingrube") : undefined; if (k >= 0) out.set(k, { kind: "quarry", at: oldQuarry.at, auto: true, ...(until != null ? { until } : {}) }); }
+  // A move site that has ended (the building was moved on) never replaces a building bought onto that tile afterwards:
+  // it used to, and the newer building then had no site at all — owned, but nowhere on the map (player report 12/2026).
+  const overlay = (k: number, site: Site) => { const e = out.get(k); if (e && site.until != null && e.at >= site.until) return; out.set(k, site); };
   for (let i = 0; i < ms.length; i++) {
     const m = ms[i]!, kind = SPECIAL_KIND[m.item]!;
     const next = ms.slice(i + 1).find((o) => o.item === m.item);
-    out.set(m.y * MAP + m.x, { kind, at: m.at, mv: true, ...(next ? { until: next.at } : {}) });
-    if (FOOT2.has(kind)) for (const [i2, j] of FOOT2_BACK) out.set((m.y + j) * MAP + m.x + i2, { kind: "square", at: m.at, ...(next ? { until: next.at } : {}) });
+    overlay(m.y * MAP + m.x, { kind, at: m.at, mv: true, ...(next ? { until: next.at } : {}) });
+    if (FOOT2.has(kind)) for (const [i2, j] of FOOT2_BACK) overlay((m.y + j) * MAP + m.x + i2, { kind: "square", at: m.at, ...(next ? { until: next.at } : {}) });
   }
   // Gemeindebauten (G0): the certified tile was free when it was claimed, and nothing is placed on it afterwards
   // (canPlaceSpecial sees it as taken). Added last and only on a free key, so no earlier site ever shifts.
@@ -2784,6 +2787,13 @@ export function signTile(seeds: Seed[], fromId: string, toId: string, now = cloc
  * Can the player place a bought building here? Returns an error code ("far" | "ground" | "taken" | "shore") or null.
  * Free ground means buildable, not forest, no path and no standing building; fields and meadows may be built over.
  */
+/** A tile of this village's site list that a new purchase could not take over: everything except the target of a
+ *  relocation that has ended (specialSites gives that one to the newer building). */
+function siteKept(s: Seed, x: number, y: number, now: number): boolean {
+  if (!s.bought?.length && !s.civic?.length) return false;
+  const e = specialSites(s).get(y * MAP + x);
+  return !!e && !(e.mv && e.until != null && e.until <= now);
+}
 export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, seeds: Seed[], now: number): string | null {
   // a Gemeindebau chain (G0: "spital" | "waage") is placed like a plain 1×1 bought building; its further rules: civic-site.ts
   const kind = SPECIAL_KIND[item] ?? (item === "spital" || item === "waage" ? CIVIC_SITE_KIND[item] : undefined); if (!kind) return "ground";
@@ -2801,6 +2811,9 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   const st = structureAt(x, y, seeds, now);
   const agri = (k?: Kind) => k === "field" || k === "pasture" || k === "garden";
   if (st && !agri(st.kind)) return "taken";
+  // the first site of a building that was moved away keeps its tile in the village's site list: a building bought onto
+  // it would not stand there but be put on a spot of the game's choosing — so the tile counts as taken
+  if (siteKept(s, x, y, now)) return "taken";
   // 2×2 ensembles: the three tiles behind the front tile must be free ground too
   if (FOOT2.has(kind)) for (const [i, j] of FOOT2_BACK) {
     const xx = x + i, yy = y + j, t2 = terrain(xx, yy);
