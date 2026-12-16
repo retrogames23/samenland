@@ -546,7 +546,7 @@ export const buildTime = (at: number) => Math.min(96, Math.max(1.5, at * 0.06));
  * big towns grow slower because houses appear less often, never because each house takes longer. Finish time (birth) is unchanged. */
 export const HOUSE_BUILD = 0.6;
 /** Site progress of one tile evaluation; owned by the caller, never shared module state. */
-type BuildOut = { p: number; at: number };
+type BuildOut = { p: number; at: number; held?: boolean };
 export const WELL_DIG = 0.15;
 /** Homes that may be mirrored so their front turns toward the street (pure, all clients agree). */
 export const MIRROR_KINDS: ReadonlySet<Kind> = new Set(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb", "barn", "workshop", "stall", "coop"]);
@@ -914,10 +914,13 @@ export const PLAN_DEMAND_SINCE = PLAN_DEMAND_OFF;
 /** Schalter (Tests und lokale Rechnungen setzen sie; die Produktion liest die Konstanten):
  *  since = Stichtag · buffer = Wohnhäuser über Kurve B als Anteil (0,10 = 10 %) · inner = Innenzone ab Stufe 4: "open" wie bisher
  *  (45 % Garten, sonst leer) oder "garden" (alles Garten). */
-export const planDemandCfg: { since: number; buffer: number; inner: "open" | "garden"; demand: "kurveB" | "tragf" } = { since: PLAN_DEMAND_SINCE, buffer: 0, inner: "open", demand: "kurveB" };
-type PlanLot = { prov: number; before: number; n: number };
-type PlanTab = { horizon: number; lots: Map<number, PlanLot>; old: Map<number, number>; oldHomes: number };
-export type Plan = { from: number; buffer: number; cap: number; sig: string; tab: PlanTab };
+export const planDemandCfg: { since: number; buffer: number; inner: "open" | "garden"; demand: "kurveB" | "tragf"; capMode: "plus" | "hart" } = { since: PLAN_DEMAND_SINCE, buffer: 0, inner: "open", demand: "kurveB", capMode: "plus" };
+/** A lot of the plan: `kind` is what stands on it once built — drawn once, when the lot becomes buildable, and kept for good
+ *  (no new draw at a stage change). `cross` = growth hour a later road runs over the tile (the lot is built only if the
+ *  village needed it before that hour; a standing house is never taken by a road). */
+type PlanLot = { prov: number; before: number; n: number; kind: Kind | null; cross: number };
+type PlanTab = { horizon: number; lots: Map<number, PlanLot>; old: Map<number, Kind | null>; oldHomes: number };
+export type Plan = { from: number; buffer: number; cap: number; hart: boolean; sig: string; tab: PlanTab };
 /** Tragfähigkeit des Ortes (households.ts foodCapacity; dort registriert, um einen Importkreis zu vermeiden). Sie hängt im
  *  heutigen Code nicht von der Aufteilung in Häuser und Felder ab (Einzugsgebiet π·r² überwiegt die Feldfläche immer). */
 let planCapHook: ((s: Seed, now: number, r: number) => number) | null = null;
@@ -939,9 +942,11 @@ const planTabs = new Map<string, PlanTab>();
 export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); keptCache.clear(); planFromMemo = new WeakMap(); clearStructureCaches(); }
 /** The demand plan of a village at `age`, or null where the old rule holds (rule off, or the village has not passed its cutover). */
 let planLast = new WeakMap<Seed, { seeds: Seed[]; age: number; cfg: string; pl: Plan | null }>();
+let planCfgMemo = { since: NaN, buffer: NaN, inner: "", demand: "", capMode: "", sig: "" };
+function planCfgSig() { const c = planDemandCfg, m = planCfgMemo; if (m.since !== c.since || m.buffer !== c.buffer || m.inner !== c.inner || m.demand !== c.demand || m.capMode !== c.capMode) planCfgMemo = { ...c, sig: `${c.since}|${c.buffer}|${c.inner}|${c.demand}|${c.capMode}` }; return planCfgMemo.sig; }
 export function villagePlan(s: Seed, seeds: Seed[], age: number, now: number): Plan | null {
   if (planDemandCfg.since >= PLAN_DEMAND_OFF) return null;
-  const cfg = `${planDemandCfg.since}|${planDemandCfg.buffer}|${planDemandCfg.inner}|${planDemandCfg.demand}`, hit = planLast.get(s);
+  const hit = planLast.get(s), cfg = planCfgSig();
   if (hit && hit.seeds === seeds && hit.age === age && hit.cfg === cfg) return hit.pl;
   const pl = villagePlanRaw(s, seeds, age, now);
   planLast.set(s, { seeds, age, cfg, pl });
@@ -951,7 +956,7 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
   const from = planFrom(s, seeds);
   if (!(age > from)) return null;
   const buffer = planDemandCfg.buffer, cap = planDemandCfg.demand === "tragf" && planCapHook ? planCapHook(s, now, radiusOf(age)) : Infinity;
-  const sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}`;
+  const hart = planDemandCfg.capMode === "hart", sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${hart ? 1 : 0}`;
   const need = radiusOf(age) + 1, key = `${s.id}|${s.x}|${s.y}|${landShape(s).k}|${geoGen}|${from}`;
   let tab = planTabs.get(key);
   if (!tab || tab.horizon < need) {
@@ -960,15 +965,36 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
     if (planTabs.size > 400) planTabs.clear();
     planTabs.set(key, tab);
   }
-  return { from, buffer, cap, sig, tab };
+  return { from, buffer, cap, hart, sig, tab };
 }
-/** Wohnungen, die das Dorf bei `age` braucht: Kurve B (höchstens `cap`) plus Puffer. */
-export const planDemand = (age: number, buffer: number, cap = Infinity) => Math.ceil(Math.min(kurveB(age), cap) * (1 + buffer) - 1e-9);
+/** Wohnungen, die das Dorf bei `age` braucht. Grundbedarf ist Kurve B; `cap` (Tragfähigkeit des Codes – eine technische
+ *  Näherung aus Radius und Versorgungsbauten, keine Nahrungsbilanz) begrenzt ihn auf zwei mögliche Arten:
+ *  hart = false („plus“): ceil(min(Kurve B, cap) · (1 + Puffer)) — der Puffer liegt über der Grundkapazität;
+ *  hart = true: min(ceil(Kurve B · (1 + Puffer)), cap) — cap ist harte Obergrenze. Welche gilt, ist nicht entschieden. */
+export const planDemand = (age: number, buffer: number, cap = Infinity, hart = false) =>
+  hart ? Math.min(Math.ceil(kurveB(age) * (1 + buffer) - 1e-9), Math.floor(cap)) : Math.ceil(Math.min(kurveB(age), cap) * (1 + buffer) - 1e-9);
+const PLAN_OPEN: ReadonlySet<Kind> = new Set<Kind>(["field", "pasture", "garden", "hay", "fence"]);
 /** Is the lot on tile `k` built at `age`? Everything standing at the cutover is; later lots follow the demand. */
 function planBuilt(pl: Plan, k: number, age: number): boolean {
   if (pl.tab.old.has(k)) return true;
   const e = pl.tab.lots.get(k);
-  return !!e && e.prov <= age && pl.tab.oldHomes + e.before < planDemand(age, pl.buffer, pl.cap);
+  return !!e && e.prov <= age && pl.tab.oldHomes + e.before < planDemand(Math.min(age, e.cross), pl.buffer, pl.cap, pl.hart);
+}
+/** What stands on the built lot of tile `k` (its kind, fixed for good); undefined where no lot of the plan is built. */
+function planKind(pl: Plan, k: number, age: number): Kind | null | undefined {
+  const o = pl.tab.old.get(k);
+  if (o !== undefined) return o;
+  const e = pl.tab.lots.get(k);
+  return e && e.prov <= age && pl.tab.oldHomes + e.before < planDemand(Math.min(age, e.cross), pl.buffer, pl.cap, pl.hart) ? e.kind : undefined;
+}
+/** A building of the plan stands on this tile and stays: no road, landmark, harbour or green takes its place. */
+const planHolds = (pl: Plan, k: number, age: number) => { const kd = planKind(pl, k, age); return kd != null && !PLAN_OPEN.has(kd); };
+/** Was the plan's building on this tile already built at growth hour `at` (≤ the plan's own hour)? For the roster order. */
+export function planStoodAt(pl: Plan, x: number, y: number, at: number): boolean {
+  const k = y * MAP + x;
+  if (pl.tab.old.has(k)) return at >= pl.from;
+  const e = pl.tab.lots.get(k);
+  return !!e && e.prov <= at && pl.tab.oldHomes + e.before < planDemand(Math.min(at, e.cross), pl.buffer, pl.cap, pl.hart);
 }
 /** Place of a lot in the building order of the demand plan: null for a tile that is no lot of the plan, -1 for one that
  *  stood at the cutover. Lots are built in this order and a later lot never moves ahead of an earlier one. */
@@ -1018,39 +1044,58 @@ function lotStands(x: number, y: number, s: Seed, age: number, r: number, d: num
   if (near && open !== null && birth <= open) { const born = settledBirth(x, y, s, open, r); if (born !== null && age < born - HOUSE_BUILD) near = false; }
   return near;
 }
+const PLAN_WAYS: ReadonlySet<Kind> = new Set<Kind>(["path", "street", "avenue", "square", "harbor"]);
 /** The table of a village's lots (see above). `from` = growth hours at the cutover (-1: founded after it). Pure. */
 function planTable(s: Seed, from: number, openFrom: number | null, horizon: number): PlanTab {
-  const R = Math.ceil(reachOf(s, horizon) + 1), cx = Math.round(s.x), cy = Math.round(s.y);
-  const old = new Map<number, number>(), list: { k: number; prov: number; home: number }[] = [], way = townCharacter(s).main;
+  const R = Math.ceil(reachOf(s, horizon) + 1), cx = Math.round(s.x), cy = Math.round(s.y), spots = landmarkSpots(s), way = townCharacter(s).main;
+  const old = new Map<number, Kind | null>(), list: { k: number; prov: number; home: number; kind: Kind | null; cross: number }[] = [];
   let oldHomes = 0;
+  // Two passes. A road that later runs over a lot ends before it if a house stands there, so such a tile gives its
+  // neighbours no road: the second pass leaves it out as a road for them (a lot on a road that is not there has no access).
+  const noRoad = new Set<number>();
+  for (let pass = 0; pass < 2; pass++) { list.length = 0; old.clear(); oldHomes = 0;
   const rFrom = from > 0 ? radiusOf(from) : 0;
   for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
     if (x < 0 || y < 0 || x >= MAP || y >= MAP || !buildable(terrain(x, y))) continue;
     const d = townDist(x, y, s);
     if (d > horizon + 0.5 || d < 0.8) continue;
     const dx = x - s.x, dy = y - s.y;
-    if (CORE[`${dx},${dy}`] || (!dx && !dy)) continue; // the founding core is no lot (a landmark site is one until its landmark rises)
-    const k = y * MAP + x, birth = tileBirth(d) * (0.75 + 0.5 * hash(x, y, 3));
-    if (from > 0 && lotStands(x, y, s, from, rFrom, d, openFrom)) {
-      const kind = forSeed(x, y, s, from, rFrom, d, true, undefined, openFrom);
-      old.set(k, Math.min(birth, from));
-      if (kind && PLAN_HOMES.has(kind)) oldHomes += dwellingSlots(way, kind, rFrom);
-      continue;
+    if (CORE[`${dx},${dy}`] || (!dx && !dy)) continue; // the founding core is no lot
+    const k = y * MAP + x, birth = tileBirth(d) * (0.75 + 0.5 * hash(x, y, 3)), site = spots.get(`${dx},${dy}`);
+    if (from > 0 && d <= rFrom + 0.5) {
+      // what stands at the cutover stays as it is: lots on a road, and a house still standing in the line of a road just opened
+      const lm = site ? landmarkKind(s, site, from, x, y) : null, onPath = pathAt(x, y, s, from, rFrom);
+      if (!lm && (onPath || lotStands(x, y, s, from, rFrom, d, openFrom))) {
+        const kind = forSeed(x, y, s, from, rFrom, d, true, undefined, openFrom);
+        if (!onPath || (kind && !PLAN_WAYS.has(kind) && !PLAN_OPEN.has(kind))) {
+          if (kind && PLAN_WAYS.has(kind)) continue; // village green or harbour: no lot
+          old.set(k, kind);
+          if (kind && PLAN_HOMES.has(kind)) oldHomes += dwellingSlots(way, kind, rFrom);
+          continue;
+        }
+      }
+      if (lm) continue;
     }
+    if (site) continue; // a landmark's place is kept free for it
     let nearT = Infinity;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) { const t = pathSince(x + i, y + j, s); if (t < nearT) nearT = t; }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && !noRoad.has((y + j) * MAP + x + i)) { const t = pathSince(x + i, y + j, s); if (t < nearT) nearT = t; }
     if (nearT === Infinity) continue;
     // a lot that was due before the road reached it is settled after the opening, as under roadSettle
     const settled = birth <= nearT && ROAD_OPENINGS.includes(nearT);
     const prov = Math.max(settled ? nearT + HOUSE_BUILD + settleShare(x, y) * roadSettle(nearT) : Math.max(birth, nearT), reachSince(d - 0.5), from > 0 ? from : 0);
-    if (pathSince(x, y, s) <= prov) continue; // a path before it could be a lot
+    const cross = pathSince(x, y, s);
+    if (cross <= prov) continue; // a path before it could be a lot
     const kind = forSeed(x, y, s, prov, radiusOf(prov), d, true);
-    list.push({ k, prov, home: kind && PLAN_HOMES.has(kind) ? dwellingSlots(way, kind, radiusOf(prov)) : 0 });
+    if (kind && PLAN_WAYS.has(kind)) continue;
+    // a lot a later road runs over adds no dwelling to the count: it is a house only if it was needed before the road came
+    list.push({ k, prov, kind, cross, home: cross === Infinity && kind && PLAN_HOMES.has(kind) ? dwellingSlots(way, kind, radiusOf(prov)) : 0 });
+  }
+    if (pass === 0) { for (const [k, kind] of old) if (kind && !PLAN_OPEN.has(kind)) noRoad.add(k); for (const e of list) if (e.cross !== Infinity && e.kind && !PLAN_OPEN.has(e.kind)) noRoad.add(e.k); }
   }
   list.sort((a, b) => a.prov - b.prov || a.k - b.k);
   const lots = new Map<number, PlanLot>();
   let before = 0;
-  list.forEach((e, n) => { lots.set(e.k, { prov: e.prov, before, n }); before += e.home; });
+  list.forEach((e, n) => { lots.set(e.k, { prov: e.prov, before, n, kind: e.kind, cross: e.cross }); before += e.home; });
   return { horizon, lots, old, oldHomes };
 }
 /** Ring stretches (between spokes) that no building stands on: taken out of `paths` before the loose ends are cut. */
@@ -1084,6 +1129,7 @@ function keptPaths(s: Seed, age: number, r: number, open: number | null = null, 
     if (x < 0 || y < 0 || x >= MAP || y >= MAP || !buildable(terrain(x, y))) continue;
     const d = townDist(x, y, s);
     if (d > r + 0.5) continue;
+    if (pl && planHolds(pl, y * MAP + x, age)) { anchor.add(y * MAP + x); continue; } // a standing building: the road ends before it
     if (pathAt(x, y, s, age, r)) { paths.add(y * MAP + x); continue; }
     const k = forSeed(x, y, s, age, r, d, true, undefined, open, pl);
     if (k && !NOT_ANCHOR.has(k)) anchor.add(y * MAP + x);
@@ -1173,9 +1219,17 @@ function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: numbe
   if (core) {
     if (age < 0.05 && core !== "hut") return null;
     if (dx === 0 && dy === 1 && age < 2) return null;
-    if (core === "hut") return stage >= 3 ? "townhouse" : stage >= 1 ? "farmhouse" : "hut";
+    // demand plan: the founding huts keep the kind they had at the cutover (a village founded after it: its first huts)
+    if (core === "hut") { const st = pl ? stageOf(Math.max(0, pl.from)) : stage; return st >= 3 ? "townhouse" : st >= 1 ? "farmhouse" : "hut"; }
     if (core === "campfire") return stage >= 2 ? "square" : "campfire";
     return stage >= 3 ? "square" : core;
+  }
+  // demand plan (AP3-3b): a building of the plan stays what it was built as — no road, landmark, harbour, village green or
+  // new draw at a stage change takes its place (planKind: fixed when the lot became buildable, or at the cutover)
+  const fixed = pl ? planKind(pl, y * MAP + x, age) : undefined;
+  if (fixed != null && !PLAN_OPEN.has(fixed)) {
+    if (out) { const b0 = tileBirth(d) * (0.75 + 0.5 * hash(x, y, 3)); if (age < b0 && age >= b0 - HOUSE_BUILD) { out.p = 1 - (b0 - age) / HOUSE_BUILD; out.at = b0; } out.held = true; }
+    return fixed;
   }
   // Later landmarks replace earlier ones at the same site.
   const lm = landmarkKind(s, landmarkSpots(s).get(`${dx},${dy}`), age, x, y, out);
@@ -1206,7 +1260,8 @@ function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: numbe
     }
   }
   // demand plan (AP3-3): a lot is built only once the village needs it (villagePlan); until then it stays open land
-  if (pl && (cut || (near && !planBuilt(pl, y * MAP + x, age)))) near = false;
+  if (pl && near && !cut && fixed !== undefined) return fixed; // a built lot that is a garden or left open stays that too
+  if (pl && (cut || near)) near = false;
   const h = hash(x,y,4);
   if (!near) {
     if (stage >= 4 && d < r * 0.5) return h < 0.45 || (pl !== null && planDemandCfg.inner === "garden") ? "garden" : null;
@@ -1865,7 +1920,7 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
       if (rf) { const b2: BuildOut = { p: 1, at: 0 }, k2 = landmarkKind(s, rf, age, x, y, b2); if (k2) { k = k2; bo.p = b2.p; bo.at = b2.at; } }
       if (k && bo.p < 1 && (FLAT.has(k) || k === "hay" || k === "fence")) continue;
       // behind a 2×2 ensemble no house grows any more: a garden takes its place (ringLocked)
-      if (k && RING_YIELDS.has(k) && ringLocked(s, ck, now)) { k = "garden"; bo.p = 1; }
+      if (k && !bo.held && RING_YIELDS.has(k) && ringLocked(s, ck, now)) { k = "garden"; bo.p = 1; }
       if (k) {
         let doneAt: number | undefined;
         if (bo.p < 1) {
@@ -2314,14 +2369,15 @@ export function landmarkRefuges(s: Seed, seeds: Seed[], now: number): ReadonlyMa
 }
 /** The same, null for the usual village without any such clash (structureAt asks for every tile it derives). */
 function refugesOf(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, readonly number[]> | null {
-  if (!refugeOn || (!s.bought?.length && !s.civic?.length)) return null;
+  const pl = planDemandCfg.since < PLAN_DEMAND_OFF ? villagePlan(s, seeds, effAge(s, seeds, now), now) : null;
+  if (!refugeOn || (!pl && !s.bought?.length && !s.civic?.length)) return null;
   const tick = cacheTick(now), memo = rfMemo.get(s);
   if (memo && memo.seeds === seeds && memo.tick === tick) return memo.res;
-  const res = refugesNow(s, seeds, now);
+  const res = refugesNow(s, seeds, now, pl);
   rfMemo.set(s, { seeds, tick, res });
   return res;
 }
-function refugesNow(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, readonly number[]> | null {
+function refugesNow(s: Seed, seeds: Seed[], now: number, pl: Plan | null = null): ReadonlyMap<number, readonly number[]> | null {
   const sites = specialSites(s), spots = landmarkSpots(s);
   let all = spotList.get(spots);
   if (!all) {
@@ -2329,7 +2385,9 @@ function refugesNow(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, re
     for (const [k, list] of spots) if (!list.some((i) => SEAT_SET.has(LANDMARKS[i]!.kind))) { const [dx, dy] = k.split(",").map(Number) as [number, number]; all.push([dx, dy, list]); }
     spotList.set(spots, all);
   }
-  const blocked = all.filter(([dx, dy]) => siteHolds(s, sites.get((s.y + dy) * MAP + s.x + dx), now));
+  // demand plan: a house that stood on a landmark's place at the cutover stays, and the landmark takes a refuge like one
+  // whose place a bought building holds
+  const blocked = all.filter(([dx, dy]) => siteHolds(s, sites.get((s.y + dy) * MAP + s.x + dx), now) || (pl !== null && planHolds(pl, (s.y + dy) * MAP + s.x + dx, pl.from + 1e-9)));
   if (!blocked.length) return null;
   const ck = `${s.id}:${s.x}:${s.y}:${blocked.map((b) => `${b[0]},${b[1]}`).join(";")}:${[...sites.keys()].join(",")}:${seedsKey(seeds)}`;
   const hit = lmRefugeMemo.get(ck); if (hit !== undefined) return hit;
@@ -3193,19 +3251,22 @@ setUniversityHook((s, at) => universityDone(s, at));
 /** Test-only read access to two internal functions (twin regression tests compare against the pre-P.8d reference). Never call from game code. */
 export const __twinTestHooks = { effAgeBase, twinHours };
 // registered last: voidWorld touches every cache declared above (realm isolation, time.ts onRealmSwitch)
-/** Order of a village's homes for the household roster (households.ts) once the demand plan holds for it at `now`:
- *  homes that stood at the cutover keep their old order (by distance, class 0) — so the cutover itself moves no family —
- *  and every home built after it follows in the order it was built (planBuiltAt, class 1): a new house is always last.
- *  Null while the old rule holds; the roster then keeps its old order. */
-export function homeOrder(s: Seed, seeds: Seed[], now: number): ((x: number, y: number) => readonly [number, number]) | null {
-  const pl = villagePlan(s, seeds, effAge(s, seeds, now), now);
+/** Radii at which a house can take a further family (density.ts dwellingSlots) and the growth hours they are reached at. */
+export const SLOT_RADII = [12, 18, 24, 30] as const;
+/** Order of a village's homes for the household roster (households.ts) once the demand plan holds for it at `now`; null
+ *  while the old rule holds. `key`: homes that stood at the cutover keep their old order (by distance, class 0), a lived-in
+ *  landmark follows by the hour it was finished (class 1), every lot built later in its building order (class 2) — a new
+ *  house is always last. `era`: how many of the SLOT_RADII the village had passed when the house came to stand. */
+export function homeOrder(s: Seed, seeds: Seed[], now: number): { key: (x: number, y: number) => readonly [number, number]; era: (x: number, y: number) => number; eras: number } | null {
+  const age = effAge(s, seeds, now), pl = villagePlan(s, seeds, age, now);
   if (!pl) return null;
-  return (x, y) => {
+  const T = SLOT_RADII.map((R) => birthAt(R)).filter((t) => t <= age), eraOf = (a: number) => T.filter((t) => t <= a).length;
+  const cls = (x: number, y: number): readonly [number, number] => {
     const n = planOrder(pl, x, y);
-    // class 0 also holds a house that stood in the line of a road opened just before the cutover (it stays until the road reaches it)
-    if (n === -1 || (n === null && (bornAt(x, y, s, seeds) <= pl.from || (pl.from > 0 && pathAt(x, y, s, pl.from, radiusOf(pl.from)))))) return [0, Math.hypot(x - s.x, y - s.y)];
-    // a home that is no lot of the plan (a landmark that is lived in) takes its place by the hour it was finished
+    // class 0 also holds what is no lot of the plan but stood by the cutover (the founding huts, an early landmark)
+    if (n === -1 || (n === null && bornAt(x, y, s, seeds) <= pl.from)) return [0, Math.hypot(x - s.x, y - s.y)];
     return n === null ? [1, bornAt(x, y, s, seeds)] : [2, n];
   };
+  return { key: cls, eras: T.length, era: (x, y) => { const c = cls(x, y); return c[0] === 0 ? eraOf(pl.from) : c[0] === 1 ? eraOf(c[1]) : T.filter((t) => !planStoodAt(pl, x, y, t)).length; } };
 }
 onRealmSwitch(worldSwitched);
