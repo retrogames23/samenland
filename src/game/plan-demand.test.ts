@@ -4,6 +4,8 @@ import { householdsOf, clearRosterCache, townTiles } from "./households";
 import { leaversOf } from "./wander";
 import { canPlaceCivic } from "./civic-site";
 import { townOf } from "./people";
+import { townCharacter } from "./character";
+import { dwellingSlots } from "./density";
 import { kurveB, kurveBSince, KURVE_B } from "./growth-curve";
 import { foodCapacity } from "./households";
 import { setRealm } from "./time";
@@ -24,8 +26,9 @@ const hasBarn = (h: readonly number[], barns: Set<string>) => { for (let j = -1;
 const count = (m: Map<string, string>, set: Set<string>) => [...m.values()].filter((k) => set.has(k)).length;
 const hhKey = (seeds: Seed[], now: number) => householdsOf(seeds[0]!, seeds, now).map((h) => `${h.home[0]},${h.home[1]}|${h.unit ?? 0}|${h.size}`);
 const CUT = Date.UTC(2027, 5, 1), OLD = Date.UTC(2026, 8, 1), NEW = CUT + 864e5, SPOTS = [[420, 300], [500, 500], [640, 410]] as const;
-const on = (buffer = 0.1, inner: "open" | "garden" = "open", demand: "kurveB" | "tragf" = "tragf", capMode: "plus" | "hart" = "plus") => { planDemandCfg.since = CUT; planDemandCfg.buffer = buffer; planDemandCfg.inner = inner; planDemandCfg.demand = demand; planDemandCfg.capMode = capMode; clearPlanCaches(); clearRosterCache(); };
-const off = () => { planDemandCfg.since = PLAN_DEMAND_SINCE; planDemandCfg.buffer = 0; planDemandCfg.inner = "open"; planDemandCfg.demand = "kurveB"; planDemandCfg.capMode = "plus"; clearPlanCaches(); clearRosterCache(); };
+// Standard der Tests = freigegebene Produktregeln (AP3-4): Puffer 0, harte Obergrenze, Innenzone unverändert; nur der Stichtag ist ein Testwert
+const on = (buffer = 0, inner: "open" | "garden" = "open", demand: "kurveB" | "tragf" = "tragf", capMode: "plus" | "hart" = "hart") => { planDemandCfg.since = CUT; planDemandCfg.buffer = buffer; planDemandCfg.inner = inner; planDemandCfg.demand = demand; planDemandCfg.capMode = capMode; clearPlanCaches(); clearRosterCache(); };
+const off = () => { planDemandCfg.since = PLAN_DEMAND_SINCE; planDemandCfg.buffer = 0; planDemandCfg.inner = "open"; planDemandCfg.demand = "tragf"; planDemandCfg.capMode = "hart"; clearPlanCaches(); clearRosterCache(); };
 
 describe("Kurve B (P2-B01)", () => {
   it("hat die freigegebenen Stützstellen, steigt und lässt sich umkehren", () => {
@@ -48,6 +51,62 @@ describe("bedarfsabhängige Dorfplanung", () => {
     expect(PLAN_DEMAND_SINCE).toBe(PLAN_DEMAND_OFF);
     const v = mk(420, 300, OLD);
     expect(villagePlan(v[0]!, v, 5000, OLD + 864e7)).toBeNull();
+  });
+
+  it("Standardkonfiguration = freigegebene Produktregeln: harte Obergrenze, Puffer 0, Innenzone unverändert, Stichtag deaktiviert", () => {
+    off(); // stellt genau die Standardwerte des Codes wieder her (siehe nächste Zeile: mit dem Code verglichen)
+    expect(planDemandCfg).toEqual({ since: PLAN_DEMAND_OFF, buffer: 0, inner: "open", demand: "tragf", capMode: "hart" });
+    // der Stichtag-Platzhalter liegt weit in der Zukunft und ist identisch mit „aus“
+    expect(PLAN_DEMAND_SINCE).toBe(PLAN_DEMAND_OFF);
+    expect(PLAN_DEMAND_OFF).toBeGreaterThan(Date.UTC(2099, 0, 1));
+  });
+
+  it("deaktivierter Stichtag: kein Plan, keine Belegungsfolge, keine Planwirkung – zu keinem Zeitpunkt, für alte und neue Orte", () => {
+    off();
+    for (const created of [OLD, NEW, Date.UTC(2030, 0, 1)]) {
+      const v = mk(500, 500, created), s = v[0]!;
+      for (const tage of [1, 400, 3000, 20000]) {
+        const now = created + tage * 864e5;
+        expect(villagePlan(s, v, effAge(s, v, now), now)).toBeNull();
+        expect(homeOrder(s, v, now)).toBeNull();
+      }
+    }
+    // und die übrigen Schalter haben ohne Stichtag keine Wirkung: Karte und Haushalte bleiben gleich
+    const v = mk(420, 300, OLD), now = at(v, 5200), ref = [mapAt(v, now), hhKey(v, now)] as const;
+    planDemandCfg.buffer = 0.1; planDemandCfg.capMode = "plus"; planDemandCfg.inner = "garden"; planDemandCfg.demand = "kurveB"; clearPlanCaches(); clearRosterCache();
+    expect(mapAt(v, now)).toEqual(ref[0]); expect(hhKey(v, now)).toEqual(ref[1]);
+    off();
+  });
+
+  it("harte Obergrenze, Puffer 0: der Bedarf übersteigt die Tragfähigkeit nie – keine Reservewohnungen", () => {
+    for (const [x, y] of SPOTS) {
+      const v = mk(x, y, NEW), s = v[0]!; on();
+      for (const eff of [1500, 4800, 9200]) {
+        const now = at(v, eff), cap = foodCapacity(s, new Map(), now, radiusOf(effAge(s, v, now))), pl = villagePlan(s, v, effAge(s, v, now), now)!;
+        expect(pl.hart).toBe(true); expect(pl.buffer).toBe(0);
+        expect(planDemand(effAge(s, v, now), pl.buffer, pl.cap, pl.hart)).toBeLessThanOrEqual(cap);
+        // Wohnungen der stehenden Häuser: höchstens die Tragfähigkeit plus das letzte Haus (ein Haus hat bis zu MAX_SLOTS Wohnungen)
+        const way = townCharacter(s).main, r = radiusOf(effAge(s, v, now)); let wohnungen = 0;
+        for (const k of mapAt(v, now).values()) { const kind = k.replace("!", ""); if (HOME.has(kind)) wohnungen += dwellingSlots(way, kind as never, r); }
+        on(0.1, "open", "tragf", "plus"); let plus = 0;
+        for (const k of mapAt(v, now).values()) { const kind = k.replace("!", ""); if (HOME.has(kind)) plus += dwellingSlots(way, kind as never, r); }
+        on();
+        expect(wohnungen).toBeLessThanOrEqual(plus); if (eff >= 4800) expect(wohnungen).toBeLessThan(plus); // „plus“ (nur Vergleich) baut Reservewohnungen, die Produktregel nicht (früh begrenzt noch das Bauland beide gleich)
+        expect(householdsOf(s, v, now).length).toBeLessThanOrEqual(cap);
+      }
+    }
+  });
+
+  it("Mittellinie: kein Dorf legt einen neuen Bauplatz auf der Seite des Nachbarn an – ohne Vorrang des älteren Dorfes", () => {
+    for (const [ca, cb] of [[NEW, NEW], [OLD, OLD], [OLD - 200 * 864e5, OLD]] as const) {
+      const a = mk(500, 500, ca)[0]!, b = { ...mk(530, 500, cb)[0]!, id: "nachbar" }, v = [a, b]; on();
+      const now = CUT + 900 * 864e5; let plaetze = 0;
+      for (const [s, o] of [[a, b], [b, a]] as const) {
+        const pl = villagePlan(s, v, effAge(s, v, now), now)!;
+        for (const k of pl.tab.lots.keys()) { const x = k % MAP, y = Math.floor(k / MAP); plaetze++; expect(townDist(x, y, s)).toBeLessThanOrEqual(townDist(x, y, o)); }
+      }
+      expect(plaetze).toBeGreaterThan(300);
+    }
   });
 
   it("ändert vor dem Stichtag nichts: Karte und Haushalte wie ohne die Regel", () => {
@@ -75,8 +134,8 @@ describe("bedarfsabhängige Dorfplanung", () => {
     for (const [x, y] of SPOTS) {
       const v = mk(x, y, NEW);
       for (const eff of [4800, 9200]) {
-        const now = at(v, eff); off(); const alt = mapAt(v, now); on(0.1); const neu = mapAt(v, now);
-        const homes = count(neu, HOME); off(); const hhAlt = householdsOf(v[0]!, v, now).length; on(0.1); const hhNeu = householdsOf(v[0]!, v, now).length;
+        const now = at(v, eff); off(); const alt = mapAt(v, now); on(); const neu = mapAt(v, now);
+        const homes = count(neu, HOME); off(); const hhAlt = householdsOf(v[0]!, v, now).length; on(); const hhNeu = householdsOf(v[0]!, v, now).length;
         void homes; // die Zahl der Häuser kann höher liegen als bisher: Wohnhäuser werden nicht mehr zu Werkstätten umgelost
         expect(hhNeu).toBeGreaterThanOrEqual(hhAlt); // der Ort verliert keinen Haushalt, obwohl weniger Häuser stehen
         expect(planDemand(eff, 0.1, foodCapacity(v[0]!, new Map(), now, radiusOf(eff)))).toBeLessThan(planDemand(eff, 0.1));
@@ -94,7 +153,7 @@ describe("bedarfsabhängige Dorfplanung", () => {
   it("ein gebautes Haus bleibt für immer dasselbe Haus: kein Weg, kein Stufenwechsel, kein Wahrzeichen nimmt seinen Platz", () => {
     // alle Schwellen 2.160 / 4.380 / 8.760; geprüft wird jede Kachel in jedem Schritt, für beide Lesarten der Obergrenze
     for (const capMode of ["plus", "hart"] as const) for (const created of [NEW, OLD]) {
-      const v = mk(500, 500, created); on(0.1, "open", "tragf", capMode);
+      const v = mk(500, 500, created); on(capMode === "plus" ? 0.1 : 0, "open", "tragf", capMode);
       const start = created === OLD ? effAge(v[0]!, v, CUT) + 1 : 30; let vor = mapAt(v, at(v, start)); const anders: string[] = [];
       for (let eff = start + 60; eff <= 9600; eff += eff < 5000 ? 110 : 200) {
         const m = mapAt(v, at(v, eff));
@@ -106,7 +165,7 @@ describe("bedarfsabhängige Dorfplanung", () => {
   });
 
   it("ein Haus an der Grenze bleibt beim eigenen Ort, auch wenn der Nachbarort näher heranwächst", () => {
-    const a = mk(500, 500, NEW)[0]!, b = { ...mk(552, 500, NEW)[0]!, id: "nachbar" }, v = [a, b]; on(0.1);
+    const a = mk(500, 500, NEW)[0]!, b = { ...mk(552, 500, NEW)[0]!, id: "nachbar" }, v = [a, b]; on();
     let vor = new Map<string, string>(); const verloren: string[] = [];
     for (let eff = 1500; eff <= 9600; eff += 270) { const m = mapAt(v, at(v, eff)); for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!`) verloren.push(`${k} bei ${eff}: ${kind} -> ${m.get(k)}`); vor = new Map([...m].map(([k, kind]) => [k, kind.replace("!", "")])); }
     expect(vor.size).toBeGreaterThan(1500);
@@ -116,7 +175,7 @@ describe("bedarfsabhängige Dorfplanung", () => {
   it("Nachbarorte planen nie dasselbe Feld: kein Haus wechselt den Ort oder verschwindet (alte, neue und später gegründete Nachbarn)", () => {
     const paar = (ca: number, cb: number, dist: number) => { const a = mk(500, 500, ca)[0]!, b = { ...mk(500 + dist, 500, cb)[0]!, id: "nachbar" }; return [a, b]; };
     for (const [ca, cb, dist] of [[OLD, OLD, 30], [NEW, NEW, 30], [OLD, CUT + 150 * 864e5, 34], [OLD - 120 * 864e5, OLD, 26]] as const) {
-      on(0.1); const v = paar(ca, cb, dist), w = [v[1]!, v[0]!], start = Math.max(ca, cb, CUT) + 864e5, verloren: string[] = [];
+      on(); const v = paar(ca, cb, dist), w = [v[1]!, v[0]!], start = Math.max(ca, cb, CUT) + 864e5, verloren: string[] = [];
       let va = new Map<string, string>(), vb = new Map<string, string>(), beide = 0;
       for (let d = 0; d <= 900; d += 30) {
         const now = start + d * 864e5, ma = mapAt(v, now), mb = mapAt(w, now);
@@ -131,7 +190,7 @@ describe("bedarfsabhängige Dorfplanung", () => {
 
   it("Zwillingsplätze: auf den Feldern, die ein Zwillingsplatz einmal einnimmt, plant kein Dorf ein neues Haus", () => {
     // Straße zwischen beiden Orten vor dem Stichtag beschlossen; Zwillingsorte entstehen, wenn sich die Orte berühren
-    const a0 = mk(500, 500, OLD)[0]!, a = { ...a0, roads: [{ target: "nachbar", at: OLD + 20 * 864e5 }] }, b = { ...mk(528, 500, OLD)[0]!, id: "nachbar" }, v = [a, b]; on(0.1);
+    const a0 = mk(500, 500, OLD)[0]!, a = { ...a0, roads: [{ target: "nachbar", at: OLD + 20 * 864e5 }] }, b = { ...mk(528, 500, OLD)[0]!, id: "nachbar" }, v = [a, b]; on();
     const spaet = CUT + 900 * 864e5, tw = twinSites(v, spaet);
     expect(tw.size).toBeGreaterThan(0);
     // die Zwillingsplätze liegen im Bauland der Orte (sonst prüfte der Test nichts)
@@ -144,7 +203,7 @@ describe("bedarfsabhängige Dorfplanung", () => {
   });
 
   it("Käufe und Gemeindebauten: die Platzprüfung des Spiels lehnt jedes stehende Wohnhaus ab (auch die Rückfelder eines 2×2-Baus)", () => {
-    const v = mk(420, 300, OLD), s = v[0]!; on(0.1);
+    const v = mk(420, 300, OLD), s = v[0]!; on();
     for (const eff of [3000, 7000]) {
       const now = at(v, eff), m = mapAt(v, now), haeuser = [...m].filter(([, k]) => HOME.has(k.replace("!", ""))).map(([t]) => t.split(",").map(Number) as [number, number]);
       expect(haeuser.length).toBeGreaterThan(100);
@@ -159,13 +218,13 @@ describe("bedarfsabhängige Dorfplanung", () => {
 
   it("Innenzone: nur mit dem Schalter werden die leeren Flächen Garten", () => {
     const v = mk(500, 500, NEW), now = at(v, 5200);
-    on(0.1, "open"); const a = mapAt(v, now); on(0.1, "garden"); const b = mapAt(v, now);
+    on(0, "open"); const a = mapAt(v, now); on(0, "garden"); const b = mapAt(v, now);
     expect(count(b, new Set(["garden"]))).toBeGreaterThan(count(a, new Set(["garden"])));
     expect(count(b, HOME)).toBe(count(a, HOME));
   });
 
   it("ist reproduzierbar: gleiche Eingaben, gleiche Karte – unabhängig von der Abfragereihenfolge", () => {
-    const v = mk(640, 410, NEW); on(0.1);
+    const v = mk(640, 410, NEW); on();
     const t1 = at(v, 3000), t2 = at(v, 6000), a2 = mapAt(v, t2), a1 = mapAt(v, t1); clearPlanCaches();
     expect(mapAt(v, t1)).toEqual(a1); expect(mapAt(v, t2)).toEqual(a2);
   });
@@ -177,7 +236,7 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
 
   it("Umstellung: gleich viele Haushalte, dieselben Personen und Ehen – niemand geht verloren, niemand kommt hinzu", () => {
     for (const [x, y] of SPOTS) {
-      const v = mk(x, y, OLD); on(0.1);
+      const v = mk(x, y, OLD); on();
       const a = hhKey(v, CUT - 1), b = hhKey(v, CUT + 60_000);
       expect(b.length).toBe(a.length);
       expect([...b].sort()).toEqual([...a].sort());
@@ -188,7 +247,7 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
   });
 
   it("die Neuverteilung ist reproduzierbar", () => {
-    const v = mk(420, 300, OLD); on(0.1); const a = hhKey(v, CUT + 864e5); clearPlanCaches(); expect(hhKey(v, CUT + 864e5)).toEqual(a);
+    const v = mk(420, 300, OLD); on(); const a = hhKey(v, CUT + 864e5); clearPlanCaches(); expect(hhKey(v, CUT + 864e5)).toEqual(a);
   });
 
   it("danach bleibt jede Familie in ihrem Haus – jede Abwesenheit einzeln begründet, jede Familie kehrt zurück", () => {
@@ -198,7 +257,7 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
     // Wiederaufbau (disasters.ts). Jede andere Abwesenheit ist ein Fehler und wird einzeln mit Ort und Zeit gemeldet. Größe: nur
     // das Gesinde eines Bauernhauses (YARD_HAND, +1, wenn neben dem Hof eine Scheune steht) – auch das wird einzeln geprüft.
     for (const capMode of ["plus", "hart"] as const) for (const created of [OLD, NEW]) {
-      const v = mk(500, 500, created), s = v[0]!; on(0.1, "open", "tragf", capMode);
+      const v = mk(500, 500, created), s = v[0]!; on(capMode === "plus" ? 0.1 : 0, "open", "tragf", capMode);
       const start = created === OLD ? effAge(s, v, CUT) + 1 : 30, zeiten: number[] = [];
       for (let eff = start; eff <= 9600; eff += eff < 5000 ? 110 : 200) zeiten.push(at(v, eff));
       const ende = zeiten[zeiten.length - 1]!;
@@ -248,7 +307,7 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
     // Die Folge ordnet Wohnungen nach der Ära (überschrittene SLOT_RADII), in der sie entstanden. Ein Haus, das zu einem
     // Zeitpunkt noch nicht stand, darf nachträglich keiner früheren Ära zugerechnet werden – sonst schöbe es ältere Familien hinaus.
     for (const created of [OLD, NEW]) {
-      const v = mk(420, 300, created), s = v[0]!; on(0.1);
+      const v = mk(420, 300, created), s = v[0]!; on();
       const start = created === OLD ? effAge(s, v, CUT) + 1 : 30; let vor = new Set<string>(), vorAlter = -1; const falsch: string[] = []; let geprueft = 0;
       for (let eff = start; eff <= 9600; eff += 60) {
         const now = at(v, eff), ord = homeOrder(s, v, now)!, hier = new Set([...mapAt(v, now)].filter(([, k]) => HOME.has(k.replace("!", ""))).map(([t]) => t));
@@ -270,7 +329,7 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
         for (const p of ps) { if (p.spouse == null) continue; const e = partner.get(p.id); if (e !== undefined && e !== p.spouse) ehe++; partner.set(p.id, p.spouse); }
         vor = cur; }
       return { n, weg, vorname, ehe }; };
-    off(); const alt = zaehle(); on(0.1); const neu = zaehle();
+    off(); const alt = zaehle(); on(); const neu = zaehle();
     expect(neu.n).toBeGreaterThan(2000);
     expect(neu.weg / neu.n).toBeLessThanOrEqual(alt.weg / alt.n);
     expect(neu.ehe).toBeLessThanOrEqual(alt.ehe);

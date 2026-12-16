@@ -907,14 +907,25 @@ const NOT_ANCHOR: ReadonlySet<Kind> = new Set(["path", "street", "avenue", "fiel
  * dwellingSlots zum Zeitpunkt seiner Bereitstellung). Ein Platz ist bebaut, sobald der Bedarf an Wohnungen — Kurve B
  * (P2-B01) plus Puffer; mit demand = "tragf" höchstens die Tragfähigkeit des Ortes — über diese Zahl steigt. Neue Plätze reihen sich
  * immer hinten ein, der Bedarf sinkt nie: ein bebauter Platz bleibt bebaut. Was am Stichtag steht, bleibt (wie roadSettle).
- * Stichtag, Puffer und Innenzone sind Produktentscheidungen; bis dahin ist die Regel abgeschaltet (Platzhalter 2100). */
+ *
+ * Verbindliche Produktregeln (Freigabe Stephan, 17.12.2026 – AP3-4):
+ *  1. Nachbarregel: Mittellinie. Jedes Dorf legt neue Bauplätze nur auf seiner Seite der Grenze an; kein Vorrang älterer Dörfer
+ *     (planYield). Was ein Ort am Stichtag hält oder vor der Gründung eines Nachbarn angelegt hatte, bleibt seins.
+ *  2. Obergrenze „hart“: der Wohnraumbedarf ist durch die Tragfähigkeit begrenzt, keine Reservewohnungen darüber (planDemand).
+ *  3. Puffer 0. Eine Feinabstimmung erst auf Grundlage des tatsächlichen Nahrungsmodells (foodCapacity ist keine Nahrungsbilanz).
+ *  4. Innenzone unverändert ("open": 45 % Garten, sonst leer).
+ *  5. Hausart: beim Entstehen des Bauplatzes festgelegt, danach stabil; keine erneute Auslosung bei Stufenwechseln.
+ *  6. Familien: am Stichtag keine Neuverteilung; neue Häuser verschieben keine Familie (households.ts plannedRoster).
+ *  7. Stichtag: DEAKTIVIERT. Es ist kein Datum gesetzt; das Setzen von PLAN_DEMAND_SINCE ist gesondert freigabepflichtig.
+ *     Solange PLAN_DEMAND_SINCE = PLAN_DEMAND_OFF gilt, liefert villagePlan nichts und das Spiel verhält sich wie bisher. */
 export const PLAN_DEMAND_OFF = Date.UTC(2100, 0, 5);
-/** Stichtag der bedarfsabhängigen Planung — noch nicht festgelegt (Platzhalter = aus). */
+/** Stichtag der bedarfsabhängigen Planung — DEAKTIVIERT (= PLAN_DEMAND_OFF). Nur mit gesonderter Freigabe ändern. */
 export const PLAN_DEMAND_SINCE = PLAN_DEMAND_OFF;
-/** Schalter (Tests und lokale Rechnungen setzen sie; die Produktion liest die Konstanten):
- *  since = Stichtag · buffer = Wohnhäuser über Kurve B als Anteil (0,10 = 10 %) · inner = Innenzone ab Stufe 4: "open" wie bisher
- *  (45 % Garten, sonst leer) oder "garden" (alles Garten). */
-export const planDemandCfg: { since: number; buffer: number; inner: "open" | "garden"; demand: "kurveB" | "tragf"; capMode: "plus" | "hart" } = { since: PLAN_DEMAND_SINCE, buffer: 0, inner: "open", demand: "kurveB", capMode: "plus" };
+/** Konfiguration. Die Standardwerte sind die freigegebenen Produktregeln: demand "tragf" + capMode "hart" (Regel 2), buffer 0
+ *  (Regel 3), inner "open" (Regel 4), since = PLAN_DEMAND_SINCE (Regel 7). Die Produktion ändert diese Werte nie.
+ *  Die übrigen Werte — capMode "plus", buffer > 0, demand "kurveB", inner "garden", ein anderes since — sind keine Produktregeln:
+ *  sie bleiben nur für Tests und zum Nachrechnen der dokumentierten Vergleiche (AP3-3: „plus“ gegen „hart“) erhalten. */
+export const planDemandCfg: { since: number; buffer: number; inner: "open" | "garden"; demand: "kurveB" | "tragf"; capMode: "plus" | "hart" } = { since: PLAN_DEMAND_SINCE, buffer: 0, inner: "open", demand: "tragf", capMode: "hart" };
 /** A lot of the plan: `kind` is what stands on it once built — drawn once, when the lot becomes buildable, and kept for good
  *  (no new draw at a stage change). `cross` = growth hour a later road runs over the tile (the lot is built only if the
  *  village needed it before that hour; a standing house is never taken by a road). */
@@ -1084,9 +1095,9 @@ function planYield(s: Seed, seeds: Seed[], nb: PlanNb, horizon: number): ((k: nu
   };
 }
 /** Wohnungen, die das Dorf bei `age` braucht. Grundbedarf ist Kurve B; `cap` (Tragfähigkeit des Codes – eine technische
- *  Näherung aus Radius und Versorgungsbauten, keine Nahrungsbilanz) begrenzt ihn auf zwei mögliche Arten:
- *  hart = false („plus“): ceil(min(Kurve B, cap) · (1 + Puffer)) — der Puffer liegt über der Grundkapazität;
- *  hart = true: min(ceil(Kurve B · (1 + Puffer)), cap) — cap ist harte Obergrenze. Welche gilt, ist nicht entschieden. */
+ *  Näherung aus Radius und Versorgungsbauten, keine Nahrungsbilanz) begrenzt ihn.
+ *  Produktregel (hart = true): min(ceil(Kurve B · (1 + Puffer)), cap) — cap ist harte Obergrenze, Puffer = 0.
+ *  Nur für Tests/Vergleiche (hart = false, „plus“): ceil(min(Kurve B, cap) · (1 + Puffer)) — Puffer über der Tragfähigkeit. */
 export const planDemand = (age: number, buffer: number, cap = Infinity, hart = false) =>
   hart ? Math.min(Math.ceil(kurveB(age) * (1 + buffer) - 1e-9), Math.floor(cap)) : Math.ceil(Math.min(kurveB(age), cap) * (1 + buffer) - 1e-9);
 const PLAN_OPEN: ReadonlySet<Kind> = new Set<Kind>(["field", "pasture", "garden", "hay", "fence"]);
