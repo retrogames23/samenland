@@ -213,6 +213,27 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
   keine Migration und keine Veröffentlichung durch diesen Prüflauf.
 - Keine Veröffentlichung.
 
+**16.12.2026 – 0202 und 0203 mit Begleitmigration 0204 (Europa V)**
+
+- Fachlich: `0202_europa_v_island.sql` (Hash `664640b9…93dc67`) und `0203_europa_v_realm_guard.sql`
+  (Hash `8132398a…232730`), über PR #186 nach `main` (Merge-Commit `1a207f3`). Freigabe Stephan 16.12.2026,
+  ausschließlich für diese beiden.
+- Begleitend: `0204_apply_0202_0203_europa_v.sql`, zwei Kommentarzeilen zur Freigabe und `SELECT 1;`, Hash
+  `6eafe15a…9ef064` (Lovable-Commit `7972027`). Durch die Kommentarzeilen weicht der Hash vom reinen `SELECT 1;` ab.
+- Journal danach (Bericht Lovable, mitgeteilt von Stephan): ID 204 = 0202, ID 205 = 0203, ID 206 = 0204; vorher ID 203
+  mit 202 Einträgen, danach 205 Einträge; keine ausstehende Migration. Hashes von 0202 und 0203 wie in den Dateien.
+- 0202 und 0203 liefen in einem gemeinsamen Lauf; eine Prüfung zwischen beiden war nicht möglich. Geprüft wurde direkt
+  davor (19:35:37 UTC) und danach (19:36:31 UTC).
+- Nachprüfung bestanden (acht Kontrollpunkte): `seeds_realm_check` mit 12 statt 11 Karten, sonst gleiche Liste; alle 81
+  Naturwunder von Wagrien vorhanden (32 gab es schon, 49 neu, 549 → 598 Zeilen, die vorhandenen 549 unverändert);
+  `realm_full_guard()` nur in der Kartenliste geändert (`europe-4` ergänzt), Eigentümer, SECURITY DEFINER,
+  `search_path` und Rechte unverändert; Trigger auf `seeds` unverändert; alle 263 Dörfer unverändert (Europa IV: 6,
+  Europa V: 0); 2.950 Naturwunder-Funde unverändert; übrige 169 Funktionen unverändert.
+- Nicht geprüft: Punkt 5 aus `docs/sql/0202/02_nachher.sql` (Wirtschaftsschalter für `europe-5`) – Lovable fehlt das
+  Ausführungsrecht an `stift_since`; laut Funktionstext gilt für jede öffentliche Karte derselbe Stichtag.
+  `economy_integrity_check()` nicht ausgeführt.
+- Keine Veröffentlichung.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
@@ -220,13 +241,14 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 | 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
 | 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
 | 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
+| 0202, 0203 (+ 0204) | ausgeführt und nachkontrolliert, 16.12.2026 (19:35:37 / 19:36:31 UTC); Wirtschaftsschalter und Integritätsprüfung nicht ausgeführt | Lauf oben; Lovable-Commit `7972027`; 0202 = ID 204, 0203 = ID 205, 0204 = ID 206 |
 | 0199, 0200 (+ 0201) | ausgeführt und nachkontrolliert, 07.12.2026; Integritätsprüfung nachgeholt am 07.12.2026 13:29:34 UTC, 26 × 0 | Lauf oben; Lovable-Commit `b14c852`; 0199 = ID 201, 0200 = ID 202, 0201 = ID 203 |
 | 0197 (+ 0198) | ausgeführt und nachkontrolliert, 07.12.2026 | Lauf oben; Lovable-Commit `70cee2a`; 0197 = ID 199, 0198 = ID 200 |
 | 0195 (+ 0196) | ausgeführt und nachkontrolliert, 06.12.2026 | Lovable-Commit `4b9cbcb`; Journalauszug vom 06.12.2026 (0195 = ID 197, 0196 = ID 198, Hash und `when` wie im Dateijournal); 47 Trigger auf 16 Tabellen, Integrität 26 × 0. `docs/eingangswaechter-0195.md` |
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf (07.12.2026): Produktion bei ID 203 (0201), 202 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf (16.12.2026): Produktion bei ID 206 (0204), 205 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag

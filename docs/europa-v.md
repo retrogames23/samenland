@@ -1,4 +1,4 @@
-# Europa V (Wagrien) – vorbereitet, nicht eingespielt
+# Europa V (Wagrien) – eingespielt, noch nicht veröffentlicht
 
 Stand 16.12.2026. Europa IV (Weserau) hat die ersten Dörfer; Europa V ist die nächste Karte der Europa-Kette.
 
@@ -11,7 +11,16 @@ Stand 16.12.2026. Europa IV (Weserau) hat die ersten Dörfer; Europa V ist die n
 - Keine Spielwerte geändert. Die Wirtschaftsschalter gelten für jede öffentliche Karte gleich; eine neue Karte braucht
   dort keinen eigenen Eintrag.
 
-## Migrationen (nur vorbereitet, nicht eingespielt)
+## Stand 16.12.2026
+- 0202 und 0203 sind in der Produktion eingespielt (Begleitmigration 0204, Lovable-Commit `7972027`; Journal-IDs 204,
+  205, 206; Hashes wie unten). Nachprüfung bestanden, Einzelheiten in `docs/lovable-datenbankmigrationen.md`,
+  Abschnitt 5. **Nie erneut einspielen**, Dateien nicht mehr ändern.
+- Von den 81 Naturwundern gab es 32 Schlüssel schon (andere Karten), 49 kamen neu hinzu.
+- Nicht geprüft: Wirtschaftsschalter für `europe-5` (Punkt 5 von `02_nachher.sql`, fehlendes Recht) und
+  `economy_integrity_check()`.
+- Noch offen: Veröffentlichung (eigene Freigabe) und Sichtprüfung der Karte im Spiel.
+
+## Migrationen
 Verbindlicher Ablauf: `docs/lovable-datenbankmigrationen.md`. Beide Dateien sind je **eine** unteilbare Anweisung mit
 eigener Vorher- und Nachprüfung; ein zweiter Lauf ändert nichts.
 
@@ -29,7 +38,7 @@ Workerlauf von Lovable mit, egal wofür dieser Lauf gedacht ist. Dieser PR wird 
 zum nächsten freigegebenen Lauf gehören sollen. Vergibt Lovable vorher eine dieser Nummern, wird dieser Branch
 umnummeriert (nächste freie Nummer, späteres `when`).
 
-## Reihenfolge
+## Reihenfolge (so durchgeführt bis Schritt 4)
 1. Vorher-Prüfung `docs/sql/0202/01_vorher.sql` (Lovable, nur lesend).
 2. Freigabe von Stephan für genau diesen Lauf, dann Merge dieses PR.
 3. Begleitmigration (`SELECT 1;`) durch Lovable: Der Worker führt 0202, 0203 und die Begleitmigration aus.
