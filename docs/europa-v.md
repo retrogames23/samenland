@@ -11,19 +11,33 @@ Stand 16.12.2026. Europa IV (Weserau) hat die ersten Dörfer; Europa V ist die n
 - Keine Spielwerte geändert. Die Wirtschaftsschalter gelten für jede öffentliche Karte gleich; eine neue Karte braucht
   dort keinen eigenen Eintrag.
 
-## Migrationen (nur vorbereitet)
-| Nr. | Inhalt |
-| --- | --- |
-| 0202 | `seeds_realm_check` erlaubt `europe-5`; 81 Naturwunder von Wagrien in `wonder_sites` (vorhandene Schlüssel werden übersprungen) |
-| 0203 | `realm_full_guard`: Europa IV nimmt ab 60 Dörfern keine Neugründung mehr an (Fassung 0136 plus `europe-4`) |
+## Migrationen (nur vorbereitet, nicht eingespielt)
+Verbindlicher Ablauf: `docs/lovable-datenbankmigrationen.md`. Beide Dateien sind je **eine** unteilbare Anweisung mit
+eigener Vorher- und Nachprüfung; ein zweiter Lauf ändert nichts.
 
-Beide ändern keine Spielerdaten und keine bestehenden Dörfer. Prüfabfragen (nur lesend): `docs/sql/0202/`.
+| Datei | Inhalt | SHA-256 | Journal `when` |
+| --- | --- | --- | --- |
+| `0202_europa_v_island.sql` | `seeds_realm_check` erlaubt `europe-5`; 81 Naturwunder von Wagrien in `wonder_sites` (vorhandene Schlüssel bleiben) | `44596e944c4b900bb7d6a81b8173f386a19c3b143ce3df7ec212c295a43bc477` | 1797447600000 |
+| `0203_europa_v_realm_guard.sql` | `realm_full_guard`: Europa IV nimmt ab 60 Dörfern keine Neugründung mehr an – genau die Kartenliste der Fassung 0136 wird um `europe-4` ergänzt | `8132398af73957f4b8b2a7f43fc38d3977ae2dea3fbfd8e042653a5a96232730` | 1797447660000 |
+
+Beide ändern keine Spielerdaten und keine bestehenden Dörfer. Sie brechen ohne Änderung ab, wenn der Ausgangszustand
+nicht der erwartete ist (andere Kartenliste, anderer Funktionstext als 0136, fehlender Trigger, fehlende Tabelle).
+Prüfabfragen (nur lesend): `docs/sql/0202/`.
+
+**Wichtig – der Merge ist hier die Migrationsfreigabe:** Was auf `main` im Journal steht, läuft beim nächsten
+Workerlauf von Lovable mit, egal wofür dieser Lauf gedacht ist. Dieser PR wird deshalb erst gemergt, wenn 0202 und 0203
+zum nächsten freigegebenen Lauf gehören sollen. Vergibt Lovable vorher eine dieser Nummern, wird dieser Branch
+umnummeriert (nächste freie Nummer, späteres `when`).
 
 ## Reihenfolge
-1. 0202 einspielen, 2. 0203 einspielen, 3. veröffentlichen.
-   Wird zuerst veröffentlicht, passiert nichts, solange Europa IV unter 60 Dörfern liegt. Ab dem 60. Dorf würde das Spiel
-   Neugründer nach Europa V schicken; ohne 0202 lehnt die Datenbank das ab. Deshalb vor dem 60. Dorf einspielen.
-4. Sichtprüfung der neuen Karte im Spiel (Lovable/Stephan): Küste, Förden, Farben, eine Probegründung als Admin.
+1. Vorher-Prüfung `docs/sql/0202/01_vorher.sql` (Lovable, nur lesend).
+2. Freigabe von Stephan für genau diesen Lauf, dann Merge dieses PR.
+3. Begleitmigration (`SELECT 1;`) durch Lovable: Der Worker führt 0202, 0203 und die Begleitmigration aus.
+4. Nachher-Prüfung `docs/sql/0202/02_nachher.sql` und Journal mit Hash.
+5. Veröffentlichen (eigene Freigabe). Der Code darf auch vor der Migration veröffentlicht sein: Solange Europa IV
+   unter 60 Dörfern liegt, ändert sich nichts. Ab dem 60. Dorf schickt das Spiel Neugründer nach Europa V; ohne 0202
+   lehnt die Datenbank das ab. Deshalb vor dem 60. Dorf einspielen.
+6. Sichtprüfung der neuen Karte im Spiel (Lovable/Stephan): Küste, Förden, Farben, eine Probegründung als Admin.
 
 ## Offen / bewusst nicht enthalten
 - Name und Landschaft sind ein Vorschlag; bis zur Einspielung von 0202 frei änderbar (die Naturwunder-Liste hängt an der

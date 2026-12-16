@@ -41,18 +41,15 @@ describe("overflow chain", () => {
 describe("Europa IV and V database mirror", () => {
   it("0203 guards exactly the maps that have a successor", () => {
     const sql = readFileSync("drizzle/migrations/0203_europa_v_realm_guard.sql", "utf8");
-    const list = sql.match(/NEW\.realm IN \(([^)]*)\)/)![1]!.split(",").map((s) => s.trim().replace(/'/g, ""));
+    const list = sql.match(/neu constant text := \$l\$NEW\.realm IN \(([^)]*)\)/)![1]!.split(",").map((s) => s.trim().replace(/'/g, ""));
     expect(new Set(list)).toEqual(new Set(Object.keys(REALM_NEXT)));
-  });
-  it("0203 differs from the guard in force (0136) only by the one added map", () => {
-    const body = (f: string) => readFileSync(f, "utf8").split("\n").filter((l) => !l.startsWith("--") && !l.startsWith("COMMENT")).join("\n");
-    expect(body("drizzle/migrations/0203_europa_v_realm_guard.sql").replace("'europe-3','europe-4',", "'europe-3',")).toBe(body("drizzle/migrations/0136_europa_iv_realm_guard.sql"));
   });
   it("0202 allows every realm and lists exactly Wagrien's wonders", () => {
     const sql = readFileSync("drizzle/migrations/0202_europa_v_island.sql", "utf8");
     const allowed = sql.match(/CHECK \(realm IN \(([^)]*)\)\)/)![1]!.split(",").map((s) => s.trim().replace(/'/g, ""));
     expect(new Set(allowed)).toEqual(new Set([...REALMS, "lab"]));
-    const rows = [...sql.matchAll(/\('(\w+:\d+:\d+)'\)/g)].map((m) => m[1]);
+    expect(new Set(sql.match(/neu constant text\[\] := ARRAY\[([^\]]*)\]/)![1]!.split(",").map((s) => s.trim().replace(/'/g, "")))).toEqual(new Set(allowed));
+    const rows = [...sql.matchAll(/'(\w+:\d+:\d+)'/g)].map((m) => m[1]);
     expect(rows.length).toBeGreaterThan(60);
     setRealm("europe-5");
     expect(new Set(rows)).toEqual(new Set(wonders().map((w) => `${w.kind}:${w.x}:${w.y}`)));

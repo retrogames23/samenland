@@ -1415,6 +1415,20 @@
       "when": 1796639178065,
       "tag": "0201_apply_0199_0200_haertung",
       "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1797447600000,
+      "tag": "0202_europa_v_island",
+      "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1797447660000,
+      "tag": "0203_europa_v_realm_guard",
+      "breakpoints": true
     }
   ]
 }
