@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import { effAge, structureAt, radiusOf, villagePlan, planDemand, planDemandCfg, clearPlanCaches, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF, roadSettleCfg, ROAD_SETTLE_SINCE, coastAreaCfg, COAST_AREA_SINCE, type Seed } from "./world";
-import { householdsOf, clearRosterCache } from "./households";
+import { canPlaceSpecial, twinSites, townDist, MAP, effAge, structureAt, radiusOf, villagePlan, planDemand, planDemandCfg, clearPlanCaches, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF, roadSettleCfg, ROAD_SETTLE_SINCE, coastAreaCfg, COAST_AREA_SINCE, type Seed } from "./world";
+import { householdsOf, clearRosterCache, townTiles } from "./households";
+import { leaversOf } from "./wander";
+import { canPlaceCivic } from "./civic-site";
 import { townOf } from "./people";
 import { kurveB, kurveBSince, KURVE_B } from "./growth-curve";
 import { foodCapacity } from "./households";
@@ -18,6 +20,7 @@ const mapAt = (seeds: Seed[], now: number) => {
   for (let y = s.y - R; y <= s.y + R; y++) for (let x = s.x - R; x <= s.x + R; x++) { const st = structureAt(x, y, seeds, now); if (st && st.seed.id === s.id) m.set(`${x},${y}`, (st.homeKind ?? st.kind) + (st.build !== undefined && st.build < 1 ? "!" : "")); }
   return m;
 };
+const hasBarn = (h: readonly number[], barns: Set<string>) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && barns.has(`${h[0]! + i},${h[1]! + j}`)) return true; return false; };
 const count = (m: Map<string, string>, set: Set<string>) => [...m.values()].filter((k) => set.has(k)).length;
 const hhKey = (seeds: Seed[], now: number) => householdsOf(seeds[0]!, seeds, now).map((h) => `${h.home[0]},${h.home[1]}|${h.unit ?? 0}|${h.size}`);
 const CUT = Date.UTC(2027, 5, 1), OLD = Date.UTC(2026, 8, 1), NEW = CUT + 864e5, SPOTS = [[420, 300], [500, 500], [640, 410]] as const;
@@ -126,6 +129,34 @@ describe("bedarfsabhängige Dorfplanung", () => {
     }
   });
 
+  it("Zwillingsplätze: auf den Feldern, die ein Zwillingsplatz einmal einnimmt, plant kein Dorf ein neues Haus", () => {
+    // Straße zwischen beiden Orten vor dem Stichtag beschlossen; Zwillingsorte entstehen, wenn sich die Orte berühren
+    const a0 = mk(500, 500, OLD)[0]!, a = { ...a0, roads: [{ target: "nachbar", at: OLD + 20 * 864e5 }] }, b = { ...mk(528, 500, OLD)[0]!, id: "nachbar" }, v = [a, b]; on(0.1);
+    const spaet = CUT + 900 * 864e5, tw = twinSites(v, spaet);
+    expect(tw.size).toBeGreaterThan(0);
+    // die Zwillingsplätze liegen im Bauland der Orte (sonst prüfte der Test nichts)
+    expect([...tw.keys()].some((k) => v.some((s) => townDist(k % MAP, Math.floor(k / MAP), s) <= radiusOf(effAge(s, v, spaet))))).toBe(true);
+    for (const s of v) for (const tage of [30, 300, 900]) {
+      const now = CUT + tage * 864e5, pl = villagePlan(s, v, effAge(s, v, now), now)!;
+      expect(pl).not.toBeNull();
+      for (const k of tw.keys()) expect(pl.tab.lots.has(k)).toBe(false);
+    }
+  });
+
+  it("Käufe und Gemeindebauten: die Platzprüfung des Spiels lehnt jedes stehende Wohnhaus ab (auch die Rückfelder eines 2×2-Baus)", () => {
+    const v = mk(420, 300, OLD), s = v[0]!; on(0.1);
+    for (const eff of [3000, 7000]) {
+      const now = at(v, eff), m = mapAt(v, now), haeuser = [...m].filter(([, k]) => HOME.has(k.replace("!", ""))).map(([t]) => t.split(",").map(Number) as [number, number]);
+      expect(haeuser.length).toBeGreaterThan(100);
+      for (const [x, y] of haeuser) {
+        expect(canPlaceSpecial("granary", x, y, s, v, now)).not.toBeNull();
+        expect(canPlaceCivic("spital", x, y, s, v, now)).not.toBeNull();
+        // 2×2: ein Haus auf einem der drei Rückfelder sperrt den Platz davor
+        expect(canPlaceSpecial("beginen", x + 1, y + 1, s, v, now)).not.toBeNull();
+      }
+    }
+  });
+
   it("Innenzone: nur mit dem Schalter werden die leeren Flächen Garten", () => {
     const v = mk(500, 500, NEW), now = at(v, 5200);
     on(0.1, "open"); const a = mapAt(v, now); on(0.1, "garden"); const b = mapAt(v, now);
@@ -160,22 +191,56 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
     const v = mk(420, 300, OLD); on(0.1); const a = hhKey(v, CUT + 864e5); clearPlanCaches(); expect(hhKey(v, CUT + 864e5)).toEqual(a);
   });
 
-  it("danach bleibt jede Familie in ihrem Haus – über alle Stufenwechsel, neue Häuser und neue Stockwerke", () => {
-    // Haushalt = Haus + Stockwerk + Hausart. Einmal da, muss er zu jedem späteren Zeitpunkt wieder da sein; fehlen darf er nur
-    // vorübergehend (Wanderer: das Haus steht dann einen Schritt lang leer). Die Größe ändert sich nie – außer um das Gesinde eines
-    // Bauernhauses, das eine Scheune bekommt (bestehende Regel YARD_HAND, eine zusätzliche Person, kein Familienmitglied).
+  it("danach bleibt jede Familie in ihrem Haus – jede Abwesenheit einzeln begründet, jede Familie kehrt zurück", () => {
+    // Haushalt = Haus + Stockwerk. Einmal da, muss er zu jedem späteren Zeitpunkt wieder da sein – mit derselben Hausart und
+    // derselben Größe. Fehlen darf er nur aus einem einzeln festgestellten Grund, und nur wenn dieselbe Familie danach in dasselbe
+    // Haus zurückkehrt: Wanderschaft (wander.ts: das ganze Haus steht leer, Wanderer unterwegs) oder Brand/Hochwasser mit
+    // Wiederaufbau (disasters.ts). Jede andere Abwesenheit ist ein Fehler und wird einzeln mit Ort und Zeit gemeldet. Größe: nur
+    // das Gesinde eines Bauernhauses (YARD_HAND, +1, wenn neben dem Hof eine Scheune steht) – auch das wird einzeln geprüft.
     for (const capMode of ["plus", "hart"] as const) for (const created of [OLD, NEW]) {
-      const v = mk(500, 500, created); on(0.1, "open", "tragf", capMode);
-      const start = created === OLD ? effAge(v[0]!, v, CUT) + 1 : 30, da = new Map<string, boolean[]>(), groesse = new Map<string, number>(), zeiten: number[] = []; let groesseAnders = 0;
-      for (let eff = start; eff <= 9600; eff += eff < 5000 ? 110 : 200) { const i = zeiten.push(eff) - 1;
-        for (const h of householdsOf(v[0]!, v, at(v, eff))) { const k = `${h.home[0]},${h.home[1]}|${h.unit ?? 0}|${h.kind}`; (da.get(k) ?? da.set(k, []).get(k)!)[i] = true;
-          const g = groesse.get(k); if (g !== undefined && g !== h.size && !(h.kind === "farmhouse" && Math.abs(g - h.size) === 1)) groesseAnders++; groesse.set(k, h.size); } }
-      let dauerhaftWeg = 0, luecken = 0;
-      for (const d of da.values()) { const erst = d.findIndex(Boolean); if (!d[zeiten.length - 1]) dauerhaftWeg++; for (let i = erst; i < zeiten.length; i++) if (!d[i]) luecken++; }
-      expect(da.size).toBeGreaterThan(300);
-      expect(groesseAnders).toBe(0);
-      expect(dauerhaftWeg).toBeLessThanOrEqual(3); // Wanderer am letzten Prüfzeitpunkt
-      expect(luecken / (da.size * zeiten.length)).toBeLessThan(0.01);
+      const v = mk(500, 500, created), s = v[0]!; on(0.1, "open", "tragf", capMode);
+      const start = created === OLD ? effAge(s, v, CUT) + 1 : 30, zeiten: number[] = [];
+      for (let eff = start; eff <= 9600; eff += eff < 5000 ? 110 : 200) zeiten.push(at(v, eff));
+      const ende = zeiten[zeiten.length - 1]!;
+      for (let i = 1; i <= 12; i++) zeiten.push(ende + i * 6 * 3600e3); // Nachlauf: wer am Ende fehlt, muss zurückkommen
+      const bekannt = new Map<string, { kind: string; size: number }>(), weg = new Map<string, { t: number; grund: string }>(), fehler: string[] = [], abwesend: string[] = [];
+      let zurueck = 0, gesinde = 0;
+      for (const now of zeiten) {
+        const hh = householdsOf(s, v, now), da = new Map(hh.map((h) => [`${h.home[0]},${h.home[1]}|${h.unit ?? 0}`, h]));
+        const barns = new Set((townTiles(s, v, now).byKind.get("barn") ?? []).map((t) => t.join(",")));
+        const fehlt = new Map<string, number>(), jeHaus = new Map<string, number>();
+        for (const k of bekannt.keys()) { const t = k.split("|")[0]!; jeHaus.set(t, (jeHaus.get(t) ?? 0) + 1); if (!da.has(k)) fehlt.set(t, (fehlt.get(t) ?? 0) + 1); }
+        for (const [k, e] of bekannt) {
+          const h = da.get(k);
+          if (h) {
+            if (h.kind !== e.kind) fehler.push(`${k}: Hausart ${e.kind} -> ${h.kind}`);
+            if (h.size !== e.size) {
+              const yard = h.kind === "farmhouse" && Math.abs(h.size - e.size) === 1 && (h.size > e.size) === hasBarn(h.home, barns);
+              if (yard) gesinde++; else fehler.push(`${k}: Größe ${e.size} -> ${h.size}`);
+            }
+            const w = weg.get(k);
+            if (w) { zurueck++; abwesend.push(`${k} ${w.grund} ${((now - w.t) / 3600e3).toFixed(0)} h`); weg.delete(k); }
+            e.size = h.size;
+            continue;
+          }
+          if (weg.has(k)) continue;
+          const t = k.split("|")[0]!, [x, y] = t.split(",").map(Number) as [number, number], st = structureAt(x, y, v, now);
+          let grund: string;
+          if (!st || st.seed.id !== s.id) grund = `Feld verloren (${st ? st.kind + "@" + st.seed.id : "leer"})`;
+          else if (st.burnt || st.build !== undefined || st.fire) grund = "Brand/Wiederaufbau";
+          else if ((st.homeKind ?? st.kind) !== e.kind) grund = `Hausart ${st.homeKind ?? st.kind}`;
+          else if (fehlt.get(t) === jeHaus.get(t) && leaversOf(s, v, now).length > 0) grund = "Wanderschaft";
+          else grund = "Wohnung nicht belegt";
+          if (grund !== "Brand/Wiederaufbau" && grund !== "Wanderschaft") fehler.push(`${k} bei ${new Date(now).toISOString()}: ${grund}`);
+          weg.set(k, { t: now, grund });
+        }
+        for (const [k, h] of da) if (!bekannt.has(k)) bekannt.set(k, { kind: h.kind, size: h.size });
+      }
+      for (const [k, w] of weg) fehler.push(`${k}: seit ${new Date(w.t).toISOString()} nicht zurück (${w.grund})`);
+      expect(bekannt.size).toBeGreaterThan(300);
+      expect(fehler).toEqual([]);
+      expect(zurueck).toBe(abwesend.length);
+      if (process.env["AP3_LOG"]) console.log(`AP3 ${capMode} ${created === OLD ? "alt" : "neu"}: Haushalte ${bekannt.size}, Abwesenheiten ${abwesend.length} (${["Brand/Wiederaufbau", "Wanderschaft"].map((g) => `${g} ${abwesend.filter((a) => a.includes(g)).length}`).join(", ")}), alle zurück, Gesinde ±1: ${gesinde}, Fehler ${fehler.length}`);
     }
   });
 

@@ -988,7 +988,7 @@ function planCapPast(s: Seed, seeds: Seed[], age: number, now: number): number[]
 }
 /** Neighbouring villages whose land can meet this one's (centres within `PLAN_NEAR` tiles), with a signature for the caches. */
 const PLAN_NEAR = 150;
-type PlanNb = { list: Seed[]; sig: string };
+type PlanNb = { list: Seed[]; sig: string; twin: Map<number, number> };
 let planNbMemo = new WeakMap<Seed[], Map<string, PlanNb>>();
 function planNeighbours(s: Seed, seeds: Seed[]): PlanNb {
   let m = planNbMemo.get(seeds);
@@ -996,7 +996,20 @@ function planNeighbours(s: Seed, seeds: Seed[]): PlanNb {
   let nb = m.get(s.id);
   if (!nb) {
     const list = seeds.filter((n) => n.id !== s.id && Math.abs(n.x - s.x) <= PLAN_NEAR && Math.abs(n.y - s.y) <= PLAN_NEAR);
-    nb = { list, sig: list.map((n) => `${n.id}@${n.x},${n.y}`).sort().join(";") };
+    // AP3-3c: the tiles a twin-town site may take once two villages touch (gate square, border well, market stalls, the joint
+    // building — twinSites), with the moment the road between them was decided: the site takes such a tile whatever stands there
+    const twin = new Map<number, number>(), near = new Set(list.map((n) => n.id)), ls: string[] = [];
+    for (const l of links(seeds)) {
+      if (l.tiles.length < 7 || !((l.a.id === s.id || near.has(l.a.id)) && (l.b.id === s.id || near.has(l.b.id)))) continue;
+      const m = Math.floor(l.tiles.length / 2), mid = l.tiles[m]!;
+      if (Math.abs(mid[0] - s.x) > PLAN_NEAR || Math.abs(mid[1] - s.y) > PLAN_NEAR) continue;
+      const put = (k: number) => { const o = twin.get(k); if (o === undefined || l.since < o) twin.set(k, l.since); };
+      for (let i = m - 2; i <= m + 2; i++) { const t = l.tiles[i]; if (t) put(t[1] * MAP + t[0]); }
+      const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!, px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
+      put((mid[1] + py) * MAP + mid[0] + (px || 2));
+      ls.push(`${l.a.id}-${l.b.id}@${l.since}`);
+    }
+    nb = { list, sig: list.map((n) => `${n.id}@${n.x},${n.y}`).sort().join(";") + "#" + ls.sort().join(";"), twin };
     m.set(s.id, nb);
   }
   return nb;
@@ -1036,19 +1049,12 @@ function planYield(s: Seed, seeds: Seed[], nb: PlanNb, horizon: number): ((k: nu
       theirs: first && nFrom !== Infinity ? (() => { const a = effAge(n, seeds, born); return a > 0 ? { a, lots: planOwnTab(n, seeds, radiusOf(a) + 1)!.lots } : null; })() : null,
     };
   });
-  // AP3-3c: the tiles a twin-town site may take once the two villages touch (gate square, border well, market stalls, the
-  // joint building — twinSites): the site takes such a tile whatever stands there, so no new house is planned on it
-  const twin = new Set<number>(), near = new Set(nb.list.map((n) => n.id));
-  for (const l of links(seeds)) {
-    if (l.tiles.length < 7 || !((l.a.id === s.id && near.has(l.b.id)) || (l.b.id === s.id && near.has(l.a.id)) || (near.has(l.a.id) && near.has(l.b.id)))) continue;
-    const m = Math.floor(l.tiles.length / 2), mid = l.tiles[m]!;
-    if (Math.abs(mid[0] - s.x) > horizon + 4 || Math.abs(mid[1] - s.y) > horizon + 4) continue;
-    for (let i = m - 2; i <= m + 2; i++) { const t = l.tiles[i]; if (t) twin.add(t[1] * MAP + t[0]); }
-    const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!, px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
-    twin.add((mid[1] + py) * MAP + mid[0] + (px || 2));
-  }
+  // a lot laid out after the road to a neighbour was decided is not put on a tile its twin-town site may take; a lot laid out
+  // before stays (its house may later give way to the site, as before AP3)
+  const twinAge = new Map<number, number>();
+  for (const [k, since] of nb.twin) twinAge.set(k, since === -Infinity ? 0 : effAge(s, seeds, since));
   return (k, x, y, d, prov) => {
-    if (twin.has(k)) return true;
+    const ta = twinAge.get(k); if (ta !== undefined && prov >= ta) return true;
     for (const q of info) {
       if (q.old?.has(k)) { const kd = q.old.get(k); if (kd && !PLAN_OPEN.has(kd)) return true; }
       const dn = townDist(x, y, q.n);
