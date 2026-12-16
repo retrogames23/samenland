@@ -920,7 +920,7 @@ export const planDemandCfg: { since: number; buffer: number; inner: "open" | "ga
  *  village needed it before that hour; a standing house is never taken by a road). */
 type PlanLot = { prov: number; before: number[]; n: number; kind: Kind | null; cross: number };
 type PlanTab = { horizon: number; lots: Map<number, PlanLot>; old: Map<number, Kind | null>; oldHomes: number[] };
-export type Plan = { from: number; buffer: number; cap: number; capT: number[]; hart: boolean; sig: string; tab: PlanTab };
+export type Plan = { from: number; buffer: number; cap: number; capT: number[]; hart: boolean; sig: string; tab: PlanTab; age: number; s: Seed; seeds: Seed[] };
 /** Tragfähigkeit des Ortes (households.ts foodCapacity; dort registriert, um einen Importkreis zu vermeiden). Sie hängt im
  *  heutigen Code nicht von der Aufteilung in Häuser und Felder ab (Einzugsgebiet π·r² überwiegt die Feldfläche immer). */
 let planCapHook: ((s: Seed, now: number, r: number) => number) | null = null;
@@ -967,7 +967,7 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
     if (planTabs.size > 400) planTabs.clear();
     planTabs.set(key, tab);
   }
-  return { from, buffer, cap, capT, hart, sig, tab };
+  return { from, buffer, cap, capT, hart, sig, tab, age, s, seeds };
 }
 /** Capacity the village had at the moment it reached each of the SLOT_RADII it has passed (fixed once passed). */
 let planCapMemo = new Map<string, number[]>();
@@ -985,6 +985,25 @@ function planCapPast(s: Seed, seeds: Seed[], age: number, now: number): number[]
     c.push(planCapHook!(s, hi, radiusOf(T[j]!)));
   }
   return c.length === n ? c : c.slice(0, n);
+}
+/** AP3-3c: the capacity the village had at growth hour `a` (≤ the plan's own hour): today's for the present, the fixed value
+ *  of that moment for the past — a threshold of SLOT_RADII (capT) or the hour a later road reached a lot. Judging a past
+ *  moment with today's capacity would make a house "stand" back then that only came later, and move it ahead of older homes. */
+function capAt(pl: Plan, a: number): number {
+  if (a >= pl.age || pl.cap === Infinity || !planCapHook) return pl.cap;
+  const T = SLOT_AGES(), j = T.indexOf(a);
+  if (j >= 0 && j < pl.capT.length) return pl.capT[j]!;
+  const s = pl.s, key = `${s.id}|${s.created_at}|${s.x}|${s.y}|${s.realm ?? ""}|${geoGen}|@${a}`;
+  let c = planCapMemo.get(key);
+  if (!c) {
+    // the moment the village had growth hour `a` (growth hours only rise with time)
+    let lo = Date.parse(s.created_at), hi = lo, step = 864e5;
+    while (effAge(s, pl.seeds, hi) < a && step < 1e13) { lo = hi; hi += step; step *= 2; }
+    for (let i = 0; i < 40 && hi - lo > 1000; i++) { const mid = (lo + hi) / 2; if (effAge(s, pl.seeds, mid) < a) lo = mid; else hi = mid; }
+    if (planCapMemo.size > 4000) planCapMemo.clear();
+    c = [planCapHook(s, hi, radiusOf(a))]; planCapMemo.set(key, c);
+  }
+  return c[0]!;
 }
 /** Neighbouring villages whose land can meet this one's (centres within `PLAN_NEAR` tiles), with a signature for the caches. */
 const PLAN_NEAR = 150;
@@ -1083,7 +1102,7 @@ function lotBuilt(pl: Plan, e: PlanLot, age: number): boolean {
   let era = 0; while (era < T.length && T[era]! <= lim) era++;
   // the past is judged with the capacity of its own time (capT: at the moment each radius was reached), so that what
   // was built — and in which order — never changes afterwards when the capacity grows
-  if (pl.tab.oldHomes[era]! + e.before[era]! < planDemand(lim, pl.buffer, era < pl.capT.length ? pl.capT[era]! : pl.cap, pl.hart)) return true;
+  if (pl.tab.oldHomes[era]! + e.before[era]! < planDemand(lim, pl.buffer, capAt(pl, lim), pl.hart)) return true;
   for (let j = era - 1; j >= 0; j--) { const t = T[j]!; if (t < e.prov) break; if (pl.tab.oldHomes[j]! + e.before[j]! < planDemand(t, pl.buffer, pl.capT[j] ?? pl.cap, pl.hart)) return true; }
   return false;
 }

@@ -72,7 +72,7 @@ export function townTiles(s: Seed, seeds: Seed[], now: number) {
 }
 /** AP3-3c: the building sites found together with a byKind map (townTiles), so the planned roster can keep the places of
  *  houses that stand in the plan but cannot be lived in right now (first construction, rebuild after fire or flood). */
-const siteTilesOf = new WeakMap<Map<Kind, HomeTile[]>, HomeTile[]>();
+let siteTilesOf = new WeakMap<Map<Kind, HomeTile[]>, HomeTile[]>();
 
 /** A farmhouse with its own barn beside it keeps a farmhand or maid (Gesinde). */
 export const YARD_HAND = 1;
@@ -126,7 +126,7 @@ export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<K
 let cutRosters = new Map<string, Household[]>();
 /** Test hook (after changing planDemandCfg). */
 export const clearRosterCache = () => { cutRosters = new Map(); };
-onGeoChange(() => { cutRosters = new Map(); });
+onGeoChange(() => { cutRosters = new Map(); siteTilesOf = new WeakMap(); });
 function cutoverRoster(s: Seed, seeds: Seed[]): Household[] {
   const since = planDemandCfg.since;
   if (Date.parse(s.created_at) >= since) return [];

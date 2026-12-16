@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import { canPlaceSpecial, twinSites, townDist, MAP, effAge, structureAt, radiusOf, villagePlan, planDemand, planDemandCfg, clearPlanCaches, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF, roadSettleCfg, ROAD_SETTLE_SINCE, coastAreaCfg, COAST_AREA_SINCE, type Seed } from "./world";
+import { canPlaceSpecial, twinSites, townDist, MAP, homeOrder, planStoodAt, SLOT_RADII, effAge, structureAt, radiusOf, villagePlan, planDemand, planDemandCfg, clearPlanCaches, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF, roadSettleCfg, ROAD_SETTLE_SINCE, coastAreaCfg, COAST_AREA_SINCE, type Seed } from "./world";
 import { householdsOf, clearRosterCache, townTiles } from "./households";
 import { leaversOf } from "./wander";
 import { canPlaceCivic } from "./civic-site";
@@ -241,6 +241,23 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
       expect(fehler).toEqual([]);
       expect(zurueck).toBe(abwesend.length);
       if (process.env["AP3_LOG"]) console.log(`AP3 ${capMode} ${created === OLD ? "alt" : "neu"}: Haushalte ${bekannt.size}, Abwesenheiten ${abwesend.length} (${["Brand/Wiederaufbau", "Wanderschaft"].map((g) => `${g} ${abwesend.filter((a) => a.includes(g)).length}`).join(", ")}), alle zurück, Gesinde ±1: ${gesinde}, Fehler ${fehler.length}`);
+    }
+  });
+
+  it("ein neues Haus steht in der Belegungsfolge hinter allem, was vor ihm da war (keine Rückdatierung)", () => {
+    // Die Folge ordnet Wohnungen nach der Ära (überschrittene SLOT_RADII), in der sie entstanden. Ein Haus, das zu einem
+    // Zeitpunkt noch nicht stand, darf nachträglich keiner früheren Ära zugerechnet werden – sonst schöbe es ältere Familien hinaus.
+    for (const created of [OLD, NEW]) {
+      const v = mk(420, 300, created), s = v[0]!; on(0.1);
+      const start = created === OLD ? effAge(s, v, CUT) + 1 : 30; let vor = new Set<string>(), vorAlter = -1; const falsch: string[] = []; let geprueft = 0;
+      for (let eff = start; eff <= 9600; eff += 60) {
+        const now = at(v, eff), ord = homeOrder(s, v, now)!, hier = new Set([...mapAt(v, now)].filter(([, k]) => HOME.has(k.replace("!", ""))).map(([t]) => t));
+        if (vorAlter >= 0) { const eraVor = SLOT_RADII.filter((R) => radiusOf(vorAlter) >= R).length;
+          for (const t of hier) if (!vor.has(t)) { const [x, y] = t.split(",").map(Number) as [number, number]; if (planStoodAt(villagePlan(s, v, effAge(s, v, now), now)!, x, y, effAge(s, v, now)) && ord.era(x, y) < eraVor) falsch.push(`${t} bei ${eff}: Ära ${ord.era(x, y)} < ${eraVor}`); geprueft++; } }
+        vor = hier; vorAlter = effAge(s, v, now);
+      }
+      expect(geprueft).toBeGreaterThan(100);
+      expect(falsch).toEqual([]);
     }
   });
 
