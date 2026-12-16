@@ -1898,16 +1898,17 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     return best;
   }
   if (buildable(terrain(x, y))) {
-    let bestD = Infinity;
+    // demand plan: a building that stays (BuildOut.held) keeps its tile even when a neighbouring village has grown nearer to it
+    let bestD = Infinity, bestHeld = false; const planOn = planDemandCfg.since < PLAN_DEMAND_OFF;
     for (const si of gridOf(pick, seeds, now).get(Math.floor(y / PICK_CELL) * 65536 + Math.floor(x / PICK_CELL)) ?? NO_PICK) {
       const s = seeds[si]!;
       if (now < Date.parse(s.created_at)) continue;
       const d = townDist(x, y, s);
       // safe prefilter: rb is radiusOf of the grid's bound (effAgeBound or effAgeUpper, both ≥ effAge), radiusOf is monotone, so r ≤ rb; skips only candidates the check below skips too
-      if (pickCfg.distPre && (d >= bestD || d > pick.rb![si]! + 0.5)) { pickCfg.preSkips++; continue; }
+      if (pickCfg.distPre && ((d >= bestD && (!planOn || bestHeld)) || d > pick.rb![si]! + 0.5)) { pickCfg.preSkips++; continue; }
       const age = effAge(s, seeds, now);
       const r = radiusOf(age);
-      if (d > r + 0.5 || d >= bestD) continue;
+      if (d > r + 0.5 || (d >= bestD && (!planOn || bestHeld))) continue;
       const bo: BuildOut = { p: 1, at: 0 };
       let k = forSeed(x, y, s, age, r, d, false, bo, roadOpening(s, seeds, age), villagePlan(s, seeds, age, now));
       // watermill displaced by a bridge head moves to its refuge tile on the same shore
@@ -1921,6 +1922,7 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
       if (k && bo.p < 1 && (FLAT.has(k) || k === "hay" || k === "fence")) continue;
       // behind a 2×2 ensemble no house grows any more: a garden takes its place (ringLocked)
       if (k && !bo.held && RING_YIELDS.has(k) && ringLocked(s, ck, now)) { k = "garden"; bo.p = 1; }
+      if (k && planOn && !(bo.held && !bestHeld) && (d >= bestD || (bestHeld && !bo.held))) continue;
       if (k) {
         let doneAt: number | undefined;
         if (bo.p < 1) {
@@ -1929,7 +1931,7 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
           // the stage being built now (seat1 before townhall on one tile), never the tile's last landmark
           doneAt = now + ((bo.at - age) / rate) * 3.6e6;
         }
-        best = { kind: k, seed: s, v: hash(x, y, 5), ...(bo.p < 1 ? { build: Math.max(0, bo.p), doneAt } : {}) }; bestD = d;
+        best = { kind: k, seed: s, v: hash(x, y, 5), ...(bo.p < 1 ? { build: Math.max(0, bo.p), doneAt } : {}) }; bestD = d; bestHeld = !!bo.held;
       }
     }
   }

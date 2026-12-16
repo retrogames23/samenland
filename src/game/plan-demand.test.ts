@@ -102,6 +102,14 @@ describe("bedarfsabhängige Dorfplanung", () => {
     }
   });
 
+  it("ein Haus an der Grenze bleibt beim eigenen Ort, auch wenn der Nachbarort näher heranwächst", () => {
+    const a = mk(500, 500, NEW)[0]!, b = { ...mk(552, 500, NEW)[0]!, id: "nachbar" }, v = [a, b]; on(0.1);
+    let vor = new Map<string, string>(); const verloren: string[] = [];
+    for (let eff = 1500; eff <= 9600; eff += 270) { const m = mapAt(v, at(v, eff)); for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!`) verloren.push(`${k} bei ${eff}: ${kind} -> ${m.get(k)}`); vor = new Map([...m].map(([k, kind]) => [k, kind.replace("!", "")])); }
+    expect(vor.size).toBeGreaterThan(1500);
+    expect(verloren).toEqual([]);
+  });
+
   it("Innenzone: nur mit dem Schalter werden die leeren Flächen Garten", () => {
     const v = mk(500, 500, NEW), now = at(v, 5200);
     on(0.1, "open"); const a = mapAt(v, now); on(0.1, "garden"); const b = mapAt(v, now);
