@@ -107,7 +107,7 @@ function voidWorld() {
   refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap();
   sinceStore.clear(); sinceMemo = new WeakMap(); siteMemo = new WeakMap(); midMemo = new WeakMap(); twLazy = new WeakMap();
   ringQuick = new WeakMap(); shoreMemo.clear(); pondCache.clear(); slotAges = null;
-  planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new WeakMap(); planFromMemo = new WeakMap(); planLast = new WeakMap();
+  planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); planFromMemo = new WeakMap(); planLast = new WeakMap();
   if (chainMemo) { chainMemo = new WeakMap(); memoRealm = realmGen(); }
   resetCourt(); resetWonders(); resetCharacters();
   for (const f of geoHooks) f();
@@ -939,7 +939,7 @@ export function planFrom(s: Seed, seeds: Seed[]): number {
 }
 const planTabs = new Map<string, PlanTab>();
 /** Test hook: forget the plan tables (after changing planDemandCfg). */
-export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new WeakMap(); keptCache.clear(); planFromMemo = new WeakMap(); clearStructureCaches(); }
+export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); keptCache.clear(); planFromMemo = new WeakMap(); clearStructureCaches(); }
 /** The demand plan of a village at `age`, or null where the old rule holds (rule off, or the village has not passed its cutover). */
 let planLast = new WeakMap<Seed, { seeds: Seed[]; age: number; cfg: string; pl: Plan | null }>();
 let planCfgMemo = { since: NaN, buffer: NaN, inner: "", demand: "", capMode: "", sig: "" };
@@ -970,16 +970,15 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
   return { from, buffer, cap, capT, hart, sig, tab };
 }
 /** Capacity the village had at the moment it reached each of the SLOT_RADII it has passed (fixed once passed). */
-let planCapMemo = new WeakMap<Seed[], Map<string, number[]>>();
+let planCapMemo = new Map<string, number[]>();
 function planCapPast(s: Seed, seeds: Seed[], age: number, now: number): number[] {
   const T = SLOT_AGES();
   let n = 0; while (n < T.length && T[n]! <= age) n++;
   if (!n) return [];
-  let m = planCapMemo.get(seeds);
-  if (!m) { m = new Map(); planCapMemo.set(seeds, m); }
-  const key = `${s.id}|${planCfgSig()}`;
-  let c = m.get(key);
-  if (!c) { c = []; m.set(key, c); }
+  // what lies behind does not change any more: kept per village across reloads of the village list
+  const key = `${s.id}|${s.created_at}|${s.x}|${s.y}|${s.realm ?? ""}|${geoGen}`;
+  let c = planCapMemo.get(key);
+  if (!c) { if (planCapMemo.size > 4000) planCapMemo.clear(); c = []; planCapMemo.set(key, c); }
   for (let j = c.length; j < n; j++) {
     let lo = Date.parse(s.created_at), hi = now;
     for (let i = 0; i < 40 && hi - lo > 1000; i++) { const mid = (lo + hi) / 2; if (effAge(s, seeds, mid) < T[j]!) lo = mid; else hi = mid; }
