@@ -67,8 +67,12 @@ export function townTiles(s: Seed, seeds: Seed[], now: number) {
     const tiles = byKind.get(kind) ?? [];
     tiles.push([x, y]); byKind.set(kind, tiles);
   }
+  siteTilesOf.set(byKind, sites);
   return { r, x0, x1, y0, y1, byKind, sites };
 }
+/** AP3-3c: the building sites found together with a byKind map (townTiles), so the planned roster can keep the places of
+ *  houses that stand in the plan but cannot be lived in right now (first construction, rebuild after fire or flood). */
+const siteTilesOf = new WeakMap<Map<Kind, HomeTile[]>, HomeTile[]>();
 
 /** A farmhouse with its own barn beside it keeps a farmhand or maid (Gesinde). */
 export const YARD_HAND = 1;
@@ -149,22 +153,32 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
     const range = HOME_SIZES[kind], size = (range ? range[0] + Math.floor(hash(home[0], home[1], 400 + unit * 40) * (range[1] - range[0] + 1)) : 0) + (unit === 0 && kind === "farmhouse" && hasYardBarn(home, barns) ? YARD_HAND : 0);
     return unit ? { home, kind, size, unit } : { home, kind, size };
   };
-  const kindAt = new Map(homes.map(h => [h.home.join(","), h])), used = new Set<string>(), out: Household[] = [];
+  // AP3-3c: a house of this village that is being built or rebuilt (after a fire or flood) keeps its place in the sequence:
+  // its dwellings count against the capacity but nobody lives there for the time being. So a family never moves into a
+  // place only to be pushed out again when the house is finished, and the family of a burnt house comes back to it.
+  const pending: { home: HomeTile; kind: Kind }[] = [];
+  for (const t of siteTilesOf.get(byKind as Map<Kind, HomeTile[]>) ?? []) {
+    const st = structureAt(t[0], t[1], seeds, now), k = st && st.seed.id === s.id ? (st.homeKind ?? st.kind) : null;
+    if (k && HOME_SIZES[k]) { pending.push({ home: t, kind: k }); keys.set(t, order.key(t[0], t[1])); }
+  }
+  const away = new Set(pending.map(p => p.home.join(",")));
+  const all = pending.length ? [...homes, ...pending].sort((a, b) => { const p = keys.get(a.home)!, q = keys.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; }) : homes;
+  const kindAt = new Map(all.map(h => [h.home.join(","), h])), used = new Set<string>(), out: Household[] = [];
   let n = 0;
   for (const c of cutoverRoster(s, seeds)) {
     const t = c.home.join(","), h = kindAt.get(t);
     if (!h || h.kind !== c.kind) continue; // the house is gone (a bought building took its place)
     n++; used.add(`${t}|${c.unit ?? 0}`);
-    if (!vacant.has(t)) out.push(family(h.home, h.kind, c.unit ?? 0));
+    if (!vacant.has(t) && !away.has(t)) out.push(family(h.home, h.kind, c.unit ?? 0));
   }
   const unitEra = (kind: Kind, unit: number) => { if (dwellingSlots(way, kind, 0) > unit) return 0; for (let j = 0; j < SLOT_RADII.length; j++) if (dwellingSlots(way, kind, SLOT_RADII[j]!) > unit) return j + 1; return SLOT_RADII.length + 1; };
   const pool: { h: { home: HomeTile; kind: Kind }; unit: number; era: number; grp: number; i: number }[] = [];
-  homes.forEach((h, i) => {
+  all.forEach((h, i) => {
     const slots = dwellingSlots(way, h.kind, r), t = h.home.join(","), he = order.era(h.home[0], h.home[1]);
     for (let unit = 0; unit < slots; unit++) if (!used.has(`${t}|${unit}`)) { const ue = unitEra(h.kind, unit); pool.push({ h, unit, era: Math.max(he, ue), grp: he < ue ? 0 : 1, i }); }
   });
   pool.sort((a, b) => a.era - b.era || a.grp - b.grp || a.i - b.i || a.unit - b.unit);
-  for (const p of pool) { if (n >= cap) break; n++; if (!vacant.has(p.h.home.join(","))) out.push(family(p.h.home, p.h.kind, p.unit)); }
+  for (const p of pool) { if (n >= cap) break; n++; const t = p.h.home.join(","); if (!vacant.has(t) && !away.has(t)) out.push(family(p.h.home, p.h.kind, p.unit)); }
   return out;
 }
 

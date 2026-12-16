@@ -1036,8 +1036,19 @@ function planYield(s: Seed, seeds: Seed[], nb: PlanNb, horizon: number): ((k: nu
       theirs: first && nFrom !== Infinity ? (() => { const a = effAge(n, seeds, born); return a > 0 ? { a, lots: planOwnTab(n, seeds, radiusOf(a) + 1)!.lots } : null; })() : null,
     };
   });
-  void horizon;
+  // AP3-3c: the tiles a twin-town site may take once the two villages touch (gate square, border well, market stalls, the
+  // joint building — twinSites): the site takes such a tile whatever stands there, so no new house is planned on it
+  const twin = new Set<number>(), near = new Set(nb.list.map((n) => n.id));
+  for (const l of links(seeds)) {
+    if (l.tiles.length < 7 || !((l.a.id === s.id && near.has(l.b.id)) || (l.b.id === s.id && near.has(l.a.id)) || (near.has(l.a.id) && near.has(l.b.id)))) continue;
+    const m = Math.floor(l.tiles.length / 2), mid = l.tiles[m]!;
+    if (Math.abs(mid[0] - s.x) > horizon + 4 || Math.abs(mid[1] - s.y) > horizon + 4) continue;
+    for (let i = m - 2; i <= m + 2; i++) { const t = l.tiles[i]; if (t) twin.add(t[1] * MAP + t[0]); }
+    const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!, px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
+    twin.add((mid[1] + py) * MAP + mid[0] + (px || 2));
+  }
   return (k, x, y, d, prov) => {
+    if (twin.has(k)) return true;
     for (const q of info) {
       if (q.old?.has(k)) { const kd = q.old.get(k); if (kd && !PLAN_OPEN.has(kd)) return true; }
       const dn = townDist(x, y, q.n);
