@@ -4,7 +4,7 @@ import { leaversOf } from "./wander";
 import { gemeinwesenCapacity } from "./gemeinwesen";
 import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
 import { fountainDone } from "./civic-fountain";
-import { cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind } from "./world";
+import { cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, setPlanCapHook } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -39,6 +39,9 @@ function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: numbe
   return Math.max(FEED_BASE, Math.floor(Math.min(WILD_MAX * w, land) + land * (FEED_FOOD_ITEM * food + FEED_HEALTH_ITEM * health)));
 }
 export const foodCapacity = (s: Seed, byKind: Map<Kind, unknown[]>, now: number, r = 0) => capacityAt(s, byKind, now, r, foodCatchment);
+// AP3-3: the demand plan may cap its housing demand by this capacity (planDemandCfg.demand = "tragf"); no farm tiles are
+// passed — the catchment term always exceeds the farm term, so the value is the same and the plan needs no map to ask for it
+setPlanCapHook((s, now, r) => foodCapacity(s, new Map(), now, r));
 
 export function townTiles(s: Seed, seeds: Seed[], now: number) {
   const rad = radiusOf(effAge(s, seeds, now)), r = reachOf(s, rad);
@@ -77,7 +80,12 @@ export type Household = { home: HomeTile; kind: Kind; size: number; unit?: numbe
 export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>): Household[] {
   const r = radiusOf(effAge(s, seeds, now));
   const homes = Object.keys(HOME_SIZES).flatMap(k => (byKind.get(k as Kind) ?? []).map(home => ({ home, kind: k as Kind })));
-  homes.sort((a, b) => Math.hypot(a.home[0] - s.x, a.home[1] - s.y) - Math.hypot(b.home[0] - s.x, b.home[1] - s.y) || a.home[0] - b.home[0] || a.home[1] - b.home[1]);
+  // AP3-3: once the demand plan holds for the village, homes that stood at the cutover keep their old order and every later house
+  // follows in the order it was built (a new house is always last, so no family is ever moved by it); before the cutover
+  // the old order by distance stands unchanged.
+  const order = homeOrder(s, seeds, now);
+  if (order) { const at = new Map(homes.map(h => [h.home, order(h.home[0], h.home[1])])); homes.sort((a, b) => { const p = at.get(a.home)!, q = at.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; }); }
+  else homes.sort((a, b) => Math.hypot(a.home[0] - s.x, a.home[1] - s.y) - Math.hypot(b.home[0] - s.x, b.home[1] - s.y) || a.home[0] - b.home[0] || a.home[1] - b.home[1]);
   const vacant = new Set<string>();
   if (homes.length > 6) for (const w of leaversOf(s, seeds, now)) {
     const h = homes[3 + Math.floor(hash(w.sd, 5, 1508) * (homes.length - 3))];
