@@ -17,7 +17,7 @@ eigener Vorher- und Nachprüfung; ein zweiter Lauf ändert nichts.
 
 | Datei | Inhalt | SHA-256 | Journal `when` |
 | --- | --- | --- | --- |
-| `0202_europa_v_island.sql` | `seeds_realm_check` erlaubt `europe-5`; 81 Naturwunder von Wagrien in `wonder_sites` (vorhandene Schlüssel bleiben) | `44596e944c4b900bb7d6a81b8173f386a19c3b143ce3df7ec212c295a43bc477` | 1797447600000 |
+| `0202_europa_v_island.sql` | `seeds_realm_check` erlaubt `europe-5`; 81 Naturwunder von Wagrien in `wonder_sites` (vorhandene Schlüssel bleiben) | `664640b9caafb4bf856e1ed0499b68a7bf2cf9330a6454ef736e52b27493dc67` | 1797447600000 |
 | `0203_europa_v_realm_guard.sql` | `realm_full_guard`: Europa IV nimmt ab 60 Dörfern keine Neugründung mehr an – genau die Kartenliste der Fassung 0136 wird um `europe-4` ergänzt | `8132398af73957f4b8b2a7f43fc38d3977ae2dea3fbfd8e042653a5a96232730` | 1797447660000 |
 
 Beide ändern keine Spielerdaten und keine bestehenden Dörfer. Sie brechen ohne Änderung ab, wenn der Ausgangszustand

@@ -16,11 +16,14 @@ DO $do$
 DECLARE
   alt constant text[] := ARRAY['us-west','us-west-2','us-east','us-east-2','europe','europe-2','europe-3','europe-4','asia','asia-2','lab'];
   neu constant text[] := ARRAY['us-west','us-west-2','us-east','us-east-2','europe','europe-2','europe-3','europe-4','europe-5','asia','asia-2','lab'];
-  wunder constant text[] := ARRAY[
-'oak:589:86','wreck:253:172','spring:333:175','caravan:460:153','ruin:557:165','oak:606:142','wreck:759:152','wreck:798:174','wreck:76:281','oak:167:275','spring:252:250','wreck:366:264','wreck:404:258','caravan:563:261','oak:607:271','spring:728:237','wreck:836:203','wreck:873:211','oak:47:362','oak:127:317','oak:217:346','oak:332:377','oak:440:314','wreck:550:372','caravan:597:323','caravan:703:311','wreck:776:343','ruin:951:374','caravan:65:410','oak:155:406','caravan:229:393','oak:317:429','oak:428:402','caravan:514:410','ruin:601:468','oak:690:408','spring:842:437','oak:901:396','oak:117:512','caravan:267:494','oak:301:536','oak:395:525','oak:507:544','oak:629:527','ruin:683:487','ruin:802:530','oak:882:503','oak:87:619','wreck:123:664','oak:214:601','oak:335:651','oak:431:658','caravan:568:661','caravan:619:663','caravan:741:629','caravan:788:595','oak:918:641','wreck:167:682','oak:240:742','oak:343:753','caravan:390:752','caravan:541:714','oak:585:761','oak:742:706','caravan:776:683','oak:953:756','wreck:179:797','oak:220:826','oak:294:848','cave:395:855','oak:555:854','oak:640:805','spring:686:775','oak:801:803','wreck:939:785','oak:180:920','ruin:259:885','caravan:306:893','wreck:456:950','ruin:554:934','wreck:653:926'
-  ];
+  wunder text[];
   def text; ist text[]; n integer;
 BEGIN
+  -- die Naturwunder von Wagrien (Spiegel von wonders(), geprüft von wonders-sites.test.ts und new-islands.test.ts)
+  SELECT array_agg(k) INTO wunder FROM (VALUES
+('oak:589:86'),('wreck:253:172'),('spring:333:175'),('caravan:460:153'),('ruin:557:165'),('oak:606:142'),('wreck:759:152'),('wreck:798:174'),('wreck:76:281'),('oak:167:275'),('spring:252:250'),('wreck:366:264'),('wreck:404:258'),('caravan:563:261'),('oak:607:271'),('spring:728:237'),('wreck:836:203'),('wreck:873:211'),('oak:47:362'),('oak:127:317'),('oak:217:346'),('oak:332:377'),('oak:440:314'),('wreck:550:372'),('caravan:597:323'),('caravan:703:311'),('wreck:776:343'),('ruin:951:374'),('caravan:65:410'),('oak:155:406'),('caravan:229:393'),('oak:317:429'),('oak:428:402'),('caravan:514:410'),('ruin:601:468'),('oak:690:408'),('spring:842:437'),('oak:901:396'),('oak:117:512'),('caravan:267:494'),('oak:301:536'),('oak:395:525'),('oak:507:544'),('oak:629:527'),('ruin:683:487'),('ruin:802:530'),('oak:882:503'),('oak:87:619'),('wreck:123:664'),('oak:214:601'),('oak:335:651'),('oak:431:658'),('caravan:568:661'),('caravan:619:663'),('caravan:741:629'),('caravan:788:595'),('oak:918:641'),('wreck:167:682'),('oak:240:742'),('oak:343:753'),('caravan:390:752'),('caravan:541:714'),('oak:585:761'),('oak:742:706'),('caravan:776:683'),('oak:953:756'),('wreck:179:797'),('oak:220:826'),('oak:294:848'),('cave:395:855'),('oak:555:854'),('oak:640:805'),('spring:686:775'),('oak:801:803'),('wreck:939:785'),('oak:180:920'),('ruin:259:885'),('caravan:306:893'),('wreck:456:950'),('ruin:554:934'),('wreck:653:926')
+  ) v(k);
+
   -- 1) Ausgangszustand prüfen, bevor etwas geändert wird
   IF to_regclass('public.wonder_sites') IS NULL THEN RAISE EXCEPTION '0202: Tabelle wonder_sites fehlt – nichts geändert'; END IF;
   SELECT pg_get_constraintdef(c.oid) INTO def FROM pg_constraint c
