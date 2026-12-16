@@ -107,7 +107,7 @@ function voidWorld() {
   refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap();
   sinceStore.clear(); sinceMemo = new WeakMap(); siteMemo = new WeakMap(); midMemo = new WeakMap(); twLazy = new WeakMap();
   ringQuick = new WeakMap(); shoreMemo.clear(); pondCache.clear(); slotAges = null;
-  planTabs.clear(); planFromMemo = new WeakMap(); planLast = new WeakMap();
+  planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planFromMemo = new WeakMap(); planLast = new WeakMap();
   if (chainMemo) { chainMemo = new WeakMap(); memoRealm = realmGen(); }
   resetCourt(); resetWonders(); resetCharacters();
   for (const f of geoHooks) f();
@@ -939,7 +939,7 @@ export function planFrom(s: Seed, seeds: Seed[]): number {
 }
 const planTabs = new Map<string, PlanTab>();
 /** Test hook: forget the plan tables (after changing planDemandCfg). */
-export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); keptCache.clear(); planFromMemo = new WeakMap(); clearStructureCaches(); }
+export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); keptCache.clear(); planFromMemo = new WeakMap(); clearStructureCaches(); }
 /** The demand plan of a village at `age`, or null where the old rule holds (rule off, or the village has not passed its cutover). */
 let planLast = new WeakMap<Seed, { seeds: Seed[]; age: number; cfg: string; pl: Plan | null }>();
 let planCfgMemo = { since: NaN, buffer: NaN, inner: "", demand: "", capMode: "", sig: "" };
@@ -957,15 +957,77 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
   if (!(age > from)) return null;
   const buffer = planDemandCfg.buffer, cap = planDemandCfg.demand === "tragf" && planCapHook ? planCapHook(s, now, radiusOf(age)) : Infinity;
   const hart = planDemandCfg.capMode === "hart", sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${hart ? 1 : 0}`;
-  const need = radiusOf(age) + 1, key = `${s.id}|${s.x}|${s.y}|${landShape(s).k}|${geoGen}|${from}`;
+  const need = radiusOf(age) + 1, nb = planNeighbours(s, seeds), key = `${s.id}|${s.x}|${s.y}|${landShape(s).k}|${geoGen}|${from}|${nb.sig}`;
   let tab = planTabs.get(key);
   if (!tab || tab.horizon < need) {
     const openFrom = from > 0 ? roadOpening(s, seeds, from) : null;
-    tab = planTable(s, from, openFrom, Math.ceil(need / 8) * 8 + 8);
+    const H = Math.ceil(need / 8) * 8 + 8;
+    tab = planTable(s, from, openFrom, H, planYield(s, seeds, nb, H));
     if (planTabs.size > 400) planTabs.clear();
     planTabs.set(key, tab);
   }
   return { from, buffer, cap, hart, sig, tab };
+}
+/** Neighbouring villages whose land can meet this one's (centres within `PLAN_NEAR` tiles), with a signature for the caches. */
+const PLAN_NEAR = 150;
+type PlanNb = { list: Seed[]; sig: string };
+let planNbMemo = new WeakMap<Seed[], Map<string, PlanNb>>();
+function planNeighbours(s: Seed, seeds: Seed[]): PlanNb {
+  let m = planNbMemo.get(seeds);
+  if (!m) { m = new Map(); planNbMemo.set(seeds, m); }
+  let nb = m.get(s.id);
+  if (!nb) {
+    const list = seeds.filter((n) => n.id !== s.id && Math.abs(n.x - s.x) <= PLAN_NEAR && Math.abs(n.y - s.y) <= PLAN_NEAR);
+    nb = { list, sig: list.map((n) => `${n.id}@${n.x},${n.y}`).sort().join(";") };
+    m.set(s.id, nb);
+  }
+  return nb;
+}
+/** The plan table of a village on its own (no regard for neighbours), for what it holds from the cutover or from before a
+ *  neighbour was founded. */
+const planOwnTabs = new Map<string, PlanTab>();
+function planOwnTab(n: Seed, seeds: Seed[], horizon: number): PlanTab | null {
+  const from = planFrom(n, seeds);
+  if (from === Infinity) return null;
+  const key = `${n.id}|${n.x}|${n.y}|${landShape(n).k}|${geoGen}|${from}`;
+  let tab = planOwnTabs.get(key);
+  if (!tab || tab.horizon < horizon) {
+    tab = planTable(n, from, from > 0 ? roadOpening(n, seeds, from) : null, Math.ceil(horizon / 8) * 8);
+    if (planOwnTabs.size > 400) planOwnTabs.clear();
+    planOwnTabs.set(key, tab);
+  }
+  return tab;
+}
+/** Which lots of village `s` belong to a neighbour instead. Two villages never plan a house on the same tile, so a house
+ *  once built is never taken over by the neighbouring village:
+ *  – what a neighbour holds from the cutover stays the neighbour's;
+ *  – beyond the middle line (the tile is nearer to the neighbour) a village lays out no new lot — except lots it had
+ *    laid out before a younger neighbour was founded, which stay its own (and the younger village leaves those alone). */
+function planYield(s: Seed, seeds: Seed[], nb: PlanNb, horizon: number): ((k: number, x: number, y: number, d: number, prov: number) => boolean) | undefined {
+  if (!nb.list.length) return undefined;
+  const born = Date.parse(s.created_at);
+  const info = nb.list.map((n) => {
+    const nBorn = Date.parse(n.created_at), first = nBorn < born || (nBorn === born && n.id < s.id);
+    const nFrom = planFrom(n, seeds);
+    return {
+      n, first,
+      old: nFrom > 0 && nFrom !== Infinity ? planOwnTab(n, seeds, radiusOf(nFrom) + 1)!.old : null,
+      // growth hours this village had when the younger neighbour was founded
+      mine: first ? -1 : effAge(s, seeds, nBorn),
+      // lots the older neighbour had laid out before this village was founded
+      theirs: first && nFrom !== Infinity ? (() => { const a = effAge(n, seeds, born); return a > 0 ? { a, lots: planOwnTab(n, seeds, radiusOf(a) + 1)!.lots } : null; })() : null,
+    };
+  });
+  void horizon;
+  return (k, x, y, d, prov) => {
+    for (const q of info) {
+      if (q.old?.has(k)) { const kd = q.old.get(k); if (kd && !PLAN_OPEN.has(kd)) return true; }
+      const dn = townDist(x, y, q.n);
+      if (dn < d || (dn === d && q.first)) { if (!(q.mine >= 0 && prov <= q.mine)) return true; }
+      else if (q.theirs) { const e = q.theirs.lots.get(k); if (e && e.prov <= q.theirs.a && e.kind && !PLAN_OPEN.has(e.kind)) return true; }
+    }
+    return false;
+  };
 }
 /** Wohnungen, die das Dorf bei `age` braucht. Grundbedarf ist Kurve B; `cap` (Tragfähigkeit des Codes – eine technische
  *  Näherung aus Radius und Versorgungsbauten, keine Nahrungsbilanz) begrenzt ihn auf zwei mögliche Arten:
@@ -1060,7 +1122,7 @@ function lotStands(x: number, y: number, s: Seed, age: number, r: number, d: num
 }
 const PLAN_WAYS: ReadonlySet<Kind> = new Set<Kind>(["path", "street", "avenue", "square", "harbor"]);
 /** The table of a village's lots (see above). `from` = growth hours at the cutover (-1: founded after it). Pure. */
-function planTable(s: Seed, from: number, openFrom: number | null, horizon: number): PlanTab {
+function planTable(s: Seed, from: number, openFrom: number | null, horizon: number, yields?: (k: number, x: number, y: number, d: number, prov: number) => boolean): PlanTab {
   const R = Math.ceil(reachOf(s, horizon) + 1), cx = Math.round(s.x), cy = Math.round(s.y), spots = landmarkSpots(s), way = townCharacter(s).main;
   const old = new Map<number, Kind | null>(), list: { k: number; prov: number; home: number[]; kind: Kind | null; cross: number }[] = [];
   const ERA_R = [0, ...SLOT_RADII], units = (kind: Kind | null) => ERA_R.map((R) => (kind && PLAN_HOMES.has(kind) ? dwellingSlots(way, kind, R) : 0)), NONE = ERA_R.map(() => 0);
@@ -1100,6 +1162,7 @@ function planTable(s: Seed, from: number, openFrom: number | null, horizon: numb
     const prov = Math.max(settled ? nearT + HOUSE_BUILD + settleShare(x, y) * roadSettle(nearT) : Math.max(birth, nearT), reachSince(d - 0.5), from > 0 ? from : 0);
     const cross = pathSince(x, y, s);
     if (cross <= prov) continue; // a path before it could be a lot
+    if (yields?.(k, x, y, d, prov)) continue; // the neighbouring village's land
     const kind = forSeed(x, y, s, prov, radiusOf(prov), d, true);
     if (kind && PLAN_WAYS.has(kind)) continue;
     // a lot a later road runs over adds no dwelling to the count: it is a house only if it was needed before the road came
