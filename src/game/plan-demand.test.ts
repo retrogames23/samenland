@@ -110,6 +110,22 @@ describe("bedarfsabhängige Dorfplanung", () => {
     expect(verloren).toEqual([]);
   });
 
+  it("Nachbarorte planen nie dasselbe Feld: kein Haus wechselt den Ort oder verschwindet (alte, neue und später gegründete Nachbarn)", () => {
+    const paar = (ca: number, cb: number, dist: number) => { const a = mk(500, 500, ca)[0]!, b = { ...mk(500 + dist, 500, cb)[0]!, id: "nachbar" }; return [a, b]; };
+    for (const [ca, cb, dist] of [[OLD, OLD, 30], [NEW, NEW, 30], [OLD, CUT + 150 * 864e5, 34], [OLD - 120 * 864e5, OLD, 26]] as const) {
+      on(0.1); const v = paar(ca, cb, dist), w = [v[1]!, v[0]!], start = Math.max(ca, cb, CUT) + 864e5, verloren: string[] = [];
+      let va = new Map<string, string>(), vb = new Map<string, string>(), beide = 0;
+      for (let d = 0; d <= 900; d += 30) {
+        const now = start + d * 864e5, ma = mapAt(v, now), mb = mapAt(w, now);
+        for (const [vor, m, n] of [[va, ma, "a"], [vb, mb, "b"]] as const) for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!`) verloren.push(`${n} ${k} Tag ${d}: ${kind} -> ${m.get(k)}`);
+        va = new Map([...ma].map(([k, kind]) => [k, kind.replace("!", "")])); vb = new Map([...mb].map(([k, kind]) => [k, kind.replace("!", "")]));
+        beide = Math.min(count(va, HOME), count(vb, HOME));
+      }
+      expect(beide).toBeGreaterThan(40);
+      expect(verloren).toEqual([]);
+    }
+  });
+
   it("Innenzone: nur mit dem Schalter werden die leeren Flächen Garten", () => {
     const v = mk(500, 500, NEW), now = at(v, 5200);
     on(0.1, "open"); const a = mapAt(v, now); on(0.1, "garden"); const b = mapAt(v, now);

@@ -107,7 +107,7 @@ function voidWorld() {
   refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap();
   sinceStore.clear(); sinceMemo = new WeakMap(); siteMemo = new WeakMap(); midMemo = new WeakMap(); twLazy = new WeakMap();
   ringQuick = new WeakMap(); shoreMemo.clear(); pondCache.clear(); slotAges = null;
-  planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planFromMemo = new WeakMap(); planLast = new WeakMap();
+  planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new WeakMap(); planFromMemo = new WeakMap(); planLast = new WeakMap();
   if (chainMemo) { chainMemo = new WeakMap(); memoRealm = realmGen(); }
   resetCourt(); resetWonders(); resetCharacters();
   for (const f of geoHooks) f();
@@ -920,7 +920,7 @@ export const planDemandCfg: { since: number; buffer: number; inner: "open" | "ga
  *  village needed it before that hour; a standing house is never taken by a road). */
 type PlanLot = { prov: number; before: number[]; n: number; kind: Kind | null; cross: number };
 type PlanTab = { horizon: number; lots: Map<number, PlanLot>; old: Map<number, Kind | null>; oldHomes: number[] };
-export type Plan = { from: number; buffer: number; cap: number; hart: boolean; sig: string; tab: PlanTab };
+export type Plan = { from: number; buffer: number; cap: number; capT: number[]; hart: boolean; sig: string; tab: PlanTab };
 /** Tragfähigkeit des Ortes (households.ts foodCapacity; dort registriert, um einen Importkreis zu vermeiden). Sie hängt im
  *  heutigen Code nicht von der Aufteilung in Häuser und Felder ab (Einzugsgebiet π·r² überwiegt die Feldfläche immer). */
 let planCapHook: ((s: Seed, now: number, r: number) => number) | null = null;
@@ -939,7 +939,7 @@ export function planFrom(s: Seed, seeds: Seed[]): number {
 }
 const planTabs = new Map<string, PlanTab>();
 /** Test hook: forget the plan tables (after changing planDemandCfg). */
-export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); keptCache.clear(); planFromMemo = new WeakMap(); clearStructureCaches(); }
+export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new WeakMap(); keptCache.clear(); planFromMemo = new WeakMap(); clearStructureCaches(); }
 /** The demand plan of a village at `age`, or null where the old rule holds (rule off, or the village has not passed its cutover). */
 let planLast = new WeakMap<Seed, { seeds: Seed[]; age: number; cfg: string; pl: Plan | null }>();
 let planCfgMemo = { since: NaN, buffer: NaN, inner: "", demand: "", capMode: "", sig: "" };
@@ -956,7 +956,8 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
   const from = planFrom(s, seeds);
   if (!(age > from)) return null;
   const buffer = planDemandCfg.buffer, cap = planDemandCfg.demand === "tragf" && planCapHook ? planCapHook(s, now, radiusOf(age)) : Infinity;
-  const hart = planDemandCfg.capMode === "hart", sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${hart ? 1 : 0}`;
+  const capT = planCapHook && cap !== Infinity ? planCapPast(s, seeds, age, now) : [];
+  const hart = planDemandCfg.capMode === "hart", sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${capT.length}|${hart ? 1 : 0}`;
   const need = radiusOf(age) + 1, nb = planNeighbours(s, seeds), key = `${s.id}|${s.x}|${s.y}|${landShape(s).k}|${geoGen}|${from}|${nb.sig}`;
   let tab = planTabs.get(key);
   if (!tab || tab.horizon < need) {
@@ -966,7 +967,25 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
     if (planTabs.size > 400) planTabs.clear();
     planTabs.set(key, tab);
   }
-  return { from, buffer, cap, hart, sig, tab };
+  return { from, buffer, cap, capT, hart, sig, tab };
+}
+/** Capacity the village had at the moment it reached each of the SLOT_RADII it has passed (fixed once passed). */
+let planCapMemo = new WeakMap<Seed[], Map<string, number[]>>();
+function planCapPast(s: Seed, seeds: Seed[], age: number, now: number): number[] {
+  const T = SLOT_AGES();
+  let n = 0; while (n < T.length && T[n]! <= age) n++;
+  if (!n) return [];
+  let m = planCapMemo.get(seeds);
+  if (!m) { m = new Map(); planCapMemo.set(seeds, m); }
+  const key = `${s.id}|${planCfgSig()}`;
+  let c = m.get(key);
+  if (!c) { c = []; m.set(key, c); }
+  for (let j = c.length; j < n; j++) {
+    let lo = Date.parse(s.created_at), hi = now;
+    for (let i = 0; i < 40 && hi - lo > 1000; i++) { const mid = (lo + hi) / 2; if (effAge(s, seeds, mid) < T[j]!) lo = mid; else hi = mid; }
+    c.push(planCapHook!(s, hi, radiusOf(T[j]!)));
+  }
+  return c.length === n ? c : c.slice(0, n);
 }
 /** Neighbouring villages whose land can meet this one's (centres within `PLAN_NEAR` tiles), with a signature for the caches. */
 const PLAN_NEAR = 150;
@@ -1046,8 +1065,10 @@ function lotBuilt(pl: Plan, e: PlanLot, age: number): boolean {
   if (e.prov > age) return false;
   const T = SLOT_AGES(), lim = Math.min(age, e.cross);
   let era = 0; while (era < T.length && T[era]! <= lim) era++;
-  if (pl.tab.oldHomes[era]! + e.before[era]! < planDemand(lim, pl.buffer, pl.cap, pl.hart)) return true;
-  for (let j = era - 1; j >= 0; j--) { const t = T[j]!; if (t < e.prov) break; if (pl.tab.oldHomes[j]! + e.before[j]! < planDemand(t, pl.buffer, pl.cap, pl.hart)) return true; }
+  // the past is judged with the capacity of its own time (capT: at the moment each radius was reached), so that what
+  // was built — and in which order — never changes afterwards when the capacity grows
+  if (pl.tab.oldHomes[era]! + e.before[era]! < planDemand(lim, pl.buffer, era < pl.capT.length ? pl.capT[era]! : pl.cap, pl.hart)) return true;
+  for (let j = era - 1; j >= 0; j--) { const t = T[j]!; if (t < e.prov) break; if (pl.tab.oldHomes[j]! + e.before[j]! < planDemand(t, pl.buffer, pl.capT[j] ?? pl.cap, pl.hart)) return true; }
   return false;
 }
 /** Is the lot on tile `k` built at `age`? Everything standing at the cutover is; later lots follow the demand. */
