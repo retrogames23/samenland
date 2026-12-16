@@ -42,5 +42,5 @@ umnummeriert (nächste freie Nummer, späteres `when`).
 ## Offen / bewusst nicht enthalten
 - Name und Landschaft sind ein Vorschlag; bis zur Einspielung von 0202 frei änderbar (die Naturwunder-Liste hängt an der
   Landschaft, nicht am Namen).
-- Keine kartenbezogene Geschichtsbegegnung (Weserau hat eine).
+- Die datierten Geschichtsnachrichten (Werber, Weser, Sund, Ablass) gelten auf jeder Karte, also auch hier; eigene Begegnungen je Karte gibt es auf keiner Karte.
 - Im Spiel selbst wurde die Karte nicht angesehen.
