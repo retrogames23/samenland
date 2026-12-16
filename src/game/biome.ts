@@ -4,8 +4,8 @@ import type { Realm } from "./time";
  * Regional island look per realm (pure, display only): ground/foliage tint and tree mix.
  * Terrain, coordinates and buildings stay identical, so existing villages keep every tile.
  */
-export type Biome = "heartland" | "elbe" | "marsh" | "halligen" | "bodden" | "moor" | "westwild" | "westwood" | "heath" | "weser";
-export const BIOME_OF: Record<Realm, Biome> = { europe: "heartland", "europe-2": "elbe", "europe-3": "marsh", "europe-4": "weser", "us-west-2": "halligen", "us-east-2": "bodden", "asia-2": "moor", lab: "heartland", "us-west": "westwild", "us-east": "westwood", asia: "heath" };
+export type Biome = "heartland" | "elbe" | "marsh" | "halligen" | "bodden" | "moor" | "westwild" | "westwood" | "heath" | "weser" | "foerde";
+export const BIOME_OF: Record<Realm, Biome> = { europe: "heartland", "europe-2": "elbe", "europe-3": "marsh", "europe-4": "weser", "europe-5": "foerde", "us-west-2": "halligen", "us-east-2": "bodden", "asia-2": "moor", lab: "heartland", "us-west": "westwild", "us-east": "westwood", asia: "heath" };
 
 type Look = {
   /** Multiply-style RGB shift for grass/meadow/forest ground and leaves. */
@@ -39,6 +39,8 @@ const LOOK: Record<Biome, Look | null> = {
   // Sandwerder: Geest and Lüneburg-style heath — open Scots pine, birch, heather and pale dunes
   // Weserau: Weser uplands — beech and oak woods on red sandstone hills, wide river meadows, almost no pine or heather
   weser: { green: [0.95, 1.01, 0.92], stone: [1.04, 0.93, 0.88], sand: [1.0, 0.96, 0.9], water: [0.87, 0.94, 0.97], conifer: 0.06, birch: 0.1, heather: 0 },
+  // Wagrien: East Holstein on the Baltic — beech woods on rolling moraine hills, long sea inlets (Förden), hardly any pine
+  foerde: { green: [0.96, 1.03, 0.93], stone: [0.94, 0.94, 0.95], sand: [0.99, 0.97, 0.91], water: [0.86, 0.95, 1.0], conifer: 0.04, birch: 0.16, heather: 0 },
   heath: { green: [1.04, 0.94, 0.86], stone: [0.78, 0.78, 0.82], sand: [1.05, 1.02, 0.94], water: [0.92, 0.96, 0.98], conifer: 0.4, birch: 0.4, heather: 0.06 },
 };
 
