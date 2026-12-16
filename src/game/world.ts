@@ -121,6 +121,7 @@ const ANCHORS: Record<Biome, [number, number][]> = {
   westwood: [[297, 415]],
   heath: [[374, 379], [404, 411]],
   weser: [],
+  foerde: [],
 };
 const ANCHOR_R = 30;
 function anchorNear(x: number, y: number, r: number) {
@@ -143,6 +144,7 @@ function heightAt(x: number, y: number) {
   if (geo === "bodden") return heightBodden(x, y);
   if (geo === "moor") return heightMoor(x, y);
   if (geo === "weser") return heightWeser(x, y);
+  if (geo === "foerde") return heightFoerde(x, y);
   const h = geo === "westwild" ? heightFjords(x, y) : geo === "westwood" ? heightCoastPlain(x, y) : heightArchipelago(x, y);
   return protect(x, y, h);
 }
@@ -234,6 +236,34 @@ function heightWeser(x: number, y: number) {
   const ridge = 1 - Math.abs(fbm(x / 90, y / 90, 1025) * 2 - 1);
   const hills = ridge * ridge * (0.2 + Math.min(0.24, Math.max(0, Math.abs(bend) - 0.08) * 0.9));
   return fbm(x / 95, y / 95, 1001) * 0.64 + 0.04 + hills - aue * 0.06 - edge - river * 0.6;
+}
+/** Wagrien's sea inlets (Förden) in map-centred units: mouth beyond the coast, head inland, width at the mouth, bends. */
+const FOERDEN: [number, number, number, number, number, number][] = [
+  [0.5, -0.04, 0.04, -0.1, 0.034, 3],    // the long eastern inlet, winding far into the island
+  [0.27, -0.5, 0.1, -0.2, 0.03, 2],      // north-east
+  [0.34, 0.46, 0.13, 0.14, 0.03, 2],     // south-east
+  [-0.17, -0.5, -0.13, -0.24, 0.026, 1], // a short one in the north
+];
+/**
+ * Wagrien (Europa V): a broad, rounded island of rolling moraine hills on the Baltic side; long, narrow sea inlets
+ * (Förden) reach deep into the land from the east and north, narrowing and winding towards their heads.
+ */
+function heightFoerde(x: number, y: number) {
+  const wx = x + (fbm(x / 160, y / 160, 1121) - 0.5) * 140, wy = y + (fbm(x / 160, y / 160, 1122) - 0.5) * 140;
+  const cx = wx / MAP - 0.5, cy = wy / MAP - 0.5, ang = Math.atan2(cy, cx);
+  const coast = 0.82 + (vnoise(Math.cos(ang) * 4 + 210, Math.sin(ang) * 4 + 210, 1123) - 0.5) * 0.28;
+  const edge = Math.max(0, Math.hypot(cx, cy * 1.08) * 2 - coast) * 2.2;
+  let cut = 0;
+  for (const [mx, my, hx, hy, w0, bends] of FOERDEN) {
+    const ax = hx - mx, ay = hy - my, len = Math.hypot(ax, ay), ux = ax / len, uy = ay / len;
+    const t = ((cx - mx) * ux + (cy - my) * uy) / len; // 0 at the mouth, 1 at the head
+    if (t < 0 || t > 1) continue;
+    const off = (cx - mx) * -uy + (cy - my) * ux - Math.sin(t * Math.PI * bends) * 0.035 * Math.min(1, t * 4);
+    const w = w0 * (1 - t * 0.72);
+    cut = Math.max(cut, Math.max(0, 1 - Math.abs(off) / w) * Math.min(1, (1 - t) * 12));
+  }
+  const ridge = 1 - Math.abs(fbm(x / 80, y / 80, 1127) * 2 - 1);
+  return fbm(x / 95, y / 95, 1101) * 0.66 + 0.01 + ridge * ridge * 0.27 - edge - Math.min(1, cut * 2.5) * 0.55;
 }
 /** West isles: a long, tilted island with ragged fjords and a granite spine along its eastern side. */
 function heightFjords(x: number, y: number) {
