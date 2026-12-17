@@ -9,7 +9,8 @@ import { stepsDone } from "./world";
  * zählen sie zusätzlich in der Tragfähigkeit (households.ts capacityAt, Nahrungsteil) als Bruchteil eines
  * Versorgungsbaus – wie der Marktbrunnen 3 (FOUNTAIN_FOOD) und der Klostergarten (ORANGERY_FOOD):
  *   - Backhaus Stufe 2 (gekauft): +1/16 Versorgungsbau        (P2-B08)
- *   - Backhaus Stufe 3 (gekauft): weitere +1/8 Versorgungsbau  (P2-B08) – zusammen 3/16 (Lesart: je Stufe zusätzlich)
+ *   - Backhaus Stufe 3 (gekauft): weitere +1/8 Versorgungsbau  (P2-B08) – zusammen 3/16; additiv je Stufe, von Stephan
+ *     am 18.12.2026 bestätigt (entschieden, keine Lesart mehr)
  *   - Erntedankhalle, Abschnitt 2 fertig gebaut: +1/4 Versorgungsbau (P2-B09) – nur fertig, nie schon bei Zahlung
  * Die Werte erhöhen nur die Tragfähigkeit; sie nehmen nie etwas weg (P1). Die alte Vorratskammer bleibt unverändert, bis
  * Paket C sie abschaltet.

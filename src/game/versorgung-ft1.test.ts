@@ -30,13 +30,15 @@ describe("FT1 Schalter", () => {
 });
 
 describe("FT1 Backhaus 2/3 (P2-B08)", () => {
-  it("je Stufe additiv 1/16 und 1/8", () => {
+  // P2-B08, von Stephan am 18.12.2026 als additive Regel bestätigt: Backhaus 2 = 1/16, Backhaus 3 zusätzlich 1/8, zusammen 3/16
+  it("je Stufe additiv 1/16 und 1/8, zusammen 3/16 (entschieden)", () => {
     on();
     const own = (...k: string[]) => new Set(["backhaus", ...k]);
     const s = seed([]);
     expect(ft1FoodUnits(s, own(), NOW)).toBe(0);
     expect(ft1FoodUnits(s, own("backhaus2"), NOW)).toBe(1 / 16);
     expect(ft1FoodUnits(s, own("backhaus2", "backhaus3"), NOW)).toBe(1 / 16 + 1 / 8);
+    expect(ft1FoodUnits(s, own("backhaus2", "backhaus3"), NOW)).toBe(3 / 16);
     expect(BACKHAUS_STEP_FOOD).toEqual({ backhaus2: 1 / 16, backhaus3: 1 / 8 });
   });
   it("ohne Grundgebäude keine Wirkung", () => {
