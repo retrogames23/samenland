@@ -24,7 +24,7 @@ describe("server code and the active map", () => {
     expect(hits).toEqual([]);
   });
   it("the server files that derive villages do it through inRealm", () => {
-    const must = ["lib/treasury.server.ts", "lib/encounter.server.ts", "lib/market.server.ts", "lib/civic-place.server.ts", "lib/resources.server.ts",
+    const must = ["lib/treasury.server.ts", "lib/encounter.server.ts", "lib/market.server.ts", "lib/civic-place.server.ts", "lib/founding.server.ts", "lib/resources.server.ts",
       "lib/wedding-audit.server.ts", "lib/wedding-sweep.server.ts", "routes/api/public/build-mail.ts"];
     for (const f of must) expect(readFileSync(join(ROOT, f), "utf8"), f).toMatch(/\binRealm\(/);
   });

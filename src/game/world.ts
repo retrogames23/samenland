@@ -1006,6 +1006,10 @@ export function planFrom(s: Seed, seeds: Seed[]): number {
 }
 const planTabs = new Map<string, PlanTab>();
 /** Test hook: forget the plan tables (after changing planDemandCfg). */
+/** AP3-17: frees every plan cache and the structure caches after a founding check on the trusted server — its tables are
+ *  of no use to the next request, and the structure caches would keep the village list (and through it every plan) alive.
+ *  The same as clearPlanCaches; only memory and speed depend on it, never a result. */
+export function releasePlanCaches() { clearPlanCaches(); }
 export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); keptCache.clear(); planFromMemo = new WeakMap(); planLostMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap(); clearStructureCaches(); }
 /** The demand plan of a village at `age`, or null where the old rule holds (rule off, or the village has not passed its cutover). */
 let planLast = new WeakMap<Seed, { seeds: Seed[]; age: number; cfg: string; pl: Plan | null }>();
@@ -1087,7 +1091,7 @@ function capAt(pl: Plan, a: number): number {
   return c[0]!;
 }
 /** Neighbouring villages whose land can meet this one's (centres within `PLAN_NEAR` tiles), with a signature for the caches. */
-const PLAN_NEAR = 150;
+export const PLAN_NEAR = 150;
 type PlanYield = { fn: (k: number, x: number, y: number, d: number, prov: number) => boolean; sig: string };
 type PlanNb = { list: Seed[]; sig: string; twin: Map<number, number>; yl?: PlanYield | null };
 let planNbMemo = new WeakMap<Seed[], Map<string, PlanNb>>();
@@ -1115,19 +1119,22 @@ function planNeighbours(s: Seed, seeds: Seed[]): PlanNb {
   }
   return nb;
 }
-/** The plan table of a village on its own (no regard for neighbours), for what it holds from the cutover. */
-const planOwnTabs = new Map<string, PlanTab>();
-function planOwnTab(n: Seed, seeds: Seed[], horizon: number): PlanTab | null {
+/** The plan table of a village on its own (no regard for neighbours), for what it holds from the cutover. AP3-17: only its
+ *  `old` map (the homes at the cutover) is ever read, so only that is kept, with the horizon it was computed for — the table
+ *  of lots itself (the bulk of the memory) is dropped at once. Same answer as keeping the whole table. */
+const planOwnTabs = new Map<string, { horizon: number; old: PlanTab["old"] }>();
+function planOwnOld(n: Seed, seeds: Seed[], horizon: number): PlanTab["old"] | null {
   const from = planFrom(n, seeds);
   if (from === Infinity) return null;
   const key = `${n.id}|${n.x}|${n.y}|${landShape(n).k}|${geoGen}|${from}`;
-  let tab = planOwnTabs.get(key);
-  if (!tab || tab.horizon < horizon) {
-    tab = planTable(n, from, from > 0 ? roadOpening(n, seeds, from) : null, Math.ceil(horizon / 8) * 8);
+  let own = planOwnTabs.get(key);
+  if (!own || own.horizon < horizon) {
+    const tab = planTable(n, from, from > 0 ? roadOpening(n, seeds, from) : null, Math.ceil(horizon / 8) * 8);
+    own = { horizon: tab.horizon, old: tab.old };
     if (planOwnTabs.size > 400) planOwnTabs.clear();
-    planOwnTabs.set(key, tab);
+    planOwnTabs.set(key, own);
   }
-  return tab;
+  return own.old;
 }
 /** AP3-10 (O2): was village `n` there when the plan of `s` began (the cutover, or the founding of `s` if later)? Then the
  *  land between the two is shared out in the table of `s` (planYield). A village founded later takes its share at its
@@ -1185,7 +1192,7 @@ function planYield(s: Seed, seeds: Seed[], nb: PlanNb): PlanYield | undefined {
   if (nb.yl !== undefined) return nb.yl ?? undefined;
   const info = nb.list.map((n) => {
     const nFrom = planFrom(n, seeds), prior = planPrior(n, s);
-    return { n, prior, old: nFrom > 0 && nFrom !== Infinity ? planOwnTab(n, seeds, radiusOf(nFrom) + 1)!.old : null, held: prior ? heldAtFounding(n, s, seeds) : null };
+    return { n, prior, old: nFrom > 0 && nFrom !== Infinity ? planOwnOld(n, seeds, radiusOf(nFrom) + 1)! : null, held: prior ? heldAtFounding(n, s, seeds) : null };
   });
   // a lot laid out after the road to a neighbour was decided is not put on a tile its twin-town site may take; a lot laid out
   // before stays — if the site takes its tile later, its dwellings are lost to the plan from then on (planLostOf)
@@ -1267,10 +1274,15 @@ function mkLost(tab: PlanTab, at: Map<number, number>, units: (kind: Kind | null
 /** AP3-10 (E3): homes the table took for standing at the cutover (forSeed on its own) that did not stand there for this
  *  village in the game — a bought building, a twin-town site or a neighbouring village held the tile. Read from the map of
  *  the last instant before the cutover (old rule; no plan holds then, so nothing here asks for a plan again). */
-const planGoneMemo = new Map<string, number[]>();
+const planGoneMemo = new Map<string, Map<string, number[]>>();
+const PLAN_GONE_WORLDS = 4;
 function cutoverGone(s: Seed, seeds: Seed[], tab: PlanTab): number[] {
-  const since = planDemandCfg.since, key = `${s.id}|${since}|${geoGen}|${seedsKey(seeds)}`;
-  let c = planGoneMemo.get(key);
+  // AP3-17: per world content (seedsKey, ~100 KB on a full map) one inner map — the content string is held once, not copied
+  // into the key of every village (a Map key is flattened: 32 villages held 3.5 MB of copies). Same keys, same answers.
+  const since = planDemandCfg.since, wk = seedsKey(seeds), key = `${s.id}|${since}|${geoGen}`;
+  let m = planGoneMemo.get(wk);
+  if (!m) { if (planGoneMemo.size >= PLAN_GONE_WORLDS) planGoneMemo.delete(planGoneMemo.keys().next().value!); m = new Map(); planGoneMemo.set(wk, m); }
+  let c = m.get(key);
   if (!c) {
     c = [];
     for (const [k, kind] of tab.old) {
@@ -1278,8 +1290,8 @@ function cutoverGone(s: Seed, seeds: Seed[], tab: PlanTab): number[] {
       const st = structureAt(k % MAP, (k / MAP) | 0, seeds, since - 1);
       if (!st || st.seed.id !== s.id || (st.homeKind ?? st.kind) !== kind) c.push(k);
     }
-    if (planGoneMemo.size > 400) planGoneMemo.clear();
-    planGoneMemo.set(key, c);
+    if (m.size > 400) m.clear();
+    m.set(key, c);
   }
   return c;
 }
@@ -1391,7 +1403,7 @@ export function planOrder(pl: Plan, x: number, y: number): number | null {
   if (pl.tab.old.has(k)) return -1;
   return pl.tab.lots.get(k)?.n ?? null;
 }
-const PLAN_HOMES: ReadonlySet<Kind> = new Set<Kind>(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb"]);
+export const PLAN_HOMES: ReadonlySet<Kind> = new Set<Kind>(["hut", "farmhouse", "cottage", "townhouse", "townhouse2", "fachwerk", "steinhaus", "handwerker", "patrician", "villa", "tenement", "suburb"]);
 /** First spoke and ring over a tile (as pathAt reads them), from the village's note sheet. */
 function noteOf(x: number, y: number, s: Seed, d: number): number {
   if ((x | 0) !== x || (y | 0) !== y || x < 0 || y < 0 || x >= MAP || y >= MAP) return pathNote(x, y, s, d);

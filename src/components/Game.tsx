@@ -88,6 +88,7 @@ import { chronicle, chronicleEvents, FEST_GAP, CHRON_LETTER, CHRON_BANNER, type 
 import { scribeGreeting } from "@/lib/chronicle.functions";
 import { deleteAccount } from "@/lib/account.functions";
 import { certifyMyRank, callNothilfe } from "@/lib/treasury.functions";
+import { certifyMyFounding } from "@/lib/founding.functions";
 import { decideEncounter } from "@/lib/encounter.functions";
 import { holdMarketSale } from "@/lib/market.functions";
 import { retryOnPending, dbPending, codePending, isSettlementPending } from "@/lib/settlement-pending";
@@ -1860,12 +1861,26 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!plantAsk || !userId) return;
     const [x, y] = plantAsk;
     setPlanting(true);
-    const { data, error } = await supabase
-      .from("seeds")
-      .insert({ name: form.name.trim(), owner: form.owner.trim(), mayor_gender: form.gender || null, x, y, hue: Math.floor(Math.random() * 360), user_id: userId, realm })
-      .select()
-      .single();
+    // AP3-14 (L1): the trusted server checks the spot (canPlant + long-term building land of every village it touches) and
+    // hands out the village id with a founding certificate; the database accepts the insert only with it. A village founded
+    // nearby in between makes the certificate stale ('founding stale'): one fresh certificate, one more try.
+    const insertWithCert = async () => {
+      let cert: { ok: true; id: string } | { ok: false; error: string };
+      try { cert = await foundFn({ data: { realm, x, y } }); } catch { return { data: null, error: null, refused: "fail" }; }
+      if (!cert.ok) return { data: null, error: null, refused: cert.error };
+      const r = await supabase
+        .from("seeds")
+        .insert({ id: cert.id, name: form.name.trim(), owner: form.owner.trim(), mayor_gender: form.gender || null, x, y, hue: Math.floor(Math.random() * 360), user_id: userId, realm })
+        .select()
+        .single();
+      return { ...r, refused: null as string | null };
+    };
+    let res = await insertWithCert();
+    if (res.error?.message?.includes("founding stale")) res = await insertWithCert();
+    if (res.error?.message?.includes("founding stale")) res = { data: null, error: null, refused: "stale" };
+    const { data, error } = res;
     setPlanting(false);
+    if (res.refused) { setPlantAsk(null); return setMsg(plantError(t, res.refused)); }
     // the chosen spot is map-specific and no longer held; the form (town, mayor, address) is kept
     const full = isRealmFull(error);
     setPlantAsk(null);
@@ -1897,6 +1912,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
   const my = seeds.find((s) => s.id === mine);
   const certifyFn = fresh(useServerFn(certifyMyRank));
+  const foundFn = fresh(useServerFn(certifyMyFounding));
   const marketFn = useServerFn(holdMarketSale);
   const nothilfeFn = fresh(useServerFn(callNothilfe));
   const decideFn = fresh(useServerFn(decideEncounter));
