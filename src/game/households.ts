@@ -4,7 +4,7 @@ import { leaversOf } from "./wander";
 import { gemeinwesenCapacity } from "./gemeinwesen";
 import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
 import { fountainDone } from "./civic-fountain";
-import { cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
+import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -138,9 +138,11 @@ function cutoverRoster(s: Seed, seeds: Seed[]): Household[] {
  * The roster under the demand plan (AP3-3b). One sequence of dwellings, filled up to the capacity:
  *  1. every household of the cutover, in the order of that moment, as long as its house stands;
  *  2. every further dwelling in the order it became available — a floor that the growing radius adds to older houses, then
- *     the houses built since with their floors, in building order.
+ *     the houses built since with their floors, in building order (a lived-in landmark by the hour it was finished, the
+ *     further dwelling a founding house gains as a townhouse by the hour of stage 3 — homeOrder).
  * A dwelling that comes later is always behind the earlier ones, so no family is moved by a new house or a new floor;
- * a family leaves the roster only if its house is gone or the capacity falls. Wanderers (leaversOf) leave a house empty
+ * a family leaves the roster only if its house is gone (a bought building, a relocation or a twin-town site took its place)
+ * or the capacity falls. The two founding houses change their kind with the stage and stay the same house for their family. Wanderers (leaversOf) leave a house empty
  * for a while as before. Family size and identity come from house and floor exactly as in the old rule.
  */
 function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, homes: { home: HomeTile; kind: Kind }[], order: NonNullable<ReturnType<typeof homeOrder>>, r: number): Household[] {
@@ -167,15 +169,27 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   let n = 0;
   for (const c of cutoverRoster(s, seeds)) {
     const t = c.home.join(","), h = kindAt.get(t);
-    if (!h || h.kind !== c.kind) continue; // the house is gone (a bought building took its place)
+    // the house is gone (a bought building took its place). AP3-10 (O1): a founding house changes its kind with the stage
+    // (hut → farmhouse → townhouse) and is still the same house — its family stays, as under the old rule
+    if (!h || (h.kind !== c.kind && !isCoreHome(s, h.home[0], h.home[1]))) continue;
     n++; used.add(`${t}|${c.unit ?? 0}`);
     if (!vacant.has(t) && !away.has(t)) out.push(family(h.home, h.kind, c.unit ?? 0));
   }
   const unitEra = (kind: Kind, unit: number) => { if (dwellingSlots(way, kind, 0) > unit) return 0; for (let j = 0; j < SLOT_RADII.length; j++) if (dwellingSlots(way, kind, SLOT_RADII[j]!) > unit) return j + 1; return SLOT_RADII.length + 1; };
   const pool: { h: { home: HomeTile; kind: Kind }; unit: number; era: number; grp: number; i: number }[] = [];
+  // AP3-10 (O1): a founding house that became a townhouse at stage 3 gains a dwelling the radius had allowed earlier. It
+  // comes to stand at that hour, not at the hour of the radius: behind every home that stood by then (lateAt), so the
+  // family moving in takes nobody's place
+  const late = order.coreLate; let lateAt = -1;
+  if (late) all.forEach((h, i) => { if (late.stood(h.home[0], h.home[1])) lateAt = i; });
   all.forEach((h, i) => {
     const slots = dwellingSlots(way, h.kind, r), t = h.home.join(","), he = order.era(h.home[0], h.home[1]);
-    for (let unit = 0; unit < slots; unit++) if (!used.has(`${t}|${unit}`)) { const ue = unitEra(h.kind, unit); pool.push({ h, unit, era: Math.max(he, ue), grp: he < ue ? 0 : 1, i }); }
+    const core = late !== null && isCoreHome(s, h.home[0], h.home[1]);
+    for (let unit = 0; unit < slots; unit++) if (!used.has(`${t}|${unit}`)) {
+      const ue = unitEra(h.kind, unit);
+      if (core && unit > 0 && ue <= late!.era) pool.push({ h, unit, era: late!.era, grp: 1, i: lateAt + 0.5 });
+      else pool.push({ h, unit, era: Math.max(he, ue), grp: he < ue ? 0 : 1, i });
+    }
   });
   pool.sort((a, b) => a.era - b.era || a.grp - b.grp || a.i - b.i || a.unit - b.unit);
   for (const p of pool) { if (n >= cap) break; n++; const t = p.h.home.join(","); if (!vacant.has(t) && !away.has(t)) out.push(family(p.h.home, p.h.kind, p.unit)); }

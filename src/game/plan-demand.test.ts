@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import { canPlaceSpecial, twinSites, townDist, MAP, homeOrder, planStoodAt, SLOT_RADII, effAge, structureAt, radiusOf, villagePlan, planDemand, planDemandCfg, clearPlanCaches, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF, roadSettleCfg, ROAD_SETTLE_SINCE, coastAreaCfg, COAST_AREA_SINCE, type Seed } from "./world";
+import { canPlaceSpecial, twinSites, townDist, MAP, homeOrder, planStoodAt, planLostAt, tieWins, isCoreHome, SLOT_RADII, effAge, structureAt, radiusOf, villagePlan, planDemand, planDemandCfg, clearPlanCaches, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF, roadSettleCfg, ROAD_SETTLE_SINCE, coastAreaCfg, COAST_AREA_SINCE, type Seed } from "./world";
 import { householdsOf, clearRosterCache, townTiles } from "./households";
 import { leaversOf } from "./wander";
 import { canPlaceCivic } from "./civic-site";
@@ -10,8 +10,10 @@ import { kurveB, kurveBSince, KURVE_B } from "./growth-curve";
 import { foodCapacity } from "./households";
 import { setRealm } from "./time";
 
-// AP3-3 – bedarfsabhängige Dorfplanung: Bauland und Wege nach Bedarf (Kurve B + Puffer), Stichtag, Familienbelegung.
-// Stichtag und Puffer dieser Tests sind Testwerte, keine Produktentscheidung.
+// AP3 – bedarfsabhängige Dorfplanung: Bauland und Wege nach Bedarf (Kurve B, höchstens die Tragfähigkeit), Stichtag,
+// Familienbelegung. Der Stichtag dieser Tests ist ein Testwert (in der Produktion deaktiviert); ein Puffer über 0 (z. B. 10 %)
+// ist nur eine Testvariante. Die Korrekturen von AP3-10 prüft plan-demand-ap310.test.ts, die zeitabhängigen Wege (AP3-11)
+// plan-demand-ap311.test.ts.
 const HOME = new Set(["hut", "farmhouse", "cottage", "handwerker", "townhouse", "townhouse2", "fachwerk", "steinhaus", "patrician", "villa", "tenement", "suburb"]);
 const WAY = new Set(["path", "street", "avenue"]), FARM = new Set(["field", "pasture", "garden"]);
 // ein gepflegter Ort (Versorgung und Gemeinwesen gekauft), damit er alle Stufen erreicht
@@ -23,6 +25,10 @@ const mapAt = (seeds: Seed[], now: number) => {
   return m;
 };
 const hasBarn = (h: readonly number[], barns: Set<string>) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && barns.has(`${h[0]! + i},${h[1]! + j}`)) return true; return false; };
+// AP3-10 (O1): einzige Ausnahme von „ein Haus bleibt, was es ist“ – die beiden Gründungshäuser wachsen mit der Stufe
+// (Hütte → Gehöft → Stadthaus), nie zurück. Für jedes andere Feld gilt die Regel unverändert.
+const KERNSTUFE: Record<string, number> = { hut: 0, farmhouse: 1, townhouse: 2 };
+const kernWechsel = (s: Seed, k: string, von: string, nach: string | undefined) => { const [x, y] = k.split("|")[0]!.split(",").map(Number) as [number, number]; const n = (nach ?? "").replace("!", ""); return isCoreHome(s, x, y) && KERNSTUFE[von] !== undefined && KERNSTUFE[n] !== undefined && KERNSTUFE[n]! > KERNSTUFE[von]!; };
 const count = (m: Map<string, string>, set: Set<string>) => [...m.values()].filter((k) => set.has(k)).length;
 const hhKey = (seeds: Seed[], now: number) => householdsOf(seeds[0]!, seeds, now).map((h) => `${h.home[0]},${h.home[1]}|${h.unit ?? 0}|${h.size}`);
 const CUT = Date.UTC(2027, 5, 1), OLD = Date.UTC(2026, 8, 1), NEW = CUT + 864e5, SPOTS = [[420, 300], [500, 500], [640, 410]] as const;
@@ -103,7 +109,15 @@ describe("bedarfsabhängige Dorfplanung", () => {
       const now = CUT + 900 * 864e5; let plaetze = 0;
       for (const [s, o] of [[a, b], [b, a]] as const) {
         const pl = villagePlan(s, v, effAge(s, v, now), now)!;
-        for (const k of pl.tab.lots.keys()) { const x = k % MAP, y = Math.floor(k / MAP); plaetze++; expect(townDist(x, y, s)).toBeLessThanOrEqual(townDist(x, y, o)); }
+        // AP3-10 (O2): jenseits der Linie (oder bei Gleichstand verloren) ist kein Platz nutzbar. Gegenüber einem Dorf, das
+        // schon da war, steht er gar nicht in der Tafel; gegenüber einem später (oder im selben Augenblick mit höherer ID)
+        // gegründeten ist er seit dessen Gründung verloren und wird nie bebaut.
+        for (const k of pl.tab.lots.keys()) {
+          const x = k % MAP, y = Math.floor(k / MAP), ds = townDist(x, y, s), dn = townDist(x, y, o);
+          if (ds < dn || (ds === dn && tieWins(s, o, x, y))) { plaetze++; continue; }
+          expect(planLostAt(pl, x, y)).toBeLessThanOrEqual(Math.max(0, effAge(s, v, Date.parse(o.created_at))));
+          expect(planStoodAt(pl, x, y, pl.age)).toBe(false);
+        }
       }
       expect(plaetze).toBeGreaterThan(300);
     }
@@ -150,24 +164,25 @@ describe("bedarfsabhängige Dorfplanung", () => {
     }
   });
 
-  it("ein gebautes Haus bleibt für immer dasselbe Haus: kein Weg, kein Stufenwechsel, kein Wahrzeichen nimmt seinen Platz", () => {
+  it("ein gebautes Haus bleibt für immer dasselbe Haus: kein Weg, kein Stufenwechsel, kein Wahrzeichen nimmt seinen Platz (nur die zwei Gründungshäuser wachsen mit der Stufe)", () => {
     // alle Schwellen 2.160 / 4.380 / 8.760; geprüft wird jede Kachel in jedem Schritt, für beide Lesarten der Obergrenze
     for (const capMode of ["plus", "hart"] as const) for (const created of [NEW, OLD]) {
       const v = mk(500, 500, created); on(capMode === "plus" ? 0.1 : 0, "open", "tragf", capMode);
-      const start = created === OLD ? effAge(v[0]!, v, CUT) + 1 : 30; let vor = mapAt(v, at(v, start)); const anders: string[] = [];
+      const start = created === OLD ? effAge(v[0]!, v, CUT) + 1 : 30; let vor = mapAt(v, at(v, start)); const anders: string[] = []; let kern = 0;
       for (let eff = start + 60; eff <= 9600; eff += eff < 5000 ? 110 : 200) {
         const m = mapAt(v, at(v, eff));
-        for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!`) anders.push(`${k} bei ${eff}: ${kind} -> ${m.get(k)}`); // „!“ = Brand und Wiederaufbau desselben Hauses (bestehende Mechanik)
+        for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!`) { if (kernWechsel(v[0]!, k, kind, m.get(k))) kern++; else anders.push(`${k} bei ${eff}: ${kind} -> ${m.get(k)}`); } // „!“ = Brand und Wiederaufbau desselben Hauses (bestehende Mechanik)
         vor = new Map([...m].map(([k, kind]) => [k, kind.replace("!", "")]));
       }
       expect(anders).toEqual([]);
+      expect(kern).toBe(created === NEW ? 2 : 0); // nur die zwei Gründungshäuser: Gehöft → Stadthaus (das alte Dorf hat am Stichtag schon Stadthäuser)
     }
   });
 
   it("ein Haus an der Grenze bleibt beim eigenen Ort, auch wenn der Nachbarort näher heranwächst", () => {
     const a = mk(500, 500, NEW)[0]!, b = { ...mk(552, 500, NEW)[0]!, id: "nachbar" }, v = [a, b]; on();
     let vor = new Map<string, string>(); const verloren: string[] = [];
-    for (let eff = 1500; eff <= 9600; eff += 270) { const m = mapAt(v, at(v, eff)); for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!`) verloren.push(`${k} bei ${eff}: ${kind} -> ${m.get(k)}`); vor = new Map([...m].map(([k, kind]) => [k, kind.replace("!", "")])); }
+    for (let eff = 1500; eff <= 9600; eff += 270) { const m = mapAt(v, at(v, eff)); for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!` && !kernWechsel(a, k, kind, m.get(k))) verloren.push(`${k} bei ${eff}: ${kind} -> ${m.get(k)}`); vor = new Map([...m].map(([k, kind]) => [k, kind.replace("!", "")])); }
     expect(vor.size).toBeGreaterThan(1500);
     expect(verloren).toEqual([]);
   });
@@ -179,7 +194,7 @@ describe("bedarfsabhängige Dorfplanung", () => {
       let va = new Map<string, string>(), vb = new Map<string, string>(), beide = 0;
       for (let d = 0; d <= 900; d += 30) {
         const now = start + d * 864e5, ma = mapAt(v, now), mb = mapAt(w, now);
-        for (const [vor, m, n] of [[va, ma, "a"], [vb, mb, "b"]] as const) for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!`) verloren.push(`${n} ${k} Tag ${d}: ${kind} -> ${m.get(k)}`);
+        for (const [vor, m, n] of [[va, ma, "a"], [vb, mb, "b"]] as const) for (const [k, kind] of vor) if (HOME.has(kind) && m.get(k) !== kind && m.get(k) !== `${kind}!` && !kernWechsel(n === "a" ? v[0]! : v[1]!, k, kind, m.get(k))) verloren.push(`${n} ${k} Tag ${d}: ${kind} -> ${m.get(k)}`);
         va = new Map([...ma].map(([k, kind]) => [k, kind.replace("!", "")])); vb = new Map([...mb].map(([k, kind]) => [k, kind.replace("!", "")]));
         beide = Math.min(count(va, HOME), count(vb, HOME));
       }
@@ -263,7 +278,7 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
       const ende = zeiten[zeiten.length - 1]!;
       for (let i = 1; i <= 12; i++) zeiten.push(ende + i * 6 * 3600e3); // Nachlauf: wer am Ende fehlt, muss zurückkommen
       const bekannt = new Map<string, { kind: string; size: number }>(), weg = new Map<string, { t: number; grund: string }>(), fehler: string[] = [], abwesend: string[] = [];
-      let zurueck = 0, gesinde = 0;
+      let zurueck = 0, gesinde = 0, kernwechsel = 0;
       for (const now of zeiten) {
         const hh = householdsOf(s, v, now), da = new Map(hh.map((h) => [`${h.home[0]},${h.home[1]}|${h.unit ?? 0}`, h]));
         const barns = new Set((townTiles(s, v, now).byKind.get("barn") ?? []).map((t) => t.join(",")));
@@ -272,7 +287,11 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
         for (const [k, e] of bekannt) {
           const h = da.get(k);
           if (h) {
-            if (h.kind !== e.kind) fehler.push(`${k}: Hausart ${e.kind} -> ${h.kind}`);
+            // AP3-10 (O1): nur in den zwei Gründungshäusern darf die Hausart mit der Stufe steigen; die Familie (Haus + Stockwerk)
+            // bleibt dieselbe, ihre Größe folgt wie unter der alten Regel der neuen Hausart
+            const kernArt = h.kind !== e.kind && kernWechsel(s, k, e.kind, h.kind);
+            if (kernArt) { kernwechsel++; e.kind = h.kind; e.size = h.size; }
+            else if (h.kind !== e.kind) fehler.push(`${k}: Hausart ${e.kind} -> ${h.kind}`);
             if (h.size !== e.size) {
               const yard = h.kind === "farmhouse" && Math.abs(h.size - e.size) === 1 && (h.size > e.size) === hasBarn(h.home, barns);
               if (yard) gesinde++; else fehler.push(`${k}: Größe ${e.size} -> ${h.size}`);
@@ -298,6 +317,7 @@ describe("Familienbelegung nach Entstehung der Häuser", () => {
       for (const [k, w] of weg) fehler.push(`${k}: seit ${new Date(w.t).toISOString()} nicht zurück (${w.grund})`);
       expect(bekannt.size).toBeGreaterThan(300);
       expect(fehler).toEqual([]);
+      expect(kernwechsel).toBe(created === NEW ? 2 : 0); // Gehöft → Stadthaus in den zwei Gründungshäusern des neuen Dorfs
       expect(zurueck).toBe(abwesend.length);
       if (process.env["AP3_LOG"]) console.log(`AP3 ${capMode} ${created === OLD ? "alt" : "neu"}: Haushalte ${bekannt.size}, Abwesenheiten ${abwesend.length} (${["Brand/Wiederaufbau", "Wanderschaft"].map((g) => `${g} ${abwesend.filter((a) => a.includes(g)).length}`).join(", ")}), alle zurück, Gesinde ±1: ${gesinde}, Fehler ${fehler.length}`);
     }
