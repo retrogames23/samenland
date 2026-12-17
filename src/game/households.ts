@@ -4,6 +4,7 @@ import { leaversOf } from "./wander";
 import { gemeinwesenCapacity } from "./gemeinwesen";
 import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
 import { fountainDone } from "./civic-fountain";
+import { ft1FoodUnits } from "./versorgung-ft1";
 import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
 
 export type HomeTile = [number, number];
@@ -26,7 +27,8 @@ function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: numbe
   const d15 = monumentEffects(s.realm, now);
   const food = ["fisher", "hunter", "granary", "dairy", "markethall", "guildhall"].filter(i => own.has(i)).length
     + (d15 && own.has("orangery3") && stepsDone(s, "orangery", now) >= 3 ? ORANGERY_FOOD : 0)
-    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD : 0);   // D5: the finished Brunnensäule counts as a quarter supply building here (FOUNTAIN_FOOD), not in the care gate
+    + (d15 && own.has("fountain3") && fountainDone(s, now) >= 3 ? FOUNTAIN_FOOD : 0)   // D5: the finished Brunnensäule counts as a quarter supply building here (FOUNTAIN_FOOD), not in the care gate
+    + ft1FoodUnits(s, own, now);   // FT1 (P2-B08/B09, versorgung-ft1.ts): Backhaus 2/3 and the finished Erntedankhalle 2, only from ft1Since(realm)
   const health = gemeinwesenCapacity(s.realm, own, now) // series 1/1/0.25/0.25 + library from the cut-over (gemeinwesen.ts)
     + (d15 && own.has("cathedral4") && cathedralDone(s, now) >= 4 ? DOM_CAPACITY : 0);
   // System B (household capacity): long-term carrying limit, year-round and independent of the momentary larder.
