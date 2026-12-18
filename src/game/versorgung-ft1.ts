@@ -1,5 +1,5 @@
 import type { Seed } from "./world";
-import { stepsDone } from "./world";
+import { stepsDone, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF } from "./world";
 
 /**
  * Wirtschaftsumbau Fast Track, Paket FT1 – echte Versorgungswirkung bezahlter Stufen (Beschlüsse P2-B08 und P2-B09).
@@ -17,13 +17,15 @@ import { stepsDone } from "./world";
  *
  * Schalter: Die Wirkung gilt ab ft1Since(realm), geprüft gegen den Zeitpunkt der Rechnung (`now`), nie gegen das Kaufdatum –
  * ein vor dem Schalter gekaufter Ausbau wirkt ab dem Schalter mit. Vor dem Schalter rechnet alles byte-gleich wie bisher.
- * Alle Karten stehen auf dem Platzhalter FT1_OFF (2100); das Datum setzt nur Stephan (eigene Freigabe). Keine Datenbank:
- * die Tragfähigkeit rechnet ausschließlich TypeScript (Client und vertrauenswürdiger Server).
+ * Gemeinsamer Zeitpunkt (Release FT1 + AP3, Entscheidung Stephan 18.12.2026): FT1 gilt auf jeder Karte ab demselben
+ * Zeitpunkt wie die bedarfsabhängige Dorfplanung – world.ts PLAN_DEMAND_SINCE, EINE Zeile für beide. Solange der Stichtag
+ * deaktiviert ist (PLAN_DEMAND_OFF), ist auch FT1 aus. Ein Dorf ohne Karte (Testdaten, Simulation) schaltet nie.
+ * Keine Datenbank: die Tragfähigkeit rechnet ausschließlich TypeScript (Client und vertrauenswürdiger Server).
  */
-export const FT1_OFF = Date.UTC(2100, 0, 4);
-/** Aktivierungszeitpunkt je Karte – alle auf dem Platzhalter, bis Stephan ein Datum freigibt. */
+export const FT1_OFF = PLAN_DEMAND_OFF;
+/** Nur für Tests: abweichender Zeitpunkt je Karte. Die Produktion trägt hier nichts ein – der Zeitpunkt ist PLAN_DEMAND_SINCE. */
 export const FT1_SINCE: Record<string, number> = {};
-export const ft1Since = (realm: string | null | undefined) => (realm ? FT1_SINCE[realm] ?? FT1_OFF : FT1_OFF);
+export const ft1Since = (realm: string | null | undefined) => (realm ? FT1_SINCE[realm] ?? PLAN_DEMAND_SINCE : FT1_OFF);
 export const ft1Active = (realm: string | null | undefined, at: number) => at >= ft1Since(realm);
 
 /** P2-B08: zusätzlicher Bruchteil eines Versorgungsbaus je gekaufter Backhaus-Ausbaustufe (je Stufe, additiv). */

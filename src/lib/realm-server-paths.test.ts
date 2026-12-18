@@ -65,6 +65,7 @@ describe("cache catalogue: every module cache is reset on a map switch or review
     "character.ts": { cache: "emptied by resetCharacters, registered with onRealmSwitch" },
     "people.ts": { remote: "positions of other players' mayors received over realtime in the browser; no derived terrain" },
     "stiftungszeit.ts": { spanCache: "folded from purchase rows alone, keyed by the rows array; no terrain, no realm clock" },
+    "book-at.ts": { after: "guide chapters per language after the release switch: static texts only, no terrain, no realm clock" },
     "traits.ts": { chosen: "traits a player chose, from the seed row, keyed by person id" },
     // drawing, sprites and sound of the browser tab (never run by a trusted server path; a tab shows one map, and on an
     // admin's map change render.ts and water-look.ts reset their terrain-derived parts through onGeoChange)

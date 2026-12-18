@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { foodCapacity } from "./households";
 import { FEED_FOOD_ITEM } from "./households";
-import { stepsDone, type Seed } from "./world";
+import { stepsDone, PLAN_DEMAND_SINCE, type Seed } from "./world";
+import { REALMS } from "./time";
+import { economyChapter } from "./economy-notice";
 import { BACKHAUS_STEP_FOOD, FT1_OFF, FT1_SINCE, HARVEST2_FOOD, ft1Active, ft1FoodUnits, ft1Since } from "./versorgung-ft1";
 import { FT1_PLUS } from "./lang/versorgung-ft1";
 
@@ -15,14 +17,21 @@ const seed = (bought: [string, number][]): Seed => ({
 const R = 20; // growth radius large enough that the land term is not capped by WILD_MAX alone
 const cap = (bought: [string, number][], now = NOW) => foodCapacity(seed(bought), new Map(), now, R);
 const on = () => { FT1_SINCE["europe"] = T0; };
+const off = () => { FT1_SINCE["europe"] = FT1_OFF; };   // "vor dem Schalter", unabhängig vom gesetzten Release-Zeitpunkt
 afterEach(() => { delete FT1_SINCE["europe"]; });
 
 describe("FT1 Schalter", () => {
-  it("alle Karten stehen auf dem Platzhalter", () => {
-    for (const r of ["europe", "europe-2", "europe-5", "us-west", "us-east", "asia", "lab", null, undefined]) expect(ft1Since(r)).toBe(FT1_OFF);
-    expect(ft1Active("europe", Date.UTC(2099, 0, 1))).toBe(false);
+  it("ein gemeinsamer Zeitpunkt: alle elf Karten und Lab schalten mit dem AP3-Stichtag; ohne Karte nie", () => {
+    expect(REALMS.length).toBe(11);
+    for (const r of [...REALMS, "lab"]) {
+      expect(ft1Since(r), r).toBe(PLAN_DEMAND_SINCE);
+      expect(ft1Active(r, PLAN_DEMAND_SINCE - 1), r).toBe(false);
+      expect(ft1Active(r, PLAN_DEMAND_SINCE), r).toBe(true);
+    }
+    for (const r of [null, undefined, ""]) expect(ft1Since(r)).toBe(FT1_OFF);
   });
   it("vor dem Schalter: Tragfähigkeit byte-gleich, mit und ohne die Stufen", () => {
+    off();
     const base = cap([["backhaus", T0 + DAY]]);
     expect(cap([["backhaus", T0 + DAY], ["backhaus2", T0 + 2 * DAY], ["backhaus3", T0 + 3 * DAY]])).toBe(base);
     expect(ft1FoodUnits(seed([["backhaus", T0], ["backhaus2", T0], ["backhaus3", T0]]), new Set(["backhaus", "backhaus2", "backhaus3"]), NOW)).toBe(0);
@@ -86,6 +95,16 @@ describe("FT1 Erntedankhalle 2 (P2-B09)", () => {
 });
 
 describe("FT1 Texte", () => {
+  it("Wirtschaftskapitel: der Abschnitt steht nur dort, wo FT1 gilt – in allen acht Sprachen", () => {
+    for (const l of LANGS) {
+      off();
+      expect(economyChapter(l, "europe", NOW)[1].map((p) => p[0]), l).not.toContain(FT1_PLUS[l].guide[0]);
+      on();
+      expect(economyChapter(l, "europe", NOW)[1], l).toContainEqual(FT1_PLUS[l].guide);
+      expect(FT1_PLUS[l].guide[1].length, l).toBeGreaterThan(60);
+    }
+    expect(FT1_PLUS.de.guide[1]).toMatch(/Sechzehntel.*Achtel.*Viertel/s);
+  });
   it("alle acht Sprachen vollständig", () => {
     for (const l of LANGS) for (const k of ["backhaus2", "backhaus3", "harvest"] as const) expect(FT1_PLUS[l][k].length, `${l}.${k}`).toBeGreaterThan(20);
   });

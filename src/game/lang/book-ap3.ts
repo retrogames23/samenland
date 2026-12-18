@@ -2,9 +2,8 @@ import type { Lang } from "../i18n";
 
 /**
  * AP3-14 (D2): Dorfbuch-Abschnitt „Wohnraum, Zuzug & Wegzug“ für die bedarfsabhängige Dorfplanung (AP3) und den
- * Gründungsschutz L1 – in allen acht Sprachen, inhaltlich gleich. NOCH NICHT VERDRAHTET: book.ts zeigt weiter den Text der
- * alten Regel, die gilt, solange der Stichtag PLAN_DEMAND_SINCE deaktiviert ist (src/game/AGENTS.md: Spielertexte mit der
- * Aktivierung überarbeiten, nicht vorher). Mit der Aktivierungsfreigabe ersetzt dieser Text den Abschnitt in book.ts
+ * Gründungsschutz L1 – in allen acht Sprachen, inhaltlich gleich. Verdrahtet über book-at.ts bookChapters: bis zum
+ * Stichtag PLAN_DEMAND_SINCE zeigt das Dorfbuch den Text der alten Regel (book.ts, unverändert), ab dem Stichtag diesen
  * (Kapitel 0, „Wohnraum, Zuzug & Wegzug“; book-ap3.test.ts prüft Titel und Lage).
  *
  * Belege je Aussage: Bedarf statt Vorrat – planDemand (Kurve B, hart, Puffer 0); Tragfähigkeit – capacityAt (Radius,

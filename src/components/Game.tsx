@@ -23,6 +23,7 @@ import { CharacterBadge, CharacterDetails, CharacterShield } from "./hud/Charact
 import { tileHits } from "@/game/disasters";
 import { GenderMark } from "@/components/gender-mark";
 import { BOOK, firstRules } from "@/game/lang/book";
+import { bookChapters } from "@/game/book-at";
 import { PROSPERITY } from "@/game/lang/prosperity";
 import { ESTATE_TAX } from "@/game/prosperity";
 import { AID_TALER, GIFT_TALER, sentToday, thankable, type Gift, type GiftKind } from "@/game/gifts";
@@ -4690,12 +4691,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </ol>
           {ui2 && (
             <nav aria-label={UI2[lang].chapters} className="mt-3 flex flex-wrap gap-1.5">
-              {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
+              {[...bookChapters(lang, now), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
                 <button key={h} type="button" className="hit relative rounded border border-ink/25 px-2 py-1 text-xs text-ink hover:bg-ink/10" onClick={() => document.getElementById(`guide-ch-${ci}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{h}</button>
               ))}
             </nav>
           )}
-          {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
+          {[...bookChapters(lang, now), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
             <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">

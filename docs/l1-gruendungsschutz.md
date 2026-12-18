@@ -116,7 +116,14 @@ Grenzen dieser Messung:
   - Der Fall ist selten: Eine Gründung im Umkreis von 300 Feldern muss genau in eine laufende Transaktion fallen.
 - **Wanderer:** Die AP3-Regel (ein Wanderer leert genau eine Wohnung, dieselbe Familie für die ganze Reise) gilt erst ab der AP3-Aktivierung. Der live laufende Legacy-Zweig leert bis dahin weiterhin ein ganzes Haus.
 
-## Offene Punkte vor Migration und Aktivierung
+## Übergang: L1 ohne Datenbank-Trigger (Entscheidung Stephan, 18.12.2026)
+
+L1 wird mit dem AP3-Stichtag zunächst nur als Serverprüfung aktiv; die Migration (Zertifikatstabelle, Trigger) folgt später
+mit eigener Freigabe. Bekannte Grenzen – Umgehung durch einen manipulierten Client, parallele Gründungen, nicht gemessene
+Laufzeit im Server-Isolat, Gründungszeit weiter aus der Datenbank – stehen in `docs/release-ft1-ap3.md`. Die Punkte unten
+gelten für die Migration, nicht mehr für die Aktivierung der Serverprüfung.
+
+## Offene Punkte vor der Migration
 
 - Messung in der echten Umgebung: Speicher und Laufzeit des vollständigen Server-Isolats in der dichtesten Lage, kalt und warm, mit der tatsächlichen Grenze und dem verbleibenden Spielraum. Erst danach ist die Speichersicherheit nachgewiesen.
 - Leseprüfung der Gründungswege (sieben SELECT, `LESEPRUEFUNG_gruendungswege.sql`): vorbereitet, ungesendet, nur mit gesonderter Freigabe.

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { settleTreasury } from "@/lib/treasury.functions";
 import { coalescedRefresh } from "@/lib/treasury-refresh";
-import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
+import { CLIENT_PROTOCOL, CLIENT_RELEASE } from "@/lib/client-protocol";
 import { fresh } from "@/lib/fresh-auth";
 import { useVisiblePoll } from "@/components/hooks/useVisiblePoll";
 import type { Seed } from "@/game/world";
@@ -40,7 +40,7 @@ export function useTreasurySync(my: Seed | undefined, userId: string | null | un
     if (!my || !userId || my.user_id !== userId) return null;
     const id = my.id;
     try {
-      const result = await treasuryFn({ data: { seed: id, client: CLIENT_PROTOCOL } });
+      const result = await treasuryFn({ data: { seed: id, client: CLIENT_PROTOCOL, rel: CLIENT_RELEASE } });
       if (seedRef.current === id) setAccounting(result);
       return result;
     } catch {

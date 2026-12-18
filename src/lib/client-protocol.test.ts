@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isRedirect, redirect } from "@tanstack/react-router";
-import { CLIENT_GATE_LEAD, CLIENT_PROTOCOL, RELOAD_TARGET, clientOutdated } from "./client-protocol";
+import { CLIENT_GATE_LEAD, CLIENT_PROTOCOL, CLIENT_RELEASE, RELOAD_TARGET, clientOutdated, releaseOutdated } from "./client-protocol";
+import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { weddingSwitchSince, WEDDING_SWITCH_SINCE } from "@/game/weddings";
 
 const src = (p: string) => readFileSync(new globalThis.URL(`../${p}`, import.meta.url), "utf8");
@@ -49,7 +50,7 @@ describe("Paket B – Mindestversion alter Clients vor der Umschaltung", () => {
     }
   });
   it("K4 the current client sends its protocol with every one of these calls", () => {
-    expect(src("components/hooks/useTreasurySync.ts")).toContain("treasuryFn({ data: { seed: id, client: CLIENT_PROTOCOL } })");
+    expect(src("components/hooks/useTreasurySync.ts")).toContain("treasuryFn({ data: { seed: id, client: CLIENT_PROTOCOL, rel: CLIENT_RELEASE } })");
     const game = src("components/Game.tsx");
     expect(game).toContain("decideFn({ data: { seed: my.id, event, choice, client: CLIENT_PROTOCOL } })");
     expect(game).toContain("nothilfeFn({ data: { seed: my.id, kind, at, client: CLIENT_PROTOCOL } })");
@@ -70,5 +71,24 @@ describe("Paket B – Ratsbuch-Annahme folgt O2 (Serverseite)", () => {
     const fn = tre.slice(tre.indexOf("export async function settleBeforeSpendById"));
     expect(fn.indexOf("if (now < Math.min(sw.ts, sw.db)) return null;")).toBeLessThan(fn.indexOf("loadEconomyInput(realm)")); // no realm load before the switch
     expect(fn).toContain("return settleBeforeSpend(seed, now);");
+  });
+});
+
+describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt", () => {
+  it("R1 vor dem Zeitpunkt wird niemand neu geladen, ab dem Zeitpunkt jeder Aufrufer ohne Release-Kennung", () => {
+    expect(releaseOutdated(undefined, PLAN_DEMAND_SINCE - 1)).toBe(false);
+    expect(releaseOutdated(undefined, PLAN_DEMAND_SINCE)).toBe(true);
+    expect(releaseOutdated(0, PLAN_DEMAND_SINCE + 864e5)).toBe(true);
+    expect(releaseOutdated(CLIENT_RELEASE, PLAN_DEMAND_SINCE + 365 * 864e5)).toBe(false);
+    expect(releaseOutdated(CLIENT_RELEASE + 1, PLAN_DEMAND_SINCE)).toBe(false);
+  });
+  it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
+    const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));
+    const gate = body.indexOf("if (releaseOutdated(data.rel, Date.now())) throw redirect(RELOAD_TARGET);");
+    expect(gate).toBeGreaterThan(0);
+    expect(gate).toBeLessThan(body.indexOf("calculateTreasury("));
+    expect(body.slice(0, gate)).toContain("rel: z.number().int().optional()");
+    expect(src("components/hooks/useTreasurySync.ts")).toContain("rel: CLIENT_RELEASE");
+    expect(CLIENT_PROTOCOL).toBe(2);
   });
 });

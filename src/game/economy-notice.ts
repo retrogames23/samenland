@@ -9,6 +9,8 @@
  * feast parchments) merged with this browser's key; it is written when the shown notice is closed, never before.
  * Nothing here touches a village, a balance or a booking.
  */
+import { ft1Active } from "./versorgung-ft1";
+import { FT1_PLUS } from "./lang/versorgung-ft1";
 import { encounterPack } from "./encounters";
 import { ENCOUNTER_PACK } from "./lang/encounter-pack";
 import type { Lang } from "./i18n";
@@ -38,7 +40,7 @@ export function economyChapter(lang: Lang, realm: string | null | undefined, now
   const t = ECONOMY[lang], a = economyActive(realm, now);
   // Begegnungspaket (encounters.ts): its section from the pack's own instant on this map
   const pack: Pair[] = encounterPack(realm, now) ? [[...ENCOUNTER_PACK[lang].guide] as unknown as Pair] : [];
-  return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t) : []), ...(a.stift ? [t.stift] : []), ...pack]];
+  return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t) : []), ...(a.stift ? [t.stift] : []), ...(ft1Active(realm, now) ? [FT1_PLUS[lang].guide] : []), ...pack]];
 }
 /** Notice body: only what changed and is active on this map. */
 export function economyNotice(lang: Lang, realm: string | null | undefined, now: number): Pair[] {
