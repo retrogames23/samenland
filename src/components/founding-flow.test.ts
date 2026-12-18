@@ -34,7 +34,9 @@ describe('founding: the button leads on to the map, no "X" needed', () => {
   it("the village is still planted only by the confirm button on the spot parchment", () => {
     expect(src.match(/\.from\("seeds"\)\s*\.insert\(/g)?.length).toBe(1);
     const plant = between("const plantNow = async () => {", "setPlanting(false);");
-    expect(plant).toContain(".insert({ name: form.name.trim()");
+    // AP3-14 (L1): with the village id from the trusted server's founding certificate, asked for right before the insert
+    expect(plant).toContain(".insert({ id: cert.id, name: form.name.trim()");
+    expect(plant).toContain("cert = await foundFn({ data: { realm, x, y } })");
     expect(src).toContain("onClick={plantNow}");
   });
 });

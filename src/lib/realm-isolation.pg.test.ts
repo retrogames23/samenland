@@ -25,6 +25,7 @@ const { calculateTreasury, certifyRank, bookNothilfe, settleBeforeSpendById, res
 const { bookEncounter } = await import("./encounter.server");
 const { bookMarket } = await import("./market.server");
 const { certifyCivicPlace } = await import("./civic-place.server");
+const { certifyFounding } = await import("./founding.server");
 const { certifySite } = await import("./resources.server");
 const { sweepWeddings } = await import("./wedding-sweep.server");
 const { auditWeddings } = await import("./wedding-audit.server");
@@ -69,10 +70,12 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
     const encounter = await bookEncounter(v.id, v.realm, v.owner, "beggar", "give");
     const nothilfe = await bookNothilfe(v.id, v.realm, v.owner, "f", T0);
     const place = await certifyCivicPlace(v.id, v.realm, v.owner, "spital", v.x + 4, v.y + 3);
+    // AP3-14 (L1): founding certificate for a spot beside the village (the id is new on every call: only the verdict counts)
+    const founding = await certifyFounding(v.realm, v.owner, v.x + 45, v.y);
     const spend = await settleBeforeSpendById(v.id, T0);
     // (booked rows carry their own id and database time: only what was decided is compared)
     const decided = (r: { ok: boolean; code?: string; row?: { reward?: number; event?: string; choice?: string; cost?: number } }) => (r.ok ? { ok: true, reward: r.row?.reward, event: r.row?.event, cost: r.row?.cost } : r);
-    return { daily: treasury.daily, population: treasury.population, receipts: treasury.receipts, rank, site, market: decided(market), encounter: decided(encounter), nothilfe: nothilfe.ok ? { ok: true } : nothilfe, place, spend: spend?.reason ?? null };
+    return { daily: treasury.daily, population: treasury.population, receipts: treasury.receipts, rank, site, market: decided(market), encounter: decided(encounter), nothilfe: nothilfe.ok ? { ok: true } : nothilfe, place, spend: spend?.reason ?? null, founding: founding.ok ? "ok" : founding.error };
   };
 
   beforeAll(async () => {
@@ -248,6 +251,7 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
       await expect(bookMarket(h.id, bad, h.owner, false), bad).rejects.toThrow();
       await expect(bookNothilfe(h.id, bad, h.owner, "f", fireAt), bad).rejects.toThrow();
       await expect(certifyCivicPlace(h.id, bad, h.owner, "spital", h.x + 4, h.y + 3), bad).rejects.toThrow();
+      await expect(certifyFounding(bad, h.owner, h.x + 45, h.y), bad).rejects.toThrow();
     }
     // a village row with a map this build does not know cannot even be stored: the database refuses it (seeds_realm_check,
     // and the column is NOT NULL) — so a trusted row always names a known map, and asRealm is the second fence behind it

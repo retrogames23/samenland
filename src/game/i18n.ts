@@ -38,6 +38,9 @@ const de = {
   noGrow: "Hier wächst nichts.",
   hill: "Im Gebirge wird nicht gebaut.",
   court: "Zu nah am Sitz des Landesfürsten – such dir Land weiter draußen.",
+  l1Land: (n: string) => n ? `Hier bliebe ${n} auf lange Sicht zu wenig Land für eine Hansestadt – such dir einen Platz weiter entfernt.` : "Hier bliebe deinem neuen Dorf auf lange Sicht zu wenig Land für eine Hansestadt – such dir einen freieren Platz.",
+  foundingStale: "Eben wurde in der Nähe ein Dorf gegründet – bitte wähle den Platz noch einmal.",
+  foundingFail: "Der Platz ließ sich gerade nicht prüfen – bitte versuche es gleich noch einmal.",
   water: "Hier ist kein festes Land.",
   near: (n: string) => `Zu nah an ${n}.`,
   seedHint: { ok: (n: string) => `Freies Land – klicken, um ${n || "dein Dorf"} zu gründen`, hill: "Gebirge – such dir ein Tal", water: "Wasser – such festes Land", near: (n: string, d: number) => `Zu nah an ${n} (noch ${d} Felder)` },
@@ -422,6 +425,9 @@ const en: typeof de = {
   noGrow: "Nothing grows here.",
   hill: "Nothing is built in the mountains.",
   court: "Too close to the prince's seat – look for land further out.",
+  l1Land: (n: string) => n ? `${n} would be left with too little land for a Hanseatic town in the long run – look for a spot further away.` : "Your new village would be left with too little land for a Hanseatic town in the long run – look for a roomier spot.",
+  foundingStale: "A village was just founded nearby – please choose your spot again.",
+  foundingFail: "The spot could not be checked just now – please try again in a moment.",
   water: "This isn't solid ground.",
   near: (n) => `Too close to ${n}.`,
   seedHint: { ok: (n: string) => `Free land – click to found ${n || "your village"}`, hill: "Mountains – look for a valley", water: "Water – look for solid ground", near: (n: string, d: number) => `Too close to ${n} (${d} more tiles)` },
@@ -806,6 +812,9 @@ tagline: "播下一粒种子，看村庄随时光生长——即使你不在，�
   noGrow: "这里无法生长。",
   hill: "山中无法建造。",
   court: "离亲王府邸太近——请到更远处寻找土地。",
+  l1Land: (n: string) => n ? `${n}从长远看将没有足够的土地成为汉萨城市——请在更远处选址。` : "你的新村庄从长远看将没有足够的土地成为汉萨城市——请选择更开阔的地方。",
+  foundingStale: "附近刚刚有村庄建立——请重新选择地点。",
+  foundingFail: "暂时无法检查该地点——请稍后再试。",
   water: "这里不是陆地。",
   near: (n) => `离${n}太近了。`,
   seedHint: { ok: (n: string) => `空地——点击建立${n || "你的村庄"}`, hill: "群山——请寻找一处山谷", water: "水域——请寻找陆地", near: (n: string, d: number) => `离${n}太近了（还需远离${d}格）` },
@@ -1191,6 +1200,9 @@ tagline: "種をまき、村の育ちを見守りましょう。留守の間も�
   noGrow: "ここでは何も育ちません。",
   hill: "山には建物を建てられません。",
   court: "領主の居城に近すぎます — もっと離れた土地を探しましょう。",
+  l1Land: (n: string) => n ? `この場所では${n}に、将来ハンザ都市になるだけの土地が残りません — もっと離れた場所を探しましょう。` : "この場所では新しい村に、将来ハンザ都市になるだけの土地が残りません — もっと広い場所を探しましょう。",
+  foundingStale: "近くで今しがた村が築かれました — もう一度場所を選んでください。",
+  foundingFail: "いまはこの場所を確認できませんでした — 少ししてからもう一度お試しください。",
   water: "ここは陸地ではありません。",
   near: (n) => `${n}に近すぎます。`,
   seedHint: { ok: (n: string) => `空き地 — クリックして${n || "あなたの村"}を築きましょう`, hill: "山地 — 谷を探しましょう", water: "水辺 — 陸地を探しましょう", near: (n: string, d: number) => `${n}に近すぎます（あと${d}マス離してください）` },
@@ -1567,5 +1579,9 @@ for (const l of Object.keys(DICT) as Lang[]) {
 /** Translate a canPlant error code. */
 export function plantError(t: Dict, code: string) {
   if (code.startsWith("near:")) return t.near(code.slice(5));
+  // AP3-14 L1 (trusted server, certifyMyFounding): "land:<name of the village that would fall short>", "land:" = the new village
+  if (code.startsWith("land:")) return t.l1Land(code.slice(5));
+  if (code === "stale") return t.foundingStale;
+  if (code === "fail") return t.foundingFail;
   return code === "court" ? t.court : code === "hill" ? t.hill : t.water;
 }

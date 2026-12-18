@@ -4,7 +4,7 @@ import { leaversOf } from "./wander";
 import { gemeinwesenCapacity } from "./gemeinwesen";
 import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
 import { fountainDone } from "./civic-fountain";
-import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
+import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -81,16 +81,16 @@ const hasYardBarn = (h: HomeTile, barns: Set<string>) => {
   return false;
 };
 export type Household = { home: HomeTile; kind: Kind; size: number; unit?: number };
-export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>): Household[] {
+export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, leave = true): Household[] {
   const r = radiusOf(effAge(s, seeds, now));
   const homes = Object.keys(HOME_SIZES).flatMap(k => (byKind.get(k as Kind) ?? []).map(home => ({ home, kind: k as Kind })));
   // AP3-3b: once the demand plan holds for the village, the roster is one fixed sequence (plannedRoster): nobody is moved
   // by a new house or a new floor. Before the cutover the old rule below stands unchanged.
   const order = s.user_id ? homeOrder(s, seeds, now) : null;
-  if (order) return plannedRoster(s, seeds, now, byKind, homes, order, r);
+  if (order) return plannedRoster(s, seeds, now, byKind, homes, order, r, leave);
   homes.sort((a, b) => Math.hypot(a.home[0] - s.x, a.home[1] - s.y) - Math.hypot(b.home[0] - s.x, b.home[1] - s.y) || a.home[0] - b.home[0] || a.home[1] - b.home[1]);
   const vacant = new Set<string>();
-  if (homes.length > 6) for (const w of leaversOf(s, seeds, now)) {
+  if (homes.length > 6 && leave) for (const w of leaversOf(s, seeds, now)) {
     const h = homes[3 + Math.floor(hash(w.sd, 5, 1508) * (homes.length - 3))];
     if (h) vacant.add(h.home.join(","));
   }
@@ -124,9 +124,47 @@ export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<K
 
 /** Households of a village at the instant before the cutover of the demand plan, by the old rule (its order is kept for good). */
 let cutRosters = new Map<string, Household[]>();
+/** AP3-16: the dwelling each wanderer leaves empty, per village, world content (seedsKey) and journey — fixed once known. */
+let leaveMemo = new Map<string, Map<string, string | null>>();
 /** Test hook (after changing planDemandCfg). */
-export const clearRosterCache = () => { cutRosters = new Map(); };
-onGeoChange(() => { cutRosters = new Map(); siteTilesOf = new WeakMap(); });
+export const clearRosterCache = () => { cutRosters = new Map(); leaveMemo = new Map(); };
+onGeoChange(() => { cutRosters = new Map(); leaveMemo = new Map(); siteTilesOf = new WeakMap(); });
+/**
+ * AP3-16 (decision Stephan 17.12.2026): a wanderer is exactly one absent family — only its dwelling (house + unit) stands
+ * empty for the journey; the other families of the house stay. The family is drawn among the families living in the
+ * village when it set out (the roster at its departure, without any absence), never among the houses of today: the same
+ * family for the whole journey, back in its own dwelling afterwards. The three first houses of that roster (the founding
+ * houses) never empty, as before; a village with fewer than seven houses then loses nobody. Two wanderers on the road at
+ * once never take the same family: a wanderer that set out later and drew the family of one still away at its departure
+ * takes the next family of its roster. Everything here reads the moment of departure only (the past does not change), so
+ * the answer is the same at every later hour.
+ */
+type Journey = { sd: number; t0: number };
+function familiesAt(s: Seed, seeds: Seed[], t0: number): Household[] { return occupiedHomes(s, seeds, t0, townTiles(s, seeds, t0).byKind, false); }
+function primaryDwelling(s: Seed, seeds: Seed[], w: Journey): string[] {
+  const fam = familiesAt(s, seeds, w.t0), houses: string[] = [];
+  for (const h of fam) { const t = h.home.join(","); if (!houses.includes(t)) houses.push(t); }
+  if (houses.length <= 6) return [];
+  const first = new Set(houses.slice(0, 3)), cands = fam.filter(h => !first.has(h.home.join(","))).map(h => `${h.home.join(",")}|${h.unit ?? 0}`);
+  if (!cands.length) return [];
+  const i = Math.floor(hash(w.sd, 5, 1508) * cands.length);
+  return [...cands.slice(i), ...cands.slice(0, i)];
+}
+function leaveDwelling(s: Seed, seeds: Seed[], w: Journey): string | null {
+  // AP3-17: the world content (seedsKey) keys an inner map once instead of being copied into every key
+  const wk = seedsKey(seeds), key = `${s.id}|${s.x}|${s.y}|${s.created_at}|${planDemandCfg.since}|${w.sd}|${w.t0}`;
+  let memo = leaveMemo.get(wk);
+  if (!memo) { if (leaveMemo.size >= 4) leaveMemo.delete(leaveMemo.keys().next().value!); memo = new Map(); leaveMemo.set(wk, memo); }
+  const hit = memo.get(key); if (hit !== undefined) return hit;
+  const ring = primaryDwelling(s, seeds, w);
+  // the families still away at this departure (wanderers that set out before it), by their own first draw
+  const taken = new Set<string>();
+  for (const o of leaversOf(s, seeds, w.t0)) if (o.t0 < w.t0 || (o.t0 === w.t0 && o.sd < w.sd)) { const p = primaryDwelling(s, seeds, o)[0]; if (p) taken.add(p); }
+  const got = ring.find(k => !taken.has(k)) ?? null;
+  if (memo.size > 2000) memo.clear();
+  memo.set(key, got);
+  return got;
+}
 function cutoverRoster(s: Seed, seeds: Seed[]): Household[] {
   const since = planDemandCfg.since;
   if (Date.parse(s.created_at) >= since) return [];
@@ -145,11 +183,9 @@ function cutoverRoster(s: Seed, seeds: Seed[]): Household[] {
  * or the capacity falls. The two founding houses change their kind with the stage and stay the same house for their family. Wanderers (leaversOf) leave a house empty
  * for a while as before. Family size and identity come from house and floor exactly as in the old rule.
  */
-function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, homes: { home: HomeTile; kind: Kind }[], order: NonNullable<ReturnType<typeof homeOrder>>, r: number): Household[] {
+function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, homes: { home: HomeTile; kind: Kind }[], order: NonNullable<ReturnType<typeof homeOrder>>, r: number, leave = true): Household[] {
   const keys = new Map(homes.map(h => [h.home, order.key(h.home[0], h.home[1])]));
   homes.sort((a, b) => { const p = keys.get(a.home)!, q = keys.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; });
-  const vacant = new Set<string>();
-  if (homes.length > 6) for (const w of leaversOf(s, seeds, now)) { const h = homes[3 + Math.floor(hash(w.sd, 5, 1508) * (homes.length - 3))]; if (h) vacant.add(h.home.join(",")); }
   const cap = foodCapacity(s, byKind, now, r), way = townCharacter(s).main, barns = new Set((byKind.get("barn") ?? []).map(t => t.join(",")));
   const family = (home: HomeTile, kind: Kind, unit: number): Household => {
     const range = HOME_SIZES[kind], size = (range ? range[0] + Math.floor(hash(home[0], home[1], 400 + unit * 40) * (range[1] - range[0] + 1)) : 0) + (unit === 0 && kind === "farmhouse" && hasYardBarn(home, barns) ? YARD_HAND : 0);
@@ -165,6 +201,13 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   }
   const away = new Set(pending.map(p => p.home.join(",")));
   const all = pending.length ? [...homes, ...pending].sort((a, b) => { const p = keys.get(a.home)!, q = keys.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; }) : homes;
+  // AP3-15 (C): a family that sets out (wander.ts leaversOf) leaves the same house for the whole of its journey. The house is
+  // drawn among the homes that stood when it set out — the head of `all` (homeOrder.stoodAt), houses under (re)construction
+  // included — never by an index into today's list, which every new house would shift (the family back home mid-journey,
+  // another one gone). A house that has burnt meanwhile stays the drawn one: its family is away anyway and comes back to it.
+  // AP3-16: one dwelling per wanderer (leaveDwelling), keyed "x,y|unit"
+  const vacant = new Set<string>();
+  if (leave) for (const w of leaversOf(s, seeds, now)) { const k = leaveDwelling(s, seeds, w); if (k) vacant.add(k); }
   const kindAt = new Map(all.map(h => [h.home.join(","), h])), used = new Set<string>(), out: Household[] = [];
   let n = 0;
   for (const c of cutoverRoster(s, seeds)) {
@@ -173,7 +216,7 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
     // (hut → farmhouse → townhouse) and is still the same house — its family stays, as under the old rule
     if (!h || (h.kind !== c.kind && !isCoreHome(s, h.home[0], h.home[1]))) continue;
     n++; used.add(`${t}|${c.unit ?? 0}`);
-    if (!vacant.has(t) && !away.has(t)) out.push(family(h.home, h.kind, c.unit ?? 0));
+    if (!vacant.has(`${t}|${c.unit ?? 0}`) && !away.has(t)) out.push(family(h.home, h.kind, c.unit ?? 0));
   }
   const unitEra = (kind: Kind, unit: number) => { if (dwellingSlots(way, kind, 0) > unit) return 0; for (let j = 0; j < SLOT_RADII.length; j++) if (dwellingSlots(way, kind, SLOT_RADII[j]!) > unit) return j + 1; return SLOT_RADII.length + 1; };
   const pool: { h: { home: HomeTile; kind: Kind }; unit: number; era: number; grp: number; i: number }[] = [];
@@ -192,7 +235,7 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
     }
   });
   pool.sort((a, b) => a.era - b.era || a.grp - b.grp || a.i - b.i || a.unit - b.unit);
-  for (const p of pool) { if (n >= cap) break; n++; const t = p.h.home.join(","); if (!vacant.has(t) && !away.has(t)) out.push(family(p.h.home, p.h.kind, p.unit)); }
+  for (const p of pool) { if (n >= cap) break; n++; const t = p.h.home.join(","); if (!vacant.has(`${t}|${p.unit}`) && !away.has(t)) out.push(family(p.h.home, p.h.kind, p.unit)); }
   return out;
 }
 
