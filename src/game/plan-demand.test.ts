@@ -34,7 +34,8 @@ const hhKey = (seeds: Seed[], now: number) => householdsOf(seeds[0]!, seeds, now
 const CUT = Date.UTC(2027, 5, 1), OLD = Date.UTC(2026, 8, 1), NEW = CUT + 864e5, SPOTS = [[420, 300], [500, 500], [640, 410]] as const;
 // Standard der Tests = freigegebene Produktregeln (AP3-4): Puffer 0, harte Obergrenze, Innenzone unverändert; nur der Stichtag ist ein Testwert
 const on = (buffer = 0, inner: "open" | "garden" = "open", demand: "kurveB" | "tragf" = "tragf", capMode: "plus" | "hart" = "hart") => { planDemandCfg.since = CUT; planDemandCfg.buffer = buffer; planDemandCfg.inner = inner; planDemandCfg.demand = demand; planDemandCfg.capMode = capMode; clearPlanCaches(); clearRosterCache(); };
-const off = () => { planDemandCfg.since = PLAN_DEMAND_SINCE; planDemandCfg.buffer = 0; planDemandCfg.inner = "open"; planDemandCfg.demand = "tragf"; planDemandCfg.capMode = "hart"; clearPlanCaches(); clearRosterCache(); };
+// „aus“ heißt ausdrücklich PLAN_DEMAND_OFF – nicht der Wert im Code (PLAN_DEMAND_SINCE), der mit der Aktivierung ein Datum trägt
+const off = () => { planDemandCfg.since = PLAN_DEMAND_OFF; planDemandCfg.buffer = 0; planDemandCfg.inner = "open"; planDemandCfg.demand = "tragf"; planDemandCfg.capMode = "hart"; clearPlanCaches(); clearRosterCache(); };
 
 describe("Kurve B (P2-B01)", () => {
   it("hat die freigegebenen Stützstellen, steigt und lässt sich umkehren", () => {
@@ -50,20 +51,25 @@ describe("Kurve B (P2-B01)", () => {
 
 describe("bedarfsabhängige Dorfplanung", () => {
   beforeAll(() => { setRealm("europe"); roadSettleCfg.since = Date.UTC(2026, 10, 28, 12); coastAreaCfg.since = Infinity; });
-  afterAll(() => { off(); roadSettleCfg.since = ROAD_SETTLE_SINCE; coastAreaCfg.since = COAST_AREA_SINCE; });
+  afterAll(() => { off(); planDemandCfg.since = PLAN_DEMAND_SINCE; clearPlanCaches(); clearRosterCache(); roadSettleCfg.since = ROAD_SETTLE_SINCE; coastAreaCfg.since = COAST_AREA_SINCE; });
   beforeEach(off);
 
   it("ist ohne Stichtag abgeschaltet", () => {
-    expect(PLAN_DEMAND_SINCE).toBe(PLAN_DEMAND_OFF);
+    off();
     const v = mk(420, 300, OLD);
     expect(villagePlan(v[0]!, v, 5000, OLD + 864e7)).toBeNull();
+  });
+
+  // Freigabe-Wächter: der einzige Test, der den Wert im Code prüft. Die Aktivierung (Datum in PLAN_DEMAND_SINCE) ändert
+  // diese Erwartung bewusst im selben Commit – so wird der Stichtag nie unbemerkt gesetzt (docs/release-ft1-ap3.md).
+  it("Freigabe-Wächter: im Code ist kein Stichtag gesetzt (PLAN_DEMAND_SINCE = PLAN_DEMAND_OFF)", () => {
+    expect(PLAN_DEMAND_SINCE).toBe(PLAN_DEMAND_OFF);
   });
 
   it("Standardkonfiguration = freigegebene Produktregeln: harte Obergrenze, Puffer 0, Innenzone unverändert, Stichtag deaktiviert", () => {
     off(); // stellt genau die Standardwerte des Codes wieder her (siehe nächste Zeile: mit dem Code verglichen)
     expect(planDemandCfg).toEqual({ since: PLAN_DEMAND_OFF, buffer: 0, inner: "open", demand: "tragf", capMode: "hart" });
-    // der Stichtag-Platzhalter liegt weit in der Zukunft und ist identisch mit „aus“
-    expect(PLAN_DEMAND_SINCE).toBe(PLAN_DEMAND_OFF);
+    // „aus“ liegt weit in der Zukunft; ob der Code einen Stichtag trägt, prüft allein der Freigabe-Wächter oben
     expect(PLAN_DEMAND_OFF).toBeGreaterThan(Date.UTC(2099, 0, 1));
   });
 
@@ -247,7 +253,7 @@ describe("bedarfsabhängige Dorfplanung", () => {
 
 describe("Familienbelegung nach Entstehung der Häuser", () => {
   beforeAll(() => { setRealm("europe"); roadSettleCfg.since = Date.UTC(2026, 10, 28, 12); coastAreaCfg.since = Infinity; });
-  afterAll(() => { off(); roadSettleCfg.since = ROAD_SETTLE_SINCE; coastAreaCfg.since = COAST_AREA_SINCE; });
+  afterAll(() => { off(); planDemandCfg.since = PLAN_DEMAND_SINCE; clearPlanCaches(); clearRosterCache(); roadSettleCfg.since = ROAD_SETTLE_SINCE; coastAreaCfg.since = COAST_AREA_SINCE; });
 
   it("Umstellung: gleich viele Haushalte, dieselben Personen und Ehen – niemand geht verloren, niemand kommt hinzu", () => {
     for (const [x, y] of SPOTS) {

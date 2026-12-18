@@ -6,7 +6,8 @@ import { economyWorldAt, type EconomyWorld } from "./economy-world";
 import { stageOf, effAge, type Seed, type Kind } from "./world";
 
 const start = Date.parse("2026-01-01T00:00:00Z"), day = 86400000;
-const seed = (bought: string[] = []): Seed => ({ id: "p", name: "p", owner: "L", hue: 1, x: 306, y: 420, user_id: "u", created_at: new Date(start).toISOString(), bought: bought.map(item => ({ item, at: start })) });
+// one id = one village with one purchase history (as in the game): another history from the founding is another village
+const seed = (bought: string[] = []): Seed => ({ id: bought.length ? `p:${bought.join(",")}` : "p", name: "p", owner: "L", hue: 1, x: 306, y: 420, user_id: "u", created_at: new Date(start).toISOString(), bought: bought.map(item => ({ item, at: start })) });
 
 describe("shared occupied households", () => {
   it("taxpayers equal displayed residents, excluding visitors and the mayor", () => {

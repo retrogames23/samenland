@@ -43,7 +43,8 @@ describe("730-day character foundation", () => {
   });
   it("neglected settlements remain below metropolis on every terrain", () => {
     for (const town of towns) {
-      const s = { ...town, bought: [] }, homes = householdsOf(s, [s], at);
+      // a village of its own (own id): the same id with another purchase history would be the cared-for town above
+      const s = { ...town, id: "neglected", bought: [] }, homes = householdsOf(s, [s], at);
       expect(homes.length).toBeLessThanOrEqual(32);
       expect(rankOf({ citizens: homes.reduce((n, h) => n + h.size, 0), homes: homes.length, roads: 2 })).toBeLessThan(5);
     }

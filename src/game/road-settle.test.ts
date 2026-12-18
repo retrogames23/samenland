@@ -13,6 +13,10 @@ import {
   ROAD_SETTLE_OFF,
   coastAreaCfg,
   COAST_AREA_SINCE,
+  planDemandCfg,
+  clearPlanCaches,
+  PLAN_DEMAND_SINCE,
+  PLAN_DEMAND_OFF,
   HOUSE_BUILD,
   type Seed,
 } from "./world";
@@ -100,10 +104,17 @@ describe("road openings settle their lots one by one", () => {
     // get one coastal shape, so only the settling rule differs. It runs under BOTH shapes — here with the legacy
     // stretch, in road-settle-area.test.ts with the equal-area stretch of new foundations (coast-balance.test.ts).
     coastAreaCfg.since = COAST_SHAPE;
+    // the staggered settling is a rule of the organic growth (old rule): it compares a village founded after its own
+    // cut-over with one from 2020 under that rule, so the AP3 demand plan stays off here (its cut-over lies after every
+    // instant of this suite) — the plan has its own tests (plan-demand*.test.ts)
+    planDemandCfg.since = PLAN_DEMAND_OFF;
+    clearPlanCaches();
   });
   afterAll(() => {
     roadSettleCfg.since = ROAD_SETTLE_SINCE;
     coastAreaCfg.since = COAST_AREA_SINCE;
+    planDemandCfg.since = PLAN_DEMAND_SINCE;
+    clearPlanCaches();
   });
 
   it("settling windows never overlap and start exactly at the opening", () => {

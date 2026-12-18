@@ -71,18 +71,32 @@ Vor dem Merge:
 
 Aktivierung (eigener kleiner Commit im selben PR oder Folge-PR):
 - [ ] T festlegen (Stephan) und in `PLAN_DEMAND_SINCE` eintragen
-- [ ] Tests an den gesetzten Stichtag anpassen (Probe vom 18.12.2026 mit einem Stichtag in der Vergangenheit, ohne
-      Datenbanktests: 28 Tests in 9 Dateien scheitern, 3.164 bestehen):
-  - prüfen ausdrücklich „abgeschaltet“ bzw. den alten Text: `plan-demand.test.ts` (3), `founding-check.test.ts` (1),
-    `economy-notice.test.ts` (1);
-  - Hilfsfunktion `off()` setzt `PLAN_DEMAND_SINCE` als „aus“ und muss `PLAN_DEMAND_OFF` nehmen: `plan-demand.test.ts` (3);
-  - prüfen die alte Regel zu Zeitpunkten nach dem Stichtag und müssen sie ausdrücklich einschalten:
-    `road-settle.test.ts` (7), `road-settle-area.test.ts` (7), `ring-growth.test.ts` (3), `coast-balance.test.ts` (1),
-    `character-growth.test.ts` (1), `resident-tax.test.ts` (1). Die beiden letzten verwenden dieselbe Dorf-Id für
-    Dörfer mit verschiedenen Käufen; der Zwischenspeicher des Stichtagsbestands (`households.ts cutRosters`, Schlüssel
-    Id, Lage, Stichtag) unterscheidet das nicht. Im Spiel hat ein Dorf nur eine Kaufgeschichte; einzeln gerechnet
-    verliert das Dorf am Stichtag keinen Haushalt und bleibt an seiner Tragfähigkeit (`rcpruef/stichtag.mts`).
-  - Datenbanktests mit gesetztem Stichtag: nicht geprobt.
+- [ ] Mit gesetztem T dürfen genau zwei Tests scheitern, beide bekannt (Stand 18.12.2026, Probe mit T = 21.12.2026,
+      ohne Datenbanktests; Bereinigung der früheren 28 Fehler siehe unten):
+  - **Freigabe-Wächter** (`plan-demand.test.ts`): prüft, dass im Code kein Stichtag steht. Der Aktivierungs-Commit
+    ändert diese eine Erwartung bewusst mit (auf das freigegebene Datum).
+  - **Küstenbalance** (`coast-balance.test.ts`, neue Gründungen): unter dem Plan liegt die Küste bei 16 Tagen im p90 der
+    Bürger 8,2 % über dem Binnenland (278 zu 257); die Toleranz von 8 % stammt aus der Messung der alten Regel. Haushalte
+    p50 80 zu 81, Bauland 432 zu 421. **Offene Entscheidung** – weder abgeschaltet noch die Toleranz geändert.
+- [ ] Datenbanktests mit gesetztem T: nicht geprobt (laufen in der CI des Aktivierungs-PR).
+
+### Bereinigung der 28 Fehler der ersten Probe (T = 01.12.2026)
+
+| Ursache | Tests | Behandlung |
+|---|---|---|
+| Probedatum unrealistisch: T vor RING_SINCE (08.12.) und vor dem 02.12. – mit T ≥ Veröffentlichung + 24 h nicht erreichbar | `ring-growth` (3), `economy-notice` (1), `resident-tax` (1, zusätzlich doppelte Id) | keine Änderung nötig; mit realistischem T grün |
+| Hilfsfunktion `off()` setzte als „aus“ den Wert im Code statt `PLAN_DEMAND_OFF`; mit Datum war die Vergleichsseite selbst „Plan an“ | `plan-demand` (3) | `off()` nimmt `PLAN_DEMAND_OFF`; nach dem Block wird der Wert im Code wiederhergestellt |
+| Test prüft ausdrücklich den deaktivierten Zustand über den Wert im Code | `plan-demand` (2), `founding-check` (1) | auf `PLAN_DEMAND_OFF` ausgerichtet; die Prüfung des Werts im Code steht nur noch im Freigabe-Wächter |
+| Test der alten Wachstumsregel (gestaffeltes Bauen nach Straßenöffnung, Vergleich mit einem Dorf von 2020) | `road-settle` (7), `road-settle-area` (7) | AP3-Plan in dieser Suite ausdrücklich aus, wie dort schon Straßen- und Küstenschalter isoliert sind |
+| Künstlich doppelte Dorf-Id: dieselbe Id mit anderer Kaufgeschichte ab Gründung. Der Zwischenspeicher des Stichtagsbestands (`cutRosters`, Schlüssel Id, Lage, Stichtag) unterscheidet das nicht; im Spiel hat eine Id nur eine Kaufgeschichte | `character-growth` (1), `resident-tax` (dieselbe Ursache) | eigene Id je Dorf im Test; Produktionscode unverändert |
+| Messwert unter der neuen Regel knapp über der Toleranz der alten Regel | `coast-balance` (1) | offen, siehe oben |
+
+Einwohnersteuer einzeln geprüft: Das Dorf allein verliert am Stichtag keinen Haushalt (156 vorher, 156 nachher, keine
+Wohnung gewechselt), über Herbst/Winter 0 weg und 6 neu; mit eigener Id besteht der Test bei T = 01.12. und 21.12. –
+keine Regression, kein Codeänderungsbedarf.
+
+Nicht untersucht: Ob `cutRosters` in der Produktion veralten kann, weil sein Schlüssel die Nachbarschaft nicht enthält
+(z. B. ein Nachbardorf, das nach T gelöscht wird). Ein Fehler ist nicht nachgewiesen; der Code ist unverändert.
 - [ ] volle CI mit gesetztem T
 - [ ] Freigabe Merge
 
