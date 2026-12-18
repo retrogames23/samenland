@@ -1,8 +1,12 @@
 # Gründungsschutz L1 (AP3-14 bis AP3-17)
 
-Stand 17.12.2026: AP3-17 – lokaler Arbeitszweig `ap3-17-lokal` (diese Fassung der Dokumentation: `ap3-18-lokal`) auf Basis `main` `207ceec4`. Er enthält AP3-14 bis AP3-17. Nicht committet, nicht gemergt, nicht veröffentlicht. Die Migration ist nur ein Entwurf (`docs/sql/l1-gruendung/`), nichts ist aktiviert.
+Stand 18.12.2026: Der Datenbankteil ist die reguläre Journal-Migration `drizzle/migrations/0205_l1_gruendungsschutz.sql`
+(lokaler Zweig `release/l1-migration` auf Basis von PR #190 `88d5c2b`). Nicht gepusht, nicht gemergt, nicht eingespielt,
+nichts aktiviert. Der frühere Entwurf unter `docs/sql/l1-gruendung/` ist ersetzt.
 
-**Freigabestand:** AP3-17 macht die Architektur bereit für eine Messung in der echten Umgebung. Für die Migration oder die Aktivierung ist sie damit **nicht** freigegeben (siehe „Offene Punkte“).
+**Freigabestand:** Entscheidung Stephan 18.12.2026: Das finale FT1+AP3-Release enthält den vollständigen L1-Gründungsschutz,
+also Serverprüfung UND Migration 0205. Einspielen und Aktivieren nur mit Stephans gesonderter Freigabe (Abschnitt
+„Ausführung über Lovable“).
 
 ## Regel (Stephan, 17.12.2026)
 
@@ -116,15 +120,76 @@ Grenzen dieser Messung:
   - Der Fall ist selten: Eine Gründung im Umkreis von 300 Feldern muss genau in eine laufende Transaktion fallen.
 - **Wanderer:** Die AP3-Regel (ein Wanderer leert genau eine Wohnung, dieselbe Familie für die ganze Reise) gilt erst ab der AP3-Aktivierung. Der live laufende Legacy-Zweig leert bis dahin weiterhin ein ganzes Haus.
 
-## Übergang: L1 ohne Datenbank-Trigger (Entscheidung Stephan, 18.12.2026)
+## Migration 0205
 
-L1 wird mit dem AP3-Stichtag zunächst nur als Serverprüfung aktiv; die Migration (Zertifikatstabelle, Trigger) folgt später
-mit eigener Freigabe. Bekannte Grenzen – Umgehung durch einen manipulierten Client, parallele Gründungen, nicht gemessene
-Laufzeit im Server-Isolat, Gründungszeit weiter aus der Datenbank – stehen in `docs/release-ft1-ap3.md`. Die Punkte unten
-gelten für die Migration, nicht mehr für die Aktivierung der Serverprüfung.
+Eine einzige `DO`-Anweisung (unteilbar, kein `EXCEPTION`-Teil, kein BEGIN/COMMIT), wie seit 0188. Sie legt an: Tabelle
+`founding_certs`, die Funktionen `founding_lock_key`, `founding_world_sig`, `founding_world_touch`, `seed_founding_cert`,
+zwölf Trigger `founding_world_touch` (elf Eingabetabellen, dazu `seeds` BEFORE DELETE) und `seeds_founding_cert`
+(BEFORE INSERT auf `seeds`) – zusammen 18 Objekte. Sie ändert keine Zeile und kein bestehendes Objekt.
 
-## Offene Punkte vor der Migration
+Unterschiede zum Entwurf (AP3-14 bis AP3-16):
 
-- Messung in der echten Umgebung: Speicher und Laufzeit des vollständigen Server-Isolats in der dichtesten Lage, kalt und warm, mit der tatsächlichen Grenze und dem verbleibenden Spielraum. Erst danach ist die Speichersicherheit nachgewiesen.
-- Leseprüfung der Gründungswege (sieben SELECT, `LESEPRUEFUNG_gruendungswege.sql`): vorbereitet, ungesendet, nur mit gesonderter Freigabe.
-- Übernahme in `main` (PR, CI mit PostgreSQL 16 und 17 und `realm-isolation.pg.test.ts`), danach die Migration über Lovable und die Aktivierung (Stichtag, Dorfbuch-Text), jeweils mit gesonderter Freigabe. T8 bleibt unverändert.
+| Punkt | Entwurf | 0205 |
+| --- | --- | --- |
+| Form | Folge von Anweisungen mit `IF NOT EXISTS` / `CREATE OR REPLACE` / `DROP … IF EXISTS` (übernimmt Vorgefundenes stillschweigend) | eine Anweisung mit Zustandsprüfung: davor → einspielen; GENAU so vorhanden → nichts tun; alles andere → Abbruch ohne Änderung |
+| Client-Erkennung | nur JWT-Rolle (`auth.role()`) | JWT-Rolle ODER Datenbankrolle der Anfrage (`current_setting('role')`) ist `authenticated`/`anon` |
+| Zertifikat | `sig text` | zusätzlich `CHECK (sig ~ '^[0-9a-f]{64}$')` |
+| Rechte | `GRANT ALL` an service_role | `SELECT, INSERT, UPDATE, DELETE` an service_role; Nachprüfung: kein Recht für anon/authenticated/PUBLIC an Tabelle und Funktionen |
+| Nachprüfung | keine | Spalten, Schlüssel, RLS, Rümpfe, SECURITY DEFINER, search_path, Rechte, 13 Trigger, kein BEFORE-INSERT-Trigger nach `seeds_founding_cert`, der `NEW` verändern kann, RLS auf `seeds` an, `economy_integrity_check()` unverändert |
+| Sperren | – | `samenland-migration`-Sperre, `lock_timeout` 5 s |
+
+Die Prüflogik (Unterschrift, Sperren, 40001, Ablehnungen, Gründungszeit) ist unverändert übernommen.
+
+### Voraussetzungen
+
+- Migrationen bis 0204 eingespielt (Journal der Produktion endet mit 0204, nichts ausstehend).
+- Rollen `anon`, `authenticated`, `service_role`; `auth.uid()`, `auth.role()`; die gelesenen Spalten der zwölf Tabellen;
+  `economy_integrity_check()` (die Migration prüft das selbst und bricht sonst ab).
+- Die sieben lesenden Abfragen (`LESEPRUEFUNG_gruendungswege.sql`) zeigen die erwarteten Werte (Kopf der Datei).
+- Der Code mit `certifyMyFounding` (PR #189) ist veröffentlicht – sonst scheitert jede Gründung.
+- `PLAN_DEMAND_SINCE` darf noch `PLAN_DEMAND_OFF` sein: Vor dem Stichtag prüft der Server nur `canPlant`; das Zertifikat
+  und der Trigger wirken trotzdem (Id, Lage, Spieler, Zeit, Weltzustand, Parallelität).
+
+### Reihenfolge
+
+1. Lesende Prüfung (sieben Abfragen) und `0205_zustand.sql` (erwartet: `davor`).
+2. Code veröffentlichen (Stand von PR #189/#190 auf `main`, `PLAN_DEMAND_SINCE` unverändert oder mit Stichtag).
+3. Migration 0205 auf `main` und Lauf über Lovable (Begleitmigration `SELECT 1;`).
+4. `0205_zustand.sql` (erwartet: `eingespielt`, alle Zeilen ok) und Abfrage 3 der Leseprüfung.
+5. Eine Gründung über die Spieloberfläche (Testkarte) und ein Kauf prüfen.
+6. Erst danach der Stichtag (Aktivierungs-Commit) – eigener Schritt, eigene Freigabe.
+
+### Risiken
+
+- **Code nicht veröffentlicht:** jede Gründung scheitert mit `founding certificate missing`. Abhilfe: Code veröffentlichen;
+  keine Rücknahme der Migration nötig.
+- **Sperren beim Einspielen:** Trigger anlegen braucht kurz SHARE ROW EXCLUSIVE auf zwölf Tabellen. Ist eine belegt, bricht
+  der Lauf nach 5 s ab (der ganze Lauf wird zurückgerollt) und wird wiederholt.
+- **Abweichende Produktion:** ein Trigger nach `seeds_founding_cert`, der `NEW` ändert, eine fehlende Spalte, ein
+  vorhandenes Objekt gleichen Namens → Abbruch mit Befund; nichts reparieren, an Stephan.
+- **Uhrenabweichung Server ↔ Datenbank:** geht der Server vor, ist `issued_at > now()` → `founding stale`; der Client
+  wiederholt einmal. Bei dauerhafter Abweichung über ein paar Sekunden scheitern Gründungen (sichtbar, nicht unsicher).
+- **40001 ohne Wiederholung:** siehe „Grenzen“.
+- **Wartezeit:** Gründungen einer Karte laufen nacheinander; schreibende Transaktionen derselben Karte warten, solange eine
+  Gründung die Sperre hält (Dauer des Inserts, nicht der Serverprüfung). Ein Kreis aus geteilter Sperre, wartender
+  Gründung und einer Zeilensperre endet als Deadlock (40P01) einer Transaktion – selten, nichts wird halb gebucht.
+- **Rechenlast der Zertifikatsanfrage:** `certifyMyFounding` ist nicht gedrosselt; jede Anfrage rechnet die Karte. Das ist
+  eine Last-, keine Sicherheitsfrage (ohne gültiges Zertifikat keine Gründung). Messung im echten Isolat steht aus.
+- **Rücknahme:** eigene Migration mit eigener Freigabe (Kopf der Datei 0205). Vorher Code, der ohne Tabelle arbeitet
+  (`NO_TABLE`), ist schon heute im Server.
+
+## Ausführung über Lovable (gesperrt bis zur ausdrücklichen Freigabe durch Stephan)
+
+1. Freigabe für die lesende Prüfung: Lovable führt `LESEPRUEFUNG_gruendungswege.sql` und `0205_zustand.sql` in je einer
+   Transaktion `BEGIN READ ONLY; … ROLLBACK;` aus und meldet jede Tabelle unverändert zurück. Abweichung → Stopp.
+2. Freigabe für die Veröffentlichung des Codes (PR #189 und #190 auf `main`, CI grün). Danach eine Gründung auf einer
+   Testkarte: gelingt (ohne Tabelle gibt der Server nur die Id).
+3. PR mit 0205 auf `main` mergen – nur, wenn kein anderer Eintrag des Journals aussteht. Lovable vergibt die Nummer; liegt
+   schon eine 0205 auf `main`, wird diese Datei vorher umnummeriert (nächste freie Nummer, späteres `when`, Inhalt gleich).
+4. Freigabe für den Migrationslauf: Lovable legt die Begleitmigration `SELECT 1;` an; der Worker spielt 0205 ein.
+   Eine Erfolgsmeldung belegt nichts.
+5. Nachprüfung: `0205_zustand.sql` → `eingespielt`, 25 Zeilen `ok = true`; Abfrage 3 zeigt `seeds_founding_cert` und
+   `founding_world_touch`; Journal der Produktion endet mit dem Eintrag von 0205 und der Begleitmigration, nichts ausstehend;
+   `economy_integrity_check()` über den Dienstweg: alle Zeilen 0.
+6. Funktionsprobe: eine Gründung über die Spieloberfläche auf einer Testkarte gelingt; ein Kauf gelingt.
+7. Bei Abbruch in 4: Lauf ist zurückgerollt, nichts geändert; Befund an Stephan, nichts improvisieren.

@@ -7,7 +7,7 @@ Platzhalter. Datum, Merge, Veröffentlichung und Aktivierung gibt Stephan je ges
 
 | Teil | Inhalt | Datenbank |
 |---|---|---|
-| PR #189 | Gründungsschutz L1 als Serverprüfung, Wanderer-Regel, berichtigte Rangschwellen im Dorfbuch | keine Migration (Entwurf nur unter `docs/sql/l1-gruendung/`, nicht im Journal) |
+| PR #189 | Gründungsschutz L1 als Serverprüfung, Wanderer-Regel, berichtigte Rangschwellen im Dorfbuch | Migration 0205 (L1-Gründungsschutz, Zweig `release/l1-migration`; Entscheidung 18.12.2026: gehört zum Release) |
 | FT1 | Backhaus 2 = 1/16, Backhaus 3 zusätzlich 1/8 (zusammen 3/16, P2-B08), fertige Erntedankhalle 2 = 1/4 (P2-B09) Versorgungsbau in der Tragfähigkeit | keine |
 | Aktivierung | ein Schalter für beides, Dorfbuch-Abschnitt, Abschnitt im Wirtschaftskapitel, Neuladen alter Tabs | keine |
 
@@ -31,12 +31,14 @@ Regeln für T:
 
 ## Entscheidungen (Stephan, 18.12.2026)
 
-- **L1 zunächst ohne Datenbank-Trigger.** Der Server prüft jede Gründung über die Spieloberfläche und gibt die Dorf-Id nur
-  bei bestandener Prüfung zurück; die Tabelle `founding_certs` fehlt noch, der Insert läuft wie bisher.
+- ~~L1 zunächst ohne Datenbank-Trigger.~~ **Ersetzt (Stephan, 18.12.2026, Abschlussprüfung):** Das finale Release enthält
+  den vollständigen L1-Gründungsschutz – Serverprüfung UND Migration 0205 (`docs/l1-gruendungsschutz.md`, Abschnitte
+  „Migration 0205“ und „Ausführung über Lovable“). Die Grenzen unten gelten nur noch für die Zeit zwischen Veröffentlichung
+  des Codes und dem Lauf von 0205; der Lauf muss vor T liegen.
 - **Serverprüfung der Kaufposition:** eigenes späteres Arbeitspaket, kein Blocker für den Stichtag (ersetzt die Vorgabe aus
   AP3-4).
 
-### Bekannte Grenzen von L1 ohne Trigger
+### Grenzen von L1 ohne Trigger (nur bis zum Lauf von 0205)
 
 - **Umgehung durch einen manipulierten Client:** Die Datenbank verlangt kein Zertifikat. Wer den Serveraufruf auslässt, kann
   direkt gründen. Dasselbe gilt heute schon für den Mindestabstand von 40 Feldern (nur `canPlant` im Client).
@@ -101,7 +103,8 @@ Nicht untersucht: Ob `cutRosters` in der Produktion veralten kann, weil sein Sch
 - [ ] Freigabe Merge
 
 Veröffentlichung:
-- [ ] mindestens 24 Stunden vor T veröffentlichen (Stephan / Lovable); **keine Migration**, keine Begleitmigration
+- [ ] mindestens 24 Stunden vor T veröffentlichen (Stephan / Lovable)
+- [ ] danach, vor T: Migration 0205 über Lovable mit eigener Freigabe (Leseprüfung vorher, `0205_zustand.sql` vorher und nachher)
 - [ ] nach der Veröffentlichung, vor T: Spiel verhält sich wie bisher (Dorfbuch alter Text, keine FT1-Zeile)
 
 Nach T:
@@ -110,4 +113,4 @@ Nach T:
 - [ ] Probegründung auf Lab: zulässiger Platz gelingt, Platz in 40 Feldern neben einem eng umbauten Dorf wird abgelehnt
 - [ ] alter Tab (vor der Veröffentlichung geöffnet) lädt innerhalb einer Minute neu
 
-Später, je mit eigener Freigabe: L1-Migration (Trigger) über Lovable; Serverprüfung der Kaufposition; FT2 bis FT5.
+Später, je mit eigener Freigabe: Serverprüfung der Kaufposition; FT2 bis FT5.
