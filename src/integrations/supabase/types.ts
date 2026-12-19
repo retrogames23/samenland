@@ -708,6 +708,37 @@ export type Database = {
           },
         ]
       }
+      founding_certs: {
+        Row: {
+          issued_at: string
+          realm: string
+          seed_id: string
+          sig: string
+          user_id: string
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          issued_at?: string
+          realm: string
+          seed_id: string
+          sig: string
+          user_id: string
+          x: number
+          y: number
+        }
+        Update: {
+          issued_at?: string
+          realm?: string
+          seed_id?: string
+          sig?: string
+          user_id?: string
+          x?: number
+          y?: number
+        }
+        Relationships: []
+      }
       gift_reads: {
         Row: {
           gift_id: string
@@ -2331,6 +2362,11 @@ export type Database = {
       estate_assessment: {
         Args: { _pop: number; _wealth: number }
         Returns: number
+      }
+      founding_lock_key: { Args: { _realm: string }; Returns: number }
+      founding_world_sig: {
+        Args: { _realm: string; _x: number; _y: number }
+        Returns: string
       }
       has_role: {
         Args: {

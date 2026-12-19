@@ -1443,6 +1443,13 @@
       "when": 1797587422709,
       "tag": "0205_l1_gruendungsschutz",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1797693244589,
+      "tag": "0206_apply_0205_l1_gruendungsschutz",
+      "breakpoints": true
     }
   ]
 }
