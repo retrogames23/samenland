@@ -1,7 +1,16 @@
 # FT2-2 – Markttag Variante G
 
-Stand 19.12.2026. Lokal umgesetzt nach Stephans Freigabe vom 19.12.2026. **Nicht gemergt, nicht veröffentlicht.** Ob G mit
-der Veröffentlichung sofort wirkt oder einen eigenen Aktivierungszeitpunkt bekommt, ist noch offen und gesondert freizugeben.
+Stand 20.12.2026. Umgesetzt nach Stephans Freigabe vom 19.12.2026. **Nicht gemergt, nicht veröffentlicht.**
+
+## Aktivierung
+
+Variante G hat **keinen Aktivierungsschalter** – kein Datum, keine Datenbankmigration.
+
+- **Veröffentlichung des Codes = Aktivierung von Variante G.**
+- Vor der Veröffentlichung gilt die bisherige Marktregel (großer Verkauf nach dem Überschuss der alten Vorratskammer).
+- Mit der Veröffentlichung gilt Variante G unmittelbar, auf allen Karten.
+- Eine spätere, gesonderte Aktivierung ohne weiteren Codewechsel ist nicht vorgesehen.
+- Merge, Veröffentlichung und damit die produktive Aktivierung bleiben Stephans gesonderter Freigabe vorbehalten.
 
 ## Regel (entschieden)
 
@@ -48,6 +57,25 @@ Quelle: Konsolidiertes Produktentscheidungsdossier vom 15.12.2026, Abschnitt 2.3
   - kleiner Verkauf 6 statt Ablehnung;
   - ein Verkauf je Tag;
   - unbekanntes Dorf: nichts gebucht.
+  - **Jeder Marktbau einzeln auf dem Serverpfad** (`bookMarket` → `loadEconomyInput` → `economyWorldAt` → `marketBig`):
+    feste Dörfer der Karte europe, je Fall eine eigene Datenbank, die Serveruhr auf den Zeitpunkt des Falls gestellt (nur
+    `Date`; die Datenbank behält ihre Uhr, `market_guard` bucht Tag und Lohn von heute). Jeder Fall prüft zuerst die Welt,
+    wie der Server sie sieht, dann die Buchung:
+    - Wassermühle allein fertig → groß; Windmühle allein fertig → groß;
+    - Bäckerei: in der echten Welt nie allein (Wasser- oder Windmühle entsteht bei 168 Wachstumsstunden, kann weder
+      brennen noch überflutet werden; die Bäckerei folgt bei 360). Deshalb zwei Belege: echte Welt (Windmühle + Bäckerei
+      fertig → groß) und **kontrollierte Welt** (Windmühle aus dem Ergebnis von `townTiles` ausgeblendet → nur die
+      Bäckerei → groß), mit Gegenprobe (dieselbe Ausblendung ohne Bäckerei → klein);
+    - Baustelle (Wassermühle im Bau) → klein;
+    - unfertiger Wiederaufbau: abgebrannte Bäckerei steht unter den Baustellen, nicht unter den fertigen Bauten (groß nur
+      wegen der Windmühle); allein (kontrollierte Welt) → klein;
+    - Windmühlenreihe fertig, sonst nichts → klein; kein Marktbau → klein.
+  - **Alte Clients:** `holdMarketSale` an seiner echten Grenze (zod-Eingabeprüfung, Middleware, Handler, `bookMarket`) mit
+    `small: true` und `small: false`, je für ein Dorf mit und ohne fertigen Marktbau: entscheidend ist allein der Gebäude-
+    bestand. Dazu: fremdes Dorf → `Forbidden`, falscher Typ von `small` und ungültige Dorfkennung → abgelehnt, nichts gebucht.
+    Zwei Stellvertreter, sonst nichts: Der TanStack-Compiler läuft in vitest nicht, deshalb erhält `.handler(fn)` die
+    Serverfunktion so, wie das kompilierte Server-Bundle sie übergibt; die Supabase-Middleware reicht statt eines JWT den
+    Testspieler und einen Datenbankclient mit der Rolle `authenticated` weiter.
 - Angepasst:
   - `realm-isolation.pg.test.ts`, `strassenarchiv-0189.pg.test.ts`: neue Signatur;
   - B9: auch der kleine Verkauf liest jetzt die Welt.
