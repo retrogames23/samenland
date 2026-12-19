@@ -230,8 +230,8 @@ d("D15 Monumentpreise, Raten, Bestandsschutz, Material (0172, complete schema)",
     expect((await buy(sea, "lighthouse1", null, true)).cost).toBe(450);
     expect((await buy(sea, "lighthouse2")).cost).toBe(6000);
     // instalment rows are money only: no building for quests and decrees
-    expect(countsAsBuilding("cathedral2:r1")).toBe(false);
-    expect(countsAsBuilding("cathedral2")).toBe(true);
+    expect(countsAsBuilding("cathedral2:r1", 100)).toBe(false);
+    expect(countsAsBuilding("cathedral2", 100)).toBe(true);
     for (const f of ["public.quest_guard()", "public.princely_task_met(uuid,text,timestamp with time zone)"])
       expect((await sql`select pg_get_functiondef(${f}::regprocedure) d`)[0]!["d"] as string).toContain("'^[a-z]+[1-9]:r[1-9][0-9]*$'");
   });

@@ -1,3 +1,4 @@
+import { ft21Active } from "./ft2-1";
 import { isNothilfe, NOTHILFE_RANK } from "./nothilfe";
 import { onRealmSwitch } from "./time";
 import type { TownWay } from "./character";
@@ -411,6 +412,9 @@ export function rankBoons(s: Seed, purchases: { seed_id: string; item: string }[
 /** Honorary titles bought as purchase rows title1..3; prices, ages and requirements mirror the database purchase guard. */
 export const TITLE_PRICE = { title1: 500, title2: 1200, title3: 2500 } as const;
 export type TitleStep = keyof typeof TITLE_PRICE;
+/** FT2-1 (ft2-1.ts, migration 0207): price of an appointment on `realm` at `at` — 0 Mark from ft21Since(realm), before it
+ *  TITLE_PRICE (also the historic price of every paid title). Mirrors DB purchase_guard; a stichtag not set never switches. */
+export const titlePrice = (step: TitleStep, realm: string | null | undefined, at: number): number => (ft21Active(realm, at) ? 0 : TITLE_PRICE[step]);
 export const TITLE_STEPS: TitleStep[] = ["title1", "title2", "title3"];
 /** Settlement rank (townRank) each appointment needs: Kleinstadt, Handelsstadt, Hansestadt — mirrors DB purchase_guard need_rank. */
 export const TITLE_STAGE = { title1: 3, title2: 4, title3: 5 } as const;

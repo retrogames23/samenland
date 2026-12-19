@@ -17,6 +17,7 @@
  *     purchase row `<stage>` (cost 0) dated at completion. Nothing was prepaid, so nothing is refunded.
  * Effects read only that marker (bought row with at <= now), so nothing acts before the stage really stands.
  */
+import { isTitleItem } from "./ft2-1";
 import { isMonumentInstalment } from "./monument-price";
 import type { Seed } from "./world";
 import { KONTOR_PRICE, SITE_KONTOR, WAAGE_DISCOUNT, isAnkauf, kontorFactor, type Stock } from "./resources";
@@ -80,9 +81,11 @@ export const isStiftRow = (item: string) => STIFT_ROW_RE.test(item);
  * F-P2-1: does a purchase row count as a bought building for quests and the decree "build"? Mirrors DB quest_guard
  * (np) and princely_task_met (migration 0153): ordinary purchases count, a stage counts once by its completion marker
  * (`spitalN`/`waageN`); its instalments and daily Kontor rows and every Ankauf credit (P1) do not.
+ * FT2-1 (ft2-1.ts, migration 0207): a title row with cost 0 (free appointment from ft21Since) does not count either; paid
+ * titles (always ≥ 500 Mark, only before the stichtag) and every other row count as before — no count ever drops.
  */
-export const countsAsBuilding = (item: string) =>
-  !isAnkauf(item) && !isCivicMoney(item) && !isStiftRow(item) && !isMonumentInstalment(item);
+export const countsAsBuilding = (item: string, cost: number) =>
+  !isAnkauf(item) && !isCivicMoney(item) && !isStiftRow(item) && !isMonumentInstalment(item) && !(isTitleItem(item) && cost === 0);
 /** Instalment rows only (`<stage>:r<n>`) — they pay the building price, never the Kontor. */
 export const isCivicInstalment = (stage: CivicStage, item: string) =>
   new RegExp(`^${stage}:r[1-9][0-9]*$`).test(item);
