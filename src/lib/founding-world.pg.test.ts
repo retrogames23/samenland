@@ -1,4 +1,4 @@
-// AP3-15 (A): der Migrationsentwurf docs/sql/l1-gruendung auf dem VOLLSTÄNDIGEN Schema (full-schema.testkit.ts: jede
+// AP3-15 (A): Migration 0205 (L1-Gründungsschutz, vorher Entwurf docs/sql/l1-gruendung) auf dem VOLLSTÄNDIGEN Schema (full-schema.testkit.ts: jede
 // Journal-Migration, Dateien unverändert) gegen ein echtes PostgreSQL (BUILD_MAIL_TEST_PG=postgres://…; eigene Datenbank).
 // Geprüft: dieselbe Unterschrift in TypeScript (founding-sig.ts, aus den Zeilen, wie PostgREST sie liefert) und SQL
 // (founding_world_sig); Kauf, Umsetzung, Gemeindebau, Nachbarschaft und Straße zwischen Zertifikat und Insert machen das
@@ -14,14 +14,14 @@ import type { EconomyWorld } from "@/game/economy-world";
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: L1 DB tests must run");
 const d = BASE ? describe : describe.skip;
-const ENTWURF = readFileSync(new globalThis.URL("../../docs/sql/l1-gruendung/ENTWURF_l1_gruendungspruefung.sql", import.meta.url), "utf8");
+const MIGRATION = readFileSync(new globalThis.URL("../../drizzle/migrations/0205_l1_gruendungsschutz.sql", import.meta.url), "utf8");
 const LESEN = readFileSync(new globalThis.URL("../../docs/sql/l1-gruendung/LESEPRUEFUNG_gruendungswege.sql", import.meta.url), "utf8");
 const REALM = "europe-5", OTHER = "asia-2";
 let n = 0;
 const uid = () => `00000000-0000-4000-8000-${(0xa00000 + ++n).toString(16).padStart(12, "0")}`;
 type J = Record<string, unknown>;
 
-d("AP3-15 A: L1-Weltzustand im Zertifikat (Entwurf auf vollem Schema)", () => {
+d("AP3-15 A: L1-Weltzustand im Zertifikat (Migration 0205 auf vollem Schema)", () => {
   const DB = `l1welt_${process.pid}_${Date.now()}`;
   let sql: postgres.Sql;
   let integritaetVorher: J[] = [];
@@ -70,16 +70,16 @@ d("AP3-15 A: L1-Weltzustand im Zertifikat (Entwurf auf vollem Schema)", () => {
   beforeAll(async () => {
     const url = await buildFullSchema(BASE!, DB);
     sql = postgres(url, { max: 6, onnotice: () => {} });
+    // 0205 ist Teil des Journals: buildFullSchema hat sie schon eingespielt
     integritaetVorher = await sql`select pruefung, fehler from public.economy_integrity_check() order by 1`;
-    await sql.unsafe(ENTWURF);
     V = await seed(420, 400); N = await seed(400, 560); F = await seed(720, 400); A = await seed(400, 400, OTHER);
   }, 600_000);
   afterAll(async () => { await sql?.end(); await dropDatabase(BASE!, DB); });
 
-  it("Entwurf auf vollem Schema: Integritätsprüfung (0195) unverändert, wiederholt einspielbar, nichts für Spieler ausführbar", async () => {
+  it("0205 auf vollem Schema: Integritätsprüfung (0195) ohne Befund, wiederholt einspielbar, nichts für Spieler ausführbar", async () => {
     expect(await sql`select pruefung, fehler from public.economy_integrity_check() order by 1`).toEqual(integritaetVorher);
     expect(integritaetVorher.every((r) => Number(r["fehler"]) === 0)).toBe(true);
-    await sql.unsafe(ENTWURF);
+    await sql.unsafe(MIGRATION); // zweiter Lauf: erkennt den Zustand, ändert nichts
     expect((await sql`select count(*)::int c from pg_trigger where tgname = 'founding_world_touch' and not tgisinternal`)[0]!["c"]).toBe(12);
     const [r] = await sql`select
       has_function_privilege('authenticated', 'public.founding_world_sig(text,integer,integer)', 'EXECUTE') a,

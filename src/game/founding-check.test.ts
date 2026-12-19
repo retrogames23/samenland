@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import { planDemandCfg, clearPlanCaches, releasePlanCaches, PLAN_DEMAND_SINCE, PLAN_NEAR, canPlant, structureAt, type Seed } from "./world";
+import { planDemandCfg, clearPlanCaches, releasePlanCaches, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF, PLAN_NEAR, canPlant, structureAt, type Seed } from "./world";
 import { clearRosterCache, householdsOf } from "./households";
 import { setRealm } from "./time";
 import { checkFounding, buildPotential, canCede, meetsL1, l1Active, L1_HOMES, L1_CITIZENS, L1_AGE, type FoundingVerdict } from "./founding-check";
@@ -28,7 +28,7 @@ describe("AP3-14 L1: Schwellen und Geltung", () => {
     expect([L1_HOMES, L1_CITIZENS, L1_AGE]).toEqual([700, 2500, 20000]);
     expect(l1Active(T)).toBe(true);
     expect(l1Active(CUT - 1)).toBe(false);
-    planDemandCfg.since = PLAN_DEMAND_SINCE; kalt();
+    planDemandCfg.since = PLAN_DEMAND_OFF; kalt();   // Stichtag aus – ausdrücklich, nicht der Wert im Code
     expect(l1Active(T)).toBe(false);
     // Stichtag aus: nur canPlant, keine Bauplatztafel – die Gründung wird nicht nach L1 beurteilt
     const v = checkFounding(mk("c1", 540, 500, T), eng(24), T);

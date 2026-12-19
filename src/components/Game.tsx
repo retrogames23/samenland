@@ -23,6 +23,7 @@ import { CharacterBadge, CharacterDetails, CharacterShield } from "./hud/Charact
 import { tileHits } from "@/game/disasters";
 import { GenderMark } from "@/components/gender-mark";
 import { BOOK, firstRules } from "@/game/lang/book";
+import { bookChapters } from "@/game/book-at";
 import { PROSPERITY } from "@/game/lang/prosperity";
 import { ESTATE_TAX } from "@/game/prosperity";
 import { AID_TALER, GIFT_TALER, sentToday, thankable, type Gift, type GiftKind } from "@/game/gifts";
@@ -144,6 +145,8 @@ import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, 
 import { ECONOMY } from "@/game/lang/economy-guide";
 import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
+import { FT1_PLUS } from "@/game/lang/versorgung-ft1";
+import { ft1Active } from "@/game/versorgung-ft1";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, kontorChoiceBudget, type KontorChoice as KontorChoiceKind, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, civicPayMax, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
 import { stiftAttempt, useStiftung } from "@/components/hooks/useStiftung";
@@ -3288,6 +3291,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                         </div>
                         <div className="mt-0.5 font-semibold">{at.steps[k]![0]}</div>
                         <div className="mt-0.5">{at.steps[k]![1]}</div>
+                        {(k === "backhaus2" || k === "backhaus3") && ft1Active(my.realm, now) && <div className="mt-0.5">{FT1_PLUS[lang][k]}</div>}
                         <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{at.baseReq(at.names[b])}<br />{t.needStage(t.stages[AUSBAU_RANK[k]!] ?? "")}</div>
                         {status !== "bought" && <MaterialLine q={matQuote(k)} lang={lang} taler={t.taler} />}
                         <div className="mt-1.5">
@@ -3434,6 +3438,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
               <div className="text-xs text-muted-foreground">{t.items[`${key}1`]![1]}</div>
               {(MONUMENT_PLUS[lang] as Record<string, string>)[key] && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{(MONUMENT_PLUS[lang] as Record<string, string>)[key]}</div>}
+              {key === "harvest" && ft1Active(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{FT1_PLUS[lang].harvest}</div>}
               <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
             </div>
           ))}
@@ -3456,6 +3461,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 </div>
                 <div className="text-xs text-muted-foreground">{t.items[first]![1]}</div>
                 {plus && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{plus}</div>}
+                {key === "harvest" && ft1Active(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{FT1_PLUS[lang].harvest}</div>}
                 <div className="mt-1 h-1.5 overflow-hidden rounded bg-ink/15"><div className="h-full bg-brass" style={{ width: `${100 * prog}%` }} /></div>
                 <ol className="mt-1 space-y-0.5 text-xs">
                   {mt.steps.map((name, k) => <li key={k} className={k < i ? "text-primary" : k === i ? "font-semibold" : "opacity-60"}>{k < i ? "✓" : `${k + 1}.`} {name}</li>)}
@@ -4685,12 +4691,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </ol>
           {ui2 && (
             <nav aria-label={UI2[lang].chapters} className="mt-3 flex flex-wrap gap-1.5">
-              {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
+              {[...bookChapters(lang, now), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
                 <button key={h} type="button" className="hit relative rounded border border-ink/25 px-2 py-1 text-xs text-ink hover:bg-ink/10" onClick={() => document.getElementById(`guide-ch-${ci}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{h}</button>
               ))}
             </nav>
           )}
-          {[...book.chapters, economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
+          {[...bookChapters(lang, now), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
             <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">

@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { BOOK } from "./book";
 import { BOOK_AP3_WOHNRAUM } from "./book-ap3";
+import { bookChapters } from "../book-at";
+import { PLAN_DEMAND_SINCE } from "../world";
 import { RANK_NEED } from "../rank";
 
 // AP3-14 (D1, D2): Dorfbuch – Rangschwellen gleich rank.ts, und der vorbereitete AP3-Abschnitt „Wohnraum, Zuzug & Wegzug“.
@@ -27,7 +29,7 @@ describe("AP3-14 D1: Rangschwellen im Dorfbuch", () => {
   });
 });
 
-describe("AP3-14 D2: vorbereiteter Abschnitt „Wohnraum, Zuzug & Wegzug“ (noch nicht verdrahtet)", () => {
+describe("AP3-14 D2: Abschnitt „Wohnraum, Zuzug & Wegzug“ (ab dem Stichtag im Dorfbuch: book-at.ts)", () => {
   it("alle acht Sprachen, Titel wie im heutigen Dorfbuch, Text vorhanden und anders als der heutige", () => {
     expect(Object.keys(BOOK_AP3_WOHNRAUM).sort()).toEqual([...LANGS].sort());
     for (const l of LANGS) {
@@ -42,7 +44,20 @@ describe("AP3-14 D2: vorbereiteter Abschnitt „Wohnraum, Zuzug & Wegzug“ (noc
     const hanse: Record<string, RegExp> = { de: /Hansestadt/, en: /Hanseatic/, fr: /hanséatique/, es: /hanseática/, ar: /هانزية/, hi: /हंसा/, zh: /汉萨/, ja: /ハンザ/ };
     for (const l of LANGS) { expect(BOOK_AP3_WOHNRAUM[l][1], l).not.toMatch(nahrung[l]!); expect(BOOK_AP3_WOHNRAUM[l][1], l).toMatch(hanse[l]!); }
   });
-  it("der heutige Abschnitt bleibt bis zur Aktivierung unverändert (alte Regel gilt, solange der Stichtag aus ist)", () => {
+  it("der Abschnitt der alten Regel bleibt bis zum Stichtag unverändert", () => {
     expect(section("de", "Wohnraum, Zuzug & Wegzug")[1]).toMatch(/^Mit dem Wachstum zimmern die Bauleute neue Häuser\./);
+    for (const l of LANGS) expect(bookChapters(l, PLAN_DEMAND_SINCE - 1), l).toBe(BOOK[l].chapters);
+  });
+  it("ab dem Stichtag zeigt das Dorfbuch in allen acht Sprachen den neuen Abschnitt – nur diesen einen, an derselben Stelle", () => {
+    const [c, s] = where("Wohnraum, Zuzug & Wegzug");
+    for (const l of LANGS) {
+      for (const now of [PLAN_DEMAND_SINCE, PLAN_DEMAND_SINCE + 400 * 864e5]) {
+        const neu = bookChapters(l, now), alt = BOOK[l].chapters;
+        expect(neu.length, l).toBe(alt.length);
+        expect(neu[c]![1][s], l).toEqual([...BOOK_AP3_WOHNRAUM[l]]);
+        neu.forEach(([h, items], i) => { expect(h).toBe(alt[i]![0]); items.forEach((it, j) => { if (i !== c || j !== s) expect(it).toBe(alt[i]![1][j]); }); });
+      }
+      expect(BOOK[l].chapters[c]![1][s], l).toBe(section(l, "Wohnraum, Zuzug & Wegzug"));   // BOOK selbst bleibt unverändert
+    }
   });
 });
