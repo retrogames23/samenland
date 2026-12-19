@@ -56,17 +56,20 @@ d("0205 L1-Gründungsschutz: Form und Zustände der Migration", () => {
   }, 600_000);
   afterAll(async () => { await sql?.end(); await dropDatabase(BASE!, DB); });
 
-  it("Form: genau eine DO-Anweisung ohne BEGIN/COMMIT/CONCURRENTLY; letzter Journaleintrag mit späterem when und leerem Snapshot", () => {
+  it("Form: genau eine DO-Anweisung ohne BEGIN/COMMIT/CONCURRENTLY; Journaleintrag mit späterem when als sein Vorgänger und leerem Snapshot", () => {
     const code = MIGRATION.split("\n").filter((l) => !l.startsWith("--")).join("\n").trim();
     expect(code.startsWith("DO $samenland_0205_atomar$")).toBe(true);
     expect(code.endsWith("END $samenland_0205_atomar$;")).toBe(true);
     expect(code.split("$samenland_0205_atomar$").length).toBe(3); // ein Block, keine zweite Anweisung
     expect(MIGRATION).not.toMatch(/statement-breakpoint|\bCOMMIT\b|\bROLLBACK\b|\bSAVEPOINT\b|CONCURRENTLY|\bEXCEPTION\s+WHEN\b/i);
+    // 0205 wird über seinen Tag gesucht: nach dem Lauf folgt ihr die Begleitmigration (0206), 0205 ist nicht mehr die letzte
     const e = JOURNAL.entries;
-    expect(e.at(-1)!.tag).toBe(TAG);
-    expect(e.at(-1)!.idx).toBe(e.at(-2)!.idx + 1);
-    expect(e.at(-1)!.when).toBeGreaterThan(e.at(-2)!.when);
-    expect(journalTags().at(-1)).toBe(TAG);
+    const i = e.findIndex((x) => x.tag === TAG);
+    expect(i).toBeGreaterThan(0);
+    expect(e.filter((x) => x.tag === TAG)).toHaveLength(1);
+    expect(e[i]!.idx).toBe(e[i - 1]!.idx + 1);
+    expect(e[i]!.when).toBeGreaterThan(e[i - 1]!.when);
+    expect(journalTags()).toContain(TAG);
     const snap = JSON.parse(readFileSync(new globalThis.URL(`../../drizzle/migrations/meta/0205_snapshot.json`, import.meta.url), "utf8")) as J;
     const prev = JSON.parse(readFileSync(new globalThis.URL(`../../drizzle/migrations/meta/0204_snapshot.json`, import.meta.url), "utf8")) as J;
     expect(snap["prevId"]).toBe(prev["id"]);
