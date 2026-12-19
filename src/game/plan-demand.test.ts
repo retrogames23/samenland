@@ -60,10 +60,12 @@ describe("bedarfsabhängige Dorfplanung", () => {
     expect(villagePlan(v[0]!, v, 5000, OLD + 864e7)).toBeNull();
   });
 
-  // Freigabe-Wächter: der einzige Test, der den Wert im Code prüft. Die Aktivierung (Datum in PLAN_DEMAND_SINCE) ändert
-  // diese Erwartung bewusst im selben Commit – so wird der Stichtag nie unbemerkt gesetzt (docs/release-ft1-ap3.md).
-  it("Freigabe-Wächter: im Code ist kein Stichtag gesetzt (PLAN_DEMAND_SINCE = PLAN_DEMAND_OFF)", () => {
-    expect(PLAN_DEMAND_SINCE).toBe(PLAN_DEMAND_OFF);
+  // Freigabe-Wächter: der einzige Test, der den Wert im Code prüft. Er hält genau den freigegebenen Stichtag fest
+  // (Stephan, 19.12.2026) – jede andere Änderung von PLAN_DEMAND_SINCE fällt hier auf (docs/release-ft1-ap3.md).
+  it("Freigabe-Wächter: im Code steht genau der freigegebene Stichtag (PLAN_DEMAND_SINCE = 21.12.2026, 00:00 UTC)", () => {
+    expect(PLAN_DEMAND_SINCE).toBe(Date.UTC(2026, 11, 21, 0, 0, 0, 0));
+    expect(new Date(PLAN_DEMAND_SINCE).toISOString()).toBe("2026-12-21T00:00:00.000Z");
+    expect(PLAN_DEMAND_SINCE).toBeLessThan(PLAN_DEMAND_OFF);
   });
 
   it("Standardkonfiguration = freigegebene Produktregeln: harte Obergrenze, Puffer 0, Innenzone unverändert, Stichtag deaktiviert", () => {

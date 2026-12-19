@@ -2,11 +2,17 @@
 // the same growth radius — no more (the legacy rule overshot on strongly coastal sites) and no less.
 // Reproducible simulation: every site of a fixed grid over the real map, solo towns under identical conditions
 // (same founding time, same purchases, same effective age). COAST_REPORT=<file> writes the table of docs/kuesten-balance.md.
-import { expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 import { writeFileSync } from "node:fs";
-import { COAST_AREA_SINCE, COAST_K_MAX, buildable, coastAreaRule, coastLandShare, effAge, landShape, radiusOf, reachOf, terrain, townDist, MAP, type Seed } from "./world";
+import { COAST_AREA_SINCE, COAST_K_MAX, PLAN_DEMAND_OFF, PLAN_DEMAND_SINCE, buildable, coastAreaRule, coastLandShare, effAge, landShape, planDemandCfg, radiusOf, reachOf, terrain, townDist, MAP, type Seed } from "./world";
 import { townCharacter } from "./character";
 import { HOME_SIZES, foodCapacity, occupiedHomes, townTiles } from "./households";
+
+// Die Küstenbalance ist an der alten Wachstumsregel gemessen (Toleranzen aus docs/kuesten-balance.md). Sie läuft deshalb
+// mit ausgeschalteter bedarfsabhängiger Planung (AP3) – wie road-settle; die Abweichung unter dem Plan ist laut
+// Entscheidung Stephan kein Blocker (docs/release-ft1-ap3.md). Toleranzen unverändert.
+beforeAll(() => { planDemandCfg.since = PLAN_DEMAND_OFF; });
+afterAll(() => { planDemandCfg.since = PLAN_DEMAND_SINCE; });
 
 const D = 864e5;
 const OLD = Date.UTC(2026, 0, 1), NEW = COAST_AREA_SINCE + 30 * D;

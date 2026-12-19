@@ -967,12 +967,12 @@ const NOT_ANCHOR: ReadonlySet<Kind> = new Set(["path", "street", "avenue", "fiel
  *     dem Verlust ändert sich, und keine Familie wird verdrängt. Auch die Wege (keptPaths) richten sich nach einem gekauften,
  *     umgesetzten oder Gemeindebau-Platz erst ab dessen Zeitpunkt und nur, solange er dort steht (AP3-11, E6): eine spätere
  *     Platzbelegung verändert die Welt davor nicht.
- *  8. Stichtag: DEAKTIVIERT. Es ist kein Datum gesetzt; das Setzen von PLAN_DEMAND_SINCE ist gesondert freigabepflichtig. Er
- *     gilt für alle Karten gleichzeitig (eine gestaffelte Aktivierung je Karte ist nicht vorgesehen). Solange
- *     PLAN_DEMAND_SINCE = PLAN_DEMAND_OFF gilt, liefert villagePlan nichts und das Spiel verhält sich wie bisher. */
+ *  8. Stichtag: 21.12.2026, 00:00 UTC (Freigabe Stephan 19.12.2026). Er gilt für alle Karten gleichzeitig (eine gestaffelte
+ *     Aktivierung je Karte ist nicht vorgesehen) und wird nach Erreichen nie verschoben. Vor dem Stichtag liefert
+ *     villagePlan nichts und das Spiel verhält sich wie bisher; PLAN_DEMAND_OFF bleibt der Wert für „aus“ in Tests. */
 export const PLAN_DEMAND_OFF = Date.UTC(2100, 0, 5);
-/** Stichtag der bedarfsabhängigen Planung — DEAKTIVIERT (= PLAN_DEMAND_OFF). Nur mit gesonderter Freigabe ändern. */
-export const PLAN_DEMAND_SINCE = PLAN_DEMAND_OFF;
+/** Stichtag der bedarfsabhängigen Planung, von FT1, Dorfbuch und Release-Schranke: 21.12.2026, 00:00 UTC. Nur mit gesonderter Freigabe ändern. */
+export const PLAN_DEMAND_SINCE = Date.UTC(2026, 11, 21);
 /** Konfiguration. Die Standardwerte sind die freigegebenen Produktregeln: demand "tragf" + capMode "hart" (Regel 2), buffer 0
  *  (Regel 3), inner "open" (Regel 4), since = PLAN_DEMAND_SINCE (Regel 8). Die Produktion ändert diese Werte nie.
  *  Die übrigen Werte — capMode "plus", buffer > 0, demand "kurveB", inner "garden", ein anderes since — sind keine Produktregeln:
