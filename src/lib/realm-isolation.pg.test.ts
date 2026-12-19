@@ -66,7 +66,7 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
     const treasury = await calculateTreasury(v.id, v.realm);
     const rank = await certifyRank(v.id, v.realm);
     const site = await certifySite(v.id);
-    const market = await bookMarket(v.id, v.realm, v.owner, false);
+    const market = await bookMarket(v.id, v.realm, v.owner);
     const encounter = await bookEncounter(v.id, v.realm, v.owner, "beggar", "give");
     const nothilfe = await bookNothilfe(v.id, v.realm, v.owner, "f", T0);
     const place = await certifyCivicPlace(v.id, v.realm, v.owner, "spital", v.x + 4, v.y + 3);
@@ -248,7 +248,7 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
       await expect(calculateTreasury(h.id, bad), bad).rejects.toThrow();
       await expect(certifyRank(h.id, bad), bad).rejects.toThrow();
       await expect(bookEncounter(h.id, bad, h.owner, "beggar", "give"), bad).rejects.toThrow();
-      await expect(bookMarket(h.id, bad, h.owner, false), bad).rejects.toThrow();
+      await expect(bookMarket(h.id, bad, h.owner), bad).rejects.toThrow();
       await expect(bookNothilfe(h.id, bad, h.owner, "f", fireAt), bad).rejects.toThrow();
       await expect(certifyCivicPlace(h.id, bad, h.owner, "spital", h.x + 4, h.y + 3), bad).rejects.toThrow();
       await expect(certifyFounding(bad, h.owner, h.x + 45, h.y), bad).rejects.toThrow();
