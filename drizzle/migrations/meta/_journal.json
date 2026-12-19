@@ -1450,6 +1450,13 @@
       "when": 1797693244589,
       "tag": "0206_apply_0205_l1_gruendungsschutz",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1797707765412,
+      "tag": "0207_ft2_1_ehrenaemter_herberge",
+      "breakpoints": true
     }
   ]
 }

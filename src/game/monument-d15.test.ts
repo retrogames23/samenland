@@ -75,7 +75,7 @@ describe("D15 Preise, Stichtag, Bestandsschutz", () => {
     const rows = [{ item: "cathedral2:r1", cost: 5000 }, { item: "cathedral2:r2", cost: 20000 }, { item: "cathedral3:r1", cost: 7 }, { item: "cathedral2", cost: 10000 }];
     expect(monumentPaid(rows, "cathedral2")).toEqual({ paid: 25000, n: 2 });
     expect(monumentPaid(rows, "cathedral4")).toEqual({ paid: 0, n: 0 });
-    expect(countsAsBuilding("cathedral2:r1")).toBe(false);
+    expect(countsAsBuilding("cathedral2:r1", 100)).toBe(false);
     expect(monumentInstalments("lab", S - 1)).toBe(false);
     expect(monumentInstalments("lab", S)).toBe(true);
     expect(monumentInstalments("europe", T)).toBe(true);

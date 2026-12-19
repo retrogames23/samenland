@@ -6,6 +6,7 @@
  */
 import { ITEMS, MONUMENT_PRICE, RANK_PRICE, TITLE_PRICE } from "./economy";
 import { AUSBAU_PRICE } from "./ausbau";
+import { ft21Active, isTitleItem } from "./ft2-1";
 import { FOUNTAIN_PRICE, isFountain } from "./civic-fountain";
 import type { TownWay } from "./character";
 import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "./economy-since";
@@ -84,11 +85,14 @@ export function fountainNeed(price: number): Record<Resource, number> {
   return { wood: Math.round(price / 200), stone: Math.round(price / 300) };
 }
 /** Material of one purchase (DB purchase_material): the Steingrube a fixed 20 wood, A1 investments at the half rate,
- *  Marktbrunnen steps at the Gemeindebau rate, everything else by price. */
-export function materialOf(item: string): Record<Resource, number> | null {
+ *  Marktbrunnen steps at the Gemeindebau rate, everything else by price.
+ *  FT2-1 (ft2-1.ts, migration 0207): DB purchase_material reads the price the guard set (NEW.cost); from ft21Since(realm)
+ *  a title costs 0 Mark and so needs 0 wood / 0 stone. Pass the village's realm and the purchase instant `at`; without them
+ *  (simulation, old callers) the price before FT2-1 applies. */
+export function materialOf(item: string, realm?: string | null, at = -Infinity): Record<Resource, number> | null {
   if (item === STEINGRUBE) return { wood: STEINGRUBE_WOOD, stone: 0 };
   if (isFountain(item)) return fountainNeed(FOUNTAIN_PRICE[item]);
-  if (isInvestment(item)) return investmentNeed(INVESTMENT_PRICE[item]!);
+  if (isInvestment(item)) return investmentNeed(isTitleItem(item) && ft21Active(realm, at) ? 0 : INVESTMENT_PRICE[item]!);
   const p = materialPrice(item);
   return p == null ? null : materialNeed(p);
 }

@@ -48,7 +48,7 @@ describe("P3b: Marktbrunnen material at the Gemeindebau rate", () => {
     for (const k of FOUNTAIN_STEPS) {
       expect(MATERIAL_ITEMS).not.toContain(k);
       expect(INVESTMENT_ITEMS).not.toContain(k);
-      expect(countsAsBuilding(k)).toBe(true);
+      expect(countsAsBuilding(k, 100)).toBe(true);
       expect(isAnkauf(k)).toBe(false);
     }
     expect(materialOf("school")).toEqual({ wood: 60, stone: 40 }); // full rate unchanged

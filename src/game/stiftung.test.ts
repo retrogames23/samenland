@@ -99,7 +99,7 @@ describe("P4 Stiftungen – Grundwerte und Zeilenmuster", () => {
       expect(isCivicMoney(r)).toBe(false);
       expect(CIVIC_MONEY_RE.test(r)).toBe(false);
       expect(/^(spital|waage)[1-9][0-9]*(:k[0-9]{8}|:r[1-9][0-9]*)?$/.test(r)).toBe(false);
-      expect(countsAsBuilding(r)).toBe(false);
+      expect(countsAsBuilding(r, 100)).toBe(false);
     }
     for (const r of [
       "spital1",
@@ -111,7 +111,7 @@ describe("P4 Stiftungen – Grundwerte und Zeilenmuster", () => {
       "stift:spital:1:k2",
     ])
       expect(isStiftRow(r)).toBe(false);
-    expect(countsAsBuilding("spital1")).toBe(true);
+    expect(countsAsBuilding("spital1", 100)).toBe(true);
   });
   it("Stiftungszeilen erzeugen keinen Chronik-Eintrag (Kriterium 7)", () => {
     const plain = seed(base),
