@@ -72,14 +72,15 @@ Vor dem Merge:
 - [ ] Optional: Laufzeit der L1-Prüfung im Mess-Draft, danach Draft verwerfen
 
 Aktivierung (eigener kleiner Commit im selben PR oder Folge-PR):
-- [ ] T festlegen (Stephan) und in `PLAN_DEMAND_SINCE` eintragen
+- [x] T festlegen (Stephan) und in `PLAN_DEMAND_SINCE` eintragen: **T = 21.12.2026, 00:00 UTC** (Freigabe 19.12.2026, Aktivierungs-Commit)
 - [ ] Mit gesetztem T dürfen genau zwei Tests scheitern, beide bekannt (Stand 18.12.2026, Probe mit T = 21.12.2026,
       ohne Datenbanktests; Bereinigung der früheren 28 Fehler siehe unten):
   - **Freigabe-Wächter** (`plan-demand.test.ts`): prüft, dass im Code kein Stichtag steht. Der Aktivierungs-Commit
     ändert diese eine Erwartung bewusst mit (auf das freigegebene Datum).
-  - **Küstenbalance** (`coast-balance.test.ts`, neue Gründungen): unter dem Plan liegt die Küste bei 16 Tagen im p90 der
+  - **Küstenbalance** (`coast-balance.test.ts`, neue Gründungen): im Aktivierungs-Commit unter der alten Regel gerechnet
+    (Plan in dieser Suite aus, Toleranz unverändert; Entscheidung: kein Blocker). Messwert zur Einordnung: unter dem Plan liegt die Küste bei 16 Tagen im p90 der
     Bürger 8,2 % über dem Binnenland (278 zu 257); die Toleranz von 8 % stammt aus der Messung der alten Regel. Haushalte
-    p50 80 zu 81, Bauland 432 zu 421. **Offene Entscheidung** – weder abgeschaltet noch die Toleranz geändert.
+    p50 80 zu 81, Bauland 432 zu 421. Entschieden (Stephan): kein Blocker, keine weitere Balancing-Runde; Toleranz nicht geändert.
 - [ ] Datenbanktests mit gesetztem T: nicht geprobt (laufen in der CI des Aktivierungs-PR).
 
 ### Bereinigung der 28 Fehler der ersten Probe (T = 01.12.2026)
