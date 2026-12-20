@@ -199,7 +199,8 @@ export function chainOf(kind: Kind, tile: Tile, l: Larder, people: Person[]): Li
 }
 
 /** What the current larder gives back — a momentary, derived HUD/supply signal (never stored).
- * System A (real supply): it only nudges the shown food/health values and unlocks the big market (surplus);
+ * System A (display only): it only nudges the shown food/health values and ticks the "surplus" line of the larder window —
+ * since FT2-2 it no longer opens the big market sale (Markttag Variante G, markttag.ts);
  * it never changes household capacity (households.ts), the care gate (world.ts), residents or taxes. */
 export type Boons = { fed: boolean; varied: boolean; timber: boolean; surplus: boolean; supply: number; food: number; health: number };
 export const FED_MEALS = 2, FED_CAP = 60, FED_FOOD = 10, FED_HEALTH = 5, VARIED_HEALTH = 5;

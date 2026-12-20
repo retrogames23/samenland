@@ -65,6 +65,7 @@ import { BuildList, Stock, type BuildEntry, type StockRow } from "@/components/u
 import { Gipfelbuch, Hof, WorldOverview } from "@/components/ui2/World";
 import { Tabs as Tabs2 } from "@/components/ui2/primitives";
 import { townTiles } from "@/game/households";
+import { marketBig } from "@/game/markttag";
 import { FLAT } from "@/game/world";
 import { Panel as Panel2 } from "@/components/ui2/primitives";
 import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
@@ -2753,10 +2754,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setBodies((b) => ({ ...b, [row.id]: body }));
     setMsg(t.post.sent(Math.round(rideTime(my, to) / 6e4)));
   };
-  const holdMarket = async (small: boolean) => {
+  // FT2-2 (Markttag Variante G): the server decides the size of the sale; the client sends no size any more
+  const holdMarket = async () => {
     if (!my || !userId) return;
-    const res = await marketFn({ data: { seed: my.id, small } }).catch(() => null);
-    if (!res || !res.ok) return setMsg(res?.code === "nosurplus" ? t.goods.marketNeed : t.goods.marketFail);
+    const res = await marketFn({ data: { seed: my.id } }).catch(() => null);
+    if (!res || !res.ok) return setMsg(t.goods.marketFail);
     const data = res.row;
     setClaims((c) => [...c, { id: data.id, seed_id: data.seed_id, quest: `market:${data.day}`, reward: data.reward, created_at: data.created_at } as QuestClaim]);
     jingle("coins"); setMsg(t.goods.marketGot(data.reward));
@@ -4476,11 +4478,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             {(() => {
               const today = new Date(clock()).toISOString().slice(0, 10);
               const done = !!my && claims.some((c) => c.seed_id === my.id && c.quest === `market:${today}`);
+              // FT2-2: the same rule as the server (markttag.ts) — a finished mill, water mill or bakery, never the larder
+              const big = !!my && marketBig(my, seeds, slow);
               return (
                 <div className="mt-2">
-                  <button type="button" disabled={done} onClick={() => holdMarket(!boons?.surplus)}
-                    className="rounded border border-border bg-primary px-3 py-1 text-sm text-primary-foreground disabled:opacity-50">{boons?.surplus ? t.goods.market : t.goods.smallMarket}</button>
-                  <p className="mt-1 text-xs text-muted-foreground">{done ? t.goods.marketDone : !boons?.surplus ? t.goods.marketNeed : ""}</p>
+                  <button type="button" disabled={done} onClick={() => holdMarket()}
+                    className="rounded border border-border bg-primary px-3 py-1 text-sm text-primary-foreground disabled:opacity-50">{big ? t.goods.market : t.goods.smallMarket}</button>
+                  <p className="mt-1 text-xs text-muted-foreground">{done ? t.goods.marketDone : !big ? t.goods.marketNeed : ""}</p>
                 </div>
               );
             })()}
