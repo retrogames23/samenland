@@ -8,14 +8,17 @@
  *     princely_task_met). Bezahlte Titel zählen weiter – sie kosteten immer ≥ 500 Mark, eine Titelzeile mit Kosten 0 gibt
  *     es erst ab T. Kein Zählerstand sinkt, nichts wird erstattet oder umgebucht.
  *
- * Schalter: EIN Wert für alle Karten. `null` = kein Stichtag gesetzt – dann gilt FT2-1 nirgends, auch nicht auf lab.
- * Es gibt bewusst kein Platzhalterdatum. Spiegel in der Datenbank: ft2_1_since(realm) (0207, liefert NULL).
- * T setzen (eigene Freigabe): diese eine Zeile FT2_1_SINCE UND eine Aktivierungsmigration, die ft2_1_since mit demselben
- * Zeitpunkt ersetzt – beide gleich (ft2-1.test.ts / ft2-1.pg.test.ts). Eine Laufzeitkonfiguration ohne Codeänderung
- * kennt die Architektur nicht: Client und Server rechnen mit demselben TypeScript-Code, die Datenbank mit ihrer Funktion.
+ * Schalter: EIN Wert für alle Karten, unabhängig von PLAN_DEMAND_SINCE und allen anderen Stichtagen.
+ * T = 21.12.2026 00:00 UTC (Produktentscheidung Stephan 20.12.2026). Spiegel in der Datenbank: ft2_1_since(realm) – 0207
+ * lieferte NULL, 0209 setzt denselben Zeitpunkt für jede benannte Karte (ohne Karte weiter NULL). Beide gleich
+ * (ft2-1.test.ts / ft2-1.pg.test.ts). `null` hieße: kein Stichtag, FT2-1 gilt nirgends – nur zusammen mit der
+ * Rücknahme in der Datenbank und nur vor T (docs/ft2-1.md „Rücknahme“). Es gibt bewusst kein Platzhalterdatum.
+ * Alte offene Tabs lädt ab T das Freigabetor CLIENT_RELEASE 2 neu (client-protocol.ts RELEASE_GATES).
+ * Eine Laufzeitkonfiguration ohne Codeänderung kennt die Architektur nicht: Client und Server rechnen mit demselben
+ * TypeScript-Code, die Datenbank mit ihrer Funktion.
  * Geprüft wird gegen den Zeitpunkt der Rechnung bzw. des Kaufs, nie gegen frühere Kaufzeilen.
  */
-export const FT2_1_SINCE: number | null = null;
+export const FT2_1_SINCE: number | null = Date.UTC(2026, 11, 21); // T – Stephan 20.12.2026, DB: migration 0209
 /** Nur für Tests: abweichender Zeitpunkt je Karte. Die Produktion trägt hier nichts ein. */
 export const FT2_1_TEST: Record<string, number> = {};
 /** Stichtag der Karte oder null (nicht gesetzt; ein Dorf ohne Karte schaltet nie). */

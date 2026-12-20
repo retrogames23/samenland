@@ -13,6 +13,7 @@
  */
 import { weddingSwitchSince } from "@/game/weddings";
 import { PLAN_DEMAND_SINCE } from "@/game/world";
+import { FT2_1_SINCE } from "@/game/ft2-1";
 
 /** 2 = understands "wedding settlement pending" (Paket B). Raise together with a server change old clients cannot handle. */
 export const CLIENT_PROTOCOL = 2;
@@ -33,5 +34,18 @@ export const RELOAD_TARGET = { to: "/", reloadDocument: true } as const;
  * the placeholder it never fires. Not covered: a tab without an own village (it makes no sync) and a hidden tab until
  * it is shown again – both only display, neither books anything.
  */
-export const CLIENT_RELEASE = 1;
-export const releaseOutdated = (rel: number | undefined, now: number): boolean => (rel ?? 0) < CLIENT_RELEASE && now >= PLAN_DEMAND_SINCE;
+/**
+ * One gate per release that brings a switch of its own: from that release's instant every caller below its number gets
+ * the reloading redirect. Append a row for a new release, never edit or reorder an earlier one; a release whose instant is
+ * not set (null) never reloads anybody.
+ *   1  FT1 + AP3 (V2)      from PLAN_DEMAND_SINCE
+ *   2  FT2-1               from FT2_1_SINCE (its own constant, not tied to the AP3 instant — Stephan 20.12.2026)
+ * The current client sends the highest number, so it is never outdated (no reload loop).
+ */
+export const RELEASE_GATES: readonly (readonly [release: number, since: number | null])[] = [
+  [1, PLAN_DEMAND_SINCE],
+  [2, FT2_1_SINCE],
+];
+export const CLIENT_RELEASE = RELEASE_GATES[RELEASE_GATES.length - 1]![0];
+export const releaseOutdated = (rel: number | undefined, now: number): boolean =>
+  RELEASE_GATES.some(([release, since]) => since != null && (rel ?? 0) < release && now >= since);
