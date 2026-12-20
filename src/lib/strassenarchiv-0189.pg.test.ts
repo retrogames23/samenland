@@ -801,7 +801,7 @@ d("0189 Straßenarchiv, Buchungssicherheit und Hochzeitsintegrität (vollständi
     const money = await k.snapshot(WRITES), cursor = (await cursorOf("europe")) ?? [null, 0];
     const stale = (p: Promise<unknown>) => p.then(() => "returned", (x: unknown) => (isWorldStale(x) ? "world_stale" : String(x)));
     expect(await bookEncounter(s.id, s.realm, s.owner, "beggar", "give")).toEqual({ ok: false, code: "pending" });
-    expect(await bookMarket(s.id, s.realm, s.owner, false)).toEqual({ ok: false, code: "fail" });   // (the small sale reads no world at all)
+    expect(await bookMarket(s.id, s.realm, s.owner)).toEqual({ ok: false, code: "fail" });   // (FT2-2: every sale reads the world — the server decides its size)
     expect(await bookNothilfe(s.id, s.realm, s.owner, "f", Date.now())).toEqual({ ok: false, code: "pending" });
     expect(await stale(certifyRank(s.id, s.realm))).toBe("world_stale");
     expect(await stale(certifyCivicPlace(s.id, s.realm, s.owner, "church" as never, s.x + 1, s.y + 1))).toBe("world_stale");
