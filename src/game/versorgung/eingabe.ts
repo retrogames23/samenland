@@ -24,21 +24,41 @@ export function saisonAn(zeitpunkt: number): Saison {
 }
 
 /**
+ * Anteil des Fensters [von, bis), den die Vereinigung der Zeiträume abdeckt: Zeiträume werden auf das Fenster
+ * beschnitten, nach Beginn sortiert und verschmolzen, wenn sie sich überlappen oder aneinandergrenzen. Jede Zeitspanne
+ * zählt so höchstens einmal; das Ergebnis liegt von selbst zwischen 0 und 1.
+ */
+export function ueberdeckterAnteil(zeitraeume: readonly (readonly [number, number])[], von: number, bis: number): number {
+  if (!(bis > von)) throw new Error("Versorgung: leeres Zeitfenster");
+  const teile = zeitraeume
+    .map(([a, b]) => [Math.max(von, a), Math.min(bis, b)] as const)
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  let summe = 0, anfang = 0, ende = 0, offen = false;
+  for (const [a, b] of teile) {
+    if (offen && a <= ende) { ende = Math.max(ende, b); continue; }
+    if (offen) summe += ende - anfang;
+    anfang = a; ende = b; offen = true;
+  }
+  if (offen) summe += ende - anfang;
+  return summe / (bis - von);
+}
+
+/**
  * Anteil des Fensters [von, bis), in dem eine Kachel überflutet ist oder sich davon erholt (C1): vom Beginn der Flut
  * bis zu ihrem Ende plus `erholungsTage`. Nur Kacheln, die die Flut tatsächlich überflutet (Flood.tiles, dieselben wie
- * bei den Häusern). Mehrere Fluten im Fenster addieren sich bis höchstens 1.
+ * bei den Häusern). Überlappen sich Flut- oder Erholungszeiträume mehrerer Fluten auf einer Kachel, zählt ihre zeitliche
+ * Vereinigung (ueberdeckterAnteil) – keine Zeitspanne doppelt.
  */
 export function betroffenheit(s: Seed, kacheln: readonly number[], von: number, bis: number, p: Parameter): Map<number, number> {
   if (!(bis > von)) throw new Error("Versorgung: leeres Zeitfenster");
   const erholung = wert(p, "erholungsTage") * TAG_MS;
-  const out = new Map<number, number>(kacheln.map((k) => [k, 0]));
+  const zeitraeume = new Map<number, [number, number][]>(kacheln.map((k) => [k, []]));
   for (const f of floods(s, bis)) {
-    const a = Math.max(von, f.at), b = Math.min(bis, f.end + erholung);
-    if (b <= a) continue;
-    const anteil = (b - a) / (bis - von);
-    for (const t of f.tiles) if (out.has(t)) out.set(t, Math.min(1, out.get(t)! + anteil));
+    const zeitraum: [number, number] = [f.at, f.end + erholung];
+    for (const t of f.tiles) zeitraeume.get(t)?.push(zeitraum);
   }
-  return out;
+  return new Map([...zeitraeume].map(([k, z]) => [k, ueberdeckterAnteil(z, von, bis)]));
 }
 
 /** Feldkacheln mit ihrer Betroffenheit im Fenster. */

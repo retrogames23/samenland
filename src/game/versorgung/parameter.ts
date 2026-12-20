@@ -75,6 +75,18 @@ export class ParameterFehlt extends Error {
   constructor(readonly parameter: string) { super(`Versorgung: Parameter ${parameter} fehlt (Status ${PARAMETER[parameter as ParameterName]?.status ?? "?"})`); }
 }
 
+/** Parameter, die ein Anteil sind und nur Werte von 0 bis 1 annehmen dürfen. */
+export const ANTEIL_PARAMETER: ReadonlySet<ParameterName> = new Set<ParameterName>(["hochwasserAusfall"]);
+
+/** Ein gesetzter Wert außerhalb seines zulässigen Bereichs. */
+export class ParameterUngueltig extends Error {
+  constructor(readonly parameter: string, readonly wert: number) { super(`Versorgung: Parameter ${parameter} = ${wert} ungültig (zulässig 0 bis 1)`); }
+}
+
+const pruefeBereich = (name: ParameterName, v: number) => {
+  if (ANTEIL_PARAMETER.has(name) && Number.isFinite(v) && (v < 0 || v > 1)) throw new ParameterUngueltig(name, v);
+};
+
 /** B-Werte des Katalogs, ergänzt um die übergebenen Werte. Ein übergebener Wert darf einen B-Wert nicht ändern. */
 export function parameterSatz(werte: Parameter): Parameter {
   const out: Partial<Record<ParameterName, number>> = {};
@@ -83,15 +95,20 @@ export function parameterSatz(werte: Parameter): Parameter {
       const w = werte[name];
       if (w !== undefined && w !== e.wert) throw new Error(`Versorgung: ${name} ist beschlossen (${e.wert}) und nicht überschreibbar`);
       out[name] = e.wert;
-    } else if (werte[name] !== undefined) out[name] = werte[name];
+    } else if (werte[name] !== undefined) { pruefeBereich(name, werte[name]!); out[name] = werte[name]; }
   }
   for (const name of Object.keys(werte)) if (!(name in PARAMETER)) throw new Error(`Versorgung: unbekannter Parameter ${name}`);
   return out;
 }
 
-/** Liest einen Parameter; fehlt er oder ist er keine endliche, nicht negative Zahl, ein kontrollierter Fehler. */
+/**
+ * Liest einen Parameter; fehlt er oder ist er keine endliche, nicht negative Zahl, ein kontrollierter Fehler
+ * (ParameterFehlt). Ein Anteil (ANTEIL_PARAMETER) über 1 ist ParameterUngueltig.
+ */
 export function wert(p: Parameter, name: ParameterName): number {
   const v = p[name];
-  if (v === undefined || !Number.isFinite(v) || v < 0) throw new ParameterFehlt(name);
+  if (v === undefined || !Number.isFinite(v)) throw new ParameterFehlt(name);
+  if (ANTEIL_PARAMETER.has(name)) pruefeBereich(name, v);
+  else if (v < 0) throw new ParameterFehlt(name);
   return v;
 }

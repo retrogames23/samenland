@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { dorftag, esserZahl, leererBestand, pruefeErhaltung, saisonfaktor, WAREN, HUNDERTSTEL, type Eingabe, type Feld, type Gebaeude, type Person, type Saison } from "./dorftag";
-import { PARAMETER, ParameterFehlt, parameterSatz, saisonParameter, JAHRESZEITEN, SAISONWAREN, type Parameter, type ParameterName } from "./parameter";
-import { betroffenheit, felderAn, gebaeudeAn, saisonAn } from "./eingabe";
+import { PARAMETER, ParameterFehlt, ParameterUngueltig, parameterSatz, wert, saisonParameter, JAHRESZEITEN, SAISONWAREN, type Parameter, type ParameterName } from "./parameter";
+import { betroffenheit, felderAn, gebaeudeAn, saisonAn, ueberdeckterAnteil } from "./eingabe";
 import { seasonAt } from "../season";
 import { floods, tileHits } from "../disasters";
 import type { Seed } from "../world";
@@ -49,6 +49,17 @@ describe("Parameter", () => {
     expect(() => parameterSatz({ ...TESTWERTE, naehrwertBrei: 1 })).toThrow(/beschlossen/);
     expect(() => parameterSatz({ ...TESTWERTE, ...({ erfunden: 1 } as Parameter) })).toThrow(/unbekannt/);
     expect(() => dorftag(dorf(), { ...P, ertragAcker: Number.NaN })).toThrow(ParameterFehlt);
+  });
+  it("hochwasserAusfall ist ein Anteil von 0 bis 1; ein Wert außerhalb ist ein klarer Parameterfehler", () => {
+    for (const ok of [0, 0.25, 1]) expect(wert(parameterSatz({ ...TESTWERTE, hochwasserAusfall: ok }), "hochwasserAusfall")).toBe(ok);
+    for (const falsch of [1.01, 2, -0.1]) {
+      expect(() => parameterSatz({ ...TESTWERTE, hochwasserAusfall: falsch }), String(falsch)).toThrow(ParameterUngueltig);
+      expect(() => dorftag(dorf(), { ...P, hochwasserAusfall: falsch }), String(falsch)).toThrow(ParameterUngueltig);
+    }
+    expect(() => wert({ ...P, hochwasserAusfall: 1.5 }, "hochwasserAusfall")).toThrow(/hochwasserAusfall = 1.5 ungültig/);
+    expect(() => wert({ ...P, hochwasserAusfall: Number.NaN }, "hochwasserAusfall")).toThrow(ParameterFehlt);
+    // andere Parameter sind keine Anteile: ein Ertrag über 1 bleibt zulässig
+    expect(wert(P, "ertragAcker")).toBe(4);
   });
   it("kein Winterzuschlag auf den Verbrauch (C3): der Katalog kennt keinen", () => {
     expect(Object.keys(PARAMETER).some((n) => /winter(zuschlag|hunger)/i.test(n))).toBe(false);
@@ -241,6 +252,36 @@ describe("Kalenderintegration (FT3-1b): derselbe Hochwasserkalender wie die Haus
     expect(betroffenheit(s, [t], spaeter, spaeter + DAY, P).get(t)).toBe(0);
     expect(() => betroffenheit(s, [t], tagNach, tagNach, P)).toThrow(/Zeitfenster/);
   });
+  it("überlappende Flut- und Erholungszeiträume einer Kachel zählen als Vereinigung, nie doppelt", () => {
+    // auf einer Kachel überlappen sich die Erholung einer Flut und die nächste Flut (lange Erholung erzwingt es)
+    const R = 40 * DAY, lang = parameterSatz({ ...TESTWERTE, erholungsTage: R / DAY });
+    let geprueft = 0, mitSummeUeber = 0;
+    for (const d of kandidaten) {
+      const alle = floods(d, c0 + 700 * DAY);
+      for (let i = 1; i < alle.length; i++) {
+        const a = alle[i - 1]!, b = alle[i]!;
+        if (b.at >= a.end + R) continue;
+        const t = a.tiles.find((x) => b.tiles.includes(x));
+        if (t === undefined) continue;
+        // Fenster: der Tag, in dem die zweite Flut beginnt, und ein Tag, den beide Zeiträume ganz abdecken
+        for (const von of [Math.floor(b.at / DAY) * DAY, Math.ceil(b.at / DAY) * DAY + DAY]) {
+          const bis = von + DAY;
+          const ist = betroffenheit(d, [t], von, bis, lang).get(t)!;
+          // unabhängige Gegenrechnung: minutengenaue Stichprobe, ob die Kachel betroffen ist
+          const zeitraeume = alle.filter((f) => f.tiles.includes(t)).map((f) => [f.at, f.end + R] as const);
+          let treffer = 0; const N = 1440;
+          for (let k = 0; k < N; k++) { const x = von + (k + 0.5) * (DAY / N); if (zeitraeume.some(([p0, p1]) => x >= p0 && x < p1)) treffer++; }
+          expect(ist).toBeCloseTo(treffer / N, 2);
+          expect(ist).toBeLessThanOrEqual(1);
+          const summe = zeitraeume.reduce((acc, [p0, p1]) => acc + Math.max(0, Math.min(bis, p1) - Math.max(von, p0)), 0) / DAY;
+          if (summe > ist + 1e-9) mitSummeUeber++;                           // hier hätte die Addition doppelt gezählt
+          geprueft++;
+        }
+      }
+    }
+    expect(mitSummeUeber).toBeGreaterThan(0);
+    expect(geprueft).toBeGreaterThan(0);
+  });
   it("felderAn trägt die Betroffenheit in die Feldkacheln; der Kern mindert genau diese", () => {
     const t = f.tiles[0]!;
     const fs = felderAn(s, [{ kachel: t, art: "acker" }, { kachel: 1, art: "acker" }], tag0, tag0 + DAY, P);
@@ -253,6 +294,32 @@ describe("Kalenderintegration (FT3-1b): derselbe Hochwasserkalender wie die Haus
     const g = gebaeudeAn(d, t, { fischer: 1, jaeger: 0, muehle: 0, baecker: 0, kaeser: 1 });
     expect(g).toMatchObject({ kornspeicher: true, speicher2: false, speicher3: false, bauernmarkGeselle: true, molkerei: true, erntedankhalle3: false, leuchtturm1: false, fischer: 1, kaeser: 1 });
     expect(gebaeudeAn({ ...d, charter: { path: "trade", at: c0 } }, t, { fischer: 0, jaeger: 0, muehle: 0, baecker: 0, kaeser: 0 }).bauernmarkGeselle).toBe(false);
+  });
+});
+
+describe("Vereinigung der Zeiträume (ueberdeckterAnteil)", () => {
+  const T = 24, F: [number, number] = [0, T];
+  const anteil = (z: [number, number][]) => ueberdeckterAnteil(z, ...F);
+  it("teilweise Überlappung zählt die gemeinsame Spanne einmal", () => {
+    expect(anteil([[0, 6], [4, 10]])).toBe(10 / T);                       // Summe wäre 12
+    expect(anteil([[4, 10], [0, 6]])).toBe(10 / T);                       // Reihenfolge egal
+    expect(anteil([[0, 6], [4, 10], [8, 14]])).toBe(14 / T);              // Kette
+  });
+  it("vollständige Überlappung: ein enthaltener oder gleicher Zeitraum zählt nicht zusätzlich", () => {
+    expect(anteil([[0, 12], [2, 8]])).toBe(12 / T);
+    expect(anteil([[3, 9], [3, 9]])).toBe(6 / T);
+    expect(anteil([[-5, 30], [0, 24], [6, 12]])).toBe(1);                 // Summe wäre weit über 1
+  });
+  it("aneinandergrenzende Zeiträume ergeben die Summe ohne Lücke und ohne Doppelzählung", () => {
+    expect(anteil([[0, 6], [6, 12]])).toBe(12 / T);
+    expect(anteil([[6, 12], [0, 6], [12, 24]])).toBe(1);
+  });
+  it("getrennte Zeiträume addieren sich; außerhalb des Fensters zählt nichts", () => {
+    expect(anteil([[0, 2], [10, 12]])).toBe(4 / T);
+    expect(anteil([[-10, -1], [25, 30]])).toBe(0);
+    expect(anteil([[-3, 3], [21, 27]])).toBe(6 / T);
+    expect(anteil([])).toBe(0);
+    expect(() => ueberdeckterAnteil([[0, 1]], 5, 5)).toThrow(/Zeitfenster/);
   });
 });
 

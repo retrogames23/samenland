@@ -145,6 +145,10 @@ export function dorftag(e: Eingabe, p: Parameter): Ergebnis {
   for (const w of WAREN) bestand[w] += erzeugt[w];
 
   // 3 Verarbeitung (C4, C10): Müller, Bäcker, Käser – nur soweit Eingangsware vorhanden ist.
+  //   VORLÄUFIGE MODELLANNAHME, keine Produktentscheidung (Entscheidung in FT3-2, docs/ft3-1-rechenkern.md
+  //   „Offene technische Fragen“ 1): die Mühle mahlt bis zu ihrer Kapazität, nicht nur für den Bedarf der Bäcker.
+  //   Mehl ist lagerfähig (C6) und fällt nicht unter die Getreidegrenze (Schritt 6), so kann ein Dorf mit Mühle
+  //   Getreide über der Grenze als Mehl halten. Ob das so bleibt, ist offen.
   const stellen = (n: number, eingang: number, jeKraft: number) =>
     Math.min(frei, Math.max(0, n), jeKraft > 0 ? Math.ceil(eingang / h(jeKraft)) : 0);
   const mueller = stellen(g.muehle, bestand.getreide, wert(p, "muehleJeKraft")); frei -= mueller;
@@ -180,7 +184,8 @@ export function dorftag(e: Eingabe, p: Parameter): Ergebnis {
   const milchVerdorben = milchErzeugt - milchVerarbeitet;
 
   // 6 Getreidegrenze (R12, C7, C8): Grundgrenze in Tagen des Breibedarfs der Esser plus feste Garben je Baustein;
-  //   darüber verdirbt Getreide. Andere Waren begrenzt sie nicht.
+  //   darüber verdirbt Getreide. Andere Waren begrenzt sie nicht – für Mehl eine vorläufige Modellannahme bis FT3-2
+  //   (siehe Schritt 3).
   const grund = h(wert(p, "getreideGrundgrenzeTage") * esser * wert(p, "mahlzeitenJeEsser") / wert(p, "naehrwertBrei"));
   const bonus = h((g.kornspeicher ? wert(p, "bonusKornspeicher") : 0) + (g.speicher2 ? wert(p, "bonusSpeicher2") : 0)
     + (g.speicher3 ? wert(p, "bonusSpeicher3") : 0) + (g.bauernmarkGeselle ? wert(p, "bonusBauernmarkGeselle") : 0));
