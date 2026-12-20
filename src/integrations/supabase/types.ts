@@ -2369,6 +2369,7 @@ export type Database = {
         Returns: string
       }
       ft2_1_since: { Args: { _realm: string }; Returns: string }
+      ft2_4_since: { Args: { _realm: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
