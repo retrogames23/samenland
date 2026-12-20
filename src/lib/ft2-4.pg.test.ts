@@ -16,6 +16,11 @@ const d = BASE ? describe : describe.skip;
 const DB = `ft24_${process.pid}_${Date.now()}`;
 const M0211 = migration("0211_ft2_4_speicher3");
 const UPTO_0210 = "0210_apply_0209_ft2_1_stichtag";
+const M0213 = migration("0213_ft2_4_stichtag");
+/** the body 0213 gives ft2_4_since: T on every map with a name */
+const DELIVERED_T = "SELECT CASE WHEN _realm IS NULL OR _realm = '' THEN NULL::timestamptz ELSE timestamptz '2026-12-22 00:00:00+00' END";
+const T4 = Date.parse("2026-12-22T00:00:00Z");
+const UPTO_0212 = "0212_ft2_4_kaufsperre";
 const err = (p: PromiseLike<unknown>) => Promise.resolve(p).then(() => "ok", (e: Error) => e.message);
 /** The read-only state script docs/sql/0211/zustand.sql: its verdict ('davor' / 'danach' / 'abweichend'). */
 const zustand = async (q: postgres.Sql) => {
@@ -61,26 +66,27 @@ d("FT2-4 (0211, complete schema)", () => {
   beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, DB), { max: 4, onnotice: () => {} }); }, 180000);
   afterAll(async () => { await sql.end(); await dropDatabase(BASE!, DB); });
   afterEach(() => { for (const k of Object.keys(FT2_4_TEST)) delete FT2_4_TEST[k]; });
-  /** Sets the instant for `lab` only (every other map NULL); null = the delivered state. */
+  /** Sets the instant for `lab` only (every other map NULL); null = the delivered state (0213: T on every map). */
   const setSince = (ts: number | null) => sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_4_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'
-    AS $$ SELECT ${ts == null ? "NULL::timestamptz" : `CASE WHEN _realm = 'lab' THEN timestamptz '${new Date(ts).toISOString()}' ELSE NULL END`} $$`);
+    AS $$ ${ts == null ? DELIVERED_T : `SELECT CASE WHEN _realm = 'lab' THEN timestamptz '${new Date(ts).toISOString()}' ELSE NULL END`} $$`);
 
-  it("F0 ausgeliefert: ft2_4_since = FT2_4_SINCE für jede Karte (heute NULL), ohne Karte und leer NULL; Rechenregel für anon/authenticated/service_role; Zustand 'danach'", async () => {
+  it("F0 ausgeliefert (0211–0213): ft2_4_since = FT2_4_SINCE = 2026-12-22 00:00 UTC für jede Karte, ohne Karte und leer NULL; Rechenregel für anon/authenticated/service_role", async () => {
     // ein Wert für Code und Datenbank: was das Journal liefert, trägt auch src/game/ft2-4.ts
     for (const r of [...REALMS, "lab"]) {
       const t = (await sql`select public.ft2_4_since(${r}) t`)[0]!["t"] as Date | null;
       expect(t == null ? null : t.getTime(), r).toBe(ft24Since(r));
     }
-    expect(FT2_4_SINCE).toBeNull();
+    expect(FT2_4_SINCE).toBe(Date.parse("2026-12-22T00:00:00Z"));
     expect(await sql`select public.ft2_4_since(null) a, public.ft2_4_since('') b`).toEqual([{ a: null, b: null }]);
     expect(await sql`select has_function_privilege('anon', 'public.ft2_4_since(text)', 'EXECUTE') a, has_function_privilege('authenticated', 'public.ft2_4_since(text)', 'EXECUTE') u,
       has_function_privilege('service_role', 'public.ft2_4_since(text)', 'EXECUTE') s, p.provolatile v, p.prosecdef def from pg_proc p where p.oid = 'public.ft2_4_since(text)'::regprocedure`)
       .toEqual([{ a: true, u: true, s: true, v: "s", def: false }]);
+    // das Zustandsskript von 0211 erwartet den Schalter ohne Stichtag – nach 0213 meldet es (wie dokumentiert) 'abweichend'
     const r = await sql.reserve();
-    try { expect(await zustand(r)).toBe("danach"); } finally { r.release(); }
+    try { expect(await zustand(r)).toBe("abweichend"); } finally { r.release(); }
   });
 
-  it("F1 ohne Stichtag: Speicher 3 erhöht nichts; Kornspeicher und Speicher 2 je +150 wie bisher; TS = DB", async () => {
+  it("F1 vor dem Stichtag: Speicher 3 erhöht nichts; Kornspeicher und Speicher 2 je +150 wie bisher; TS = DB", async () => {
     const all = ["granary", "granary2", "granary3"];
     const id = await village(sql, all);
     expect(await caps(sql, id, AFTER)).toEqual({ wood: 400, stone: 400 });
@@ -145,6 +151,62 @@ d("FT2-4 (0211, complete schema)", () => {
     } finally {
       await setSince(null);
     }
+  });
+
+  it("Z0 Migration 0213 ist die Aktivierungsvorlage mit T an beiden Stellen, sonst Zeichen für Zeichen gleich (alle Prüfungen erhalten)", () => {
+    const tpl = readFileSync(new globalThis.URL("../../docs/sql/ft2-4-aktivierung/aktivierung_vorlage.sql", import.meta.url), "utf8");
+    const body = (t: string) => t.slice(t.indexOf("DO $samenland_ft24_stichtag$"));
+    expect(body(M0213)).toBe(body(tpl).replaceAll("__FT2_4_T__", "2026-12-22 00:00:00+00"));
+    expect(M0213).not.toContain("__FT2_4_T__");
+    for (const check of ["Kaufsperre aus 0212 fehlt", "nicht die Fassung aus 0211", "kein UTC-Tagesbeginn", "nicht mindestens 6 Stunden", "unerwarteter Rumpf", "bereits gesetzt", "Rechte an ft2_4_since haben sich verändert"])
+      expect(M0213, check).toContain(check);
+  });
+
+  it("Z1 Zustandsskript 0213: Stichtag 2026-12-22 00:00 UTC, Mechanik 0211, Kaufsperre 0212; code_muss = code_soll = FT2_4_SINCE, passt", async () => {
+    const r = await sql.reserve();
+    try {
+      const text = readFileSync(new globalThis.URL("../../docs/sql/0213/zustand.sql", import.meta.url), "utf8");
+      expect(text).toMatch(/^BEGIN TRANSACTION READ ONLY;$/m);
+      expect(text.trimEnd().endsWith("ROLLBACK;")).toBe(true);
+      const row = ((await r.unsafe(text)) as unknown as Record<string, unknown>[][]).flat().find((x) => "zustand" in x)!;
+      expect(row["zustand"]).toBe("Stichtag 2026-12-22 00:00 UTC");
+      expect([row["mechanik_0211"], row["kaufsperre_0212"], row["passt"]]).toEqual([true, true, true]);
+      expect([Number(row["code_muss"]), Number(row["code_soll"])]).toEqual([FT2_4_SINCE, FT2_4_SINCE]);
+    } finally { r.release(); }
+  });
+
+  it("Z2 Wiederholung von 0213 ändert nichts (Hinweis 'bereits gesetzt'); Rechte bleiben", async () => {
+    const r = await sql.reserve();
+    try {
+      const fn = async () => (await r`select p.prosrc b, coalesce(p.proacl::text, '') a from pg_proc p where p.oid = 'public.ft2_4_since(text)'::regprocedure`)[0]!;
+      const f0 = await fn();
+      expect(String(f0["b"]).trim()).toBe(DELIVERED_T);
+      await r.unsafe(M0213);
+      expect(await fn()).toEqual(f0);
+    } finally { r.release(); }
+  });
+
+  it("Z3 ausgelieferter Stand, zeitfest: Speicher 3 zählt ab T (nicht davor); Kauf vor T abgelehnt, ab T erlaubt – je nach Uhr", async () => {
+    const all = ["granary", "granary2", "granary3"];
+    const id = await village(sql, all, "europe");
+    expect(await caps(sql, id, T4 - 1)).toEqual({ wood: 400, stone: 400 });
+    expect(await caps(sql, id, T4)).toEqual({ wood: 550, stone: 550 });
+    for (const at of [T4 - 1, T4, T4 + 864e5]) expect(await caps(sql, id, at)).toEqual(tsCaps(all, at, "europe"));
+    // der Kaufwächter auf dem ausgelieferten Stand: vor T 'item not yet', ab T nicht mehr diese Ablehnung
+    const [row] = await sql`select now() >= public.ft2_4_since('europe') aktiv`;
+    const v = await village(sql, ["granary", "granary2"], "europe");
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`insert into public.rank_certificates (seed_id, rank, citizens, ways, certified_at) values (${v}, 5, 3000, 2, now())`;
+      await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) select ${v}, user_id, 'test_money', -400000, '2026-11-01T00:00:00Z' from public.seeds where id = ${v}`;
+    });
+    const res = await err(sql.begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      await tx`insert into public.purchases (seed_id, user_id, item, cost, kontor_max) select ${v}, user_id, 'granary3', 0, 100000 from public.seeds where id = ${v}`;
+    }));
+    if (row!["aktiv"]) expect(res).not.toContain("item not yet");
+    else expect(res).toContain("item not yet");
+    expect(row!["aktiv"]).toBe(Date.now() >= T4);
   });
 });
 
@@ -216,10 +278,10 @@ const zustandA = async (q: postgres.Sql) => {
   return { zustand: row["zustand"] as string, code: row["code_muss"] == null ? null : Number(row["code_muss"]), mechanik: row["mechanik_0211"] as boolean };
 };
 
-d("FT2-4 Aktivierung (Vorlage, vollständiges Schema)", () => {
+d("FT2-4 Aktivierung (Vorlage, Schema bis 0212)", () => {
   let sql: postgres.Sql, url = "";
   const name = `${DB}_a`;
-  beforeAll(async () => { url = await buildFullSchema(BASE!, name); sql = postgres(url, { max: 1, onnotice: () => {} }); }, 180000);
+  beforeAll(async () => { url = await buildFullSchema(BASE!, name, UPTO_0212); sql = postgres(url, { max: 1, onnotice: () => {} }); }, 180000);
   afterAll(async () => { await sql.end(); await dropDatabase(BASE!, name); });
   afterEach(() => { for (const k of Object.keys(FT2_4_TEST)) delete FT2_4_TEST[k]; });
   const since = async (r: string | null) => {
@@ -301,10 +363,10 @@ const zustand0207 = async (q: postgres.Sql) => {
 };
 type V = { id: string; owner: string };
 
-d("FT2-4 Kaufsperre (0212, vollständiges Schema)", () => {
+d("FT2-4 Kaufsperre (0212, Schema bis 0212 = vor der Aktivierung)", () => {
   let sql: postgres.Sql;
   const name = `${DB}_k`;
-  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, name), { max: 1, onnotice: () => {} }); }, 180000);
+  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, name, UPTO_0212), { max: 1, onnotice: () => {} }); }, 180000);
   afterAll(async () => { await sql.end(); await dropDatabase(BASE!, name); });
   const setSinceSql = (body: string) => sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_4_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public' AS $$ ${body} $$`);
   const DELIVERED = "SELECT NULL::timestamptz";
@@ -347,7 +409,7 @@ d("FT2-4 Kaufsperre (0212, vollständiges Schema)", () => {
     balance: (await sql`select public.village_balance(${v.id}) b`)[0]!["b"],
   });
 
-  it("K1 ausgeliefert (kein Stichtag): Speicher 3 abgelehnt – Client und Server; keine Nebenwirkung; andere Käufe unverändert", async () => {
+  it("K1 vor der Aktivierung (kein Stichtag): Speicher 3 abgelehnt – Client und Server; keine Nebenwirkung; andere Käufe unverändert", async () => {
     expect(await zustand0212(sql)).toBe("danach");
     expect(await zustand0207(sql)).toBe("danach");                      // FT2-1 erkennt seinen Stand weiter
     const v = await village();
@@ -471,5 +533,36 @@ d("FT2-4 Migration 0212 (Zustände)", () => {
     expect((await guard())["d"]).toBe(odd);
     await sql.unsafe(g["d"] as string);
     expect(await zustand0212(sql)).toBe("danach");
+  });
+});
+
+d("FT2-4 Migration 0213 mit Besitzer-Dorf (Schema bis 0212, wie die Produktion)", () => {
+  let sql: postgres.Sql;
+  const name = `${DB}_z`;
+  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, name, UPTO_0212), { max: 1, onnotice: () => {} }); }, 180000);
+  afterAll(async () => { await sql.end(); await dropDatabase(BASE!, name); });
+
+  it("Z4 6-Stunden-Schranke der echten Migration: vor T − 6 h gesetzt (Rechte unverändert), danach Abbruch ohne Änderung; Rücknahme 0213 nur vor T − 15 min", async () => {
+    await village(sql, ["granary"], "europe");                          // user_id gesetzt: wie die Produktion
+    const fn = async () => (await sql`select p.prosrc b, coalesce(p.proacl::text, '') a, p.prosecdef s from pg_proc p where p.oid = 'public.ft2_4_since(text)'::regprocedure`)[0]!;
+    const f0 = await fn();
+    expect(String(f0["b"]).trim()).toBe("SELECT NULL::timestamptz");
+    const [c] = await sql`select clock_timestamp() <= timestamptz '2026-12-22 00:00:00+00' - interval '6 hours' frueh, clock_timestamp() <= timestamptz '2026-12-22 00:00:00+00' - interval '15 minutes' rueck`;
+    const res = await err(sql.unsafe(M0213));
+    if (c!["frueh"]) {
+      expect(res).toBe("ok");
+      const f1 = await fn();
+      expect(String(f1["b"]).trim()).toBe(DELIVERED_T);
+      expect([f1["a"], f1["s"]]).toEqual([f0["a"], f0["s"]]);
+      for (const r of [...REALMS, "lab"]) expect(((await sql`select public.ft2_4_since(${r}) t`)[0]!["t"] as Date).getTime()).toBe(FT2_4_SINCE);
+      const rb = readFileSync(new globalThis.URL("../../docs/sql/0213/ruecknahme.sql", import.meta.url), "utf8");
+      if (c!["rueck"]) {
+        await sql.unsafe(rb);
+        expect(await fn()).toEqual(f0);
+      } else expect(await err(sql.unsafe(rb))).toMatch(/keine automatische Rücknahme/);
+    } else {
+      expect(res).toMatch(/nicht mindestens 6 Stunden/);
+      expect(await fn()).toEqual(f0);
+    }
   });
 });

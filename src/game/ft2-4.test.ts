@@ -9,27 +9,37 @@ import { FT2_4_TEXT, ausbauStepText, ft24Date } from "./lang/ft2-4";
 import { ausbauStatus } from "./ausbau";
 import { FT1_PLUS } from "./lang/versorgung-ft1";
 
+/** a test instant for a map override (FT2_4_TEST), after the real T */
 const T = Date.parse("2027-01-04T00:00:00Z");
+const REAL = Date.UTC(2026, 11, 22);
 afterEach(() => { for (const k of Object.keys(FT2_4_TEST)) delete FT2_4_TEST[k]; });
 
 describe("FT2-4 switch", () => {
-  it("no instant is set; null never switches; a village without a map never switches", () => {
-    expect(FT2_4_SINCE).toBeNull();
-    for (const r of ["europe", "lab", "asia-2", null, undefined, ""]) {
+  it("T = 2026-12-22 00:00 UTC on every map (migration 0213); a village without a map never switches; tests may override a map", () => {
+    expect(FT2_4_SINCE).toBe(Date.UTC(2026, 11, 22));
+    expect(new Date(FT2_4_SINCE!).toISOString()).toBe("2026-12-22T00:00:00.000Z");
+    for (const r of ["europe", "europe-5", "lab", "us-west", "asia-2"]) {
+      expect(ft24Since(r)).toBe(FT2_4_SINCE);
+      expect([ft24Active(r, FT2_4_SINCE! - 1), ft24Active(r, FT2_4_SINCE!)]).toEqual([false, true]);
+    }
+    for (const r of [null, undefined, ""]) {
       expect(ft24Since(r)).toBeNull();
       expect(ft24Active(r, Date.now() + 1e13)).toBe(false);
     }
     FT2_4_TEST["lab"] = T;
-    expect([ft24Active("lab", T - 1), ft24Active("lab", T), ft24Active("europe", T), ft24Active(null, T)]).toEqual([false, true, false, false]);
+    expect([ft24Active("lab", T - 1), ft24Active("lab", T), ft24Active("europe", T - 1), ft24Active(null, T)]).toEqual([false, true, true, false]);
   });
 });
 
-describe("FT2-4 instant (one value for code and database, ft2-4.pg.test.ts F0)", () => {
-  it("once set, FT2_4_SINCE is a UTC day start in the future of the code base (resource days are booked by UTC day start)", () => {
-    if (FT2_4_SINCE != null) {
-      expect(FT2_4_SINCE % 864e5).toBe(0);
-      expect(FT2_4_SINCE).toBeGreaterThan(Date.parse("2026-12-20T00:00:00Z"));
-    } else expect(FT2_4_SINCE).toBeNull();
+describe("FT2-4 instant (one value for code and database, ft2-4.pg.test.ts F0/Z1)", () => {
+  it("FT2_4_SINCE is a UTC day start (resource days are booked by UTC day start) and equals the literal of migration 0213", () => {
+    expect(FT2_4_SINCE! % 864e5).toBe(0);
+    const m = readFileSync(new globalThis.URL("../../drizzle/migrations/0213_ft2_4_stichtag.sql", import.meta.url), "utf8");
+    const lits = [...m.matchAll(/timestamptz '([0-9-]+ [0-9:]+\+00)'/g)].map((x) => Date.parse(x[1]!.replace(" ", "T").replace("+00", "Z")));
+    expect(lits).toEqual([FT2_4_SINCE, FT2_4_SINCE]);
+    const z = readFileSync(new globalThis.URL("../../docs/sql/0213/zustand.sql", import.meta.url), "utf8");
+    expect(z).toContain(`${FT2_4_SINCE}::bigint AS code_soll`);
+    expect(z).toContain(`END = ${FT2_4_SINCE}, false) AS passt`);
   });
 });
 
@@ -88,20 +98,26 @@ describe("FT5b-0 purchase texts", () => {
   });
   it("the effect line appears exactly from the FT2-4 instant; before it Speicher 3 is not offered (no map: never)", () => {
     for (const l of LANGS) {
-      expect(ausbauStepText("granary3", l, "lab", T)).toBeNull();
-      expect(ausbauStepText("granary2", l, "lab", T)).toBe(AUSBAU[l].steps["granary2"]![1]);   // K5 open: Speicher 2 untouched
-      expect(ausbauStepText("backhaus3", l, "lab", T)).toBe(AUSBAU[l].steps["backhaus3"]![1]);
+      for (const r of ["europe", "lab", "us-east-2"]) {
+        expect(ausbauStepText("granary3", l, r, REAL - 1), `${l} ${r}`).toBeNull();
+        expect(ausbauStepText("granary3", l, r, REAL)).toBe(AUSBAU[l].steps["granary3"]![1]);
+      }
+      expect(ausbauStepText("granary3", l, null, REAL + 1)).toBeNull();
+      expect(ausbauStepText("granary2", l, "lab", REAL - 1)).toBe(AUSBAU[l].steps["granary2"]![1]);   // K5 open: Speicher 2 untouched
+      expect(ausbauStepText("backhaus3", l, "lab", REAL - 1)).toBe(AUSBAU[l].steps["backhaus3"]![1]);
       FT2_4_TEST["lab"] = T;
       expect(ausbauStepText("granary3", l, "lab", T - 1)).toBeNull();
       expect(ausbauStepText("granary3", l, "lab", T)).toBe(AUSBAU[l].steps["granary3"]![1]);
-      expect(ausbauStepText("granary3", l, "europe", T)).toBeNull();
       delete FT2_4_TEST["lab"];
       expect(FT2_4_TEXT[l].notYet(null)).toBeTruthy();
       expect(FT2_4_TEXT[l].notYet("X")).toContain("X");
+      expect(FT2_4_TEXT[l].notYet(ft24Date(l))).toMatch(/22|２２/);
     }
-    expect(ft24Date("de")).toBeNull();                                   // no instant set yet
+    expect(ft24Date("de")).toBe("22. Dezember 2026");
+    expect(FT2_4_TEXT.de.notYet(ft24Date("de"))).toBe("Erhältlich ab 22. Dezember 2026.");
     const all = ["granary", "granary2"];
-    expect(ausbauStatus("granary", "granary3", all, 3, 99999, "lab", T)).toBe("notYet");
+    expect(ausbauStatus("granary", "granary3", all, 3, 99999, "europe", REAL - 1)).toBe("notYet");
+    expect(ausbauStatus("granary", "granary3", all, 3, 99999, "europe", REAL)).toBe("available");
     expect(ausbauStatus("granary", "granary3", all, 3, 99999)).toBe("notYet");
     FT2_4_TEST["lab"] = T;
     expect(ausbauStatus("granary", "granary3", all, 3, 99999, "lab", T - 1)).toBe("notYet");
@@ -109,7 +125,7 @@ describe("FT5b-0 purchase texts", () => {
     expect(ausbauStatus("granary", "granary3", ["granary"], 3, 99999, "lab", T)).toBe("needPrevious");
     expect(ausbauStatus("granary", "granary3", [...all, "granary3"], 3, 99999, "lab", T - 1)).toBe("bought");
     // Speicher 2 is offered as before
-    expect(ausbauStatus("granary", "granary2", ["granary"], 3, 99999, "lab", T - 1)).toBe("available");
+    expect(ausbauStatus("granary", "granary2", ["granary"], 3, 99999, "europe", REAL - 1)).toBe("available");
     expect(ausbauStatus("granary", "granary2", ["granary"], 3, 99999)).toBe("available");
   });
   it("Backhaus 3, Erntedankhalle and Leuchtturm keep their names and every other stage; the FT1 lines stay as they were", () => {
