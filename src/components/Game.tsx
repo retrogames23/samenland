@@ -147,6 +147,8 @@ import { ECONOMY } from "@/game/lang/economy-guide";
 import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { FT1_PLUS } from "@/game/lang/versorgung-ft1";
+import { FT2_1_TEXT } from "@/game/lang/ft2-1";
+import { ft21Active } from "@/game/ft2-1";
 import { ft1Active } from "@/game/versorgung-ft1";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, kontorChoiceBudget, type KontorChoice as KontorChoiceKind, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, civicPayMax, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
@@ -257,7 +259,7 @@ import { seedMove } from "@/game/economy-world";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
-import { titleOfSeed, TITLE_PRICE, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
+import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
@@ -1940,7 +1942,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const stiftCardOpen = tab === "build" && (!ui2 || btab === "projekte") && !!res?.active;
   const { stift, refreshStiftung, stiftOpen, stiftDeposit, stiftClose } = useStiftung(my, userId, [purchases, res, civic], stiftCardOpen);
   const quoteIn = (r: typeof res, item: string) => {
-    const need = r?.active ? materialOf(item) : null;
+    // FT2-1: material of a title follows its price at the moment of purchase (0 Mark → no material from ft21Since)
+    const need = r?.active ? materialOf(item, my?.realm, clock()) : null;
     // a finished Waage 1 makes every Kontor price 15 % cheaper, an endowed Waage (P4) another 15 % (DB resource_kontor_at)
     return need == null || !r?.active ? null : kontorQuote(need, { wood: r.wood.stock, stone: r.stone.stock }, r.site ?? null, my ? waageFactor(my, clock()) : false);
   };
@@ -2402,7 +2405,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const decreeWay = (o: PrincelyRow, sid: string) => {
     const mineC = claims.filter((c) => c.seed_id === sid);
     return decreeMetBy(o.task, o.accepted_at, {
-      purchases: purchases.filter((x) => x.seed_id === sid && countsAsBuilding(x.item)).map((x) => x.created_at),
+      purchases: purchases.filter((x) => x.seed_id === sid && countsAsBuilding(x.item, x.cost)).map((x) => x.created_at),
       letters: letters.filter((x) => x.from_seed === sid).map((x) => x.created_at),
       visits: [...mineC.filter((c) => c.quest.startsWith("visit:")).map((c) => c.created_at), ...repeatVisits.current],
       gifts: gifts.filter((x) => x.from_seed === sid).map((x) => x.created_at),
@@ -2707,7 +2710,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [questTrack, setQuestTrack] = useState<number | null>(null);
   const heads = my ? questHeads(claims, my.id, {
     blessings: blessings.filter((b) => b.seed_id === my.id).length,
-    purchases: purchases.filter((p) => p.seed_id === my.id && countsAsBuilding(p.item)).length,
+    purchases: purchases.filter((p) => p.seed_id === my.id && countsAsBuilding(p.item, p.cost)).length,
     signposts: signs.filter((s) => s.seed_id === my.id).length,
     encounters: encounters.filter((e) => e.seed_id === my.id).length,
     giftsSent: gifts.filter((g) => g.from_seed === my.id).length,
@@ -2807,12 +2810,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const needRank = needRankOf(item);
     if (needRank > 0) { try { await certifyFn({ data: { seed: my.id } }); } catch { return rollback(t.buyFail); } }
     // the Kontor price depends on the certified location: without it, reload (which certifies) before quoting
-    const quote = quoteIn(res?.active && res.site == null && materialOf(item) ? await refreshResources() : res, item);
+    const quote = quoteIn(res?.active && res.site == null && materialOf(item, my.realm, clock()) ? await refreshResources() : res, item);
     const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item, x: x ?? null, y: y ?? null, ...(quote ? { kontor_max: quote.cost } : {}) }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
     if (error || !data) {
       const m = error?.message ?? "";
       if (isSettlementPending(m)) { void refreshResources(); return rollback(pendingMsg()); }
       if (m.includes("material short")) { void refreshResources(); return rollback(RESOURCE_T[lang].short); }
+      if (m.includes("item retired")) return rollback(FT2_1_TEXT[lang].retiredMsg);
       if (isAusbau(item)) {
         const at = AUSBAU[lang];
         if (m.includes("step already paid")) return rollback(at.bought);
@@ -3216,19 +3220,21 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               })()}
               {my && (() => {
                 const n = titleOf(my, purchases), blk = titleBlock(my, purchases, myStage), step = TITLE_STEPS[Math.min(n, 2)]!;
+                // FT2-1 (ft2-1.ts): from ft21Since(realm) an appointment costs 0 Mark and no material; before it unchanged
+                const ft21 = ft21Active(my.realm, now), tPrice = titlePrice(step, my.realm, now);
                 const why = blk === "age" ? t.office.need.age(t.stages[[3, 4, 5][n] ?? 5] ?? "") : blk === "rank" ? t.office.need.rank(t.rank.ranks[TITLE_RANK[step] - 1] ?? "") : blk === "charter" ? t.office.need.charter : "";
                 // wealth bonuses only raise civicWealth (dowry, wedding rhythm), never the HUD Wohlstand — say so, without a number
                 const fmt = (b: Partial<Record<string, number>>) => Object.entries(b).map(([k, v]) => (k === "wealth" ? t.office.dowry : `+${v} ${t.office.stat[k] ?? k}`)).join(", ");
                 return (
                   <div className="mt-2 border-t border-brass/40 pt-2">
                     <div className="font-semibold">📜 {t.office.title}</div>
-                    <div className="mt-0.5 text-muted-foreground">{t.office.intro}</div>
+                    <div className="mt-0.5 text-muted-foreground">{ft21 ? FT2_1_TEXT[lang].officeIntro : t.office.intro}</div>
                     <ul className="mt-1 space-y-0.5">
                       {TITLE_STEPS.map((st, k) => <li key={st} className={k < n ? "text-primary" : "opacity-70"}>{k < n ? "✓" : "·"} <b>{titleName(k)}</b> · {fmt(TITLE_BONUS[myCharter as CharterPath][k] ?? {})} · {t.office.garb[k]}</li>)}
                     </ul>
                     {blk === "max" ? <div className="mt-1 font-semibold text-primary">{t.office.need.max}</div>
                       : blk ? <div className="mt-1 text-muted-foreground">{titleName(n)}: {why}</div>
-                      : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < TITLE_PRICE[step] + kontorOf(step)} onClick={() => void buy(step)}>{t.office.appoint}: {titleName(n)} · {t.taler(TITLE_PRICE[step])}</Button></>}
+                      : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < tPrice + kontorOf(step)} onClick={() => void buy(step)}>{t.office.appoint}: {titleName(n)} · {tPrice === 0 ? FT2_1_TEXT[lang].free : t.taler(tPrice)}</Button></>}
                   </div>
                 );
               })()}
@@ -3284,7 +3290,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <div className="text-xs text-muted-foreground">{at.intro}</div>
                 <div className="mt-2 space-y-2">
                   {AUSBAU_BASES.map((b) => AUSBAU_STEPS[b].map((k, i) => {
-                    const status = ausbauStatus(b, k, paid, myStage, cash - kontorOf(k)), price = AUSBAU_PRICE[k]!;
+                    const status = ausbauStatus(b, k, paid, myStage, cash - kontorOf(k), my.realm, now), price = AUSBAU_PRICE[k]!;
                     return (
                       <div key={k} data-ausbau-step={k} className="rounded border border-brass/35 bg-card/45 p-2 text-xs">
                         <div className="flex items-start gap-2">
@@ -3295,9 +3301,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                         <div className="mt-0.5">{at.steps[k]![1]}</div>
                         {(k === "backhaus2" || k === "backhaus3") && ft1Active(my.realm, now) && <div className="mt-0.5">{FT1_PLUS[lang][k]}</div>}
                         <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{at.baseReq(at.names[b])}<br />{t.needStage(t.stages[AUSBAU_RANK[k]!] ?? "")}</div>
-                        {status !== "bought" && <MaterialLine q={matQuote(k)} lang={lang} taler={t.taler} />}
+                        {status !== "bought" && status !== "retired" && <MaterialLine q={matQuote(k)} lang={lang} taler={t.taler} />}
                         <div className="mt-1.5">
                           {status === "bought" ? <span className="font-semibold text-primary">✓ {at.bought}</span>
+                            : status === "retired" ? <span className="text-muted-foreground">{FT2_1_TEXT[lang].retired}</span>
                             : status === "needBase" ? <span className="text-muted-foreground">🔒 {at.needBase}</span>
                             : status === "needPrevious" ? <span className="text-muted-foreground">🔒 {at.needPrevious}</span>
                             : status === "needRank" ? <span className="text-muted-foreground">🔒 {t.needStage(t.stages[AUSBAU_RANK[k]!] ?? "")}</span>
@@ -4695,12 +4702,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </ol>
           {ui2 && (
             <nav aria-label={UI2[lang].chapters} className="mt-3 flex flex-wrap gap-1.5">
-              {[...bookChapters(lang, now), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
+              {[...bookChapters(lang, now, undefined, seeds.find((x) => x.id === mine)?.realm ?? realm), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
                 <button key={h} type="button" className="hit relative rounded border border-ink/25 px-2 py-1 text-xs text-ink hover:bg-ink/10" onClick={() => document.getElementById(`guide-ch-${ci}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{h}</button>
               ))}
             </nav>
           )}
-          {[...bookChapters(lang, now), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
+          {[...bookChapters(lang, now, undefined, seeds.find((x) => x.id === mine)?.realm ?? realm), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
             <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">

@@ -744,7 +744,7 @@ d("P4 Stiftungen – Regeln, Stiftungszeit und Hochzeitspaket (vollständiges Sc
     await endow(v, "waage");
     const rows = (await sql`select item from public.purchases where seed_id = ${v.id} and created_at > ${iso(since)} order by item`).map((r) => r["item"] as string);
     expect(rows.filter((r) => /^stift:/.test(r))).toEqual(["stift:spital:1", "stift:spital:1:k", "stift:spital:1:r1", "stift:spital:1:r2", "stift:waage:1", "stift:waage:1:k", "stift:waage:1:r1"]);
-    for (const r of rows.filter((x) => /^stift:/.test(x))) expect(countsAsBuilding(r)).toBe(false);
+    for (const r of rows.filter((x) => /^stift:/.test(x))) expect(countsAsBuilding(r, 100)).toBe(false);
     const met = async () => (await sql`select public.princely_task_met(${v.id}, 'build', ${iso(since)}::timestamptz) m`)[0]!["m"] as boolean;
     const quest = (q: string) => err(asPlayer(v, (tx) => tx`insert into public.quest_claims (seed_id, user_id, quest) values (${v.id}, ${v.owner}, ${q})`));
     // seven Stiftung rows since then: the decree "build" is not met; with the two stage-1 markers the village has 2 buildings

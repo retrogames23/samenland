@@ -3,8 +3,10 @@
  * granary2/3 are stored (DB purchase_guard: prices, rank certificate, base building + previous step, once).
  * Effects derive from those rows: less grain per meal (bakehouse), more journeymen (inn), more grain storage
  * (granary). Larder and walkers only — never growth, households or taxes.
+ * FT2-1 (ft2-1.ts): herberge2/3 are no longer sold from ft21Since(realm); bought steps keep their rows and their effect.
  */
 import type { Seed } from "./world";
+import { retiredAt } from "./ft2-1";
 
 export const AUSBAU_BASES = ["backhaus", "herberge", "granary"] as const;
 export type AusbauBase = (typeof AUSBAU_BASES)[number];
@@ -40,11 +42,14 @@ export function nextAusbau(base: AusbauBase, paid: Iterable<string>): string | n
   return AUSBAU_STEPS[base].find((k) => !p.has(k)) ?? null;
 }
 
-export type AusbauStatus = "bought" | "needBase" | "needPrevious" | "needRank" | "poor" | "available";
-/** Display state of one concrete upgrade; the database guard remains authoritative for the purchase. */
-export function ausbauStatus(base: AusbauBase, item: string, paid: Iterable<string>, rank: number, cash: number): AusbauStatus {
+export type AusbauStatus = "bought" | "retired" | "needBase" | "needPrevious" | "needRank" | "poor" | "available";
+/** Display state of one concrete upgrade; the database guard remains authoritative for the purchase.
+ *  FT2-1 (ft2-1.ts, migration 0207): from ft21Since(realm) Herberge 2/3 are "retired" — no longer sold; a step bought
+ *  before stays "bought" and keeps its effect. `realm`/`at` default to "no map", where FT2-1 never applies. */
+export function ausbauStatus(base: AusbauBase, item: string, paid: Iterable<string>, rank: number, cash: number, realm?: string | null, at = -Infinity): AusbauStatus {
   const p = new Set(paid);
   if (p.has(item)) return "bought";
+  if (retiredAt(item, realm, at)) return "retired";
   if (!p.has(base)) return "needBase";
   const index = AUSBAU_STEPS[base].indexOf(item);
   if (index > 0 && !p.has(AUSBAU_STEPS[base][index - 1]!)) return "needPrevious";

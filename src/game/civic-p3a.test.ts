@@ -66,9 +66,9 @@ describe("P3a stage data", () => {
   it("every stage counts once as a building by its marker; its money rows never", () => {
     for (const s of CIVIC_STAGES) {
       expect(isCivicStage(s)).toBe(true);
-      expect(countsAsBuilding(s)).toBe(true);
-      expect(countsAsBuilding(`${s}:r1`)).toBe(false);
-      expect(countsAsBuilding(`${s}:k20261201`)).toBe(false);
+      expect(countsAsBuilding(s, 100)).toBe(true);
+      expect(countsAsBuilding(`${s}:r1`, 100)).toBe(false);
+      expect(countsAsBuilding(`${s}:k20261201`, 100)).toBe(false);
     }
   });
 });

@@ -15,7 +15,7 @@ describe("countsAsBuilding: a Gemeindebau stage counts once, by its completion m
       "spital3",
       "waage2",
     ])
-      expect(countsAsBuilding(item)).toBe(true);
+      expect(countsAsBuilding(item, 100)).toBe(true);
   });
   it("instalments, daily Kontor rows and Ankauf credits do not — for every stage of Spital and Waage", () => {
     for (const item of [
@@ -28,7 +28,7 @@ describe("countsAsBuilding: a Gemeindebau stage counts once, by its completion m
       "waage12:k20261231",
       "ankauf:20261202",
     ])
-      expect(countsAsBuilding(item)).toBe(false);
+      expect(countsAsBuilding(item, 100)).toBe(false);
   });
   it("money rows need the exact form; anything else is no money row", () => {
     for (const item of [

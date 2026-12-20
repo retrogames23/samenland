@@ -2,6 +2,8 @@ import type { Lang } from "./i18n";
 import { BOOK, type Book } from "./lang/book";
 import { BOOK_AP3_WOHNRAUM } from "./lang/book-ap3";
 import { PLAN_DEMAND_SINCE } from "./world";
+import { ft21Active } from "./ft2-1";
+import { FT2_1_TEXT } from "./lang/ft2-1";
 
 /**
  * Dorfbuch zum Zeitpunkt `now` (Release FT1 + AP3). Bis zum Stichtag PLAN_DEMAND_SINCE zeigt es BOOK unverändert – der
@@ -11,7 +13,23 @@ import { PLAN_DEMAND_SINCE } from "./world";
  */
 const DE_TITLE = "Wohnraum, Zuzug & Wegzug";
 const after = new Map<Lang, Book["chapters"]>();
-export function bookChapters(lang: Lang, now: number, since = PLAN_DEMAND_SINCE): Book["chapters"] {
+export function bookChapters(lang: Lang, now: number, since = PLAN_DEMAND_SINCE, realm?: string | null): Book["chapters"] {
+  const base = apChapters(lang, now, since);
+  return ft21Active(realm, now) ? withFt21(lang, base) : base;
+}
+/**
+ * FT2-1 (ft2-1.ts): from ft21Since(realm) the section „Zunftlade & Ämter“ says that offices of honour cost nothing
+ * (lang/ft2-1.ts book, eight languages, same position in every language: ft2-1.test.ts). Before it the book is unchanged.
+ */
+const FT21_DE_TITLE = "Zunftlade & Ämter";
+function withFt21(lang: Lang, chapters: Book["chapters"]): Book["chapters"] {
+  const de = BOOK.de.chapters;
+  let c = -1, s = -1;
+  for (let i = 0; i < de.length && c < 0; i++) { const j = de[i]![1].findIndex((x) => x[0] === FT21_DE_TITLE); if (j >= 0) { c = i; s = j; } }
+  if (c < 0) return chapters;
+  return chapters.map(([h, items], i) => [h, i === c ? items.map((it, j) => (j === s ? [...FT2_1_TEXT[lang].book] as [string, string] : it)) : items]);
+}
+function apChapters(lang: Lang, now: number, since: number): Book["chapters"] {
   if (now < since) return BOOK[lang].chapters;
   let ch = after.get(lang);
   // BOOK grows once at module load (book.ts pushes its later chapters); a copy made after that stays valid
