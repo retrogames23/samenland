@@ -1,0 +1,284 @@
+// FT3-1a/b: Rechenkern „Dorftag“ und Kalenderintegration (docs/ft3-1-rechenkern.md; Entscheidungen C1–C11).
+// Alle Zahlen hier sind TESTWERTE – sie prüfen Regeln und Erhaltung, sie sind keine Vorgabe für FT3-2.
+import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { describe, expect, it } from "vitest";
+import { dorftag, esserZahl, leererBestand, pruefeErhaltung, saisonfaktor, WAREN, HUNDERTSTEL, type Eingabe, type Feld, type Gebaeude, type Person, type Saison } from "./dorftag";
+import { PARAMETER, ParameterFehlt, parameterSatz, saisonParameter, JAHRESZEITEN, SAISONWAREN, type Parameter, type ParameterName } from "./parameter";
+import { betroffenheit, felderAn, gebaeudeAn, saisonAn } from "./eingabe";
+import { seasonAt } from "../season";
+import { floods, tileHits } from "../disasters";
+import type { Seed } from "../world";
+
+/** Testwerte (nicht kalibriert): runde Zahlen, damit die Erwartungen von Hand nachrechenbar sind. */
+const saisonTest = Object.fromEntries(SAISONWAREN.flatMap((w) => JAHRESZEITEN.map((j) => [saisonParameter(w, j), j === "winter" ? 0.5 : 1]))) as Parameter;
+const TESTWERTE: Parameter = {
+  ...saisonTest,
+  hochwasserAusfall: 1, erholungsTage: 2, leuchtturmWinterFisch: 0.8,
+  ertragAcker: 4, ertragGarten: 4, ertragWeide: 4, ertragFisch: 5, ertragWild: 2,
+  kraefteJeFeld: 1, winterreserveAnteil: 0,
+  muehleJeKraft: 10, baeckerJeKraft: 10, kaeserJeKraft: 10, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 0.5,
+  getreideGrundgrenzeTage: 140, bonusKornspeicher: 80, bonusSpeicher2: 60, bonusSpeicher3: 60, bonusBauernmarkGeselle: 40,
+};
+const P = parameterSatz(TESTWERTE);
+const SOMMER: Saison = { winter: 0, fruehling: 0, sommer: 1, herbst: 0 };
+const WINTER: Saison = { winter: 1, fruehling: 0, sommer: 0, herbst: 0 };
+const OHNE: Gebaeude = { fischer: 0, jaeger: 0, muehle: 0, baecker: 0, kaeser: 0, molkerei: false, erntedankhalle3: false, leuchtturm1: false, kornspeicher: false, speicher2: false, speicher3: false, bauernmarkGeselle: false };
+const leute = (n: number, rolle: Person["rolle"] = "buerger"): Person[] => Array.from({ length: n }, () => ({ rolle }));
+const felder = (n: number, art: Feld["art"] = "acker", betroffen = 0): Feld[] => Array.from({ length: n }, (_, i) => ({ kachel: 1000 + i, art, betroffen }));
+const dorf = (x: Partial<Eingabe> = {}): Eingabe => ({ saison: SOMMER, personen: leute(10), arbeitskraefte: 5, felder: felder(5), gebaeude: OHNE, bestand: leererBestand(), ...x });
+const H = HUNDERTSTEL;
+
+describe("Parameter", () => {
+  it("jeder Parameter hat Status und Quelle; nur beschlossene (B) tragen einen Wert", () => {
+    for (const [n, e] of Object.entries(PARAMETER)) {
+      expect(["B", "M", "A", "O"], n).toContain(e.status);
+      expect(e.quelle.length, n).toBeGreaterThan(0);
+      expect(e.wert !== undefined, n).toBe(e.status === "B");
+    }
+    expect(PARAMETER.naehrwertBrei.wert).toBe(0.5);
+    expect(PARAMETER.naehrwertBrot.wert).toBe(1);
+    expect([PARAMETER.naehrwertFisch.wert, PARAMETER.naehrwertWild.wert, PARAMETER.naehrwertKaese.wert, PARAMETER.naehrwertMehlOhneBaecker.wert]).toEqual([1, 1, 1, 0.5]);
+    expect([PARAMETER.mahlzeitenJeEsser.wert, PARAMETER.mahlzeitenJeGast.wert, PARAMETER.erntedankhalle3Milderung.wert]).toEqual([1, 1, 0.5]);
+  });
+  it("ein fehlender Parameter bricht kontrolliert ab; beschlossene Werte sind nicht überschreibbar; unbekannte Namen auch nicht", () => {
+    for (const fehlt of ["ertragAcker", "getreideGrundgrenzeTage", "hochwasserAusfall", "saison_getreide_sommer"] as ParameterName[]) {
+      const ohne = { ...TESTWERTE }; delete (ohne as Record<string, number>)[fehlt];
+      expect(() => dorftag(dorf(), parameterSatz(ohne)), fehlt).toThrow(ParameterFehlt);
+    }
+    expect(() => parameterSatz({ ...TESTWERTE, naehrwertBrei: 1 })).toThrow(/beschlossen/);
+    expect(() => parameterSatz({ ...TESTWERTE, ...({ erfunden: 1 } as Parameter) })).toThrow(/unbekannt/);
+    expect(() => dorftag(dorf(), { ...P, ertragAcker: Number.NaN })).toThrow(ParameterFehlt);
+  });
+  it("kein Winterzuschlag auf den Verbrauch (C3): der Katalog kennt keinen", () => {
+    expect(Object.keys(PARAMETER).some((n) => /winter(zuschlag|hunger)/i.test(n))).toBe(false);
+    const sommer = dorftag(dorf({ saison: SOMMER }), P), winter = dorftag(dorf({ saison: WINTER }), P);
+    expect(winter.bedarf).toBe(sommer.bedarf);
+  });
+});
+
+describe("Rechenkern: Erhaltung und Grundregeln", () => {
+  it("R3 je Ware über 1.000 Tage mit wechselnden Eingaben; nie negativ; reproduzierbar", () => {
+    const lauf = () => {
+      let bestand = leererBestand(), spur = 0, seed = 7;
+      const zufall = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+      for (let tag = 0; tag < 1000; tag++) {
+        const saison: Saison = { winter: 0, fruehling: 0, sommer: 0, herbst: 0, [JAHRESZEITEN[Math.floor(tag / 91) % 4]!]: 1 };
+        const e = dorf({
+          saison, bestand, personen: [...leute(5 + Math.floor(zufall() * 30)), ...leute(Math.floor(zufall() * 3), "gast")],
+          arbeitskraefte: Math.floor(zufall() * 25), felder: [...felder(6), ...felder(3, "garten", zufall()), ...felder(3, "weide", zufall() < 0.2 ? 1 : 0)],
+          gebaeude: { ...OHNE, fischer: 2, jaeger: 1, muehle: 1, baecker: 1, kaeser: 1, molkerei: tag % 2 === 0, kornspeicher: tag > 500 },
+        });
+        const r = dorftag(e, P);
+        pruefeErhaltung(e.bestand, r);
+        for (const w of WAREN) { expect(r.bestand[w]).toBeGreaterThanOrEqual(0); expect(Number.isInteger(r.bestand[w])).toBe(true); }
+        bestand = { ...r.bestand };
+        spur = (spur * 31 + WAREN.reduce((a, w) => a + r.bestand[w], 0) + r.ungedeckt) % 1e9;
+      }
+      return spur;
+    };
+    expect(lauf()).toBe(lauf());
+  });
+  it("keine Nahrung ohne Fläche, Arbeitskraft oder Gebäude", () => {
+    expect(dorftag(dorf({ felder: [] }), P).erzeugt.getreide).toBe(0);
+    expect(dorftag(dorf({ arbeitskraefte: 0 }), P).erzeugt.getreide).toBe(0);
+    const ohneStellen = dorftag(dorf({ arbeitskraefte: 50 }), P);
+    expect([ohneStellen.erzeugt.fisch, ohneStellen.erzeugt.wild, ohneStellen.verarbeitetAus.mehl, ohneStellen.verarbeitetAus.brot, ohneStellen.verarbeitetAus.kaese]).toEqual([0, 0, 0, 0, 0]);
+    // Verarbeitung nur aus vorhandener Eingangsware: ohne Getreide kein Müller, ohne Mehl kein Bäcker
+    const leer = dorftag(dorf({ felder: [], gebaeude: { ...OHNE, muehle: 3, baecker: 3 } }), P);
+    expect([leer.arbeit.mueller, leer.arbeit.baecker, leer.verarbeitetAus.brot]).toEqual([0, 0, 0]);
+  });
+  it("die Uhrzeit spielt keine Rolle: die Eingabe kennt keine Stunde, gleiche Eingabe gibt gleiches Ergebnis", () => {
+    const e = dorf();
+    expect(Object.keys(e)).not.toContain("stunde");
+    expect(dorftag(e, P)).toEqual(dorftag(structuredClone(e), P));
+  });
+});
+
+describe("Verbrauch und Nährwerte (C3, C9, E4, E8, W2, C11)", () => {
+  it("Brei 0,5, Brot 1, Fisch/Wild/Käse 1, Mehl ohne Bäcker 0,5 Mahlzeiten", () => {
+    const essen = (w: (typeof WAREN)[number]) => dorftag(dorf({ felder: [], arbeitskraefte: 0, personen: leute(10), bestand: { ...leererBestand(), [w]: 100 * H } }), P).verbraucht[w];
+    expect(essen("getreide")).toBe(20 * H);
+    expect(essen("brot")).toBe(10 * H);
+    expect([essen("fisch"), essen("wild"), essen("kaese")]).toEqual([10 * H, 10 * H, 10 * H]);
+    expect(essen("mehl")).toBe(20 * H);
+  });
+  it("Reihenfolge: Tageswaren, dann Käse, Mehl, zuletzt Brei", () => {
+    const r = dorftag(dorf({ felder: [], arbeitskraefte: 0, personen: leute(10), bestand: { ...leererBestand(), kaese: 4 * H, mehl: 4 * H, getreide: 100 * H } }), P);
+    expect([r.verbraucht.kaese, r.verbraucht.mehl, r.verbraucht.getreide]).toEqual([4 * H, 4 * H, 8 * H]);
+    expect(r.ungedeckt).toBe(0);
+  });
+  it("keine Pflicht zu Mühle oder Backhaus: ein Dorf nur mit Getreide wird voll versorgt", () => {
+    const r = dorftag(dorf({ felder: [], arbeitskraefte: 0, bestand: { ...leererBestand(), getreide: 50 * H } }), P);
+    expect([r.ungedeckt, r.verbraucht.getreide]).toEqual([0, 20 * H]);
+  });
+  it("das Backhaus spart Getreide nur durch Backen (C4): Brot statt Brei, kein Abschlag", () => {
+    const mit = dorftag(dorf({ felder: [], arbeitskraefte: 2, bestand: { ...leererBestand(), getreide: 50 * H }, gebaeude: { ...OHNE, muehle: 1, baecker: 1 } }), P);
+    const ohne = dorftag(dorf({ felder: [], arbeitskraefte: 2, bestand: { ...leererBestand(), getreide: 50 * H } }), P);
+    expect(mit.bedarf).toBe(ohne.bedarf);                                   // kein pauschaler Abschlag
+    expect(mit.verbraucht.brot).toBe(10 * H);
+    expect(50 * H - mit.bestand.getreide - mit.bestand.mehl).toBe(10 * H); // 10 Getreide als Brot statt 20 als Brei
+    expect(ohne.verbraucht.getreide).toBe(20 * H);
+  });
+  it("Esser: Bürger, Gesinde, Waisen; Abwesende nicht; Gäste eine Mahlzeit; der Schulze nie", () => {
+    const p: Person[] = [...leute(3), ...leute(2, "gesinde"), ...leute(1, "waise"), { rolle: "buerger", abwesend: true }, ...leute(2, "gast"), { rolle: "schulze" }];
+    expect(esserZahl(p)).toEqual({ esser: 6, gaeste: 2 });
+    expect(dorftag(dorf({ personen: p }), P).bedarf).toBe(8 * H);
+    expect(dorftag(dorf({ personen: [{ rolle: "schulze" }] }), P).bedarf).toBe(0);
+  });
+  it("W2: eine heute eingezogene Familie isst heute mit", () => {
+    const vorher = dorftag(dorf({ personen: leute(10) }), P), nachher = dorftag(dorf({ personen: [...leute(10), ...leute(4)] }), P);
+    expect(nachher.bedarf - vorher.bedarf).toBe(4 * H);
+  });
+});
+
+describe("Arbeitskräfte (R6, C10)", () => {
+  it("Bauern zuerst bis zum Bedarf, begrenzt durch die Felder; dann Fischer, Jäger; dann Müller, Bäcker, Käser nur mit Eingang", () => {
+    // Bedarf 10 Mahlzeiten → 20 Getreide als Brei → 5 Bauern bei Ertrag 4
+    const r = dorftag(dorf({ arbeitskraefte: 20, felder: felder(10), gebaeude: { ...OHNE, fischer: 3, jaeger: 2, muehle: 1, baecker: 1, kaeser: 1 } }), P);
+    expect(r.arbeit).toEqual({ bauern: 5, fischer: 3, jaeger: 2, mueller: 1, baecker: 1, kaeser: 0, uebrige: 8 });
+    // Felder begrenzen die Bauern
+    expect(dorftag(dorf({ arbeitskraefte: 20, felder: felder(2) }), P).arbeit.bauern).toBe(2);
+    // knappe Kräfte gehen erst an die Felder
+    expect(dorftag(dorf({ arbeitskraefte: 3, felder: felder(10), gebaeude: { ...OHNE, fischer: 3 } }), P).arbeit).toMatchObject({ bauern: 3, fischer: 0 });
+    // die Winterreserve erhöht die Zahl der Bauern
+    expect(dorftag(dorf({ arbeitskraefte: 20, felder: felder(10) }), parameterSatz({ ...TESTWERTE, winterreserveAnteil: 0.4 })).arbeit.bauern).toBe(7);
+  });
+});
+
+describe("Lager und Verderb (C6, C7, C8, R12)", () => {
+  it("Brot, Fisch und Wild verderben am Tagesende; Getreide, Mehl und Käse bleiben", () => {
+    const r = dorftag(dorf({ personen: [], felder: [], arbeitskraefte: 0, bestand: { getreide: 5 * H, mehl: 5 * H, brot: 5 * H, fisch: 5 * H, wild: 5 * H, kaese: 5 * H } }), P);
+    expect([r.bestand.brot, r.bestand.fisch, r.bestand.wild]).toEqual([0, 0, 0]);
+    expect([r.verdorben.brot, r.verdorben.fisch, r.verdorben.wild]).toEqual([5 * H, 5 * H, 5 * H]);
+    expect(r.bestand.mehl).toBe(5 * H);
+    expect(r.bestand.kaese).toBe(5 * H);
+  });
+  it("die Getreidegrenze und der Getreidelagerbonus wirken nur auf Getreide; darüber verdirbt Getreide, kein Ankauf", () => {
+    // 1 Esser: Grundgrenze 140 Tage × 2 Garben = 280; Kornspeicher +80, Speicher 2/3 +60, Geselle +40
+    const viel = { getreide: 1000 * H, mehl: 1000 * H, brot: 0, fisch: 0, wild: 0, kaese: 1000 * H };
+    const r = dorftag(dorf({ personen: leute(1), felder: [], arbeitskraefte: 0, bestand: viel }), P);
+    expect(r.getreidegrenze).toBe(280 * H);
+    expect(r.bestand.getreide).toBe(280 * H);
+    expect(r.bestand.mehl + r.verbraucht.mehl).toBe(1000 * H);              // Mehl begrenzt die Grenze nicht
+    expect(r.bestand.kaese + r.verbraucht.kaese).toBe(1000 * H);
+    const alle = dorftag(dorf({ personen: leute(1), felder: [], arbeitskraefte: 0, bestand: viel, gebaeude: { ...OHNE, kornspeicher: true, speicher2: true, speicher3: true, bauernmarkGeselle: true } }), P);
+    expect(alle.getreidegrenze).toBe((280 + 80 + 60 + 60 + 40) * H);
+    expect(alle.verdorben.getreide).toBe(r.verdorben.getreide - 240 * H);
+    expect(Object.keys(r)).not.toContain("angekauft");
+  });
+  it("Weide mit Molkerei: Milch an den Käser; was er nicht schafft, verdirbt am Tag", () => {
+    const r = dorftag(dorf({ arbeitskraefte: 10, felder: felder(10, "weide"), gebaeude: { ...OHNE, molkerei: true, kaeser: 1 } }), P);
+    expect(r.erzeugt.getreide).toBe(0);
+    expect(r.milch.erzeugt).toBe(20 * H);                                   // 5 Bauern × 4
+    expect(r.milch.verarbeitet).toBe(10 * H);                               // 1 Käser × 10
+    expect(r.milch.verdorben).toBe(10 * H);
+    expect(r.verarbeitetAus.kaese).toBe(5 * H);
+  });
+});
+
+describe("Saison, Hochwasser, Leuchtturm (R14, C1, C2)", () => {
+  it("der Saisonfaktor gewichtet die Jahreszeiten wie season.ts", () => {
+    const p = parameterSatz({ ...TESTWERTE, saison_getreide_winter: 0.1, saison_getreide_fruehling: 0.5, saison_getreide_sommer: 1.2, saison_getreide_herbst: 2.2 });
+    for (const t of [Date.UTC(2027, 0, 15), Date.UTC(2027, 1, 25), Date.UTC(2027, 4, 30), Date.UTC(2027, 7, 1), Date.UTC(2027, 10, 28)]) {
+      const w = seasonAt(t), s = saisonAn(t);
+      expect([s.winter, s.fruehling, s.sommer, s.herbst]).toEqual([w.winter, w.spring, w.summer, w.autumn]);
+      expect(saisonfaktor(p, "getreide", s, false)).toBeCloseTo(0.1 * w.winter + 0.5 * w.spring + 1.2 * w.summer + 2.2 * w.autumn, 12);
+    }
+  });
+  it("Hochwasser mindert nur betroffene Kacheln; die Erntedankhalle 3 halbiert den Ausfall; keine Vorräte gehen verloren", () => {
+    const halb = [...felder(2, "acker", 1), ...felder(3, "acker", 0).map((f, i) => ({ ...f, kachel: 2000 + i }))];
+    const ohneFlut = dorftag(dorf({ arbeitskraefte: 5, felder: felder(5) }), P).erzeugt.getreide;
+    const flut = dorftag(dorf({ arbeitskraefte: 5, felder: halb }), P);
+    expect(flut.erzeugt.getreide).toBe(ohneFlut * 3 / 5);                   // 2 von 5 Kacheln fallen ganz aus
+    const halle = dorftag(dorf({ arbeitskraefte: 5, felder: halb, gebaeude: { ...OHNE, erntedankhalle3: true } }), P);
+    expect(halle.erzeugt.getreide).toBe(ohneFlut * 4 / 5);                  // Ausfall halbiert: 2 × ½
+    // Bauern bestellen zuerst unbetroffene Kacheln
+    expect(dorftag(dorf({ arbeitskraefte: 3, felder: halb }), P).erzeugt.getreide).toBe(ohneFlut * 3 / 5);
+    // Vorräte bleiben unberührt
+    const vorrat = { ...leererBestand(), getreide: 100 * H };
+    const v = dorftag(dorf({ personen: leute(1), arbeitskraefte: 0, felder: halb, bestand: vorrat }), P);
+    expect(v.bestand.getreide).toBe(98 * H);                               // nur der Brei für einen Esser
+    expect(v.verdorben.getreide).toBe(0);
+  });
+  it("der Leuchtturm 1 wirkt nur auf die Fischerei und nur im Winter", () => {
+    const fisch = (saison: Saison, leuchtturm1: boolean) => dorftag(dorf({ saison, arbeitskraefte: 10, felder: felder(5), gebaeude: { ...OHNE, fischer: 2, jaeger: 2, leuchtturm1 } }), P);
+    expect(fisch(SOMMER, true)).toEqual(fisch(SOMMER, false));
+    const mit = fisch(WINTER, true), ohne = fisch(WINTER, false);
+    expect(ohne.erzeugt.fisch).toBe(2 * 5 * 0.5 * H);
+    expect(mit.erzeugt.fisch).toBe(2 * 5 * 0.8 * H);
+    expect([mit.erzeugt.getreide, mit.erzeugt.wild]).toEqual([ohne.erzeugt.getreide, ohne.erzeugt.wild]);
+    const halb: Saison = { winter: 0.5, fruehling: 0.5, sommer: 0, herbst: 0 };
+    expect(fisch(halb, true).erzeugt.fisch - fisch(halb, false).erzeugt.fisch).toBe(Math.round(2 * 5 * 0.5 * 0.3 * H));
+  });
+});
+
+describe("Kalenderintegration (FT3-1b): derselbe Hochwasserkalender wie die Hausüberflutung", () => {
+  const DAY = 864e5, c0 = Date.parse("2026-01-01T00:00:00Z");
+  const river: Seed = { id: "dis1", name: "T", owner: "o", x: 354, y: 150, hue: 1, created_at: new Date(c0).toISOString() };
+  const kandidaten = [river, { ...river, id: "dis2" }, { ...river, id: "dis3" }];
+  const s = kandidaten.find((x) => floods(x, c0 + 700 * DAY).length > 0)!;
+  const f = floods(s, c0 + 700 * DAY)[0]!;
+  const tag0 = Math.floor(f.at / DAY) * DAY;
+
+  it("eine Kachel, die die Flut im Haus-Kalender überflutet (tileHits), ist am selben Tag betroffen; trockene Kacheln nicht", () => {
+    const mitte = f.at + (f.end - f.at) / 2, hits = tileHits(s, mitte);
+    const nass = f.tiles.filter((t) => hits.get(t)?.flood);
+    expect(nass.length).toBeGreaterThan(0);
+    const trocken = 1;                                                      // Kachel 1 liegt am Kartenrand, nie am Fluss
+    expect(f.tiles).not.toContain(trocken);
+    const b = betroffenheit(s, [...nass, trocken], tag0, tag0 + DAY, P);
+    for (const t of nass) expect(b.get(t)!).toBeGreaterThan(0);
+    expect(b.get(trocken)).toBe(0);
+  });
+  it("die Erholungsphase verlängert die Betroffenheit um erholungsTage nach dem Flutende, danach ist sie null", () => {
+    const t = f.tiles[0]!, ende = f.end;
+    const tagNach = Math.floor(ende / DAY) * DAY + DAY;                      // erster ganzer Tag nach der Flut
+    const ohneErholung = parameterSatz({ ...TESTWERTE, erholungsTage: 0 });
+    expect(betroffenheit(s, [t], tagNach, tagNach + DAY, ohneErholung).get(t)).toBe(0);
+    expect(betroffenheit(s, [t], tagNach, tagNach + DAY, P).get(t)).toBeGreaterThan(0);
+    const spaeter = Math.ceil((ende + 2 * DAY) / DAY) * DAY;
+    expect(betroffenheit(s, [t], spaeter, spaeter + DAY, P).get(t)).toBe(0);
+    expect(() => betroffenheit(s, [t], tagNach, tagNach, P)).toThrow(/Zeitfenster/);
+  });
+  it("felderAn trägt die Betroffenheit in die Feldkacheln; der Kern mindert genau diese", () => {
+    const t = f.tiles[0]!;
+    const fs = felderAn(s, [{ kachel: t, art: "acker" }, { kachel: 1, art: "acker" }], tag0, tag0 + DAY, P);
+    expect(fs[0]!.betroffen).toBeGreaterThan(0);
+    expect(fs[1]!.betroffen).toBe(0);
+  });
+  it("gebaeudeAn liest Kaufzeilen und fertige Stufen zum Zeitpunkt", () => {
+    const t = c0 + 10 * DAY;
+    const d: Seed = { ...river, id: "geb", bought: [{ item: "granary", at: c0 }, { item: "granary2", at: t + 1 }, { item: "dairy", at: c0 }, { item: "rank2", at: c0 }], charter: { path: "farm", at: c0 } };
+    const g = gebaeudeAn(d, t, { fischer: 1, jaeger: 0, muehle: 0, baecker: 0, kaeser: 1 });
+    expect(g).toMatchObject({ kornspeicher: true, speicher2: false, speicher3: false, bauernmarkGeselle: true, molkerei: true, erntedankhalle3: false, leuchtturm1: false, fischer: 1, kaeser: 1 });
+    expect(gebaeudeAn({ ...d, charter: { path: "trade", at: c0 } }, t, { fischer: 0, jaeger: 0, muehle: 0, baecker: 0, kaeser: 0 }).bauernmarkGeselle).toBe(false);
+  });
+});
+
+describe("Quelltext des Rechenkerns", () => {
+  const src = readFileSync(new globalThis.URL("./dorftag.ts", import.meta.url), "utf8");
+  // Kommentare und Zeichenketten entfernen, dann Zahlen suchen
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "").replace(/`[^`]*`|"[^"\n]*"|'[^'\n]*'/g, "\"\"");
+  it("keine unbenannten Zahlenliterale: nur 0 und die kommentierten Konstanten HUNDERTSTEL und EINS", () => {
+    const zeilen = code.split("\n");
+    const fund: string[] = [];
+    zeilen.forEach((z, i) => {
+      for (const m of z.matchAll(/(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])/g)) {
+        if (m[1] === "0") continue;
+        if (/^export const HUNDERTSTEL = 100;|^const EINS = 1;/.test(z.trim())) continue;
+        fund.push(`${i + 1}: ${z.trim()}`);
+      }
+    });
+    expect(fund).toEqual([]);
+    expect(src).toMatch(/\/\*\* Ein Ganzes in Hundertsteln\. \*\/\nexport const HUNDERTSTEL = 100;/);
+    expect(src).toMatch(/\/\*\* Neutraler Faktor[^\n]*\*\/\nconst EINS = 1;/);
+  });
+  it("kein Zugriff auf Uhr, Datenbank oder Kalender im Rechenkern", () => {
+    expect(code).not.toMatch(/Date\.|clock\(|seasonAt|floods\(|supabase|postgres|import\s+[^;]*from\s+"\.\.\//);
+  });
+  it("der Kern ist nirgends im Spiel verdrahtet", () => {
+    const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung/\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
+    expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/"))).toEqual([]);
+  });
+});
