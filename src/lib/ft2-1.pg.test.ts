@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
-import { FT2_1_TEST } from "@/game/ft2-1";
+import { FT2_1_SINCE, FT2_1_TEST, ft21Since } from "@/game/ft2-1";
+import { REALMS } from "@/game/time";
 import { TITLE_PRICE, titlePrice, type TitleStep } from "@/game/economy";
 import { materialOf } from "@/game/resources";
 import { countsAsBuilding } from "@/game/civic";
@@ -16,6 +17,21 @@ if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("
 const d = BASE ? describe : describe.skip;
 const DB = `ft21_${process.pid}_${Date.now()}`;
 const M0207 = migration("0207_ft2_1_ehrenaemter_herberge");
+const M0209 = migration("0209_ft2_1_stichtag");
+const UPTO_0208 = "0208_apply_0207_ft2_1_ehrenaemter_herberge";
+const T_SQL = "2026-12-21 00:00:00+00";
+/** 0209 with another instant (a run after T cannot wait for the clock) — the instant is the only difference to the file */
+const m0209At = (ts: string) => { const out = M0209.replaceAll(T_SQL, ts); expect(out.split(ts).length - 1).toBe(M0209.split(T_SQL).length - 1); return out; };
+const RUECKNAHME = readFileSync(new globalThis.URL("../../docs/sql/0209/ruecknahme.sql", import.meta.url), "utf8");
+const zustand0209 = async (q: postgres.Sql) => {
+  const text = readFileSync(new globalThis.URL("../../docs/sql/0209/zustand.sql", import.meta.url), "utf8");
+  const sets = (await q.unsafe(text)) as unknown as Record<string, unknown>[][];
+  return sets.flat().find((r) => "zustand" in r)!["zustand"] as string;
+};
+const sinceBody = async (q: postgres.Sql) => (await q`select p.prosrc, obj_description(p.oid, 'pg_proc') c, p.oid::int o from pg_proc p where p.oid = to_regprocedure('public.ft2_1_since(text)')`)[0];
+/** an instant `min` minutes after the database clock, as a SQL literal */
+const inMinutes = async (q: postgres.Sql, min: number) => (await q`select to_char((clock_timestamp() + make_interval(mins => ${min})) at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS') || '+00' t`)[0]!["t"] as string;
+
 let n = 0;
 const uid = () => `00000000-0000-0000-0000-${(0xf21000 + ++n).toString(16).padStart(12, "0")}`;
 type V = { id: string; owner: string };
@@ -35,7 +51,7 @@ d("FT2-1 (0207, complete schema)", () => {
   beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, DB), { max: 4, onnotice: () => {} }); }, 180000);
   afterAll(async () => { await sql.end(); await dropDatabase(BASE!, DB); });
 
-  /** Sets T for every map (activation as a later migration would do it); null = delivered state. */
+  /** Sets T for every map; null = the state before 0209 (no T). The delivered state since 0209 is T_SQL. */
   const setSince = (ts: string | null) => sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_1_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'
     AS $$ SELECT ${ts == null ? "NULL::timestamptz" : `CASE WHEN _realm IS NULL OR _realm = '' THEN NULL ELSE timestamptz '${ts}' END`} $$`);
 
@@ -88,17 +104,40 @@ d("FT2-1 (0207, complete schema)", () => {
   const decree = async (id: string, since: string) =>
     (await sql`select public.princely_task_met(${id}, 'build', ${since}::timestamptz) as m`)[0]!["m"] as boolean;
 
-  it("F0 ausgeliefert: ft2_1_since liefert für jede Karte NULL, nur service_role darf es ausführen; Wiederholung ändert nichts", async () => {
-    expect(await sql`select public.ft2_1_since('lab') l, public.ft2_1_since('europe') e, public.ft2_1_since(null) n`).toEqual([{ l: null, e: null, n: null }]);
+  it("F0 ausgeliefert (0207 + 0209): jede Karte aus seeds_realm_check hat T = FT2_1_SINCE, ohne Karte NULL, nur service_role darf ausführen", async () => {
+    const [con] = await sql`select pg_get_constraintdef(oid) d from pg_constraint where conname = 'seeds_realm_check'`;
+    const maps = [...(con!["d"] as string).matchAll(/'([a-z0-9-]+)'::text/g)].map((m) => m[1]!).sort();
+    expect(maps).toEqual([...REALMS, "lab"].sort());                      // Kartenabgleich: Datenbank = Code (12 Karten)
+    for (const r of maps) {
+      const [row] = await sql`select (extract(epoch from public.ft2_1_since(${r})) * 1000)::bigint as t`;
+      expect(Number(row!["t"]), r).toBe(FT2_1_SINCE);
+      expect(ft21Since(r), r).toBe(FT2_1_SINCE);                          // SQL = TypeScript
+    }
+    expect(await sql`select public.ft2_1_since(null) n, public.ft2_1_since('') e`).toEqual([{ n: null, e: null }]);
+    expect(ft21Since(null)).toBeNull();
+    expect(ft21Since("")).toBeNull();
     expect(await sql`select has_function_privilege('anon', 'public.ft2_1_since(text)', 'EXECUTE') a, has_function_privilege('authenticated', 'public.ft2_1_since(text)', 'EXECUTE') u, has_function_privilege('service_role', 'public.ft2_1_since(text)', 'EXECUTE') s`).toEqual([{ a: false, u: false, s: true }]);
-    const defs = async () => (await sql`select pg_get_functiondef('public.purchase_guard()'::regprocedure) || pg_get_functiondef('public.quest_guard()'::regprocedure) || pg_get_functiondef('public.princely_task_met(uuid, text, timestamptz)'::regprocedure) d`)[0]!["d"];
-    const before = await defs();
+    const before = await sinceBody(sql);
     const notes: string[] = [];
     const q = postgres(new globalThis.URL(`/${DB}`, BASE!).toString(), { max: 1, onnotice: (m) => notes.push(String(m["message"] ?? "")) });
-    try { await q.unsafe(M0207); } finally { await q.end(); }
-    expect(notes.join()).toContain("0207: bereits eingespielt");
-    expect(await defs()).toBe(before);
+    try { expect(await zustand0209(q)).toBe("Stichtag 2026-12-21"); await q.unsafe(M0209); } finally { await q.end(); }
+    expect(notes.join()).toContain("0209: Stichtag bereits gesetzt");
+    expect(await sinceBody(sql)).toEqual(before);
   });
+
+  it("F0b Wiederholung von 0207 auf dem Stand bis 0208 ändert nichts", async () => {
+    const name = `${DB}_w0207`;
+    const q = postgres(await buildFullSchema(BASE!, name, UPTO_0208), { max: 1, onnotice: () => {} });
+    const notes: string[] = [];
+    try {
+      const defs = async () => (await q`select pg_get_functiondef('public.purchase_guard()'::regprocedure) || pg_get_functiondef('public.quest_guard()'::regprocedure) || pg_get_functiondef('public.princely_task_met(uuid, text, timestamptz)'::regprocedure) d`)[0]!["d"];
+      const before = await defs();
+      const r = postgres(new globalThis.URL(`/${name}`, BASE!).toString(), { max: 1, onnotice: (m) => notes.push(String(m["message"] ?? "")) });
+      try { await r.unsafe(M0207); } finally { await r.end(); }
+      expect(notes.join()).toContain("0207: bereits eingespielt");
+      expect(await defs()).toBe(before);
+    } finally { await q.end(); await dropDatabase(BASE!, name); }
+  }, 180000);
 
   it("F1 ohne Stichtag: Titel kosten wie bisher (mit A1-Material), Herberge 2/3 bleiben kaufbar", async () => {
     await setSince(null);
@@ -144,7 +183,7 @@ d("FT2-1 (0207, complete schema)", () => {
       expect(await sql`select public.ft2_1_since('') s`).toEqual([{ s: null }]);
     } finally {
       delete FT2_1_TEST["lab"];
-      await setSince(null);
+      await setSince(T_SQL);
     }
   });
 
@@ -226,7 +265,85 @@ d("FT2-1 (0207, complete schema)", () => {
     await setSince(null);
     const off = await balance(v);
     await setSince(PAST);
-    try { expect(await balance(v)).toBe(off); } finally { await setSince(null); }
+    try { expect(await balance(v)).toBe(off); } finally { await setSince(T_SQL); }
     expect(TITLE_PRICE.title1).toBe(500);
   });
+  /** a database built up to 0208 (FT2-1 without T), optionally with one village that has an owner (= production) */
+  const db0208 = async (suffix: string, owned: boolean) => {
+    const name = `${DB}_${suffix}`;
+    const q = postgres(await buildFullSchema(BASE!, name, UPTO_0208), { max: 1, onnotice: () => {} });
+    if (owned) await q.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${uid()}, ${uid()}, 'Prod', 'Prod', 320, 320, 'europe', now() - interval '30 days')`;
+    });
+    return { q, done: async () => { await q.end(); await dropDatabase(BASE!, name); } };
+  };
+
+  it("F9 0209 rechtzeitig: kein Stichtag → Stichtag; Wiederholung tut nichts (Datenbank mit Besitzer-Dorf)", async () => {
+    const { q, done } = await db0208("f9", true);
+    try {
+      expect(await zustand0209(q)).toBe("kein Stichtag");
+      await q.unsafe(M0209);                                                // T liegt beim Testlauf vor dem 20.12. 23:45 UTC in der Zukunft …
+      expect(await zustand0209(q)).toBe("Stichtag 2026-12-21");
+      const after = await sinceBody(q);
+      await q.unsafe(M0209);
+      expect(await sinceBody(q)).toEqual(after);
+    } finally { await done(); }
+  }, 180000);
+
+  it("F10 0209 verspätet in einer Datenbank mit Besitzer-Dorf (Produktion): Abbruch, nichts geändert; 20 Minuten vorher geht", async () => {
+    const { q, done } = await db0208("f10", true);
+    try {
+      const before = await sinceBody(q);
+      for (const late of ["2026-12-19 00:00:00+00", "2000-01-01 00:00:00+00", await inMinutes(q, 10)])
+        expect(await err(q.unsafe(m0209At(late))), late).toMatch(/0209: Stichtag .* liegt nicht mindestens 15 Minuten in der Zukunft/);
+      expect(await sinceBody(q)).toEqual(before);                           // Rumpf, Kommentar, oid unverändert
+      expect(await zustand0209(q)).toBe("kein Stichtag");
+      expect(await err(q.unsafe(m0209At(await inMinutes(q, 20))))).toBe("ok");
+    } finally { await done(); }
+  }, 180000);
+
+  it("F11 0209 nach T in einer Datenbank ohne Besitzer-Dörfer (CI, aus dem Journal gebaut): läuft durch", async () => {
+    const { q, done } = await db0208("f11", false);
+    try {
+      expect(await q`select count(*)::int n from public.seeds where user_id is not null`).toEqual([{ n: 0 }]);
+      expect(await err(q.unsafe(m0209At("2026-12-19 00:00:00+00")))).toBe("ok");
+      expect((await sinceBody(q))!["prosrc"]).toContain("2026-12-19 00:00:00+00");
+    } finally { await done(); }
+  }, 180000);
+
+  it("F12 0209 bei fremdem Rumpf: Abbruch ohne Änderung; in einem Lauf mit weiteren Anweisungen wird alles zurückgerollt", async () => {
+    const { q, done } = await db0208("f12", true);
+    try {
+      await q.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_1_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public' AS $$ SELECT now() $$`);
+      const before = await sinceBody(q);
+      expect(await err(q.unsafe(M0209))).toMatch(/0209: unerwarteter Rumpf/);
+      expect(await sinceBody(q)).toEqual(before);
+      // wie der Lovable-Worker: der ganze Lauf in EINER Transaktion – der Abbruch nimmt auch die Anweisung davor zurück
+      expect(await err(q.begin(async (tx) => { await tx.unsafe("COMMENT ON FUNCTION public.ft2_1_since(text) IS 'vorher'"); await tx.unsafe(M0209); }))).toMatch(/0209: unerwarteter Rumpf/);
+      expect(await sinceBody(q)).toEqual(before);
+    } finally { await done(); }
+  }, 180000);
+
+  it("F13 Rücknahme nur vor T: Stichtag → NULL, Wiederholung tut nichts; nach T (Produktion) verweigert; fremder Rumpf → Abbruch", async () => {
+    const { q, done } = await db0208("f13", true);
+    try {
+      // vor T: ein T 2 Stunden in der Zukunft der Datenbankuhr, Rücknahme für genau diesen Zeitpunkt
+      const ahead = await inMinutes(q, 120);
+      await q.unsafe(m0209At(ahead));
+      expect(await err(q.unsafe(RUECKNAHME.replaceAll(T_SQL, ahead)))).toBe("ok");
+      expect(await zustand0209(q)).toBe("kein Stichtag");
+      expect(await err(q.unsafe(RUECKNAHME.replaceAll(T_SQL, ahead)))).toBe("ok");   // nichts mehr zurückzunehmen
+      // nach T: ein in der Vergangenheit liegendes T (in diese Datenbank ohne die 0209-Schranke gesetzt) wird nicht zurückgenommen
+      const past = "2026-12-19 00:00:00+00";
+      await q.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_1_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public' AS $$ SELECT CASE WHEN _realm IS NULL OR _realm = '' THEN NULL::timestamptz ELSE timestamptz '${past}' END $$`);
+      const set = await sinceBody(q);
+      expect(await err(q.unsafe(RUECKNAHME.replaceAll(T_SQL, past)))).toMatch(/keine automatische Rücknahme nach T/);
+      expect(await sinceBody(q)).toEqual(set);
+      // fremder Rumpf
+      await q.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_1_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public' AS $$ SELECT now() $$`);
+      expect(await err(q.unsafe(RUECKNAHME))).toMatch(/unerwarteter Rumpf/);
+    } finally { await done(); }
+  }, 180000);
+
 });

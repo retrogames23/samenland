@@ -1464,6 +1464,13 @@
       "when": 1797729986928,
       "tag": "0208_apply_0207_ft2_1_ehrenaemter_herberge",
       "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1797730046928,
+      "tag": "0209_ft2_1_stichtag",
+      "breakpoints": true
     }
   ]
 }
