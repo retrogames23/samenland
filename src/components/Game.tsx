@@ -2818,6 +2818,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (isSettlementPending(m)) { void refreshResources(); return rollback(pendingMsg()); }
       if (m.includes("material short")) { void refreshResources(); return rollback(RESOURCE_T[lang].short); }
       if (m.includes("item retired")) return rollback(FT2_1_TEXT[lang].retiredMsg);
+      if (m.includes("item not yet")) return rollback(FT2_4_TEXT[lang].notYet(ft24Date(lang))); // FT2-4 (0212): Speicher 3 before T
       if (isAusbau(item)) {
         const at = AUSBAU[lang];
         if (m.includes("step already paid")) return rollback(at.bought);

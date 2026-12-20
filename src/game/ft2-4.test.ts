@@ -130,6 +130,8 @@ describe("FT5b-0 purchase texts", () => {
     expect(g).toContain("ausbauStepText(item, lang, my.realm, clock())");
     expect(g).toContain('status === "notYet" ? <span className="text-muted-foreground">🔒 {FT2_4_TEXT[lang].notYet(ft24Date(lang))}</span>');
     expect(g).toContain('status !== "notYet" && <MaterialLine');
+    // a refusal by the server (0212, 'item not yet') answers with the same lock text
+    expect(g).toContain('if (m.includes("item not yet")) return rollback(FT2_4_TEXT[lang].notYet(ft24Date(lang)));');
     expect(g).not.toMatch(/at\.steps\[k\]!\[1\]|at\.steps\[item\]!\[1\]/);
   });
 });

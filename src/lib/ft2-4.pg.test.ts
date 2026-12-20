@@ -283,3 +283,193 @@ d("FT2-4 Aktivierung (Vorlage, vollständiges Schema)", () => {
     expect(await since("europe")).toBeNull();
   });
 });
+
+// Kaufsperre (Migration 0212): purchase_guard verkauft Speicher 3 erst ab ft2_4_since(Karte) – unabhängig vom Client.
+const M0212 = migration("0212_ft2_4_kaufsperre");
+const UPTO_0211 = "0211_ft2_4_speicher3";
+const zustand0212 = async (q: postgres.Sql) => {
+  const text = readFileSync(new globalThis.URL("../../docs/sql/0212/zustand.sql", import.meta.url), "utf8");
+  expect(text).toMatch(/^BEGIN TRANSACTION READ ONLY;$/m);
+  expect(text.trimEnd().endsWith("ROLLBACK;")).toBe(true);
+  const sets = (await q.unsafe(text)) as unknown as Record<string, unknown>[][];
+  return sets.flat().find((r) => "zustand" in r)!["zustand"] as string;
+};
+const zustand0207 = async (q: postgres.Sql) => {
+  const text = readFileSync(new globalThis.URL("../../docs/sql/0207/zustand.sql", import.meta.url), "utf8");
+  const sets = (await q.unsafe(text)) as unknown as Record<string, unknown>[][];
+  return sets.flat().find((r) => "zustand" in r)!["zustand"] as string;
+};
+type V = { id: string; owner: string };
+
+d("FT2-4 Kaufsperre (0212, vollständiges Schema)", () => {
+  let sql: postgres.Sql;
+  const name = `${DB}_k`;
+  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, name), { max: 1, onnotice: () => {} }); }, 180000);
+  afterAll(async () => { await sql.end(); await dropDatabase(BASE!, name); });
+  const setSinceSql = (body: string) => sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_4_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public' AS $$ ${body} $$`);
+  const DELIVERED = "SELECT NULL::timestamptz";
+
+  /** A village that meets every other condition of Speicher 3: rank 5 certificate, Kornspeicher + Speicher 2, money, store. */
+  const village = async (had: [string, number][] = [["granary", 300], ["granary2", 450]]): Promise<V> => {
+    const id = uid(), owner = uid(), x = 100 + (n % 80) * 5, y = 500;
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${id}, ${owner}, 'Test', ${"Sperre " + n}, ${x}, ${y}, 'lab', now() - interval '5 days')`;
+      await tx`insert into public.village_sites (seed_id, way, certified_at) values (${id}, 'grain', now() - interval '4 days')`;
+      await tx`insert into public.charters (seed_id, user_id, path) values (${id}, ${owner}, 'craft')`;
+      await tx`insert into public.rank_certificates (seed_id, rank, citizens, ways, certified_at) values (${id}, 5, 3000, 2, now())`;
+      await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${id}, ${owner}, 'test_money', -400000, '2026-11-01T00:00:00Z')`;
+      for (const [i, [item, cost]] of had.entries())
+        await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${id}, ${owner}, ${item}, ${cost}, ${new Date(Date.parse("2026-11-02T00:00:00Z") + i * 3600e3).toISOString()})`;
+    });
+    await sql`select public.resource_refresh_try(${id}, (now() at time zone 'utc')::date)`;
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      for (const r of ["wood", "stone"]) await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${id}, ${r}, 90, 'prod', ${"sperre-" + ++n}, now())`;
+    });
+    return { id, owner };
+  };
+  /** A purchase exactly as any client sends it — an old client with a stale offer included: role authenticated, real guards. */
+  const buy = (v: V, item: string) => sql.begin(async (tx) => {
+    await tx`select set_config('test.uid', ${v.owner}, true), set_config('test.role', 'authenticated', true)`;
+    await tx.unsafe("set local role authenticated");
+    return (await tx`insert into public.purchases (seed_id, user_id, item, cost, kontor_max) values (${v.id}, ${v.owner}, ${item}, 0, 100000) returning cost, created_at`)[0]!;
+  });
+  /** the same row from the trusted server (service_role): the guard decides, not the caller */
+  const buyServer = (v: V, item: string) => sql.begin(async (tx) => {
+    await tx.unsafe("set local role service_role");
+    return (await tx`insert into public.purchases (seed_id, user_id, item, cost, kontor_max) values (${v.id}, ${v.owner}, ${item}, 0, 100000) returning cost`)[0]!;
+  });
+  /** everything a purchase could touch for the village: rows, store, chest */
+  const snapshot = async (v: V) => ({
+    purchases: await sql`select id, item, cost, created_at, material from public.purchases where seed_id = ${v.id} order by created_at, id`,
+    ledger: await sql`select id, resource, amount, kind, ref, at from public.resource_ledger where seed_id = ${v.id} order by at, id`,
+    balance: (await sql`select public.village_balance(${v.id}) b`)[0]!["b"],
+  });
+
+  it("K1 ausgeliefert (kein Stichtag): Speicher 3 abgelehnt – Client und Server; keine Nebenwirkung; andere Käufe unverändert", async () => {
+    expect(await zustand0212(sql)).toBe("danach");
+    expect(await zustand0207(sql)).toBe("danach");                      // FT2-1 erkennt seinen Stand weiter
+    const v = await village();
+    const before = await snapshot(v);
+    expect(await err(buy(v, "granary3"))).toContain("item not yet");
+    expect(await err(buyServer(v, "granary3"))).toContain("item not yet");
+    expect(await snapshot(v)).toEqual(before);
+    // andere Käufe gehen wie bisher
+    const w = await village([["granary", 300], ["backhaus", 260]]);
+    expect((await buy(w, "granary2"))["cost"]).toBe(450);
+    expect((await buy(w, "backhaus2"))["cost"]).toBe(400);
+    expect((await buy(w, "hunter"))["cost"]).toBeGreaterThan(0);
+  });
+
+  it("K2 Aktivierung eingespielt, T in der Zukunft: Speicher 3 bis T abgelehnt; eine Mikrosekunde vor T abgelehnt, genau ab T erlaubt", async () => {
+    const T = (Math.floor(Date.now() / DAY) + 3) * DAY;
+    await sql.unsafe(withT(VORLAGE, T));
+    try {
+      expect((await zustandA(sql)).zustand).toBe(`Stichtag ${new Date(T).toISOString().slice(0, 10)} 00:00 UTC`);
+      const v = await village();
+      const before = await snapshot(v);
+      expect(await err(buy(v, "granary3"))).toContain("item not yet");
+      expect(await snapshot(v)).toEqual(before);
+      expect((await buy(await village([["granary", 300]]), "granary2"))["cost"]).toBe(450);
+      // Grenze: der Kauf zählt now() (= created_at der Zeile) gegen T, wie resource_cap den Tagesbeginn gegen T
+      await setSinceSql("SELECT CASE WHEN _realm IS NULL OR _realm = '' THEN NULL ELSE now() + interval '1 microsecond' END");
+      expect(await err(buy(v, "granary3"))).toContain("item not yet");
+      await setSinceSql("SELECT CASE WHEN _realm IS NULL OR _realm = '' THEN NULL ELSE now() END");
+      const r = await buy(v, "granary3");
+      expect(r["cost"]).toBe(1000);
+    } finally {
+      await setSinceSql(DELIVERED);
+    }
+  });
+
+  it("K3 ab T: Speicher 3 regulär (Preis, Vorstufe, einmal, Rang); wirkt ab dem nächsten gebuchten Tag wie jede Lagerstufe; andere Käufe unverändert", async () => {
+    const T = (Math.floor(Date.now() / DAY) - 1) * DAY;                // T = gestern 00:00 UTC
+    await setSinceSql(`SELECT CASE WHEN _realm IS NULL OR _realm = '' THEN NULL ELSE timestamptz '${new Date(T).toISOString()}' END`);
+    FT2_4_TEST["lab"] = T;
+    try {
+      const v = await village();
+      const r = await buy(v, "granary3");
+      expect(r["cost"]).toBe(1000);
+      const bought = (r["created_at"] as Date).getTime();
+      expect(bought).toBeGreaterThanOrEqual(T);
+      expect(await err(buy(v, "granary3"))).toContain("step already paid");
+      expect(await err(buy(await village([["granary", 300]]), "granary3"))).toContain("previous step open");
+      // Zeitsemantik: resource_cap zählt Speicher 3 ab dem ersten UTC-Tagesbeginn nach dem Kauf – wie TypeScript
+      const nextDay = (Math.floor(bought / DAY) + 1) * DAY;
+      expect(await caps(sql, v.id, bought)).toEqual({ wood: 400, stone: 400 });
+      expect(await caps(sql, v.id, nextDay)).toEqual({ wood: 550, stone: 550 });
+      const owned = (at: number) => resourceRates(new Set(["granary", "granary2", ...(bought < at ? ["granary3"] : [])]), null, ft24Active("lab", at));
+      expect([owned(nextDay).wood.cap, owned(nextDay).stone.cap]).toEqual([550, 550]);
+      // andere Käufe nach T unverändert
+      const w = await village([["granary", 300], ["backhaus", 260]]);
+      expect((await buy(w, "granary2"))["cost"]).toBe(450);
+      expect((await buy(w, "backhaus2"))["cost"]).toBe(400);
+      // ohne Karte (leerer Name) bleibt der Schalter aus
+      expect(await sql`select public.ft2_4_since('') s`).toEqual([{ s: null }]);
+    } finally {
+      delete FT2_4_TEST["lab"];
+      await setSinceSql(DELIVERED);
+    }
+  });
+
+  it("K4 Aktivierung verweigert sich ohne Kaufsperre", async () => {
+    const [d0] = await sql`select pg_get_functiondef('public.purchase_guard()'::regprocedure) d`;
+    const block = readFileSync(new globalThis.URL("../../drizzle/migrations/0212_ft2_4_kaufsperre.sql", import.meta.url), "utf8");
+    const b = /block CONSTANT text := \$s\$([\s\S]*?)\$s\$;/.exec(block)![1]!;
+    await sql.unsafe((d0!["d"] as string).replace(b, ""));
+    try {
+      expect(await zustand0212(sql)).toBe("davor");
+      expect(await err(sql.unsafe(withT(VORLAGE, (Math.floor(Date.now() / DAY) + 3) * DAY)))).toMatch(/Kaufsperre aus 0212 fehlt/);
+      expect(await sql`select public.ft2_4_since('lab') s`).toEqual([{ s: null }]);
+    } finally {
+      await sql.unsafe(d0!["d"] as string);
+    }
+    expect(await zustand0212(sql)).toBe("danach");
+  });
+});
+
+d("FT2-4 Migration 0212 (Zustände)", () => {
+  let sql: postgres.Sql, url = "";
+  const name = `${DB}_m12`;
+  beforeAll(async () => { url = await buildFullSchema(BASE!, name, UPTO_0211); sql = postgres(url, { max: 1, onnotice: () => {} }); }, 180000);
+  afterAll(async () => { await sql.end(); await dropDatabase(BASE!, name); });
+  const guard = async () => (await sql`select pg_get_functiondef(p.oid) d, coalesce(p.proacl::text, '') a, p.proowner::int o, p.prosecdef s, p.proconfig::text c
+    from pg_proc p where p.oid = 'public.purchase_guard()'::regprocedure`)[0]!;
+  const integ = async () => sql`select pruefung, fehler from public.economy_integrity_check() order by pruefung`;
+
+  it("N1 davor → eingespielt: nur der Sperrblock vor dem FT2-1-Block kommt hinzu; Rechte, Besitzer, SECURITY DEFINER, search_path gleich; FT2-1 'danach'; Wiederholung nichts", async () => {
+    expect(await zustand0212(sql)).toBe("davor");
+    expect(await zustand0207(sql)).toBe("danach");
+    const g0 = await guard(), i0 = await integ();
+    const text = M0212;
+    const block = /block CONSTANT text := \$s\$([\s\S]*?)\$s\$;/.exec(text)![1]!;
+    const anchor = /anchor CONSTANT text := \$s\$([\s\S]*?)\$s\$;/.exec(text)![1]!;
+    await sql.unsafe(M0212);
+    const g1 = await guard();
+    expect(g1["d"]).toBe((g0["d"] as string).replace(anchor, block + anchor));
+    expect([g1["a"], g1["o"], g1["s"], g1["c"]]).toEqual([g0["a"], g0["o"], g0["s"], g0["c"]]);
+    expect(await integ()).toEqual(i0);
+    expect(await zustand0212(sql)).toBe("danach");
+    expect(await zustand0207(sql)).toBe("danach");
+    const notices: string[] = [];
+    const q2 = postgres(url, { max: 1, onnotice: (m) => notices.push(String(m["message"])) });
+    try { await q2.unsafe(M0212); } finally { await q2.end(); }
+    expect(notices.join("|")).toContain("0212: bereits eingespielt");
+    expect((await guard())["d"]).toBe(g1["d"]);
+  });
+
+  it("N2 abweichender purchase_guard → Abbruch ohne Änderung", async () => {
+    const g = await guard();
+    const anchor = /anchor CONSTANT text := \$s\$([\s\S]*?)\$s\$;/.exec(M0212)![1]!;
+    const block = /block CONSTANT text := \$s\$([\s\S]*?)\$s\$;/.exec(M0212)![1]!;
+    // Block entfernt, aber Anker doppelt → abweichend
+    const odd = (g["d"] as string).replace(block, "").replace(anchor, anchor + anchor);
+    await sql.unsafe(odd);
+    expect(await zustand0212(sql)).toBe("abweichend");
+    expect(await err(sql.unsafe(M0212))).toMatch(/0212: unerwarteter Ausgangszustand/);
+    expect((await guard())["d"]).toBe(odd);
+    await sql.unsafe(g["d"] as string);
+    expect(await zustand0212(sql)).toBe("danach");
+  });
+});

@@ -6,12 +6,13 @@
 -- Karte (0211), danach T für jede Karte mit Namen; ohne Karte (NULL oder '') weiterhin NULL – wie ft2-4.ts ft24Since.
 -- resource_cap bleibt unverändert (0211 liest den Schalter bereits). Kein Datensatz wird geändert. Rechte: CREATE OR
 -- REPLACE behält Besitzer und ACL; die ACL wird vorher/nachher verglichen.
--- Zustände: davor (Rumpf NULL aus 0211 UND resource_cap genau aus 0211) → setzen; danach (Rumpf genau der neue) → nichts
+-- Zustände: davor (Rumpf NULL aus 0211, resource_cap genau aus 0211, Kaufsperre aus 0212) → setzen; danach (Rumpf genau der neue) → nichts
 -- tun; sonst Abbruch ohne Änderung.
 -- Schranken (Abbruch ohne Änderung): T ist kein UTC-Tagesbeginn (die Lagergrenze wird je gebuchtem UTC-Tag mit dessen
 -- Beginn gefragt; ein T mitten am Tag ließe Text und Grenze bis Mitternacht auseinanderlaufen) · T liegt beim Einspielen
 -- nicht mindestens 6 Stunden in der Zukunft und es gibt Dörfer mit Besitzer (Produktion; Zeit für Prüfung und
--- Veröffentlichung des Codes VOR T) · 0211 fehlt oder ist verändert.
+-- Veröffentlichung des Codes VOR T) · 0211 fehlt oder ist verändert · die Kaufsperre aus 0212 fehlt in purchase_guard
+-- (sonst wäre Speicher 3 nach der Aktivierung vor T für alte Clients kaufbar).
 -- Rücknahme nur VOR T: ruecknahme_vorlage.sql (mit demselben T). Lesende Prüfung: zustand_aktivierung.sql.
 -- Eine DO-Anweisung ist unteilbar. Kein EXCEPTION-Teil. Diese Datei NICHT teilen, keine Trennmarke einfügen.
 DO $samenland_ft24_stichtag$
@@ -32,6 +33,9 @@ BEGIN
   SELECT md5(p.prosrc) INTO cap_md5 FROM pg_proc p WHERE p.oid = to_regprocedure('public.resource_cap(uuid, text, timestamptz)');
   IF cap_md5 IS DISTINCT FROM cap_md5_0211 THEN
     RAISE EXCEPTION 'FT2-4-Stichtag: resource_cap ist nicht die Fassung aus 0211 (md5 %) – nichts geändert', cap_md5;
+  END IF;
+  IF position($s$IF NEW.item = 'granary3' AND NOT coalesce(now() >= public.ft2_4_since($s$ in pg_get_functiondef('public.purchase_guard()'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'FT2-4-Stichtag: Kaufsperre aus 0212 fehlt in purchase_guard – nichts geändert';
   END IF;
   SELECT p.prosrc, coalesce(p.proacl::text, '') INTO body, acl_before FROM pg_proc p WHERE p.oid = 'public.ft2_4_since(text)'::regprocedure;
 
