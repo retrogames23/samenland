@@ -7,6 +7,7 @@
  */
 import type { Seed } from "./world";
 import { retiredAt } from "./ft2-1";
+import { ft24Active } from "./ft2-4";
 
 export const AUSBAU_BASES = ["backhaus", "herberge", "granary"] as const;
 export type AusbauBase = (typeof AUSBAU_BASES)[number];
@@ -42,14 +43,17 @@ export function nextAusbau(base: AusbauBase, paid: Iterable<string>): string | n
   return AUSBAU_STEPS[base].find((k) => !p.has(k)) ?? null;
 }
 
-export type AusbauStatus = "bought" | "retired" | "needBase" | "needPrevious" | "needRank" | "poor" | "available";
+export type AusbauStatus = "bought" | "retired" | "notYet" | "needBase" | "needPrevious" | "needRank" | "poor" | "available";
 /** Display state of one concrete upgrade; the database guard remains authoritative for the purchase.
  *  FT2-1 (ft2-1.ts, migration 0207): from ft21Since(realm) Herberge 2/3 are "retired" — no longer sold; a step bought
- *  before stays "bought" and keeps its effect. `realm`/`at` default to "no map", where FT2-1 never applies. */
+ *  before stays "bought" and keeps its effect. `realm`/`at` default to "no map", where FT2-1 never applies.
+ *  FT2-4 (ft2-4.ts): Speicher 3 is offered only from ft24Active(realm, at) — the instant from which it really adds storage
+ *  (DB resource_cap); before it the step is "notYet" (no map: never offered). Display only; the guard is unchanged. */
 export function ausbauStatus(base: AusbauBase, item: string, paid: Iterable<string>, rank: number, cash: number, realm?: string | null, at = -Infinity): AusbauStatus {
   const p = new Set(paid);
   if (p.has(item)) return "bought";
   if (retiredAt(item, realm, at)) return "retired";
+  if (item === "granary3" && !ft24Active(realm, at)) return "notYet";
   if (!p.has(base)) return "needBase";
   const index = AUSBAU_STEPS[base].indexOf(item);
   if (index > 0 && !p.has(AUSBAU_STEPS[base][index - 1]!)) return "needPrevious";

@@ -4,6 +4,8 @@
 --   nachher: zustand = 'danach'  (ft2_4_since mit NULL-Rumpf, resource_cap-Rumpf genau der aus 0211, md5 2aafe8b68dc3928de125375cfa9d2d6b,
 --                                 anon/authenticated/service_role dürfen ft2_4_since ausführen)
 -- Jeder andere Wert ('abweichend') heißt: nicht einspielen bzw. anhalten und Stephan vorlegen.
+-- Nur für 0211 selbst: nach der Aktivierung (Stichtag gesetzt) meldet dieses Skript 'abweichend' – dann gilt
+-- docs/sql/ft2-4-aktivierung/zustand_aktivierung.sql.
 -- Die zweite Abfrage zählt die Käufe der drei Speicherstufen (FT2-4 wirkt nur für granary3; erwartet 0 Käufer).
 BEGIN TRANSACTION READ ONLY;
 WITH d AS (

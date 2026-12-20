@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
-import { FT2_4_SINCE, FT2_4_TEST, GRANARY3_STORE, ft24Active } from "@/game/ft2-4";
+import { FT2_4_SINCE, FT2_4_TEST, GRANARY3_STORE, ft24Active, ft24Since } from "@/game/ft2-4";
 import { REALMS } from "@/game/time";
 import { resourceRates } from "@/game/resources";
 
@@ -65,9 +65,13 @@ d("FT2-4 (0211, complete schema)", () => {
   const setSince = (ts: number | null) => sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_4_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'
     AS $$ SELECT ${ts == null ? "NULL::timestamptz" : `CASE WHEN _realm = 'lab' THEN timestamptz '${new Date(ts).toISOString()}' ELSE NULL END`} $$`);
 
-  it("F0 ausgeliefert: ft2_4_since liefert NULL für jede Karte, ohne Karte und leer; Rechenregel für anon/authenticated/service_role; Zustand 'danach'", async () => {
+  it("F0 ausgeliefert: ft2_4_since = FT2_4_SINCE für jede Karte (heute NULL), ohne Karte und leer NULL; Rechenregel für anon/authenticated/service_role; Zustand 'danach'", async () => {
+    // ein Wert für Code und Datenbank: was das Journal liefert, trägt auch src/game/ft2-4.ts
+    for (const r of [...REALMS, "lab"]) {
+      const t = (await sql`select public.ft2_4_since(${r}) t`)[0]!["t"] as Date | null;
+      expect(t == null ? null : t.getTime(), r).toBe(ft24Since(r));
+    }
     expect(FT2_4_SINCE).toBeNull();
-    for (const r of [...REALMS, "lab"]) expect((await sql`select public.ft2_4_since(${r}) t`)[0]!["t"]).toBeNull();
     expect(await sql`select public.ft2_4_since(null) a, public.ft2_4_since('') b`).toEqual([{ a: null, b: null }]);
     expect(await sql`select has_function_privilege('anon', 'public.ft2_4_since(text)', 'EXECUTE') a, has_function_privilege('authenticated', 'public.ft2_4_since(text)', 'EXECUTE') u,
       has_function_privilege('service_role', 'public.ft2_4_since(text)', 'EXECUTE') s, p.provolatile v, p.prosecdef def from pg_proc p where p.oid = 'public.ft2_4_since(text)'::regprocedure`)
@@ -190,5 +194,92 @@ d("FT2-4 Migration 0211 (Zustände)", () => {
     expect(await zustand(sql)).toBe("abweichend");
     expect(await err(sql.unsafe(M0211))).toMatch(/0211: unerwarteter Ausgangszustand/);
     expect((await capBody(sql))["b"]).toBe(" SELECT 999 ");
+  });
+});
+
+// Aktivierung (Vorlage docs/sql/ft2-4-aktivierung): wird mit Stephans Stichtag zur Migration. Hier mit Test-Stichtagen.
+const VORLAGE = readFileSync(new globalThis.URL("../../docs/sql/ft2-4-aktivierung/aktivierung_vorlage.sql", import.meta.url), "utf8");
+const RUECK = readFileSync(new globalThis.URL("../../docs/sql/ft2-4-aktivierung/ruecknahme_vorlage.sql", import.meta.url), "utf8");
+const TOKEN = "__FT2_4_T__";
+/** the template with the instant `ms` (a SQL literal 'YYYY-MM-DD HH:MI:SS+00'); the token stands exactly twice */
+const withT = (text: string, ms: number) => {
+  expect(text.split(TOKEN).length - 1, "Token-Stellen").toBe(3); // 2 im Code + 1 im Kopf
+  const lit = new Date(ms).toISOString().replace("T", " ").replace(/\.\d+Z$/, "+00");
+  return text.replaceAll(TOKEN, lit);
+};
+const DAY = 864e5;
+const zustandA = async (q: postgres.Sql) => {
+  const text = readFileSync(new globalThis.URL("../../docs/sql/ft2-4-aktivierung/zustand_aktivierung.sql", import.meta.url), "utf8");
+  expect(text).toMatch(/^BEGIN TRANSACTION READ ONLY;$/m);
+  const sets = (await q.unsafe(text)) as unknown as Record<string, unknown>[][];
+  const row = sets.flat().find((r) => "zustand" in r)!;
+  return { zustand: row["zustand"] as string, code: row["code_muss"] == null ? null : Number(row["code_muss"]), mechanik: row["mechanik_0211"] as boolean };
+};
+
+d("FT2-4 Aktivierung (Vorlage, vollständiges Schema)", () => {
+  let sql: postgres.Sql, url = "";
+  const name = `${DB}_a`;
+  beforeAll(async () => { url = await buildFullSchema(BASE!, name); sql = postgres(url, { max: 1, onnotice: () => {} }); }, 180000);
+  afterAll(async () => { await sql.end(); await dropDatabase(BASE!, name); });
+  afterEach(() => { for (const k of Object.keys(FT2_4_TEST)) delete FT2_4_TEST[k]; });
+  const since = async (r: string | null) => {
+    const t = (await sql`select public.ft2_4_since(${r}) t`)[0]!["t"] as Date | null;
+    return t == null ? null : t.getTime();
+  };
+  const acl = async () => (await sql`select coalesce(proacl::text, '') a from pg_proc where oid = 'public.ft2_4_since(text)'::regprocedure`)[0]!["a"];
+
+  it("A1 künftiger Stichtag: jede Karte denselben UTC-Tagesbeginn, ohne Karte NULL; Rechte gleich; Wiederholung ändert nichts; Zustandsskript nennt den Wert für den Code", async () => {
+    expect(await zustandA(sql)).toEqual({ zustand: "kein Stichtag", code: null, mechanik: true });
+    const T = (Math.floor(Date.now() / DAY) + 3) * DAY, a0 = await acl();
+    await sql.unsafe(withT(VORLAGE, T));
+    for (const r of [...REALMS, "lab"]) expect(await since(r), r).toBe(T);
+    expect([await since(null), await since("")]).toEqual([null, null]);
+    expect(await acl()).toBe(a0);
+    const z = await zustandA(sql);
+    expect(z.zustand).toBe(`Stichtag ${new Date(T).toISOString().slice(0, 10)} 00:00 UTC`);
+    expect(z.code).toBe(T);                                             // = FT2_4_SINCE des zu veröffentlichenden Codes
+    await sql.unsafe(withT(VORLAGE, T));                                // danach: nichts getan
+    expect(await since("europe")).toBe(T);
+    // anderer Stichtag bei gesetztem Schalter: Abbruch, nichts geändert
+    expect(await err(sql.unsafe(withT(VORLAGE, T + DAY)))).toMatch(/unerwarteter Rumpf/);
+    expect(await since("europe")).toBe(T);
+    // Rücknahme vor T
+    await sql.unsafe(withT(RUECK, T));
+    expect(await zustandA(sql)).toEqual({ zustand: "kein Stichtag", code: null, mechanik: true });
+    expect(await acl()).toBe(a0);
+  });
+
+  it("A2 Schranken: kein UTC-Tagesbeginn, veränderte Mechanik → Abbruch ohne Änderung", async () => {
+    const T = (Math.floor(Date.now() / DAY) + 3) * DAY;
+    expect(await err(sql.unsafe(withT(VORLAGE, T + 3600e3)))).toMatch(/kein UTC-Tagesbeginn/);
+    expect(await since("europe")).toBeNull();
+    const [cap] = await sql`select pg_get_functiondef('public.resource_cap(uuid, text, timestamptz)'::regprocedure) d`;
+    await sql.unsafe(`CREATE OR REPLACE FUNCTION public.resource_cap(_seed uuid, _resource text, _at timestamptz) RETURNS integer LANGUAGE sql STABLE SET search_path TO 'public' AS $$ SELECT 100 $$`);
+    expect(await err(sql.unsafe(withT(VORLAGE, T)))).toMatch(/nicht die Fassung aus 0211/);
+    expect(await since("europe")).toBeNull();
+    await sql.unsafe(cap!["d"] as string);
+    expect((await zustandA(sql)).mechanik).toBe(true);
+  });
+
+  it("A3 vergangener Stichtag: ohne Besitzer-Dörfer (CI) gesetzt und wirksam – Speicher 3 +150, TS = DB; mit Besitzer-Dorf verweigert, Rücknahme nach T ebenso", async () => {
+    const T = (Math.floor(Date.now() / DAY) - 1) * DAY;
+    expect(Number((await sql`select count(*) n from public.seeds where user_id is not null`)[0]!["n"])).toBe(0);
+    await sql.unsafe(withT(VORLAGE, T));
+    FT2_4_TEST["europe"] = T;
+    const items = ["granary", "granary2", "granary3"];
+    const id = await village(sql, items, "europe");
+    const now = Date.now();
+    expect(await caps(sql, id, now)).toEqual({ wood: 550, stone: 550 });
+    expect(await caps(sql, id, now)).toEqual(tsCaps(items, now, "europe"));
+    expect(await caps(sql, id, T - 1)).toEqual(tsCaps(items, T - 1, "europe"));
+    expect(await caps(sql, id, T - 1)).toEqual({ wood: 400, stone: 400 });
+    // ein Dorf mit Besitzer (wie die Produktion): Rücknahme nach T verweigert
+    await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`update public.seeds set user_id = ${uid()} where id = ${id}`; });
+    expect(await err(sql.unsafe(withT(RUECK, T)))).toMatch(/keine automatische Rücknahme/);
+    expect(await since("europe")).toBe(T);
+    // und ein vergangener oder zu naher Stichtag wird in einer Datenbank mit Besitzer-Dörfern nie gesetzt
+    await sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_4_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public' AS $$ SELECT NULL::timestamptz $$`);
+    expect(await err(sql.unsafe(withT(VORLAGE, T)))).toMatch(/nicht mindestens 6 Stunden/);
+    expect(await since("europe")).toBeNull();
   });
 });

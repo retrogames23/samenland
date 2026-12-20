@@ -149,7 +149,7 @@ import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { FT1_PLUS } from "@/game/lang/versorgung-ft1";
 import { FT2_1_TEXT } from "@/game/lang/ft2-1";
 import { ft21Active } from "@/game/ft2-1";
-import { ausbauStepText } from "@/game/lang/ft2-4";
+import { FT2_4_TEXT, ausbauStepText, ft24Date } from "@/game/lang/ft2-4";
 import { ft1Active } from "@/game/versorgung-ft1";
 import { CIVIC, CIVIC_MIN_RANK, CIVIC_STAGES, countsAsBuilding, civicBudgetMax, kontorChoiceBudget, type KontorChoice as KontorChoiceKind, civicLock, civicRaiseRange, isCivicStage, civicDeposit, isCivicInstalment, civicDone, civicNeed, civicPhase, civicPayMax, type CivicStage } from "@/game/civic";
 import { useCivic } from "@/components/hooks/useCivic";
@@ -2831,7 +2831,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (item === STEINGRUBE) { jingle("coins"); setMsg(RESOURCE_T[lang].paid); } else if (isFreimarkt(item)) { jingle("fanfare"); setMsg(FREIMARKT[lang].paidMsg); } else if (isAusbau(item)) {
       const at = AUSBAU[lang], base = AUSBAU_BASES.find((b) => AUSBAU_STEPS[b].includes(item)) ?? "backhaus";
       const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - data.cost);
-      jingle("coins"); setMsg(at.paidMsg(at.names[base], at.steps[item]![0], ausbauStepText(item, lang, my.realm, clock()), t.taler(data.cost), t.taler(balance)));
+      jingle("coins"); setMsg(at.paidMsg(at.names[base], at.steps[item]![0], ausbauStepText(item, lang, my.realm, clock()) ?? "", t.taler(data.cost), t.taler(balance)));
     } else if (vorhabenOf(item)) { jingle("coins"); setMsg(VORHABEN_T[lang].paid(VORHABEN_T[lang].items[vorhabenOf(item)!].title)); } else if (isFountain(item)) { jingle("fanfare"); setMsg(FOUNTAIN[lang].paidMsg(FOUNTAIN[lang].steps[FOUNTAIN_STEPS.indexOf(item)]!)); } else if (/^chest[2-4]$/.test(item)) { jingle("coins"); setMsg(`${CHEST[lang].title}: ${CHEST[lang].levels[+item.slice(5) - 1]}`); } else if (/^title[1-3]$/.test(item)) { jingle("stage"); bell(0); setMsg(t.office.fest); } else if (item === "rank2" || item === "rank3") { jingle("fanfare"); bell(0); setMsg(t.rank.sealed(t.rank.ranks[item === "rank2" ? 1 : 2]!)); } else { const mk = monumentOf(item); jingle(mk ? "fanfare" : "coins"); setMsg(mk ? `${t.monuments[mk]!.title} · ${t.monument.step(+item.slice(mk.length), monumentSteps(mk).length)}` : t.bought(t.items[item]![0])); }
   };
   /** Gemeindebauten (P2, civic.ts): open a stage with a Kontor budget, then pay it in instalments; the database
@@ -3299,13 +3299,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                           <span className="shrink-0 text-muted-foreground">{t.taler(price)}</span>
                         </div>
                         <div className="mt-0.5 font-semibold">{at.steps[k]![0]}</div>
-                        <div className="mt-0.5">{ausbauStepText(k, lang, my.realm, now)}</div>
+                        {ausbauStepText(k, lang, my.realm, now) != null && <div className="mt-0.5">{ausbauStepText(k, lang, my.realm, now)}</div>}
                         {(k === "backhaus2" || k === "backhaus3") && ft1Active(my.realm, now) && <div className="mt-0.5">{FT1_PLUS[lang][k]}</div>}
                         <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{at.baseReq(at.names[b])}<br />{t.needStage(t.stages[AUSBAU_RANK[k]!] ?? "")}</div>
-                        {status !== "bought" && status !== "retired" && <MaterialLine q={matQuote(k)} lang={lang} taler={t.taler} />}
+                        {status !== "bought" && status !== "retired" && status !== "notYet" && <MaterialLine q={matQuote(k)} lang={lang} taler={t.taler} />}
                         <div className="mt-1.5">
                           {status === "bought" ? <span className="font-semibold text-primary">✓ {at.bought}</span>
                             : status === "retired" ? <span className="text-muted-foreground">{FT2_1_TEXT[lang].retired}</span>
+                            : status === "notYet" ? <span className="text-muted-foreground">🔒 {FT2_4_TEXT[lang].notYet(ft24Date(lang))}</span>
                             : status === "needBase" ? <span className="text-muted-foreground">🔒 {at.needBase}</span>
                             : status === "needPrevious" ? <span className="text-muted-foreground">🔒 {at.needPrevious}</span>
                             : status === "needRank" ? <span className="text-muted-foreground">🔒 {t.needStage(t.stages[AUSBAU_RANK[k]!] ?? "")}</span>

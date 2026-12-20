@@ -5,7 +5,8 @@ import { FT2_4_SINCE, FT2_4_TEST, GRANARY3_STORE, ft24Active, ft24Since } from "
 import { resourceRates } from "./resources";
 import { LANGS, DICT } from "./i18n";
 import { AUSBAU } from "./lang/ausbau";
-import { FT2_4_TEXT, ausbauStepText } from "./lang/ft2-4";
+import { FT2_4_TEXT, ausbauStepText, ft24Date } from "./lang/ft2-4";
+import { ausbauStatus } from "./ausbau";
 import { FT1_PLUS } from "./lang/versorgung-ft1";
 
 const T = Date.parse("2027-01-04T00:00:00Z");
@@ -20,6 +21,15 @@ describe("FT2-4 switch", () => {
     }
     FT2_4_TEST["lab"] = T;
     expect([ft24Active("lab", T - 1), ft24Active("lab", T), ft24Active("europe", T), ft24Active(null, T)]).toEqual([false, true, false, false]);
+  });
+});
+
+describe("FT2-4 instant (one value for code and database, ft2-4.pg.test.ts F0)", () => {
+  it("once set, FT2_4_SINCE is a UTC day start in the future of the code base (resource days are booked by UTC day start)", () => {
+    if (FT2_4_SINCE != null) {
+      expect(FT2_4_SINCE % 864e5).toBe(0);
+      expect(FT2_4_SINCE).toBeGreaterThan(Date.parse("2026-12-20T00:00:00Z"));
+    } else expect(FT2_4_SINCE).toBeNull();
   });
 });
 
@@ -49,44 +59,77 @@ describe("FT2-4 storage (resources.ts ↔ DB resource_cap, ft2-4.pg.test.ts)", (
 });
 
 describe("FT5b-0 purchase texts", () => {
-  it("Speicher 3 from the switch names +150 for wood and stone in all eight languages; before it the earlier text stays", () => {
-    for (const l of LANGS) {
-      expect(FT2_4_TEXT[l].granary3, l).toContain(`+${GRANARY3_STORE}`);
-      expect(ausbauStepText("granary3", l, "lab", T)).toBe(AUSBAU[l].steps["granary3"]![1]);
-      FT2_4_TEST["lab"] = T;
-      expect(ausbauStepText("granary3", l, "lab", T)).toBe(FT2_4_TEXT[l].granary3);
-      expect(ausbauStepText("granary3", l, "lab", T - 1)).toBe(AUSBAU[l].steps["granary3"]![1]);
-      expect(ausbauStepText("granary2", l, "lab", T)).toBe(AUSBAU[l].steps["granary2"]![1]);   // K5 open: Speicher 2 untouched
-      expect(ausbauStepText("backhaus3", l, "lab", T)).toBe(AUSBAU[l].steps["backhaus3"]![1]);
-      delete FT2_4_TEST["lab"];
-    }
-  });
-  it("the wood/stone words are in every language's Speicher 3 text", () => {
+  /** the former Speicher-3 texts (larder, +60 grain) — they must not come back as a transition text */
+  const OLD_GRANARY3 = [
+    "Vorratskammer: weitere +60 Getreide Lagerplatz.",
+    "Larder: another +60 grain storage.",
+    "Garde-manger : encore +60 de stockage de grain.",
+    "Despensa: otros +60 de almacén de grano.",
+    "بيت المؤونة: +60 أخرى سعة تخزين للحبوب.",
+    "रसद-कोठार: और +60 अनाज भंडारण।",
+    "储藏室：粮食储量再 +60。",
+    "食料庫：さらに穀物の貯蔵 +60。",
+  ];
+  it("Speicher 3 names +150 for wood and stone in all eight languages; the former larder text is gone from the code", () => {
     const WORDS: Record<string, [string, string]> = {
       de: ["Holz", "Stein"], en: ["wood", "stone"], fr: ["bois", "pierre"], es: ["madera", "piedra"],
       ar: ["خشب", "حجر"], hi: ["लकड़ी", "पत्थर"], zh: ["木材", "石料"], ja: ["木材", "石材"],
     };
-    for (const l of LANGS) for (const w of WORDS[l]!) expect(FT2_4_TEXT[l].granary3, l).toContain(w);
+    for (const l of LANGS) {
+      const t = AUSBAU[l].steps["granary3"]![1];
+      expect(t, l).toContain(`+${GRANARY3_STORE}`);
+      for (const w of WORDS[l]!) expect(t, l).toContain(w);
+      expect(t, l).not.toContain("60");
+    }
+    for (const f of ["./lang/ausbau.ts", "./lang/ft2-4.ts", "./i18n.ts", "../components/Game.tsx"]) {
+      const src = readFileSync(new globalThis.URL(f, import.meta.url), "utf8");
+      for (const o of OLD_GRANARY3) expect(src, f).not.toContain(o);
+    }
+  });
+  it("the effect line appears exactly from the FT2-4 instant; before it Speicher 3 is not offered (no map: never)", () => {
+    for (const l of LANGS) {
+      expect(ausbauStepText("granary3", l, "lab", T)).toBeNull();
+      expect(ausbauStepText("granary2", l, "lab", T)).toBe(AUSBAU[l].steps["granary2"]![1]);   // K5 open: Speicher 2 untouched
+      expect(ausbauStepText("backhaus3", l, "lab", T)).toBe(AUSBAU[l].steps["backhaus3"]![1]);
+      FT2_4_TEST["lab"] = T;
+      expect(ausbauStepText("granary3", l, "lab", T - 1)).toBeNull();
+      expect(ausbauStepText("granary3", l, "lab", T)).toBe(AUSBAU[l].steps["granary3"]![1]);
+      expect(ausbauStepText("granary3", l, "europe", T)).toBeNull();
+      delete FT2_4_TEST["lab"];
+      expect(FT2_4_TEXT[l].notYet(null)).toBeTruthy();
+      expect(FT2_4_TEXT[l].notYet("X")).toContain("X");
+    }
+    expect(ft24Date("de")).toBeNull();                                   // no instant set yet
+    const all = ["granary", "granary2"];
+    expect(ausbauStatus("granary", "granary3", all, 3, 99999, "lab", T)).toBe("notYet");
+    expect(ausbauStatus("granary", "granary3", all, 3, 99999)).toBe("notYet");
+    FT2_4_TEST["lab"] = T;
+    expect(ausbauStatus("granary", "granary3", all, 3, 99999, "lab", T - 1)).toBe("notYet");
+    expect(ausbauStatus("granary", "granary3", all, 3, 99999, "lab", T)).toBe("available");
+    expect(ausbauStatus("granary", "granary3", ["granary"], 3, 99999, "lab", T)).toBe("needPrevious");
+    expect(ausbauStatus("granary", "granary3", [...all, "granary3"], 3, 99999, "lab", T - 1)).toBe("bought");
+    // Speicher 2 is offered as before
+    expect(ausbauStatus("granary", "granary2", ["granary"], 3, 99999, "lab", T - 1)).toBe("available");
+    expect(ausbauStatus("granary", "granary2", ["granary"], 3, 99999)).toBe("available");
   });
   it("Backhaus 3, Erntedankhalle and Leuchtturm keep their names and every other stage; the FT1 lines stay as they were", () => {
     for (const l of LANGS) {
       expect(AUSBAU[l].steps["backhaus3"]![0]).toBeTruthy();
       expect(DICT[l].items["harvest1"]![1]).toBeTruthy();
-      // FT1 additions untouched (they say what Backhaus 2/3 and harvest step 2 really add once FT1 holds)
       expect(FT1_PLUS[l].backhaus3).toBeTruthy();
       expect(FT1_PLUS[l].harvest).toBeTruthy();
     }
-    // Leuchtturm: stage 2 and 3 and the finished bonus are unchanged in substance
     expect(DICT.de.items["lighthouse1"]![1]).toContain("über 40 Felder hinaus nur halb so weit");
     expect(DICT.de.items["lighthouse1"]![1]).toContain("Obergrenze des Handelsbonus +5 %");
-    // versorgung-ft1.ts is not part of this package
     const src = readFileSync(new globalThis.URL("./lang/versorgung-ft1.ts", import.meta.url), "utf8");
     expect(src).toContain("Dazu: Der fertige Abschnitt 2 der Erntedankhalle schafft mehr Platz für Haushalte");
   });
-  it("Game.tsx shows the step text through ausbauStepText (card and purchase message)", () => {
+  it("Game.tsx: effect line and purchase message through ausbauStepText, the lock line for notYet, no material quote", () => {
     const g = readFileSync(new globalThis.URL("../components/Game.tsx", import.meta.url), "utf8");
-    expect(g).toContain("{ausbauStepText(k, lang, my.realm, now)}");
+    expect(g).toContain("ausbauStepText(k, lang, my.realm, now) != null &&");
     expect(g).toContain("ausbauStepText(item, lang, my.realm, clock())");
+    expect(g).toContain('status === "notYet" ? <span className="text-muted-foreground">🔒 {FT2_4_TEXT[lang].notYet(ft24Date(lang))}</span>');
+    expect(g).toContain('status !== "notYet" && <MaterialLine');
     expect(g).not.toMatch(/at\.steps\[k\]!\[1\]|at\.steps\[item\]!\[1\]/);
   });
 });

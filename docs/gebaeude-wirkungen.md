@@ -52,7 +52,7 @@ ausdrückliche Festlegung (Masterplan 4.1: Ausbau-Wirkungen gestrichen) und wurd
 Nutzen, ehrlich beschrieben. Ausnahmen: Backhaus 2/3 ab FT1 (P2-B08, `versorgung-ft1.ts`) und **Speicher 3 ab FT2-4**
 (Migration 0211, `ft2-4.ts`): +150 Lagerplatz für Holz und für Stein (`resource_cap`), Schalter `ft2_4_since` noch ohne
 Stichtag. Speicher 2 hat die +150 schon seit 0155 (unverändert; sein Kauftext wartet auf K5). Kauftexte Backhaus 3 und
-Speicher 3 (ab dem Schalter) nennen seit FT5b-0 keine Vorratskammer-Wirkung mehr (docs/ft2-4.md).
+Speicher 3 nennen seit FT5b-0 keine Vorratskammer-Wirkung mehr; Speicher 3 wird erst ab dem FT2-4-Stichtag angeboten und zeigt dann +150 Holz/Stein (docs/ft2-4.md).
 
 ## Monumente (Stufen wirken erst fertig gebaut, sofern nicht anders genannt)
 
