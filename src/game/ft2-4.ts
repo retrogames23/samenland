@@ -1,0 +1,30 @@
+/**
+ * Wirtschaftsumbau FT2-4 (Beschluss: Dossier 2.3, Entscheidungsgrundlage 2b E3b, Fassung 4.1; Fahrplan FT3–FT5, Fassung 3;
+ * docs/ft2-4.md, Migration 0211):
+ *   - Speicher 3 (`granary3`) erhöht die Lagergrenze für Holz und für Stein um je GRANARY3_STORE = 150 – wie Speicher 2
+ *     (`granary2`, seit Migration 0142/0155, unverändert). Kornspeicher und Speicher 2 behalten ihre Werte; nichts zählt
+ *     doppelt. Gilt nur für den Lagerplatz von Holz und Stein, nicht für Getreide (Getreidelagerbonus: Beschlüsse 2/3,
+ *     Höhe offen K3, Teil von FT3).
+ *   - Mit dem Schalter wechselt der Kauftext von Speicher 3 auf die echte Wirkung (FT5b-0, lang/ft2-4.ts). Vorher bleibt
+ *     der bisherige Text stehen – er beschreibt die Stufe, solange sie noch keine echte Wirkung hat.
+ *
+ * Schalter: EIN Wert für alle Karten. Spiegel in der Datenbank: ft2_4_since(realm), gelesen von resource_cap. Migration 0211
+ * liefert NULL; ein Stichtag kommt nur mit einer eigenen Aktivierungsmigration und Stephans Freigabe (wie 0209 für FT2-1),
+ * zusammen mit dieser Zeile und einem Freigabetor in client-protocol.ts RELEASE_GATES. `null` schaltet nie; es gibt bewusst
+ * kein Platzhalterdatum. Ein Dorf ohne Karte (Testdaten, Simulation) schaltet nie.
+ * Geprüft wird gegen den Zeitpunkt der Rechnung (Tagesbeginn des gebuchten Tages), nie gegen frühere Buchungen: gebuchte
+ * Tage, Bestände und Ankauf-Zeilen bleiben, wie sie sind.
+ */
+export const FT2_4_SINCE: number | null = null; // kein Stichtag – Aktivierung nur nach Stephans Freigabe
+/** Nur für Tests: abweichender Zeitpunkt je Karte. Die Produktion trägt hier nichts ein. */
+export const FT2_4_TEST: Record<string, number> = {};
+/** Stichtag der Karte oder null (nicht gesetzt; ein Dorf ohne Karte schaltet nie). */
+export const ft24Since = (realm: string | null | undefined): number | null =>
+  realm ? (FT2_4_TEST[realm] ?? FT2_4_SINCE) : null;
+/** Gilt FT2-4 auf der Karte zum Zeitpunkt `at`? Ein nicht gesetzter Stichtag gilt nie. */
+export const ft24Active = (realm: string | null | undefined, at: number): boolean => {
+  const t = ft24Since(realm);
+  return t != null && at >= t;
+};
+/** Lagerplatz für Holz und für Stein, den Speicher 3 ab dem Schalter hinzufügt (DB resource_cap, 0211). */
+export const GRANARY3_STORE = 150;

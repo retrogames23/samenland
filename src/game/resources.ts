@@ -7,6 +7,7 @@
 import { ITEMS, MONUMENT_PRICE, RANK_PRICE, TITLE_PRICE } from "./economy";
 import { AUSBAU_PRICE } from "./ausbau";
 import { ft21Active, isTitleItem } from "./ft2-1";
+import { GRANARY3_STORE } from "./ft2-4";
 import { FOUNTAIN_PRICE, isFountain } from "./civic-fountain";
 import type { TownWay } from "./character";
 import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "./economy-since";
@@ -139,11 +140,14 @@ export const SPITAL3_RATE: Stock = { wood: 1, stone: 0.5 };
 export const WAAGE2_STORE = 100;
 /**
  * Daily production and storage (DB resource_rate / resource_cap); `owned` = items bought before the day start,
- * `site` = certified location (null counts as Binnenland, as the DB does for display before certification).
+ * `site` = certified location (null counts as Binnenland, as the DB does for display before certification),
+ * `ft24` = FT2-4 holds at that day start (ft2-4.ts ft24Active ↔ DB ft2_4_since, migration 0211): only then does
+ * Speicher 3 (granary3) add GRANARY3_STORE to both stores. Without a map it never holds (simulation, fixtures).
  */
 export function resourceRates(
   owned: ReadonlySet<string>,
   site: TownWay | null = null,
+  ft24 = false,
 ): Record<Resource, { rate: number; cap: number }> {
   const w = site ?? "grain",
     camp = owned.has("woodcamp"),
@@ -151,6 +155,7 @@ export function resourceRates(
     store =
       (owned.has("granary") ? 150 : 0) +
       (owned.has("granary2") ? 150 : 0) +
+      (ft24 && owned.has("granary3") ? GRANARY3_STORE : 0) +
       (owned.has("waage2") ? WAAGE2_STORE : 0);
   return {
     wood: {

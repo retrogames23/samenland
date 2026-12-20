@@ -1,0 +1,194 @@
+// FT2-4 (migration 0211): Speicher 3 (granary3) +150 Lagerplatz für Holz und Stein hinter dem Schalter ft2_4_since —
+// against a throw-away PostgreSQL with the COMPLETE schema (full-schema.testkit.ts). BUILD_MAIL_TEST_PG=postgres://… .
+// The delivered switch (ft2_4_since = NULL on every map) is tested as delivered; for the rule from a set instant the test
+// replaces ft2_4_since only (the clock cannot be moved), exactly as a later activation migration would.
+import { readFileSync } from "node:fs";
+import postgres from "postgres";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
+import { FT2_4_SINCE, FT2_4_TEST, GRANARY3_STORE, ft24Active } from "@/game/ft2-4";
+import { REALMS } from "@/game/time";
+import { resourceRates } from "@/game/resources";
+
+const BASE = process.env["BUILD_MAIL_TEST_PG"];
+if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: FT2-4 DB tests must run");
+const d = BASE ? describe : describe.skip;
+const DB = `ft24_${process.pid}_${Date.now()}`;
+const M0211 = migration("0211_ft2_4_speicher3");
+const UPTO_0210 = "0210_apply_0209_ft2_1_stichtag";
+const err = (p: PromiseLike<unknown>) => Promise.resolve(p).then(() => "ok", (e: Error) => e.message);
+/** The read-only state script docs/sql/0211/zustand.sql: its verdict ('davor' / 'danach' / 'abweichend'). */
+const zustand = async (q: postgres.Sql) => {
+  const text = readFileSync(new globalThis.URL("../../docs/sql/0211/zustand.sql", import.meta.url), "utf8");
+  expect(text).toMatch(/^BEGIN TRANSACTION READ ONLY;$/m);
+  expect(text.trimEnd().endsWith("ROLLBACK;")).toBe(true);
+  const sets = (await q.unsafe(text)) as unknown as Record<string, unknown>[][];
+  return sets.flat().find((r) => "zustand" in r)!["zustand"] as string;
+};
+const capBody = async (q: postgres.Sql) =>
+  (await q`select p.prosrc b, p.proacl::text a, p.proowner::int o from pg_proc p where p.oid = 'public.resource_cap(uuid, text, timestamptz)'::regprocedure`)[0]!;
+
+let n = 0;
+const uid = () => `00000000-0000-0000-0000-${(0xf24000 + ++n).toString(16).padStart(12, "0")}`;
+const H = 3600e3;
+const BUY0 = Date.parse("2026-11-02T00:00:00Z");
+/** Village on `realm` with the purchase rows `items` (one per hour from BUY0, cost 0) — inserted past the guards. */
+const village = async (q: postgres.Sql, items: string[], realm = "lab") => {
+  const id = uid(), owner = uid();
+  await q.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${id}, ${owner}, 'Test', ${"Speicher " + n}, ${100 + (n % 150) * 5}, ${200 + Math.floor(n / 150) * 5}, ${realm}, '2026-11-01T00:00:00Z')`;
+    for (const [i, item] of items.entries())
+      await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${id}, ${owner}, ${item}, 0, ${new Date(BUY0 + i * H).toISOString()})`;
+  });
+  return id;
+};
+/** both caps as the database computes them at `at` */
+const caps = async (q: postgres.Sql, id: string, at: number) => {
+  const [r] = await q`select public.resource_cap(${id}, 'wood', ${new Date(at).toISOString()}::timestamptz) w, public.resource_cap(${id}, 'stone', ${new Date(at).toISOString()}::timestamptz) s`;
+  return { wood: r!["w"] as number, stone: r!["s"] as number };
+};
+/** the same caps from TypeScript: items bought before `at`, FT2-4 by the realm's switch */
+const tsCaps = (items: string[], at: number, realm = "lab") => {
+  const owned = new Set(items.filter((_, i) => BUY0 + i * H < at));
+  const r = resourceRates(owned, null, ft24Active(realm, at));
+  return { wood: r.wood.cap, stone: r.stone.cap };
+};
+const AFTER = BUY0 + 30 * H; // every test row bought before
+
+d("FT2-4 (0211, complete schema)", () => {
+  let sql: postgres.Sql;
+  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, DB), { max: 4, onnotice: () => {} }); }, 180000);
+  afterAll(async () => { await sql.end(); await dropDatabase(BASE!, DB); });
+  afterEach(() => { for (const k of Object.keys(FT2_4_TEST)) delete FT2_4_TEST[k]; });
+  /** Sets the instant for `lab` only (every other map NULL); null = the delivered state. */
+  const setSince = (ts: number | null) => sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_4_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public'
+    AS $$ SELECT ${ts == null ? "NULL::timestamptz" : `CASE WHEN _realm = 'lab' THEN timestamptz '${new Date(ts).toISOString()}' ELSE NULL END`} $$`);
+
+  it("F0 ausgeliefert: ft2_4_since liefert NULL für jede Karte, ohne Karte und leer; Rechenregel für anon/authenticated/service_role; Zustand 'danach'", async () => {
+    expect(FT2_4_SINCE).toBeNull();
+    for (const r of [...REALMS, "lab"]) expect((await sql`select public.ft2_4_since(${r}) t`)[0]!["t"]).toBeNull();
+    expect(await sql`select public.ft2_4_since(null) a, public.ft2_4_since('') b`).toEqual([{ a: null, b: null }]);
+    expect(await sql`select has_function_privilege('anon', 'public.ft2_4_since(text)', 'EXECUTE') a, has_function_privilege('authenticated', 'public.ft2_4_since(text)', 'EXECUTE') u,
+      has_function_privilege('service_role', 'public.ft2_4_since(text)', 'EXECUTE') s, p.provolatile v, p.prosecdef def from pg_proc p where p.oid = 'public.ft2_4_since(text)'::regprocedure`)
+      .toEqual([{ a: true, u: true, s: true, v: "s", def: false }]);
+    const r = await sql.reserve();
+    try { expect(await zustand(r)).toBe("danach"); } finally { r.release(); }
+  });
+
+  it("F1 ohne Stichtag: Speicher 3 erhöht nichts; Kornspeicher und Speicher 2 je +150 wie bisher; TS = DB", async () => {
+    const all = ["granary", "granary2", "granary3"];
+    const id = await village(sql, all);
+    expect(await caps(sql, id, AFTER)).toEqual({ wood: 400, stone: 400 });
+    expect(await caps(sql, id, AFTER)).toEqual(tsCaps(all, AFTER));
+    for (const items of [[], ["granary"], ["granary", "granary2"], ["granary3"], ["woodcamp", "granary", "granary2", "granary3", "waage2"]]) {
+      const v = await village(sql, items);
+      for (const at of [BUY0, BUY0 + 1.5 * H, AFTER]) expect(await caps(sql, v, at)).toEqual(tsCaps(items, at));
+    }
+  });
+
+  it("F2 mit Stichtag (nur lab): +150 für Holz und Stein genau ab dem Stichtag und nur mit gekauftem Speicher 3; Speicher 2 unverändert; nichts doppelt; TS = DB", async () => {
+    const T = BUY0 + 10 * H;
+    await setSince(T);
+    FT2_4_TEST["lab"] = T;
+    try {
+      const all = ["granary", "granary2", "granary3"];
+      const id = await village(sql, all);
+      expect(await caps(sql, id, T - 1)).toEqual({ wood: 400, stone: 400 });                 // vor dem Stichtag: wie bisher
+      expect(await caps(sql, id, T)).toEqual({ wood: 400 + GRANARY3_STORE, stone: 400 + GRANARY3_STORE });
+      expect(GRANARY3_STORE).toBe(150);
+      // Speicher 3 erst nach dem Zeitpunkt gekauft: zählt erst ab seinem Kauf
+      const late = ["granary", "granary2", ...Array.from({ length: 12 }, (_, i) => `x${i}`), "granary3"];
+      const lv = await village(sql, late);
+      expect(await caps(sql, lv, BUY0 + 14 * H)).toEqual({ wood: 400, stone: 400 });
+      expect(await caps(sql, lv, BUY0 + 14 * H + 1)).toEqual({ wood: 550, stone: 550 });
+      // ohne Speicher 3 ändert der Stichtag nichts; Speicher 2 bleibt +150 (nicht +300)
+      expect(await caps(sql, await village(sql, ["granary", "granary2"]), AFTER)).toEqual({ wood: 400, stone: 400 });
+      expect(await caps(sql, await village(sql, ["granary"]), AFTER)).toEqual({ wood: 250, stone: 250 });
+      // ein Speicher 3 ohne die Vorstufen (nur Testdaten; der Kaufwächter verlangt sie): genau +150, nicht mehr
+      expect(await caps(sql, await village(sql, ["granary3"]), AFTER)).toEqual({ wood: 250, stone: 250 });
+      // eine andere Karte ohne Stichtag bleibt aus
+      expect(await caps(sql, await village(sql, all, "europe"), AFTER)).toEqual({ wood: 400, stone: 400 });
+      // TS = DB über Kombinationen, Zeitpunkte und Karten
+      for (const [items, realm] of [[all, "lab"], [late, "lab"], [["woodcamp", "granary", "granary2", "granary3", "waage2"], "lab"], [all, "europe"], [["granary3"], "lab"]] as [string[], string][]) {
+        const v = await village(sql, items, realm);
+        for (const at of [BUY0, T - 1, T, BUY0 + 14 * H, BUY0 + 14 * H + 1, AFTER]) expect(await caps(sql, v, at)).toEqual(tsCaps(items, at, realm));
+      }
+    } finally {
+      await setSince(null);
+    }
+  });
+
+  it("F3 Bestand und Buchungen: das Setzen des Stichtags und das Buchen danach ändern keine bestehende Zeile (Lagerbuch, Käufe)", async () => {
+    const id = await village(sql, ["granary", "granary2", "granary3"]);
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      for (const r of ["wood", "stone"]) await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${id}, ${r}, 380, 'prod', ${"ft24-" + r}, '2026-11-03T00:00:00Z')`;
+    });
+    const rows = async () => ({
+      ledger: await sql`select id, resource, amount, kind, ref, at from public.resource_ledger where seed_id = ${id} order by id`,
+      purchases: await sql`select id, item, cost, created_at, material from public.purchases where seed_id = ${id} order by id`,
+    });
+    const before = await rows();
+    await setSince(Date.now() - 864e5);
+    try {
+      await sql`select public.resource_refresh_try(${id}, (now() at time zone 'utc')::date)`;
+      const after = await rows();
+      expect(after.purchases).toEqual(before.purchases);
+      for (const r of before.ledger) expect(after.ledger).toContainEqual(r);           // nur angehängt, nichts geändert
+      expect(after.ledger.length).toBeGreaterThanOrEqual(before.ledger.length);
+      expect(await caps(sql, id, Date.now())).toEqual({ wood: 550, stone: 550 });
+    } finally {
+      await setSince(null);
+    }
+  });
+});
+
+d("FT2-4 Migration 0211 (Zustände)", () => {
+  let sql: postgres.Sql, url = "";
+  const name = `${DB}_m`;
+  beforeAll(async () => { url = await buildFullSchema(BASE!, name, UPTO_0210); sql = postgres(url, { max: 1, onnotice: () => {} }); }, 180000);
+  afterAll(async () => { await sql.end(); await dropDatabase(BASE!, name); });
+
+  it("M1 davor → eingespielt → wiederholt (nichts getan); Rechte und Besitzer von resource_cap bleiben; Zeilen bleiben", async () => {
+    expect(await zustand(sql)).toBe("davor");
+    const id = await village(sql, ["granary", "granary2", "granary3"]);
+    const cap0 = await capBody(sql), caps0 = await caps(sql, id, AFTER);
+    const integ = async () => sql`select pruefung, fehler from public.economy_integrity_check() order by pruefung`;
+    const integ0 = await integ();
+    const rows = async () => sql`select id, item, cost, created_at from public.purchases where seed_id = ${id} order by id`;
+    const rows0 = await rows();
+    await sql.unsafe(M0211);
+    expect(await zustand(sql)).toBe("danach");
+    const cap1 = await capBody(sql);
+    expect(cap1["a"]).toBe(cap0["a"]);
+    expect(cap1["o"]).toBe(cap0["o"]);
+    expect(cap1["b"]).not.toBe(cap0["b"]);
+    expect(await caps(sql, id, AFTER)).toEqual(caps0);                                    // Schalter aus: gleiche Grenze
+    expect(await integ()).toEqual(integ0);
+    expect(await rows()).toEqual(rows0);
+    const notices: string[] = [];
+    const q2 = postgres(url, { max: 1, onnotice: (m) => notices.push(String(m["message"])) });
+    try {
+      await q2.unsafe(M0211);
+      expect(notices.join("|")).toContain("0211: bereits eingespielt");
+    } finally { await q2.end(); }
+    expect((await capBody(sql))["b"]).toBe(cap1["b"]);
+  });
+
+  it("M2 abweichender Zustand bricht ohne Änderung ab: fremder resource_cap-Rumpf, ft2_4_since mit Datum", async () => {
+    // ft2_4_since liefert ein Datum → nicht 'danach' → Abbruch
+    await sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_4_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public' AS $$ SELECT now() $$`);
+    expect(await zustand(sql)).toBe("abweichend");
+    const cap = await capBody(sql);
+    expect(await err(sql.unsafe(M0211))).toMatch(/0211: unerwarteter Ausgangszustand/);
+    expect(await capBody(sql)).toEqual(cap);
+    // zurück auf den ausgelieferten Rumpf; dann resource_cap verändern → Abbruch, ft2_4_since unverändert
+    await sql.unsafe(`CREATE OR REPLACE FUNCTION public.ft2_4_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO 'public' AS $$ SELECT NULL::timestamptz $$`);
+    expect(await zustand(sql)).toBe("danach");
+    await sql.unsafe(`CREATE OR REPLACE FUNCTION public.resource_cap(_seed uuid, _resource text, _at timestamptz) RETURNS integer LANGUAGE sql STABLE SET search_path TO 'public' AS $$ SELECT 999 $$`);
+    expect(await zustand(sql)).toBe("abweichend");
+    expect(await err(sql.unsafe(M0211))).toMatch(/0211: unerwarteter Ausgangszustand/);
+    expect((await capBody(sql))["b"]).toBe(" SELECT 999 ");
+  });
+});

@@ -49,7 +49,10 @@ Tagessteuer um Risiko × 0,4.
 
 Wirken nur auf Vorratskammer und Wandergesellen (`ausbau.ts`: „never growth, households or taxes“). Das ist eine frühere
 ausdrückliche Festlegung (Masterplan 4.1: Ausbau-Wirkungen gestrichen) und wurde **nicht geändert**. Bewertung: geringer
-Nutzen, ehrlich beschrieben.
+Nutzen, ehrlich beschrieben. Ausnahmen: Backhaus 2/3 ab FT1 (P2-B08, `versorgung-ft1.ts`) und **Speicher 3 ab FT2-4**
+(Migration 0211, `ft2-4.ts`): +150 Lagerplatz für Holz und für Stein (`resource_cap`), Schalter `ft2_4_since` noch ohne
+Stichtag. Speicher 2 hat die +150 schon seit 0155 (unverändert; sein Kauftext wartet auf K5). Kauftexte Backhaus 3 und
+Speicher 3 (ab dem Schalter) nennen seit FT5b-0 keine Vorratskammer-Wirkung mehr (docs/ft2-4.md).
 
 ## Monumente (Stufen wirken erst fertig gebaut, sofern nicht anders genannt)
 
@@ -57,9 +60,9 @@ Nutzen, ehrlich beschrieben.
 |---|---|---|---|---|
 | Stadtturm `belfry` | Kleinstadt · 400/500/600/700 | Brände kürzer und kleiner (Stufen 1–3); vollendet 2 Werke; Stufe 4 Voraussetzung für Zunftrang 3 | `disasters.ts`, `prosperity.ts` | sinnvoll |
 | Tanzhaus `theater` | Kleinstadt · 5.000/7.000/9.000 | Freudentage (Hochzeit, Kirchenfest, Sonntag): niemand erkrankt; vollendet 2 Werke | `weddings.ts` `festJoy`, `sickness.ts` | sinnvoll |
-| Erntedankhalle `harvest` | Kleinstadt · 4.500/6.000/7.500 | 1: Versorgungsbau; 2: Winterhunger halbiert (Vorratskammer); 3: Winterzuschlag Krankheit halbiert, Hochwasser 60 % | `world.ts`, `sickness.ts`, `disasters.ts` | sinnvoll |
+| Erntedankhalle `harvest` | Kleinstadt · 4.500/6.000/7.500 | 1: Versorgungsbau; 2: Winterhunger halbiert (nur Vorratskammer-Anzeige; ab FT1 ¼ Versorgungsbau für Haushalte); 3: Winterzuschlag Krankheit halbiert, Hochwasser 60 % (nur Vorratskammer-Anzeige). Kauftext seit FT5b-0 ohne Winterhunger und Hochwasser (K1, L8 offen) | `world.ts`, `sickness.ts`, `disasters.ts` | sinnvoll |
 | Zunftturm `guildtower` | Kleinstadt · 4.500/6.000/7.500 | spätere Bauzeiten −5/−10/−15 %; vollendet 2 Werke | `world.ts` Bauzeit | sinnvoll |
-| Leuchtturm `lighthouse` | Kleinstadt · 450/6.000/7.500 | 1: Seeweg, Versorgungsbau, Winterfang; 2: Straßen zählen halb so weit; 3: Durchgangshandel +20 %, Obergrenze +0,05 | `seaWays`, `tradeCapOf` | sinnvoll |
+| Leuchtturm `lighthouse` | Kleinstadt · 450/6.000/7.500 | 1: Seeweg, Versorgungsbau, Winterfang (nur Vorratskammer-Anzeige; Kauftext seit FT5b-0 ohne Winterfang, K2); 2: Straßen zählen halb so weit; 3: Durchgangshandel +20 %, Obergrenze +0,05 | `seaWays`, `tradeCapOf` | sinnvoll |
 | Dom `cathedral` | Handelsstadt · 28.000 … 56.000 | 3: Gemeinwesen; **4 (neu, D15): Krankheit × ⅔ ganzjährig, Kapazität wie ½ Gemeinwesen-Einheit**; 5: Winterzuschlag × ⅔, 2 Werke | `sickness.ts`, `households.ts` | seit D15 sinnvoll |
 | Universität `university` | Handelsstadt · 24.500 … 45.500 | 3: Gemeinwesen; **neu (D15): Wohlstand +2 / +2 / +2 für Abschnitt 1, 2, 4**; 4: 2 Werke | `prosperity.ts` | seit D15 sinnvoll |
 | Schütting (Börse) `exchange` | Handelsstadt · 24.500 … 45.500 | 2: Durchgangshandel 80 %; 3: Obergrenze +0,05; 4: 85 %, 2 Werke | `world.ts` Handel | sinnvoll |

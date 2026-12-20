@@ -135,6 +135,7 @@ export const EXECUTABLE_NOT_CALLED: Record<string, ExecutableOnly> = {
   village_site_guard: { art: "trigger", rollen: "anon", definer: true, grund: "Trigger auf village_sites" },
   charter_tax: { art: "rechenregel", rollen: "anon", definer: false, grund: "Steuerformel aus Gründung, Stadtrecht und Zeitpunkt; liest keine Tabelle" },
   estate_assessment: { art: "rechenregel", rollen: "anon", definer: false, grund: "Schätzwert aus Einwohnerzahl und Wohlstand; liest keine Tabelle" },
+  ft2_4_since: { art: "rechenregel", rollen: "anon", definer: false, grund: "Schalter FT2-4 je Karte (0211, NULL = kein Stichtag); liest keine Tabelle. Ausführbar, weil resource_cap (Aufruferrechte, anon) ihn liest" },
   move_price: { art: "rechenregel", rollen: "anon", definer: false, grund: "Umzugspreis je Gebäudeart; liest keine Tabelle" },
   princely_task_def: { art: "rechenregel", rollen: "anon", definer: false, grund: "Aufgabe und Belohnung je Stufe der Fürstenaufgaben; liest keine Tabelle" },
   ratsbuch_since: { art: "rechenregel", rollen: "anon", definer: false, grund: "fester Schalter des Ratsbuchs (2100-01-04); liest keine Tabelle" },
