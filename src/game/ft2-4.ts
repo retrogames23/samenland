@@ -5,8 +5,9 @@
  *     (`granary2`, seit Migration 0142/0155, unverändert). Kornspeicher und Speicher 2 behalten ihre Werte; nichts zählt
  *     doppelt. Gilt nur für den Lagerplatz von Holz und Stein, nicht für Getreide (Getreidelagerbonus: Beschlüsse 2/3,
  *     Höhe offen K3, Teil von FT3).
- *   - Mit dem Schalter wechselt der Kauftext von Speicher 3 auf die echte Wirkung (FT5b-0, lang/ft2-4.ts). Vorher bleibt
- *     der bisherige Text stehen – er beschreibt die Stufe, solange sie noch keine echte Wirkung hat.
+ *   - Ab dem Schalter wird Speicher 3 angeboten und verkauft; sein Kauftext (lang/ausbau.ts, FT5b-0) nennt genau diese
+ *     Wirkung. Vorher: im Client nicht angeboten (ausbau.ts „notYet“, lang/ft2-4.ts), im Kaufwächter abgelehnt ('item not
+ *     yet', Migration 0212). Der frühere Vorratskammer-Text ist entfernt.
  *
  * Schalter: EIN Wert für alle Karten. Spiegel in der Datenbank: ft2_4_since(realm), gelesen von resource_cap. Migration 0211
  * liefert NULL; ein Stichtag kommt nur mit einer eigenen Aktivierungsmigration und Stephans Freigabe (wie 0209 für FT2-1),
