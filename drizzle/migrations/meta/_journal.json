@@ -1492,6 +1492,13 @@
       "when": 1797791497768,
       "tag": "0212_ft2_4_kaufsperre",
       "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1797798118892,
+      "tag": "0213_ft2_4_stichtag",
+      "breakpoints": true
     }
   ]
 }

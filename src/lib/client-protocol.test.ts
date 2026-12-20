@@ -97,14 +97,16 @@ describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt
     // vor dem früheren der beiden Zeitpunkte wird niemand neu geladen
     expect(releaseOutdated(undefined, Math.min(T, PLAN_DEMAND_SINCE) - 1)).toBe(false);
   });
-  it("R4 FT2-4: Tor 3 ohne Stichtag lädt niemanden neu, solange FT2_4_SINCE null ist; der aktuelle Client sendet Release 3", () => {
-    expect(FT2_4_SINCE).toBeNull();
+  it("R4 FT2-4: Tor 3 = T (2026-12-22 00:00 UTC) lädt ab T jeden Tab vor Release 3 neu, vorher niemanden; Release 3 nie", () => {
+    const T4 = Date.UTC(2026, 11, 22);
+    expect(FT2_4_SINCE).toBe(T4);
     expect(CLIENT_RELEASE).toBe(3);
-    expect(RELEASE_GATES).toEqual([[1, PLAN_DEMAND_SINCE], [2, FT2_1_SINCE], [3, null]]);
-    const late = Math.max(PLAN_DEMAND_SINCE, FT2_1_SINCE ?? 0) + 365 * 864e5;
-    expect(releaseOutdated(2, late)).toBe(false);              // Release-2-Tabs bleiben, bis FT2-4 einen Stichtag hat
-    expect(releaseOutdated(3, late)).toBe(false);
-    expect(releaseOutdated(1, late)).toBe(true);               // die früheren Tore gelten unverändert
+    expect(RELEASE_GATES).toEqual([[1, PLAN_DEMAND_SINCE], [2, FT2_1_SINCE], [3, T4]]);
+    // ein Release-2-Tab (FT2-1 schon, FT2-4 noch nicht) bleibt bis T und wird ab T neu geladen
+    if (FT2_1_SINCE != null && FT2_1_SINCE < T4) expect(releaseOutdated(2, T4 - 1)).toBe(false);
+    expect(releaseOutdated(2, T4)).toBe(true);
+    expect(releaseOutdated(undefined, T4)).toBe(true);
+    for (const at of [T4 - 1, T4, T4 + 365 * 864e5]) expect(releaseOutdated(3, at)).toBe(false);
   });
   it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
     const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));
