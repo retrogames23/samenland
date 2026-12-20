@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { isRedirect, redirect } from "@tanstack/react-router";
 import { CLIENT_GATE_LEAD, CLIENT_PROTOCOL, CLIENT_RELEASE, RELEASE_GATES, RELOAD_TARGET, clientOutdated, releaseOutdated } from "./client-protocol";
 import { FT2_1_SINCE } from "@/game/ft2-1";
+import { FT2_4_SINCE } from "@/game/ft2-4";
 import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { weddingSwitchSince, WEDDING_SWITCH_SINCE } from "@/game/weddings";
 
@@ -87,15 +88,23 @@ describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt
   it("R3 FT2-1: Release 2 lädt Tabs mit Release-1-Code genau ab FT2_1_SINCE neu – eigener Zeitpunkt, kein Reload des aktuellen Clients", () => {
     expect(FT2_1_SINCE).not.toBeNull();
     const T = FT2_1_SINCE!;
-    expect(CLIENT_RELEASE).toBe(2);
-    expect(RELEASE_GATES).toEqual([[1, PLAN_DEMAND_SINCE], [2, T]]);
+    expect(RELEASE_GATES.slice(0, 2)).toEqual([[1, PLAN_DEMAND_SINCE], [2, T]]);
     expect(releaseOutdated(1, T - 1)).toBe(false);             // V2-Tab vor T: bleibt
     expect(releaseOutdated(1, T)).toBe(true);                  // V2-Tab ab T: lädt neu
     expect(releaseOutdated(undefined, T)).toBe(true);          // noch älterer Tab ebenso
-    expect(releaseOutdated(2, T)).toBe(false);                 // der neue Code nie (keine Schleife) …
+    expect(releaseOutdated(2, T)).toBe(false);                 // Release-2-Code nie (Tor 3 ohne Stichtag) …
     for (const at of [T - 864e5, T, T + 1, T + 365 * 864e5, Math.max(T, PLAN_DEMAND_SINCE) + 1]) expect(releaseOutdated(CLIENT_RELEASE, at)).toBe(false);
     // vor dem früheren der beiden Zeitpunkte wird niemand neu geladen
     expect(releaseOutdated(undefined, Math.min(T, PLAN_DEMAND_SINCE) - 1)).toBe(false);
+  });
+  it("R4 FT2-4: Tor 3 ohne Stichtag lädt niemanden neu, solange FT2_4_SINCE null ist; der aktuelle Client sendet Release 3", () => {
+    expect(FT2_4_SINCE).toBeNull();
+    expect(CLIENT_RELEASE).toBe(3);
+    expect(RELEASE_GATES).toEqual([[1, PLAN_DEMAND_SINCE], [2, FT2_1_SINCE], [3, null]]);
+    const late = Math.max(PLAN_DEMAND_SINCE, FT2_1_SINCE ?? 0) + 365 * 864e5;
+    expect(releaseOutdated(2, late)).toBe(false);              // Release-2-Tabs bleiben, bis FT2-4 einen Stichtag hat
+    expect(releaseOutdated(3, late)).toBe(false);
+    expect(releaseOutdated(1, late)).toBe(true);               // die früheren Tore gelten unverändert
   });
   it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
     const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));

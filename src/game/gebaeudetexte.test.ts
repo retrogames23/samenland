@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { DICT, LANGS, type Lang } from "./i18n";
 import { AUSBAU } from "./lang/ausbau";
+import { GRANARY3_STORE } from "./ft2-4";
 import { PROSPER_WORKS } from "./prosperity";
 import { CARE_FOOD, SEA_WAYS_MAX } from "./world";
 import { GEMEINWESEN_CLASSIC } from "./gemeinwesen";
@@ -96,12 +97,23 @@ describe("T1: purchase texts in all eight languages", () => {
     }
   });
 
-  it("larder effects are marked as larder effects (Backhaus, Kornspeicher, Ausbaustufen, Erntedankhalle step 2)", () => {
+  it("larder effects are marked as larder effects (Backhaus, Kornspeicher, Backhaus 2, Speicher 2)", () => {
     for (const l of LANGS) {
-      for (const k of ["backhaus", "granary", "harvest1"])
+      for (const k of ["backhaus", "granary"])
         expect(DICT[l].items[k]![1], `${l} ${k}`).toContain(LARDER[l]);
-      for (const k of ["backhaus2", "backhaus3", "granary2", "granary3"])
+      // granary2 waits for K5; granary3 names its real effect since FT2-4 (+150 wood and stone, shown from the instant)
+      for (const k of ["backhaus2", "granary2"])
         expect(AUSBAU[l].steps[k]![1], `${l} ${k}`).toContain(LARDER[l]);
+    }
+  });
+
+  it("FT5b-0: Backhaus 3, Speicher 3, Erntedankhalle and Leuchtturm promise no larder effect, no flood and no winter catch", () => {
+    for (const l of LANGS) {
+      for (const t of [AUSBAU[l].steps["backhaus3"]![1], DICT[l].items["harvest1"]![1], DICT[l].items["lighthouse1"]![1], AUSBAU[l].steps["granary3"]![1]])
+        expect(t, `${l}`).not.toContain(LARDER[l]);
+      expect(AUSBAU[l].steps["backhaus3"]![1], `${l} backhaus3`).not.toMatch(/\d/);   // no grain saving, no figure (L8 open)
+      expect(DICT[l].items["harvest1"]![1], `${l} harvest1`).not.toMatch(/60\s?%|30\s?%|15\s?%/);
+      expect(DICT[l].items["lighthouse1"]![1], `${l} lighthouse1`).not.toMatch(/80\s?%|50\s?%/);
     }
   });
 });
@@ -137,10 +149,12 @@ describe("T1: what the texts state is what the code does (German reference)", ()
     expect(AUSBAU.de.steps["backhaus2"]![1]).toContain(
       `${Math.round((1 - BACKHAUS_LEVEL_GRAIN[1]) * 100)} %`,
     );
-    expect(AUSBAU.de.steps["backhaus3"]![1]).toContain(
-      `${Math.round((1 - BACKHAUS_LEVEL_GRAIN[2]) * 100)} %`,
-    );
+    // backhaus3 states no figure since FT5b-0 (L8 open); BACKHAUS_LEVEL_GRAIN[2] stays the larder rule's constant
+    expect(BACKHAUS_LEVEL_GRAIN[2]).toBeLessThan(1);
+    expect(de["harvest1"]![1]).toContain("halber Winterzuschlag bei Krankheit");
+    expect(de["lighthouse1"]![1]).toContain("der Turm zählt als Versorgungsbau für den nächsten Stadtrang");
     expect(AUSBAU.de.steps["granary2"]![1]).toContain(`+${GRANARY_STEP_CAP}`);
+    expect(AUSBAU.de.steps["granary3"]![1]).toBe(`Mehr Lagerplatz für Holz und Stein: je +${GRANARY3_STORE}.`);
     expect(HEALER_SICK).toBeGreaterThan(HERBS_SICK); // "deutlich seltener krank" vs "seltener krank"
     // Klostergarten: sickChance and careHealthExtra read stepsPaid (payment), not stepsDone
     expect(de["orangery1"]![1]).toContain("ab Bezahlung von Abschnitt 2");

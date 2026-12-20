@@ -515,7 +515,8 @@ d(
           public: false,
           acl: "{postgres=X/postgres,service_role=X/postgres}",
         });
-      expect(await executable(sql)).toBe(71);
+      // 71 after 0200; 0211 adds the formula ft2_4_since (read by resource_cap, executable by anon) → 72
+      expect(await executable(sql)).toBe(72);
     }, 600_000);
 
     it("P the state script (read-only): vorher / ziel / unbekannt, the announced action, service_role the same before and after, and the warning when service_role would lose its right", async () => {
