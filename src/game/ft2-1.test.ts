@@ -22,14 +22,27 @@ const NO_MAP = [null, undefined, ""] as const;
 const BEFORE = T - 1;
 
 describe("FT2-1 Stichtag", () => {
-  it("T ist 2026-12-21 00:00:00 UTC, eine eigene Konstante (nicht der AP3-Zeitpunkt als Verweis)", () => {
-    expect(FT2_1_SINCE).toBe(Date.parse("2026-12-21T00:00:00Z"));
-    // gleicher Zeitpunkt wie AP3 heute, aber unabhängig festgelegt: die Zeile in ft2-1.ts nennt das Datum selbst
-    expect(src("game/ft2-1.ts")).toMatch(/export const FT2_1_SINCE: number \| null = Date\.UTC\(2026, 11, 21\);/);
+  /** Produktentscheidung (Stephan 20.12.2026) – die einzige Stelle der Tests, die das Datum nennt. */
+  const DECIDED = "2026-12-21";
+  it("T ist die beschlossene Mitternacht UTC und steht in Code, 0209, Rücknahme und Zustandsabfrage gleich", () => {
+    expect(FT2_1_SINCE).toBe(Date.parse(`${DECIDED}T00:00:00Z`));
+    const [y, m, d] = DECIDED.split("-").map(Number) as [number, number, number];
+    expect(src("game/ft2-1.ts")).toContain(`export const FT2_1_SINCE: number | null = Date.UTC(${y}, ${m - 1}, ${d});`);
+    const sqlT = `timestamptz '${DECIDED} 00:00:00+00'`;
+    for (const f of ["../drizzle/migrations/0209_ft2_1_stichtag.sql", "../docs/sql/0209/ruecknahme.sql", "../docs/sql/0209/zustand.sql"]) {
+      const text = src(f);
+      expect(text, f).toContain(sqlT);
+      // kein zweites Datum in einer SQL-Anweisung (Kommentarzeilen ausgenommen)
+      const stmts = text.split("\n").filter((l) => !l.trimStart().startsWith("--")).join("\n");
+      expect([...stmts.matchAll(/timestamptz '([^']+)'/g)].map((x) => x[1]).every((x) => x === `${DECIDED} 00:00:00+00`), f).toBe(true);
+    }
+    expect(src("../docs/sql/0209/zustand.sql")).toContain(`'Stichtag ${DECIDED}'`);
+    expect(src("../drizzle/migrations/0209_ft2_1_stichtag.sql")).toMatch(/t CONSTANT timestamptz := timestamptz '[^']+';/);
+  });
+  it("T ist eine eigene Konstante – kein Import und kein Verweis auf PLAN_DEMAND_SINCE im Code", () => {
     const code = src("game/ft2-1.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-    expect(code).not.toContain("PLAN_DEMAND_SINCE");                     // kein Import, kein Verweis im Code
-    expect(code).not.toMatch(/from "(\.\/|@\/game\/)world"/);                // nicht aus world.ts (dort steht PLAN_DEMAND_SINCE)
-    expect(T).toBe(PLAN_DEMAND_SINCE); // Befund, keine Kopplung
+    expect(code).not.toContain("PLAN_DEMAND_SINCE");
+    expect(code).not.toMatch(/^import /m);                                // ft2-1.ts importiert nichts
   });
   it("jede Karte (11 öffentliche + lab) hat genau T; vor T aus, ab T an", () => {
     expect(MAPS).toHaveLength(12);

@@ -10,10 +10,10 @@
 -- (clock_timestamp()) und die Datenbank Dörfer mit Besitzer hat (Muster 0182). Ein verspätetes Einspielen schaltet also nie „sofort“; dann braucht es ein neues T (Entscheidung
 -- Stephan) und eine neue Fassung dieser Datei VOR dem Einspielen.
 -- Rechte: CREATE OR REPLACE behält Besitzer und Rechte (nur service_role darf ausführen); geprüft wird danach trotzdem.
--- Rücknahme (eigene Freigabe): docs/sql/0209/ruecknahme.sql – setzt den Rumpf auf NULL zurück. Vor T ändert sie am Spiel
--- nichts; nach T wirkt sie ab ihrem Einspielen (gekaufte Zeilen bleiben, wie sie sind).
+-- Rücknahme nur VOR T (eigene Freigabe): docs/sql/0209/ruecknahme.sql setzt den Rumpf auf NULL zurück und verweigert sich
+-- mit Besitzer-Dörfern ab T − 15 Minuten. Nach T keine automatische Rücknahme (docs/ft2-1.md „Rücknahme“).
 -- Lesende Prüfung vorher/nachher: docs/sql/0209/zustand.sql.
--- Kein EXCEPTION-Teil. Diese Datei NICHT teilen.
+-- Eine DO-Anweisung ist unteilbar. Kein EXCEPTION-Teil. Diese Datei NICHT teilen, keine Trennmarke einfügen.
 DO $samenland_0209_atomar$
 DECLARE
   t CONSTANT timestamptz := timestamptz '2026-12-21 00:00:00+00';

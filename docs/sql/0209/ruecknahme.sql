@@ -12,6 +12,7 @@ DECLARE
   body text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
+  PERFORM set_config('lock_timeout', '5s', true);
   SELECT p.prosrc INTO body FROM pg_proc p WHERE p.oid = to_regprocedure('public.ft2_1_since(text)');
   IF body = old_body THEN RAISE NOTICE 'Rücknahme: kein Stichtag gesetzt – nichts getan'; RETURN; END IF;
   IF body IS DISTINCT FROM new_body THEN RAISE EXCEPTION 'Rücknahme: unerwarteter Rumpf von ft2_1_since – nichts geändert: %', body; END IF;
@@ -19,5 +20,9 @@ BEGIN
     RAISE EXCEPTION 'Rücknahme: T ist erreicht oder zu nah – keine automatische Rücknahme nach T (eigene Produktentscheidung) – nichts geändert';
   END IF;
   EXECUTE format('CREATE OR REPLACE FUNCTION public.ft2_1_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path TO %L AS %L', 'public', old_body);
-  IF public.ft2_1_since('europe') IS NOT NULL THEN RAISE EXCEPTION 'Rücknahme: ft2_1_since liefert noch ein Datum'; END IF;
+  IF public.ft2_1_since('europe') IS NOT NULL OR public.ft2_1_since('lab') IS NOT NULL THEN RAISE EXCEPTION 'Rücknahme: ft2_1_since liefert noch ein Datum'; END IF;
+  IF has_function_privilege('anon', 'public.ft2_1_since(text)', 'EXECUTE') OR has_function_privilege('authenticated', 'public.ft2_1_since(text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.ft2_1_since(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Rücknahme: Rechte an ft2_1_since haben sich verändert';
+  END IF;
 END $samenland_ft21_ruecknahme$;

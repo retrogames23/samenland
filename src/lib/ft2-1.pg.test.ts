@@ -120,7 +120,7 @@ d("FT2-1 (0207, complete schema)", () => {
     const before = await sinceBody(sql);
     const notes: string[] = [];
     const q = postgres(new globalThis.URL(`/${DB}`, BASE!).toString(), { max: 1, onnotice: (m) => notes.push(String(m["message"] ?? "")) });
-    try { expect(await zustand0209(q)).toBe("Stichtag 2026-12-21"); await q.unsafe(M0209); } finally { await q.end(); }
+    try { expect(await zustand0209(q)).toBe(`Stichtag ${T_SQL.slice(0, 10)}`); await q.unsafe(M0209); } finally { await q.end(); }
     expect(notes.join()).toContain("0209: Stichtag bereits gesetzt");
     expect(await sinceBody(sql)).toEqual(before);
   });
@@ -279,15 +279,36 @@ d("FT2-1 (0207, complete schema)", () => {
     return { q, done: async () => { await q.end(); await dropDatabase(BASE!, name); } };
   };
 
-  it("F9 0209 rechtzeitig: kein Stichtag → Stichtag; Wiederholung tut nichts (Datenbank mit Besitzer-Dorf)", async () => {
+  it("F9 0209 rechtzeitig (T zwei Stunden vor der Datenbankuhr): kein Stichtag → Stichtag; Wiederholung tut nichts (mit Besitzer-Dorf)", async () => {
     const { q, done } = await db0208("f9", true);
     try {
+      const ahead = await inMinutes(q, 120);
+      const m = m0209At(ahead);
       expect(await zustand0209(q)).toBe("kein Stichtag");
-      await q.unsafe(M0209);                                                // T liegt beim Testlauf vor dem 20.12. 23:45 UTC in der Zukunft …
-      expect(await zustand0209(q)).toBe("Stichtag 2026-12-21");
+      await q.unsafe(m);
+      expect((await sinceBody(q))!["prosrc"]).toContain(`timestamptz '${ahead}'`);
+      const [r] = await q`select public.ft2_1_since('europe') = ${ahead}::timestamptz e, public.ft2_1_since('lab') = ${ahead}::timestamptz l, public.ft2_1_since('') is null x`;
+      expect(r).toEqual({ e: true, l: true, x: true });
       const after = await sinceBody(q);
-      await q.unsafe(M0209);
+      await q.unsafe(m);
       expect(await sinceBody(q)).toEqual(after);
+    } finally { await done(); }
+  }, 180000);
+
+  it("F9b die echte 0209 in einer Datenbank mit Besitzer-Dorf: vor T−15 min gesetzt, danach Abbruch ohne Änderung (gilt vor und nach T)", async () => {
+    const { q, done } = await db0208("f9b", true);
+    try {
+      const [{ early }] = (await q`select clock_timestamp() <= ${T_SQL}::timestamptz - interval '15 minutes' early`) as unknown as [{ early: boolean }];
+      const before = await sinceBody(q);
+      const res = await err(q.unsafe(M0209));
+      if (early) {
+        expect(res).toBe("ok");
+        expect(await zustand0209(q)).toBe(`Stichtag ${T_SQL.slice(0, 10)}`);
+      } else {
+        expect(res).toMatch(/0209: Stichtag .* liegt nicht mindestens 15 Minuten in der Zukunft/);
+        expect(await sinceBody(q)).toEqual(before);
+        expect(await zustand0209(q)).toBe("kein Stichtag");
+      }
     } finally { await done(); }
   }, 180000);
 
@@ -333,6 +354,7 @@ d("FT2-1 (0207, complete schema)", () => {
       await q.unsafe(m0209At(ahead));
       expect(await err(q.unsafe(RUECKNAHME.replaceAll(T_SQL, ahead)))).toBe("ok");
       expect(await zustand0209(q)).toBe("kein Stichtag");
+      expect(await q`select has_function_privilege('anon', 'public.ft2_1_since(text)', 'EXECUTE') a, has_function_privilege('authenticated', 'public.ft2_1_since(text)', 'EXECUTE') u, has_function_privilege('service_role', 'public.ft2_1_since(text)', 'EXECUTE') s`).toEqual([{ a: false, u: false, s: true }]);
       expect(await err(q.unsafe(RUECKNAHME.replaceAll(T_SQL, ahead)))).toBe("ok");   // nichts mehr zurückzunehmen
       // nach T: ein in der Vergangenheit liegendes T (in diese Datenbank ohne die 0209-Schranke gesetzt) wird nicht zurückgenommen
       const past = "2026-12-19 00:00:00+00";
