@@ -78,6 +78,8 @@ const GUESTS: Record<string, [Job, Sex, number, number, number][]> = {
   werber: [["watchman", "m", 38, 0, 0], ["watchman", "m", 24, 0.6, 0.3]], weser: [["carter", "m", 42, 0, 0]],
   sund: [["merchant", "m", 51, 0, 0], ["fisher", "m", 33, 0.5, 0.4]], ablass: [["priest", "m", 55, 0, 0], ["priest", "m", 28, 0.5, 0.3], ["child", "m", 12, -0.4, 0.5]],
 };
+/** How many people an encounter visitor brings (the figures drawn at the well) — the guests of a supply day (FT3-3). */
+export const guestCast = (event: string): number => GUESTS[event]?.length ?? 0;
 export type Wedding = { at: number; a: Person; b: Person; alliance: boolean; dowry: number; grand: boolean; town: boolean };
 /** Below this age a child stays indoors all day (carried, never walks the lanes). */
 export const BABY_AGE = 3;
