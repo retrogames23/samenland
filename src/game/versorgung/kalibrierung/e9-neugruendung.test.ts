@@ -1,6 +1,8 @@
 /**
  * FT3-3 AP2 – Anfangsvorrat (E9) für Neugründungen: drei Bemessungen im Vergleich, an wachsenden Dörfern der Simulation.
- * Reine Messung; versorgungstag.ts, Rechenkern, Parameter und die E9-Formel bleiben unverändert.
+ * Reine Messung; versorgungstag.ts, Rechenkern, Parameter und die E9-Formel bleiben unverändert. Entscheidung Stephan
+ * 21.12.2026: E9 bleibt (A); der geschützte Vorrat ist verworfen und hier nur noch Vergleich
+ * (docs/ft3-3-e9-neugruendungen.md).
  *
  * Bemessungen (alle nur Getreide, Garben in Hundertsteln):
  *   A   E9 wie beschlossen: Verbrauchstage des Gründungsmonats × Breibedarf der Esser des ersten Versorgungstags.
@@ -11,11 +13,12 @@
  *   über das ganze erste Jahr).
  * Prognose: die Welt zum Ende des ersten Versorgungstags, ohne spätere Käufe (das kann der Server bei der ersten Buchung
  *   wissen); Wachstum, Felder, Gebäude und Berufe folgen daraus mit der Zeit wie im Spiel.
- * Nächste Ernte: Gründung Oktober bis Mai → 1. Juni (Beginn des Sommers; Dezember bis Mai zehrt jedes Dorf vom Lager);
+ * Nächste Ernte: Gründung Oktober bis Mai → 1. Juni (Beginn des Sommers; Winter und Frühjahr tragen wenig, das Dorf
+ *   zehrt vom Lager);
  *   Gründung Juni bis September → 1. Dezember (Ende der laufenden Ernte).
  * Ausgabe des Vorrats, je Bemessung zweimal:
  *   direkt      am ersten Tag in den Bestand gebucht (wie heute; was über der Getreidegrenze liegt, verdirbt am Tagesende)
- *   geschuetzt  MODELL, keine Regel: der Vorrat liegt getrennt und wird täglich so weit ausgegeben, dass der Bestand
+ *   geschuetzt  MODELL, keine Regel (verworfen 21.12.2026): der Vorrat liegt getrennt und wird täglich so weit ausgegeben, dass der Bestand
  *               einen Tag Breibedarf deckt; er verdirbt nicht und wirkt nur, wenn das eigene Getreide nicht reicht.
  * Je Lauf außerdem mit und ohne Gäste (Antwort bei jedem Login freundlich, wie gaeste.test.ts) und mit den Erträgen
  * normal, 0,8 und 0,5 im ersten Jahr (Missjahr wie FT3-2: Faktor auf alle Saisonerträge).

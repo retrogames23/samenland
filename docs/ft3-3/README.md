@@ -16,6 +16,9 @@ Die Simulation ist deterministisch; ein erneuter Lauf liefert dieselben Zeilen.
 
 ## E9-Anfangsvorrat für Neugründungen (`docs/ft3-3-e9-neugruendungen.md`)
 
+Entscheidung Stephan 21.12.2026: E9 bleibt (A); die Daten zum geschützten Vorrat sind ein verworfenes Modell und dienen nur dem
+Vergleich.
+
 Erzeugt mit `src/game/versorgung/kalibrierung/e9-neugruendung.test.ts`; Garben und Mahlzeiten in ganzen Einheiten.
 
 | Datei | Inhalt | Lauf |

@@ -1,10 +1,25 @@
 # FT3-3 – Anfangsvorrat (E9) für Neugründungen: Vergleich dreier Bemessungen
 
-Stand 21.12.2026, Branch `ft3-3/ap2-tagesfunktion` (PR #203). **Entscheidungsgrundlage, keine Regel.** Die E9-Formel,
-`versorgungstag.ts`, der Rechenkern und die FT3-2-Parameter sind unverändert. Über eine neue E9-Regel entscheidet Stephan.
+Stand 21.12.2026, Branch `ft3-3/ap2-tagesfunktion` (PR #203). Die E9-Formel, `versorgungstag.ts`, der Rechenkern und die
+FT3-2-Parameter sind unverändert. Dieses Dokument bleibt die Entscheidungsgrundlage der folgenden Entscheidung.
 
-Kennzeichnung: **Messwert** = Ergebnis der Simulation; **Annahme** = Festlegung dieser Messung; **Schluss** = Folgerung
-aus den Messwerten; **Vorschlag** = Empfehlung, nicht beschlossen.
+## Entscheidung (Stephan, 21.12.2026) – verbindlich
+
+**E9 bleibt unverändert (Bemessung A), für Neugründungen und für Bestandsdörfer.**
+
+- Kein zusätzlicher geschützter Startvorrat außerhalb der beschlossenen Getreidegrenze; keine Änderung an der E9-Formel.
+- Die in FT3-3 auftretenden Mangeltage werden zunächst als Mess- und Buchungswerte toleriert. Bis zur Umsetzung der
+  Versorgungskopplung in FT4 haben sie **keine Spieleffekte** und dürfen nicht als bereits wirksame Hungermechanik
+  dargestellt werden (weder in Texten noch in der Oberfläche noch in Dokumenten).
+- Die Lösung für den Mangel durch übermäßiges, versorgungsunabhängiges Wachstum gehört verbindlich in FT4 (E1).
+  Abnahmekriterien: `docs/ft4-e1-vorgaben.md`.
+- Vor der Aktivierung werden die Bestandsdörfer zusätzlich anhand der realen Bestandsverteilung geprüft
+  (Voraussetzung; Prüfplan `docs/ft3-3-e9-bestandspruefung.md`).
+- **Verworfen:** Bemessung B mit geschütztem Vorrat (und ebenso C mit geschütztem Vorrat). Die Messwerte dazu bleiben
+  unten als Vergleich stehen; sie beschreiben ein Modell, das nicht umgesetzt wird.
+
+Kennzeichnung im Folgenden: **Messwert** = Ergebnis der Simulation; **Annahme** = Festlegung dieser Messung; **Schluss** =
+Folgerung aus den Messwerten; **Vorschlag** = Empfehlung vor der Entscheidung.
 
 ## Ergebnis in Kürze
 
@@ -25,8 +40,8 @@ aus den Messwerten; **Vorschlag** = Empfehlung, nicht beschlossen.
 6. Gäste ändern nichts Messbares (+0,1 bis 0,3 Mangeltage); ein Missjahr wirkt viel stärker als jede Bemessung.
 
 **Vorschlag:** E9 unverändert lassen und den Mangel des ersten Winters nicht über den Startvorrat lösen, sondern über die
-bereits beschlossene Kopplung von Zuzug und Versorgung in FT4 (E1). Abschnitt „Empfehlung“ begründet das und nennt die
-Alternative, falls Stephan den Mangel schon vor FT4 vermeiden will.
+Kopplung von Zuzug und Versorgung in FT4 (E1). Abschnitt „Empfehlung“ begründet das. Stephan hat am 21.12.2026 so
+entschieden (oben).
 
 ## Aufbau der Messung (Annahmen)
 
@@ -216,10 +231,10 @@ Die Prognose trifft bei Bestandsdörfern auf 1 bis 2 % (Esser nach 30 Tagen: 1,0
 4. Gründungen im Sommer haben vor der Ernte keinen Mangel; ihr Mangel im folgenden Frühjahr ist kein Problem der
    Startausstattung und wird von keiner der drei Bemessungen berührt.
 5. Der Mangel des ersten Jahres ist in allen Fällen die Folge eines Wachstums, das in FT3-3 nicht von der Versorgung
-   abhängt. Mit der Kopplung aus E1 (Zuzug nur bei Versorgungskapazität und ohne Engpass) würde dasselbe Dorf langsamer
-   wachsen statt hungern.
+   abhängt. Mit der Kopplung aus E1 (Zuzug nur bei Versorgungskapazität und ohne Engpass) soll dasselbe Dorf langsamer
+   wachsen, statt Mangeltage anzusammeln (Vorgabe für FT4, nicht nachgewiesen).
 
-## Empfehlung (Vorschlag)
+## Empfehlung (Vorschlag vor der Entscheidung; angenommen am 21.12.2026)
 
 **Für Neugründungen:** E9 (Bemessung A) unverändert lassen und den Mangel des ersten Winters nicht über den Startvorrat
 lösen.
@@ -232,7 +247,7 @@ lösen.
 - Die eigentliche Lösung ist die Kopplung in FT4 (E1). Dort ist mit A zu prüfen, dass ein im Winter gegründetes Dorf bis
   zur Ernte langsamer wächst, aber nicht stillsteht und nicht in eine Abwärtsspirale gerät.
 
-**Falls der Mangel schon vor FT4 vermieden werden soll:** Bemessung B mit geschützter Ausgabe ist die wirksamste der
+**Verworfen am 21.12.2026 – Alternative, falls der Mangel schon vor FT4 vermieden werden sollte:** Bemessung B mit geschützter Ausgabe ist die wirksamste der
 umsetzbaren Varianten (Mangeltage vor der Ernte im Mittel 64,6 → 26,3). Sie braucht eine neue Regel (Startvorrat
 außerhalb der Getreidegrenze, Ausgabe nach Bedarf), die Prognose bei der ersten Buchung (lokal 6 bis 9 Sekunden) und
 lässt Gründungen im Oktober und November weitgehend im Mangel.
@@ -240,13 +255,12 @@ lässt Gründungen im Oktober und November weitgehend im Mangel.
 **Für Bestandsdörfer am Stichtag:** E9 (A) genügt. Die Esserzahl ändert sich nach einem Jahr kaum noch, der Bestand liegt
 unter der Grenze, und es gibt höchstens 4 Mangeltage (Stichtag im Oktober). Eine Prognose bringt nichts.
 
-## Offene Entscheidungen für Stephan
+## Vorgelegte Fragen und Antworten (Stephan, 21.12.2026)
 
-1. Bleibt E9 für Neugründungen bei Bemessung A?
-2. Wird der Mangel neuer Dörfer im ersten Winter bis FT4 hingenommen (ohne Wirkung, aber im Versorgungsbuch sichtbar)?
-3. Falls nein: Soll ein Startvorrat außerhalb der Getreidegrenze eingeführt werden (Modell „geschützt“), und mit welcher
-   Bemessung? Das wäre eine neue Regel an Buchung oder Kern, über E9 hinaus.
-4. Gilt für Bestandsdörfer A wie beschlossen?
+1. Bleibt E9 für Neugründungen bei Bemessung A? – **Ja.**
+2. Wird der Mangel neuer Dörfer im ersten Winter bis FT4 hingenommen? – **Ja**, als Mess- und Buchungswert ohne Spieleffekt.
+3. Startvorrat außerhalb der Getreidegrenze (Modell „geschützt“)? – **Nein, verworfen.**
+4. Gilt für Bestandsdörfer A? – **Ja**, mit Prüfung an der realen Bestandsverteilung vor der Aktivierung.
 
 ## Grenzen und Unsicherheiten
 

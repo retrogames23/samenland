@@ -156,7 +156,8 @@ die Gäste 0,04 bis 0,36 % des Bedarfs aus.
    Mangel um Tag 25); und ein im Sommer oder Herbst gegründetes Dorf wächst über den Winter weiter, während sein
    Vorrat aus der Ernte der viel kleineren Bevölkerung stammt (erster Mangel zwischen Tag 61 und 326). Das ist die
    von FT3-2 offen gelassene Kopplung von Versorgung und Wachstum; FT3-2 hatte nur feste Größen gerechnet.
-4. In FT3-3 hat der Mangel keine Wirkung. Für FT4 ist Befund 3 die maßgebliche Größe, nicht die Gäste.
+4. In FT3-3 hat der Mangel keine Wirkung (Entscheidung 21.12.2026: Mess- und Buchungswert ohne Spieleffekt). Für FT4 ist
+   Befund 3 die maßgebliche Größe, nicht die Gäste.
 
 ### Anfangsbestand E9 und Gäste
 
@@ -169,9 +170,9 @@ Wortlaut „Breibedarf der Esser“; ob Stephan mit „Esser“ auch die Gäste 
   Mangeltage sänke um 0 bis 4 (Median 1), der ungedeckte Bedarf um 11 bis 896 Mahlzeiten.
 - **Schlussfolgerung:** Die Gäste ändern am Anfangsbestand wenig, und sie wären eine zufällige Größe (wer am ersten Tag
   am Brunnen steht). Den Mangel des ersten Jahres behebt keine der beiden Varianten.
-- **Empfehlung:** Gäste nicht einrechnen; die Formel bleibt. Offen und von Stephan zu entscheiden ist etwas anderes: ob
-  E9 für neu gegründete Dörfer an den Essern des ersten Tages hängen soll, obwohl das Dorf in 30 Tagen auf das Zehn- bis
-  Zwanzigfache wächst. Für Bestandsdörfer am Stichtag (große, langsam wachsende Dörfer) trifft die Regel ihren Zweck.
+- **Empfehlung:** Gäste nicht einrechnen; die Formel bleibt. Die damals offene Frage, ob E9 für neu gegründete Dörfer an
+  den Essern des ersten Tages hängen soll, ist untersucht (`docs/ft3-3-e9-neugruendungen.md`) und am 21.12.2026
+  entschieden: ja, E9 bleibt (siehe „Anfangsbestand (E9)“).
 
 ## Anfangsbestand (E9)
 
@@ -183,6 +184,13 @@ Versorgungstags, ohne Gäste. Erster Tag = der erste Dorftag, der nach dem Stich
 
 Beispiele: 228 Esser im Dezember → 112 × 228 × 2 = 51.072 Garben. 1.000 Esser im März → 35 × 1.000 × 2 = 70.000 Garben.
 Juni bis September → 0.
+
+**Entscheidung Stephan, 21.12.2026 (verbindlich):** E9 bleibt unverändert (Bemessung A), für Neugründungen und für
+Bestandsdörfer. Kein geschützter Startvorrat außerhalb der Getreidegrenze; der Vorschlag „B mit geschütztem Vorrat“ ist
+verworfen. Mangeltage in FT3-3 sind Mess- und Buchungswerte ohne Spieleffekt und dürfen nicht als wirksame
+Hungermechanik dargestellt werden. Den Mangel durch versorgungsunabhängiges Wachstum löst FT4 (E1;
+`docs/ft4-e1-vorgaben.md`). Vor der Aktivierung werden die Bestandsdörfer an der realen Bestandsverteilung geprüft
+(`docs/ft3-3-e9-bestandspruefung.md`). Grundlage: `docs/ft3-3-e9-neugruendungen.md`.
 
 ## Kosten (lokal, ein gebautes Dorf, Steuer und Versorgungstag im selben Weltstand)
 
