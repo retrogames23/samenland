@@ -12,7 +12,7 @@ export const STONE_FIRE = 0.6;
  * and purchases (fire house, town guard). Nothing is stored: every client sees the same fire at the same moment.
  * Raid losses are mirrored by the database function village_raids, so the treasury stays tamper-proof.
  */
-import { structureAt, clearStructureCaches, stepsDone, terrain, isWater, waterNearby, riverDistAt, radiusOf, reachOf, ageHours, MAP, type Seed } from "./world";
+import { type Structure, structureAt, clearStructureCaches, stepsDone, terrain, isWater, waterNearby, riverDistAt, radiusOf, reachOf, ageHours, MAP, type Seed } from "./world";
 
 const H = 3.6e6, DAY = 864e5, WEEK = 7 * DAY;
 export const FIRE_CHANCE = 0.3, FIRE_CHANCE_GUARDED = 0.08;
@@ -248,12 +248,32 @@ export function rebuildLeft(s: Seed, kind: NotKind, f: { at: number; end: number
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (rebuildProgress(s, kind, f, m) >= 1) hi = m; else lo = m; }
   return hi - now;
 }
+/**
+ * The calendar draws a fire's spot by chance, without looking whether a house stands there: more than a third of all
+ * fires strike only fields and gardens (player report 12/2026: a bucket brigade and a promised rebuild, but no house).
+ * Such a fire harms nothing, so nothing may speak of it. The three helpers below read what the map really shows.
+ */
+/** The house of this village that burns right now in fire `f`: the tile the bucket chain runs to, or null. */
+export function burningHouse(s: Seed, seeds: Seed[], f: Fire, now: number): [number, number] | null {
+  for (const t of f.tiles) {
+    const x = t % MAP, y = Math.floor(t / MAP), st = structureAt(x, y, seeds, now);
+    if (st?.fire && st.seed.id === s.id) return [x, y];
+  }
+  return null;
+}
+/** A house being put up again after a fire or flood — not a new house still growing (only that one carries `doneAt`). */
+export const isRepair = (st: Structure | null): boolean => !!st && st.build !== undefined && st.doneAt === undefined && canBurn(st.kind);
+const repairOn = (s: Seed, seeds: Seed[], tiles: number[], now: number) =>
+  tiles.some((t) => { const st = structureAt(t % MAP, Math.floor(t / MAP), seeds, now); return isRepair(st) && st!.seed.id === s.id; });
 export type Ruin = { kind: NotKind; at: number; end: number; x: number; y: number; progress: number; left: number };
-/** Ruins being rebuilt right now (fire not guarded, flood with ruined houses) — the only targets of a Nothilfe. */
-export function activeRuins(s: Seed, now: number): Ruin[] {
+/**
+ * Ruins being rebuilt right now (fire not guarded, flood with ruined houses) — the only targets of a Nothilfe. With the
+ * village's world (`seeds`) only those where a house really is being rebuilt: nobody pays carpenters for an empty field.
+ */
+export function activeRuins(s: Seed, now: number, seeds?: Seed[]): Ruin[] {
   const out: Ruin[] = [];
-  for (const f of fires(s, now)) if (!f.guarded && f.tiles.length && now >= f.end) { const p = rebuildProgress(s, "f", f, now); if (p < 1) out.push({ kind: "f", at: f.at, end: f.end, x: f.x, y: f.y, progress: p, left: rebuildLeft(s, "f", f, now) }); }
-  for (const f of floods(s, now)) if (f.ruined.length && now >= f.end) { const p = rebuildProgress(s, "w", f, now); if (p < 1) { const t = f.ruined[0]!; out.push({ kind: "w", at: f.at, end: f.end, x: t % MAP, y: Math.floor(t / MAP), progress: p, left: rebuildLeft(s, "w", f, now) }); } }
+  for (const f of fires(s, now)) if (!f.guarded && f.tiles.length && now >= f.end) { const p = rebuildProgress(s, "f", f, now); if (p < 1 && (!seeds || repairOn(s, seeds, f.tiles, now))) out.push({ kind: "f", at: f.at, end: f.end, x: f.x, y: f.y, progress: p, left: rebuildLeft(s, "f", f, now) }); }
+  for (const f of floods(s, now)) if (f.ruined.length && now >= f.end) { const p = rebuildProgress(s, "w", f, now); if (p < 1 && (!seeds || repairOn(s, seeds, f.ruined, now))) { const t = f.ruined[0]!; out.push({ kind: "w", at: f.at, end: f.end, x: t % MAP, y: Math.floor(t / MAP), progress: p, left: rebuildLeft(s, "w", f, now) }); } }
   return out;
 }
 /**

@@ -661,7 +661,7 @@ export async function bookNothilfe(id: string, realm: string, userId: string, ki
   const settleProblem = await settleBeforeSpend(seed, now).catch((e: unknown) => e);
   if (settleProblem) console.error("Nothilfe: wedding settlement not complete", id, settleProblem instanceof Error ? settleProblem.message : settleProblem);
   const found = inRealm(asRealm(realm), () => {
-    const ruin = activeRuins(seed, now).find(r => r.kind === kind && Math.floor(r.at) === at);
+    const ruin = activeRuins(seed, now, seeds).find(r => r.kind === kind && Math.floor(r.at) === at);
     return ruin ? { ruin, rank: townRank(seed, seeds, now), citizens: rankInput(seed, seeds, now).citizens, ways: seaWays(seed, now) } : null;
   });
   if (!found) return { ok: false as const, code: "noRuin" };

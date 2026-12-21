@@ -159,7 +159,7 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
   for (const w of tw.weddings) if (w.at > from && w.at <= to)
     // the place of the ceremony: the church portal (the couple's new home when the village has no church)
     ev.push({ at: w.at, code: "wedding", a: `${w.a.first} ${w.a.last}`, b: `${w.b.first} ${w.b.maiden ?? w.b.last}`, alliance: w.alliance, dowry: w.dowry, grand: w.grand, x: (tw.church ?? w.a.home)[0], y: (tw.church ?? w.a.home)[1] });
-  for (const f of fires(s, to)) if (f.at > from) { const k = fireKind(s, seeds, f); ev.push({ at: f.at, code: "fire", guarded: f.guarded, water: f.water, order: !!f.order, dead: f.dead, x: f.x, y: f.y, ...(k ? { kind: k } : {}) }); }
+  for (const f of fires(s, to)) if (f.at > from) { const h = fireHouse(s, seeds, f); if (h) ev.push({ at: f.at, code: "fire", guarded: f.guarded, water: f.water, order: !!f.order, dead: f.dead, ...h }); } // no house struck: no news
   for (const f of floods(s, to)) if (f.at > from) { const fr = floodFront(f); ev.push({ at: f.at, code: "flood", x: Math.round(fr.x), y: Math.round(fr.y) }); }
   for (const r of raids(s, to)) if (r.at > from) ev.push({ at: r.at, code: "raid", loss: r.loss, caught: r.caught, x: s.x, y: s.y });
   const jm = journeymenTo(s, seeds, from, to);
@@ -181,13 +181,14 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
   return { from, to, events: ev };
 }
 /** The building a fire struck: the first burnable structure of this village on its tiles just before it broke out (display only). */
-export function fireKind(s: Seed, seeds: Seed[], f: Fire): Kind | undefined {
+export function fireHouse(s: Seed, seeds: Seed[], f: Fire): { kind: Kind; x: number; y: number } | undefined {
   for (const t of f.tiles) {
-    const st = structureAt(t % MAP, Math.floor(t / MAP), seeds, f.at - 1);
-    if (st && st.seed.id === s.id && st.build == null && canBurn(st.kind)) return st.kind;
+    const x = t % MAP, y = Math.floor(t / MAP), st = structureAt(x, y, seeds, f.at - 1);
+    if (st && st.seed.id === s.id && st.build == null && canBurn(st.homeKind ?? st.kind)) return { kind: st.kind, x, y };
   }
   return undefined;
 }
+export const fireKind = (s: Seed, seeds: Seed[], f: Fire): Kind | undefined => fireHouse(s, seeds, f)?.kind;
 const chronFrom = (s: Seed, from: number, to: number) => Math.max(from, to - CHRON_MAX, Date.parse(s.created_at));
 
 /**

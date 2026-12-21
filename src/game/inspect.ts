@@ -1,7 +1,7 @@
 import { streetHouse } from "./street-layout";
 import { structureAt, FLAT, FOOT2, type Kind, type Seed, type Structure } from "./world";
 import { townOf, type Person } from "./people";
-import { rebuildAt } from "./disasters";
+import { rebuildAt, isRepair } from "./disasters";
 
 const LOW: ReadonlySet<string> = new Set(["coop", "hut", "well", "hay", "fence", "campfire", "stall", "garden", "field", "market", "pasture", "herbhut"]);
 
@@ -51,7 +51,7 @@ export function inspectAt(x: number, y: number, seeds: Seed[], now: number): Ins
     const people = townOf(st.seed, seeds, now).people;
     const near = (t: [number, number] | null, r: number) => !!t && Math.abs(t[0] - tx) <= r && Math.abs(t[1] - ty) <= r;
     const build = st.build === undefined ? null : st.build;
-    const ruin = build !== null && !st.fire ? rebuildAt(st.seed, tx, ty, now) : null;
+    const ruin = isRepair(st) && !st.fire ? rebuildAt(st.seed, tx, ty, now) : null;
     return {
       x: tx, y: ty, kind: st.kind, seed: st.seed, build, doneAt: ruin ? now + ruin.left : (st.doneAt ?? null), rebuild: ruin?.kind ?? null,
       residents: build === null ? people.filter((p) => p.home[0] === tx && p.home[1] === ty) : [],
