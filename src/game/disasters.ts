@@ -116,8 +116,10 @@ const riverWater = (x: number, y: number) => isWater(terrain(x, y)) && riverDist
 const MAX_REACH = (s: Seed) => Math.ceil(reachOf(s, radiusOf(40000))) + 1;
 const rvCache = new Map<number, boolean>();
 export function nearRiver(s: Seed) {
-  const key = s.y * MAP + s.x, hit = rvCache.get(key); if (hit !== undefined) return hit;
-  const R = MAX_REACH(s); let ok = false;
+  // the search radius belongs to the key: it follows the town shape (landShape), which differs by founding date — two
+  // villages on one tile can have different radii, and one must never answer for the other
+  const R = MAX_REACH(s), key = s.y * MAP + s.x + R * MAP * MAP, hit = rvCache.get(key); if (hit !== undefined) return hit;
+  let ok = false;
   for (let j = -R; j <= R && !ok; j++) for (let i = -R; i <= R; i++)
     if (Math.hypot(i, j) <= R && riverWater(s.x + i, s.y + j)) { ok = true; break; }
   rvCache.set(key, ok); return ok;
