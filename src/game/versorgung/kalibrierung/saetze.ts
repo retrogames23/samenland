@@ -23,7 +23,7 @@ export const EMPFEHLUNG = {
   hochwasserAusfall: 1, erholungsTage: 14, leuchtturmWinterFisch: 1,
   ertragAcker: 6, ertragGarten: 6, ertragWeide: 6, ertragFisch: 5, ertragWild: 2,
   kraefteJeFeld: 1, winterreserveAnteil: 0.2,
-  muehleJeKraft: 500, baeckerJeKraft: 300, kaeserJeKraft: 100, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 1, mehlvorratTage: 1,
+  muehleJeKraft: 500, baeckerJeKraft: 300, kaeserJeKraft: 100, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 1, mehlvorratTage: 1, kaesevorratTage: 120,
   getreideGrundgrenzeTage: 160, bonusKornspeicher: 10000, bonusSpeicher2: 7500, bonusSpeicher3: 7500, bonusBauernmarkGeselle: 5000,
 } satisfies Parameter;
 const basis: Parameter = EMPFEHLUNG;
@@ -51,6 +51,10 @@ export const SAETZE: Record<string, Parameter> = {
   /** Verarbeitung wie die alte Vorratskammer (Müller 10, Bäcker 12 je Kopf und Tag) */
   verarbAlt: mit({ muehleJeKraft: 10, baeckerJeKraft: 12 }),
   kaese05: mit({ kaeseJeMilch: 0.5 }),
+  kv60: mit({ kaesevorratTage: 60 }),
+  kv90: mit({ kaesevorratTage: 90 }),
+  kvOffen: mit({ kaesevorratTage: 1e6 }),
+  kv160: mit({ kaesevorratTage: 160 }),
   leuchtturm08: mit({ leuchtturmWinterFisch: 0.8 }),
   ohneBonus: mit({ bonusKornspeicher: 0, bonusSpeicher2: 0, bonusSpeicher3: 0, bonusBauernmarkGeselle: 0 }),
   bonusAlt: mit({ bonusKornspeicher: 80, bonusSpeicher2: 60, bonusSpeicher3: 60, bonusBauernmarkGeselle: 40 }),
@@ -64,6 +68,7 @@ export const VARIANTEN: Record<string, Variante> = {
   sehrSchlecht: { ertragsfaktor: 0.65 },
   missjahr20: { missjahr: 0.8 },
   missjahr35: { missjahr: 0.65 },
+  missjahr50: { missjahr: 0.5 },
   missjahr20j5: { missjahr: 0.8, jahre: 5 },
   missjahr35j5: { missjahr: 0.65, jahre: 5 },
   normalj5: { jahre: 5 },

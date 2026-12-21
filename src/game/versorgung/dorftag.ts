@@ -69,7 +69,8 @@ export type Fluss = Record<Ware, number>;
 export type Ergebnis = Readonly<{
   bestand: Bestand;
   erzeugt: Fluss; verarbeitetEin: Fluss; verarbeitetAus: Fluss; verbraucht: Fluss; verdorben: Fluss;
-  milch: Readonly<{ erzeugt: number; verarbeitet: number; verdorben: number }>;
+  /** weide = Weideertrag des Tages bei Molkerei (davon `erzeugt` als Milch, der Rest als Getreide in `erzeugt.getreide`). */
+  milch: Readonly<{ weide: number; erzeugt: number; verarbeitet: number; verdorben: number }>;
   arbeit: Arbeit;
   esser: number; gaeste: number;
   /** Mahlzeiten in Hundertsteln */
@@ -165,8 +166,14 @@ export function dorftag(e: Eingabe, p: Parameter): Ergebnis {
   const mueller = stellen(g.muehle, getreideMoeglich, wert(p, "muehleJeKraft")); frei -= mueller;
   const mehlMoeglich = bestand.mehl + Math.round(Math.min(getreideMoeglich, h(mueller * wert(p, "muehleJeKraft"))) * wert(p, "mehlJeGetreide"));
   const baecker = stellen(g.baecker, mehlMoeglich, wert(p, "baeckerJeKraft")); frei -= baecker;
-  const kaeser = stellen(g.molkerei ? g.kaeser : 0, weideErtrag, wert(p, "kaeserJeKraft")); frei -= kaeser;
-  const milchErzeugt = Math.min(weideErtrag, h(kaeser * wert(p, "kaeserJeKraft")));
+  //   Käsevorrat (FT3-2, Befund B5, offene Produktentscheidung M2): Milch nur, bis der Käsevorrat `kaesevorratTage`
+  //   Tage Bedarf erreicht; ein sehr großer Wert = ohne Grenze. Was nicht Milch wird, bleibt Getreide (B1).
+  const kaeseJeMilch = wert(p, "kaeseJeMilch"), naehrwertKaese = wert(p, "naehrwertKaese");
+  const kaeseZiel = naehrwertKaese > 0 ? Math.round(wert(p, "kaesevorratTage") * bedarf / naehrwertKaese) : 0;
+  const milchRaum = kaeseJeMilch > 0 ? Math.ceil(Math.max(0, kaeseZiel - bestand.kaese) / kaeseJeMilch) : 0;
+  const milchMoeglich = Math.min(weideErtrag, milchRaum);
+  const kaeser = stellen(g.molkerei ? g.kaeser : 0, milchMoeglich, wert(p, "kaeserJeKraft")); frei -= kaeser;
+  const milchErzeugt = Math.min(milchMoeglich, h(kaeser * wert(p, "kaeserJeKraft")));
   erzeugt.getreide = h(getreide) + weideErtrag - milchErzeugt;
   erzeugt.fisch = fisch;
   erzeugt.wild = wild;
@@ -190,7 +197,7 @@ export function dorftag(e: Eingabe, p: Parameter): Ergebnis {
   const brot = Math.round(backen * brotJeMehl);
   bestand.brot += brot; aus.brot += brot;
   const milchVerarbeitet = milchErzeugt;
-  const kaese = Math.round(milchVerarbeitet * wert(p, "kaeseJeMilch"));
+  const kaese = Math.round(milchVerarbeitet * kaeseJeMilch);
   bestand.kaese += kaese; aus.kaese += kaese;
 
   // 4 Verbrauch: Tageswaren zuerst, dann Käse, Mehl (ohne Bäcker halbe Mahlzeit), zuletzt Brei aus Getreide.
@@ -221,7 +228,7 @@ export function dorftag(e: Eingabe, p: Parameter): Ergebnis {
 
   const ergebnis: Ergebnis = {
     bestand, erzeugt, verarbeitetEin: ein, verarbeitetAus: aus, verbraucht, verdorben,
-    milch: { erzeugt: milchErzeugt, verarbeitet: milchVerarbeitet, verdorben: milchVerdorben },
+    milch: { weide: weideErtrag, erzeugt: milchErzeugt, verarbeitet: milchVerarbeitet, verdorben: milchVerdorben },
     arbeit: { bauern, fischer, jaeger, mueller, baecker, kaeser, uebrige: frei },
     esser, gaeste, bedarf, gedeckt: bedarf - offen, ungedeckt: offen, getreidegrenze,
   };
@@ -235,5 +242,5 @@ export function pruefeErhaltung(anfang: Bestand, r: Ergebnis): void {
     const soll = anfang[w] + r.erzeugt[w] + r.verarbeitetAus[w] - r.verarbeitetEin[w] - r.verbraucht[w] - r.verdorben[w];
     if (soll !== r.bestand[w] || r.bestand[w] < 0 || !Number.isInteger(r.bestand[w])) throw new Error(`Versorgung: Erhaltung verletzt (${w})`);
   }
-  if (r.milch.erzeugt !== r.milch.verarbeitet + r.milch.verdorben || r.milch.verdorben < 0) throw new Error("Versorgung: Erhaltung verletzt (milch)");
+  if (r.milch.erzeugt !== r.milch.verarbeitet + r.milch.verdorben || r.milch.verdorben < 0 || r.milch.erzeugt > r.milch.weide) throw new Error("Versorgung: Erhaltung verletzt (milch)");
 }

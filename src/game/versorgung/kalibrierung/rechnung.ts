@@ -47,6 +47,8 @@ export type Jahreswert = {
   bauernMittel: number; bauernMax: number; erwachsene: number; arbeitMax: number;
   getreideMin: number; getreideMax: number; getreideGrenze: number; grenzeErreichtTage: number;
   verdorbenGetreide: number; erzeugtGetreide: number; milchVerdorben: number; milchErzeugt: number; mehlMax: number; kaeseMax: number; verdorbenTageswaren: number;
+  weide: number; kaeseMittel: number; kaeseEnde: number; kaeseErzeugt: number; kaeseVerbraucht: number; milchUnterWeideTage: number;
+  verbrauchtGetreide: number; verbrauchtBrot: number;
   anteil: Record<string, number>; jahr1Ungedeckt: number; jahr1MangelTage: number;
 };
 
@@ -92,7 +94,7 @@ export function rechne(probe: VersorgungsProbe, werte: Parameter, v: Variante = 
   let bestand: Bestand = leererBestand();
   const leer = (): Jahreswert => ({ bedarf: 0, ungedeckt: 0, mangelTage: 0, laengsterMangel: 0, bauernMittel: 0, bauernMax: 0,
     erwachsene: probe.erwachsene, arbeitMax: 0, getreideMin: Infinity, getreideMax: 0, getreideGrenze: 0, grenzeErreichtTage: 0,
-    verdorbenGetreide: 0, erzeugtGetreide: 0, milchVerdorben: 0, milchErzeugt: 0, mehlMax: 0, kaeseMax: 0, verdorbenTageswaren: 0, anteil: {}, jahr1Ungedeckt: 0, jahr1MangelTage: 0 });
+    verdorbenGetreide: 0, erzeugtGetreide: 0, milchVerdorben: 0, milchErzeugt: 0, mehlMax: 0, kaeseMax: 0, verdorbenTageswaren: 0, weide: 0, kaeseMittel: 0, kaeseEnde: 0, kaeseErzeugt: 0, kaeseVerbraucht: 0, milchUnterWeideTage: 0, verbrauchtGetreide: 0, verbrauchtBrot: 0, anteil: {}, jahr1Ungedeckt: 0, jahr1MangelTage: 0 });
   let w = leer(), lauf = 0, jahr1U = 0, jahr1M = 0;
   const flutFelder = v.flutAnteil ? new Set(probe.felder.slice(0, Math.round(probe.felder.length * v.flutAnteil)).map(([k]) => k)) : null;
   for (let d = 0; d < jahre * JAHR; d++) {
@@ -119,6 +121,10 @@ export function rechne(probe: VersorgungsProbe, werte: Parameter, v: Variante = 
     w.milchVerdorben += r.milch.verdorben; w.milchErzeugt += r.milch.erzeugt;
     w.mehlMax = Math.max(w.mehlMax, r.bestand.mehl); w.kaeseMax = Math.max(w.kaeseMax, r.bestand.kaese);
     w.verdorbenTageswaren += r.verdorben.brot + r.verdorben.fisch + r.verdorben.wild;
+    w.weide += r.milch.weide; w.kaeseMittel += r.bestand.kaese / JAHR; w.kaeseEnde = r.bestand.kaese;
+    w.kaeseErzeugt += r.verarbeitetAus.kaese; w.kaeseVerbraucht += r.verbraucht.kaese;
+    if (r.milch.erzeugt < r.milch.weide) w.milchUnterWeideTage++;
+    w.verbrauchtGetreide += r.verbraucht.getreide; w.verbrauchtBrot += r.verbraucht.brot;
     // Mahlzeiten je Ware (verbraucht × Nährwert), nur zur Zusammensetzung
     const nw: Record<string, number> = { brot: wert(p, "naehrwertBrot"), fisch: wert(p, "naehrwertFisch"), wild: wert(p, "naehrwertWild"),
       kaese: wert(p, "naehrwertKaese"), mehl: wert(p, "naehrwertMehlOhneBaecker"), getreide: wert(p, "naehrwertBrei") };

@@ -58,6 +58,7 @@ export const PARAMETER = {
   brotJeMehl: offen("A", "FT3-2", "Brot je verbackener Mehleinheit"),
   kaeseJeMilch: offen("A", "FT3-2", "Käse je verarbeiteter Milcheinheit"),
   mehlvorratTage: offen("O", "FT3-2 Befund B3; Entscheidung M1", "Tage Backkapazität, bis zu denen die Mühle Mehl vorhält"),
+  kaesevorratTage: offen("O", "FT3-2 Befund B5; Entscheidung M2", "Tage Bedarf, bis zu denen die Käser Käse vorhalten"),
   // Lager (R12, C7, C8)
   getreideGrundgrenzeTage: offen("M", "AP3-2a: 140 oder 160; Punkt 4", "Tage des Breibedarfs der Esser"),
   bonusKornspeicher: offen("A", "Beschlüsse 2, 3; C8; K3", "Garben"),

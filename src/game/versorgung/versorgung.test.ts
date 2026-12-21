@@ -17,7 +17,7 @@ const TESTWERTE: Parameter = {
   hochwasserAusfall: 1, erholungsTage: 2, leuchtturmWinterFisch: 0.8,
   ertragAcker: 4, ertragGarten: 4, ertragWeide: 4, ertragFisch: 5, ertragWild: 2,
   kraefteJeFeld: 1, winterreserveAnteil: 0,
-  muehleJeKraft: 10, baeckerJeKraft: 10, kaeserJeKraft: 10, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 0.5, mehlvorratTage: 1e6,
+  muehleJeKraft: 10, baeckerJeKraft: 10, kaeserJeKraft: 10, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 0.5, mehlvorratTage: 1e6, kaesevorratTage: 1e6,
   getreideGrundgrenzeTage: 140, bonusKornspeicher: 80, bonusSpeicher2: 60, bonusSpeicher3: 60, bonusBauernmarkGeselle: 40,
 };
 const P = parameterSatz(TESTWERTE);
@@ -178,6 +178,17 @@ describe("FT3-2-Korrekturen am Rechenkern (docs/ft3-2-kalibrierung.md, Befunde B
     const drei = tag(parameterSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100, mehlvorratTage: 3 }));
     expect([drei.verarbeitetEin.getreide, drei.bestand.mehl]).toEqual([30 * H, 20 * H]);
     expect(tag(gross).verarbeitetEin.getreide).toBe(100 * H);                          // TESTWERTE: 1e6 Tage = Kapazität
+  });
+  it("B5/M2: kaesevorratTage – an der Käsegrenze wird keine Milch mehr abgezweigt, der Weideertrag bleibt Getreide", () => {
+    const q = parameterSatz({ ...TESTWERTE, kaesevorratTage: 2 });          // Grenze: 2 Tage × 10 Mahlzeiten = 20 Käse
+    const tag = (kaese: number) => dorftag(dorf({ arbeitskraefte: 10, felder: felder(10, "weide"), gebaeude: { ...OHNE, molkerei: true, kaeser: 1 },
+      bestand: { ...leererBestand(), kaese: kaese * H } }), q);
+    const voll = tag(20);
+    expect([voll.milch.weide, voll.milch.erzeugt, voll.erzeugt.getreide, voll.arbeit.kaeser]).toEqual([20 * H, 0, 20 * H, 0]);
+    const knapp = tag(15);                                                  // noch Platz für 5 Käse
+    expect(knapp.milch.erzeugt).toBe(10 * H);                               // 5 Käse Platz / 0,5 Käse je Milch = 10 Milch
+    expect(knapp.erzeugt.getreide + knapp.milch.erzeugt).toBe(knapp.milch.weide);
+    expect(tag(0).milch.erzeugt).toBe(10 * H);                              // Kapazität des einen Käsers
   });
   it("B2: das Bauernziel rechnet Getreide so, wie das Dorf es essen kann (Brot soweit Mühle und Bäcker reichen, sonst Brei)", () => {
     const bauern = (g: Gebaeude) => dorftag(dorf({ personen: leute(40), arbeitskraefte: 40, felder: felder(40), gebaeude: g }), P).arbeit.bauern;
