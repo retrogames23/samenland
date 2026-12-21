@@ -1,0 +1,102 @@
+{
+ "ro-npc 1": {
+  "abdruck": "003dc53ea11c080725d37da4",
+  "personen": 28,
+  "berufe": "builder=2 child=9 farmer=11 homemaker=6"
+ },
+ "ro-npc 20": {
+  "abdruck": "35b1f21ce3c4b2f7e49bc638",
+  "personen": 216,
+  "berufe": "child=61 farmer=70 fisher=1 homemaker=22 innkeeper=6 mason=2 miller=6 priest=3 woodcutter=4 worker=41"
+ },
+ "ro-npc 200": {
+  "abdruck": "a222a16925eb51b1289d4d3a",
+  "personen": 664,
+  "berufe": "baker=10 carter=8 child=192 crafter=101 farmer=67 fisher=1 homemaker=64 innkeeper=10 mason=4 merchant=62 miller=15 priest=5 retired=4 sawyer=3 smith=2 woodcutter=8 worker=108"
+ },
+ "ro-npc 700": {
+  "abdruck": "b1098640c7ec84ed7fd249d7",
+  "personen": 2098,
+  "berufe": "baker=32 carter=92 child=701 crafter=308 farmer=205 fisher=1 homemaker=201 innkeeper=16 mason=6 merchant=72 miller=24 priest=10 retired=17 sawyer=3 smith=70 woodcutter=11 worker=329"
+ },
+ "ro-leer 1": {
+  "abdruck": "e41c8a9c0747efae818b5d30",
+  "personen": 28,
+  "berufe": "child=11 farmer=12 homemaker=3 mayor=1 woodcutter=1"
+ },
+ "ro-leer 3": {
+  "abdruck": "70c3ede6c18b11bc6799841a",
+  "personen": 40,
+  "berufe": "child=17 farmer=17 homemaker=4 mayor=1 woodcutter=1"
+ },
+ "ro-leer 40": {
+  "abdruck": "fa03fb3e0b71dd0c27f198a7",
+  "personen": 84,
+  "berufe": "builder=2 child=19 farmer=48 homemaker=7 innkeeper=2 mayor=1 miller=1 priest=1 retired=1 woodcutter=2"
+ },
+ "ro-leer 365": {
+  "abdruck": "2b7733f30a60bb674d127d85",
+  "personen": 86,
+  "berufe": "baker=4 builder=4 child=17 farmer=19 homemaker=8 innkeeper=4 mason=2 mayor=1 miller=4 priest=2 retired=1 watchman=2 woodcutter=3 worker=15"
+ },
+ "ro-farm 4": {
+  "abdruck": "5a9b238e0d4098fdef088e63",
+  "personen": 35,
+  "berufe": "child=14 farmer=14 homemaker=4 mayor=1 smith=1 woodcutter=1"
+ },
+ "ro-farm 6": {
+  "abdruck": "83664f87a6fb72f01eb6be20",
+  "personen": 57,
+  "berufe": "child=21 farmer=27 fisher=1 homemaker=5 mayor=1 smith=1 woodcutter=1"
+ },
+ "ro-farm 31": {
+  "abdruck": "30fd3411119c16e583eae767",
+  "personen": 152,
+  "berufe": "baker=1 builder=2 child=36 farmer=87 fisher=1 homemaker=18 hunter=1 mayor=1 miller=1 priest=1 smith=1 woodcutter=2"
+ },
+ "ro-farm 61": {
+  "abdruck": "320cc40aa3a07686102247a8",
+  "personen": 243,
+  "berufe": "baker=5 carter=1 child=62 farmer=128 fisher=1 homemaker=28 hunter=1 innkeeper=4 mason=1 mayor=1 miller=4 priest=2 retired=2 smith=1 woodcutter=2"
+ },
+ "ro-farm 90": {
+  "abdruck": "89b6e26dca9892f1791d2983",
+  "personen": 315,
+  "berufe": "baker=5 carter=1 child=79 farmer=173 fisher=1 herbalist=1 homemaker=37 hunter=1 innkeeper=4 mason=1 mayor=1 miller=4 priest=2 retired=2 smith=1 woodcutter=2"
+ },
+ "ro-farm 400": {
+  "abdruck": "4a6bfdf26c76e27af4e6e299",
+  "personen": 1150,
+  "berufe": "baker=7 carter=2 child=334 crafter=125 farmer=260 fisher=1 herbalist=1 homemaker=137 hunter=1 innkeeper=6 mason=2 mayor=1 merchant=64 miller=6 priest=3 retired=10 sawyer=3 smith=2 watchman=2 woodcutter=4 worker=179"
+ },
+ "ro-farm 800": {
+  "abdruck": "890b7e8b0c33887df8a0f072",
+  "personen": 1729,
+  "berufe": "baker=13 carter=2 child=491 crafter=126 farmer=236 fisher=1 herbalist=1 homemaker=317 hunter=1 innkeeper=6 mason=3 mayor=1 merchant=64 miller=6 priest=3 retired=18 sawyer=3 smith=3 woodcutter=4 worker=430"
+ },
+ "ro-craft 11": {
+  "abdruck": "b2b0fb1cdc687d5c0dea81ba",
+  "personen": 66,
+  "berufe": "child=19 farmer=36 fisher=1 herbalist=1 homemaker=7 mayor=1 woodcutter=1"
+ },
+ "ro-craft 51": {
+  "abdruck": "a86ce503d47fa365224675b3",
+  "personen": 198,
+  "berufe": "baker=2 child=56 farmer=102 fisher=1 healer=1 herbalist=1 homemaker=24 innkeeper=2 mayor=1 miller=2 priest=1 retired=1 woodcutter=4"
+ },
+ "ro-craft 130": {
+  "abdruck": "b0057a0e53c260e5b0193690",
+  "personen": 302,
+  "berufe": "baker=4 child=90 farmer=84 fisher=1 healer=2 herbalist=4 homemaker=100 innkeeper=4 mayor=1 miller=4 priest=2 retired=1 woodcutter=5"
+ },
+ "ro-craft 300": {
+  "abdruck": "0ba925e83c2c6f8872882cbe",
+  "personen": 520,
+  "berufe": "baker=4 carter=2 child=160 crafter=115 farmer=70 fisher=1 healer=2 herbalist=4 homemaker=32 innkeeper=4 mayor=1 merchant=56 miller=4 priest=2 retired=2 sawyer=3 smith=2 woodcutter=5 worker=51"
+ },
+ "ro-craft 600": {
+  "abdruck": "edf67ab11ec25cabd427b9b0",
+  "personen": 683,
+  "berufe": "baker=6 carter=3 child=199 crafter=125 farmer=118 fisher=1 healer=3 herbalist=4 homemaker=57 innkeeper=6 mayor=1 merchant=58 miller=6 priest=3 retired=2 sawyer=3 smith=2 woodcutter=6 worker=80"
+ }
+}

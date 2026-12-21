@@ -183,40 +183,32 @@ export function townOf(s: Seed, seeds: Seed[], now: number): Town {
   return t;
 }
 
-function buildTown(s: Seed, seeds: Seed[], now: number): Town {
-  const { r, x0, x1, y0, y1, byKind, sites } = townTiles(s, seeds, now);
-  const near = (list: Tile[] | undefined, from: Tile, h: number): Tile | null => {
-    if (!list?.length) return null;
-    // nearest of a few hashed candidates → people don't all share one spot
-    let best = list[Math.floor(h * list.length)]!, bd = Infinity;
-    for (let i = 0; i < Math.min(4, list.length); i++) {
-      const c = list[Math.floor(hash(from[0], from[1], 300 + i + Math.floor(h * 97)) * list.length)]!;
-      const d = Math.hypot(c[0] - from[0], c[1] - from[1]);
-      if (d < bd) { bd = d; best = c; }
-    }
-    return best;
-  };
-  const well: Tile = [s.x, s.y];
+/** A resident as far as age and occupation go: everything the roster decides, nothing of the scene (name, paths, looks). */
+export type RosterPerson = {
+  id: number; hh: number; home: Tile; unit: number; sex: Sex; age: number; role: Role; job: Job;
+  /** The post taken (a building, site or resource tile) with the kind of building that offers it; null for work without
+   *  a post (field farmers, workers, homemakers), for children and the retired. */
+  post: Tile | null; postKind?: Kind; beguine: boolean;
+};
+export type Roster = ReturnType<typeof townTiles> & {
+  /** growth hours (effAge) the roster was drawn at */
+  growth: number; households: ReturnType<typeof occupiedHomes>; people: RosterPerson[];
+  open: (x: number, y: number) => boolean; front: (tl: Tile) => Tile | null;
+};
+/**
+ * Who lives in the village, how old they are and what they do — the one source for age and occupation. townOf builds its
+ * scene on it (buildTown), the supply day (FT3-3) counts workers and filled posts from it (labourOf) without the scene:
+ * no names, no paths, no weddings, no sickness, no guests, no mayor. Pure; `tiles` may be passed when the caller has
+ * just computed townTiles for the same village, world and instant.
+ */
+export function rosterOf(s: Seed, seeds: Seed[], now: number, tiles = townTiles(s, seeds, now)): Roster {
+  const { r, byKind, sites } = tiles;
   // gathering spots sit in front of the inn / on market and squares, never on a roof
   const open = (x: number, y: number) => { const st = structureAt(x, y, seeds, now); return buildable(terrain(x, y)) && (!st || FLAT.has(st.kind)); };
   const front = (tl: Tile): Tile | null => { for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) if (open(tl[0] + dx, tl[1] + dy)) return [tl[0] + dx, tl[1] + dy]; return null; };
-  // meeting/play spots stay on the inner green (old 1.6 radius), clear of the houses ringing the wider square
-  const green = (byKind.get("square") ?? []).filter(([x, y]) => Math.hypot(x - s.x, y - s.y) < 1.6);
-  const meets: Tile[] = [];
-  for (const k of ["inn", "church", "chapel", "townhall", "seat2", "seat3", "stall", "bakery"] as Kind[]) for (const tl of byKind.get(k) ?? []) { const f = front(tl); if (f) meets.push(f); }
-  meets.push(...(byKind.get("market") ?? []), ...green.slice(0, 6));
-  if (!meets.length) meets.push([s.x + 1, s.y + 1]);
-  // one entry per tile: buildings sharing a forecourt used to count it twice or thrice, drawing that many more people
-  for (let i = meets.length - 1; i > 0; i--) if (meets.findIndex((m) => m[0] === meets[i]![0] && m[1] === meets[i]![1]) < i) meets.splice(i, 1);
-  const school = byKind.get("school")?.[0] ?? byKind.get("church")?.[0] ?? byKind.get("chapel")?.[0] ?? null;
-  const meet = meets[0]!;
-  const plays: Tile[] = [...(byKind.get("pasture") ?? []), ...green].slice(0, 8);
-  if (!plays.length) plays.push([s.x + 1, s.y - 2]);
-  const play = plays[0]!;
-
-  const slots: { job: Job; at: Tile }[] = [];
+  const slots: { job: Job; at: Tile; kind?: Kind }[] = [];
   for (const [k, sl] of Object.entries(SLOTS) as [Kind, [Job, number]][])
-    for (const at of byKind.get(k) ?? []) for (let i = 0; i < sl[1] * (SERVICE.has(k) ? 1 + Math.floor(r / 12) : 1); i++) slots.push({ job: sl[0], at });
+    for (const at of byKind.get(k) ?? []) for (let i = 0; i < sl[1] * (SERVICE.has(k) ? 1 + Math.floor(r / 12) : 1); i++) slots.push({ job: sl[0], at, kind: k });
   // the university's two lecturers start teaching once step 1 is physically finished (the site stays under build until step 4)
   if (!byKind.get("university")?.length && universityDone(s, now) >= 1) { const u = specialTile(s, "university"); if (u) for (let i = 0; i < 2; i++) slots.push({ job: "teacher", at: u }); }
   // Schütting merchants follow finished steps only: 2 from step 2, 3 in total at step 4
@@ -225,9 +217,9 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   { const m = operaMerchants(s, now); const u = m ? specialTile(s, "opera") : null; if (u) for (let i = 0; i < m; i++) slots.push({ job: "merchant", at: u }); }
   slots.sort((a, b) => hash(a.at[0] * 7 + a.job.length, a.at[1], 501) - hash(b.at[0] * 7 + b.job.length, b.at[1], 501));
   // raw materials first: a woodcutter at the nearest forest edge, a mason at the nearest rocks
-  const age = effAge(s, seeds, now);
+  const growth = effAge(s, seeds, now);
   const [wood, rock] = resourceSpots(s, r);
-  if (rock && age >= 24) slots.unshift({ job: "mason", at: rock });
+  if (rock && growth >= 24) slots.unshift({ job: "mason", at: rock });
   if (wood) for (let i = 0; i < 1 + Math.floor(r / 8); i++) slots.unshift({ job: "woodcutter", at: wood });
   if (rock) for (let i = 0; i < Math.floor(r / 15); i++) slots.unshift({ job: "mason", at: rock });
   // every construction site gets builders before anyone else is hired
@@ -249,34 +241,15 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
     else if (sl.job === "healer" && wood && Math.hypot(wood[0] - sl.at[0], wood[1] - sl.at[1]) < 12) sl.at = wood;
   }
   const households = occupiedHomes(s, seeds, now, byKind);
-  const homes = households.map(h => h.home);
-  // families that moved here along a road keep the name they came with (the house they founded, see moving-family.ts)
-  const newcomers = newcomerNames(s, seeds, now, households.filter((h) => !h.unit).map((h) => h.home));
-
   const hofs = byKind.get("beginenhof") ?? [];
   const begine = (at: Tile) => hofs.some((b) => Math.abs(at[0] - b[0]) + Math.abs(at[1] - b[1]) <= 3);
-  const workTiles = (["workshop", "warehouse", "market", "markethall", "manufactory", "guildhall", "smithy", "sawmill"] as Kind[]).flatMap((k) => byKind.get(k) ?? []);
-  const people: Person[] = [];
-  const anvils = new Set<string>();
-  const anvilOut = (w: Tile) => { const k = `${w[0]},${w[1]}`; if (anvils.has(k)) return false; anvils.add(k); return true; };
-  const created = Date.parse(s.created_at);
-  const taken = new Set<string>();
+  const people: RosterPerson[] = [];
+  const yrs = (now - Date.parse(s.created_at)) / 3.15576e10;
   for (const { home, size, unit = 0 } of households) {
     const key = dwellingKey(home[0], home[1], unit);
     const hh = (i: number) => hash(home[0], home[1], 400 + i + unit * 40);
-    const last = (unit === 0 ? newcomers.get(`${home[0]},${home[1]}`) : undefined) ?? pick(S, hh(1));
     // household founders cluster young (median ~30), older heads are the exception
     const pa = 22 + Math.floor(hh(2) ** 1.8 * 30);
-    const yrs = (now - created) / 3.15576e10;
-    const since = age - bornAt(home[0], home[1], s, seeds);
-    let arrive: Person["arrive"] = null;
-    if (since >= 0 && since < 1 && Math.hypot(home[0] - s.x, home[1] - s.y) > 1.5) {
-      // a new family comes in from the village edge on the side facing their house
-      const a = Math.atan2(home[1] - s.y, home[0] - s.x) + (hh(30) - 0.5) * 0.8;
-      let from: Tile = [Math.round(s.x + Math.cos(a) * (r + 1.5)), Math.round(s.y + Math.sin(a) * (r + 1.5))];
-      if (!open(from[0], from[1])) from = [Math.round(s.x + Math.cos(a) * r), Math.round(s.y + Math.sin(a) * r)];
-      arrive = { from, t0: now - (since / Math.max(0.1, speedOf(s, seeds, now))) * 3600000 };
-    }
     for (let m = 0; m < size; m++) {
       const id = key * 8 + m;
       const h = (i: number) => hash(id, 77, i);
@@ -288,23 +261,97 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
       else if (m >= 3 && h(4) < 0.5) { age = 16 + Math.floor(h(2) ** 1.5 * 20); sex = h(1) < 0.5 ? "f" : "m"; role = "lodger"; } // farmhand, journeyman, maid
       else { age = Math.max(1, Math.min(pa - 18, 1 + Math.floor(h(2) * 17))); sex = h(1) < 0.5 ? "f" : "m"; role = "child"; }
       age += Math.floor(yrs);
-      let job: Job = "child", work: Tile | null = null, beguine = false;
+      let job: Job = "child", post: Tile | null = null, postKind: Kind | undefined, beguine = false;
       if (age >= 66) job = "retired";
       else if (age >= 16) {
         // the Beginenhof houses a women's community: men never take its posts
         // 1500: priests are ordained men and the civic watch is a men's duty
         const si = h(5) < 0.82 ? slots.findIndex((sl) => sex === "f" ? sl.job !== "priest" && sl.job !== "watchman" : !begine(sl.at)) : -1;
         const slot = si >= 0 ? slots.splice(si, 1)[0] : undefined;
-        if (slot) { job = slot.job; work = slot.at; if (job === "herbalist" && begine(slot.at)) beguine = true; }
+        if (slot) { job = slot.job; post = slot.at; postKind = slot.kind; if (job === "herbalist" && begine(slot.at)) beguine = true; }
         else if ((byKind.get("field")?.length || byKind.get("garden")?.length || byKind.get("pasture")?.length) && h(6) < farmShare(r)) {
           job = "farmer";
-          const farms = [...(byKind.get("field") ?? []), ...(byKind.get("garden") ?? []), ...(byKind.get("pasture") ?? [])];
-          work = near(farms, home, h(7));
         }
-        else if (r >= 18 && h(8) < 0.6) { job = "worker"; work = near(workTiles, home, h(7)) ?? home; }
-        else { job = "homemaker"; work = near(byKind.get("garden"), home, h(7)) ?? home; }
-        if (job === "merchant" || job === "carter") work = [work![0], work![1]];
+        else if (r >= 18 && h(8) < 0.6) job = "worker";
+        else job = "homemaker";
       }
+      people.push({ id, hh: key, home, unit, sex, age, role, job, post, ...(postKind ? { postKind } : {}), beguine });
+    }
+  }
+  return { ...tiles, growth, households, people, open, front };
+}
+/** Workers and filled posts of the supply day (FT3-3): adults from 16 to 65 and the residents who actually hold the post —
+ *  never the places a building offers. A cheesemaker is a farmer whose post is the dairy. */
+export function labourOf(ro: Pick<Roster, "people">) {
+  const n = { workers: 0, fisher: 0, hunter: 0, miller: 0, baker: 0, cheesemaker: 0 };
+  for (const p of ro.people) {
+    if (p.age >= 16 && p.age < 66) n.workers++;
+    if (p.job === "fisher") n.fisher++; else if (p.job === "hunter") n.hunter++; else if (p.job === "miller") n.miller++;
+    else if (p.job === "baker") n.baker++; else if (p.job === "farmer" && p.postKind === "dairy") n.cheesemaker++;
+  }
+  return n;
+}
+function buildTown(s: Seed, seeds: Seed[], now: number): Town {
+  // age and occupation come from the shared roster (rosterOf); everything below is the scene around it
+  const ro = rosterOf(s, seeds, now);
+  const { r, x0, x1, y0, y1, byKind, sites, households, open, front } = ro, age = ro.growth;
+  const near = (list: Tile[] | undefined, from: Tile, h: number): Tile | null => {
+    if (!list?.length) return null;
+    // nearest of a few hashed candidates → people don't all share one spot
+    let best = list[Math.floor(h * list.length)]!, bd = Infinity;
+    for (let i = 0; i < Math.min(4, list.length); i++) {
+      const c = list[Math.floor(hash(from[0], from[1], 300 + i + Math.floor(h * 97)) * list.length)]!;
+      const d = Math.hypot(c[0] - from[0], c[1] - from[1]);
+      if (d < bd) { bd = d; best = c; }
+    }
+    return best;
+  };
+  const well: Tile = [s.x, s.y];
+  // meeting/play spots stay on the inner green (old 1.6 radius), clear of the houses ringing the wider square
+  const green = (byKind.get("square") ?? []).filter(([x, y]) => Math.hypot(x - s.x, y - s.y) < 1.6);
+  const meets: Tile[] = [];
+  for (const k of ["inn", "church", "chapel", "townhall", "seat2", "seat3", "stall", "bakery"] as Kind[]) for (const tl of byKind.get(k) ?? []) { const f = front(tl); if (f) meets.push(f); }
+  meets.push(...(byKind.get("market") ?? []), ...green.slice(0, 6));
+  if (!meets.length) meets.push([s.x + 1, s.y + 1]);
+  // one entry per tile: buildings sharing a forecourt used to count it twice or thrice, drawing that many more people
+  for (let i = meets.length - 1; i > 0; i--) if (meets.findIndex((m) => m[0] === meets[i]![0] && m[1] === meets[i]![1]) < i) meets.splice(i, 1);
+  const school = byKind.get("school")?.[0] ?? byKind.get("church")?.[0] ?? byKind.get("chapel")?.[0] ?? null;
+  const meet = meets[0]!;
+  const plays: Tile[] = [...(byKind.get("pasture") ?? []), ...green].slice(0, 8);
+  if (!plays.length) plays.push([s.x + 1, s.y - 2]);
+  const play = plays[0]!;
+
+  const homes = households.map(h => h.home);
+  // families that moved here along a road keep the name they came with (the house they founded, see moving-family.ts)
+  const newcomers = newcomerNames(s, seeds, now, households.filter((h) => !h.unit).map((h) => h.home));
+
+  const workTiles = (["workshop", "warehouse", "market", "markethall", "manufactory", "guildhall", "smithy", "sawmill"] as Kind[]).flatMap((k) => byKind.get(k) ?? []);
+  const people: Person[] = [];
+  const anvils = new Set<string>();
+  const anvilOut = (w: Tile) => { const k = `${w[0]},${w[1]}`; if (anvils.has(k)) return false; anvils.add(k); return true; };
+  const taken = new Set<string>();
+  let next = 0;
+  for (const { home, size, unit = 0 } of households) {
+    const key = dwellingKey(home[0], home[1], unit);
+    const hh = (i: number) => hash(home[0], home[1], 400 + i + unit * 40);
+    const last = (unit === 0 ? newcomers.get(`${home[0]},${home[1]}`) : undefined) ?? pick(S, hh(1));
+    const since = age - bornAt(home[0], home[1], s, seeds);
+    let arrive: Person["arrive"] = null;
+    if (since >= 0 && since < 1 && Math.hypot(home[0] - s.x, home[1] - s.y) > 1.5) {
+      // a new family comes in from the village edge on the side facing their house
+      const a = Math.atan2(home[1] - s.y, home[0] - s.x) + (hh(30) - 0.5) * 0.8;
+      let from: Tile = [Math.round(s.x + Math.cos(a) * (r + 1.5)), Math.round(s.y + Math.sin(a) * (r + 1.5))];
+      if (!open(from[0], from[1])) from = [Math.round(s.x + Math.cos(a) * r), Math.round(s.y + Math.sin(a) * r)];
+      arrive = { from, t0: now - (since / Math.max(0.1, speedOf(s, seeds, now))) * 3600000 };
+    }
+    for (let m = 0; m < size; m++) {
+      const e = ro.people[next++]!, { id, age, sex, role, job, beguine } = e;
+      const h = (i: number) => hash(id, 77, i);
+      let work: Tile | null = e.post;
+      if (!work && job === "farmer") work = near([...(byKind.get("field") ?? []), ...(byKind.get("garden") ?? []), ...(byKind.get("pasture") ?? [])], home, h(7));
+      else if (job === "worker") work = near(workTiles, home, h(7)) ?? home;
+      else if (job === "homemaker") work = near(byKind.get("garden"), home, h(7)) ?? home;
+      if (job === "merchant" || job === "carter") work = [work![0], work![1]];
       const kid = age < 14, old = age >= 65;
       people.push({
         id, seed: s, first: "", last, sex, age, job, home, work, ...(beguine ? { beguine } : {}),
