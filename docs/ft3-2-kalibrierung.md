@@ -82,8 +82,8 @@ zwei Rechenläufe dieselbe Ausgabedatei (SHA-256 gleich). Befehle in Abschnitt 1
 
 ## 3 Befunde am FT3-1-Kern
 
-Die Kalibrierung legte vier Fehler offen, die mit keinem Zahlenwert zu beheben waren. Sie sind auf dem Arbeitsbranch
-korrigiert und getestet; als Regel brauchen sie Stephans Bestätigung (6.2).
+Die Kalibrierung legte vier Fehler offen, die mit keinem Zahlenwert zu beheben waren. Sie sind korrigiert, getestet und
+von Stephan am 21.12.2026 als verbindliche Regeln beschlossen (B1–B4, 6.2).
 
 | Nr. | Befund | Wirkung vorher (gemessen) | Korrektur |
 | --- | --- | --- | --- |

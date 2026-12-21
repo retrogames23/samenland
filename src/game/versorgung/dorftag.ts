@@ -157,17 +157,17 @@ export function dorftag(e: Eingabe, p: Parameter): Ergebnis {
   //   verarbeiten können; der Rest bleibt Getreide wie ohne Molkerei. So mindert die Molkerei die Versorgung nie.
   //   Die Zahl der Müller und Bäcker wird mit dem ganzen Weideertrag als möglichem Getreide geschätzt, die der Käser mit
   //   ihm als möglicher Milch (Obergrenzen; tatsächlich verarbeitet wird nur, was ankommt).
-  //   Mehlvorrat (FT3-2, Befund B3, offene Produktentscheidung M1): die Mühle mahlt höchstens bis zu einem Mehlvorrat
-  //   von `mehlvorratTage` Tagen Backkapazität der heutigen Bäcker. Mehl ist lagerfähig (C6) und fällt nicht unter
-  //   die Getreidegrenze; ein sehr großer Wert gibt das Verhalten aus FT3-1 (Mühle mahlt bis zu ihrer Kapazität).
+  //   Mehlvorrat (FT3-2 Befund B3, beschlossen M1 vom 21.12.2026: 1 Tag Backbedarf): die Mühle mahlt höchstens bis
+  //   zu einem Mehlvorrat von `mehlvorratTage` Tagen des heutigen Backbedarfs. Mehl ist lagerfähig (C6) und fällt nicht
+  //   unter die Getreidegrenze; die Grenze hält Getreidegrenze und Lagerboni wirksam (keine unbegrenzte Mehlbevorratung).
   const stellen = (n: number, eingang: number, jeKraft: number) =>
     Math.min(frei, Math.max(0, n), jeKraft > 0 ? Math.ceil(eingang / h(jeKraft)) : 0);
   const getreideMoeglich = bestand.getreide + h(getreide) + weideErtrag;
   const mueller = stellen(g.muehle, getreideMoeglich, wert(p, "muehleJeKraft")); frei -= mueller;
   const mehlMoeglich = bestand.mehl + Math.round(Math.min(getreideMoeglich, h(mueller * wert(p, "muehleJeKraft"))) * wert(p, "mehlJeGetreide"));
   const baecker = stellen(g.baecker, mehlMoeglich, wert(p, "baeckerJeKraft")); frei -= baecker;
-  //   Käsevorrat (FT3-2, Befund B5, offene Produktentscheidung M2): Milch nur, bis der Käsevorrat `kaesevorratTage`
-  //   Tage Bedarf erreicht; ein sehr großer Wert = ohne Grenze. Was nicht Milch wird, bleibt Getreide (B1).
+  //   Käsevorrat (FT3-2 Befund B5, beschlossen M2 vom 21.12.2026: 120 Tage Bedarf): Milch nur, bis der Käsevorrat
+  //   `kaesevorratTage` Tage Bedarf erreicht. Was nicht Milch wird, bleibt Getreide (B1) und fällt unter die Getreidegrenze.
   const kaeseJeMilch = wert(p, "kaeseJeMilch"), naehrwertKaese = wert(p, "naehrwertKaese");
   const kaeseZiel = naehrwertKaese > 0 ? Math.round(wert(p, "kaesevorratTage") * bedarf / naehrwertKaese) : 0;
   const milchRaum = kaeseJeMilch > 0 ? Math.ceil(Math.max(0, kaeseZiel - bestand.kaese) / kaeseJeMilch) : 0;

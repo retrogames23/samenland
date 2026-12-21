@@ -54,10 +54,9 @@ und den kommentierten Konstanten.
 
 ## Offene technische Fragen
 
-1. **Mehl ohne Grenze:** Die Mühle mahlt bis zu ihrer Kapazität; Mehl ist lagerfähig (C6) und nicht von der
-   Getreidegrenze erfasst (R12). Ein Dorf mit Mühle kann Getreide über der Grenze als Mehl halten. Zu klären in FT3-2,
-   ob das so gewollt ist oder ob die Mühle nur für den Bedarf der Bäcker mahlt. Im Code (dorftag.ts, Schritt 3) als
-   vorläufige Modellannahme markiert.
+1. **Mehl- und Käsevorrat – in FT3-2 beschlossen (21.12.2026), nicht mehr offen:** M1 – die Mühle mahlt höchstens
+   bis zu einem Mehlvorrat von 1 Tag Backbedarf (`mehlvorratTage`); M2 – Käse höchstens bis 120 Tage Bedarf
+   (`kaesevorratTage`), der übrige Weideertrag bleibt Getreide. Siehe docs/ft3-2-kalibrierung.md.
 2. **Dorf ohne Esser:** Die Grundgrenze ist dann null; nur der Getreidelagerbonus hält Getreide.
 3. **Zahl der Bauern:** Ziel aus Bedarf, `winterreserveAnteil` und `ertragAcker` als Bezug, nicht saisonabhängig. Die
    Größe der Winterreserve (E5) ist am AP2-Zielregelwerk zu prüfen.
