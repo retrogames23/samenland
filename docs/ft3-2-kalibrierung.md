@@ -1,34 +1,32 @@
 # FT3-2 – Kalibrierung des Versorgungsmodells
 
-Stand 21.12.2026, Fassung 2 (Abschlussprüfung M2 und K1). Basis `main` 1a22d31 (PR #198, FT3-1a/b), Arbeitsbranch
+Stand 21.12.2026, Fassung 3 (Beschlussfassung). Basis `main` 1a22d31 (PR #198, FT3-1a/b), Arbeitsbranch
 `analyse/ft3-2-kalibrierung`, lokal.
-**Status: Vorschlag zur Entscheidung durch Stephan.** Keine Zahl dieses Dokuments ist beschlossen, bevor Stephan sie
-freigibt. Nicht verdrahtet, keine Datenbank, keine Migration, keine Veröffentlichung. FT3-3 und FT4/FT5 sind nicht
-vorweggenommen.
+**Status: beschlossen.** Stephan hat am 21.12.2026 die Empfehlungen der Fassung 2 bestätigt: Z1 (Parameterregister),
+Z2, M1, M2, K1, K2, K3 und die Kernkorrekturen B1–B4. Im Code stehen alle Werte mit Status B und ihrem Nachweis in
+`src/game/versorgung/parameter.ts`. Der Rechenkern bleibt nicht verdrahtet: keine Datenbank, keine Migration, keine
+Veröffentlichung. FT3-3, FT4 und FT5 sind nicht vorweggenommen.
 
 ## 0 Ergebnis in Kürze
 
-- **Parametersatz:** Ein vollständiger Satz liegt vor (Abschnitt 4.7, im Code `EMPFEHLUNG` in
-  `src/game/versorgung/kalibrierung/saetze.ts`). Kern: 6 Garben je Bauer und Tag auf Acker, Garten und Weide gleich,
-  1 Arbeitskraft je Feldkachel, Winterreserve 20 %, Getreidegrenze 160 Tage Breibedarf, Mühle 500 / Bäcker 300 /
-  Käser 100 je Kraft und Tag. Welche Werte gemessen, nur empfohlen oder nicht ausreichend validiert sind, steht je
-  Zeile im Register.
+- **Beschlossener Parametersatz** (4.7; Code: `parameterSatz()` aus `parameter.ts`, jeder Wert Status B mit
+  Nachweis `gemessen`, `empfohlen` oder `vorlaeufig`). Kern: 6 Garben je Bauer und Tag auf Acker, Garten und Weide
+  gleich, 1 Arbeitskraft je Feldkachel, Winterreserve 20 %, Getreidegrenze 160 Tage Breibedarf der Esser, Mühle 500 /
+  Bäcker 300 / Käser 100 je Kraft und Tag, Mehlvorrat 1 Tag Backbedarf, Käsevorrat 120 Tage Bedarf, Hochwasser
+  Ausfall 1 und 14 Tage Erholung, Leuchtturm-1-Winterfang 1,0, Getreidelagerboni 10.000 / 7.500 / 7.500 / 5.000 Garben.
+- **Vorläufige Annahmen** (Z1, nicht empirisch belegt): Fisch- und Wild-Ertrag und ihre Saisonverläufe,
+  Käser-Kapazität, Leuchtturm-1-Winterfang.
 - **Gemessen (stationär):** Mit diesem Satz sind alle 84 Dorfzustände (175 bis 3.539 Bürger, 14 Spielverläufe × 6
   Größen) im Normaljahr versorgt; eine Missernte von −20 % bleibt ohne Mangel, im eingeschwungenen Zustand auch
   −35 %. Bei −50 % fehlen in 2 kleinen Dörfern höchstens 2,3 % der Mahlzeiten für höchstens 9 Tage. Die Nahrung braucht
-  höchstens 31 % der Erwachsenen (junge Dörfer 59 %). Das gilt für ein Dorf fester Größe; wie Nahrung und Wachstum
-  zusammenwirken, ist nicht gemessen (5.2).
-- **Vier Fehler im FT3-1-Kern behoben** (B1 Molkerei, B2 Bauernziel, B3 Mühle, B4 Bäcker; Abschnitt 3), ohne die
-  kein Parametersatz die Leitplanken erfüllt.
-- **M2 Käsevorrat (4.8):** Die Käsegrenze verändert die Versorgung in keinem der 3.360 gerechneten Dorfjahre. Sie
-  entscheidet nur, ob überschüssiger Weideertrag als Käse liegen bleibt (ohne Grenze bis 478 Tage Bedarf) oder als
-  Getreide an der Getreidegrenze verdirbt. Empfehlung **120 Tage**.
-- **K1 Hochwasser (4.9):** Die „1 von 74.818 Feldkacheln“ der ersten Fassung waren eine Eigenheit der 14 simulierten
-  Standorte. In einer Stichprobe von 219 Dörfern mit Fluss auf allen 11 Karten liegen 2,6 % aller Feldkacheln am Ufer;
-  ein Jahr Hochwasser kostet dort im Median 0,3 % der Getreideernte, höchstens 3,5 %. Die Erntedankhalle 3 spart davon
-  die Hälfte. Eine spürbare Wirkung bräuchte eine größere Reichweite oder Erholung – eine eigene Produktentscheidung.
-- **Offene Produktentscheidungen** (6.3): Z1 Register ohne Sonderpunkte, Z2 Getreidegrenze, M1, M2, K1, K2, K3 und die
-  Kernkorrekturen B1–B4. L8 ist durch C4/C5 entschieden und bleibt geschlossen.
+  höchstens 31 % der Erwachsenen (junge Dörfer 59 %).
+- **Nicht nachgewiesen:** das Zusammenspiel von Nahrung und dynamischem Wachstum. Alle Messungen betrachten Dörfer
+  fester Größe; der Kern ist nicht mit Einzug, Kurve B oder Tragfähigkeit gekoppelt (5.2).
+- **Kernkorrekturen B1–B4 beschlossen** (Abschnitt 3); M1 und M2 sind im Kern als Parameter umgesetzt.
+- **M2 (4.8):** Mit 120 Tagen ist die Versorgung in allen 3.360 gerechneten Dorfjahren gleich wie ohne Käsegrenze.
+- **K1 (4.9):** Reichweite unverändert; in 219 Flussdörfern auf allen 11 Karten kostet ein Hochwasserjahr im Median
+  0,3 % der Getreideernte, höchstens 3,5 %; die Erntedankhalle 3 halbiert das.
+- **L8** ist durch C4/C5 entschieden und bleibt geschlossen.
 
 ## 1 Bestandsaufnahme
 
@@ -125,7 +123,7 @@ Alle Zeilen mit sonst gleichem Satz (Winterreserve 20 %, Verarbeitung 500/300/10
 Vorratskammer (2 Garben) ist nicht tragfähig: schon ein reines Brot-Dorf bräuchte 87 % seiner Erwachsenen als Bauern,
 ein Brei-Dorf mehr als alle.
 
-**Empfehlung 6 Garben je Bauer und Tag** (Acker, Garten, Weide gleich). Ein Bauer ernährt damit 3 Menschen mit Brei
+**Beschlossen: 6 Garben je Bauer und Tag** (Acker, Garten, Weide gleich; Z1). Ein Bauer ernährt damit 3 Menschen mit Brei
 oder 6 mit Brot. 5 erfüllt die Bedingungen knapp (Brei-Dörfer bis 68 % der Erwachsenen, 11 Brei-Städte mit Mangel); 6 ist der kleinste Wert, der Brei-Dörfern unter zwei Dritteln bleibt und nur noch die im Spiel nicht vorkommenden Brei-Städte offen lässt; 7 bringt in den Missjahren nichts mehr. Die vier
 verbleibenden Brei-Mängel sind Städte von 2.400 bis 3.500 Bürgern ohne jede Verarbeitung – die gibt es im Spiel nicht,
 weil Mühle und Bäckerei mit der Stadt wachsen.
@@ -140,11 +138,11 @@ weil Mühle und Bäckerei mit der Stadt wachsen.
   Nahrung; das liegt in allen 84 Zuständen unter den Erwachsenen, die nach Abzug aller anderen Berufe des Spiels übrig
   sind (höchstens 69 % davon). In Städten braucht der Kern etwa 1,4-mal so viele Bauern, wie das Spiel heute
   zeichnet (28 % statt 20 % der Erwachsenen). Wer das vermeiden will, braucht etwa 8,5 Garben – dann ist Brei-Versorgung
-  fast mühelos und Mühle und Backhaus verlieren ihren Nutzen. Empfehlung bleibt 6.
+  fast mühelos und Mühle und Backhaus verlieren ihren Nutzen. Beschlossen ist 6.
 
 ### 4.2 Getreide, Mehl, Brot (B)
 
-| Parameter | Empfehlung | Herleitung |
+| Parameter | Wert (beschlossen) | Herleitung |
 | --- | --- | --- |
 | muehleJeKraft | 500 Garben | höchstens 457 Bürger je Müller gemessen; ein Müller versorgt so viele mit Mehl |
 | baeckerJeKraft | 300 Mehl | höchstens 276 Bürger je Bäcker gemessen |
@@ -154,16 +152,16 @@ weil Mühle und Bäckerei mit der Stadt wachsen.
 Mit den Werten der alten Vorratskammer (Müller 10, Bäcker 12) decken Bäcker nur 4 % des Bedarfs; 55 % der
 Erwachsenen müssten Bauern sein, und im Missjahr −50 % fallen 67 von 84 Dörfern in Mangel (mit 500/300: 2). Mit 500/300 essen Dörfer ab 90 Tagen 97–100 % Brot.
 
-**Mehlannahme (vorläufig in FT3-1) – Empfehlung M1 = Variante „nach Bedarf“ (`mehlvorratTage` = 1).** Gemessen:
+**Mehlannahme (vorläufig in FT3-1) – beschlossen M1 = „nach Bedarf“ (`mehlvorratTage` = 1 Tag Backbedarf).** Gemessen:
 - „Mühle mahlt bis zur Kapazität“ (FT3-1): Mehlvorrat bis 308 Tage (Normaljahr) bzw. 470 Tage (5 Jahre), Getreide
   im Median 0–24 Tage. Die Getreidegrenze greift nie, Kornspeicher, Speicher 2/3 und Geselle wirken nicht.
   Versorgt ist das Dorf trotzdem (Mehl wird gebacken), aber jeder Getreidelagerbonus wäre ein Kauf ohne Wirkung (P1).
 - „Nach Bedarf“: Mehlvorrat 0, Getreide trägt den Vorrat, Grenze und Boni wirken wie beschlossen (C7, C8).
-Alternative für Stephan: Mehl auf die Getreidegrenze anrechnen. Nicht empfohlen: mehr Regel, gleiches Ergebnis.
+Verworfene Alternative: Mehl auf die Getreidegrenze anrechnen (mehr Regel, gleiches Ergebnis).
 
 ### 4.3 Fisch, Wild, Käse (C)
 
-| Parameter | Empfehlung | Begründung |
+| Parameter | Wert (beschlossen) | Begründung |
 | --- | --- | --- |
 | ertragFisch | 5 | wie alte Vorratskammer; ein Fischer bringt etwas weniger als ein Bauer mit Brot (6), mehr als mit Brei (3), aber ohne Feld |
 | ertragWild | 2 | wie alte Vorratskammer |
@@ -182,12 +180,13 @@ Bäcker backen seit B4 nur den Rest, sodass Fang und Jagd nicht mehr verderben.
   120 reicht nicht, 140 knapp.
 - **Weide wie Getreide.** Ein eigener Weideverlauf (0,4/1,2/1,4/1,0) wurde gerechnet: keine Verbesserung, kleinerer
   Herbstvorrat. Beibehalten, weil Weide im Kern ohne Molkerei Getreide liefert.
-- **Getreidegrenze 160 Tage Breibedarf** (Empfehlung; 140 ist die untere Grenze). Für Brei-Dörfer ist 160 der
+- **Getreidegrenze 160 Tage Breibedarf der Esser** (beschlossen, Z2; 140 wäre die untere Grenze). Die Grenze gilt für
+  Getreide und ist nicht als 160 Tage Brotverbrauch zu lesen. Für Brei-Dörfer ist 160 der
   Lagerbedarf von 112–124 Tagen plus gut ein Monat Reserve; 140 lässt im Missjahr −20 % zwei Brei-Dörfer mehr in
   Mangel fallen (7 statt 5). Für Brot-Dörfer entspricht 160 Tage Brei 320 Tagen Brot: die Grenze greift dort erst nach
   Jahren Überschuss (5 Jahre: an 49 Tagen im Jahr, 17 % Verderb des Überschusses). 200 ändert nichts Messbares.
 - **Getreidelagerbonus (K3).** Die alten Mengen (80 / 60 / 60 / 40 Garben) haben **keine messbare Wirkung**
-  (identisch mit „kein Bonus“ in allen Läufen). Empfehlung: **10.000 / 7.500 / 7.500 / 5.000 Garben** (Kornspeicher /
+  (identisch mit „kein Bonus“ in allen Läufen). Beschlossen (K3): **10.000 / 7.500 / 7.500 / 5.000 Garben** (Kornspeicher /
   Speicher 2 / Speicher 3 / Bauernmark-Geselle) – je 10 Tage Breibedarf eines Dorfs von 500 Bürgern für den Kornspeicher,
   Verhältnis der alten Werte beibehalten (C8: feste Mengen, gemeinsame Regel). Wirkung gemessen:
   Mindestvorrat +9 Tage (Median) im Missjahr −35 %; im Missjahr −50 % fehlen 2.108 statt 12.108 Mahlzeiten, der längste
@@ -196,10 +195,10 @@ Bäcker backen seit B4 nur den Rest, sodass Fang und Jagd nicht mehr verderben.
 
 ### 4.5 Saison und Naturereignisse (E)
 
-- **Hochwasser (K1):** `hochwasserAusfall` 1 (eine überflutete Kachel trägt nichts), `erholungsTage` 14. Wirkung
-  gemessen in 4.9: im Median 0,3 % der Getreideernte eines Flussdorfs, höchstens 3,5 %.
-- **Leuchtturm 1 (K2):** Winterfang 1,0 (statt 0,5) empfohlen – „im Winter wie im Frühling“. Die Stärke ist nicht
-  validiert: 0,8 und 1,0 unterscheiden sich in keinem Lauf in der Versorgung, weil Dörfer nur 1–3 Fischer haben.
+- **Hochwasser (K1, beschlossen):** `hochwasserAusfall` 1 (eine überflutete Kachel trägt nichts), `erholungsTage` 14,
+  Reichweite unverändert. Wirkung gemessen in 4.9: im Median 0,3 % der Getreideernte eines Flussdorfs, höchstens 3,5 %.
+- **Leuchtturm 1 (K2):** Winterfang 1,0 (statt 0,5) beschlossen – „im Winter wie im Frühling“. Die Stärke ist nicht
+  validiert (vorläufige Annahme): 0,8 und 1,0 unterscheiden sich in keinem Lauf in der Versorgung, weil Dörfer nur 1–3 Fischer haben.
 - **Erntedankhalle 3 (K1):** halbiert den Ausfall (C1); spart nach 4.9 im Median 0,15 %, höchstens 1,8 % der
   Getreideernte eines Flussdorfs.
 
@@ -209,38 +208,40 @@ Mit leerem Lager (A5) hat 56 von 84 Zuständen im ersten Jahr Mangel – der Win
 am ersten Tag, in Tagen Verbrauch, bei 20 % Reserve: Jan 88, Feb 61, Mär 35, Apr 23, Mai 11, Jun–Sep 0, Okt 17,
 Nov 66, Dez 112. Das ist die Größe, die der Anfangsbestand nach E9 am Stichtag haben muss (FT3-3, L9).
 
-### 4.7 Parameterregister (Empfehlung)
+### 4.7 Parameterregister (beschlossen 21.12.2026)
 
-Status: **gemessen** = der Wert ist aus Spieldaten hergeleitet und seine Wirkung in Läufen geprüft; **empfohlen** =
-begründete Wahl, Alternativen gerechnet ohne Unterschied in der Versorgung; **nicht validiert** = übernommen oder
-angenommen, keine Messung entscheidet ihn. Die Zeilen mit Kennung (M1, M2, K1–K3) sind gesondert zu entscheiden (6.3).
+Alle Werte sind beschlossen (Status B in `parameter.ts`). Der **Nachweis** sagt, worauf ein Wert ruht:
+**gemessen** = aus Spieldaten hergeleitet und in Läufen geprüft; **empfohlen** = begründete Wahl, gerechnete
+Alternativen ohne Unterschied in der Versorgung, als Produktentscheidung übernommen; **vorläufig** = als vorläufige
+Annahme übernommen, nicht empirisch belegt. Spalte „Beschluss“ nennt den Punkt.
 
-| Parameter | Wert | Einheit | geprüft | Status | Entscheidung |
+| Parameter | Wert | Einheit | geprüft | Nachweis | Beschluss |
 | --- | --- | --- | --- | --- | --- |
 | ertragAcker / ertragGarten / ertragWeide | 6 / 6 / 6 | Garben je Bauer und Tag | 4–7 | gemessen | Z1 |
 | kraefteJeFeld | 1 | Arbeitskräfte je Feldkachel | 0,5–2 | gemessen | Z1 |
 | winterreserveAnteil | 0,2 | Anteil | 0–0,3 | gemessen | Z1 |
-| saison_getreide | 0,1 / 0,5 / 1,2 / 2,2 | Faktor (W/F/S/H) | Lagerbedarf daraus | gemessen (Folgen), Verlauf aus der alten Vorratskammer | Z1 |
+| saison_getreide | 0,1 / 0,5 / 1,2 / 2,2 | Faktor (W/F/S/H) | Lagerbedarf daraus | gemessen (Folgen; Verlauf aus der alten Vorratskammer) | Z1 |
 | saison_weide | wie Getreide | Faktor | auch 0,4/1,2/1,4/1,0 | empfohlen | Z1 |
-| saison_fisch / saison_wild | 0,5/1/1,2/1 bzw. 0,8/1/1/1,3 | Faktor | – | nicht validiert (alte Vorratskammer) | Z1 |
-| ertragFisch / ertragWild | 5 / 2 | Fang je Kraft und Tag | – | nicht validiert (alte Vorratskammer; 0–5 % des Bedarfs) | Z1 |
+| saison_fisch / saison_wild | 0,5/1/1,2/1 bzw. 0,8/1/1/1,3 | Faktor | – | vorläufig | Z1 |
+| ertragFisch / ertragWild | 5 / 2 | Fang je Kraft und Tag | – | vorläufig (0–5 % des Bedarfs) | Z1 |
 | muehleJeKraft / baeckerJeKraft | 500 / 300 | je Kraft und Tag | alt 10/12 | gemessen (aus der Besetzung des Spiels) | Z1 |
-| kaeserJeKraft | 100 | Milch je Kraft und Tag | – | nicht validiert (4.8) | Z1 |
-| mehlJeGetreide / brotJeMehl | 1 / 1 | Umwandlung | – | empfohlen (E4: Brot doppelt so viel wie Brei) | Z1 |
+| kaeserJeKraft | 100 | Milch je Kraft und Tag | – | vorläufig (4.8) | Z1 |
+| mehlJeGetreide / brotJeMehl | 1 / 1 | Umwandlung | – | empfohlen (E4) | Z1 |
 | kaeseJeMilch | 1 | Umwandlung | 0,5 | gemessen (P1) | Z1 |
-| getreideGrundgrenzeTage | 160 | Tage Breibedarf der Esser | 120 / 140 / 160 / 200 | gemessen | **Z2** |
-| mehlvorratTage | 1 | Tage Backbedarf | 1 und unbegrenzt | gemessen | **M1** |
-| kaesevorratTage | 120 | Tage Bedarf | unbegrenzt, 60, 90, 120, 160 | gemessen | **M2** |
-| hochwasserAusfall / erholungsTage | 1 / 14 | Anteil / Tage | 0–60 Tage, Reichweite 1–3 | gemessen (Wirkung), Wert empfohlen | **K1** |
-| leuchtturmWinterFisch | 1 | Faktor | 0,8 / 1 | empfohlen, nicht validiert | **K2** |
-| bonusKornspeicher / Speicher2 / Speicher3 / BauernmarkGeselle | 10.000 / 7.500 / 7.500 / 5.000 | Garben | 0, alt, empfohlen | gemessen (Wirkung), Höhe empfohlen | **K3** |
+| getreideGrundgrenzeTage | 160 | Tage Breibedarf der Esser (Getreide; nicht Brotverbrauch) | 120 / 140 / 160 / 200 | gemessen | Z2 |
+| mehlvorratTage | 1 | Tage Backbedarf | 1 und unbegrenzt | gemessen | M1 |
+| kaesevorratTage | 120 | Tage Bedarf | unbegrenzt, 60, 90, 120, 160 | gemessen | M2 |
+| hochwasserAusfall / erholungsTage | 1 / 14 | Anteil / Tage | 0–60 Tage, Reichweite 1–3 | empfohlen (Wirkung gemessen) | K1 |
+| leuchtturmWinterFisch | 1 | Faktor | 0,8 / 1 | vorläufig (Wirkung nicht messbar) | K2 |
+| bonusKornspeicher / Speicher2 / Speicher3 / BauernmarkGeselle | 10.000 / 7.500 / 7.500 / 5.000 | Garben, fest (C8) | 0, alt, beschlossen | empfohlen (Wirkung gemessen) | K3 |
 
 Beschlossen und unverändert: Mahlzeiten je Esser/Gast 1, Brei 0,5, Brot 1, Fisch/Wild/Käse 1, Mehl ohne Bäcker 0,5,
 Erntedankhalle-3-Minderung 0,5.
 
 ### 4.8 Käsevorrat (M2)
 
-**Ergebnis: Die Käsegrenze verändert die Versorgung nicht. Empfehlung 120 Tage Bedarf.**
+**Beschlossen: 120 Tage Bedarf (M2). Messergebnis: Die Käsegrenze verändert die Versorgung nicht – mit 120 Tagen
+ist sie in allen gerechneten Dorfjahren gleich wie ohne Grenze.**
 
 Gerechnet: die 84 Dorfzustände (23 davon mit Molkerei: 7 klein, 8 mittel, 8 groß) mit „ohne Grenze“, 160, 120, 90 und
 60 Tagen, je im Normaljahr und in den Missjahren −20, −35 und −50 %, über 2 Jahre ab leerem Lager und über 5 Jahre
@@ -263,7 +264,7 @@ Gerechnet: die 84 Dorfzustände (23 davon mit Molkerei: 7 klein, 8 mittel, 8 gro
   Getreide über der Getreidegrenze verdirbt dann wie anderes Getreide.
 - **Dorfgrößen:** Kleine Molkerei-Dörfer erreichen 120 Tage in ein bis zwei Jahren; große (über 2.000 Bürger) in
   5 Jahren nicht (typisch 100 Tage), weil zwei Käser 200 Einheiten am Tag verarbeiten.
-- **Begründung 120:** gleiche Versorgung wie ohne Grenze, Verderb fast gleich (+0,7 Punkte), Vorrat begrenzt.
+- **Begründung des Beschlusses 120:** gleiche Versorgung wie ohne Grenze, Verderb fast gleich (+0,7 Punkte), Vorrat begrenzt.
   90 und 60 lassen die Molkerei im eingeschwungenen Zustand ganz ruhen und erhöhen den Getreideverderb deutlich.
   Keine Grenze wäre für die Versorgung ebenso gut; dagegen spricht nur der unbegrenzt wachsende Bestand.
 - **Folge für P1 (Befund, keine Empfehlung):** In keinem gemessenen Fall versorgt ein Dorf mit Molkerei besser als
@@ -300,21 +301,21 @@ Getreideverlauf, Ausfall 1):
 | Erholung | nur Uferkacheln (heute) | bis 2 Kacheln vom Fluss | bis 3 Kacheln vom Fluss |
 | --- | --- | --- | --- |
 | 0 Tage | Median 0,05 %, max 0,5 % | – | – |
-| 14 Tage (Empfehlung) | Median 0,31 %, 90 % unter 1,8 %, max 3,5 % | Median 0,72 %, max 6,7 % | Median 1,0 %, max 9,6 % |
+| 14 Tage (beschlossen) | Median 0,31 %, 90 % unter 1,8 %, max 3,5 % | Median 0,72 %, max 6,7 % | Median 1,0 %, max 9,6 % |
 | 30 Tage | Median 0,48 %, max 5,8 % | – | Median 1,7 %, max 12,0 % |
 | 60 Tage | Median 0,58 %, max 10,0 % | – | Median 2,0 %, max 20,1 % |
 
 - Die Erntedankhalle 3 halbiert diese Werte (C1). Bei 14 Tagen spart sie im Median 0,15 %, höchstens 1,8 % der Ernte.
 - Mit 20 % Winterreserve führt keiner dieser Verluste zu Mangel; sie verringern den Vorrat. Der Kernlauf „20 % aller
   Felder überflutet“ (rund 1 % Verlust) bleibt ohne Mangel.
-- **Für eine spürbare Wirkung** (mehrere Prozent der Ernte in typischen Flussdörfern) müsste sich die Reichweite des
+- **Nicht beschlossen:** Für eine spürbare Wirkung (mehrere Prozent der Ernte in typischen Flussdörfern) müsste sich die Reichweite des
   Hochwassers ändern (mehr als die Uferkachel, z. B. 2–3 Kacheln vom Fluss) und/oder die Erholung deutlich länger
   sein (30–60 Tage). Die Reichweite ist dieselbe Regel, die Häuser überflutet; sie zu ändern wäre eine gesonderte
   Produktentscheidung mit Wirkung auf Häuser und Wiederaufbau. Eine längere Erholung betrifft nur die Ernte.
 
 ## 5 Simulationsbericht
 
-### 5.1 Normaljahr und Missjahr mit der Empfehlung
+### 5.1 Normaljahr und Missjahr mit dem beschlossenen Satz
 
 Gerechnet ohne Käsegrenze; mit 120 Tagen sind Mangel, Dauer und fehlende Mahlzeiten in allen Varianten gleich (4.8).
 
@@ -357,61 +358,69 @@ daher für diese Größen belegt, für den Übergang zwischen ihnen und für FT4
 
 ## 6 Entscheidungsregister
 
-### 6.1 Bereits entschieden (nicht neu geöffnet)
+### 6.1 Vor FT3-2 entschieden (nicht neu geöffnet)
 
 | Punkt | Stand |
 | --- | --- |
-| K1 Rolle Erntedankhalle 3 | C1 Variante b: halbiert den Ausfall betroffener Kacheln; nur Dauer und Stärke sind FT3-2 |
-| K2 Wirkung Leuchtturm 1 | C2 Variante a: verbessert den Winterfang; nur die Stärke ist FT3-2 |
-| L8 Getreideersparnis Backhaus | C4 Variante a: Ersparnis nur durch tatsächliches Backen, kein Abschlag, keine zusätzliche Backleistung höherer Stufen, FT1 bleibt. Gemessen: Backen spart die Hälfte des Getreides je Mahlzeit; das Backhaus gibt einen Bäcker (300 Mahlzeiten). Nichts mehr zu entscheiden. |
-| L8 Winterbedarf Erntedankhalle 2 | C5 Variante a: keine zusätzliche Winterwirkung, FT1 ¼ bleibt; C3: kein Winterzuschlag. Nichts mehr zu entscheiden. |
+| K1 Rolle Erntedankhalle 3 | C1 Variante b: halbiert den Ausfall betroffener Kacheln |
+| K2 Wirkung Leuchtturm 1 | C2 Variante a: verbessert den Winterfang |
+| L8 Getreideersparnis Backhaus | C4 Variante a: Ersparnis nur durch tatsächliches Backen, kein Abschlag, keine zusätzliche Backleistung höherer Stufen, FT1 bleibt. Geschlossen. |
+| L8 Winterbedarf Erntedankhalle 2 | C5 Variante a: keine zusätzliche Winterwirkung, FT1 ¼ bleibt; C3: kein Winterzuschlag. Geschlossen. |
 | Getreidelagerbonus | Beschlüsse 2, 3; C8: feste Garben je Bau, gemeinsame Regel, keine Versorgungspflicht |
 
-### 6.2 Technisch abgeleitet (Bestätigung durch Stephan)
+### 6.2 FT3-2 beschlossen (Stephan, 21.12.2026)
 
-- B1 Molkerei, B2 Bauernziel mit Brot, B4 Backbedarf: Korrekturen am Kern, ohne die die Leitplanken (P1, „Nahrung nicht
-  aus dem Nichts“ und „nicht vernichten“) nicht einzuhalten sind.
-- Herleitungen der Zahlen in 4.1–4.5.
+| Nr. | Beschluss | Grundlage |
+| --- | --- | --- |
+| Z1 | Parameterregister 4.7 ohne die gesondert beschlossenen Zeilen; „gemessen“ bleibt so dokumentiert, „empfohlen“ ist Produktentscheidung, „vorläufig“ gilt als vorläufige Annahme und nicht als empirisch belegt | 4.1–4.7 |
+| Z2 | Getreidegrenze 160 Tage Breibedarf der Esser, für Getreide; nicht 160 Tage Brotverbrauch | 4.4 |
+| M1 | Mehlvorrat 1 Tag Backbedarf; keine unbegrenzte Mehlbevorratung | 4.2 |
+| M2 | Käsevorrat 120 Tage Bedarf; an der Grenze keine Milch mehr zu Käse, der Weideertrag bleibt Getreide und fällt unter die Getreidegrenze; weder Milch noch Käse über die Grenze | 4.8 |
+| K1 | Ausfall 1,0, Erholung 14 Tage, Reichweite unverändert, C1 Variante b bleibt; keine Ausweitung auf 2–3 Kacheln | 4.9 |
+| K2 | Winterfang Leuchtturm 1 = 1,0 (wie Frühling); Versorgungswirkung nicht messbar, als Einschränkung dokumentiert | 4.5 |
+| K3 | Kornspeicher 10.000, Speicher 2 7.500, Speicher 3 7.500, Bauernmark-Geselle 5.000 Garben; feste Mengen nach C8, keine prozentualen oder größenabhängigen Boni | 4.4 |
+| B1 | Molkerei: nur so viel Weideertrag wird Milch, wie die Käser verarbeiten; der Rest bleibt Getreide, nichts wird vernichtet | 3 |
+| B2 | Bauernziel: Brot, soweit Mühle und Bäcker es bereitstellen können, der Rest als Brei | 3 |
+| B3 | Mühle mahlt nur bis zum Mehlvorrat (M1); Getreidegrenze und Lagerboni wirken | 3 |
+| B4 | Bäcker backen nur den heutigen Bedarf nach frischem Fisch und Wild; kein Brot zum Verderben, Fisch und Wild werden gegessen, soweit sie den Bedarf decken | 3 |
 
-### 6.3 Von Stephan zu entscheiden
+### 6.3 Nach FT3-2 offen (keine Produktentscheidung getroffen)
 
-| Nr. | Frage | Empfehlung | Grundlage |
-| --- | --- | --- | --- |
-| Z1 | Parameterregister 4.7 **ohne** die Zeilen Z2, M1, M2, K1–K3 als beschlossen übernehmen | ja | Zeilen mit Status „nicht validiert“ bleiben dabei bewusst übernommene Annahmen |
-| Z2 | Getreidegrenze | 160 Tage Breibedarf (140 ist die untere Grenze) | 4.4 |
-| M1 | Mehlvorrat der Mühle | 1 Tag Backbedarf | 4.2: sonst wirken Getreidegrenze und Lagerboni nicht |
-| M2 | Käsevorrat | 120 Tage Bedarf (keine Grenze wäre für die Versorgung gleichwertig) | 4.8 |
-| K1 | Hochwasser: Ausfall und Erholung | Ausfall 1, Erholung 14 Tage, Reichweite unverändert | 4.9; eine größere Reichweite wäre eine eigene Produktentscheidung |
-| K2 | Stärke Leuchtturm 1 | Winterfang 1,0 | 4.5; Wirkung klein, nicht validierbar |
-| K3 | Höhe der Getreidelagerboni | 10.000 / 7.500 / 7.500 / 5.000 Garben | 4.4 |
-| B | Kernkorrekturen B1–B4 als Regel | bestätigen | 3 |
+| Punkt | Stand |
+| --- | --- |
+| Nahrung und dynamisches Wachstum | nicht nachgewiesen (5.2); Voraussetzung vor jeder Kopplung in FT4 |
+| Vorläufige Annahmen | Fisch, Wild, Käser, Leuchtturm: bei neuer Grundlage zu prüfen |
+| Reichweite des Hochwassers | unverändert beschlossen; eine Ausweitung wäre eine neue Produktentscheidung mit Wirkung auf Häuser und Wiederaufbau |
+| C12 Speicherort der Bestände, V0 Tagesgrenze, V2-S Serverkosten | FT3-3 |
+| Anfangsbestand (E9) | Höhe nach Startmonat, 4.6; FT3-3 |
+| Cache-Befüllungsreihenfolge in `disasters.ts` | eigenständiger technischer Befund (8.7), nicht Teil von FT3-2 |
 
 ## 7 Wirkungsmatrix
 
 | Baustein | Erzeugung | Versorgung | Lager | Wachstum |
 | --- | --- | --- | --- | --- |
 | Felder (Acker, Garten, Weide) | 6 Garben je Bauer, 1 Bauer je Kachel | Grundlage | – | über Tragfähigkeit (unverändert) |
-| Mühle + Bäcker (Wahrzeichen, Backhaus) | – | 1 Garbe = 1 Mahlzeit statt ½ | Mehl nur Tagesbedarf (M1) | halbiert die Bauern |
-| Molkerei | Käse aus Weide, bis 100 je Käser | in keinem Lauf besser versorgt als ohne | Käsevorrat bis zur Grenze (M2) | Tragfähigkeit/FT1 unverändert |
+| Mühle + Bäcker (Wahrzeichen, Backhaus) | – | 1 Garbe = 1 Mahlzeit statt ½; Bäcker backen nur den Tagesbedarf (B4) | Mehl höchstens 1 Tag Backbedarf (M1) | weniger Bauern nötig (B2); Wachstumswirkung nicht gemessen |
+| Molkerei | Käse aus Weide, bis 100 je Käser (vorläufig) | in keinem Lauf besser versorgt als ohne | Käsevorrat bis 120 Tage (M2), danach Weide als Getreide | Tragfähigkeit/FT1 unverändert |
 | Fischer, Jäger | 5 / 2 je Kraft | 0–5 % des Bedarfs, frisch | – | Versorgungsbau (unverändert) |
-| Kornspeicher, Speicher 2/3, Geselle | – | – | Getreidegrenze +10.000/7.500/7.500/5.000 | – |
+| Kornspeicher, Speicher 2/3, Geselle | – | Reserve im Missjahr (4.4) | Getreidegrenze +10.000/7.500/7.500/5.000 Garben (K3) | – |
 | Speicher 3 | – | – | zusätzlich +150 Holz/Stein (FT2-4) | – |
 | Erntedankhalle 3 | Ausfall bei Hochwasser halbiert | Median 0,15 %, max 1,8 % der Ernte von Flussdörfern | – | – |
-| Leuchtturm 1 | Winterfang ×2 | nicht messbar (wenige Fischer) | – | – |
+| Leuchtturm 1 | Winterfang 1,0 statt 0,5 (K2) | nicht messbar (wenige Fischer) | – | – |
 | Winterreserve 20 % | +20 % Bauern | Missjahr −20 % ohne Mangel | baut Vorrat auf | – |
-| Getreidegrenze 160 | – | Brei-Dörfer: Reserve | Verderb über der Grenze | – |
+| Getreidegrenze 160 (Z2) | – | Brei-Dörfer: Reserve | Verderb über der Grenze | – |
 
 ## 8 Abweichungsliste
 
 1. Fehlende Grundlagen: AP2-Originale, Fassung 4.1–4.3, AP3-0/AP3-2a-Messaufbau (Abschnitt 1). Nicht rekonstruiert.
-2. Erkannte Fehler im Kern: B1–B4 behoben, B5 als Parameter umgesetzt (auf dem Branch, nicht auf `main`).
+2. Erkannte Fehler im Kern: B1–B4 behoben und beschlossen, B5 als Parameter M2 umgesetzt (auf dem Branch, nicht auf `main`).
 3. Die Bauernzahl des Kerns weicht in Städten von der gezeichneten Bauernzahl des Spiels ab (28 % statt 20 % der
    Erwachsenen). Kein Fehler, solange FT3 nicht verdrahtet ist; für FT4/FT5 zu beachten.
 4. Die Bauernzahl folgt einer Missernte nicht (feste Saisonfaktoren).
 5. Stationäre Messung (A1): Kopplung von Nahrung und Wachstum ist nicht gemessen (5.2).
 6. Die erste Fassung nannte Hochwasser „praktisch wirkungslos“ (1 von 74.818 Feldkacheln). Das war eine Eigenheit
    der 14 Standorte; korrigiert in 4.9.
-7. Nebenbefund außerhalb FT3: `disasters.ts` speichert die Uferkacheln je auf ganze Felder gerundetem Radius
+7. Eigenständiger technischer Befund außerhalb FT3 (nicht Teil dieses Abschlusses): `disasters.ts` speichert die Uferkacheln je auf ganze Felder gerundetem Radius
    zwischen; welche Randkacheln eine Flut trifft, hängt davon ab, welcher Aufruf den Speicher zuerst füllt (123 von
    51.485 Kacheln in der Stichprobe). Häuser und Ernte können dadurch zwischen Abrufen am Rand abweichen. Nicht
    geändert; gesondert zu prüfen.
@@ -424,8 +433,12 @@ daher für diese Größen belegt, für den Übergang zwischen ihnen und für FT4
 Getreide, Mehl und Käse tragen über den Tag; Brot, Fisch, Wild sind am Tagesende 0 (C6). Speicherort bleibt C12.
 Ein Anfangsbestand als eigene Buchungsart (E9), Höhe nach 4.6.
 
-**Nicht persistent:** die Parameter (Konstanten im Code mit Status B), Saison (`season.ts`), Hochwasser (`floods`),
+**Nicht persistent:** die Parameter – beschlossene Konstanten in `parameter.ts` (Status B, Nachweis je Wert), keine
+Datenbankwerte; eine Änderung ist ein Code- und Produktbeschluss. Ebenso Saison (`season.ts`), Hochwasser (`floods`),
 Haushalte, Personen, Berufe, Felder, Gebäude – alles wird aus Welt und Zeit abgeleitet.
+
+**Bestandsgrößen nach den Beschlüssen:** Mehl höchstens 1 Tag Backbedarf (M1), Käse höchstens 120 Tage Bedarf (M2),
+Getreide höchstens 160 Tage Breibedarf plus feste Lagerboni (Z2, K3); Brot, Fisch, Wild am Tagesende 0 (C6).
 
 **Tagesrechnung je Dorf und gebuchtem Tag:** `townTiles` (Felder), `occupiedHomes` (Esser), `townOf` (Erwachsene,
 Stellen für Fischer, Jäger, Müller, Bäcker, Käser), Käufe und fertige Stufen, `felderAn` (Hochwasser), dann `dorftag`.
@@ -451,5 +464,6 @@ gateway-river · regelmaessig craft workshop-tight · regelmaessig farm grain-tr
 workshop · sparsam trade gateway-river · optimierer farm grain · optimierer trade gateway · optimierer trade
 gateway-river · gelegenheit craft workshop · gelegenheit farm grain-free.
 
-Sätze und Varianten: `src/game/versorgung/kalibrierung/saetze.ts`. Tests: `versorgung.test.ts`,
+Sätze und Varianten: `src/game/versorgung/kalibrierung/saetze.ts` (`basis` = beschlossener Satz). Ergebnisse der
+84 Dorfzustände, der 3.360 M2-Dorfjahre und der K1-Stichprobe: `docs/ft3-2/` (README dort). Tests: `versorgung.test.ts`,
 `kalibrierung/kalibrierung.test.ts`.

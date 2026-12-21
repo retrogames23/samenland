@@ -1,21 +1,18 @@
 // FT3-2 Kalibrierung: Werkzeugtests (docs/ft3-2-kalibrierung.md). Die Kalibrierungsläufe selbst sind offline
 // (proben.ts, lauf.ts); hier wird nur geprüft, dass Werkzeug und Empfehlung in sich stimmen.
 import { describe, expect, it } from "vitest";
-import { PARAMETER, parameterSatz, wert, type ParameterName } from "../parameter";
-import { EMPFEHLUNG, SAETZE } from "./saetze";
+import { parameterSatz, pruefSatz } from "../parameter";
+import { BESCHLUSS, SAETZE } from "./saetze";
 import { rechne } from "./rechnung";
 import { simulate } from "../../simulation/engine";
 import { PROFILES } from "../../simulation/profiles";
 import type { VersorgungsProbe } from "../../simulation/versorgung-probe";
 
-describe("Empfohlener Parametersatz", () => {
-  it("belegt jeden nicht beschlossenen Parameter genau einmal, ändert keinen beschlossenen und ist gültig", () => {
-    const satz = parameterSatz(EMPFEHLUNG);                                // wirft bei B-Änderung, unbekanntem Namen, Bereich
-    for (const [n, e] of Object.entries(PARAMETER) as [ParameterName, { status: string }][]) {
-      expect(wert(satz, n), n).toBeGreaterThanOrEqual(0);
-      if (e.status !== "B") expect(n in EMPFEHLUNG, n).toBe(true);
-    }
-    for (const [name, s] of Object.entries(SAETZE)) expect(() => parameterSatz(s), name).not.toThrow();
+describe("Beschlossener Parametersatz", () => {
+  it("ist der Katalog selbst; jeder Prüfsatz weicht davon nur gültig ab", () => {
+    expect(BESCHLUSS).toEqual(parameterSatz());
+    expect(SAETZE["basis"]).toBe(BESCHLUSS);
+    for (const [name, s] of Object.entries(SAETZE)) expect(() => pruefSatz(s), name).not.toThrow();
   });
 });
 
@@ -43,13 +40,13 @@ describe("Kalibrierungsrechnung", () => {
     bauten: {},
   };
   it("ist reproduzierbar und versorgt ein kleines Dorf mit der Empfehlung im zweiten Jahr vollständig", () => {
-    const a = rechne(probe, EMPFEHLUNG), b = rechne(probe, EMPFEHLUNG);
+    const a = rechne(probe, BESCHLUSS), b = rechne(probe, BESCHLUSS);
     expect(a).toEqual(b);
     expect(a.ungedeckt).toBe(0);
     expect(a.bauernMax).toBeLessThanOrEqual(probe.erwachsene);
   });
   it("eine Missernte im ausgewerteten Jahr verbraucht Vorrat, ohne dass Nahrung entsteht", () => {
-    const normal = rechne(probe, EMPFEHLUNG), miss = rechne(probe, EMPFEHLUNG, { missjahr: 0.8 });
+    const normal = rechne(probe, BESCHLUSS), miss = rechne(probe, BESCHLUSS, { missjahr: 0.8 });
     expect(miss.erzeugtGetreide).toBeLessThan(normal.erzeugtGetreide);
     expect(miss.getreideMin).toBeLessThanOrEqual(normal.getreideMin);
   });

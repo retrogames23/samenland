@@ -4,13 +4,14 @@ import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { dorftag, esserZahl, leererBestand, pruefeErhaltung, saisonfaktor, WAREN, HUNDERTSTEL, type Eingabe, type Feld, type Gebaeude, type Person, type Saison } from "./dorftag";
-import { PARAMETER, ParameterFehlt, ParameterUngueltig, parameterSatz, wert, saisonParameter, JAHRESZEITEN, SAISONWAREN, type Parameter, type ParameterName } from "./parameter";
+import { PARAMETER, ParameterFehlt, ParameterUngueltig, parameterSatz, pruefSatz, wert, saisonParameter, JAHRESZEITEN, SAISONWAREN, type Parameter, type ParameterName } from "./parameter";
 import { betroffenheit, felderAn, gebaeudeAn, saisonAn, ueberdeckterAnteil } from "./eingabe";
 import { seasonAt } from "../season";
 import { floods, tileHits } from "../disasters";
 import type { Seed } from "../world";
 
-/** Testwerte (nicht kalibriert): runde Zahlen, damit die Erwartungen von Hand nachrechenbar sind. */
+/** Testwerte (bewusst NICHT die beschlossenen FT3-2-Werte): runde Zahlen, damit die Erwartungen von Hand
+ *  nachrechenbar sind und die Regeltests von der Kalibrierung unabhängig bleiben (pruefSatz). */
 const saisonTest = Object.fromEntries(SAISONWAREN.flatMap((w) => JAHRESZEITEN.map((j) => [saisonParameter(w, j), j === "winter" ? 0.5 : 1]))) as Parameter;
 const TESTWERTE: Parameter = {
   ...saisonTest,
@@ -20,7 +21,7 @@ const TESTWERTE: Parameter = {
   muehleJeKraft: 10, baeckerJeKraft: 10, kaeserJeKraft: 10, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 0.5, mehlvorratTage: 1e6, kaesevorratTage: 1e6,
   getreideGrundgrenzeTage: 140, bonusKornspeicher: 80, bonusSpeicher2: 60, bonusSpeicher3: 60, bonusBauernmarkGeselle: 40,
 };
-const P = parameterSatz(TESTWERTE);
+const P = pruefSatz(TESTWERTE);
 const SOMMER: Saison = { winter: 0, fruehling: 0, sommer: 1, herbst: 0 };
 const WINTER: Saison = { winter: 1, fruehling: 0, sommer: 0, herbst: 0 };
 const OHNE: Gebaeude = { fischer: 0, jaeger: 0, muehle: 0, baecker: 0, kaeser: 0, molkerei: false, erntedankhalle3: false, leuchtturm1: false, kornspeicher: false, speicher2: false, speicher3: false, bauernmarkGeselle: false };
@@ -30,30 +31,49 @@ const dorf = (x: Partial<Eingabe> = {}): Eingabe => ({ saison: SOMMER, personen:
 const H = HUNDERTSTEL;
 
 describe("Parameter", () => {
-  it("jeder Parameter hat Status und Quelle; nur beschlossene (B) tragen einen Wert", () => {
-    for (const [n, e] of Object.entries(PARAMETER)) {
-      expect(["B", "M", "A", "O"], n).toContain(e.status);
+  it("jeder Parameter ist beschlossen (B), hat Wert und Quelle; FT3-2-Werte tragen ihren Nachweis", () => {
+    for (const [n, e] of Object.entries(PARAMETER) as [ParameterName, { status: string; quelle: string; wert?: number; nachweis?: string }][]) {
+      expect(e.status, n).toBe("B");
+      expect(e.wert, n).toBeTypeOf("number");
       expect(e.quelle.length, n).toBeGreaterThan(0);
-      expect(e.wert !== undefined, n).toBe(e.status === "B");
+      if (e.quelle.startsWith("FT3-2")) expect(["gemessen", "empfohlen", "vorlaeufig"], n).toContain(e.nachweis);
+      else expect(e.nachweis, n).toBeUndefined();
     }
     expect(PARAMETER.naehrwertBrei.wert).toBe(0.5);
     expect(PARAMETER.naehrwertBrot.wert).toBe(1);
     expect([PARAMETER.naehrwertFisch.wert, PARAMETER.naehrwertWild.wert, PARAMETER.naehrwertKaese.wert, PARAMETER.naehrwertMehlOhneBaecker.wert]).toEqual([1, 1, 1, 0.5]);
     expect([PARAMETER.mahlzeitenJeEsser.wert, PARAMETER.mahlzeitenJeGast.wert, PARAMETER.erntedankhalle3Milderung.wert]).toEqual([1, 1, 0.5]);
   });
+  it("FT3-2-Beschlüsse vom 21.12.2026 stehen im Katalog (Z2, M1, M2, K1, K2, K3)", () => {
+    const w = (n: ParameterName) => PARAMETER[n].wert;
+    expect(w("getreideGrundgrenzeTage")).toBe(160);
+    expect([w("mehlvorratTage"), w("kaesevorratTage")]).toEqual([1, 120]);
+    expect([w("hochwasserAusfall"), w("erholungsTage"), w("leuchtturmWinterFisch")]).toEqual([1, 14, 1]);
+    expect([w("bonusKornspeicher"), w("bonusSpeicher2"), w("bonusSpeicher3"), w("bonusBauernmarkGeselle")]).toEqual([10000, 7500, 7500, 5000]);
+    const vorlaeufig = (Object.entries(PARAMETER) as [string, { nachweis?: string }][]).filter(([, e]) => e.nachweis === "vorlaeufig").map(([n]) => n).sort();
+    expect(vorlaeufig).toEqual(["ertragFisch", "ertragWild", "kaeserJeKraft", "leuchtturmWinterFisch",
+      ...JAHRESZEITEN.flatMap((j) => [`saison_fisch_${j}`, `saison_wild_${j}`])].sort());
+  });
   it("ein fehlender Parameter bricht kontrolliert ab; beschlossene Werte sind nicht überschreibbar; unbekannte Namen auch nicht", () => {
     for (const fehlt of ["ertragAcker", "getreideGrundgrenzeTage", "hochwasserAusfall", "saison_getreide_sommer"] as ParameterName[]) {
-      const ohne = { ...TESTWERTE }; delete (ohne as Record<string, number>)[fehlt];
-      expect(() => dorftag(dorf(), parameterSatz(ohne)), fehlt).toThrow(ParameterFehlt);
+      const ohne: Record<string, number | undefined> = { ...P }; delete ohne[fehlt];
+      expect(() => dorftag(dorf(), ohne as Parameter), fehlt).toThrow(ParameterFehlt);
     }
-    expect(() => parameterSatz({ ...TESTWERTE, naehrwertBrei: 1 })).toThrow(/beschlossen/);
-    expect(() => parameterSatz({ ...TESTWERTE, ...({ erfunden: 1 } as Parameter) })).toThrow(/unbekannt/);
+    expect(() => parameterSatz({ naehrwertBrei: 1 })).toThrow(/beschlossen/);
+    expect(() => parameterSatz({ ertragAcker: 4 })).toThrow(/beschlossen/);
+    expect(() => parameterSatz({ ...({ erfunden: 1 } as Parameter) })).toThrow(/unbekannt/);
+    expect(() => pruefSatz({ ...({ erfunden: 1 } as Parameter) })).toThrow(/unbekannt/);
     expect(() => dorftag(dorf(), { ...P, ertragAcker: Number.NaN })).toThrow(ParameterFehlt);
   });
+  it("pruefSatz (Abweichungen für Tests und Prüfläufe) wird nur in Tests und im Kalibrierungswerkzeug verwendet", () => {
+    const nutzer = execSync(`grep -rl "pruefSatz" src --include=*.ts --include=*.tsx || true`, { encoding: "utf8" }).split("\n").filter(Boolean);
+    const erlaubt = (f: string) => f === "src/game/versorgung/parameter.ts" || f.endsWith(".test.ts") || f.startsWith("src/game/versorgung/kalibrierung/");
+    expect(nutzer.filter((f) => !erlaubt(f))).toEqual([]);
+  });
   it("hochwasserAusfall ist ein Anteil von 0 bis 1; ein Wert außerhalb ist ein klarer Parameterfehler", () => {
-    for (const ok of [0, 0.25, 1]) expect(wert(parameterSatz({ ...TESTWERTE, hochwasserAusfall: ok }), "hochwasserAusfall")).toBe(ok);
+    for (const ok of [0, 0.25, 1]) expect(wert(pruefSatz({ ...TESTWERTE, hochwasserAusfall: ok }), "hochwasserAusfall")).toBe(ok);
     for (const falsch of [1.01, 2, -0.1]) {
-      expect(() => parameterSatz({ ...TESTWERTE, hochwasserAusfall: falsch }), String(falsch)).toThrow(ParameterUngueltig);
+      expect(() => pruefSatz({ ...TESTWERTE, hochwasserAusfall: falsch }), String(falsch)).toThrow(ParameterUngueltig);
       expect(() => dorftag(dorf(), { ...P, hochwasserAusfall: falsch }), String(falsch)).toThrow(ParameterUngueltig);
     }
     expect(() => wert({ ...P, hochwasserAusfall: 1.5 }, "hochwasserAusfall")).toThrow(/hochwasserAusfall = 1.5 ungültig/);
@@ -155,12 +175,12 @@ describe("Arbeitskräfte (R6, C10)", () => {
     // knappe Kräfte gehen erst an die Felder
     expect(dorftag(dorf({ arbeitskraefte: 3, felder: felder(10), gebaeude: { ...OHNE, fischer: 3 } }), P).arbeit).toMatchObject({ bauern: 3, fischer: 0 });
     // die Winterreserve erhöht die Zahl der Bauern
-    expect(dorftag(dorf({ arbeitskraefte: 20, felder: felder(10) }), parameterSatz({ ...TESTWERTE, winterreserveAnteil: 0.4 })).arbeit.bauern).toBe(7);
+    expect(dorftag(dorf({ arbeitskraefte: 20, felder: felder(10) }), pruefSatz({ ...TESTWERTE, winterreserveAnteil: 0.4 })).arbeit.bauern).toBe(7);
   });
 });
 
 describe("FT3-2-Korrekturen am Rechenkern (docs/ft3-2-kalibrierung.md, Befunde B2 bis B4)", () => {
-  const gross = parameterSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100 });
+  const gross = pruefSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100 });
   it("B4: die Bäcker backen nur den heutigen Bedarf – kein Brot verdirbt, auch bei großer Backkapazität", () => {
     const r = dorftag(dorf({ personen: leute(10), arbeitskraefte: 10, felder: [], bestand: { ...leererBestand(), getreide: 500 * H }, gebaeude: { ...OHNE, muehle: 1, baecker: 1 } }), gross);
     expect(r.verbraucht.brot).toBe(10 * H);
@@ -173,14 +193,14 @@ describe("FT3-2-Korrekturen am Rechenkern (docs/ft3-2-kalibrierung.md, Befunde B
   });
   it("B3: mehlvorratTage begrenzt den Mehlvorrat der Mühle; ein sehr großer Wert mahlt wie FT3-1 bis zur Kapazität", () => {
     const tag = (q: Parameter) => dorftag(dorf({ personen: leute(10), arbeitskraefte: 10, felder: [], bestand: { ...leererBestand(), getreide: 500 * H }, gebaeude: { ...OHNE, muehle: 1, baecker: 1 } }), q);
-    const eins = tag(parameterSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100, mehlvorratTage: 1 }));
+    const eins = tag(pruefSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100, mehlvorratTage: 1 }));
     expect([eins.verarbeitetEin.getreide, eins.bestand.mehl]).toEqual([10 * H, 0]);   // genau der heutige Backbedarf
-    const drei = tag(parameterSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100, mehlvorratTage: 3 }));
+    const drei = tag(pruefSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100, mehlvorratTage: 3 }));
     expect([drei.verarbeitetEin.getreide, drei.bestand.mehl]).toEqual([30 * H, 20 * H]);
     expect(tag(gross).verarbeitetEin.getreide).toBe(100 * H);                          // TESTWERTE: 1e6 Tage = Kapazität
   });
   it("B5/M2: kaesevorratTage – an der Käsegrenze wird keine Milch mehr abgezweigt, der Weideertrag bleibt Getreide", () => {
-    const q = parameterSatz({ ...TESTWERTE, kaesevorratTage: 2 });          // Grenze: 2 Tage × 10 Mahlzeiten = 20 Käse
+    const q = pruefSatz({ ...TESTWERTE, kaesevorratTage: 2 });          // Grenze: 2 Tage × 10 Mahlzeiten = 20 Käse
     const tag = (kaese: number) => dorftag(dorf({ arbeitskraefte: 10, felder: felder(10, "weide"), gebaeude: { ...OHNE, molkerei: true, kaeser: 1 },
       bestand: { ...leererBestand(), kaese: kaese * H } }), q);
     const voll = tag(20);
@@ -251,7 +271,7 @@ describe("Lager und Verderb (C6, C7, C8, R12)", () => {
 
 describe("Saison, Hochwasser, Leuchtturm (R14, C1, C2)", () => {
   it("der Saisonfaktor gewichtet die Jahreszeiten wie season.ts", () => {
-    const p = parameterSatz({ ...TESTWERTE, saison_getreide_winter: 0.1, saison_getreide_fruehling: 0.5, saison_getreide_sommer: 1.2, saison_getreide_herbst: 2.2 });
+    const p = pruefSatz({ ...TESTWERTE, saison_getreide_winter: 0.1, saison_getreide_fruehling: 0.5, saison_getreide_sommer: 1.2, saison_getreide_herbst: 2.2 });
     for (const t of [Date.UTC(2027, 0, 15), Date.UTC(2027, 1, 25), Date.UTC(2027, 4, 30), Date.UTC(2027, 7, 1), Date.UTC(2027, 10, 28)]) {
       const w = seasonAt(t), s = saisonAn(t);
       expect([s.winter, s.fruehling, s.sommer, s.herbst]).toEqual([w.winter, w.spring, w.summer, w.autumn]);
@@ -306,7 +326,7 @@ describe("Kalenderintegration (FT3-1b): derselbe Hochwasserkalender wie die Haus
   it("die Erholungsphase verlängert die Betroffenheit um erholungsTage nach dem Flutende, danach ist sie null", () => {
     const t = f.tiles[0]!, ende = f.end;
     const tagNach = Math.floor(ende / DAY) * DAY + DAY;                      // erster ganzer Tag nach der Flut
-    const ohneErholung = parameterSatz({ ...TESTWERTE, erholungsTage: 0 });
+    const ohneErholung = pruefSatz({ ...TESTWERTE, erholungsTage: 0 });
     expect(betroffenheit(s, [t], tagNach, tagNach + DAY, ohneErholung).get(t)).toBe(0);
     expect(betroffenheit(s, [t], tagNach, tagNach + DAY, P).get(t)).toBeGreaterThan(0);
     const spaeter = Math.ceil((ende + 2 * DAY) / DAY) * DAY;
@@ -315,7 +335,7 @@ describe("Kalenderintegration (FT3-1b): derselbe Hochwasserkalender wie die Haus
   });
   it("überlappende Flut- und Erholungszeiträume einer Kachel zählen als Vereinigung, nie doppelt", () => {
     // auf einer Kachel überlappen sich die Erholung einer Flut und die nächste Flut (lange Erholung erzwingt es)
-    const R = 40 * DAY, lang = parameterSatz({ ...TESTWERTE, erholungsTage: R / DAY });
+    const R = 40 * DAY, lang = pruefSatz({ ...TESTWERTE, erholungsTage: R / DAY });
     let geprueft = 0, mitSummeUeber = 0;
     for (const d of kandidaten) {
       const alle = floods(d, c0 + 700 * DAY);

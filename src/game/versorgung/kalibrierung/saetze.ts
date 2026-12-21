@@ -1,32 +1,23 @@
 /**
- * FT3-2 Kalibrierung: benannte Parametersätze und Varianten der Rechnung. Jeder Satz ist eine vollständige Belegung
- * aller nicht beschlossenen Parameter (parameter.ts); Herkunft jeder Zahl in docs/ft3-2-kalibrierung.md.
- * Diese Zahlen sind Kandidaten und Prüfwerte der Kalibrierung, keine Produktentscheidung.
+ * FT3-2 Kalibrierung: benannte Parametersätze und Varianten der Prüfläufe. `basis` ist der BESCHLOSSENE Satz aus
+ * parameter.ts (Beschluss Stephan 21.12.2026); jeder andere Satz weicht davon nur für einen Prüflauf ab (pruefSatz) und
+ * ist KEIN Spielwert. Herkunft der Zahlen: docs/ft3-2-kalibrierung.md.
  */
-import { JAHRESZEITEN, saisonParameter, type Parameter, type Saisonware } from "../parameter";
+import { JAHRESZEITEN, parameterSatz, saisonParameter, type Parameter, type Saisonware } from "../parameter";
 import type { Variante } from "./rechnung";
 
 type Saison4 = readonly [number, number, number, number];
 const saison = (w: Saisonware, f: Saison4) => Object.fromEntries(JAHRESZEITEN.map((j, i) => [saisonParameter(w, j), f[i]!]));
 
-/** Saisonverläufe (Winter, Frühling, Sommer, Herbst). „alt“ = alte Vorratskammer (goods.ts SEASON), nur Vergleich. */
+/** Abweichende Saisonverläufe für Prüfläufe (Winter, Frühling, Sommer, Herbst). */
 export const SAISON = {
-  getreideAlt: [0.1, 0.5, 1.2, 2.2], fischAlt: [0.5, 1, 1.2, 1], wildAlt: [0.8, 1, 1, 1.3],
-  /** Weide (Milch/Heu): Frühling und Sommer stark, Winter Stallhaltung. Mittel 1. */
+  /** Weide (Milch/Heu): Frühling und Sommer stark, Winter Stallhaltung. Mittel 1. Geprüft, nicht beschlossen. */
   weide: [0.4, 1.2, 1.4, 1.0],
 } as const satisfies Record<string, Saison4>;
 
-/** Empfohlener Parametersatz FT3-2 (docs/ft3-2-kalibrierung.md, Parameterregister). Keine Produktentscheidung. */
-export const EMPFEHLUNG = {
-  ...saison("getreide", SAISON.getreideAlt), ...saison("weide", SAISON.getreideAlt),
-  ...saison("fisch", SAISON.fischAlt), ...saison("wild", SAISON.wildAlt),
-  hochwasserAusfall: 1, erholungsTage: 14, leuchtturmWinterFisch: 1,
-  ertragAcker: 6, ertragGarten: 6, ertragWeide: 6, ertragFisch: 5, ertragWild: 2,
-  kraefteJeFeld: 1, winterreserveAnteil: 0.2,
-  muehleJeKraft: 500, baeckerJeKraft: 300, kaeserJeKraft: 100, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 1, mehlvorratTage: 1, kaesevorratTage: 120,
-  getreideGrundgrenzeTage: 160, bonusKornspeicher: 10000, bonusSpeicher2: 7500, bonusSpeicher3: 7500, bonusBauernmarkGeselle: 5000,
-} satisfies Parameter;
-const basis: Parameter = EMPFEHLUNG;
+/** Der beschlossene FT3-2-Parametersatz (alle Werte aus parameter.ts, Status B). */
+export const BESCHLUSS: Parameter = parameterSatz();
+const basis: Parameter = BESCHLUSS;
 
 const mit = (x: Parameter): Parameter => ({ ...basis, ...x });
 

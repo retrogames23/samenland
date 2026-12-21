@@ -13,7 +13,7 @@
  */
 import { dorftag, leererBestand, WAREN, HUNDERTSTEL, type Bestand, type Feld, type Gebaeude, type Person } from "../dorftag";
 import { saisonAn, ueberdeckterAnteil } from "../eingabe";
-import { parameterSatz, wert, type Parameter } from "../parameter";
+import { pruefSatz, wert, type Parameter } from "../parameter";
 import type { VersorgungsProbe } from "../../simulation/versorgung-probe";
 
 const TAG_MS = 864e5;
@@ -81,7 +81,7 @@ function minderung(p: Parameter, f: number): Parameter {
 }
 
 export function rechne(probe: VersorgungsProbe, werte: Parameter, v: Variante = {}): Jahreswert {
-  const p = minderung(parameterSatz(werte), v.ertragsfaktor ?? 1);
+  const p = minderung(pruefSatz(werte), v.ertragsfaktor ?? 1);
   const pMiss = minderung(p, v.missjahr ?? 1);
   const { personen, gebaeude, arbeitskraefte } = eingabeAus(probe, v);
   const erholung = wert(p, "erholungsTage") * TAG_MS;
