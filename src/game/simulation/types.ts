@@ -54,6 +54,8 @@ export type SimConfig = {
   monumentPlan?: { prices: Record<string, number>; instalments: boolean };
   /** Growth diagnosis (diagnose.ts) on these days and on the last day. */
   diagnoseAt?: number[];
+  /** FT3-2: Momentaufnahme als Eingabe des Versorgungs-Rechenkerns (versorgung-probe.ts) an diesen Tagen. */
+  versorgungAt?: number[];
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */
   built?: BuiltOptions | true;
@@ -113,4 +115,5 @@ export type SimResult = {
   built?: BuiltResult;
   /** only with SimConfig.diagnoseAt */
   diagnosis?: import("./diagnose").Diagnosis[];
+  versorgung?: import("./versorgung-probe").VersorgungsProbe[];
 };

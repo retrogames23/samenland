@@ -25,7 +25,7 @@ export const WAREN = ["getreide", "mehl", "brot", "fisch", "wild", "kaese"] as c
 export type Ware = (typeof WAREN)[number];
 export const LAGERWAREN: readonly Ware[] = ["getreide", "mehl", "kaese"];
 export const TAGESWAREN: readonly Ware[] = ["brot", "fisch", "wild"];
-/** Zwischenprodukt der Molkerei, kein Bestand: was der Käser nicht verarbeitet, verdirbt am Tag. */
+/** Zwischenprodukt der Molkerei, kein Bestand: nur so viel Weideertrag wird Milch, wie die Käser am Tag verarbeiten (FT3-2). */
 export type Zwischenware = "milch";
 
 export type Bestand = Readonly<Record<Ware, number>>;
@@ -115,10 +115,19 @@ export function dorftag(e: Eingabe, p: Parameter): Ergebnis {
   const erzeugt = leer(), ein = leer(), aus = leer(), verbraucht = leer(), verdorben = leer();
 
   // 1 Arbeitskräfte (R6): Bauern bis zum Bedarf samt Winterreserve, begrenzt durch die Felder.
+  //   FT3-2 (docs/ft3-2-kalibrierung.md, Befund B2): der Bedarf wird in Getreide gerechnet, wie das Dorf es essen kann –
+  //   soweit Mühle und Bäcker es zu Brot verarbeiten können (Kapazität ihrer Stellen), mit dem Nährwert des Brots,
+  //   der Rest als Brei. Ohne Verarbeitung ist das der reine Breibedarf wie bisher.
   let frei = Math.max(0, Math.floor(e.arbeitskraefte));
   const jeFeld = wert(p, "kraefteJeFeld");
   const feldStellen = Math.floor(e.felder.length * jeFeld);
-  const ziel = Math.ceil((bedarf / HUNDERTSTEL) * (EINS + wert(p, "winterreserveAnteil")) / (wert(p, "ertragAcker") * wert(p, "naehrwertBrei")));
+  const brotJeGetreide = wert(p, "mehlJeGetreide") * wert(p, "brotJeMehl") * wert(p, "naehrwertBrot");
+  const brotMoeglich = Math.min(Math.max(0, g.muehle) * wert(p, "muehleJeKraft") * wert(p, "mehlJeGetreide"), Math.max(0, g.baecker) * wert(p, "baeckerJeKraft"))
+    * wert(p, "brotJeMehl") * wert(p, "naehrwertBrot");
+  const bedarfMahlzeiten = bedarf / HUNDERTSTEL;
+  const alsBrot = brotJeGetreide > 0 ? Math.min(bedarfMahlzeiten, brotMoeglich) : 0;
+  const getreideBedarf = (brotJeGetreide > 0 ? alsBrot / brotJeGetreide : 0) + (bedarfMahlzeiten - alsBrot) / wert(p, "naehrwertBrei");
+  const ziel = Math.ceil(getreideBedarf * (EINS + wert(p, "winterreserveAnteil")) / wert(p, "ertragAcker"));
   const bauern = Math.min(frei, feldStellen, Number.isFinite(ziel) ? ziel : feldStellen);
   frei -= bauern;
   // dann Fischerei und Jagd (R6)
@@ -129,40 +138,58 @@ export function dorftag(e: Eingabe, p: Parameter): Ergebnis {
   const s = e.saison;
   const ausfall = wert(p, "hochwasserAusfall") * (g.erntedankhalle3 ? wert(p, "erntedankhalle3Milderung") : EINS);
   const felder = [...e.felder].sort((a, b) => a.betroffen - b.betroffen || a.kachel - b.kachel);
-  let rest = bauern, getreide = 0, milch = 0;
+  let rest = bauern, getreide = 0, weide = 0;
   for (const f of felder) {
     if (rest <= 0) break;
     const k = Math.min(rest, jeFeld);
     rest -= k;
     const saisonware: Saisonware = f.art === "weide" ? "weide" : "getreide";
     const menge = k * wert(p, ERTRAG[f.art]) * saisonfaktor(p, saisonware, s, g.leuchtturm1) * (EINS - ausfall * Math.min(EINS, Math.max(0, f.betroffen)));
-    if (f.art === "weide" && g.molkerei) milch += menge; else getreide += menge;
+    if (f.art === "weide" && g.molkerei) weide += menge; else getreide += menge;
   }
-  erzeugt.getreide = h(getreide);
-  const milchErzeugt = h(milch);
-  erzeugt.fisch = h(fischer * wert(p, "ertragFisch") * saisonfaktor(p, "fisch", s, g.leuchtturm1));
-  erzeugt.wild = h(jaeger * wert(p, "ertragWild") * saisonfaktor(p, "wild", s, g.leuchtturm1));
-  for (const w of WAREN) bestand[w] += erzeugt[w];
+  const weideErtrag = h(weide);
+  const fisch = h(fischer * wert(p, "ertragFisch") * saisonfaktor(p, "fisch", s, g.leuchtturm1));
+  const wild = h(jaeger * wert(p, "ertragWild") * saisonfaktor(p, "wild", s, g.leuchtturm1));
 
   // 3 Verarbeitung (C4, C10): Müller, Bäcker, Käser – nur soweit Eingangsware vorhanden ist.
-  //   VORLÄUFIGE MODELLANNAHME, keine Produktentscheidung (Entscheidung in FT3-2, docs/ft3-1-rechenkern.md
-  //   „Offene technische Fragen“ 1): die Mühle mahlt bis zu ihrer Kapazität, nicht nur für den Bedarf der Bäcker.
-  //   Mehl ist lagerfähig (C6) und fällt nicht unter die Getreidegrenze (Schritt 6), so kann ein Dorf mit Mühle
-  //   Getreide über der Grenze als Mehl halten. Ob das so bleibt, ist offen.
+  //   FT3-2 (Befund B1): mit Molkerei geht vom Weideertrag nur so viel als Milch an die Käser, wie sie heute
+  //   verarbeiten können; der Rest bleibt Getreide wie ohne Molkerei. So mindert die Molkerei die Versorgung nie.
+  //   Die Zahl der Müller und Bäcker wird mit dem ganzen Weideertrag als möglichem Getreide geschätzt, die der Käser mit
+  //   ihm als möglicher Milch (Obergrenzen; tatsächlich verarbeitet wird nur, was ankommt).
+  //   Mehlvorrat (FT3-2, Befund B3, offene Produktentscheidung M1): die Mühle mahlt höchstens bis zu einem Mehlvorrat
+  //   von `mehlvorratTage` Tagen Backkapazität der heutigen Bäcker. Mehl ist lagerfähig (C6) und fällt nicht unter
+  //   die Getreidegrenze; ein sehr großer Wert gibt das Verhalten aus FT3-1 (Mühle mahlt bis zu ihrer Kapazität).
   const stellen = (n: number, eingang: number, jeKraft: number) =>
     Math.min(frei, Math.max(0, n), jeKraft > 0 ? Math.ceil(eingang / h(jeKraft)) : 0);
-  const mueller = stellen(g.muehle, bestand.getreide, wert(p, "muehleJeKraft")); frei -= mueller;
-  const mahlen = Math.min(bestand.getreide, h(mueller * wert(p, "muehleJeKraft")));
+  const getreideMoeglich = bestand.getreide + h(getreide) + weideErtrag;
+  const mueller = stellen(g.muehle, getreideMoeglich, wert(p, "muehleJeKraft")); frei -= mueller;
+  const mehlMoeglich = bestand.mehl + Math.round(Math.min(getreideMoeglich, h(mueller * wert(p, "muehleJeKraft"))) * wert(p, "mehlJeGetreide"));
+  const baecker = stellen(g.baecker, mehlMoeglich, wert(p, "baeckerJeKraft")); frei -= baecker;
+  const kaeser = stellen(g.molkerei ? g.kaeser : 0, weideErtrag, wert(p, "kaeserJeKraft")); frei -= kaeser;
+  const milchErzeugt = Math.min(weideErtrag, h(kaeser * wert(p, "kaeserJeKraft")));
+  erzeugt.getreide = h(getreide) + weideErtrag - milchErzeugt;
+  erzeugt.fisch = fisch;
+  erzeugt.wild = wild;
+  for (const w of WAREN) bestand[w] += erzeugt[w];
+  //   FT3-2 (Befund B4): Brot verdirbt am Tagesende (C6), also backen die Bäcker nur, was heute als Brot gegessen wird –
+  //   den Bedarf, soweit frischer Fisch und frisches Wild ihn nicht decken (diese verderben sonst ungegessen).
+  const brotJeMehl = wert(p, "brotJeMehl"), naehrwertBrot = wert(p, "naehrwertBrot");
+  const frisch = Math.round(fisch * wert(p, "naehrwertFisch") + wild * wert(p, "naehrwertWild"));
+  const brotNoetig = naehrwertBrot > 0 ? Math.ceil(Math.max(0, bedarf - frisch) / naehrwertBrot) : 0;
+  const mehlNoetig = brotJeMehl > 0 ? Math.ceil(brotNoetig / brotJeMehl) : 0;
+  const backBedarf = Math.min(h(baecker * wert(p, "baeckerJeKraft")), mehlNoetig);
+  const mehlZiel = Math.round(backBedarf * wert(p, "mehlvorratTage"));
+  const mehlJeGetreide = wert(p, "mehlJeGetreide");
+  const mahlenBisZiel = mehlJeGetreide > 0 ? Math.ceil(Math.max(0, mehlZiel - bestand.mehl) / mehlJeGetreide) : 0;
+  const mahlen = Math.min(bestand.getreide, h(mueller * wert(p, "muehleJeKraft")), mahlenBisZiel);
   bestand.getreide -= mahlen; ein.getreide += mahlen;
-  const mehl = Math.round(mahlen * wert(p, "mehlJeGetreide"));
+  const mehl = Math.round(mahlen * mehlJeGetreide);
   bestand.mehl += mehl; aus.mehl += mehl;
-  const baecker = stellen(g.baecker, bestand.mehl, wert(p, "baeckerJeKraft")); frei -= baecker;
-  const backen = Math.min(bestand.mehl, h(baecker * wert(p, "baeckerJeKraft")));
+  const backen = Math.min(bestand.mehl, backBedarf);
   bestand.mehl -= backen; ein.mehl += backen;
-  const brot = Math.round(backen * wert(p, "brotJeMehl"));
+  const brot = Math.round(backen * brotJeMehl);
   bestand.brot += brot; aus.brot += brot;
-  const kaeser = stellen(g.molkerei ? g.kaeser : 0, milchErzeugt, wert(p, "kaeserJeKraft")); frei -= kaeser;
-  const milchVerarbeitet = Math.min(milchErzeugt, h(kaeser * wert(p, "kaeserJeKraft")));
+  const milchVerarbeitet = milchErzeugt;
   const kaese = Math.round(milchVerarbeitet * wert(p, "kaeseJeMilch"));
   bestand.kaese += kaese; aus.kaese += kaese;
 

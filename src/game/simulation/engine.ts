@@ -22,6 +22,7 @@ import { AUSBAU_BASES, AUSBAU_STEPS, AUSBAU_PRICE, AUSBAU_RANK } from "../ausbau
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
 import { Built } from "./built";
 import { diagnose } from "./diagnose";
+import { versorgungsprobe } from "./versorgung-probe";
 import { rankMetrics } from "./rank-metrics";
 import { COAST_AREA_SINCE, coastAreaCfg } from "../world";
 
@@ -109,6 +110,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   // exactly like client and server, which rebuild every village and list when data changes.
   const put = (patch: Partial<Seed>) => { seed = { ...seed, ...patch }; seeds = [seed, ...seeds.slice(1)]; };
   const diagnosis: NonNullable<SimResult["diagnosis"]> = [];
+  const versorgung: NonNullable<SimResult["versorgung"]> = [];
   const track: NonNullable<SimResult["track"]> = [];
   const monPart: Record<string, number> = {};
   const all = offerFor(cfg.charter, way), volume = all.reduce((a, o) => a + o.cost, 0);
@@ -219,6 +221,7 @@ function simulateRun(cfg: SimConfig): SimResult {
     if (saturation === null && open.length === 0) saturation = day;
     B?.dayEnd(day);
     if (cfg.diagnoseAt?.includes(day)) diagnosis.push(diagnose(seed, [...seeds], now, day));
+    if (cfg.versorgungAt?.includes(day)) versorgung.push(versorgungsprobe(seed, [...seeds], now, day));
     if (cfg.stopAfterHanse != null && hanse !== null && day >= hanse + cfg.stopAfterHanse) { daily.push({ day, rank, population: pop, households: hh, balance, cap: caps[chest]!, income: dayIncome, tax: dayTax, booked: dayBooked, lost: dayLost, spent: daySpent, raid: dayRaid, invested, open: open.length, openUnlocked }); break; }
     daily.push({ day, rank, population: pop, households: hh, balance, cap: caps[chest]!, income: dayIncome, tax: dayTax, booked: dayBooked, lost: dayLost, spent: daySpent, raid: dayRaid, invested, open: open.length, openUnlocked });
   }
@@ -247,6 +250,7 @@ function simulateRun(cfg: SimConfig): SimResult {
     remaining: all.filter((o) => !owned.has(o.item)).map((o) => o.item),
     phases: [phase("bis Hansestadt", 1, h), phase("Hansestadt bis Sättigung", h + 1, Math.max(h, s)), phase("nach Sättigung", Math.max(h, s) + 1, days)],
     daily, ledger, ...(B ? { built: B.result() } : {}), ...(cfg.track ? { track, rankMetrics: Object.fromEntries([2, 3, 4, 5].map((k) => [k, rankMetrics(track, k)])) } : {}),
+    ...(cfg.versorgungAt ? { versorgung } : {}),
     ...(cfg.diagnoseAt ? { diagnosis: [...diagnosis, ...(diagnosis.at(-1)?.day === daily.at(-1)!.day ? [] : [diagnose(seed, [...seeds], c0 + daily.at(-1)!.day * DAY, daily.at(-1)!.day)])] } : {}) };
 }
 

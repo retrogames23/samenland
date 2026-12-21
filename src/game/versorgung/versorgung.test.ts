@@ -17,7 +17,7 @@ const TESTWERTE: Parameter = {
   hochwasserAusfall: 1, erholungsTage: 2, leuchtturmWinterFisch: 0.8,
   ertragAcker: 4, ertragGarten: 4, ertragWeide: 4, ertragFisch: 5, ertragWild: 2,
   kraefteJeFeld: 1, winterreserveAnteil: 0,
-  muehleJeKraft: 10, baeckerJeKraft: 10, kaeserJeKraft: 10, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 0.5,
+  muehleJeKraft: 10, baeckerJeKraft: 10, kaeserJeKraft: 10, mehlJeGetreide: 1, brotJeMehl: 1, kaeseJeMilch: 0.5, mehlvorratTage: 1e6,
   getreideGrundgrenzeTage: 140, bonusKornspeicher: 80, bonusSpeicher2: 60, bonusSpeicher3: 60, bonusBauernmarkGeselle: 40,
 };
 const P = parameterSatz(TESTWERTE);
@@ -145,15 +145,44 @@ describe("Verbrauch und Nährwerte (C3, C9, E4, E8, W2, C11)", () => {
 
 describe("Arbeitskräfte (R6, C10)", () => {
   it("Bauern zuerst bis zum Bedarf, begrenzt durch die Felder; dann Fischer, Jäger; dann Müller, Bäcker, Käser nur mit Eingang", () => {
-    // Bedarf 10 Mahlzeiten → 20 Getreide als Brei → 5 Bauern bei Ertrag 4
+    // Bedarf 10 Mahlzeiten; Mühle und Bäcker (je 10) backen alles zu Brot → 10 Getreide → 3 Bauern bei Ertrag 4
     const r = dorftag(dorf({ arbeitskraefte: 20, felder: felder(10), gebaeude: { ...OHNE, fischer: 3, jaeger: 2, muehle: 1, baecker: 1, kaeser: 1 } }), P);
-    expect(r.arbeit).toEqual({ bauern: 5, fischer: 3, jaeger: 2, mueller: 1, baecker: 1, kaeser: 0, uebrige: 8 });
+    expect(r.arbeit).toEqual({ bauern: 3, fischer: 3, jaeger: 2, mueller: 1, baecker: 1, kaeser: 0, uebrige: 10 });
+    // ohne Verarbeitung: 20 Getreide als Brei → 5 Bauern
+    expect(dorftag(dorf({ arbeitskraefte: 20, felder: felder(10), gebaeude: { ...OHNE, fischer: 3, jaeger: 2 } }), P).arbeit.bauern).toBe(5);
     // Felder begrenzen die Bauern
     expect(dorftag(dorf({ arbeitskraefte: 20, felder: felder(2) }), P).arbeit.bauern).toBe(2);
     // knappe Kräfte gehen erst an die Felder
     expect(dorftag(dorf({ arbeitskraefte: 3, felder: felder(10), gebaeude: { ...OHNE, fischer: 3 } }), P).arbeit).toMatchObject({ bauern: 3, fischer: 0 });
     // die Winterreserve erhöht die Zahl der Bauern
     expect(dorftag(dorf({ arbeitskraefte: 20, felder: felder(10) }), parameterSatz({ ...TESTWERTE, winterreserveAnteil: 0.4 })).arbeit.bauern).toBe(7);
+  });
+});
+
+describe("FT3-2-Korrekturen am Rechenkern (docs/ft3-2-kalibrierung.md, Befunde B2 bis B4)", () => {
+  const gross = parameterSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100 });
+  it("B4: die Bäcker backen nur den heutigen Bedarf – kein Brot verdirbt, auch bei großer Backkapazität", () => {
+    const r = dorftag(dorf({ personen: leute(10), arbeitskraefte: 10, felder: [], bestand: { ...leererBestand(), getreide: 500 * H }, gebaeude: { ...OHNE, muehle: 1, baecker: 1 } }), gross);
+    expect(r.verbraucht.brot).toBe(10 * H);
+    expect(r.verdorben.brot).toBe(0);
+  });
+  it("B4: frischer Fisch und frisches Wild werden gegessen, gebacken wird nur der Rest", () => {
+    const r = dorftag(dorf({ personen: leute(10), arbeitskraefte: 10, felder: [], bestand: { ...leererBestand(), getreide: 500 * H }, gebaeude: { ...OHNE, fischer: 1, muehle: 1, baecker: 1 } }), gross);
+    expect(r.erzeugt.fisch).toBe(5 * H);
+    expect([r.verbraucht.fisch, r.verbraucht.brot, r.verdorben.fisch, r.verdorben.brot]).toEqual([5 * H, 5 * H, 0, 0]);
+  });
+  it("B3: mehlvorratTage begrenzt den Mehlvorrat der Mühle; ein sehr großer Wert mahlt wie FT3-1 bis zur Kapazität", () => {
+    const tag = (q: Parameter) => dorftag(dorf({ personen: leute(10), arbeitskraefte: 10, felder: [], bestand: { ...leererBestand(), getreide: 500 * H }, gebaeude: { ...OHNE, muehle: 1, baecker: 1 } }), q);
+    const eins = tag(parameterSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100, mehlvorratTage: 1 }));
+    expect([eins.verarbeitetEin.getreide, eins.bestand.mehl]).toEqual([10 * H, 0]);   // genau der heutige Backbedarf
+    const drei = tag(parameterSatz({ ...TESTWERTE, muehleJeKraft: 100, baeckerJeKraft: 100, mehlvorratTage: 3 }));
+    expect([drei.verarbeitetEin.getreide, drei.bestand.mehl]).toEqual([30 * H, 20 * H]);
+    expect(tag(gross).verarbeitetEin.getreide).toBe(100 * H);                          // TESTWERTE: 1e6 Tage = Kapazität
+  });
+  it("B2: das Bauernziel rechnet Getreide so, wie das Dorf es essen kann (Brot soweit Mühle und Bäcker reichen, sonst Brei)", () => {
+    const bauern = (g: Gebaeude) => dorftag(dorf({ personen: leute(40), arbeitskraefte: 40, felder: felder(40), gebaeude: g }), P).arbeit.bauern;
+    expect(bauern(OHNE)).toBe(20);                                         // 80 Getreide als Brei / 4
+    expect(bauern({ ...OHNE, muehle: 1, baecker: 1 })).toBe(18);           // 10 Brot (10 Getreide) + 30 als Brei (60) = 70 / 4 → 18
   });
 });
 
@@ -178,14 +207,35 @@ describe("Lager und Verderb (C6, C7, C8, R12)", () => {
     expect(alle.verdorben.getreide).toBe(r.verdorben.getreide - 240 * H);
     expect(Object.keys(r)).not.toContain("angekauft");
   });
-  it("Weide mit Molkerei: Milch an den Käser; was er nicht schafft, verdirbt am Tag", () => {
+  it("Weide mit Molkerei: Milch nur so viel, wie die Käser verarbeiten; der Rest bleibt Getreide (FT3-2, B1)", () => {
     const r = dorftag(dorf({ arbeitskraefte: 10, felder: felder(10, "weide"), gebaeude: { ...OHNE, molkerei: true, kaeser: 1 } }), P);
-    expect(r.erzeugt.getreide).toBe(0);
-    expect(r.milch.erzeugt).toBe(20 * H);                                   // 5 Bauern × 4
-    expect(r.milch.verarbeitet).toBe(10 * H);                               // 1 Käser × 10
-    expect(r.milch.verdorben).toBe(10 * H);
-    expect(r.verarbeitetAus.kaese).toBe(5 * H);
+    expect(r.milch.erzeugt).toBe(10 * H);                                   // 1 Käser × 10
+    expect(r.milch.verarbeitet).toBe(10 * H);
+    expect(r.milch.verdorben).toBe(0);
+    expect(r.erzeugt.getreide).toBe(10 * H);                                // 5 Bauern × 4 = 20, davon 10 Milch
+    expect(r.verarbeitetAus.kaese).toBe(5 * H);                             // 10 Milch × 0,5
+    // die Molkerei mindert die Versorgung nie: gleiche Lage ohne Molkerei deckt nicht mehr
+    const ohne = dorftag(dorf({ arbeitskraefte: 10, felder: felder(10, "weide"), gebaeude: { ...OHNE, kaeser: 1 } }), P);
+    expect(r.gedeckt).toBeGreaterThanOrEqual(ohne.gedeckt);
+    // ohne Käser bleibt alles Getreide
+    const keinKaeser = dorftag(dorf({ arbeitskraefte: 10, felder: felder(10, "weide"), gebaeude: { ...OHNE, molkerei: true } }), P);
+    expect([keinKaeser.milch.erzeugt, keinKaeser.erzeugt.getreide]).toEqual([0, 20 * H]);
   });
+  it("Molkerei, Mühle und Backhaus verschlechtern die Versorgung über ein Jahr nie (P1)", () => {
+    const jahr = (g: Gebaeude) => {
+      let bestand = leererBestand(), ungedeckt = 0;
+      for (let d = 0; d < 365; d++) {
+        const w = (d % 365) / 365, saison: Saison = { winter: w < 0.25 ? 1 : 0, fruehling: w >= 0.25 && w < 0.5 ? 1 : 0, sommer: w >= 0.5 && w < 0.75 ? 1 : 0, herbst: w >= 0.75 ? 1 : 0 };
+        const r = dorftag(dorf({ saison, personen: leute(40), arbeitskraefte: 26, felder: [...felder(20), ...felder(10, "weide").map((f, i) => ({ ...f, kachel: 5000 + i }))], gebaeude: g, bestand }), P);
+        bestand = r.bestand; ungedeckt += r.ungedeckt;
+      }
+      return ungedeckt;
+    };
+    const ohne = jahr(OHNE);
+    expect(jahr({ ...OHNE, molkerei: true, kaeser: 2 })).toBeLessThanOrEqual(ohne);
+    expect(jahr({ ...OHNE, muehle: 1, baecker: 2 })).toBeLessThanOrEqual(ohne);
+  });
+
 });
 
 describe("Saison, Hochwasser, Leuchtturm (R14, C1, C2)", () => {
