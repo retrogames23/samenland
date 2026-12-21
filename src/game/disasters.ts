@@ -106,7 +106,9 @@ function labFireSpot(s: Seed, at: number): [number, number] {
 }
 
 const FLOOD_MONTHS = new Set([2, 3, 9, 10]);
-const fcache = new Map<string, number[]>();
+/** Shore candidates of a village within the whole tile box of ceil(r): tile and distance, in scan order. Everything
+ *  here depends on village, position and ceil(r) only — the exact radius is applied afterwards (shoreTiles). */
+const fcache = new Map<string, { tile: number[]; dist: number[]; byR: Map<number, number[]> }>();
 /** River water (not sea): only rivers burst their banks. */
 const riverWater = (x: number, y: number) => isWater(terrain(x, y)) && riverDistAt(x, y) < 0;
 /** Cheap precheck: a river runs anywhere within the largest reach the town could ever grow to.
@@ -120,18 +122,33 @@ export function nearRiver(s: Seed) {
     if (Math.hypot(i, j) <= R && riverWater(s.x + i, s.y + j)) { ok = true; break; }
   rvCache.set(key, ok); return ok;
 }
+/**
+ * Dry tiles within radius r that touch river water. The cache key names the tile box (ceil(r)), never a rounded radius:
+ * the expensive terrain scan is shared by all radii of one box, the exact radius then picks from it with the same
+ * comparison as the scan itself. A hit therefore returns exactly what a fresh computation returns — independent of
+ * which radius was asked first, of the call order and of whether the cache was emptied in between.
+ */
 function shoreTiles(s: Seed, r: number) {
-  const key = `${s.id}:${s.x}:${s.y}:${Math.round(r)}`; const hit = fcache.get(key); if (hit) return hit;
-  const out: number[] = []; const R = Math.ceil(r);
-  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
-    if (Math.hypot(i, j) > r) continue;
-    const x = s.x + i, y = s.y + j; if (isWater(terrain(x, y))) continue;
-    let wet = false;
-    for (let b = -1; b <= 1 && !wet; b++) for (let a = -1; a <= 1; a++) if (riverWater(x + a, y + b)) { wet = true; break; }
-    if (wet) out.push(y * MAP + x);
+  const R = Math.ceil(r), key = `${s.id}:${s.x}:${s.y}:${R}`;
+  let c = fcache.get(key);
+  if (!c) {
+    c = { tile: [], dist: [], byR: new Map() };
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const d = Math.hypot(i, j); if (d > R) continue;
+      const x = s.x + i, y = s.y + j; if (isWater(terrain(x, y))) continue;
+      let wet = false;
+      for (let b = -1; b <= 1 && !wet; b++) for (let a = -1; a <= 1; a++) if (riverWater(x + a, y + b)) { wet = true; break; }
+      if (wet) { c.tile.push(y * MAP + x); c.dist.push(d); }
+    }
+    if (fcache.size > 300) fcache.clear();
+    fcache.set(key, c);
   }
-  if (fcache.size > 300) fcache.clear();
-  fcache.set(key, out); return out;
+  // exact radius as key: the same number gives the same list, any other number is filtered anew
+  const hit = c.byR.get(r); if (hit) return hit;
+  const out: number[] = [];
+  for (let n = 0; n < c.tile.length; n++) if (!(c.dist[n]! > r)) out.push(c.tile[n]!);
+  if (c.byR.size > 64) c.byR.clear();
+  c.byR.set(r, out); return out;
 }
 export function floods(s: Seed, now: number): Flood[] {
   const lf = labEvent("flood");
