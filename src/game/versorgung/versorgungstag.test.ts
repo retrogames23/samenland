@@ -110,6 +110,26 @@ describe("Waisen: ab dem Aufnahmetag, solange der Aufenthalt dauert", () => {
     expect(mit.waisen).toBe(1); expect(mit.ergebnis.esser).toBe(ohne.ergebnis.esser - ohne.waisen + 1);
     expect(mit.arbeitskraefte).toBe(ohne.arbeitskraefte);                         // der Junge ist keine Arbeitskraft
   });
+  it("Tagesgrenzen: endet der Aufenthalt genau am Tagesanfang oder beginnt er genau am Tagesende, zählt dieser Tag nicht; eine Millisekunde hinein zählt er voll", () => {
+    const d = 60, von = tagesanfang(BAUER, d), bis = tagesende(BAUER, d);
+    for (const wahl of ["adopt", "apprentice"] as const) {
+      const dauer = orphanHours(wahl) * H, n = (at: number) => waisenAm([{ event: "orphan", choice: wahl, at, cost: 0 }], von, bis);
+      expect([orphanHours("adopt"), orphanHours("apprentice")]).toEqual([168, 96]);
+      expect(n(von - dauer)).toBe(0);                                             // endet genau am Tagesanfang
+      expect(n(von - dauer + 1)).toBe(1);                                         // endet eine Millisekunde nach dem Tagesanfang
+      expect(n(bis)).toBe(0);                                                     // beginnt genau am Tagesende
+      expect(n(bis - 1)).toBe(1);                                                 // beginnt eine Millisekunde vor dem Tagesende
+      expect(n(von)).toBe(1);                                                     // beginnt genau am Tagesanfang
+      // Zahl der gezählten Tage: Aufnahme mitten am Tag → Aufnahmetag, die vollen Tage und der Tag des Endes
+      const at = von + 5 * H, tage = Array.from({ length: 12 }, (_, i) => waisenAm([{ event: "orphan", choice: wahl, at, cost: 0 }], tagesanfang(BAUER, d + i), tagesende(BAUER, d + i))).reduce((x, y) => x + y, 0);
+      expect(tage).toBe(wahl === "adopt" ? 8 : 5);                                // 168 h = 7 Tage, 96 h = 4 Tage, jeweils über eine Tagesgrenze mehr
+    }
+  });
+  it("gerechnet wird mit den gespeicherten Antwortzeitpunkten: eine spätere Antwort ändert keinen früheren Tag", () => {
+    const frueh: Decision[] = [{ event: "orphan", choice: "adopt", at: c0 + 50 * TAG_MS + H, cost: 0 }], spaet: Decision[] = [...frueh, { event: "orphan", choice: "apprentice", at: c0 + 200 * TAG_MS, cost: 0 }];
+    for (const d of [50, 51, 55, 58, 59, 60]) expect(waisenAm(spaet, tagesanfang(BAUER, d), tagesende(BAUER, d))).toBe(waisenAm(frueh, tagesanfang(BAUER, d), tagesende(BAUER, d)));
+    expect(waisenAm(spaet, tagesanfang(BAUER, 201), tagesende(BAUER, 201))).toBe(1);
+  });
   it("abgewiesen (pass): keine Waise", () => {
     expect(waisenAm([{ event: "orphan", choice: "pass", at, cost: 0 }], tagesanfang(BAUER, 51), tagesende(BAUER, 51))).toBe(0);
   });
@@ -200,6 +220,38 @@ describe("Begegnungsgäste: je Besuch und Anwesenheitstag einmal", () => {
       if (g.length) mitGast++; if (g.length > 1) mehrere++;
     }
     expect(mitGast).toBeGreaterThan(30); expect(mehrere).toBeGreaterThan(0);
+  });
+  it("Gästeregel an den Grenzen: wartend zählt schon vor der Antwort; freundlich bleibt er genau vier Stunden; abweisend endet der Besuch sofort", () => {
+    const basis = mitErstem((e) => GUEST_EVENTS.has(e), "vt-regel"), x = tagesanfang(basis, 22) + 9 * H, erster = offen(basis, x - 1)!;
+    const fenster = (s: Seed, von: number, bis: number) => gaesteAm(s, von, bis).map((b) => b.ereignis);
+    const freundlich = { ...basis, decisions: [{ event: erster, choice: "welcome", at: x, cost: 0 }] }, abweisend = { ...basis, decisions: [{ event: erster, choice: "pass", at: x, cost: 0 }] };
+    expect(GUEST_H).toBe(4);
+    for (const s of [basis, freundlich, abweisend]) expect(fenster(s, x - H, x)).toEqual([erster]);            // vor der Antwort: anwesend, egal wie sie ausfällt
+    expect(fenster(freundlich, x, x + 1)).toEqual([erster]);                                                 // ab der freundlichen Antwort
+    expect(fenster(freundlich, x + 4 * H - 1, x + 4 * H)).toEqual([erster]);                                 // letzte Millisekunde der vier Stunden
+    expect(fenster(freundlich, x + 4 * H, x + 5 * H)).toEqual([]);                                           // genau vier Stunden danach: fort
+    expect(fenster(abweisend, x, x + 5 * H)).toEqual([]);                                                    // die Abweisung beendet den Besuch
+  });
+  it("Tagesgrenzen der Gäste: Bleiben, das genau am Tagesanfang endet, und Ankunft genau am Tagesende zählen an diesem Tag nicht", () => {
+    const basis = mitErstem((e) => GUEST_EVENTS.has(e), "vt-rand"), d = 24, von = tagesanfang(basis, d), bis = tagesende(basis, d), erster = offen(basis, von - 5 * H)!;
+    // freundliche Antwort genau vier Stunden vor dem Tagesanfang: das Bleiben endet genau am Tagesanfang
+    const s = { ...basis, decisions: [{ event: erster, choice: "welcome", at: von - 4 * H, cost: 0 }] };
+    expect(gaesteAm(s, von - H, von).map((b) => b.ereignis)).toEqual([erster]);
+    expect(gaesteAm(s, von, von + H)).toEqual([]);                                 // am Tag d nicht mehr da (der nächste kommt erst sechs Stunden nach der Antwort)
+    // Abweisung genau sechs Stunden vor dem Tagesende: der nächste Besucher trifft genau am Tagesende ein
+    const t = { ...basis, decisions: [{ event: erster, choice: "pass", at: bis - 6 * H, cost: 0 }] }, naechster = offen(t, bis);
+    expect(offen(t, bis - 1)).toBeNull(); expect(naechster).not.toBeNull();
+    expect(gaesteAm(t, bis - 5 * H, bis)).toEqual([]);                             // Tag d: noch niemand
+    if (GUEST_EVENTS.has(naechster!)) expect(gaesteAm(t, bis, bis + H).map((b) => b.ereignis)).toEqual([naechster]);
+    for (const tag of [d, d + 1]) for (const dorf of [s, t]) expect(new Set(ereignisse(dorf, tag))).toEqual(new Set(jeMinute(dorf, tag)));
+  });
+  it("Aufnahme genau am Tagesende: an diesem Tag ist der Junge Gast, ab dem nächsten Waise", () => {
+    const basis = mitErstem((e) => e === "orphan", "vt-waise"), d = 4, bis = tagesende(basis, d);
+    const s = { ...basis, decisions: [{ event: "orphan", choice: "apprentice", at: bis, cost: 5 }] };
+    const heute = versorgungstag({ dorf: s, welt: [s], tag: d, bestand: leererBestand() }), morgen = versorgungstag({ dorf: s, welt: [s], tag: d + 1, bestand: leererBestand() });
+    expect([heute.waisen, heute.besuche.map((g) => g.ereignis)]).toEqual([0, ["orphan"]]);
+    expect(morgen.waisen).toBe(1); expect(morgen.besuche.some((g) => g.ereignis === "orphan")).toBe(false);
+    expect(morgen.ergebnis.esser).toBe(morgen.bewohner + 1);
   });
   it("der Waisenjunge: wartend ist er Gast, am Tag der Aufnahme und danach Waise – nie beides", () => {
     const basis = mitErstem((e) => e === "orphan", "vt-waise"), d = 4, x = tagesanfang(basis, d) + 5 * H;
