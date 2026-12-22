@@ -1,7 +1,13 @@
 -- FT3-3 P1 (Migration 0215) – lesende Zustandsprüfung, vor und nach einem späteren, einzeln freigegebenen Lauf.
--- zustand: 'davor' (kein Objekt vorhanden), 'danach' (Fingerabdruck von Tabelle, Regeln, Indizes, Wächtern, Zeilenschutz, Rechten und
--- Funktionsrümpfen stimmt), 'abweichend' (alles andere) → anhalten, Stephan. karten_mit_stichtag muss 0 sein, solange nichts
--- aktiviert ist; zeilen ebenso. Beide sind NULL, solange die Objekte fehlen. Ändert nichts (READ ONLY, ROLLBACK).
+-- Läuft mit eingeschränkten Rechten: liest nur Systemkataloge, führt keine Funktion der Versorgung aus und liest keine Zeile
+-- von versorgung_tage. Ändert nichts (READ ONLY, ROLLBACK).
+-- zustand: 'davor' (kein Objekt vorhanden), 'danach' (Fingerabdruck von Tabelle, Regeln, Indizes, Wächtern, Zeilenschutz,
+--   Funktionsrümpfen und den Rechten ALLER Rollen stimmt), 'abweichend' (alles andere) → anhalten, Stephan.
+-- schalter: 'kein Stichtag', solange versorgung_since im Funktionstext NULL liefert; sonst der Funktionstext selbst.
+-- fremde_rechte: jedes direkte Tabellenrecht außer dem Lesen der Dorfbesitzer – muss leer sein.
+-- indirekt: Rollen ohne eigenes Recht, die trotzdem lesen oder schreiben könnten (Mitgliedschaft im Eigentümer, in
+--   pg_read_all_data o. Ä.; ohne Superuser). Das regelt die Plattform, nicht diese Tabelle: prüfen und melden.
+-- Die Zahl der Zeilen liefert der Server: versorgung_pruefung(), Zeile 'zeilen'.
 BEGIN TRANSACTION READ ONLY;
 SET LOCAL search_path TO public;
 WITH a AS (
@@ -18,19 +24,31 @@ WITH a AS (
       UNION ALL SELECT 'zeilenschutz ' || c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass('public.versorgung_tage')
       UNION ALL SELECT 'policy ' || p.polname || ' ' || p.polcmd::text || ' ' || (SELECT string_agg(r.rolname, ',' ORDER BY r.rolname) FROM pg_roles r WHERE r.oid = ANY (p.polroles)) || ' ' || pg_get_expr(p.polqual, p.polrelid)
         FROM pg_policy p WHERE p.polrelid = to_regclass('public.versorgung_tage')
-      UNION ALL SELECT 'recht ' || r.rolle || ' ' || v.recht || ' ' || has_table_privilege(r.rolle, c.oid, v.recht)
-        FROM pg_class c, (VALUES ('anon'), ('authenticated'), ('service_role')) r(rolle), (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) v(recht)
-       WHERE c.oid = to_regclass('public.versorgung_tage')
+      UNION ALL SELECT 'tabellenrecht ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type || ' ' || a.is_grantable
+        FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = to_regclass('public.versorgung_tage') AND a.grantee <> c.relowner
+      UNION ALL SELECT 'spaltenrecht ' || s.attname || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type
+        FROM pg_attribute s, aclexplode(s.attacl) a WHERE s.attrelid = to_regclass('public.versorgung_tage') AND s.attacl IS NOT NULL
+      UNION ALL SELECT 'funktionsrecht ' || p.oid::regprocedure || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.is_grantable
+        FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+       WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%' AND a.grantee <> p.proowner
       UNION ALL SELECT 'funktion ' || p.oid::regprocedure || ' ' || pg_get_function_result(p.oid) || ' ' || p.prosecdef || ' ' || p.provolatile::text || ' ' || coalesce(array_to_string(p.proconfig, ','), '-')
           || ' ' || CASE WHEN p.proname = 'versorgung_since' THEN 'schalter' ELSE md5(p.prosrc) END
-          || ' ' || has_function_privilege('anon', p.oid, 'EXECUTE') || ' ' || has_function_privilege('authenticated', p.oid, 'EXECUTE') || ' ' || has_function_privilege('service_role', p.oid, 'EXECUTE')
         FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%') q) AS fingerabdruck)
-SELECT CASE WHEN a.objekte = 0 THEN 'davor' WHEN a.fingerabdruck = 'f34dd6f881473f014c276698aefd3ef7' THEN 'danach' ELSE 'abweichend' END AS zustand,
-  a.objekte, a.fingerabdruck, 'f34dd6f881473f014c276698aefd3ef7' AS fingerabdruck_soll,
-  CASE WHEN to_regprocedure('public.versorgung_since(text)') IS NOT NULL THEN
-    (xpath('/row/n/text()', query_to_xml('SELECT count(*) AS n FROM (SELECT DISTINCT realm FROM public.seeds) k WHERE public.versorgung_since(k.realm) IS NOT NULL', false, true, '')))[1]::text::integer END AS karten_mit_stichtag,
-  CASE WHEN to_regclass('public.versorgung_tage') IS NOT NULL THEN
-    (xpath('/row/n/text()', query_to_xml('SELECT count(*) AS n FROM public.versorgung_tage', false, true, '')))[1]::text::bigint END AS zeilen,
+SELECT CASE WHEN a.objekte = 0 THEN 'davor' WHEN a.fingerabdruck = '43c7daaa893d2b9cf62f4ae9973bb5c9' THEN 'danach' ELSE 'abweichend' END AS zustand,
+  a.objekte, a.fingerabdruck, '43c7daaa893d2b9cf62f4ae9973bb5c9' AS fingerabdruck_soll,
+  (SELECT CASE WHEN btrim(p.prosrc) = 'SELECT NULL::timestamptz' THEN 'kein Stichtag' ELSE btrim(p.prosrc) END
+     FROM pg_proc p WHERE p.oid = to_regprocedure('public.versorgung_since(text)')) AS schalter,
+  (SELECT string_agg(z, ', ' ORDER BY z) FROM (
+     SELECT CASE x.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(x.grantee)::text END || ' ' || x.privilege_type AS z
+       FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) x
+      WHERE c.oid = to_regclass('public.versorgung_tage') AND x.grantee <> c.relowner
+        AND (x.grantee = 0 OR pg_get_userbyid(x.grantee) <> 'authenticated' OR x.privilege_type <> 'SELECT' OR x.is_grantable)
+     UNION ALL SELECT CASE x.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(x.grantee)::text END || ' ' || x.privilege_type || ' (' || s.attname || ')'
+       FROM pg_attribute s, aclexplode(s.attacl) x WHERE s.attrelid = to_regclass('public.versorgung_tage') AND s.attacl IS NOT NULL) f) AS fremde_rechte,
+  (SELECT string_agg(r.rolname, ', ' ORDER BY r.rolname) FROM pg_roles r, pg_class c
+    WHERE c.oid = to_regclass('public.versorgung_tage') AND NOT r.rolsuper AND r.oid <> c.relowner AND r.rolname !~ '^pg_' AND r.rolname <> 'authenticated'
+      AND NOT EXISTS (SELECT 1 FROM aclexplode(c.relacl) x WHERE x.grantee = r.oid)
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT') OR has_table_privilege(r.oid, c.oid, 'INSERT'))) AS indirekt,
   clock_timestamp() AS jetzt
 FROM a;
 ROLLBACK;

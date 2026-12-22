@@ -10,7 +10,7 @@ eigene Pakete (P2, P3).
 | --- | --- |
 | C12 | Eine neue Tabelle `versorgung_tage` darf entstehen. |
 | Quarantäne | Während einer aktiven Hochzeitsquarantäne wird die Versorgung des Dorfs nicht gebucht; danach werden alle Tage lückenlos und chronologisch nachgeholt. |
-| Leserecht | Nur der Besitzer des Dorfs, dazu der Server. |
+| Leserecht | Nur der Besitzer des Dorfs. Keine interne Rolle hat ein direktes Lese- oder Schreibrecht; interne Prüfungen nur über die Serverfunktionen. |
 | Aktivierungsfenster | Eine **produktive** Aktivierung ist nur vom **1. Dezember bis Ende Februar** und vom **1. Juni bis einschließlich 21. September** zulässig, nie vom 22. September bis 30. November. P1 setzt keinen Stichtag. |
 
 **Ausnahme von der Leitplanke „keine neue Tabelle außer dem Einwohnerbuch“ (15.12.2026).** Der Vorrat ist ein
@@ -49,10 +49,33 @@ nur mit dem ganzen Dorf. Das gilt auch für den Eigentümer der Tabelle; nur wer
 | --- | --- | --- |
 | `anon` | nichts | keine |
 | `authenticated` | SELECT, durch Zeilenschutz nur das eigene Dorf | keine |
-| `service_role` (Server) | SELECT | `versorgung_book`, `versorgung_pruefung`, `versorgung_since` |
+| `service_role` (Server) | **nichts** | `versorgung_book`, `versorgung_pruefung`, `versorgung_since` |
+| `sandbox_exec` und jede andere interne Rolle | nichts | keine |
 
-Geschrieben wird nur über `versorgung_book` (SECURITY DEFINER, fester `search_path`). Die Tabelle steht in keiner
-Realtime-Veröffentlichung.
+**Warum das eigens gesichert ist.** Die Plattform vergibt neue Tabellen über Default Privileges auch an interne Rollen. Bei
+`stift_stages` hatte `sandbox_exec` so SELECT und INSERT, samt Umgehung des Zeilenschutzes (`docs/p4-stiftungen.md`).
+
+1. **Entziehen:** Die Migration nimmt jeder Rolle, die nach dem Anlegen ein Recht hat, alles weg, nicht nur bekannten Namen.
+2. **Abbruch:** Bleibt ein nicht vorgesehenes Recht, bricht sie ohne Änderung ab, bei `sandbox_exec` auch bei einem Zugriff
+   über eine Mitgliedschaft.
+3. **Schreibschutz:** Der Trigger `versorgung_schreibschutz` lässt nur Einfügungen mit den Rechten des Eigentümers zu. So
+   läuft `versorgung_book`. Jede andere Rolle scheitert, auch eine künftige mit INSERT-Recht.
+4. **Default Privileges** wirken nur beim Anlegen einer Tabelle. Spätere erreichen `versorgung_tage` nicht mehr.
+5. **Auffallen:** `zustand.sql` und `versorgung_pruefung` melden jedes direkte Recht, das nicht vorgesehen ist.
+
+**Grenzen.** Der Eigentümer der Tabelle kann jederzeit ausdrücklich ein Leserecht vergeben oder Wächter abschalten; das
+lässt sich in der Datenbank nicht verhindern, es fällt nur auf. Rollen, die auf der Plattform alles lesen dürfen
+(`pg_read_all_data`, Superuser, Mitglieder des Eigentümers), regelt keine Tabellenmigration; `zustand.sql` nennt sie in
+`indirekt` (ohne Superuser).
+
+**Folge für P3:** Der Server kann den gebuchten Bestand nicht direkt lesen. Zum Weiterrechnen braucht er eine eng begrenzte
+Funktion, die den letzten Stand eines Dorfs liefert. Sie gehört nicht zu P1 und braucht eine eigene Freigabe und Migration.
+
+Die Tabelle steht in keiner Realtime-Veröffentlichung.
+
+**Prüfweg.** `docs/sql/ft3-3-p1/zustand.sql` läuft mit eingeschränkten Rechten: Es liest nur Systemkataloge, führt keine
+Funktion der Versorgung aus und liest keine Zeile. Den Schalter entnimmt es dem Funktionstext. Die Historie prüft nur der
+Server mit `versorgung_pruefung`.
 
 ## 4. Buchung `versorgung_book(_seed, _rows, _world_rev, _nach_tag)`
 
@@ -92,10 +115,31 @@ erfolgreichen Hochzeitsabrechnung desselben Abgleichs rechnen. Der Einzug am sel
 
 ## 5. Prüfung `versorgung_pruefung(_seed)`
 
-Lesend, NULL = alle Dörfer. `fehler` muss 0 sein: `kette`, `zeile`, `tagesgrenze`, `start_ohne_tag`. `hinweis` ist zu
-erklären: `karte_ohne_stichtag` (nach dem Abschalten einer Karte normal), `waehrend_quarantaene`, `einwohner_wie_steuer`
-(Einwohner weichen von der Steuerquittung desselben Tages ab, etwa weil dazwischen Code geändert oder ein Nachbardorf
-gelöscht wurde). Die Abweichung verhindert keine Buchung; sonst bliebe die Kette eines Dorfs für immer stehen.
+Lesend, NULL = alle Dörfer, nur für den Server.
+
+| Art | Zeilen |
+| --- | --- |
+| `fehler`, muss 0 sein | `kette`, `zeile`, `tagesgrenze`, `start_ohne_tag`, `fremdes_tabellenrecht` |
+| `hinweis`, ist zu erklären | `karte_ohne_stichtag` (nach dem Abschalten einer Karte normal), `waehrend_quarantaene`, `einwohner_wie_steuer` |
+| `angabe` | `zeilen` (Zahl der Zeilen) |
+
+`einwohner_wie_steuer` zählt Tage, deren Einwohner von der Steuerquittung abweichen, etwa weil dazwischen Code geändert oder
+ein Nachbardorf gelöscht wurde. Die Abweichung verhindert keine Buchung; sonst bliebe die Kette für immer stehen.
+
+| Erkannt | Nicht erkannt |
+| --- | --- |
+| fehlender Tag in der Mitte, fehlender Anfangsbestand | **fehlender letzter Tag, ganz fehlende Historie** |
+| Anfangsbestand ohne Tage | Bedarf, Mangel, Gäste, Regelfassung oder Buchungszeit geändert |
+| Bestand, der nicht zu den Bewegungen passt | Esser und Bewohner gemeinsam geändert |
+| falsches Tagesende | in sich stimmig verschobene Bestände |
+| Esser, die nicht zu Bewohnern und Waisen passen | Esser ohne Verbrauch und ohne Mangel |
+| fremdes direktes Tabellenrecht | falscher Monat, falsche Verbrauchstage oder falscher Breibedarf beim Anfangsbestand |
+
+Die Funktion findet also Brüche, keine in sich stimmige Fälschung. Null Fehler heißt nicht, dass richtig gerechnet wurde.
+
+**E9 ist damit nicht bestätigt.** Eine formal gültige, inhaltlich falsche E9-Buchung nähme die Datenbank an, und sie bliebe
+wegen der Unveränderlichkeit stehen. Die E9-Rechnung gilt erst als bestätigt, wenn die unabhängige Nachrechnung in **P4**
+sie gegen den dokumentierten Beschluss geprüft hat, und zwar **vor dem ersten produktiven Stichtag**.
 
 `economy_integrity_check()` ist bewusst nicht erweitert: Ihr Rumpf ist in mehreren Prüfskripten festgehalten.
 
@@ -138,10 +182,11 @@ aus der echten Serverwelt.
 | Fehlbuchung ohne Schaden an der Kasse | K1, K2, K3 |
 | Unveränderlichkeit | U1 |
 | Zugriff durch Besitzer, Fremde | R1, R2 |
+| Interne und künftige Rollen, Abbruch bei fremden Rechten, Zustandsskript mit eingeschränkten Rechten | R3, R4, R5 |
 | Gelöschte Dörfer | U2, U3 |
 | Fehlende oder unvollständige Angaben | V1, V2, B6 |
 | Migration, Zweitlauf, Rücknahme | M1, M2, M3 |
-| Prüffunktion findet Verfälschungen | P1 |
+| Was die Prüffunktion findet und was nicht | P1, P2 |
 
 **Nur durch Codeprüfung abgesichert:** Abschnitt 7; dass nach dem Einspielen kein vorhandener Serverpfad langsamer wird
 (kein Aufruf vorhanden); Verhalten des Lovable-Laufs selbst; die Vorgaben an P3 in Abschnitt 4.
@@ -215,6 +260,7 @@ Dörfer. Das gehört in P5.
 
 - Eine gemergte Migration läuft beim **nächsten** Lovable-Lauf mit. Deshalb erst mergen, wenn sie eingespielt werden darf.
   Die Nummer 0215 ist nur vorläufig (`docs/lovable-datenbankmigrationen.md`).
-- Vorher und nachher `docs/sql/ft3-3-p1/zustand.sql`: `davor`, dann `danach` mit `karten_mit_stichtag = 0` und `zeilen = 0`.
+- Vorher und nachher `docs/sql/ft3-3-p1/zustand.sql`: `davor`, dann `danach` mit
+  `schalter = kein Stichtag` und leerem `fremde_rechte`. Die Zahl der Zeilen (0) nennt `versorgung_pruefung()`.
 - `src/integrations/supabase/types.ts` erzeugt Lovable beim Lauf neu; dieser Stand ändert sie nicht.
 - Rücknahme: `docs/sql/ft3-3-p1/ruecknahme.sql`, nur solange keine Zeile gebucht und kein Stichtag gesetzt ist.

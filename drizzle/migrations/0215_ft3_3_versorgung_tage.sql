@@ -12,7 +12,12 @@
 --                             Einen Stichtag setzt später eine eigene, einzeln freigegebene Migration.
 --   versorgung_zeile_fehler   prüft eine Zeile gegen ihre Vorgängerin (Vollständigkeit, Kette, Erhaltung je Ware). Liest nichts.
 --   versorgung_book           der einzige Schreibweg (nur service_role). Wartet auf keine Sperre.
---   versorgung_pruefung       lesende Prüfung der gebuchten Historie (nur service_role).
+--   versorgung_pruefung       lesende Prüfung der gebuchten Historie und der Tabellenrechte (nur service_role).
+--   versorgung_schreibschutz  Trigger: einfügen kann nur, wer mit den Rechten des Tabelleneigentümers läuft – also
+--                             versorgung_book. Gilt für jede andere Rolle, auch für künftige und trotz eines Rechts.
+-- Rechte (Stephan 22.12.2026): Lesen nur der Dorfbesitzer (authenticated mit Zeilenschutz). KEINE interne Rolle hat ein
+-- direktes Tabellenrecht, auch service_role nicht. Rechte aus Default Privileges (etwa sandbox_exec) werden entzogen; bleibt
+-- ein nicht vorgesehenes Recht, bricht die Migration ohne Änderung ab.
 -- Solange versorgung_since NULL liefert, bucht versorgung_book nichts. Kein Code des Spiels ruft diese Funktionen auf.
 --
 -- Zustände: davor (kein Objekt vorhanden) -> eingespielt; danach (Fingerabdruck stimmt) -> nichts getan, Hinweis;
@@ -23,9 +28,9 @@
 -- Eine DO-Anweisung ist unteilbar. Kein EXCEPTION-Teil. Diese Datei NICHT teilen, keine Trennmarke einfügen.
 DO $samenland_0215_atomar$
 DECLARE
-  soll CONSTANT text := 'f34dd6f881473f014c276698aefd3ef7';
+  soll CONSTANT text := '43c7daaa893d2b9cf62f4ae9973bb5c9';
   pfad CONSTANT text := current_setting('search_path');
-  ist text; vorhanden integer; integ_before text; integ_after text;
+  ist text; vorhanden integer; rolle text; fremd text; fn regprocedure; integ_before text; integ_after text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
   PERFORM set_config('lock_timeout', '5s', true);
@@ -53,12 +58,15 @@ BEGIN
       UNION ALL SELECT 'zeilenschutz ' || c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass('public.versorgung_tage')
       UNION ALL SELECT 'policy ' || p.polname || ' ' || p.polcmd::text || ' ' || (SELECT string_agg(r.rolname, ',' ORDER BY r.rolname) FROM pg_roles r WHERE r.oid = ANY (p.polroles)) || ' ' || pg_get_expr(p.polqual, p.polrelid)
         FROM pg_policy p WHERE p.polrelid = to_regclass('public.versorgung_tage')
-      UNION ALL SELECT 'recht ' || r.rolle || ' ' || v.recht || ' ' || has_table_privilege(r.rolle, c.oid, v.recht)
-        FROM pg_class c, (VALUES ('anon'), ('authenticated'), ('service_role')) r(rolle), (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) v(recht)
-       WHERE c.oid = to_regclass('public.versorgung_tage')
+      UNION ALL SELECT 'tabellenrecht ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type || ' ' || a.is_grantable
+        FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = to_regclass('public.versorgung_tage') AND a.grantee <> c.relowner
+      UNION ALL SELECT 'spaltenrecht ' || s.attname || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type
+        FROM pg_attribute s, aclexplode(s.attacl) a WHERE s.attrelid = to_regclass('public.versorgung_tage') AND s.attacl IS NOT NULL
+      UNION ALL SELECT 'funktionsrecht ' || p.oid::regprocedure || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.is_grantable
+        FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+       WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%' AND a.grantee <> p.proowner
       UNION ALL SELECT 'funktion ' || p.oid::regprocedure || ' ' || pg_get_function_result(p.oid) || ' ' || p.prosecdef || ' ' || p.provolatile::text || ' ' || coalesce(array_to_string(p.proconfig, ','), '-')
           || ' ' || CASE WHEN p.proname = 'versorgung_since' THEN 'schalter' ELSE md5(p.prosrc) END
-          || ' ' || has_function_privilege('anon', p.oid, 'EXECUTE') || ' ' || has_function_privilege('authenticated', p.oid, 'EXECUTE') || ' ' || has_function_privilege('service_role', p.oid, 'EXECUTE')
         FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%') q INTO ist;
     IF ist = soll THEN
       PERFORM set_config('search_path', pfad, true);
@@ -95,18 +103,35 @@ BEGIN
     CONSTRAINT versorgung_tage_regel CHECK (regel >= 1),
     CONSTRAINT versorgung_tage_faellig CHECK (art = 'start' OR bis <= gebucht_am)
   );
-  REVOKE ALL ON TABLE public.versorgung_tage FROM PUBLIC, anon, authenticated, service_role;
+  -- Alles entziehen, was die Default Privileges beim Anlegen vergeben haben – jeder Rolle, nicht nur den bekannten.
+  REVOKE ALL ON TABLE public.versorgung_tage FROM PUBLIC;
+  FOR rolle IN SELECT DISTINCT pg_get_userbyid(a.grantee) FROM pg_class c, aclexplode(c.relacl) a
+                WHERE c.oid = 'public.versorgung_tage'::regclass AND a.grantee <> 0 AND a.grantee <> c.relowner LOOP
+    EXECUTE format('REVOKE ALL ON TABLE public.versorgung_tage FROM %I CASCADE', rolle);
+  END LOOP;
   -- Anfangsbestand höchstens einmal je Dorf
   CREATE UNIQUE INDEX versorgung_tage_ein_start ON public.versorgung_tage (seed_id) WHERE art = 'start';
   ALTER TABLE public.versorgung_tage ENABLE ROW LEVEL SECURITY;
-  -- Lesen: nur der Besitzer des Dorfs, dazu der Server. Schreiben: niemand direkt, nur versorgung_book.
-  GRANT SELECT ON TABLE public.versorgung_tage TO authenticated, service_role;
+  -- Lesen: nur der Besitzer des Dorfs. Interne Rollen und der Server haben kein direktes Recht; sie nutzen die Funktionen.
+  GRANT SELECT ON TABLE public.versorgung_tage TO authenticated;
   CREATE POLICY versorgung_tage_besitzer ON public.versorgung_tage FOR SELECT TO authenticated
     USING (EXISTS (SELECT 1 FROM public.seeds s WHERE s.id = versorgung_tage.seed_id AND s.user_id = (SELECT auth.uid())));
   -- Unveränderlich: dieselben Wächterfunktionen wie bei tax_receipts (0195); eine Zeile geht nur mit ihrem Dorf.
   CREATE TRIGGER economy_input_immutable AFTER UPDATE ON public.versorgung_tage FOR EACH ROW EXECUTE FUNCTION public.economy_input_immutable('row');
   CREATE TRIGGER economy_input_no_truncate BEFORE TRUNCATE ON public.versorgung_tage FOR EACH STATEMENT EXECUTE FUNCTION public.economy_input_no_truncate();
   CREATE CONSTRAINT TRIGGER economy_input_delete_guard AFTER DELETE ON public.versorgung_tage DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.economy_input_delete_guard('seed', 'seed_id');
+  -- Einfügen nur mit den Rechten des Eigentümers: versorgung_book läuft so (SECURITY DEFINER), jede andere Rolle nicht –
+  -- auch eine künftige mit INSERT-Recht und BYPASSRLS. SECURITY INVOKER ist Absicht: current_user ist hier der Schreibende.
+  CREATE FUNCTION public.versorgung_schreibschutz()
+   RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path TO 'public'
+  AS $fn$
+BEGIN
+  IF current_user <> (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = TG_RELID) THEN
+    RAISE EXCEPTION 'versorgung_tage: Buchung nur über versorgung_book';
+  END IF;
+  RETURN NEW;
+END $fn$;
+  CREATE TRIGGER versorgung_schreibschutz BEFORE INSERT ON public.versorgung_tage FOR EACH ROW EXECUTE FUNCTION public.versorgung_schreibschutz();
   COMMENT ON TABLE public.versorgung_tage IS 'FT3-3 P1 (0215): Tagesbuch der Versorgung, eine Zeile je Dorf und Dorftag (Tag wie tax_receipts.day), dazu eine Zeile start (E9). Nur anhängend, nur über versorgung_book. Mengen in Hundertsteln. Mangel ist ein Messwert ohne Spielwirkung.';
 
   -- 2) Schalter: NULL = kein Stichtag, für jede Karte
@@ -256,7 +281,9 @@ END $fn$;
   GRANT EXECUTE ON FUNCTION public.versorgung_book(uuid, jsonb, bigint, integer) TO service_role;
   COMMENT ON FUNCTION public.versorgung_book(uuid, jsonb, bigint, integer) IS 'FT3-3 P1 (0215): bucht fällige Versorgungstage eines Dorfs lückenlos und ganz oder gar nicht. Antwort status: gebucht, aus, besetzt, kein_dorf, welt_veraltet, quarantaene, ueberholt, nichts_faellig.';
 
-  -- 5) Lesende Prüfung der Historie (_seed NULL = alle Dörfer). art 'fehler' muss 0 sein; 'hinweis' ist zu erklären, kein Fehler.
+  -- 5) Lesende Prüfung der Historie (_seed NULL = alle Dörfer). art 'fehler' muss 0 sein; 'hinweis' ist zu erklären, kein Fehler;
+  --    'angabe' ist eine Zahl zur Auskunft. Findet Brüche in Kette, Tagesgrenze und Warenrechnung, nicht jede Fälschung
+  --    (docs/ft3-3-p1-buchung.md, Abschnitt 5).
   CREATE FUNCTION public.versorgung_pruefung(_seed uuid DEFAULT NULL)
    RETURNS TABLE(pruefung text, art text, anzahl bigint) LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
   AS $fn$
@@ -269,6 +296,14 @@ END $fn$;
   UNION ALL SELECT 'zeile', 'fehler', count(*) FROM zeilen z WHERE z.mangelhaft NOT IN ('kette', 'start nicht am Anfang')
   UNION ALL SELECT 'tagesgrenze', 'fehler', count(*) FROM zeilen z WHERE z.bis IS DISTINCT FROM z.gruendung + z.tag * interval '24 hours'
   UNION ALL SELECT 'start_ohne_tag', 'fehler', count(*) FROM zeilen z WHERE z.art = 'start' AND NOT EXISTS (SELECT 1 FROM zeilen y WHERE y.seed_id = z.seed_id AND y.art = 'tag')
+  -- jedes direkte Recht außer dem Lesen der Dorfbesitzer (authenticated, mit Zeilenschutz)
+  UNION ALL SELECT 'fremdes_tabellenrecht', 'fehler', count(*) FROM (
+    SELECT a.grantee, a.privilege_type, a.is_grantable, false AS spalte FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+     WHERE c.oid = 'public.versorgung_tage'::regclass AND a.grantee <> c.relowner
+    UNION ALL SELECT a.grantee, a.privilege_type, a.is_grantable, true FROM pg_attribute s, aclexplode(s.attacl) a
+     WHERE s.attrelid = 'public.versorgung_tage'::regclass AND s.attacl IS NOT NULL) x
+   WHERE x.spalte OR x.is_grantable OR x.privilege_type <> 'SELECT' OR x.grantee = 0 OR pg_get_userbyid(x.grantee) <> 'authenticated'
+  UNION ALL SELECT 'zeilen', 'angabe', count(*) FROM zeilen
   UNION ALL SELECT 'karte_ohne_stichtag', 'hinweis', count(*) FROM zeilen z WHERE public.versorgung_since(z.realm) IS NULL
   UNION ALL SELECT 'waehrend_quarantaene', 'hinweis', count(*) FROM zeilen z WHERE EXISTS (SELECT 1 FROM public.wedding_quarantine q
      WHERE q.seed_id = z.seed_id AND z.gebucht_am >= q.detected_at AND z.gebucht_am < coalesce(q.released_at, 'infinity'))
@@ -277,6 +312,26 @@ END $fn$;
 $fn$;
   REVOKE ALL ON FUNCTION public.versorgung_pruefung(uuid) FROM PUBLIC, anon, authenticated, service_role;
   GRANT EXECUTE ON FUNCTION public.versorgung_pruefung(uuid) TO service_role;
+
+  -- Auch die Funktionen: alles entziehen, was nicht vorgesehen ist, gleich für welche Rolle
+  FOR fn, rolle IN SELECT p.oid::regprocedure, pg_get_userbyid(a.grantee) FROM pg_proc p, aclexplode(p.proacl) a
+                    WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%' AND a.grantee <> 0 AND a.grantee <> p.proowner
+                      AND NOT (pg_get_userbyid(a.grantee) = 'service_role' AND p.proname IN ('versorgung_book', 'versorgung_pruefung', 'versorgung_since')) LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %I CASCADE', fn, rolle);
+  END LOOP;
+  REVOKE ALL ON FUNCTION public.versorgung_schreibschutz() FROM PUBLIC;
+
+  -- Nachprüfung der Rechte: Abbruch, wenn eine nicht vorgesehene Rolle etwas behält
+  SELECT string_agg(z, ', ' ORDER BY z) INTO fremd FROM (
+    SELECT CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type AS z
+      FROM pg_class c, aclexplode(c.relacl) a
+     WHERE c.oid = 'public.versorgung_tage'::regclass AND a.grantee <> c.relowner
+       AND (a.grantee = 0 OR pg_get_userbyid(a.grantee) <> 'authenticated' OR a.privilege_type <> 'SELECT' OR a.is_grantable)
+    UNION ALL
+    -- sandbox_exec auch nicht über eine Mitgliedschaft
+    SELECT 'sandbox_exec wirksam ' || v.recht FROM pg_roles r, (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) v(recht)
+     WHERE r.rolname = 'sandbox_exec' AND has_table_privilege(r.oid, 'public.versorgung_tage', v.recht)) q;
+  IF fremd IS NOT NULL THEN RAISE EXCEPTION '0215: nicht vorgesehene Rechte an versorgung_tage: %. Nichts geändert', fremd; END IF;
 
   -- Nachprüfung
   SELECT md5(coalesce(string_agg(q.z, E'\n' ORDER BY q.z COLLATE "C"), '')) FROM (
@@ -290,12 +345,15 @@ $fn$;
       UNION ALL SELECT 'zeilenschutz ' || c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass('public.versorgung_tage')
       UNION ALL SELECT 'policy ' || p.polname || ' ' || p.polcmd::text || ' ' || (SELECT string_agg(r.rolname, ',' ORDER BY r.rolname) FROM pg_roles r WHERE r.oid = ANY (p.polroles)) || ' ' || pg_get_expr(p.polqual, p.polrelid)
         FROM pg_policy p WHERE p.polrelid = to_regclass('public.versorgung_tage')
-      UNION ALL SELECT 'recht ' || r.rolle || ' ' || v.recht || ' ' || has_table_privilege(r.rolle, c.oid, v.recht)
-        FROM pg_class c, (VALUES ('anon'), ('authenticated'), ('service_role')) r(rolle), (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) v(recht)
-       WHERE c.oid = to_regclass('public.versorgung_tage')
+      UNION ALL SELECT 'tabellenrecht ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type || ' ' || a.is_grantable
+        FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = to_regclass('public.versorgung_tage') AND a.grantee <> c.relowner
+      UNION ALL SELECT 'spaltenrecht ' || s.attname || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type
+        FROM pg_attribute s, aclexplode(s.attacl) a WHERE s.attrelid = to_regclass('public.versorgung_tage') AND s.attacl IS NOT NULL
+      UNION ALL SELECT 'funktionsrecht ' || p.oid::regprocedure || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.is_grantable
+        FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+       WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%' AND a.grantee <> p.proowner
       UNION ALL SELECT 'funktion ' || p.oid::regprocedure || ' ' || pg_get_function_result(p.oid) || ' ' || p.prosecdef || ' ' || p.provolatile::text || ' ' || coalesce(array_to_string(p.proconfig, ','), '-')
           || ' ' || CASE WHEN p.proname = 'versorgung_since' THEN 'schalter' ELSE md5(p.prosrc) END
-          || ' ' || has_function_privilege('anon', p.oid, 'EXECUTE') || ' ' || has_function_privilege('authenticated', p.oid, 'EXECUTE') || ' ' || has_function_privilege('service_role', p.oid, 'EXECUTE')
         FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%') q INTO ist;
   IF ist IS DISTINCT FROM soll THEN RAISE EXCEPTION '0215: Fingerabdruck % statt % – nichts geändert', ist, soll; END IF;
   IF EXISTS (SELECT 1 FROM public.seeds s WHERE public.versorgung_since(s.realm) IS NOT NULL) OR public.versorgung_since(NULL) IS NOT NULL THEN

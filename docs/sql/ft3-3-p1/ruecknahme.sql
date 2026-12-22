@@ -15,4 +15,5 @@ BEGIN
   DROP FUNCTION public.versorgung_zeile_fehler(jsonb, jsonb);
   DROP FUNCTION public.versorgung_since(text);
   DROP TABLE public.versorgung_tage;
+  DROP FUNCTION public.versorgung_schreibschutz();
 END $ruecknahme_0215$;
