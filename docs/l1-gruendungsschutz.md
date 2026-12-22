@@ -1,8 +1,10 @@
 # Gründungsschutz L1 (AP3-14 bis AP3-17)
 
-Stand 18.12.2026: Der Datenbankteil ist die reguläre Journal-Migration `drizzle/migrations/0205_l1_gruendungsschutz.sql`
-(lokaler Zweig `release/l1-migration` auf Basis von PR #190 `88d5c2b`). Nicht gepusht, nicht gemergt, nicht eingespielt,
-nichts aktiviert. Der frühere Entwurf unter `docs/sql/l1-gruendung/` ist ersetzt.
+Stand 22.12.2026: Der Datenbankteil ist die reguläre Journal-Migration `drizzle/migrations/0205_l1_gruendungsschutz.sql`.
+**Eingespielt am 19.12.2026** (Journal-ID 207, Begleitmigration 0206 = ID 208). Der nötige Servercode war seit dem 18.12.2026
+veröffentlicht (`cf6c7fa`, Angabe Lovable). **Die eigene Nachprüfung ist nicht belegt:** `0205_zustand.sql` nach dem Lauf,
+Abfrage 3 der Leseprüfung und die Funktionsprobe (Schritte 5 und 6 unter „Ausführung über Lovable“). Einzelheiten:
+`docs/lovable-datenbankmigrationen.md`, Abschnitt 5. Der frühere Entwurf unter `docs/sql/l1-gruendung/` ist ersetzt.
 
 **Freigabestand:** Entscheidung Stephan 18.12.2026: Das finale FT1+AP3-Release enthält den vollständigen L1-Gründungsschutz,
 also Serverprüfung UND Migration 0205. Einspielen und Aktivieren nur mit Stephans gesonderter Freigabe (Abschnitt
@@ -178,7 +180,7 @@ Die Prüflogik (Unterschrift, Sperren, 40001, Ablehnungen, Gründungszeit) ist u
 - **Rücknahme:** eigene Migration mit eigener Freigabe (Kopf der Datei 0205). Vorher Code, der ohne Tabelle arbeitet
   (`NO_TABLE`), ist schon heute im Server.
 
-## Ausführung über Lovable (gesperrt bis zur ausdrücklichen Freigabe durch Stephan)
+## Ausführung über Lovable (Plan vor dem Lauf; Schritte 5 und 6 nicht belegt)
 
 1. Freigabe für die lesende Prüfung: Lovable führt `LESEPRUEFUNG_gruendungswege.sql` und `0205_zustand.sql` in je einer
    Transaktion `BEGIN READ ONLY; … ROLLBACK;` aus und meldet jede Tabelle unverändert zurück. Abweichung → Stopp.
