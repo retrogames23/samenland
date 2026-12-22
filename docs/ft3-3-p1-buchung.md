@@ -1,8 +1,21 @@
 # FT3-3 P1: Buchungsgrundlage der Versorgung (Migration 0215)
 
-Stand 22.12.2026. Auftrag und Beschlüsse: Stephan, 22.12.2026. **Vorbereitet, nicht eingespielt, nicht gemergt, nicht
-aktiviert.** Kein Spielpfad ruft die Funktionen auf; Schalterabfrage, Zeilenbau und Einbau in den Kassenabgleich sind
-eigene Pakete (P2, P3).
+Stand 22.12.2026. Auftrag und Beschlüsse: Stephan, 22.12.2026.
+
+**P1 ist seit dem 22.12.2026 in der Produktion als Buchungsgrundlage vorhanden. Die Versorgung ist weiterhin nicht
+aktiviert:** `versorgung_since` liefert für jede Karte NULL, es ist kein Tag gebucht, und kein Spielpfad ruft die Funktionen
+auf. **P2 und alle folgenden Arbeitspakete brauchen je eine eigene Freigabe von Stephan**, ebenso ein Stichtag.
+Schalterabfrage, Zeilenbau und Einbau in den Kassenabgleich gehören zu diesen Paketen (P2, P3).
+
+| Einspielstand | |
+| --- | --- |
+| Migration | `0215_ft3_3_versorgung_tage.sql`, Journal-ID **217**, `when` 1797928965642 |
+| SHA-256 | `5cbc59eae7bd7ade1d7abc032550d9287536baa40ea14190eafe00cd6c89c896` |
+| Begleitmigration | `0216_apply_0215_ft3_3_versorgung_tage.sql` (`SELECT 1;`), Journal-ID 218 |
+| Merge | PR #205, `fd3bdd9` (enthält die Rechtekorrektur aus PR #206) |
+| Nachprüfung | bestanden, Abschnitt 10 |
+
+Die Datei 0215 wird nicht mehr geändert und nicht erneut eingespielt.
 
 ## 1. Beschlüsse
 
@@ -288,13 +301,23 @@ Zeilen rund 0,6 s; sie ist ein Prüfwerkzeug, kein Teil eines Abgleichs. Eine Ze
 **Nicht gemessen:** Rechenzeit- und Speichergrenzen des Servers, Netzweg zur Datenbank, gleichzeitige Abgleiche vieler
 Dörfer. Das gehört in P5.
 
-## 10. Einspielen und Rücknahme (später, je eigene Freigabe)
+## 10. Einspielung und Rücknahme
 
-- Eine gemergte Migration läuft beim **nächsten** Lovable-Lauf mit. Deshalb erst mergen, wenn sie eingespielt werden darf.
-  Die Nummer 0215 ist nur vorläufig (`docs/lovable-datenbankmigrationen.md`).
-- Vorher und nachher `docs/sql/ft3-3-p1/zustand.sql`: `davor`, dann `danach` mit
-  `schalter = kein Stichtag`, `sandbox_exec = kein Zugriff` und leerem `unerwartet`. Die Zahl der Zeilen (0) nennt `versorgung_pruefung()`.
-- `src/integrations/supabase/types.ts` erzeugt Lovable beim Lauf neu; dieser Stand ändert sie nicht.
-- Rücknahme: `docs/sql/ft3-3-p1/ruecknahme.sql`, nur solange keine Zeile gebucht und kein Stichtag gesetzt ist. Sie
+**Eingespielt am 22.12.2026** auf Stephans Freigabe, gemeinsam mit dem Merge von PR #205. Ablauf und Journal:
+`docs/lovable-datenbankmigrationen.md`, Abschnitt 5.
+
+| Nachprüfung (nur lesend, 14:33 UTC) | Ergebnis |
+| --- | --- |
+| `docs/sql/ft3-3-p1/zustand.sql` | `danach`, Fingerabdruck `cd44866e6d2bb937f376916262f49fc8` wie erwartet, `unerwartet` leer |
+| Schalter | `versorgung_since` ist NULL für alle zwölf Karten |
+| `versorgung_tage` | 0 Zeilen |
+| `versorgung_pruefung()` | 0 Fehler, 0 Hinweise |
+| `economy_integrity_check()` | 26 Prüfungen, 0 Fehler, vorher und nachher gleich |
+| `sandbox_exec` | kein Zugriff; Standardrecht an neuen Tabellen von `postgres` in `public` entzogen |
+| `supabase_read_only_user` | liest, als erlaubter Plattform-Leser ausgewiesen |
+
+- Veröffentlicht wurde dabei nichts.
+- `src/integrations/supabase/types.ts` hat Lovable beim Lauf neu erzeugt.
+- Rücknahme: `docs/sql/ft3-3-p1/ruecknahme.sql` als eigene Migration mit eigener Freigabe, nur solange keine Zeile gebucht und kein Stichtag gesetzt ist. Sie
   entfernt die sechs Objekte und gibt `sandbox_exec` das Standardrecht nur zurück, wenn 0215 es entzogen hat und es seither
   niemand verändert hat.
