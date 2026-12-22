@@ -1855,6 +1855,66 @@ export type Database = {
         }
         Relationships: []
       }
+      versorgung_tage: {
+        Row: {
+          art: string
+          bedarf: number
+          beleg: NonNullable<Json>
+          bis: string
+          esser: number
+          gaeste: number
+          gebucht_am: string
+          getreide: number
+          kaese: number
+          mehl: number
+          regel: number
+          seed_id: string
+          tag: number
+          ungedeckt: number
+        }
+        ComputedFields: never
+        Insert: {
+          art: string
+          bedarf: number
+          beleg: NonNullable<Json>
+          bis: string
+          esser: number
+          gaeste: number
+          gebucht_am?: string
+          getreide: number
+          kaese: number
+          mehl: number
+          regel: number
+          seed_id: string
+          tag: number
+          ungedeckt: number
+        }
+        Update: {
+          art?: string
+          bedarf?: number
+          beleg?: NonNullable<Json>
+          bis?: string
+          esser?: number
+          gaeste?: number
+          gebucht_am?: string
+          getreide?: number
+          kaese?: number
+          mehl?: number
+          regel?: number
+          seed_id?: string
+          tag?: number
+          ungedeckt?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "versorgung_tage_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: false
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       village_dogs: {
         Row: {
           name: string
@@ -2571,6 +2631,28 @@ export type Database = {
           _traits: string[]
         }
         Returns: undefined
+      }
+      versorgung_book: {
+        Args: {
+          _nach_tag: number
+          _rows: Json
+          _seed: string
+          _world_rev: number
+        }
+        Returns: Json
+      }
+      versorgung_pruefung: {
+        Args: { _seed?: string }
+        Returns: {
+          anzahl: number
+          art: string
+          pruefung: string
+        }[]
+      }
+      versorgung_since: { Args: { _realm: string }; Returns: string }
+      versorgung_zeile_fehler: {
+        Args: { _vor: Json; _z: Json }
+        Returns: string
       }
       village_balance: { Args: { _seed: string }; Returns: number }
       village_balance_checked: { Args: { _seed: string }; Returns: Json }
