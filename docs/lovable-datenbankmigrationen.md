@@ -234,10 +234,30 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
   `economy_integrity_check()` nicht ausgeführt.
 - Keine Veröffentlichung.
 
+**22.12.2026 – 0215 mit Begleitmigration 0216 (FT3-3 P1, Buchungsgrundlage der Versorgung)**
+
+- Fachlich: `0215_ft3_3_versorgung_tage.sql`, Hash `5cbc59eae7bd7ade1d7abc032550d9287536baa40ea14190eafe00cd6c89c896`, über PR #205 nach
+  `main` (Merge-Commit `fd3bdd9`). Freigabe Stephan 22.12.2026 für Merge und Lauf zusammen.
+- Begleitend: `0216_apply_0215_ft3_3_versorgung_tage.sql`, Inhalt exakt `SELECT 1;`, Hash
+  `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` (Lovable-Commit `130f802`).
+- Vorprüfung: Produktion bei ID 216 (0214) mit 215 Einträgen, ausstehend nur 0215, `economy_integrity_check()` 26 × 0.
+- Erster Anlauf ohne Wirkung gestoppt: Der Merge war in Lovables Arbeitsbereich nach drei Minuten Warten noch nicht
+  angekommen. Eine Begleitmigration hätte dort selbst die Nummer 0215 belegt. Nach dem Ende dieses Auftrags stand Lovable auf
+  dem Merge-Commit; der zweite Anlauf lief durch. **Für künftige Läufe:** Der Auftrag nennt den erwarteten Commit von `main`,
+  und Lovable prüft ihn, bevor es etwas anlegt.
+- Journal danach: ID 217 = 0215 (`when` 1797928965642), ID 218 = 0216 (`when` 1797949862071); 217 Einträge, keine
+  ausstehende Migration.
+- Nachprüfung bestanden, darunter `zustand.sql` = `danach` und `economy_integrity_check()` 26 × 0; Einzelheiten in
+  `docs/ft3-3-p1-buchung.md`, Abschnitt 10.
+- P1 ist damit als Buchungsgrundlage vorhanden, die Versorgung ist **nicht aktiviert** (`versorgung_since` NULL für alle
+  Karten). P2 und alle folgenden Pakete brauchen eine eigene Freigabe.
+- Keine Veröffentlichung.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
+| 0215 (+ 0216) | ausgeführt und nachkontrolliert, 22.12.2026; Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `130f802`; 0215 = ID 217, 0216 = ID 218 |
 | 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
 | 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
 | 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
@@ -248,7 +268,7 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf (16.12.2026): Produktion bei ID 206 (0204), 205 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf (22.12.2026): Produktion bei ID 218 (0216), 217 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag
