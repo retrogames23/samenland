@@ -10,7 +10,7 @@ eigene Pakete (P2, P3).
 | --- | --- |
 | C12 | Eine neue Tabelle `versorgung_tage` darf entstehen. |
 | Quarantäne | Während einer aktiven Hochzeitsquarantäne wird die Versorgung des Dorfs nicht gebucht; danach werden alle Tage lückenlos und chronologisch nachgeholt. |
-| Leserecht | Nur der Besitzer des Dorfs, dazu der Server. |
+| Leserecht | Spieler: nur der Besitzer des Dorfs. Plattform: `supabase_read_only_user` darf lesen. `sandbox_exec` darf nichts. Der Server nutzt nur die Funktionen. |
 | Aktivierungsfenster | Eine **produktive** Aktivierung ist nur vom **1. Dezember bis Ende Februar** und vom **1. Juni bis einschließlich 21. September** zulässig, nie vom 22. September bis 30. November. P1 setzt keinen Stichtag. |
 
 **Ausnahme von der Leitplanke „keine neue Tabelle außer dem Einwohnerbuch“ (15.12.2026).** Der Vorrat ist ein
@@ -45,14 +45,64 @@ nur mit dem ganzen Dorf. Das gilt auch für den Eigentümer der Tabelle; nur wer
 
 ## 3. Rechte
 
+**Entscheidung Stephan, 22.12.2026**, auf Grundlage von Lovables rein lesendem Produktionsbericht vom selben Tag:
+
 | Rolle | Tabelle | Funktionen |
 | --- | --- | --- |
 | `anon` | nichts | keine |
 | `authenticated` | SELECT, durch Zeilenschutz nur das eigene Dorf | keine |
-| `service_role` (Server) | SELECT | `versorgung_book`, `versorgung_pruefung`, `versorgung_since` |
+| `service_role` (Server) | **nichts** | `versorgung_book`, `versorgung_pruefung`, `versorgung_since` |
+| `supabase_read_only_user` | **darf lesen**, alle Dörfer; schreibt nicht | keine |
+| `sandbox_exec` | **nichts**, auch nicht geerbt oder nach `SET ROLE` | keine |
+| jede andere Rolle | kein direktes Recht, kein Schreibrecht auf irgendeinem Weg | keine |
 
-Geschrieben wird nur über `versorgung_book` (SECURITY DEFINER, fester `search_path`). Die Tabelle steht in keiner
-Realtime-Veröffentlichung.
+**Bestätigte Produktionsbefunde (PostgreSQL 17.11)**
+
+- `supabase_read_only_user` ist die Rolle von Lovables lesendem Abfragewerkzeug (`supabase--read_query`). Sie ist Mitglied von
+  `pg_read_all_data`, hat `BYPASSRLS` und eine auf „nur lesen“ voreingestellte Sitzung. Die Diagnose braucht sie.
+- `sandbox_exec` ist eine interne Sandbox-Rolle mit Anmelderecht und `BYPASSRLS`, ohne Mitgliedschaften. Spiel, Migrationen und
+  Abfragewerkzeug brauchen sie nicht. Sie hat SELECT und INSERT auf den geprüften bestehenden Spieltabellen.
+- Dieses Recht entsteht durch die Standardrechte (Default Privileges) von `postgres` im Schema `public`. Laut Lovable fällt
+  ohne es nichts aus, die Plattform vergibt es nicht erneut, und der Migrationsweg lehnt den Namen der Rolle nicht ab.
+- Migrationen laufen als `postgres`; dieser Rolle gehören die Spieltabellen. Sie ist kein Superuser.
+- `supabase_etl_admin` liest ebenfalls über `pg_read_all_data`. `supabase_storage_admin` und `supabase_realtime_admin` können
+  `service_role` annehmen; die hat an dieser Tabelle kein Recht.
+
+**Was die Migration tut**
+
+1. **Standardrecht entziehen:** SELECT und INSERT für `sandbox_exec` an neuen Tabellen in `public`, nur für den Ersteller, der die
+   Migration ausführt (`postgres`). Das gilt damit für **jede** künftige Tabelle, nicht nur für diese. Sie ändert nur genau diesen
+   bekannten Stand; gibt es das Recht nicht, tut sie nichts, bei jedem anderen Stand bricht sie ab. Bestehende Tabellen,
+   Sequenzen, andere Schemas und alle anderen Rollen bleiben unberührt.
+2. **An den neuen Objekten entziehen:** `anon`, `authenticated`, `service_role` und `sandbox_exec` verlieren alles, was sie beim
+   Anlegen bekommen; danach folgen nur die Rechte der Tabelle oben.
+3. **Abbruch ohne Änderung** bei jedem anderen direkten Recht, bei fremdem Schreibrecht auf jedem Weg und bei jedem Zugriff von
+   `sandbox_exec`. Eine unbekannte Rolle mit Standardrechten wird nicht still bereinigt, sondern gemeldet. Lesen über
+   `pg_read_all_data` ist kein Abbruchgrund.
+4. **Schreibschutz:** Der Trigger `versorgung_schreibschutz` lässt nur Einfügungen mit den Rechten des Eigentümers zu. So
+   läuft `versorgung_book`. Jede andere Rolle scheitert, auch eine künftige mit INSERT-Recht.
+5. **Vermerk:** Hat sie das Standardrecht entzogen, steht das im Kommentar der Tabelle. Nur dann gibt die Rücknahme es zurück.
+
+**Grenzen.** Der Eigentümer kann jederzeit ausdrücklich Rechte vergeben oder Wächter abschalten; ein Superuser darf alles. Das
+lässt sich in der Datenbank nicht verhindern, es fällt nur auf. Auf den **bestehenden** Spieltabellen behält `sandbox_exec`
+SELECT und INSERT; das gehört nicht zu P1.
+
+**Folge für P3:** Der Server kann den gebuchten Bestand nicht direkt lesen. Zum Weiterrechnen braucht er eine eng begrenzte
+Funktion, die den letzten Stand eines Dorfs liefert. Sie gehört nicht zu P1 und braucht eine eigene Freigabe und Migration.
+
+Die Tabelle steht in keiner Realtime-Veröffentlichung.
+
+**Prüfweg.** `docs/sql/ft3-3-p1/zustand.sql` läuft mit eingeschränkten Rechten: Es liest nur Systemkataloge, führt keine
+Funktion der Versorgung aus und liest keine Zeile. Den Schalter entnimmt es dem Funktionstext. Die Historie prüft nur der
+Server mit `versorgung_pruefung`.
+
+| Spalte | Bedeutung |
+| --- | --- |
+| `plattform_leser` | Zugriff von `supabase_read_only_user`, als erlaubt gekennzeichnet |
+| `sandbox_exec` | muss `kein Zugriff` heißen |
+| `sandbox_standardrecht` | vorher `INSERT, SELECT`, nachher leer |
+| `unerwartet` | muss leer sein; sonst ist `zustand` = `abweichend` |
+| `zugriffe` | alle Rollen mit wirksamem Zugriff, ihr Weg (direkt, geerbt, `SET ROLE`, `BYPASSRLS`, Eigentümer, Superuser) und ihre Einordnung. Eine Rolle mit „ungeklärt“ ist zu klären, für sich aber kein Fehler |
 
 ## 4. Buchung `versorgung_book(_seed, _rows, _world_rev, _nach_tag)`
 
@@ -92,10 +142,31 @@ erfolgreichen Hochzeitsabrechnung desselben Abgleichs rechnen. Der Einzug am sel
 
 ## 5. Prüfung `versorgung_pruefung(_seed)`
 
-Lesend, NULL = alle Dörfer. `fehler` muss 0 sein: `kette`, `zeile`, `tagesgrenze`, `start_ohne_tag`. `hinweis` ist zu
-erklären: `karte_ohne_stichtag` (nach dem Abschalten einer Karte normal), `waehrend_quarantaene`, `einwohner_wie_steuer`
-(Einwohner weichen von der Steuerquittung desselben Tages ab, etwa weil dazwischen Code geändert oder ein Nachbardorf
-gelöscht wurde). Die Abweichung verhindert keine Buchung; sonst bliebe die Kette eines Dorfs für immer stehen.
+Lesend, NULL = alle Dörfer, nur für den Server.
+
+| Art | Zeilen |
+| --- | --- |
+| `fehler`, muss 0 sein | `kette`, `zeile`, `tagesgrenze`, `start_ohne_tag`, `fremdes_tabellenrecht`, `sandbox_exec_zugriff`, `fremdes_schreibrecht` |
+| `hinweis`, ist zu erklären | `karte_ohne_stichtag` (nach dem Abschalten einer Karte normal), `waehrend_quarantaene`, `einwohner_wie_steuer`, `leser_ungeklaert` (Rollen, die auf nicht eingeordnetem Weg lesen) |
+| `angabe` | `zeilen` (Zahl der Zeilen) |
+
+`einwohner_wie_steuer` zählt Tage, deren Einwohner von der Steuerquittung abweichen, etwa weil dazwischen Code geändert oder
+ein Nachbardorf gelöscht wurde. Die Abweichung verhindert keine Buchung; sonst bliebe die Kette für immer stehen.
+
+| Erkannt | Nicht erkannt |
+| --- | --- |
+| fehlender Tag in der Mitte, fehlender Anfangsbestand | **fehlender letzter Tag, ganz fehlende Historie** |
+| Anfangsbestand ohne Tage | Bedarf, Mangel, Gäste, Regelfassung oder Buchungszeit geändert |
+| Bestand, der nicht zu den Bewegungen passt | Esser und Bewohner gemeinsam geändert |
+| falsches Tagesende | in sich stimmig verschobene Bestände |
+| Esser, die nicht zu Bewohnern und Waisen passen | Esser ohne Verbrauch und ohne Mangel |
+| fremdes direktes Tabellenrecht, fremdes Schreibrecht auf jedem Weg, Zugriff von `sandbox_exec` | falscher Monat, falsche Verbrauchstage oder falscher Breibedarf beim Anfangsbestand |
+
+Die Funktion findet also Brüche, keine in sich stimmige Fälschung. Null Fehler heißt nicht, dass richtig gerechnet wurde.
+
+**E9 ist damit nicht bestätigt.** Eine formal gültige, inhaltlich falsche E9-Buchung nähme die Datenbank an, und sie bliebe
+wegen der Unveränderlichkeit stehen. Die E9-Rechnung gilt erst als bestätigt, wenn die unabhängige Nachrechnung in **P4**
+sie gegen den dokumentierten Beschluss geprüft hat, und zwar **vor dem ersten produktiven Stichtag**.
 
 `economy_integrity_check()` ist bewusst nicht erweitert: Ihr Rumpf ist in mehreren Prüfskripten festgehalten.
 
@@ -138,10 +209,16 @@ aus der echten Serverwelt.
 | Fehlbuchung ohne Schaden an der Kasse | K1, K2, K3 |
 | Unveränderlichkeit | U1 |
 | Zugriff durch Besitzer, Fremde | R1, R2 |
+| `supabase_read_only_user` liest, ohne dass Migration oder Prüfung scheitern | R3 |
+| `sandbox_exec` ohne Zugriff: direkt, geerbt, nach `SET ROLE` | R3, R5 |
+| `sandbox_exec` ohne Rechte an neuen Tabellen von `postgres` | R7 |
+| Unbekannte und künftige Rollen mit Schreibrecht: klarer Fehler | R4, R6 |
+| Rücknahme nimmt nur die eigenen Änderungen zurück | R7, M2 |
+| Zustandsskript mit eingeschränkten Rechten | R3 |
 | Gelöschte Dörfer | U2, U3 |
 | Fehlende oder unvollständige Angaben | V1, V2, B6 |
 | Migration, Zweitlauf, Rücknahme | M1, M2, M3 |
-| Prüffunktion findet Verfälschungen | P1 |
+| Was die Prüffunktion findet und was nicht | P1, P2 |
 
 **Nur durch Codeprüfung abgesichert:** Abschnitt 7; dass nach dem Einspielen kein vorhandener Serverpfad langsamer wird
 (kein Aufruf vorhanden); Verhalten des Lovable-Laufs selbst; die Vorgaben an P3 in Abschnitt 4.
@@ -215,6 +292,9 @@ Dörfer. Das gehört in P5.
 
 - Eine gemergte Migration läuft beim **nächsten** Lovable-Lauf mit. Deshalb erst mergen, wenn sie eingespielt werden darf.
   Die Nummer 0215 ist nur vorläufig (`docs/lovable-datenbankmigrationen.md`).
-- Vorher und nachher `docs/sql/ft3-3-p1/zustand.sql`: `davor`, dann `danach` mit `karten_mit_stichtag = 0` und `zeilen = 0`.
+- Vorher und nachher `docs/sql/ft3-3-p1/zustand.sql`: `davor`, dann `danach` mit
+  `schalter = kein Stichtag`, `sandbox_exec = kein Zugriff` und leerem `unerwartet`. Die Zahl der Zeilen (0) nennt `versorgung_pruefung()`.
 - `src/integrations/supabase/types.ts` erzeugt Lovable beim Lauf neu; dieser Stand ändert sie nicht.
-- Rücknahme: `docs/sql/ft3-3-p1/ruecknahme.sql`, nur solange keine Zeile gebucht und kein Stichtag gesetzt ist.
+- Rücknahme: `docs/sql/ft3-3-p1/ruecknahme.sql`, nur solange keine Zeile gebucht und kein Stichtag gesetzt ist. Sie
+  entfernt die sechs Objekte und gibt `sandbox_exec` das Standardrecht nur zurück, wenn 0215 es entzogen hat und es seither
+  niemand verändert hat.
