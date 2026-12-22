@@ -3523,7 +3523,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
             )}
             {(() => {
-              const nt = NOTHILFE[lang], locked = myStage < NOTHILFE_RANK, ruins = activeRuins(my, now);
+              const nt = NOTHILFE[lang], locked = myStage < NOTHILFE_RANK, ruins = activeRuins(my, now, seeds);
               const paidOf = (k: "f" | "w", at: number) => purchases.some((p) => p.seed_id === my.id && p.item === nothilfeItem(k, at));
               const hrs = (ms: number) => Math.max(1, Math.ceil(ms / 3.6e6));
               return (

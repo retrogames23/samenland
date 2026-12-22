@@ -5,7 +5,7 @@ import { inCourt } from "./court";
 import { roleOf } from "./rotation";
 import { isDen, denOk, denBeast } from "./wildlife";
 import { worldHour, isWorkHour } from "./time";
-import { rebuildAt } from "./disasters";
+import { rebuildAt, isRepair } from "./disasters";
 
 const WILD_OK = new Set(["forest", "meadow", "grass", "hill", "fertile"]);
 import { townOf, onFireTile } from "./people";
@@ -52,6 +52,6 @@ export function tileFacts(x: number, y: number, seeds: Seed[], now: number, plan
   else if (t === "fertile") fx.push("fertile");
   if (!isWater(t) && riverDistAt(x, y) >= 0 && riverDistAt(x, y) < 1.5) fx.push("shore");
   if (resourceAt(x, y) === "stone") fx.push("stone");
-  const rebuild = st && sd && st.build !== undefined && !st.fire ? rebuildAt(sd, x, y, now) : null;
+  const rebuild = st && sd && isRepair(st) && !st.fire ? rebuildAt(sd, x, y, now) : null;
   return { terrain: t, kind, seed: sd?.name ?? null, animals: [...animals], effects: fx, rebuild };
 }

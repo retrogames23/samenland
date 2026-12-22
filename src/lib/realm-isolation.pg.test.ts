@@ -21,7 +21,8 @@ const d = BASE ? describe : describe.skip;
 const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null }));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 
-const { calculateTreasury, certifyRank, bookNothilfe, settleBeforeSpendById, resetWeddingSwitchCache } = await import("./treasury.server");
+const { loadEconomyInput, calculateTreasury, certifyRank, bookNothilfe, settleBeforeSpendById, resetWeddingSwitchCache } = await import("./treasury.server");
+const { economyWorldAt } = await import("@/game/economy-world");
 const { bookEncounter } = await import("./encounter.server");
 const { bookMarket } = await import("./market.server");
 const { certifyCivicPlace } = await import("./civic-place.server");
@@ -108,36 +109,47 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
       });
     }
     // A village whose fire calendar has a ruin under repair at T0. Fires are a pure calendar of village id and founding
-    // instant (disasters.ts), so the founding instant is searched hour by hour until the calendar has one — deterministic
+    // instant (disasters.ts), so village id and founding instant are searched until the calendar has one — deterministic
     // for the T0 of this run. It stands far from the other test villages and has a neighbour with a finished road.
-    const rid = uid(), rowner = uid();
-    const draft = (x: number, y: number, c: number) => ({ id: rid, x, y, realm: "europe", user_id: rowner, created_at: iso(c), bought: [] }) as never;
-    let created = 0;
-    for (let h = 22 * 24; h < 70 * 24 && !created; h++) {
-      const c = T0 - h * H;
-      const ruin = inRealm("europe", () => activeRuins(draft(240, 380, c), T0).find((r) => r.kind === "f"));
-      if (ruin) { created = c; fireAt = Math.floor(ruin.at); }
-    }
-    if (!created) throw new Error("no founding instant with an active fire ruin found");
     // … on a spot where the Europe and the US-East island really differ for a village of that age (so a rank derived
-    // under the wrong map would show), away from the other test villages
-    let rx = 0, ry = 0;
-    for (let y = 150; y <= 900 && !rx; y += 75) for (let x = 150; x <= 900 && !rx; x += 75) {
-      if (SPOTS.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 140)) continue;
-      const count = (realm: "europe" | "us-east") => inRealm(realm, () => { const v = draft(x, y, created); return householdsOf(v, [v], T0).length; });
-      const eu = count("europe"), us = count("us-east");
-      if (eu > 30 && Math.abs(eu - us) >= 8) { rx = x; ry = y; }
+    // under the wrong map would show), away from the other test villages — and where the fire struck a house: carpenters
+    // are only for hire where one is being rebuilt. That is asked of the stored village, read the way the server reads it.
+    const rowner = uid(), ITEMS = [["herbs", 0.01], ["hunter", 2], ["granary", 9]] as const;
+    const draft = (id: string, x: number, y: number, c: number) => ({ id, x, y, realm: "europe", user_id: rowner, created_at: iso(c), bought: ITEMS.map(([item, day]) => ({ item, at: c + day * D })) }) as never;
+    const differs = (x: number, y: number, c: number) => {
+      const count = (realm: "europe" | "us-east") => inRealm(realm, () => { const v = draft("00000000-0000-0000-0000-000000000001", x, y, c); return householdsOf(v, [v], T0).length; });
+      const eu = count("europe"); return eu > 30 && Math.abs(eu - count("us-east")) >= 8;
+    };
+    const spots: [number, number][] = [];
+    for (let y = 150; y <= 900 && spots.length < 8; y += 75) for (let x = 150; x <= 900 && spots.length < 8; x += 75)
+      if (!SPOTS.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 140) && differs(x, y, T0 - 45 * D)) spots.push([x, y]);
+    let found = false;
+    for (let k = 0; k < 40 && !found; k++) {
+      const rid = uid();
+      for (let h = 35 * 24; h < 60 * 24 && !found; h += 6) for (const [x, y] of spots) {
+        if (found) break;
+        const created = T0 - h * H;
+        const ruin = inRealm("europe", () => { const v = draft(rid, x, y, created); return activeRuins(v, T0).some((r) => r.kind === "f") ? activeRuins(v, T0, [v]).find((r) => r.kind === "f") : undefined; });
+        if (!ruin || !differs(x, y, created)) continue;
+        burnt = { id: rid, owner: rowner, realm: "europe", x, y, created }; fireAt = Math.floor(ruin.at);
+        const mate: V = { id: uid(), owner: uid(), realm: "europe", x: x + 60, y: y + 10, created: created - 3 * D };
+        await sql.begin(async (tx) => {
+          await tx`set local session_replication_role = replica`;
+          for (const v of [burnt, mate]) await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${v.id}, ${v.owner}, 'Test', 'Brandort', ${v.x}, ${v.y}, 'europe', ${iso(v.created)})`;
+          await tx`insert into public.first_roads (seed_id, target_id, user_id, created_at) values (${burnt.id}, ${mate.id}, ${burnt.owner}, ${iso(created + 2 * H)})`;
+          for (const [item, day] of ITEMS)
+            await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${burnt.id}, ${burnt.owner}, ${item}, 0, ${iso(created + day * D)})`;
+        });
+        const input = await loadEconomyInput("europe", { moves: true });
+        found = inRealm("europe", () => { const all = economyWorldAt(input, T0), v = all.find((q) => q.id === rid)!; return activeRuins(v, T0, all).some((r) => r.kind === "f" && Math.floor(r.at) === fireAt); });
+        if (!found) await sql.begin(async (tx) => {
+          await tx`set local session_replication_role = replica`;
+          await tx`delete from public.purchases where seed_id = ${rid}`; await tx`delete from public.first_roads where seed_id = ${rid}`;
+          await tx`delete from public.seeds where id in (${rid}, ${mate.id})`;
+        });
+      }
     }
-    if (!rx) throw new Error("no spot found where the two maps differ");
-    burnt = { id: rid, owner: rowner, realm: "europe", x: rx, y: ry, created };
-    const mate: V = { id: uid(), owner: uid(), realm: "europe", x: rx + 60, y: ry + 10, created: created - 3 * D };
-    await sql.begin(async (tx) => {
-      await tx`set local session_replication_role = replica`;
-      for (const v of [burnt, mate]) await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${v.id}, ${v.owner}, 'Test', 'Brandort', ${v.x}, ${v.y}, 'europe', ${iso(v.created)})`;
-      await tx`insert into public.first_roads (seed_id, target_id, user_id, created_at) values (${burnt.id}, ${mate.id}, ${burnt.owner}, ${iso(created + 2 * H)})`;
-      for (const [item, day] of [["herbs", 0.01], ["hunter", 2], ["granary", 9]] as const)
-        await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${burnt.id}, ${burnt.owner}, ${item}, 0, ${iso(created + day * D)})`;
-    });
+    if (!found) throw new Error("no village with a house under repair found where the two maps differ");
     resetWeddingSwitchCache();
     vi.spyOn(Date, "now").mockReturnValue(T0);
   }, 300000);

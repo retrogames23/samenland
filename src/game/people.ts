@@ -13,7 +13,7 @@ import { HOME_SIZES, townTiles, occupiedHomes } from "./households";
 import { newcomerNames } from "./moving-family";
 import { dwellingKey, dwellingTile } from "./density";
 export { foodCapacity, FEED_BASE, WILD_MAX, FEED_FIELD, FEED_GARDEN, FEED_PASTURE, FEED_FOOD_ITEM, FEED_HEALTH_ITEM, FEED_WINTER } from "./households";
-import { fires, floods, floodFront, floodWet, fireRackUp } from "./disasters";
+import { fires, burningHouse, floods, floodFront, floodWet, fireRackUp } from "./disasters";
 import { guestNow, maypoleUp, cowsOf } from "./encounters";
 import { orphanNow } from "./orphan";
 import { mastOn, oakSpot, bakeGathering, stegOf, stegSpot, heathSpot, lifeScenes } from "./commons";
@@ -530,15 +530,18 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   // fire: the fire wardens and watch run to the blaze, and neighbours join the bucket chain until it is out
   for (const f of fires(s, now)) {
     if (now < f.at || now >= f.end) continue;
+    // to the house that burns, not to the spot the calendar drew; nobody runs when none does
+    const house = burningHouse(s, seeds, f, now); if (!house) continue;
+    const [fx, fy] = house;
     let n = 0;
     for (const q of people) {
       if (q.proc || q.sick || q.arrive || q.age < 16 || q.age > 64) continue;
       const crew = q.job === "firewarden" || q.job === "watchman";
-      if (!crew && (n >= 10 || hash(q.id, f.at % 9973, 1410) > 0.4 || Math.hypot(q.home[0] - f.x, q.home[1] - f.y) > 8)) continue;
+      if (!crew && (n >= 10 || hash(q.id, f.at % 9973, 1410) > 0.4 || Math.hypot(q.home[0] - fx, q.home[1] - fy) > 8)) continue;
       n++;
-      let spot: Tile = [f.x + 2, f.y];
-      for (let i = 0; i < 8; i++) { const a = hash(q.id, i, 1411) * Math.PI * 2, d = 1.8 + hash(q.id, i, 1412) * 0.9, x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d; if (open(Math.round(x), Math.round(y))) { spot = [x, y]; break; } }
-      q.fete = { at: f.at, spot, face: [f.x, f.y], lag: crew ? 20 : labEvent("fire") === f.at ? 5 + hash(q.id, 1, 1413) * 15 : 60 + hash(q.id, 1, 1413) * 240, dur: (f.end - f.at) / 1000, fire: true };
+      let spot: Tile = [fx + 2, fy];
+      for (let i = 0; i < 8; i++) { const a = hash(q.id, i, 1411) * Math.PI * 2, d = 1.8 + hash(q.id, i, 1412) * 0.9, x = fx + Math.cos(a) * d, y = fy + Math.sin(a) * d; if (open(Math.round(x), Math.round(y))) { spot = [x, y]; break; } }
+      q.fete = { at: f.at, spot, face: [fx, fy], lag: crew ? 20 : labEvent("fire") === f.at ? 5 + hash(q.id, 1, 1413) * 15 : 60 + hash(q.id, 1, 1413) * 240, dur: (f.end - f.at) / 1000, fire: true };
     }
   }
   // flood: able-bodied neighbours pile fascines and earth along the dry edge of the water
