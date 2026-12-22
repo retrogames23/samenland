@@ -361,7 +361,8 @@ describe("Bestände und Rechenkern", () => {
   });
   it("weiter nicht verdrahtet: nichts außerhalb des Ordners importiert den Versorgungstag", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgungstag\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
-    expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/"))).toEqual([]);
+    // FT3-3 P1: allein der Datenbanktest der Buchungsgrundlage – kein Spielpfad
+    expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && f !== "src/lib/ft3-3-p1.pg.test.ts")).toEqual([]);
   });
 });
 
