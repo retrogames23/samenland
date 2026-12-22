@@ -106,6 +106,8 @@ Nicht untersucht: Ob `cutRosters` in der Produktion veralten kann, weil sein Sch
 Veröffentlichung:
 - [ ] mindestens 24 Stunden vor T veröffentlichen (Stephan / Lovable)
 - [ ] danach, vor T: Migration 0205 über Lovable mit eigener Freigabe (Leseprüfung vorher, `0205_zustand.sql` vorher und nachher)
+  – Stand 22.12.2026: 0205 lief am 19.12.2026, `0205_zustand.sql` nachher erst am 22.12.2026 (bestanden):
+  `docs/nachpruefungen/Nachpruefung_0205_FT2-1_FT2-4_2026-12-22.md`
 - [ ] nach der Veröffentlichung, vor T: Spiel verhält sich wie bisher (Dorfbuch alter Text, keine FT1-Zeile)
 
 Nach T:
