@@ -35,6 +35,17 @@ describe("FT2-3 switch", () => {
     expect(marketDate("us-east", iso("2027-01-04T00:00:00Z"))).toBe("2027-01-04"); // Sunday 19:00 in New York
     expect(marketDate("us-east", iso("2027-01-03T23:59:59Z"))).toBe("2027-01-03");
   });
+  it("US west, the exact edge: 15:59:59 on Sunday books the 3rd, 16:00:00 already the 4th, and local midnight meets that same 4th", () => {
+    const wall = (t: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Los_Angeles", weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(new Date(t));
+    const before = iso("2027-01-03T23:59:59Z"), edge = iso("2027-01-04T00:00:00Z"), last = iso("2027-01-04T07:59:59Z"), midnight = iso("2027-01-04T08:00:00Z");
+    expect([before, edge, last, midnight].map(wall)).toEqual(["Sun 15:59:59", "Sun 16:00:00", "Sun 23:59:59", "Mon 00:00:00"]);
+    for (const r of ["us-west", "us-west-2"] as Realm[]) {
+      expect([before, edge, last].map((t) => realmDate(r, t)), r).toEqual(["2027-01-03", "2027-01-03", "2027-01-03"]);
+      expect([before, edge, last, midnight].map((t) => marketDate(r, t)), r).toEqual(["2027-01-03", "2027-01-04", "2027-01-04", "2027-01-04"]);
+      // the lost day ends at the next local midnight
+      expect([marketDate(r, midnight + 864e5 - 1000), marketDate(r, midnight + 864e5)], r).toEqual(["2027-01-04", "2027-01-05"]);
+    }
+  });
   it("without a date it stays the UTC day for ever", () => {
     for (const r of ALL) expect(marketDate(r, iso("2027-06-01T23:30:00Z"), null)).toBe("2027-06-01");
   });

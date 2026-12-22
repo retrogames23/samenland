@@ -175,6 +175,26 @@ d("FT2-3 behaviour (complete schema as delivered)", () => {
     }
   });
 
+  it("V2b US west, the exact edge: a sale at 15:59:59 leaves the 4th free, one at 16:00:00 uses it — refused from local midnight, one sale lost, free again on the 5th", async () => {
+    const before = "2027-01-03T23:59:59Z", edge = "2027-01-04T00:00:00Z", last = "2027-01-04T07:59:59Z", midnight = "2027-01-04T08:00:00Z";
+    expect((await q`select array(select to_char(t at time zone 'America/Los_Angeles', 'DD HH24:MI:SS') from unnest(${[before, edge, last, midnight]}::timestamptz[]) t) w`)[0]!["w"])
+      .toEqual(["03 15:59:59", "03 16:00:00", "03 23:59:59", "04 00:00:00"]);
+    for (const r of ["us-west", "us-west-2"] as Realm[]) {
+      // 15:59:59: the 3rd; Monday is open at midnight — nothing lost
+      const early = await village(q, r);
+      expect(await sell(early, before), r).toBe("2027-01-03/15");
+      expect(await sell(early, midnight), r).toBe("2027-01-04/15");
+      // 16:00:00: already the 4th; refused at midnight and all Monday, open on the 5th — the accepted single loss (15 Mark)
+      const late = await village(q, r);
+      expect(await sell(late, edge), r).toBe("2027-01-04/15");
+      for (const t of [last, midnight, "2027-01-04T20:00:00Z", "2027-01-05T07:59:59Z"]) expect(await sell(late, t), `${r} ${t}`).toBe("besetzt");
+      expect(await sell(late, "2027-01-05T08:00:00Z"), r).toBe("2027-01-05/15");
+      // both on Sunday (the old UTC rule allows it before the switch): Monday is refused as well
+      const both = await village(q, r);
+      expect([await sell(both, before), await sell(both, edge), await sell(both, midnight)], r).toEqual(["2027-01-03/15", "2027-01-04/15", "besetzt"]);
+    }
+  });
+
   it("V3 the old gap is closed: 00:30 and 02:00 in Berlin, 08:00 and 10:00 in Tokyo, 15:00 and 17:00 in Los Angeles are one day", async () => {
     for (const [r, a, b, day] of [["europe", "2027-01-05T23:30:00Z", "2027-01-06T01:00:00Z", "2027-01-06"], ["asia", "2027-01-05T23:00:00Z", "2027-01-06T01:00:00Z", "2027-01-06"], ["us-west", "2027-01-06T23:00:00Z", "2027-01-07T01:00:00Z", "2027-01-06"]] as [Realm, string, string, string][]) {
       const v = await village(q, r);
