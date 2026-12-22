@@ -16,6 +16,7 @@ import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { FT2_1_SINCE } from "@/game/ft2-1";
 import { FT2_4_SINCE } from "@/game/ft2-4";
 import { FT2_3_FIRST } from "@/game/ft2-3";
+import { FT2_5_SINCE } from "@/game/ft2-5";
 
 /** 2 = understands "wedding settlement pending" (Paket B). Raise together with a server change old clients cannot handle. */
 export const CLIENT_PROTOCOL = 2;
@@ -44,6 +45,8 @@ export const RELOAD_TARGET = { to: "/", reloadDocument: true } as const;
  *   2  FT2-1               from FT2_1_SINCE (its own constant, not tied to the AP3 instant — Stephan 20.12.2026)
  *   3  FT2-4 + FT5b-0      from FT2_4_SINCE (null until its activation migration; the purchase text of Speicher 3)
  *   4  FT2-3               from FT2_3_FIRST (the first map midnight of its day, Asia; the new code knows every map's own)
+ *   5  FT2-5               from FT2_5_SINCE; the row exists only once the instant is set: a build without it must go on calling itself
+ *                           release 4, otherwise its tabs would never reload when the date comes
  * The current client sends the highest number, so it is never outdated (no reload loop).
  */
 export const RELEASE_GATES: readonly (readonly [release: number, since: number | null])[] = [
@@ -51,6 +54,7 @@ export const RELEASE_GATES: readonly (readonly [release: number, since: number |
   [2, FT2_1_SINCE],
   [3, FT2_4_SINCE],
   [4, FT2_3_FIRST],
+  ...(FT2_5_SINCE === null ? [] : [[5, FT2_5_SINCE] as const]),
 ];
 export const CLIENT_RELEASE = RELEASE_GATES[RELEASE_GATES.length - 1]![0];
 export const releaseOutdated = (rel: number | undefined, now: number): boolean =>

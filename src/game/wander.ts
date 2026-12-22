@@ -1,11 +1,10 @@
-import { ausbauLevel, herbergeWalz } from "./ausbau";
 import { NAMES_F, NAMES_M, SURNAMES } from "./names";
 /**
- * People between villages: journeymen (Wandergesellen) and messengers walking the trade roads.
+ * People between villages: messengers, brides, families, traders and journeymen (Wandergesellen, chance in walz.ts) on the trade roads.
  * A pure calendar from the road (seed pair) and the clock – nothing is stored, every client sees the same walkers.
  */
 import { ageHours, GROWTH_PACE, hash, links, roadProgress, stageOf, universityDone, UNIVERSITY_MESSENGER, type Link, type Seed } from "./world";
-import { clock, worldHour, worldWeekday } from "./time";
+import { worldHour, worldWeekday } from "./time";
 
 export type WalkerKind = "journeyman" | "messenger" | "bridal" | "family" | "gift" | "aid" | "letter" | "rider" | "trader" | "transit";
 export type Walker = { kind: WalkerKind; from: Seed; to: Seed; t0: number; t1: number; name: string; sex: "f" | "m"; craft: string; sd: number; /** road share covered: from p0 to p1 (default 0→1) */ p0?: number; p1?: number; /** through-traffic: true start and final goal beyond this road */ origin?: Seed; dest?: Seed };
@@ -32,31 +31,38 @@ export function homeDraw(l: Link, at: number): number {
   return Math.sign(pull(l.b) - pull(l.a));
 }
 
-/** Daily journeyman chance on a road touching a Gesellenherberge (0.3 otherwise). */
+/** Daily journeyman chance on a road touching a Gesellenherberge (walz.ts; 0.3 otherwise, from FT2-5 the least a bought inn gives). */
 export const HERBERGE_WALZ = 0.5;
 /** Daily chance of a messenger on a road. */
 export const MESSENGER_DAY = 0.6;
 /** Either end has a finished university chancery (step 2) by the start of UTC day d. */
 export const uniChancery = (l: Link, d: number) => [l.a, l.b].some((t) => universityDone(t, d * DAY) >= 2);
-/** Walkers that start on road l during UTC day d (0–2 per day: a journeyman some days, a messenger most days). */
+/** The walker of `kind` in slot k of road l on UTC day d (pure; whether he sets out is the caller's draw). */
+function walkerOf(l: Link, d: number, kind: WalkerKind, k: number): Walker {
+  const sn = roadId(l), n = l.tiles.length;
+  let fwd = hash(sn, d * 4 + k, 1502) < 0.5;
+  const sd = sn * 31 + d * 5 + k;
+  const t0 = d * DAY + (7 + hash(sn, d * 4 + k, 1503) * 8) * 3.6e6;
+  // the spouse from the less attractive town walks over to the new shared home – bride or groom alike
+  if (kind === "bridal") { const w = homeDraw(l, d * DAY); if (w) fwd = w > 0; }
+  const sex = kind === "bridal" ? (hash(sd, 1, 1504) < 0.5 ? "f" : "m") : kind === "journeyman" ? (hash(sd, 1, 1504) < 0.2 ? "f" : "m") : (hash(sd, 1, 1504) < 0.4 ? "f" : "m");
+  if (kind === "family") { const w = homeDraw(l, d * DAY); fwd = w > 0; }
+  const names = kind === "family" ? SUR : sex === "f" ? F : M;
+  return { kind, from: fwd ? l.a : l.b, to: fwd ? l.b : l.a, t0, t1: t0 + (n / SPEED[kind]) * 1000, sd, sex,
+    name: names[Math.floor(hash(sd, 2, 1504) * names.length)]!, craft: CRAFTS[Math.floor(hash(sd, 3, 1504) * CRAFTS.length)]! };
+}
+/** The journeyman of road l on UTC day d and the draw (0..1) that decides whether he sets out. The chance is not known here:
+ *  it depends on the settlement rank, which counts households, which read walkersOn below (walz.ts walzOn). */
+export const journeymanOf = (l: Link, d: number): Walker => walkerOf(l, d, "journeyman", 0);
+export const journeymanDraw = (l: Link, d: number) => hash(roadId(l), d, 1501);
+/**
+ * Walkers that start on road l during UTC day d, WITHOUT the journeymen (walz.ts): messengers, brides and grooms, moving
+ * families, market traders. Households, residents and the tax read this calendar – never ask for a rank or anything else that
+ * counts households in here.
+ */
 export function walkersOn(l: Link, d: number): Walker[] {
-  const sn = roadId(l), n = l.tiles.length, out: Walker[] = [];
-  const add = (kind: WalkerKind, k: number) => {
-    let fwd = hash(sn, d * 4 + k, 1502) < 0.5;
-    const sd = sn * 31 + d * 5 + k;
-    const t0 = d * DAY + (7 + hash(sn, d * 4 + k, 1503) * 8) * 3.6e6;
-    // the spouse from the less attractive town walks over to the new shared home – bride or groom alike
-    if (kind === "bridal") { const w = homeDraw(l, d * DAY); if (w) fwd = w > 0; }
-    const sex = kind === "bridal" ? (hash(sd, 1, 1504) < 0.5 ? "f" : "m") : kind === "journeyman" ? (hash(sd, 1, 1504) < 0.2 ? "f" : "m") : (hash(sd, 1, 1504) < 0.4 ? "f" : "m");
-    if (kind === "family") { const w = homeDraw(l, d * DAY); fwd = w > 0; }
-    const names = kind === "family" ? SUR : sex === "f" ? F : M;
-    out.push({ kind, from: fwd ? l.a : l.b, to: fwd ? l.b : l.a, t0, t1: t0 + (n / SPEED[kind]) * 1000, sd, sex,
-      name: names[Math.floor(hash(sd, 2, 1504) * names.length)]!, craft: CRAFTS[Math.floor(hash(sd, 3, 1504) * CRAFTS.length)]! });
-  };
-  // a Gesellenherberge at either end draws journeymen on the Walz more often (purchase rows only, so all clients agree)
-  // upgraded inns (Ausbau, ausbau.ts) draw even more; the better end counts
-  const walz = Math.max(0.3, ...[l.a, l.b].map((t) => (ausbauLevel(t, "herberge", d * DAY) ? herbergeWalz(t, d * DAY) : 0)));
-  if (hash(sn, d, 1501) < walz) add("journeyman", 0);
+  const sn = roadId(l), out: Walker[] = [];
+  const add = (kind: WalkerKind, k: number) => { out.push(walkerOf(l, d, kind, k)); };
   // a finished university chancery (step 2) at either end sends letters more often: 0.6 → 0.72
   if (hash(sn, d, 1505) < MESSENGER_DAY * (uniChancery(l, d) ? UNIVERSITY_MESSENGER : 1)) add("messenger", 1);
   // a bride from one town marries into the neighbour and walks over in her wedding dress (~every 25 days per road)
@@ -109,11 +115,15 @@ export function riderWalkers(l: Link): Walker[] {
   return out;
 }
 
-/** Walkers currently on the open road l. */
-export function walkersNow(l: Link, now = clock(), all?: Link[]): Walker[] {
+/** Walkers currently on the open road l. `walz` says whether the road's journeyman sets out on a day (walz.ts walzOn; null = draw none). */
+export function walkersNow(l: Link, now: number, all: Link[] | undefined, walz: ((l: Link, d: number) => boolean) | null): Walker[] {
   if (roadProgress(l, now) < 1) return [];
   const d = Math.floor(now / DAY), out: Walker[] = [];
-  for (const dd of [d - 1, d]) for (const w of walkersOn(l, dd)) if (w.t0 >= l.since && now >= w.t0 && now < w.t1) out.push(w);
+  const under = (w: Walker) => w.t0 >= l.since && now >= w.t0 && now < w.t1;
+  for (const dd of [d - 1, d]) {
+    if (walz) { const j = journeymanOf(l, dd); if (under(j) && walz(l, dd)) out.push(j); }
+    for (const w of walkersOn(l, dd)) if (under(w)) out.push(w);
+  }
   for (const w of giftWalkers(l)) if (now >= w.t0 && now < w.t1) out.push(w);
   for (const w of riderWalkers(l)) if (now >= w.t0 && now < w.t1) out.push(w);
   if (all) for (const dd of [d - 1, d]) for (const w of throughOn(l, all, dd, now)) if (now >= w.t0 && now < w.t1) out.push(w);
@@ -157,17 +167,6 @@ export function throughOn(l: Link, all: Link[], d: number, now: number): Walker[
 
 /** Progress (0..1) of a walker along the road from its start town. */
 export const walkProgress = (w: Walker, now: number) => { const f = Math.max(0, Math.min(1, (now - w.t0) / (w.t1 - w.t0))); return (w.p0 ?? 0) + ((w.p1 ?? 1) - (w.p0 ?? 0)) * f; };
-
-/** Journeymen who arrived in town s between two moments (for the chronicle). */
-export function journeymenTo(s: Seed, seeds: Seed[], from: number, to: number): Walker[] {
-  const out: Walker[] = [];
-  for (const l of links(seeds)) {
-    if (l.a.id !== s.id && l.b.id !== s.id) continue;
-    for (let d = Math.floor(from / DAY) - 1; d <= Math.floor(to / DAY); d++)
-      for (const w of walkersOn(l, d)) if (w.kind === "journeyman" && w.to.id === s.id && w.t0 >= l.since && w.t1 > from && w.t1 <= to) out.push(w);
-  }
-  return out.sort((a, b) => a.t1 - b.t1);
-}
 
 /** Brides who married between town s and a neighbour between two moments (either direction). */
 export function bridesOf(s: Seed, seeds: Seed[], from: number, to: number): Walker[] {

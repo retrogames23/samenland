@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { universityDone, careHealthExtra, careStage, monumentChain, stepsPaid, cathedralDone, lighthouseDone, careFoodExtra, specialTile, UNIVERSITY_MESSENGER, hash, type Link, type Seed } from "./world";
 import { sickChance } from "./sickness";
 import { walkersOn, uniChancery, MESSENGER_DAY, HERBERGE_WALZ } from "./wander";
+import { walzOn } from "./walz";
 import { prosperityAt, PRESTIGE_BONUS, PROSPER_MONUMENTS, civicWealth } from "./prosperity";
 import { townOf } from "./people";
 
@@ -77,8 +78,8 @@ describe("Schritt 2: Kanzleiboten +20 %", () => {
       const m = w.some((x) => x.kind === "messenger"), m0 = w0.some((x) => x.kind === "messenger");
       if (m0) expect(m).toBe(true);
       if (m && !m0) more++;
-      expect(w.some((x) => x.kind === "journeyman")).toBe(w0.some((x) => x.kind === "journeyman"));
-      if (w.some((x) => x.kind === "journeyman")) journ++;
+      expect(walzOn(l!, [], d)).toBe(walzOn(lb, [], d));
+      if (walzOn(l!, [], d)) journ++;
     }
     expect(more).toBeGreaterThan(0);
     expect(HERBERGE_WALZ).toBe(0.5); void hash; void journ;

@@ -47,7 +47,7 @@ Tagessteuer um Risiko × 0,4.
 
 ## Ausbaustufen (Backhaus, Herberge, Kornspeicher, je zwei Stufen, 400–1.100)
 
-Wirken nur auf Vorratskammer und Wandergesellen (`ausbau.ts`: „never growth, households or taxes“). Das ist eine frühere
+Wirken nur auf Vorratskammer und Wandergesellen (ab FT2-5 zählt dort der Stadtrang, die Herberge als Mindestwert) (`ausbau.ts`: „never growth, households or taxes“). Das ist eine frühere
 ausdrückliche Festlegung (Masterplan 4.1: Ausbau-Wirkungen gestrichen) und wurde **nicht geändert**. Bewertung: geringer
 Nutzen, ehrlich beschrieben. Ausnahmen: Backhaus 2/3 ab FT1 (P2-B08, `versorgung-ft1.ts`) und **Speicher 3 ab FT2-4**
 (Migration 0211, `ft2-4.ts`): +150 Lagerplatz für Holz und für Stein (`resource_cap`), Schalter `ft2_4_since` noch ohne
