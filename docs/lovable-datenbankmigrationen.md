@@ -234,6 +234,37 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
   `economy_integrity_check()` nicht ausgeführt.
 - Keine Veröffentlichung.
 
+**19. und 20.12.2026 – 0205 bis 0214 (nachgetragen am 22.12.2026)**
+
+Quellen: Lovables Laufberichte im Projektverlauf und das Produktionsjournal, am 22.12.2026 vollständig gelesen und mit den
+Dateien verglichen: Alle zehn Einträge stimmen in `when` und Hash überein. Alle vier Begleitmigrationen enthalten exakt
+`SELECT 1;` (Hash `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a`). `when` ist kein Ausführungszeitpunkt.
+Ein Journaleintrag belegt die Einspielung, nicht die Nachprüfung und nicht die Veröffentlichung.
+
+| Datei | Journal-ID | `when` | SHA-256 |
+|---|---|---|---|
+| 0205_l1_gruendungsschutz | 207 | 1797587422709 | `ec940b4275e2a34ba4d7447646acc86fe512798572fa09678c511a8f098c2b8e` |
+| 0206 (Begleitung) | 208 | 1797693244589 | wie oben |
+| 0207_ft2_1_ehrenaemter_herberge | 209 | 1797707765412 | `992073c77f1b9ec163b185e9ed43e5adeffadef58052d60e9f1498b71a522966` |
+| 0208 (Begleitung) | 210 | 1797729986928 | wie oben |
+| 0209_ft2_1_stichtag | 211 | 1797730046928 | `cb1a74791f8e6fa073d716bddd2e2c8495f0ad30bc2a69d6466b69f44391a7fb` |
+| 0210 (Begleitung) | 212 | 1797761976342 | wie oben |
+| 0211_ft2_4_speicher3 | 213 | 1797777306421 | `2237c40418021c971eddc0e5aea0cff32dab6867f69b4f38478dd7359a1988e2` |
+| 0212_ft2_4_kaufsperre | 214 | 1797791497768 | `a6ba2e074ef5aeb91f1a4ca6851b6c67efff2a6377fd7899142d43cf9a7d077e` |
+| 0213_ft2_4_stichtag | 215 | 1797798118892 | `ba793f72abc266ee4e8ff5f1e08b891e3cc577f096627d2bc41b26bfda4a6d25` |
+| 0214 (Begleitung) | 216 | 1797802637201 | wie oben |
+
+| Lauf | Nachprüfung | Aktivierung und Veröffentlichung (Angaben von Lovable) |
+|---|---|---|
+| **0205 + 0206**, 19.12.2026, gemeldet 15:14 UTC, Commit `bbf556f` | **Nicht belegt:** `0205_zustand.sql` nach dem Lauf, Leseprüfung Abfrage 3, Funktionsprobe mit Gründung und Kauf. Lovable nennt sie im Laufbericht selbst als offen. Belegt ist nur `economy_integrity_check()` 26 × 0 bei der Vorprüfung zu 0207 am 20.12. | Kein eigener Stichtag, der Trigger wirkt seit dem Lauf. Der nötige Servercode war schon veröffentlicht: `cf6c7fa` (PR #189), 18.12.2026 14:28:39 UTC |
+| **0207 + 0208**, 20.12.2026, gemeldet 01:27 UTC, Commit `7079425` | Bestanden: `docs/sql/0207/zustand.sql` = `danach`, Integrität 26 × 0 vorher und nachher. Nicht verglichen: Ausführungsrechte der drei Wächterfunktionen vorher und nachher. Kein Probekauf | Nur Mechanik: `ft2_1_since` lieferte danach NULL. Nichts veröffentlicht |
+| **0209 + 0210**, 20.12.2026 zwischen 10:19:25 und 10:19:49 UTC, Commit `b15bcdc` | Bestanden **vor T**: Stichtag je Karte und Rechte (10:19:49 UTC), fünf Prüfpunkte und Integrität 26 × 0 (10:37 UTC). `docs/sql/0209/zustand.sql` lief in Einzelabfragen. **Eine Prüfung nach T ist nicht belegt** | T = 21.12.2026 00:00 UTC auf allen Karten. Code zuvor veröffentlicht: `c70970c` (PR #195), 20.12.2026 10:18:41 UTC |
+| **0211, 0212, 0213 + 0214**, 20.12.2026 gegen 21:37 UTC, Commit `6b6cf73` | Bestanden **vor T**: `docs/sql/0213/zustand.sql` in Einzelabfragen, `passt = true` abgeleitet. `economy_integrity_check()` im Lauf nicht eigens aufgerufen. Kein Probekauf. **Eine Prüfung nach T ist nicht belegt** | T = 22.12.2026 00:00 UTC auf allen Karten. Im Lauf nichts veröffentlicht; Code danach: `6b6cf73` (Code von PR #197 und 0214), 20.12.2026 21:51:16 UTC |
+
+- Am 22.12.2026 um 14:24 UTC, vor dem Lauf von 0215, ergab `economy_integrity_check()` 26 × 0. Das ersetzt keine der
+  fehlenden fachlichen Prüfungen.
+- Welcher Stand heute veröffentlicht ist, geht aus diesem Nachtrag nicht hervor.
+
 **22.12.2026 – 0215 mit Begleitmigration 0216 (FT3-3 P1, Buchungsgrundlage der Versorgung)**
 
 - Fachlich: `0215_ft3_3_versorgung_tage.sql`, Hash `5cbc59eae7bd7ade1d7abc032550d9287536baa40ea14190eafe00cd6c89c896`, über PR #205 nach
@@ -258,6 +289,10 @@ fehlende ausdrückliche Freigabe für genau diesen Lauf. Dann nichts starten, ni
 | Migrationen | Stand | Beleg |
 |---|---|---|
 | 0215 (+ 0216) | ausgeführt und nachkontrolliert, 22.12.2026; Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `130f802`; 0215 = ID 217, 0216 = ID 218 |
+| 0211, 0212, 0213 (+ 0214) | ausgeführt, 20.12.2026; vor T nachkontrolliert, Prüfung nach T nicht belegt | Nachtrag oben; Lovable-Commit `6b6cf73`; IDs 213–216 |
+| 0209 (+ 0210) | ausgeführt, 20.12.2026; vor T nachkontrolliert, Prüfung nach T nicht belegt | Nachtrag oben; Lovable-Commit `b15bcdc`; IDs 211, 212 |
+| 0207 (+ 0208) | ausgeführt und nachkontrolliert, 20.12.2026 | Nachtrag oben; Lovable-Commit `7079425`; IDs 209, 210 |
+| 0205 (+ 0206) | ausgeführt, 19.12.2026; **eigene Nachprüfung nicht belegt** | Nachtrag oben; Lovable-Commit `bbf556f`; IDs 207, 208 |
 | 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
 | 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
 | 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
