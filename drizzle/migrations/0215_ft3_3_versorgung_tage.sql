@@ -3,7 +3,7 @@
 -- Die Nummer vergibt Lovable; liegt beim Einspielen schon eine 0215 auf main, wird DIESE Datei umnummeriert (nächste freie
 -- Nummer, späteres `when`), Inhalt sonst unverändert (docs/lovable-datenbankmigrationen.md).
 --
--- Wirkung: legt NUR Neues an und ändert keine bestehende Zeile, Funktion, Tabelle oder Berechtigung.
+-- Wirkung: legt Neues an und ändert keine bestehende Zeile, Funktion oder Tabelle; einzige weitere Änderung siehe „Rechte“.
 --   versorgung_tage           Tagesbuch der Versorgung: höchstens eine Zeile je Dorf und Versorgungstag, dazu genau eine Zeile
 --                             'start' (Anfangsbestand E9) am Tag vor dem ersten Versorgungstag. Nur anhängend.
 --                             Neue Tabelle nach Beschluss C12 (Stephan 22.12.2026), Ausnahme von „keine neue Tabelle außer
@@ -15,9 +15,15 @@
 --   versorgung_pruefung       lesende Prüfung der gebuchten Historie und der Tabellenrechte (nur service_role).
 --   versorgung_schreibschutz  Trigger: einfügen kann nur, wer mit den Rechten des Tabelleneigentümers läuft – also
 --                             versorgung_book. Gilt für jede andere Rolle, auch für künftige und trotz eines Rechts.
--- Rechte (Stephan 22.12.2026): Lesen nur der Dorfbesitzer (authenticated mit Zeilenschutz). KEINE interne Rolle hat ein
--- direktes Tabellenrecht, auch service_role nicht. Rechte aus Default Privileges (etwa sandbox_exec) werden entzogen; bleibt
--- ein nicht vorgesehenes Recht, bricht die Migration ohne Änderung ab.
+-- Rechte (Stephan 22.12.2026, nach Lovables Produktionsbericht vom selben Tag; docs/ft3-3-p1-buchung.md Abschnitt 3):
+--   authenticated            liest nur Zeilen des eigenen Dorfs. service_role: kein Tabellenrecht, nur die Funktionen.
+--   supabase_read_only_user  erlaubter Plattform-Leser (Lovables lesendes Abfragewerkzeug; pg_read_all_data, BYPASSRLS).
+--                            Diese Migration ändert an der Rolle nichts.
+--   sandbox_exec             kein Zugriff, auch nicht über Mitgliedschaft oder SET ROLE.
+--   Jedes andere direkte Recht und jedes fremde Schreibrecht: Abbruch ohne Änderung.
+-- EINE Änderung außerhalb der neuen Objekte: Das Standardrecht, durch das sandbox_exec an jeder neuen Tabelle in public SELECT und
+-- INSERT bekam (Default Privileges des Erstellers, in Produktion postgres), wird entzogen. Bestehende Tabellen, Sequenzen und andere
+-- Schemas bleiben, wie sie sind. Der Tabellenkommentar hält fest, ob es entzogen wurde; die Rücknahme gibt nur dann etwas zurück.
 -- Solange versorgung_since NULL liefert, bucht versorgung_book nichts. Kein Code des Spiels ruft diese Funktionen auf.
 --
 -- Zustände: davor (kein Objekt vorhanden) -> eingespielt; danach (Fingerabdruck stimmt) -> nichts getan, Hinweis;
@@ -28,9 +34,9 @@
 -- Eine DO-Anweisung ist unteilbar. Kein EXCEPTION-Teil. Diese Datei NICHT teilen, keine Trennmarke einfügen.
 DO $samenland_0215_atomar$
 DECLARE
-  soll CONSTANT text := '43c7daaa893d2b9cf62f4ae9973bb5c9';
+  soll CONSTANT text := 'cd44866e6d2bb937f376916262f49fc8';
   pfad CONSTANT text := current_setting('search_path');
-  ist text; vorhanden integer; rolle text; fremd text; fn regprocedure; integ_before text; integ_after text;
+  ist text; vorhanden integer; fremd text; fn regprocedure; vorgabe text; sandbox boolean; entzogen boolean := false; integ_before text; integ_after text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
   PERFORM set_config('lock_timeout', '5s', true);
@@ -60,6 +66,9 @@ BEGIN
         FROM pg_policy p WHERE p.polrelid = to_regclass('public.versorgung_tage')
       UNION ALL SELECT 'tabellenrecht ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type || ' ' || a.is_grantable
         FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = to_regclass('public.versorgung_tage') AND a.grantee <> c.relowner
+         AND NOT (a.grantee <> 0 AND pg_get_userbyid(a.grantee) = 'supabase_read_only_user' AND a.privilege_type = 'SELECT' AND NOT a.is_grantable)
+      UNION ALL SELECT 'standardrecht sandbox_exec ' || a.privilege_type FROM pg_class c JOIN pg_default_acl d ON d.defaclrole = c.relowner AND d.defaclobjtype = 'r' AND d.defaclnamespace IN (0, c.relnamespace), aclexplode(d.defaclacl) a
+       WHERE c.oid = to_regclass('public.versorgung_tage') AND a.grantee <> 0 AND pg_get_userbyid(a.grantee) = 'sandbox_exec'
       UNION ALL SELECT 'spaltenrecht ' || s.attname || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type
         FROM pg_attribute s, aclexplode(s.attacl) a WHERE s.attrelid = to_regclass('public.versorgung_tage') AND s.attacl IS NOT NULL
       UNION ALL SELECT 'funktionsrecht ' || p.oid::regprocedure || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.is_grantable
@@ -76,6 +85,18 @@ BEGIN
     RAISE EXCEPTION '0215: unerwarteter Ausgangszustand – % Versorgungsobjekte vorhanden, Fingerabdruck % statt %. Nichts geändert', vorhanden, ist, soll;
   END IF;
   SELECT string_agg(pruefung || '=' || fehler, ',' ORDER BY pruefung) INTO integ_before FROM public.economy_integrity_check();
+
+  -- 0) sandbox_exec bekommt an neuen Tabellen in public nichts mehr von selbst. Nur der bekannte Stand wird geändert.
+  sandbox := EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = 'sandbox_exec');
+  SELECT string_agg(a.privilege_type || CASE WHEN a.is_grantable THEN '*' ELSE '' END || CASE WHEN d.defaclnamespace = 0 THEN ' (alle Schemas)' ELSE '' END, ', ' ORDER BY a.privilege_type) INTO vorgabe
+    FROM pg_default_acl d JOIN pg_roles o ON o.oid = d.defaclrole AND o.rolname = current_user, aclexplode(d.defaclacl) a JOIN pg_roles g ON g.oid = a.grantee AND g.rolname = 'sandbox_exec'
+   WHERE d.defaclobjtype = 'r' AND d.defaclnamespace IN (0, 'public'::regnamespace);
+  IF vorgabe = 'INSERT, SELECT' THEN
+    EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public REVOKE SELECT, INSERT ON TABLES FROM sandbox_exec', current_user);
+    entzogen := true;
+  ELSIF vorgabe IS NOT NULL THEN
+    RAISE EXCEPTION '0215: unerwartetes Standardrecht von sandbox_exec an neuen Tabellen: % (erwartet INSERT, SELECT oder keines). Nichts geändert', vorgabe;
+  END IF;
 
   -- 1) Tagesbuch. Mengen und Mahlzeiten in ganzen Hundertsteln (wie src/game/versorgung/dorftag.ts).
   --    Brot, Fisch und Wild haben am Tagesende nie einen Bestand (C6); ihre Bewegungen stehen im Beleg.
@@ -103,16 +124,13 @@ BEGIN
     CONSTRAINT versorgung_tage_regel CHECK (regel >= 1),
     CONSTRAINT versorgung_tage_faellig CHECK (art = 'start' OR bis <= gebucht_am)
   );
-  -- Alles entziehen, was die Default Privileges beim Anlegen vergeben haben – jeder Rolle, nicht nur den bekannten.
-  REVOKE ALL ON TABLE public.versorgung_tage FROM PUBLIC;
-  FOR rolle IN SELECT DISTINCT pg_get_userbyid(a.grantee) FROM pg_class c, aclexplode(c.relacl) a
-                WHERE c.oid = 'public.versorgung_tage'::regclass AND a.grantee <> 0 AND a.grantee <> c.relowner LOOP
-    EXECUTE format('REVOKE ALL ON TABLE public.versorgung_tage FROM %I CASCADE', rolle);
-  END LOOP;
+  -- Die Rollen, die beim Anlegen von selbst Rechte bekommen. Andere werden nicht angefasst; unten bricht jedes unerwartete Recht ab.
+  REVOKE ALL ON TABLE public.versorgung_tage FROM PUBLIC, anon, authenticated, service_role;
+  IF sandbox THEN REVOKE ALL ON TABLE public.versorgung_tage FROM sandbox_exec; END IF;
   -- Anfangsbestand höchstens einmal je Dorf
   CREATE UNIQUE INDEX versorgung_tage_ein_start ON public.versorgung_tage (seed_id) WHERE art = 'start';
   ALTER TABLE public.versorgung_tage ENABLE ROW LEVEL SECURITY;
-  -- Lesen: nur der Besitzer des Dorfs. Interne Rollen und der Server haben kein direktes Recht; sie nutzen die Funktionen.
+  -- Lesen: nur der Besitzer des Dorfs. Der Server hat kein direktes Recht, er nutzt die Funktionen.
   GRANT SELECT ON TABLE public.versorgung_tage TO authenticated;
   CREATE POLICY versorgung_tage_besitzer ON public.versorgung_tage FOR SELECT TO authenticated
     USING (EXISTS (SELECT 1 FROM public.seeds s WHERE s.id = versorgung_tage.seed_id AND s.user_id = (SELECT auth.uid())));
@@ -133,6 +151,8 @@ BEGIN
 END $fn$;
   CREATE TRIGGER versorgung_schreibschutz BEFORE INSERT ON public.versorgung_tage FOR EACH ROW EXECUTE FUNCTION public.versorgung_schreibschutz();
   COMMENT ON TABLE public.versorgung_tage IS 'FT3-3 P1 (0215): Tagesbuch der Versorgung, eine Zeile je Dorf und Dorftag (Tag wie tax_receipts.day), dazu eine Zeile start (E9). Nur anhängend, nur über versorgung_book. Mengen in Hundertsteln. Mangel ist ein Messwert ohne Spielwirkung.';
+  -- Merkmal für die Rücknahme
+  IF entzogen THEN EXECUTE format('COMMENT ON TABLE public.versorgung_tage IS %L', obj_description('public.versorgung_tage'::regclass, 'pg_class') || ' [0215: Standardrecht SELECT, INSERT von sandbox_exec entzogen]'); END IF;
 
   -- 2) Schalter: NULL = kein Stichtag, für jede Karte
   CREATE FUNCTION public.versorgung_since(_realm text)
@@ -291,18 +311,29 @@ END $fn$;
     SELECT t.*, date_trunc('milliseconds', s.created_at) AS gruendung, s.realm,
            public.versorgung_zeile_fehler(to_jsonb(t), lag(to_jsonb(t)) OVER (PARTITION BY t.seed_id ORDER BY t.tag)) AS mangelhaft
       FROM public.versorgung_tage t JOIN public.seeds s ON s.id = t.seed_id
-     WHERE _seed IS NULL OR t.seed_id = _seed)
+     WHERE _seed IS NULL OR t.seed_id = _seed),
+  -- jede Rolle mit jeder Identität, die sie annehmen kann (sie selbst oder per SET ROLE)
+  wirksam AS (
+    SELECT r.rolname::text AS rolle, i.rolname::text AS ueber, has_table_privilege(i.oid, c.oid, 'SELECT') OR has_any_column_privilege(i.oid, c.oid, 'SELECT') AS liest,
+           has_table_privilege(i.oid, c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE') OR has_any_column_privilege(i.oid, c.oid, 'INSERT, UPDATE') AS schreibt
+      FROM pg_class c, pg_roles r JOIN pg_roles i ON i.oid = r.oid OR pg_has_role(r.oid, i.oid, 'SET')
+     WHERE c.oid = 'public.versorgung_tage'::regclass AND NOT r.rolsuper AND r.rolname !~ '^pg_' AND r.oid <> c.relowner)
   SELECT 'kette', 'fehler', count(*) FROM zeilen z WHERE z.mangelhaft IN ('kette', 'start nicht am Anfang')
   UNION ALL SELECT 'zeile', 'fehler', count(*) FROM zeilen z WHERE z.mangelhaft NOT IN ('kette', 'start nicht am Anfang')
   UNION ALL SELECT 'tagesgrenze', 'fehler', count(*) FROM zeilen z WHERE z.bis IS DISTINCT FROM z.gruendung + z.tag * interval '24 hours'
   UNION ALL SELECT 'start_ohne_tag', 'fehler', count(*) FROM zeilen z WHERE z.art = 'start' AND NOT EXISTS (SELECT 1 FROM zeilen y WHERE y.seed_id = z.seed_id AND y.art = 'tag')
-  -- jedes direkte Recht außer dem Lesen der Dorfbesitzer (authenticated, mit Zeilenschutz)
+  -- jedes direkte Recht außer dem Lesen der Dorfbesitzer (authenticated, mit Zeilenschutz) und des erlaubten Plattform-Lesers
   UNION ALL SELECT 'fremdes_tabellenrecht', 'fehler', count(*) FROM (
     SELECT a.grantee, a.privilege_type, a.is_grantable, false AS spalte FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
      WHERE c.oid = 'public.versorgung_tage'::regclass AND a.grantee <> c.relowner
     UNION ALL SELECT a.grantee, a.privilege_type, a.is_grantable, true FROM pg_attribute s, aclexplode(s.attacl) a
      WHERE s.attrelid = 'public.versorgung_tage'::regclass AND s.attacl IS NOT NULL) x
-   WHERE x.spalte OR x.is_grantable OR x.privilege_type <> 'SELECT' OR x.grantee = 0 OR pg_get_userbyid(x.grantee) <> 'authenticated'
+   WHERE x.spalte OR x.is_grantable OR x.privilege_type <> 'SELECT' OR x.grantee = 0 OR pg_get_userbyid(x.grantee) NOT IN ('authenticated', 'supabase_read_only_user')
+  -- wirksame Rechte, auch geerbt oder nach SET ROLE (ohne Superuser, vordefinierte pg_-Rollen und den Eigentümer)
+  UNION ALL SELECT 'sandbox_exec_zugriff', 'fehler', count(*) FROM wirksam w WHERE w.rolle = 'sandbox_exec' AND (w.liest OR w.schreibt)
+  UNION ALL SELECT 'fremdes_schreibrecht', 'fehler', count(DISTINCT w.rolle) FROM wirksam w WHERE w.schreibt
+  UNION ALL SELECT 'leser_ungeklaert', 'hinweis', count(DISTINCT w.rolle) FROM wirksam w WHERE w.liest AND w.ueber <> 'authenticated'
+     AND w.rolle NOT IN ('authenticated', 'supabase_read_only_user', 'supabase_etl_admin', 'sandbox_exec')
   UNION ALL SELECT 'zeilen', 'angabe', count(*) FROM zeilen
   UNION ALL SELECT 'karte_ohne_stichtag', 'hinweis', count(*) FROM zeilen z WHERE public.versorgung_since(z.realm) IS NULL
   UNION ALL SELECT 'waehrend_quarantaene', 'hinweis', count(*) FROM zeilen z WHERE EXISTS (SELECT 1 FROM public.wedding_quarantine q
@@ -313,24 +344,28 @@ $fn$;
   REVOKE ALL ON FUNCTION public.versorgung_pruefung(uuid) FROM PUBLIC, anon, authenticated, service_role;
   GRANT EXECUTE ON FUNCTION public.versorgung_pruefung(uuid) TO service_role;
 
-  -- Auch die Funktionen: alles entziehen, was nicht vorgesehen ist, gleich für welche Rolle
-  FOR fn, rolle IN SELECT p.oid::regprocedure, pg_get_userbyid(a.grantee) FROM pg_proc p, aclexplode(p.proacl) a
-                    WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%' AND a.grantee <> 0 AND a.grantee <> p.proowner
-                      AND NOT (pg_get_userbyid(a.grantee) = 'service_role' AND p.proname IN ('versorgung_book', 'versorgung_pruefung', 'versorgung_since')) LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %I CASCADE', fn, rolle);
-  END LOOP;
-  REVOKE ALL ON FUNCTION public.versorgung_schreibschutz() FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.versorgung_schreibschutz() FROM PUBLIC, anon, authenticated, service_role;
+  IF sandbox THEN
+    FOR fn IN SELECT p.oid::regprocedure FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%' LOOP
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM sandbox_exec', fn);
+    END LOOP;
+  END IF;
 
-  -- Nachprüfung der Rechte: Abbruch, wenn eine nicht vorgesehene Rolle etwas behält
-  SELECT string_agg(z, ', ' ORDER BY z) INTO fremd FROM (
-    SELECT CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type AS z
-      FROM pg_class c, aclexplode(c.relacl) a
-     WHERE c.oid = 'public.versorgung_tage'::regclass AND a.grantee <> c.relowner
-       AND (a.grantee = 0 OR pg_get_userbyid(a.grantee) <> 'authenticated' OR a.privilege_type <> 'SELECT' OR a.is_grantable)
+  -- Nachprüfung der Rechte: Abbruch bei jedem nicht vorgesehenen direkten Recht, jedem fremden Schreibrecht und jedem Zugriff von sandbox_exec.
+  -- Lesen über pg_read_all_data (supabase_read_only_user und andere Plattformrollen) ist kein Abbruchgrund; zustand.sql weist es aus.
+  SELECT string_agg(DISTINCT z, ', ' ORDER BY z) INTO fremd FROM (
+    SELECT CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type || ' direkt' AS z
+      FROM pg_class c, aclexplode(c.relacl) a WHERE c.oid = 'public.versorgung_tage'::regclass AND a.grantee <> c.relowner
+       AND (a.grantee = 0 OR pg_get_userbyid(a.grantee) NOT IN ('authenticated', 'supabase_read_only_user') OR a.privilege_type <> 'SELECT' OR a.is_grantable)
     UNION ALL
-    -- sandbox_exec auch nicht über eine Mitgliedschaft
-    SELECT 'sandbox_exec wirksam ' || v.recht FROM pg_roles r, (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) v(recht)
-     WHERE r.rolname = 'sandbox_exec' AND has_table_privilege(r.oid, 'public.versorgung_tage', v.recht)) q;
+    SELECT CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' EXECUTE ' || p.proname
+      FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'versorgung\_%' AND a.grantee <> p.proowner
+       AND NOT (a.grantee <> 0 AND pg_get_userbyid(a.grantee) = 'service_role' AND p.proname IN ('versorgung_book', 'versorgung_pruefung', 'versorgung_since'))
+    UNION ALL
+    SELECT r.rolname || ' ' || v.recht || CASE WHEN i.oid = r.oid THEN ' wirksam' ELSE ' nach SET ROLE ' || i.rolname END
+      FROM pg_class c, pg_roles r JOIN pg_roles i ON i.oid = r.oid OR pg_has_role(r.oid, i.oid, 'SET'), (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) v(recht)
+     WHERE c.oid = 'public.versorgung_tage'::regclass AND NOT (r.rolsuper AND r.rolname <> 'sandbox_exec') AND r.rolname !~ '^pg_' AND r.oid <> c.relowner
+       AND (v.recht <> 'SELECT' OR r.rolname = 'sandbox_exec') AND has_table_privilege(i.oid, c.oid, v.recht)) q;
   IF fremd IS NOT NULL THEN RAISE EXCEPTION '0215: nicht vorgesehene Rechte an versorgung_tage: %. Nichts geändert', fremd; END IF;
 
   -- Nachprüfung
@@ -347,6 +382,9 @@ $fn$;
         FROM pg_policy p WHERE p.polrelid = to_regclass('public.versorgung_tage')
       UNION ALL SELECT 'tabellenrecht ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type || ' ' || a.is_grantable
         FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE c.oid = to_regclass('public.versorgung_tage') AND a.grantee <> c.relowner
+         AND NOT (a.grantee <> 0 AND pg_get_userbyid(a.grantee) = 'supabase_read_only_user' AND a.privilege_type = 'SELECT' AND NOT a.is_grantable)
+      UNION ALL SELECT 'standardrecht sandbox_exec ' || a.privilege_type FROM pg_class c JOIN pg_default_acl d ON d.defaclrole = c.relowner AND d.defaclobjtype = 'r' AND d.defaclnamespace IN (0, c.relnamespace), aclexplode(d.defaclacl) a
+       WHERE c.oid = to_regclass('public.versorgung_tage') AND a.grantee <> 0 AND pg_get_userbyid(a.grantee) = 'sandbox_exec'
       UNION ALL SELECT 'spaltenrecht ' || s.attname || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.privilege_type
         FROM pg_attribute s, aclexplode(s.attacl) a WHERE s.attrelid = to_regclass('public.versorgung_tage') AND s.attacl IS NOT NULL
       UNION ALL SELECT 'funktionsrecht ' || p.oid::regprocedure || ' ' || CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END || ' ' || a.is_grantable
