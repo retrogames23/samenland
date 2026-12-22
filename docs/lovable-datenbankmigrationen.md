@@ -256,14 +256,44 @@ Ein Journaleintrag belegt die Einspielung, nicht die Nachprüfung und nicht die 
 
 | Lauf | Nachprüfung | Aktivierung und Veröffentlichung (Angaben von Lovable) |
 |---|---|---|
-| **0205 + 0206**, 19.12.2026, gemeldet 15:14 UTC, Commit `bbf556f` | **Nicht belegt:** `0205_zustand.sql` nach dem Lauf, Leseprüfung Abfrage 3, Funktionsprobe mit Gründung und Kauf. Lovable nennt sie im Laufbericht selbst als offen. Belegt ist nur `economy_integrity_check()` 26 × 0 bei der Vorprüfung zu 0207 am 20.12. | Kein eigener Stichtag, der Trigger wirkt seit dem Lauf. Der nötige Servercode war schon veröffentlicht: `cf6c7fa` (PR #189), 18.12.2026 14:28:39 UTC |
+| **0205 + 0206**, 19.12.2026, gemeldet 15:14 UTC, Commit `bbf556f` | Direkt nach dem Lauf keine eigene Nachprüfung (Lovable nennt sie im Laufbericht selbst als offen), nur `economy_integrity_check()` 26 × 0 bei der Vorprüfung zu 0207 am 20.12. **Nachgeholt am 22.12.2026: Zustand und Abfrage 3 bestanden**, siehe unten. Die Funktionsprobe mit Gründung und Kauf wurde nicht durchgeführt | Kein eigener Stichtag, der Trigger wirkt seit dem Lauf. Der nötige Servercode war schon veröffentlicht: `cf6c7fa` (PR #189), 18.12.2026 14:28:39 UTC |
 | **0207 + 0208**, 20.12.2026, gemeldet 01:27 UTC, Commit `7079425` | Bestanden: `docs/sql/0207/zustand.sql` = `danach`, Integrität 26 × 0 vorher und nachher. Nicht verglichen: Ausführungsrechte der drei Wächterfunktionen vorher und nachher. Kein Probekauf | Nur Mechanik: `ft2_1_since` lieferte danach NULL. Nichts veröffentlicht |
-| **0209 + 0210**, 20.12.2026 zwischen 10:19:25 und 10:19:49 UTC, Commit `b15bcdc` | Bestanden **vor T**: Stichtag je Karte und Rechte (10:19:49 UTC), fünf Prüfpunkte und Integrität 26 × 0 (10:37 UTC). `docs/sql/0209/zustand.sql` lief in Einzelabfragen. **Eine Prüfung nach T ist nicht belegt** | T = 21.12.2026 00:00 UTC auf allen Karten. Code zuvor veröffentlicht: `c70970c` (PR #195), 20.12.2026 10:18:41 UTC |
-| **0211, 0212, 0213 + 0214**, 20.12.2026 gegen 21:37 UTC, Commit `6b6cf73` | Bestanden **vor T**: `docs/sql/0213/zustand.sql` in Einzelabfragen, `passt = true` abgeleitet. `economy_integrity_check()` im Lauf nicht eigens aufgerufen. Kein Probekauf. **Eine Prüfung nach T ist nicht belegt** | T = 22.12.2026 00:00 UTC auf allen Karten. Im Lauf nichts veröffentlicht; Code danach: `6b6cf73` (Code von PR #197 und 0214), 20.12.2026 21:51:16 UTC |
+| **0209 + 0210**, 20.12.2026 zwischen 10:19:25 und 10:19:49 UTC, Commit `b15bcdc` | Bestanden **vor T**: Stichtag je Karte und Rechte (10:19:49 UTC), fünf Prüfpunkte und Integrität 26 × 0 (10:37 UTC). `docs/sql/0209/zustand.sql` lief in Einzelabfragen. **Nach T nachgeprüft am 22.12.2026: bestanden**, siehe unten | T = 21.12.2026 00:00 UTC auf allen Karten. Code zuvor veröffentlicht: `c70970c` (PR #195), 20.12.2026 10:18:41 UTC |
+| **0211, 0212, 0213 + 0214**, 20.12.2026 gegen 21:37 UTC, Commit `6b6cf73` | Bestanden **vor T**: `docs/sql/0213/zustand.sql` in Einzelabfragen, `passt = true` abgeleitet. `economy_integrity_check()` im Lauf nicht eigens aufgerufen. Kein Probekauf. **Nach T nachgeprüft am 22.12.2026: bestanden**, siehe unten | T = 22.12.2026 00:00 UTC auf allen Karten. Im Lauf nichts veröffentlicht; Code danach: `6b6cf73` (Code von PR #197 und 0214), 20.12.2026 21:51:16 UTC |
 
-- Am 22.12.2026 um 14:24 UTC, vor dem Lauf von 0215, ergab `economy_integrity_check()` 26 × 0. Das ersetzt keine der
-  fehlenden fachlichen Prüfungen.
+- Am 22.12.2026 um 14:24 UTC, vor dem Lauf von 0215, ergab `economy_integrity_check()` 26 × 0.
 - Welcher Stand heute veröffentlicht ist, geht aus diesem Nachtrag nicht hervor.
+
+**22.12.2026 – Nachprüfung von 0205, FT2-1 und FT2-4 (nur lesend, kein Migrationslauf)**
+
+Freigabe Stephan. Ausgeführt von Claude über Lovables Datenbankzugang (Rolle `postgres`), 18:26 bis 18:28 UTC, Repository-Stand
+`7848db5`. Jede Abfrage lief in einer eigenen Transaktion `BEGIN TRANSACTION READ ONLY; … ROLLBACK;`; eine Kontrollabfrage meldete
+`transaction_read_only = on`. Vollständiger Bericht, unverändert: `docs/nachpruefungen/Nachpruefung_0205_FT2-1_FT2-4_2026-12-22.md`.
+Wortlaut der zusätzlichen Abfragen: `docs/nachpruefungen/Nachpruefung_0205_FT2-1_FT2-4_2026-12-22_Abfragen.md`.
+
+*Bestanden und in der Produktion nachgewiesen*
+
+| Bereich | Prüfweg | Ergebnis |
+|---|---|---|
+| 0205 | `docs/sql/l1-gruendung/0205_zustand.sql` | `eingespielt`, 18 von 18 Objekten, 25 von 25 Zeilen `ok = true` (4 Funktionen, 13 Trigger, Rechte) |
+| 0205 | `LESEPRUEFUNG_gruendungswege.sql`, Abfrage 3 | sechs Trigger auf `seeds`, alle eingeschaltet, Rümpfe wie im Repository, keine Regel |
+| FT2-1 | `docs/sql/0209/zustand.sql` (Abfragen 1 und 3), `docs/sql/0207/zustand.sql` (Abfrage 1), Abfrage je Karte | Stichtag 21.12.2026 00:00 UTC auf allen zwölf Karten, ohne Karte NULL; Rechte wie vorgesehen; Wächter `danach`; seit T kein Verkauf von Herberge Stufe 2 oder 3 |
+| FT2-4 | `docs/sql/0213/zustand.sql`, `docs/sql/0212/zustand.sql` (Abfrage 1), Abfragen je Karte und je Ausbaustand | Stichtag 22.12.2026 00:00 UTC auf allen zwölf Karten, `passt = true`; Rechte wie vorgesehen; `resource_cap` wie im Repository; Kaufsperre `danach` |
+| Übergreifend | `economy_integrity_check()` (18:28:19 UTC), Journal | 26 Prüfungen, 0 Fehler; 217 Einträge, letzte ID 218 |
+
+*Betriebsindizien, kein vollständiger Funktionstest:* Seit dem Lauf von 0205 gab es sieben echte Gründungen auf drei Karten und 219
+Käufe. Die Gründungszeiten in ganzen Millisekunden passen zur Serverzeit, die der Trigger setzt. Das spricht dafür, dass der neue
+Weg im Betrieb funktioniert. Es ersetzt weder die Funktionsprobe noch einen Test der Ablehnungen. Der Bericht führt diese Zeile in
+seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
+
+*Offen – nicht prüfbar, nicht bestanden*
+
+| Nr. | Punkt | Grund |
+|---|---|---|
+| 1 | 0205: Ablehnung unzulässiger Gründungen | kein auswertbares Ereignis: Abgelehnte Versuche hinterlassen keine Zeile; ein Nachweis bräuchte einen Schreibversuch |
+| 2 | FT2-1: kostenloser Titelkauf und Ablehnung von Herberge Stufe 2/3 im Betrieb | keine Spielereignisse: bisher kein Titelkauf; abgelehnte Käufe hinterlassen keine Zeile |
+| 3 | FT2-4: +150 durch Speicher 3 an einem echten Dorf | keine Spielereignisse: bisher kein Kauf von Speicher 3 |
+| 4 | Heute veröffentlichter Codestand | kein Zugriff: aus der Datenbank nicht ablesbar. Zuletzt belegt ist `6b6cf73`, 20.12.2026 21:51:16 UTC (Angabe Lovable); er enthält beide Stichtage. Der heutige Stand ist **nicht bestätigt** |
 
 **22.12.2026 – 0215 mit Begleitmigration 0216 (FT3-3 P1, Buchungsgrundlage der Versorgung)**
 
@@ -289,10 +319,10 @@ Ein Journaleintrag belegt die Einspielung, nicht die Nachprüfung und nicht die 
 | Migrationen | Stand | Beleg |
 |---|---|---|
 | 0215 (+ 0216) | ausgeführt und nachkontrolliert, 22.12.2026; Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `130f802`; 0215 = ID 217, 0216 = ID 218 |
-| 0211, 0212, 0213 (+ 0214) | ausgeführt, 20.12.2026; vor T nachkontrolliert, Prüfung nach T nicht belegt | Nachtrag oben; Lovable-Commit `6b6cf73`; IDs 213–216 |
-| 0209 (+ 0210) | ausgeführt, 20.12.2026; vor T nachkontrolliert, Prüfung nach T nicht belegt | Nachtrag oben; Lovable-Commit `b15bcdc`; IDs 211, 212 |
+| 0211, 0212, 0213 (+ 0214) | ausgeführt, 20.12.2026; vor T und am 22.12.2026 nach T nachkontrolliert; Wirkung von Speicher 3 an einem Dorf offen | Nachtrag und Nachprüfung oben; Lovable-Commit `6b6cf73`; IDs 213–216 |
+| 0209 (+ 0210) | ausgeführt, 20.12.2026; vor T und am 22.12.2026 nach T nachkontrolliert; Titelkauf und Ablehnungen im Betrieb offen | Nachtrag und Nachprüfung oben; Lovable-Commit `b15bcdc`; IDs 211, 212 |
 | 0207 (+ 0208) | ausgeführt und nachkontrolliert, 20.12.2026 | Nachtrag oben; Lovable-Commit `7079425`; IDs 209, 210 |
-| 0205 (+ 0206) | ausgeführt, 19.12.2026; **eigene Nachprüfung nicht belegt** | Nachtrag oben; Lovable-Commit `bbf556f`; IDs 207, 208 |
+| 0205 (+ 0206) | ausgeführt, 19.12.2026; am 22.12.2026 nachkontrolliert; Funktionsprobe nicht durchgeführt, Ablehnung unzulässiger Gründungen offen | Nachtrag und Nachprüfung oben; Lovable-Commit `bbf556f`; IDs 207, 208 |
 | 0188, 0189 (+ 0190) | ausgeführt und nachkontrolliert, 05.12.2026 | Lauf oben |
 | 0191 (+ 0192) | ausgeführt und nachkontrolliert, 06.12.2026 | Lauf oben, Abnahmebericht |
 | 0193 (+ 0194) | ausgeführt und nachkontrolliert, 06.12.2026 12:59:30 UTC | Lauf oben, Abnahmebericht |
