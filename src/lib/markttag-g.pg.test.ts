@@ -130,9 +130,9 @@ d("Markttag Variante G on the trusted server (complete schema, real PostgreSQL)"
     expect(row!["small"]).toBe(true);
   });
 
-  it("G3 the rest of the market rules stay: one sale per village and day", async () => {
-    expect(await bookMarket(old.id, old.realm, old.owner)).toEqual({ ok: false, code: "fail" });
-    expect(await bookMarket(young.id, young.realm, young.owner)).toEqual({ ok: false, code: "fail" });
+  it("G3 the rest of the market rules stay: one sale per village and day (answered as \"today\", FT2-3)", async () => {
+    expect(await bookMarket(old.id, old.realm, old.owner)).toEqual({ ok: false, code: "today" });
+    expect(await bookMarket(young.id, young.realm, young.owner)).toEqual({ ok: false, code: "today" });
     const [c] = await sql`select count(*)::int c from public.market_sales where seed_id in (${old.id}, ${young.id})`;
     expect(c!["c"]).toBe(2);
   });

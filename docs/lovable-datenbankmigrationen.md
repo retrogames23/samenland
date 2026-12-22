@@ -318,6 +318,7 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
+| 0217 (FT2-3 Ortstag) | **nur vorhanden, nicht eingespielt**; Freigabe Stephans steht aus; Lauf spätestens 01.01.2027 15:00 UTC, geplant 29.12.2026 | `docs/ft2-3.md` |
 | 0215 (+ 0216) | ausgeführt und nachkontrolliert, 22.12.2026; Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `130f802`; 0215 = ID 217, 0216 = ID 218 |
 | 0211, 0212, 0213 (+ 0214) | ausgeführt, 20.12.2026; vor T und am 22.12.2026 nach T nachkontrolliert; Wirkung von Speicher 3 an einem Dorf offen | Nachtrag und Nachprüfung oben; Lovable-Commit `6b6cf73`; IDs 213–216 |
 | 0209 (+ 0210) | ausgeführt, 20.12.2026; vor T und am 22.12.2026 nach T nachkontrolliert; Titelkauf und Ablehnungen im Betrieb offen | Nachtrag und Nachprüfung oben; Lovable-Commit `b15bcdc`; IDs 211, 212 |

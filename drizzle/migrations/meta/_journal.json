@@ -1520,6 +1520,13 @@
       "when": 1797949862071,
       "tag": "0216_apply_0215_ft3_3_versorgung_tage",
       "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1797973043611,
+      "tag": "0217_ft2_3_ortstag",
+      "breakpoints": true
     }
   ]
 }
