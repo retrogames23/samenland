@@ -27,6 +27,7 @@ Quelle: Konsolidiertes Produktentscheidungsdossier vom 15.12.2026, Abschnitt 2.3
 - **Sonst** der kleine Verkauf an Krämer. Die frühere Ablehnung `nosurplus` gibt es nicht mehr.
 - **Unverändert:**
   - Lohn 6 / 15 / 20 (samstags nach Ortszeit), Mindestalter 1 Tag für den großen Verkauf, ein Verkauf je Dorf und UTC-Tag.
+    Ab dem 04.01.2027 gilt der Kalendertag der Karte statt des UTC-Tags (FT2-3, `docs/ft2-3.md`; Migration 0217, noch nicht eingespielt).
   - Alles davon liegt im Datenbankwächter `market_guard` (Migration 0114), keine Migration.
   - Der Verkauf entnimmt keine Ware.
 

@@ -8,6 +8,7 @@ import { isRedirect, redirect } from "@tanstack/react-router";
 import { CLIENT_GATE_LEAD, CLIENT_PROTOCOL, CLIENT_RELEASE, RELEASE_GATES, RELOAD_TARGET, clientOutdated, releaseOutdated } from "./client-protocol";
 import { FT2_1_SINCE } from "@/game/ft2-1";
 import { FT2_4_SINCE } from "@/game/ft2-4";
+import { FT2_3_FIRST } from "@/game/ft2-3";
 import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { weddingSwitchSince, WEDDING_SWITCH_SINCE } from "@/game/weddings";
 
@@ -97,16 +98,24 @@ describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt
     // vor dem früheren der beiden Zeitpunkte wird niemand neu geladen
     expect(releaseOutdated(undefined, Math.min(T, PLAN_DEMAND_SINCE) - 1)).toBe(false);
   });
-  it("R4 FT2-4: Tor 3 = T (2026-12-22 00:00 UTC) lädt ab T jeden Tab vor Release 3 neu, vorher niemanden; Release 3 nie", () => {
+  it("R4 FT2-4: Tor 3 = T (2026-12-22 00:00 UTC) lädt ab T jeden Tab vor Release 3 neu, vorher niemanden", () => {
     const T4 = Date.UTC(2026, 11, 22);
     expect(FT2_4_SINCE).toBe(T4);
-    expect(CLIENT_RELEASE).toBe(3);
-    expect(RELEASE_GATES).toEqual([[1, PLAN_DEMAND_SINCE], [2, FT2_1_SINCE], [3, T4]]);
+    expect(RELEASE_GATES.slice(0, 3)).toEqual([[1, PLAN_DEMAND_SINCE], [2, FT2_1_SINCE], [3, T4]]);
     // ein Release-2-Tab (FT2-1 schon, FT2-4 noch nicht) bleibt bis T und wird ab T neu geladen
     if (FT2_1_SINCE != null && FT2_1_SINCE < T4) expect(releaseOutdated(2, T4 - 1)).toBe(false);
     expect(releaseOutdated(2, T4)).toBe(true);
     expect(releaseOutdated(undefined, T4)).toBe(true);
-    for (const at of [T4 - 1, T4, T4 + 365 * 864e5]) expect(releaseOutdated(3, at)).toBe(false);
+    for (const at of [T4 - 1, T4]) expect(releaseOutdated(3, at)).toBe(false); // until gate 4 (FT2-3)
+  });
+  it("R5 FT2-3: Tor 4 = erste Ortsmitternacht des Stichtags (Asien, 2027-01-03 15:00 UTC) lädt jeden Tab vor Release 4 neu, vorher niemanden mit Release 3", () => {
+    const T = Date.parse("2027-01-03T15:00:00Z");
+    expect(FT2_3_FIRST).toBe(T);
+    expect(CLIENT_RELEASE).toBe(4);
+    expect(RELEASE_GATES).toHaveLength(4);
+    expect(RELEASE_GATES[3]).toEqual([4, T]);
+    expect([releaseOutdated(3, T - 1), releaseOutdated(3, T), releaseOutdated(undefined, T)]).toEqual([false, true, true]);
+    for (const at of [T - 1, T, T + 365 * 864e5]) expect(releaseOutdated(4, at)).toBe(false);
   });
   it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
     const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));

@@ -66,6 +66,7 @@ import { Gipfelbuch, Hof, WorldOverview } from "@/components/ui2/World";
 import { Tabs as Tabs2 } from "@/components/ui2/primitives";
 import { townTiles } from "@/game/households";
 import { marketBig } from "@/game/markttag";
+import { marketDate } from "@/game/ft2-3";
 import { FLAT } from "@/game/world";
 import { Panel as Panel2 } from "@/components/ui2/primitives";
 import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
@@ -2759,7 +2760,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const holdMarket = async () => {
     if (!my || !userId) return;
     const res = await marketFn({ data: { seed: my.id } }).catch(() => null);
-    if (!res || !res.ok) return setMsg(t.goods.marketFail);
+    if (!res || !res.ok) return setMsg(res?.code === "today" ? t.goods.marketDone : t.goods.marketFail);
     const data = res.row;
     setClaims((c) => [...c, { id: data.id, seed_id: data.seed_id, quest: `market:${data.day}`, reward: data.reward, created_at: data.created_at } as QuestClaim]);
     jingle("coins"); setMsg(t.goods.marketGot(data.reward));
@@ -4479,7 +4480,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               ))}
             </ul>
             {(() => {
-              const today = new Date(clock()).toISOString().slice(0, 10);
+              // FT2-3: the booking day of the database (market_guard) — the map's calendar day, never the device's
+              const today = my ? marketDate(my.realm as Realm, clock()) : "";
               const done = !!my && claims.some((c) => c.seed_id === my.id && c.quest === `market:${today}`);
               // FT2-2: the same rule as the server (markttag.ts) — a finished mill, water mill or bakery, never the larder
               const big = !!my && marketBig(my, seeds, slow);

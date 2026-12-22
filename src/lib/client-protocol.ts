@@ -15,6 +15,7 @@ import { weddingSwitchSince } from "@/game/weddings";
 import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { FT2_1_SINCE } from "@/game/ft2-1";
 import { FT2_4_SINCE } from "@/game/ft2-4";
+import { FT2_3_FIRST } from "@/game/ft2-3";
 
 /** 2 = understands "wedding settlement pending" (Paket B). Raise together with a server change old clients cannot handle. */
 export const CLIENT_PROTOCOL = 2;
@@ -42,12 +43,14 @@ export const RELOAD_TARGET = { to: "/", reloadDocument: true } as const;
  *   1  FT1 + AP3 (V2)      from PLAN_DEMAND_SINCE
  *   2  FT2-1               from FT2_1_SINCE (its own constant, not tied to the AP3 instant — Stephan 20.12.2026)
  *   3  FT2-4 + FT5b-0      from FT2_4_SINCE (null until its activation migration; the purchase text of Speicher 3)
+ *   4  FT2-3               from FT2_3_FIRST (the first map midnight of its day, Asia; the new code knows every map's own)
  * The current client sends the highest number, so it is never outdated (no reload loop).
  */
 export const RELEASE_GATES: readonly (readonly [release: number, since: number | null])[] = [
   [1, PLAN_DEMAND_SINCE],
   [2, FT2_1_SINCE],
   [3, FT2_4_SINCE],
+  [4, FT2_3_FIRST],
 ];
 export const CLIENT_RELEASE = RELEASE_GATES[RELEASE_GATES.length - 1]![0];
 export const releaseOutdated = (rel: number | undefined, now: number): boolean =>

@@ -6,7 +6,7 @@
  *
  * Booked only by the trusted server (src/lib/market.server.ts), which decides the size of the sale itself; the size a client
  * sends is ignored. The client uses the same function for the button and its hint. Rewards (6 / 15 / Saturday 20) and the
- * age rule stay in the database guard market_guard (migration 0114), unchanged. Sells nothing from any stock.
+ * age rule stay in the database guard market_guard (migrations 0114, 0217); the booking day is the map's (ft2-3.ts). Sells nothing from any stock.
  */
 import { townTiles } from "./households";
 import type { Kind, Seed } from "./world";
