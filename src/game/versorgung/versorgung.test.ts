@@ -425,8 +425,14 @@ describe("Quelltext des Rechenkerns", () => {
   it("kein Zugriff auf Uhr, Datenbank oder Kalender im Rechenkern", () => {
     expect(code).not.toMatch(/Date\.|clock\(|seasonAt|floods\(|supabase|postgres|import\s+[^;]*from\s+"\.\.\//);
   });
+  it("FT3-3 P1: kein Code des Spiels ruft die Buchung, die Prüfung oder den Schalter der Versorgung auf", () => {
+    const nutzer = execSync("grep -rlE --include=*.ts --include=*.tsx \"versorgung_(book|pruefung|since|tage)\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
+    expect(nutzer.filter((f) => !f.endsWith(".test.ts") && f !== "src/integrations/supabase/types.ts")).toEqual([]);
+  });
   it("der Kern ist nirgends im Spiel verdrahtet", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung/\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
-    expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/"))).toEqual([]);
+    // FT3-3 P1: der Datenbanktest der Buchungsgrundlage rechnet seine Zeilen mit dem echten Versorgungstag – kein Spielpfad
+    const erlaubt = ["src/lib/ft3-3-p1.pg.test.ts"];
+    expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && !erlaubt.includes(f))).toEqual([]);
   });
 });
