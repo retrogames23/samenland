@@ -813,7 +813,7 @@ let rkMemo = new WeakMap<Seed[], string>();
 export const resetRankMemo = () => { rankMemo.clear(); };
 // realm isolation (time.ts inRealm): the caches of this module that the trusted server reaches through rank and estate
 // shares, plus the town and spot caches derived from terrain — forgotten whenever the map state switches
-onRealmSwitch(() => { rankMemo.clear(); rkMemo = new WeakMap(); clearShares(); towns.clear(); paintedSolid = new Set(); paintedKey = ""; spotCache.clear(); wetMemo.key = ""; spanMemo = new WeakMap(); poseMemo.clear(); });
+onRealmSwitch(() => { rankMemo.clear(); rkMemo = new WeakMap(); sharesMemo.clear(); sharesAsked = null; sharesSize = 0; towns.clear(); paintedSolid = new Set(); paintedKey = ""; spotCache.clear(); wetMemo.key = ""; spanMemo = new WeakMap(); poseMemo.clear(); });
 const SEAT_OF = (r: number) => (r >= 4 ? "townhall" : r === 3 ? "seat3" : r === 2 ? "seat2" : "seat1") as Kind;
 function rankAtStep(s: Seed, seeds: Seed[], t: number) {
   // realm list + content: rank reads terrain (biome per realm) and links(), whose own key is the same
