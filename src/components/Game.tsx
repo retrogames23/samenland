@@ -135,7 +135,7 @@ import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WA
 import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
 import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
-import { setCourtLabel, setSupportOwned, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
+import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
@@ -480,7 +480,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const box = tileInfoRef.current; if (!box || openCard.current) return;
     const f = tileFacts(nt[0], nt[1], st.current.seeds, clock(), isPlantedRare(st.current.plantings, nt[0], nt[1])), ti = TILEINFO[lang];
     const head = f.kind ? `${buildingName(lang, f.kind)}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
-    const parts = [head, ...(f.kind ? [t.terrain[f.terrain]] : []), ...f.animals.map((a) => ti.animals[a])];
+    const deco = decorOn(nt[0], nt[1], st.current.seeds, clock());
+    const parts = [...(deco ? [SUPPORT[lang].names[deco]] : []), head, ...(f.kind ? [t.terrain[f.terrain]] : []), ...f.animals.map((a) => ti.animals[a])];
     // a rebuild after fire or flood takes far longer than an ordinary site: say so, with the time left
     const eta = (ms: number) => (ms >= 3.6e6 ? t.etaH(Math.ceil(ms / 3.6e6)) : t.etaM(Math.max(1, Math.ceil(ms / 6e4))));
     const fx = [...(f.rebuild ? [`${ti.rebuild[f.rebuild.kind]} · ${eta(f.rebuild.left)}`] : []), ...f.effects.map((k) => ti.fx[k])];
@@ -4561,7 +4562,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {supportOpen && (
         <Dock value={dock()}><Parchment title={SUPPORT[lang].title} later={t.cancel} onLater={() => { setSupportOpen(false); void loadSupport(); }}>
-          <SupportBox lang={lang} seedId={home?.id ?? null} owned={home ? support.get(home.id) ?? new Set() : new Set()} signedIn={!!userId} hasDog={!!home && (support.get(home.id)?.has("dog") || (home.name === "Roggenfeld" && /id-preview|localhost|lovableproject/.test(location.hostname)))} dogName={home ? dogNames.get(home.id) ?? "" : ""} onDogName={async (n) => { if (!home) return false; const { error } = await supabase.from("village_dogs").upsert({ seed_id: home.id, name: n, updated_at: new Date().toISOString() }); if (!error) setDogNames((m) => new Map(m).set(home.id, n)); return !error; }} />
+          <SupportBox lang={lang} showLabel={UI2[lang].show} placeOf={(k) => { const at = home ? decorPlace(home.id, k, seeds, clock()) : null; return at ? () => { setSupportOpen(false); setTab(null); setArea(null); focus(at[0], at[1]); } : undefined; }} seedId={home?.id ?? null} owned={home ? support.get(home.id) ?? new Set() : new Set()} signedIn={!!userId} hasDog={!!home && (support.get(home.id)?.has("dog") || (home.name === "Roggenfeld" && /id-preview|localhost|lovableproject/.test(location.hostname)))} dogName={home ? dogNames.get(home.id) ?? "" : ""} onDogName={async (n) => { if (!home) return false; const { error } = await supabase.from("village_dogs").upsert({ seed_id: home.id, name: n, updated_at: new Date().toISOString() }); if (!error) setDogNames((m) => new Map(m).set(home.id, n)); return !error; }} />
         </Parchment></Dock>
       )}
       {bugOpen && userId && (

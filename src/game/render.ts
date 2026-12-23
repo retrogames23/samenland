@@ -79,7 +79,7 @@ import { activeRaid, RAID_LEN, tileHits, type TileHit } from "./disasters";
 import { wonders, type WonderKind } from "./wonders";
 import { wonderLook, wonderPaint } from "./wonder-look";
 import { twinInFrame } from "./twin-frame";
-import { decorMap, seatTile, DECOR_GROUND, type RewardKey } from "./supporter";
+import { decorMap, decorSpot, seatTile, DECOR_GROUND, type RewardKey } from "./supporter";
 import { fountainDone, pickFountainTile } from "./civic-fountain";
 import { dogStep, dogTile, dogSleepsOutside, type DogPose } from "./dog";
 import dogTrotU from "@/assets/sprites/support/dog-trot.webp";
@@ -3420,6 +3420,13 @@ let wonderFound = new Set<string>();
 let supportOwned = new Map<string, Set<string>>();
 /** Granted supporter rewards per village id (set by the UI). */
 export function setSupportOwned(m: Map<string, Set<string>>) { supportOwned = m; }
+/** The supporter decoration drawn on this tile (same condition as the draw pass), for the tile info. */
+export function decorOn(x: number, y: number, seeds: Seed[], now: number): RewardKey | null {
+  const k = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP).get(y * MAP + x) : undefined; if (!k) return null;
+  const st = structureAt(x, y, seeds, now);
+  return !st || (DECOR_GROUND.has(st.kind) && st.build === undefined) ? k : null;
+}
+export const decorPlace = (seedId: string, k: RewardKey, seeds: Seed[], now: number) => decorSpot(seedId, k, seeds, supportOwned, now, MAP);
 /** Knighted villages (knighthoods rows): a saddled horse waits by the seat while the knight is on foot. */
 let knightSeeds: ReadonlySet<string> = new Set();
 export function setKnights(k: ReadonlySet<string>) { knightSeeds = k; }
