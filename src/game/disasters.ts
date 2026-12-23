@@ -287,11 +287,22 @@ export function rebuildAt(s: Seed, x: number, y: number, now: number): { kind: N
   return null;
 }
 const tcache = new Map<string, Map<number, TileHit>>();
+let lastHits: { s: Seed; minute: number; scan: boolean; fire: number; flood: number; bought: Seed["bought"]; nb: number | undefined; aid: Seed["aid"]; na: number | undefined; charter: Seed["charter"]; m: Map<number, TileHit> } | null = null;
 // realm isolation (time.ts inRealm): these four are keyed by village or position, not by map — two maps share
 // coordinates, so they are forgotten whenever the map state switches
-onRealmSwitch(() => { spotCache.clear(); fcache.clear(); rvCache.clear(); tcache.clear(); });
+onRealmSwitch(() => { spotCache.clear(); fcache.clear(); rvCache.clear(); tcache.clear(); lastHits = null; });
 /** What disasters do to each tile right now: burning, rebuilding after fire/flood, or under water. */
 export function tileHits(s: Seed, now: number): Map<number, TileHit> {
+  // asked for every standing building, mostly many times in a row for one village and moment: the key below lists all its
+  // purchases, so it is built once per village, minute and set of rows
+  const minute = Math.floor(now / 6e4), fire = labEvent("fire") ?? 0, flood = labEvent("flood") ?? 0, l = lastHits;
+  if (l && l.s === s && l.minute === minute && l.scan === scanning && l.fire === fire && l.flood === flood
+    && l.bought === s.bought && l.nb === s.bought?.length && l.aid === s.aid && l.na === s.aid?.length && l.charter === s.charter) return l.m;
+  const m = tileHitsOf(s, now);
+  lastHits = { s, minute, scan: scanning, fire, flood, bought: s.bought, nb: s.bought?.length, aid: s.aid, na: s.aid?.length, charter: s.charter, m };
+  return m;
+}
+function tileHitsOf(s: Seed, now: number): Map<number, TileHit> {
   // own key while labFireSpot scans (test fire left out): that result must not stand in for the burning town
   const key = `${scanning ? "scan:" : ""}${labEvent("fire") ?? 0}:${labEvent("flood") ?? 0}:${s.id}:${s.created_at}:${(s.bought ?? []).map((b) => b.item + b.at).join(",")}:${(s.aid ?? []).join(",")}:${s.charter?.path ?? ""}${s.charter?.at ?? ""}:${Math.floor(now / 6e4)}`;
   const hit = tcache.get(key); if (hit) return hit;

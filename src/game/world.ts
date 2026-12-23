@@ -2470,7 +2470,7 @@ export function links(seeds: Seed[]): Link[] {
   let key = lkMemo.get(seeds);
   // full content key: roadGate reads user_id, and cached Links hand out their a/b seed objects to callers
   if (key === undefined) { key = `${seeds.map((s) => s.realm ?? "").join(",")}#${seedsKey(seeds)}`; lkMemo.set(seeds, key); }
-  if (key === linkKey) return linkCache;
+  if (key === linkKey) { linkKey = key; return linkCache; } // same content in another string: keep this one, so the next question compares by identity
   const hit = linkSets.get(key);
   if (hit) { linkKey = key; linkCache = hit.links; roadIdx = hit.idx; return linkCache; }
   const out = deriveLinks(seeds, nearPairs(seeds));
