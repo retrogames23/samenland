@@ -51,7 +51,7 @@ drizzle/        database migrations (migrations/) and the Drizzle Kit placeholde
 supabase/       backend project configuration (config.toml)
 ```
 
-Design rules for each area are documented in the `AGENTS.md` files throughout the repository — please read them before changing game logic. The key principle: **game state is derived, not stored.** Growth, villagers, goods and events are computed from seeds and the shared clock; the database stores only player decisions.
+Design rules for each area are documented in the `AGENTS.md` files throughout the repository — please read them before changing game logic. The binding design principles of the economy are in [docs/WIRTSCHAFT_DESIGNGRUNDSAETZE.md](docs/WIRTSCHAFT_DESIGNGRUNDSAETZE.md) (German). The key principle: **game state is derived, not stored.** Growth, villagers, goods and events are computed from seeds and the shared clock; the database stores only player decisions.
 
 ## Contributing
 
