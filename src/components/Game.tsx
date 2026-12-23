@@ -142,7 +142,7 @@ import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
 import { buildingName } from "@/game/building-name";
-import { KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
+import { CivicSiteStatus, KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
 import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
@@ -5065,6 +5065,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         {place && (() => {
           const ins = inspectAt(place.x, place.y, seeds, clock()) ?? place;
           const name = buildingName(lang, ins.kind, ins.seed, clock());
+          // own Gemeindebau that still gathers money or material: its state instead of a bar at 0 % (the building time starts later)
+          const gathering = my && ins.seed.id === my.id && ins.build !== null && ins.doneAt == null && isCivicStage(ins.kind)
+            ? civic.find((r) => r.item === ins.kind && (civicPhase(r, clock()) === "funding" || civicPhase(r, clock()) === "material")) : undefined;
           const list = (ps: Person[]) => ps.length ? (
             <ul className="mt-0.5 space-y-0.5">
               {ps.slice(0, 6).map((p) => (
@@ -5084,7 +5087,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <button type="button" aria-label={t.close} className="hit relative -m-2 p-2 text-lg leading-none text-muted-foreground hover:text-foreground" onClick={() => setPlace(null)}>×</button>
               </div>
               <div className="text-xs text-muted-foreground">{t.inTown(name, ins.seed.name)}</div>
-              {ins.build !== null ? (
+              {my && gathering ? (
+                <div className="mt-1">
+                  <CivicSiteStatus lang={lang} row={gathering} site={res?.active ? res.site ?? null : null} waage={waageFactor(my, now)} quota={civicQuota} cash={confirmedBalance(accounting, my.id) ?? 0} taler={t.taler}
+                    paid={purchases.filter((p) => p.seed_id === my.id && isCivicInstalment(gathering.item, p.item)).reduce((a, p) => a + p.cost, 0)} />
+                </div>
+              ) : ins.build !== null ? (
                 <div className="mt-1 space-y-1 text-sm">
                   {ins.rebuild && <div className="font-semibold">{TILEINFO[lang].rebuild[ins.rebuild]}</div>}
                   <div>{t.progress(Math.round(ins.build * 100))}</div>

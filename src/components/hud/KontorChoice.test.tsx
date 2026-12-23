@@ -2,7 +2,7 @@
 // Kontor-Zukauf (A1): three answers, none preselected, no slider; the typed amount selects "own".
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { KontorChoice, KontorStatus } from "./KontorChoice";
+import { CivicSiteStatus, KontorChoice, KontorStatus } from "./KontorChoice";
 import { CIVIC_T } from "@/game/lang/civic";
 import { LANGS } from "@/game/i18n";
 import type { CivicRow, KontorChoice as Choice } from "@/game/civic";
@@ -104,4 +104,23 @@ describe("KontorStatus (laufende Baustelle)", () => {
     expect(c.textContent).toBe(`${t.kontor("0 Mark", "398 Mark")}⚠ ${t.stop.unpaid}`);   // no quota line before deliveries can start
     for (const el of [c]) expect(el.querySelectorAll("[data-kontor-status]").length).toBe(1);
   });
+});
+
+// Player report 12/2026: "my Krankensaal is still at 0 %" — the card of the site said only that, for weeks.
+describe("CivicSiteStatus (Karte der eigenen Baustelle vor der Bauzeit)", () => {
+  const row = (o: Partial<CivicRow> = {}): CivicRow => ({ item: "spital1", price: 10000, budget: 0, need_wood: 50, need_stone: 33, wood_got: 0, stone_got: 0, kontor_spent: 0,
+    opened_at: "2026-12-05T00:00:00Z", funded_at: null, material_at: null, done_at: null, ...o });
+  const card = (r: CivicRow, paid: number, lang: (typeof LANGS)[number] = "de") =>
+    render(<CivicSiteStatus lang={lang} row={r} site={null} waage={false} quota={{ wood: 40, stone: 30 }} cash={500} taler={taler} paid={paid} />).container;
+  it("nennt beim Einzahlen den bezahlten Teil des Baupreises", () => {
+    const c = card(row(), 2500);
+    expect(c.querySelector("[data-civic-status]")?.getAttribute("data-civic-status")).toBe("funding");
+    expect(c.textContent).toContain("Eingezahlt: 2.500 Mark von 10.000 Mark"); expect(c.innerHTML).toContain("width: 25%");
+  });
+  it("nennt beim Sammeln das Material und warum nichts nachkommt", () => {
+    const c = card(row({ funded_at: "2026-12-06T10:00:00Z", wood_got: 50, stone_got: 2 }), 10000);
+    expect(c.textContent).toContain("Material: Holz 50/50, Stein 2/33"); expect(c.textContent).toContain(CIVIC_T.de.stop.none);
+    expect(c.textContent).toContain(CIVIC_T.de.payThen(21)); expect(c.textContent).not.toContain("0 %");
+  });
+  it("in allen Sprachen", () => { for (const l of LANGS) { expect(card(row(), 1, l).textContent).toContain(CIVIC_T[l].payThen(21)); cleanup(); } });
 });

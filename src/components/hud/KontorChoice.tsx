@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import type { Lang } from "@/game/i18n";
 import { CIVIC_T } from "@/game/lang/civic";
-import { civicKontorStop, kontorChoiceBudget, type CivicRow, type KontorChoice as Choice } from "@/game/civic";
+import { CIVIC, civicKontorStop, kontorChoiceBudget, type CivicRow, type KontorChoice as Choice } from "@/game/civic";
 import type { TownWay } from "@/game/character";
 
 /**
@@ -77,6 +77,24 @@ export function KontorStatus(p: {
       {facts.length > 0 && <div className="text-muted-foreground">{facts.join(" · ")}</div>}
       {stop && <div className="text-ink">⚠ {t.stop[stop]}</div>}
       {stop === "limit" && <div className="font-semibold text-ink" data-missing>{t.missing(Math.max(0, r.need_wood - r.wood_got), Math.max(0, r.need_stone - r.stone_got))}</div>}
+    </div>
+  );
+}
+
+/**
+ * The card of the own village's building site before its building time runs: the bar would stand at 0 % for weeks while
+ * money and material are gathered, and say nothing (player report 12/2026). Instead: what is paid or gathered, and why
+ * the Kontor delivers nothing. Same words as the build menu; display only.
+ */
+export function CivicSiteStatus(p: Parameters<typeof KontorStatus>[0] & { paid: number }) {
+  const t = CIVIC_T[p.lang], r = p.row, funding = !r.funded_at;
+  const got = r.wood_got + r.stone_got, need = Math.max(1, r.need_wood + r.need_stone);
+  return (
+    <div className="space-y-1 text-xs" data-civic-status={funding ? "funding" : "material"}>
+      <div className="text-sm">{funding ? t.paid(p.taler(p.paid), p.taler(r.price)) : t.material(r.wood_got, r.need_wood, r.stone_got, r.need_stone)}</div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted"><div className="h-full bg-brass" style={{ width: `${Math.min(100, funding ? (100 * p.paid) / Math.max(1, r.price) : (100 * got) / need)}%` }} /></div>
+      <KontorStatus lang={p.lang} row={r} site={p.site} waage={p.waage} quota={p.quota} cash={p.cash} taler={p.taler} />
+      <div className="text-muted-foreground">{t.payThen(CIVIC[r.item].days)}</div>
     </div>
   );
 }
