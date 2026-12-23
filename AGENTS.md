@@ -22,6 +22,9 @@ Das gilt für alle Spielsysteme: Gebäude, Monumente, Begegnungen, Sonderaktione
 
 Leitfrage vor jeder kostenpflichtigen Funktion: Warum sollte ein Spieler dafür Mark ausgeben, und welchen konkreten spielmechanischen Vorteil erhält er dafür?
 
+## Verbindliche Designgrundsätze des Wirtschaftssystems
+Für jede Arbeit an der Wirtschaft (FT2 bis FT5 und alles Spätere) gilt `docs/WIRTSCHAFT_DESIGNGRUNDSAETZE.md`: zehn Designziele, Prioritäten und Abnahmekriterien. Vor Beginn lesen. Die Grundsätze haben Vorrang vor technischen Einzelentscheidungen, bestehendem Code und gemergten PRs; nur Stephan ändert sie. Einen Konflikt damit Stephan vorlegen, nicht selbst auflösen.
+
 ## Samenland game
 - Settlement street order is paint-only in street-layout.ts and the render depth pass; never feed its substitute house kind into simulation or taxation, preserving every existing household, job and balance.
 - Identity/density rules: src/game/AGENTS.md; legacy trade unchanged.

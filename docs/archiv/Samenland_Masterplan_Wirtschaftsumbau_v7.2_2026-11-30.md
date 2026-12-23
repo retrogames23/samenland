@@ -5,7 +5,8 @@
 > die Statuszeile „verbindliche Arbeitsgrundlage“ unten beschreibt den Stand vom 30.11.2026. Sie liegt hier, weil
 > Dokumente und Code-Kommentare auf `main` auf Abschnitte und Entscheidungen des Masterplans verweisen (D1–D15, 4.1,
 > 11.2, 11.3). Maßgeblich für den heutigen Stand sind `AGENTS.md`, `docs/wirtschaftsumbau-abschluss.md` und die
-> Dokumente der einzelnen Pakete. Der Text unten ist unverändert aus PR #89 (`c04a5827`) übernommen.
+> Dokumente der einzelnen Pakete; die übergeordneten Designziele stehen verbindlich in
+> [`docs/WIRTSCHAFT_DESIGNGRUNDSAETZE.md`](../WIRTSCHAFT_DESIGNGRUNDSAETZE.md). Der Text unten ist unverändert aus PR #89 (`c04a5827`) übernommen.
 
 **Stand:** 30. November 2026. Version 7.2 schreibt Version 7.1 auf den tatsächlichen Stand von `main` = `91f1d33` fort: Paket M und P4 Schritt 2b sind abgeschlossen; **D15 (Monumentpreise Variante F) ist entschieden, umgesetzt, eingespielt und veröffentlicht, öffentlicher Stichtag 01.12.2026, 00:00 UTC**; D5 (Marktbrunnen 3) ist entschieden und mit PR #87 umgesetzt; die Validierung V1–V4 liegt als offener PR #83 mit Entscheidungsvorlage vor; für die sechs fehlenden Gebäudegrafiken gibt es eine Richtlinie im offenen PR #88. Neu aufgenommen ist der zurückgestellte Fehlerauftrag Begegnungsboni. Höchste aktuelle Priorität hat Arbeitspaket G.
 **Status:** **verbindliche Arbeitsgrundlage.** Version 7.2 ersetzt Version 7.1 als aktuellen Planungsstand; Version 7.1 bleibt unverändert archiviert. Version 7.2 ändert keine Spielmechanik und erteilt keine Implementierungs-, Migrations-, Aktivierungs-, Merge- oder Publish-Freigabe.
