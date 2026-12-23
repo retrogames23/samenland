@@ -3420,13 +3420,15 @@ let wonderFound = new Set<string>();
 let supportOwned = new Map<string, Set<string>>();
 /** Granted supporter rewards per village id (set by the UI). */
 export function setSupportOwned(m: Map<string, Set<string>>) { supportOwned = m; }
+/** A planted cherry or quince keeps its tile to itself. */
+const rareHere = (x: number, y: number) => isPlantedRare(plantedNow, x, y);
 /** The supporter decoration drawn on this tile (same condition as the draw pass), for the tile info. */
 export function decorOn(x: number, y: number, seeds: Seed[], now: number): RewardKey | null {
-  const k = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP).get(y * MAP + x) : undefined; if (!k) return null;
+  const k = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP, rareHere).get(y * MAP + x) : undefined; if (!k) return null;
   const st = structureAt(x, y, seeds, now);
   return !st || (DECOR_GROUND.has(st.kind) && st.build === undefined) ? k : null;
 }
-export const decorPlace = (seedId: string, k: RewardKey, seeds: Seed[], now: number) => decorSpot(seedId, k, seeds, supportOwned, now, MAP);
+export const decorPlace = (seedId: string, k: RewardKey, seeds: Seed[], now: number) => decorSpot(seedId, k, seeds, supportOwned, now, MAP, rareHere);
 /** Knighted villages (knighthoods rows): a saddled horse waits by the seat while the knight is on foot. */
 let knightSeeds: ReadonlySet<string> = new Set();
 export function setKnights(k: ReadonlySet<string>) { knightSeeds = k; }
@@ -5114,7 +5116,7 @@ export function draw(
   const birds = framePool.birds; birds.length = 0; // gulls over the coast, crows over fields, drawn on top
   const occ = framePool.occ, ord = framePool.ord; occ.length = 0; ord.clear();
   // supporter decorations: one lookup per frame instead of a fresh cache key per empty tile
-  const decor = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP) : null, decorNight = worldHour(now) >= 19 || worldHour(now) < 7;
+  const decor = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP, rareHere) : null, decorNight = worldHour(now) >= 19 || worldHour(now) < 7;
   const fountains = fountainMap(seeds, now, decor);
   setPaintedSolid(fountains ? fountains.keys() : null); // the Marktbrunnen is painted, not a structure: people walk round it
   type Item = Body & { q?: Pose; sh?: { k: number; m: ReturnType<typeof sheepSpots>[number]["m"] } };

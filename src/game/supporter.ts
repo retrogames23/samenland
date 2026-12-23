@@ -2,7 +2,9 @@
 // Only the granted reward rows are stored (written by the payment webhook);
 // placement next to the mayor's seat is derived here, so every client agrees.
 // Rewards never touch growth, money, food or any other game mechanic.
-import { LANDMARKS, SEAT_KINDS, landmarkSpots, terrain, buildable, structureAt, type Seed } from "./world";
+import { LANDMARKS, SEAT_KINDS, landmarkSpots, terrain, buildable, structureAt, pondTiles, type Seed } from "./world";
+import { cacheTick, onRealmSwitch } from "./time";
+import { labVersion } from "./lab-ctl";
 
 export type RewardKey = "seal" | "vane" | "beegarden" | "lanterns" | "statue" | "linden" | "fountain" | "rosearch" | "dog";
 export type Tier = 3 | 5 | 10;
@@ -47,7 +49,8 @@ export function seatTile(s: Seed): [number, number] {
 const RING: [number, number][] = [];
 for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) RING.push([dx, dy]);
 
-/** Wider search, only for a decoration that finds no place in RING: a paid thank-you must never be missing (12/2026). */
+/** Wider search, only for a decoration that finds no place in RING (12/2026: it was silently missing then). Not a
+ *  guarantee: on ground built up or wooded for 14 tiles around the seat there is no place, and decorSpot says null. */
 const FAR: [number, number][] = [];
 for (let r = 5; r <= 14; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) FAR.push([dx, dy]);
 
@@ -57,46 +60,65 @@ const OPEN = new Set<string>(["street", "path", "square", "field", "garden", "pa
 /** Open ground a decoration may stand on: the tree/statue takes the tile over (display only — the acre still counts for households and tax),
  *  so a growing village never pushes the decoration out of the seat ring. */
 export const DECOR_GROUND: ReadonlySet<string> = new Set(["square", "field", "garden", "pasture", "hay", "fence"]);
-let cache: { key: string; map: Map<number, RewardKey>; spots: Map<string, [number, number]> } | null = null;
-/** tile index (y*MAP+x) -> decoration, for every village with granted rewards. Recomputed at most every 10 minutes. */
-export function decorMap(seeds: Seed[], owned: Map<string, Set<string>>, now: number, MAP: number): Map<number, RewardKey> {
-  const bucket = Math.floor(now / 6e5);
-  const key = `${bucket}:${seeds.length}:${[...owned].map(([k, v]) => k + [...v].join()).join("|")}`;
-  if (cache?.key === key) return cache.map;
+type Owned = Map<string, Set<string>>;
+type Blocked = (x: number, y: number) => boolean;
+/** One slot. `key` names everything the places are derived from; `seeds`/`owned`/`tick`/`lab` are the fast path of a frame. */
+let cache: { key: string; seeds: Seed[]; owned: Owned; tick: number; lab: number; map: Map<number, RewardKey>; spots: Map<string, [number, number]> } | null = null;
+onRealmSwitch(() => { cache = null; }); // another map: other terrain and clock, whatever the villages are
+/** May this decoration stand here, by the ground alone? The first line is exactly the condition under which it is drawn. */
+function groundOk(k: RewardKey, x: number, y: number, seeds: Seed[], now: number, MAP: number, blocked?: Blocked): boolean {
+  const here = structureAt(x, y, seeds, now); if (here && (!DECOR_GROUND.has(here.kind) || here.build !== undefined)) return false;
+  if (!buildable(terrain(x, y)) || pondTiles(seeds).has(y * MAP + x) || blocked?.(x, y)) return false;
+  // larger pieces need free neighbours too, so they never press into a house or yard
+  return !(WIDE.has(k) && NEIGH.some(([i, j]) => { const n = structureAt(x + i, y + j, seeds, now); return !!n && !OPEN.has(n.kind); }));
+}
+/**
+ * tile index (y*MAP+x) -> decoration, for every village with granted rewards: the one source for drawing, tile info and
+ * the way there. Derived anew when a village with rewards comes, goes or moves, when a reward is granted, on another map,
+ * and every 10 minutes. In between, once per structure tick and whenever the villages change in any way (a purchase, a
+ * newcomer), each place is only checked — a handful of lookups per decoration — and all are derived anew if one no longer
+ * holds. Within a tick a frame pays nothing but the comparison of the inputs. `blocked`: tiles taken by something structureAt does not know (rare trees).
+ */
+export function decorMap(seeds: Seed[], owned: Owned, now: number, MAP: number, blocked?: Blocked): Map<number, RewardKey> {
+  const tick = cacheTick(now), lab = labVersion();
+  if (cache && cache.seeds === seeds && cache.owned === owned && cache.tick === tick && cache.lab === lab) return cache.map;
+  // the older village first, so a newcomer never takes a neighbour's place, whatever order the rows arrive in
+  const givers = seeds.filter((s) => owned.has(s.id)).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
+  const key = `${Math.floor(now / 6e5)}#${givers.map((s) => `${s.id}@${seatTile(s).join()}=${[...owned.get(s.id)!].sort().join()}`).join("|")}`;
+  if (cache?.key === key && [...cache.map].every(([t, k]) => groundOk(k, t % MAP, Math.floor(t / MAP), seeds, now, MAP, blocked))) {
+    Object.assign(cache, { seeds, owned, tick, lab }); return cache.map;
+  }
   const map = new Map<number, RewardKey>(), spots = new Map<string, [number, number]>();
-  for (const s of seeds) {
-    const mine = owned.get(s.id); if (!mine) continue;
-    const [sx, sy] = seatTile(s);
+  // tiles a larger piece keeps free: respected by the wider search (inside the ring small pieces may stand beside one, as ever)
+  const kept = new Set<number>();
+  for (const s of givers) {
+    const mine = owned.get(s.id)!, [sx, sy] = seatTile(s);
     let ri = 0;
-    const fits = (k: RewardKey, x: number, y: number) => {
-      if (map.has(y * MAP + x) || !buildable(terrain(x, y))) return false;
-      const here = structureAt(x, y, seeds, now); if (here && !DECOR_GROUND.has(here.kind)) return false;
-      // larger pieces need free neighbours too, so they never press into a house or yard
-      return !(WIDE.has(k) && NEIGH.some(([i, j]) => { const n = structureAt(x + i, y + j, seeds, now); return (n && !OPEN.has(n.kind)) || map.has((y + j) * MAP + x + i); }));
-    };
-    const put = (k: RewardKey, x: number, y: number) => { map.set(y * MAP + x, k); spots.set(`${s.id}:${k}`, [x, y]); };
+    const fits = (k: RewardKey, x: number, y: number) => !map.has(y * MAP + x) && groundOk(k, x, y, seeds, now, MAP, blocked)
+      && !(WIDE.has(k) && NEIGH.some(([i, j]) => map.has((y + j) * MAP + x + i)));
     for (const k of TILE_DECOR) {
       if (!mine.has(k)) continue;
-      let done = false;
-      while (ri < RING.length && !done) {
-        const [dx, dy] = RING[ri++]!, x = sx + dx, y = sy + dy;
-        if (fits(k, x, y)) { put(k, x, y); done = true; }
-      }
-      if (done) continue;
-      // no place left in the ring: tiles a larger piece before it had to pass over, then further out — on this village's
-      // own ground or an open meadow, never in the woods or on a neighbour's land
-      const near = RING.find(([dx, dy]) => fits(k, sx + dx, sy + dy));
-      const spot = near ?? FAR.find(([dx, dy]) => {
-        const x = sx + dx, y = sy + dy, here = structureAt(x, y, seeds, now);
-        return terrain(x, y) !== "forest" && (!here || here.seed.id === s.id) && fits(k, x, y);
+      let at: [number, number] | undefined;
+      while (ri < RING.length && !at) { const [dx, dy] = RING[ri++]!; if (fits(k, sx + dx, sy + dy)) at = [dx, dy]; }
+      // a small piece (lanterns) may still fit where a larger one before it found its neighbours built up; for the larger
+      // pieces a second look is pointless: what one of them passed over, the next would too
+      if (!at && !WIDE.has(k)) at = RING.find(([dx, dy]) => fits(k, sx + dx, sy + dy));
+      // then further out — on this village's own ground or an open meadow, never in the woods or on a neighbour's land
+      at ??= FAR.find(([dx, dy]) => {
+        const x = sx + dx, y = sy + dy; if (terrain(x, y) === "forest" || kept.has(y * MAP + x)) return false;
+        const here = structureAt(x, y, seeds, now);
+        return (!here || here.seed.id === s.id) && fits(k, x, y);
       });
-      if (spot) put(k, sx + spot[0], sy + spot[1]);
+      if (!at) continue;
+      const x = sx + at[0], y = sy + at[1];
+      map.set(y * MAP + x, k); spots.set(`${s.id}:${k}`, [x, y]);
+      if (WIDE.has(k)) for (const [i, j] of NEIGH) kept.add((y + j) * MAP + x + i);
     }
   }
-  cache = { key, map, spots }; return map;
+  cache = { key, seeds, owned, tick, lab, map, spots }; return map;
 }
-/** Where this village's decoration stands right now (same source as the drawing), or null. */
-export function decorSpot(seedId: string, k: RewardKey, seeds: Seed[], owned: Map<string, Set<string>>, now: number, MAP: number): [number, number] | null {
-  decorMap(seeds, owned, now, MAP);
-  return cache?.spots.get(`${seedId}:${k}`) ?? null;
+/** Where this village's decoration is drawn right now (same derivation, same moment), or null when it has no place. */
+export function decorSpot(seedId: string, k: RewardKey, seeds: Seed[], owned: Owned, now: number, MAP: number, blocked?: Blocked): [number, number] | null {
+  decorMap(seeds, owned, now, MAP, blocked);
+  return cache!.spots.get(`${seedId}:${k}`) ?? null;
 }

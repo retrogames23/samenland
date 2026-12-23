@@ -1,4 +1,4 @@
-// A supporter decoration is a paid thank-you: it must stand somewhere, keep its place, and be findable
+// A supporter decoration is a paid thank-you: it should stand wherever the ground within 14 tiles allows, and be findable
 // (player report 12/2026, Entenhausen: "I bought a village linden and cannot find it").
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -22,8 +22,8 @@ afterAll(() => { setSupportOwned(new Map()); setRealm("europe"); });
 const own = (s: Seed, ...k: RewardKey[]) => new Map([[s.id, new Set<string>(k)]]);
 const dist = (s: Seed, [x, y]: [number, number]) => { const [a, b] = seatTile(s); return Math.max(Math.abs(x - a), Math.abs(y - b)); };
 
-describe("supporter decorations always find a place", () => {
-  it("the linden stands in every village; where the ring round the seat is full, further out on own or open ground", () => {
+describe("supporter decorations find a place in ordinary villages", () => {
+  it("the linden stands in each of 60 villages; where the ring round the seat is full, further out on own or open ground", () => {
     let far = 0;
     for (const s of villages) {
       const at = decorSpot(s.id, "linden", [s], own(s, "linden"), now, MAP);
