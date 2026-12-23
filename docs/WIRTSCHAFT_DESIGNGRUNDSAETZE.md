@@ -2,7 +2,7 @@
 
 **Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026.
 
-> Samenland soll eine gemütliche, dauerhaft lebendige Siedlungssimulation bleiben, in der eine echte und nachvollziehbare Wirtschaft entsteht. Der Spieler kann sein Dorf durch sinnvolle Entscheidungen zu einer Stadt entwickeln. Nahrung, Gesundheit, Wohlstand, Ressourcen, Arbeit und Geld müssen tatsächlich etwas bewirken. Jede Investition muss sich lohnen können. Kein Standort und kein Spielrhythmus darf grundsätzlich benachteiligt werden.
+> Samenland soll eine gemütliche, dauerhaft lebendige Siedlungssimulation bleiben, in der eine echte und nachvollziehbare Wirtschaft entsteht. Der Spieler kann sein Dorf durch sinnvolle Entscheidungen zu einer Stadt entwickeln. Nahrung, Gesundheit, Wohlstand, Ressourcen, Arbeit und Geld müssen tatsächlich etwas bewirken. Jede Investition muss sich lohnen können. Kein Siedlungscharakter darf als Typ grundsätzlich benachteiligt und kein Spieler für seltenes Spielen bestraft werden.
 
 ## Verbindlichkeit und Rangordnung
 
@@ -35,6 +35,8 @@ Das Leitmotiv lautet:
 
 Ohne Investitionen kann ein Dorf stagnieren. Mit Investitionen entwickelt es sich qualitativ und quantitativ weiter. Die Mitwirkung des Spielers soll einen Unterschied machen, aber keine tägliche Pflicht sein.
 
+Häufigere aktive Mitwirkung darf ein Dorf spürbar schneller wachsen lassen. Abwesenheit darf es nicht verfallen oder kollabieren lassen und nicht durch täglichen Handlungszwang unter Druck setzen.
+
 ### 2. Nahrung, Gesundheit und Wohlstand müssen echte Spielwerte sein
 
 Das ist eine ausdrückliche, verbindliche Priorität.
@@ -61,9 +63,9 @@ Eine Investition darf unterschiedlich attraktiv sein. Sie darf aber nicht dadurc
 
 ### 4. Wachstum muss sinnvoll, nachvollziehbar und langfristig erreichbar sein
 
-- Jeder Standort muss bei ausreichender Pflege das Potenzial haben, eine Hansestadt zu werden.
-- Kein Standort darf aufgrund seiner geografischen Ausgangslage grundsätzlich vom langfristigen Erfolg ausgeschlossen sein.
-- Die drei Siedlungscharaktere müssen gleiches langfristiges Entwicklungspotenzial haben.
+- Eine Hansestadt erfordert zwei geeignete Handelswege.
+- Jeder der drei Siedlungscharaktere Ebene, Hügelland und Küste muss bei ausreichender Pflege und zwei geeigneten Handelswegen Hansestadt werden können. Keiner darf als Typ grundsätzlich benachteiligt sein; ihre wirtschaftlichen Entwicklungsmöglichkeiten sollen grundsätzlich gleichwertig sein.
+- Das gilt für die Typen, nicht für jedes einzelne Dorf: Ein Dorf, das aufgrund seiner geografischen Lage keine geeignete Handelsverbindung herstellen kann, darf dauerhaft Kleinstadt bleiben.
 - Unterschiedliche Standorte dürfen unterschiedliche Wege und Schwerpunkte haben.
 - Wachstum soll sich im Laufe der Entwicklung verlangsamen und zunehmend anspruchsvoller werden.
 - Die Entwicklung darf nicht zufällig oder für Spieler unerklärlich wirken.
@@ -74,7 +76,7 @@ Die Hansestadt ist dabei ein echtes Entwicklungsziel, kein Ergebnis eines bloße
 
 ### 5. Standortgerechtigkeit statt Einheitsstrategie
 
-Die geografischen Siedlungstypen sollen unterschiedliche wirtschaftliche Wege eröffnen, ohne das langfristige Potenzial einzuschränken.
+Die geografischen Siedlungstypen sollen unterschiedliche wirtschaftliche Wege eröffnen, ohne einen Typ in seinem langfristigen Potenzial zu benachteiligen. Die Regel der zwei Handelswege und die Ausnahme für einzelne Dörfer ohne geeignete Verbindung (Ziel 4) bleiben davon unberührt.
 
 Die bisher festgehaltene Grundidee:
 
@@ -139,7 +141,7 @@ Gleichzeitig darf daraus kein Login-Zwang entstehen.
 Die Wirtschaft soll Tiefe haben, ohne den Charakter des Spiels zu zerstören.
 
 - Kein Dorf stirbt.
-- Keine Bestrafung von Gelegenheitsspielern.
+- Keine Bestrafung von Gelegenheitsspielern, auch nicht für längere Abwesenheit. Ein Entwicklungsvorteil durch häufigere aktive Mitwirkung ist erlaubt und keine Bestrafung.
 - Keine erzwungenen Ausgaben.
 - Keine künstlichen Engpässe, die nur Druck erzeugen.
 - Keine Pseudomechaniken, die Komplexität vortäuschen.
@@ -157,7 +159,10 @@ Die Simulation muss mindestens diese Spielweisen berücksichtigen:
 - Regelmäßige Spieler.
 - Vielspieler.
 
-Die Wirtschaft muss für alle drei funktionieren, ohne dass Gelegenheitsspieler systematisch zurückfallen oder bestraft werden.
+Die Wirtschaft muss für alle drei funktionieren. Dabei gilt:
+
+- **Erlaubt:** Wer häufiger spielt und sinnvolle Entscheidungen trifft oder investiert, darf dadurch einen echten Entwicklungsvorteil haben und spürbar schneller wachsen. Es besteht kein Anspruch auf identische Wachstumsgeschwindigkeit unabhängig von der Spielaktivität.
+- **Unzulässig:** Gelegenheitsspieler für längere Abwesenheit zu bestrafen, etwa durch Verfall, Kollaps oder täglichen Handlungszwang.
 
 Simulationen und Live-Daten sollen zeigen, ob die Regeln tatsächlich funktionieren. Annahmen allein reichen nicht.
 
@@ -195,6 +200,6 @@ Er ist erst abgeschlossen, wenn im laufenden Spiel gilt:
 3. Jede Ausgabe hat einen positiven spielmechanischen Nutzen und beeinträchtigt das Wachstum nicht negativ.
 4. Es gibt sinnvolle Investitionsentscheidungen in Early und Late Game.
 5. Die Geldschwemme ist strukturell gelöst und nicht nur durch Verfall kaschiert.
-6. Alle Standorttypen können bei ausreichender Pflege Hansestadt werden.
+6. Alle drei Siedlungscharaktere können bei ausreichender Pflege und zwei geeigneten Handelswegen Hansestadt werden. Einzelne Dörfer, deren Lage keine geeignete Handelsverbindung zulässt, dürfen dauerhaft Kleinstadt bleiben.
 7. Gelegenheitsspieler werden nicht bestraft und kein Dorf stirbt.
 8. Die Ergebnisse sind durch Simulationen und reale Spieldaten belegt.
