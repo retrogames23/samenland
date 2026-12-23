@@ -233,9 +233,10 @@ describe("A8 rank questions stay rare (measured times: docs/ft2-5.md)", () => {
     expect(who(journeymenTo(next[0]!, next, now - 60 * DAY, now))).toEqual(who(a));
     expect(asked.n).toBe(0);
     // an older row that arrives late (a list still loading) does count: every day after it is asked anew
-    const older = world({}, { aid: [c0 + 92 * DAY], blessed: [now - 10 * DAY] });
+    // (40 days back: in the last days neither village can house a Handelsstadt, so none of them is counted at all, walz-schranke.test.ts)
+    const older = world({}, { aid: [c0 + 92 * DAY], blessed: [now - 40 * DAY] });
     journeymenTo(older[0]!, older, now - 60 * DAY, now);
-    expect(asked.n).toBeGreaterThan(0); expect(asked.n).toBeLessThanOrEqual(2 * 12);
+    expect(asked.n).toBeGreaterThan(0); expect(asked.n).toBeLessThanOrEqual(2 * 42);
   });
   it("map: asks only for a journeyman who is under way at that moment and whose draw leaves it open", () => {
     on(0);

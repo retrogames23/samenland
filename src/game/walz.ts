@@ -13,7 +13,8 @@
  */
 import { ausbauLevel, herbergeWalz } from "./ausbau";
 import { WALZ_BY_RANK, ft25Active } from "./ft2-5";
-import { townRank } from "./rank";
+import { householdsAtMost } from "./households";
+import { RANK_NEED, townRank } from "./rank";
 import { onRealmSwitch } from "./time";
 import { journeymanDraw, journeymanOf, type Walker } from "./wander";
 import { linksOfSeed, type Link, type Seed } from "./world";
@@ -31,6 +32,8 @@ const innChance = (l: Link, d: number) => Math.max(...[l.a, l.b].map((t) => (aus
  * Does a journeyman set out on road l on UTC day d? The rank – a full household count – is asked only when the draw leaves
  * it open, and the second end only when the first does not settle it. `near` (a village id) is asked first: the chronicle
  * knows its own village's rank already. The answer is the same in either order.
+ * The draw also says which rank it would take. A village that cannot house that many families (householdsAtMost) is not
+ * counted at all: rank k needs RANK_NEED[k - 1] occupied dwellings, so the count could only say no.
  */
 export function walzOn(l: Link, seeds: Seed[], d: number, near?: string, rank: DayRank = rankAtDayStart): boolean {
   const draw = journeymanDraw(l, d), inn = innChance(l, d);
@@ -38,7 +41,8 @@ export function walzOn(l: Link, seeds: Seed[], d: number, near?: string, rank: D
   if (draw < Math.max(WALZ_BY_RANK[0], inn)) return true;
   if (draw >= WALZ_BY_RANK[WALZ_BY_RANK.length - 1]!) return false;
   const [p, q] = near === l.b.id ? [l.b, l.a] : [l.a, l.b];
-  const enough = (s: Seed) => draw < WALZ_BY_RANK[rank(s, seeds, d)]!;
+  const need = WALZ_BY_RANK.findIndex((c) => draw < c);
+  const enough = (s: Seed) => (rank !== rankAtDayStart || homesAtDayStart(s, seeds, d) >= RANK_NEED[need - 1]![1]) && rank(s, seeds, d) >= need;
   return enough(p) || enough(q);
 }
 
@@ -64,9 +68,9 @@ export function journeymenTo(s: Seed, seeds: Seed[], from: number, to: number, r
  */
 type Print = { at: number[]; h: number[] };
 let prints = new WeakMap<Seed[], Print>();
-const ranks = new Map<string, number>();
+const ranks = new Map<string, number>(), homes = new Map<string, number>();
 const RANKS_MAX = 20000;
-onRealmSwitch(() => { prints = new WeakMap(); ranks.clear(); });
+onRealmSwitch(() => { prints = new WeakMap(); ranks.clear(); homes.clear(); });
 
 const mix = (h: number, t: string) => { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
 function printOf(seeds: Seed[]): Print {
@@ -94,16 +98,20 @@ function upTo(seeds: Seed[], t: number): string {
   while (lo < hi) { const m = (lo + hi) >> 1; if (at[m]! <= t) lo = m + 1; else hi = m; }
   return lo ? `${lo}.${h[lo - 1]}` : "0";
 }
-/** townRank at the start of UTC day d (0 for a village founded later). */
-export const rankAtDayStart: DayRank = (s, seeds, d) => {
+/** f at the start of UTC day d, remembered in m (0 for a village founded later). */
+const atDayStart = (m: Map<string, number>, f: DayRank): DayRank => (s, seeds, d) => {
   const t = d * DAY;
   if (Date.parse(s.created_at) > t) return 0;
   const key = `${s.id}|${d}|${upTo(seeds, t)}`;
-  let r = ranks.get(key);
+  let r = m.get(key);
   if (r === undefined) {
-    r = townRank(s, seeds, t);
-    if (ranks.size >= RANKS_MAX) ranks.clear();
-    ranks.set(key, r);
+    r = f(s, seeds, t);
+    if (m.size >= RANKS_MAX) m.clear();
+    m.set(key, r);
   }
   return r;
 };
+/** townRank at the start of UTC day d. */
+export const rankAtDayStart = atDayStart(ranks, townRank);
+/** Most households at the start of UTC day d (cheap, never below the counted ones). */
+const homesAtDayStart = atDayStart(homes, householdsAtMost);
