@@ -36,6 +36,20 @@ Schalter, keine Anzeige. Der Rechenkern (`dorftag`) und die FT3-2-Parameter sind
 W2: Wer zum Tagesende im Dorf wohnt, zählt für den ganzen Tag. Dieselbe Tagesnummer wie `tax_receipts.day`; die Steuer
 bemisst den Tag d zum selben Zeitpunkt (`created+d*DAY`).
 
+### Nachweis der Eingaben und feste Dorfreihenfolge (Nachtrag 24.12.2026)
+
+**Reihenfolge der Dörfer:** Kreuzen sich Straßen, gehört die Kachel dem Dorf, das zuerst in der Liste steht. Davon hängen Bauplätze,
+Bewohner und Felder ab. Gemessen an der echten Karte vom 21.12.2026: Umgedreht wichen 6 von 60 geprüften Dorftagen ab, Steuer und
+Versorgung gleichermaßen. Server und Browser lesen immer nach Gründungszeit und Kennung, im Spiel ist also nichts falsch. `tageseingabe`
+stellt diese Reihenfolge jetzt selbst her (`inGruendungsfolge`); eine geordnete Liste bleibt unverändert. Fertige Kacheln aus einer
+anders geordneten Liste werden abgelehnt. Für geordnete Listen ändert sich kein Ergebnis.
+
+**Abgleich** jeder Eingabe mit einer zweiten Lesart der Spielquelle, alle 89 Dörfer der echten und der künstlichen Karte, je zwei Tage
+(356 Dorftage): Bewohner, Gesinde, Arbeitskräfte, Berufe (`townOf`), Bewohner (Steuer), Felder (`structureAt`), Jahreszeit, Hochwasser,
+fertige Stufen. Keine Abweichung; keine Feldkachel gehört zwei Dörfern. Das Ergebnis hängt nicht davon ab, was vorher gerechnet wurde.
+Dauerhaft geprüft in `versorgungseingabe.test.ts`: drei Siedlungscharaktere, tätige und stille Dörfer, Tag 12 bis über 120. Größere
+Orte bis 3.539 Bürger prüft Testebene 3 (`simulation/roster-referenz.test.ts`).
+
 ## Gäste und Waisen: verbindliche Regeln (Stephan, 21.12.2026)
 
 **Gäste**
