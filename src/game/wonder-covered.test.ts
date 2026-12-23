@@ -79,17 +79,22 @@ describe("what the map paints (the table of the task)", () => {
     // zoomed out (no detail) the tile pass leaves before any of this: wonders were never painted there, and still are not
     expect(r.indexOf("continue; // forests and crags are baked into the ground chunks")).toBeLessThan(order[1]!);
   });
-  it("what can share a wonder's tile: a supporter decoration can (the glimmer is painted above it), a market fountain cannot", () => {
+  // One test per wonder: together their 960 villages, each derived from scratch, take over a minute on a slow CI machine.
+  // Each wonder now has to be hit, not just one of the twelve.
+  const WONDERS = 12, NEAR = 80;                                            // the 9 × 9 tiles around a wonder without its own
+  it.each(Array.from({ length: WONDERS }, (_, i) => i))("what can share a wonder's tile: a supporter decoration can, so the glimmer must be painted after it (wonder %i)", (i) => {
     setRealm("europe"); clearStructureCaches();
-    const now = Date.parse("2027-06-01T00:00:00Z"), keys = REWARDS.map((q) => q.key);
-    let hits = 0, n = 0;
-    for (const w of wonders().slice(0, 12)) for (let dx = -4; dx <= 4; dx++) for (let dy = -4; dy <= 4; dy++) {
+    const now = Date.parse("2027-06-01T00:00:00Z"), keys = REWARDS.map((q) => q.key), w = wonders()[i]!;
+    let hits = 0, n = i * NEAR;
+    for (let dx = -4; dx <= 4; dx++) for (let dy = -4; dy <= 4; dy++) {
       if (!dx && !dy) continue;
       const s: Seed = { id: `d-${w.key}-${dx}-${dy}`, name: "D", owner: "d", x: w.x + dx, y: w.y + dy, hue: 0, realm: "europe", created_at: new Date(now - 30 * 864e5).toISOString() };
       if (decorMap([s], new Map([[s.id, new Set(keys)]]), now + ++n, MAP).has(w.y * MAP + w.x)) hits++;
     }
-    expect(hits, "decorations do land on wonder tiles — so the glimmer must be painted after them").toBeGreaterThan(0);
-    // the market fountain never takes a wonder's tile: its tile search refuses them
+    expect(n, "every village around this wonder was tried").toBe((i + 1) * NEAR);
+    expect(hits, `decorations do land on the tile of ${w.key}`).toBeGreaterThan(0);
+  });
+  it("what can share a wonder's tile: a market fountain cannot — its tile search refuses them", () => {
     expect(src("./render.ts")).toContain("const free = (x: number, y: number) => !isWater(terrain(x, y)) && !decor?.has(y * MAP + x) && !wonderMap().has(y * MAP + x);");
   });
 });
