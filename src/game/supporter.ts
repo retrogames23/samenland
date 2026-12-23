@@ -63,7 +63,7 @@ export const DECOR_GROUND: ReadonlySet<string> = new Set(["square", "field", "ga
 type Owned = Map<string, Set<string>>;
 type Blocked = (x: number, y: number) => boolean;
 /** One slot. `key` names everything the places are derived from; `seeds`/`owned`/`tick`/`lab` are the fast path of a frame. */
-let cache: { key: string; seeds: Seed[]; owned: Owned; tick: number; lab: number; map: Map<number, RewardKey>; spots: Map<string, [number, number]>;
+let cache: { key: string; seeds: Seed[]; owned: Owned; tick: number; lab: number; blocked: Blocked | undefined; map: Map<number, RewardKey>; spots: Map<string, [number, number]>;
   /** does every place still hold, and does nothing that is missing find one by now? */ holds: (seeds: Seed[], now: number, blocked?: Blocked) => boolean } | null = null;
 onRealmSwitch(() => { cache = null; }); // another map: other terrain and clock, whatever the villages are
 /** May this decoration stand here, by the ground alone? The first line is exactly the condition under which it is drawn. */
@@ -78,16 +78,17 @@ function groundOk(k: RewardKey, x: number, y: number, seeds: Seed[], now: number
  * the way there. Derived anew when a village with rewards comes, goes or moves, when a reward is granted, on another map,
  * and every 10 minutes. In between, once per structure tick and whenever the villages change in any way (a purchase, a
  * newcomer), each place is only checked by the rules it was chosen by — a handful of lookups per decoration — and all are
- * derived anew if one no longer holds, or if a decoration that had no place would find one now. Within a tick a frame pays nothing but the comparison of the inputs. `blocked`: tiles taken by something structureAt does not know (rare trees).
+ * derived anew if one no longer holds, or if a decoration that had no place would find one now. Within a tick a frame pays nothing but the comparison of the inputs. `blocked`: tiles taken by something structureAt does not know (rare trees);
+ * the caller passes the same function for as long as its answers stay the same.
  */
 export function decorMap(seeds: Seed[], owned: Owned, now: number, MAP: number, blocked?: Blocked): Map<number, RewardKey> {
   const tick = cacheTick(now), lab = labVersion();
-  if (cache && cache.seeds === seeds && cache.owned === owned && cache.tick === tick && cache.lab === lab) return cache.map;
+  if (cache && cache.seeds === seeds && cache.owned === owned && cache.tick === tick && cache.lab === lab && cache.blocked === blocked) return cache.map;
   // the older village first, so a newcomer never takes a neighbour's place, whatever order the rows arrive in
   const givers = seeds.filter((s) => owned.has(s.id)).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
   const key = `${Math.floor(now / 6e5)}#${givers.map((s) => `${s.id}@${seatTile(s).join()}=${[...owned.get(s.id)!].sort().join()}`).join("|")}`;
   if (cache?.key === key && cache.holds(seeds, now, blocked)) {
-    Object.assign(cache, { seeds, owned, tick, lab }); return cache.map;
+    Object.assign(cache, { seeds, owned, tick, lab, blocked }); return cache.map;
   }
   const map = new Map<number, RewardKey>(), spots = new Map<string, [number, number]>();
   // tiles a larger piece keeps free: respected by the wider search (inside the ring small pieces may stand beside one, as ever)
@@ -120,7 +121,7 @@ export function decorMap(seeds: Seed[], owned: Owned, now: number, MAP: number, 
   const holds = (seeds: Seed[], now: number, blocked?: Blocked) =>
     placed.every((p) => groundOk(p.k, p.x, p.y, seeds, now, MAP, blocked) && (p.farOf === null || farOk(p.farOf, p.x, p.y, seeds, now)))
     && !missing.some((m) => RING.some(([dx, dy]) => fits(m.k, m.sx + dx, m.sy + dy, seeds, now, blocked)) || farSpot(m.k, m.owner, m.sx, m.sy, seeds, now, blocked));
-  cache = { key, seeds, owned, tick, lab, map, spots, holds }; return map;
+  cache = { key, seeds, owned, tick, lab, blocked, map, spots, holds }; return map;
 }
 /** Where this village's decoration is drawn right now (same derivation, same moment), or null when it has no place. */
 export function decorSpot(seedId: string, k: RewardKey, seeds: Seed[], owned: Owned, now: number, MAP: number, blocked?: Blocked): [number, number] | null {

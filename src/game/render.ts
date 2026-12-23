@@ -3421,7 +3421,7 @@ let supportOwned = new Map<string, Set<string>>();
 /** Granted supporter rewards per village id (set by the UI). */
 export function setSupportOwned(m: Map<string, Set<string>>) { supportOwned = m; }
 /** A planted cherry or quince keeps its tile to itself. */
-const rareHere = (x: number, y: number) => isPlantedRare(plantedNow, x, y);
+let rareHere = (x: number, y: number) => isPlantedRare(plantedNow, x, y), rareKey = "";
 /** The supporter decoration drawn on this tile (same condition as the draw pass), for the tile info. */
 export function decorOn(x: number, y: number, seeds: Seed[], now: number): RewardKey | null {
   const k = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP, rareHere).get(y * MAP + x) : undefined; if (!k) return null;
@@ -4453,6 +4453,14 @@ function drawFlatChunks(c: C, x0: number, x1: number, y0: number, y1: number, z:
 }
 /** Planted rare trees keep their tile: no field, house or workshop is ever drawn over them (display only — household capacity is unchanged). Roads keep their ribbon. */
 let plantedNow: Map<string, Planting> = new Map();
+/** The planted trees of this frame (draw). The game hands over a new list with every React render; only when the protected
+ *  trees themselves differ does `rareHere` become a new function, which tells decorMap to check its places again. */
+export function setPlanted(plantings: Map<string, Planting>) {
+  if (plantings === plantedNow) return;
+  plantedNow = plantings;
+  let key = ""; for (const [k, p] of plantings) if (p.kind === "cherry" || p.kind === "quince") key += `${k};`;
+  if (key !== rareKey) { rareKey = key; rareHere = (x, y) => isPlantedRare(plantedNow, x, y); }
+}
 const KEEP_KINDS = new Set(["road", "bridge", "street"]);
 export function isPlantedRare(p: Map<string, Planting>, x: number, y: number) {
   const pl = p.get(`${x},${y}`);
@@ -4627,7 +4635,7 @@ export function draw(
   c: C, w: number, h: number, dpr: number, cam: Camera, seeds: Seed[], plantings: Map<string, Planting>,
   now: number, hover: [number, number] | null, ghostOk: boolean | null,
 ) {
-  renderNow = now; renderSeeds = seeds; syncMask(seeds); setArtTime(now); setNatureTime(now); plantedNow = plantings; pondsNow = pondTiles(seeds);
+  renderNow = now; renderSeeds = seeds; syncMask(seeds); setArtTime(now); setNatureTime(now); setPlanted(plantings); pondsNow = pondTiles(seeds);
   lastPeople.length = 0; lastTraders.length = 0; lastSources.length = 0;
   signpostMap(seeds);
   if (cam.zoom < OVERVIEW_BELOW) { pBegin("overview"); try { return drawOverview(c, w, h, dpr, cam, seeds, now); } finally { pEnd(); } }

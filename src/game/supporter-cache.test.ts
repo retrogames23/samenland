@@ -3,7 +3,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { structureAt, terrain, buildable, pondTiles, canPlaceSpecial, MAP, type Seed } from "./world";
 import { DECOR_GROUND, TILE_DECOR, decorMap, decorSpot, seatTile, type RewardKey } from "./supporter";
-import { decorOn, decorPlace, setSupportOwned } from "./render";
+import { decorOn, decorPlace, setPlanted, setSupportOwned } from "./render";
 import { setRealm } from "./time";
 
 const now = Date.parse("2026-12-22T09:03:00Z"), MIN = 6e4, DAY = 864e5;
@@ -33,7 +33,7 @@ function sound(seeds: Seed[], own: Map<string, Set<string>>, at = now) {
   expect(m.size).toBe(n); return { n, far };
 }
 beforeEach(fresh);
-afterAll(() => { setSupportOwned(new Map()); setRealm("europe"); });
+afterAll(() => { setPlanted(new Map()); setSupportOwned(new Map()); setRealm("europe"); });
 
 describe("the place follows the world within the same ten minutes", () => {
   const a = mk(1, 420, 380, 60);
@@ -163,6 +163,24 @@ describe("between two derivations, in the same ten minutes", () => {
     }
     expect(n).toBeGreaterThan(3);
     fresh(); const m = decorMap([a], own, now, MAP); expect(decorMap([a, mk(6, 800, 800, 30)], own, now, MAP)).toBe(m);
+  });
+});
+
+describe("a tree planted while villages, rewards and minute stay the same", () => {
+  const a = mk(1, 420, 380, 60), seeds = [a], own = give([a, "linden"]);
+  type P = Parameters<typeof setPlanted>[0];
+  const trees = (...t: [string, number, number][]) => new Map(t.map(([kind, x, y]) => [`${x},${y}`, { kind, x, y }])) as unknown as P;
+  it.each(["cherry", "quince"])("a protected %s on the tile moves the decoration at once, for drawing and 'show' alike; felled, the place is free again", (kind) => {
+    setSupportOwned(own); setPlanted(trees());
+    const p = decorPlace(a.id, "linden", seeds, now)!; expect(decorOn(p[0], p[1], seeds, now)).toBe("linden");
+    setPlanted(trees([kind, p[0], p[1]]));
+    expect(decorOn(p[0], p[1], seeds, now)).toBeNull();
+    const q = decorPlace(a.id, "linden", seeds, now)!; expect(q).not.toBeNull(); expect(q).not.toEqual(p); expect(decorOn(q[0], q[1], seeds, now)).toBe("linden");
+    fresh(); setPlanted(trees()); expect(decorPlace(a.id, "linden", seeds, now)).toEqual(p);
+  });
+  it("other plantings, a protected tree elsewhere and the same trees in a new list leave everything where it is", () => {
+    setSupportOwned(own); setPlanted(trees()); const p = decorPlace(a.id, "linden", seeds, now)!;
+    for (const t of [trees(["flower", p[0], p[1]]), trees(["cherry", p[0] + 1, p[1]]), trees(["cherry", p[0] + 1, p[1]])]) { setPlanted(t); expect(decorPlace(a.id, "linden", seeds, now)).toEqual(p); }
   });
 });
 
