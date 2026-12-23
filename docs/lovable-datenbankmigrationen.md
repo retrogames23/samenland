@@ -314,11 +314,34 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
   Karten). P2 und alle folgenden Pakete brauchen eine eigene Freigabe.
 - Keine Veröffentlichung.
 
+**23.12.2026 – 0217 mit Begleitmigration 0218 (FT2-3 Ortstag)**
+
+- Fachlich: `0217_ft2_3_ortstag.sql`, Hash `fccf01aa60bda7992aaed9353129cf40770b38a97c75e0175d5e5dedf01c38a8`, über PR #210 nach
+  `main` (Merge-Commit `b6fd7ca`). Freigabe Stephan 23.12.2026 einschließlich des Stichtags 04.01.2027.
+- Begleitend: `0218_apply_0217_ft2_3_ortstag.sql`, Inhalt exakt `SELECT 1;`, Hash
+  `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` (Lovable-Commit `d46b40d`).
+- Vorprüfung: Produktion bei ID 218 (0216) mit 217 Einträgen, ausstehend nur 0217, Zustand `davor`,
+  `economy_integrity_check()` 26 × 0.
+- Erster Anlauf vor der Ausführung gestoppt: Lovable hatte beim Start des Auftrags selbst einen Commit angelegt (`5829fc9`). Er
+  entfernte die Zeile `ft2_3_since` aus `src/integrations/supabase/types.ts`, vermutlich weil die Funktion in der Datenbank noch
+  fehlte. Nach dem Lauf stand die Zeile wieder da. **Für künftige Läufe:** Steht der Typ einer neuen Funktion schon vor der
+  Migration in `types.ts`, ist mit diesem Commit zu rechnen; der Auftrag nennt genau diese Zeile als zulässige Abweichung.
+- Journal danach: ID 219 = 0217 (`when` 1797973043611), ID 220 = 0218 (`when` 1797989577325, 01:32:57 UTC); 219 Einträge, keine
+  ausstehende Migration.
+- Nachprüfung bestanden: Stichtag 2027-01-04 auf allen zwölf Karten, `ft2_3_since` nur für `service_role`, Rechte und
+  Eigenschaften von `market_guard`, Trigger und `UNIQUE (seed_id, day)` unverändert, 605 vorhandene Verkäufe unverändert,
+  `economy_integrity_check()` 26 × 0, Versorgung nicht aktiviert. `zustand.sql` brach danach mit Lovables Lesezugang ab (kein
+  Recht an `ft2_3_since`); die Werte wurden einzeln gelesen.
+- Der Lauf selbst enthielt keine Veröffentlichung. Der Code wurde getrennt veröffentlicht, mit eigener Freigabe: 23.12.2026
+  01:59:33 UTC, Commit `d46b40d` (Angabe Lovable, `published_commit_sha`; vorher `184b091`, 22.12.2026 20:15:59 UTC).
+- Die Regel wird ab dem 04.01.2027 von selbst wirksam. Offen bis dahin: echte Verkäufe, doppelte Verkäufe und Tagesgrenzen, Löhne,
+  Verkaufsknopf (`docs/ft2-3.md`, „Stand in der Produktion“).
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
-| 0217 (FT2-3 Ortstag) | **nur vorhanden, nicht eingespielt**; Freigabe Stephans steht aus; Lauf spätestens 01.01.2027 15:00 UTC, geplant 29.12.2026 | `docs/ft2-3.md` |
+| 0217 (+ 0218) | ausgeführt und nachkontrolliert, 23.12.2026; Code veröffentlicht am selben Tag; Stichtag 04.01.2027 gesetzt, Wirkung danach noch zu prüfen | Lauf oben; Lovable-Commit `d46b40d`; 0217 = ID 219, 0218 = ID 220; `docs/ft2-3.md` |
 | 0215 (+ 0216) | ausgeführt und nachkontrolliert, 22.12.2026; Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `130f802`; 0215 = ID 217, 0216 = ID 218 |
 | 0211, 0212, 0213 (+ 0214) | ausgeführt, 20.12.2026; vor T und am 22.12.2026 nach T nachkontrolliert; Wirkung von Speicher 3 an einem Dorf offen | Nachtrag und Nachprüfung oben; Lovable-Commit `6b6cf73`; IDs 213–216 |
 | 0209 (+ 0210) | ausgeführt, 20.12.2026; vor T und am 22.12.2026 nach T nachkontrolliert; Titelkauf und Ablehnungen im Betrieb offen | Nachtrag und Nachprüfung oben; Lovable-Commit `b15bcdc`; IDs 211, 212 |
@@ -334,7 +357,7 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf (22.12.2026): Produktion bei ID 218 (0216), 217 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf (23.12.2026): Produktion bei ID 220 (0218), 219 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag
