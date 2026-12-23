@@ -260,7 +260,7 @@ import { foundingCheck } from "@/game/founding-roads";
 import { seedMove } from "@/game/economy-world";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
-import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
+import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
 import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
@@ -4717,7 +4717,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
-                {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler([800, CHEST_CAP.chest2, CHEST_CAP.chest3, CHEST_CAP.chest4][i]!)}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}
+                {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler([CHEST_BASE, CHEST_CAP.chest2, CHEST_CAP.chest3, CHEST_CAP.chest4][i]!)}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}
               </ul>
             </section>
           ))}
