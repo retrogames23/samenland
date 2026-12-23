@@ -98,19 +98,29 @@ onRealmSwitch(() => taxMemo.clear());
 /** Fingerprint of every tax-relevant network input (ids, positions, founding, purchases, roads, civic roads, blessings, charter, twin votes/works, aid) — content, not counts, so any change re-assesses. */
 const h32 = (k: string, v: string) => { let h = 2166136261; for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v.charCodeAt(i), 16777619); return k + (h >>> 0).toString(36); };
 const netKey = (seeds: Seed[]) => h32("", seeds.map((o) => JSON.stringify([o.id, o.x, o.y, o.created_at, o.user_id ?? null, o.bought ?? null, o.roads ?? null, o.civicRoads ?? null, o.blessed ?? null, o.charter ?? null, (o as { twins?: unknown }).twins ?? null, o.works ?? null, (o as { aid?: unknown }).aid ?? null])).join("|")) + ":" + seeds.length;
+/** One sum over many days (taxBetween): days with the same villages share one list and its fingerprint, so everything the
+ *  world remembers per list (roads, growth, building plans) is worked out once and not once a day. Lives for one call only –
+ *  nothing changes a village meanwhile. */
+type TaxRun = { w?: Seed[] | undefined; net?: string };
 /** From CAP_ALL_SINCE the one trusted assessment: residentTax (real households, tile rolls, real rank with trade roads). */
-function residentIncome(s: Seed, seeds: Seed[] | undefined, at: number) {
-  const w = worldAt(s, seeds, at);
-  const k = `${s.id}|${at}|${netKey(w)}`;
+function residentIncome(s: Seed, seeds: Seed[] | undefined, at: number, run?: TaxRun) {
+  let w = worldAt(s, seeds, at), net: string;
+  if (run) {
+    const same = (a: Seed[] | undefined) => !!a && a.length === w.length && a.every((o, i) => o === w[i]);
+    if (!same(run.w)) { run.w = same(seeds) ? seeds! : w; run.net = netKey(w); }
+    w = run.w!; net = run.net!;
+  } else net = netKey(w);
+  const k = `${s.id}|${at}|${net}`;
   let v = taxMemo.get(k);
   if (v === undefined) { v = residentTax(s, w, at).income; if (taxMemo.size > 5000) taxMemo.clear(); taxMemo.set(k, v); }
   return v;
 }
 /** One settlement day's tax (day d after founding). Before CAP_ALL_SINCE: legacy estimate (mirrors DB village_estate_tax);
  *  from then on residentTax with the full seeds network, exactly as the server receipts. */
-export function taxOnDay(s: Seed, d: number, seeds?: Seed[]) {
+export function taxOnDay(s: Seed, d: number, seeds?: Seed[]) { return dayTaxOf(s, d, seeds); }
+function dayTaxOf(s: Seed, d: number, seeds: Seed[] | undefined, run?: TaxRun) {
   const c0 = Date.parse(s.created_at), at = c0 + d * 86400000;
-  if (s.user_id && at >= CAP_ALL_SINCE) return residentIncome(s, seeds, at);
+  if (s.user_id && at >= CAP_ALL_SINCE) return residentIncome(s, seeds, at, run);
   const trade = s.charter?.path === "trade" ? s.charter.at : null;
   const p = taxPop(s, d * 24, at);
   const a = assessAt(s, p, at);
@@ -126,8 +136,9 @@ export function taxEarned(s: Seed, now: number, seeds?: Seed[]) {
 /** Tax of the settlement days after `from` up to `now`: equal to taxEarned(now) − taxEarned(from) (whole-Mark days), but walks only the window. */
 export function taxBetween(s: Seed, from: number, now: number, seeds?: Seed[]) {
   const c0 = Date.parse(s.created_at), d0 = Math.max(0, Math.floor((from - c0) / 86400000)), d1 = Math.floor((now - c0) / 86400000);
+  const run: TaxRun = {};
   let t = 0;
-  for (let d = d0 + 1; d <= d1; d++) t += taxOnDay(s, d, seeds);
+  for (let d = d0 + 1; d <= d1; d++) t += dayTaxOf(s, d, seeds, run);
   return t;
 }
 /** Today's income per day, including the trade charter bonus. */
