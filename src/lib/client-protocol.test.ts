@@ -9,6 +9,7 @@ import { CLIENT_GATE_LEAD, CLIENT_PROTOCOL, CLIENT_RELEASE, RELEASE_GATES, RELOA
 import { FT2_1_SINCE } from "@/game/ft2-1";
 import { FT2_4_SINCE } from "@/game/ft2-4";
 import { FT2_3_FIRST } from "@/game/ft2-3";
+import { FT2_5_SINCE } from "@/game/ft2-5";
 import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { weddingSwitchSince, WEDDING_SWITCH_SINCE } from "@/game/weddings";
 
@@ -111,11 +112,13 @@ describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt
   it("R5 FT2-3: Tor 4 = erste Ortsmitternacht des Stichtags (Asien, 2027-01-03 15:00 UTC) lädt jeden Tab vor Release 4 neu, vorher niemanden mit Release 3", () => {
     const T = Date.parse("2027-01-03T15:00:00Z");
     expect(FT2_3_FIRST).toBe(T);
-    expect(CLIENT_RELEASE).toBe(4);
-    expect(RELEASE_GATES).toHaveLength(4);
     expect(RELEASE_GATES[3]).toEqual([4, T]);
     expect([releaseOutdated(3, T - 1), releaseOutdated(3, T), releaseOutdated(undefined, T)]).toEqual([false, true, true]);
-    for (const at of [T - 1, T, T + 365 * 864e5]) expect(releaseOutdated(4, at)).toBe(false);
+    for (const at of [T - 1, T]) expect(releaseOutdated(4, at)).toBe(false);
+  });
+  it("R6 FT2-5: Tor 5 gibt es erst mit dem Stichtag – ohne Datum bleibt der Client Release 4, damit seine Tabs am Stichtag neu laden", () => {
+    if (FT2_5_SINCE === null) { expect(CLIENT_RELEASE).toBe(4); expect(RELEASE_GATES).toHaveLength(4); }
+    else { expect(CLIENT_RELEASE).toBe(5); expect(RELEASE_GATES[4]).toEqual([5, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(4, FT2_5_SINCE - 1), releaseOutdated(4, FT2_5_SINCE)]).toEqual([false, true]); }
   });
   it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
     const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));

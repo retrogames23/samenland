@@ -21,7 +21,7 @@ export const AUSBAU_RANK: Record<string, number> = { backhaus2: 2, backhaus3: 3,
 export const isAusbau = (item: string) => item in AUSBAU_PRICE;
 /** Bakehouse grain factor per level (1 = plain bakehouse). */
 export const BACKHAUS_LEVEL_GRAIN = [0.9, 0.85, 0.8] as const;
-/** Daily journeyman chance on a road touching an inn, per level. */
+/** Daily journeyman chance on a road touching an inn, per level (walz.ts; from FT2-5 the least, the settlement rank may give more). */
 export const HERBERGE_LEVEL_WALZ = [0.5, 0.6, 0.7] as const;
 /** Extra grain storage per granary upgrade. */
 export const GRANARY_STEP_CAP = 60;

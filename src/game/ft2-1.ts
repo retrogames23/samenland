@@ -3,7 +3,7 @@
  *   - Ehrenämter (title1–title3) kosten ab dem Stichtag T keine Mark mehr – und damit auch kein Material (A1-Material ist
  *     Preis/40 bzw. Preis/60). Charta, Zunftrang, Stadtrang, Reihenfolge und „einmal je Stufe“ bleiben.
  *   - Gesellenherberge Stufe 2 und 3 (herberge2, herberge3) werden ab T nicht mehr verkauft. Vor T gekaufte Stufen behalten
- *     ihre Zeilen und ihre Wirkung (wander.ts herbergeWalz, unverändert). Die Grundherberge bleibt kaufbar.
+ *     ihre Zeilen und ihre Wirkung (ausbau.ts herbergeWalz, gelesen in walz.ts; ab FT2-5 als Mindestwert). Die Grundherberge bleibt kaufbar.
  *   - Kostenlose Titelzeilen zählen nicht als Kauf für Aufgaben und Erlasse (civic.ts countsAsBuilding ↔ DB quest_guard,
  *     princely_task_met). Bezahlte Titel zählen weiter – sie kosteten immer ≥ 500 Mark, eine Titelzeile mit Kosten 0 gibt
  *     es erst ab T. Kein Zählerstand sinkt, nichts wird erstattet oder umgebucht.

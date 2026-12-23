@@ -43,6 +43,7 @@ import { sheepSpots, separate, keepRight, FOOT, type Body } from "./space";
 import { huntScene, lodgeDens, denOk, wildCandidate, denBeast, denFate, startle, DEN_R, type Den, type Beast } from "./wildlife";
 import { roadMotion, screenFacing } from "./motion";
 import { walkersNow, walkProgress, marketOpen, type Walker } from "./wander";
+import { walzOn } from "./walz";
 import { freimarktOpen } from "./freimarkt";
 import { houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
@@ -778,6 +779,8 @@ function beginLit(w: number, h: number, on: boolean) {
   L.c.setTransform(1, 0, 0, 1, 0, 0); L.c.globalCompositeOperation = "source-over"; L.c.clearRect(0, 0, w, h);
   lit = L;
 }
+/** Whether the journeyman of road l is out on UTC day d (walz.ts); asked only for one who would be under way right now. */
+const walzNow = (l: Link, d: number) => walzOn(l, renderSeeds, d);
 /** Player towns: the mayor's seat is painted by the real settlement rank (townRank), never by elapsed time. Paint-only. */
 const seatRankMemo = new Map<string, { r: number; at: number }>();
 function seatByRank(s: Structure): Structure {
@@ -4995,7 +4998,7 @@ export function draw(
       lastTraders.push({ x, y, from: from.name, to: to.name, good, cart });
     }
     // journeymen and messengers on their way to the neighbour
-    if (n >= 2) for (const w of walkersNow(l, now, worldLinks)) {
+    if (n >= 2) for (const w of walkersNow(l, now, worldLinks, walzNow)) {
       const end = n - 1, pr = walkProgress(w, now) * end, fwd = w.from.id === l.a.id;
       // roadMotion's second half (phase end..2·end) already runs b→a with a reversed heading
       const m = roadMotion(pts, fwd ? Math.min(pr, end - 1e-6) : end + pr);
