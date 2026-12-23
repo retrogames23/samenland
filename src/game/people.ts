@@ -783,12 +783,22 @@ export const setCitizenHook = (f: typeof citizenHook) => { citizenHook = f; };
 let inRank = false;
 /** Gated estate shares at `now` — the same sharesAt + townRank as resident tax; null while the rank itself is being derived. */
 let inShares = false;
-const sharesMemo = new Map<string, { skilled: number; wealthy: number }>();
+/** Per map content (seedsKey), then `${seed}|${minute}`: the content string (~100 KB on a full map) is never copied into a
+ *  key, because this is asked for every dwelling on the map. sharesAsked holds the content asked last. */
+const sharesMemo = new Map<string, Map<string, { skilled: number; wealthy: number }>>();
+let sharesAsked: { sk: string; m: Map<string, { skilled: number; wealthy: number }> } | null = null, sharesSize = 0;
+const clearShares = () => { sharesMemo.clear(); sharesAsked = null; sharesSize = 0; };
+function sharesOfContent(sk: string) {
+  if (sharesAsked && sharesAsked.sk === sk) { sharesAsked.sk = sk; return sharesAsked.m; } // keep this very string: equal by identity next time
+  let m = sharesMemo.get(sk); if (!m) { m = new Map(); sharesMemo.set(sk, m); }
+  sharesAsked = { sk, m };
+  return m;
+}
 export function estateSharesLive(s: Seed, seeds: Seed[], now: number) {
   if (!citizenHook || inShares) return null;
-  const k = `${s.id}|${cacheTick(now)}|${seedsKey(seeds)}`;
-  let sh = sharesMemo.get(k);
-  if (!sh) { inShares = true; try { sh = sharesAt(s, now, citizenHook!(s, seeds, now)).shares; } finally { inShares = false; } if (sharesMemo.size > 4000) sharesMemo.clear(); sharesMemo.set(k, sh); }
+  const sk = seedsKey(seeds), k = `${s.id}|${cacheTick(now)}`;
+  let sh = sharesOfContent(sk).get(k);
+  if (!sh) { inShares = true; try { sh = sharesAt(s, now, citizenHook!(s, seeds, now)).shares; } finally { inShares = false; } if (sharesSize > 4000) clearShares(); sharesOfContent(sk).set(k, sh); sharesSize++; }
   return sh;
 }
 setEstateHook(estateSharesLive);
@@ -803,7 +813,7 @@ let rkMemo = new WeakMap<Seed[], string>();
 export const resetRankMemo = () => { rankMemo.clear(); };
 // realm isolation (time.ts inRealm): the caches of this module that the trusted server reaches through rank and estate
 // shares, plus the town and spot caches derived from terrain — forgotten whenever the map state switches
-onRealmSwitch(() => { rankMemo.clear(); rkMemo = new WeakMap(); sharesMemo.clear(); towns.clear(); paintedSolid = new Set(); paintedKey = ""; spotCache.clear(); wetMemo.key = ""; spanMemo = new WeakMap(); poseMemo.clear(); });
+onRealmSwitch(() => { rankMemo.clear(); rkMemo = new WeakMap(); sharesMemo.clear(); sharesAsked = null; sharesSize = 0; towns.clear(); paintedSolid = new Set(); paintedKey = ""; spotCache.clear(); wetMemo.key = ""; spanMemo = new WeakMap(); poseMemo.clear(); });
 const SEAT_OF = (r: number) => (r >= 4 ? "townhall" : r === 3 ? "seat3" : r === 2 ? "seat2" : "seat1") as Kind;
 function rankAtStep(s: Seed, seeds: Seed[], t: number) {
   // realm list + content: rank reads terrain (biome per realm) and links(), whose own key is the same

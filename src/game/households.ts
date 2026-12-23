@@ -5,7 +5,7 @@ import { gemeinwesenCapacity } from "./gemeinwesen";
 import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
 import { fountainDone } from "./civic-fountain";
 import { ft1FoodUnits } from "./versorgung-ft1";
-import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
+import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -71,6 +71,22 @@ export function townTiles(s: Seed, seeds: Seed[], now: number) {
   }
   siteTilesOf.set(byKind, sites);
   return { r, x0, x1, y0, y1, byKind, sites };
+}
+/**
+ * No more households than this can live in village s at `now` – without looking at a single tile. Every roster above and below
+ * ends at the capacity (occupiedHomes: legacyCap and cap; plannedRoster: the households of the cutover, then up to cap), and
+ * the capacity reads the map only through the farm tiles. Those lie within townDist <= r + 0.5; townDist grows by at most 1
+ * per tile and is stretched by k on one side, so at most π·(r + 0.5 + √½)²·(1 + k)/2 tiles fit. Infinity for sample towns,
+ * which have no capacity.
+ */
+export function householdsAtMost(s: Seed, seeds: Seed[], now: number): number {
+  if (!s.user_id) return Infinity;
+  const at = (t: number) => {
+    const r = radiusOf(effAge(s, seeds, t)), tiles = Math.ceil(Math.PI * (r + 0.5 + Math.SQRT1_2) ** 2 * (1 + landShape(s).k) / 2);
+    return foodCapacity(s, new Map([["field", { length: tiles } as unknown[]]]), t, r);
+  };
+  const since = planDemandCfg.since;
+  return now >= since && Date.parse(s.created_at) < since ? Math.max(at(now), at(since - 1)) : at(now);
 }
 /** AP3-3c: the building sites found together with a byKind map (townTiles), so the planned roster can keep the places of
  *  houses that stand in the plan but cannot be lived in right now (first construction, rebuild after fire or flood). */
