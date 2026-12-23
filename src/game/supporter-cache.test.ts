@@ -116,6 +116,56 @@ describe("neighbouring villages with different rewards", () => {
   });
 });
 
+describe("between two derivations, in the same ten minutes", () => {
+  const a = mk(1, 420, 380, 60), own = give([a, "linden"]), at = (p: [number, number] | null) => p && p[1] * MAP + p[0];
+  const [ax, ay] = seatTile(a), ring = (x: number, y: number) => Math.max(Math.abs(x - ax), Math.abs(y - ay)) <= 4;
+  it("a decoration without a place is looked for again as soon as a tile comes free", () => {
+    const seeds = [a], free = spot(a, "linden", seeds, own)!; fresh();
+    let open = false; const blocked = (x: number, y: number) => !(open && x === free[0] && y === free[1]);
+    expect(decorSpot(a.id, "linden", seeds, own, now, MAP, blocked)).toBeNull();
+    const none = decorMap(seeds, own, now, MAP, blocked);
+    expect(decorMap(seeds, own, now + MIN, MAP, blocked)).toBe(none); // still nothing: looked, not derived anew
+    open = true; expect(Math.floor((now + 2 * MIN) / 6e5)).toBe(Math.floor(now / 6e5));
+    expect(decorSpot(a.id, "linden", seeds, own, now + 2 * MIN, MAP, blocked)).toEqual(free);
+  });
+  it("… also when it comes free because a neighbour without rewards pulls down or moves away", () => {
+    const free = spot(a, "linden", [a], own)!; fresh();
+    const only = (x: number, y: number) => x !== free[0] || y !== free[1]; // the one tile that could serve
+    const c = { ...mk(3, free[0] + 7, free[1] + 3, 60), user_id: "u", bought: [{ item: "school", at: now - 5 * DAY, x: free[0], y: free[1] }] } as unknown as Seed;
+    expect(structureAt(free[0], free[1], [a, c], now)?.kind).toBe("school");
+    expect(decorSpot(a.id, "linden", [a, c], own, now, MAP, only)).toBeNull();
+    expect(decorSpot(a.id, "linden", [a], own, now, MAP, only)).toEqual(free);
+  });
+  it("a neighbour without rewards that claims the open meadow of a far decoration as its own field makes it move", () => {
+    const p = decorSpot(a.id, "linden", [a], own, now, MAP, ring)!, st = structureAt(p[0], p[1], [a], now);
+    // take a far place on ground that belongs to nobody
+    let q: [number, number] | null = null; const shut = new Set<number>(); let cur: [number, number] | null = p, here = st;
+    const blocked = (x: number, y: number) => ring(x, y) || shut.has(y * MAP + x);
+    for (let i = 0; i < 400 && cur && !q; i++) { if (!here) { q = cur; break; } shut.add(at(cur)!); fresh(); cur = decorSpot(a.id, "linden", [a], own, now, MAP, blocked); here = cur && structureAt(cur[0], cur[1], [a], now); }
+    expect(q).not.toBeNull();
+    let claimed = 0;
+    for (let d = 4; d < 16 && claimed < 4; d++) for (const [i, j] of [[d, 0], [0, d], [-d, 0], [0, -d], [d, d], [-d, -d]] as const) {
+      const c = mk(4, q![0] + i, q![1] + j, 200), seeds = [a, c], g = structureAt(q![0], q![1], seeds, now);
+      if (!g || g.seed.id !== c.id || !DECOR_GROUND.has(g.kind) || g.build !== undefined) continue; // still "open ground", but the neighbour's
+      if (NEIGH.some(([m, n]) => { const o = structureAt(q![0] + m, q![1] + n, seeds, now); return !!o && !OPEN.has(o.kind); })) continue;
+      claimed++; fresh(); expect(decorSpot(a.id, "linden", [a], own, now, MAP, blocked)).toEqual(q);
+      const r = decorSpot(a.id, "linden", seeds, own, now, MAP, blocked); expect(r).not.toEqual(q);
+      if (r) { const o = structureAt(r[0], r[1], seeds, now); expect(!o || o.seed.id === a.id).toBe(true); }
+    }
+    expect(claimed).toBeGreaterThan(0);
+  });
+  it("a neighbour's building on or against the place is seen as well; one that touches nothing costs no new derivation", () => {
+    const p = spot(a, "linden", [a], own)!; let n = 0;
+    for (const [i, j] of [[0, 0], ...NEIGH] as const) {
+      const c = { ...mk(5, p[0] + 9, p[1] + 5, 60), user_id: "u", bought: [{ item: "school", at: now - 5 * DAY, x: p[0] + i, y: p[1] + j }] } as unknown as Seed, seeds = [a, c];
+      if (structureAt(p[0] + i, p[1] + j, seeds, now)?.kind !== "school") continue;
+      n++; fresh(); expect(spot(a, "linden", [a], own)).toEqual(p); expect(spot(a, "linden", seeds, own)).not.toEqual(p); sound(seeds, own);
+    }
+    expect(n).toBeGreaterThan(3);
+    fresh(); const m = decorMap([a], own, now, MAP); expect(decorMap([a, mk(6, 800, 800, 30)], own, now, MAP)).toBe(m);
+  });
+});
+
 describe("limits of the search", () => {
   it("at the edge of the map nothing is placed outside the world, and without ground there is honestly no place", () => {
     const south = mk(951, 500, MAP - 3, 60); expect(sound([south], give([south, ...TILE_DECOR])).n).toBeGreaterThan(0); // a beach at the edge
