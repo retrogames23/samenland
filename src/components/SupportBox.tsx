@@ -10,7 +10,7 @@ import { createSupportCheckout } from "@/lib/support.functions";
 import { SUPPORT_ART } from "@/game/support-art";
 import { DOG } from "@/game/lang/dog";
 
-export function SupportBox({ lang, seedId, owned, signedIn, hasDog, dogName, onDogName }: { lang: Lang; seedId: string | null; owned: Set<string>; signedIn: boolean; hasDog?: boolean; dogName?: string; onDogName?: (n: string) => Promise<boolean> }) {
+export function SupportBox({ lang, seedId, owned, signedIn, hasDog, dogName, onDogName, showLabel, placeOf }: { lang: Lang; seedId: string | null; owned: Set<string>; signedIn: boolean; hasDog?: boolean; dogName?: string; onDogName?: (n: string) => Promise<boolean>; showLabel?: string; placeOf?: (k: RewardKey) => (() => void) | undefined }) {
   const t = SUPPORT[lang], dt = DOG[lang];
   const [dn, setDn] = useState(dogName ?? ""); const [dnOk, setDnOk] = useState(false);
   const [picked, setPicked] = useState<RewardKey[]>([]);
@@ -59,16 +59,16 @@ export function SupportBox({ lang, seedId, owned, signedIn, hasDog, dogName, onD
               <div className="text-xs text-muted-foreground">{tier === 3 ? t.tier3 : tier === 5 ? t.tier5 : t.tier10}</div>
               <div className="grid grid-cols-2 gap-1.5">
                 {REWARDS.filter((r) => r.tier === tier).map((r) => {
-                  const has = owned.has(r.key), on = picked.includes(r.key);
+                  const has = owned.has(r.key), on = picked.includes(r.key), show = has ? placeOf?.(r.key) : undefined;
                   return (
-                    <button key={r.key} type="button" disabled={has} onClick={() => setPicked((p) => on ? p.filter((k) => k !== r.key) : p.length >= 2 ? [p[1]!, r.key] : [...p, r.key])}
+                    <button key={r.key} type="button" disabled={has && !show} onClick={() => show ? show() : setPicked((p) => on ? p.filter((k) => k !== r.key) : p.length >= 2 ? [p[1]!, r.key] : [...p, r.key])}
                       className={`flex items-center gap-2 rounded border p-1.5 text-start transition disabled:opacity-45 ${on ? "border-primary bg-primary/15" : "border-border bg-background/40 hover:border-primary/60"}`}>
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center">
                         {(SUPPORT_ART[r.key] ?? (r.key === "dog" ? dogSit : null)) ? <img src={SUPPORT_ART[r.key] ?? dogSit} alt="" className="max-h-10 max-w-10 object-contain" loading="lazy" /> : <span className="text-2xl">⚜️</span>}
                       </span>
                       <span className="min-w-0">
                         <span className="block text-xs font-semibold leading-tight">{t.names[r.key]}</span>
-                        <span className="block text-[10px] leading-tight text-muted-foreground">{has ? t.owned : t.desc[r.key]}</span>
+                        <span className="block text-[10px] leading-tight text-muted-foreground">{has ? (show && showLabel ? `${t.owned} · ${showLabel}` : t.owned) : t.desc[r.key]}</span>
                       </span>
                     </button>
                   );
