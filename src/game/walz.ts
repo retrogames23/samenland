@@ -56,8 +56,11 @@ export function journeymenTo(s: Seed, seeds: Seed[], from: number, to: number, r
 // ---------------- rank at the start of a day, remembered ----------------
 /**
  * The chronicle is recomputed every few seconds, over up to 120 days, and a new row anywhere on the map (a blessing) gives a
- * new `seeds` array each time. A day that has begun cannot change through later rows, so its rank is remembered under a
- * fingerprint of the rows up to its start only: rows sorted by time, one running hash, read off at the day's start.
+ * new `seeds` array each time. So the rank of a day is remembered under a fingerprint of the rows up to its start only: rows
+ * sorted by time, one running hash, read off at the day's start. Later rows are left out on purpose, although a few of them
+ * (a road, a purchase, a gift of aid) do reach back: in 7 of 675 compared cases they moved the residents counted for a past day
+ * by up to 5, the rank in none. Close to a rank threshold a tab that remembers and one that asks afresh may therefore differ
+ * by a journeyman – backdrop only (docs/ft2-5.md).
  */
 type Print = { at: number[]; h: number[] };
 let prints = new WeakMap<Seed[], Print>();
