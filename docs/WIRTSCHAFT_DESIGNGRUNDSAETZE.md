@@ -54,7 +54,7 @@ Sie müssen sich gegenseitig und die Entwicklung des Dorfes tatsächlich beeinfl
 Das ist eine besonders wichtige Leitplanke.
 
 - Jede Ausgabe muss einen konkreten, erlebbaren spielmechanischen Nutzen haben.
-- Insbesondere darf eine Ausgabe das Wachstum nicht negativ beeinflussen.
+- Insbesondere darf eine Ausgabe das Wachstum nicht durch ihre eigene Wirkung negativ beeinflussen.
 - Investitionen müssen einen nachvollziehbaren Gegenwert liefern.
 - Es darf keine künstlichen Geldsenken geben, die nur Geld aus dem System entfernen.
 - Keine Pflichtkäufe, keine Ausgaben ohne erkennbaren Nutzen.
@@ -204,7 +204,7 @@ Er ist erst abgeschlossen, wenn im laufenden Spiel gilt:
 
 1. Nahrung, Gesundheit und Wohlstand sind reale und wirksame Werte.
 2. Produktion, Bestand, Verbrauch und Handel bilden einen funktionierenden Kreislauf.
-3. Jede Ausgabe hat einen positiven spielmechanischen Nutzen und beeinträchtigt das Wachstum nicht negativ.
+3. Jede Ausgabe hat einen positiven spielmechanischen Nutzen und beeinflusst das Wachstum nicht durch ihre eigene Wirkung negativ.
 4. Es gibt sinnvolle Investitionsentscheidungen in Early und Late Game.
 5. Die Geldschwemme ist strukturell gelöst und nicht nur durch Verfall kaschiert.
 6. Alle drei Siedlungscharaktere können bei ausreichender Pflege und zwei geeigneten Handelswegen Hansestadt werden. Einzelne Dörfer, deren Lage keine geeignete Handelsverbindung zulässt, dürfen dauerhaft Kleinstadt bleiben.

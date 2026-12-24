@@ -10,11 +10,11 @@ Bewertet nach der verbindlichen Klarstellung von Stephan zu [Designziel 3](WIRTS
 
 | Frage | Befund | Einordnung |
 |---|---|---|
-| **1. Eigenwirkung:** Was bewirkt die Stiftung selbst? | Solange gestiftet ist, sinken Krankheitsrisiko und Kontorpreise um je 15 %. Kein Regelweg, der Wachstum bremst. Die Steuer liegt in keinem Vergleich unter der Kontrolle. | Kein Hinweis auf einen Verstoß gegen Designziel 3. Der strenge Nachweis mit festem Kaufplan steht aus. |
+| **1. Eigenwirkung:** Was bewirkt die Stiftung selbst? | Solange gestiftet ist, sinken Krankheitsrisiko und Kontorpreise um je 15 %. Kein Regelweg, der Wachstum bremst. Die Steuer liegt in keinem Vergleich unter der annähernden Placebo-Kontrolle. | Kein Hinweis auf einen Verstoß gegen Designziel 3. Der strenge Nachweis mit festem Kaufplan steht aus. |
 | **2. Opportunitätskosten:** Was kostet es, das Geld nicht anders zu verwenden? | Kornkammer, „Regelmäßig“: 64 Tage spätere Hansestadt und 8,1 % weniger Steuer in 600 Tagen. Andere Standorte und Profile: 0 bis 78 Tage (Abschnitt 5). Keine Verzögerung und höchstens 0,3 % weniger Steuer, wenn nur Überschuss gestiftet wird. | Zulässige strategische Abwägung, **kein Verstoß**. |
-| **3. Stärke des Nutzens:** Ist er spürbar und für Spieler relevant? | In Mark sehr klein: 373 Mark Steuer und 273 Mark am Kontor bei 908.145 Mark Einzahlung. Die Gesundheitswirkung ist darin nur über die Steuer erfasst. | **Offen.** Das ist die eigentliche Bewertungsfrage. |
+| **3. Stärke des Nutzens:** Ist er spürbar und für Spieler relevant? | In Mark nach bisherigem Stand sehr klein: Der annähernde Placebovergleich zeigt 373 Mark mehr Steuer und 273 Mark weniger Kontorkosten bei 908.145 Mark Einzahlung. Das sind noch keine streng isolierten Werte. Die Gesundheitswirkung ist darin nur über die Steuer erfasst. | **Offen.** Das ist die eigentliche Bewertungsfrage. |
 
-- **Der Kontrolllauf belegt die Trennung.** Nahezu dieselben Zahlungen ohne jede Stiftungswirkung führen zur selben Verzögerung. Sie entsteht also durch gebundenes Geld und aufgeschobene Käufe, nicht durch die Stiftung selbst.
+- **Die annähernde Placebo-Kontrolle ist ein guter Hinweis auf die Ursache.** Nahezu dieselben Zahlungen (400 Mark Unterschied) führen ohne jede Stiftungswirkung zur selben Verzögerung. Das spricht dafür, dass sie durch gebundenes Geld und aufgeschobene Käufe entsteht, nicht durch eine wachstumsschädliche Eigenwirkung. Der strenge Nachweis folgt erst mit dem festen Kauf- und Zahlungsplan aus Abschnitt 8.1.
 - **„Zehn Tage“ war ein Rasterwert.** Tagesgenau sind es nach den Regeln vom 09.12. sieben Tage, mit den heutigen Regeln 64 (jeweils Kornkammer, „Regelmäßig“).
 - **Beschlossen, aber nicht gebaut** sind seit dem 10.12.2026 ein anderer Preis, ein früherer Zugang, eine Wachstumswirkung und eine Zwischenpause (P2-B11 bis B15, [Register](wirtschaft-beschlussregister.md)). Die beschlossene Kombination ist nicht gerechnet. Der Untersuchungsauftrag steht in Abschnitt 8.
 
@@ -44,28 +44,39 @@ Drei Einschränkungen waren dort nicht oder nur am Rand genannt:
 | heute (`44ba49c`) | alle 10 Tage | Tag 440 | Tag 500 | 60 Tage | −7,7 % |
 | heute (`44ba49c`) | täglich | Tag 432 | Tag 496 | **64 Tage** | −8,1 % |
 
-Alle Unterschiede in dieser Tabelle sind Gesamtdifferenzen, also Eigenwirkung und Opportunitätskosten zusammen. Abschnitt 4 trennt sie. Welche der seit dem 09.12. geänderten Regeln die Opportunitätskosten vergrößert, ist **nicht untersucht**.
+Alle Unterschiede in dieser Tabelle sind Gesamtdifferenzen, also Eigenwirkung und Opportunitätskosten zusammen. Abschnitt 4 trennt sie annähernd. Welche der seit dem 09.12. geänderten Regeln die Opportunitätskosten vergrößert, ist **nicht untersucht**.
 
 ## 4. Zerlegung
 
-Kornkammer, Bauernsatzung, „Regelmäßig“, 600 Tage, heutige Regeln, Rang täglich. Jede Zeile ist die Differenz zweier Läufe, die sich nur in diesem Punkt unterscheiden.
+Kornkammer, Bauernsatzung, „Regelmäßig“, 600 Tage, heutige Regeln, Rang täglich. Jede Zeile ist die Differenz zweier Läufe, die sich in der Regel nur in diesem Punkt unterscheiden. **Zahlungen und Käufe sind dabei nicht exakt gleich**, weil sie auf die geänderte Regel reagieren. Die Zerlegung ist deshalb eine Annäherung, auch wenn sie sich rechnerisch ohne Rest addiert.
 
 | Bestandteil | Art | Vergleich | Steuer | Hansestadt |
 |---|---|---|---:|---:|
 | Material (30 Holz, 20 Stein je Stufe) | Kosten in Material | nur Material gegen nie | +813 | 0 Tage |
-| **Geld fehlt bei anderen Käufen** | **Opportunitätskosten** | Zahlung ohne Wirkung gegen nur Material | **−146.255** | **+64 Tage** |
-| Wirkung der Stiftung | **Eigenwirkung** | mit Wirkung gegen ohne Wirkung | +373 | 0 Tage |
+| **Geld fehlt bei anderen Käufen** | **Opportunitätskosten**, annähernd | Zahlung ohne Wirkung gegen nur Material | **−146.255** | **+64 Tage** |
+| Wirkung der Stiftung | **Placebo-Differenz**, nicht streng isoliert | mit Wirkung gegen ohne Wirkung | +373 | 0 Tage |
 | **Summe** | Gesamtdifferenz | stiftet immer gegen nie | **−145.069** | **+64 Tage** |
 
-**Zur Kontrolle ohne Wirkung („Placebo“):** Sie zahlt nach derselben Regel, insgesamt 907.745 statt 908.145 Mark. Die Beträge sind nicht exakt gleich, weil der Preis einer Stufe von der Tagessteuer abhängt. Käufe dürfen sich leicht verschieben. Der Vergleich reicht, um die 64 Tage zuzuordnen; für den strengen Nachweis der Eigenwirkung braucht es feste Zahlungen und einen festen Kaufplan (Abschnitt 8.1).
+**Die Kontrolle ohne Wirkung ist eine annähernde Placebo-Kontrolle:**
+
+| Lauf | Einzahlung in 600 Tagen |
+|---|---:|
+| mit Stiftungswirkung | 908.145 Mark |
+| Placebo ohne Wirkung | 907.745 Mark |
+| Unterschied | 400 Mark |
+
+- **Grund für den Unterschied:** Der Preis einer Stufe hängt von der Tagessteuer ab, und Käufe verschieben sich leicht.
+- **Was der Vergleich leistet:** Er ist ein guter Hinweis darauf, dass die 64 Tage aus den gebundenen Mitteln entstehen und nicht aus einer wachstumsschädlichen Eigenwirkung.
+- **Was er nicht leistet:** 373 Mark Steuer und 273 Mark Kontorersparnis sind bisherige Placebo-Differenzen, noch keine streng isolierten Messwerte der Eigenwirkung.
+- **Strenger Nachweis:** erst mit dem festen Kauf- und Zahlungsplan aus Abschnitt 8.1.
 
 **Direkte Kosten:** 908.145 Mark Einzahlung und 925 Mark Kontor in 68 Stufen. Dazu entfallen 4.822 Mark Ankauf, weil das Material nicht mehr übrig ist.
 
-**Opportunitätskosten:** Die entgangene Steuer entsteht vollständig durch spätere Käufe. Der Dom ist an Tag 412 statt 333 vollendet, die Universität an Tag 490 statt 373, der Klostergarten an Tag 589 statt 423.
+**Opportunitätskosten:** Die entgangene Steuer geht nach diesem Vergleich auf spätere Käufe zurück. Der Dom ist an Tag 412 statt 333 vollendet, die Universität an Tag 490 statt 373, der Klostergarten an Tag 589 statt 423.
 
-**Eigenwirkung, soweit sie in Mark messbar ist:** 373 Mark weniger Steuerausfall durch Krankheit, 273 Mark weniger Kontorkosten. Zusammen 0,07 % der Einzahlung. Die Spitalwirkung bringt die gesamte Steuerdifferenz. Das ist nicht der ganze Nutzen, siehe Abschnitt 6.
+**Bisherige Placebo-Differenz in Mark:** 373 Mark mehr Steuer und 273 Mark weniger Kontorkosten, zusammen 646 Mark oder 0,07 % der Einzahlung. Wirkt nur das Spital, tritt dieselbe Steuerdifferenz auf. Das ist weder ein streng isolierter Wert der Eigenwirkung noch der ganze Nutzen, siehe Abschnitt 6.
 
-**Langfristig (Gesamtdifferenz, fast ganz Opportunitätskosten):**
+**Langfristig (Gesamtdifferenz, nach der annähernden Kontrolle fast ganz Opportunitätskosten):**
 
 | Tag | Bürger ohne | Bürger mit | Steuerrückstand seit Beginn |
 |---:|---:|---:|---:|
@@ -82,7 +93,7 @@ Der Rückstand an Bürgern ist nach rund 750 Tagen aufgeholt, die entgangene Ste
 
 „Immer“ stiftet vor den Käufen die Hälfte des verfügbaren Geldes, „Überschuss“ erst danach. 600 Tage, heutige Regeln, Rang täglich.
 
-| Dorf und Profil | Hansestadt: nie / immer / Überschuss | Steuer: immer | Steuer: Überschuss | davon Eigenwirkung | Bürger Tag 600: immer |
+| Dorf und Profil | Hansestadt: nie / immer / Überschuss | Steuer: immer | Steuer: Überschuss | Steuer: bisherige Placebo-Differenz (nicht streng isoliert) | Bürger Tag 600: immer |
 |---|---|---:|---:|---:|---:|
 | Kornkammer, Regelmäßig | 432 / 496 / 432 | −145.069 (−8,1 %) | −3.689 | +373 | −152 |
 | Werkbank, Regelmäßig | 483 / 561 / 483 | −99.737 (−6,5 %) | −1.600 | +350 | −307 |
@@ -92,7 +103,7 @@ Der Rückstand an Bürgern ist nach rund 750 Tagen aufgeholt, die entgangene Ste
 | Kornkammer, Gelegenheit | 513 / 513 / 513 | +824 (+0,1 %) | +824 | +824 | 0 |
 | Kornkammer, Sparsam | nicht erreicht | +58 | +58 | +58 | 0 |
 
-- „davon Eigenwirkung“ vergleicht „immer“ mit der Kontrolle ohne Wirkung. Der Rest der Differenz sind Opportunitätskosten samt Material.
+- Die „bisherige Placebo-Differenz“ vergleicht „immer“ mit der annähernden Placebo-Kontrolle. Zahlungen und Kauftage sind nicht exakt gleich, deshalb ist sie kein streng isolierter Wert der Eigenwirkung. Der Rest der Steuerdifferenz sind annähernd die Opportunitätskosten samt Material.
 - Wer nur 20 % des verfügbaren Geldes vor den Käufen stiftet, verliert 32 Tage und 52.437 Mark (Kornkammer, Regelmäßig).
 - Die Bürgerzahl liegt mit Wirkung an einzelnen Tagen unter der Kontrolle, meist um eine Person, einmal um 101 an genau einem Tag (Optimierer, Tag 594). Grund sind um einige Tage verschobene Käufe. Ein Nachweis „nie negativ“ braucht deshalb einen festen Kaufplan.
 - „Gelegenheit“ und „Sparsam“ kaufen im Modell keine Monumente. Deshalb haben sie hier keine messbaren Opportunitätskosten.
@@ -104,13 +115,13 @@ Der Rückstand an Bürgern ist nach rund 750 Tagen aufgeholt, die entgangene Ste
 
 | Wirkung im heutigen Code | Folge im Spiel | In den Läufen gemessen | Offen |
 |---|---|---|---|
-| **Gesundheit:** Krankheitsrisiko je Haushalt zusätzlich ×0,85, solange das Spital gestiftet ist (`sickness.ts`) | weniger kranke Bewohner; Kranke zahlen an dem Tag keine Steuer und bleiben im dargestellten Dorfleben zu Hause (`resident-tax.ts`, `people.ts`) | nur der Steueranteil; das Spital war 439 von 600 Tagen gestiftet | Zahl der vermiedenen Krankheitstage; Sichtbarkeit für Spieler |
-| **Kontorpreise:** zusätzlich ×0,85, solange die Waage gestiftet ist (`stiftung.ts`) | Holz und Stein billiger, auch für Baustellen | 273 Mark; die Waage war 480 von 600 Tagen gestiftet | Nutzen für Dörfer, die viel am Kontor kaufen, etwa an der Küste |
+| **Gesundheit:** Krankheitsrisiko je Haushalt zusätzlich ×0,85, solange das Spital gestiftet ist (`sickness.ts`) | weniger kranke Bewohner; Kranke zahlen an dem Tag keine Steuer und bleiben im dargestellten Dorfleben zu Hause (`resident-tax.ts`, `people.ts`) | nur der Steueranteil, 373 Mark als bisherige Placebo-Differenz; das Spital war 439 von 600 Tagen gestiftet | Zahl der vermiedenen Krankheitstage; Sichtbarkeit für Spieler |
+| **Kontorpreise:** zusätzlich ×0,85, solange die Waage gestiftet ist (`stiftung.ts`) | Holz und Stein billiger, auch für Baustellen | 273 Mark als bisherige Placebo-Differenz; die Waage war 480 von 600 Tagen gestiftet | Nutzen für Dörfer, die viel am Kontor kaufen, etwa an der Küste |
 | **Wachstum** | heute keine direkte Wirkung, weder positiv noch negativ | – | erst mit der beschlossenen Regel (P2-B13) |
 
 Eine weitere spielmechanische Wirkung wurde im Code nicht gefunden. Bürgerwerk, Aufträge und Chronik zählen Stiftungen ausdrücklich nicht mit.
 
-**Für vermiedene Krankheit gibt es keinen Geldwert über die Steuer hinaus.** Dieses Dokument setzt keinen an. Die 0,07 % aus Abschnitt 4 beschreiben deshalb nur den in Mark messbaren Teil, nicht den gesamten Nutzen.
+**Für vermiedene Krankheit gibt es keinen Geldwert über die Steuer hinaus.** Dieses Dokument setzt keinen an. Die 0,07 % aus Abschnitt 4 beschreiben deshalb nur den in Mark messbaren Teil im annähernden Placebovergleich, nicht den gesamten Nutzen.
 
 ### 6.2 Modellgrenzen
 
@@ -122,7 +133,7 @@ Eine weitere spielmechanische Wirkung wurde im Code nicht gefunden. Bürgerwerk,
 | Baustellen-Vorrang, Vorrat, Öffnungspause | Speicher 3 (FT2-4) kauft das Modell nicht gezielt |
 | Monumentraten nach D15, AP3 und FT1 | Nutzen, der sich nicht in Geld, Bürgern oder Rang zeigt, etwa weniger kranke Bewohner im Bild |
 
-Diese Lücken können die Größe der Zahlen verändern. Dass die Verzögerung aus dem gebundenen Geld stammt, zeigt der Kontrolllauf unabhängig davon.
+Diese Lücken können die Größe der Zahlen verändern. Der Hinweis der Placebo-Kontrolle auf das gebundene Geld als Ursache stammt aus demselben Modell und teilt diese Grenzen.
 
 ## 7. Bewertung nach Designziel 3
 
@@ -131,11 +142,11 @@ Diese Lücken können die Größe der Zahlen verändern. Dass die Verzögerung a
 | Teil von Designziel 3 | Stand für die heutige Regel |
 |---|---|
 | a) echte positive spielmechanische Wirkung | Dem Grunde nach **vorhanden**: weniger Krankheit, günstigerer Kontor. Ob sie stark genug ist, um spürbar zu sein, ist offen. |
-| b) eigene Wirkung bremst das Wachstum nicht | **Kein Hinweis auf eine negative Eigenwirkung.** Abschließend belegt ist das erst mit festem Kaufplan. |
+| b) eigene Wirkung bremst das Wachstum nicht | **Kein Hinweis auf eine negative Eigenwirkung.** Streng belegt ist das erst mit dem festen Kauf- und Zahlungsplan aus Abschnitt 8.1. |
 
 **Davon getrennt:**
 
-- **Opportunitätskosten:** belegt und zulässig. Sie sind kein Verstoß, kein Mangel der Regel und kein Grund, sie zu sperren.
+- **Opportunitätskosten:** zulässig und nach der annähernden Placebo-Kontrolle die Ursache der Verzögerung. Sie sind kein Verstoß, kein Mangel der Regel und kein Grund, sie zu sperren.
 - **Strategische Attraktivität:** Ob sich Stiften gegenüber Monumenten lohnt, ist eine Bewertungsfrage. Eine wenig attraktive Ausgabe verletzt Designziel 3 nicht allein deshalb.
 - **Offen bleibt die Größenordnung des Nutzens.** Designziel 3 verlangt ihn „erlebbar“. Diese Frage beantwortet die Folgevalidierung, nicht die Verzögerung um 64 Tage.
 
