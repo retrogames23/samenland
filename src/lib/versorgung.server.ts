@@ -1,7 +1,8 @@
 /**
- * FT3-3 P2 (docs/ft3-3-p2-buchungszeilen.md): liest den Schalter der Versorgung und bereitet die nächsten Buchungszeilen
- * eines Dorfs vor. Bucht NICHTS, schreibt nichts und ist nirgends eingebaut: Aufruf aus dem Kassenabgleich, Buchung und
- * das Lesen des letzten gebuchten Stands gehören zu P3 (eigene Freigabe, eigene Migration für die Lesefunktion).
+ * FT3-3 P2 und P3 (docs/ft3-3-p2-buchungszeilen.md, docs/ft3-3-p3-kassenabgleich.md): liest den Schalter der Versorgung,
+ * bereitet die nächsten Buchungszeilen eines Dorfs vor und bucht sie. Einziger Aufrufer ist der Kassenabgleich
+ * (treasury.server.ts), nach Hochzeiten und Steuer. Ohne Stichtag (heute: jede Karte) endet alles nach der Schalterabfrage.
+ * Kein Fehler verlässt versorgungAbgleich: die Versorgung darf keinen Abgleich, Kauf oder anderen Ablauf aufhalten.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { economyWorldAt, type EconomyWorld } from "@/game/economy-world";
@@ -10,12 +11,22 @@ import { versorgungszeilen, type Versorgungsstand, type Versorgungszeile } from 
 import { activeQuarantine, loadWorldRev, realmOf, worldRevOf } from "./treasury.server";
 
 /**
+ * datenbank: eine Abfrage oder die Buchung ist gescheitert; zeilen: die Rechnung oder eine Prüfung (hier oder in
+ * versorgung_book) weist die Zeilen ab; zeit: die Zeitgrenze des Abgleichs ist erreicht.
+ */
+export type Fehlerart = "datenbank" | "zeilen" | "zeit";
+class Versorgungsfehler extends Error {
+  constructor(readonly art: Fehlerart, message: string) { super(message); }
+}
+const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
  * Stichtag der Karte aus der Datenbankfunktion `versorgung_since` (der eine Schalter, kein zweiter im Code), in
  * Millisekunden; null = nicht aktiviert. Kann der Schalter nicht gelesen werden, ist das ein Fehler und nie „aus“ oder „an“.
  */
 export async function versorgungStichtag(realm: Realm): Promise<number | null> {
   const { data, error } = await supabaseAdmin.rpc("versorgung_since", { _realm: realm });
-  if (error) throw new Error("Versorgung: Schalter nicht lesbar");
+  if (error) throw new Error(`Versorgung: Schalter nicht lesbar (${error.message})`);
   if (data === null) return null;
   const t = typeof data === "string" ? Date.parse(data) : NaN;
   if (!Number.isFinite(t)) throw new Error("Versorgung: Schalter liefert keinen Zeitpunkt");
@@ -37,10 +48,11 @@ const ohne = (status: Exclude<Vorbereitung["status"], "bereit">): Vorbereitung =
 /**
  * Die nächsten Buchungszeilen des Dorfs, vollständig geprüft. `input` sind die schon gelesenen Eingaben der Steuer
  * (loadEconomyInput), damit beide dieselbe Welt rechnen. `nach` ist der letzte gebuchte Stand und ausdrücklich Pflicht:
- * null heißt „noch nichts gebucht“, nicht „unbekannt“. Erwartbare Lagen sind ein Status, Fehler werden geworfen.
+ * null heißt „noch nichts gebucht“, nicht „unbekannt“. Als Funktion wird er erst gelesen, wenn die Karte aktiviert ist und
+ * nichts anderes die Rechnung verhindert. Erwartbare Lagen sind ein Status, Fehler werden geworfen.
  */
-export async function versorgungVorbereiten(a: { id: string; input: EconomyWorld; nach: Versorgungsstand | null; jetzt?: number; hoechstens?: number }): Promise<Vorbereitung> {
-  const { id, input, nach } = a, jetzt = a.jetzt ?? Date.now();
+export async function versorgungVorbereiten(a: { id: string; input: EconomyWorld; nach: Versorgungsstand | null | (() => Promise<Versorgungsstand | null>); jetzt?: number; hoechstens?: number }): Promise<Vorbereitung> {
+  const { id, input } = a, jetzt = a.jetzt ?? Date.now();
   const dorf = input.seeds.find((s) => s.id === id);
   if (!dorf) return ohne("kein_dorf");
   const karte = realmOf(dorf), stichtag = await versorgungStichtag(karte);
@@ -49,9 +61,81 @@ export async function versorgungVorbereiten(a: { id: string; input: EconomyWorld
   if (weltstand === undefined || heute === undefined) throw new Error("Versorgung: Weltstand fehlt (Migration 0189)");
   if ((heute.find((r) => r.seed_id === id)?.rev ?? 0) !== weltstand) return ohne("welt_veraltet");
   if (await activeQuarantine(id)) return ohne("quarantaene");
+  const nach = typeof a.nach === "function" ? await a.nach() : a.nach;
   // ab hier ohne await: eine Karte, ein Stück (time.ts inRealm)
-  const { zeilen, offen } = inRealm(karte, () => versorgungszeilen({
+  const rechne = () => inRealm(karte, () => versorgungszeilen({
     dorf, stichtag, jetzt, nach, weltAm: (t) => economyWorldAt(input, t), ...(a.hoechstens === undefined ? {} : { hoechstens: a.hoechstens }),
   }));
+  let bau: ReturnType<typeof rechne>;
+  try { bau = rechne(); } catch (e) { throw new Versorgungsfehler("zeilen", text(e)); }
+  const { zeilen, offen } = bau;
   return zeilen.length ? { status: "bereit", zeilen, nachTag: nach?.tag ?? null, weltstand, offen } : ohne("nichts_faellig");
+}
+
+// --------------------------------------------------------------------------------------------- P3: lesen und buchen
+
+// versorgungsstand (Migration 0219) steht noch nicht in den erzeugten Typen
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const untyped = supabaseAdmin as any;
+
+/**
+ * Letzter gebuchter Stand über die Lesefunktion `versorgungsstand` (0219); die Tabelle selbst darf der Server nicht lesen.
+ * null nur, wenn die Datenbank ausdrücklich NULL antwortet (noch kein Tag gebucht). Alles andere, auch eine fehlende
+ * Funktion oder eine unvollständige Antwort, ist ein Fehler und nie ein leerer Bestand.
+ */
+export async function letzterStand(id: string): Promise<Versorgungsstand | null> {
+  const { data, error } = await untyped.rpc("versorgungsstand", { _seed: id });
+  if (error) throw new Versorgungsfehler("datenbank", `Versorgung: letzter Stand nicht lesbar (${error.message})`);
+  if (data === null) return null;
+  const { tag, getreide, mehl, kaese } = (data ?? {}) as Versorgungsstand;
+  if (![tag, getreide, mehl, kaese].every((x) => Number.isSafeInteger(x) && x >= 0)) throw new Versorgungsfehler("datenbank", "Versorgung: letzter Stand unvollständig");
+  return { tag, getreide, mehl, kaese };
+}
+
+/** Antworten von versorgung_book (docs/ft3-3-p1-buchung.md, Abschnitt 4). */
+const ANTWORTEN = ["gebucht", "aus", "besetzt", "ueberholt", "welt_veraltet", "quarantaene", "nichts_faellig", "kein_dorf"] as const;
+export type Buchungsantwort = (typeof ANTWORTEN)[number];
+
+/** Der eine Schreibweg. Fehlerhafte Zeilen meldet die Datenbank mit „versorgung: …“; sie bucht dann nichts. */
+async function buche(id: string, v: Extract<Vorbereitung, { status: "bereit" }>): Promise<Buchungsantwort> {
+  const { data, error } = await untyped.rpc("versorgung_book", { _seed: id, _rows: v.zeilen, _world_rev: v.weltstand, _nach_tag: v.nachTag });
+  if (error) throw new Versorgungsfehler(/^versorgung: /.test(error.message ?? "") ? "zeilen" : "datenbank", `Versorgung: Buchung gescheitert (${error.message})`);
+  const status = (data as { status?: unknown } | null)?.status;
+  if (!ANTWORTEN.includes(status as Buchungsantwort)) throw new Versorgungsfehler("datenbank", "Versorgung: unbekannte Antwort der Buchung");
+  return status as Buchungsantwort;
+}
+
+/**
+ * Vorbereiten und buchen. `ueberholt` (ein anderer Lauf war schneller) liest den Stand einmal neu und rechnet von dort;
+ * mehr Versuche gibt es nicht. `besetzt`, `welt_veraltet` und `quarantaene` warten nicht: der nächste Abgleich setzt mit
+ * frisch gelesenen Eingaben am letzten gebuchten Tag an, dadurch bleibt keine Lücke.
+ */
+async function abgleich(id: string, input: EconomyWorld, jetzt: number): Promise<Buchungsantwort> {
+  let status: Buchungsantwort = "ueberholt";
+  for (let versuch = 0; versuch < 2 && status === "ueberholt"; versuch++) {
+    const v = await versorgungVorbereiten({ id, input, nach: () => letzterStand(id), jetzt });
+    if (v.status !== "bereit") return v.status;
+    status = await buche(id, v);
+  }
+  return status;
+}
+
+/** Länger hält die Versorgung keinen Abgleich auf. Eine schon gesendete Buchung gilt trotzdem ganz oder gar nicht. */
+export const ZEITGRENZE_MS = 10_000;
+
+export type Versorgungsausgang = Readonly<{ status: Buchungsantwort }> | Readonly<{ status: "fehler"; art: Fehlerart }>;
+/**
+ * Die Versorgung im Kassenabgleich: eigener Fehlerbereich, wirft nie. `input` und `jetzt` sind die des Abgleichs. Jeder Fehler
+ * steht mit seiner Art im Protokoll des Servers; der nächste Abgleich beginnt neu beim zuletzt gebuchten Tag.
+ */
+export async function versorgungAbgleich(a: { id: string; input: EconomyWorld; jetzt: number; zeitgrenze?: number }): Promise<Versorgungsausgang> {
+  let uhr: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const grenze = new Promise<never>((_, nein) => { uhr = setTimeout(() => nein(new Versorgungsfehler("zeit", "Versorgung: Zeitgrenze erreicht")), a.zeitgrenze ?? ZEITGRENZE_MS); });
+    return { status: await Promise.race([abgleich(a.id, a.input, a.jetzt), grenze]) };
+  } catch (e) {
+    const art = e instanceof Versorgungsfehler ? e.art : "datenbank";
+    console.error("Versorgung nicht gebucht", art, a.id, text(e));
+    return { status: "fehler", art };
+  } finally { clearTimeout(uhr); }
 }

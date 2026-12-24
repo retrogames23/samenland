@@ -551,12 +551,14 @@ d("FT3-3 P1 (0215): Buchungsgrundlage der Versorgung (vollständiges Schema, ech
   // ------------------------------------------------------------------------------------------ K Kasse und Käufe
   it("K1 eine fehlgeschlagene Versorgungsbuchung lässt Kasse, Steuer, Hochzeiten und Lager unberührt; Abgleich und Kauf gehen danach wie vorher", async () => {
     const p = await vorbereitet(3), nachbar = await village();
-    for (let i = 0; i < 3; i++) await calculateTreasury(p.v.id, "europe");
+    // since P3 the sync books the supply itself (ft3-3-p3.pg.test.ts); this test books by hand, so its syncs run without a switch date
+    const abgleich = async () => { await stichtag(null); const r = await calculateTreasury(p.v.id, "europe"); await stichtag(p.T); return r; };
+    for (let i = 0; i < 3; i++) await abgleich();
     const davor = await kasse(p.v);
     expect(davor.steuer.length).toBeGreaterThan(2);
     expect(await err(buche(p.v, [p.start, { ...p.tage[0]!, getreide: 1 }], null, p.rev))).toMatch(/ungültig/);
     expect(await kasse(p.v)).toEqual(davor);
-    expect((await calculateTreasury(p.v.id, "europe")).settled).toBe(true);
+    expect((await abgleich()).settled).toBe(true);
     expect((await kasse(p.v)).steuer).toEqual(davor.steuer);
     const gabe = () => alsSpieler(p.v.owner, (tx) => tx`insert into public.gifts (from_seed, to_seed, user_id, kind) values (${p.v.id}, ${nachbar.id}, ${p.v.owner}, 'gift')`);
     expect(await gabe()).toBe("ok");
