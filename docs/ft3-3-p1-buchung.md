@@ -5,7 +5,8 @@ Stand 22.12.2026. Auftrag und Beschlüsse: Stephan, 22.12.2026.
 **P1 ist seit dem 22.12.2026 in der Produktion als Buchungsgrundlage vorhanden. Die Versorgung ist weiterhin nicht
 aktiviert:** `versorgung_since` liefert für jede Karte NULL, es ist kein Tag gebucht, und kein Spielpfad ruft die Funktionen
 auf. **P2 und alle folgenden Arbeitspakete brauchen je eine eigene Freigabe von Stephan**, ebenso ein Stichtag.
-Schalterabfrage, Zeilenbau und Einbau in den Kassenabgleich gehören zu diesen Paketen (P2, P3).
+Schalterabfrage, Zeilenbau und Einbau in den Kassenabgleich gehören zu diesen Paketen (P2, P3). P2 ist am 24.12.2026 freigegeben:
+`docs/ft3-3-p2-buchungszeilen.md`.
 
 | Einspielstand | |
 | --- | --- |
