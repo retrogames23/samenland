@@ -1,0 +1,141 @@
+/**
+ * Stufe 3, Schritte 2 und 3: Zustand, Anfangsbestand, zwölf Stichtagsmonate und Rückschau je Dorf. Gerechnet wird mit den
+ * Funktionen des Spiels (Versorgungstag, Rechenkern, Parameter); hier entstehen nur die Reihenfolge der Tage und die Kennzahlen.
+ *
+ * Prognose (Entscheidung Stephan 22.12.2026): In allen zwölf Monaten startet derselbe Dorfzustand, der des letzten vollendeten
+ * Dorftags vor dem Export. Bewohner, Alter, Berufe, Felder und Gebäude bleiben ein Jahr gleich; es gibt weder Käufe noch
+ * Zuzug und kein Hochwasser. Mit dem Monat ändern sich nur die E9-Tage und die Jahreszeiten.
+ * Rückschau: die wirkliche Geschichte, Tag für Tag, mit dem heutigen Spielcode. Das ist kein Beleg, dass damals so gerechnet wurde.
+ */
+import { townCharacter } from "@/game/character";
+import { economyWorldAt } from "@/game/economy-world";
+import { inRealm } from "@/game/time";
+import { dorftag, leererBestand, pruefeErhaltung, type Eingabe, type Person } from "@/game/versorgung/dorftag";
+import { saisonAn } from "@/game/versorgung/eingabe";
+import { parameterSatz, pruefSatz, wert, type Parameter } from "@/game/versorgung/parameter";
+import { anfangsbestand, anfangsbestandFuer, ersterTag, tageseingabe, tagesanfang, tagesende, vollendeteTage } from "@/game/versorgung/versorgungstag";
+import type { Seed } from "@/game/world";
+import { beschlussEsser, beschlussGarben, beschlussMonat } from "./beschluss";
+import { TAG, type Welt } from "./einlesen";
+
+export const JAHR = 365;
+/** Träger für Monat und Tag, kein Stichtag; 2025 bis 2027 haben keinen Schalttag. */
+const KALENDER = 2025;
+/** So viele letzte Tage liefern die Gästefolge, die sich in der Prognose wiederholt. */
+export const GAESTE_TAGE = 28;
+export const RUECKSCHAU_TAGE = [30, 90] as const;
+
+const P = parameterSatz();
+const missjahr = (f: number): Parameter => pruefSatz(Object.fromEntries(Object.keys(P).filter((k) => k.startsWith("saison_")).map((k) => [k, wert(P, k as never) * f])) as Parameter);
+export const ERTRAEGE = { normal: P, "0,8": missjahr(0.8), "0,5": missjahr(0.5) } as const;
+export type Ertrag = keyof typeof ERTRAEGE;
+
+type Basis = Omit<Eingabe, "saison" | "bestand">;
+const gast: Person = { rolle: "gast" };
+const gaesteListe = (n: number): Person[] => Array.from({ length: n }, () => gast);
+export type Reihe = Readonly<{ mangeltage: number; /** 1 = erster gerechneter Tag, 0 = keiner */ ersterMangel: number; laengster: number; ungedeckt: number; bedarf: number; niedrigster: number; vorErnteTage: number; vorErnteUngedeckt: number; nachErnte: number | null; ende: number; endbestand: Eingabe["bestand"] }>;
+
+/** Tage bis zum nächsten 1. Juni (Ernte beginnt); Juni bis September: 0, die Ernte läuft schon. */
+const bisErnte = (start: number) => { const d = new Date(start), m = d.getUTCMonth(); return m >= 5 && m <= 8 ? 0 : Math.round((Date.UTC(d.getUTCFullYear() + (m <= 4 ? 0 : 1), 5, 1) - start) / TAG); };
+/** Tage bis zum nächsten 1. Dezember: Die erste Ernte (oder ihr Rest) ist eingebracht. */
+const nachErnte = (start: number) => { const y = new Date(start).getUTCFullYear(), z = Date.UTC(y, 11, 1); return Math.round(((z > start ? z : Date.UTC(y + 1, 11, 1)) - start) / TAG); };
+
+/** Eine Tageskette. `start` ist der Beginn des ersten Tages, die Jahreszeit gilt zur Tagesmitte. Mengen in Hundertsteln. */
+export function reihe(start: number, tage: number, bestand: Eingabe["bestand"], basis: (i: number) => Basis, satz: Parameter = P): Reihe {
+  const H = bisErnte(start), N = nachErnte(start);
+  let b = bestand, lauf = 0, laengster = 0, mangeltage = 0, ersterMangel = 0, ungedeckt = 0, bedarf = 0, niedrigster = Infinity, vorErnteTage = 0, vorErnteUngedeckt = 0, ernte: number | null = null;
+  for (let i = 0; i < tage; i++) {
+    const e: Eingabe = { ...basis(i), saison: saisonAn(start + i * TAG + TAG / 2), bestand: b }, r = dorftag(e, satz);
+    pruefeErhaltung(e.bestand, r);
+    b = r.bestand; bedarf += r.bedarf; ungedeckt += r.ungedeckt; niedrigster = Math.min(niedrigster, b.getreide);
+    if (r.ungedeckt > 0) { mangeltage++; ersterMangel ||= i + 1; laengster = Math.max(laengster, ++lauf); if (i < H) { vorErnteTage++; vorErnteUngedeckt += r.ungedeckt; } } else lauf = 0;
+    if (i === N - 1) ernte = b.getreide;
+  }
+  return { mangeltage, ersterMangel, laengster, ungedeckt, bedarf, niedrigster: tage ? niedrigster : b.getreide, vorErnteTage, vorErnteUngedeckt, nachErnte: ernte, ende: b.getreide, endbestand: b };
+}
+
+export type Monatslauf = Readonly<{ monat: number; start: "erster" | "letzter"; ertrag: Ertrag; gaeste: boolean; e9: number; imFenster: boolean; r: Reihe; /** Mangeltage im zweiten Jahr (nur Normaljahr ohne Gäste) */ jahr2: number | null }>;
+export type Rueckschau = Readonly<{ art: "30 Tage" | "90 Tage" | "ab Gründung"; moeglich: false } | {
+  art: "30 Tage" | "90 Tage" | "ab Gründung"; moeglich: true; monat: number; e9: number; vonTag: number; bisTag: number; esserAnfang: number; esserEnde: number;
+  /** wirkliche Geschichte bis zum Export, mit und ohne Gäste */ mitGaesten: Reihe; ohneGaeste: Reihe;
+  /** dieselben Tage, Dorf auf dem Stand des ersten Tages festgehalten: was am Stichtag vorhersehbar war */ prognose: Reihe;
+  /** Fortsetzung bis zum nächsten 1. Juni mit festgehaltenem Dorf (Annahme): wirkliche Geschichte bzw. Prognose */ bisJuni: number; danach: Reihe; prognoseDanach: Reihe;
+}>;
+export type Dorfergebnis = Readonly<{
+  dorf: string; karte: string; bestaetigt: boolean; charakter: string; gegruendet: string; alter: number; spieler: boolean; stand: number;
+  einwohner: number; esser: number; waisen: number; arbeitskraefte: number; baecker: number; feldkacheln: number; grenze: number; gaesteFolge: number[];
+  monate: Monatslauf[]; rueckschau: Rueckschau[];
+}>;
+
+/** Zulässige Aktivierungstage (Stephan 22.12.2026): 1. Dezember bis Ende Februar und 1. Juni bis 21. September. */
+export const imFenster = (monat: number, tag: number) => monat === 12 || monat <= 2 || (monat >= 6 && monat <= 8) || (monat === 9 && tag <= 21);
+
+function gleich(was: string, spiel: number, beschluss: number) {
+  if (spiel !== beschluss) throw new Error(`Unabhängige Nachrechnung weicht ab – ${was}: Spiel ${spiel}, Beschluss ${beschluss}. Auswertung angehalten`);
+}
+
+/** Alle Dörfer einer Karte. Ein Dorf ohne vollendeten Dorftag hat nichts zu rechnen und wird benannt. */
+export function rechneKarte(w: Welt, bestaetigt: ReadonlySet<string>, melde: (dorf: string) => void = () => {}): { doerfer: Dorfergebnis[]; ohneTag: string[] } {
+  const doerfer: Dorfergebnis[] = [], ohneTag: string[] = [];
+  for (const s of w.input.seeds) {
+    const dorf = w.name.get(s.id)!, letzter = vollendeteTage(s, w.exportiert);
+    if (letzter < 1) { ohneTag.push(dorf); continue; }
+    doerfer.push(inRealm(w.karte, () => rechneDorf(w, s, dorf, letzter, bestaetigt.has(dorf)))); melde(dorf);
+  }
+  return { doerfer, ohneTag };
+}
+
+function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, bestaetigt: boolean): Dorfergebnis {
+  const g = Date.parse(s.created_at);
+  // 1. jeder vollendete Dorftag einmal, aus der Welt seines Tagesendes; Esser und E9 zugleich nach dem Beschluss nachgerechnet
+  type Tag = { basis: Basis; ohne: Basis; esser: number; gaeste: number };
+  const tage: Tag[] = [];
+  let zuletzt: ReturnType<typeof tageseingabe> | null = null;
+  const e9 = (stichtag: number) => {
+    const tag = ersterTag(s, stichtag), bis = tagesende(s, tag), welt = economyWorldAt(w.input, bis), a = anfangsbestandFuer({ dorf: welt.find((x) => x.id === s.id)!, welt, stichtag });
+    const monat = beschlussMonat(g, stichtag);
+    gleich(`${dorf}, Esser am Tag ${tag}`, a.esser, beschlussEsser(w.input, welt.find((x) => x.id === s.id)!, welt, bis));
+    gleich(`${dorf}, Monat`, a.monat + 1, monat); gleich(`${dorf}, Anfangsbestand`, a.bestand.getreide, beschlussGarben(a.esser, monat) * 100);
+    return { tag, monat, bestand: a.bestand };
+  };
+  for (let tag = 1; tag <= letzter; tag++) {
+    const bis = tagesende(s, tag), welt = economyWorldAt(w.input, bis), d = welt.find((x) => x.id === s.id)!;
+    zuletzt = tageseingabe({ dorf: d, welt, tag, bestand: leererBestand() });
+    const { personen, arbeitskraefte, felder, gebaeude } = zuletzt.eingabe, ohneGaeste = personen.filter((p) => p.rolle !== "gast");
+    const basis = { personen, arbeitskraefte, felder, gebaeude };
+    if (tag === letzter) gleich(`${dorf}, Esser am Tag ${tag}`, ohneGaeste.length, beschlussEsser(w.input, d, welt, bis));
+    tage.push({ basis, ohne: { ...basis, personen: ohneGaeste }, esser: ohneGaeste.length, gaeste: personen.length - ohneGaeste.length });
+  }
+  const heute = tage.at(-1)!, trocken = (t: Tag): Basis => ({ ...t.ohne, felder: t.ohne.felder.map((f) => ({ ...f, betroffen: 0 })) }), fest = trocken(heute);
+  const folge = tage.slice(-GAESTE_TAGE).map((t) => t.gaeste), mitFolge = folge.map((n) => (n ? { ...fest, personen: [...fest.personen, ...gaesteListe(n)] } : fest));
+
+  // 2. zwölf Stichtagsmonate mit demselben Zustand; am Monatsersten vollständig, am Monatsletzten nur im Normaljahr
+  const monate: Monatslauf[] = [];
+  for (let m = 0; m < 12; m++) {
+    const bestand = anfangsbestand(heute.esser, m), letzterTag = new Date(Date.UTC(KALENDER, m + 1, 0)).getUTCDate();
+    gleich(`${dorf}, Anfangsbestand Monat ${m + 1}`, bestand.getreide, beschlussGarben(heute.esser, m + 1) * 100);
+    const lauf = (start: "erster" | "letzter", ertrag: Ertrag, gaeste: boolean) => {
+      const tag = start === "erster" ? 1 : letzterTag, t0 = Date.UTC(KALENDER, m, tag), basis = gaeste ? (i: number) => mitFolge[i % mitFolge.length]! : () => fest, r = reihe(t0, JAHR, bestand, basis, ERTRAEGE[ertrag]);
+      const jahr2 = ertrag === "normal" && !gaeste ? reihe(t0 + JAHR * TAG, JAHR, r.endbestand, basis).mangeltage : null;
+      monate.push({ monat: m + 1, start, ertrag, gaeste, e9: bestand.getreide, imFenster: imFenster(m + 1, tag), r, jahr2 });
+    };
+    for (const ertrag of ["normal", "0,8", "0,5"] as const) for (const gaeste of [false, true]) lauf("erster", ertrag, gaeste);
+    for (const gaeste of [false, true]) lauf("letzter", "normal", gaeste);
+  }
+
+  // 3. Rückschau
+  const juni = (t: number) => { const d = new Date(t), y = d.getUTCFullYear(), z = Date.UTC(y, 5, 1); return z >= t ? z : Date.UTC(y + 1, 5, 1); };
+  const rueckschau = ([...RUECKSCHAU_TAGE.map((n) => [`${n} Tage`, w.exportiert - n * TAG]), ["ab Gründung", g]] as [("30 Tage" | "90 Tage" | "ab Gründung"), number][]).map(([art, stichtag]): Rueckschau => {
+    if (art !== "ab Gründung" && stichtag <= g) return { art, moeglich: false };
+    const a = e9(stichtag); if (a.tag > letzter) return { art, moeglich: false };
+    const t0 = tagesanfang(s, a.tag), n = letzter - a.tag + 1, ab = (i: number) => tage[a.tag - 1 + i]!, anfang = trocken(ab(0)), ende = tagesende(s, letzter), rest = Math.max(0, Math.round((juni(ende) - ende) / TAG));
+    const ohneGaeste = reihe(t0, n, a.bestand, (i) => ab(i).ohne), prognose = reihe(t0, n, a.bestand, () => anfang);
+    return { art, moeglich: true, monat: a.monat, e9: a.bestand.getreide, vonTag: a.tag, bisTag: letzter, esserAnfang: ab(0).esser, esserEnde: heute.esser, mitGaesten: reihe(t0, n, a.bestand, (i) => ab(i).basis), ohneGaeste, prognose,
+      bisJuni: rest, danach: reihe(ende, rest, ohneGaeste.endbestand, () => fest), prognoseDanach: reihe(ende, rest, prognose.endbestand, () => anfang) };
+  });
+
+  const rollen = zuletzt!.roster.people.length, stellen = heute.basis.gebaeude;
+  return { dorf, karte: w.karte, bestaetigt, charakter: townCharacter(s).main, gegruendet: s.created_at.slice(0, 7), alter: Math.floor((w.exportiert - g) / TAG), spieler: s.user_id !== null, stand: letzter,
+    einwohner: rollen, esser: heute.esser, waisen: zuletzt!.waisen, arbeitskraefte: heute.basis.arbeitskraefte, baecker: stellen.baecker, feldkacheln: fest.felder.length,
+    grenze: dorftag({ ...fest, saison: saisonAn(Date.UTC(KALENDER, 0, 1)), bestand: leererBestand() }, P).getreidegrenze, gaesteFolge: folge, monate, rueckschau };
+}

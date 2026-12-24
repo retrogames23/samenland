@@ -1,8 +1,14 @@
 # FT3-3 – Prüfplan Bestandsdörfer vor der Aktivierung (E9 an der realen Bestandsverteilung)
 
-Stand 21.12.2026, PR #203. **Plan, nicht ausgeführt.** Es ist weiterhin keine Produktionsabfrage gelaufen, auch nicht
-bei der Korrektur der beiden SQL-Dateien vom 21.12.2026. Jede Abfrage braucht Stephans Freigabe und läuft über Lovable;
-die Auswertung geschieht lokal.
+Stand 24.12.2026 (FT3-3 P4). **Werkzeug und Abfragen sind fertig; der maßgebliche Lauf steht aus.** Maßgeblich ist ein frischer Export kurz
+vor dem ersten produktiven Stichtag. Stufe 1 und Stufe 2 brauchen dafür je eine eigene Freigabe von Stephan.
+
+| Datum | Was | Stand |
+| --- | --- | --- |
+| 21.12.2026 | Plan und beide SQL-Dateien (PR #203) | in `main` |
+| 21.12.2026 | Stufe 1 und Stufe 2 über Lovable, je mit Freigabe, nur lesend | ausgeführt, Export der Fassung 1, nicht im Repository |
+| 22.12.2026 | Stufe 3 mit einmaligen Skripten außerhalb des Repositorys | ausgeführt; Entscheidungen Stephans unten |
+| 24.12.2026 | P4: Export der Fassung 2, Werkzeug `scripts/e9-bestand`, Tests | dieser PR; keine Produktionsabfrage |
 
 ## Zweck
 
@@ -98,20 +104,43 @@ Datensätzen auf zwei Karten. Der Export stimmte Zeile für Zeile mit `loadEcono
 anderen Karte und keine Kennung. An 60 Dorftagen ergaben beide dieselbe Steuer, denselben Versorgungstag und denselben
 E9-Bestand; ohne `hat_spieler` wichen 47 der 60 Tage ab. Der Probelauf selbst liegt nicht im Repository.
 
-**Stufe 3 – lokale Auswertung (Claude, ohne Produktionszugriff)**
-Ein Messwerkzeug nach dem Muster von `kalibrierung/e9-neugruendung.test.ts`, das den Export liest (eigenes Arbeitspaket,
-noch nicht geschrieben):
+**Fassung 2 (24.12.2026).** Das Dokument trägt zusätzlich `fassung` und `anzahl`: die Zeilenzahl jedes Datensatzes, in derselben Abfrage eigens
+gezählt. Daran erkennt das Werkzeug eine gekürzte Datei. `src/lib/e9-bestand-sql.pg.test.ts` hält den Vergleich mit `loadEconomyInput`
+jetzt dauerhaft fest.
 
-1. Welt je Zeitpunkt wie `economyWorldAt`; Abgleich der Bevölkerung mit `tax_receipts.population` an mehreren Tagen (die
-   Welt muss die gebuchten Quittungen reproduzieren, sonst ist der Export unvollständig – dann anhalten).
-2. Je Dorf: Alter, Bevölkerung und Altersverteilung nach `rosterOf` am Stichtag, Esser und E9 nach `anfangsbestandFuer`.
-3. Je Dorf und für jeden der zwölf möglichen Stichtagsmonate (solange der Stichtag offen ist):
-   - **Prognose** ab dem Stichtag mit festgehaltener Welt (keine späteren Käufe), 365 Tage: Mangeltage, erster Mangel,
-     ungedeckter Bedarf, niedrigster Bestand, Bestand nach der ersten Ernte;
-   - **Rückschau** an einem vergangenen Stichtag (z. B. 30 und 90 Tage vor dem Export) bis zum Export mit der tatsächlichen
-     Geschichte – misst, wie weit die Prognose von späteren Käufen abweicht;
-   - Normaljahr sowie Missjahr 0,8 und 0,5; mit und ohne Gäste.
-4. Auswertung nach Größenklasse × Altersklasse; die Dörfer mit den meisten Mangeltagen einzeln (ohne Namen).
+**Stufe 3 – lokale Auswertung (ohne Produktionszugriff)**
+
+```
+node scripts/e9-bestand/start.mjs --ausgabe <leerer Ordner außerhalb des Repositorys> <export.json>…
+```
+
+Das Werkzeug rechnet mit dem Spielcode des ausgecheckten Commits und schreibt `BERICHT.md` und CSV-Dateien. Dörfer heißen dort `karte #nn`
+(Reihenfolge der Gründung), ohne Kennung, Name oder Kartenplatz. Ausgabe oder Export innerhalb des Repositorys lehnt es ab.
+Rückgabewert: 0 fertig (auch wenn E9 nicht bestätigt ist), 2 Export oder Aufruf fehlerhaft, 3 Steuerabgleich nicht bestanden.
+
+1. **Einlesen** (`einlesen.ts`): genaue Felder, Zeilenzahlen, Karte, Bezüge auf Dörfer, Zeiten, Reihenfolge, doppelte Kennungen, Lücken in den
+   Steuertagen. Jeder Verstoß hält an.
+2. **Steuerabgleich** (`steuerabgleich.ts`): Bevölkerung an jedem gebuchten Steuertag gegen `tax_receipts.population`. **Vorgabe: Jede
+   Abweichung hält an**, vor jeder E9-Rechnung. `--quittungen-ab <Tag>` und `--ausnahme "karte #nn"` lockern das nur auf ausdrückliche
+   Angabe und nur nach Entscheidung Stephans; die jüngste Quittung eines Dorfs deckt keine Ausnahme. Der Bericht nennt die benutzte Regel.
+3. **E9 zweimal** (`beschluss.ts`): Monat, Esserzahl und Anfangsbestand werden aus dem Beschluss ein zweites Mal gerechnet, ohne den
+   Versorgungscode des Spiels (Bevölkerung aus `residentTax`, Waisen aus den Zeilen). Eine Abweichung hält an.
+4. **Zwölf Stichtagsmonate** mit gleichem Dorfzustand (letzter vollendeter Dorftag), je 365 Tage: Normaljahr am Monatsersten und
+   Monatsletzten, Missjahre 0,8 und 0,5, mit und ohne Gäste; dazu ein zweites Jahr. Ausgewiesen: Mangeltage, erster Mangel, ungedeckter
+   Bedarf, niedrigster Bestand, Bestand nach der ersten Ernte.
+5. **Rückschau** 30 und 90 Tage vor dem Export und ab der Gründung, mit den gebuchten Käufen. Ursache eines Mangels: „Wachstum“, wenn E9 für
+   das stehende Dorf gereicht hätte; „beides“, wenn auch dem stehenden Dorf etwas fehlt, dem gewachsenen aber mehr; sonst „Startausstattung“.
+6. **Auswertung** nach Größe, Alter, Siedlungscharakter, Gründungsmonat und Datenlage; die auffälligsten Dörfer einzeln.
+
+**Entscheidungen Stephans vom 22.12.2026 zum Export vom 21.12.:** Ältere Quittungen lassen sich mit heutigem Code nicht vollständig
+nachrechnen (frühere Codestände, gelöschte Nachbardörfer); ein Teil ist ungeklärt und gilt nicht als erklärt. Maßgeblich waren deshalb die
+Quittungen ab dem 10.12.2026 mit einem Dorf als dokumentierter Ausnahme, Dörfer ohne neuere Quittung werden getrennt ausgewiesen, die
+90-Tage-Rückschau entfiel mangels Alter, und die zwölf Monate gehen vom gleichen Zustand aus. **Ob die Regel auch für einen neuen Export gilt,
+entscheidet Stephan;** die Ausnahmen sind nicht im Werkzeug hinterlegt.
+
+**Tests** (nur künstliche Daten): `src/game/versorgung/e9-bestand.test.ts` mit einer Karte mit allen drei Siedlungscharakteren, fehlerhaften
+Exporten, Abbruch bei falscher Quittung, unabhängiger E9, Wiederholbarkeit; `src/lib/e9-bestand-sql.pg.test.ts` mit beiden SQL-Dateien gegen das
+vollständige Migrationsschema bis zum fertigen Bericht.
 
 **Abnahme der Prüfung:** E9 gilt für Bestandsdörfer als bestätigt, wenn kein Dorf im Normaljahr durch die
 Startausstattung in Mangel gerät (Mangel vor der ersten Ernte nur, wo das Dorf schneller wächst, als E9 vorsieht – das
@@ -120,15 +149,17 @@ nicht verändert.
 
 ## Reihenfolge und Freigaben
 
-1. Stephan legt den Aktivierungsstichtag fest oder gibt Stufe 1 mit dem Platzhalter frei.
-2. Stufe 1 über Lovable (eine lesende Datei mit zwei Abfragen), Ergebnis an Claude.
-3. Erneute Freigabe für Stufe 2, je Karte, anhand der Größen aus Stufe 1; Export als Datei an Claude (nicht ins Repository – Produktionsdaten).
-4. Stufe 3 lokal, Bericht, Entscheidung Stephan.
+1. Stephan nennt den geplanten Stichtag. Zulässig ist nur 1. Dezember bis Ende Februar oder 1. Juni bis 21. September.
+2. **Freigabe 1:** Stufe 1 über Lovable, eine lesende Datei mit zwei Abfragen. Ergebnis: Kennzahlen.
+3. **Freigabe 2, getrennt:** Stufe 2 je Karte anhand der Größen aus Stufe 1. Export als Datei an Claude, nie ins Repository.
+4. Stufe 3 lokal. Besteht der Steuerabgleich nicht streng, entscheidet Stephan über die Regel.
+5. Bericht, Entscheidung Stephan, Löschung des Exports.
 
 ## Risiken
 
-- Fehlt eine Eingabe im Export, weicht die Welt ab; Schritt 3.1 deckt das auf.
-- Ältere Dörfer mit vielen Käufen: Rechenzeit der Kette je Dorf (lokal bisher bis 9 s für die Prognose eines jungen
-  Dorfs); große Karten brauchen eventuell Teilläufe wie `E9_TEIL`.
+- Fehlt eine Eingabe im Export, fällt das an den Zeilenzahlen auf, sonst am Steuerabgleich. Dörfer ohne neuere Quittung sind nur
+  über die Zeilenzahlen gesichert.
+- Ältere Dörfer mit vielen Käufen: Rechenzeit der Kette je Dorf. Der Export vom 21.12. (272 Dörfer) brauchte
+  rund zehn Minuten.
 - Der Export enthält Dorf-Kennungen, Kartenplätze und Spielhistorie, aus denen sich ein Dorf wiedererkennen lässt. Er bleibt außerhalb des Repositorys und wird nach der Auswertung
   gelöscht.
