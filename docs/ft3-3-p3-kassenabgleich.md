@@ -3,8 +3,8 @@
 Stand 24.12.2026. Freigabe Stephan, 24.12.2026: Umsetzung und eigener PR, kein Merge, keine Einspielung. Grundlage: P1
 (`docs/ft3-3-p1-buchung.md`), P2 (`docs/ft3-3-p2-buchungszeilen.md`).
 
-**Die Versorgung bleibt aus:** `versorgung_since` ist auf jeder Karte NULL. Migration 0219 ist vorbereitet, **nicht eingespielt**. P3 hat keine
-Wirkung auf Wachstum, Gesundheit oder andere Spielwerte.
+**Die Versorgung bleibt aus:** `versorgung_since` ist auf jeder Karte NULL. Migration 0219 ist seit dem 24.12.2026 eingespielt, der Code nicht
+veröffentlicht. P3 hat keine Wirkung auf Wachstum, Gesundheit oder andere Spielwerte.
 
 ## 1. Migration 0219: `versorgungsstand(_seed uuid)`
 
@@ -22,8 +22,7 @@ Wirkung auf Wachstum, Gesundheit oder andere Spielwerte.
   jedes unerwartete Ausführungsrecht und jede Veränderung von `economy_integrity_check()`.
 - **Prüfen und zurücknehmen:** `docs/sql/ft3-3-p3/zustand.sql` (nur lesend), `docs/sql/ft3-3-p3/ruecknahme.sql` (eigene Freigabe, nur ohne Stichtag).
 
-**Achtung beim Merge:** Auf `main` gilt 0219 als ausstehend und läuft beim **nächsten** Lovable-Lauf mit, auch wenn der für etwas anderes gedacht ist
-(`docs/lovable-datenbankmigrationen.md`, Abschnitt 1). Merge und Einspielung gehören deshalb zusammen freigegeben. `types.ts` ist nicht angefasst.
+**Eingespielt am 24.12.2026** nach dem Merge von PR #225, mit Begleitmigration 0220; Nachprüfung bestanden (`docs/lovable-datenbankmigrationen.md`, Abschnitt 5).
 
 **Reihenfolge:** Code und Migration sind ohne Stichtag unabhängig voneinander. Vor einem Stichtag müssen beide da sein. Fehlt die Funktion trotz
 Stichtag, bucht die Versorgung nichts und protokolliert einen Fehler.
@@ -71,7 +70,7 @@ eine Änderung an einer bestehenden Tabelle und ist nicht Teil von P3. Dauerhaft
 ## 5. Was vor einer Aktivierung bleibt
 
 - **P4**, die unabhängige Nachrechnung von E9, ist zwingend vor dem ersten produktiven Stichtag.
-- Einspielung von 0219, Veröffentlichung des Codes und der Stichtag, jeweils mit eigener Freigabe und nur im Aktivierungsfenster.
+- Veröffentlichung des Codes und der Stichtag, jeweils mit eigener Freigabe und nur im Aktivierungsfenster.
 - Offen aus P2: die Regel für eine Karte, die abgeschaltet und mit späterem Stichtag wieder eingeschaltet wird. Heute protokollierter Fehler.
 - Nicht gemessen: Rechenzeit auf dem Produktionsserver (P5). Lokale Werte stehen in P1, Abschnitt 9.
 
