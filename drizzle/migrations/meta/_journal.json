@@ -1541,6 +1541,13 @@
       "when": 1798073982663,
       "tag": "0219_ft3_3_versorgungsstand",
       "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1798104952997,
+      "tag": "0220_apply_0219_ft3_3_versorgungsstand",
+      "breakpoints": true
     }
   ]
 }

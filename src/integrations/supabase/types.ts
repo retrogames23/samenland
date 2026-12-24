@@ -2655,6 +2655,7 @@ export type Database = {
         Args: { _vor: Json; _z: Json }
         Returns: string
       }
+      versorgungsstand: { Args: { _seed: string }; Returns: Json }
       village_balance: { Args: { _seed: string }; Returns: number }
       village_balance_checked: { Args: { _seed: string }; Returns: Json }
       village_balance_legacy: {
