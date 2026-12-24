@@ -26,6 +26,7 @@
  * In der normalen Suite läuft nur die Rauchprobe. Messläufe schreiben nach docs/ft3-3/:
  *   E9_LAUF=365 [E9_TEIL=0/2] npx vitest run src/game/versorgung/kalibrierung/e9-neugruendung.test.ts
  *   E9_LAUF=730 …   (zusätzlich: Bestandsdorf, Aktivierung nach 365 Tagen, ausgewertet bis Tag 730)
+ *   E9_LAUF=verlauf …   (Dorfverläufe für docs/ft3-3-e9-bemessung.md)
  *   E9_LAUF=entscheidung | varianten | startzustand | wachstum …   (docs/ft3-3-e9-entscheidungsvorlage.md)
  *   E9_LAUF=ursache …   (Gegenrechnung ohne Wachstum je Gründung, Bemessung A: dasselbe Dorf ohne jedes Wachstum gegen e9-365-tage.csv)
  */
@@ -46,7 +47,7 @@ const ERTRAG: [string, Parameter][] = [["normal", P0], ["miss0.8", miss(0.8)], [
 const leeren = () => { clearStructureCaches(); clearPlanCaches(); clearRosterCache(); };
 
 type Tag = { basis: Eingabe; bewohner: Person[]; waisen: number; gaeste: number };
-type Daten = { login: number; c0: number; T: number; S: number | null; dec: Decision[]; ist: Tag[]; prog: Tag[]; progMs: number; progS: Tag[]; progSMs: number; /** Käufe bis zum Ende des ersten Tages */ kaeufe?: string[] };
+type Daten = { login: number; c0: number; T: number; S: number | null; dec: Decision[]; ist: Tag[]; prog: Tag[]; progMs: number; progS: Tag[]; progSMs: number; /** Käufe bis zum Ende des ersten Tages */ kaeufe?: string[]; /** Tage der Fortschreibung ohne spätere Käufe (nur Lauf „verlauf“) */ ohneKaeufe?: number };
 let D: Daten | null = null;
 
 /** Nächste Ernte (siehe Kopf) als Zahl der Dorftage ab `c0`, deren Fenster davor beginnt. */
@@ -139,7 +140,7 @@ vi.mock("../../simulation/versorgung-probe", () => ({
       leeren();
       return { tage, ms: performance.now() - t0 };
     };
-    if (day === 1) { const p = prognose(Math.min(365, L.T), 1); L.prog = p.tage; L.progMs = p.ms; }
+    if (day === 1) { const p = prognose(L.ohneKaeufe ?? Math.min(365, L.T), 1); L.prog = p.tage; L.progMs = p.ms; }
     if (L.S && day === L.S + 1) { const p = prognose(Math.min(L.S + 365, L.T), L.S + 1); L.progS = p.tage; L.progSMs = p.ms; }
     if (day % L.login === 0) {
       const bis = Date.parse(s.created_at) + day * TAG_MS, offen = pendingEncounter({ ...s, decisions: L.dec }, L.dec, bis);
@@ -399,6 +400,24 @@ describe("E9-Anfangsvorrat für Neugründungen", () => {
     }
     writeFileSync("docs/ft3-3/e9-entscheidung-startzustand.csv", KOPF(out) + "\n" + csv(out) + "\n");
   }, 7_200_000);
+  else if (modus === "verlauf") it("Messlauf Dorfverläufe für die Bemessung (e9-bemessung.ts)", async () => {
+    const { simulate } = await import("../../simulation/engine"), { PROFILES } = await import("../../simulation/profiles"), [teil, von] = (process.env["E9_TEIL"] ?? "0/1").split("/").map(Number) as [number, number];
+    // Verläufe über 730 Tage für zwei Gründungen, dazu ein Verlauf ohne jeden Kauf nach dem ersten Tag und zwei Kontrollgründungen über 365 Tage
+    const LAEUFE = [["wachstum", 0, 4, 730], ["wachstum", 6, 4, 730], ["ohne-kaeufe", 0, 4, 730], ["wachstum", 9, 31, 365], ["wachstum", 3, 17, 365]] as const;
+    let nr = 0;
+    for (const [art, m, tag, T] of LAEUFE) for (const [p, c, o] of SZENARIEN) {
+      if (nr++ % von !== teil) continue;
+      const P = PROFILES[p as keyof typeof PROFILES]!, start = new Date(Date.UTC(2027, m, tag)).toISOString(), c0 = Date.parse(start), nurErster = art === "ohne-kaeufe";
+      D = { login: P.loginEvery, c0, T: 1, S: null, dec: [], ist: [], prog: [], progMs: 0, progS: [], progSMs: 0, ohneKaeufe: nurErster ? T : 1 };
+      simulate({ profile: P, charter: c as never, location: o, days: nurErster ? 1 : T, start, neighbourDistance: 40, versorgungAt: Array.from({ length: nurErster ? 1 : T }, (_, i) => i + 1) });
+      const zeilen = (nurErster ? D.prog : D.ist).map((t, i): Stat => {
+        const f = [...t.basis.felder].sort((a, b) => a.kachel - b.kachel), g = t.basis.gebaeude, bauern = dorftag({ ...t.basis, personen: t.bewohner, bestand: leererBestand() }, P0).arbeit.bauern;
+        return { ...DORF(p, c, o), art, gruendung: start.slice(5, 10), dorftag: i + 1, esser: t.bewohner.length, arbeitskraefte: t.basis.arbeitskraefte, felder: f.length, bauern, weiden_bestellt: f.slice(0, bauern).filter((x) => x.art === "weide").length, betroffen: Math.round(f.reduce((a, x) => a + x.betroffen, 0) * 100) / 100,
+          fischer: g.fischer, jaeger: g.jaeger, muehle: g.muehle, baecker: g.baecker, kaeser: g.kaeser, molkerei: +g.molkerei, leuchtturm1: +g.leuchtturm1, kornspeicher: +g.kornspeicher, speicher2: +g.speicher2, speicher3: +g.speicher3, geselle: +g.bauernmarkGeselle };
+      });
+      expect(zeilen).toHaveLength(T); schreibe(`docs/ft3-3/e9-bemessung-verlaeufe.teil${teil}.csv`, zeilen);
+    }
+  }, 36_000_000);
   else if (modus === "wachstum") it("Messlauf Selbstversorgung mit Wachstum, zwei Jahre", async () => {
     const { simulate } = await import("../../simulation/engine"), { PROFILES } = await import("../../simulation/profiles"), T = 730, [teil, von] = (process.env["E9_TEIL"] ?? "0/1").split("/").map(Number) as [number, number];
     let nr = 0;

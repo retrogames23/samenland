@@ -34,6 +34,11 @@ Erzeugt mit `src/game/versorgung/kalibrierung/e9-neugruendung.test.ts`; Garben u
 | `e9-entscheidung-hebel.csv` | einzelne Eingriffe am stehenden Dorf über alle Gründungstage (Messung, keine Regel) | `E9_LAUF=varianten` |
 | `e9-entscheidung-startzustand.csv` | erster Dorftag für 100 Dorfkennungen je Standort, ohne und mit Käufen am ersten Tag | `E9_LAUF=startzustand` |
 | `e9-entscheidung-wachstum.csv` | 14 Dörfer mit Wachstum, Gründung 4. Januar und 31. Oktober, 730 Tage: Stand, Selbstversorgung, Mangel | `E9_LAUF=wachstum` |
+| `e9-bemessung-verlaeufe.csv.gz` | tägliche Dorfverläufe (Esser, Arbeitskräfte, Felder, Stellen) je Dorf: Gründung 4. Januar und 4. Juli, ohne Käufe, zwei Kontrollgründungen | `E9_LAUF=verlauf` |
+| `e9-bemessung-tage.csv.gz` | 14 Dörfer × 9 Wachstumsannahmen × 365 Gründungstage: `e9` heute, `noetig` am ersten Tag (leer = mit keinem Vorrat vermeidbar), `geschuetzt` ohne Verderb, `m`/`u` Mangeltage und ungedeckte Mahlzeiten je Jahr mit E9, `ohne_*` ganz ohne Startvorrat, `noetig_*2` zweites Jahr mit nötigem Vorrat | `e9-bemessung-lauf.ts` |
+| `e9-bemessung-vergleich.csv`, `-tabellen.csv`, `-schwelle.csv` | fünf Bemessungen im Vergleich; nötige Tage je Dorf und Datum ohne Wachstum; Nutzen je Tempo | `e9-bemessung-lauf.ts` |
+| `e9-bemessung-kornland.csv`, `-kornland-felder.csv`, `-haltepunkte.csv` | sparsames Kornland-Dorf: Tempo, Stillstand, nachhinkende Felder; ab welchem Tag sich ein Dorf selbst trägt | `e9-bemessung-lauf.ts` |
+| `e9-bemessung-kontrolle.csv` | verschobene Verläufe gegen eigene Simulationen | `e9-bemessung-lauf.ts` |
 | `e9-prognose-365.csv`, `e9-prognose-730.csv` | Esser tatsächlich und prognostiziert an ausgewählten Tagen | beide |
 | `e9-verlaeufe.csv` | Tageswerte von drei Dörfern (Regelmäßig/Bauernmark/Kornland, Gründung Januar, Juli, Oktober) | `E9_LAUF=365` |
 

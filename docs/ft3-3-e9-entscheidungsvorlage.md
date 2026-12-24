@@ -5,6 +5,8 @@ Grundlage: `docs/ft3-3-e9-neugruendungen.md` (Kriterium und die 36 Fälle, unver
 
 **Status:** Alle Lücken gelten vorerst als Messbefunde ohne Folgen im Spiel. Das ist keine Abnahme. **E9 ist weiterhin nicht formal abgenommen** (Abschnitt 7).
 
+**Fortsetzung:** Simulation 1 aus Abschnitt 6 (taggenaue und dorfgenaue Bemessung mit Wachstum) ist durchgeführt: `docs/ft3-3-e9-bemessung.md`. Ergebnis: mit heutigem Wachstum kein belastbarer Vorteil.
+
 ## 1. Ergebnis in Kürze
 
 Es sind **drei verschiedene Probleme**, die verschiedene Lösungen brauchen:
@@ -17,7 +19,7 @@ Es sind **drei verschiedene Probleme**, die verschiedene Lösungen brauchen:
 
 - **Ein größerer Startvorrat löst A und B, aber nicht C.** Er verschiebt C um ein Jahr.
 - **Mehr Produktion löst C, aber nicht A.** Selbst mit vier zusätzlichen Äckern bleiben alle 266 späten Fälle.
-- **C zeigt sich nur ohne Wachstum.** In der Simulation mit Wachstum trägt sich S-Kornland spätestens ab Tag 30 selbst. Gefährlich wird C, wenn ein Dorf klein bleibt, etwa durch die FT4-Kopplung (Abschnitt 2.5).
+- **C zeigt sich nur ohne Wachstum.** In der Simulation mit Wachstum trägt sich S-Kornland schon ab Tag 2 selbst (berichtigt, siehe unten). Gefährlich wird C, wenn ein Dorf klein bleibt, etwa durch die FT4-Kopplung (Abschnitt 2.5).
 - **„Sparsam“ ist nicht die Ursache von C.** Die Zahl der Esser und Felder am ersten Tag folgt aus Standort und Dorfkennung, nicht aus der Spielweise (Abschnitt 2.4).
 
 ## 2. Ursachenanalyse
@@ -173,7 +175,8 @@ Dieselben 14 Konstellationen mit wirklichem Simulationswachstum über zwei Jahre
 | G-Werkstatt | 10 / 9 | 206 / 140 | 1.916 / 1.055 | 2.896 / 1.495 | ja | 126 / 0 | 153 / 0 |
 | G-Kornland frei | 13 / 8 | 233 / 166 | 1.934 / 1.148 | 2.907 / 1.633 | ja | 127 / 0 | 142 / 0 |
 
-- **Das Defizit C verschwindet mit dem Wachstum.** S-Kornland hat am Tag 30 bereits 188 Felder für 220 Esser und trägt sich ab da an jedem geprüften Tag. Im zweiten Jahr hat keines der 14 Dörfer
+- **Das Defizit C verschwindet mit dem Wachstum.** S-Kornland hat am Tag 30 bereits 188 Felder für 220 Esser und trägt sich an jedem hier geprüften Tag. Die tägliche Prüfung in
+  `docs/ft3-3-e9-bemessung.md` zeigt: Das gilt schon ab Tag 2. Im zweiten Jahr hat keines der 14 Dörfer
   Mangel, auch S-Kornland nicht.
 - **C ist deshalb heute vor allem ein Befund der Gegenrechnung.** Wirklich würde es bei einem Dorf, das klein bleibt, zum Beispiel wenn FT4 den Zuzug bremst. Die Fälle bleiben E9-relevant; das Kriterium
   fragt ausdrücklich nach dem Dorf ohne Wachstum.
@@ -296,7 +299,7 @@ FT3-3 allein kann das dauerhafte Defizit C mit seinen heutigen Mitteln nicht bes
 
 | Nr. | Simulation | Für |
 | --- | --- | --- |
-| 1 | Taggenaue Bemessung **mit Wachstum**, alle 14 Konstellationen, alle späten Tage | 1a, 1b |
+| 1 | Taggenaue Bemessung **mit Wachstum**, alle 14 Konstellationen, alle späten Tage – **erledigt 24.12.2026** (`docs/ft3-3-e9-bemessung.md`) | 1a, 1b |
 | 2 | Mehrere Standorte je Siedlungscharakter statt eines, je viele Dorfkennungen: Wie oft liegt ein Dorf über 3 Essern je Feld? | 2a, 2b |
 | 3 | Wirkung von mehr Feldern oder weniger Startbewohnern auf Wachstum, Steuern und Rang über zwei Jahre | 2a, 2b |
 | 4 | Fischer, Jäger, Mühle und Backhaus mit wirklicher Bauzeit, Kosten und Arbeitskräften | 2c, 2d |
