@@ -25,6 +25,9 @@ Leitfrage vor jeder kostenpflichtigen Funktion: Warum sollte ein Spieler dafür 
 ## Verbindliche Designgrundsätze des Wirtschaftssystems
 Für jede Arbeit an der Wirtschaft (FT2 bis FT5 und alles Spätere) gilt `docs/WIRTSCHAFT_DESIGNGRUNDSAETZE.md`: zehn Designziele, Prioritäten und Abnahmekriterien. Vor Beginn lesen. Die Grundsätze haben Vorrang vor technischen Einzelentscheidungen, bestehendem Code und gemergten PRs; nur Stephan ändert sie. Einen Konflikt damit Stephan vorlegen, nicht selbst auflösen.
 
+## Masterplan Wirtschaftsumbau
+`docs/MASTERPLAN_WIRTSCHAFT.md` ist die zentrale, fortlaufend gepflegte Steuerungsgrundlage (Status, Beschlüsse, offene Arbeit), nachrangig zu den Designgrundsätzen. Vor jeder Wirtschaftsarbeit lesen. Nach jedem relevanten Beschluss, Merge, Migrationslauf, jeder Veröffentlichung, jedem Stichtag, Simulationsbericht oder Abnahmeschritt aktualisieren: Beleg, Datum, Folgeaufgaben und Änderungsprotokoll. Entschieden, gemergt, migriert, veröffentlicht, aktiv, Wirkung nachgewiesen und abgenommen immer getrennt führen; ohne Beleg „offen“, nichts vermuten.
+
 ## Samenland game
 - Settlement street order is paint-only in street-layout.ts and the render depth pass; never feed its substitute house kind into simulation or taxation, preserving every existing household, job and balance.
 - Identity/density rules: src/game/AGENTS.md; legacy trade unchanged.
