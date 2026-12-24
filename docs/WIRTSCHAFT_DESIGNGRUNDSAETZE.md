@@ -1,6 +1,6 @@
 # Samenland – Verbindliche Designgrundsätze des Wirtschaftssystems
 
-**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026.
+**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026; Klarstellung zu Ziel 3 vom 24.12.2026.
 
 > Samenland soll eine gemütliche, dauerhaft lebendige Siedlungssimulation bleiben, in der eine echte und nachvollziehbare Wirtschaft entsteht. Der Spieler kann sein Dorf durch sinnvolle Entscheidungen zu einer Stadt entwickeln. Nahrung, Gesundheit, Wohlstand, Ressourcen, Arbeit und Geld müssen tatsächlich etwas bewirken. Jede Investition muss sich lohnen können. Kein Siedlungscharakter darf als Typ grundsätzlich benachteiligt und kein Spieler für seltenes Spielen bestraft werden.
 
@@ -60,6 +60,13 @@ Das ist eine besonders wichtige Leitplanke.
 - Keine Pflichtkäufe, keine Ausgaben ohne erkennbaren Nutzen.
 
 Eine Investition darf unterschiedlich attraktiv sein. Sie darf aber nicht dadurch sinnvoll erscheinen, dass man andernfalls bestraft wird.
+
+**Klarstellung von Stephan, 24.12.2026 (verbindlich, gilt auch für Abnahmekriterium 3):** Jede Ausgabe muss
+
+- a) eine echte positive spielmechanische Wirkung haben, zum Beispiel auf Wachstum, Wohlstand oder Nahrung, und
+- b) darf insbesondere das Wachstum durch ihre **eigene Wirkung** nicht negativ beeinflussen.
+
+Das bedeutet ausdrücklich nicht, dass die Entscheidung für diese Ausgabe anstelle einer anderen das Wachstum insgesamt nicht bremsen darf. Bindet eine Ausgabe Geld, das sonst in eine andere Investition geflossen wäre, sind das **Opportunitätskosten**: eine zulässige strategische Abwägung und für sich genommen kein Verstoß. Ob der Nutzen diese Kosten aufwiegt, ist eine eigene Bewertungsfrage und nicht die Frage, ob Ziel 3 erfüllt ist.
 
 ### 4. Wachstum muss sinnvoll, nachvollziehbar und langfristig erreichbar sein
 

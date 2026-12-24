@@ -2,16 +2,21 @@
 
 Stand 24.12.2026 · Spielcode `main` `44ba49c` · reine Offline-Simulation, keine Produktionsdaten · **keine Produktentscheidung**
 
-Offener G0-Punkt im [Masterplan](MASTERPLAN_WIRTSCHAFT.md), Abschnitt 3.1a.
+Bewertet nach der verbindlichen Klarstellung von Stephan zu [Designziel 3](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) vom 24.12.2026. Offene Bewertungsfrage im [Masterplan](MASTERPLAN_WIRTSCHAFT.md), Abschnitt 3.1a.
 
 ## 1. Ergebnis
 
-- **Die Verzögerung ist ursächlich eine Folge des ausgegebenen Geldes.** Ein Kontrolllauf mit denselben Zahlungen, aber ohne jede Stiftungswirkung, erreicht die Hansestadt am selben Tag.
-- **„Zehn Tage“ war ein Rasterwert.** Tagesgenau sind es nach den Regeln vom 09.12. sieben Tage.
-- **Mit den heutigen Regeln ist der Nachteil deutlich größer:** 64 Tage und 8,1 % weniger Steuer in 600 Tagen, im selben Aufbau.
-- **Der Nachteil trifft nur, wer vor seinen Käufen stiftet.** Wer nur Überschuss stiftet, verliert keinen Tag und höchstens 0,3 % Steuer.
-- **Die Wirkung der Stiftung ist positiv, aber winzig:** 373 Mark mehr Steuer für 908.145 Mark Einzahlung. Die aufgelaufene Steuer lag in keinem Lauf unter der Kontrolle ohne Wirkung.
-- **Es gibt bereits einen Beschluss zur Abhilfe.** Am 10.12.2026 wurden Preis, Zugang, Wachstumswirkung und eine Zwischenpause beschlossen (P2-B11 bis B15, [Register](wirtschaft-beschlussregister.md)). Nichts davon ist gebaut. Die beschlossene Kombination ist nicht gerechnet.
+**Maßstab:** Eine Ausgabe braucht einen echten positiven Nutzen und darf das Wachstum durch ihre **eigene Wirkung** nicht verschlechtern. **Opportunitätskosten sind erlaubt.**
+
+| Frage | Befund | Einordnung |
+|---|---|---|
+| **1. Eigenwirkung:** Was bewirkt die Stiftung selbst? | Solange gestiftet ist, sinken Krankheitsrisiko und Kontorpreise um je 15 %. Kein Regelweg, der Wachstum bremst. Die Steuer liegt in keinem Vergleich unter der Kontrolle. | Kein Hinweis auf einen Verstoß gegen Designziel 3. Der strenge Nachweis mit festem Kaufplan steht aus. |
+| **2. Opportunitätskosten:** Was kostet es, das Geld nicht anders zu verwenden? | Kornkammer, „Regelmäßig“: 64 Tage spätere Hansestadt und 8,1 % weniger Steuer in 600 Tagen. Andere Standorte und Profile: 0 bis 78 Tage (Abschnitt 5). Keine Verzögerung und höchstens 0,3 % weniger Steuer, wenn nur Überschuss gestiftet wird. | Zulässige strategische Abwägung, **kein Verstoß**. |
+| **3. Stärke des Nutzens:** Ist er spürbar und für Spieler relevant? | In Mark sehr klein: 373 Mark Steuer und 273 Mark am Kontor bei 908.145 Mark Einzahlung. Die Gesundheitswirkung ist darin nur über die Steuer erfasst. | **Offen.** Das ist die eigentliche Bewertungsfrage. |
+
+- **Der Kontrolllauf belegt die Trennung.** Nahezu dieselben Zahlungen ohne jede Stiftungswirkung führen zur selben Verzögerung. Sie entsteht also durch gebundenes Geld und aufgeschobene Käufe, nicht durch die Stiftung selbst.
+- **„Zehn Tage“ war ein Rasterwert.** Tagesgenau sind es nach den Regeln vom 09.12. sieben Tage, mit den heutigen Regeln 64 (jeweils Kornkammer, „Regelmäßig“).
+- **Beschlossen, aber nicht gebaut** sind seit dem 10.12.2026 ein anderer Preis, ein früherer Zugang, eine Wachstumswirkung und eine Zwischenpause (P2-B11 bis B15, [Register](wirtschaft-beschlussregister.md)). Die beschlossene Kombination ist nicht gerechnet. Der Untersuchungsauftrag steht in Abschnitt 8.
 
 ## 2. Geltende Regel und Beschlüsse
 
@@ -39,26 +44,28 @@ Drei Einschränkungen waren dort nicht oder nur am Rand genannt:
 | heute (`44ba49c`) | alle 10 Tage | Tag 440 | Tag 500 | 60 Tage | −7,7 % |
 | heute (`44ba49c`) | täglich | Tag 432 | Tag 496 | **64 Tage** | −8,1 % |
 
-Welche der seit dem 09.12. geänderten Regeln den Nachteil vergrößert, ist **nicht untersucht**.
+Alle Unterschiede in dieser Tabelle sind Gesamtdifferenzen, also Eigenwirkung und Opportunitätskosten zusammen. Abschnitt 4 trennt sie. Welche der seit dem 09.12. geänderten Regeln die Opportunitätskosten vergrößert, ist **nicht untersucht**.
 
 ## 4. Zerlegung
 
 Kornkammer, Bauernsatzung, „Regelmäßig“, 600 Tage, heutige Regeln, Rang täglich. Jede Zeile ist die Differenz zweier Läufe, die sich nur in diesem Punkt unterscheiden.
 
-| Bestandteil | Vergleich | Steuer | Hansestadt |
-|---|---|---:|---:|
-| Material (30 Holz, 20 Stein je Stufe) | nur Material gegen nie | +813 | 0 Tage |
-| **Geld fehlt bei anderen Käufen** | Zahlung ohne Wirkung gegen nur Material | **−146.255** | **+64 Tage** |
-| Wirkung der Stiftung | mit Wirkung gegen ohne Wirkung | +373 | 0 Tage |
-| **Summe** | stiftet immer gegen nie | **−145.069** | **+64 Tage** |
+| Bestandteil | Art | Vergleich | Steuer | Hansestadt |
+|---|---|---|---:|---:|
+| Material (30 Holz, 20 Stein je Stufe) | Kosten in Material | nur Material gegen nie | +813 | 0 Tage |
+| **Geld fehlt bei anderen Käufen** | **Opportunitätskosten** | Zahlung ohne Wirkung gegen nur Material | **−146.255** | **+64 Tage** |
+| Wirkung der Stiftung | **Eigenwirkung** | mit Wirkung gegen ohne Wirkung | +373 | 0 Tage |
+| **Summe** | Gesamtdifferenz | stiftet immer gegen nie | **−145.069** | **+64 Tage** |
+
+**Zur Kontrolle ohne Wirkung („Placebo“):** Sie zahlt nach derselben Regel, insgesamt 907.745 statt 908.145 Mark. Die Beträge sind nicht exakt gleich, weil der Preis einer Stufe von der Tagessteuer abhängt. Käufe dürfen sich leicht verschieben. Der Vergleich reicht, um die 64 Tage zuzuordnen; für den strengen Nachweis der Eigenwirkung braucht es feste Zahlungen und einen festen Kaufplan (Abschnitt 8.1).
 
 **Direkte Kosten:** 908.145 Mark Einzahlung und 925 Mark Kontor in 68 Stufen. Dazu entfallen 4.822 Mark Ankauf, weil das Material nicht mehr übrig ist.
 
-**Entgangene Steuer:** entsteht vollständig durch spätere Käufe. Der Dom ist an Tag 412 statt 333 vollendet, die Universität an Tag 490 statt 373, der Klostergarten an Tag 589 statt 423.
+**Opportunitätskosten:** Die entgangene Steuer entsteht vollständig durch spätere Käufe. Der Dom ist an Tag 412 statt 333 vollendet, die Universität an Tag 490 statt 373, der Klostergarten an Tag 589 statt 423.
 
-**Positive Wirkungen:** 373 Mark weniger Steuerausfall durch Krankheit, 273 Mark weniger Kontorkosten. Zusammen 0,07 % der Einzahlung. Die Spitalwirkung bringt die gesamte Steuerdifferenz.
+**Eigenwirkung, soweit sie in Mark messbar ist:** 373 Mark weniger Steuerausfall durch Krankheit, 273 Mark weniger Kontorkosten. Zusammen 0,07 % der Einzahlung. Die Spitalwirkung bringt die gesamte Steuerdifferenz. Das ist nicht der ganze Nutzen, siehe Abschnitt 6.
 
-**Langfristig:**
+**Langfristig (Gesamtdifferenz, fast ganz Opportunitätskosten):**
 
 | Tag | Bürger ohne | Bürger mit | Steuerrückstand seit Beginn |
 |---:|---:|---:|---:|
@@ -75,7 +82,7 @@ Der Rückstand an Bürgern ist nach rund 750 Tagen aufgeholt, die entgangene Ste
 
 „Immer“ stiftet vor den Käufen die Hälfte des verfügbaren Geldes, „Überschuss“ erst danach. 600 Tage, heutige Regeln, Rang täglich.
 
-| Dorf und Profil | Hansestadt: nie / immer / Überschuss | Steuer: immer | Steuer: Überschuss | davon Wirkung | Bürger Tag 600: immer |
+| Dorf und Profil | Hansestadt: nie / immer / Überschuss | Steuer: immer | Steuer: Überschuss | davon Eigenwirkung | Bürger Tag 600: immer |
 |---|---|---:|---:|---:|---:|
 | Kornkammer, Regelmäßig | 432 / 496 / 432 | −145.069 (−8,1 %) | −3.689 | +373 | −152 |
 | Werkbank, Regelmäßig | 483 / 561 / 483 | −99.737 (−6,5 %) | −1.600 | +350 | −307 |
@@ -85,13 +92,27 @@ Der Rückstand an Bürgern ist nach rund 750 Tagen aufgeholt, die entgangene Ste
 | Kornkammer, Gelegenheit | 513 / 513 / 513 | +824 (+0,1 %) | +824 | +824 | 0 |
 | Kornkammer, Sparsam | nicht erreicht | +58 | +58 | +58 | 0 |
 
-- „davon Wirkung“ vergleicht „immer“ mit denselben Zahlungen ohne Wirkung.
+- „davon Eigenwirkung“ vergleicht „immer“ mit der Kontrolle ohne Wirkung. Der Rest der Differenz sind Opportunitätskosten samt Material.
 - Wer nur 20 % des verfügbaren Geldes vor den Käufen stiftet, verliert 32 Tage und 52.437 Mark (Kornkammer, Regelmäßig).
 - Die Bürgerzahl liegt mit Wirkung an einzelnen Tagen unter der Kontrolle, meist um eine Person, einmal um 101 an genau einem Tag (Optimierer, Tag 594). Grund sind um einige Tage verschobene Käufe. Ein Nachweis „nie negativ“ braucht deshalb einen festen Kaufplan.
-- „Gelegenheit“ und „Sparsam“ kaufen im Modell keine Monumente. Deshalb fehlt ihnen das Geld nirgends.
+- „Gelegenheit“ und „Sparsam“ kaufen im Modell keine Monumente. Deshalb haben sie hier keine messbaren Opportunitätskosten.
 - Wie echte Spieler stiften, ist nicht gemessen.
 
-## 6. Berücksichtigt das Modell alle Wirkungen?
+## 6. Welchen Nutzen gibt es, und was erfasst das Modell?
+
+### 6.1 Tatsächlich vorhandene Wirkungen
+
+| Wirkung im heutigen Code | Folge im Spiel | In den Läufen gemessen | Offen |
+|---|---|---|---|
+| **Gesundheit:** Krankheitsrisiko je Haushalt zusätzlich ×0,85, solange das Spital gestiftet ist (`sickness.ts`) | weniger kranke Bewohner; Kranke zahlen an dem Tag keine Steuer und bleiben im dargestellten Dorfleben zu Hause (`resident-tax.ts`, `people.ts`) | nur der Steueranteil; das Spital war 439 von 600 Tagen gestiftet | Zahl der vermiedenen Krankheitstage; Sichtbarkeit für Spieler |
+| **Kontorpreise:** zusätzlich ×0,85, solange die Waage gestiftet ist (`stiftung.ts`) | Holz und Stein billiger, auch für Baustellen | 273 Mark; die Waage war 480 von 600 Tagen gestiftet | Nutzen für Dörfer, die viel am Kontor kaufen, etwa an der Küste |
+| **Wachstum** | heute keine direkte Wirkung, weder positiv noch negativ | – | erst mit der beschlossenen Regel (P2-B13) |
+
+Eine weitere spielmechanische Wirkung wurde im Code nicht gefunden. Bürgerwerk, Aufträge und Chronik zählen Stiftungen ausdrücklich nicht mit.
+
+**Für vermiedene Krankheit gibt es keinen Geldwert über die Steuer hinaus.** Dieses Dokument setzt keinen an. Die 0,07 % aus Abschnitt 4 beschreiben deshalb nur den in Mark messbaren Teil, nicht den gesamten Nutzen.
+
+### 6.2 Modellgrenzen
 
 | Berücksichtigt | Nicht oder abweichend |
 |---|---|
@@ -101,62 +122,95 @@ Der Rückstand an Bürgern ist nach rund 750 Tagen aufgeholt, die entgangene Ste
 | Baustellen-Vorrang, Vorrat, Öffnungspause | Speicher 3 (FT2-4) kauft das Modell nicht gezielt |
 | Monumentraten nach D15, AP3 und FT1 | Nutzen, der sich nicht in Geld, Bürgern oder Rang zeigt, etwa weniger kranke Bewohner im Bild |
 
-Die Richtung des Ergebnisses hängt daran nach heutigem Stand nicht, die Größe möglicherweise schon.
+Diese Lücken können die Größe der Zahlen verändern. Dass die Verzögerung aus dem gebundenen Geld stammt, zeigt der Kontrolllauf unabhängig davon.
 
-## 7. Worin der Konflikt besteht
+## 7. Bewertung nach Designziel 3
 
-Designziel 3 verlangt einen „konkreten, erlebbaren spielmechanischen Nutzen“, untersagt eine negative Wirkung auf das Wachstum und erlaubt zugleich unterschiedlich attraktive Investitionen.
+**Maßstab ist allein die Klarstellung vom 24.12.2026.** Die frühere Fassung dieses Abschnitts stellte zwei Lesarten zur Wahl. Das ist entschieden: Es zählt die Eigenwirkung.
 
-| Lesart | Vergleich | Befund heute |
-|---|---|---|
-| A: Eigenwirkung | gleiche Ausgabe mit und ohne Wirkung | in der Summe nie negativ; Nutzen rund 0,07 % der Kosten |
-| B: Gesamtwirkung | stiften gegen nicht stiften | negativ für alle, die vor den Käufen stiften |
+| Teil von Designziel 3 | Stand für die heutige Regel |
+|---|---|
+| a) echte positive spielmechanische Wirkung | Dem Grunde nach **vorhanden**: weniger Krankheit, günstigerer Kontor. Ob sie stark genug ist, um spürbar zu sein, ist offen. |
+| b) eigene Wirkung bremst das Wachstum nicht | **Kein Hinweis auf eine negative Eigenwirkung.** Abschließend belegt ist das erst mit festem Kaufplan. |
 
-- Am 09.12.2026 hat Stephan festgehalten, dass ein Nachteil gegenüber einer anderen Investition gewollte Strategie sein darf (Projektnotizen). Das spricht für Lesart A. Die Designgrundsätze vom 23.12. sind jünger und stehen höher.
-- Auch unter Lesart A bleibt offen, ob ein so kleiner Nutzen „erlebbar“ ist oder ob die Stiftung eine Ausgabe ist, „die nur Geld aus dem System entfernt“.
+**Davon getrennt:**
 
-**Beides entscheidet Stephan, nicht diese Untersuchung.**
+- **Opportunitätskosten:** belegt und zulässig. Sie sind kein Verstoß, kein Mangel der Regel und kein Grund, sie zu sperren.
+- **Strategische Attraktivität:** Ob sich Stiften gegenüber Monumenten lohnt, ist eine Bewertungsfrage. Eine wenig attraktive Ausgabe verletzt Designziel 3 nicht allein deshalb.
+- **Offen bleibt die Größenordnung des Nutzens.** Designziel 3 verlangt ihn „erlebbar“. Diese Frage beantwortet die Folgevalidierung, nicht die Verzögerung um 64 Tage.
 
 ---
 
 ## 8. Untersuchungsauftrag
 
-**Ziel:** Feststellen, ob die am 10.12.2026 beschlossene Stiftung (B11 bis B13) Designziel 3 erfüllt, und wie groß der Verstoß der heutigen Regel ist. Reine Simulation; kein Spielcode, keine Aktivierung, keine Auswahl.
+**Ziel:** Die am 10.12.2026 beschlossene Stiftung (P2-B11 bis B13) validieren. Eigenwirkung, Opportunitätskosten und Stärke des Nutzens werden getrennt gemessen und getrennt berichtet.
 
-### 8.1 Vorarbeiten am Werkzeug
+**Keine Freigabe:** Der Auftrag erlaubt weder Implementierung noch Änderung von Spielregeln, Parametern oder Schaltern. Alles läuft in einer Wegwerfkopie.
+
+### 8.1 Methode: So wird die Eigenwirkung isoliert
+
+**Machbar ist das**, aber nur mit festem Plan. In den bisherigen Läufen reagieren Preis und Kauftage auf die Wirkung.
+
+| Lauf | Zahlungen und Käufe | Stiftungswirkung |
+|---|---|---|
+| **N** – nie | frei, keine Stiftung | – |
+| **K** – Kontrolle | frei, mit Stiftung | aus |
+| **E** – Eigenwirkung | Beträge, Material und Tage aller Zahlungen und Käufe **aus K übernommen** | an |
+| **W** – wirklich | frei, mit Stiftung | an |
+
+| Größe | Berechnung |
+|---|---|
+| **Eigenwirkung** | E minus K |
+| **Opportunitätskosten** (samt Material) | K minus N |
+| **Folgewirkung**, weil der Nutzen andere Käufe ermöglicht | W minus E |
+| **Gesamtdifferenz** | W minus N, zugleich die Summe der drei Zeilen |
+
+- Der Plan stammt aus K, weil er dort ohne Wirkung bezahlbar war.
+- Wäre ein Kauf in E trotzdem nicht möglich, wird der Lauf als ungültig gemeldet, nicht angepasst.
+- Bei R1 wird die Wachstumswirkung wie beschlossen additiv je gestiftetem Gebäude gerechnet. Wo genau sie in die Wachstumsrechnung eingreift, ist nicht beschlossen und als Annahme auszuweisen.
+
+**Vorarbeiten am Werkzeug:**
 
 1. Ehrenämter ab Stichtag kostenlos rechnen (FT2-1).
 2. Marktverkäufe als Einnahme mit benannter Annahme aufnehmen.
 3. Rang täglich prüfen.
 4. Schalter für Preis, Zugang und Wachstumswirkung, nur im Simulationswerkzeug.
-5. Fester Kaufplan: Käufe und Kauftage aus einem Referenzlauf übernehmen, damit die Eigenwirkung ohne verschobene Käufe messbar ist. So am 10.12.2026 als Messregel beschlossen.
-6. Kontrolllauf: Mit ausgeschalteten Zusätzen müssen die Zahlen aus Abschnitt 3 und 4 exakt wieder herauskommen.
+5. Festen Plan einlesen können (Lauf E). Der feste Kaufplan ist seit dem 10.12.2026 als Messregel beschlossen.
+6. Krankheit ausgeben: erwartete kranke Haushalte je Tag aus `sickChance`.
+7. Kontrolllauf: Mit ausgeschalteten Zusätzen müssen die Zahlen aus Abschnitt 3 und 4 exakt wieder herauskommen.
 
 ### 8.2 Vergleichsläufe
-
-**Regelstände:**
 
 | Kürzel | Regel |
 |---|---|
 | R0 | heutige Regel |
-| R1 | beschlossen: 7 Tagessteuern, Zugang ab Bezahlung, +10 % je Gebäude, ×0,85 bleibt |
-| R1a | wie R1, aber 4 Tagessteuern (trennt Preis und Wirkung) |
-| R1b | wie R1, aber Zugang wie heute (trennt den früheren Zugang) |
+| R1 | **beschlossene Variante:** 7 Tagessteuern, Zugang ab Bezahlung, +10 % Wachstum je gestiftetem Gebäude. Annahme: ×0,85 auf Krankheit und Kontor bleibt; der genaue Umfang von P2-B14 ist nicht belegt |
+| R1a | Vergleich: wie R1, aber 4 Tagessteuern (trennt Preis und Wirkung) |
+| R1b | Vergleich: wie R1, aber Zugang wie heute (trennt den früheren Zugang) |
 
-**Spielweisen je Regelstand:** nie · immer (50 % vor den Käufen) · 20 % vor den Käufen · nur Überschuss · nur Spital · nur Waage.
-**Kontrollen:** gleiche Zahlung ohne Wirkung zu jeder stiftenden Spielweise; zusätzlich nur Material ohne Zahlung.
+**Spielweisen je Regelstand:** nie · immer (50 % vor den Käufen) · 20 % vor den Käufen · nur Überschuss · nur Spital · nur Waage. Zu jeder stiftenden Spielweise gehören die Läufe K, E und W.
+**Einzelwirkungen:** in R1 je ein Lauf E nur mit Wachstum, nur mit Gesundheit, nur mit Kontorpreis.
 
 | Block | Umfang |
 |---|---|
-| A Kern | 3 Basisstandorte × 4 Satzungen, Profil „Regelmäßig“, alle Regelstände, Spielweisen und Kontrollen |
+| A Kern | 3 Basisstandorte × 4 Satzungen, Profil „Regelmäßig“, alle Regelstände und Spielweisen |
 | B Profile | Gelegenheit, Optimierer, Vielspieler, Sparsam an 3 Standorten mit je einer Satzung |
 | C Gründungszeit | vier Gründungstermine (Winter, Frühjahr, Sommer, Herbst), Kern ohne Satzungsvergleich |
-| D Dauer | 900 Tage für alle Läufe mit negativem Ergebnis an Tag 600 |
-| E Ursache | R0 mit AP3 und FT1 einzeln abgeschaltet, um den Sprung von 7 auf 64 Tage zu erklären |
+| D Dauer | 900 Tage für alle Läufe, die an Tag 600 noch hinter N liegen |
+| E Ursache | R0 mit AP3 und FT1 einzeln abgeschaltet, um den Sprung der Opportunitätskosten von 7 auf 64 Tage zu erklären |
 
 ### 8.3 Auszugebende Größen
 
-Je Lauf an Tag 100, 200, 300, 400, 500, 600 und 900: Bürger, Haushalte, Rang, Steuer je Tag und seit Beginn, Einzahlung, Material, Kontor, Ankauf, Anteil verfallen. Dazu die Tage jedes Rangs, die Fertigstellung aller Monumente und die Zerlegung nach Abschnitt 4.
+Je Lauf an Tag 100, 200, 300, 400, 500, 600 und 900, die Größen für K1 und K2 zusätzlich täglich. Dazu die Tage jedes Rangs, die Fertigstellung aller Monumente und die Zerlegung nach 8.1.
+
+| Bereich | Größen |
+|---|---|
+| Wachstum | Bürger, Haushalte, Rang |
+| Gesundheit | Krankheitsrisiko, erwartete kranke Haushalte je Tag, vermiedene Krankheitstage seit Beginn |
+| Kontor | gekaufte Mengen, bezahlter Preis, Ersparnis |
+| Geld | Steuer je Tag und seit Beginn, Einzahlung, Material, Ankauf, Anteil verfallen |
+
+Gesundheit und Wachstum werden in ihren eigenen Einheiten berichtet und **nicht in Mark umgerechnet**.
 
 ### 8.4 Abnahmekriterien
 
@@ -164,24 +218,38 @@ Je Lauf an Tag 100, 200, 300, 400, 500, 600 und 900: Bürger, Haushalte, Rang, S
 
 1. die Referenzwerte exakt reproduziert sind,
 2. jede Zerlegung sich ohne Rest zur Gesamtdifferenz addiert,
-3. zu jedem stiftenden Lauf die Kontrolle ohne Wirkung vorliegt,
+3. zu jedem stiftenden Lauf K und E vorliegen,
 4. ein zweiter Durchlauf dieselben Zahlen liefert,
 5. Modelllücken und Annahmen je Tabelle genannt sind,
-6. Ergebnisse je Dorf und Spielweise ausgewiesen sind, nicht nur im Mittel.
+6. Ergebnisse je Dorf und Spielweise ausgewiesen sind, nicht nur im Mittel,
+7. die fünf Fragen in 8.5 einzeln beantwortet oder als nicht beantwortbar begründet sind.
 
-**Die Regel wird gemessen an:**
+**Prüfung gegen Designziel 3 – nur Eigenwirkung (E minus K):**
 
-| Nr. | Kriterium | Herkunft |
-|---|---|---|
-| K1 | Eigenwirkung auf Bürger, Haushalte, Rang und Steuer bei festem Kaufplan an keinem Tag negativ | Designziel 3; Grenze null, tägliche Messung: Beschluss 10.12.2026 |
-| K2 | Eigenwirkung in jedem Lauf mit abgeschlossener Stiftung größer als null | Designziel 3 |
-| K3 | Gesamtwirkung auf das Wachstum je Spielweise ausgewiesen | Designziel 3; **ob sie negativ sein darf, entscheidet Stephan** |
-| K4 | Größe des Nutzens im Verhältnis zum Preis ausgewiesen | Designziel 3; **ab wann er „erlebbar“ ist, entscheidet Stephan** |
-| K5 | kein Nachteil für Dörfer, die nie stiften | Designziel 1 |
+| Nr. | Kriterium |
+|---|---|
+| K1 | Bürger, Haushalte und Rang liegen an keinem Tag unter der Kontrolle. Grenze null, tägliche Messung (Beschluss vom 10.12.2026). |
+| K2 | Mindestens eine tatsächliche Wirkung auf Wachstum, Gesundheit oder Kontorpreise ist in jedem Lauf mit abgeschlossener Stiftung nachweisbar positiv. |
 
-Es gibt keine selbst gesetzte Toleranz. Fehlt die Entscheidung zu K3 oder K4, lautet das Ergebnis „gemessen, nicht bewertet“.
+**Gesonderte Messung – kein Bestehenskriterium für Designziel 3:**
 
-### 8.5 Wiederholen der Läufe aus diesem Dokument
+| Nr. | Größe |
+|---|---|
+| K3 | Opportunitätskosten je Spielweise (K minus N). **Erlaubt; eine Verzögerung führt nicht zum Nichtbestehen.** |
+| K4 | Stärke des Nutzens je Wirkung in Spielgrößen, verglichen mit anderen Ausgaben zur selben Zeit, etwa Spital 2 oder einer Monumentstufe |
+| K5 | Strategische Attraktivität: für welche Spielweisen und Entwicklungsphasen sich Stiften lohnen kann |
+
+Es gibt keine selbst gesetzte Schwelle für „spürbar“. Der Bericht legt die Größenordnung offen und zieht daraus einen begründeten Befund. Die abschließende Bewertung trifft Stephan.
+
+### 8.5 Fragen, die der Bericht beantworten muss
+
+1. Lässt sich die Eigenwirkung bei gleichen Zahlungen und gleichem Kaufplan sauber isolieren?
+2. Wie wirken die beschlossenen Regeln auf Wachstum, Gesundheit und Kontorpreise, einzeln und zusammen?
+3. Wie groß sind die Opportunitätskosten gegenüber einer Spielweise ohne Stiftung?
+4. Wie unterscheiden sich die Ergebnisse zwischen den Spielweisen?
+5. Sind die Vorteile für Spieler spürbar und spielmechanisch relevant?
+
+### 8.6 Wiederholen der Läufe aus diesem Dokument
 
 - Ergebnisse aller 48 Läufe: [CSV](validierung/stiftung-designziel-3_2026-12-24.csv)
 - Kontrollschalter und Startskript: [Patch](validierung/stiftung-designziel-3_2026-12-24.patch). Er gehört **nicht** in den Spielcode und wird nur in einer Wegwerfkopie angewendet.

@@ -14,7 +14,7 @@
 
 ### 0.1 Oberste Produktgrundlage
 
-Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026. Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
+Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellung zu Ziel 3 vom 24.12.2026. Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
 
 - Sie haben **uneingeschränkt Vorrang** vor einzelnen Produktbeschlüssen, Chat-Aussagen, technischen Entscheidungen, Parametern, bestehendem Code, gemergten PRs und älteren Plänen. Es kommt nicht darauf an, welche Quelle jünger ist.
 - **Nur Stephan ändert sie**, durch eine ausdrückliche Produktentscheidung über die Grundsätze selbst. Die Änderung gilt für die Arbeit erst, wenn sie im Grundlagendokument steht.
@@ -76,7 +76,7 @@ Die folgenden Punkte verdichten die zehn verbindlichen Designziele. Wortlaut und
 - Kein Dorf stirbt oder kollabiert durch Abwesenheit oder fehlende tägliche Aktivität.
 - Kein täglicher Login-Zwang, keine Bestrafung von Gelegenheitsspielern, keine erzwungenen Ausgaben.
 - Nahrung, Gesundheit und Wohlstand sind reale, wirksame Spielwerte.
-- Jede Ausgabe hat einen konkreten positiven Spieleffekt; insbesondere darf sie Wachstum nicht verschlechtern.
+- Jede Ausgabe hat einen echten positiven spielmechanischen Nutzen; insbesondere darf ihre **eigene Wirkung** das Wachstum nicht verschlechtern. **Opportunitätskosten sind erlaubt:** Fehlt das Geld dadurch bei einer anderen Investition und wächst das Dorf deshalb langsamer, ist das eine strategische Abwägung und kein Verstoß (Klarstellung vom 24.12.2026).
 - Produktion, Bestand, Arbeit, Verbrauch, Nahrung, Lager, Handel und Geld bilden eine echte, geschlossene Wirtschaft. Je Ressource gibt es einen verbindlichen Bestand.
 - Die drei Standorttypen Ebene, Hügelland und Küste haben unterschiedliche, aber langfristig gleichwertige Entwicklungsmöglichkeiten. Eine Hansestadt setzt zwei geeignete Handelswege voraus.
 - Unterschiedliche Spielaktivität darf unterschiedliche Entwicklungsgeschwindigkeit erzeugen; Abwesenheit darf keinen Verfall auslösen.
@@ -169,12 +169,23 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 - Holz und Stein mit Lager, Kontor, Ankauf und Steingrube, Gemeindebauten (Spital, Waage), Gemeinwesen und Stiftungen gelten auf allen öffentlichen Karten ab 04.12.2026, 00:00 UTC (`ECONOMY_PUBLIC_SINCE`).
 - Migration 0182 lief am 02.12.2026; ihre Funktionen stehen im Leseexport vom 06.12.2026. Eine eigene Nachkontrolle und Prüfschritte im Spiel sind nicht dokumentiert.
 
-**Offener Konflikt mit Designziel 3 (G0).** [Prüfung und Untersuchungsauftrag](stiftung-designziel-3.md), Simulation vom 24.12.2026:
+**Stiftungen und Designziel 3.** Maßstab ist die Klarstellung vom 24.12.2026 (1.1). [Prüfung und Untersuchungsauftrag](stiftung-designziel-3.md), Simulation vom 24.12.2026:
 
-- Wer vor seinen Käufen stiftet, wird mit heutigen Regeln 64 Tage später Hansestadt und nimmt in 600 Tagen 8,1 % weniger Steuer ein (Kornkammer, Profil „Regelmäßig“). Der frühere Befund von zehn Tagen und 5,5 % galt für den Regelstand vom 09.12. und ein Zehn-Tage-Raster.
-- Ursache ist allein das Geld, das bei anderen Käufen fehlt. Wer nur Überschuss stiftet, verliert keinen Tag.
-- Die Wirkung selbst ist positiv, aber winzig: 373 Mark mehr Steuer für 908.145 Mark Einzahlung.
-- Beschlossen, aber nicht umgesetzt sind sieben Tagessteuern, früherer Zugang, 10 % Wachstum je gestiftetem Gebäude und eine vorübergehende Pause (P2-B11 bis B15, 10.12.2026). Ob diese Kombination Designziel 3 erfüllt, ist nicht gerechnet.
+| Frage | Stand |
+|---|---|
+| **Eigenwirkung** | Kein Hinweis auf eine negative Wirkung auf das Wachstum. Positiv wirken, solange gestiftet ist, 15 % weniger Krankheitsrisiko und 15 % günstigere Kontorpreise. Der strenge Nachweis mit festem Kaufplan steht aus. |
+| **Opportunitätskosten** | Wer vor seinen Käufen stiftet, wird beim Profil „Regelmäßig“ je nach Standort 64 bis 78 Tage später Hansestadt (Kornkammer: 64 Tage, 8,1 % weniger Steuer in 600 Tagen). Ursache ist allein das Geld, das bei anderen Käufen fehlt. **Zulässige Abwägung, kein Verstoß gegen Designziel 3.** Wer nur Überschuss stiftet, verliert keinen Tag. |
+| **Stärke des Nutzens** | **Offene Bewertungsfrage.** In Mark sehr klein: 646 Mark bei 908.145 Mark Einzahlung. Die Gesundheitswirkung ist darin nur über die Steuer erfasst. Die Folgevalidierung muss klären, ob der Nutzen spürbar und relevant ist. |
+
+| Ebene | Heutige Stiftungsregel (4 Tagessteuern, ×0,85) | Beschlossene Änderung P2-B11 bis B14 | Stiftungspause P2-B15 |
+|---|---|---|---|
+| Entschieden | ja | ja, 10.12.2026 | ja, 10.12.2026; ob sie noch gewollt ist, ist offen |
+| Implementiert, gemergt | ja (PR #73) | nein | nein |
+| Migriert | 0165; öffentlicher Start 0182 | nein | nein |
+| Veröffentlicht | in jedem Stand aus 2.1 enthalten | nein | nein |
+| Aktiv | seit 04.12.2026 auf allen öffentlichen Karten | nein | nein |
+| Wirkung | nur simuliert | nicht gerechnet | – |
+| Abgenommen | nicht dokumentiert | nein | nein |
 
 Belege: [P6](p6-aktivierung.md), [Stiftungen](p4-stiftungen.md), [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-12-09.md), Abschnitt 5.
 
@@ -398,10 +409,11 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 ### G0 – Schutz der Designziele
 
 - [ ] Jede neue Regel gegen alle zehn Designziele prüfen.
-- [ ] **Offener Konflikt:** Stiftungen und Designziel 3 (3.1a). [Untersuchungsauftrag](stiftung-designziel-3.md), Abschnitt 8, ausführen, danach Entscheidung von Stephan. Bis dahin keine Änderung an Stiftungen.
+- [x] Stiftungen und Designziel 3: Maßstab geklärt (Stephan, 24.12.2026). Es zählt die Eigenwirkung; die Verzögerung durch Opportunitätskosten ist kein Konflikt.
+- [ ] **Offene Bewertungsfrage:** Ist der Nutzen der Stiftung groß genug und für Spieler spürbar? [Untersuchungsauftrag](stiftung-designziel-3.md), Abschnitt 8, mit der beschlossenen Variante R1 ausführen, danach Bewertung durch Stephan. Keine Freigabe zur Umsetzung.
 - [ ] Stiftungspause (P2-B15): beschlossen, nie umgesetzt, Zieldatum verstrichen. Stephan entscheidet, ob sie noch kommt.
 - [ ] Keine Aktivierung von Versorgung, solange E9-P4 und alle vorgesehenen Freigaben fehlen.
-- [ ] Für jede Ausgabe konkreten positiven Spieleffekt nachweisen.
+- [ ] Für jede Ausgabe positiven Nutzen und unschädliche Eigenwirkung nachweisen; Opportunitätskosten getrennt ausweisen.
 - [ ] Keine Mangelmechanik vor FT4 freischalten.
 
 ### G1 – FT3-3 E9: Entscheidungsvorbereitung und Abnahme
@@ -476,7 +488,7 @@ Der Wirtschaftsumbau ist **nicht** fertig, wenn nur FT2 bis FT5 gemergt oder Mig
 
 1. Nahrung, Gesundheit und Wohlstand sind reale, miteinander verbundene Spielwerte.
 2. Produktion, Bestand, Verbrauch, Lager und Handel bilden einen geschlossenen Kreislauf.
-3. Jede Ausgabe bringt einen positiven, nachvollziehbaren Spieleffekt und schadet dem Wachstum nicht.
+3. Jede Ausgabe bringt einen positiven, nachvollziehbaren Spieleffekt und schadet dem Wachstum durch ihre eigene Wirkung nicht; Opportunitätskosten sind zulässig.
 4. Early- und Late-Game haben sinnvolle, abwägbare Investitionen.
 5. Die Geldschwemme ist strukturell und nicht durch Verfall kaschiert gelöst.
 6. Ebene, Hügelland und Küste können mit geeigneter Pflege und zwei passenden Handelswegen die Hansestadt erreichen.
@@ -567,3 +579,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 24.12.2026 | Vorlage von Stephan aus Designgrundsätzen, main `44ba49c`, FT2-/FT3-Commits, Produktions-/Migrationsdokumentation und P4-Stand PR #226. Statusmodell eingeführt; Code, Merge, Migration, Veröffentlichung, Aktivierung, Messung und Abnahme getrennt. |
 | 24.12.2026 | Abgleich mit Repository, PRs und Dokumentation, Aufnahme als `docs/MASTERPLAN_WIRTSCHAFT.md`. Berichtigt: FT2-2 ist veröffentlicht und damit aktiv; FT1/AP3 vor dem Stichtag veröffentlicht; Gemeindebauten und Stiftungen gelten öffentlich seit 04.12.2026; Bemessungssimulation abgeschlossen; P4-Stand auf `82591e2`. Ergänzt: veröffentlichte Codestände (2.1), Ebenentabelle (2.2), P6, Standortvergleich, Handel, Quellenlücke der Beschlüsse, überholte Dokumente. Als offen gekennzeichnet: heutiger Live-Commit, Telefonprotokoll, Wirkungsnachweise, Konflikt der Stiftungen mit Designziel 3. |
 | 24.12.2026 | Nacharbeit auf Anweisung von Stephan. **Rangfolge (0.1, 0.2):** Designgrundsätze stehen uneingeschränkt über Einzelbeschlüssen und Chat-Aussagen; Vorgehen bei Konflikten festgelegt. Vorher stand die aktuelle Chat-Entscheidung an erster Stelle. **Beschlüsse:** Register zu P2-B01 bis B17 und E1 bis E9 angelegt; Quellen: Projektnotizen, eingereichte Aufträge, ZIP-Übergaben, Lovable-Projektchat, Git-Historie. **Stiftungen:** Befund „5,5 % und zehn Tage“ nachgerechnet, zerlegt und auf heutige Regeln übertragen; Untersuchungsauftrag formuliert; Quelle: 48 Simulationsläufe. **FT2-5:** Telefonmessung als berichtet, nicht nachvollzogen geführt. **FT2-2:** Umstände der Aktivierung ergänzt. |
+| 24.12.2026 | Klarstellung von Stephan zu Designziel 3 übernommen, auch im Grundlagendokument selbst: Maßgeblich ist die Eigenwirkung einer Ausgabe, Opportunitätskosten sind erlaubt. Stiftungen deshalb nicht mehr als offener Konflikt geführt, sondern getrennt nach Eigenwirkung, Opportunitätskosten und Stärke des Nutzens; Letztere bleibt offen. Statustabelle zu Stiftungen ergänzt, Untersuchungsauftrag auf die Trennung umgestellt. Messwerte unverändert. Quelle: Auftrag von Stephan vom 24.12.2026. |
