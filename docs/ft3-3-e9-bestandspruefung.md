@@ -119,7 +119,7 @@ das Kriterium. Vom ungedeckten Bedarf fehlen 14 % auch ohne Wachstum. Eine Rück
 | 4 | Strenger Steuerabgleich bestanden, oder ausdrückliche Entscheidung über Abweichungen für genau diesen Export | Lauf, sonst Stephan |
 | 5 | Entscheidung über Dörfer ohne bestätigende Quittung | Stephan |
 | 6 | Kriterium für bestehende Dörfer mit dem neuen Export rechnerisch erfüllt | Lauf |
-| 7 | Neugründungen: Die 36 E9-relevanten Fälle des Messlaufs sind behoben oder ausdrücklich akzeptiert. Dazu gehört die Frage, ob Gründungen spät im Oktober und November eigens zu bewerten sind (dort alle 14 Dörfer betroffen). Reine Wachstumsfälle (132) sind kein Hindernis | Stephan |
+| 7 | Neugründungen: Die 36 E9-relevanten Fälle des Messlaufs sind behoben oder ausdrücklich akzeptiert. Dazu gehört die Frage, ob Gründungen spät im Oktober und November eigens zu bewerten sind (dort alle 14 Dörfer betroffen). Reine Wachstumsfälle (132) sind kein Hindernis. Vorerst gelten die Fälle als Messbefunde; Entscheidungsvorlage: `docs/ft3-3-e9-entscheidungsvorlage.md` | Stephan |
 | 8 | Ausdrückliche formale Abnahme | Stephan |
 
 ## Was je Dorf festgestellt wird

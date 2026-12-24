@@ -1,0 +1,155 @@
+profil;satzung;standort;hebel;gruendungstage_mit_mangel_jahr1;davon_spaete_tage;gruendungstage_mit_mangel_jahr3;hoechste_mangeltage_jahr1;hoechster_fehlbetrag_jahr1;hoechster_fehlbetrag_jahr3;startvorrat_mittel_garben
+regelmaessig;farm;grain;unveraendert;165;19;0;119;1114.07;0;1167
+regelmaessig;farm;grain;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;1488
+regelmaessig;farm;grain;E9-Tage taeglich zwischen den Monatsersten interpoliert;273;19;0;58;436.12;0;1180
+regelmaessig;farm;grain;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;114;13;0;55;413.52;0;1485
+regelmaessig;farm;grain;1 Acker mehr;58;19;0;103;745.52;0;1167
+regelmaessig;farm;grain;2 Aecker mehr;58;19;0;103;745.52;0;1167
+regelmaessig;farm;grain;4 Aecker mehr;58;19;0;103;745.52;0;1167
+regelmaessig;farm;grain;1 Fischer;20;15;0;89;274.32;0;1167
+regelmaessig;farm;grain;1 Jaeger;62;19;0;105;702.85;0;1167
+regelmaessig;farm;grain;Muehle und Baecker;3;3;0;19;82.06;0;1167
+regelmaessig;farm;grain;Kornspeicher;165;19;0;119;1114.07;0;1167
+regelmaessig;craft;workshop;unveraendert;19;19;0;97;169.7;0;412
+regelmaessig;craft;workshop;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;420
+regelmaessig;craft;workshop;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;417
+regelmaessig;craft;workshop;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;524
+regelmaessig;craft;workshop;1 Acker mehr;19;19;0;97;169.7;0;412
+regelmaessig;craft;workshop;2 Aecker mehr;19;19;0;97;169.7;0;412
+regelmaessig;craft;workshop;4 Aecker mehr;19;19;0;97;169.7;0;412
+regelmaessig;craft;workshop;1 Fischer;0;0;0;0;0;0;412
+regelmaessig;craft;workshop;1 Jaeger;0;0;0;0;0;0;412
+regelmaessig;craft;workshop;Muehle und Baecker;0;0;0;0;0;0;412
+regelmaessig;craft;workshop;Kornspeicher;19;19;0;97;169.7;0;412
+regelmaessig;trade;gateway;unveraendert;42;19;0;102;628.52;0;1099
+regelmaessig;trade;gateway;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;1169
+regelmaessig;trade;gateway;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;1111
+regelmaessig;trade;gateway;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;1397
+regelmaessig;trade;gateway;1 Acker mehr;42;19;0;102;628.52;0;1099
+regelmaessig;trade;gateway;2 Aecker mehr;42;19;0;102;628.52;0;1099
+regelmaessig;trade;gateway;4 Aecker mehr;42;19;0;102;628.52;0;1099
+regelmaessig;trade;gateway;1 Fischer;0;0;0;0;0;0;1099
+regelmaessig;trade;gateway;1 Jaeger;16;16;0;86;299.09;0;1099
+regelmaessig;trade;gateway;Muehle und Baecker;0;0;0;0;0;0;1099
+regelmaessig;trade;gateway;Kornspeicher;42;19;0;102;628.52;0;1099
+regelmaessig;trade;gateway-river;unveraendert;266;19;0;125;1312.77;0;1236
+regelmaessig;trade;gateway-river;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;1755
+regelmaessig;trade;gateway-river;E9-Tage taeglich zwischen den Monatsersten interpoliert;357;19;0;78;664.82;0;1250
+regelmaessig;trade;gateway-river;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;237;17;0;75;643.22;0;1572
+regelmaessig;trade;gateway-river;1 Acker mehr;99;19;0;109;937.44;0;1236
+regelmaessig;trade;gateway-river;2 Aecker mehr;38;19;0;101;684.86;0;1236
+regelmaessig;trade;gateway-river;4 Aecker mehr;38;19;0;101;684.86;0;1236
+regelmaessig;trade;gateway-river;1 Fischer;33;19;0;99;468.98;0;1236
+regelmaessig;trade;gateway-river;1 Jaeger;83;19;0;112;899.87;0;1236
+regelmaessig;trade;gateway-river;Muehle und Baecker;8;5;0;46;260.32;0;1236
+regelmaessig;trade;gateway-river;Kornspeicher;266;19;0;125;1312.77;0;1236
+regelmaessig;craft;workshop-tight;unveraendert;45;19;0;102;286;0;481
+regelmaessig;craft;workshop-tight;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;516
+regelmaessig;craft;workshop-tight;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;486
+regelmaessig;craft;workshop-tight;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;611
+regelmaessig;craft;workshop-tight;1 Acker mehr;45;19;0;102;286;0;481
+regelmaessig;craft;workshop-tight;2 Aecker mehr;45;19;0;102;286;0;481
+regelmaessig;craft;workshop-tight;4 Aecker mehr;45;19;0;102;286;0;481
+regelmaessig;craft;workshop-tight;1 Fischer;0;0;0;0;0;0;481
+regelmaessig;craft;workshop-tight;1 Jaeger;0;0;0;0;0;0;481
+regelmaessig;craft;workshop-tight;Muehle und Baecker;0;0;0;0;0;0;481
+regelmaessig;craft;workshop-tight;Kornspeicher;45;19;0;102;286;0;481
+regelmaessig;farm;grain-trap;unveraendert;38;19;0;101;684.86;0;1236
+regelmaessig;farm;grain-trap;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;1306
+regelmaessig;farm;grain-trap;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;1250
+regelmaessig;farm;grain-trap;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;1572
+regelmaessig;farm;grain-trap;1 Acker mehr;38;19;0;101;684.86;0;1236
+regelmaessig;farm;grain-trap;2 Aecker mehr;38;19;0;101;684.86;0;1236
+regelmaessig;farm;grain-trap;4 Aecker mehr;38;19;0;101;684.86;0;1236
+regelmaessig;farm;grain-trap;1 Fischer;1;1;0;6;5.09;0;1236
+regelmaessig;farm;grain-trap;1 Jaeger;16;16;0;88;355.66;0;1236
+regelmaessig;farm;grain-trap;Muehle und Baecker;8;5;0;46;260.32;0;1236
+regelmaessig;farm;grain-trap;Kornspeicher;38;19;0;101;684.86;0;1236
+sparsam;farm;grain;unveraendert;358;19;365;224;2148.84;1449.1;1511
+sparsam;farm;grain;Startvorrat je Gruendungstag ausreichend;0;0;365;0;0;1449.1;3672
+sparsam;farm;grain;E9-Tage taeglich zwischen den Monatsersten interpoliert;365;19;365;198;1620.84;1449.1;1528
+sparsam;farm;grain;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;358;19;365;197;1603.24;1449.1;1922
+sparsam;farm;grain;1 Acker mehr;303;19;365;130;1731;352.37;1511
+sparsam;farm;grain;2 Aecker mehr;140;19;0;117;1353.48;0;1511
+sparsam;farm;grain;4 Aecker mehr;62;19;0;104;980.13;0;1511
+sparsam;farm;grain;1 Fischer;140;19;0;124;1254.72;0;1511
+sparsam;farm;grain;1 Jaeger;298;19;365;134;1696.41;700.56;1511
+sparsam;farm;grain;Muehle und Baecker;6;5;0;36;236.08;0;1511
+sparsam;farm;grain;Kornspeicher;358;19;365;224;2148.84;1449.1;1511
+sparsam;craft;workshop;unveraendert;19;19;0;97;169.7;0;412
+sparsam;craft;workshop;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;420
+sparsam;craft;workshop;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;417
+sparsam;craft;workshop;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;524
+sparsam;craft;workshop;1 Acker mehr;19;19;0;97;169.7;0;412
+sparsam;craft;workshop;2 Aecker mehr;19;19;0;97;169.7;0;412
+sparsam;craft;workshop;4 Aecker mehr;19;19;0;97;169.7;0;412
+sparsam;craft;workshop;1 Fischer;0;0;0;0;0;0;412
+sparsam;craft;workshop;1 Jaeger;0;0;0;0;0;0;412
+sparsam;craft;workshop;Muehle und Baecker;0;0;0;0;0;0;412
+sparsam;craft;workshop;Kornspeicher;19;19;0;97;169.7;0;412
+sparsam;trade;gateway-river;unveraendert;45;19;0;102;572.11;0;961
+sparsam;trade;gateway-river;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;1032
+sparsam;trade;gateway-river;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;972
+sparsam;trade;gateway-river;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;1223
+sparsam;trade;gateway-river;1 Acker mehr;45;19;0;102;572.11;0;961
+sparsam;trade;gateway-river;2 Aecker mehr;45;19;0;102;572.11;0;961
+sparsam;trade;gateway-river;4 Aecker mehr;45;19;0;102;572.11;0;961
+sparsam;trade;gateway-river;1 Fischer;0;0;0;0;0;0;961
+sparsam;trade;gateway-river;1 Jaeger;15;15;0;82;242.49;0;961
+sparsam;trade;gateway-river;Muehle und Baecker;12;5;0;60;284.73;0;961
+sparsam;trade;gateway-river;Kornspeicher;45;19;0;102;572.11;0;961
+optimierer;farm;grain;unveraendert;53;19;0;102;515.78;0;824
+optimierer;farm;grain;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;898
+optimierer;farm;grain;E9-Tage taeglich zwischen den Monatsersten interpoliert;1;0;0;2;2.17;0;833
+optimierer;farm;grain;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;1048
+optimierer;farm;grain;1 Acker mehr;53;19;0;102;515.78;0;824
+optimierer;farm;grain;2 Aecker mehr;53;19;0;102;515.78;0;824
+optimierer;farm;grain;4 Aecker mehr;53;19;0;102;515.78;0;824
+optimierer;farm;grain;1 Fischer;0;0;0;0;0;0;824
+optimierer;farm;grain;1 Jaeger;14;14;0;76;185.9;0;824
+optimierer;farm;grain;Muehle und Baecker;0;0;0;0;0;0;824
+optimierer;farm;grain;Kornspeicher;53;19;0;102;515.78;0;824
+optimierer;trade;gateway;unveraendert;34;19;0;100;398.87;0;755
+optimierer;trade;gateway;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;791
+optimierer;trade;gateway;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;764
+optimierer;trade;gateway;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;961
+optimierer;trade;gateway;1 Acker mehr;34;19;0;100;398.87;0;755
+optimierer;trade;gateway;2 Aecker mehr;34;19;0;100;398.87;0;755
+optimierer;trade;gateway;4 Aecker mehr;34;19;0;100;398.87;0;755
+optimierer;trade;gateway;1 Fischer;0;0;0;0;0;0;755
+optimierer;trade;gateway;1 Jaeger;4;4;0;49;71.04;0;755
+optimierer;trade;gateway;Muehle und Baecker;0;0;0;0;0;0;755
+optimierer;trade;gateway;Kornspeicher;34;19;0;100;398.87;0;755
+optimierer;trade;gateway-river;unveraendert;45;19;0;102;572.11;0;961
+optimierer;trade;gateway-river;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;1032
+optimierer;trade;gateway-river;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;972
+optimierer;trade;gateway-river;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;1223
+optimierer;trade;gateway-river;1 Acker mehr;45;19;0;102;572.11;0;961
+optimierer;trade;gateway-river;2 Aecker mehr;45;19;0;102;572.11;0;961
+optimierer;trade;gateway-river;4 Aecker mehr;45;19;0;102;572.11;0;961
+optimierer;trade;gateway-river;1 Fischer;0;0;0;0;0;0;961
+optimierer;trade;gateway-river;1 Jaeger;15;15;0;82;242.49;0;961
+optimierer;trade;gateway-river;Muehle und Baecker;12;5;0;60;284.73;0;961
+optimierer;trade;gateway-river;Kornspeicher;45;19;0;102;572.11;0;961
+gelegenheit;craft;workshop;unveraendert;78;19;0;106;479.37;0;687
+gelegenheit;craft;workshop;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;770
+gelegenheit;craft;workshop;E9-Tage taeglich zwischen den Monatsersten interpoliert;100;16;0;11;29.57;0;694
+gelegenheit;craft;workshop;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;9;0;0;7;13.28;0;873
+gelegenheit;craft;workshop;1 Acker mehr;78;19;0;106;479.37;0;687
+gelegenheit;craft;workshop;2 Aecker mehr;78;19;0;106;479.37;0;687
+gelegenheit;craft;workshop;4 Aecker mehr;78;19;0;106;479.37;0;687
+gelegenheit;craft;workshop;1 Fischer;0;0;0;0;0;0;687
+gelegenheit;craft;workshop;1 Jaeger;12;12;0;66;129.31;0;687
+gelegenheit;craft;workshop;Muehle und Baecker;28;5;0;81;309.41;0;687
+gelegenheit;craft;workshop;Kornspeicher;78;19;0;106;479.37;0;687
+gelegenheit;farm;grain-free;unveraendert;32;19;0;100;455.42;0;893
+gelegenheit;farm;grain-free;Startvorrat je Gruendungstag ausreichend;0;0;0;0;0;0;930
+gelegenheit;farm;grain-free;E9-Tage taeglich zwischen den Monatsersten interpoliert;0;0;0;0;0;0;903
+gelegenheit;farm;grain-free;E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat;0;0;0;0;0;0;1135
+gelegenheit;farm;grain-free;1 Acker mehr;32;19;0;100;455.42;0;893
+gelegenheit;farm;grain-free;2 Aecker mehr;32;19;0;100;455.42;0;893
+gelegenheit;farm;grain-free;4 Aecker mehr;32;19;0;100;455.42;0;893
+gelegenheit;farm;grain-free;1 Fischer;0;0;0;0;0;0;893
+gelegenheit;farm;grain-free;1 Jaeger;6;6;0;66;127.49;0;893
+gelegenheit;farm;grain-free;Muehle und Baecker;4;4;0;29;106.04;0;893
+gelegenheit;farm;grain-free;Kornspeicher;32;19;0;100;455.42;0;893

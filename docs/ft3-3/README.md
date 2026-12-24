@@ -29,6 +29,11 @@ Erzeugt mit `src/game/versorgung/kalibrierung/e9-neugruendung.test.ts`; Garben u
 | `e9-ursache-365.csv` | 168 Neugründungen, Bemessung A: Mangel aus `e9-365-tage.csv` gegen dasselbe Dorf ohne Wachstum, mit Ursache, Einordnung, Erzeugung und zweitem Jahr (24.12.2026; Mengen ohne Wachstum ungerundet) | `E9_LAUF=ursache` |
 | `e9-ohne-wachstum-mangelzeiten.csv` | jede zusammenhängende Mangelzeit der 36 E9-relevanten Fälle: Datum, Menge, gegessene Waren, Restvorrat | `E9_LAUF=ursache` |
 | `e9-ohne-wachstum-gruendungstage.csv` | Gegenprobe: dieselben Dörfer ohne Wachstum, gegründet an jedem Tag des Jahres | `E9_LAUF=ursache` |
+| `e9-entscheidung-gruendungstage.csv` | Entscheidungsvorlage: 14 Dörfer ohne Wachstum × 365 Gründungstage, drei Jahre, Art des Mangels, nötiger Startvorrat | `E9_LAUF=entscheidung` |
+| `e9-entscheidung-doerfer.csv` | Produktion gegen Bedarf je Dorf, tragbare Esser, nötige Felder; `proben_*`: Zahl der Gründungstage mit Mangel unter sechs Proben | `E9_LAUF=entscheidung` |
+| `e9-entscheidung-hebel.csv` | einzelne Eingriffe am stehenden Dorf über alle Gründungstage (Messung, keine Regel) | `E9_LAUF=varianten` |
+| `e9-entscheidung-startzustand.csv` | erster Dorftag für 100 Dorfkennungen je Standort, ohne und mit Käufen am ersten Tag | `E9_LAUF=startzustand` |
+| `e9-entscheidung-wachstum.csv` | 14 Dörfer mit Wachstum, Gründung 4. Januar und 31. Oktober, 730 Tage: Stand, Selbstversorgung, Mangel | `E9_LAUF=wachstum` |
 | `e9-prognose-365.csv`, `e9-prognose-730.csv` | Esser tatsächlich und prognostiziert an ausgewählten Tagen | beide |
 | `e9-verlaeufe.csv` | Tageswerte von drei Dörfern (Regelmäßig/Bauernmark/Kornland, Gründung Januar, Juli, Oktober) | `E9_LAUF=365` |
 

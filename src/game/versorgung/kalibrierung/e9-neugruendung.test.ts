@@ -26,6 +26,7 @@
  * In der normalen Suite läuft nur die Rauchprobe. Messläufe schreiben nach docs/ft3-3/:
  *   E9_LAUF=365 [E9_TEIL=0/2] npx vitest run src/game/versorgung/kalibrierung/e9-neugruendung.test.ts
  *   E9_LAUF=730 …   (zusätzlich: Bestandsdorf, Aktivierung nach 365 Tagen, ausgewertet bis Tag 730)
+ *   E9_LAUF=entscheidung | varianten | startzustand | wachstum …   (docs/ft3-3-e9-entscheidungsvorlage.md)
  *   E9_LAUF=ursache …   (Gegenrechnung ohne Wachstum je Gründung, Bemessung A: dasselbe Dorf ohne jedes Wachstum gegen e9-365-tage.csv)
  */
 import { describe, it, expect, vi } from "vitest";
@@ -45,7 +46,7 @@ const ERTRAG: [string, Parameter][] = [["normal", P0], ["miss0.8", miss(0.8)], [
 const leeren = () => { clearStructureCaches(); clearPlanCaches(); clearRosterCache(); };
 
 type Tag = { basis: Eingabe; bewohner: Person[]; waisen: number; gaeste: number };
-type Daten = { login: number; c0: number; T: number; S: number | null; dec: Decision[]; ist: Tag[]; prog: Tag[]; progMs: number; progS: Tag[]; progSMs: number };
+type Daten = { login: number; c0: number; T: number; S: number | null; dec: Decision[]; ist: Tag[]; prog: Tag[]; progMs: number; progS: Tag[]; progSMs: number; /** Käufe bis zum Ende des ersten Tages */ kaeufe?: string[] };
 let D: Daten | null = null;
 
 /** Nächste Ernte (siehe Kopf) als Zahl der Dorftage ab `c0`, deren Fenster davor beginnt. */
@@ -129,6 +130,7 @@ vi.mock("../../simulation/versorgung-probe", () => ({
       const d = { ...dorf, decisions: L.dec };
       return { basis: eingabe, bewohner, waisen: waisenAm(L.dec, von, bis), gaeste: gaesteAm(d, von, bis).reduce((a, b) => a + b.personen, 0) };
     };
+    if (day === 1) L.kaeufe = (s.bought ?? []).map((k) => k.item);
     L.ist.push(ist(s, seeds, day, true));
     const prognose = (bis: number, ab: number): { tage: Tag[]; ms: number } => {
       const t0 = performance.now(); leeren();
@@ -243,6 +245,36 @@ async function rechneUrsache(profil: string, satzung: string, ort: string, monat
     ...Object.fromEntries(Object.keys(l[0]!.gegessen).map((w) => [`gegessen_${w}`, g(l.reduce((a, m) => a + m.gegessen[w]!, 0))])), vorrat_aller_waren_am_tagesende: g(Math.max(...l.map((m) => m.rest))) }));
   return { zeile, perioden, basis, esser };
 }
+/* ---- Entscheidungsvorlage (docs/ft3-3-e9-entscheidungsvorlage.md): reine Messung am stehenden Dorf, keine Regel, kein Vorschlag ---- */
+type Halt = { jahre: { mangel: number; ungedeckt: number; erster: number }[]; erzeugt: number; verdorben: number; bedarf: number };
+/** Wie `ohneWachstum`, mit frei gewähltem Anfangsvorrat und mehreren Jahren. Mengen in Hundertsteln. */
+function halte(basis: Eingabe, c0: number, anfang: number, jahre: number, satt = false): Halt {
+  const o: Halt = { jahre: [], erzeugt: 0, verdorben: 0, bedarf: 0 };
+  let bestand: Eingabe["bestand"] = { ...leererBestand(), getreide: anfang };
+  for (let j = 0; j < jahre; j++) {
+    const z = { mangel: 0, ungedeckt: 0, erster: 0 }; o.jahre.push(z);
+    for (let i = 0; i < 365; i++) {
+      const r = dorftag({ ...basis, saison: saisonAn(c0 + (j * 365 + i) * TAG_MS + TAG_MS / 2), bestand }, P0); bestand = r.bestand;
+      if (j === 0) { o.erzeugt += r.erzeugt.getreide; o.verdorben += r.verdorben.getreide; o.bedarf += r.bedarf; }
+      if (r.ungedeckt > 0) { z.mangel++; z.ungedeckt += r.ungedeckt; z.erster ||= i + 1; if (satt) return o; }
+    }
+  }
+  return o;
+}
+const haelt = (basis: Eingabe, c0: number, anfang: number) => halte(basis, c0, anfang, 1, true).jahre[0]!.mangel === 0;
+/** Kleinster am ersten Tag eingebuchter Vorrat (ganze Garben) ohne Mangel im ersten Jahr; null = wegen der Getreidegrenze mit keinem. */
+function noetigDirekt(basis: Eingabe, esser: number, c0: number): number | null {
+  if (haelt(basis, c0, 0)) return 0;
+  let lo = 0, hi = 161 * breibedarfJeTag(esser) / 100;   // über der Grundgrenze (160 Tage) verdirbt alles am ersten Abend
+  if (!haelt(basis, c0, hi * 100)) return null;
+  while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (haelt(basis, c0, m * 100)) hi = m; else lo = m; }
+  return hi;
+}
+const mitFeldern = (b: Eingabe, n: number): Eingabe => ({ ...b, felder: [...b.felder, ...Array.from({ length: n }, (_, i) => ({ kachel: 1_000_000 + i, art: "acker" as const, betroffen: 0 }))] });
+const mitEssern = (b: Eingabe, n: number): Eingabe => ({ ...b, personen: b.personen.slice(0, n) });
+/** Eingeschwungen (drittes Jahr) ohne Mangel: Das Dorf trägt sich selbst, unabhängig vom Startvorrat. */
+const traegt = (b: Eingabe, c0: number) => halte(b, c0, 0, 3).jahre[2]!.mangel === 0;
+
 const KOPF = (z: Stat[]) => Object.keys(z[0]!).join(";");
 const csv = (z: Stat[]) => z.map((r) => Object.values(r).join(";")).join("\n");
 function schreibe(datei: string, z: Stat[]) {
@@ -264,6 +296,17 @@ describe("E9-Anfangsvorrat für Neugründungen", () => {
     expect(alle).toHaveLength(168); for (const z of alle) expect(einordnung(Number(z["ungedeckt"]), Number(z["ungedeckt_ohne_wachstum"]))).toEqual({ ursache: z["ursache"], einordnung: z["einordnung"] });
     expect(alle.filter((z) => z["einordnung"]!.startsWith("E9-relevant"))).toHaveLength(36); expect(alle.filter((z) => z["einordnung"] === "FT4-Befund")).toHaveLength(132);
     expect(lies("e9-ohne-wachstum-mangelzeiten").reduce((n, z) => n + Number(z["ungedeckt_mahlzeiten"]), 0)).toBeCloseTo(alle.reduce((n, z) => n + Number(z["ungedeckt_ohne_wachstum"]), 0), 4);
+  }, 120_000);
+  if (!modus) it("Entscheidungsvorlage: gespeicherte Messdaten passen zum Rechenweg und zu den 36 Fällen; das Dauerdefizit bleibt trotz Startvorrat", async () => {
+    const lies = (n: string) => { const [k, ...z] = readFileSync(`docs/ft3-3/${n}.csv`, "utf8").trim().split("\n").map((x) => x.split(";")); return z.map((x) => Object.fromEntries(k!.map((s, i) => [s, x[i]!]))); };
+    const tage = lies("e9-entscheidung-gruendungstage"), faelle = lies("e9-ursache-365"), gleich = (a: Record<string, string>, b: Record<string, string>) => a["profil"] === b["profil"] && a["satzung"] === b["satzung"] && a["standort"] === b["standort"];
+    expect(tage).toHaveLength(14 * 365); expect(tage.filter((z) => z["mangeltage_jahr1"] !== "0")).toHaveLength(1239);
+    for (const f of faelle) { const t = tage.find((z) => gleich(z, f) && z["monat"] === f["startmonat"] && z["tag"] === "4")!; expect(t["mangeltage_jahr1"]).toBe(f["mangeltage_ohne_wachstum"]); expect(Number(t["ungedeckt_jahr1"])).toBeCloseTo(Number(f["ungedeckt_ohne_wachstum"]), 6); }
+    const spaet = tage.filter((z) => (z["monat"] === "10" && Number(z["tag"]) >= 27) || (z["monat"] === "11" && Number(z["tag"]) >= 17)); expect(spaet).toHaveLength(14 * 19); expect(spaet.every((z) => Number(z["mangeltage_jahr1"]) > 0)).toBe(true);
+    const d = await ersterDorftag("sparsam", "farm", "grain", 9), t = Date.UTC(2027, 9, 31), e9 = 17 * breibedarfJeTag(d.esser), z = tage.find((x) => gleich(x, { profil: "sparsam", satzung: "farm", standort: "grain" }) && x["monat"] === "10" && x["tag"] === "31")!;
+    expect(halte(d.basis, t, e9, 3).jahre.map((j) => String(j.mangel))).toEqual([z["mangeltage_jahr1"], z["mangeltage_jahr2"], z["mangeltage_jahr3"]]);
+    const n = noetigDirekt(d.basis, d.esser, t)!; expect(String(n)).toBe(z["noetig_direkt_garben"]); expect(haelt(d.basis, t, n * 100)).toBe(true); expect(haelt(d.basis, t, (n - 1) * 100)).toBe(false);
+    expect(halte(d.basis, t, n * 100, 3).jahre[2]!.mangel).toBeGreaterThan(0); expect(traegt(d.basis, t)).toBe(false); expect(traegt(mitFeldern(d.basis, 1), t)).toBe(false); expect(traegt(mitFeldern(d.basis, 2), t)).toBe(true); expect(traegt(mitEssern(d.basis, 18), t)).toBe(true);
   }, 120_000);
   if (!modus) it("Rauchprobe: Dezember-Gründung, 45 Tage", async () => {
     const r = await rechne("regelmaessig", "farm", "grain", 11, 45, null);
@@ -296,6 +339,87 @@ describe("E9-Anfangsvorrat für Neugründungen", () => {
     }
     for (const [n, z] of [["e9-ursache-365", out], ["e9-ohne-wachstum-mangelzeiten", perioden], ["e9-ohne-wachstum-gruendungstage", tage]] as const) writeFileSync(`docs/ft3-3/${n}.csv`, KOPF(z) + "\n" + csv(z) + "\n");
   }, 3_600_000);
+  else if (modus === "entscheidung") it("Messlauf Entscheidungsvorlage", async () => {
+    const tage: Stat[] = [], doerfer: Stat[] = [], g = (x: number) => x / 100;
+    for (const [p, c, o] of SZENARIEN) {
+      let erster: Awaited<ReturnType<typeof ersterDorftag>> | null = null;
+      for (let m = 0; m < 12; m++) {
+        const d = await ersterDorftag(p, c, o, m); erster ??= d;
+        for (let t = Date.UTC(2027, m, 1); new Date(t).getUTCMonth() === m; t += TAG_MS) {
+          const e9 = ANFANG_VERBRAUCHSTAGE[m]! * breibedarfJeTag(d.esser), h3 = halte(d.basis, t, e9, 3), [j1, j2, j3] = h3.jahre, n = noetigDirekt(d.basis, d.esser, t);
+          tage.push({ ...DORF(p, c, o), monat: m + 1, tag: new Date(t).getUTCDate(), esser: d.esser, e9_garben: g(e9), e9_tage: ANFANG_VERBRAUCHSTAGE[m]!, mangeltage_jahr1: j1!.mangel, ungedeckt_jahr1: g(j1!.ungedeckt), erster_mangel_tag: j1!.erster || "", mangeltage_jahr2: j2!.mangel, ungedeckt_jahr2: g(j2!.ungedeckt), mangeltage_jahr3: j3!.mangel, ungedeckt_jahr3: g(j3!.ungedeckt),
+            art: !j1!.mangel && !j3!.mangel ? "kein Mangel" : j3!.mangel ? "dauerhaftes Produktionsdefizit" : "einmaliger Startmangel", noetig_direkt_garben: n ?? "mit keinem", noetig_direkt_tage: n === null ? "" : Math.round(n / (2 * d.esser) * 10) / 10, noetig_geschuetzt_garben: g(2 * halte(d.basis, t, 0, 1).jahre[0]!.ungedeckt) });
+        }
+      }
+      const { basis, esser } = erster!, c0 = Date.UTC(2027, 0, 4), h = halte(basis, c0, 0, 1), suche = (f: (n: number) => boolean, von: number, bis: number) => { for (let n = von; n <= bis; n++) if (f(n)) return n; return ""; };
+      const spaetes = (b: Eingabe) => [[9, 31], [10, 30], [9, 4], [11, 4], [4, 4], [6, 4]].filter(([m, t]) => halte(b, Date.UTC(2027, m!, t!), ANFANG_VERBRAUCHSTAGE[m!]! * breibedarfJeTag(b.personen.length), 1).jahre[0]!.mangel > 0).length;
+      const plus = (x: Partial<Eingabe["gebaeude"]>): Eingabe => ({ ...basis, gebaeude: { ...basis.gebaeude, ...x } });
+      let tragend = esser; while (tragend > 0 && !traegt(mitEssern(basis, tragend), c0)) tragend--;
+      doerfer.push({ ...DORF(p, c, o), esser, arbeitskraefte: basis.arbeitskraefte, felder: basis.felder.length, esser_je_feld: Math.round(esser / basis.felder.length * 100) / 100, erzeugt_garben: g(h.erzeugt), bedarf_garben: g(2 * h.bedarf), deckung_prozent: Math.round(h.erzeugt / (2 * h.bedarf) * 1000) / 10,
+        traegt_sich: traegt(basis, c0) ? "ja" : "nein", hoechstens_tragbare_esser: tragend, zusaetzliche_felder_dauerhaft: suche((n) => traegt(mitFeldern(basis, n), c0), 0, 12), zusaetzliche_felder_auch_startmangel: suche((n) => spaetes(mitFeldern(basis, n)) === 0, 0, 12),
+        proben_mit_mangel: spaetes(basis), proben_mit_fischer: spaetes(plus({ fischer: 1 })), proben_mit_jaeger: spaetes(plus({ jaeger: 1 })), proben_mit_muehle_und_baecker: spaetes(plus({ muehle: 1, baecker: 1 })) });
+    }
+    for (const [n, z] of [["e9-entscheidung-gruendungstage", tage], ["e9-entscheidung-doerfer", doerfer]] as const) writeFileSync(`docs/ft3-3/${n}.csv`, KOPF(z) + "\n" + csv(z) + "\n");
+  }, 7_200_000);
+  else if (modus === "varianten") it("Messlauf Hebel am stehenden Dorf, alle Gründungstage", async () => {
+    const plus = (b: Eingabe, x: Partial<Eingabe["gebaeude"]>): Eingabe => ({ ...b, gebaeude: { ...b.gebaeude, ...x } }), out: Stat[] = [];
+    const HEBEL: [string, (b: Eingabe) => Eingabe, (e9: number, basis: Eingabe, esser: number, t: number) => number][] = [
+      ["unveraendert", (b) => b, (e9) => e9], ["Startvorrat je Gruendungstag ausreichend", (b) => b, (e9, b, n, t) => Math.max(e9, (noetigDirekt(b, n, t) ?? NaN) * 100)],
+      ["E9-Tage taeglich zwischen den Monatsersten interpoliert", (b) => b, (_, _b, n, t) => { const d = new Date(t), m = d.getUTCMonth(), lang = new Date(Date.UTC(2027, m + 1, 0)).getUTCDate(), a = ANFANG_VERBRAUCHSTAGE[m]!, z = ANFANG_VERBRAUCHSTAGE[(m + 1) % 12]!; return Math.ceil(a + (z - a) * (d.getUTCDate() - 1) / lang) * breibedarfJeTag(n); }],
+      ["E9-Tage je Monat: hoeherer Wert aus diesem und dem naechsten Monat", (b) => b, (_, _b, n, t) => { const m = new Date(t).getUTCMonth(); return Math.max(ANFANG_VERBRAUCHSTAGE[m]!, ANFANG_VERBRAUCHSTAGE[(m + 1) % 12]!) * breibedarfJeTag(n); }],
+      ["1 Acker mehr", (b) => mitFeldern(b, 1), (e9) => e9], ["2 Aecker mehr", (b) => mitFeldern(b, 2), (e9) => e9], ["4 Aecker mehr", (b) => mitFeldern(b, 4), (e9) => e9],
+      ["1 Fischer", (b) => plus(b, { fischer: 1 }), (e9) => e9], ["1 Jaeger", (b) => plus(b, { jaeger: 1 }), (e9) => e9], ["Muehle und Baecker", (b) => plus(b, { muehle: 1, baecker: 1 }), (e9) => e9], ["Kornspeicher", (b) => plus(b, { kornspeicher: true }), (e9) => e9]];
+    for (const [p, c, o] of SZENARIEN) {
+      const d = await ersterDorftag(p, c, o, 0);
+      for (const [name, bau, vorrat] of HEBEL) {
+        const b = bau(d.basis), z = { tage1: 0, tage1spaet: 0, tage3: 0, m1: 0, u1: 0, u3: 0, start: 0 };
+        for (let i = 0; i < 365; i++) {
+          const t = Date.UTC(2027, 0, 1 + i), dt = new Date(t), m = dt.getUTCMonth(), start = vorrat(ANFANG_VERBRAUCHSTAGE[m]! * breibedarfJeTag(d.esser), b, d.esser, t), [j1, , j3] = halte(b, t, start, 3).jahre; z.start += start;
+          if (j1!.mangel) { z.tage1++; if ((m === 9 && dt.getUTCDate() >= 27) || (m === 10 && dt.getUTCDate() >= 17)) z.tage1spaet++; } if (j3!.mangel) z.tage3++;
+          z.m1 = Math.max(z.m1, j1!.mangel); z.u1 = Math.max(z.u1, j1!.ungedeckt); z.u3 = Math.max(z.u3, j3!.ungedeckt);
+        }
+        out.push({ ...DORF(p, c, o), hebel: name, gruendungstage_mit_mangel_jahr1: z.tage1, davon_spaete_tage: z.tage1spaet, gruendungstage_mit_mangel_jahr3: z.tage3, hoechste_mangeltage_jahr1: z.m1, hoechster_fehlbetrag_jahr1: z.u1 / 100, hoechster_fehlbetrag_jahr3: z.u3 / 100, startvorrat_mittel_garben: Math.round(z.start / 36500) });
+      }
+    }
+    writeFileSync("docs/ft3-3/e9-entscheidung-hebel.csv", KOPF(out) + "\n" + csv(out) + "\n");
+  }, 7_200_000);
+  else if (modus === "startzustand") it("Messlauf Startzustand: Spielweise und Dorfkennung getrennt", async () => {
+    const { LOCATIONS } = await import("../../simulation/profiles"), { setRealm } = await import("../../time"), out: Stat[] = []; setRealm("europe");
+    const start = Date.UTC(2027, 0, 4), tag1 = (id: string, ort: string, satzung: string, kaeufe: readonly string[]) => {
+      const [x, y] = LOCATIONS[ort]!.at, s = { id, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(start).toISOString(), charter: { path: satzung, at: start + TAG_MS }, bought: kaeufe.map((item) => ({ item, at: start + TAG_MS })), roads: [], civicRoads: [] } as unknown as Seed;
+      const nb = (n: string, dx: number) => ({ id: n, name: n, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(start - 60 * TAG_MS).toISOString() }) as Seed;
+      leeren(); const e = tageseingabe({ dorf: s, welt: [s, nb("nb1", 40), nb("nb2", -40)], tag: 1, bestand: leererBestand() }).eingabe;
+      return { ...e, personen: e.personen.filter((q) => q.rolle === "buerger" || q.rolle === "gesinde"), felder: e.felder.map((f) => ({ ...f, betroffen: 0 })) };
+    };
+    // Kontrolle: Kennung und Käufe des ersten Tages ergeben denselben ersten Tag wie der Simulationslauf
+    for (const [p, c, o] of SZENARIEN) { const b = await ersterDorftag(p, c, o, 0), gekauft = D!.kaeufe ?? [], a = tag1(`00000000-sim-${p}-${c}-${o}`, o, c, gekauft); expect([a.personen.length, a.felder.length, a.arbeitskraefte]).toEqual([b.esser, b.basis.felder.length, b.basis.arbeitskraefte]); }
+    for (const [o, c] of [["grain", "farm"], ["workshop", "craft"], ["gateway", "trade"], ["gateway-river", "trade"], ["workshop-tight", "craft"], ["grain-trap", "farm"], ["grain-free", "farm"]] as const) for (const [wahl, was] of [["keine", []], ["hunter+herbs", ["hunter", "herbs"]]] as const) for (let i = 0; i < 100; i++) {
+      const b = tag1(`e9-startzustand-${i}`, o, c, was), n = b.personen.length, f = (m: number, t: number) => halte(b, Date.UTC(2027, m, t), ANFANG_VERBRAUCHSTAGE[m]! * breibedarfJeTag(n), 1).jahre[0]!.mangel;
+      out.push({ standort: o, satzung: c, kaeufe_am_ersten_tag: wahl, nr: i, esser: n, arbeitskraefte: b.arbeitskraefte, felder: b.felder.length, traegt_sich: traegt(b, start) ? "ja" : "nein", mangeltage_4_januar: f(0, 4), mangeltage_4_april: f(3, 4), mangeltage_4_juli: f(6, 4), mangeltage_4_oktober: f(9, 4), mangeltage_31_oktober: f(9, 31), mangeltage_30_november: f(10, 30) });
+    }
+    writeFileSync("docs/ft3-3/e9-entscheidung-startzustand.csv", KOPF(out) + "\n" + csv(out) + "\n");
+  }, 7_200_000);
+  else if (modus === "wachstum") it("Messlauf Selbstversorgung mit Wachstum, zwei Jahre", async () => {
+    const { simulate } = await import("../../simulation/engine"), { PROFILES } = await import("../../simulation/profiles"), T = 730, [teil, von] = (process.env["E9_TEIL"] ?? "0/1").split("/").map(Number) as [number, number];
+    let nr = 0;
+    for (const [p, c, o] of SZENARIEN) for (const [m, tag] of [[0, 4], [9, 31]] as const) {
+      if (nr++ % von !== teil) continue;
+      const out: Stat[] = [];
+      const P = PROFILES[p as keyof typeof PROFILES]!, start = new Date(Date.UTC(2027, m, tag)).toISOString(), c0 = Date.parse(start);
+      D = { login: P.loginEvery, c0, T: 1, S: null, dec: [], ist: [], prog: [], progMs: 0, progS: [], progSMs: 0 };
+      simulate({ profile: P, charter: c as never, location: o, days: T, start, neighbourDistance: 40, versorgungAt: Array.from({ length: T }, (_, i) => i + 1) });
+      let bestand: Eingabe["bestand"] = { ...leererBestand(), getreide: ANFANG_VERBRAUCHSTAGE[m]! * breibedarfJeTag(D.ist[0]!.bewohner.length) };
+      const j = [0, 1].map(() => ({ mangel: 0, ungedeckt: 0, bedarf: 0 }));
+      D.ist.forEach((t, i) => {
+        const e = { ...t.basis, personen: t.bewohner }, r = dorftag({ ...e, bestand }, P0), x = j[Math.floor(i / 365)]!; bestand = r.bestand;
+        x.bedarf += r.bedarf; x.ungedeckt += r.ungedeckt; if (r.ungedeckt) x.mangel++;
+        if ([1, 30, 90, 180, 365, 730].includes(i + 1)) { const steht = { ...e, felder: e.felder.map((f) => ({ ...f, betroffen: 0 })) }, h = halte(steht, Date.UTC(2027, 0, 4), 0, 1);
+          out.push({ ...DORF(p, c, o), gruendung: start.slice(5, 10), dorftag: i + 1, esser: r.esser, arbeitskraefte: e.arbeitskraefte, felder: e.felder.length, esser_je_feld: Math.round(r.esser / Math.max(1, e.felder.length) * 100) / 100, muehle: e.gebaeude.muehle, baecker: e.gebaeude.baecker, fischer: e.gebaeude.fischer, jaeger: e.gebaeude.jaeger,
+            traegt_sich_auf_diesem_stand: traegt(steht, Date.UTC(2027, 0, 4)) ? "ja" : "nein", getreide_je_jahr_garben: Math.round(h.erzeugt / 100), mangeltage_bisher_im_jahr: x.mangel, ungedeckt_bisher_im_jahr: Math.round(x.ungedeckt / 100), ungedeckt_prozent: Math.round(x.ungedeckt / x.bedarf * 1000) / 10 }); }
+      });
+      schreibe(`docs/ft3-3/e9-entscheidung-wachstum.teil${teil}.csv`, out);
+    }
+  }, 36_000_000);
   else it(`Messlauf ${modus}`, async () => {
     const T = Number(modus), [teil, von] = (process.env["E9_TEIL"] ?? "0/1").split("/").map(Number) as [number, number];
     const laeufe = T === 730 ? [SZENARIEN[0]!, SZENARIEN[7]!].flatMap((s) => Array.from({ length: 12 }, (_, m) => [...s, m] as const))

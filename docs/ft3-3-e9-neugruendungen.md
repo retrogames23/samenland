@@ -150,6 +150,8 @@ Alle 36 Fälle, Gründung am 4. des Monats (Mangelzeiten als Datum, erstes Jahr;
 | G-Werk | Nov | 1.320 | 15.5.–31.5. | 194 | 17 | 55,0 | 110 | 1,5 % | 0 | 60.387 | ja |
 | G-Werk | Dez | 2.240 | 28.5.–31.5. | 177 | 4 | 4,4 | 9 | 0,1 % | 0 | 44.749 | ja |
 
+Tägliche Auflösung aller Gründungstage, Ursachen und Lösungswege: `docs/ft3-3-e9-entscheidungsvorlage.md` (reine Vorlage, nichts entschieden).
+
 ### Grenzen
 
 - Ein Dorf, das am ersten Tag stehen bleibt, gibt es im Spiel nicht. Mit dem Wachstum steht auch der Feldbau still; das macht die Gegenrechnung streng.
