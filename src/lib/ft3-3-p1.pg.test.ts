@@ -18,6 +18,7 @@ import { inRealm, REALMS } from "@/game/time";
 import { rosterOf } from "@/game/people";
 import { anfangsbestandFuer, ANFANG_VERBRAUCHSTAGE, breibedarfJeTag, ersterTag, tagesanfang, tagesende, TAG_MS, versorgungskette, type Tagesbeleg } from "@/game/versorgung/versorgungstag";
 import { leererBestand, WAREN } from "@/game/versorgung/dorftag";
+import { versorgungszeilen } from "@/game/versorgung/versorgungszeilen";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: FT3-3 P1 DB tests must run");
@@ -417,6 +418,14 @@ d("FT3-3 P1 (0215): Buchungsgrundlage der Versorgung (vollständiges Schema, ech
     expect(await buche(p.v, [p.start, p.tage[0]], null, p.rev)).toEqual({ status: "gebucht", gebucht: 1, aufgeschoben: 0, letzter_tag: p.erster });
     expect(await gebucht(p.v)).toEqual(ohneBis([p.start, p.tage[0]!]));
     expect(await pruefung(p.v)).toMatchObject(SAUBER);
+  });
+  it("B1a P2: der Zeilenbau des Spiels liefert genau die Zeilen, die diese Datei bucht (Bestandsdorf und Neugründung)", async () => {
+    const T = Date.now() - 6 * TAG_MS, neu = await village({ ageDays: 3 }), alt = await vorbereitet(20, { ageDays: 24, items: ["fisher", "hunter", "granary"] });
+    for (const [v, t, r] of [[alt.v, alt.T, alt], [neu, T, await rechne(neu, T, 3)]] as const) {
+      const { input, dorf } = await welt(v);
+      const p2 = inRealm("europe", () => versorgungszeilen({ dorf, stichtag: t, jetzt: Date.now(), nach: null, hoechstens: 31, weltAm: (x) => economyWorldAt(input, x) }));
+      expect(p2).toEqual({ zeilen: [r.start, ...r.tage], offen: 0 });
+    }
   });
   it("B2 neues Dorf nach dem Stichtag: Anfangsbestand am Tag 0, Versorgung ab Tag 1", async () => {
     const T = Date.now() - 6 * TAG_MS, v = await village({ ageDays: 3 }), r = await rechne(v, T, 3);
