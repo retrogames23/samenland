@@ -1,8 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
-**Stand:** 24.12.2026  
-**Geprüfter Hauptstand:** `main` · `e46b82833ebdb5f562e6801002040e7603b93fb2` (seit `44ba49c` nur Dokumentation)  
-**Offene P4-Arbeitsgrundlage:** PR [#226](https://github.com/retrogames23/samenland/pull/226), geprüft auf Head `1554888736a7a0016d267b1745ba510816d12c49` (mit den Nachbesserungen vom 24.12.2026)  
+**Stand:** 25.12.2026  
+**Geprüfter Hauptstand:** `main` · `113f265f1d33e75e2de9f6922308d675ec72a577` (seit `44ba49c` nur Dokumentation, Messdaten, Tests und Offline-Prüfwerkzeuge; kein vom Spiel benutzter Code, keine Migration)  
+**P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist nicht abgenommen.**  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI und Projektdokumentation. Für diese Fassung lief keine Produktionsabfrage; Produktionsstände stammen aus den verlinkten Berichten.
 
@@ -134,7 +134,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT3-3 P1 Buchungsgrundlage | ja | #205 (mit #206) | 0215/0216 | – | **nein**, Schalter NULL | – | offen |
 | FT3-3 P2 Buchungszeilen | ja | #224 | – | nicht belegt | **nein** | – | offen |
 | FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | nicht belegt | **nein**, Schalter NULL | – | offen |
-| FT3-3 P4 / E9-Prüfung | Kriterien ja | **nein**, PR #226 offen | – | – | – | – | **nein** |
+| FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **nein**, E9 nicht abgenommen |
 | FT4 E1 Zuzug und Versorgung | Vorgaben ja, Mechanik offen | nein | nein | nein | nein | – | – |
 | FT5 Ablösung alter Logik | Ziel ja, Umfang offen | nur FT5b-0 (#196) | – | FT5b-0 `6b6cf73` | FT5b-0 | – | – |
 
@@ -304,7 +304,7 @@ Belege: [AP1](ft3-3-ap1-roster.md), [AP2](ft3-3-ap2-versorgungstag.md), PR #223.
 - P1: Versorgungstage, Buchungsfunktion, Prüffunktion und Switch; 0215/0216 migriert und nachgeprüft.
 - P2: Switch lesen, Zeilen vorbereiten und prüfen; PR #224 gemergt.
 - P3: VersorgungAbgleich im Kassenabgleich; nur nach erfolgreichem Settling und ohne Pending; maximal sieben Tage je Buchung; Fehler bleiben vom Kontostand, Steuern, Käufen und Settling getrennt.
-- 0219 stellt den letzten gebuchten Versorgungsstand bereit; Migration 0219 und Begleitmigration 0220 wurden am 24.12.2026 gegen 09:35 UTC eingespielt (Commit `44ba49c`, Journal-IDs 221 und 222, 221 Einträge). Nachprüfung bestanden: Zustand `danach`, Integrität 26 Prüfungen ohne Fehler. Der ausführliche Laufeintrag liegt bisher nur in PR #226; auf `main` nennt [P3](ft3-3-p3-kassenabgleich.md) 0219 noch „nicht eingespielt“.
+- 0219 stellt den letzten gebuchten Versorgungsstand bereit; Migration 0219 und Begleitmigration 0220 wurden am 24.12.2026 gegen 09:35 UTC eingespielt (Commit `44ba49c`, Journal-IDs 221 und 222, 221 Einträge). Nachprüfung bestanden: Zustand `danach`, Integrität 26 Prüfungen ohne Fehler. Laufeintrag: [Migrationsprotokoll](lovable-datenbankmigrationen.md), Abschnitt 5.
 - Der Versorgungsschalter ist auf allen Karten NULL, es sind keine Versorgungstage gebucht (Nachprüfung vom 24.12.2026).
 
 **Daraus folgt:** Es gibt gegenwärtig keine spielmechanische Nahrungswirkung aus dieser Buchung. Kein Hunger-, Gesundheits- oder Wachstumseffekt ist aktiv. P3-Codeveröffentlichung und ein etwaiger Versorgungsstichtag benötigen separate Freigaben.
@@ -313,14 +313,16 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 
 #### FT3-3 P4: unabhängige E9-Abnahme
 
-**Status: OFFEN · PR #226 NICHT GEMERGT · E9 NICHT FORMAL ABGENOMMEN.**
+**Status: PRÜFWERKZEUG UND UNTERLAGEN GEMERGT (PR #226) · PRÜFUNG OFFEN · E9 NICHT ABGENOMMEN.**
 
-- Das Werkzeug rechnet offline, die SQL-Dateien lesen nur; PR #226 enthält keine Spielcode-, Parameter-, E9-, FT4- oder Datenbankänderung.
+- **In `main` seit 25.12.2026**, Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. Stephans Freigabe galt nur dem Merge, nicht einer E9-Abnahme.
+- Das Werkzeug rechnet offline, die SQL-Dateien lesen nur; PR #226 enthielt keine Spielcode-, Parameter-, E9-, FT4- oder Datenbankänderung.
 - Stufe 1 und Stufe 2 eines neuen Produktionslaufs benötigen jeweils eine eigene Freigabe von Stephan.
 - Export und Einzeldaten dürfen nicht in das Repository.
 - Der strenge Steuerabgleich stoppt bei jeder nicht reproduzierten Steuerquittung.
+- Exportvollständigkeit: Abgeschnittene Dateien und, bei Export-Fassung 2, fehlende Zeilen werden erkannt. Käufe, die schon in der SQL-Abfrage fehlen, werden nicht zuverlässig erkannt, vollständig fehlende Karten gar nicht. Ein beendeter Lauf belegt keinen vollständigen Export.
 - Der Export vom 21.12. ist wegen 564 Abweichungen und 121 von 271 Dörfern ohne bestätigende Quittung keine ausreichende formale Datenbasis. Die Sonderregel vom 22.12. gilt nur für den damals ausdrücklich freigegebenen Export, nicht automatisch für neue Exporte.
-- Für bestehende Dörfer gilt als Abnahmekriterium nur der zulässige Aktivierungszeitraum: 01.12. bis 28./29.02. sowie 01.06. bis einschließlich 21.09. Jeder zulässige Tag wird geprüft. Alle zwölf Monate bleiben vollständige Diagnose. **Nachweis offen.** Der bisherige rechnerische Nachweis für Bestandsdörfer ist nicht belastbar. Die Nachprüfung vom 24.12.2026 hat Fehler beim Beginn des ersten Versorgungstags und bei der Berücksichtigung des Schaltjahres 2028 festgestellt. Ein neuer Nachweis mit korrigiertem Prüfwerkzeug und einem konkret festgelegten Stichtag steht aus; das Ergebnis hängt auch vom Stichtag ab.
+- Für bestehende Dörfer gilt als Abnahmekriterium nur der zulässige Aktivierungszeitraum: 01.12. bis 28./29.02. sowie 01.06. bis einschließlich 21.09. Jeder zulässige Tag wird geprüft. Alle zwölf Monate bleiben vollständige Diagnose. **Nachweis offen.** Der bisherige rechnerische Nachweis für Bestandsdörfer ist nicht belastbar. Die Nachprüfung vom 24.12.2026 hat Fehler beim Beginn des ersten Versorgungstags und bei der Berücksichtigung des Schaltjahres 2028 festgestellt. Das korrigierte Prüfwerkzeug liegt in `main`; ein neuer Nachweis damit und mit einem konkret festgelegten Stichtag steht aus; das Ergebnis hängt auch vom Stichtag ab.
 - Für Neugründungen werden alle zwölf Gründungsmonate geprüft. Kriterium: im Normaljahr darf ohne Wachstum kein Mangel entstehen; keine Toleranz. Mangel nur durch Wachstum ist ein FT4-Befund und kein E9-Hindernis. **Nicht erfüllt.**
 - Der bisherige Messlauf ergab 36 E9-relevante Fälle von 168, bei Gründung am 4. des Monats im Jahr 2027. Stichproben an anderen Gründungstagen und in anderen Kalenderjahren ergeben 34 bis 45 Fälle. Die vollständige Tagesdiagnose umfasst 5.110 Gründungstage; dort wurden 1.239 Mangelfälle gezählt. Diese Zahlen haben unterschiedliche Grundgesamtheiten und dürfen nicht gleichgesetzt werden.
 - Die Entscheidungsvorlage trennt drei Ursachen: A Monatssprung in der E9-Tabelle, B knappe Startversorgung, C strukturelles Produktionsdefizit. Für C ist ein größerer Startvorrat keine dauerhafte Lösung.
@@ -333,7 +335,19 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 - C (sparsames Kornland-Dorf) trägt sich ab dem zweiten Dorftag. Kritisch ist nur ein Stillstand auf dem Stand des ersten Tages oder ein dauerhaftes Verhältnis über rund drei Esser je Feld ohne Bäcker. Für FT4 wichtig: Felder und Esser dürfen nicht auseinanderlaufen.
 - Grenzen: 14 ausgewählte Konstellationen, Normaljahr, ohne Gäste und Hochwasser. Die Simulation liefert keinen Grund, den Beschluss vom 21.12. zu öffnen; die Entscheidung liegt bei Stephan.
 
-Belege: [Bestandsprüfung](https://github.com/retrogames23/samenland/blob/ft3-3/p4-e9-pruefung/docs/ft3-3-e9-bestandspruefung.md) und [Neugründungen](https://github.com/retrogames23/samenland/blob/ft3-3/p4-e9-pruefung/docs/ft3-3-e9-neugruendungen.md) auf PR #226; [Entscheidungsvorlage A/B/C](https://github.com/retrogames23/samenland/blob/ft3-3/p4-e9-pruefung/docs/ft3-3-e9-entscheidungsvorlage.md); [Bemessung mit Wachstum](https://github.com/retrogames23/samenland/blob/ft3-3/p4-e9-pruefung/docs/ft3-3-e9-bemessung.md); [PR #226](https://github.com/retrogames23/samenland/pull/226).
+**Fundstellen in `main`:**
+
+| Inhalt | Ort |
+|---|---|
+| Prüfplan Bestandsdörfer, offene Voraussetzungen, Diagnoselauf | [ft3-3-e9-bestandspruefung.md](ft3-3-e9-bestandspruefung.md) |
+| Neugründungen: Kriterium und Fälle | [ft3-3-e9-neugruendungen.md](ft3-3-e9-neugruendungen.md) |
+| Entscheidungsvorlage A/B/C | [ft3-3-e9-entscheidungsvorlage.md](ft3-3-e9-entscheidungsvorlage.md) |
+| Bemessungsuntersuchung mit Wachstum | [ft3-3-e9-bemessung.md](ft3-3-e9-bemessung.md) |
+| Messdaten und Laufbefehle | [ft3-3/README.md](ft3-3/README.md) |
+| Prüfwerkzeug | [`scripts/e9-bestand`](../scripts/e9-bestand) |
+| Lesende SQL-Dateien | [`docs/sql/ft3-3-e9-bestand`](sql/ft3-3-e9-bestand) |
+| Rechencode der Messungen | [`src/game/versorgung/kalibrierung`](../src/game/versorgung/kalibrierung) (`e9-bemessung*.ts`, `e9-neugruendung.test.ts`) |
+| Tests des Werkzeugs und der SQL-Dateien | [`e9-bestand.test.ts`](../src/game/versorgung/e9-bestand.test.ts), [`e9-bestand-sql.pg.test.ts`](../src/lib/e9-bestand-sql.pg.test.ts) |
 
 ### 3.5 FT4 E1 – Versorgung und Wachstum koppeln
 
@@ -425,7 +439,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [x] Taggenaue und dorfgenaue Simulation mit Wachstum: bisheriges Wachstum, verlangsamtes Wachstum, längere Stagnation und Nullwachstum (24.12.2026, PR #226).
 - [x] Für A (Monatssprung), B (knapper Start) und C (strukturelles Defizit) getrennte Wirkungen ausgewiesen (24.12.2026, PR #226).
-- [ ] Über den Merge von PR #226 entscheiden; bis dahin fehlen P4-Werkzeug, Vorlagen und Laufeintrag 0219/0220 auf `main`.
+- [x] Merge von PR #226 entschieden und ausgeführt (25.12.2026, `113f265`): P4-Werkzeug, Vorlagen, Bemessung und Laufeintrag 0219/0220 liegen in `main`. Keine E9-Abnahme.
 - [ ] Standort- und Dorfkennungsstichprobe verbreitern; alle 14 Konstellationen und alle Gründungstage transparent halten.
 - [ ] Fehlende Simulationen zu Feldern, Startbevölkerung und Gebäuden mit echter Bauzeit/Kosten ausführen, sofern sie für eine Variante erforderlich sind.
 - [ ] Keine Variante auswählen oder umsetzen, bevor Stephan entschieden hat.
@@ -527,8 +541,6 @@ Bei Widerspruch gilt für den Status dieser Masterplan mit seinen Belegen. Die D
 | Datei | Überholte Aussage | Tatsächlicher Stand |
 |---|---|---|
 | [release-ft1-ap3.md](release-ft1-ap3.md) | „Nichts ist aktiviert“ | veröffentlicht, aktiv seit 21.12.2026 |
-| [ft3-3-p3-kassenabgleich.md](ft3-3-p3-kassenabgleich.md), `AGENTS.md` | 0219 nicht eingespielt | eingespielt am 24.12.2026; Berichtigung liegt in PR #226 |
-| [lovable-datenbankmigrationen.md](lovable-datenbankmigrationen.md) | letzter Lauf 0217/0218 | letzter Lauf 0219/0220; Nachtrag liegt in PR #226 |
 | [wirtschaftsumbau-abschluss.md](wirtschaftsumbau-abschluss.md) | Holz/Stein, Gemeindebauten, Gemeinwesen und Stiftungen öffentlich nicht aktiv | öffentlicher Start am 04.12.2026 (P6) |
 | [ft2-5.md](ft2-5.md), [ft2-5-telefonmessung.md](ft2-5-telefonmessung.md) | Telefonmessung offen | 28 von 28 laut Stephan bestanden; berichtet, nicht anhand eines Protokolls nachvollzogen |
 
@@ -564,7 +576,7 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | FT3-2 | [ft3-2-kalibrierung.md](ft3-2-kalibrierung.md) |
 | FT3-3 AP1/AP2 | [ft3-3-ap1-roster.md](ft3-3-ap1-roster.md), [ft3-3-ap2-versorgungstag.md](ft3-3-ap2-versorgungstag.md) |
 | FT3-3 Buchung P1/P2/P3 | [ft3-3-p1-buchung.md](ft3-3-p1-buchung.md), [ft3-3-p2-buchungszeilen.md](ft3-3-p2-buchungszeilen.md), [ft3-3-p3-kassenabgleich.md](ft3-3-p3-kassenabgleich.md) |
-| FT3-3 E9 / P4 | [PR #226](https://github.com/retrogames23/samenland/pull/226) und die dortigen Dokumente |
+| FT3-3 E9 / P4 | [ft3-3-e9-bestandspruefung.md](ft3-3-e9-bestandspruefung.md), [ft3-3-e9-neugruendungen.md](ft3-3-e9-neugruendungen.md), [ft3-3-e9-entscheidungsvorlage.md](ft3-3-e9-entscheidungsvorlage.md), [ft3-3-e9-bemessung.md](ft3-3-e9-bemessung.md); alle Fundstellen in Abschnitt 3.4 |
 | FT4 E1 | [ft4-e1-vorgaben.md](ft4-e1-vorgaben.md) |
 | Geldschwemme | [geldschwemme-d15.md](geldschwemme-d15.md) |
 | Öffentlicher Start P6 | [p6-aktivierung.md](p6-aktivierung.md), `src/game/economy-since.ts` |
@@ -588,3 +600,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 24.12.2026 | Präzisierung auf Anweisung von Stephan: Designziel 3 und Abnahmekriterium 3 nennen die eigene Wirkung jetzt im Stichpunkt selbst. Der bisherige Placebovergleich der Stiftungen ist als annähernd gekennzeichnet; 646 Mark sind eine Placebo-Differenz, kein streng isolierter Wert der Eigenwirkung. Messwerte und Bewertung unverändert. |
 | 24.12.2026 | Zwei Entscheidungen von Stephan eingetragen (Auftrag vom 24.12.2026, 21:01 Uhr). **P2-B15:** befristete Stiftungspause aufgehoben; aktive Stiftungen laufen weiter, P2-B11 bis B14 unverändert beschlossen und nicht implementiert. **FT2-2:** Aktivierung von Variante G nachträglich bestätigt; Spielwirkung weiter offen, keine Abnahme. Statuskopf von `markttag-g.md` berichtigt und aus der Liste überholter Aussagen genommen. |
 | 24.12.2026 | **E9-Nachweis für Bestandsdörfer berichtigt** (Auftrag von Stephan vom 24.12.2026, 21:41 Uhr): Die Aussage „vorläufig rechnerisch erfüllt“ ist zurückgenommen, weil das Prüfwerkzeug den Beginn des ersten Versorgungstags und das Schaltjahr 2028 falsch behandelt hat. Neuer Nachweis steht aus, E9 bleibt formal nicht abgenommen. Die 36 von 168 Fällen bei Neugründungen sind auf Gründungstag und Jahr eingegrenzt. |
+| 25.12.2026 | **PR #226 gemergt** (Freigabe von Stephan nur für den Merge, `113f265f1d33e75e2de9f6922308d675ec72a577`): P4-Prüfwerkzeug, Prüfunterlagen und Bemessungsuntersuchung als in `main` enthalten eingetragen, Verweise vom PR-Zweig auf `main` umgestellt, Grenzen der Exportprüfung ergänzt. Zwei erledigte Einträge aus der Liste überholter Aussagen genommen (0219 in P3-Dokument und `AGENTS.md`, Migrationsprotokoll). **E9 bleibt nicht abgenommen**; Datenqualität, neuer Export, Neugründungsfälle und formale Entscheidung sind unverändert offen. |
