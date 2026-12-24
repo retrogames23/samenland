@@ -280,5 +280,5 @@ Das ist eine Einschätzung, keine Auswahl. Die Entscheidung liegt bei Stephan.
 ## 11. Daten und Wiederholung
 
 `docs/ft3-3/`: `e9-bemessung-verlaeufe.csv.gz` (Dorfverläufe), `-tage.csv.gz` (alle Fälle), `-vergleich.csv`, `-tabellen.csv`, `-schwelle.csv`, `-kornland.csv`, `-kornland-felder.csv`, `-kontrolle.csv`. `-haltepunkte.csv` liegt nicht im Repository; der Lauf erzeugt sie neu.
-Die Bemessungsuntersuchung ist ein eigenes Thema und nicht Teil der E9-Bestandsprüfung. Eine Fortsetzung gehört in einen eigenen PR.
+Die Bemessungsuntersuchung ist Bestandteil von PR #226, aber ein eigenes Thema neben der E9-Bestandsprüfung: reine Entscheidungsvorlage, nichts ausgewählt. Eine Fortsetzung gehört in einen eigenen PR.
 Verläufe: `E9_LAUF=verlauf` in `e9-neugruendung.test.ts`; alles Weitere: `src/game/versorgung/kalibrierung/e9-bemessung-lauf.ts`; Prüfung in `e9-bemessung.test.ts`.
