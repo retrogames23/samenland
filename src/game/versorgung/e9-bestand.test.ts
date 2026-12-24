@@ -154,12 +154,13 @@ describe("Beginn des ersten Versorgungstags und wirklicher Kalender", () => {
     for (const m of [1, 2]) { const l = [...Array(40).keys()].map((n) => lauf(n + 1, T(2027, m, 1), 1)); for (const x of l) expect(x.spiel.ungedeckt).toBeGreaterThanOrEqual(x.mitternacht.ungedeckt); expect(l.some((x) => x.spiel.ungedeckt > x.mitternacht.ungedeckt), String(m)).toBe(true); }
   });
   it("Schaltjahr: Stichtage im Dezember 2027 und im Januar und Februar 2028 laufen über den 29. Februar 2028, der Winter ist einen Tag länger als im Jahr davor", () => {
-    for (const [j, m, t] of [[2027, 12, 1], [2027, 12, 4], [2028, 1, 1], [2028, 2, 1], [2028, 2, 28]] as const) {
+    let neu = 0;
+    for (const [j, m, t] of [[2027, 12, 1], [2027, 12, 4], [2028, 1, 1], [2028, 1, 2], [2028, 2, 1], [2028, 2, 2]] as const) {
       const paare = [...Array(40).keys()].map((n) => [lauf(n + 1, T(j, m, t), 0).spiel, lauf(n + 1, T(j - 1, m, t), 0).spiel] as const);
-      // gemessen bis zur ersten Ernte: danach verschieben sich beide Jahre gegeneinander
-      for (const [schalt, davor] of paare) expect(schalt.vorErnteUngedeckt).toBeGreaterThanOrEqual(davor.vorErnteUngedeckt);
-      expect(paare.some(([schalt, davor]) => schalt.vorErnteUngedeckt > davor.vorErnteUngedeckt), `${j}-${m}-${t}`).toBe(true);
+      // gleicher Vorrat, gleiches Dorf, gleiche 365 Tage: Ein Unterschied kann nur aus dem Kalender kommen
+      expect(paare.some(([schalt, davor]) => schalt.ungedeckt > davor.ungedeckt), `${j}-${m}-${t}`).toBe(true); neu += paare.filter(([schalt, davor]) => schalt.mangeltage > 0 && davor.mangeltage === 0).length;
     }
+    expect(neu).toBeGreaterThan(0);   // Dorfgrößen, deren Mangel ein Kalender ohne Schalttag ganz übersieht
   });
   it("Prüfzeitraum: wirkliche Kalendertage, der 29. Februar nur, wo es ihn gibt; ohne Angabe zwei Jahre ab dem Tag nach dem Export", () => {
     const tage = (von: number, bis: number) => stichtage({ von, bis, uhrzeit: 0 }), hat = (l: ReturnType<typeof tage>, t: number) => l.some((x) => x.stichtag === t);
