@@ -6,6 +6,7 @@
 | `entscheidungsvorlage_2026-12-09.md` | **gültig** – offene Entscheidungen |
 | `v1-v4-laeufe_2026-12-09.csv` | **gültig** – alle 111 Läufe mit Laufkennung und Werkzeug-Commit |
 | `v2-krankheit_2026-12-09.csv` | **gültig** – Krankheitsrisiko je Tag vor und nach dem Login-Stopp, vier Läufe, mit dem Wert des Vergleichslaufs ohne Stopp |
+| `stiftung-designziel-3_2026-12-24.csv`, `.patch` | **gültig** – 48 Läufe und Prüfschalter zu `docs/stiftung-designziel-3.md`; der Patch gehört nur in eine Wegwerfkopie |
 | `v1-v4-bericht_2026-11-28.md`, `entscheidungsvorlage_2026-11-30.md` | überholt, nur zur Nachvollziehbarkeit |
 | `v1-v4-laeufe_2026-11-28.csv`, `v1-v4-nachlaeufe_2026-11-28.csv`, `v1-v4-d15-laeufe_2026-11-30.csv` | überholt: Stand vor der öffentlichen Wirtschaft (PR #94), mit dem Simulationsfehler aus PR #15, V2/Annahmen/Profile mit 15 Feldern |
 

@@ -14,24 +14,38 @@
 
 ### 0.1 Oberste Produktgrundlage
 
-Die verbindliche Grundlage sind ausschließlich die [Verbindliche Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md).
+Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026. Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
 
-Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien. Sie haben Vorrang vor einzelnen Mechaniken, Parametern, technischen Lösungen, älteren Masterplänen und gemergten PRs. **Nur Stephan ändert diese Grundsätze.**
+- Sie haben **uneingeschränkt Vorrang** vor einzelnen Produktbeschlüssen, Chat-Aussagen, technischen Entscheidungen, Parametern, bestehendem Code, gemergten PRs und älteren Plänen. Es kommt nicht darauf an, welche Quelle jünger ist.
+- **Nur Stephan ändert sie**, durch eine ausdrückliche Produktentscheidung über die Grundsätze selbst. Die Änderung gilt für die Arbeit erst, wenn sie im Grundlagendokument steht.
+- Eine Chat-Aussage oder ein Einzelbeschluss ändert sie nie stillschweigend.
 
-Dieser Masterplan ist darunter angesiedelt. Er organisiert den Arbeitsstand und dokumentiert Entscheidungen, Belege und offene Arbeit. Er darf keine neuen Spielregeln erfinden, bestehende Beschlüsse umdeuten oder offene Fragen durch Annahmen schließen.
+Dieser Masterplan steht darunter. Er ordnet den Arbeitsstand, erfindet keine Spielregeln, deutet keine Beschlüsse um und schließt keine offenen Fragen durch Annahmen.
 
-### 0.2 Quellenrang für die Pflege
+### 0.2 Rangfolge der Quellen
 
-Bei jeder Aktualisierung sind die Quellen in dieser Reihenfolge abzugleichen:
+**Was gelten soll** (Produktregeln), in absteigendem Rang:
 
-1. Aktuelle ausdrückliche Produktentscheidung von Stephan im Chat oder in einer freigegebenen Entscheidung.
-2. Verbindliche Designgrundsätze und aktuelle, ausdrücklich beschlossene Paketvorgaben.
-3. Aktueller Code auf `main`, zugehörige Tests und nachvollziehbare Commits.
-4. Produktionsbelege: Migrationsjournal, Vorher-/Nachher-Prüfung, veröffentlichter Commit, tatsächlicher Schalterzustand.
-5. Dokumentation und PRs: wichtig für Begründung und Verlauf, aber Statusangaben können veraltet sein.
-6. Archivierte Masterpläne: historische Quelle, kein aktueller Umsetzungsnachweis.
+1. Designgrundsätze im Wortlaut des Grundlagendokuments.
+2. Ausdrückliche Einzelbeschlüsse von Stephan, ob im Chat, im Auftrag oder in einem Paketdokument. Sie konkretisieren die Designziele und dürfen ihnen nicht widersprechen. Unter mehreren gilt der jüngere zum selben Thema. Übersicht: [Beschlussregister](wirtschaft-beschlussregister.md).
+3. Dieser Masterplan als Ordnung und Status, ohne eigene Regelkraft.
+4. Entscheidungsvorlagen, Konzepte, Simulationen und archivierte Pläne: Begründung und Beleg, keine Regel.
 
-Bei widersprüchlichen Quellen wird der Konflikt sichtbar dokumentiert. Nicht selbst entscheiden, welche Produktregel gelten soll. Neue Chat-Beschlüsse müssen mit Datum und Fundstelle in die passende Entscheidungsdokumentation übernommen werden.
+**Was tatsächlich ist** (Status), je Ebene mit eigenem Beleg:
+
+- Implementiert und gemergt: Code auf `main`, Tests, Commits.
+- Migriert, veröffentlicht, aktiv: Migrationsjournal, Nachher-Prüfung, veröffentlichter Commit, Schalterzustand.
+- Dokumente und PR-Texte können veraltet sein und belegen allein keinen Status.
+
+Code beweist nie eine Produktfreigabe. Ein fehlender Eintrag im Repository beweist nicht, dass es keinen Beschluss gab.
+
+**Bei einem Konflikt** zwischen Designgrundsatz und Beschluss, Chat-Aussage, Code oder Messung:
+
+1. Die betroffene Arbeit stoppen. Nicht betroffene Arbeit läuft weiter.
+2. Den Konflikt mit Fundstellen als offene Produktentscheidung unter G0 eintragen.
+3. Stephan vorlegen. Bis zu seiner Entscheidung gilt der Designgrundsatz; keine eigene Auslegung, keine Zwischenlösung.
+
+Neue Beschlüsse werden mit Datum und Fundstelle in das Beschlussregister oder das Paketdokument übernommen.
 
 ### 0.3 Statusbegriffe – nicht vermischen
 
@@ -146,6 +160,8 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 **Wirkung: nur simuliert (30.11.2026).** Bis zur Hansestadt verfallen auf öffentlichen Karten bei Profilen mit Monumentkäufen 29–33 % statt 95 % der Einnahmen, bei „Gelegenheit“ 97 % und „Sparsam“ 100 %.
 **Achtung:** Die öffentlichen Läufe rechnen ohne Gemeindebauten und Stiftungen. Beide gelten öffentlich seit dem 04.12.2026 (3.1a); die Zahlen beschreiben den heutigen Stand also nicht. Prio 1 und 3 sind nicht erledigt.
 
+**Teilmessung mit heutigen Regeln (24.12.2026, nur Modell, 600 Tage):** Mit Gemeindebauten, aber ohne Stiftungen verfallen je nach Standort 52–59 % der Einnahmen beim Profil „Regelmäßig“; bei „Gelegenheit“ und „Sparsam“ rund 90 %. Das ersetzt die ausstehende Neumessung nicht.
+
 ### 3.1a P6 – öffentlicher Start der neuen Wirtschaft
 
 **Status: ENTSCHIEDEN · GEMERGT · MIGRATION AUSGEFÜHRT · NACHKONTROLLE UND VERÖFFENTLICHUNGSZEITPUNKT NICHT DOKUMENTIERT · STICHTAG 04.12.2026 ERREICHT.**
@@ -153,9 +169,12 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 - Holz und Stein mit Lager, Kontor, Ankauf und Steingrube, Gemeindebauten (Spital, Waage), Gemeinwesen und Stiftungen gelten auf allen öffentlichen Karten ab 04.12.2026, 00:00 UTC (`ECONOMY_PUBLIC_SINCE`).
 - Migration 0182 lief am 02.12.2026; ihre Funktionen stehen im Leseexport vom 06.12.2026. Eine eigene Nachkontrolle und Prüfschritte im Spiel sind nicht dokumentiert.
 
-**Konflikt mit Designziel 3, Entscheidung Stephan nötig:** Im Modell der Validierung vom 09.12.2026 nimmt ein Dorf, das immer stiftet, in 600 Tagen 5,5 % weniger Steuer ein und wird 10 Tage später Hansestadt. Zugleich
-sind Stiftungen dort die einzige große Geldverwendung (Verfall 9,9 % statt 65,6 %). Das Modell ist eine Obergrenze, kein gemessenes Spielverhalten. Eine Anpassung ist auf `main` nicht enthalten: Preis weiter vier Tagessteuern,
-Wirkung unverändert ×0,85 auf Krankheitsrisiko und Kontorpreis.
+**Offener Konflikt mit Designziel 3 (G0).** [Prüfung und Untersuchungsauftrag](stiftung-designziel-3.md), Simulation vom 24.12.2026:
+
+- Wer vor seinen Käufen stiftet, wird mit heutigen Regeln 64 Tage später Hansestadt und nimmt in 600 Tagen 8,1 % weniger Steuer ein (Kornkammer, Profil „Regelmäßig“). Der frühere Befund von zehn Tagen und 5,5 % galt für den Regelstand vom 09.12. und ein Zehn-Tage-Raster.
+- Ursache ist allein das Geld, das bei anderen Käufen fehlt. Wer nur Überschuss stiftet, verliert keinen Tag.
+- Die Wirkung selbst ist positiv, aber winzig: 373 Mark mehr Steuer für 908.145 Mark Einzahlung.
+- Beschlossen, aber nicht umgesetzt sind sieben Tagessteuern, früherer Zugang, 10 % Wachstum je gestiftetem Gebäude und eine vorübergehende Pause (P2-B11 bis B15, 10.12.2026). Ob diese Kombination Designziel 3 erfüllt, ist nicht gerechnet.
 
 Belege: [P6](p6-aktivierung.md), [Stiftungen](p4-stiftungen.md), [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-12-09.md), Abschnitt 5.
 
@@ -195,7 +214,7 @@ Beleg: [FT2-1](ft2-1.md), [Nachprüfung](nachpruefungen/Nachpruefung_0205_FT2-1_
 - Kein eigener Stichtag und keine Migration: Die Veröffentlichung ist die Aktivierung.
 - **Nachweis der Veröffentlichung:** PR #194 (`1012e51`) liegt in der Historie des veröffentlichten Commits `c70970c` und aller späteren aus 2.1. Eine frühere Veröffentlichung am 20.12. ist nicht dokumentiert, aber nicht ausgeschlossen.
 
-**Offen:** Eine ausdrückliche Freigabe eigens für die Aktivierung von Variante G ist im Repository nicht dokumentiert, obwohl [markttag-g.md](markttag-g.md) sie verlangt; bitte bestätigen. Echte große und kleine Verkäufe nach neuer Regel sind nicht geprüft.
+**Offen:** Eine Freigabe eigens für die Aktivierung von Variante G wurde auch außerhalb des Repositorys nicht gefunden, obwohl [markttag-g.md](markttag-g.md) sie verlangt. Der Veröffentlichungsauftrag vom 20.12.2026 zu FT2-1 (Lovable-Projektchat) nannte G nicht und sagte, bis zum Stichtag ändere sich am Spiel nichts; tatsächlich wurde G damit wirksam. Die Produktregel selbst ist beschlossen (10. und 19.12.2026). Echte große und kleine Verkäufe nach neuer Regel sind nicht geprüft.
 Die Statuszeile „Nicht gemergt, nicht veröffentlicht“ in dieser Datei ist überholt.
 
 #### FT2-3: Ortstag
@@ -230,10 +249,14 @@ Beleg: [FT2-4](ft2-4.md).
 - Eine gekaufte Herberge bleibt Mindestwert 50/60/70 Prozent.
 - Sichtbar auf Karte und Chronik; keine Wirkung auf Geld, Wachstum, Einwohner oder Rang.
 - `FT2_5_SINCE = null`. Aktivierung braucht einen eigenen Stichtag und eine gesonderte Freigabe.
-- Telefonmessung: Laut Stephans Masterplan-Vorlage vom 24.12.2026 mit 28 von 28 vollständigen Messungen bestanden. Protokoll, Gerät, Messwerte und verwendeter Stand liegen nicht im Repository; [ft2-5-telefonmessung.md](ft2-5-telefonmessung.md) sagt noch „keine Telefonwerte“.
+- **Telefonmessung:**
+  - Ergebnis: 28 von 28 Messungen bestanden, laut Angabe von Stephan (24.12.2026).
+  - Status: berichtet, aber noch nicht unabhängig anhand eines Protokolls nachvollzogen.
+  - Fehlender Nachweis: vollständiges Messprotokoll, also Gerät, Stand, Messwerte und Zeitpunkt. [ft2-5-telefonmessung.md](ft2-5-telefonmessung.md) enthält noch keine Telefonwerte.
+  - Folge: kein vollständig belegter technischer Nachweis und keine Aktivierungsfreigabe. Der Schalter bleibt `null`, bis Stephan gesondert entscheidet.
 - Beschleunigung der Chronik (PR #221, #222): gemergt am 23.12.2026, Veröffentlichung nicht belegt.
 
-**Offen:** FT2-3 nach dem 04.01. nachprüfen; Stichtag und die Veröffentlichung, die ihn enthält, ausdrücklich freigeben; Telefonbefund mit Protokoll nachtragen. PR #220 bleibt nach Stephans Vorgabe offen.  
+**Offen:** FT2-3 nach dem 04.01. nachprüfen; Stichtag und die Veröffentlichung, die ihn enthält, ausdrücklich freigeben; Messprotokoll der Telefonmessung nachreichen. PR #220 bleibt nach Stephans Vorgabe offen.  
 Belege: [FT2-5](ft2-5.md), [Rangabfragen](ft2-5-rangabfragen.md), offener Mess-/Dokumentations-PR [#220](https://github.com/retrogames23/samenland/pull/220).
 
 ### 3.4 FT3 – Nahrungswirtschaft
@@ -349,6 +372,8 @@ Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-1
 
 | Datum | Beschluss | Konsequenz für die weitere Arbeit |
 |---|---|---|
+| 10.12.2026 | P2-B01 bis P2-B17. | Inhalt, Gültigkeit und Umsetzung im [Beschlussregister](wirtschaft-beschlussregister.md). Nicht pauschal neu bestätigen lassen. |
+| 15.12.2026 | E1 bis E9. | wie zuvor; E9 präzisiert am 21.12.2026. |
 | 19./20.12.2026 | FT1/AP3 ab 21.12., FT2-1 ab 21.12., FT2-4 ab 22.12.2026. | Erreichte Stichtage nie verschieben. |
 | 21.12.2026 | E9 bleibt Bemessung A, für Neu- und Bestandsdörfer. Kein geschützter Startvorrat außerhalb der Getreidegrenze. | Keine Änderung der E9-Formel oder des Startbestands ohne neue Entscheidung von Stephan. |
 | 21.12.2026 | Mangeltage in FT3-3 sind bis FT4 reine Mess-/Buchungswerte ohne Spieleffekt. | Keine Hungermechanik, keine Gesundheits-/Wachstumsfolge und keine Darstellung als bereits wirksamer Mangel. |
@@ -362,9 +387,9 @@ Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-1
 | 24.12.2026 | Keine neue Sonderregel für Steuerquittungen ohne ausdrückliche Entscheidung zum konkreten Export. | Strenger Abgleich bleibt Standard; alte Ausnahme nicht übertragen. |
 | 24.12.2026 | Taggenaue und dorfgenaue Bemessung mit Wachstum simulieren, E9 unverändert. | Erledigt am 24.12.2026 (PR #226), reine Entscheidungsvorlage. Beschluss vom 21.12. bleibt unverändert. |
 
-Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle.
+Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
 
-**Quellenlücke:** Mehrere ältere Beschlüsse stehen im Repository nur als Kennung oder in Auszügen: P2-B01 bis P2-B17 (laut Projektchat 10.12.2026, etwa Kurve B, Stiftungspreis und -wirkung, vorübergehende Stiftungspause) und E1 bis E9 (laut Projektchat 15.12.2026, etwa Zuzug, Lebensmittelbestände, Mangelstufen). Ihr vollständiger Wortlaut liegt nur in Chats und Entscheidungsvorlagen außerhalb des Repositorys. Auf `main` sind B01, B08 und B09 sowie E9 nachweisbar umgesetzt oder verwendet; eine Umsetzung der Stiftungsbeschlüsse und der Stiftungspause wurde nicht gefunden. **Offen:** Stephan bestätigt, was davon weiter gilt; danach Wortlaut mit Datum ins Repository aufnehmen.
+**Rekonstruktion vom 24.12.2026:** Inhalt, Datum, Gültigkeit und Umsetzungsstand aller 26 Beschlüsse stehen im [Beschlussregister](wirtschaft-beschlussregister.md). Der ungekürzte Originalwortlaut der Fassungen vom 10. und 15.12. ist nicht auffindbar; das Register kennzeichnet diese Quellenlücke und gibt den Inhalt nur sinngemäß wieder. Eine erneute Bestätigung durch Stephan ist nicht nötig. Offen ist nur, ob die Stiftungspause (P2-B15) noch kommen soll.
 
 ---
 
@@ -373,7 +398,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 ### G0 – Schutz der Designziele
 
 - [ ] Jede neue Regel gegen alle zehn Designziele prüfen.
-- [ ] Konflikt der Stiftungen mit Designziel 3 klären (3.1a).
+- [ ] **Offener Konflikt:** Stiftungen und Designziel 3 (3.1a). [Untersuchungsauftrag](stiftung-designziel-3.md), Abschnitt 8, ausführen, danach Entscheidung von Stephan. Bis dahin keine Änderung an Stiftungen.
+- [ ] Stiftungspause (P2-B15): beschlossen, nie umgesetzt, Zieldatum verstrichen. Stephan entscheidet, ob sie noch kommt.
 - [ ] Keine Aktivierung von Versorgung, solange E9-P4 und alle vorgesehenen Freigaben fehlen.
 - [ ] Für jede Ausgabe konkreten positiven Spieleffekt nachweisen.
 - [ ] Keine Mangelmechanik vor FT4 freischalten.
@@ -405,6 +431,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [ ] Architektur für Versorgungskapazität und Zuzug festlegen.
 - [ ] Felder und Esser gemeinsam wachsen lassen oder nachweisen, dass kein Dorf auf dem Startstand hängen bleibt (Befund aus der Bemessungssimulation).
+- [ ] Beschlüsse P2-B02, P2-B04, E2 und E7 (Familiengrößen, Zuordnung, Häuser als Grenze, Einwohnerbuch) einordnen; sie sind beschlossen, aber nicht umgesetzt.
 - [ ] Wachstum darf bei Mangel langsamer werden, aber nicht dauerhaft stehen bleiben.
 - [ ] Nachweis gegen Abwärtsspirale und Vertreibung.
 - [ ] Alle zwölf Gründungsmonate, Missjahre 0,8/0,5, verschiedene Standorte und Spielweisen simulieren.
@@ -414,11 +441,11 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 ### G4 – FT2-Nachweise und Aktivierungen
 
 - [x] FT2-2: Veröffentlichung belegt (`c70970c`, 20.12.2026).
-- [ ] FT2-2: Freigabe der Aktivierung bestätigen; echte Verkäufe nach neuer Regel prüfen.
+- [ ] FT2-2: nachträgliche Entscheidung von Stephan zur Aktivierung einholen; echte Verkäufe nach neuer Regel prüfen.
 - [ ] FT1/AP3: Wirkung an echten Dörfern prüfen.
 - [ ] FT2-3: ab 04.01.2027 reale Tagesgrenzen, Doppelverkäufe, Löhne und UI prüfen.
 - [ ] FT2-4: reale +150-Lagerwirkung nach einem Speicher-3-Kauf prüfen.
-- [ ] FT2-5: Telefonprotokoll nachtragen; nach FT2-3-Nachprüfung legt Stephan einen Stichtag fest; bis dahin Schalter null.
+- [ ] FT2-5: vollständiges Protokoll der Telefonmessung nachtragen und prüfen; nach FT2-3-Nachprüfung legt Stephan einen Stichtag fest; bis dahin Schalter null.
 - [ ] FT2-1: reale Ereignisse zu kostenlosem Titel und abgelehnten Käufen abwarten oder eine ausdrücklich genehmigte, sichere Funktionsprüfung entwerfen.
 
 ### G5 – Geldkreislauf und sinnvolle Investitionen
@@ -426,10 +453,12 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Prio 1: Early-Game-Geldschwemme an der Ursache lösen, nicht mit Verfall kaschieren.
 - [ ] Prio 2: frühe Investitionen mit echtem, verständlichem Nutzen und unterschiedlichen Profilen schaffen.
 - [ ] Prio 3: Late-Game-Investitionen/Verwendung analysieren, ohne die Hansestadt-Phase mit dem bisherigen Umbau zu vermischen.
-- [ ] P6: Gemeindebauten und Stiftungen gelten öffentlich seit 04.12.2026. Nachkontrolle nachholen, Nutzen im Spiel prüfen, Gegenwert der Stiftungen entscheiden.
+- [ ] P6: Gemeindebauten und Stiftungen gelten öffentlich seit 04.12.2026. Nachkontrolle nachholen, Nutzen im Spiel prüfen, Stiftungen siehe G0.
 - [ ] D10b: Windmühlenreihe und Hammerwerk haben derzeit Arbeiter/Aufgabenzähler, aber keine Rechenwirkung. Wirkung bleibt offene Produktentscheidung.
 - [ ] Steueranteil, Verfall und Investitionsmöglichkeiten mit aktuellen Simulationen neu messen: öffentliche Regeln seit 04.12.2026 samt FT1 und FT2, danach mit echten Spieldaten vergleichen.
 - [ ] Offene Entscheidungen der Validierung vom 09.12.2026 zu Standorten treffen (3.7).
+
+- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B07 (Rangprüfung nur bei der ersten Rate), P2-B10 (Zunftrang 3, Preis offen), P2-B11 bis B14 (Stiftung).
 
 ### G6 – FT5 Systemablösung
 
@@ -484,7 +513,7 @@ Bei Widerspruch gilt für den Status dieser Masterplan mit seinen Belegen. Die D
 | [ft3-3-p3-kassenabgleich.md](ft3-3-p3-kassenabgleich.md), `AGENTS.md` | 0219 nicht eingespielt | eingespielt am 24.12.2026; Berichtigung liegt in PR #226 |
 | [lovable-datenbankmigrationen.md](lovable-datenbankmigrationen.md) | letzter Lauf 0217/0218 | letzter Lauf 0219/0220; Nachtrag liegt in PR #226 |
 | [wirtschaftsumbau-abschluss.md](wirtschaftsumbau-abschluss.md) | Holz/Stein, Gemeindebauten, Gemeinwesen und Stiftungen öffentlich nicht aktiv | öffentlicher Start am 04.12.2026 (P6) |
-| [ft2-5.md](ft2-5.md), [ft2-5-telefonmessung.md](ft2-5-telefonmessung.md) | Telefonmessung offen | laut Stephan bestanden, Protokoll fehlt |
+| [ft2-5.md](ft2-5.md), [ft2-5-telefonmessung.md](ft2-5-telefonmessung.md) | Telefonmessung offen | 28 von 28 laut Stephan bestanden; berichtet, nicht anhand eines Protokolls nachvollzogen |
 
 ### Pflichtprüfung für jeden neuen Eintrag
 
@@ -522,7 +551,8 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | FT4 E1 | [ft4-e1-vorgaben.md](ft4-e1-vorgaben.md) |
 | Geldschwemme | [geldschwemme-d15.md](geldschwemme-d15.md) |
 | Öffentlicher Start P6 | [p6-aktivierung.md](p6-aktivierung.md), `src/game/economy-since.ts` |
-| Stiftungen | [p4-stiftungen.md](p4-stiftungen.md) (Regeln; Status siehe P6) |
+| Beschlüsse P2-B01 bis B17, E1 bis E9 | [wirtschaft-beschlussregister.md](wirtschaft-beschlussregister.md) |
+| Stiftungen | [p4-stiftungen.md](p4-stiftungen.md) (Regeln; Status siehe P6), [stiftung-designziel-3.md](stiftung-designziel-3.md) (Prüfung) |
 | Standortvergleich | [validierung/](validierung/README.md) |
 | Gebäudewirkungen | [gebaeude-wirkungen.md](gebaeude-wirkungen.md), Stand 30.11.2026 |
 | Produktionsmigrationen | [lovable-datenbankmigrationen.md](lovable-datenbankmigrationen.md) |
@@ -536,3 +566,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 |---|---|
 | 24.12.2026 | Vorlage von Stephan aus Designgrundsätzen, main `44ba49c`, FT2-/FT3-Commits, Produktions-/Migrationsdokumentation und P4-Stand PR #226. Statusmodell eingeführt; Code, Merge, Migration, Veröffentlichung, Aktivierung, Messung und Abnahme getrennt. |
 | 24.12.2026 | Abgleich mit Repository, PRs und Dokumentation, Aufnahme als `docs/MASTERPLAN_WIRTSCHAFT.md`. Berichtigt: FT2-2 ist veröffentlicht und damit aktiv; FT1/AP3 vor dem Stichtag veröffentlicht; Gemeindebauten und Stiftungen gelten öffentlich seit 04.12.2026; Bemessungssimulation abgeschlossen; P4-Stand auf `82591e2`. Ergänzt: veröffentlichte Codestände (2.1), Ebenentabelle (2.2), P6, Standortvergleich, Handel, Quellenlücke der Beschlüsse, überholte Dokumente. Als offen gekennzeichnet: heutiger Live-Commit, Telefonprotokoll, Wirkungsnachweise, Konflikt der Stiftungen mit Designziel 3. |
+| 24.12.2026 | Nacharbeit auf Anweisung von Stephan. **Rangfolge (0.1, 0.2):** Designgrundsätze stehen uneingeschränkt über Einzelbeschlüssen und Chat-Aussagen; Vorgehen bei Konflikten festgelegt. Vorher stand die aktuelle Chat-Entscheidung an erster Stelle. **Beschlüsse:** Register zu P2-B01 bis B17 und E1 bis E9 angelegt; Quellen: Projektnotizen, eingereichte Aufträge, ZIP-Übergaben, Lovable-Projektchat, Git-Historie. **Stiftungen:** Befund „5,5 % und zehn Tage“ nachgerechnet, zerlegt und auf heutige Regeln übertragen; Untersuchungsauftrag formuliert; Quelle: 48 Simulationsläufe. **FT2-5:** Telefonmessung als berichtet, nicht nachvollzogen geführt. **FT2-2:** Umstände der Aktivierung ergänzt. |

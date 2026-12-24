@@ -1,0 +1,80 @@
+diff --git a/src/game/simulation/built.ts b/src/game/simulation/built.ts
+index 8a0f7e3..acc1717 100644
+--- a/src/game/simulation/built.ts
++++ b/src/game/simulation/built.ts
+@@ -160,7 +160,7 @@ export class Built {
+       if (pay >= 1) { this.h.pay(`${site.item}:r`, pay); site.paid += pay; if (site.paid >= site.price) { site.fundedAt = now; site.fundedDay = day; } }
+     }
+     // --- Stiftungen (P4)
+-    if (this.o.stiften) for (const bau of ["waage", "spital"] as const) this.stiftStep(bau, day, now, lastTax);
++    if (!(globalThis as any).__NACH) this.stiften(day, now, lastTax);
+     // --- Steingrube, Marktbrunnen
+     if (this.o.extras) {
+       this.h.buy(STEINGRUBE, STEINGRUBE_PRICE);
+@@ -169,13 +169,14 @@ export class Built {
+     }
+   }
+ 
++  stiften(day: number, now: number, lastTax: number | null) { if (this.o.stiften) for (const bau of ["waage", "spital"] as const) this.stiftStep(bau, day, now, lastTax); }
+   private stiftStep(bau: StiftBau, day: number, now: number, lastTax: number | null) {
+     const unpaid = this.civic.find((c) => c.fundedAt === null) ?? null;
+     let row = this.stift.find((r) => r.bau === bau && !r.done_at) ?? null;
+     if (!row) {
+       const lock = stiftOpenLock({ realm: "lab", seed: this.h.seed, bau, rows: this.stift, civic: this.civicRows(), civicPaid: unpaid?.paid ?? 0, lastTax, now: Math.max(now, Date.UTC(2026, 10, 28)) });
+       if (lock !== null) return;
+-      row = { bau, nr: this.stift.filter((r) => r.bau === bau).length + 1, price: stiftPrice(lastTax!), paid: 0, opened_at: new Date(now).toISOString(),
++      row = { bau, nr: this.stift.filter((r) => r.bau === bau).length + 1, price: (globalThis as any).__FREI ? 0 : stiftPrice(lastTax!), paid: 0, opened_at: new Date(now).toISOString(),
+         funded_at: null, done_at: null, until_at: null, kontor: null, closedDay: null };
+       this.stift.push(row);
+     }
+@@ -183,6 +184,7 @@ export class Built {
+       if (unpaid) return;                                                        // Baustellen-Vorrang: every money row waits
+       const pay = Math.min(row.price - row.paid, Math.floor(this.spendable() * this.o.stiftShare));
+       if (pay >= 1) { this.h.pay(`stift:${bau}:${row.nr}:r`, pay); row.paid += pay; this.r.stift.deposits += pay; if (row.paid >= row.price) row.funded_at = new Date(now).toISOString(); }
++      if ((globalThis as any).__FREI && !row.funded_at) row.funded_at = new Date(now).toISOString();
+       if (!row.funded_at) return;
+     }
+     const until = stiftUntil(this.h.seed, bau, now);
+diff --git a/src/game/simulation/engine.ts b/src/game/simulation/engine.ts
+index 2382883..3c5d2be 100644
+--- a/src/game/simulation/engine.ts
++++ b/src/game/simulation/engine.ts
+@@ -210,6 +210,7 @@ function simulateRun(cfg: SimConfig): SimResult {
+         if (buy(`${k}${(rep[k] ?? 0) + 1}`, price)) { rep[k] = (rep[k] ?? 0) + 1; repAt[k] = now; }
+       }
+     }
++    if ((globalThis as any).__NACH && (day - 1) % P.loginEvery === 0 && decides) B?.stiften(day, now, lastTax);
+     // raids: last event of the moment, loss taken from the chest (never below 0), as in walkChest
+     const rs = raids(seed, now);
+     for (const r of rs.slice(raidSeen)) if (r.loss > 0) { const l = Math.min(balance, r.loss); balance -= l; dayRaid += l; bySource["raid"] = (bySource["raid"] ?? 0) - l;
+diff --git a/src/game/simulation/stiftung-lauf.ts b/src/game/simulation/stiftung-lauf.ts
+new file mode 100644
+index 0000000..146ff90
+--- /dev/null
++++ b/src/game/simulation/stiftung-lauf.ts
+@@ -0,0 +1,13 @@
++
++import { simulate } from "./engine"; import { PROFILES } from "./profiles"; import { d15Plan, NEIGHBOUR_DISTANCE, START } from "./validierung"; import { writeFileSync } from "node:fs";
++const [stand, ort, satz, prof, modus, raster] = process.argv[2]!.split("_");
++const G = globalThis as any; const M: any = { nie:{s:false}, immer:{}, placebo:{w:"keine"}, material:{w:"keine",f:1}, ueber:{n:1}, ueberplacebo:{n:1,w:"keine"}, zwanzig:{a:0.2}, zwanzigplacebo:{a:0.2,w:"keine"}, wspital:{w:"spital"}, wwaage:{w:"waage"} }; const m = M[modus!];
++G.__WIRK = m.w; G.__FREI = m.f; G.__NACH = m.n;
++const t0 = Date.now();
++const r = simulate({ start: START, neighbourDistance: NEIGHBOUR_DISTANCE, monumentPlan: d15Plan(), profile: (PROFILES as any)[prof!], charter: satz as any, location: ort!, days: +(process.env.TAGE ?? 600), track: true, rankEvery: +raster!, built: m.s === false ? { stiften: false } : m.a ? { stiftShare: m.a } : true } as any);
++const b = r.built!, sum = (k: string) => r.daily.reduce((a, d: any) => a + d[k], 0);
++const out = { id: process.argv[2], hanse: r.hansestadtDay, rang: r.rankDays, steuer: r.bySource.tax, steuer365: r.daily.filter((d) => d.day <= 365).reduce((a, d) => a + d.tax, 0), einnahmen: r.gross, ausgaben: r.spent, verfall: r.lostShare, quellen: r.bySource,
++ einzahlung: b.stift.deposits, stiftKontor: b.kontor.stift, abschluesse: b.stift.closes, gestiftet: b.stift.endowedDays, kontor: b.kontor, ankauf: b.ankauf.mark, buerger: r.population, haushalte: r.households, kasse: r.finalBalance,
++ letzterKauf: r.strategyDoneDay, kaeufe: Object.fromEntries(r.bought.map((x) => [x.item, x.day])), gemeinde: b.civic.map((c) => [c.item, c.doneDay]), rest: r.remaining.length,
++ verlauf: r.daily.map((d) => [d.day, d.rank, d.population, d.tax]), sek: Math.round((Date.now() - t0) / 1000) };
++writeFileSync(`${process.env.SIM_OUT ?? "/tmp"}/${process.argv[2]}${process.env.TAGE ? "_" + process.env.TAGE : ""}.json`, JSON.stringify(out)); console.log(out.id, out.hanse, out.steuer, out.einzahlung, out.buerger, out.verfall, out.sek);
+diff --git a/src/game/stiftungszeit.ts b/src/game/stiftungszeit.ts
+index d7c09e6..352fe1b 100644
+--- a/src/game/stiftungszeit.ts
++++ b/src/game/stiftungszeit.ts
+@@ -99,6 +99,7 @@ export function stiftUntil(s: Pick<Seed, "bought">, bau: StiftBau, at: number):
+ /** Is the Bau endowed at `at`? (now < Ende, with the end booked by then — DB stift_endowed_at.) */
+ export function stiftEndowed(s: Pick<Seed, "bought">, bau: StiftBau, at: number): boolean {
+   const until = stiftUntil(s, bau, at);
++  const w = (globalThis as any).__WIRK ?? "beide"; if (w === "keine" || (w !== "beide" && w !== bau)) return false;
+   return until !== null && at < until;
+ }
+ /** Stiftungszeit left at `at` in ms (0 = none). */
