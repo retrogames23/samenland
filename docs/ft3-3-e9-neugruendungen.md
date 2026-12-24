@@ -21,6 +21,148 @@ FT3-2-Parameter sind unverändert. Dieses Dokument bleibt die Entscheidungsgrund
 Kennzeichnung im Folgenden: **Messwert** = Ergebnis der Simulation; **Annahme** = Festlegung dieser Messung; **Schluss** =
 Folgerung aus den Messwerten; **Vorschlag** = Empfehlung vor der Entscheidung.
 
+## Eigenständiger Nachweis: alle zwölf Gründungsmonate (24.12.2026)
+
+Neugründungen haben einen eigenen Maßstab (Klarstellung Stephan, 24.12.2026): E9 wird für **jeden** Gründungsmonat bewertet, nicht nur für die
+Aktivierungszeiträume der bestehenden Dörfer. Deren Prüfung steht in `docs/ft3-3-e9-bestandspruefung.md`; keine der beiden ersetzt die andere.
+
+Bemessung A, 14 Szenarien je Monat, 365 Tage, Normaljahr, ohne Gäste. Mangel aus dem Messlauf vom 21.12.; neu ist die Gegenrechnung ohne Wachstum: Verglichen wird mit
+demselben Dorf, das ab dem ersten Tag stehen bleibt (kein Zuzug, keine Käufe).
+
+| Gründung | E9-Tage | Dörfer mit Mangel | Mangeltage (Mittel, Spanne) | erster Mangel (Tag, Median) | ungedeckt | Startausstattung | nur Wachstum (FT4) | beides gemeinsam | Anteil des ungedeckten Bedarfs auch ohne Wachstum |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Jan | 88 | 14 von 14 | 125,1 (119–134) | 25 | 7,3 % | 0 | 11 | 3 | 0,2 % |
+| Feb | 61 | 14 von 14 | 97,9 (92–106) | 20,5 | 3,9 % | 0 | 11 | 3 | 0,3 % |
+| Mär | 35 | 14 von 14 | 63,9 (58–74) | 26 | 2,0 % | 0 | 11 | 3 | 0,9 % |
+| Apr | 23 | 14 von 14 | 37,4 (32–46) | 22,5 | 0,8 % | 0 | 11 | 3 | 2,7 % |
+| Mai | 11 | 14 von 14 | 15,4 (12–31) | 14,5 | 0,3 % | 1 | 11 | 2 | 7,6 % |
+| Jun | 0 | 14 von 14 | 35,9 (14–57) | 326 | 6,7 % | 0 | 12 | 2 | 0,4 % |
+| Jul | 0 | 14 von 14 | 69,4 (41–94) | 262 | 11,5 % | 0 | 12 | 2 | 0,3 % |
+| Aug | 0 | 14 von 14 | 98,1 (77–109) | 201 | 15,0 % | 0 | 12 | 2 | 0,2 % |
+| Sep | 0 | 14 von 14 | 117,6 (103–129) | 153 | 17,4 % | 0 | 11 | 3 | 0,2 % |
+| Okt | 17 | 14 von 14 | 131,9 (124–138) | 111 | 17,5 % | 0 | 10 | 4 | 0,3 % |
+| Nov | 66 | 14 von 14 | 150,1 (142–158) | 61 | 15,9 % | 0 | 10 | 4 | 0,3 % |
+| Dez | 112 | 14 von 14 | 153,7 (147–163) | 28 | 12,1 % | 0 | 10 | 4 | 0,1 % |
+
+**Diese Tabelle ist die vollständige Wachstumssimulation. Sie zeigt weiterhin alle tatsächlichen Mangelfälle:** In jedem Gründungsmonat gerät jedes der
+14 simulierten Dörfer im ersten Jahr in Mangel. **Bis FT4 haben diese Mangelfälle keine Folgen im Spiel;** sie sind Mess- und Buchungswerte.
+
+### Bestehenskriterium (Stephan, 24.12.2026)
+
+**Die Startausstattung muss im Normaljahr für alle zwölf Gründungsmonate ohne Wachstum ausreichen.**
+
+| Ergebnis der Gegenrechnung ohne Wachstum | Einordnung | E9-Abnahme |
+| --- | --- | --- |
+| kein Mangel | FT4-Befund, sofern mit Wachstum Mangel entsteht | kein Hindernis (Beschluss vom 21.12.2026) |
+| Mangel, mit Wachstum mehr | E9-relevant, zusätzlich FT4-Anteil | Hindernis, bis behoben oder von Stephan ausdrücklich akzeptiert |
+| Mangel, mit Wachstum nicht mehr | E9-relevant | ebenso |
+
+Eine Toleranzgrenze gibt es nicht: Auch der kleinste Mangel ohne Wachstum zählt.
+
+### Ergebnis: Kriterium nicht erfüllt, 36 von 168 Fällen bei Gründung am 4. des Monats im Jahr 2027
+
+**Geltung:** Die 36 sind kein allgemeines Ergebnis. An den übrigen Gründungstagen des Jahres 2027 (1. bis 30.) sind es 36 bis 45 von 168, am 4. des Monats in den
+Kalenderjahren 2025 und 2028 je 34. Bei der Nachprüfung am 24.12.2026 sind die Werte **ohne** Wachstum neu gerechnet und bestätigt worden, auch mit einer zweiten Rechnung ohne
+Spielcode. Die Messwerte **mit** Wachstum aus dem Lauf vom 21.12. wurden dabei nicht neu gerechnet.
+
+| Bisherige Gruppe | Fälle | Mangel auch ohne Wachstum | Einordnung |
+| --- | --- | --- | --- |
+| nur Wachstum | 132 | 0 | FT4-Befund, kein Hindernis |
+| Startausstattung und Wachstum | 35 | **35** | E9-relevant, zusätzlich FT4-Anteil |
+| nur Startausstattung | 1 | **1** | E9-relevant |
+
+Keiner der 35 gemeinsamen Fälle wird durch die Gegenrechnung zum reinen FT4-Befund. Das folgt aus der Einteilung: „gemeinsam“ hieß schon vorher, dass auch dem
+stehenden Dorf etwas fehlt.
+
+| Gründung am 4. | FT4-Befund | E9-relevant | ungedeckt ohne Wachstum (Mahlzeiten) | Anteil am ungedeckten Bedarf mit Wachstum | Gegenprobe: betroffen bei Gründung am Ersten | am Monatsletzten | Spanne aller Tage |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Jan | 11 | **3** | 638,6 | 0,2 % | 3 | 0 | 0–3 |
+| Feb | 11 | **3** | 578,0 | 0,3 % | 3 | 1 | 1–3 |
+| Mär | 11 | **3** | 947,3 | 0,9 % | 4 | 1 | 1–4 |
+| Apr | 11 | **3** | 1.102,0 | 2,7 % | 4 | 1 | 1–4 |
+| Mai | 11 | **3** | 1.276,1 | 7,6 % | 4 | 1 | 1–4 |
+| Jun | 12 | **2** | 1.471,7 | 0,4 % | 3 | 2 | 2–3 |
+| Jul | 12 | **2** | 1.579,3 | 0,3 % | 2 | 2 | 2–2 |
+| Aug | 12 | **2** | 1.690,9 | 0,2 % | 2 | 3 | 2–3 |
+| Sep | 11 | **3** | 2.037,1 | 0,2 % | 3 | 5 | 3–5 |
+| Okt | 10 | **4** | 2.943,8 | 0,3 % | 3 | 14 | 3–14 |
+| Nov | 10 | **4** | 2.085,0 | 0,3 % | 4 | 14 | 4–14 |
+| Dez | 10 | **4** | 895,0 | 0,1 % | 4 | 0 | 0–4 |
+
+**Achtung, der Gründungstag entscheidet mit.** Der Messlauf gründet immer am 4. des Monats. Die Gegenprobe rechnet dasselbe erste Dorf für jeden Tag des Jahres: Bei
+Gründung **ab dem 27. Oktober und ab dem 17. November bis Monatsende sind alle 14 Dörfer betroffen**, weil E9 im
+ganzen Monat gleich ist, ein spät gegründetes Dorf aber weniger eigene Herbsternte einbringt. Von den 168 Paaren aus Dorf und Monat haben 63 mindestens einen Gründungstag mit
+Mangel ohne Wachstum. Die 36 sind also der Befund des Messlaufs, keine Obergrenze.
+
+### Aufschlüsselung der 0,3 Prozent
+
+- **Rechnung:** 17.244,8 von 5.695.182 ungedeckten Mahlzeiten aller 168 Gründungen, also 0,30 %. **Der Vergleich täuscht:** Oben steht ein stehendes Dorf mit 10 bis 22
+  Essern, unten ein Dorf, das auf rund 2.000 Esser wächst. Am eigenen Jahresbedarf der betroffenen Dörfer gemessen fehlen 0,1 bis 20,8 %.
+- **Ressource:** Es fehlt Getreide. Alle vier Dörfer haben am ersten Tag weder Fischer, Jäger noch Bäcker und erzeugen keinen Käse; einzige Nahrung ist Brei. An jedem Mangeltag
+  sind alle Vorräte am Abend leer. Eine Mahlzeit entspricht 2 Garben, zusammen fehlen also 34.490 Garben.
+- **Zeit:** bei drei Dörfern zwischen dem 10. März und dem 2. Juni, vor der Ernte. Bei S-Korn von Februar bis zum 25. August.
+
+| Dorf | Szenario (Profil, Satzung, Standort) | Esser | Feldkacheln | Fälle | Mangeltage | ungedeckt (Mahlzeiten) | Mangel im zweiten Jahr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S-Korn | sparsam, Bauernmark, Kornland | 22 | 6 | 12 von 12 | 114–200 | 12.944,6 | alle 12, je 189 oder 190 Tage |
+| R-Fluss | regelmäßig, Handel, Flussstandort | 18 | 6 | 12 von 12 | 3–85 | 2.743,4 | 5 Fälle, je 3 Tage |
+| R-Korn | regelmäßig, Bauernmark, Kornland | 17 | 6 | 9 von 12 | 6–66 | 1.460,8 | keiner |
+| G-Werk | Gelegenheit, Handwerk, Werkstatt | 10 | 9 | 3 von 12 | 4–17 | 96,0 | keiner |
+
+**S-Korn ist kein reines Startproblem.** Seine 6 Feldkacheln bringen im Jahr rund 13.100 Garben, sein Bedarf liegt bei 16.060. Es kann sich ohne neue Felder nie selbst
+versorgen; der Mangel kehrt im zweiten Jahr wieder. Auf dieses Dorf entfallen 75 % der fehlenden Menge. Nach dem Kriterium bleiben seine 12 Fälle trotzdem
+E9-relevant; ob das anders zu werten ist, entscheidet Stephan.
+
+Alle 36 Fälle, Gründung am 4. des Monats (Mangelzeiten als Datum, erstes Jahr; bei zwei Zeiträumen liegt der zweite im Folgejahr):
+
+| Dorf | Gründung | E9 (Garben) | Mangel | erster Mangel (Tag) | Mangeltage | ungedeckt (Mahlzeiten) | entspricht Garben | Anteil am eigenen Jahresbedarf | Mangeltage im 2. Jahr | ungedeckt mit Wachstum | FT4-Anteil |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R-Korn | Jan | 2.992 | 20.5.–1.6. | 137 | 13 | 75,7 | 151 | 1,2 % | 0 | 27.709 | ja |
+| R-Korn | Feb | 2.074 | 22.5.–1.6. | 108 | 11 | 63,5 | 127 | 1,0 % | 0 | 14.110 | ja |
+| R-Korn | Mär | 1.190 | 17.5.–1.6. | 75 | 16 | 103,5 | 207 | 1,7 % | 0 | 6.488 | ja |
+| R-Korn | Apr | 782 | 22.5.–1.6. | 49 | 11 | 57,5 | 115 | 0,9 % | 0 | 2.753 | ja |
+| R-Korn | Mai | 374 | 27.5.–1.6. | 24 | 6 | 21,5 | 43 | 0,3 % | 0 | 401 | ja |
+| R-Korn | Sep | 0 | 15.5.–1.6. | 255 | 18 | 119,9 | 240 | 1,9 % | 0 | 82.970 | ja |
+| R-Korn | Okt | 578 | 28.3.–1.6. | 177 | 66 | 503,9 | 1.008 | 8,1 % | 0 | 75.648 | ja |
+| R-Korn | Nov | 2.244 | 13.4.–1.6. | 162 | 50 | 371,5 | 743 | 6,0 % | 0 | 64.031 | ja |
+| R-Korn | Dez | 3.808 | 12.5.–1.6. | 161 | 21 | 143,7 | 287 | 2,3 % | 0 | 46.082 | ja |
+| R-Fluss | Jan | 3.168 | 15.5.–2.6. | 132 | 19 | 137,4 | 275 | 2,1 % | 3 | 25.747 | ja |
+| R-Fluss | Feb | 2.196 | 17.5.–2.6. | 103 | 17 | 121,2 | 242 | 1,8 % | 3 | 13.120 | ja |
+| R-Fluss | Mär | 1.260 | 12.5.–2.6. | 70 | 22 | 159,2 | 318 | 2,4 % | 3 | 6.338 | ja |
+| R-Fluss | Apr | 828 | 20.5.–2.6. | 47 | 14 | 94,2 | 188 | 1,4 % | 3 | 2.586 | ja |
+| R-Fluss | Mai | 396 | 26.5.–2.6. | 23 | 8 | 40,2 | 80 | 0,6 % | 3 | 379 | ja |
+| R-Fluss | Jun | 0 | 31.5.–2.6. | 363 | 3 | 5,9 | 12 | 0,1 % | 0 | 27.126 | ja |
+| R-Fluss | Jul | 0 | 18.5.–2.6. | 320 | 16 | 110,4 | 221 | 1,7 % | 0 | 45.229 | ja |
+| R-Fluss | Aug | 0 | 5.5.–2.6. | 276 | 29 | 222,0 | 444 | 3,4 % | 0 | 58.652 | ja |
+| R-Fluss | Sep | 0 | 16.4.–2.6. | 226 | 48 | 392,6 | 785 | 6,0 % | 0 | 67.021 | ja |
+| R-Fluss | Okt | 612 | 10.3.–2.6. | 159 | 85 | 729,6 | 1.459 | 11,1 % | 0 | 65.618 | ja |
+| R-Fluss | Nov | 2.376 | 3.4.–2.6. | 152 | 61 | 517,2 | 1.034 | 7,9 % | 0 | 57.940 | ja |
+| R-Fluss | Dez | 4.032 | 6.5.–2.6. | 155 | 28 | 213,4 | 427 | 3,2 % | 0 | 42.954 | ja |
+| S-Korn | Jan | 3.872 | 1.5.–25.8. | 118 | 117 | 425,5 | 851 | 5,3 % | 190 | 26.564 | ja |
+| S-Korn | Feb | 2.684 | 4.5.–25.8. | 90 | 114 | 393,3 | 787 | 4,9 % | 190 | 14.660 | ja |
+| S-Korn | Mär | 1.540 | 2.5.–25.8., 18.2.–2.3. | 60 | 130 | 684,6 | 1.369 | 8,5 % | 189 | 7.963 | ja |
+| S-Korn | Apr | 1.012 | 12.5.–25.8., 18.2.–2.4. | 39 | 151 | 950,3 | 1.901 | 11,8 % | 189 | 3.183 | ja |
+| S-Korn | Mai | 484 | 22.5.–25.8., 18.2.–2.5. | 19 | 171 | 1.214,3 | 2.429 | 15,1 % | 189 | 478 | nein |
+| S-Korn | Jun | 0 | 4.6.–25.8., 18.2.–2.6. | 1 | 189 | 1.465,8 | 2.932 | 18,3 % | 189 | 5.277 | ja |
+| S-Korn | Jul | 0 | 4.7.–25.8., 18.2.–2.7. | 1 | 189 | 1.468,9 | 2.938 | 18,3 % | 189 | 18.589 | ja |
+| S-Korn | Aug | 0 | 4.8.–25.8., 18.2.–2.8. | 1 | 189 | 1.468,9 | 2.938 | 18,3 % | 189 | 32.465 | ja |
+| S-Korn | Sep | 0 | 15.2.–25.8. | 165 | 193 | 1.524,6 | 3.049 | 19,0 % | 189 | 44.329 | ja |
+| S-Korn | Okt | 748 | 8.2.–25.8. | 128 | 200 | 1.673,6 | 3.347 | 20,8 % | 189 | 51.981 | ja |
+| S-Korn | Nov | 2.904 | 7.3.–25.8. | 125 | 172 | 1.141,3 | 2.283 | 14,2 % | 189 | 50.861 | ja |
+| S-Korn | Dez | 4.928 | 23.4.–25.8. | 142 | 125 | 533,5 | 1.067 | 6,6 % | 189 | 42.662 | ja |
+| G-Werk | Okt | 340 | 20.5.–31.5. | 230 | 12 | 36,6 | 73 | 1,0 % | 0 | 68.498 | ja |
+| G-Werk | Nov | 1.320 | 15.5.–31.5. | 194 | 17 | 55,0 | 110 | 1,5 % | 0 | 60.387 | ja |
+| G-Werk | Dez | 2.240 | 28.5.–31.5. | 177 | 4 | 4,4 | 9 | 0,1 % | 0 | 44.749 | ja |
+
+Tägliche Auflösung aller Gründungstage, Ursachen und Lösungswege: `docs/ft3-3-e9-entscheidungsvorlage.md` (reine Vorlage, nichts entschieden).
+
+### Grenzen
+
+- Ein Dorf, das am ersten Tag stehen bleibt, gibt es im Spiel nicht. Mit dem Wachstum steht auch der Feldbau still; das macht die Gegenrechnung streng.
+- 14 Szenarien, keine wirklichen Dörfer. Ergänzend zeigt die Rückschau über den Export vom 21.12. (vorläufig, Datenqualität offen): Bei 100 von 271 wirklichen
+  Gründungen (Oktober 18 von 24, November 77 von 189, Dezember 5 von 58) fehlte bis zum 1. Juni auch ohne Wachstum etwas.
+- Daten: `docs/ft3-3/e9-ursache-365.csv`, `e9-ohne-wachstum-mangelzeiten.csv` (Lauf `E9_LAUF=ursache`); jeder Gründungstag in `e9-entscheidung-gruendungstage.csv` (Lauf `E9_LAUF=entscheidung`, `e9-neugruendung.test.ts`).
+
 ## Ergebnis in Kürze
 
 1. **Kein Mehr an Startvorrat wirkt, solange er direkt eingebucht wird.** Die beschlossene Getreidegrenze (Z2: 160 Tage
@@ -120,8 +262,8 @@ Garben und Mahlzeiten: eine Garbe ergibt als Brei eine halbe Mahlzeit, über Mü
 | Oktober bis Mai (112 Dörfer) | 10.843 | 14 | 0 | 14 |
 | Juni bis September (56 Dörfer) | 3 | 4.491 | 0 | 4.491 |
 
-**Schluss:** Bei Gründungen von Oktober bis Mai ist der Mangel ein Mangel der Startausstattung im Verhältnis zum
-tatsächlichen Wachstum: ein ausreichend großer, geschützter Vorrat beseitigt ihn ganz. Bei Gründungen im Sommer ist er
+**Schluss** (Einteilung nach Ursachen seit 24.12.2026: Abschnitt „Eigenständiger Nachweis“): Bei Gründungen von Oktober bis Mai ist der Mangel ein Mangel der
+Startausstattung im Verhältnis zum tatsächlichen Wachstum, also überwiegend wachstumsbedingt: ein ausreichend großer, geschützter Vorrat beseitigt ihn ganz. Bei Gründungen im Sommer ist er
 saisonal: das Dorf wächst während seiner ersten Ernte von 14 auf rund 1.000 Esser und überwintert mit 1.000 bis 2.000
 (erster Mangel zwischen Februar und Ende April, im Median 26.000 bis 67.000 ungedeckte Mahlzeiten bis Ende Mai). E9 ist für diesen Fall nicht gedacht.
 
@@ -252,7 +394,7 @@ umsetzbaren Varianten (Mangeltage vor der Ernte im Mittel 64,6 → 26,3). Sie br
 außerhalb der Getreidegrenze, Ausgabe nach Bedarf), die Prognose bei der ersten Buchung (lokal 6 bis 9 Sekunden) und
 lässt Gründungen im Oktober und November weitgehend im Mangel.
 
-**Für Bestandsdörfer am Stichtag:** E9 (A) genügt. Die Esserzahl ändert sich nach einem Jahr kaum noch, der Bestand liegt
+**Für Bestandsdörfer am Stichtag** (nur Simulation, ein Jahr alte Dörfer; die Abnahme regelt `docs/ft3-3-e9-bestandspruefung.md`): E9 (A) genügt. Die Esserzahl ändert sich nach einem Jahr kaum noch, der Bestand liegt
 unter der Grenze, und es gibt höchstens 4 Mangeltage (Stichtag im Oktober). Eine Prognose bringt nichts.
 
 ## Vorgelegte Fragen und Antworten (Stephan, 21.12.2026)
@@ -272,5 +414,6 @@ unter der Grenze, und es gibt höchstens 4 Mangeltage (Stichtag im Oktober). Ein
   mehreren denkbaren Formen.
 - „Nächste Ernte“ ist auf den 1. Juni bzw. 1. Dezember festgelegt; die Jahreszeiten gehen im Spiel über 14 Tage ineinander
   über.
-- Bestandsdörfer sind hier ein Jahr alt (1.856 Esser). Ältere und kleinere reale Dörfer wurden nicht gerechnet.
+- Bestandsdörfer sind hier ein Jahr alt (1.856 Esser). Ältere und kleinere reale Dörfer wurden nicht gerechnet; das leistet
+  `docs/ft3-3-e9-bestandspruefung.md`.
 - Die Rechenzeit der Prognose ist lokal gemessen, nicht auf dem Server.

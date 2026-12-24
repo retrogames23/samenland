@@ -1,0 +1,15 @@
+profil;satzung;standort;esser;arbeitskraefte;felder;esser_je_feld;erzeugt_garben;bedarf_garben;deckung_prozent;traegt_sich;hoechstens_tragbare_esser;zusaetzliche_felder_dauerhaft;zusaetzliche_felder_auch_startmangel;proben_mit_mangel;proben_mit_fischer;proben_mit_jaeger;proben_mit_muehle_und_baecker
+regelmaessig;farm;grain;17;11;6;2.83;13161.61;12410;106.1;ja;17;0;;5;2;3;1
+regelmaessig;craft;workshop;6;6;9;0.67;6580.81;4380;150.2;ja;6;0;;2;0;0;0
+regelmaessig;trade;gateway;16;11;9;1.78;15355.2;11680;131.5;ja;16;0;;2;0;2;0
+regelmaessig;trade;gateway-river;18;14;6;3;13161.61;13140;100.2;ja;18;0;;6;2;3;1
+regelmaessig;craft;workshop-tight;7;6;9;0.78;6580.81;5110;128.8;ja;7;0;;2;0;0;0
+regelmaessig;farm;grain-trap;18;12;9;2;17548.8;13140;133.6;ja;18;0;;2;1;2;1
+sparsam;farm;grain;22;12;6;3.67;13161.61;16060;82;nein;18;2;;6;3;6;1
+sparsam;craft;workshop;6;6;13;0.46;6580.81;4380;150.2;ja;6;0;;2;0;0;0
+sparsam;trade;gateway-river;14;11;8;1.75;13161.61;10220;128.8;ja;14;0;;2;0;2;1
+optimierer;farm;grain;12;9;8;1.5;10968.01;8760;125.2;ja;12;0;;2;0;2;0
+optimierer;trade;gateway;11;8;12;0.92;10968.01;8030;136.6;ja;11;0;;2;0;1;0
+optimierer;trade;gateway-river;14;11;7;2;13161.61;10220;128.8;ja;14;0;;2;0;2;1
+gelegenheit;craft;workshop;10;8;9;1.11;8774.4;7300;120.2;ja;10;0;;4;0;2;1
+gelegenheit;farm;grain-free;13;12;8;1.63;13161.61;9490;138.7;ja;13;0;;2;0;1;1

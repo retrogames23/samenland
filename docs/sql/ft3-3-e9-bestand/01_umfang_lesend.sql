@@ -4,6 +4,7 @@
 -- Ausführung durch den geplanten Aktivierungsstichtag ersetzen, sobald Stephan ihn festlegt.
 -- Bevölkerung = population der letzten Steuerquittung bis zum Bezugszeitpunkt (Haushaltsgrößen, resident-tax.ts) –
 -- eine Näherung für die E9-Esser (Roster mit Gesinde, Waisen); die genaue Zahl liefert Stufe 2.
+-- Zwei Abfragen. Zeigt ein Werkzeug nur ein Ergebnis je Aufruf, jede einzeln in BEGIN TRANSACTION READ ONLY; … ROLLBACK; ausführen.
 BEGIN TRANSACTION READ ONLY;
 WITH p AS (SELECT now() AS stichtag),
 d AS (

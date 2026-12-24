@@ -1,0 +1,30 @@
+art;wert;gruendungstage_mangel_jahr1;mangeltage_jahr1_mittel;ungedeckt_jahr1_mittel;gruendungstage_mangel_jahr2;mangeltage_jahr2_mittel;ungedeckt_jahr2_mittel;gruendungstage_mangel_jahr2_trotz_noetigem_vorrat
+Tempo;1;351;81.8;24993.04;9;0.08;13.35;10
+Tempo;0.75;349;79.28;19618.17;7;0.06;7.57;8
+Tempo;0.5;352;72.21;13063.33;19;0.32;62.03;19
+Tempo;0.25;333;58.22;5901.13;0;0;0;0
+Tempo;0.1;337;66.85;3263.77;34;1.36;113.18;35
+Tempo;0.05;286;41.1;753.95;46;0.65;28.67;46
+Tempo;0.03;270;40.4;534.67;0;0;0;0
+Tempo;0.02;279;42.98;419.67;0;0;0;0
+Tempo;0.01;302;63.22;516.71;0;0;0;0
+Tempo;0.005;352;107.26;815.64;64;4.11;35.08;64
+Tempo;0;358;151.91;1080.65;365;189.08;1450.68;365
+Stillstand ab Tag 1 (Tage);30;355;88.16;24689.63;40;1.12;434.17;40
+Stillstand ab Tag 1 (Tage);60;359;93.65;23805.78;70;3.33;1427.47;70
+Stillstand ab Tag 1 (Tage);90;356;99.14;22439.6;100;6.73;2917;100
+Stillstand ab Tag 1 (Tage);120;349;106.63;20629.57;130;11.45;4857.47;130
+Stillstand ab Tag 1 (Tage);180;355;122.07;15966.45;186;24.71;9649.32;186
+Stillstand ab Tag 1 (Tage);270;364;139.36;6667.25;276;52.61;19031.7;276
+Stillstand ab Tag 1 (Tage);365;358;151.91;1080.65;365;89.03;24849.93;365
+Felder hinken nach (Tage);0;351;81.8;24993.04;9;0.08;13.35;10
+Felder hinken nach (Tage);1;354;85.8;26820.77;14;0.18;44.15;15
+Felder hinken nach (Tage);2;354;86.16;26838.52;14;0.18;44.33;15
+Felder hinken nach (Tage);3;355;86.51;26868.1;14;0.18;44.63;15
+Felder hinken nach (Tage);5;357;87.43;26953.96;15;0.19;45.66;15
+Felder hinken nach (Tage);7;361;88.64;27063.71;15;0.19;47.09;15
+Felder hinken nach (Tage);10;365;90.48;27275.13;15;0.19;48.98;15
+Felder hinken nach (Tage);14;365;94.59;28015.78;16;0.23;62.24;16
+Felder hinken nach (Tage);21;365;102.76;29846.28;18;0.29;86.79;18
+Felder hinken nach (Tage);30;365;110.59;32540;22;0.38;123.75;22
+Felder hinken nach (Tage);45;365;126.01;39123.94;32;0.75;282.73;32

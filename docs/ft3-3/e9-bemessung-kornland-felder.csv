@@ -1,0 +1,12 @@
+felder_stand_von_tag;felder;esser_an_diesem_tag;hoechstens_tragbare_esser;im_simulierten_verlauf_ueberschritten_ab_tag
+1;6;22;18;1
+2;14;24;42;7
+3;20;29;60;10
+5;30;38;90;18
+10;62;62;186;24
+20;137;122;411;62
+30;188;220;564;94
+60;398;407;1195;288
+90;607;469;1823;590
+180;1075;849;3230;nicht in 730 Tagen
+365;1343;1418;4035;nicht in 730 Tagen

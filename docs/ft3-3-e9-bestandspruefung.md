@@ -1,14 +1,162 @@
 # FT3-3 – Prüfplan Bestandsdörfer vor der Aktivierung (E9 an der realen Bestandsverteilung)
 
-Stand 21.12.2026, PR #203. **Plan, nicht ausgeführt.** Es ist weiterhin keine Produktionsabfrage gelaufen, auch nicht
-bei der Korrektur der beiden SQL-Dateien vom 21.12.2026. Jede Abfrage braucht Stephans Freigabe und läuft über Lovable;
-die Auswertung geschieht lokal.
+Stand 24.12.2026 (FT3-3 P4, mit Stephans Klarstellung vom selben Tag). **Werkzeug und Abfragen sind fertig. E9 ist formal nicht abgenommen:** Der
+maßgebliche Lauf mit einem frischen Export steht aus, und die Datenqualität ist nicht geklärt. Stufe 1 und Stufe 2 brauchen je eine eigene
+Freigabe von Stephan. **Für bestehende Dörfer gibt es derzeit keinen gültigen Nachweis:** Die frühere Aussage „rechnerisch erfüllt“ ist zurückgenommen
+(Nachprüfung vom 24.12.2026, unten).
+
+| Datum | Was | Stand |
+| --- | --- | --- |
+| 21.12.2026 | Plan und beide SQL-Dateien (PR #203) | in `main` |
+| 21.12.2026 | Stufe 1 und Stufe 2 über Lovable, je mit Freigabe, nur lesend | ausgeführt, Export der Fassung 1, nicht im Repository |
+| 22.12.2026 | Stufe 3 mit einmaligen Skripten außerhalb des Repositorys | ausgeführt; Entscheidungen Stephans unten |
+| 24.12.2026 | P4: Export der Fassung 2, Werkzeug `scripts/e9-bestand`, Tests | dieser PR; keine Produktionsabfrage |
+| 24.12.2026 | Nachprüfung: Beginn des ersten Versorgungstags und Kalender berichtigt, mit Regressionstests | dieser PR; kein neuer Export |
 
 ## Zweck
 
 Stephan hat am 21.12.2026 entschieden: E9 bleibt (Bemessung A), auch für Bestandsdörfer. Die Simulation hat Bestandsdörfer
 nur als ein Jahr alte Dörfer mit rund 1.856 Essern gerechnet (`docs/ft3-3-e9-neugruendungen.md`: höchstens 4 Mangeltage).
 Vor der Aktivierung ist zu prüfen, ob das für die **realen** Dörfer gilt: kleine, mittlere und große, junge und alte.
+
+## Zwei Prüfmaßstäbe (Klarstellung Stephan, 24.12.2026) – verbindlich
+
+| | Bestehende Dörfer | Neugründungen |
+| --- | --- | --- |
+| Frage | Reicht E9, wenn die Versorgung für ein vorhandenes Dorf eingeschaltet wird? | Reicht E9 für ein Dorf, das danach gegründet wird? |
+| Maßgebliche Zeit | **nur** die zulässigen Aktivierungszeiträume: 1. Dezember bis 28. Februar (Schaltjahr: 29.) und 1. Juni bis einschließlich 21. September | **alle zwölf** Gründungsmonate, unabhängig von den Aktivierungszeiträumen |
+| Daten | Export der wirklichen Dörfer | Simulation wachsender Dörfer |
+| Kriterium | kein Mangel allein durch die Startausstattung an einem zulässigen Tag | im Normaljahr kein Mangel ohne Wachstum, in allen zwölf Gründungsmonaten |
+| Stand | **offen**: kein gültiger Nachweis, das Ergebnis hängt vom Stichtag ab | **nicht erfüllt: 36 von 168 Fällen E9-relevant bei Gründung am 4. des Monats im Jahr 2027**; an anderen Gründungstagen und in anderen Kalenderjahren 34 bis 45 |
+| Nachweis | dieses Dokument, `scripts/e9-bestand` | `docs/ft3-3-e9-neugruendungen.md`, Abschnitt „Eigenständiger Nachweis“ |
+
+Die beiden Nachweise ersetzen einander nicht.
+
+### Verbindliches Kriterium für bestehende Dörfer
+
+**In den zulässigen Aktivierungszeiträumen darf im Normaljahr kein bestehendes Dorf allein aufgrund seiner E9-Startausstattung in Mangel
+geraten.** Das Werkzeug rechnet dafür jeden einzelnen zulässigen Tag eines Prüfzeitraums, je Dorf 365 Tage, ohne Wachstum und ohne Gäste.
+
+- **Kalender:** wirkliche Kalendertage, Schalttage inbegriffen. Ohne Angabe umfasst der Prüfzeitraum zwei Jahre ab dem Tag nach dem Export.
+- **Beginn:** Der erste Versorgungstag ist wie im Spiel (`ersterTag` in `versorgungstag.ts`) der am Stichtag laufende Dorftag. Er hat je nach Gründungsuhrzeit bis zu
+  24 Stunden vor dem Stichtag begonnen. Die Startmenge richtet sich trotzdem nach dem Monat des Stichtags.
+- **Uhrzeit:** Solange kein Stichtag feststeht, gilt 00:00 Uhr UTC. Ist er festgelegt, wird mit seiner Uhrzeit neu gerechnet (`--uhrzeit`).
+
+Das Werkzeug meldet nur, ob das Kriterium **rechnerisch** erfüllt ist. **Solange die Datenqualität nicht ausreichend geklärt ist, darf E9 nicht als
+formal bestanden bezeichnet werden.** Die formale Abnahme erteilt Stephan.
+
+### Zwölf Monate: vollständige Diagnose
+
+Die Untersuchung aller zwölf Startmonate bleibt unverändert Teil jeder Auswertung: Ergebnis je Monat, Unterschiede, Mängel, Ursache und Dauer.
+Ergebnisse außerhalb der zulässigen Zeiträume sind für bestehende Dörfer **kein eigenständiges Abnahmehindernis**, weil dort nicht aktiviert werden
+darf. Sie werden trotzdem immer ausgewiesen.
+
+### Ursachen eines Mangels
+
+Verglichen wird mit demselben Dorf, das ab dem Stichtag stehen bleibt. Die drei Ursachen gelten für beide Maßstäbe:
+
+| Ursache | Bedingung | Folge |
+| --- | --- | --- |
+| Startausstattung | Auch das stehende Dorf hat mindestens denselben Mangel | zählt gegen E9, bei bestehenden Dörfern nur an zulässigen Tagen |
+| nur Wachstum | Das stehende Dorf hätte keinen Mangel | FT4 (`docs/ft4-e1-vorgaben.md`), zählt nicht gegen E9 |
+| Startausstattung und Wachstum | Das stehende Dorf hat Mangel, das gewachsene mehr | E9-relevant mit dem Teil, der auch ohne Wachstum fehlt (bei bestehenden Dörfern nur an zulässigen Tagen); der Rest ist ein FT4-Anteil |
+
+Die vollständige Wachstumssimulation zeigt weiterhin alle tatsächlichen Mangelfälle. Bis FT4 haben sie keine Folgen im Spiel. Eine Toleranzgrenze gibt es nicht.
+
+## Bisheriger Befund (Export vom 21.12.2026)
+
+Vorläufig: gerechnet mit der gelockerten Steuerregel vom 22.12., die nur für diesen Export beschlossen ist. 271 Dörfer; eines ohne vollendeten Dorftag
+ist nicht gerechnet. Nur Summen; Einzelwerte bleiben außerhalb des Repositorys.
+
+### Frühere Rechnung: kein gültiger Nachweis
+
+Die Rechnung mit dem Ergebnis „an keinem der 204 zulässigen Tage Mangel“ hatte zwei Fehler:
+
+1. Sie ließ jedes Dorf um 00:00 Uhr UTC am Stichtag beginnen, nicht mit dem laufenden Dorftag.
+2. Sie rechnete mit dem Kalender ab 2025. Der längere Winter bis zum 29. Februar 2028 fehlte.
+
+### Diagnoselauf mit dem berichtigten Werkzeug (24.12.2026)
+
+Derselbe alte Export, Stichtag jeweils 00:00 Uhr UTC, 407 zulässige Kalendertage vom 22.12.2026 bis 21.12.2028. **Das ist keine Abnahme und kein Nachweis**, sondern zeigt, dass es
+auf den Stichtag ankommt. Dafür fehlen ein neuer Export, geklärte Daten und ein festgelegter Stichtag.
+
+| Stichtag | Dörfer mit Mangel (von 271) | höchste Mangeltage | höchster Fehlbetrag (Mahlzeiten) |
+| --- | --- | --- | --- |
+| 1. Januar 2027 | 3 | 4 | 10,4 |
+| 1. Februar 2027 | 1 | 2 | 0,6 |
+| 1. Juni 2027 | 4 | 1 | 1,8 |
+| 1. bis 5. Dezember 2027 | je 4 bis 9 | 5 | 76,7 |
+| 1. Januar 2028 | 11 | 6 | 70,6 |
+| 2. Januar 2028 | 3 | 4 | 10,4 |
+| 1. Februar 2028 | 7 | 6 | 49,5 |
+| 2. Februar 2028 | 1 | 2 | 0,6 |
+| 1. Juni 2028 | 4 | 1 | 1,8 |
+| alle übrigen 394 zulässigen Tage | 0 | – | – |
+
+Eine zweite, neu geschriebene Tagesrechnung ohne den Rechenkern des Spiels stimmt in allen 110.297 Paaren aus Dorf und Stichtag überein (Dorfzustand und Parameter aus dem Spiel).
+
+**Zwölf Monate (Diagnose, stehendes Dorf, 365 Tage), je Monat der nächste ab dem 22.12.2026.** Dörfer mit Mangel / ungedeckter Anteil am Jahresbedarf:
+
+| Start am Ersten | E9-Tage | zulässig | Normaljahr | längster Mangel (Tage) | frühester Mangel (Tag) | mit Gästen | Missjahr 0,8 | Missjahr 0,5 | Start am Monatsletzten |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Jan 2027 | 88 | ja | 3 / 0,00 % | 4 | 149 | 19 / 0,01 % | 48 / 0,23 % | 63 / 1,42 % | 0 |
+| Feb 2027 | 61 | ja | 1 / 0,00 % | 2 | 120 | 13 / 0,00 % | 49 / 0,21 % | 267 / 5,91 % | 0 |
+| Mär 2027 | 35 | nein | 20 / 0,01 % | 8 | 86 | 23 / 0,01 % | 51 / 0,26 % | 271 / 19,39 % | 0 |
+| Apr 2027 | 23 | nein | 9 / 0,00 % | 5 | 58 | 18 / 0,00 % | 51 / 0,16 % | 271 / 25,64 % | 0 |
+| Mai 2027 | 11 | nein | 18 / 0,00 % | 5 | 28 | 22 / 0,00 % | 51 / 0,09 % | 271 / 31,86 % | 0 |
+| Jun 2027 | 0 | ja | 4 / 0,00 % | 1 | 1 | 4 / 0,00 % | 261 / 1,10 % | 271 / 37,62 % | 0 |
+| Jul 2027 | 0 | ja | 0 | – | – | 0 | 217 / 2,17 % | 271 / 37,69 % | 0 |
+| Aug 2027 | 0 | ja | 0 | – | – | 0 | 241 / 3,61 % | 271 / 37,69 % | 0 |
+| Sep 2027 | 0 | bis 21. | 0 | – | – | 0 | 256 / 5,48 % | 271 / 37,76 % | 203 / 1,38 % |
+| Okt 2027 | 17 | nein | 0 | – | – | 0 | 261 / 5,76 % | 271 / 31,61 % | 261 / 6,63 % |
+| Nov 2027 | 66 | nein | 1 / 0,00 % | 4 | 210 | 6 / 0,00 % | 53 / 0,61 % | 271 / 9,20 % | 59 / 1,05 % |
+| Dez 2027 | 112 | ja | 5 / 0,00 % | 4 | 180 | 19 / 0,02 % | 48 / 0,26 % | 63 / 1,53 % | 0 |
+
+- **Ursache:** Im Normaljahr ohne Gäste ist es immer die Startausstattung, denn das Dorf steht in dieser Rechnung still. Ergebnisse außerhalb der zulässigen Zeiträume sind
+  kein Abnahmehindernis.
+- **30. September bis 30. November:** Ein Start am Monatsletzten ist deutlich schlechter als am Ersten. Das bestätigt die Sperre ab dem 22. September.
+- **Gäste:** Bei Start am 1. Dezember, 1. Januar oder 1. Februar geraten mit Gästen bis zu 19 Dörfer in Mangel. E9 zählt Gäste
+  nach Beschluss nicht mit, deshalb ist das kein Teil des Kriteriums.
+- **Missjahr:** Diagnose; das Kriterium gilt für das Normaljahr.
+
+**Rückschau 30 Tage, Mangel bis zum 1. Juni:** 148 von 182 Dörfern.
+
+| Ursache | Dörfer |
+| --- | --- |
+| Startausstattung | 13 |
+| nur Wachstum (FT4) | 42 |
+| Startausstattung und Wachstum | 93 |
+
+Der Stichtag dieser Rückschau lag am 21. November, also außerhalb der zulässigen Zeiträume. Der Anteil der Startausstattung zählt deshalb nicht gegen
+das Kriterium. Vom ungedeckten Bedarf fehlen 14 % auch ohne Wachstum. Eine Rückschau mit zulässigem Stichtag ist mit diesem Export nicht möglich.
+
+## Datenqualität: ungelöste Einschränkung
+
+- **564 von 5.022 Steuerquittungen weichen von der Nachrechnung ab.** Der strenge Abgleich ist damit nicht bestanden. Ein Teil ist durch frühere
+  Codestände und gelöschte Nachbardörfer erklärbar, der Rest ist ungeklärt und gilt nicht als erklärt.
+- **Der strenge Abgleich bleibt die Vorgabe** und wird nicht stillschweigend gelockert. Ohne Angabe hält das Werkzeug an der ersten Abweichung an.
+- **Die Sonderregel vom 22.12.** (Quittungen ab dem 10.12. und eine dokumentierte Ausnahme) gilt nur für den Export vom 21.12. Für jeden neuen Export
+  braucht jede Abweichung vom strengen Verfahren eine neue ausdrückliche Entscheidung von Stephan.
+- 121 der 271 Dörfer haben keine neuere Quittung; ihr Zustand ist nicht unabhängig bestätigt.
+- Der Export vom 21.12. ist Fassung 1, ohne Zeilenzahlen.
+
+- **Fehlende Käufe:** Fehlen Käufe schon in der SQL-Abfrage, stimmt auch die mitgelieferte Zeilenzahl. Der Steuerabgleich vergleicht nur Einwohner und erkennt das nicht zuverlässig. In einer
+  Probe fiel es nicht auf, als alle Fischer, alle Jäger oder alle Kornspeicher einer Karte fehlten. Die aktuelle Abfrage filtert die Käufe richtig: Der Test vergleicht den Export
+  an Testdaten Zeile für Zeile mit dem, was der Server lädt. Dass ein bestimmter Export vollständig ist, belegt das nicht. Der Bericht des Werkzeugs nennt diese Grenze.
+- Ob alle Karten mit Dörfern übergeben wurden, prüft das Werkzeug nicht.
+
+## Offene Voraussetzungen der formalen E9-Abnahme
+
+| Nr. | Voraussetzung | Wer |
+| --- | --- | --- |
+| 1 | Geplanter Stichtag mit Uhrzeit in einem zulässigen Zeitraum | Stephan |
+| 2 | Freigabe Stufe 1 (Umfang) | Stephan |
+| 3 | Getrennte Freigabe Stufe 2 (Export je Karte, Fassung 2, kurz vor dem Stichtag) | Stephan |
+| 4 | Strenger Steuerabgleich bestanden, oder ausdrückliche Entscheidung über Abweichungen für genau diesen Export | Lauf, sonst Stephan |
+| 5 | Entscheidung über Dörfer ohne bestätigende Quittung | Stephan |
+| 6 | Kriterium für bestehende Dörfer mit neuem Export, berichtigtem Werkzeug und festgelegtem Stichtag rechnerisch erfüllt | Lauf |
+| 7 | Neugründungen: Die 36 E9-relevanten Fälle des Messlaufs (Gründung am 4. des Monats im Jahr 2027) sind behoben oder ausdrücklich akzeptiert. Dazu gehört die Frage, ob Gründungen spät im Oktober und November eigens zu bewerten sind (dort alle 14 Dörfer betroffen). Reine Wachstumsfälle (132) sind kein Hindernis. Vorerst gelten die Fälle als Messbefunde; Entscheidungsvorlage: `docs/ft3-3-e9-entscheidungsvorlage.md` | Stephan |
+| 8 | Ausdrückliche formale Abnahme | Stephan |
 
 ## Was je Dorf festgestellt wird
 
@@ -98,37 +246,59 @@ Datensätzen auf zwei Karten. Der Export stimmte Zeile für Zeile mit `loadEcono
 anderen Karte und keine Kennung. An 60 Dorftagen ergaben beide dieselbe Steuer, denselben Versorgungstag und denselben
 E9-Bestand; ohne `hat_spieler` wichen 47 der 60 Tage ab. Der Probelauf selbst liegt nicht im Repository.
 
-**Stufe 3 – lokale Auswertung (Claude, ohne Produktionszugriff)**
-Ein Messwerkzeug nach dem Muster von `kalibrierung/e9-neugruendung.test.ts`, das den Export liest (eigenes Arbeitspaket,
-noch nicht geschrieben):
+**Fassung 2 (24.12.2026).** Das Dokument trägt zusätzlich `fassung` und `anzahl`: die Zeilenzahl jedes Datensatzes, in derselben Abfrage eigens
+gezählt. Daran erkennt das Werkzeug eine gekürzte Datei. `src/lib/e9-bestand-sql.pg.test.ts` hält den Vergleich mit `loadEconomyInput`
+jetzt dauerhaft fest.
 
-1. Welt je Zeitpunkt wie `economyWorldAt`; Abgleich der Bevölkerung mit `tax_receipts.population` an mehreren Tagen (die
-   Welt muss die gebuchten Quittungen reproduzieren, sonst ist der Export unvollständig – dann anhalten).
-2. Je Dorf: Alter, Bevölkerung und Altersverteilung nach `rosterOf` am Stichtag, Esser und E9 nach `anfangsbestandFuer`.
-3. Je Dorf und für jeden der zwölf möglichen Stichtagsmonate (solange der Stichtag offen ist):
-   - **Prognose** ab dem Stichtag mit festgehaltener Welt (keine späteren Käufe), 365 Tage: Mangeltage, erster Mangel,
-     ungedeckter Bedarf, niedrigster Bestand, Bestand nach der ersten Ernte;
-   - **Rückschau** an einem vergangenen Stichtag (z. B. 30 und 90 Tage vor dem Export) bis zum Export mit der tatsächlichen
-     Geschichte – misst, wie weit die Prognose von späteren Käufen abweicht;
-   - Normaljahr sowie Missjahr 0,8 und 0,5; mit und ohne Gäste.
-4. Auswertung nach Größenklasse × Altersklasse; die Dörfer mit den meisten Mangeltagen einzeln (ohne Namen).
+**Stufe 3 – lokale Auswertung (ohne Produktionszugriff)**
 
-**Abnahme der Prüfung:** E9 gilt für Bestandsdörfer als bestätigt, wenn kein Dorf im Normaljahr durch die
-Startausstattung in Mangel gerät (Mangel vor der ersten Ernte nur, wo das Dorf schneller wächst, als E9 vorsieht – das
-wird gesondert ausgewiesen). Was zu tun ist, wenn das nicht zutrifft, entscheidet Stephan; E9 wird durch diese Prüfung
-nicht verändert.
+```
+node scripts/e9-bestand/start.mjs --ausgabe <leerer Ordner außerhalb des Repositorys> [--von <Tag>] [--bis <Tag>] [--uhrzeit <hh:mm>] <export.json>…
+```
+
+Das Werkzeug rechnet mit dem Spielcode des ausgecheckten Commits und schreibt `BERICHT.md` und CSV-Dateien. Dörfer heißen dort `karte #nn`
+(Reihenfolge der Gründung), ohne Kennung, Name oder Kartenplatz. Ausgabe oder Export innerhalb des Repositorys lehnt es ab.
+Rückgabewert: 0 fertig (auch wenn das Kriterium nicht erfüllt ist), 2 Export oder Aufruf fehlerhaft, 3 Steuerabgleich nicht bestanden.
+
+1. **Einlesen** (`einlesen.ts`): genaue Felder, Zeilenzahlen, Karte, Bezüge auf Dörfer, Zeiten, Reihenfolge, doppelte Kennungen, Lücken in den
+   Steuertagen. Jeder Verstoß hält an.
+2. **Steuerabgleich** (`steuerabgleich.ts`): Bevölkerung an jedem gebuchten Steuertag gegen `tax_receipts.population`. **Vorgabe: Jede
+   Abweichung hält an**, vor jeder E9-Rechnung. `--quittungen-ab <Tag>` und `--ausnahme "karte #nn"` lockern das nur auf ausdrückliche
+   Angabe und nur nach Entscheidung Stephans; die jüngste Quittung eines Dorfs deckt keine Ausnahme. Der Bericht nennt die benutzte Regel.
+3. **E9 zweimal** (`beschluss.ts`): Monat, Esserzahl und Anfangsbestand werden aus dem Beschluss ein zweites Mal gerechnet, ohne den
+   Versorgungscode des Spiels (Bevölkerung aus `residentTax`, Waisen aus den Zeilen). Eine Abweichung hält an.
+4. **Verbindliches Kriterium:** Start an jedem zulässigen Kalendertag des Prüfzeitraums, 365 Tage, Normaljahr, ohne Gäste (`aktivierungstage.csv`). Deckt der
+   Zeitraum nicht alle zulässigen Tage eines Jahres ab, steht das als offener Punkt im Bericht.
+5. **Zwölf Startmonate als Diagnose** mit gleichem Dorfzustand (letzter vollendeter Dorftag), je 365 Tage: Normaljahr am Monatsersten und
+   Monatsletzten, Missjahre 0,8 und 0,5, mit und ohne Gäste; dazu ein zweites Jahr. Ausgewiesen: Mangeltage, erster Mangel, ungedeckter
+   Bedarf, niedrigster Bestand, Bestand nach der ersten Ernte.
+6. **Rückschau** 30 und 90 Tage vor dem Export mit den gebuchten Käufen, getrennt nach zulässigem und unzulässigem Stichtag und nach Ursache. Die
+   Rückschau ab der Gründung steht getrennt unter Neugründungen und ergänzt dort nur den eigenständigen Nachweis.
+7. **Auswertung** nach Größe, Alter, Siedlungscharakter, Gründungsmonat und Datenlage; die auffälligsten Dörfer einzeln.
+
+Am 22.12.2026 hat Stephan außerdem entschieden: Dörfer ohne neuere Quittung werden getrennt ausgewiesen, die 90-Tage-Rückschau entfiel mangels Alter,
+und die zwölf Monate gehen vom gleichen Zustand aus.
+
+**Tests** (nur künstliche Daten): `src/game/versorgung/e9-bestand.test.ts` mit einer Karte mit allen drei Siedlungscharakteren, fehlerhaften
+Exporten, Abbruch bei falscher Quittung, unabhängiger E9, Wiederholbarkeit, Beginn des ersten Versorgungstags und Schaltjahr 2028; `src/lib/e9-bestand-sql.pg.test.ts` mit beiden SQL-Dateien gegen das
+vollständige Migrationsschema bis zum fertigen Bericht.
+
+**Abnahme:** Kriterium, Diagnose und offene Voraussetzungen stehen oben. Was zu tun ist, wenn das Kriterium nicht erfüllt ist, entscheidet Stephan; E9
+wird durch diese Prüfung nicht verändert.
 
 ## Reihenfolge und Freigaben
 
-1. Stephan legt den Aktivierungsstichtag fest oder gibt Stufe 1 mit dem Platzhalter frei.
-2. Stufe 1 über Lovable (eine lesende Datei mit zwei Abfragen), Ergebnis an Claude.
-3. Erneute Freigabe für Stufe 2, je Karte, anhand der Größen aus Stufe 1; Export als Datei an Claude (nicht ins Repository – Produktionsdaten).
-4. Stufe 3 lokal, Bericht, Entscheidung Stephan.
+1. Stephan nennt den geplanten Stichtag. Zulässig ist nur 1. Dezember bis 28./29. Februar oder 1. Juni bis 21. September.
+2. **Freigabe 1:** Stufe 1 über Lovable, eine lesende Datei mit zwei Abfragen. Ergebnis: Kennzahlen.
+3. **Freigabe 2, getrennt:** Stufe 2 je Karte anhand der Größen aus Stufe 1. Export als Datei an Claude, nie ins Repository.
+4. Stufe 3 lokal. Besteht der Steuerabgleich nicht streng, entscheidet Stephan über die Regel für genau diesen Export.
+5. Bericht, Entscheidung Stephan über die formale Abnahme, Löschung des Exports.
 
 ## Risiken
 
-- Fehlt eine Eingabe im Export, weicht die Welt ab; Schritt 3.1 deckt das auf.
-- Ältere Dörfer mit vielen Käufen: Rechenzeit der Kette je Dorf (lokal bisher bis 9 s für die Prognose eines jungen
-  Dorfs); große Karten brauchen eventuell Teilläufe wie `E9_TEIL`.
+- Eine gekürzte Datei fällt an den Zeilenzahlen auf. Fehlt etwas schon in der Abfrage, bleibt nur der Steuerabgleich, und der erkennt fehlende Käufe nicht zuverlässig. Dörfer ohne neuere Quittung sind nur
+  über die Zeilenzahlen gesichert.
+- Ältere Dörfer mit vielen Käufen: Rechenzeit der Kette je Dorf. Der Export vom 21.12. (272 Dörfer) brauchte
+  rund 25 Minuten.
 - Der Export enthält Dorf-Kennungen, Kartenplätze und Spielhistorie, aus denen sich ein Dorf wiedererkennen lässt. Er bleibt außerhalb des Repositorys und wird nach der Auswertung
   gelöscht.

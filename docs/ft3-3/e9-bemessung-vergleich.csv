@@ -1,0 +1,631 @@
+dorf;tempo;bemessung;gruendungstage_mit_mangel;mangeltage_mittel;mangeltage_hoechstens;ungedeckt_mittel;mangeltage_jahr2_mittel;ungedeckt_jahr2_mittel;startvorrat_mittel_garben;spaete_tage_mangeltage_mittel;spaete_tage_ungedeckt_mittel
+G-workshop;bisher;E9 heute;365;95.16;165;36588.66;1.42;827.92;686.63;160.05;54508.09
+G-workshop;bisher;taggenau, Median aller Doerfer;365;96.73;160;36641.96;1.42;827.92;619.23;156.84;53864.93
+G-workshop;bisher;taggenau, hoechster Bedarf;365;94.48;158;36323.18;1.42;827.92;951.89;154.53;53362.83
+G-workshop;bisher;dorfgenau, Stand der Gruendung;365;96.15;159;36581.71;1.42;827.92;684.03;156.11;53724.93
+G-workshop;bisher;dorfgenau, Wachstum bekannt;328;83.68;154;34250.69;1.42;827.88;3043.15;150.47;52399.53
+G-workshop;halb;E9 heute;365;90.6;162;17494.31;5.99;2359.97;686.63;155.89;25574.44
+G-workshop;halb;taggenau, Median aller Doerfer;365;92.15;155;17517.65;5.99;2359.97;619.23;150.21;25081.62
+G-workshop;halb;taggenau, hoechster Bedarf;365;89.25;150;17240.37;5.99;2359.97;951.89;146.11;24606.42
+G-workshop;halb;dorfgenau, Stand der Gruendung;365;91.51;154;17467.15;5.99;2359.97;684.03;149.16;24954.34
+G-workshop;halb;dorfgenau, Wachstum bekannt;323;73;143;15259.07;5.99;2359.92;3051.32;139.63;23670.98
+G-workshop;viertel;E9 heute;344;74.37;155;6413.8;0;0.01;686.63;150.79;12887.31
+G-workshop;viertel;taggenau, Median aller Doerfer;353;76.11;149;6435.77;0.02;0.3;619.23;143.68;12475.76
+G-workshop;viertel;taggenau, hoechster Bedarf;347;72.24;145;6174.93;0.02;0.3;951.89;138.58;12127.87
+G-workshop;viertel;dorfgenau, Stand der Gruendung;353;75.23;148;6389.47;0.02;0.35;684.03;142.26;12378.16
+G-workshop;viertel;dorfgenau, Wachstum bekannt;247;52.45;137;4811.7;0.02;0.35;2596.86;130.79;11513.21
+G-workshop;zehntel;E9 heute;251;52.87;144;1491.87;0;0;686.63;140.84;3992.01
+G-workshop;zehntel;taggenau, Median aller Doerfer;269;55.75;137;1519.17;0;0;619.23;131.11;3670.43
+G-workshop;zehntel;taggenau, hoechster Bedarf;250;49.67;130;1355.17;0;0;951.89;124.95;3419.38
+G-workshop;zehntel;dorfgenau, Stand der Gruendung;263;54.35;135;1486.83;0;0;684.03;129.37;3600.43
+G-workshop;zehntel;dorfgenau, Wachstum bekannt;155;32.98;120;883.99;0;0;1766.52;115.84;3032.08
+G-workshop;pause-90;E9 heute;330;84.56;155;29602.6;12.36;7482.42;686.63;104.21;12141.15
+G-workshop;pause-90;taggenau, Median aller Doerfer;365;87.41;155;29656.83;12.39;7498.83;619.23;91.58;11809.59
+G-workshop;pause-90;taggenau, hoechster Bedarf;329;81.88;154;29376.51;12.36;7482.25;951.89;82.95;11365.19
+G-workshop;pause-90;dorfgenau, Stand der Gruendung;337;84.57;155;29610.39;12.39;7498.72;684.03;89;11715.8
+G-workshop;pause-90;dorfgenau, Wachstum bekannt;297;76.95;154;28347.24;12.39;7498.7;2848.12;75.84;10782.47
+G-workshop;pause-180;E9 heute;294;66.79;153;17511.39;34.38;18854.3;686.63;92.95;698.02
+G-workshop;pause-180;taggenau, Median aller Doerfer;365;65.88;153;17536.93;34.44;18898.15;619.23;19.95;376.46
+G-workshop;pause-180;taggenau, hoechster Bedarf;270;56.7;153;17341.78;34.35;18843.84;951.89;2.89;162.84
+G-workshop;pause-180;dorfgenau, Stand der Gruendung;287;59.62;153;17504.11;34.44;18897.99;684.03;9.89;306.83
+G-workshop;pause-180;dorfgenau, Wachstum bekannt;258;55.66;153;16984.45;34.44;18897.99;2788.92;1.32;52.68
+G-workshop;tag30-pause-180;E9 heute;303;70.21;164;10107.93;33.18;17892.37;686.63;155.84;17845.27
+G-workshop;tag30-pause-180;taggenau, Median aller Doerfer;303;71.76;159;10161.23;33.18;17892.37;619.23;152.16;17202.12
+G-workshop;tag30-pause-180;taggenau, hoechster Bedarf;300;68.7;157;9893.2;33.18;17892.37;951.89;149.26;16700.01
+G-workshop;tag30-pause-180;dorfgenau, Stand der Gruendung;303;71.03;158;10100.98;33.18;17892.37;684.03;151.37;17062.12
+G-workshop;tag30-pause-180;dorfgenau, Wachstum bekannt;280;55.01;152;8260.31;33.18;17892.37;2549.42;143.63;15736.71
+G-workshop;ohne-kaeufe;E9 heute;249;57.71;166;4177.33;0;0;686.63;153.74;13969.38
+G-workshop;ohne-kaeufe;taggenau, Median aller Doerfer;256;58.86;163;4199.44;0;0;619.23;149.89;13557.8
+G-workshop;ohne-kaeufe;taggenau, hoechster Bedarf;249;55.82;161;3997.56;0;0;951.89;147;13209.91
+G-workshop;ohne-kaeufe;dorfgenau, Stand der Gruendung;255;58.15;162;4150.96;0;0;684.03;149.21;13460.2
+G-workshop;ohne-kaeufe;dorfgenau, Wachstum bekannt;189;44.09;157;3319.62;0;0;1928.12;141.79;12538.97
+G-workshop;stillstand;E9 heute;78;10.73;106;41.75;0;0;686.63;94.21;391.26
+G-workshop;stillstand;taggenau, Median aller Doerfer;241;10.12;43;32.26;0;0;619.23;20.58;69.71
+G-workshop;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;951.89;0;0
+G-workshop;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;684.03;0;0
+G-workshop;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;684.03;0;0
+G-grain-free;bisher;E9 heute;362;90.29;168;35599.26;0.94;486.35;892.62;159.11;57253.27
+G-grain-free;bisher;taggenau, Median aller Doerfer;365;91.49;164;35635.42;0.94;486.69;805;156.16;56589.24
+G-grain-free;bisher;taggenau, hoechster Bedarf;365;89.49;161;35264.98;0.94;486.69;1237.46;153.53;55958.18
+G-grain-free;bisher;dorfgenau, Stand der Gruendung;365;92.33;165;35709.05;0.94;486.69;703.79;157;56802.61
+G-grain-free;bisher;dorfgenau, Wachstum bekannt;313;78.4;156;32778.54;0.94;486.65;3835.03;148.53;54715.75
+G-grain-free;halb;E9 heute;365;84.43;159;17757.13;4.21;1660.05;892.62;157.05;26906.55
+G-grain-free;halb;taggenau, Median aller Doerfer;365;86.39;158;17795.39;4.21;1660.05;805;151.95;26371.5
+G-grain-free;halb;taggenau, hoechster Bedarf;365;82.85;155;17451.59;4.21;1660.05;1237.46;148.84;25919.24
+G-grain-free;halb;dorfgenau, Stand der Gruendung;365;87.53;159;17862.73;4.21;1660.05;703.79;153.16;26533.55
+G-grain-free;halb;dorfgenau, Wachstum bekannt;317;67.08;150;15051.32;4.21;1659.99;3913.97;143.74;25088.61
+G-grain-free;viertel;E9 heute;248;57.98;147;5041;4.15;1174.53;892.62;146.53;13979.26
+G-grain-free;viertel;taggenau, Median aller Doerfer;256;60.58;143;5079.88;4.15;1174.53;805;139.16;13561.2
+G-grain-free;viertel;taggenau, hoechster Bedarf;248;56.19;138;4841.18;4.15;1174.53;1237.46;134.26;13234.84
+G-grain-free;viertel;dorfgenau, Stand der Gruendung;267;62.24;145;5130.05;4.15;1174.53;703.79;141;13678.39
+G-grain-free;viertel;dorfgenau, Wachstum bekannt;166;41.76;131;4123.64;4.15;1174.53;2317.27;126.68;12678.29
+G-grain-free;zehntel;E9 heute;304;63.23;133;2426.7;0.02;0.53;892.62;127.26;3219.62
+G-grain-free;zehntel;taggenau, Median aller Doerfer;319;66.19;123;2458.59;0.03;0.95;805;116.05;2801.57
+G-grain-free;zehntel;taggenau, hoechster Bedarf;302;58.97;111;2243.52;0.03;0.88;1237.46;107.68;2475.2
+G-grain-free;zehntel;dorfgenau, Stand der Gruendung;344;68.69;128;2507.57;0.03;1;703.79;119.26;2918.75
+G-grain-free;zehntel;dorfgenau, Wachstum bekannt;220;32.75;100;1092.75;0.03;1;3068.12;97;2010.46
+G-grain-free;pause-90;E9 heute;310;79.78;156;29280.13;10;5991.27;892.62;100.21;12559.72
+G-grain-free;pause-90;taggenau, Median aller Doerfer;321;80.2;156;29329.39;10.06;6034.66;805;85.21;12141.68
+G-grain-free;pause-90;taggenau, hoechster Bedarf;307;77.87;156;29120.33;9.99;5990.64;1237.46;79.21;11651.94
+G-grain-free;pause-90;dorfgenau, Stand der Gruendung;329;81.39;156;29377.92;10.07;6047.44;703.79;88.11;12258.86
+G-grain-free;pause-90;dorfgenau, Wachstum bekannt;283;73.8;156;28154.35;10.07;6047.41;3557.76;72.68;11067.04
+G-grain-free;pause-180;E9 heute;288;60.17;155;17988.7;30.64;16559.01;892.62;74.89;585.89
+G-grain-free;pause-180;taggenau, Median aller Doerfer;274;55.88;155;18009.67;30.75;16634.64;805;3.89;213.19
+G-grain-free;pause-180;taggenau, hoechster Bedarf;255;54.19;155;17847.15;30.56;16507.51;1237.46;0.26;7.37
+G-grain-free;pause-180;dorfgenau, Stand der Gruendung;286;57.03;155;18050.39;30.8;16669.61;703.79;9.42;285.14
+G-grain-free;pause-180;dorfgenau, Wachstum bekannt;252;53.88;155;17617.62;30.8;16669.57;3489.98;0;0
+G-grain-free;tag30-pause-180;E9 heute;286;65.74;167;10590.89;30.06;16129.8;892.62;154.16;20078.02
+G-grain-free;tag30-pause-180;taggenau, Median aller Doerfer;286;66.92;163;10627.39;30.06;16129.8;805;150.58;19413.99
+G-grain-free;tag30-pause-180;taggenau, hoechster Bedarf;282;64.07;160;10354.49;30.06;16129.8;1237.46;147.42;18782.94
+G-grain-free;tag30-pause-180;dorfgenau, Stand der Gruendung;286;67.91;164;10701.02;30.06;16129.8;703.79;151.74;19627.36
+G-grain-free;tag30-pause-180;dorfgenau, Wachstum bekannt;258;50.64;155;8502.19;30.06;16129.8;3095.21;141.21;17540.51
+G-grain-free;ohne-kaeufe;E9 heute;248;56.82;166;4495.05;0;0;892.62;152.05;15050.2
+G-grain-free;ohne-kaeufe;taggenau, Median aller Doerfer;255;57.89;161;4522.73;0;0;805;147.95;14515.15
+G-grain-free;ohne-kaeufe;taggenau, hoechster Bedarf;248;54.49;159;4256.94;0;0;1237.46;144.53;14062.89
+G-grain-free;ohne-kaeufe;dorfgenau, Stand der Gruendung;257;58.89;162;4592.48;0;0;703.79;149.16;14677.2
+G-grain-free;ohne-kaeufe;dorfgenau, Wachstum bekannt;175;40.93;155;3358.69;0;0;2448.11;137.68;13153.61
+G-grain-free;stillstand;E9 heute;32;4.71;100;18.72;0;0;892.62;74.37;300.64
+G-grain-free;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;805;0;0
+G-grain-free;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;1237.46;0;0
+G-grain-free;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;703.79;0;0
+G-grain-free;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;703.79;0;0
+O-grain;bisher;E9 heute;365;93.82;163;40364.21;3.92;2966.28;823.96;158.95;57912.54
+O-grain;bisher;taggenau, Median aller Doerfer;365;95.24;159;40442.27;3.92;2966.28;743.08;155.42;57140.76
+O-grain;bisher;taggenau, hoechster Bedarf;365;93.04;156;40046.23;3.92;2966.28;1142.27;152.79;56538.23
+O-grain;bisher;dorfgenau, Stand der Gruendung;365;95.05;158;40416.16;3.92;2966.28;769.21;155;57077.81
+O-grain;bisher;dorfgenau, Wachstum bekannt;329;82.19;152;37534.77;3.92;2966.23;3668.5;148;55384.73
+O-grain;halb;E9 heute;365;91;159;20028.99;5.34;2232.68;823.96;154.16;25888.37
+O-grain;halb;taggenau, Median aller Doerfer;365;92.79;150;20076.39;5.34;2232.68;743.08;147.42;25190.48
+O-grain;halb;taggenau, hoechster Bedarf;365;89.38;147;19714.29;5.34;2232.68;1142.27;143.37;24587.95
+O-grain;halb;dorfgenau, Stand der Gruendung;365;92.54;150;20054.03;5.34;2232.68;769.21;147.11;25127.53
+O-grain;halb;dorfgenau, Wachstum bekannt;322;73.6;141;17252.54;5.34;2232.63;3653.58;137.05;23470.29
+O-grain;viertel;E9 heute;307;65.67;148;6071.34;4.8;1374.07;823.96;146.42;13602.08
+O-grain;viertel;taggenau, Median aller Doerfer;315;67.55;144;6092.73;4.8;1374.07;743.08;138.84;13108.18
+O-grain;viertel;taggenau, hoechster Bedarf;307;63.38;139;5781.8;4.8;1374.07;1142.27;133.53;12690.71
+O-grain;viertel;dorfgenau, Stand der Gruendung;315;67.27;144;6073.34;4.8;1374.07;769.21;138.26;13063.92
+O-grain;viertel;dorfgenau, Wachstum bekannt;219;45.17;130;4324.41;4.8;1374.07;2791.14;125.37;11948.03
+O-grain;zehntel;E9 heute;195;42.65;133;1454.08;0;0;823.96;127.89;3770.78
+O-grain;zehntel;taggenau, Median aller Doerfer;211;44.78;125;1469.51;0;0;743.08;117.21;3384.88
+O-grain;zehntel;taggenau, hoechster Bedarf;194;39.32;114;1284.6;0;0;1142.27;110.42;3083.62
+O-grain;zehntel;dorfgenau, Stand der Gruendung;210;44.32;123;1457.13;0;0;769.21;116.53;3353.41
+O-grain;zehntel;dorfgenau, Wachstum bekannt;132;25.77;103;801.68;0;0;1862.74;100.26;2628.49
+O-grain;pause-90;E9 heute;319;82.61;152;31698.13;14.96;10939.56;823.96;102.32;12527.73
+O-grain;pause-90;taggenau, Median aller Doerfer;362;83.84;152;31759.07;15;10971.75;743.08;86.74;12030.13
+O-grain;pause-90;taggenau, hoechster Bedarf;317;79.82;152;31418.85;14.95;10939.57;1142.27;79.42;11427.6
+O-grain;pause-90;dorfgenau, Stand der Gruendung;328;82.79;152;31736.51;15;10971.21;769.21;85.84;11967.18
+O-grain;pause-90;dorfgenau, Wachstum bekannt;290;75.37;152;30300.5;15;10971.71;3360.24;72.32;10764.57
+O-grain;pause-180;E9 heute;291;63.74;150;18955.15;36.81;23016.95;823.96;86.89;701.64
+O-grain;pause-180;taggenau, Median aller Doerfer;364;60.39;150;18985.6;36.89;23081.36;743.08;9.63;315.83
+O-grain;pause-180;taggenau, hoechster Bedarf;264;55.11;150;18764.59;36.78;22988.71;1142.27;1.68;82.83
+O-grain;pause-180;dorfgenau, Stand der Gruendung;282;57.77;150;18969.84;36.89;23080.79;769.21;6.68;289.54
+O-grain;pause-180;dorfgenau, Wachstum bekannt;256;54.38;150;18399.7;36.89;23081.3;3307.36;0.11;2.49
+O-grain;tag30-pause-180;E9 heute;309;70.22;162;11567.58;35.75;22130.96;823.96;155.37;19754.55
+O-grain;tag30-pause-180;taggenau, Median aller Doerfer;309;71.62;158;11645.65;35.75;22130.96;743.08;151.37;18982.76
+O-grain;tag30-pause-180;taggenau, hoechster Bedarf;306;68.52;155;11306.19;35.75;22126.13;1142.27;148.16;18380.24
+O-grain;tag30-pause-180;dorfgenau, Stand der Gruendung;309;71.39;157;11619.53;35.75;22130.96;769.21;150.95;18919.81
+O-grain;tag30-pause-180;dorfgenau, Wachstum bekannt;280;54.21;150;9302.23;35.75;22130.94;3099.97;142.26;17226.74
+O-grain;ohne-kaeufe;E9 heute;304;66.11;166;8743.63;0;0;823.96;156.74;25431.73
+O-grain;ohne-kaeufe;taggenau, Median aller Doerfer;309;67.07;163;8769.1;0;0;743.08;153.32;24937.83
+O-grain;ohne-kaeufe;taggenau, hoechster Bedarf;306;64.56;161;8461.83;0;0;1142.27;150.89;24520.36
+O-grain;ohne-kaeufe;dorfgenau, Stand der Gruendung;309;66.94;163;8749.03;0;0;769.21;153.11;24893.57
+O-grain;ohne-kaeufe;dorfgenau, Wachstum bekannt;228;52.39;158;7185.13;0;0;2802.6;146.84;23721.69
+O-grain;stillstand;E9 heute;53;8.32;102;37.15;0;0;823.96;89.84;417.23
+O-grain;stillstand;taggenau, Median aller Doerfer;214;4.34;20;13.34;0;0;743.08;9.32;31.34
+O-grain;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;1142.27;0;0
+O-grain;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;769.21;0;0
+O-grain;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;769.21;0;0
+O-gateway;bisher;E9 heute;361;89.71;163;35354.12;1.79;979.82;755.29;159.68;56830.96
+O-gateway;bisher;taggenau, Median aller Doerfer;365;90.97;160;35426.14;1.79;980.43;681.16;156.58;56123.48
+O-gateway;bisher;taggenau, hoechster Bedarf;363;89.01;157;35062.14;1.79;980.33;1047.08;154.11;55571.17
+O-gateway;bisher;dorfgenau, Stand der Gruendung;365;91.61;160;35494.34;1.79;980.43;611.6;157;56281.75
+O-gateway;bisher;dorfgenau, Wachstum bekannt;317;78.93;153;32869.73;1.79;980.36;3254.04;150.05;54518.94
+O-gateway;halb;E9 heute;363;85.52;156;18093.39;3.17;1203.16;755.29;152.68;26135.4
+O-gateway;halb;taggenau, Median aller Doerfer;365;87.5;148;18142.8;3.17;1203.42;681.16;146.47;25479.23
+O-gateway;halb;taggenau, hoechster Bedarf;365;84.01;145;17803.21;3.17;1203.42;1047.08;142.84;24926.92
+O-gateway;halb;dorfgenau, Stand der Gruendung;365;88.54;149;18199.98;3.17;1203.42;611.6;147.53;25637.5
+O-gateway;halb;dorfgenau, Wachstum bekannt;312;70.13;140;15628.34;3.17;1203.37;3259.63;137.47;23912.51
+O-gateway;viertel;E9 heute;299;65.09;147;6156.53;0.6;116.95;755.29;143.68;12700.8
+O-gateway;viertel;taggenau, Median aller Doerfer;307;67.65;139;6176.7;0.6;116.95;681.16;134.89;12248.06
+O-gateway;viertel;taggenau, hoechster Bedarf;296;62.87;134;5892.69;0.6;116.95;1047.08;129.11;11865.38
+O-gateway;viertel;dorfgenau, Stand der Gruendung;310;68.94;141;6221.37;0.6;116.95;611.6;136.68;12357.38
+O-gateway;viertel;dorfgenau, Wachstum bekannt;214;46.8;125;4623.54;0.6;116.95;2459.58;120.95;11183.61
+O-gateway;zehntel;E9 heute;189;38.88;131;1027.98;1.09;70.68;755.29;125.37;2863.75
+O-gateway;zehntel;taggenau, Median aller Doerfer;205;41.04;121;1038.42;1.27;84.68;681.16;115.11;2510.01
+O-gateway;zehntel;taggenau, hoechster Bedarf;186;34.97;111;867.11;1.11;72.58;1047.08;107.32;2233.85
+O-gateway;zehntel;dorfgenau, Stand der Gruendung;211;42.45;125;1067.14;1.33;89.04;611.6;117.37;2589.14
+O-gateway;zehntel;dorfgenau, Wachstum bekannt;114;20.85;101;477.51;1.54;105.43;1593.2;96.68;1836.88
+O-gateway;pause-90;E9 heute;307;79.84;153;28784.63;10.78;6878.87;755.29;99.32;12054.71
+O-gateway;pause-90;taggenau, Median aller Doerfer;317;79.94;153;28829.62;10.84;6918.03;681.16;82.63;11523.2
+O-gateway;pause-90;taggenau, hoechster Bedarf;307;77.59;153;28571.85;10.78;6878.25;1047.08;76.68;10970.88
+O-gateway;pause-90;dorfgenau, Stand der Gruendung;322;80.89;153;28886.15;10.85;6928;611.6;85.16;11681.46
+O-gateway;pause-90;dorfgenau, Wachstum bekannt;283;73.85;153;27731.29;10.85;6928.34;3002.84;70.68;10439.53
+O-gateway;pause-180;E9 heute;288;60.27;151;17960.74;31.14;16831.78;755.29;74.32;525.29
+O-gateway;pause-180;taggenau, Median aller Doerfer;271;55.87;151;17975.37;31.22;16894.61;681.16;3.53;197.32
+O-gateway;pause-180;taggenau, hoechster Bedarf;254;54.26;151;17825.16;31.08;16784.83;1047.08;0.16;2.34
+O-gateway;pause-180;dorfgenau, Stand der Gruendung;279;56.72;151;18012.92;31.26;16919.94;611.6;6.37;254.58
+O-gateway;pause-180;dorfgenau, Wachstum bekannt;251;53.96;151;17615.66;31.26;16920.29;2951.12;0;0
+O-gateway;tag30-pause-180;E9 heute;285;65.09;162;9130.7;29.35;15597.28;755.29;156.26;19624.45
+O-gateway;tag30-pause-180;taggenau, Median aller Doerfer;285;66.35;159;9203.33;29.35;15597.28;681.16;152.63;18916.97
+O-gateway;tag30-pause-180;taggenau, hoechster Bedarf;283;63.65;156;8907.79;29.35;15597.28;1047.08;149.79;18364.66
+O-gateway;tag30-pause-180;dorfgenau, Stand der Gruendung;285;67.06;159;9271.53;29.35;15597.28;611.6;153.32;19075.24
+O-gateway;tag30-pause-180;dorfgenau, Wachstum bekannt;263;50.99;152;7248.82;29.35;15597.28;2646.3;144.58;17312.43
+O-gateway;ohne-kaeufe;E9 heute;299;66.18;165;9476.78;0;0;755.29;158.53;27676.56
+O-gateway;ohne-kaeufe;taggenau, Median aller Doerfer;305;67.2;164;9500.68;0;0;681.16;155.47;27223.82
+O-gateway;ohne-kaeufe;taggenau, hoechster Bedarf;299;64.86;162;9223.07;0;0;1047.08;153.42;26841.14
+O-gateway;ohne-kaeufe;dorfgenau, Stand der Gruendung;306;67.8;165;9547.2;0;0;611.6;156.11;27333.14
+O-gateway;ohne-kaeufe;dorfgenau, Wachstum bekannt;236;54.73;159;8107.68;0;0;2539.46;149.79;26112.39
+O-gateway;stillstand;E9 heute;34;5.15;100;17.95;0;0;755.29;77.26;274.21
+O-gateway;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;681.16;0;0
+O-gateway;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;1047.08;0;0
+O-gateway;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;611.6;0;0
+O-gateway;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;611.6;0;0
+O-gateway-river;bisher;E9 heute;365;88.47;163;34845.56;1.92;1190.32;961.28;159.21;56805.11
+O-gateway-river;bisher;taggenau, Median aller Doerfer;365;89.72;160;34938.03;1.92;1190.32;866.93;155.63;55904.69
+O-gateway-river;bisher;taggenau, hoechster Bedarf;365;87.61;157;34474.55;1.92;1190.32;1332.65;153.32;55201.74
+O-gateway-river;bisher;dorfgenau, Stand der Gruendung;365;89.86;160;34946.44;1.92;1190.32;858.05;155.74;55917.69
+O-gateway-river;bisher;dorfgenau, Wachstum bekannt;318;76.64;152;31653.14;1.92;1190.26;4170.72;148.58;53858.05
+O-gateway-river;halb;E9 heute;360;78.35;155;16432.81;2.68;960.76;961.28;152.37;28943.46
+O-gateway-river;halb;taggenau, Median aller Doerfer;365;80.58;148;16498.33;2.68;961.85;866.93;145.74;28095.37
+O-gateway-river;halb;taggenau, hoechster Bedarf;365;76.81;145;16061.26;2.68;961.85;1332.65;141.89;27392.42
+O-gateway-river;halb;dorfgenau, Stand der Gruendung;365;80.73;148;16505.32;2.68;961.85;858.05;145.79;28108.37
+O-gateway-river;halb;dorfgenau, Wachstum bekannt;305;61.75;139;13360.69;2.68;961.8;4074.26;136.16;26092.52
+O-gateway-river;viertel;E9 heute;286;63.2;146;6936.21;0;0;961.28;143.21;15278.82
+O-gateway-river;viertel;taggenau, Median aller Doerfer;295;65.69;140;6963.12;0;0;866.93;134.53;14705.51
+O-gateway-river;viertel;taggenau, hoechster Bedarf;284;60.84;134;6606.26;0;0;1332.65;128.79;14218.45
+O-gateway-river;viertel;dorfgenau, Stand der Gruendung;297;65.81;140;6967.42;0;0;858.05;134.68;14713.85
+O-gateway-river;viertel;dorfgenau, Wachstum bekannt;202;44.61;123;5120.22;0;0;2973.21;120.16;13322.47
+O-gateway-river;zehntel;E9 heute;208;41.57;129;1436.86;0;0;961.28;123.11;3056.05
+O-gateway-river;zehntel;taggenau, Median aller Doerfer;230;44.01;117;1449.37;0;0;866.93;110.32;2605.84
+O-gateway-river;zehntel;taggenau, hoechster Bedarf;208;37.25;104;1221.05;0;0;1332.65;101.42;2254.37
+O-gateway-river;zehntel;dorfgenau, Stand der Gruendung;230;44.19;117;1452.08;0;0;858.05;110.63;2612.34
+O-gateway-river;zehntel;dorfgenau, Wachstum bekannt;125;18.88;92;522.45;0;0;2288.38;85.63;1731.5
+O-gateway-river;pause-90;E9 heute;308;78.34;153;27872.72;11.66;7504.16;961.28;100.05;12946.72
+O-gateway-river;pause-90;taggenau, Median aller Doerfer;320;78.58;153;27931.23;11.73;7552.43;866.93;82.42;12281.79
+O-gateway-river;pause-90;taggenau, hoechster Bedarf;307;75.74;152;27560.11;11.65;7503.66;1332.65;76.05;11578.84
+O-gateway-river;pause-90;dorfgenau, Stand der Gruendung;322;78.69;153;27938;11.73;7554.08;858.05;82.58;12294.79
+O-gateway-river;pause-90;dorfgenau, Wachstum bekannt;281;71.41;152;26391.56;11.73;7554.59;3826.01;69.37;10835.87
+O-gateway-river;pause-180;E9 heute;285;60.53;150;17103.18;31.63;17339.32;961.28;84.05;729.68
+O-gateway-river;pause-180;taggenau, Median aller Doerfer;276;55.15;150;17127.23;31.76;17428.93;866.93;5.53;287.38
+O-gateway-river;pause-180;taggenau, hoechster Bedarf;253;52.7;150;16898.6;31.56;17293.76;1332.65;0.58;18.38
+O-gateway-river;pause-180;dorfgenau, Stand der Gruendung;277;55.21;150;17131.46;31.76;17432.05;858.05;5.84;291.51
+O-gateway-river;pause-180;dorfgenau, Wachstum bekannt;247;52.15;150;16570.88;31.76;17432.57;3761.92;0;0
+O-gateway-river;tag30-pause-180;E9 heute;267;59.66;162;7816.57;29.21;15756.91;961.28;156.11;23112.22
+O-gateway-river;tag30-pause-180;taggenau, Median aller Doerfer;267;60.92;158;7909.04;29.21;15756.91;866.93;152;22211.8
+O-gateway-river;tag30-pause-180;taggenau, hoechster Bedarf;264;58.07;156;7536.95;29.21;15756.91;1332.65;149.05;21508.85
+O-gateway-river;tag30-pause-180;dorfgenau, Stand der Gruendung;267;61.07;158;7917.45;29.21;15756.91;858.05;152.16;22224.8
+O-gateway-river;tag30-pause-180;dorfgenau, Wachstum bekannt;222;45.39;151;5777.21;29.21;15756.87;3010.7;143.37;20165.16
+O-gateway-river;ohne-kaeufe;E9 heute;271;62.67;166;8939.17;0;0;961.28;157.63;27662.95
+O-gateway-river;ohne-kaeufe;taggenau, Median aller Doerfer;276;63.67;164;8969.53;0;0;866.93;154.11;27086.74
+O-gateway-river;ohne-kaeufe;taggenau, hoechster Bedarf;271;61.21;162;8642.85;0;0;1332.65;151.68;26599.69
+O-gateway-river;ohne-kaeufe;dorfgenau, Stand der Gruendung;277;63.75;164;8974.39;0;0;858.05;154.11;27095.08
+O-gateway-river;ohne-kaeufe;dorfgenau, Wachstum bekannt;217;50.31;158;7410.58;0;0;3002.19;147.32;25669.31
+O-gateway-river;stillstand;E9 heute;45;7.22;102;35.56;0;0;961.28;87.05;443.43
+O-gateway-river;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;866.93;0;0
+O-gateway-river;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;1332.65;0;0
+O-gateway-river;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;858.05;0;0
+O-gateway-river;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;858.05;0;0
+R-workshop;bisher;E9 heute;365;95.06;169;36913.01;2.38;1504.07;411.98;162.89;58130.65
+R-workshop;bisher;taggenau, Median aller Doerfer;365;96.28;163;36934.81;2.38;1504.07;371.54;160.16;57749
+R-workshop;bisher;taggenau, hoechster Bedarf;365;94.57;161;36752.51;2.38;1504.07;571.13;158.68;57447.73
+R-workshop;bisher;dorfgenau, Stand der Gruendung;365;97.54;164;37004.92;2.38;1504.07;281.09;161.32;57975.84
+R-workshop;bisher;dorfgenau, Wachstum bekannt;338;86.36;159;35500.08;2.38;1504.02;1848.18;156.05;56877.15
+R-workshop;halb;E9 heute;365;94.6;166;19704.91;3.79;1438.82;411.98;157.79;26924.06
+R-workshop;halb;taggenau, Median aller Doerfer;365;95.9;160;19719.78;3.79;1438.82;371.54;153.89;26648.04
+R-workshop;halb;taggenau, hoechster Bedarf;365;93.79;158;19554.9;3.79;1438.82;571.13;151.26;26395.64
+R-workshop;halb;dorfgenau, Stand der Gruendung;365;97.49;162;19783.43;3.79;1438.82;281.09;156.05;26830.24
+R-workshop;halb;dorfgenau, Wachstum bekannt;335;82.27;153;18394.52;3.79;1438.78;1854.27;146.42;25906.82
+R-workshop;viertel;E9 heute;349;80.79;159;7436.17;0.92;110.99;411.98;152.42;12323.2
+R-workshop;viertel;taggenau, Median aller Doerfer;358;82.36;154;7452.5;0.93;112.93;371.54;147.21;12076.25
+R-workshop;viertel;taggenau, hoechster Bedarf;349;79.45;151;7296.22;0.93;111.65;571.13;143.53;11867.52
+R-workshop;viertel;dorfgenau, Stand der Gruendung;362;84.63;157;7509.8;0.93;113.3;281.09;150.16;12233.49
+R-workshop;viertel;dorfgenau, Wachstum bekannt;280;64.92;146;6390.89;0.93;113.3;1665.03;138.26;11516.88
+R-workshop;zehntel;E9 heute;220;49.71;149;1085.69;0;0;411.98;145.26;3304.48
+R-workshop;zehntel;taggenau, Median aller Doerfer;236;52.32;141;1099.88;0;0;371.54;137.63;3111.53
+R-workshop;zehntel;taggenau, hoechster Bedarf;215;47.35;136;1005.97;0;0;571.13;132.21;2960.9
+R-workshop;zehntel;dorfgenau, Stand der Gruendung;255;55.92;146;1143.46;0;0;281.09;141.95;3224.95
+R-workshop;zehntel;dorfgenau, Wachstum bekannt;152;35.48;130;770.52;0;0;988.43;125.42;2757.61
+R-workshop;pause-90;E9 heute;315;83.73;159;30144.93;12.01;7755.96;411.98;101.74;12775.04
+R-workshop;pause-90;taggenau, Median aller Doerfer;321;84.34;159;30176.12;12.02;7775.37;371.54;92.32;12577.14
+R-workshop;pause-90;taggenau, hoechster Bedarf;314;82.21;159;30074.67;12.01;7756.48;571.13;85.95;12338.05
+R-workshop;pause-90;dorfgenau, Stand der Gruendung;329;86.12;159;30223.27;12.04;7787.53;281.09;96.74;12695.52
+R-workshop;pause-90;dorfgenau, Wachstum bekannt;296;79.44;159;29654.72;12.04;7787.5;1663.33;81.53;12094.73
+R-workshop;pause-180;E9 heute;289;62.86;158;19147.22;32.7;18053.88;411.98;54.42;338.7
+R-workshop;pause-180;taggenau, Median aller Doerfer;273;59.94;158;19153.6;32.74;18084.9;371.54;3.68;182.41
+R-workshop;pause-180;taggenau, hoechster Bedarf;261;59.09;158;19092.32;32.67;18029.33;571.13;1.68;69.73
+R-workshop;pause-180;dorfgenau, Stand der Gruendung;285;61.29;158;19194;32.8;18118.76;281.09;10.11;259.34
+R-workshop;pause-180;dorfgenau, Wachstum bekannt;259;58.99;158;19018.68;32.8;18118.73;1614.81;1.58;67.98
+R-workshop;tag30-pause-180;E9 heute;327;77.21;168;12001.1;31.57;17244.16;411.98;157.58;16181.51
+R-workshop;tag30-pause-180;taggenau, Median aller Doerfer;327;78.4;162;12022.9;31.57;17244.16;371.54;154.68;15799.85
+R-workshop;tag30-pause-180;taggenau, hoechster Bedarf;325;76.1;160;11860.88;31.57;17244.16;571.13;152.63;15498.59
+R-workshop;tag30-pause-180;dorfgenau, Stand der Gruendung;327;79.76;163;12093.01;31.57;17244.16;281.09;156.05;16026.69
+R-workshop;tag30-pause-180;dorfgenau, Wachstum bekannt;308;65.53;158;10762.5;31.57;17244.16;1671.63;149.16;14928.01
+R-workshop;ohne-kaeufe;E9 heute;280;66.51;170;6311.16;0;0;411.98;159.95;19265.7
+R-workshop;ohne-kaeufe;taggenau, Median aller Doerfer;284;67.47;166;6325.05;0;0;371.54;157.42;19018.75
+R-workshop;ohne-kaeufe;taggenau, hoechster Bedarf;281;65.56;164;6184.64;0;0;571.13;155.53;18810.01
+R-workshop;ohne-kaeufe;dorfgenau, Stand der Gruendung;286;68.55;167;6384.56;0;0;281.09;158.79;19175.99
+R-workshop;ohne-kaeufe;dorfgenau, Wachstum bekannt;240;56.8;162;5653.05;0;0;1352.06;152.68;18414.67
+R-workshop;stillstand;E9 heute;19;2.7;97;4.13;0;0;411.98;51.89;79.29
+R-workshop;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;371.54;0;0
+R-workshop;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;571.13;0;0
+R-workshop;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;281.09;0;0
+R-workshop;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;281.09;0;0
+R-workshop-tight;bisher;E9 heute;365;98.33;170;35105.43;9.04;7150.53;480.64;162.42;48237.8
+R-workshop-tight;bisher;taggenau, Median aller Doerfer;365;99.39;164;35129.69;9.04;7150.53;433.46;159.47;47798.82
+R-workshop-tight;bisher;taggenau, hoechster Bedarf;365;97.72;162;34919;9.04;7150.53;666.32;157.79;47447.34
+R-workshop-tight;bisher;dorfgenau, Stand der Gruendung;365;99.45;164;35132.68;9.04;7150.53;429.22;159.47;47805.08
+R-workshop-tight;bisher;dorfgenau, Wachstum bekannt;355;88.78;160;33384.95;9.04;7150.52;2229.93;154.68;46775.5
+R-workshop-tight;halb;E9 heute;365;84.09;166;13598;8;2904.68;480.64;159.16;24486.62
+R-workshop-tight;halb;taggenau, Median aller Doerfer;365;85.23;162;13616.26;8;2904.68;433.46;155.42;24185.91
+R-workshop-tight;halb;taggenau, hoechster Bedarf;365;83.21;160;13424.87;8;2904.68;666.32;152.79;23912.28
+R-workshop-tight;halb;dorfgenau, Stand der Gruendung;365;85.32;162;13618.96;8;2904.68;429.22;155.47;24190.46
+R-workshop-tight;halb;dorfgenau, Wachstum bekannt;328;70.85;154;12097.9;8;2904.63;2142.13;147.89;23361.91
+R-workshop-tight;viertel;E9 heute;314;71.3;158;5993.89;0;0;480.64;154.26;13433.38
+R-workshop-tight;viertel;taggenau, Median aller Doerfer;321;72.48;156;6008.51;0;0;433.46;149.58;13170.89
+R-workshop-tight;viertel;taggenau, hoechster Bedarf;316;69.84;152;5831.17;0;0;666.32;145.89;12930.78
+R-workshop-tight;viertel;dorfgenau, Stand der Gruendung;321;72.56;156;6010.61;0;0;429.22;149.79;13174.68
+R-workshop-tight;viertel;dorfgenau, Wachstum bekannt;252;56;146;4949.24;0;0;1768.1;139.63;12506.56
+R-workshop-tight;zehntel;E9 heute;217;50.08;146;1570.78;0;0;480.64;137.53;4071.16
+R-workshop-tight;zehntel;taggenau, Median aller Doerfer;223;51.56;140;1584.23;0;0;433.46;130.63;3846.05
+R-workshop-tight;zehntel;taggenau, hoechster Bedarf;214;48.01;134;1476.85;0;0;666.32;126.47;3670.32
+R-workshop-tight;zehntel;dorfgenau, Stand der Gruendung;223;51.64;140;1585.72;0;0;429.22;130.84;3849.19
+R-workshop-tight;zehntel;dorfgenau, Wachstum bekannt;161;37.93;126;1161.06;0;0;1198.02;120.42;3408.86
+R-workshop-tight;pause-90;E9 heute;329;84.79;160;25472.91;21.65;16071.11;480.64;102.95;11138.77
+R-workshop-tight;pause-90;taggenau, Median aller Doerfer;336;85.46;160;25507.65;21.68;16086.89;433.46;93.58;10913.5
+R-workshop-tight;pause-90;taggenau, hoechster Bedarf;329;82.93;160;25350.38;21.64;16071.03;666.32;87.68;10681.38
+R-workshop-tight;pause-90;dorfgenau, Stand der Gruendung;336;85.52;160;25510.22;21.68;16087.38;429.22;93.68;10916.66
+R-workshop-tight;pause-90;dorfgenau, Wachstum bekannt;307;79.13;160;24675.05;21.68;16087.54;2018.21;81.53;10317.45
+R-workshop-tight;pause-180;E9 heute;288;64.88;159;14887.26;44.07;25979.68;480.64;83.53;513.4
+R-workshop-tight;pause-180;taggenau, Median aller Doerfer;281;59.96;159;14900.51;44.13;26022.63;433.46;8.26;291.35
+R-workshop-tight;pause-180;taggenau, hoechster Bedarf;268;57.7;159;14787.45;44.07;25967.61;666.32;3;171.2
+R-workshop-tight;pause-180;dorfgenau, Stand der Gruendung;281;59.99;159;14902.36;44.13;26024.04;429.22;8.47;293.51
+R-workshop-tight;pause-180;dorfgenau, Wachstum bekannt;261;57.22;159;14605.7;44.13;26024.21;1935.05;2.26;116.66
+R-workshop-tight;tag30-pause-180;E9 heute;289;67.7;169;8112.89;42.56;24776.78;480.64;158.11;17981.52
+R-workshop-tight;tag30-pause-180;taggenau, Median aller Doerfer;289;68.76;163;8137.15;42.56;24776.78;433.46;155;17542.53
+R-workshop-tight;tag30-pause-180;taggenau, hoechster Bedarf;287;66.53;161;7965.56;42.55;24754.98;666.32;152.89;17191.06
+R-workshop-tight;tag30-pause-180;dorfgenau, Stand der Gruendung;289;68.82;163;8140.14;42.56;24776.78;429.22;155;17548.8
+R-workshop-tight;tag30-pause-180;dorfgenau, Wachstum bekannt;273;56.13;159;6897.16;42.56;24776.77;1722.44;149;16519.22
+R-workshop-tight;ohne-kaeufe;E9 heute;270;65.29;171;6703.68;0;0;480.64;159.95;20854.75
+R-workshop-tight;ohne-kaeufe;taggenau, Median aller Doerfer;274;66.15;167;6719.72;0;0;433.46;157.32;20566.64
+R-workshop-tight;ohne-kaeufe;taggenau, hoechster Bedarf;272;64.37;166;6561.05;0;0;666.32;155.47;20323.12
+R-workshop-tight;ohne-kaeufe;dorfgenau, Stand der Gruendung;274;66.2;167;6722.1;0;0;429.22;157.32;20570.67
+R-workshop-tight;ohne-kaeufe;dorfgenau, Wachstum bekannt;233;55.75;163;5976.01;0;0;1534.73;152.32;19857.93
+R-workshop-tight;stillstand;E9 heute;45;7.22;102;17.78;0;0;480.64;87.05;221.68
+R-workshop-tight;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;433.46;0;0
+R-workshop-tight;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;666.32;0;0
+R-workshop-tight;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;429.22;0;0
+R-workshop-tight;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;429.22;0;0
+R-grain;bisher;E9 heute;365;91.92;159;41157.88;4.18;3288.45;1167.27;155.68;57616.02
+R-grain;bisher;taggenau, Median aller Doerfer;365;93.48;154;41269.96;4.18;3288.45;1052.7;150.84;56522.65
+R-grain;bisher;taggenau, hoechster Bedarf;365;90.81;150;40707.12;4.18;3288.45;1618.21;147.32;55669.08
+R-grain;bisher;dorfgenau, Stand der Gruendung;365;91.56;151;40913.88;4.18;3288.45;1410.79;148.11;55863.23
+R-grain;bisher;dorfgenau, Wachstum bekannt;314;77.57;144;37257.95;4.18;3288.38;5081.25;140.89;54021.6
+R-grain;halb;E9 heute;365;88.53;154;20425.17;6.1;2670.88;1167.27;148.95;24752.97
+R-grain;halb;taggenau, Median aller Doerfer;365;91.18;144;20520.12;6.1;2670.88;1052.7;140.95;23663.82
+R-grain;halb;taggenau, hoechster Bedarf;365;86.47;139;19974.3;6.1;2670.88;1618.21;136.32;22810.25
+R-grain;halb;dorfgenau, Stand der Gruendung;365;87.81;140;20179.33;6.1;2670.88;1410.79;137.37;23004.4
+R-grain;halb;dorfgenau, Wachstum bekannt;310;67.81;132;16527.35;6.1;2670.81;5095.51;128.32;21200.56
+R-grain;viertel;E9 heute;298;61.05;144;5607.47;7.88;2355.92;1167.27;141.21;13225.55
+R-grain;viertel;taggenau, Median aller Doerfer;314;63.78;138;5643.03;7.88;2355.92;1052.7;131.26;12525.86
+R-grain;viertel;taggenau, hoechster Bedarf;296;57.98;129;5195.07;7.88;2355.92;1618.21;124.89;11917.6
+R-grain;viertel;dorfgenau, Stand der Gruendung;301;59.83;131;5369.03;7.88;2355.92;1410.79;126.47;12063.99
+R-grain;viertel;dorfgenau, Wachstum bekannt;185;35.81;114;3361.57;7.88;2355.91;3585.63;110.79;10488.43
+R-grain;zehntel;E9 heute;190;38.39;131;1283.02;0;0;1167.27;124.89;3712.57
+R-grain;zehntel;taggenau, Median aller Doerfer;232;41.28;120;1305.04;0;0;1052.7;111.74;3165.89
+R-grain;zehntel;taggenau, hoechster Bedarf;182;33.79;106;1046.45;0;0;1618.21;102.79;2739.1
+R-grain;zehntel;dorfgenau, Stand der Gruendung;191;35.94;109;1135.73;0;0;1410.79;104.68;2836.18
+R-grain;zehntel;dorfgenau, Wachstum bekannt;112;18.21;91;536.33;0;0;2448.05;83.89;2042.71
+R-grain;pause-90;E9 heute;337;83.78;151;32622.61;15.19;11463.63;1167.27;105.11;12377.55
+R-grain;pause-90;taggenau, Median aller Doerfer;365;88.13;151;32712.01;15.21;11483.23;1052.7;84.74;11662.83
+R-grain;pause-90;taggenau, hoechster Bedarf;323;79.12;149;32200.01;15.2;11470.15;1618.21;75.58;10809.26
+R-grain;pause-90;dorfgenau, Stand der Gruendung;327;80.36;151;32394.56;15.21;11481.8;1410.79;77.53;11003.41
+R-grain;pause-90;dorfgenau, Wachstum bekannt;283;71.9;144;30180.56;15.21;11483.1;4770.81;64.58;9675.8
+R-grain;pause-180;E9 heute;323;71.82;146;19402.53;37.31;23960.76;1167.27;100.26;1119.82
+R-grain;pause-180;taggenau, Median aller Doerfer;365;76.18;147;19464.46;37.35;23994.63;1052.7;41.58;573.18
+R-grain;pause-180;taggenau, hoechster Bedarf;273;55.21;146;19073.45;37.32;23961.45;1618.21;2.74;163.92
+R-grain;pause-180;dorfgenau, Stand der Gruendung;282;57.05;146;19247.94;37.35;23993.16;1410.79;4.47;239.51
+R-grain;pause-180;dorfgenau, Wachstum bekannt;253;50.81;143;17929.29;37.35;23994.47;4785.58;0;0
+R-grain;tag30-pause-180;E9 heute;303;67.73;158;11715.2;36.26;23057.92;1167.27;152.32;19336.78
+R-grain;tag30-pause-180;taggenau, Median aller Doerfer;303;69.29;152;11827.28;36.26;23057.92;1052.7;146.79;18243.41
+R-grain;tag30-pause-180;taggenau, hoechster Bedarf;299;65.36;149;11354.48;36.23;23042.4;1618.21;142.47;17389.84
+R-grain;tag30-pause-180;dorfgenau, Stand der Gruendung;302;66.4;150;11481.69;36.24;23051.66;1410.79;143.47;17583.99
+R-grain;tag30-pause-180;dorfgenau, Wachstum bekannt;269;47.53;142;8630.55;36.26;23057.9;4260.96;134.11;15742.36
+R-grain;ohne-kaeufe;E9 heute;269;60.14;163;6081.35;0;0;1167.27;152.89;19244.31
+R-grain;ohne-kaeufe;taggenau, Median aller Doerfer;277;61.52;159;6116.51;0;0;1052.7;147.89;18544.63
+R-grain;ohne-kaeufe;taggenau, hoechster Bedarf;269;57.6;156;5722.22;0;0;1618.21;144.16;17934.37
+R-grain;ohne-kaeufe;dorfgenau, Stand der Gruendung;274;58.76;157;5837;0;0;1410.79;145.11;18077.74
+R-grain;ohne-kaeufe;dorfgenau, Wachstum bekannt;180;40.95;151;4326.18;0;0;3378.38;136.21;16613.03
+R-grain;stillstand;E9 heute;165;20.69;119;160.06;0;0;1167.27;103.32;876.12
+R-grain;stillstand;taggenau, Median aller Doerfer;281;24.95;93;178.84;0;0;1052.7;44.63;329.47
+R-grain;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;1618.21;0;0
+R-grain;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;1410.79;0;0
+R-grain;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;1410.79;0;0
+R-grain-trap;bisher;E9 heute;365;91.02;159;35645.35;2.75;1754.02;1235.93;155;51895.81
+R-grain-trap;bisher;taggenau, Median aller Doerfer;365;92.76;152;35762.58;2.75;1754.02;1114.62;149.74;50738.13
+R-grain-trap;bisher;taggenau, hoechster Bedarf;365;89.96;149;35168.42;2.75;1754.02;1713.4;146.37;49834.34
+R-grain-trap;bisher;dorfgenau, Stand der Gruendung;365;93.34;153;35836.11;2.75;1754.02;1039.01;150.58;50903.55
+R-grain-trap;bisher;dorfgenau, Wachstum bekannt;312;75.67;143;31561.1;2.75;1753.95;5345.1;139.79;48110.26
+R-grain-trap;halb;E9 heute;365;82.08;155;16200.99;5.32;2050.08;1235.93;148.68;24491.51
+R-grain-trap;halb;taggenau, Median aller Doerfer;365;84.42;144;16279.03;5.32;2050.08;1114.62;140.47;23376.6
+R-grain-trap;halb;taggenau, hoechster Bedarf;365;79.84;139;15723.64;5.32;2050.08;1713.4;135.53;22472.81
+R-grain-trap;halb;dorfgenau, Stand der Gruendung;365;85.22;145;16340.52;5.32;2050.08;1039.01;141.37;23542.02
+R-grain-trap;halb;dorfgenau, Wachstum bekannt;301;59.51;131;12194.31;5.32;2049.99;5303.36;127;20808.46
+R-grain-trap;viertel;E9 heute;302;59.65;145;5381.23;0.73;145.95;1235.93;141.95;13331.98
+R-grain-trap;viertel;taggenau, Median aller Doerfer;317;62.27;137;5414.73;0.73;145.95;1114.62;132;12591.13
+R-grain-trap;viertel;taggenau, hoechster Bedarf;301;56.19;131;4943.72;0.73;145.95;1713.4;125.89;11964.92
+R-grain-trap;viertel;dorfgenau, Stand der Gruendung;320;63.28;138;5464.47;0.73;145.95;1039.01;133.21;12705.06
+R-grain-trap;viertel;dorfgenau, Wachstum bekannt;182;33.83;121;3092.53;0.73;145.95;3821.62;114.84;10764.53
+R-grain-trap;zehntel;E9 heute;198;40.2;135;1370.67;0;0;1235.93;129.32;4188.57
+R-grain-trap;zehntel;taggenau, Median aller Doerfer;228;43.72;121;1402.15;0;0;1114.62;116.05;3609.73
+R-grain-trap;zehntel;taggenau, hoechster Bedarf;190;35.35;109;1122.9;0;0;1713.4;106.74;3157.84
+R-grain-trap;zehntel;dorfgenau, Stand der Gruendung;233;45.11;123;1436.61;0;0;1039.01;117.68;3692.44
+R-grain-trap;zehntel;dorfgenau, Wachstum bekannt;109;18.3;98;540.84;0;0;2614.02;93;2499.43
+R-grain-trap;pause-90;E9 heute;316;78.26;143;27351.04;13.78;8928.04;1235.93;100.37;11800.08
+R-grain-trap;pause-90;taggenau, Median aller Doerfer;329;78.74;143;27430.54;13.87;8981.79;1114.62;81.47;10922.14
+R-grain-trap;pause-90;taggenau, hoechster Bedarf;316;75.04;143;26979.38;13.78;8928.36;1713.4;72.68;10018.35
+R-grain-trap;pause-90;dorfgenau, Stand der Gruendung;334;79.53;143;27493.49;13.88;8989.98;1039.01;83.42;11087.56
+R-grain-trap;pause-90;dorfgenau, Wachstum bekannt;282;69.55;143;25491.99;13.88;8990.05;4994.83;63.21;9115.52
+R-grain-trap;pause-180;E9 heute;289;56.76;143;15490.56;35.48;19676.27;1235.93;81.37;795.7
+R-grain-trap;pause-180;taggenau, Median aller Doerfer;276;51.83;143;15521.21;35.64;19782.26;1114.62;4.32;238.91
+R-grain-trap;pause-180;taggenau, hoechster Bedarf;248;49.19;143;15262.74;35.39;19599.04;1713.4;0;0
+R-grain-trap;pause-180;dorfgenau, Stand der Gruendung;283;52.58;143;15561.57;35.66;19807.57;1039.01;7.63;300.8
+R-grain-trap;pause-180;dorfgenau, Wachstum bekannt;244;48.65;143;14884.08;35.66;19807.65;4788.43;0;0
+R-grain-trap;tag30-pause-180;E9 heute;296;63.44;158;8880.03;34.56;18958.68;1235.93;150.37;17620.06
+R-grain-trap;tag30-pause-180;taggenau, Median aller Doerfer;296;65.16;151;8997.27;34.56;18958.68;1114.62;144.11;16462.38
+R-grain-trap;tag30-pause-180;taggenau, hoechster Bedarf;290;60.85;147;8508.63;34.56;18958.68;1713.4;139.05;15558.59
+R-grain-trap;tag30-pause-180;dorfgenau, Stand der Gruendung;296;65.84;152;9070.8;34.56;18958.68;1039.01;144.89;16627.8
+R-grain-trap;tag30-pause-180;dorfgenau, Wachstum bekannt;253;41.8;140;5830.71;34.56;18958.68;4299.59;129.63;13834.51
+R-grain-trap;ohne-kaeufe;E9 heute;261;58.95;163;6164.57;0;0;1235.93;152.32;19909.26
+R-grain-trap;ohne-kaeufe;taggenau, Median aller Doerfer;268;60.23;159;6201.94;0;0;1114.62;147.53;19168.42
+R-grain-trap;ohne-kaeufe;taggenau, hoechster Bedarf;262;56.35;156;5797.72;0;0;1713.4;143.74;18525.53
+R-grain-trap;ohne-kaeufe;dorfgenau, Stand der Gruendung;271;60.82;160;6254.34;0;0;1039.01;148.26;19282.34
+R-grain-trap;ohne-kaeufe;dorfgenau, Wachstum bekannt;176;40.33;151;4403.76;0;0;3496.02;135.79;17153.08
+R-grain-trap;stillstand;E9 heute;38;5.96;101;35.04;0;0;1235.93;82.11;495.86
+R-grain-trap;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;1114.62;0;0
+R-grain-trap;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;1713.4;0;0
+R-grain-trap;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;1039.01;0;0
+R-grain-trap;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;1039.01;0;0
+R-gateway;bisher;E9 heute;363;87.19;160;34152.78;1.73;1004.01;1098.61;157;56381.61
+R-gateway;bisher;taggenau, Median aller Doerfer;365;88.67;156;34257.67;1.73;1004.23;990.77;152.74;55352.56
+R-gateway;bisher;taggenau, hoechster Bedarf;365;86.15;152;33728.45;1.73;1004.23;1523.02;149.68;54549.19
+R-gateway;bisher;dorfgenau, Stand der Gruendung;365;89.02;156;34299.34;1.73;1004.23;947.98;153.21;55441.77
+R-gateway;bisher;dorfgenau, Wachstum bekannt;308;73.62;147;30606.74;1.73;1004.17;4664.84;144.32;53015.31
+R-gateway;halb;E9 heute;362;81.56;153;17415.07;2.46;876.1;1098.61;148.89;26966.43
+R-gateway;halb;taggenau, Median aller Doerfer;365;84.4;144;17496.11;2.47;876.62;990.77;142;25953.82
+R-gateway;halb;taggenau, hoechster Bedarf;365;79.79;140;16991.63;2.47;876.62;1523.02;138.26;25150.45
+R-gateway;halb;dorfgenau, Stand der Gruendung;365;85.03;144;17532.45;2.47;876.62;947.98;142.47;26043.03
+R-gateway;halb;dorfgenau, Wachstum bekannt;295;62.84;133;13956.52;2.47;876.58;4602.28;131.37;23668.33
+R-gateway;viertel;E9 heute;302;62.98;147;6134.65;0;0;1098.61;140.63;13598.82
+R-gateway;viertel;taggenau, Median aller Doerfer;316;66.39;135;6166.58;0;0;990.77;130.68;12940.29
+R-gateway;viertel;taggenau, hoechster Bedarf;303;60.25;128;5743.81;0;0;1523.02;124.16;12375.82
+R-gateway;viertel;dorfgenau, Stand der Gruendung;323;67.09;135;6194.95;0;0;947.98;131.32;13001.42
+R-gateway;viertel;dorfgenau, Wachstum bekannt;198;39.92;116;4020.53;0;0;3444.23;112.68;11192.86
+R-gateway;zehntel;E9 heute;203;39.15;135;1126.1;0;0;1098.61;132.21;3629.79
+R-gateway;zehntel;taggenau, Median aller Doerfer;233;42.67;123;1159.08;0;0;990.77;119.84;3115.26
+R-gateway;zehntel;taggenau, hoechster Bedarf;196;33.85;113;891.64;0;0;1523.02;110.32;2713.57
+R-gateway;zehntel;dorfgenau, Stand der Gruendung;257;43.69;124;1179.02;0;0;947.98;120.79;3159.86
+R-gateway;zehntel;dorfgenau, Wachstum bekannt;99;17.1;102;406.46;0;0;2257.06;95.16;2122.92
+R-gateway;pause-90;E9 heute;302;77.44;147;27658.55;10.61;6667.68;1098.61;100.21;12675.48
+R-gateway;pause-90;taggenau, Median aller Doerfer;319;77.84;147;27719.49;10.67;6725.39;990.77;81.89;11885.12
+R-gateway;pause-90;taggenau, hoechster Bedarf;303;74.63;147;27315.66;10.61;6666.51;1523.02;74.37;11081.75
+R-gateway;pause-90;dorfgenau, Stand der Gruendung;323;78.3;147;27754.16;10.69;6731.33;947.98;82.63;11974.33
+R-gateway;pause-90;dorfgenau, Wachstum bekannt;273;69.71;147;26085.44;10.69;6731.35;4304.5;65.79;10258.85
+R-gateway;pause-180;E9 heute;286;59.06;146;17170.28;30.26;16122.13;1098.61;83.58;774.73
+R-gateway;pause-180;taggenau, Median aller Doerfer;276;53.84;146;17195.06;30.42;16222.54;990.77;5;267.23
+R-gateway;pause-180;taggenau, hoechster Bedarf;250;51.24;146;16949.91;30.2;16064.61;1523.02;0;0
+R-gateway;pause-180;dorfgenau, Stand der Gruendung;281;54.32;146;17218.12;30.44;16236.75;947.98;7.42;305.72
+R-gateway;pause-180;dorfgenau, Wachstum bekannt;244;50.72;146;16609.99;30.44;16236.79;4267.49;0;0
+R-gateway;tag30-pause-180;E9 heute;285;62.96;159;8698.26;28.45;14923.02;1098.61;153;19621.01
+R-gateway;tag30-pause-180;taggenau, Median aller Doerfer;285;64.45;154;8803.37;28.45;14923.02;990.77;148.11;18591.96
+R-gateway;tag30-pause-180;taggenau, hoechster Bedarf;280;60.84;151;8377.81;28.45;14923.02;1523.02;144.16;17788.59
+R-gateway;tag30-pause-180;dorfgenau, Stand der Gruendung;285;64.84;154;8845.05;28.45;14923.02;947.98;148.42;18681.17
+R-gateway;tag30-pause-180;dorfgenau, Wachstum bekannt;252;44.37;145;6051.42;28.45;14923.02;3756.93;136.68;16254.71
+R-gateway;ohne-kaeufe;E9 heute;269;59.77;163;6022.27;0;0;1098.61;153.32;19127.01
+R-gateway;ohne-kaeufe;taggenau, Median aller Doerfer;276;61.1;160;6058.37;0;0;990.77;148.84;18468.48
+R-gateway;ohne-kaeufe;taggenau, hoechster Bedarf;270;57.45;157;5691.94;0;0;1523.02;145.32;17911.85
+R-gateway;ohne-kaeufe;dorfgenau, Stand der Gruendung;279;61.49;160;6086.86;0;0;947.98;149.21;18529.61
+R-gateway;ohne-kaeufe;dorfgenau, Wachstum bekannt;186;42.19;152;4402.12;0;0;3207.81;138.37;16782.88
+R-gateway;stillstand;E9 heute;42;6.49;102;35.04;0;0;1098.61;84.53;469.66
+R-gateway;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;990.77;0;0
+R-gateway;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;1523.02;0;0
+R-gateway;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;947.98;0;0
+R-gateway;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;947.98;0;0
+R-gateway-river;bisher;E9 heute;365;88.47;159;34513.71;1.95;1208.78;1235.93;155.58;52909.56
+R-gateway-river;bisher;taggenau, Median aller Doerfer;365;90.08;154;34632.47;1.95;1208.78;1114.62;150.79;51751.87
+R-gateway-river;bisher;taggenau, hoechster Bedarf;365;87.3;150;34036.69;1.95;1208.78;1713.4;147.16;50848.08
+R-gateway-river;bisher;dorfgenau, Stand der Gruendung;365;87.42;150;34053.54;1.95;1208.78;1696.3;147.21;50864.98
+R-gateway-river;bisher;dorfgenau, Wachstum bekannt;304;73.3;144;30531.21;1.95;1208.72;5256.42;140.84;49164.07
+R-gateway-river;halb;E9 heute;365;80.02;153;16083.76;3.7;1374.48;1235.93;148.74;24660.27
+R-gateway-river;halb;taggenau, Median aller Doerfer;365;82.38;144;16182.96;3.7;1374.48;1114.62;140.58;23517.01
+R-gateway-river;halb;taggenau, hoechster Bedarf;365;77.88;139;15607.47;3.7;1374.48;1713.4;136;22613.22
+R-gateway-river;halb;dorfgenau, Stand der Gruendung;365;78.06;139;15623.98;3.7;1374.48;1696.3;136;22630.11
+R-gateway-river;halb;dorfgenau, Wachstum bekannt;296;58.5;132;12162.9;3.7;1374.43;5235.7;128.16;21018.67
+R-gateway-river;viertel;E9 heute;280;57.68;144;5303.34;0.64;130.88;1235.93;141.21;13151.98
+R-gateway-river;viertel;taggenau, Median aller Doerfer;295;60.36;137;5339.88;0.64;130.88;1114.62;130.84;12411.14
+R-gateway-river;viertel;taggenau, hoechster Bedarf;274;54.47;129;4881.82;0.64;130.88;1713.4;124.21;11784.93
+R-gateway-river;viertel;dorfgenau, Stand der Gruendung;276;54.66;129;4891;0.64;130.88;1696.3;124.37;11795.51
+R-gateway-river;viertel;dorfgenau, Wachstum bekannt;175;35.07;117;3222.68;0.64;130.88;3581.7;113.53;10545.38
+R-gateway-river;zehntel;E9 heute;188;37.99;133;1298.47;0;0;1235.93;123.84;3771.53
+R-gateway-river;zehntel;taggenau, Median aller Doerfer;233;40.95;121;1317.31;0;0;1114.62;110.32;3192.69
+R-gateway-river;zehntel;taggenau, hoechster Bedarf;182;32.9;105;1043.06;0;0;1713.4;100.53;2740.8
+R-gateway-river;zehntel;dorfgenau, Stand der Gruendung;183;33.09;105;1047.99;0;0;1696.3;100.68;2749.24
+R-gateway-river;zehntel;dorfgenau, Wachstum bekannt;111;18.35;93;569.69;0;0;2582.19;79.47;2098.91
+R-gateway-river;pause-90;E9 heute;340;82.52;153;27996.86;12.17;7741.35;1235.93;105.79;11692.44
+R-gateway-river;pause-90;taggenau, Median aller Doerfer;365;87.37;153;28095.7;12.19;7757.85;1114.62;84.37;10983.67
+R-gateway-river;pause-90;taggenau, hoechster Bedarf;322;77.18;150;27557.44;12.19;7753.41;1713.4;74.21;10079.88
+R-gateway-river;pause-90;dorfgenau, Stand der Gruendung;322;77.27;150;27572.14;12.19;7755.56;1696.3;74.42;10096.77
+R-gateway-river;pause-90;dorfgenau, Wachstum bekannt;277;68.68;144;25340.87;12.19;7757.73;5008.73;61.84;8816.73
+R-gateway-river;pause-180;E9 heute;329;75.06;150;17072.46;33.08;18077.33;1235.93;103;1224.77
+R-gateway-river;pause-180;taggenau, Median aller Doerfer;365;80.49;151;17137.78;33.12;18102.08;1114.62;49;645.97
+R-gateway-river;pause-180;taggenau, hoechster Bedarf;275;55.64;149;16744.01;33.11;18095.38;1713.4;3.63;197.75
+R-gateway-river;pause-180;dorfgenau, Stand der Gruendung;276;55.74;149;16756.56;33.12;18099.72;1696.3;3.84;202.33
+R-gateway-river;pause-180;dorfgenau, Wachstum bekannt;247;48.95;143;15298.41;33.12;18101.91;5051.27;0;0
+R-gateway-river;tag30-pause-180;E9 heute;280;60.85;158;7865.69;31.34;16864.28;1235.93;151.21;17763.72
+R-gateway-river;tag30-pause-180;taggenau, Median aller Doerfer;280;62.48;152;7984.45;31.34;16864.28;1114.62;145.26;16606.04
+R-gateway-river;tag30-pause-180;taggenau, hoechster Bedarf;274;58.33;148;7519.21;31.34;16864.28;1713.4;140.37;15702.25
+R-gateway-river;tag30-pause-180;dorfgenau, Stand der Gruendung;274;58.46;148;7532.16;31.34;16864.28;1696.3;140.47;15719.14
+R-gateway-river;tag30-pause-180;dorfgenau, Wachstum bekannt;242;39.82;141;5011.71;31.34;16864.28;4109.04;131.58;14018.24
+R-gateway-river;ohne-kaeufe;E9 heute;260;58.47;164;6052.77;0;0;1235.93;153.16;19737.59
+R-gateway-river;ohne-kaeufe;taggenau, Median aller Doerfer;268;59.77;160;6091.15;0;0;1114.62;148.42;18996.75
+R-gateway-river;ohne-kaeufe;taggenau, hoechster Bedarf;259;55.96;157;5691.2;0;0;1713.4;144.63;18370.53
+R-gateway-river;ohne-kaeufe;dorfgenau, Stand der Gruendung;260;56.07;157;5698.97;0;0;1696.3;144.63;18381.11
+R-gateway-river;ohne-kaeufe;dorfgenau, Wachstum bekannt;174;40.31;152;4336.72;0;0;3479.15;137.32;17122.39
+R-gateway-river;stillstand;E9 heute;266;30.52;125;259.35;0.57;1;1235.93;107.16;1021.92
+R-gateway-river;stillstand;taggenau, Median aller Doerfer;363;35.85;104;290.58;1.25;2.23;1114.62;53.16;443.12
+R-gateway-river;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0.24;0.21;1713.4;0;0
+R-gateway-river;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;1.26;2.15;1696.3;0;0
+R-gateway-river;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;1.26;2.15;1696.3;0;0
+S-workshop;bisher;E9 heute;365;91.37;171;26194.22;0.52;174.89;411.98;163.26;46855.02
+S-workshop;bisher;taggenau, Median aller Doerfer;365;92.31;169;26209.57;0.52;174.89;371.54;161.37;46608.07
+S-workshop;bisher;taggenau, hoechster Bedarf;365;90.96;168;26047.29;0.52;174.89;571.13;160.21;46399.34
+S-workshop;bisher;dorfgenau, Stand der Gruendung;365;93.27;170;26271.47;0.52;174.89;281.09;162.16;46765.31
+S-workshop;bisher;dorfgenau, Wachstum bekannt;339;83.82;166;25040.73;0.52;174.87;1844.26;158.16;46002.72
+S-workshop;halb;E9 heute;365;85.02;169;13056.51;1.38;350.94;411.98;164.79;24921.31
+S-workshop;halb;taggenau, Median aller Doerfer;365;86.1;164;13075.32;1.38;350.94;371.54;161.68;24716.81
+S-workshop;halb;taggenau, hoechster Bedarf;365;84.38;162;12922.59;1.38;350.94;571.13;159.53;24539.67
+S-workshop;halb;dorfgenau, Stand der Gruendung;365;87.27;166;13129.86;1.38;350.94;281.09;163.21;24841.2
+S-workshop;halb;dorfgenau, Wachstum bekannt;333;73.33;159;11943.26;1.38;350.9;1837.43;155.95;24215.81
+S-workshop;viertel;E9 heute;273;69.72;162;5105.38;0;0;411.98;157.79;12432.76
+S-workshop;viertel;taggenau, Median aller Doerfer;278;70.87;159;5123.42;0;0;371.54;153.95;12239.81
+S-workshop;viertel;taggenau, hoechster Bedarf;274;68.69;156;5017.17;0;0;571.13;151.21;12089.18
+S-workshop;viertel;dorfgenau, Stand der Gruendung;281;72.62;161;5168.43;0;0;281.09;156.11;12353.23
+S-workshop;viertel;dorfgenau, Wachstum bekannt;217;57.63;152;4599.39;0;0;1289.85;147.47;11872.7
+S-workshop;zehntel;E9 heute;345;77.01;151;2745.65;0.59;34.94;411.98;147.47;4340.2
+S-workshop;zehntel;taggenau, Median aller Doerfer;354;79.22;146;2766.82;0.6;36.06;371.54;139.95;4147.25
+S-workshop;zehntel;taggenau, hoechster Bedarf;347;75.06;141;2667.48;0.59;35.2;571.13;135.11;3996.62
+S-workshop;zehntel;dorfgenau, Stand der Gruendung;360;81.96;150;2812.07;0.61;36.68;281.09;143.84;4260.68
+S-workshop;zehntel;dorfgenau, Wachstum bekannt;279;59.23;139;2169.77;0.61;36.67;1645.97;130.42;3834.78
+S-workshop;pause-90;E9 heute;313;81.64;166;22070.39;8.88;3900.12;411.98;102.11;11333.84
+S-workshop;pause-90;taggenau, Median aller Doerfer;320;82.17;166;22087.89;8.92;3917.85;371.54;94.95;11140.91
+S-workshop;pause-90;taggenau, hoechster Bedarf;314;80.57;166;22021.08;8.88;3899.49;571.13;90.53;10992.05
+S-workshop;pause-90;dorfgenau, Stand der Gruendung;327;83.57;166;22130.16;8.92;3929.94;281.09;98.26;11254.33
+S-workshop;pause-90;dorfgenau, Wachstum bekannt;298;78.03;166;21689.47;8.92;3929.9;1656.5;87.11;10870.38
+S-workshop;pause-180;E9 heute;282;63.02;164;14425.18;28.04;11192.44;411.98;55.68;395.96
+S-workshop;pause-180;taggenau, Median aller Doerfer;272;60.22;164;14427.48;28.14;11230.52;371.54;5.95;230.36
+S-workshop;pause-180;taggenau, hoechster Bedarf;263;59.37;164;14386.98;27.99;11178.85;571.13;3.42;169.27
+S-workshop;pause-180;dorfgenau, Stand der Gruendung;281;61.32;164;14459.47;28.19;11264.16;281.09;12.37;316.45
+S-workshop;pause-180;dorfgenau, Wachstum bekannt;260;59.24;164;14333.21;28.19;11264.14;1610.12;3.42;168.39
+S-workshop;tag30-pause-180;E9 heute;250;64.68;170;5255.41;16.62;6791.64;411.98;163;16163.3
+S-workshop;tag30-pause-180;taggenau, Median aller Doerfer;254;65.62;168;5274.32;16.62;6791.64;371.54;161.21;15970.35
+S-workshop;tag30-pause-180;taggenau, hoechster Bedarf;253;64.12;167;5189.36;16.62;6791.64;571.13;160.05;15819.72
+S-workshop;tag30-pause-180;dorfgenau, Stand der Gruendung;256;66.59;169;5319.49;16.62;6791.64;281.09;162;16083.77
+S-workshop;tag30-pause-180;dorfgenau, Wachstum bekannt;223;57.72;165;4830.83;16.62;6791.64;1232.99;157.95;15546.37
+S-workshop;ohne-kaeufe;E9 heute;217;54.66;172;2560.67;0;0;411.98;150.74;8242.67
+S-workshop;ohne-kaeufe;taggenau, Median aller Doerfer;219;55.22;169;2572.74;0;0;371.54;146.95;7995.72
+S-workshop;ohne-kaeufe;taggenau, hoechster Bedarf;217;53.73;167;2505.01;0;0;571.13;143.53;7786.98
+S-workshop;ohne-kaeufe;dorfgenau, Stand der Gruendung;223;56.47;170;2625.85;0;0;281.09;149.42;8152.96
+S-workshop;ohne-kaeufe;dorfgenau, Wachstum bekannt;183;46.1;165;2192.03;0;0;1052.49;136.16;7407.22
+S-workshop;stillstand;E9 heute;19;2.7;97;4.13;0;0;411.98;51.89;79.29
+S-workshop;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;371.54;0;0
+S-workshop;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;571.13;0;0
+S-workshop;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;281.09;0;0
+S-workshop;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;281.09;0;0
+S-grain;bisher;E9 heute;351;81.8;165;24993.04;0.08;13.35;1510.59;157.32;49904.82
+S-grain;bisher;taggenau, Median aller Doerfer;363;82.93;159;25036.29;0.1;18.03;1362.31;152.74;48788.99
+S-grain;bisher;taggenau, hoechster Bedarf;356;80.23;155;24420.57;0.1;17.39;2094.16;148.53;47693.29
+S-grain;bisher;dorfgenau, Stand der Gruendung;324;74.84;152;23144.35;0.01;0.26;3670.1;145.74;46919.34
+S-grain;bisher;dorfgenau, Wachstum bekannt;284;63.87;147;20530.72;0.1;18.1;6142.13;140.74;45539.49
+S-grain;halb;E9 heute;352;72.21;160;13063.33;0.32;62.03;1510.59;153.95;28514.48
+S-grain;halb;taggenau, Median aller Doerfer;365;74.37;155;13124.18;0.34;67.13;1362.31;147.74;27664.74
+S-grain;halb;taggenau, hoechster Bedarf;357;69.52;150;12552.3;0.34;66.23;2094.16;143.84;26899.37
+S-grain;halb;dorfgenau, Stand der Gruendung;318;62.88;147;11386.34;0.13;19.2;3670.1;141.16;26367.14
+S-grain;halb;dorfgenau, Wachstum bekannt;267;49.83;142;9136.57;0.34;67.1;6024.33;136.68;25428.97
+S-grain;viertel;E9 heute;333;58.22;144;5901.13;0;0;1510.59;141.58;14440.78
+S-grain;viertel;taggenau, Median aller Doerfer;365;62.01;140;5965.06;0;0;1362.31;131.26;13733.31
+S-grain;viertel;taggenau, hoechster Bedarf;262;54.65;134;5572.9;0;0;2094.16;124.42;13180.99
+S-grain;viertel;dorfgenau, Stand der Gruendung;207;48.49;129;5134;0;0;3670.1;120.63;12794.02
+S-grain;viertel;dorfgenau, Wachstum bekannt;173;38.78;122;4253.95;0;0;4038.66;114.95;12143.53
+S-grain;zehntel;E9 heute;337;66.85;139;3263.77;1.36;113.18;1510.59;129;4170.4
+S-grain;zehntel;taggenau, Median aller Doerfer;365;72.38;122;3336.7;1.4;116.77;1362.31;114.05;3462.93
+S-grain;zehntel;taggenau, hoechster Bedarf;329;59.18;107;2972.95;1.38;115.46;2094.16;102.79;2910.61
+S-grain;zehntel;dorfgenau, Stand der Gruendung;285;44.98;98;2232.41;0.85;67.12;3670.1;95;2523.65
+S-grain;zehntel;dorfgenau, Wachstum bekannt;214;23.58;79;1182.25;1.4;116.73;5416.9;72.11;1953.44
+S-grain;pause-90;E9 heute;356;99.14;188;22439.6;6.73;2917;1510.59;113.21;13441.38
+S-grain;pause-90;taggenau, Median aller Doerfer;365;108.69;188;22516.44;6.74;2921.09;1362.31;89.32;12733.93
+S-grain;pause-90;taggenau, hoechster Bedarf;365;90.58;184;22111.65;6.74;2921.09;2094.16;81.95;12181.62
+S-grain;pause-90;dorfgenau, Stand der Gruendung;301;71.56;152;20909.33;6.45;2778.84;3670.1;76.84;11671.89
+S-grain;pause-90;dorfgenau, Wachstum bekannt;265;64.63;147;19297.71;6.74;2921.02;5986.19;68.53;10802.35
+S-grain;pause-180;E9 heute;355;122.07;247;15966.45;24.71;9649.32;1510.59;111.74;1829.72
+S-grain;pause-180;taggenau, Median aller Doerfer;365;136.04;248;16041.72;24.72;9652.25;1362.31;67.84;1122.29
+S-grain;pause-180;taggenau, hoechster Bedarf;365;103.57;246;15675.81;24.72;9652.25;2094.16;26.42;569.98
+S-grain;pause-180;dorfgenau, Stand der Gruendung;261;54.64;151;14662.04;24.7;9639.47;3670.1;3.58;235.06
+S-grain;pause-180;dorfgenau, Wachstum bekannt;248;49.86;146;13448.4;24.72;9652.15;6283.45;1.84;103.31
+S-grain;tag30-pause-180;E9 heute;340;61.55;164;7902.72;22.54;8699.37;1510.59;150.21;18629.22
+S-grain;tag30-pause-180;taggenau, Median aller Doerfer;340;62.66;158;7955.52;22.54;8699.37;1362.31;144.53;17513.39
+S-grain;tag30-pause-180;taggenau, hoechster Bedarf;276;58.51;153;7517.59;22.54;8699.37;2094.16;138.74;16417.68
+S-grain;tag30-pause-180;dorfgenau, Stand der Gruendung;259;52.07;150;6647.48;22.54;8699.37;3670.1;134.74;15643.74
+S-grain;tag30-pause-180;dorfgenau, Wachstum bekannt;226;37.53;144;4599.92;22.54;8699.36;4988.22;125.21;14263.89
+S-grain;ohne-kaeufe;E9 heute;293;45.15;159;2113.68;0;0;1510.59;134.58;7548.66
+S-grain;ohne-kaeufe;taggenau, Median aller Doerfer;300;46.22;150;2158.95;0;0;1362.31;117.42;6515.66
+S-grain;ohne-kaeufe;taggenau, hoechster Bedarf;204;41.98;145;1933.46;0;0;2094.16;102.32;5613.42
+S-grain;ohne-kaeufe;dorfgenau, Stand der Gruendung;161;35.73;138;1652.97;0;0;3670.1;95.79;5103.07
+S-grain;ohne-kaeufe;dorfgenau, Wachstum bekannt;91;21.55;127;965.98;0;0;2895.3;86.42;4257.12
+S-grain;stillstand;E9 heute;358;151.91;224;1080.65;189.08;1450.68;1510.59;199;1646.4
+S-grain;stillstand;taggenau, Median aller Doerfer;365;166.83;216;1153.64;189.13;1451.82;1362.31;155.11;938.97
+S-grain;stillstand;taggenau, hoechster Bedarf;365;132.81;187;787.73;189.13;1451.82;2094.16;113.68;386.66
+S-grain;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;189.13;1451.64;3670.1;0;0
+S-grain;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;189.13;1451.64;3670.1;0;0
+S-gateway-river;bisher;E9 heute;356;84;168;24332.19;0.19;46.51;961.28;160.05;48078.8
+S-gateway-river;bisher;taggenau, Median aller Doerfer;365;84.99;167;24364.34;0.2;50.15;866.93;157.53;47494.46
+S-gateway-river;bisher;taggenau, hoechster Bedarf;361;83.07;164;23983.46;0.2;49.92;1332.65;155.42;46962.41
+S-gateway-river;bisher;dorfgenau, Stand der Gruendung;365;85.11;167;24369.73;0.2;50.15;858.05;157.53;47503.22
+S-gateway-river;bisher;dorfgenau, Wachstum bekannt;312;71.76;160;21569.9;0.2;50.14;4106.04;151.32;45877.16
+S-gateway-river;halb;E9 heute;353;72.64;161;12133.62;0.25;35.66;961.28;158.58;28351.03
+S-gateway-river;halb;taggenau, Median aller Doerfer;361;74.41;159;12175.09;0.27;40.9;866.93;153.95;27900.25
+S-gateway-river;halb;taggenau, hoechster Bedarf;357;71.02;156;11819.91;0.26;40.1;1332.65;150.74;27498.98
+S-gateway-river;halb;dorfgenau, Stand der Gruendung;364;74.59;159;12180.1;0.27;41.01;858.05;154.05;27907.32
+S-gateway-river;halb;dorfgenau, Wachstum bekannt;289;56.97;152;9805.62;0.27;41;3906.79;145.68;26673.08
+S-gateway-river;viertel;E9 heute;267;63.68;151;6322.31;0;0;961.28;147.58;14637.14
+S-gateway-river;viertel;taggenau, Median aller Doerfer;280;66.47;145;6363.11;0;0;866.93;139.68;14186.93
+S-gateway-river;viertel;taggenau, hoechster Bedarf;268;61.85;138;6120.22;0;0;1332.65;134.63;13835.46
+S-gateway-river;viertel;dorfgenau, Stand der Gruendung;282;66.67;145;6367.26;0;0;858.05;139.79;14193.43
+S-gateway-river;viertel;dorfgenau, Wachstum bekannt;191;47.77;132;5259.74;0;0;2745.86;127.63;13288.82
+S-gateway-river;zehntel;E9 heute;350;75;141;3743.94;2.42;207.94;961.28;130.84;3848.06
+S-gateway-river;zehntel;taggenau, Median aller Doerfer;365;78.68;130;3792.21;2.46;211.94;866.93;118.58;3397.85
+S-gateway-river;zehntel;taggenau, hoechster Bedarf;346;71.15;117;3558.53;2.44;209.48;1332.65;109.84;3046.37
+S-gateway-river;zehntel;dorfgenau, Stand der Gruendung;365;78.98;130;3796.8;2.46;211.94;858.05;118.74;3404.35
+S-gateway-river;zehntel;dorfgenau, Wachstum bekannt;251;46.5;107;2400.7;2.46;211.92;3722.94;99.84;2598.91
+S-gateway-river;pause-90;E9 heute;303;75.93;160;20643.64;7.24;3061.24;961.28;101.58;12584.7
+S-gateway-river;pause-90;taggenau, Median aller Doerfer;317;76.36;160;20680.61;7.33;3103.81;866.93;87.26;12134.51
+S-gateway-river;pause-90;taggenau, hoechster Bedarf;302;73.98;160;20463.35;7.24;3057.4;1332.65;82.84;11783.04
+S-gateway-river;pause-90;dorfgenau, Stand der Gruendung;320;76.47;160;20685.13;7.34;3105.57;858.05;87.47;12141.01
+S-gateway-river;pause-90;dorfgenau, Wachstum bekannt;277;69.66;160;19503.35;7.34;3105.56;3760.08;78.16;11364.24
+S-gateway-river;pause-180;E9 heute;276;61.75;157;13841.31;24.8;9396.02;961.28;86.95;780.14
+S-gateway-river;pause-180;taggenau, Median aller Doerfer;275;56.45;157;13845.6;25.03;9502.94;866.93;8.63;330.08
+S-gateway-river;pause-180;taggenau, hoechster Bedarf;253;54.34;157;13702.33;24.78;9390.86;1332.65;2.68;170.14
+S-gateway-river;pause-180;dorfgenau, Stand der Gruendung;275;56.51;157;13849.08;25.04;9506.11;858.05;9.26;336.5
+S-gateway-river;pause-180;dorfgenau, Wachstum bekannt;246;53.79;157;13459.98;25.04;9506.1;3737.33;2;115.6
+S-gateway-river;tag30-pause-180;E9 heute;246;61.97;167;6860.31;6.19;2402.6;961.28;161.16;21491.79
+S-gateway-river;tag30-pause-180;taggenau, Median aller Doerfer;255;62.99;166;6903.31;6.19;2402.6;866.93;158.79;21041.58
+S-gateway-river;tag30-pause-180;taggenau, hoechster Bedarf;250;60.99;164;6706.1;6.19;2402.6;1332.65;156.95;20690.1
+S-gateway-river;tag30-pause-180;dorfgenau, Stand der Gruendung;257;63.1;166;6907.62;6.19;2402.6;858.05;158.79;21048.08
+S-gateway-river;tag30-pause-180;dorfgenau, Wachstum bekannt;209;53.22;161;5922.76;6.19;2402.6;2774.87;153.63;20040.16
+S-gateway-river;ohne-kaeufe;E9 heute;212;50.35;165;2564.08;0;0;961.28;146.53;8769.95
+S-gateway-river;ohne-kaeufe;taggenau, Median aller Doerfer;218;51;160;2590.75;0;0;866.93;138.95;8193.74
+S-gateway-river;ohne-kaeufe;taggenau, hoechster Bedarf;210;48.24;157;2435.93;0;0;1332.65;130.42;7698.97
+S-gateway-river;ohne-kaeufe;dorfgenau, Stand der Gruendung;221;51.12;160;2595.25;0;0;858.05;139.11;8202.09
+S-gateway-river;ohne-kaeufe;dorfgenau, Wachstum bekannt;128;33.61;152;1731.66;0;0;2188.63;113.21;6717.63
+S-gateway-river;stillstand;E9 heute;45;7.22;102;35.56;0;0;961.28;87.05;443.43
+S-gateway-river;stillstand;taggenau, Median aller Doerfer;0;0;0;0;0;0;866.93;0;0
+S-gateway-river;stillstand;taggenau, hoechster Bedarf;0;0;0;0;0;0;1332.65;0;0
+S-gateway-river;stillstand;dorfgenau, Stand der Gruendung;0;0;0;0;0;0;858.05;0;0
+S-gateway-river;stillstand;dorfgenau, Wachstum bekannt;0;0;0;0;0;0;858.05;0;0
