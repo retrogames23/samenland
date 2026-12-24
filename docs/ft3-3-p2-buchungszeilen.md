@@ -79,6 +79,9 @@ Das zulässige Aktivierungsfenster prüft P2 nicht; es gilt für die Migration, 
 | Veralteter Weltstand, fehlende Voraussetzungen | W1, W2, S2, Abschnitt „Prüfung vor der Buchung“ |
 | Nicht verdrahtet, kein Aufruf der Buchung | letzter Test in `versorgungszeilen.test.ts` |
 
+Zwei Wächtertests in `versorgung.test.ts` verboten bis dahin jede Nutzung des Schalters und des Kerns außerhalb des Ordners. Sie erlauben jetzt
+genau `versorgung.server.ts` den Schalter und verlangen, dass niemand dieses Modul benutzt. Buchung, Prüfung und Tabelle bleiben verboten.
+
 `src/game/versorgung/versorgungszeilen.test.ts` (13, ohne Datenbank), `src/lib/ft3-3-p2.pg.test.ts` (8, vollständiges Schema). Z2 vergleicht über
 200 verfälschte Zeilen wörtlich mit der Datenbank. B1a zeigt, dass P2 genau die Zeilen baut, die die P1-Tests in ihrer Wegwerfdatenbank buchen.
 

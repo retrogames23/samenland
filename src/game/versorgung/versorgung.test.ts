@@ -427,12 +427,18 @@ describe("Quelltext des Rechenkerns", () => {
   });
   it("FT3-3 P1: kein Code des Spiels ruft die Buchung, die Prüfung oder den Schalter der Versorgung auf", () => {
     const nutzer = execSync("grep -rlE --include=*.ts --include=*.tsx \"versorgung_(book|pruefung|since|tage)\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
-    expect(nutzer.filter((f) => !f.endsWith(".test.ts") && f !== "src/integrations/supabase/types.ts")).toEqual([]);
+    // FT3-3 P2 (Freigabe Stephan 24.12.2026): allein versorgung.server.ts liest den Schalter; Buchung, Prüfung und Tabelle nennt weiter kein Code (Kommentare zählen nicht)
+    const imCode = nutzer.filter((f) => !f.endsWith(".test.ts") && f !== "src/integrations/supabase/types.ts")
+      .flatMap((f) => (readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "").match(/versorgung_(book|pruefung|since|tage)/g) ?? []).map((x) => `${f}: ${x}`));
+    expect(imCode).toEqual(["src/lib/versorgung.server.ts: versorgung_since"]);
+    // und dieses Modul benutzt noch niemand
+    expect(execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung[.]server\" src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.ts$/.test(f))).toEqual([]);
   });
   it("der Kern ist nirgends im Spiel verdrahtet", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung/\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
     // FT3-3 P1: der Datenbanktest der Buchungsgrundlage rechnet seine Zeilen mit dem echten Versorgungstag – kein Spielpfad
-    const erlaubt = ["src/lib/ft3-3-p1.pg.test.ts"];
+    // FT3-3 P2: der vorbereitende Servercode (selbst von niemandem benutzt, siehe oben) und sein Datenbanktest
+    const erlaubt = ["src/lib/ft3-3-p1.pg.test.ts", "src/lib/ft3-3-p2.pg.test.ts", "src/lib/versorgung.server.ts"];
     expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && !erlaubt.includes(f))).toEqual([]);
   });
 });
