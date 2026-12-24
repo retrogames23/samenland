@@ -118,7 +118,7 @@ function bericht(a: Auftrag, welten: readonly Welt[], abgleich: Abgleich, ds: re
   const ursachen = (l: readonly Moeglich[]) => [String(l.filter((r) => mangelBisJuni(r)).length), ...URSACHEN.map((u) => String(l.filter((r) => ursache(r) === u).length)), l.length ? zahl(g(l.reduce((s, r) => s + fehlt(r), 0))) : "–", l.length ? zahl(g(l.reduce((s, r) => s + fehltPrognose(r), 0))) : "–"];
   const wachstum = (l: readonly Moeglich[]) => (l.length ? zahl(median(l.map((r) => r.esserEnde / Math.max(1, r.esserAnfang))), 2) : "–");
   const rueck = (["30 Tage", "90 Tage"] as const).flatMap((art) => [true, false].map((z) => { const l = ds.flatMap((d) => zurueck(d, art) ?? []).filter((r) => r.zulaessig === z); return [art, z ? "ja" : "nein", String(l.length), wachstum(l), String(l.filter((r) => r.ohneGaeste.mangeltage).length), String(l.filter((r) => r.mitGaesten.mangeltage).length), ...ursachen(l)]; }));
-  const gruendung = MONATE.map((n, i) => { const l = ds.flatMap((d) => zurueck(d, "ab Gründung") ?? []).filter((r) => r.monat === i + 1); return [n, l.length ? String(l.length) : "0 (nicht belegt)", wachstum(l), String(l.filter((r) => r.ohneGaeste.mangeltage).length), ...ursachen(l)]; });
+  const gruendung = MONATE.map((n, i) => { const l = ds.flatMap((d) => zurueck(d, "ab Gründung") ?? []).filter((r) => r.monat === i + 1); return [n, l.length ? String(l.length) : "0 (nicht belegt)", l.length ? String(l.filter((r) => fehltPrognose(r)).length) : "–", wachstum(l), String(l.filter((r) => r.ohneGaeste.mangeltage).length), ...ursachen(l)]; });
   const fenster = [12, 1, 2, 6, 7, 8, 9].map((m) => { const l = ds.flatMap((d) => d.fenster.filter((x) => x.monat === m)), tage = FENSTERTAGE.filter((x) => x.monat === m), maengel = l.filter((x) => x.r.mangeltage);
     return [MONATE[m - 1]!, `${tage[0]!.tag}. bis ${tage.at(-1)!.tag}.`, String(ds.filter((d) => d.fenster.some((x) => x.monat === m && x.r.mangeltage)).length), String(new Set(maengel.map((x) => x.tag)).size), String(Math.max(0, ...l.map((x) => x.r.mangeltage))), zahl(g(l.length ? l.reduce((n, x) => Math.min(n, x.r.niedrigster), Infinity) : 0))]; });
   const gaesteFenster = ds.filter((d) => d.monate.some((x) => x.imFenster && x.ertrag === "normal" && x.gaeste && x.r.mangeltage)).length;
@@ -137,6 +137,7 @@ Alle Mangeltage sind Messwerte ohne Wirkung im Spiel. **Diese Auswertung ändert
 | --- | --- | --- |
 | Frage | Reicht E9, wenn die Versorgung für ein vorhandenes Dorf eingeschaltet wird? | Reicht E9 für ein Dorf, das nach der Aktivierung gegründet wird? |
 | Zeiträume | verbindlich nur 1. Dezember bis 28./29. Februar und 1. Juni bis 21. September | alle zwölf Gründungsmonate |
+| Kriterium | kein Mangel allein durch die Startausstattung an einem zulässigen Tag | kein Mangel ohne Wachstum, in keinem Gründungsmonat; Mangel nur durch Wachstum ist ein FT4-Befund |
 | Nachweis | Abschnitt 1.1; die zwölf Monate in Abschnitt 3 sind Diagnose | eigener Nachweis: \`docs/ft3-3-e9-neugruendungen.md\`; Abschnitt 6 zeigt ergänzend die wirklichen Gründungen |
 
 ### 1.1 Verbindliches Kriterium für bestehende Dörfer
@@ -184,7 +185,7 @@ E9 am Stichtag ausgegeben, danach die gebuchten Käufe, Straßen und Begegnungen
 
 - **Startausstattung:** Das Dorf hätte ohne Wachstum mindestens denselben Mangel.
 - **Nur Wachstum:** Ohne Wachstum hätte E9 gereicht. Gehört zu FT4 und zählt nicht gegen E9.
-- **Beides gemeinsam:** Auch ohne Wachstum fehlt etwas, mit Wachstum mehr.
+- **Beides gemeinsam:** Auch ohne Wachstum fehlt etwas, mit Wachstum mehr. Für E9 zählt der Teil ohne Wachstum, der Rest ist ein FT4-Anteil.
 
 Diese Tabelle ist Diagnose. Ein Stichtag außerhalb der zulässigen Zeiträume belegt nichts gegen E9.
 
@@ -192,9 +193,9 @@ ${tabelle(["Stichtag vor dem Export", "zulässiger Tag", "Dörfer", "Esser Ende 
 
 ## 6. Neugründungen: wirkliche Gründungen (ergänzend, eigener Maßstab)
 
-E9 am Gründungstag ausgegeben, danach die wirkliche Geschichte, sonst wie Abschnitt 5. Das ist **kein** Teil der Abnahme bestehender Dörfer. Monate ohne Gründung sind hier nicht belegt; die Prüfung aller zwölf Gründungsmonate steht in \`docs/ft3-3-e9-neugruendungen.md\`.
+E9 am Gründungstag ausgegeben, danach die wirkliche Geschichte, sonst wie Abschnitt 5. Das ist **kein** Teil der Abnahme bestehender Dörfer. Jeder Mangel ohne Wachstum ist E9-relevant, ohne Toleranz. Die übrigen Mangelfälle bleiben vollständig sichtbar und sind FT4-Befunde; bis FT4 hat kein Mangel eine Folge im Spiel. Monate ohne Gründung sind hier nicht belegt; die Prüfung aller zwölf Gründungsmonate steht in \`docs/ft3-3-e9-neugruendungen.md\`.
 
-${tabelle(["Gründungsmonat", "Dörfer", "Esser Ende ÷ Anfang (Median)", "Mangel bis zum Export", "Mangel bis 1. Juni", ...URSACHE_KOPF], gruendung)}
+${tabelle(["Gründungsmonat", "Dörfer", "E9-relevant (Mangel auch ohne Wachstum)", "Esser Ende ÷ Anfang (Median)", "Mangel bis zum Export", "Mangel bis 1. Juni", ...URSACHE_KOPF], gruendung)}
 
 ## 7. Auffällige Dörfer
 

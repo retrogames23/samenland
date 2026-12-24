@@ -26,7 +26,7 @@
  * In der normalen Suite läuft nur die Rauchprobe. Messläufe schreiben nach docs/ft3-3/:
  *   E9_LAUF=365 [E9_TEIL=0/2] npx vitest run src/game/versorgung/kalibrierung/e9-neugruendung.test.ts
  *   E9_LAUF=730 …   (zusätzlich: Bestandsdorf, Aktivierung nach 365 Tagen, ausgewertet bis Tag 730)
- *   E9_LAUF=ursache …   (Ursache des Mangels je Gründung, Bemessung A: dasselbe Dorf ohne jedes Wachstum gegen e9-365-tage.csv)
+ *   E9_LAUF=ursache …   (Gegenrechnung ohne Wachstum je Gründung, Bemessung A: dasselbe Dorf ohne jedes Wachstum gegen e9-365-tage.csv)
  */
 import { describe, it, expect, vi } from "vitest";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -193,20 +193,55 @@ async function rechne(profil: string, satzung: string, ort: string, monat: numbe
   return out;
 }
 /**
- * Ursache des Mangels einer Neugründung mit Bemessung A (ohne Gäste, Ertrag normal), nach demselben Vergleich wie bei den
- * Bestandsdörfern (docs/ft3-3-e9-bestandspruefung.md): Das Dorf des ersten Tages bleibt ein Jahr stehen, ohne Zuzug, Käufe und Hochwasser.
+ * Gegenrechnung ohne Wachstum für Neugründungen mit Bemessung A (ohne Gäste, Ertrag normal; Maßstab Stephan 24.12.2026,
+ * docs/ft3-3-e9-neugruendungen.md): Das Dorf des ersten Tages bleibt stehen, ohne Zuzug, Käufe, neue Felder und Hochwasser. Jeder
+ * Mangel darin ist E9-relevant, auch der kleinste; es gibt keine Toleranz. Mangel nur mit Wachstum ist ein FT4-Befund.
  */
-async function rechneUrsache(profil: string, satzung: string, ort: string, monat: number, ist: { mangeltage: number; ungedeckt: number }): Promise<Stat> {
+const einordnung = (mitWachstum: number, ohneWachstum: number) => ohneWachstum > 0
+  ? (mitWachstum > ohneWachstum ? { ursache: "Startausstattung und Wachstum", einordnung: "E9-relevant, zusätzlich FT4-Anteil" } : { ursache: "Startausstattung", einordnung: "E9-relevant" })
+  : (mitWachstum > 0 ? { ursache: "nur Wachstum", einordnung: "FT4-Befund" } : { ursache: "kein Mangel", einordnung: "kein Mangel" });
+
+async function ersterDorftag(profil: string, satzung: string, ort: string, monat: number): Promise<{ c0: number; esser: number; basis: Eingabe }> {
   const { simulate } = await import("../../simulation/engine");
   const { PROFILES } = await import("../../simulation/profiles");
   const p = PROFILES[profil as keyof typeof PROFILES]!, start = new Date(Date.UTC(2027, monat, 4)).toISOString(), c0 = Date.parse(start);
   D = { login: p.loginEvery, c0, T: 1, S: null, dec: [], ist: [], prog: [], progMs: 0, progS: [], progSMs: 0 };
   simulate({ profile: p, charter: satzung as never, location: ort, days: 1, start, neighbourDistance: 40, versorgungAt: [1] });
-  const tag = D.ist[0]!, felder = tag.basis.felder.map((f) => ({ ...f, betroffen: 0 })), esser = tag.bewohner.length;
-  const steht = Array.from({ length: 365 }, (_, i): Tag => ({ ...tag, basis: { ...tag.basis, felder, saison: saisonAn(c0 + i * TAG_MS + TAG_MS / 2) } }));
-  const s = kette(steht, { direkt: ANFANG_VERBRAUCHSTAGE[monat]! * breibedarfJeTag(esser), topf: 0, mitGaesten: false, param: () => P0, H: ernteTage(c0), dez: dezemberTag(c0) }), ohne = Number(s["ungedeckt"]);
-  return { profil, satzung, standort: ort, startmonat: monat + 1, esser_tag1: esser, felder_tag1: felder.length, anfang: s["anfang"]!, mangeltage: ist.mangeltage, ungedeckt: ist.ungedeckt, mangeltage_ohne_wachstum: s["mangeltage"]!, ungedeckt_ohne_wachstum: ohne, erster_mangel_ohne_wachstum: s["erster_mangel"]!,
-    ursache: !ist.ungedeckt ? "kein Mangel" : !ohne ? "nur Wachstum" : ist.ungedeckt > ohne ? "Startausstattung und Wachstum" : "Startausstattung" };
+  const t = D.ist[0]!;
+  return { c0, esser: t.bewohner.length, basis: { ...t.basis, personen: t.bewohner, felder: t.basis.felder.map((f) => ({ ...f, betroffen: 0 })) } };
+}
+type Ohne = { mangel: { tag: number; fehlt: number; gegessen: Record<string, number>; rest: number }[]; mangel2: number; ungedeckt2: number; ungedeckt: number; bedarf: number; erzeugt: Record<string, number>; verdorben: number; anfang: number };
+/** Das stehende Dorf über zwei Jahre ab `c0`; Mengen in Hundertsteln. */
+function ohneWachstum(basis: Eingabe, esser: number, c0: number, tage = 730): Ohne {
+  const anfang = ANFANG_VERBRAUCHSTAGE[new Date(c0).getUTCMonth()]! * breibedarfJeTag(esser), o: Ohne = { mangel: [], mangel2: 0, ungedeckt2: 0, ungedeckt: 0, bedarf: 0, erzeugt: {}, verdorben: 0, anfang };
+  let bestand: Eingabe["bestand"] = { ...leererBestand(), getreide: anfang };
+  for (let i = 0; i < tage; i++) {
+    const r = dorftag({ ...basis, saison: saisonAn(c0 + i * TAG_MS + TAG_MS / 2), bestand }, P0);
+    pruefeErhaltung(bestand, r); bestand = r.bestand;
+    if (i >= 365) { if (r.ungedeckt > 0) o.mangel2++; o.ungedeckt2 += r.ungedeckt; continue; }
+    o.bedarf += r.bedarf; o.ungedeckt += r.ungedeckt; o.verdorben += r.verdorben.getreide;
+    for (const [w, n] of Object.entries(r.erzeugt)) o.erzeugt[w] = (o.erzeugt[w] ?? 0) + n;
+    if (r.ungedeckt > 0) o.mangel.push({ tag: i + 1, fehlt: r.ungedeckt, gegessen: r.verbraucht, rest: Object.values(r.bestand).reduce((a, b) => a + b, 0) });
+  }
+  return o;
+}
+const datum = (c0: number, tag: number) => new Date(c0 + (tag - 1) * TAG_MS).toISOString().slice(5, 10);
+const DORF = (p: string, c: string, o: string) => ({ profil: p, satzung: c, standort: o });
+/** zusammenhängende Mangelzeiten */
+function zeiten(o: Ohne): Ohne["mangel"][] {
+  const aus: Ohne["mangel"][] = [];
+  for (const m of o.mangel) { const l = aus.at(-1); if (l && l.at(-1)!.tag === m.tag - 1) l.push(m); else aus.push([m]); }
+  return aus;
+}
+async function rechneUrsache(profil: string, satzung: string, ort: string, monat: number, ist: { mangeltage: number; ungedeckt: number }) {
+  const { c0, esser, basis } = await ersterDorftag(profil, satzung, ort, monat), o = ohneWachstum(basis, esser, c0), H = ernteTage(c0), vor = o.mangel.filter((m) => m.tag <= H), kopf = { ...DORF(profil, satzung, ort), startmonat: monat + 1 }, g = (x: number) => x / 100;
+  const zeile: Stat = { ...kopf, esser_tag1: esser, arbeitskraefte: basis.arbeitskraefte, felder_tag1: basis.felder.length, fischer: basis.gebaeude.fischer, jaeger: basis.gebaeude.jaeger, baecker: basis.gebaeude.baecker, anfang: g(o.anfang),
+    mangeltage: ist.mangeltage, ungedeckt: ist.ungedeckt, mangeltage_ohne_wachstum: o.mangel.length, ungedeckt_ohne_wachstum: g(o.ungedeckt), bedarf_ohne_wachstum: g(o.bedarf), erster_mangel_ohne_wachstum: o.mangel[0]?.tag ?? "", erster_mangel_datum: o.mangel[0] ? datum(c0, o.mangel[0].tag) : "",
+    mangeltage_vor_ernte: vor.length, ungedeckt_vor_ernte: g(vor.reduce((a, m) => a + m.fehlt, 0)), erzeugt_getreide: g(o.erzeugt["getreide"]!), erzeugt_fisch: g(o.erzeugt["fisch"]!), erzeugt_wild: g(o.erzeugt["wild"]!), verdorben_getreide: g(o.verdorben),
+    mangeltage_jahr2: o.mangel2, ungedeckt_jahr2: g(o.ungedeckt2), ...einordnung(ist.ungedeckt, g(o.ungedeckt)) };
+  const perioden: Stat[] = zeiten(o).map((l) => ({ ...kopf, von_tag: l[0]!.tag, bis_tag: l.at(-1)!.tag, von_datum: datum(c0, l[0]!.tag), bis_datum: datum(c0, l.at(-1)!.tag), tage: l.length, ungedeckt_mahlzeiten: g(l.reduce((a, m) => a + m.fehlt, 0)), hoechstens_je_tag: g(Math.max(...l.map((m) => m.fehlt))), bedarf_je_tag: esser,
+    ...Object.fromEntries(Object.keys(l[0]!.gegessen).map((w) => [`gegessen_${w}`, g(l.reduce((a, m) => a + m.gegessen[w]!, 0))])), vorrat_aller_waren_am_tagesende: g(Math.max(...l.map((m) => m.rest))) }));
+  return { zeile, perioden, basis, esser };
 }
 const KOPF = (z: Stat[]) => Object.keys(z[0]!).join(";");
 const csv = (z: Stat[]) => z.map((r) => Object.values(r).join(";")).join("\n");
@@ -218,6 +253,18 @@ function schreibe(datei: string, z: Stat[]) {
 
 describe("E9-Anfangsvorrat für Neugründungen", () => {
   const modus = process.env["E9_LAUF"];
+  if (!modus) it("Gegenrechnung ohne Wachstum: jeder Mangel ohne Wachstum ist E9-relevant, auch der kleinste; sonst FT4-Befund", async () => {
+    expect([[0, 0], [9, 0], [9, 0.01], [9, 9], [4, 9], [0, 0.01]].map(([a, b]) => einordnung(a!, b!).einordnung)).toEqual(["kein Mangel", "FT4-Befund", "E9-relevant, zusätzlich FT4-Anteil", "E9-relevant", "E9-relevant", "E9-relevant"]);
+    const mai = await rechneUrsache("sparsam", "farm", "grain", 4, { mangeltage: 13, ungedeckt: 478 }), jan = await rechneUrsache("regelmaessig", "craft", "workshop", 0, { mangeltage: 132, ungedeckt: 29063 });
+    expect(mai.zeile).toMatchObject({ einordnung: "E9-relevant", erster_mangel_ohne_wachstum: 19 }); expect(jan.zeile).toMatchObject({ einordnung: "FT4-Befund", mangeltage_ohne_wachstum: 0 }); expect(jan.perioden).toEqual([]);
+    expect(mai.perioden.reduce((n, z) => n + Number(z["ungedeckt_mahlzeiten"]), 0)).toBeCloseTo(Number(mai.zeile["ungedeckt_ohne_wachstum"]), 6); expect(mai.perioden.reduce((n, z) => n + Number(z["tage"]), 0)).toBe(mai.zeile["mangeltage_ohne_wachstum"]);
+    // die gespeicherten Messdaten gehören zu diesem Rechenweg
+    const lies = (n: string) => { const [k, ...z] = readFileSync(`docs/ft3-3/${n}.csv`, "utf8").trim().split("\n").map((x) => x.split(";")); return z.map((x) => Object.fromEntries(k!.map((s, i) => [s, x[i]!]))); }, alle = lies("e9-ursache-365");
+    for (const z of [mai.zeile, jan.zeile]) expect(alle.find((x) => ["profil", "satzung", "standort", "startmonat"].every((s) => x[s] === String(z[s])))).toEqual(Object.fromEntries(Object.entries(z).map(([s, w]) => [s, String(w)])));
+    expect(alle).toHaveLength(168); for (const z of alle) expect(einordnung(Number(z["ungedeckt"]), Number(z["ungedeckt_ohne_wachstum"]))).toEqual({ ursache: z["ursache"], einordnung: z["einordnung"] });
+    expect(alle.filter((z) => z["einordnung"]!.startsWith("E9-relevant"))).toHaveLength(36); expect(alle.filter((z) => z["einordnung"] === "FT4-Befund")).toHaveLength(132);
+    expect(lies("e9-ohne-wachstum-mangelzeiten").reduce((n, z) => n + Number(z["ungedeckt_mahlzeiten"]), 0)).toBeCloseTo(alle.reduce((n, z) => n + Number(z["ungedeckt_ohne_wachstum"]), 0), 4);
+  }, 120_000);
   if (!modus) it("Rauchprobe: Dezember-Gründung, 45 Tage", async () => {
     const r = await rechne("regelmaessig", "farm", "grain", 11, 45, null);
     const z = (v: string, a: string, g = "ohne", e = "normal") => r.zeilen.find((x) => x["variante"] === v && x["ausgabe"] === a && x["gaeste"] === g && x["ertrag"] === e)!;
@@ -238,13 +285,16 @@ describe("E9-Anfangsvorrat für Neugründungen", () => {
   else if (modus === "ursache") it("Messlauf Ursache", async () => {
     const [kopf, ...zeilen] = readFileSync("docs/ft3-3/e9-365-tage.csv", "utf8").trim().split("\n").map((z) => z.split(";")), sp = (n: string) => kopf!.indexOf(n);
     const A = zeilen.filter((z) => z[sp("variante")] === "A" && z[sp("ausgabe")] === "direkt" && z[sp("gaeste")] === "ohne" && z[sp("ertrag")] === "normal"), out: Stat[] = [];
+    const perioden: Stat[] = [], tage: Stat[] = [];
     for (const [p, c, o] of SZENARIEN) for (let m = 0; m < 12; m++) {
       const z = A.filter((x) => x[0] === p && x[1] === c && x[2] === o && x[3] === String(m + 1)); expect(z).toHaveLength(1);
       const r = await rechneUrsache(p, c, o, m, { mangeltage: Number(z[0]![sp("mangeltage")]), ungedeckt: Number(z[0]![sp("ungedeckt")]) });
-      expect([r["esser_tag1"], r["anfang"]].map(String)).toEqual([z[0]![sp("esser_tag1")], z[0]![sp("anfang")]]);   // dasselbe Dorf wie im Messlauf
-      out.push(r);
+      expect([r.zeile["esser_tag1"], r.zeile["anfang"]].map(String)).toEqual([z[0]![sp("esser_tag1")], z[0]![sp("anfang")]]);   // dasselbe Dorf wie im Messlauf
+      out.push(r.zeile); perioden.push(...r.perioden);
+      // Gegenprobe: derselbe erste Dorftag, gegründet an jedem anderen Tag des Monats
+      for (let t = Date.UTC(2027, m, 1); new Date(t).getUTCMonth() === m; t += TAG_MS) { const x = ohneWachstum(r.basis, r.esser, t, 365); tage.push({ ...DORF(p, c, o), monat: m + 1, tag: new Date(t).getUTCDate(), mangeltage: x.mangel.length, ungedeckt: x.ungedeckt / 100, erster_mangel: x.mangel[0]?.tag ?? "" }); }
     }
-    writeFileSync("docs/ft3-3/e9-ursache-365.csv", KOPF(out) + "\n" + csv(out) + "\n");
+    for (const [n, z] of [["e9-ursache-365", out], ["e9-ohne-wachstum-mangelzeiten", perioden], ["e9-ohne-wachstum-gruendungstage", tage]] as const) writeFileSync(`docs/ft3-3/${n}.csv`, KOPF(z) + "\n" + csv(z) + "\n");
   }, 3_600_000);
   else it(`Messlauf ${modus}`, async () => {
     const T = Number(modus), [teil, von] = (process.env["E9_TEIL"] ?? "0/1").split("/").map(Number) as [number, number];

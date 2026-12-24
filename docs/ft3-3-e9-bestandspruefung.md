@@ -24,6 +24,8 @@ Vor der Aktivierung ist zu prüfen, ob das für die **realen** Dörfer gilt: kle
 | Frage | Reicht E9, wenn die Versorgung für ein vorhandenes Dorf eingeschaltet wird? | Reicht E9 für ein Dorf, das danach gegründet wird? |
 | Maßgebliche Zeit | **nur** die zulässigen Aktivierungszeiträume: 1. Dezember bis 28. Februar (Schaltjahr: 29.) und 1. Juni bis einschließlich 21. September | **alle zwölf** Gründungsmonate, unabhängig von den Aktivierungszeiträumen |
 | Daten | Export der wirklichen Dörfer | Simulation wachsender Dörfer |
+| Kriterium | kein Mangel allein durch die Startausstattung an einem zulässigen Tag | im Normaljahr kein Mangel ohne Wachstum, in allen zwölf Gründungsmonaten |
+| Stand | rechnerisch erfüllt (vorläufig, Export vom 21.12.) | **nicht erfüllt: 36 von 168 Fällen E9-relevant** |
 | Nachweis | dieses Dokument, `scripts/e9-bestand` | `docs/ft3-3-e9-neugruendungen.md`, Abschnitt „Eigenständiger Nachweis“ |
 
 Die beiden Nachweise ersetzen einander nicht.
@@ -50,7 +52,9 @@ Verglichen wird mit demselben Dorf, das ab dem Stichtag stehen bleibt. Die drei 
 | --- | --- | --- |
 | Startausstattung | Auch das stehende Dorf hat mindestens denselben Mangel | zählt gegen E9, bei bestehenden Dörfern nur an zulässigen Tagen |
 | nur Wachstum | Das stehende Dorf hätte keinen Mangel | FT4 (`docs/ft4-e1-vorgaben.md`), zählt nicht gegen E9 |
-| Startausstattung und Wachstum | Das stehende Dorf hat Mangel, das gewachsene mehr | wird immer gesondert ausgewiesen, nie einer der beiden anderen zugeschlagen |
+| Startausstattung und Wachstum | Das stehende Dorf hat Mangel, das gewachsene mehr | E9-relevant mit dem Teil, der auch ohne Wachstum fehlt (bei bestehenden Dörfern nur an zulässigen Tagen); der Rest ist ein FT4-Anteil |
+
+Die vollständige Wachstumssimulation zeigt weiterhin alle tatsächlichen Mangelfälle. Bis FT4 haben sie keine Folgen im Spiel. Eine Toleranzgrenze gibt es nicht.
 
 ## Bisheriger Befund (Export vom 21.12.2026)
 
@@ -115,7 +119,7 @@ das Kriterium. Vom ungedeckten Bedarf fehlen 14 % auch ohne Wachstum. Eine Rück
 | 4 | Strenger Steuerabgleich bestanden, oder ausdrückliche Entscheidung über Abweichungen für genau diesen Export | Lauf, sonst Stephan |
 | 5 | Entscheidung über Dörfer ohne bestätigende Quittung | Stephan |
 | 6 | Kriterium für bestehende Dörfer mit dem neuen Export rechnerisch erfüllt | Lauf |
-| 7 | Neugründungen: Bewertung des eigenständigen Nachweises. Ein Bestehenskriterium ist nicht beschlossen; der Mangel ist seit dem 21.12.2026 bis FT4 als Messwert hingenommen | Stephan |
+| 7 | Neugründungen: Die 36 E9-relevanten Fälle des Messlaufs sind behoben oder ausdrücklich akzeptiert. Dazu gehört die Frage, ob Gründungen spät im Oktober und November eigens zu bewerten sind (dort alle 14 Dörfer betroffen). Reine Wachstumsfälle (132) sind kein Hindernis | Stephan |
 | 8 | Ausdrückliche formale Abnahme | Stephan |
 
 ## Was je Dorf festgestellt wird
