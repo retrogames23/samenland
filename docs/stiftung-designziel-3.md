@@ -48,7 +48,7 @@ Alle Unterschiede in dieser Tabelle sind Gesamtdifferenzen, also Eigenwirkung un
 
 ## 4. Zerlegung
 
-Kornkammer, Bauernsatzung, „Regelmäßig“, 600 Tage, heutige Regeln, Rang täglich. Jede Zeile ist die Differenz zweier Läufe, die sich in der Regel nur in diesem Punkt unterscheiden. **Zahlungen und Käufe sind dabei nicht exakt gleich**, weil sie auf die geänderte Regel reagieren. Die Zerlegung ist deshalb eine Annäherung, auch wenn sie sich rechnerisch ohne Rest addiert.
+Kornkammer, Bauernsatzung, „Regelmäßig“, 600 Tage, heutige Regeln, Rang täglich. Jede Zeile ist die Differenz zweier Läufe, bei denen gezielt nur die genannte Einstellung geändert wurde. **Zahlungen und Käufe sind dabei nicht exakt gleich**, weil sie auf die geänderte Regel reagieren. Die Zerlegung ist deshalb eine Annäherung, auch wenn sie sich rechnerisch ohne Rest addiert.
 
 | Bestandteil | Art | Vergleich | Steuer | Hansestadt |
 |---|---|---|---:|---:|
