@@ -1,7 +1,7 @@
 # Masterplan Wirtschaftsumbau
 
 **Stand:** 24.12.2026  
-**Geprüfter Hauptstand:** `main` · `44ba49cc5aa658e8485e6e172bf76f290edc167b`  
+**Geprüfter Hauptstand:** `main` · `e46b82833ebdb5f562e6801002040e7603b93fb2` (seit `44ba49c` nur Dokumentation)  
 **Offene P4-Arbeitsgrundlage:** PR [#226](https://github.com/retrogames23/samenland/pull/226), geprüft auf Head `82591e2d10cae8f61785ebaa5cd242a967f79a0d`  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI und Projektdokumentation. Für diese Fassung lief keine Produktionsabfrage; Produktionsstände stammen aus den verlinkten Berichten.
@@ -124,7 +124,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | P6 Öffentlicher Start: Holz/Stein, Kontor, Ankauf, Gemeindebauten, Gemeinwesen, Stiftungen | ja | ja | 0182, Nachkontrolle nicht dokumentiert | Zeitpunkt nicht dokumentiert; Code in jedem Stand aus 2.1 enthalten | 04.12.2026 | offen | nicht dokumentiert |
 | FT1 / AP3, L1 | ja | #188–#190, #192 | 0205/0206 (nur L1) | `c70970c` | 21.12.2026 | offen | offen |
 | FT2-1 Ehrenämter, Herberge | ja | #193, #195 | 0207–0210 | `c70970c` | 21.12.2026 | teils: seit dem Stichtag bis 22.12. kein Verkauf Herberge 2/3; kostenloser Titel offen | offen |
-| FT2-2 Markttag G | ja | #194 | – | `c70970c` | mit der Veröffentlichung, spätestens 20.12.2026 | offen | offen |
+| FT2-2 Markttag G | ja | #194 | – | `c70970c` | spätestens seit 20.12.2026; von Stephan am 24.12.2026 bestätigt | offen | offen |
 | FT2-3 Ortstag | ja | #210 | 0217/0218 | `d46b40d` | **noch nicht**, ab 04.01.2027 | erst danach prüfbar | offen |
 | FT2-4 Speicher 3 | ja | #196, #197 | 0211–0214 | `6b6cf73` | 22.12.2026 | offen, kein Kauf bis 22.12. | offen |
 | FT2-5 Gesellen-Walz | ja, ohne Stichtag | #211, #214 | – | `53a1857` | **nein**, `FT2_5_SINCE = null` | – | offen |
@@ -177,9 +177,9 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 | **Opportunitätskosten** | Wer vor seinen Käufen stiftet, wird beim Profil „Regelmäßig“ je nach Standort 64 bis 78 Tage später Hansestadt (Kornkammer: 64 Tage, 8,1 % weniger Steuer in 600 Tagen). Die annähernde Placebo-Kontrolle ist ein guter Hinweis darauf, dass allein das Geld fehlt, das sonst in andere Käufe geflossen wäre. **Zulässige Abwägung, kein Verstoß gegen Designziel 3.** Wer nur Überschuss stiftet, verliert keinen Tag. |
 | **Stärke des Nutzens** | **Offene Bewertungsfrage.** In Mark nach bisherigem Stand sehr klein: 646 Mark Steuer- und Kontorvorteil bei 908.145 Mark Einzahlung. Das ist die bisher gemessene Differenz im **annähernden** Placebovergleich (Einzahlungen weichen um 400 Mark ab), kein abschließend isolierter Wert der Eigenwirkung. Die Gesundheitswirkung ist darin nur über die Steuer erfasst. Die Folgevalidierung muss klären, ob der Nutzen spürbar und relevant ist. |
 
-| Ebene | Heutige Stiftungsregel (4 Tagessteuern, ×0,85) | Beschlossene Änderung P2-B11 bis B14 | Stiftungspause P2-B15 |
+| Ebene | Heutige Stiftungsregel (4 Tagessteuern, ×0,85) | Beschlossene Änderung P2-B11 bis B14 | Stiftungspause P2-B15 (aufgehoben) |
 |---|---|---|---|
-| Entschieden | ja | ja, 10.12.2026 | ja, 10.12.2026; ob sie noch gewollt ist, ist offen |
+| Entschieden | ja | ja, 10.12.2026 | ja, 10.12.2026; **aufgehoben am 24.12.2026** |
 | Implementiert, gemergt | ja (PR #73) | nein | nein |
 | Migriert | 0165; öffentlicher Start 0182 | nein | nein |
 | Veröffentlicht | in jedem Stand aus 2.1 enthalten | nein | nein |
@@ -219,14 +219,17 @@ Beleg: [FT2-1](ft2-1.md), [Nachprüfung](nachpruefungen/Nachpruefung_0205_FT2-1_
 
 #### FT2-2: Markttag Variante G
 
-**Status: GEMERGT · VERÖFFENTLICHT · DAMIT AKTIV, SPÄTESTENS SEIT 20.12.2026, 10:18:41 UTC · WIRKUNG NICHT NACHGEWIESEN.**
+**Status: GEMERGT · VERÖFFENTLICHT · DAMIT AKTIV, SPÄTESTENS SEIT 20.12.2026, 10:18:41 UTC · AKTIVIERUNG BESTÄTIGT 24.12.2026 · WIRKUNG NICHT NACHGEWIESEN.**
 
 - Großer Marktverkauf, sobald ein fertiger Bau `mill`, `watermill` oder `bakery` vorhanden ist. Der Server entscheidet die Größe.
 - Kein eigener Stichtag und keine Migration: Die Veröffentlichung ist die Aktivierung.
 - **Nachweis der Veröffentlichung:** PR #194 (`1012e51`) liegt in der Historie des veröffentlichten Commits `c70970c` und aller späteren aus 2.1. Eine frühere Veröffentlichung am 20.12. ist nicht dokumentiert, aber nicht ausgeschlossen.
 
-**Offen:** Eine Freigabe eigens für die Aktivierung von Variante G wurde auch außerhalb des Repositorys nicht gefunden, obwohl [markttag-g.md](markttag-g.md) sie verlangt. Der Veröffentlichungsauftrag vom 20.12.2026 zu FT2-1 (Lovable-Projektchat) nannte G nicht und sagte, bis zum Stichtag ändere sich am Spiel nichts; tatsächlich wurde G damit wirksam. Die Produktregel selbst ist beschlossen (10. und 19.12.2026). Echte große und kleine Verkäufe nach neuer Regel sind nicht geprüft.
-Die Statuszeile „Nicht gemergt, nicht veröffentlicht“ in dieser Datei ist überholt.
+**Aktivierung bestätigt:** Stephan hat die Aktivierung vom 20.12.2026 am 24.12.2026 nachträglich bestätigt ([Beschlussregister](wirtschaft-beschlussregister.md), Abschnitt 2, Gruppe 1, Nr. 1a). Die Produktregel war schon vorher beschlossen (10. und 19.12.2026).
+
+**Vorgeschichte:** Eine gesonderte Freigabe fehlte zunächst. Der Veröffentlichungsauftrag vom 20.12.2026 zu FT2-1 (Lovable-Projektchat) nannte G nicht und sagte, bis zum Stichtag ändere sich am Spiel nichts; tatsächlich wurde G damit wirksam.
+
+**Offen:** Die Bestätigung ist keine fachliche Abnahme. Echte große und kleine Verkäufe nach neuer Regel sind nicht geprüft.
 
 #### FT2-3: Ortstag
 
@@ -397,10 +400,12 @@ Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-1
 | 24.12.2026 | Mangel bei Neugründungen, der nur durch Wachstum entsteht, ist ein FT4-Befund. | Kein E9-Abnahmehindernis, keine pauschale Freigabe der übrigen Fälle. |
 | 24.12.2026 | Keine neue Sonderregel für Steuerquittungen ohne ausdrückliche Entscheidung zum konkreten Export. | Strenger Abgleich bleibt Standard; alte Ausnahme nicht übertragen. |
 | 24.12.2026 | Taggenaue und dorfgenaue Bemessung mit Wachstum simulieren, E9 unverändert. | Erledigt am 24.12.2026 (PR #226), reine Entscheidungsvorlage. Beschluss vom 21.12. bleibt unverändert. |
+| 24.12.2026 | P2-B15 (befristete Stiftungspause vom 10.12.) ist aufgehoben und wird nicht mehr umgesetzt. | Die seit 04.12.2026 aktiven Stiftungen laufen ohne Unterbrechung weiter. Die heutige Regel gilt bis zu einer gesondert validierten und freigegebenen Neuregelung. P2-B11 bis B14 bleiben beschlossen und nicht implementiert. |
+| 24.12.2026 | Aktivierung von FT2-2 (Markttag Variante G) vom 20.12.2026 nachträglich bestätigt. | Freigabelücke geschlossen. Die Wirkung im Spiel bleibt gesondert zu prüfen. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
 
-**Rekonstruktion vom 24.12.2026:** Inhalt, Datum, Gültigkeit und Umsetzungsstand aller 26 Beschlüsse stehen im [Beschlussregister](wirtschaft-beschlussregister.md). Der ungekürzte Originalwortlaut der Fassungen vom 10. und 15.12. ist nicht auffindbar; das Register kennzeichnet diese Quellenlücke und gibt den Inhalt nur sinngemäß wieder. Eine erneute Bestätigung durch Stephan ist nicht nötig. Offen ist nur, ob die Stiftungspause (P2-B15) noch kommen soll.
+**Rekonstruktion vom 24.12.2026:** Inhalt, Datum, Gültigkeit und Umsetzungsstand aller 26 Beschlüsse stehen im [Beschlussregister](wirtschaft-beschlussregister.md). Der ungekürzte Originalwortlaut der Fassungen vom 10. und 15.12. ist nicht auffindbar; das Register kennzeichnet diese Quellenlücke und gibt den Inhalt nur sinngemäß wieder. Eine erneute Bestätigung durch Stephan ist nicht nötig. Die Stiftungspause (P2-B15) hat Stephan am 24.12.2026 aufgehoben.
 
 ---
 
@@ -411,7 +416,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Jede neue Regel gegen alle zehn Designziele prüfen.
 - [x] Stiftungen und Designziel 3: Maßstab geklärt (Stephan, 24.12.2026). Es zählt die Eigenwirkung; die Verzögerung durch Opportunitätskosten ist kein Konflikt.
 - [ ] **Offene Bewertungsfrage:** Ist der Nutzen der Stiftung groß genug und für Spieler spürbar? [Untersuchungsauftrag](stiftung-designziel-3.md), Abschnitt 8, mit der beschlossenen Variante R1 ausführen, danach Bewertung durch Stephan. Keine Freigabe zur Umsetzung.
-- [ ] Stiftungspause (P2-B15): beschlossen, nie umgesetzt, Zieldatum verstrichen. Stephan entscheidet, ob sie noch kommt.
+- [x] Stiftungspause (P2-B15): von Stephan am 24.12.2026 aufgehoben, wird nicht mehr umgesetzt.
 - [ ] Keine Aktivierung von Versorgung, solange E9-P4 und alle vorgesehenen Freigaben fehlen.
 - [ ] Für jede Ausgabe positiven Nutzen und unschädliche Eigenwirkung nachweisen; Opportunitätskosten getrennt ausweisen.
 - [ ] Keine Mangelmechanik vor FT4 freischalten.
@@ -453,7 +458,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 ### G4 – FT2-Nachweise und Aktivierungen
 
 - [x] FT2-2: Veröffentlichung belegt (`c70970c`, 20.12.2026).
-- [ ] FT2-2: nachträgliche Entscheidung von Stephan zur Aktivierung einholen; echte Verkäufe nach neuer Regel prüfen.
+- [x] FT2-2: Aktivierung von Stephan nachträglich bestätigt (24.12.2026).
+- [ ] FT2-2: Wirkung prüfen, also echte große und kleine Verkäufe nach neuer Regel. Produktionsabfrage, braucht eine eigene Freigabe.
 - [ ] FT1/AP3: Wirkung an echten Dörfern prüfen.
 - [ ] FT2-3: ab 04.01.2027 reale Tagesgrenzen, Doppelverkäufe, Löhne und UI prüfen.
 - [ ] FT2-4: reale +150-Lagerwirkung nach einem Speicher-3-Kauf prüfen.
@@ -521,7 +527,6 @@ Bei Widerspruch gilt für den Status dieser Masterplan mit seinen Belegen. Die D
 | Datei | Überholte Aussage | Tatsächlicher Stand |
 |---|---|---|
 | [release-ft1-ap3.md](release-ft1-ap3.md) | „Nichts ist aktiviert“ | veröffentlicht, aktiv seit 21.12.2026 |
-| [markttag-g.md](markttag-g.md) | „Nicht gemergt, nicht veröffentlicht“ | gemergt und veröffentlicht, 20.12.2026 |
 | [ft3-3-p3-kassenabgleich.md](ft3-3-p3-kassenabgleich.md), `AGENTS.md` | 0219 nicht eingespielt | eingespielt am 24.12.2026; Berichtigung liegt in PR #226 |
 | [lovable-datenbankmigrationen.md](lovable-datenbankmigrationen.md) | letzter Lauf 0217/0218 | letzter Lauf 0219/0220; Nachtrag liegt in PR #226 |
 | [wirtschaftsumbau-abschluss.md](wirtschaftsumbau-abschluss.md) | Holz/Stein, Gemeindebauten, Gemeinwesen und Stiftungen öffentlich nicht aktiv | öffentlicher Start am 04.12.2026 (P6) |
@@ -581,3 +586,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 24.12.2026 | Nacharbeit auf Anweisung von Stephan. **Rangfolge (0.1, 0.2):** Designgrundsätze stehen uneingeschränkt über Einzelbeschlüssen und Chat-Aussagen; Vorgehen bei Konflikten festgelegt. Vorher stand die aktuelle Chat-Entscheidung an erster Stelle. **Beschlüsse:** Register zu P2-B01 bis B17 und E1 bis E9 angelegt; Quellen: Projektnotizen, eingereichte Aufträge, ZIP-Übergaben, Lovable-Projektchat, Git-Historie. **Stiftungen:** Befund „5,5 % und zehn Tage“ nachgerechnet, zerlegt und auf heutige Regeln übertragen; Untersuchungsauftrag formuliert; Quelle: 48 Simulationsläufe. **FT2-5:** Telefonmessung als berichtet, nicht nachvollzogen geführt. **FT2-2:** Umstände der Aktivierung ergänzt. |
 | 24.12.2026 | Klarstellung von Stephan zu Designziel 3 übernommen, auch im Grundlagendokument selbst: Maßgeblich ist die Eigenwirkung einer Ausgabe, Opportunitätskosten sind erlaubt. Stiftungen deshalb nicht mehr als offener Konflikt geführt, sondern getrennt nach Eigenwirkung, Opportunitätskosten und Stärke des Nutzens; Letztere bleibt offen. Statustabelle zu Stiftungen ergänzt, Untersuchungsauftrag auf die Trennung umgestellt. Messwerte unverändert. Quelle: Auftrag von Stephan vom 24.12.2026. |
 | 24.12.2026 | Präzisierung auf Anweisung von Stephan: Designziel 3 und Abnahmekriterium 3 nennen die eigene Wirkung jetzt im Stichpunkt selbst. Der bisherige Placebovergleich der Stiftungen ist als annähernd gekennzeichnet; 646 Mark sind eine Placebo-Differenz, kein streng isolierter Wert der Eigenwirkung. Messwerte und Bewertung unverändert. |
+| 24.12.2026 | Zwei Entscheidungen von Stephan eingetragen (Auftrag vom 24.12.2026, 21:01 Uhr). **P2-B15:** befristete Stiftungspause aufgehoben; aktive Stiftungen laufen weiter, P2-B11 bis B14 unverändert beschlossen und nicht implementiert. **FT2-2:** Aktivierung von Variante G nachträglich bestätigt; Spielwirkung weiter offen, keine Abnahme. Statuskopf von `markttag-g.md` berichtigt und aus der Liste überholter Aussagen genommen. |

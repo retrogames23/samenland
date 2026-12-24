@@ -1,6 +1,6 @@
 # Beschlussregister Wirtschaftsumbau: P2-B01 bis P2-B17 und E1 bis E9
 
-Stand 24.12.2026 · Codestand `main` `44ba49c` · Teil des [Masterplans](MASTERPLAN_WIRTSCHAFT.md), nachrangig zu den [Designgrundsätzen](WIRTSCHAFT_DESIGNGRUNDSAETZE.md)
+Stand 24.12.2026 · Codestand `main` `44ba49c` (danach nur Dokumentation) · Teil des [Masterplans](MASTERPLAN_WIRTSCHAFT.md), nachrangig zu den [Designgrundsätzen](WIRTSCHAFT_DESIGNGRUNDSAETZE.md)
 
 **Ergebnis der Recherche:** Alle 26 Beschlüsse sind inhaltlich belegt. Für keinen liegt der ungekürzte Originalwortlaut vor. Kein Eintrag in diesem Register ist ein Ersatz-Wortlaut.
 
@@ -31,6 +31,7 @@ Eine Umsetzung beweist keine Produktfreigabe; ein fehlender Eintrag im Repositor
 | **BB** | Bestandsbericht FT2–FT5, 19.12.2026, aus dem ZIP „Referenzunterlagen FT3–FT5“ | Sekundärquelle, nennt die Originale |
 | **GF** | Gesamtfahrplan FT3–FT5, Fassung 3, 20.12.2026 | Sekundärquelle, nennt die Originale |
 | **C** | Auftrag vom 20.12.2026 mit den Entscheidungen C1 bis C11 zu FT3-1 | Originalauftrag |
+| **S24** | Auftrag von Stephan vom 24.12.2026, 21:01 Uhr, Abschnitt 1 „Neue Produktentscheidungen“ | Originalauftrag |
 | **AP2** | Auftrag vom 21.12.2026 zu FT3-3 AP2, Abschnitt 3 | Originalauftrag |
 | **Repo** | Code, Migrationen und Dokumente auf `main` | Primärquelle für die Umsetzung |
 
@@ -160,8 +161,9 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Dokumentierter Inhalt:** Stiftungen pausieren vorübergehend auf allen Karten einschließlich Labor. Begonnene und bezahlte Stufen bleiben zum bisherigen Preis abschließbar, laufende Stiftungszeit bleibt, nichts wirkt rückwirkend. Ziel war eine Wirkung vor dem 18.12.2026. Freigegeben waren nur lokale Umsetzung und Tests.
 - **Weitere Belege:** L2 bereitet den Umfang der Pause mit einer eigenen Abfrage vor (B10).
-- **Gültigkeit:** beschlossen; keine Aufhebung gefunden. Das Zieldatum ist verstrichen. **Ob sie noch gewollt ist, ist offen.**
-- **Ebenen:** B ja · I nein, weder auf `main` noch in einem vorhandenen Zweig oder PR · M nein · V nein · A nein. Seit Migration 0182 gibt es keine spätere Migration zu Stiftungen.
+- **Gültigkeit:** **aufgehoben / nicht mehr umzusetzen** (Entscheidung von Stephan, 24.12.2026, S24).
+- **Inhalt der Aufhebung:** Das Zieldatum 18.12.2026 ist verstrichen. Die seit 04.12.2026 aktiven Stiftungen werden nicht nachträglich unterbrochen. Die bestehende Regel bleibt bis zu einer gesondert validierten und freigegebenen Neuregelung. P2-B11 bis B14 bleiben unberührt: weiterhin beschlossen, nicht implementiert.
+- **Ebenen bis zur Aufhebung:** B ja · I nein, weder auf `main` noch in einem vorhandenen Zweig oder PR · M nein · V nein · A nein. Seit Migration 0182 gibt es keine spätere Migration zu Stiftungen.
 
 ### P2-B16 – Lesende Produktionsdatenrunde
 
@@ -181,7 +183,7 @@ Diese Entscheidungen tragen keine B-Nummer. L1 führt sie als Entscheidungen von
 
 | Nr. | Inhalt nach L1 | Stand auf `main` |
 |---|---|---|
-| 1a | Markttag Variante G | FT2-2, veröffentlicht 20.12.2026 |
+| 1a | Markttag Variante G | FT2-2: gemergt (PR #194), veröffentlicht und aktiv spätestens seit 20.12.2026 (`c70970c`). Aktivierung von Stephan am 24.12.2026 nachträglich bestätigt (S24). Wirkung offen, nicht abgenommen |
 | 1b | Buchungstag nach Ortszeit der Karte | FT2-3, Stichtag 04.01.2027 |
 | 2a | serverseitige Wirkungsprüfung mit Datenbankwächter | nicht geprüft |
 | 2b | Freimarkt: Lagen 3 und 5 Hinweis, Lage 4 Sperre | nicht geprüft |
@@ -259,9 +261,7 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 
 ## 4. Offene Punkte aus dem Register
 
-**Braucht jetzt eine Antwort von Stephan:**
-
-1. **B15:** Soll die Stiftungspause noch kommen? Beschlossen, nie gebaut, Zieldatum verstrichen.
+**Braucht jetzt eine Antwort von Stephan:** nichts. Die letzte Frage, ob die Stiftungspause (B15) noch kommt, ist seit 24.12.2026 beantwortet.
 
 **Erst beim jeweiligen Paket nötig, heute keine Frage:**
 
@@ -270,4 +270,4 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 - **B14:** genauer Umfang der Änderung an D11
 - **E6:** Schwellen und Regeln der dritten Mangelstufe
 
-**Beschlossen, aber ohne Arbeitspaket im Masterplan bis 24.12.2026:** B02, B04, B07, B10 bis B15, E2, E7. Sie stehen jetzt im Backlog, Abschnitt 5.
+**Beschlossen, aber ohne Arbeitspaket im Masterplan bis 24.12.2026:** B02, B04, B07, B10 bis B14, E2, E7. Sie stehen jetzt im Backlog, Abschnitt 5.

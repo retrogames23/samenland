@@ -16,7 +16,7 @@ Bewertet nach der verbindlichen Klarstellung von Stephan zu [Designziel 3](WIRTS
 
 - **Die annähernde Placebo-Kontrolle ist ein guter Hinweis auf die Ursache.** Nahezu dieselben Zahlungen (400 Mark Unterschied) führen ohne jede Stiftungswirkung zur selben Verzögerung. Das spricht dafür, dass sie durch gebundenes Geld und aufgeschobene Käufe entsteht, nicht durch eine wachstumsschädliche Eigenwirkung. Der strenge Nachweis folgt erst mit dem festen Kauf- und Zahlungsplan aus Abschnitt 8.1.
 - **„Zehn Tage“ war ein Rasterwert.** Tagesgenau sind es nach den Regeln vom 09.12. sieben Tage, mit den heutigen Regeln 64 (jeweils Kornkammer, „Regelmäßig“).
-- **Beschlossen, aber nicht gebaut** sind seit dem 10.12.2026 ein anderer Preis, ein früherer Zugang, eine Wachstumswirkung und eine Zwischenpause (P2-B11 bis B15, [Register](wirtschaft-beschlussregister.md)). Die beschlossene Kombination ist nicht gerechnet. Der Untersuchungsauftrag steht in Abschnitt 8.
+- **Beschlossen, aber nicht gebaut** sind seit dem 10.12.2026 ein anderer Preis, ein früherer Zugang und eine Wachstumswirkung (P2-B11 bis B14, [Register](wirtschaft-beschlussregister.md)). Die ebenfalls beschlossene Zwischenpause (P2-B15) hat Stephan am 24.12.2026 aufgehoben. Die beschlossene Kombination ist nicht gerechnet. Der Untersuchungsauftrag steht in Abschnitt 8.
 
 ## 2. Geltende Regel und Beschlüsse
 
@@ -25,7 +25,7 @@ Bewertet nach der verbindlichen Klarstellung von Stephan zu [Designziel 3](WIRTS
 | Preis je Stufe | 4 Tagessteuern, dazu 30 Holz und 20 Stein | 7 Tagessteuern (B11) |
 | Zugang | erste Gebäudestufe fertig gebaut | erste Gebäudestufe bezahlt (B12) |
 | Wirkung | 14 Tage: Spital Krankheitsrisiko ×0,85, Waage Kontorpreise ×0,85 | zusätzlich 10 % Wachstum je gestiftetem Gebäude (B13) |
-| Übergang | Stiftungen offen auf allen Karten seit 04.12.2026 | vorübergehende Pause (B15) |
+| Übergang | Stiftungen offen auf allen Karten seit 04.12.2026 | vorübergehende Pause (B15), am 24.12.2026 aufgehoben |
 
 ## 3. Prüfung der bisherigen Aussage
 
