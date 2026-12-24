@@ -279,7 +279,7 @@ import { saplingSpots } from "@/game/saplings";
 import FigureLab from "@/components/FigureLab";
 import { feastOn, feastKey, type FeastCode } from "@/game/feasts";
 import { FEAST_TEXT } from "@/game/lang/feasts";
-import { pBegin, pEnd, pFrame, perfCamOn } from "@/game/perf-probe";
+import { pBegin, pEnd, pFrame, pMark, perfCamOn } from "@/game/perf-probe";
 
 /** Painted scene per feast; feasts without their own picture borrow a fitting encounter scene. */
 const FEAST_ART: Record<FeastCode, string> = { christmas: "feast-christmas", easter: "feast-easter", midsummer: "feast-midsummer", pentecost: "maypole", michaelmas: "harvest", martinmas: "tithe", shrovetide: "minstrel", palm: "pilgrims", ascension: "pilgrims", corpus: "pilgrims", epiphany: "monk", candlemas: "monk", ashwed: "monk", goodfriday: "monk", allsaints: "monk" };
@@ -1282,6 +1282,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (r === "lab") { const zl = Math.max(cam.current.zoom, 2.6); cam.current.zoom = zl; target.current = { ...target.current, zoom: zl }; }
       if (!own && friend) setMsg(tRef.current.invite.welcome(friend.name));
       refSeed = null; // the welcome is only for the first map
+      pMark("map.data", { realm: r, villages: ss.length, ownVillage: !!own }); // diagnostics only (?perf=1)
       loaded = true;
       } finally { setBakeHold(false); rtGate.current.end(epoch); refresher.end(loadStart, loaded); }
       };
