@@ -1,6 +1,6 @@
 # Samenland – Verbindliche Designgrundsätze des Wirtschaftssystems
 
-**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026.
+**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026; Klarstellung zu Ziel 3 vom 24.12.2026.
 
 > Samenland soll eine gemütliche, dauerhaft lebendige Siedlungssimulation bleiben, in der eine echte und nachvollziehbare Wirtschaft entsteht. Der Spieler kann sein Dorf durch sinnvolle Entscheidungen zu einer Stadt entwickeln. Nahrung, Gesundheit, Wohlstand, Ressourcen, Arbeit und Geld müssen tatsächlich etwas bewirken. Jede Investition muss sich lohnen können. Kein Siedlungscharakter darf als Typ grundsätzlich benachteiligt und kein Spieler für seltenes Spielen bestraft werden.
 
@@ -54,12 +54,19 @@ Sie müssen sich gegenseitig und die Entwicklung des Dorfes tatsächlich beeinfl
 Das ist eine besonders wichtige Leitplanke.
 
 - Jede Ausgabe muss einen konkreten, erlebbaren spielmechanischen Nutzen haben.
-- Insbesondere darf eine Ausgabe das Wachstum nicht negativ beeinflussen.
+- Insbesondere darf eine Ausgabe das Wachstum nicht durch ihre eigene Wirkung negativ beeinflussen.
 - Investitionen müssen einen nachvollziehbaren Gegenwert liefern.
 - Es darf keine künstlichen Geldsenken geben, die nur Geld aus dem System entfernen.
 - Keine Pflichtkäufe, keine Ausgaben ohne erkennbaren Nutzen.
 
 Eine Investition darf unterschiedlich attraktiv sein. Sie darf aber nicht dadurch sinnvoll erscheinen, dass man andernfalls bestraft wird.
+
+**Klarstellung von Stephan, 24.12.2026 (verbindlich, gilt auch für Abnahmekriterium 3):** Jede Ausgabe muss
+
+- a) eine echte positive spielmechanische Wirkung haben, zum Beispiel auf Wachstum, Wohlstand oder Nahrung, und
+- b) darf insbesondere das Wachstum durch ihre **eigene Wirkung** nicht negativ beeinflussen.
+
+Das bedeutet ausdrücklich nicht, dass die Entscheidung für diese Ausgabe anstelle einer anderen das Wachstum insgesamt nicht bremsen darf. Bindet eine Ausgabe Geld, das sonst in eine andere Investition geflossen wäre, sind das **Opportunitätskosten**: eine zulässige strategische Abwägung und für sich genommen kein Verstoß. Ob der Nutzen diese Kosten aufwiegt, ist eine eigene Bewertungsfrage und nicht die Frage, ob Ziel 3 erfüllt ist.
 
 ### 4. Wachstum muss sinnvoll, nachvollziehbar und langfristig erreichbar sein
 
@@ -197,7 +204,7 @@ Er ist erst abgeschlossen, wenn im laufenden Spiel gilt:
 
 1. Nahrung, Gesundheit und Wohlstand sind reale und wirksame Werte.
 2. Produktion, Bestand, Verbrauch und Handel bilden einen funktionierenden Kreislauf.
-3. Jede Ausgabe hat einen positiven spielmechanischen Nutzen und beeinträchtigt das Wachstum nicht negativ.
+3. Jede Ausgabe hat einen positiven spielmechanischen Nutzen und beeinflusst das Wachstum nicht durch ihre eigene Wirkung negativ.
 4. Es gibt sinnvolle Investitionsentscheidungen in Early und Late Game.
 5. Die Geldschwemme ist strukturell gelöst und nicht nur durch Verfall kaschiert.
 6. Alle drei Siedlungscharaktere können bei ausreichender Pflege und zwei geeigneten Handelswegen Hansestadt werden. Einzelne Dörfer, deren Lage keine geeignete Handelsverbindung zulässt, dürfen dauerhaft Kleinstadt bleiben.

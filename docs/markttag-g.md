@@ -1,6 +1,8 @@
 # FT2-2 – Markttag Variante G
 
-Stand 20.12.2026. Umgesetzt nach Stephans Freigabe vom 19.12.2026. **Nicht gemergt, nicht veröffentlicht.**
+Stand 24.12.2026. Umgesetzt nach Stephans Freigabe vom 19.12.2026.
+
+**Gemergt** (PR #194) · **veröffentlicht und damit aktiv** spätestens seit 20.12.2026, 10:18:41 UTC (`c70970c`) · **Aktivierung von Stephan am 24.12.2026 nachträglich bestätigt** · Wirkung im Spiel nicht geprüft, nicht abgenommen. Einzelheiten: [Masterplan](MASTERPLAN_WIRTSCHAFT.md), Abschnitt 3.3.
 
 ## Aktivierung
 
@@ -10,7 +12,7 @@ Variante G hat **keinen Aktivierungsschalter** – kein Datum, keine Datenbankmi
 - Vor der Veröffentlichung gilt die bisherige Marktregel (großer Verkauf nach dem Überschuss der alten Vorratskammer).
 - Mit der Veröffentlichung gilt Variante G unmittelbar, auf allen Karten.
 - Eine spätere, gesonderte Aktivierung ohne weiteren Codewechsel ist nicht vorgesehen.
-- Merge, Veröffentlichung und damit die produktive Aktivierung bleiben Stephans gesonderter Freigabe vorbehalten.
+- Merge, Veröffentlichung und damit die produktive Aktivierung waren Stephans gesonderter Freigabe vorbehalten (Stand 20.12.2026); die Aktivierung hat er am 24.12.2026 nachträglich bestätigt.
 
 ## Regel (entschieden)
 
