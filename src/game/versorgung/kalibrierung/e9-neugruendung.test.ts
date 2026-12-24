@@ -329,16 +329,15 @@ describe("E9-Anfangsvorrat für Neugründungen", () => {
   else if (modus === "ursache") it("Messlauf Ursache", async () => {
     const [kopf, ...zeilen] = readFileSync("docs/ft3-3/e9-365-tage.csv", "utf8").trim().split("\n").map((z) => z.split(";")), sp = (n: string) => kopf!.indexOf(n);
     const A = zeilen.filter((z) => z[sp("variante")] === "A" && z[sp("ausgabe")] === "direkt" && z[sp("gaeste")] === "ohne" && z[sp("ertrag")] === "normal"), out: Stat[] = [];
-    const perioden: Stat[] = [], tage: Stat[] = [];
+    const perioden: Stat[] = [];
     for (const [p, c, o] of SZENARIEN) for (let m = 0; m < 12; m++) {
       const z = A.filter((x) => x[0] === p && x[1] === c && x[2] === o && x[3] === String(m + 1)); expect(z).toHaveLength(1);
       const r = await rechneUrsache(p, c, o, m, { mangeltage: Number(z[0]![sp("mangeltage")]), ungedeckt: Number(z[0]![sp("ungedeckt")]) });
       expect([r.zeile["esser_tag1"], r.zeile["anfang"]].map(String)).toEqual([z[0]![sp("esser_tag1")], z[0]![sp("anfang")]]);   // dasselbe Dorf wie im Messlauf
       out.push(r.zeile); perioden.push(...r.perioden);
-      // Gegenprobe: derselbe erste Dorftag, gegründet an jedem anderen Tag des Monats
-      for (let t = Date.UTC(2027, m, 1); new Date(t).getUTCMonth() === m; t += TAG_MS) { const x = ohneWachstum(r.basis, r.esser, t, 365); tage.push({ ...DORF(p, c, o), monat: m + 1, tag: new Date(t).getUTCDate(), mangeltage: x.mangel.length, ungedeckt: x.ungedeckt / 100, erster_mangel: x.mangel[0]?.tag ?? "" }); }
+      // dieselbe Rechnung für jeden anderen Gründungstag: E9_LAUF=entscheidung, e9-entscheidung-gruendungstage.csv (Spalten …_jahr1)
     }
-    for (const [n, z] of [["e9-ursache-365", out], ["e9-ohne-wachstum-mangelzeiten", perioden], ["e9-ohne-wachstum-gruendungstage", tage]] as const) writeFileSync(`docs/ft3-3/${n}.csv`, KOPF(z) + "\n" + csv(z) + "\n");
+    for (const [n, z] of [["e9-ursache-365", out], ["e9-ohne-wachstum-mangelzeiten", perioden]] as const) writeFileSync(`docs/ft3-3/${n}.csv`, KOPF(z) + "\n" + csv(z) + "\n");
   }, 3_600_000);
   else if (modus === "entscheidung") it("Messlauf Entscheidungsvorlage", async () => {
     const tage: Stat[] = [], doerfer: Stat[] = [], g = (x: number) => x / 100;

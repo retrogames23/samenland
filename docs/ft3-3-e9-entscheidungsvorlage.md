@@ -1,7 +1,8 @@
 # FT3-3 – Entscheidungsvorlage: E9-relevante Versorgungslücken bei Neugründungen
 
 Stand 24.12.2026, PR #226. **Reine Vorlage: Nichts ist ausgewählt oder umgesetzt.** E9, Parameter, Spielmechanik, FT4 und Datenbank sind unverändert.
-Grundlage: `docs/ft3-3-e9-neugruendungen.md` (Kriterium und die 36 Fälle, unverändert gültig).
+Grundlage: `docs/ft3-3-e9-neugruendungen.md` (Kriterium und die 36 von 168 Fällen bei Gründung am 4. des Monats im Jahr 2027).
+„Die 36 Fälle“ meint hier immer diesen Messlauf, kein allgemeines Ergebnis.
 
 **Status:** Alle Lücken gelten vorerst als Messbefunde ohne Folgen im Spiel. Das ist keine Abnahme. **E9 ist weiterhin nicht formal abgenommen** (Abschnitt 7).
 
@@ -310,8 +311,8 @@ FT3-3 allein kann das dauerhafte Defizit C mit seinen heutigen Mitteln nicht bes
 
 ## 7. Warum E9 noch nicht formal abgenommen werden kann
 
-1. **Das Kriterium für Neugründungen ist nicht erfüllt.** Im Messlauf haben 36 von 168 Gründungen auch ohne Wachstum Mangel, in der täglichen Auflösung 1.239 von 5.110. Die Behandlung als Messbefund ist keine Annahme.
-2. **Das Kriterium für bestehende Dörfer ist nur vorläufig erfüllt.** Der maßgebliche Lauf mit frischem Export steht aus.
+1. **Das Kriterium für Neugründungen ist nicht erfüllt.** Im Messlauf (Gründung am 4. des Monats im Jahr 2027) haben 36 von 168 Gründungen auch ohne Wachstum Mangel, in der täglichen Auflösung 1.239 von 5.110. Die Behandlung als Messbefund ist keine Annahme.
+2. **Für bestehende Dörfer gibt es keinen gültigen Nachweis.** Die bisherige Rechnung begann den ersten Versorgungstag falsch und ließ das Schaltjahr 2028 aus (berichtigt am 24.12.2026). Der maßgebliche Lauf mit frischem Export und festem Stichtag steht aus.
 3. **Die Datenqualität ist ungeklärt:** 564 abweichende Steuerquittungen, 121 von 271 Dörfern ohne bestätigende Quittung.
 4. **Stichtag, Freigaben für Stufe 1 und Stufe 2 und Stephans ausdrückliche Abnahme fehlen.**
 

@@ -12,14 +12,14 @@ import { abnahme, auffaellige, URSACHEN, ursache, werteAus, type Auswertung } fr
 import { BESCHLUSS_GARBEN, BESCHLUSS_TAGE, beschlussGarben, beschlussMonat } from "../../../scripts/e9-bestand/beschluss";
 import { DATENSAETZE, Exportfehler, leseExport } from "../../../scripts/e9-bestand/einlesen";
 import { main } from "../../../scripts/e9-bestand/lauf";
-import { FENSTERTAGE, imFenster, reihe } from "../../../scripts/e9-bestand/rechnung";
+import { ganzesJahr, imFenster, reihe, stichtage, versorgungsbeginn, zeitraumFuer } from "../../../scripts/e9-bestand/rechnung";
 import { Steuerabweichung } from "../../../scripts/e9-bestand/steuerabgleich";
 import { townCharacter } from "../character";
 import { economyWorldAt, type EconomyWorld } from "../economy-world";
 import { residentTax } from "../resident-tax";
 import { setRealm } from "../time";
 import { leererBestand, type Person } from "./dorftag";
-import { ANFANG_VERBRAUCHSTAGE, anfangsbestandFuer, breibedarfJeTag, ersterTag, TAG_MS, versorgungskette } from "./versorgungstag";
+import { ANFANG_VERBRAUCHSTAGE, anfangsbestandFuer, breibedarfJeTag, ersterTag, tagesanfang, TAG_MS, versorgungskette } from "./versorgungstag";
 
 type Zeile = Record<string, unknown>;
 type Export = Record<string, Zeile[]> & { anzahl: Record<string, number> };
@@ -61,7 +61,7 @@ describe("Auswertung an künstlichen Dörfern aller drei Siedlungstypen", () => 
       expect(d.monate).toHaveLength(12 * 8);
       for (const m of d.monate) { expect(m.e9).toBe(ANFANG_VERBRAUCHSTAGE[m.monat - 1]! * breibedarfJeTag(d.esser)); expect(m.r.niedrigster).toBeGreaterThanOrEqual(0); expect(m.r.nachErnte).not.toBeNull(); }
       const je = (ertrag: string, gaeste: boolean) => d.monate.filter((m) => m.start === "erster" && m.ertrag === ertrag && m.gaeste === gaeste).map((m) => m.r.ungedeckt);
-      je("normal", false).forEach((u, k) => { expect(je("0,8", false)[k]).toBeGreaterThanOrEqual(u); expect(je("0,5", false)[k]).toBeGreaterThanOrEqual(je("0,8", false)[k]!); expect(je("normal", true)[k]).toBeGreaterThanOrEqual(u); });
+      je("normal", false).forEach((u, k) => { expect(je("0,8", false)[k]).toBeGreaterThanOrEqual(u); expect(je("0,5", false)[k]).toBeGreaterThanOrEqual(je("0,8", false)[k]!); /* nicht im Juni: Gäste erhöhen den Bedarf und damit die Zahl der Bauern; ohne Startvorrat kann das am ersten Tag mehr bringen als kosten */ if (k !== 5) expect(je("normal", true)[k]).toBeGreaterThanOrEqual(u); });
     });
     expect(r.doerfer.some((d) => d.gaesteFolge.some((g) => g > 0))).toBe(true);
   });
@@ -91,18 +91,26 @@ describe("Auswertung an künstlichen Dörfern aller drei Siedlungstypen", () => 
     const alles = Object.values(r.dateien).join("\n"); for (const s of ein.seeds) { expect(alles).not.toContain(s.id); expect(alles).not.toContain(`;${s.x};${s.y}`); } expect(alles).not.toMatch(/Dorf \d|spieler;spieler/);
     const b = r.dateien["BERICHT.md"]!; for (const t of ["### Größe", "### Alter", "### Siedlungscharakter", "### Gründungsmonat", "Ebene (grain)", "Hügelland (workshop)", "Küste und Fluss (gateway)", "## 7. Auffällige Dörfer", "entscheidet Stephan"]) expect(b).toContain(t);
     expect(b).toContain(`**Rechnerisch ${r.abnahme.kriteriumErfuellt ? "erfüllt" : "nicht erfüllt"}, formal nicht abgenommen.**`);
+    for (const t of ["Fehlen Käufe schon in der SQL-Abfrage", "belegt nicht, dass der vorliegende Export vollständig ist", "laufende Dorftag", "Prüfzeitraum"]) expect(b).toContain(t);
     expect(r.dateien["monate.csv"]!.trim().split("\n")).toHaveLength(1 + 6 * 96); for (const c of ["doerfer.csv", "aktivierungstage.csv", "monate.csv", "rueckschau.csv", "steuerabgleich.csv"]) { const z = r.dateien[c]!.trim().split("\n"); expect(new Set(z.map((x) => x.split(";").length)).size, c).toBe(1); }
     const f = auffaellige(r.doerfer); expect(new Set(f.map((x) => x.d.dorf)).size).toBe(f.length); expect(f.length).toBeGreaterThan(0);
   }, 60000);
   it("verbindlicher Maßstab: jeder zulässige Aktivierungstag, 1. Dezember bis 28./29. Februar und 1. Juni bis 21. September, und kein anderer", () => {
     expect([[12, 1], [12, 31], [1, 31], [2, 28], [2, 29], [6, 1], [9, 21]].every(([m, t]) => imFenster(m!, t!))).toBe(true); expect([[3, 1], [5, 31], [9, 22], [10, 1], [11, 30]].some(([m, t]) => imFenster(m!, t!))).toBe(false);
-    expect(FENSTERTAGE).toHaveLength(31 + 31 + 29 + 30 + 31 + 31 + 21); expect(new Set(FENSTERTAGE.map((x) => `${x.monat}-${x.tag}`)).size).toBe(204); expect(new Date(FENSTERTAGE.find((x) => x.monat === 2 && x.tag === 29)!.beginn).toISOString()).toBe("2028-02-29T00:00:00.000Z");
+    const alle = stichtage(r.zeitraum), je = new Map<string, number>(); for (const x of alle) je.set(`${x.monat}-${x.tag}`, (je.get(`${x.monat}-${x.tag}`) ?? 0) + 1);
+    expect(iso(r.zeitraum.von)).toBe(iso((Math.floor(HEUTE / TAG_MS) + 1) * TAG_MS)); expect(je.size).toBeGreaterThanOrEqual(203); for (const [t, n] of je) if (t !== "2-29") expect(n, t).toBe(2); expect(ganzesJahr(r.zeitraum)).toBe(true);
     for (const d of r.doerfer) {
-      expect(d.fenster.map((x) => [x.monat, x.tag])).toEqual(FENSTERTAGE.map((x) => [x.monat, x.tag]));
+      expect(d.fenster.map((x) => x.stichtag)).toEqual(alle.map((x) => x.stichtag));
       for (const x of d.fenster) expect(x.e9).toBe(ANFANG_VERBRAUCHSTAGE[x.monat - 1]! * breibedarfJeTag(d.esser));
-      for (const m of d.monate.filter((y) => y.start === "erster" && y.ertrag === "normal" && !y.gaeste && y.imFenster)) expect(d.fenster.find((x) => x.monat === m.monat && x.tag === 1)!.r).toEqual(m.r);
+      for (const m of d.monate.filter((y) => y.start === "erster" && y.ertrag === "normal" && !y.gaeste && y.imFenster)) expect(d.fenster.find((x) => x.stichtag === m.stichtag)!.r).toEqual(m.r);
     }
-    expect(r.dateien["aktivierungstage.csv"]!.trim().split("\n")).toHaveLength(1 + 6 * 204);
+    expect(r.dateien["aktivierungstage.csv"]!.trim().split("\n")).toHaveLength(1 + 6 * alle.length);
+  });
+  it("der erste Versorgungstag jedes Dorfs ist an jedem Stichtag der laufende Dorftag wie im Spiel, nicht 00:00 Uhr", () => {
+    r.doerfer.forEach((d, i) => { const s = ein.seeds[i]!; for (const x of d.fenster) {
+      expect(x.beginn).toBe(tagesanfang(s, ersterTag(s, x.stichtag))); expect(x.beginn).toBeLessThanOrEqual(x.stichtag); expect(x.beginn).toBeGreaterThan(x.stichtag - TAG_MS); expect((x.beginn - Date.parse(s.created_at)) % TAG_MS).toBe(0);
+    } });
+    expect(r.doerfer.some((d) => d.fenster.some((x) => x.beginn < x.stichtag))).toBe(true);
   });
   it("nur Mangel an zulässigen Tagen entscheidet das Kriterium; die zwölf Monate bleiben vollständig als Diagnose, Neugründungen stehen getrennt", () => {
     const zwoelf = r.doerfer.filter((d) => d.monate.some((m) => m.start === "erster" && m.ertrag === "normal" && !m.gaeste && m.r.mangeltage > 0)).map((d) => d.dorf), fenster = r.doerfer.filter((d) => d.fenster.some((x) => x.r.mangeltage > 0)).map((d) => d.dorf);
@@ -112,16 +120,60 @@ describe("Auswertung an künstlichen Dörfern aller drei Siedlungstypen", () => 
   });
   it("Mangel nur außerhalb der Zeiträume verletzt das Kriterium nicht, Mangel an einem einzigen zulässigen Tag schon", () => {
     const satt = <X extends { r: { mangeltage: number } }>(x: X, mangel: boolean): X => ({ ...x, r: { ...x.r, mangeltage: mangel ? 3 : 0 } });
-    const mit = (monat: number, fenstertag: readonly [number, number] | null) => abnahme(r.welten, r.abgleich, undefined, [{ ...r.doerfer[0]!, monate: r.doerfer[0]!.monate.map((m) => satt(m, m.monat === monat)), fenster: r.doerfer[0]!.fenster.map((x) => satt(x, !!fenstertag && x.monat === fenstertag[0] && x.tag === fenstertag[1])) }], []);
+    const mit = (monat: number, fenstertag: readonly [number, number] | null) => abnahme(r.welten, r.abgleich, undefined, [{ ...r.doerfer[0]!, monate: r.doerfer[0]!.monate.map((m) => satt(m, m.monat === monat)), fenster: r.doerfer[0]!.fenster.map((x) => satt(x, !!fenstertag && x.monat === fenstertag[0] && x.tag === fenstertag[1])) }], [], r.zeitraum);
     for (const m of [3, 4, 5, 10, 11]) expect(mit(m, null)).toMatchObject({ kriteriumErfuellt: true, imFenster: [], zwoelfMonate: ["europe #01"], offen: [] });
     for (const t of [[12, 17], [2, 29], [6, 2], [9, 21]] as const) { const x = mit(0, t); expect(x).toMatchObject({ kriteriumErfuellt: false, imFenster: ["europe #01"], zwoelfMonate: [] }); expect(x.offen.join()).toContain("nicht erfüllt"); }
-    expect(abnahme(r.welten, r.abgleich, undefined, [], []).kriteriumErfuellt).toBe(false);
-    for (const regel of [{ ab: 0 }, { ausnahmen: ["europe #01"] }]) expect(abnahme(r.welten, r.abgleich, regel, r.doerfer, []).offen.join()).toContain("gelockerte Regel"); expect(abnahme(r.welten, r.abgleich, { ausnahmen: [] }, r.doerfer, []).offen.join()).not.toContain("gelockerte Regel");
+    expect(abnahme(r.welten, r.abgleich, undefined, [], [], r.zeitraum).kriteriumErfuellt).toBe(false);
+    for (const regel of [{ ab: 0 }, { ausnahmen: ["europe #01"] }]) expect(abnahme(r.welten, r.abgleich, regel, r.doerfer, [], r.zeitraum).offen.join()).toContain("gelockerte Regel"); expect(abnahme(r.welten, r.abgleich, { ausnahmen: [] }, r.doerfer, [], r.zeitraum).offen.join()).not.toContain("gelockerte Regel");
   });
   it("formal bestanden meldet es nie; eine gelockerte Steuerregel steht als offener Punkt mit der Zahl der Abweichungen", () => {
     const b = r.dateien["BERICHT.md"]!; expect(r.abnahme.offen.filter((x) => !x.includes("Kriterium"))).toEqual([]); expect(b).toContain("formal nicht abgenommen"); expect(b).toContain("nie als formal bestanden"); expect(b).not.toMatch(/E9 ist .*bestätigt|formal (bestanden|abgenommen)\*\*/);
     const e = kopie(klein), q = e["steuer"]!.filter((z) => z["seed_id"] === e["seeds"]![1]!["id"]); (q[0]!["population"] as number)++;
     const x = werteAus({ exporte: [{ quelle: "x", text: JSON.stringify(e) }], regel: { ausnahmen: ["europe #02"] } }); expect(x.abnahme.offen.join(" ")).toMatch(/strenge Steuerabgleich ist nicht bestanden.*1 von \d+ Quittungen weichen ab, ungelöst/); expect(x.dateien["BERICHT.md"]).toContain(x.abnahme.offen.find((y) => y.includes("ungelöst"))!);
+  }, 60000);
+});
+
+describe("Beginn des ersten Versorgungstags und wirklicher Kalender", () => {
+  /** knappes Dorf: 11 Bauern auf 6 Feldern, ohne Bäcker, Fischer und Jäger; `esser` steuert, wie knapp */
+  const dorf = (esser: number) => ({ personen: Array.from({ length: esser }, (): Person => ({ rolle: "buerger" })), arbeitskraefte: 11, felder: Array.from({ length: 6 }, (_, kachel) => ({ kachel, art: "acker" as const, betroffen: 0 })),
+    gebaeude: { fischer: 0, jaeger: 0, muehle: 0, baecker: 0, kaeser: 0, molkerei: false, erntedankhalle3: false, leuchtturm1: false, kornspeicher: false, speicher2: false, speicher3: false, bauernmarkGeselle: false } });
+  const T = (j: number, m: number, t: number, h = 0) => Date.UTC(j, m - 1, t, h);
+  /** gegründet um `h` Uhr; Lauf am Stichtag mit dem Beginn, den das Werkzeug nimmt, und zum Vergleich ab dem Stichtag selbst */
+  const lauf = (esser: number, stichtag: number, h: number) => { const s = { created_at: iso(T(2026, 11, 3, h)) }, vorrat = { ...leererBestand(), getreide: ANFANG_VERBRAUCHSTAGE[new Date(stichtag).getUTCMonth()]! * breibedarfJeTag(esser) }, beginn = versorgungsbeginn(s, stichtag);
+    return { beginn, spiel: reihe(beginn, 365, vorrat, () => dorf(esser), undefined, stichtag), mitternacht: reihe(stichtag, 365, vorrat, () => dorf(esser)) }; };
+
+  it("Beginn: der laufende Dorftag, bis zu 24 Stunden vor dem Stichtag, auch über Monats-, Jahres- und Schalttagsgrenzen; genau am Tageswechsel der neue", () => {
+    for (const [st, h, soll] of [[T(2027, 1, 1), 1, T(2026, 12, 31, 1)], [T(2027, 2, 1), 18, T(2027, 1, 31, 18)], [T(2027, 6, 1), 7, T(2027, 5, 31, 7)], [T(2027, 12, 1), 12, T(2027, 11, 30, 12)], [T(2028, 3, 1), 6, T(2028, 2, 29, 6)], [T(2028, 2, 29), 6, T(2028, 2, 28, 6)], [T(2027, 1, 1), 0, T(2027, 1, 1)], [T(2027, 1, 1, 15), 9, T(2027, 1, 1, 9)], [T(2027, 1, 1, 15), 16, T(2026, 12, 31, 16)]] as const)
+      expect(iso(versorgungsbeginn({ created_at: iso(T(2026, 11, 3, h)) }, st))).toBe(iso(soll));
+  });
+  it("Monatsanfänge: Der angebrochene Tag des alten Monats muss aus der kleineren Menge des neuen Monats gedeckt werden – der Lauf ab 00:00 Uhr übersieht den Mangel", () => {
+    // 1. Juni: E9 ist 0. Um 00:00 Uhr deckt die Ernte dieses Dorf gerade noch, am 31. Mai nicht.
+    const esser = [...Array(40).keys()].map((n) => n + 1).filter((n) => { const x = lauf(n, T(2027, 6, 1), 1); return x.spiel.mangeltage > 0 && x.mitternacht.mangeltage === 0; });
+    expect(esser.length).toBeGreaterThan(0); expect(lauf(esser[0]!, T(2027, 6, 1), 1).spiel.ersterMangel).toBe(1);
+    // Januar und Februar: Der Vorrat reicht vom früheren Beginn an nie weiter, an mindestens einer Dorfgröße weniger weit
+    for (const m of [1, 2]) { const l = [...Array(40).keys()].map((n) => lauf(n + 1, T(2027, m, 1), 1)); for (const x of l) expect(x.spiel.ungedeckt).toBeGreaterThanOrEqual(x.mitternacht.ungedeckt); expect(l.some((x) => x.spiel.ungedeckt > x.mitternacht.ungedeckt), String(m)).toBe(true); }
+  });
+  it("Schaltjahr: Stichtage im Dezember 2027 und im Januar und Februar 2028 laufen über den 29. Februar 2028, der Winter ist einen Tag länger als im Jahr davor", () => {
+    for (const [j, m, t] of [[2027, 12, 1], [2027, 12, 4], [2028, 1, 1], [2028, 2, 1], [2028, 2, 28]] as const) {
+      const paare = [...Array(40).keys()].map((n) => [lauf(n + 1, T(j, m, t), 0).spiel, lauf(n + 1, T(j - 1, m, t), 0).spiel] as const);
+      // gemessen bis zur ersten Ernte: danach verschieben sich beide Jahre gegeneinander
+      for (const [schalt, davor] of paare) expect(schalt.vorErnteUngedeckt).toBeGreaterThanOrEqual(davor.vorErnteUngedeckt);
+      expect(paare.some(([schalt, davor]) => schalt.vorErnteUngedeckt > davor.vorErnteUngedeckt), `${j}-${m}-${t}`).toBe(true);
+    }
+  });
+  it("Prüfzeitraum: wirkliche Kalendertage, der 29. Februar nur, wo es ihn gibt; ohne Angabe zwei Jahre ab dem Tag nach dem Export", () => {
+    const tage = (von: number, bis: number) => stichtage({ von, bis, uhrzeit: 0 }), hat = (l: ReturnType<typeof tage>, t: number) => l.some((x) => x.stichtag === t);
+    const z = zeitraumFuer(T(2026, 12, 21, 23)); expect([iso(z.von), iso(z.bis)]).toEqual([iso(T(2026, 12, 22)), iso(T(2028, 12, 21))]); const l = stichtage(z);
+    for (const t of [T(2027, 1, 1), T(2027, 2, 28), T(2027, 6, 1), T(2027, 9, 21), T(2027, 12, 1), T(2028, 1, 1), T(2028, 2, 1), T(2028, 2, 29)]) expect(hat(l, t), iso(t)).toBe(true); for (const t of [T(2027, 3, 1), T(2027, 5, 31), T(2027, 9, 22), T(2027, 11, 30), T(2028, 3, 1)]) expect(hat(l, t), iso(t)).toBe(false);
+    expect(l).toHaveLength(2 * 203 + 1); expect(tage(T(2027, 1, 1), T(2027, 12, 31))).toHaveLength(203); expect(tage(T(2028, 1, 1), T(2028, 12, 31))).toHaveLength(204); expect(tage(T(2032, 1, 1), T(2032, 12, 31)).some((x) => x.monat === 2 && x.tag === 29)).toBe(true);
+    expect(ganzesJahr({ von: T(2027, 1, 1), bis: T(2027, 12, 31), uhrzeit: 0 })).toBe(true); expect(ganzesJahr({ von: T(2027, 6, 1), bis: T(2027, 9, 21), uhrzeit: 0 })).toBe(false);
+    expect(() => zeitraumFuer(T(2026, 12, 21, 23), { von: T(2026, 12, 21) })).toThrow(/vor dem Export/); expect(() => zeitraumFuer(T(2026, 12, 21), { von: T(2027, 3, 1), bis: T(2027, 5, 31) })).toThrow(/kein zulässiger/); expect(() => zeitraumFuer(0, { von: 5 })).toThrow(/ganze Tage/);
+  });
+  it("ein bestimmter Stichtag mit Uhrzeit: nur dieser Tag, der Bericht nennt ihn und den unvollständigen Zeitraum", () => {
+    const tag = (Math.floor(Date.parse(iso(HEUTE)) / TAG_MS) + 1) * TAG_MS; let t = tag; while (!imFenster(new Date(t).getUTCMonth() + 1, new Date(t).getUTCDate())) t += TAG_MS;
+    const x = werteAus({ exporte: [{ quelle: "x", text: JSON.stringify(klein) }], zeitraum: { von: t, bis: t, uhrzeit: 15 * 3_600_000 } });
+    x.doerfer.forEach((d, i) => { expect(d.fenster).toHaveLength(1); expect(d.fenster[0]!.stichtag).toBe(t + 15 * 3_600_000); expect(d.fenster[0]!.beginn).toBe(versorgungsbeginn(ein.seeds.slice(-2)[i]!, t + 15 * 3_600_000)); });
+    expect(x.abnahme.offen.join()).toContain("nicht jeden zulässigen Aktivierungstag"); expect(x.dateien["BERICHT.md"]).toContain("15:00 Uhr UTC");
   }, 60000);
 });
 
@@ -187,7 +239,7 @@ describe("Befehlszeile und Grenzen", () => {
       writeFileSync(datei, text.slice(0, -5)); expect(start("kaputt")).toBe(2); expect(readdirSync(aus("kaputt"))).toEqual([]);
       const e = kopie(klein); (e["steuer"]![0]!["population"] as number)++; writeFileSync(datei, JSON.stringify(e)); expect(start("abweichend")).toBe(3); expect(readdirSync(aus("abweichend"))).toEqual(["steuerabgleich.csv"]);
       expect(() => main(["--ausgabe", "docs/e9", datei], wurzel, "test")).toThrow(/liegt im Repository/); expect(existsSync("docs/e9")).toBe(false); expect(() => main(["--ausgabe", aus("x"), "package.json"], wurzel, "test")).toThrow(/liegt im Repository/);
-      for (const a of [[], ["--ausgabe"], ["--quittungen-ab", "bald", "--ausgabe", aus("y"), datei], ["--unsinn", datei]]) expect(() => main(a, wurzel, "test")).toThrow();
+      for (const a of [[], ["--ausgabe"], ["--quittungen-ab", "bald", "--ausgabe", aus("y"), datei], ["--unsinn", datei], ["--von", "2027-02-30", "--ausgabe", aus("y"), datei], ["--uhrzeit", "25:00", "--ausgabe", aus("y"), datei]]) expect(() => main(a, wurzel, "test")).toThrow();
     } finally { log.mockRestore(); err.mockRestore(); }
   }, 120000);
   it("kein Spielcode benutzt das Werkzeug, und es öffnet weder Netz noch Datenbank", () => {

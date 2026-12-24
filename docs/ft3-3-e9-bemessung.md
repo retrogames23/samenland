@@ -275,9 +275,10 @@ Das ist eine Einschätzung, keine Auswahl. Die Entscheidung liegt bei Stephan.
 4. Pauschal größerer Startvorrat, Tabelle nach dem Median und größeres Startlager allein: kein messbarer Nutzen oder schlechter als heute.
 5. Startvorrat als Mittel gegen C.
 
-**Folge für jetzt:** Aus dieser Simulation ergibt sich kein Grund, den Beschluss vom 21.12. zu öffnen. Die 36 E9-relevanten Fälle, die späten Gründungstage und die offene formale E9-Abnahme bleiben davon unberührt.
+**Folge für jetzt:** Aus dieser Simulation ergibt sich kein Grund, den Beschluss vom 21.12. zu öffnen. Die 36 von 168 E9-relevanten Fällen (Gründung am 4. des Monats im Jahr 2027), die späten Gründungstage und die offene formale E9-Abnahme bleiben davon unberührt.
 
 ## 11. Daten und Wiederholung
 
-`docs/ft3-3/`: `e9-bemessung-verlaeufe.csv.gz` (Dorfverläufe), `-tage.csv.gz` (alle Fälle), `-vergleich.csv`, `-tabellen.csv`, `-schwelle.csv`, `-kornland.csv`, `-kornland-felder.csv`, `-haltepunkte.csv`, `-kontrolle.csv`.
+`docs/ft3-3/`: `e9-bemessung-verlaeufe.csv.gz` (Dorfverläufe), `-tage.csv.gz` (alle Fälle), `-vergleich.csv`, `-tabellen.csv`, `-schwelle.csv`, `-kornland.csv`, `-kornland-felder.csv`, `-kontrolle.csv`. `-haltepunkte.csv` liegt nicht im Repository; der Lauf erzeugt sie neu.
+Die Bemessungsuntersuchung ist ein eigenes Thema und nicht Teil der E9-Bestandsprüfung. Eine Fortsetzung gehört in einen eigenen PR.
 Verläufe: `E9_LAUF=verlauf` in `e9-neugruendung.test.ts`; alles Weitere: `src/game/versorgung/kalibrierung/e9-bemessung-lauf.ts`; Prüfung in `e9-bemessung.test.ts`.

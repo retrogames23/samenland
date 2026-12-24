@@ -59,7 +59,11 @@ demselben Dorf, das ab dem ersten Tag stehen bleibt (kein Zuzug, keine Käufe).
 
 Eine Toleranzgrenze gibt es nicht: Auch der kleinste Mangel ohne Wachstum zählt.
 
-### Ergebnis: Kriterium nicht erfüllt, 36 E9-relevante Fälle
+### Ergebnis: Kriterium nicht erfüllt, 36 von 168 Fällen bei Gründung am 4. des Monats im Jahr 2027
+
+**Geltung:** Die 36 sind kein allgemeines Ergebnis. An den übrigen Gründungstagen des Jahres 2027 (1. bis 30.) sind es 36 bis 45 von 168, am 4. des Monats in den
+Kalenderjahren 2025 und 2028 je 34. Bei der Nachprüfung am 24.12.2026 sind die Werte **ohne** Wachstum neu gerechnet und bestätigt worden, auch mit einer zweiten Rechnung ohne
+Spielcode. Die Messwerte **mit** Wachstum aus dem Lauf vom 21.12. wurden dabei nicht neu gerechnet.
 
 | Bisherige Gruppe | Fälle | Mangel auch ohne Wachstum | Einordnung |
 | --- | --- | --- | --- |
@@ -157,7 +161,7 @@ Tägliche Auflösung aller Gründungstage, Ursachen und Lösungswege: `docs/ft3-
 - Ein Dorf, das am ersten Tag stehen bleibt, gibt es im Spiel nicht. Mit dem Wachstum steht auch der Feldbau still; das macht die Gegenrechnung streng.
 - 14 Szenarien, keine wirklichen Dörfer. Ergänzend zeigt die Rückschau über den Export vom 21.12. (vorläufig, Datenqualität offen): Bei 100 von 271 wirklichen
   Gründungen (Oktober 18 von 24, November 77 von 189, Dezember 5 von 58) fehlte bis zum 1. Juni auch ohne Wachstum etwas.
-- Daten: `docs/ft3-3/e9-ursache-365.csv`, `e9-ohne-wachstum-mangelzeiten.csv`, `e9-ohne-wachstum-gruendungstage.csv`; Lauf `E9_LAUF=ursache` (`e9-neugruendung.test.ts`).
+- Daten: `docs/ft3-3/e9-ursache-365.csv`, `e9-ohne-wachstum-mangelzeiten.csv` (Lauf `E9_LAUF=ursache`); jeder Gründungstag in `e9-entscheidung-gruendungstage.csv` (Lauf `E9_LAUF=entscheidung`, `e9-neugruendung.test.ts`).
 
 ## Ergebnis in Kürze
 
