@@ -635,8 +635,16 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   const rec = await fetchPaged<{ day: number; income: number }>("Tax receipts", (c) => supabaseAdmin.from("tax_receipts").select("day, income").eq("seed_id", id).gte("day", c ? c.day + 1 : first).order("day").limit(PAGE));
   const receipts: Record<number, number> = {};
   for (const r of rec) receipts[r.day] = r.income;
+  const outstanding = !weddingsSettled || resources === "pending";
+  // FT3-3 P3 (docs/ft3-3-p3-kassenabgleich.md): the food supply comes last — only after weddings and every due tax day are
+  // booked — and stands in its own error boundary. Everything returned below is already decided; the outcome is ignored
+  // on purpose. Without a switch date for the map this is one read of versorgung_since and nothing else.
+  if (settled && !outstanding) {
+    try { await (await import("./versorgung.server")).versorgungAbgleich({ id, input, jetzt: now }); }
+    catch (e) { console.error("Versorgung nicht gebucht", "modul", id, e instanceof Error ? e.message : e); }
+  }
   return { seed:id, balance, daily:daily?.income ?? 0, population:daily?.population ?? 0, earned:completed, active:!!cut.data, settled, receipts,
-    pending: !weddingsSettled || resources === "pending",
+    pending: outstanding,
     // migration 0189: the village's own archived roads (the client has no access to road_archive)
     roadArchive: ownArchive(input.roadArchive, id) };
 }

@@ -65,7 +65,7 @@ d("FT3-3 P2: Schalter lesen und Buchungszeilen vorbereiten (vollständiges Schem
   const quarantaene = (v: V) => sql.begin(async (tx) => { await tx.unsafe("set local role service_role"); await tx`select public.wedding_quarantine_set_v2(${v.id}, 'verify_failed', array[0], '{}'::jsonb, 0)`; });
   const freigabe = (v: V) => sql.begin(async (tx) => { await tx.unsafe("set local role service_role"); await tx`select public.wedding_quarantine_release(${v.id}, 'Test: geprüft und freigegeben')`; });
 
-  it("S1 ausgeliefert: der Schalter ist auf jeder Karte NULL; keine Zeile, keine Rechnung, keine weitere Abfrage; der Kassenabgleich fragt die Versorgung nie", async () => {
+  it("S1 ausgeliefert: der Schalter ist auf jeder Karte NULL; keine Zeile, keine Rechnung, keine weitere Abfrage; der Kassenabgleich liest (seit P3) nur den Schalter", async () => {
     for (const r of [...REALMS, "lab"] as const) expect(await versorgungStichtag(r as (typeof REALMS)[number]), r).toBeNull();
     const v = await village(), input = await loadEconomyInput("europe");
     ops = [];
@@ -74,7 +74,18 @@ d("FT3-3 P2: Schalter lesen und Buchungszeilen vorbereiten (vollständiges Schem
     ops = [];
     const r = await calculateTreasury(v.id, "europe");
     expect(r.population).toBeGreaterThan(0);
-    expect(ops.length).toBeGreaterThan(10); expect(ops.filter((o) => o.includes("versorgung"))).toEqual([]);
+    expect(ops.length).toBeGreaterThan(10); expect(ops.filter((o) => o.includes("versorgung"))).toEqual(["rpc versorgung_since"]);
+  });
+  it("S1a der letzte Stand wird erst gelesen, wenn Schalter, Weltstand und Quarantäne die Rechnung zulassen", async () => {
+    const v = await village(), input = await loadEconomyInput("europe"); let gelesen = 0;
+    const nach = async () => { gelesen++; return null; };
+    expect((await versorgungVorbereiten({ id: v.id, input, nach })).status).toBe("aus");
+    await stichtag(Date.now() - 3 * TAG); await quarantaene(v);
+    expect((await versorgungVorbereiten({ id: v.id, input, nach })).status).toBe("quarantaene");
+    expect(gelesen).toBe(0);
+    await freigabe(v);
+    expect((await versorgungVorbereiten({ id: v.id, input, nach })).status).toBe("bereit");
+    expect(gelesen).toBe(1);
   });
   it("S2 ist der Schalter nicht lesbar oder kein Zeitpunkt, ist das ein Fehler – nie still „aus“ oder „an“", async () => {
     const v = await village(), input = await loadEconomyInput("europe");

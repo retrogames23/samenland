@@ -54,6 +54,8 @@ Prüfung hier spart nur vergebliche Rechnung. Die E9-Prüfung nutzt dieselbe Tab
 
 ## 5. Gehört erst zu P3
 
+**Nachtrag:** P3 ist umgesetzt, siehe `docs/ft3-3-p3-kassenabgleich.md`. Dieses Dokument beschreibt den Stand von P2.
+
 - **Letzten Stand lesen.** Der Server darf `versorgung_tage` nicht lesen. Nötig ist eine Funktion, die Tag, Getreide, Mehl und Käse des
   letzten gebuchten Tags liefert: eigene Migration, eigene Freigabe.
 - Einbau in den Kassenabgleich nach Hochzeits- und Steuerbuchung, mit eigenem Fehlerbereich.
@@ -82,7 +84,7 @@ Das zulässige Aktivierungsfenster prüft P2 nicht; es gilt für die Migration, 
 Zwei Wächtertests in `versorgung.test.ts` verboten bis dahin jede Nutzung des Schalters und des Kerns außerhalb des Ordners. Sie erlauben jetzt
 genau `versorgung.server.ts` den Schalter und verlangen, dass niemand dieses Modul benutzt. Buchung, Prüfung und Tabelle bleiben verboten.
 
-`src/game/versorgung/versorgungszeilen.test.ts` (13, ohne Datenbank), `src/lib/ft3-3-p2.pg.test.ts` (8, vollständiges Schema). Z2 vergleicht über
+`src/game/versorgung/versorgungszeilen.test.ts` (13, ohne Datenbank), `src/lib/ft3-3-p2.pg.test.ts` (9, vollständiges Schema). Z2 vergleicht über
 200 verfälschte Zeilen wörtlich mit der Datenbank. B1a zeigt, dass P2 genau die Zeilen baut, die die P1-Tests in ihrer Wegwerfdatenbank buchen.
 
 **Einmalige Rechnung** (lokal, Export der echten Karte vom 21.12.2026, angenommener Stichtag 10 Tage davor): 89 Dörfer, 890 Versorgungstage,
