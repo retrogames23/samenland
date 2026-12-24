@@ -2,7 +2,7 @@
 
 **Stand:** 24.12.2026  
 **Geprüfter Hauptstand:** `main` · `e46b82833ebdb5f562e6801002040e7603b93fb2` (seit `44ba49c` nur Dokumentation)  
-**Offene P4-Arbeitsgrundlage:** PR [#226](https://github.com/retrogames23/samenland/pull/226), geprüft auf Head `82591e2d10cae8f61785ebaa5cd242a967f79a0d`  
+**Offene P4-Arbeitsgrundlage:** PR [#226](https://github.com/retrogames23/samenland/pull/226), geprüft auf Head `1554888736a7a0016d267b1745ba510816d12c49` (mit den Nachbesserungen vom 24.12.2026)  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI und Projektdokumentation. Für diese Fassung lief keine Produktionsabfrage; Produktionsstände stammen aus den verlinkten Berichten.
 
@@ -320,9 +320,9 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 - Export und Einzeldaten dürfen nicht in das Repository.
 - Der strenge Steuerabgleich stoppt bei jeder nicht reproduzierten Steuerquittung.
 - Der Export vom 21.12. ist wegen 564 Abweichungen und 121 von 271 Dörfern ohne bestätigende Quittung keine ausreichende formale Datenbasis. Die Sonderregel vom 22.12. gilt nur für den damals ausdrücklich freigegebenen Export, nicht automatisch für neue Exporte.
-- Für bestehende Dörfer gilt als Abnahmekriterium nur der zulässige Aktivierungszeitraum: 01.12. bis 28./29.02. sowie 01.06. bis einschließlich 21.09. Jeder zulässige Tag wird geprüft. Alle zwölf Monate bleiben vollständige Diagnose. **Vorläufig** rechnerisch erfüllt mit dem Export vom 21.12. und der Sonderregel; das ist keine Abnahme.
+- Für bestehende Dörfer gilt als Abnahmekriterium nur der zulässige Aktivierungszeitraum: 01.12. bis 28./29.02. sowie 01.06. bis einschließlich 21.09. Jeder zulässige Tag wird geprüft. Alle zwölf Monate bleiben vollständige Diagnose. **Nachweis offen.** Der bisherige rechnerische Nachweis für Bestandsdörfer ist nicht belastbar. Die Nachprüfung vom 24.12.2026 hat Fehler beim Beginn des ersten Versorgungstags und bei der Berücksichtigung des Schaltjahres 2028 festgestellt. Ein neuer Nachweis mit korrigiertem Prüfwerkzeug und einem konkret festgelegten Stichtag steht aus; das Ergebnis hängt auch vom Stichtag ab.
 - Für Neugründungen werden alle zwölf Gründungsmonate geprüft. Kriterium: im Normaljahr darf ohne Wachstum kein Mangel entstehen; keine Toleranz. Mangel nur durch Wachstum ist ein FT4-Befund und kein E9-Hindernis. **Nicht erfüllt.**
-- Der bisherige Monatslauf am 4. ergab 36 E9-relevante Fälle von 168. Die vollständige Tagesdiagnose umfasst 5.110 Gründungstage; dort wurden 1.239 Mangelfälle gezählt. Diese Zahlen haben unterschiedliche Grundgesamtheiten und dürfen nicht gleichgesetzt werden.
+- Der bisherige Messlauf ergab 36 E9-relevante Fälle von 168, bei Gründung am 4. des Monats im Jahr 2027. Stichproben an anderen Gründungstagen ergeben 34 bis 45 Fälle. Die vollständige Tagesdiagnose umfasst 5.110 Gründungstage; dort wurden 1.239 Mangelfälle gezählt. Diese Zahlen haben unterschiedliche Grundgesamtheiten und dürfen nicht gleichgesetzt werden.
 - Die Entscheidungsvorlage trennt drei Ursachen: A Monatssprung in der E9-Tabelle, B knappe Startversorgung, C strukturelles Produktionsdefizit. Für C ist ein größerer Startvorrat keine dauerhafte Lösung.
 - Alle Versorgungslücken bleiben bis FT4 reine Mess- und Buchungswerte ohne Spieleffekt. Das ist keine E9-Abnahme.
 
@@ -396,7 +396,7 @@ Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-1
 | 22.12.2026 | FT2-3: Stichtag 04.01.2027 Ortszeit je Karte, keine Ausnahme für US-Karten. | Nur noch nachprüfen. |
 | 22.12.2026 | FT2-5: Chancen je Rang und Herberge als Mindestwert. | Stichtag weiter offen. |
 | 24.12.2026 | Bestandsdörfer: verbindliche E9-Prüfung nur an zulässigen Aktivierungstagen; zwölf Monate bleiben Diagnose. | Kein Abnahmehindernis allein aus einem Monat, in dem Aktivierung ohnehin verboten ist. |
-| 24.12.2026 | Neugründungen: alle zwölf Gründungsmonate; ohne Wachstum im Normaljahr kein Mangel, keine Toleranz. | Der bisherige Befund (36 von 168) erfüllt das Kriterium nicht. E9 bleibt formal offen. |
+| 24.12.2026 | Neugründungen: alle zwölf Gründungsmonate; ohne Wachstum im Normaljahr kein Mangel, keine Toleranz. | Der bisherige Befund (36 von 168 bei Gründung am 4. des Monats im Jahr 2027) erfüllt das Kriterium nicht. E9 bleibt formal offen. |
 | 24.12.2026 | Mangel bei Neugründungen, der nur durch Wachstum entsteht, ist ein FT4-Befund. | Kein E9-Abnahmehindernis, keine pauschale Freigabe der übrigen Fälle. |
 | 24.12.2026 | Keine neue Sonderregel für Steuerquittungen ohne ausdrückliche Entscheidung zum konkreten Export. | Strenger Abgleich bleibt Standard; alte Ausnahme nicht übertragen. |
 | 24.12.2026 | Taggenaue und dorfgenaue Bemessung mit Wachstum simulieren, E9 unverändert. | Erledigt am 24.12.2026 (PR #226), reine Entscheidungsvorlage. Beschluss vom 21.12. bleibt unverändert. |
@@ -587,3 +587,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 24.12.2026 | Klarstellung von Stephan zu Designziel 3 übernommen, auch im Grundlagendokument selbst: Maßgeblich ist die Eigenwirkung einer Ausgabe, Opportunitätskosten sind erlaubt. Stiftungen deshalb nicht mehr als offener Konflikt geführt, sondern getrennt nach Eigenwirkung, Opportunitätskosten und Stärke des Nutzens; Letztere bleibt offen. Statustabelle zu Stiftungen ergänzt, Untersuchungsauftrag auf die Trennung umgestellt. Messwerte unverändert. Quelle: Auftrag von Stephan vom 24.12.2026. |
 | 24.12.2026 | Präzisierung auf Anweisung von Stephan: Designziel 3 und Abnahmekriterium 3 nennen die eigene Wirkung jetzt im Stichpunkt selbst. Der bisherige Placebovergleich der Stiftungen ist als annähernd gekennzeichnet; 646 Mark sind eine Placebo-Differenz, kein streng isolierter Wert der Eigenwirkung. Messwerte und Bewertung unverändert. |
 | 24.12.2026 | Zwei Entscheidungen von Stephan eingetragen (Auftrag vom 24.12.2026, 21:01 Uhr). **P2-B15:** befristete Stiftungspause aufgehoben; aktive Stiftungen laufen weiter, P2-B11 bis B14 unverändert beschlossen und nicht implementiert. **FT2-2:** Aktivierung von Variante G nachträglich bestätigt; Spielwirkung weiter offen, keine Abnahme. Statuskopf von `markttag-g.md` berichtigt und aus der Liste überholter Aussagen genommen. |
+| 24.12.2026 | **E9-Nachweis für Bestandsdörfer berichtigt** (Auftrag von Stephan vom 24.12.2026, 21:41 Uhr): Die Aussage „vorläufig rechnerisch erfüllt“ ist zurückgenommen, weil das Prüfwerkzeug den Beginn des ersten Versorgungstags und das Schaltjahr 2028 falsch behandelt hat. Neuer Nachweis steht aus, E9 bleibt formal nicht abgenommen. Die 36 von 168 Fällen bei Neugründungen sind auf Gründungstag und Jahr eingegrenzt. |
