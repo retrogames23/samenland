@@ -6,6 +6,10 @@ freigegebenen Entscheidungen C1 bis C11. **Nicht verdrahtet**: kein Spielpfad, k
 auf (Test „der Kern ist nirgends im Spiel verdrahtet“). Keine Datenbank, keine Migration, kein Schalter.
 C12 (Speicherort der Bestände) ist offen; Persistenz ist FT3-3.
 
+**Nachtrag 24.12.2026 – überholt sind hier:** Die Ableitung aller Eingaben aus Welt und Roster ist mit FT3-3 AP1 und AP2 seit dem
+21.12.2026 in `main` (`docs/ft3-3-ap2-versorgungstag.md`), die Tagesgrenze V0 und der Anfangsbestand E9 sind beschlossen, der
+Speicherort C12 ist beschlossen und mit P1 angelegt (`docs/ft3-3-p1-buchung.md`). Weiter gilt: kein Spielpfad ruft den Kern auf.
+
 ## Dateien
 
 | Datei | Inhalt |
@@ -48,9 +52,10 @@ und den kommentierten Konstanten.
 
 - Werte aller A-, M- und O-Parameter: seit FT3-2 (Beschluss 21.12.2026) beschlossen, siehe docs/ft3-2-kalibrierung.md.
   Die Regeltests verwenden weiter gekennzeichnete Testwerte (pruefSatz).
-- Ableitung von Arbeitskräften, Stellen und Feldkacheln aus Welt und Roster (Integration; FT3-2/FT3-3).
+- Ableitung von Arbeitskräften, Stellen und Feldkacheln aus Welt und Roster (erledigt: FT3-3 AP1/AP2, `versorgungstag.ts`).
 - Abwesenheit aus dem Einwohnerbuch (AP2a, nicht in main); der Kern nimmt `abwesend` als Eingabe.
-- Tagesgrenze der Buchung (V0), Persistenz, Anfangsbestand und Gründungsvorrat (FT3-3, E9, L9), Buchungsstelle.
+- Tagesgrenze der Buchung (V0), Persistenz, Anfangsbestand und Gründungsvorrat (FT3-3, E9, L9), Buchungsstelle (V0 und E9: AP2;
+  Buchungsgrundlage: P1; Zeilenbau und Einbau in den Kassenabgleich: P2, P3, nicht freigegeben).
 
 ## Offene technische Fragen
 

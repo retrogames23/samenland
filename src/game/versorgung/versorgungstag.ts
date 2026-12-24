@@ -102,7 +102,7 @@ export function gaesteAm(dorf: Seed, von: number, bis: number): Gastbesuch[] {
 export type TagesEingabe = Readonly<{
   /** Das Dorf, wie es zum Tagesende stand (aus `welt`). */
   dorf: Seed;
-  /** Die Welt zum Tagesende (im Server economyWorldAt(input, tagesende)); enthält `dorf`. */
+  /** Die Welt zum Tagesende (im Server economyWorldAt(input, tagesende)); enthält `dorf`. Reihenfolge beliebig (inGruendungsfolge). */
   welt: Seed[];
   /** Dorftag d ≥ 1, dieselbe Nummer wie tax_receipts.day. */
   tag: number;
@@ -128,11 +128,22 @@ export type Tagesbeleg = Readonly<{
 
 const FELDARTEN = [["field", "acker"], ["garden", "garten"], ["pasture", "weide"]] as const satisfies readonly (readonly [string, Feldart])[];
 
+/** Gründungszeit (Datenbank: Mikrosekunden), dann Kennung – die Reihenfolge, in der Server und Browser die Dörfer lesen („chrono“). */
+const mikro = (s: Seed) => (/\.(\d+)/.exec(s.created_at)?.[1] ?? "").padEnd(6, "0");
+const frueher = (a: Seed, b: Seed) => gruendung(a) - gruendung(b) || (mikro(a) < mikro(b) ? -1 : mikro(a) > mikro(b) ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/**
+ * Die Welt in der Reihenfolge der Steuer. Sie ist eine Eingabe der Ableitung: Kreuzen sich Straßen, gehört die Kachel dem
+ * Dorf, das zuerst in der Liste steht, und damit hängen Bauplätze, Bewohner und Felder an ihr. Eine schon richtig
+ * geordnete Liste bleibt dieselbe (die Zwischenspeicher der Welt hängen an ihr).
+ */
+export const inGruendungsfolge = (welt: Seed[]): Seed[] => (welt.every((s, i) => !i || frueher(welt[i - 1]!, s) <= 0) ? welt : [...welt].sort(frueher));
+
 /** Eingabe des Rechenkerns für den Tag – jede Größe aus ihrer bestehenden Quelle, nichts geschätzt. */
 export function tageseingabe(e: TagesEingabe): { eingabe: Eingabe; roster: Roster; waisen: number; besuche: Gastbesuch[]; von: number; bis: number; mitte: number } {
   pruefeTag(e.tag);
-  const { dorf, welt, tag } = e;
+  const { dorf, tag } = e, welt = inGruendungsfolge(e.welt);
   if (!welt.includes(dorf)) throw new Error("Versorgung: das Dorf gehört nicht zur übergebenen Welt");
+  if (e.kacheln && welt !== e.welt) throw new Error("Versorgung: fertige Kacheln gelten nur für eine Welt in Gründungsfolge");
   const von = tagesanfang(dorf, tag), bis = tagesende(dorf, tag), mitte = tagesmitte(dorf, tag);
   const roster = rosterOf(dorf, welt, bis, e.kacheln ?? townTiles(dorf, welt, bis));
   const arbeit = labourOf(roster);
