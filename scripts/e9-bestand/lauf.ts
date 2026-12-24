@@ -29,7 +29,7 @@ export function main(args: string[], wurzel: string, codestand: string): number 
     const r = werteAus({ codestand, ohneZahlen, regel: { ...(ab === undefined ? {} : { ab }), ausnahmen }, melde: (t) => console.log(t),
       exporte: dateien.map((d) => { const text = readFileSync(d, "utf8"); return { quelle: path.basename(d), text, sha256: createHash("sha256").update(text).digest("hex") }; }) });
     for (const [name, text] of Object.entries(r.dateien)) schreibe(name, text);
-    console.log(`E9 für die Bestandsdörfer: ${r.abnahme.bestaetigt ? "bestätigt" : "nicht bestätigt"} (${r.doerfer.length} Dörfer). Bericht: ${path.join(ausgabe, "BERICHT.md")}`);
+    console.log(`Bestehende Dörfer, zulässige Aktivierungstage: Kriterium rechnerisch ${r.abnahme.kriteriumErfuellt ? "erfüllt" : "nicht erfüllt"} (${r.doerfer.length} Dörfer). Keine formale Abnahme, offen: ${r.abnahme.offen.length} Punkte aus diesem Lauf und die Entscheidung von Stephan. Bericht: ${path.join(ausgabe, "BERICHT.md")}`);
     return 0;
   } catch (e) {
     if (e instanceof Exportfehler) { console.error(`Export unbrauchbar, nichts gerechnet. ${e.quelle}:\n- ${e.fehler.join("\n- ")}`); return 2; }

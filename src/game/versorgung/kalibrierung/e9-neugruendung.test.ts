@@ -26,11 +26,13 @@
  * In der normalen Suite läuft nur die Rauchprobe. Messläufe schreiben nach docs/ft3-3/:
  *   E9_LAUF=365 [E9_TEIL=0/2] npx vitest run src/game/versorgung/kalibrierung/e9-neugruendung.test.ts
  *   E9_LAUF=730 …   (zusätzlich: Bestandsdorf, Aktivierung nach 365 Tagen, ausgewertet bis Tag 730)
+ *   E9_LAUF=ursache …   (Ursache des Mangels je Gründung, Bemessung A: dasselbe Dorf ohne jedes Wachstum gegen e9-365-tage.csv)
  */
 import { describe, it, expect, vi } from "vitest";
-import { appendFileSync, existsSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { ANFANG_VERBRAUCHSTAGE, breibedarfJeTag, gaesteAm, tageseingabe, waisenAm, TAG_MS } from "../versorgungstag";
 import { dorftag, pruefeErhaltung, leererBestand, type Eingabe, type Person } from "../dorftag";
+import { saisonAn } from "../eingabe";
 import { parameterSatz, pruefSatz, wert, type Parameter } from "../parameter";
 import { pendingEncounter, type Decision } from "../../encounters";
 import { clearStructureCaches, clearPlanCaches, type Seed } from "../../world";
@@ -190,6 +192,22 @@ async function rechne(profil: string, satzung: string, ort: string, monat: numbe
   }
   return out;
 }
+/**
+ * Ursache des Mangels einer Neugründung mit Bemessung A (ohne Gäste, Ertrag normal), nach demselben Vergleich wie bei den
+ * Bestandsdörfern (docs/ft3-3-e9-bestandspruefung.md): Das Dorf des ersten Tages bleibt ein Jahr stehen, ohne Zuzug, Käufe und Hochwasser.
+ */
+async function rechneUrsache(profil: string, satzung: string, ort: string, monat: number, ist: { mangeltage: number; ungedeckt: number }): Promise<Stat> {
+  const { simulate } = await import("../../simulation/engine");
+  const { PROFILES } = await import("../../simulation/profiles");
+  const p = PROFILES[profil as keyof typeof PROFILES]!, start = new Date(Date.UTC(2027, monat, 4)).toISOString(), c0 = Date.parse(start);
+  D = { login: p.loginEvery, c0, T: 1, S: null, dec: [], ist: [], prog: [], progMs: 0, progS: [], progSMs: 0 };
+  simulate({ profile: p, charter: satzung as never, location: ort, days: 1, start, neighbourDistance: 40, versorgungAt: [1] });
+  const tag = D.ist[0]!, felder = tag.basis.felder.map((f) => ({ ...f, betroffen: 0 })), esser = tag.bewohner.length;
+  const steht = Array.from({ length: 365 }, (_, i): Tag => ({ ...tag, basis: { ...tag.basis, felder, saison: saisonAn(c0 + i * TAG_MS + TAG_MS / 2) } }));
+  const s = kette(steht, { direkt: ANFANG_VERBRAUCHSTAGE[monat]! * breibedarfJeTag(esser), topf: 0, mitGaesten: false, param: () => P0, H: ernteTage(c0), dez: dezemberTag(c0) }), ohne = Number(s["ungedeckt"]);
+  return { profil, satzung, standort: ort, startmonat: monat + 1, esser_tag1: esser, felder_tag1: felder.length, anfang: s["anfang"]!, mangeltage: ist.mangeltage, ungedeckt: ist.ungedeckt, mangeltage_ohne_wachstum: s["mangeltage"]!, ungedeckt_ohne_wachstum: ohne, erster_mangel_ohne_wachstum: s["erster_mangel"]!,
+    ursache: !ist.ungedeckt ? "kein Mangel" : !ohne ? "nur Wachstum" : ist.ungedeckt > ohne ? "Startausstattung und Wachstum" : "Startausstattung" };
+}
 const KOPF = (z: Stat[]) => Object.keys(z[0]!).join(";");
 const csv = (z: Stat[]) => z.map((r) => Object.values(r).join(";")).join("\n");
 function schreibe(datei: string, z: Stat[]) {
@@ -217,6 +235,17 @@ describe("E9-Anfangsvorrat für Neugründungen", () => {
     expect(Number(z("A", "direkt", "mit")["bedarf"])).toBeGreaterThan(Number(a["bedarf"]));
     expect(Number(z("A", "direkt", "ohne", "miss0.5")["ungedeckt"])).toBeGreaterThanOrEqual(Number(a["ungedeckt"]));
   }, 600_000);
+  else if (modus === "ursache") it("Messlauf Ursache", async () => {
+    const [kopf, ...zeilen] = readFileSync("docs/ft3-3/e9-365-tage.csv", "utf8").trim().split("\n").map((z) => z.split(";")), sp = (n: string) => kopf!.indexOf(n);
+    const A = zeilen.filter((z) => z[sp("variante")] === "A" && z[sp("ausgabe")] === "direkt" && z[sp("gaeste")] === "ohne" && z[sp("ertrag")] === "normal"), out: Stat[] = [];
+    for (const [p, c, o] of SZENARIEN) for (let m = 0; m < 12; m++) {
+      const z = A.filter((x) => x[0] === p && x[1] === c && x[2] === o && x[3] === String(m + 1)); expect(z).toHaveLength(1);
+      const r = await rechneUrsache(p, c, o, m, { mangeltage: Number(z[0]![sp("mangeltage")]), ungedeckt: Number(z[0]![sp("ungedeckt")]) });
+      expect([r["esser_tag1"], r["anfang"]].map(String)).toEqual([z[0]![sp("esser_tag1")], z[0]![sp("anfang")]]);   // dasselbe Dorf wie im Messlauf
+      out.push(r);
+    }
+    writeFileSync("docs/ft3-3/e9-ursache-365.csv", KOPF(out) + "\n" + csv(out) + "\n");
+  }, 3_600_000);
   else it(`Messlauf ${modus}`, async () => {
     const T = Number(modus), [teil, von] = (process.env["E9_TEIL"] ?? "0/1").split("/").map(Number) as [number, number];
     const laeufe = T === 730 ? [SZENARIEN[0]!, SZENARIEN[7]!].flatMap((s) => Array.from({ length: 12 }, (_, m) => [...s, m] as const))

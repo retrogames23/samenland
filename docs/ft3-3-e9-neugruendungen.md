@@ -21,6 +21,39 @@ FT3-2-Parameter sind unverändert. Dieses Dokument bleibt die Entscheidungsgrund
 Kennzeichnung im Folgenden: **Messwert** = Ergebnis der Simulation; **Annahme** = Festlegung dieser Messung; **Schluss** =
 Folgerung aus den Messwerten; **Vorschlag** = Empfehlung vor der Entscheidung.
 
+## Eigenständiger Nachweis: alle zwölf Gründungsmonate (24.12.2026)
+
+Neugründungen haben einen eigenen Maßstab (Klarstellung Stephan, 24.12.2026): E9 wird für **jeden** Gründungsmonat bewertet, nicht nur für die
+Aktivierungszeiträume der bestehenden Dörfer. Deren Prüfung steht in `docs/ft3-3-e9-bestandspruefung.md`; keine der beiden ersetzt die andere.
+
+Bemessung A, 14 Szenarien je Monat, 365 Tage, Normaljahr, ohne Gäste. Mangel aus dem Messlauf vom 21.12.; neu ist die Ursache: Verglichen wird mit
+demselben Dorf, das ab dem ersten Tag stehen bleibt (kein Zuzug, keine Käufe).
+
+| Gründung | E9-Tage | Dörfer mit Mangel | Mangeltage (Mittel, Spanne) | erster Mangel (Tag, Median) | ungedeckt | Startausstattung | nur Wachstum (FT4) | beides gemeinsam | Anteil des ungedeckten Bedarfs auch ohne Wachstum |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Jan | 88 | 14 von 14 | 125,1 (119–134) | 25 | 7,3 % | 0 | 11 | 3 | 0,2 % |
+| Feb | 61 | 14 von 14 | 97,9 (92–106) | 20,5 | 3,9 % | 0 | 11 | 3 | 0,3 % |
+| Mär | 35 | 14 von 14 | 63,9 (58–74) | 26 | 2,0 % | 0 | 11 | 3 | 0,9 % |
+| Apr | 23 | 14 von 14 | 37,4 (32–46) | 22,5 | 0,8 % | 0 | 11 | 3 | 2,7 % |
+| Mai | 11 | 14 von 14 | 15,4 (12–31) | 14,5 | 0,3 % | 1 | 11 | 2 | 7,6 % |
+| Jun | 0 | 14 von 14 | 35,9 (14–57) | 326 | 6,7 % | 0 | 12 | 2 | 0,4 % |
+| Jul | 0 | 14 von 14 | 69,4 (41–94) | 262 | 11,5 % | 0 | 12 | 2 | 0,3 % |
+| Aug | 0 | 14 von 14 | 98,1 (77–109) | 201 | 15,0 % | 0 | 12 | 2 | 0,2 % |
+| Sep | 0 | 14 von 14 | 117,6 (103–129) | 153 | 17,4 % | 0 | 11 | 3 | 0,2 % |
+| Okt | 17 | 14 von 14 | 131,9 (124–138) | 111 | 17,5 % | 0 | 10 | 4 | 0,3 % |
+| Nov | 66 | 14 von 14 | 150,1 (142–158) | 61 | 15,9 % | 0 | 10 | 4 | 0,3 % |
+| Dez | 112 | 14 von 14 | 153,7 (147–163) | 28 | 12,1 % | 0 | 10 | 4 | 0,1 % |
+
+- **In jedem Gründungsmonat gerät jedes simulierte Dorf im ersten Jahr in Mangel.** Von 168 Gründungen trägt in 132 allein das Wachstum die Ursache, in 35
+  beides gemeinsam, in einer allein die Startausstattung.
+- **Nach Menge ist es fast nur Wachstum:** 0,3 % des ungedeckten Bedarfs aller Monate fehlten auch ohne Wachstum.
+- **Die 36 Fälle mit Anteil der Startausstattung** kommen aus vier Szenarien. Drei davon beginnen mit 17 bis 22 Essern auf nur 6 Feldkacheln, eines mit 10
+  Essern auf 9. Ohne neue Felder reicht dort die eigene Ernte nicht über das ganze Jahr.
+- **Bewertung offen:** Ein Bestehenskriterium für Neugründungen ist nicht beschlossen. Beschlossen ist nur, dass E9 bleibt und der Mangel bis FT4 als
+  Messwert ohne Spieleffekt hingenommen wird (oben). Dieser Nachweis ist deshalb kein „bestanden“.
+- **Grenze des Vergleichs:** Ein Dorf, das am ersten Tag stehen bleibt, gibt es im Spiel nicht. Der Vergleich trennt nur die Ursachen.
+- Daten: `docs/ft3-3/e9-ursache-365.csv`; Lauf `E9_LAUF=ursache` (`e9-neugruendung.test.ts`).
+
 ## Ergebnis in Kürze
 
 1. **Kein Mehr an Startvorrat wirkt, solange er direkt eingebucht wird.** Die beschlossene Getreidegrenze (Z2: 160 Tage
@@ -120,8 +153,8 @@ Garben und Mahlzeiten: eine Garbe ergibt als Brei eine halbe Mahlzeit, über Mü
 | Oktober bis Mai (112 Dörfer) | 10.843 | 14 | 0 | 14 |
 | Juni bis September (56 Dörfer) | 3 | 4.491 | 0 | 4.491 |
 
-**Schluss:** Bei Gründungen von Oktober bis Mai ist der Mangel ein Mangel der Startausstattung im Verhältnis zum
-tatsächlichen Wachstum: ein ausreichend großer, geschützter Vorrat beseitigt ihn ganz. Bei Gründungen im Sommer ist er
+**Schluss** (Einteilung nach Ursachen seit 24.12.2026: Abschnitt „Eigenständiger Nachweis“): Bei Gründungen von Oktober bis Mai ist der Mangel ein Mangel der
+Startausstattung im Verhältnis zum tatsächlichen Wachstum, also überwiegend wachstumsbedingt: ein ausreichend großer, geschützter Vorrat beseitigt ihn ganz. Bei Gründungen im Sommer ist er
 saisonal: das Dorf wächst während seiner ersten Ernte von 14 auf rund 1.000 Esser und überwintert mit 1.000 bis 2.000
 (erster Mangel zwischen Februar und Ende April, im Median 26.000 bis 67.000 ungedeckte Mahlzeiten bis Ende Mai). E9 ist für diesen Fall nicht gedacht.
 
@@ -252,7 +285,7 @@ umsetzbaren Varianten (Mangeltage vor der Ernte im Mittel 64,6 → 26,3). Sie br
 außerhalb der Getreidegrenze, Ausgabe nach Bedarf), die Prognose bei der ersten Buchung (lokal 6 bis 9 Sekunden) und
 lässt Gründungen im Oktober und November weitgehend im Mangel.
 
-**Für Bestandsdörfer am Stichtag:** E9 (A) genügt. Die Esserzahl ändert sich nach einem Jahr kaum noch, der Bestand liegt
+**Für Bestandsdörfer am Stichtag** (nur Simulation, ein Jahr alte Dörfer; die Abnahme regelt `docs/ft3-3-e9-bestandspruefung.md`): E9 (A) genügt. Die Esserzahl ändert sich nach einem Jahr kaum noch, der Bestand liegt
 unter der Grenze, und es gibt höchstens 4 Mangeltage (Stichtag im Oktober). Eine Prognose bringt nichts.
 
 ## Vorgelegte Fragen und Antworten (Stephan, 21.12.2026)
@@ -272,5 +305,6 @@ unter der Grenze, und es gibt höchstens 4 Mangeltage (Stichtag im Oktober). Ein
   mehreren denkbaren Formen.
 - „Nächste Ernte“ ist auf den 1. Juni bzw. 1. Dezember festgelegt; die Jahreszeiten gehen im Spiel über 14 Tage ineinander
   über.
-- Bestandsdörfer sind hier ein Jahr alt (1.856 Esser). Ältere und kleinere reale Dörfer wurden nicht gerechnet.
+- Bestandsdörfer sind hier ein Jahr alt (1.856 Esser). Ältere und kleinere reale Dörfer wurden nicht gerechnet; das leistet
+  `docs/ft3-3-e9-bestandspruefung.md`.
 - Die Rechenzeit der Prognose ist lokal gemessen, nicht auf dem Server.

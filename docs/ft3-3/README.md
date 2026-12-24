@@ -26,6 +26,7 @@ Erzeugt mit `src/game/versorgung/kalibrierung/e9-neugruendung.test.ts`; Garben u
 | `e9-365-tage.csv` | 168 Neugründungen × 72 Ketten: Bemessung (A, B, C, B*, C*, C365) × Ausgabe (direkt, geschuetzt) × Gäste (ohne, mit) × Ertrag (normal, miss0.8, miss0.5) | `E9_LAUF=365` |
 | `e9-730-tage.csv` | 24 Neugründungen (2 Szenarien × 12 Monate), 730 Tage, dieselben Ketten | `E9_LAUF=730` |
 | `e9-bestand.csv` | dieselben 24 Dörfer als Bestandsdorf: Aktivierung nach 365 Tagen, Bemessung A, B, C, C*, ausgewertet bis Tag 730 | `E9_LAUF=730` |
+| `e9-ursache-365.csv` | 168 Neugründungen, Bemessung A: Mangel aus `e9-365-tage.csv` gegen dasselbe Dorf ohne Wachstum, mit Ursache (24.12.2026) | `E9_LAUF=ursache` |
 | `e9-prognose-365.csv`, `e9-prognose-730.csv` | Esser tatsächlich und prognostiziert an ausgewählten Tagen | beide |
 | `e9-verlaeufe.csv` | Tageswerte von drei Dörfern (Regelmäßig/Bauernmark/Kornland, Gründung Januar, Juli, Oktober) | `E9_LAUF=365` |
 

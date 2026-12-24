@@ -55,8 +55,10 @@ export function reihe(start: number, tage: number, bestand: Eingabe["bestand"], 
 }
 
 export type Monatslauf = Readonly<{ monat: number; start: "erster" | "letzter"; ertrag: Ertrag; gaeste: boolean; e9: number; imFenster: boolean; r: Reihe; /** Mangeltage im zweiten Jahr (nur Normaljahr ohne Gäste) */ jahr2: number | null }>;
+/** Verbindlicher Maßstab der Bestandsdörfer: ein Start an jedem einzelnen zulässigen Aktivierungstag, Normaljahr, ohne Gäste. */
+export type Tageslauf = Readonly<{ monat: number; tag: number; e9: number; r: Reihe }>;
 export type Rueckschau = Readonly<{ art: "30 Tage" | "90 Tage" | "ab Gründung"; moeglich: false } | {
-  art: "30 Tage" | "90 Tage" | "ab Gründung"; moeglich: true; monat: number; e9: number; vonTag: number; bisTag: number; esserAnfang: number; esserEnde: number;
+  art: "30 Tage" | "90 Tage" | "ab Gründung"; moeglich: true; /** Stichtag wäre für Bestandsdörfer zulässig; bei „ab Gründung“ ohne Bedeutung */ zulaessig: boolean; monat: number; e9: number; vonTag: number; bisTag: number; esserAnfang: number; esserEnde: number;
   /** wirkliche Geschichte bis zum Export, mit und ohne Gäste */ mitGaesten: Reihe; ohneGaeste: Reihe;
   /** dieselben Tage, Dorf auf dem Stand des ersten Tages festgehalten: was am Stichtag vorhersehbar war */ prognose: Reihe;
   /** Fortsetzung bis zum nächsten 1. Juni mit festgehaltenem Dorf (Annahme): wirkliche Geschichte bzw. Prognose */ bisJuni: number; danach: Reihe; prognoseDanach: Reihe;
@@ -64,11 +66,14 @@ export type Rueckschau = Readonly<{ art: "30 Tage" | "90 Tage" | "ab Gründung";
 export type Dorfergebnis = Readonly<{
   dorf: string; karte: string; bestaetigt: boolean; charakter: string; gegruendet: string; alter: number; spieler: boolean; stand: number;
   einwohner: number; esser: number; waisen: number; arbeitskraefte: number; baecker: number; feldkacheln: number; grenze: number; gaesteFolge: number[];
-  monate: Monatslauf[]; rueckschau: Rueckschau[];
+  monate: Monatslauf[]; fenster: Tageslauf[]; rueckschau: Rueckschau[];
 }>;
 
-/** Zulässige Aktivierungstage (Stephan 22.12.2026): 1. Dezember bis Ende Februar und 1. Juni bis 21. September. */
+/** Zulässige Aktivierungstage der Bestandsdörfer (Stephan 22. und 24.12.2026): 1. Dezember bis 28./29. Februar und 1. Juni bis 21. September. */
 export const imFenster = (monat: number, tag: number) => monat === 12 || monat <= 2 || (monat >= 6 && monat <= 8) || (monat === 9 && tag <= 21);
+/** Jeder zulässige Tag eines Jahres als Beginn des ersten Versorgungstags, dazu der 29. Februar im Kalender eines Schaltjahrs. */
+export const FENSTERTAGE: readonly { monat: number; tag: number; beginn: number }[] = [...Array.from({ length: JAHR }, (_, i) => Date.UTC(KALENDER, 0, 1 + i)), Date.UTC(2028, 1, 29)]
+  .map((beginn) => ({ monat: new Date(beginn).getUTCMonth() + 1, tag: new Date(beginn).getUTCDate(), beginn })).filter((x) => imFenster(x.monat, x.tag)).sort((a, b) => a.monat - b.monat || a.tag - b.tag);
 
 function gleich(was: string, spiel: number, beschluss: number) {
   if (spiel !== beschluss) throw new Error(`Unabhängige Nachrechnung weicht ab – ${was}: Spiel ${spiel}, Beschluss ${beschluss}. Auswertung angehalten`);
@@ -123,19 +128,23 @@ function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, bestaetigt:
     for (const gaeste of [false, true]) lauf("letzter", "normal", gaeste);
   }
 
-  // 3. Rückschau
+  // 3. verbindlicher Maßstab der Bestandsdörfer: jeder zulässige Aktivierungstag
+  const fenster = FENSTERTAGE.map(({ monat, tag, beginn }): Tageslauf => { const bestand = anfangsbestand(heute.esser, monat - 1); return { monat, tag, e9: bestand.getreide, r: reihe(beginn, JAHR, bestand, () => fest) }; });
+
+  // 4. Rückschau
   const juni = (t: number) => { const d = new Date(t), y = d.getUTCFullYear(), z = Date.UTC(y, 5, 1); return z >= t ? z : Date.UTC(y + 1, 5, 1); };
   const rueckschau = ([...RUECKSCHAU_TAGE.map((n) => [`${n} Tage`, w.exportiert - n * TAG]), ["ab Gründung", g]] as [("30 Tage" | "90 Tage" | "ab Gründung"), number][]).map(([art, stichtag]): Rueckschau => {
     if (art !== "ab Gründung" && stichtag <= g) return { art, moeglich: false };
     const a = e9(stichtag); if (a.tag > letzter) return { art, moeglich: false };
     const t0 = tagesanfang(s, a.tag), n = letzter - a.tag + 1, ab = (i: number) => tage[a.tag - 1 + i]!, anfang = trocken(ab(0)), ende = tagesende(s, letzter), rest = Math.max(0, Math.round((juni(ende) - ende) / TAG));
     const ohneGaeste = reihe(t0, n, a.bestand, (i) => ab(i).ohne), prognose = reihe(t0, n, a.bestand, () => anfang);
-    return { art, moeglich: true, monat: a.monat, e9: a.bestand.getreide, vonTag: a.tag, bisTag: letzter, esserAnfang: ab(0).esser, esserEnde: heute.esser, mitGaesten: reihe(t0, n, a.bestand, (i) => ab(i).basis), ohneGaeste, prognose,
+    const sd = new Date(stichtag);
+    return { art, moeglich: true, zulaessig: imFenster(sd.getUTCMonth() + 1, sd.getUTCDate()), monat: a.monat, e9: a.bestand.getreide, vonTag: a.tag, bisTag: letzter, esserAnfang: ab(0).esser, esserEnde: heute.esser, mitGaesten: reihe(t0, n, a.bestand, (i) => ab(i).basis), ohneGaeste, prognose,
       bisJuni: rest, danach: reihe(ende, rest, ohneGaeste.endbestand, () => fest), prognoseDanach: reihe(ende, rest, prognose.endbestand, () => anfang) };
   });
 
   const rollen = zuletzt!.roster.people.length, stellen = heute.basis.gebaeude;
   return { dorf, karte: w.karte, bestaetigt, charakter: townCharacter(s).main, gegruendet: s.created_at.slice(0, 7), alter: Math.floor((w.exportiert - g) / TAG), spieler: s.user_id !== null, stand: letzter,
     einwohner: rollen, esser: heute.esser, waisen: zuletzt!.waisen, arbeitskraefte: heute.basis.arbeitskraefte, baecker: stellen.baecker, feldkacheln: fest.felder.length,
-    grenze: dorftag({ ...fest, saison: saisonAn(Date.UTC(KALENDER, 0, 1)), bestand: leererBestand() }, P).getreidegrenze, gaesteFolge: folge, monate, rueckschau };
+    grenze: dorftag({ ...fest, saison: saisonAn(Date.UTC(KALENDER, 0, 1)), bestand: leererBestand() }, P).getreidegrenze, gaesteFolge: folge, monate, fenster, rueckschau };
 }

@@ -1,10 +1,18 @@
 /** Stufe 3, Schritt 4: Tabellen, Gruppen, Abnahme und Bericht. Gleicher Export, gleicher Code: Zeichen für Zeichen dieselben Dateien. */
 import { leseExport, type Welt } from "./einlesen";
-import { GAESTE_TAGE, JAHR, rechneKarte, type Dorfergebnis, type Monatslauf, type Reihe, type Rueckschau } from "./rechnung";
+import { FENSTERTAGE, GAESTE_TAGE, JAHR, rechneKarte, type Dorfergebnis, type Monatslauf, type Reihe, type Rueckschau } from "./rechnung";
 import { steuerabgleich, Steuerabweichung, type Abgleich, type Abgleichregel } from "./steuerabgleich";
 
 export type Auftrag = Readonly<{ exporte: readonly { quelle: string; text: string; sha256?: string }[]; regel?: Abgleichregel; ohneZahlen?: boolean; codestand?: string; melde?: (text: string) => void }>;
-export type Abnahme = Readonly<{ /** kein Dorf gerät im Normaljahr durch die Startausstattung in Mangel (alle zwölf Monate, Start am Ersten, ohne Gäste) */ bestaetigt: boolean; startausstattung: string[]; dauerhaft: string[]; /** dieselbe Frage nur für zulässige Aktivierungstage, Monatserster und Monatsletzter */ fensterBestaetigt: boolean; imFenster: string[]; /** gesondert: Mangel vor der Ernte durch Wachstum in der Rückschau */ wachstum: string[] }>;
+/**
+ * Maßstäbe nach der Klarstellung von Stephan (24.12.2026). Verbindlich für Bestandsdörfer sind nur die zulässigen Aktivierungstage;
+ * die zwölf Monate sind Diagnose; Neugründungen sind ein eigener Nachweis. Formal bestanden meldet das Werkzeug nie: Das entscheidet Stephan.
+ */
+export type Abnahme = Readonly<{
+  /** verbindlich: Dörfer mit Mangel bei Start an einem zulässigen Tag (Normaljahr, ohne Gäste, stehendes Dorf) */ imFenster: string[]; /** rechnerisch erfüllt; keine formale Abnahme */ kriteriumErfuellt: boolean;
+  /** was der formalen Abnahme aus diesem Lauf entgegensteht */ offen: string[];
+  /** Diagnose: Mangel bei Start am Ersten eines der zwölf Monate; davon auch im zweiten Jahr */ zwoelfMonate: string[]; dauerhaft: string[];
+}>;
 export type Auswertung = Readonly<{ welten: Welt[]; abgleich: Abgleich; doerfer: Dorfergebnis[]; ohneTag: string[]; abnahme: Abnahme; dateien: Record<string, string> }>;
 
 const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
@@ -28,21 +36,21 @@ const mangelBisJuni = (r: Moeglich) => r.ohneGaeste.mangeltage + r.danach.mangel
 const fehlt = (r: Moeglich) => r.ohneGaeste.ungedeckt + r.danach.ungedeckt, fehltPrognose = (r: Moeglich) => r.prognose.ungedeckt + r.prognoseDanach.ungedeckt;
 /**
  * Ursache eines Mangels der Rückschau, gemessen am Dorf, das auf dem Stand des Stichtags stehen geblieben wäre: Hätte E9 dafür
- * gereicht, ist es das Wachstum; fehlt auch dort etwas, aber weniger, beides; sonst die Startausstattung.
+ * gereicht, ist es allein das Wachstum (FT4); fehlt auch dort etwas, aber weniger, beides gemeinsam; sonst die Startausstattung.
  */
-export const ursache = (r: Moeglich) => (!fehlt(r) ? "kein Mangel" : !fehltPrognose(r) ? "Wachstum" : fehlt(r) > fehltPrognose(r) ? "beides" : "Startausstattung");
-const gewachsen = (r: Moeglich) => ursache(r) === "Wachstum" || ursache(r) === "beides";
+export const URSACHEN = ["Startausstattung", "nur Wachstum", "Startausstattung und Wachstum"] as const;
+export const ursache = (r: Moeglich): (typeof URSACHEN)[number] | "kein Mangel" => (!fehlt(r) ? "kein Mangel" : !fehltPrognose(r) ? "nur Wachstum" : fehlt(r) > fehltPrognose(r) ? "Startausstattung und Wachstum" : "Startausstattung");
+const gewachsen = (r: Moeglich) => ursache(r) === "nur Wachstum" || ursache(r) === "Startausstattung und Wachstum";
 
-function abnahme(doerfer: readonly Dorfergebnis[]): Abnahme {
-  const start: string[] = [], dauer: string[] = [], fenster: string[] = [];
-  for (const d of doerfer) {
-    const h = haupt(d).filter((x) => x.r.mangeltage);
-    if (h.some((x) => x.jahr2)) dauer.push(d.dorf);
-    if (h.length) start.push(d.dorf);
-    if (d.monate.some((x) => x.imFenster && x.ertrag === "normal" && !x.gaeste && x.r.mangeltage)) fenster.push(d.dorf);
-  }
-  const wachstum = doerfer.filter((d) => d.rueckschau.some((r) => r.moeglich && gewachsen(r))).map((d) => d.dorf);
-  return { bestaetigt: !start.length, startausstattung: start.filter((x) => !dauer.includes(x)), dauerhaft: dauer, fensterBestaetigt: !fenster.length, imFenster: fenster, wachstum };
+export function abnahme(welten: readonly Welt[], abgleich: Abgleich, regel: Abgleichregel | undefined, doerfer: readonly Dorfergebnis[], ohneTag: readonly string[]): Abnahme {
+  const imFenster = doerfer.filter((d) => d.fenster.some((x) => x.r.mangeltage)).map((d) => d.dorf), zwoelfMonate = doerfer.filter((d) => haupt(d).some((x) => x.r.mangeltage)).map((d) => d.dorf);
+  const offen: string[] = [], falsch = abgleich.zeilen.filter((z) => z.gebucht !== z.berechnet).length, unbestaetigt = doerfer.filter((d) => !d.bestaetigt).length, alt = welten.filter((w) => w.fassung === 1).length;
+  if (imFenster.length) offen.push(`Das rechnerische Kriterium ist nicht erfüllt (${imFenster.length} Dörfer).`);
+  if (regel?.ab !== undefined || regel?.ausnahmen?.length) offen.push(`Der strenge Steuerabgleich ist nicht bestanden oder nicht geprüft: Dieser Lauf benutzt eine gelockerte Regel. ${falsch} von ${abgleich.zeilen.length} Quittungen weichen ab, ungelöst. Die Regel gilt nur für den Export, für den Stephan sie ausdrücklich beschlossen hat.`);
+  if (unbestaetigt) offen.push(`${unbestaetigt} von ${doerfer.length} Dörfern sind nicht durch eine Steuerquittung bestätigt.`);
+  if (alt) offen.push(`${alt} von ${welten.length} Exporten sind Fassung 1 ohne Zeilenzahlen.`);
+  if (ohneTag.length) offen.push(`Ohne vollendeten Dorftag und deshalb nicht gerechnet: ${ohneTag.length}.`);
+  return { imFenster, kriteriumErfuellt: doerfer.length > 0 && !imFenster.length, offen, zwoelfMonate, dauerhaft: doerfer.filter((d) => haupt(d).some((x) => x.jahr2)).map((d) => d.dorf) };
 }
 
 /** Der ganze Ablauf. Ein fehlerhafter Export wirft Exportfehler, eine nicht bestätigte Welt Steuerabweichung; dann entsteht keine E9-Zahl. */
@@ -55,27 +63,29 @@ export function werteAus(a: Auftrag): Auswertung {
   if (abgleich.verstoesse.length) throw new Steuerabweichung(abgleich);
   const doerfer: Dorfergebnis[] = [], ohneTag: string[] = [];
   for (const w of welten) { const r = rechneKarte(w, abgleich.bestaetigt); doerfer.push(...r.doerfer); ohneTag.push(...r.ohneTag); a.melde?.(`${w.karte}: ${r.doerfer.length} Dörfer`); }
-  const ab = abnahme(doerfer);
-  return { welten, abgleich, doerfer, ohneTag, abnahme: ab, dateien: { "doerfer.csv": doerferCsv(doerfer), "monate.csv": monateCsv(doerfer), "rueckschau.csv": rueckschauCsv(doerfer), "steuerabgleich.csv": abgleichCsv(abgleich), "BERICHT.md": bericht(a, welten, abgleich, doerfer, ohneTag, ab) } };
+  const ab = abnahme(welten, abgleich, a.regel, doerfer, ohneTag);
+  return { welten, abgleich, doerfer, ohneTag, abnahme: ab, dateien: { "doerfer.csv": doerferCsv(doerfer), "aktivierungstage.csv": tageCsv(doerfer), "monate.csv": monateCsv(doerfer), "rueckschau.csv": rueckschauCsv(doerfer), "steuerabgleich.csv": abgleichCsv(abgleich), "BERICHT.md": bericht(a, welten, abgleich, doerfer, ohneTag, ab) } };
 }
 
 export const abgleichCsv = (a: Abgleich) => csv(["dorf", "dorftag", "gebucht", "berechnet", "differenz", "im_pruefzeitraum"], a.zeilen.map((z) => [z.dorf, z.tag, z.gebucht, z.berechnet, z.berechnet - z.gebucht, z.zaehlt ? "ja" : "nein"]));
-const doerferCsv = (ds: readonly Dorfergebnis[]) => csv(["dorf", "karte", "steuerlich_bestaetigt", "charakter", "gruendungsmonat", "alter_tage", "spieler", "einwohner", "esser", "waisen", "arbeitskraefte", "baecker", "feldkacheln", "getreidegrenze_garben", "e9_dezember_garben", "monate_mit_mangel", "hoechste_mangeltage", "mangeltage_jahr2"],
-  ds.map((d) => { const h = haupt(d); return [d.dorf, d.karte, d.bestaetigt ? "ja" : "nein", d.charakter, d.gegruendet, d.alter, d.spieler ? "ja" : "nein", d.einwohner, d.esser, d.waisen, d.arbeitskraefte, d.baecker, d.feldkacheln, g(d.grenze), g(h[11]!.e9), h.filter((x) => x.r.mangeltage).length, Math.max(...h.map((x) => x.r.mangeltage)), Math.max(...h.map((x) => x.jahr2!))]; }));
+const doerferCsv = (ds: readonly Dorfergebnis[]) => csv(["dorf", "karte", "steuerlich_bestaetigt", "charakter", "gruendungsmonat", "alter_tage", "spieler", "einwohner", "esser", "waisen", "arbeitskraefte", "baecker", "feldkacheln", "getreidegrenze_garben", "e9_dezember_garben", "zulaessige_tage_mit_mangel", "monate_mit_mangel", "hoechste_mangeltage", "mangeltage_jahr2"],
+  ds.map((d) => { const h = haupt(d); return [d.dorf, d.karte, d.bestaetigt ? "ja" : "nein", d.charakter, d.gegruendet, d.alter, d.spieler ? "ja" : "nein", d.einwohner, d.esser, d.waisen, d.arbeitskraefte, d.baecker, d.feldkacheln, g(d.grenze), g(h[11]!.e9), d.fenster.filter((x) => x.r.mangeltage).length, h.filter((x) => x.r.mangeltage).length, Math.max(...h.map((x) => x.r.mangeltage)), Math.max(...h.map((x) => x.jahr2!))]; }));
 const REIHE = ["mangeltage", "erster_mangel_tag", "laengster_mangel_tage", "ungedeckt_mahlzeiten", "bedarf_mahlzeiten", "niedrigster_bestand_garben", "mangeltage_vor_ernte", "ungedeckt_vor_ernte_mahlzeiten", "bestand_nach_ernte_garben", "endbestand_garben"];
 const werte = (r: Reihe) => [r.mangeltage, r.ersterMangel || null, r.laengster, g(r.ungedeckt), g(r.bedarf), g(r.niedrigster), r.vorErnteTage, g(r.vorErnteUngedeckt), r.nachErnte === null ? null : g(r.nachErnte), g(r.ende)];
 const monateCsv = (ds: readonly Dorfergebnis[]) => csv(["dorf", "monat", "start_am", "aktivierung_zulaessig", "ertrag", "gaeste", "e9_garben", ...REIHE, "mangeltage_jahr2"],
   ds.flatMap((d) => d.monate.map((x) => [d.dorf, x.monat, x.start, x.imFenster ? "ja" : "nein", x.ertrag, x.gaeste ? "mit" : "ohne", g(x.e9), ...werte(x.r), x.jahr2])));
-const RUECK = ["dorf", "art", "moeglich", "e9_monat", "e9_garben", "erster_tag", "letzter_tag", "esser_anfang", "esser_ende", ...REIHE.map((x) => `ohne_gaeste_${x}`), "mit_gaesten_mangeltage", "mit_gaesten_ungedeckt_mahlzeiten", "prognose_mangeltage", "prognose_ungedeckt_mahlzeiten", "prognose_endbestand_garben", "tage_bis_1_juni", "bis_juni_mangeltage", "bis_juni_ungedeckt_mahlzeiten", "prognose_bis_juni_mangeltage", "prognose_bis_juni_ungedeckt_mahlzeiten", "ursache"];
-const rueckschauCsv = (ds: readonly Dorfergebnis[]) => csv(RUECK, ds.flatMap((d) => d.rueckschau.map((r) => (r.moeglich ? [d.dorf, r.art, "ja", r.monat, g(r.e9), r.vonTag, r.bisTag, r.esserAnfang, r.esserEnde, ...werte(r.ohneGaeste), r.mitGaesten.mangeltage, g(r.mitGaesten.ungedeckt), r.prognose.mangeltage, g(r.prognose.ungedeckt), g(r.prognose.ende), r.bisJuni, mangelBisJuni(r), g(fehlt(r)), prognoseBisJuni(r), g(fehltPrognose(r)), ursache(r)]
+/** Der verbindliche Maßstab der Bestandsdörfer, eine Zeile je Dorf und zulässigem Tag. */
+const tageCsv = (ds: readonly Dorfergebnis[]) => csv(["dorf", "monat", "tag", "e9_garben", ...REIHE], ds.flatMap((d) => d.fenster.map((x) => [d.dorf, x.monat, x.tag, g(x.e9), ...werte(x.r)])));
+const RUECK = ["dorf", "art", "moeglich", "stichtag_zulaessig", "e9_monat", "e9_garben", "erster_tag", "letzter_tag", "esser_anfang", "esser_ende", ...REIHE.map((x) => `ohne_gaeste_${x}`), "mit_gaesten_mangeltage", "mit_gaesten_ungedeckt_mahlzeiten", "prognose_mangeltage", "prognose_ungedeckt_mahlzeiten", "prognose_endbestand_garben", "tage_bis_1_juni", "bis_juni_mangeltage", "bis_juni_ungedeckt_mahlzeiten", "prognose_bis_juni_mangeltage", "prognose_bis_juni_ungedeckt_mahlzeiten", "ursache"];
+const rueckschauCsv = (ds: readonly Dorfergebnis[]) => csv(RUECK, ds.flatMap((d) => d.rueckschau.map((r) => (r.moeglich ? [d.dorf, r.art, "ja", r.art === "ab Gründung" ? null : r.zulaessig ? "ja" : "nein", r.monat, g(r.e9), r.vonTag, r.bisTag, r.esserAnfang, r.esserEnde, ...werte(r.ohneGaeste), r.mitGaesten.mangeltage, g(r.mitGaesten.ungedeckt), r.prognose.mangeltage, g(r.prognose.ungedeckt), g(r.prognose.ende), r.bisJuni, mangelBisJuni(r), g(fehlt(r)), prognoseBisJuni(r), g(fehltPrognose(r)), ursache(r)]
     : [d.dorf, r.art, "nein", ...Array<null>(RUECK.length - 3).fill(null)]))));
 
 function gruppen(ds: readonly Dorfergebnis[], titel: string, name: (d: Dorfergebnis) => string, folge?: readonly string[]): string {
   const m = new Map<string, Dorfergebnis[]>(); for (const d of ds) { const k = name(d), l = m.get(k); if (l) l.push(d); else m.set(k, [d]); }
   const schluessel = [...m.keys()].sort((a, b) => (folge ? folge.indexOf(a) - folge.indexOf(b) : 0) || (a < b ? -1 : a > b ? 1 : 0));
-  return `### ${titel}\n\n` + tabelle(["", "Dörfer", "davon steuerlich bestätigt", "Esser (Median)", "E9 im Dezember (Garben, Median)", "Dörfer mit Mangel in einem der zwölf Monate", "höchste Mangeltage", "dasselbe mit Gästen", "Missjahr 0,8", "Missjahr 0,5", "Rückschau 30 Tage: Mangel bis 1. Juni", "davon durch Wachstum verursacht oder vergrößert"], schluessel.map((k) => {
+  return `### ${titel}\n\n` + tabelle(["", "Dörfer", "davon steuerlich bestätigt", "Esser (Median)", "E9 im Dezember (Garben, Median)", "Mangel an einem zulässigen Tag (verbindlich)", "Mangel in einem der zwölf Monate (Diagnose)", "höchste Mangeltage", "dasselbe mit Gästen", "Missjahr 0,8", "Missjahr 0,5", "Rückschau 30 Tage: Mangel bis 1. Juni", "davon durch Wachstum verursacht oder vergrößert"], schluessel.map((k) => {
     const l = m.get(k)!, mit = (e: Monatslauf["ertrag"], ga: boolean) => String(l.filter((d) => d.monate.some((x) => x.start === "erster" && x.ertrag === e && x.gaeste === ga && x.r.mangeltage)).length), r = l.flatMap((d) => zurueck(d, "30 Tage") ?? []);
-    return [k, String(l.length), String(l.filter((d) => d.bestaetigt).length), zahl(median(l.map((d) => d.esser))), zahl(g(median(l.map((d) => lauf(d, 12, "erster").e9)))), mit("normal", false), String(Math.max(...l.flatMap((d) => haupt(d).map((x) => x.r.mangeltage)))), mit("normal", true), mit("0,8", false), mit("0,5", false), `${r.filter((x) => mangelBisJuni(x)).length} von ${r.length}`, String(r.filter(gewachsen).length)];
+    return [k, String(l.length), String(l.filter((d) => d.bestaetigt).length), zahl(median(l.map((d) => d.esser))), zahl(g(median(l.map((d) => lauf(d, 12, "erster").e9)))), String(l.filter((d) => d.fenster.some((x) => x.r.mangeltage)).length), mit("normal", false), String(Math.max(...l.flatMap((d) => haupt(d).map((x) => x.r.mangeltage)))), mit("normal", true), mit("0,8", false), mit("0,5", false), `${r.filter((x) => mangelBisJuni(x)).length} von ${r.length}`, String(r.filter(gewachsen).length)];
   }));
 }
 
@@ -83,6 +93,7 @@ function gruppen(ds: readonly Dorfergebnis[], titel: string, name: (d: Dorfergeb
 export function auffaellige(ds: readonly Dorfergebnis[]): { grund: string; d: Dorfergebnis }[] {
   const schlimmster = (d: Dorfergebnis, wahl: (x: Monatslauf) => boolean) => Math.max(0, ...d.monate.filter(wahl).map((x) => prozent(x.r.ungedeckt, x.r.bedarf))), r = (d: Dorfergebnis, a: Moeglich["art"], f: (x: Moeglich) => number) => { const x = zurueck(d, a); return x ? f(x) : 0; };
   const masse: [string, (d: Dorfergebnis) => number][] = [
+    ["meiste Mangeltage bei Start an einem zulässigen Aktivierungstag (verbindlich)", (d) => Math.max(...d.fenster.map((x) => x.r.mangeltage))],
     ["höchster ungedeckter Anteil in den zwölf Monaten (Normaljahr, ohne Gäste)", (d) => schlimmster(d, (x) => x.start === "erster" && x.ertrag === "normal" && !x.gaeste)],
     ["meiste Mangeltage bei Start am Monatsletzten", (d) => Math.max(...d.monate.filter((x) => x.start === "letzter" && !x.gaeste).map((x) => x.r.mangeltage))],
     ["meiste Mangeltage mit Gästen", (d) => Math.max(...d.monate.filter((x) => x.start === "erster" && x.ertrag === "normal" && x.gaeste).map((x) => x.r.mangeltage))],
@@ -103,8 +114,14 @@ function bericht(a: Auftrag, welten: readonly Welt[], abgleich: Abgleich, ds: re
   const liste = (l: readonly string[], n = 40) => (l.length ? `${l.slice(0, n).join(", ")}${l.length > n ? ` und ${l.length - n} weitere (CSV)` : ""}` : "keines");
   const je = (f: (x: Monatslauf) => boolean, m: number) => ds.map((d) => d.monate.find((x) => x.monat === m && f(x))!), monat = (x: Monatslauf) => x.start === "erster" && x.ertrag === "normal" && !x.gaeste;
   const zelle = (l: Monatslauf[]) => `${l.filter((x) => x.r.mangeltage).length} / ${zahl(prozent(l.reduce((s, x) => s + x.r.ungedeckt, 0), l.reduce((s, x) => s + x.r.bedarf, 0)), 2)} %`;
-  const rueck = (["30 Tage", "90 Tage", "ab Gründung"] as const).map((art) => { const l = ds.flatMap((d) => zurueck(d, art) ?? []), n = (u: string) => String(l.filter((r) => ursache(r) === u).length);
-    return [art, String(l.length), l.length ? zahl(median(l.map((r) => r.esserEnde / Math.max(1, r.esserAnfang))), 2) : "–", String(l.filter((r) => r.ohneGaeste.mangeltage).length), String(l.filter((r) => r.mitGaesten.mangeltage).length), String(l.filter((r) => r.prognose.mangeltage).length), String(l.filter((r) => mangelBisJuni(r)).length), n("Wachstum"), n("beides"), n("Startausstattung"), l.length ? zahl(g(l.reduce((s, r) => s + fehlt(r), 0))) : "–", l.length ? zahl(g(l.reduce((s, r) => s + fehltPrognose(r), 0))) : "–"]; });
+  const URSACHE_KOPF = ["Ursache: Startausstattung", "nur Wachstum (FT4)", "beides gemeinsam", "ungedeckt bis 1. Juni (Mahlzeiten)", "davon auch ohne Wachstum"];
+  const ursachen = (l: readonly Moeglich[]) => [String(l.filter((r) => mangelBisJuni(r)).length), ...URSACHEN.map((u) => String(l.filter((r) => ursache(r) === u).length)), l.length ? zahl(g(l.reduce((s, r) => s + fehlt(r), 0))) : "–", l.length ? zahl(g(l.reduce((s, r) => s + fehltPrognose(r), 0))) : "–"];
+  const wachstum = (l: readonly Moeglich[]) => (l.length ? zahl(median(l.map((r) => r.esserEnde / Math.max(1, r.esserAnfang))), 2) : "–");
+  const rueck = (["30 Tage", "90 Tage"] as const).flatMap((art) => [true, false].map((z) => { const l = ds.flatMap((d) => zurueck(d, art) ?? []).filter((r) => r.zulaessig === z); return [art, z ? "ja" : "nein", String(l.length), wachstum(l), String(l.filter((r) => r.ohneGaeste.mangeltage).length), String(l.filter((r) => r.mitGaesten.mangeltage).length), ...ursachen(l)]; }));
+  const gruendung = MONATE.map((n, i) => { const l = ds.flatMap((d) => zurueck(d, "ab Gründung") ?? []).filter((r) => r.monat === i + 1); return [n, l.length ? String(l.length) : "0 (nicht belegt)", wachstum(l), String(l.filter((r) => r.ohneGaeste.mangeltage).length), ...ursachen(l)]; });
+  const fenster = [12, 1, 2, 6, 7, 8, 9].map((m) => { const l = ds.flatMap((d) => d.fenster.filter((x) => x.monat === m)), tage = FENSTERTAGE.filter((x) => x.monat === m), maengel = l.filter((x) => x.r.mangeltage);
+    return [MONATE[m - 1]!, `${tage[0]!.tag}. bis ${tage.at(-1)!.tag}.`, String(ds.filter((d) => d.fenster.some((x) => x.monat === m && x.r.mangeltage)).length), String(new Set(maengel.map((x) => x.tag)).size), String(Math.max(0, ...l.map((x) => x.r.mangeltage))), zahl(g(l.length ? l.reduce((n, x) => Math.min(n, x.r.niedrigster), Infinity) : 0))]; });
+  const gaesteFenster = ds.filter((d) => d.monate.some((x) => x.imFenster && x.ertrag === "normal" && x.gaeste && x.r.mangeltage)).length;
   const fall = ({ grund, d }: { grund: string; d: Dorfergebnis }) => {
     const h = haupt(d), s = [...h].sort((x, y) => y.r.mangeltage - x.r.mangeltage || y.r.ungedeckt - x.r.ungedeckt || x.monat - y.monat)[0]!, r = zurueck(d, "30 Tage"), gr = zurueck(d, "ab Gründung");
     return `**${d.dorf}** – ${grund}\n\n- ${d.einwohner} Einwohner, ${d.esser} Esser, ${d.alter} Tage alt, ${CHARAKTER[d.charakter] ?? d.charakter}, gegründet ${d.gegruendet}, ${d.bestaetigt ? "steuerlich bestätigt" : "nicht steuerlich bestätigt"}, ${d.baecker ? `${d.baecker} Bäcker` : "ohne Bäcker"}\n- Zwölf Monate: ${s.r.mangeltage ? `schlechtester ${MONATE[s.monat - 1]} mit ${zahl(g(s.e9))} Garben: ${s.r.mangeltage} Mangeltage ab Tag ${s.r.ersterMangel}, ${zahl(g(s.r.ungedeckt), 1)} Mahlzeiten ungedeckt` : "ohne Mangel"}\n- Seit der Gründung: ${gr ? `${gr.ohneGaeste.mangeltage} Mangeltage in ${gr.bisTag - gr.vonTag + 1} Tagen` : "–"}\n- Rückschau 30 Tage: ${r ? `Esser ${r.esserAnfang} → ${r.esserEnde}, bis 1. Juni ${mangelBisJuni(r)} Mangeltage, Ursache: ${ursache(r)}` : "Dorf zu jung"}`;
@@ -114,17 +131,27 @@ function bericht(a: Auftrag, welten: readonly Welt[], abgleich: Abgleich, ds: re
 Erzeugt von \`scripts/e9-bestand\`${a.codestand ? `, Codestand \`${a.codestand}\`` : ""}. Lokale Rechnung ohne Produktionszugriff. Dörfer stehen unter Pseudonymen je Karte nach Gründungszeit.
 Alle Mangeltage sind Messwerte ohne Wirkung im Spiel. **Diese Auswertung ändert E9 nicht; über Folgen entscheidet Stephan.**
 
-## 1. Abnahme nach dem Prüfplan
+## 1. Zwei Maßstäbe
 
-**E9 ist für die Bestandsdörfer ${ab.bestaetigt ? "bestätigt" : "nicht bestätigt"}.** Maßstab: Kein Dorf gerät im Normaljahr durch die Startausstattung in Mangel, in keinem der zwölf Monate.
+| | Bestehende Dörfer | Neugründungen |
+| --- | --- | --- |
+| Frage | Reicht E9, wenn die Versorgung für ein vorhandenes Dorf eingeschaltet wird? | Reicht E9 für ein Dorf, das nach der Aktivierung gegründet wird? |
+| Zeiträume | verbindlich nur 1. Dezember bis 28./29. Februar und 1. Juni bis 21. September | alle zwölf Gründungsmonate |
+| Nachweis | Abschnitt 1.1; die zwölf Monate in Abschnitt 3 sind Diagnose | eigener Nachweis: \`docs/ft3-3-e9-neugruendungen.md\`; Abschnitt 6 zeigt ergänzend die wirklichen Gründungen |
 
-${tabelle(["Frage", "Ergebnis"], [
-    ["Dörfer mit Mangel durch die Startausstattung", `${ab.startausstattung.length} von ${ds.length}: ${liste(ab.startausstattung)}`],
-    ["Dörfer, die sich auch im zweiten Jahr nicht versorgen", `${ab.dauerhaft.length}: ${liste(ab.dauerhaft)}`],
-    ["Nur zulässige Aktivierungstage (1. Dezember bis Ende Februar, 1. Juni bis 21. September), Monatserster und Monatsletzter", ab.fensterBestaetigt ? "kein Dorf mit Mangel" : `${ab.imFenster.length} Dörfer mit Mangel: ${liste(ab.imFenster)}`],
-    ["Gesondert: Dörfer mit Mangel, weil sie schneller wachsen, als E9 vorsieht (Rückschau: Wachstum oder beides)", `${ab.wachstum.length} von ${ds.length}`],
-    ["Unabhängige Nachrechnung von Esserzahl, Monat und Anfangsbestand", "in jedem Dorf und Monat gleich"],
-  ])}
+### 1.1 Verbindliches Kriterium für bestehende Dörfer
+
+**Rechnerisch ${ab.kriteriumErfuellt ? "erfüllt" : "nicht erfüllt"}, formal nicht abgenommen.** Maßstab: Bei Start an keinem zulässigen Tag gerät ein bestehendes Dorf im Normaljahr allein durch seine E9-Startausstattung in Mangel. Gerechnet sind alle ${FENSTERTAGE.length} zulässigen Tage einschließlich 29. Februar, je ${JAHR} Tage, stehendes Dorf, ohne Gäste.
+
+${tabelle(["Startmonat", "zulässige Tage", "Dörfer mit Mangel", "Starttage mit Mangel", "höchste Mangeltage", "niedrigster Bestand aller Dörfer (Garben)"], fenster)}
+
+- Dörfer mit Mangel: ${liste(ab.imFenster)}
+- Unabhängige Nachrechnung von Esserzahl, Monat und Anfangsbestand: in jedem Dorf und Monat gleich
+- Kein Teil des Kriteriums, aber zu wissen: Mit Gästen geraten bei zulässigem Start am Monatsersten oder Monatsletzten ${gaesteFenster} von ${ds.length} Dörfern in Mangel. E9 zählt Gäste nach Beschluss nicht mit.
+
+### 1.2 Was der formalen Abnahme entgegensteht
+
+${[...ab.offen, "Maßgeblich ist ein frischer Export kurz vor dem Stichtag, mit allen Karten, auf denen Dörfer stehen. Ob das zutrifft, prüft das Werkzeug nicht.", "Die formale Abnahme erteilt Stephan. Dieses Werkzeug bezeichnet E9 nie als formal bestanden."].map((x) => `- ${x}`).join("\n")}
 
 ## 2. Eingaben und Steuerabgleich
 
@@ -135,29 +162,45 @@ ${tabelle(["Karte", "Export", "Dörfer", "Quittungen", "Fassung", "SHA-256", "Hi
 - Steuerlich bestätigt (jüngste Quittung im Prüfzeitraum exakt): ${ds.filter((d) => d.bestaetigt).length} von ${ds.length} Dörfern. Die übrigen sind gerechnet, ihr Zustand ist aber nicht unabhängig bestätigt.
 - Ohne vollendeten Dorftag, nicht gerechnet: ${liste(ohneTag)}
 
-## 3. Zwölf Stichtagsmonate (gleicher Dorfzustand, ${JAHR} Tage)
+## 3. Diagnose: zwölf Startmonate (gleicher Dorfzustand, ${JAHR} Tage)
 
-Dörfer mit Mangel / ungedeckter Anteil am Jahresbedarf. Start am Monatsersten, letzte Spalte am Monatsletzten. „frei“: Aktivierung am Ersten zulässig.
+Vollständige Untersuchung zum Vergleich der Monate. **Ergebnisse außerhalb der zulässigen Zeiträume sind für bestehende Dörfer kein Abnahmehindernis**; dort darf die Versorgung nicht eingeschaltet werden.
+Dörfer mit Mangel / ungedeckter Anteil am Jahresbedarf. Start am Monatsersten, letzte Spalte am Monatsletzten. „zulässig“ gilt für den Monatsersten; der September ist es nur bis zum 21.
 
-${tabelle(["Monat", "E9-Tage", "frei", "Normaljahr", "höchste Mangeltage", "niedrigster Bestand (Garben, Median)", "Bestand nach der ersten Ernte (Garben, Median)", "mit Gästen", "Missjahr 0,8", "Missjahr 0,5", "Start am Monatsletzten"], MONATE.map((n, i) => { const h = je(monat, i + 1), f = (e: Monatslauf["ertrag"], ga: boolean, s: Monatslauf["start"] = "erster") => zelle(je((x) => x.start === s && x.ertrag === e && x.gaeste === ga, i + 1));
-    return [n, String(ds.length ? Math.round(h[0]!.e9 / Math.max(1, ds[0]!.esser) / 200) : 0), h[0]?.imFenster ? "ja" : "nein", f("normal", false), String(Math.max(0, ...h.map((x) => x.r.mangeltage))), zahl(g(median(h.map((x) => x.r.niedrigster)))), zahl(g(median(h.map((x) => x.r.nachErnte ?? 0)))), f("normal", true), f("0,8", false), f("0,5", false), f("normal", false, "letzter")]; }))}
+${tabelle(["Monat", "E9-Tage", "zulässig", "Normaljahr", "höchste Mangeltage", "längster Mangel am Stück (Tage)", "frühester Mangel (Tag)", "niedrigster Bestand (Garben, Median)", "Bestand nach der ersten Ernte (Garben, Median)", "mit Gästen", "Missjahr 0,8", "Missjahr 0,5", "Start am Monatsletzten"], MONATE.map((n, i) => { const h = je(monat, i + 1), f = (e: Monatslauf["ertrag"], ga: boolean, s: Monatslauf["start"] = "erster") => zelle(je((x) => x.start === s && x.ertrag === e && x.gaeste === ga, i + 1)), erste = h.filter((x) => x.r.ersterMangel).map((x) => x.r.ersterMangel);
+    return [n, String(ds.length ? Math.round(h[0]!.e9 / Math.max(1, ds[0]!.esser) / 200) : 0), h[0]?.imFenster ? "ja" : "nein", f("normal", false), String(Math.max(0, ...h.map((x) => x.r.mangeltage))), String(Math.max(0, ...h.map((x) => x.r.laengster))), erste.length ? String(Math.min(...erste)) : "–", zahl(g(median(h.map((x) => x.r.niedrigster)))), zahl(g(median(h.map((x) => x.r.nachErnte ?? 0)))), f("normal", true), f("0,8", false), f("0,5", false), f("normal", false, "letzter")]; }))}
+
+- Ursache: Das Dorf steht hier still. Mangel im Normaljahr ohne Gäste kommt deshalb immer von der Startausstattung, nie vom Wachstum. Wachstum zeigt erst Abschnitt 5.
+- Dörfer mit Mangel bei Start am Ersten irgendeines Monats: ${ab.zwoelfMonate.length} von ${ds.length}: ${liste(ab.zwoelfMonate)}
+- Davon auch im zweiten Jahr mit Mangel, also nicht aus eigener Kraft versorgt: ${ab.dauerhaft.length}: ${liste(ab.dauerhaft)}
 
 ## 4. Gruppen
 
 ${[gruppen(ds, "Größe (Einwohner)", (d) => groessenklasse(d.einwohner), GROESSEN), gruppen(ds, "Alter", (d) => altersklasse(d.alter), ALTER), gruppen(ds, "Siedlungscharakter", (d) => CHARAKTER[d.charakter] ?? d.charakter), gruppen(ds, "Gründungsmonat", (d) => d.gegruendet), gruppen(ds, "Datenlage", (d) => (d.bestaetigt ? "steuerlich bestätigt" : "nicht steuerlich bestätigt"))].join("\n\n")}
 
-## 5. Rückschau mit der wirklichen Geschichte
+## 5. Rückschau der bestehenden Dörfer: Ursachen
 
-E9 am Stichtag ausgegeben, danach die gebuchten Käufe, Straßen und Begegnungen. „Prognose“: das Dorf bliebe auf dem Stand des Stichtags. Bis zum nächsten 1. Juni läuft das Dorf festgehalten weiter (Annahme), denn vorher zeigt sich ein leerer Vorrat oft nicht.
-Ursache „Wachstum“: Für das stehende Dorf hätte E9 gereicht. „Beides“: Auch dem stehenden Dorf fehlt etwas, dem gewachsenen mehr. Der Stichtag der Rückschau kann außerhalb der zulässigen Aktivierungszeit liegen; dann reicht E9 schon wegen des Tages im Monat nicht (Abschnitt 3, letzte Spalte).
+E9 am Stichtag ausgegeben, danach die gebuchten Käufe, Straßen und Begegnungen. Bis zum nächsten 1. Juni läuft das Dorf festgehalten weiter (Annahme), denn vorher zeigt sich ein leerer Vorrat oft nicht. Zum Vergleich dasselbe Dorf ganz ohne Wachstum:
 
-${tabelle(["Stichtag", "Dörfer", "Esser Ende ÷ Anfang (Median)", "Mangel bis zum Export", "mit Gästen", "laut Prognose", "Mangel bis 1. Juni", "Ursache Wachstum", "beides", "Startausstattung", "ungedeckt bis 1. Juni (Mahlzeiten)", "davon auch ohne Wachstum (Prognose)"], rueck)}
+- **Startausstattung:** Das Dorf hätte ohne Wachstum mindestens denselben Mangel.
+- **Nur Wachstum:** Ohne Wachstum hätte E9 gereicht. Gehört zu FT4 und zählt nicht gegen E9.
+- **Beides gemeinsam:** Auch ohne Wachstum fehlt etwas, mit Wachstum mehr.
 
-## 6. Auffällige Dörfer
+Diese Tabelle ist Diagnose. Ein Stichtag außerhalb der zulässigen Zeiträume belegt nichts gegen E9.
+
+${tabelle(["Stichtag vor dem Export", "zulässiger Tag", "Dörfer", "Esser Ende ÷ Anfang (Median)", "Mangel bis zum Export", "mit Gästen", "Mangel bis 1. Juni", ...URSACHE_KOPF], rueck)}
+
+## 6. Neugründungen: wirkliche Gründungen (ergänzend, eigener Maßstab)
+
+E9 am Gründungstag ausgegeben, danach die wirkliche Geschichte, sonst wie Abschnitt 5. Das ist **kein** Teil der Abnahme bestehender Dörfer. Monate ohne Gründung sind hier nicht belegt; die Prüfung aller zwölf Gründungsmonate steht in \`docs/ft3-3-e9-neugruendungen.md\`.
+
+${tabelle(["Gründungsmonat", "Dörfer", "Esser Ende ÷ Anfang (Median)", "Mangel bis zum Export", "Mangel bis 1. Juni", ...URSACHE_KOPF], gruendung)}
+
+## 7. Auffällige Dörfer
 
 ${auffaellige(ds).map(fall).join("\n\n") || "Kein Dorf mit Mangel."}
 
-## 7. Annahmen und Grenzen
+## 8. Annahmen und Grenzen
 
 - Die zwölf Monate zeigen den Monatseffekt an einem stehenden Dorf, keine Vorhersage. Kein wirkliches Dorf bleibt ein Jahr stehen.
 - Ein tatsächlicher Getreidebestand ist nirgends gespeichert; der Vorrat am Start ist allein E9.

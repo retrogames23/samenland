@@ -8,11 +8,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { chronikWelt, HEUTE } from "../../../scripts/chronik-120/welt";
-import { auffaellige, ursache, werteAus, type Auswertung } from "../../../scripts/e9-bestand/auswertung";
+import { abnahme, auffaellige, URSACHEN, ursache, werteAus, type Auswertung } from "../../../scripts/e9-bestand/auswertung";
 import { BESCHLUSS_GARBEN, BESCHLUSS_TAGE, beschlussGarben, beschlussMonat } from "../../../scripts/e9-bestand/beschluss";
 import { DATENSAETZE, Exportfehler, leseExport } from "../../../scripts/e9-bestand/einlesen";
 import { main } from "../../../scripts/e9-bestand/lauf";
-import { imFenster, reihe } from "../../../scripts/e9-bestand/rechnung";
+import { FENSTERTAGE, imFenster, reihe } from "../../../scripts/e9-bestand/rechnung";
 import { Steuerabweichung } from "../../../scripts/e9-bestand/steuerabgleich";
 import { townCharacter } from "../character";
 import { economyWorldAt, type EconomyWorld } from "../economy-world";
@@ -84,22 +84,45 @@ describe("Auswertung an künstlichen Dörfern aller drei Siedlungstypen", () => 
     const at = Date.parse(alt.seeds[0]!.created_at) + 100.5 * TAG_MS, x = werteAus({ exporte: [{ quelle: "alt", text: JSON.stringify(exportAus(alt, at, 1)) }] }).doerfer[0]!.rueckschau.find((y) => y.art === "90 Tage")!;
     if (!x.moeglich) throw new Error("90 Tage fehlen"); expect(x.vonTag).toBe(11); expect(x.bisTag).toBe(100); expect(x.monat).toBe(new Date(at - 90 * TAG_MS).getUTCMonth() + 1); 
     const mit = (wirklich: number, stehend: number) => ursache({ ...x, ohneGaeste: { ...x.ohneGaeste, ungedeckt: wirklich }, danach: { ...x.danach, ungedeckt: 0 }, prognose: { ...x.prognose, ungedeckt: stehend }, prognoseDanach: { ...x.prognoseDanach, ungedeckt: 0 } });
-    expect([mit(0, 5), mit(9, 0), mit(9, 5), mit(5, 5), mit(4, 5)]).toEqual(["kein Mangel", "Wachstum", "beides", "Startausstattung", "Startausstattung"]);
+    expect([mit(0, 5), mit(9, 0), mit(9, 5), mit(5, 5), mit(4, 5)]).toEqual(["kein Mangel", "nur Wachstum", "Startausstattung und Wachstum", "Startausstattung", "Startausstattung"]);
   }, 60000);
   it("wiederholbar: Zeichen für Zeichen dieselben Dateien; keine Kennung, keine Koordinaten, keine Namen darin; alle vier Gruppen und die Einzelfälle im Bericht", () => {
     const nochmal = werteAus({ exporte: [{ quelle: "künstlich", text }] }); expect(nochmal.dateien).toEqual(r.dateien);
     const alles = Object.values(r.dateien).join("\n"); for (const s of ein.seeds) { expect(alles).not.toContain(s.id); expect(alles).not.toContain(`;${s.x};${s.y}`); } expect(alles).not.toMatch(/Dorf \d|spieler;spieler/);
-    const b = r.dateien["BERICHT.md"]!; for (const t of ["### Größe", "### Alter", "### Siedlungscharakter", "### Gründungsmonat", "Ebene (grain)", "Hügelland (workshop)", "Küste und Fluss (gateway)", "## 6. Auffällige Dörfer", "entscheidet Stephan"]) expect(b).toContain(t);
-    expect(b).toContain(r.abnahme.bestaetigt ? "**E9 ist für die Bestandsdörfer bestätigt.**" : "**E9 ist für die Bestandsdörfer nicht bestätigt.**");
-    expect(r.dateien["monate.csv"]!.trim().split("\n")).toHaveLength(1 + 6 * 96); for (const c of ["doerfer.csv", "monate.csv", "rueckschau.csv", "steuerabgleich.csv"]) { const z = r.dateien[c]!.trim().split("\n"); expect(new Set(z.map((x) => x.split(";").length)).size, c).toBe(1); }
+    const b = r.dateien["BERICHT.md"]!; for (const t of ["### Größe", "### Alter", "### Siedlungscharakter", "### Gründungsmonat", "Ebene (grain)", "Hügelland (workshop)", "Küste und Fluss (gateway)", "## 7. Auffällige Dörfer", "entscheidet Stephan"]) expect(b).toContain(t);
+    expect(b).toContain(`**Rechnerisch ${r.abnahme.kriteriumErfuellt ? "erfüllt" : "nicht erfüllt"}, formal nicht abgenommen.**`);
+    expect(r.dateien["monate.csv"]!.trim().split("\n")).toHaveLength(1 + 6 * 96); for (const c of ["doerfer.csv", "aktivierungstage.csv", "monate.csv", "rueckschau.csv", "steuerabgleich.csv"]) { const z = r.dateien[c]!.trim().split("\n"); expect(new Set(z.map((x) => x.split(";").length)).size, c).toBe(1); }
     const f = auffaellige(r.doerfer); expect(new Set(f.map((x) => x.d.dorf)).size).toBe(f.length); expect(f.length).toBeGreaterThan(0);
   }, 60000);
-  it("Abnahme: bestätigt nur ohne jeden Mangel im Normaljahr; Mangel durch Wachstum steht gesondert und zählt nicht dagegen", () => {
-    const schlecht = r.doerfer.filter((d) => d.monate.some((m) => m.start === "erster" && m.ertrag === "normal" && !m.gaeste && m.r.mangeltage > 0)).map((d) => d.dorf);
-    expect(r.abnahme.bestaetigt).toBe(schlecht.length === 0); expect([...r.abnahme.startausstattung, ...r.abnahme.dauerhaft].sort()).toEqual(schlecht);
-    expect(r.abnahme.wachstum).toEqual(r.doerfer.filter((d) => d.rueckschau.some((x) => x.moeglich && ["Wachstum", "beides"].includes(ursache(x)))).map((d) => d.dorf)); expect(r.abnahme.wachstum.length).toBeGreaterThan(0);
-    expect([[12, 1], [12, 31], [1, 31], [2, 28], [6, 1], [9, 21]].every(([m, t]) => imFenster(m!, t!))).toBe(true); expect([[3, 1], [5, 31], [9, 22], [10, 1], [11, 30]].some(([m, t]) => imFenster(m!, t!))).toBe(false);
+  it("verbindlicher Maßstab: jeder zulässige Aktivierungstag, 1. Dezember bis 28./29. Februar und 1. Juni bis 21. September, und kein anderer", () => {
+    expect([[12, 1], [12, 31], [1, 31], [2, 28], [2, 29], [6, 1], [9, 21]].every(([m, t]) => imFenster(m!, t!))).toBe(true); expect([[3, 1], [5, 31], [9, 22], [10, 1], [11, 30]].some(([m, t]) => imFenster(m!, t!))).toBe(false);
+    expect(FENSTERTAGE).toHaveLength(31 + 31 + 29 + 30 + 31 + 31 + 21); expect(new Set(FENSTERTAGE.map((x) => `${x.monat}-${x.tag}`)).size).toBe(204); expect(new Date(FENSTERTAGE.find((x) => x.monat === 2 && x.tag === 29)!.beginn).toISOString()).toBe("2028-02-29T00:00:00.000Z");
+    for (const d of r.doerfer) {
+      expect(d.fenster.map((x) => [x.monat, x.tag])).toEqual(FENSTERTAGE.map((x) => [x.monat, x.tag]));
+      for (const x of d.fenster) expect(x.e9).toBe(ANFANG_VERBRAUCHSTAGE[x.monat - 1]! * breibedarfJeTag(d.esser));
+      for (const m of d.monate.filter((y) => y.start === "erster" && y.ertrag === "normal" && !y.gaeste && y.imFenster)) expect(d.fenster.find((x) => x.monat === m.monat && x.tag === 1)!.r).toEqual(m.r);
+    }
+    expect(r.dateien["aktivierungstage.csv"]!.trim().split("\n")).toHaveLength(1 + 6 * 204);
   });
+  it("nur Mangel an zulässigen Tagen entscheidet das Kriterium; die zwölf Monate bleiben vollständig als Diagnose, Neugründungen stehen getrennt", () => {
+    const zwoelf = r.doerfer.filter((d) => d.monate.some((m) => m.start === "erster" && m.ertrag === "normal" && !m.gaeste && m.r.mangeltage > 0)).map((d) => d.dorf), fenster = r.doerfer.filter((d) => d.fenster.some((x) => x.r.mangeltage > 0)).map((d) => d.dorf);
+    expect(r.abnahme.zwoelfMonate).toEqual(zwoelf); expect(r.abnahme.imFenster).toEqual(fenster); expect(r.abnahme.kriteriumErfuellt).toBe(fenster.length === 0);
+    const b = r.dateien["BERICHT.md"]!, teil = (von: string, bis: string) => b.slice(b.indexOf(von), b.indexOf(bis)); expect(teil("## 3. Diagnose", "## 4.").match(/^\| (Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez) /gm)).toHaveLength(12); expect(teil("## 6. Neugründungen", "## 7.").match(/^\| (Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez) /gm)).toHaveLength(12);
+    expect(teil("## 5.", "## 6.")).not.toContain("ab Gründung"); for (const u of URSACHEN) expect(b).toContain(u); expect(b).toContain("kein Abnahmehindernis");
+  });
+  it("Mangel nur außerhalb der Zeiträume verletzt das Kriterium nicht, Mangel an einem einzigen zulässigen Tag schon", () => {
+    const satt = <X extends { r: { mangeltage: number } }>(x: X, mangel: boolean): X => ({ ...x, r: { ...x.r, mangeltage: mangel ? 3 : 0 } });
+    const mit = (monat: number, fenstertag: readonly [number, number] | null) => abnahme(r.welten, r.abgleich, undefined, [{ ...r.doerfer[0]!, monate: r.doerfer[0]!.monate.map((m) => satt(m, m.monat === monat)), fenster: r.doerfer[0]!.fenster.map((x) => satt(x, !!fenstertag && x.monat === fenstertag[0] && x.tag === fenstertag[1])) }], []);
+    for (const m of [3, 4, 5, 10, 11]) expect(mit(m, null)).toMatchObject({ kriteriumErfuellt: true, imFenster: [], zwoelfMonate: ["europe #01"], offen: [] });
+    for (const t of [[12, 17], [2, 29], [6, 2], [9, 21]] as const) { const x = mit(0, t); expect(x).toMatchObject({ kriteriumErfuellt: false, imFenster: ["europe #01"], zwoelfMonate: [] }); expect(x.offen.join()).toContain("nicht erfüllt"); }
+    expect(abnahme(r.welten, r.abgleich, undefined, [], []).kriteriumErfuellt).toBe(false);
+    for (const regel of [{ ab: 0 }, { ausnahmen: ["europe #01"] }]) expect(abnahme(r.welten, r.abgleich, regel, r.doerfer, []).offen.join()).toContain("gelockerte Regel"); expect(abnahme(r.welten, r.abgleich, { ausnahmen: [] }, r.doerfer, []).offen.join()).not.toContain("gelockerte Regel");
+  });
+  it("formal bestanden meldet es nie; eine gelockerte Steuerregel steht als offener Punkt mit der Zahl der Abweichungen", () => {
+    const b = r.dateien["BERICHT.md"]!; expect(r.abnahme.offen.filter((x) => !x.includes("Kriterium"))).toEqual([]); expect(b).toContain("formal nicht abgenommen"); expect(b).toContain("nie als formal bestanden"); expect(b).not.toMatch(/E9 ist .*bestätigt|formal (bestanden|abgenommen)\*\*/);
+    const e = kopie(klein), q = e["steuer"]!.filter((z) => z["seed_id"] === e["seeds"]![1]!["id"]); (q[0]!["population"] as number)++;
+    const x = werteAus({ exporte: [{ quelle: "x", text: JSON.stringify(e) }], regel: { ausnahmen: ["europe #02"] } }); expect(x.abnahme.offen.join(" ")).toMatch(/strenge Steuerabgleich ist nicht bestanden.*1 von \d+ Quittungen weichen ab, ungelöst/); expect(x.dateien["BERICHT.md"]).toContain(x.abnahme.offen.find((y) => y.includes("ungelöst"))!);
+  }, 60000);
 });
 
 describe("Kennzahlen und unabhängige Nachrechnung", () => {
@@ -155,11 +178,11 @@ describe("Steuerabgleich: Die Welt muss die gebuchten Quittungen ergeben, sonst 
 
 describe("Befehlszeile und Grenzen", () => {
   const ordner = mkdtempSync(path.join(tmpdir(), "e9-")), datei = path.join(ordner, "welt.json"); afterAll(() => rmSync(ordner, { recursive: true, force: true }));
-  it("schreibt fünf Dateien; bei schlechtem Export oder Abgleich keine E9-Datei; nie ins Repository und nie in einen gefüllten Ordner", () => {
+  it("schreibt sechs Dateien; bei schlechtem Export oder Abgleich keine E9-Datei; nie ins Repository und nie in einen gefüllten Ordner", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const wurzel = process.cwd(), aus = (n: string) => path.join(ordner, n), start = (n: string, ...a: string[]) => main(["--ausgabe", aus(n), ...a, datei], wurzel, "test");
-      const text = JSON.stringify(klein); writeFileSync(datei, text); expect(start("gut")).toBe(0); expect(readdirSync(aus("gut")).sort()).toEqual(["BERICHT.md", "doerfer.csv", "monate.csv", "rueckschau.csv", "steuerabgleich.csv"]);
+      const text = JSON.stringify(klein); writeFileSync(datei, text); expect(start("gut")).toBe(0); expect(readdirSync(aus("gut")).sort()).toEqual(["BERICHT.md", "aktivierungstage.csv", "doerfer.csv", "monate.csv", "rueckschau.csv", "steuerabgleich.csv"]);
       expect(() => start("gut")).toThrow(/nicht leer/);
       writeFileSync(datei, text.slice(0, -5)); expect(start("kaputt")).toBe(2); expect(readdirSync(aus("kaputt"))).toEqual([]);
       const e = kopie(klein); (e["steuer"]![0]!["population"] as number)++; writeFileSync(datei, JSON.stringify(e)); expect(start("abweichend")).toBe(3); expect(readdirSync(aus("abweichend"))).toEqual(["steuerabgleich.csv"]);

@@ -203,8 +203,8 @@ Juni bis September → 0.
 Bestandsdörfer. Kein geschützter Startvorrat außerhalb der Getreidegrenze; der Vorschlag „B mit geschütztem Vorrat“ ist
 verworfen. Mangeltage in FT3-3 sind Mess- und Buchungswerte ohne Spieleffekt und dürfen nicht als wirksame
 Hungermechanik dargestellt werden. Den Mangel durch versorgungsunabhängiges Wachstum löst FT4 (E1;
-`docs/ft4-e1-vorgaben.md`). Vor der Aktivierung werden die Bestandsdörfer an der realen Bestandsverteilung geprüft
-(`docs/ft3-3-e9-bestandspruefung.md`). Grundlage: `docs/ft3-3-e9-neugruendungen.md`.
+`docs/ft4-e1-vorgaben.md`). Vor der Aktivierung werden die Bestandsdörfer an der realen Bestandsverteilung geprüft,
+maßgeblich für die zulässigen Aktivierungstage (`docs/ft3-3-e9-bestandspruefung.md`); Neugründungen haben einen eigenen Nachweis über alle zwölf Monate. Grundlage: `docs/ft3-3-e9-neugruendungen.md`.
 
 ## Kosten (lokal, ein gebautes Dorf, Steuer und Versorgungstag im selben Weltstand)
 
