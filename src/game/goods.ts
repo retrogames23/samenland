@@ -21,13 +21,6 @@ const RECIPE: Partial<Record<Job, [Ware | null, Ware, number, number]>> = {
 const SEASON: Partial<Record<Ware, [number, number, number, number]>> = { // winter, spring, summer, autumn
   grain: [0.1, 0.5, 1.2, 2.2], fish: [0.5, 1, 1.2, 1], herbs: [0.2, 1.2, 1.4, 0.8], game: [0.8, 1, 1, 1.3], log: [1.3, 1, 0.8, 1],
 };
-/** Which buildings hold a ware (first listed fills first). */
-export const STORES: Record<Ware, Kind[]> = {
-  log: ["woodcamp", "sawmill", "warehouse"], planks: ["sawmill", "warehouse"], stone: ["warehouse", "smithy"],
-  grain: ["granary", "barn", "mill", "watermill"], flour: ["mill", "watermill", "bakery"], bread: ["bakery", "inn", "market"],
-  fish: ["fishery", "harbor", "market"], game: ["lodge", "inn"], herbs: ["herbhut", "infirmary"], cheese: ["dairy", "market"],
-  beer: ["inn", "beginenhof", "market"], salt: ["saltquay", "station", "warehouse"], cloth: ["manufactory", "beginenhof", "market"],
-};
 
 export type Flow = { ware: Ware; stock: number; made: number; used: number; trend: -1 | 0 | 1 };
 export type Larder = { flows: Flow[]; food: number; eaters: number; byKind: Map<Kind, Tile[]> };
@@ -152,22 +145,6 @@ export function larderOf(s: Seed, seeds: Seed[], now: number): Larder {
   const res = { flows, food, eaters, byKind };
   cache.set(key, res);
   return res;
-}
-
-/** Stock held in one building: the town stock of each ware split across its stores. */
-export function storedAt(kind: Kind, tile: Tile, l: Larder): { ware: Ware; n: number }[] {
-  const out: { ware: Ware; n: number }[] = [];
-  for (const f of l.flows) {
-    const ks = STORES[f.ware];
-    const i = ks.indexOf(kind);
-    if (i < 0 || !f.stock) continue;
-    const holders = ks.flatMap((k, j) => (l.byKind.get(k) ?? []).map((tl) => ({ tl, w: ks.length - j })));
-    if (!holders.some((x) => x.tl[0] === tile[0] && x.tl[1] === tile[1])) holders.push({ tl: tile, w: ks.length - i });
-    const sum = holders.reduce((a, x) => a + x.w, 0);
-    const n = Math.round((f.stock * (ks.length - i)) / sum);
-    if (n > 0) out.push({ ware: f.ware, n });
-  }
-  return out;
 }
 
 /** Production chains, each step a set of building kinds. */
