@@ -51,7 +51,7 @@ import { traitsOf, thoughtOf } from "@/game/traits";
 import { banter } from "@/game/banter";
 import { weddingJoy, weddingLive } from "@/game/weddings";
 import { inspectAt, ensembleOver, paintedKind, type Inspect } from "@/game/inspect";
-import { larderOf, chainOf, boonsOf } from "@/game/goods";
+import { larderOf, chainOf } from "@/game/goods";
 import { JoyRing } from "@/components/hud/JoyRing";
 import { closeTopEscapeLayer, closeViaRule, escapeConsumed, pushEscapeLayer, ESC_LEVEL } from "@/components/escape-layers";
 import { SIDE_BY_SIDE_QUERY, settingsMustClose, drawerMustClose } from "@/components/window-rule";
@@ -2672,7 +2672,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     timer = window.setTimeout(step, 30);
     return () => { dead = true; clearTimeout(timer); };
   }, [tab, seeds, townsTick]);
-  const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care } = useMemo(() => {
+  const { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, rankHint, rankBars, rankProg, care } = useMemo(() => {
     // accounting.balance (DB village_balance) is the only spendable money; without a settled, confirmed answer it is 0
     // (never a local forecast), so every purchase control stays disabled until the server has answered
     const cash = my ? (confirmedBalance(accounting, my.id) ?? 0) : 0;
@@ -2681,9 +2681,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const myStage = myRank;
     rankRef.current = myRank;
     const myTown = my ? townOf(my, seeds, slow) : null;
-    const larder = my ? larderOf(my, seeds, slow) : null;
-    const boons = larder ? boonsOf(larder) : null;
-    const at = my ? attributes(my, seeds, purchases, slow, myTown!.weddings.filter((w) => w.alliance).length, boons ?? undefined) : null;
+    const at = my ? attributes(my, seeds, purchases, slow, myTown!.weddings.filter((w) => w.alliance).length) : null;
     const pop = my ? (accounting?.seed === my.id && accounting.active ? accounting.daily : dailyTax(my, ageHours(my, slow), seeds)) : 0;
     const residents = myTown ? citizensOf(myTown).length : 0;
     const sw = seasonAt(slow);
@@ -2700,9 +2698,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const care = cm && cm.stage <= myRank + 1 && (cm.food > 0 || cm.health > 0) ? cm : null;
     const parts = need ? [need.citizens > 0 ? t.needCitizens(need.citizens) : "", need.homes > 0 ? t.needHomes(need.homes) : "", need.roads > 0 ? t.needRoads(need.roads) : ""].filter(Boolean) : [];
     const rankHint = need && parts.length ? t.nextRank(t.stages[myRank + 1] ?? "", parts) : "";
-    return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, larder, boons, rankHint, rankBars, rankProg, care };
+    return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, rankHint, rankBars, rankProg, care };
   }, [my, seeds, purchases, slow, accounting, t]);
-  const [larderOpen, setLarderOpen] = useState(false);
   // Truhenbuch: recounted from rows this tab already holds, and only while the book is open (no request of its own)
   const [bookOpen, setBookOpen] = useState(false);
   const chestLedger = useMemo(() => (bookOpen && my && accounting?.seed === my.id && accounting.receipts ? chestBook(my, purchases, clock(), gifts, claims, CAP_ALL_SINCE, seeds, accounting.receipts) : null), [bookOpen, my, accounting, purchases, gifts, claims, seeds]);
@@ -3083,7 +3080,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (authOpen) return setAuthOpen(false);
       if (tavernOpen) return setTavernOpen(false);
       if (rollOpen) return setRollOpen(false);
-      if (larderOpen) return setLarderOpen(false);
       if (chronOpen) return setChronOpen(false);
       if (guideOpen) return setGuideOpen(false);
       if (settings) return setSettings(false);
@@ -3529,6 +3525,21 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         const live = isBlessed(my, now), last = Math.max(0, ...(my.blessed ?? [])), cd = blessCooldown(my, now);
         return (
           <div className="space-y-2">
+            {(() => {
+              // FT2-3: the booking day of the database (market_guard) — the map's calendar day, never the device's
+              const today = my ? marketDate(my.realm as Realm, clock()) : "";
+              const done = !!my && claims.some((c) => c.seed_id === my.id && c.quest === `market:${today}`);
+              // FT2-2: the same rule as the server (markttag.ts) — a finished mill, water mill or bakery, never the larder
+              const big = !!my && marketBig(my, seeds, slow);
+              return (
+                <div data-testid="market-card" className="rounded-md border border-brass/60 bg-brass/10 p-2">
+                  <button type="button" disabled={done} onClick={() => holdMarket()}
+                    className="rounded border border-border bg-primary px-3 py-1 text-sm text-primary-foreground disabled:opacity-50">{big ? t.goods.market : t.goods.smallMarket}</button>
+                  <p className="mt-1 text-xs text-muted-foreground">{done ? t.goods.marketDone : !big ? t.goods.marketNeed : ""}</p>
+                </div>
+              );
+            })()}
+            {!ui2 && <div className="text-xs text-muted-foreground">{UI2[lang].attrNote}</div>}
             <div className="text-xs text-muted-foreground">{t.ritual}</div>
             {live && (() => { const pct = Math.round(speedParts(my, seeds, now).bless * 100); return (
               <div className="flex items-center gap-3 rounded-md border border-primary/30 bg-primary/10 p-3">
@@ -3819,7 +3830,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     settings || !!tab || authOpen ||
     guideOpen || introOpen ||
     supportOpen || bugOpen || inviteOpen || quitOpen || delOpen ||
-    tavernOpen || rollOpen || larderOpen || bookOpen || questOpen ||
+    tavernOpen || rollOpen || bookOpen || questOpen ||
     !!plantAsk || !!postTo || anyOpen || chronOpen;
   const heraldBtn = owner && !!my && my.user_id === userId && claimsReady && !panelOpen && !walk && !herald && heraldDue(my.id);
 
@@ -4136,7 +4147,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <span className="hidden whitespace-nowrap text-xs font-normal text-primary @[55rem]:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
               </div>
               <div className="hidden whitespace-nowrap text-sm @[50rem]:block">{t.people(residents)}</div>
-              <button type="button" title={t.goods.larder} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setLarderOpen(true)} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted md:px-1 @[86rem]:hidden">
+              <button type="button" title={UI2[lang].attrNote} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setTab("rituals")} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted md:px-1 @[86rem]:hidden">
                 {(["food", "health", "wealth"] as const).map((k) => {
                   const Icon = k === "food" ? Wheat : k === "health" ? Heart : Coins;
                   return (
@@ -4149,10 +4160,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </button>
               {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="@[86rem]:hidden" />}
               <div className="hidden shrink-0 gap-3 @[86rem]:flex">
-                {/* F1: on a wide bar the three big bars are the way into the larder, like the small ones on a narrow bar */}
-                <button type="button" data-testid="larder-wide" title={t.goods.larder} onClick={() => setLarderOpen(true)} className="pointer-events-auto -mx-1 flex gap-3 rounded px-1 text-start hover:bg-muted">
+                {/* F1: on a wide bar the three big bars open Heute, like the small ones on a narrow bar (this bar is the old interface) */}
+                <button type="button" data-testid="attrs-wide" title={UI2[lang].attrNote} onClick={() => setTab("rituals")} className="pointer-events-auto -mx-1 flex gap-3 rounded px-1 text-start hover:bg-muted">
                 {(["food", "health", "wealth"] as const).map((k) => (
-                  <span key={k} className="block w-24 text-xs" title={k === "food" && larder ? t.goods.food(larder.food, residents) : undefined}>
+                  <span key={k} className="block w-24 text-xs">
                     <span className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></span>
                     <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></span>
                   </span>
@@ -4361,8 +4372,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           }}
         />
       )}
-      {ui2 && area === "dorf" && my && at && !larderOpen && (/* the larder takes the window's place while it is open, it does not lie on top of it */
-        !bookOpen && /* nor does the chest book */ <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
+      {ui2 && area === "dorf" && my && at && !bookOpen && (/* the chest book takes the window's place while it is open, it does not lie on top of it */
+        <div className="contents" style={{ "--bar-h": `${barH + 8}px` } as import("react").CSSProperties}>
           <div data-testid="sheet-catcher-dorf" className="ui2 u-catch" style={{ top: barH }} aria-hidden onClick={() => setArea(null)} />
           <DorfPanel swipe={sheetSwipe(() => setArea(null))}
             lang={lang} name={my.name} stages={t.stages} rank={myRank} rankHint={rankHint}
@@ -4370,7 +4381,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
             residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
-            larder={{ label: t.goods.larder, onClick: () => setLarderOpen(true) }}
+            attrNote={UI2[lang].attrNote}
             book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
             closeLabel={t.hud.close} onClose={() => setArea(null)}
@@ -4485,37 +4496,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             dayOf={worldDayStart} date={(d) => gameDate(d, LOCALE[lang], "short")} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             label={(l) => bookLabel(lang, l, { village: (id) => seeds.find((s) => s.id === id)?.name, title: titleName })} />
             : <p className="text-sm text-muted-foreground">{CHEST_BOOK[lang].wait}</p>}
-        </Parchment></Dock>
-      )}
-      {larderOpen && larder && (
-        <Dock value={dock({ width: 900 })}><Parchment title={t.goods.larder} later={t.close} onLater={() => setLarderOpen(false)}>
-          {at && <div className="mb-3 grid grid-cols-3 gap-3">{(["food", "health", "wealth"] as const).map((k) => (
-            <div key={k} className="text-xs"><div className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span className="tabular-nums">{at[k]}</span></div>
-              <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></div></div>
-          ))}</div>}
-          <p className="text-xs text-muted-foreground">{t.goods.food(larder.food, residents)}</p>
-          <div className="mt-3 border-t border-border pt-2 text-sm">
-            <p className="mb-1 font-semibold">{t.goods.boonsTitle}</p>
-            <ul className="space-y-0.5">
-              {(["fed", "varied", "surplus"] as const).map((k) => (
-                <li key={k} className={boons?.[k] ? "text-primary" : "text-muted-foreground"}>{boons?.[k] ? "✓" : "○"} {t.goods.boons[k]}</li>
-              ))}
-            </ul>
-            {(() => {
-              // FT2-3: the booking day of the database (market_guard) — the map's calendar day, never the device's
-              const today = my ? marketDate(my.realm as Realm, clock()) : "";
-              const done = !!my && claims.some((c) => c.seed_id === my.id && c.quest === `market:${today}`);
-              // FT2-2: the same rule as the server (markttag.ts) — a finished mill, water mill or bakery, never the larder
-              const big = !!my && marketBig(my, seeds, slow);
-              return (
-                <div className="mt-2">
-                  <button type="button" disabled={done} onClick={() => holdMarket()}
-                    className="rounded border border-border bg-primary px-3 py-1 text-sm text-primary-foreground disabled:opacity-50">{big ? t.goods.market : t.goods.smallMarket}</button>
-                  <p className="mt-1 text-xs text-muted-foreground">{done ? t.goods.marketDone : !big ? t.goods.marketNeed : ""}</p>
-                </div>
-              );
-            })()}
-          </div>
         </Parchment></Dock>
       )}
       {econNotice && !introOpen && !feast && (() => {

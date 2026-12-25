@@ -11,13 +11,13 @@ import {
 const game = readFileSync("src/components/Game.tsx", "utf8");
 const bar = game.slice(game.indexOf("{/* top bar."), game.indexOf("{deskOpen && isAdmin"));
 
-describe("F1 – the larder opens from the wide bar too", () => {
-  it("the big bars sit in a button that opens the larder; the small button is only hidden where the big ones show", () => {
+describe("F1 – the bars of the old interface open Heute, wide and narrow (FT5-3)", () => {
+  it("the big bars sit in a button that opens Heute, where the market sale is; the small button is only hidden where the big ones show", () => {
     const wide = bar.slice(bar.indexOf('className="hidden shrink-0 gap-3 @[86rem]:flex"'));
     expect(wide).toContain(
-      'data-testid="larder-wide" title={t.goods.larder} onClick={() => setLarderOpen(true)}',
+      'data-testid="attrs-wide" title={UI2[lang].attrNote} onClick={() => setTab("rituals")}',
     );
-    expect(bar.match(/setLarderOpen\(true\)/g)?.length).toBe(2);
+    expect(bar.match(/title=\{UI2\[lang\]\.attrNote\}[^\n]*?onClick=\{\(\) => setTab\("rituals"\)\}/g)?.length).toBe(2);
   });
 });
 

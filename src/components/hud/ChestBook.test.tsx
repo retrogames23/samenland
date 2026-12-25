@@ -86,8 +86,8 @@ describe("Truhenbuch in Game.tsx (Quelltext)", () => {
   it("öffnet aus der Karte Wirtschaft, ersetzt das Dorf-Fenster statt darüberzuliegen und zählt als offenes Fenster", () => {
     expect(panel).toContain('<Card title={u.economy} action={p.book && <Btn kind="ghost" onClick={p.book.onClick}>{p.book.label}</Btn>}>');
     expect(game).toContain("book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}");
-    expect(game).toMatch(/!larderOpen && \(\/\*[^*]*\*\/\s*!bookOpen && /);
-    expect(game).toContain("larderOpen || bookOpen || questOpen");
+    expect(game).toContain('{ui2 && area === "dorf" && my && at && !bookOpen && (');
+    expect(game).toContain("rollOpen || bookOpen || questOpen");
     expect(game).toContain("<Dock value={dock({ width: 640 })}><Parchment title={CHEST_BOOK[lang].title} later={t.close} onLater={() => setBookOpen(false)}>");
   });
 });

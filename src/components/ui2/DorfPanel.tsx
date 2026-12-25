@@ -8,9 +8,9 @@ import { Bar, Btn, Card, Hint, KV, Meter, Panel, Tabs } from "./primitives";
 export function DorfPanel(p: {
   lang: Lang; name: string; stages: string[]; rank: number; rankHint: string;
   bars: { label: string; have: number; want: number }[]; stalled?: { title: string; lines: string[]; action: { label: string; onClick: () => void } } | undefined;
-  attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string };
+  attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string }; attrNote: string;
   residents: number; cash: number; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
-  tabs: { k: string; label: string }[]; larder?: { label: string; onClick: () => void } | undefined; /** opens the chest book (Truhenbuch) */ book?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
+  tabs: { k: string; label: string }[]; /** opens the chest book (Truhenbuch) */ book?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
   tab: "lage" | "bauten"; onTab: (t: never) => void; stock: ReactNode;
   closeLabel: string; onClose: () => void; swipe?: Parameters<typeof Panel>[0]["swipe"];
 }) {
@@ -39,12 +39,13 @@ export function DorfPanel(p: {
       </Card>
       {p.stalled && <Hint tone="rust" icon={<AlertTriangle size={20} />} title={p.stalled.title} text={p.stalled.lines.join(" · ")} action={<Btn kind="primary" onClick={p.stalled.action.onClick}>{p.stalled.action.label}</Btn>} />}
       <div className="u-grid" data-cols="2">
-        <Card title={u.figures} action={p.larder && <Btn kind="ghost" onClick={p.larder.onClick}>{p.larder.label}</Btn>}>
+        <Card title={u.figures}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <Meter icon={<Wheat size={16} />} label={p.attrLabels.food} value={p.attrs.food} tone="brass" />
             <Meter icon={<Heart size={16} />} label={p.attrLabels.health} value={p.attrs.health} tone="rust" />
             <Meter icon={<Crown size={16} />} label={p.attrLabels.wealth} value={p.attrs.wealth} tone="mut" />
           </div>
+          <div className="u-mut" style={{ marginTop: 8, fontSize: 13 }}>{p.attrNote}</div>
           <div style={{ marginTop: 8 }}><KV label={u.residents}>{p.fmt(p.residents)}</KV></div>
         </Card>
         <Card title={u.economy} action={p.book && <Btn kind="ghost" onClick={p.book.onClick}>{p.book.label}</Btn>}>
