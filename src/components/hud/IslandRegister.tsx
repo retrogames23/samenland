@@ -1,15 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { Seed } from "@/game/world";
-import type { Ware } from "@/game/goods";
 import type { Lang } from "@/game/i18n";
 import { REGISTER } from "@/game/lang/register";
 import { seenText } from "@/game/seen";
-import { WareIcon } from "./WareIcon";
 
 export type RegisterRow = {
   seed: Seed; ready: boolean; rank: string; way: string; wayKey: string;
-  citizens: number; homes: number; wares: Ware[];
+  citizens: number; homes: number;
   link: "road" | "building" | null; rideMin: number | null; dist: number | null; mine: boolean; /** a visit here counts for the open "visit" decree */ visit?: boolean;
   /** Calendar days since the mayor last visited (null = unknown, hint left out). */
   seenDays?: number | null;
@@ -64,7 +62,6 @@ export function IslandRegister({ lang, island, rows, wayNames, onGo, details, vi
                     {r.ready ? <>{r.rank} · {R.citizens(r.citizens)} · {R.homes(r.homes)}</> : "…"}
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-                    {r.wares.map((w) => <WareIcon key={w} ware={w} size={18} />)}
                     {r.mine ? <span className="text-primary">{R.mine}</span>
                       : r.link === "road" ? <span className="text-primary">{R.road}</span>
                       : r.link === "building" ? <span>{R.building}</span>

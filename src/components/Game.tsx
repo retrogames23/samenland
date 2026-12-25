@@ -51,7 +51,7 @@ import { traitsOf, thoughtOf } from "@/game/traits";
 import { banter } from "@/game/banter";
 import { weddingJoy, weddingLive } from "@/game/weddings";
 import { inspectAt, ensembleOver, paintedKind, type Inspect } from "@/game/inspect";
-import { larderOf, chainOf, boonsOf, type Ware } from "@/game/goods";
+import { larderOf, chainOf, boonsOf } from "@/game/goods";
 import { JoyRing } from "@/components/hud/JoyRing";
 import { closeTopEscapeLayer, closeViaRule, escapeConsumed, pushEscapeLayer, ESC_LEVEL } from "@/components/escape-layers";
 import { SIDE_BY_SIDE_QUERY, settingsMustClose, drawerMustClose } from "@/components/window-rule";
@@ -2646,7 +2646,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const c = chronicleEvents(my, seeds, chronRead, slow);
     return c.events.some((e) => e.code !== "season");
   }, [owner, my?.id, chronRead, seeds, slow]);
-  const townsCache = useRef(new Map<string, { k: string; rank: number; parts: ReturnType<typeof speedParts>; citizens: number; homes: number; wares: Ware[] }>());
+  const townsCache = useRef(new Map<string, { k: string; rank: number; parts: ReturnType<typeof speedParts>; citizens: number; homes: number }>());
   const [, setTownsVer] = useState(0);
   // content fingerprint of every input (decisions, blessings, purchases, roads, twins, gifts) — never mere row counts
   const townsData = seedsKey(seeds);
@@ -2662,8 +2662,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         const c = townsCache.current.get(s.id);
         if (c && c.k === townsKey(s)) continue;
         const t = clock();
-        const cz = citizensOf(townOf(s, seeds, t)), wares = larderOf(s, seeds, t).flows.filter((f) => f.made > 0.05).sort((a, b) => b.made - a.made).slice(0, 3).map((f) => f.ware);
-        townsCache.current.set(s.id, { k: townsKey(s), rank: townRank(s, seeds, Math.floor(t / 5000) * 5000), parts: speedParts(s, seeds, t), citizens: cz.length, homes: new Set(cz.map((p) => p.hh ?? `${p.home[0]},${p.home[1]}`)).size, wares });
+        const cz = citizensOf(townOf(s, seeds, t));
+        townsCache.current.set(s.id, { k: townsKey(s), rank: townRank(s, seeds, Math.floor(t / 5000) * 5000), parts: speedParts(s, seeds, t), citizens: cz.length, homes: new Set(cz.map((p) => p.hh ?? `${p.home[0]},${p.home[1]}`)).size });
         did = true;
         if (performance.now() - t0 > 30) break;
       }
@@ -3759,7 +3759,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         const nw = clock(), lk = links(seeds), rb = my ? roadBuilding(my, nw, seeds) : null;
         const rows: RegisterRow[] = seeds.map((s) => { const tc = townsCache.current.get(s.id), mine = !!my && s.id === my.id;
           const road = !!my && !mine && lk.some((l) => nw >= l.since && ((l.a.id === my.id && l.b.id === s.id) || (l.b.id === my.id && l.a.id === s.id)));
-          return { seed: s, ready: !!tc, rank: tc ? t.stages[tc.rank] ?? "" : "", way: TOWN_CHARACTER[lang].names[wayOf(s)], wayKey: wayOf(s), citizens: tc?.citizens ?? 0, homes: tc?.homes ?? 0, wares: tc?.wares ?? [],
+          return { seed: s, ready: !!tc, rank: tc ? t.stages[tc.rank] ?? "" : "", way: TOWN_CHARACTER[lang].names[wayOf(s)], wayKey: wayOf(s), citizens: tc?.citizens ?? 0, homes: tc?.homes ?? 0,
             link: road ? "road" : rb?.target === s.id ? "building" : null, rideMin: my && !mine ? Math.round(rideTime(my, s) / 60000) : null, dist: my ? Math.hypot(my.x - s.x, my.y - s.y) : null, mine, seenDays: seenDays[s.id] ?? null, visit: !!my && visitDecree(my.id) && visitCounts(my, s) };
         });
         return <IslandRegister lang={lang} island={ISLAND[realm] ?? ISLAND.europe} rows={rows} visitMark={VISIT_REACH_TEXT[lang].mark} wayNames={TOWN_CHARACTER[lang].names as Record<string, string>}

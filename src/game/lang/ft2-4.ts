@@ -7,8 +7,8 @@ import { AUSBAU } from "./ausbau";
  * (granary3) lives in lang/ausbau.ts and names only the real effect (+150 storage for wood and for stone). It is shown
  * from the FT2-4 instant on — the same instant from which resource_cap counts the step. Before it the step is not offered
  * (ausbau.ts status "notYet") and its effect line stays hidden; the card says from when it can be bought. The former larder
- * text („Vorratskammer: weitere +60 Getreide Lagerplatz“) is gone from the code. Speicher 2 (granary2) is not part of this
- * (K5 open).
+ * text („Vorratskammer: weitere +60 Getreide Lagerplatz“) is gone from the code. Speicher 2 (granary2) names
+ * its +150 since FT5-2.
  */
 type Text = { notYet: (date: string | null) => string };
 export const FT2_4_TEXT: Record<Lang, Text> = {
