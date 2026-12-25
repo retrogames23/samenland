@@ -11,7 +11,7 @@ import { teileWachstum, type Seed } from "../world";
 import { leererBestand, type Bestand } from "./dorftag";
 import { anfangsbestandFuer, ersterTag, tagesende, versorgungstag, vollendeteTage } from "./versorgungstag";
 import { pruefeZeilen, startzeile, TAGE_JE_AUFRUF, tageszeile, ZEILEN_HOECHSTENS, type Versorgungszeile, type Zeilenauftrag, type Zeilenbau } from "./versorgungszeilen";
-import { mitZulassung, zuzugstag } from "./zuzug";
+import { tagMitZuzug } from "./zuzug";
 
 /** Die Zulassungen, die in gebuchten Zeilen eines Dorfs stehen (das, was die spätere Lesefunktion liefert). */
 export const zulassungenIn = (seed_id: string, zeilen: readonly Versorgungszeile[]): Zulassungszeile[] =>
@@ -37,11 +37,12 @@ export function gekoppelteZeilen(a: Zeilenauftrag): Zeilenbau & { stand?: { dorf
     if (!nach !== !da.zuzug?.length) throw new Error("Versorgung: gebuchter Stand und Zulassung passen nicht zusammen");
     const vorher: Seed = neu.length ? { ...da, zuzug: [...(da.zuzug ?? []), ...neu] } : da, welt = neu.length ? teileWachstum(roh.map((s) => (s === da ? vorher : s)), roh) : roh;
     if (tag === vonTag && !nach) { const e9 = anfangsbestandFuer({ dorf: vorher, welt, stichtag }); zeilen.push(startzeile(dorf, e9)); bestand = e9.bestand; }
-    const z = zuzugstag({ dorf: vorher, welt, tag, bestand, bisher: vorher.zuzug?.at(-1)?.n ?? null });
-    const heute = mitZulassung(vorher, z), eintrag = heute === vorher ? null : { haushalte: z.haushalte, bau: z.bau };
+    const { dorf: heute, welt: weltHeute, zuzug: z, tag: beleg } = tagMitZuzug({ dorf: vorher, welt, tag, bestand, bisher: vorher.zuzug?.at(-1)?.n ?? null },
+      (d, w) => versorgungstag({ dorf: d, welt: w, tag, bestand }), (b) => b.ergebnis.ungedeckt);
+    const eintrag = heute === vorher ? null : { haushalte: z.haushalte, bau: z.bau };
     if (eintrag) neu.push(heute.zuzug!.at(-1)!);
-    stand = { dorf: heute, welt: heute === vorher ? welt : teileWachstum(welt.map((s) => (s === vorher ? heute : s)), welt) };
-    const beleg = versorgungstag({ ...stand, tag, bestand }), zeile = tageszeile(beleg);
+    stand = { dorf: heute, welt: weltHeute };
+    const zeile = tageszeile(beleg);
     zeilen.push(eintrag && zeile.art === "tag" ? { ...zeile, beleg: { ...zeile.beleg, zuzug: eintrag } } : zeile);
     bestand = beleg.ende;
   }

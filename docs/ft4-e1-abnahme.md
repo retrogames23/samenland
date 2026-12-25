@@ -1,6 +1,6 @@
 # FT4 E1 – Messung gegen die neun Abnahmekriterien
 
-Stand 25.12.2026, gemessen mit dem Stand von PR #236 (Zuzugsregel, Dorfplan nach Zulassung, Nahrungsberufe zuerst). **Messbericht, keine Abnahme.** Die Abnahme entscheidet Stephan.
+Stand 25.12.2026, gemessen mit der fertigen Zuzugsregel (Dorfplan nach Zulassung, Nahrungsberufe zuerst, Zuzugsstopp am Mangeltag). **Messbericht, keine Gesamtabnahme.**
 Simulationen auf künstlicher Karte, keine echten Dörfer.
 
 ## 1. Normaljahr: kein Mangeltag in allen zwölf Gründungsmonaten
@@ -25,45 +25,76 @@ Regelmäßiges Spiel, Bauernmark, Kornland, Gründung am 4. des Monats.
 September und Dezember stammen aus der Messung zu PR #233. Dort auch ohne Mangeltag: sparsames Spiel (Handwerk, Oktober), Optimierer (Handel, Oktober), Gelegenheitsspiel (Handwerk, Oktober) und ein
 Bestandsdorf ab Tag 150.
 
-## 2. Missjahr: monatelanger Mangel, danach Erholung
+## 2. Vergleich mit dem Stand ohne Kopplung
 
-Alle Erträge im ersten Jahr mit dem Faktor 0,8 oder 0,5, danach normal. **Solche Jahre gibt es im Spiel heute nicht**; die Erträge sind fest. Es ist ein Belastungstest nach Kriterium 6.
+Zwei Spielweisen (regelmäßig, sparsam), zwölf Gründungsmonate, Bauernmark, Kornland, 365 Tage. Ausgangswerte: `ft3-3/e9-ursache-365.csv`.
 
-| Gründung | Ertrag | Mangeltage | Anteil der Mahlzeiten, der an ihnen fehlt | Haushalte am Ende |
-| --- | --- | --- | --- | --- |
-| November | 0,8 | 29 | 31 % | 546 (Tag 365) |
-| Dezember | 0,8 | 27 | 29 % | 552 (Tag 365) |
-| September | 0,8 | 86 | 47 % | 1.098 (Tag 730) |
-| Juni | 0,8 | 70 | 49 % | 1.098 (Tag 730) |
-| Bestandsdorf (Juli, ab Tag 150) | 0,8 | 13 | 34 % | 821 (Tag 500) |
-| November | 0,5 | 185 | 28 % | 466 (Tag 365) |
-| Juni | 0,5 | 244 | 70 % | 1.098 (Tag 730) |
-| Juni, sparsam | 0,5 | 243 | 68 % | 724 (Tag 730) |
-| Oktober, sparsam, Handwerk | 0,5 | 236 | 28 % | 439 (Tag 365) |
-| Bestandsdorf (Juli, ab Tag 150) | 0,5 | 63 | 46 % | 821 (Tag 500) |
+| | ohne Kopplung | mit der fertigen Regel |
+| --- | --- | --- |
+| Mangeltage | 2.105 | 3 |
+| ungedeckte Mahlzeiten | 788.605 | 5 |
 
-- Kein Lauf verliert einen Haushalt, keiner bleibt dauerhaft stehen. Die über 730 Tage gerechneten Dörfer mit regelmäßigem Spiel erreichen dieselbe Größe wie im Normaljahr.
-- Ursache: Die Zuzugsregel rechnet mit normalen Ernten und 20 % Reserve. Fällt die Ernte schlechter aus, hat das Dorf im Sommer schon Familien aufgenommen, die es im Winter nicht ernährt.
-- An Mangeltagen eines Missjahrs zogen in den Läufen noch Familien zu, weil die Regel für die nächsten Tage normale Erträge erwartet. E1 und E6 schließen Zuzug bei Mangel aus. Im Spiel kann das heute
-  nicht eintreten, weil Vorschau und Tag mit denselben Erträgen rechnen. **Kommen je schwankende Ernten ins Spiel, muss die Regel vorher ergänzt werden.**
+Die drei Mangeltage sind jeweils der erste Dorftag bei sparsamer Gründung im Juni, Juli und August. Der Anfangsvorrat E9 ist dort null, es fehlen eine bis drei Mahlzeiten.
 
-## 3. Die neun Kriterien
+**Sparsames Kornland-Dorf:** Die Vorlage zu E9 warnte, es könne durch die Kopplung stehen bleiben. Das geschah in keinem der zwölf Monate; nach einem Jahr hat es immer 496 Haushalte.
+
+## 3. Missjahr: zeitweise Mangel, danach Erholung
+
+Alle Erträge im ersten Jahr mit dem Faktor 0,8 oder 0,5, danach normal. Solche Jahre gibt es im Spiel heute nicht; es ist ein Belastungstest nach Kriterium 6.
+
+**Entscheidung Stephan, 25.12.2026:** Kriterium 6 verlangt Stabilität, nicht Mangelfreiheit. Entscheidend sind keine dauerhafte Verringerung der Haushalte, keine Vertreibung, keine Abwärtsspirale, kein
+dauerhafter Stillstand und weiteres Wachstum nach der Rückkehr normaler Ernten. Zuzug an einem tatsächlichen Mangeltag bleibt unzulässig.
+
+**Regelergänzung:** Ergibt die tatsächliche Tagesrechnung mit den vorgesehenen Neuankömmlingen einen ungedeckten Bedarf, kommt an diesem Tag niemand, und es wird nichts gebaut. Am nächsten Tag wird
+neu entschieden, vom heutigen Stand aus im Takt von Kurve B. Die Zweijahresvorschau mit 20 % Reserve bleibt, wie sie ist (`zuzug.ts` `tagMitZuzug`).
+
+Mit der Regelergänzung nachgerechnet:
+
+| Gründung | Ertrag | Mangeltage | ungedeckte Mahlzeiten vorher → jetzt | Zuzug an Mangeltagen vorher → jetzt | Haushalte am Ende |
+| --- | --- | --- | --- | --- | --- |
+| November | 0,5 | 182 | 15.609 → 2.341 | 95 → 0 | 116 (Tag 365) |
+| Juni | 0,5 | 241 | 91.189 → 40.647 | 64 → 0 | 1.096 (Tag 730) |
+
+Die November-Gründung wächst im Halbernte-Jahr erst ab Tag 300 wieder und ist an Tag 365 entsprechend kleiner als ohne die Ergänzung (466).
+
+Vor der Regelergänzung gerechnet, nicht wiederholt:
+
+| Gründung | Ertrag | Mangeltage | Haushalte am Ende |
+| --- | --- | --- | --- |
+| November | 0,8 | 29 | 546 (Tag 365) |
+| Dezember | 0,8 | 27 | 552 (Tag 365) |
+| September | 0,8 | 86 | 1.098 (Tag 730) |
+| Juni | 0,8 | 70 | 1.098 (Tag 730) |
+| Bestandsdorf (Juli, ab Tag 150) | 0,8 | 13 | 821 (Tag 500) |
+| Juni, sparsam | 0,5 | 243 | 724 (Tag 730) |
+| Oktober, sparsam, Handwerk | 0,5 | 236 | 439 (Tag 365) |
+| Bestandsdorf (Juli, ab Tag 150) | 0,5 | 63 | 821 (Tag 500) |
+
+Kein Lauf verliert einen Haushalt, keiner bleibt dauerhaft stehen.
+
+**Berichtigung:** Die erste Fassung schrieb, Zuzug an Mangeltagen könne im heutigen Spiel nicht eintreten. Das war zu weit gefasst. Die Vorschau lässt auch Gäste, Waisen und Hochwasser weg; ein wirklicher
+Tag kann deshalb schon heute schlechter ausfallen als vorausgesehen. In den Läufen zum Normaljahr kam das außer am ersten Dorftag nicht vor.
+
+## 4. Die neun Kriterien
 
 | Nr. | Kriterium | Messstand |
 | --- | --- | --- |
-| 1 | Zuzug nach tatsächlicher Versorgung | im Normaljahr belegt; im Belastungstest Zuzug an Mangeltagen, siehe oben |
-| 2 | kein dauerhafter Stillstand | belegt. Längste Zuzugspause im Normaljahr 133 Tage (Gründung Oktober), im Missjahr 248 Tage |
+| 1 | Zuzug nach tatsächlicher Versorgung | belegt, einschließlich Zuzugsstopp am Mangeltag |
+| 2 | kein dauerhafter Stillstand | belegt. Längste Zuzugspause im Normaljahr 133 Tage (Gründung Oktober), im Halbernte-Jahr rund 300 Tage (Gründung November) |
 | 3 | keine Abwärtsspirale | belegt, auch bei 0,5 |
-| 4 | keine Vertreibung | belegt: Die Haushaltszahl fiel in keinem Missjahr-Lauf |
+| 4 | keine Vertreibung | belegt: In keinem Missjahr-Lauf fiel die Haushaltszahl |
 | 5 | keine künstliche Nahrung | durch den Rechenkern gegeben; die Datenbank prüft die Mengenbilanz jeder Zeile |
-| 6 | stabil bei 0,8 und 0,5 | Wachstum stabil, **aber nicht mangelfrei**. Ob das genügt, ist offen |
-| 7 | alle zwölf Gründungsmonate | gemessen, Normaljahr ohne Mangel |
+| 6 | stabil bei 0,8 und 0,5 | **im getesteten Umfang bestanden** (Entscheidung Stephan, 25.12.2026) |
+| 7 | alle zwölf Gründungsmonate | gemessen mit zwei Spielweisen |
 | 8 | Sommergründungen im folgenden Frühjahr | gemessen (Juni bis August über 730 Tage, September über 365), kein Mangel |
 | 9 | Herbst- und Wintergründungen vor der ersten Ernte | gemessen (Oktober bis Mai), kein Mangel |
 
-## 4. Grenzen
+**Das ist keine Gesamtabnahme von FT4.**
 
-- Die zwölf Monate sind mit einer Spielweise und einem Standort gerechnet; andere nur stichprobenartig im Oktober.
-- An einzelnen Tagen ziehen deutlich mehr als die sonst höchstens 7 Haushalte zu: in 10 der 20 Läufe einmal 16 bis 25 bei rund 530 bis 560 Haushalten, in je einem Missjahr-Lauf einmal 9 und einmal 38.
+## 5. Grenzen
+
+- Die zwölf Monate sind mit zwei Spielweisen an einem Standort gerechnet; andere Standorte und Spielweisen nur stichprobenartig im Oktober.
+- Die Läufe der regelmäßigen Spielweise im Normaljahr entstanden vor dem Zuzugsstopp. Sie hatten keinen Mangeltag, der Stopp hätte dort nie gegriffen.
+- An einzelnen Tagen ziehen deutlich mehr als die sonst höchstens 7 Haushalte zu: in 10 der ersten 20 Läufe einmal 16 bis 25 bei rund 530 bis 560 Haushalten, in je einem Missjahr-Lauf einmal 9 und einmal 38.
   Einen Sprung bei rund 540 zeigt auch das Dorf ohne Kopplung. Der Takt folgt den Wachstumsstunden des jeweiligen Tages; Nachholen ist das nicht. Die beiden anderen Sprünge sind nicht einzeln untersucht.
 - E9 ist damit nicht abgenommen.

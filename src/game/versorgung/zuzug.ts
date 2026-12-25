@@ -12,6 +12,7 @@
  *      Dazu zählt die beschlossene Reserve von 20 % auf den Bedarf (E5, winterreserveAnteil): Gäste kommen, Berufe wechseln.
  *   3. Eine Wohnung: Der Dorfplan baut für die zugelassenen Haushalte und nur für sie (Seed.zuzug.bau, households.ts bauziel);
  *      gibt das Bauland keine her, kommt niemand. Geprüft wird das Dorf, wie es mit diesen Häusern dastünde. Gebautes bleibt.
+ * Dazu an jedem Tag die wirkliche Rechnung: Bleibt sie mit den Neuen ungedeckt, kommt an diesem Tag niemand (tagMitZuzug).
  *
  * Takt nach einer Pause (Entscheidung Stephan 25.12.2026): Das Dorf wächst von seiner heutigen Haushaltszahl aus im Tempo von
  * Kurve B weiter. Was in der Pause ausblieb, wird nicht nachgeholt.
@@ -56,8 +57,8 @@ export function versorgt(eingabe: Eingabe, bestand: Bestand, mitte: number, tage
   return true;
 }
 
-/** Warum das Dorf an diesem Tag nicht weiter wuchs. */
-export type Grenze = "nahrung" | "kurve" | "wohnung";
+/** Warum das Dorf an diesem Tag nicht weiter wuchs; „mangel“: der wirkliche Tag blieb ungedeckt (tagMitZuzug). */
+export type Grenze = "nahrung" | "kurve" | "wohnung" | "mangel";
 export type Zuzugstag = Readonly<{
   tag: number;
   /** Haushalte, die das Dorf am Ende des Tages haben darf, und davor */
@@ -120,12 +121,31 @@ export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   return fertig(ja, "nahrung");
 }
 
+/**
+ * Kein Zuzug an einem Mangeltag (E1/E6, Klarstellung Stephan 25.12.2026). Die Vorschau in zuzugstag nimmt normale Ernten an und
+ * kennt weder Gäste noch Hochwasser; der wirkliche Tag kann schlechter ausfallen. Bleibt in SEINER Rechnung, die Neuen
+ * mitgezählt, eine Mahlzeit ungedeckt, kommt an diesem Tag niemand, und der Tag wird mit den bisherigen Haushalten gerechnet.
+ * Am nächsten Tag wird neu entschieden, vom heutigen Stand aus im Takt der Kurve B: Versäumtes wird nicht nachgeholt.
+ * `rechne` ist die Tagesrechnung des Aufrufers (Buchung oder Simulation); beide gehen durch diese Funktion.
+ */
+export function tagMitZuzug<T>(z: Zuzugseingabe, rechne: (dorf: Seed, welt: Seed[]) => T, ungedeckt: (t: T) => number): { dorf: Seed; welt: Seed[]; zuzug: Zuzugstag; tag: T } {
+  const mit = (zuzug: Zuzugstag) => {
+    const dorf = mitZulassung(z.dorf, zuzug), welt = dorf === z.dorf ? z.welt : teileWachstum(z.welt.map((s) => (s === z.dorf ? dorf : s)), z.welt);
+    return { dorf, welt, zuzug, tag: rechne(dorf, welt) };
+  };
+  const plan = mit(zuzugstag(z)), { haushalte, bisher } = plan.zuzug, bau = z.dorf.zuzug?.at(-1)?.bau;
+  // ohne frühere Zulassung ist es der erste Versorgungstag, an dem ohnehin niemand zuzieht
+  if (haushalte <= bisher || bau === undefined || ungedeckt(plan.tag) === 0) return plan;
+  return mit({ ...plan.zuzug, haushalte: bisher, bau, grenze: "mangel" });
+}
+
 export type GekoppelterTag = Readonly<{ dorf: Seed; zuzug: Zuzugstag; ergebnis: Ergebnis }>;
 /**
- * Ein Dorftag mit Kopplung: erst der Zuzug, dann der Versorgungstag des so bewohnten Dorfs. `dorf` in der Antwort trägt die
- * Zulassung. `ertrag` nur für Prüfläufe (Missjahr); die Vorschau rechnet immer mit dem Normaljahr, das Dorf kennt die Ernte nicht.
+ * Ein Dorftag mit Kopplung für die Simulation: erst der Zuzug, dann der Versorgungstag des so bewohnten Dorfs. `dorf` in der
+ * Antwort trägt die Zulassung. `ertrag` nur für Prüfläufe (Missjahr); die Vorschau rechnet immer mit dem Normaljahr, das Dorf
+ * kennt die Ernte nicht.
  */
 export function gekoppelterTag(z: Zuzugseingabe, ertrag: Parameter = P): GekoppelterTag {
-  const zuzug = zuzugstag(z), dorf = mitZulassung(z.dorf, zuzug), welt = inGruendungsfolge(z.welt.map((s) => (s === z.dorf ? dorf : s)));
-  return { dorf, zuzug, ergebnis: dorftag(tageseingabe({ dorf, welt, tag: z.tag, bestand: z.bestand }).eingabe, ertrag) };
+  const { dorf, zuzug, tag } = tagMitZuzug(z, (d, welt) => dorftag(tageseingabe({ dorf: d, welt: inGruendungsfolge(welt), tag: z.tag, bestand: z.bestand }).eingabe, ertrag), (t) => t.ungedeckt);
+  return { dorf, zuzug, ergebnis: tag };
 }

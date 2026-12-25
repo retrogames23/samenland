@@ -94,15 +94,14 @@ Zusammen sinkt der ungedeckte Bedarf um 99,6 %, die Zahl der Mangeltage von 2.10
 | 3 | keine Abwärtsspirale | in allen Läufen erholt sich das Dorf, auch nach Ertrag 0,5 |
 | 4 | keine Vertreibung | Haushaltszahl sinkt in keinem Lauf |
 | 5 | keine künstliche Nahrung | keine neue Quelle; Erhaltungsprüfung des Rechenkerns gilt |
-| 6 | Missjahre 0,8 und 0,5 | stabil in vier Läufen, mit Mangeltagen; breiterer Nachweis offen |
-| 7–9 | zwölf Gründungsmonate, Sommer, Herbst und Winter | mit Schritt 1 gerechnet; mit Schritt 3 kein Mangeltag bei den nachgerechneten Gründungen September bis Dezember |
+| 6–9 | Missjahre, Gründungsmonate | siehe [Messbericht](ft4-e1-abnahme.md) |
 
 **Das ist keine Abnahme von FT4.** Der Nachweis beruht auf einzelnen Simulationen, nicht auf echten Dörfern.
 
 ## Offen
 
 1. **Langer Winter:** Ein im Herbst gegründetes Dorf bleibt bis zum Frühsommer klein, im längsten Fall 218 Tage ohne Zuzug (Normaljahr). Das folgt aus E1 und E9.
-2. **Breiterer Nachweis:** Die sechs Vergleichsläufe und das Bestandsdorf haben keinen Mangeltag mehr. Missjahre wurden mit Schritt 2 und 3 nicht neu gerechnet.
-3. **Speichern und Lesen:** Die Zulassung muss je Dorf gebucht und für alle lesbar sein, weil jeder fremde Dörfer sieht. Braucht eine Migration und eine Regel für Dörfer, deren Besitzer lange nicht da war.
+
+Erledigt: Zuzugsstopp am Mangeltag und Messung ([ft4-e1-abnahme.md](ft4-e1-abnahme.md)), Speichern und Lesen ([ft4-e1-speicherung.md](ft4-e1-speicherung.md)), Abwesenheit ([ft4-e1-hintergrundlauf.md](ft4-e1-hintergrundlauf.md)).
 
 Messlauf: `src/game/versorgung/kalibrierung/zuzug-lauf.ts`.

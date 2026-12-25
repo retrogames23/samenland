@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { chronikWelt, HEUTE } from "../../../scripts/chronik-120/welt";
 import { economyWorldAt, zulassungenAus, type EconomyWorld, type Zulassungszeile } from "../economy-world";
 import { taxOnDay } from "../economy";
+import { buildPotential } from "../founding-check";
 import { householdsOf } from "../households";
 import { residentTax } from "../resident-tax";
 import { REALMS } from "../time";
@@ -55,6 +56,15 @@ describe("lesen", () => {
     const a = steuer(frei), b = steuer(eng); expect(a[0]).toBe(a[1]); expect(b[0]).toBe(b[1]); expect(b[0]).not.toBe(a[0]);
   });
 });
+
+it("die Gründungsprüfung (L1) hängt nicht von Zulassungen ab: Eine Buchung zwischen Prüfung und Gründung ändert ihr Urteil nie, die Gründungsunterschrift braucht sie nicht", () => {
+  const t = tagesende(dorf, erster + 5), nachbarn = ein.seeds.filter((s) => s.user_id && Math.abs(s.x - dorf.x) <= 60 && Math.abs(s.y - dorf.y) <= 60 && Date.parse(s.created_at) < t - TAG_MS).slice(0, 5);
+  const frei = economyWorldAt(ein, t), eng = economyWorldAt(mit(nachbarn.map((s) => ({ seed_id: s.id, tag: Math.max(1, vollendeteTage(s, t) - 1), haushalte: 1, bau: 0 }))), t);
+  expect(nachbarn.length).toBeGreaterThan(1); expect(eng.filter((s) => s.zuzug)).toHaveLength(nachbarn.length);
+  const g = (w: typeof frei, id: string) => { const s = w.find((x) => x.id === id)!; return [buildPotential(s, w, t), householdsOf(s, w, t).length] as const; };
+  for (const s of nachbarn) { const a = g(frei, s.id), b = g(eng, s.id); expect(b[0]).toEqual(a[0]); expect(a[0]!.homes).toBeGreaterThan(0); }
+  expect(nachbarn.some((s) => g(frei, s.id)[1] > g(eng, s.id)[1])).toBe(true);   // the admissions do bite, only not here
+}, 120000);
 
 it("nur für gekoppelte Karten: ausgeliefert ist keine gekoppelt; ein Leser, ein Schreibweg, der Browser liest über denselben Leser", () => {
   expect(gekoppelteKarten()).toEqual([]); for (const r of [...REALMS, "lab", "", null, undefined]) expect(istGekoppelt(r)).toBe(false);
