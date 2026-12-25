@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { larderOf, storedAt, chainOf, grainCap } from "./goods";
+import { larderOf, chainOf, grainCap } from "./goods";
 import { townOf } from "./people";
 
 const seed = { id: "g1", name: "Testdorf", x: 500, y: 500, created_at: new Date(Date.UTC(2025, 0, 1)).toISOString(), user_id: null } as never;
@@ -31,14 +31,13 @@ describe("derived larder", () => {
     expect(grainCap(new Map())).toBe(40);
     expect(grainCap(new Map([["mill", [[0, 0], [1, 1]]], ["granary", [[2, 2]]]] as never))).toBe(180);
   });
-  it("mill shows field → mill → bakery chain and stored goods", () => {
+  it("mill shows field → mill → bakery chain", () => {
     const l = larderOf(seed, [seed], AUTUMN);
     const mill = [...(l.byKind.get("mill") ?? []), ...(l.byKind.get("watermill") ?? [])][0];
     expect(mill).toBeTruthy();
     const ch = chainOf("mill", mill!, l, townOf(seed, [seed], AUTUMN).people)!;
     expect(ch.map((c) => c.kind)[0]).toBe("field");
     expect(ch[1]!.here).toBe(true);
-    expect(storedAt("mill", mill!, l).length).toBeGreaterThan(0);
   });
 });
 

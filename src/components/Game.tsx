@@ -51,8 +51,7 @@ import { traitsOf, thoughtOf } from "@/game/traits";
 import { banter } from "@/game/banter";
 import { weddingJoy, weddingLive } from "@/game/weddings";
 import { inspectAt, ensembleOver, paintedKind, type Inspect } from "@/game/inspect";
-import { larderOf, storedAt, chainOf, boonsOf, type Ware } from "@/game/goods";
-import { WareIcon } from "@/components/hud/WareIcon";
+import { larderOf, chainOf, boonsOf, type Ware } from "@/game/goods";
 import { JoyRing } from "@/components/hud/JoyRing";
 import { closeTopEscapeLayer, closeViaRule, escapeConsumed, pushEscapeLayer, ESC_LEVEL } from "@/components/escape-layers";
 import { SIDE_BY_SIDE_QUERY, settingsMustClose, drawerMustClose } from "@/components/window-rule";
@@ -2726,7 +2725,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     try { localStorage.setItem("samenland-wait-shut", String(waitDone)); } catch { /* ignore */ }
   };
 
-  const wareName = (w: Ware, n: number) => t.goods.ware[w]![n === 1 ? 0 : 1];
   const [questOpen, setQuestOpen] = useState(false);
   const [signEdit, setSignEdit] = useState<string | null>(null);
   const [questFold, setQuestFold] = useState(false);
@@ -5147,11 +5145,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   })()}
                   {(() => {
                     const l = larderOf(ins.seed, seeds, clock());
-                    const held = storedAt(ins.kind, [ins.x, ins.y], l);
                     const ch = chainOf(ins.kind, [ins.x, ins.y], l, townOf(ins.seed, seeds, clock()).people);
                     return (<>
-                      {held.length > 0 && <div className="text-xs"><div className="font-semibold">{t.goods.stored}</div>
-                        <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1">{held.map((h) => <span key={h.ware} className="flex items-center gap-1"><WareIcon ware={h.ware} />{h.n} {wareName(h.ware, h.n)}</span>)}</div></div>}
                       {ch && <div className="text-xs"><div className="font-semibold">{t.goods.chain}</div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1">{ch.map((c, i) => (
                           <span key={i} className="flex items-center gap-1">
