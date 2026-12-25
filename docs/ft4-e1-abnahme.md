@@ -38,6 +38,9 @@ Die drei Mangeltage sind jeweils der erste Dorftag bei sparsamer Gründung im Ju
 
 **Sparsames Kornland-Dorf:** Die Vorlage zu E9 warnte, es könne durch die Kopplung stehen bleiben. Das geschah in keinem der zwölf Monate; nach einem Jahr hat es immer 496 Haushalte.
 
+**Andere Standorte und Spielweisen, Gründung im Oktober**, mit der fertigen Regel nachgerechnet, 365 Tage, jeweils 0 Mangeltage: Optimierer im Kornland (556 Haushalte), Optimierer und regelmäßiges Spiel mit
+Handelssatzung am Tor (556 und 560), Gelegenheitsspiel am Fluss-Tor (520), sparsames und Gelegenheitsspiel mit Handwerkssatzung (478 und 508).
+
 ## 3. Missjahr: zeitweise Mangel, danach Erholung
 
 Alle Erträge im ersten Jahr mit dem Faktor 0,8 oder 0,5, danach normal. Solche Jahre gibt es im Spiel heute nicht; es ist ein Belastungstest nach Kriterium 6.
