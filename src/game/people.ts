@@ -198,7 +198,7 @@ export type Roster = ReturnType<typeof townTiles> & {
   open: (x: number, y: number) => boolean; front: (tl: Tile) => Tile | null;
 };
 /** FT4 E1/E5: farmers, then fishers and hunters, then millers, bakers and cheesemakers, then everyone else. Field work has no
- *  post: the supply day takes its farmers out of all workers before anybody else (versorgung/dorftag.ts, step 1). */
+ *  post: the supply day takes its farmers out of all workers before anybody else (step 1 of the calculation, docs/ft3-1-rechenkern.md). */
 export const nahrungsrang = (p: { job: Job; kind?: Kind }): 0 | 1 | 2 | 3 =>
   p.kind === "dairy" || p.job === "miller" || p.job === "baker" ? 2 : p.job === "farmer" ? 0 : p.job === "fisher" || p.job === "hunter" ? 1 : 3;
 /**

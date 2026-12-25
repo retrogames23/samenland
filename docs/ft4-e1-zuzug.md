@@ -95,7 +95,7 @@ Zusammen sinkt der ungedeckte Bedarf um 99,6 %, die Zahl der Mangeltage von 2.10
 | 4 | keine Vertreibung | Haushaltszahl sinkt in keinem Lauf |
 | 5 | keine künstliche Nahrung | keine neue Quelle; Erhaltungsprüfung des Rechenkerns gilt |
 | 6 | Missjahre 0,8 und 0,5 | stabil in vier Läufen, mit Mangeltagen; breiterer Nachweis offen |
-| 7–9 | zwölf Gründungsmonate, Sommer, Herbst und Winter | gerechnet; Restmangel bei Gründung im November und Dezember |
+| 7–9 | zwölf Gründungsmonate, Sommer, Herbst und Winter | mit Schritt 1 gerechnet; mit Schritt 3 kein Mangeltag bei den nachgerechneten Gründungen September bis Dezember |
 
 **Das ist keine Abnahme von FT4.** Der Nachweis beruht auf einzelnen Simulationen, nicht auf echten Dörfern.
 
