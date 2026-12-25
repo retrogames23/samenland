@@ -174,7 +174,7 @@ function simulateRun(cfg: SimConfig): SimResult {
       const t = gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null }, cfg.zuzug.ertrag?.(day));
       if (t.dorf !== seed) put({ zuzug: t.dorf.zuzug! });
       nahrung = t.ergebnis.bestand;
-      zuzug.push({ day, haushalte: t.zuzug.haushalte, kurve: t.zuzug.kurve, wohnungen: t.zuzug.wohnungen, grenze: t.zuzug.grenze, esser: t.ergebnis.esser, bedarf: t.ergebnis.bedarf, ungedeckt: t.ergebnis.ungedeckt, getreide: nahrung.getreide });
+      zuzug.push({ day, haushalte: t.zuzug.haushalte, kurve: t.zuzug.kurve, bau: t.zuzug.bau, grenze: t.zuzug.grenze, esser: t.ergebnis.esser, bedarf: t.ergebnis.bedarf, ungedeckt: t.ergebnis.ungedeckt, getreide: nahrung.getreide });
     }
     if (cfg.track && (day % every === 0 || day === 1)) track.push({ day, rank: townRank(seed, [...seeds], now), ways: roadsFor(seed, [...seeds], now) });
     if (hanse === null && (day % every === 0 || day === 1)) {

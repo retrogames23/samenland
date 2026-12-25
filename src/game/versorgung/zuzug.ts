@@ -10,7 +10,8 @@
  *      Das erste Jahr zeigt einen Engpass vor der nächsten Ernte, das zweite ein dauerhaftes Defizit, das der heutige Vorrat
  *      nur verdeckt. Ein definierter Zustand, kein Schwellenwert auf den Tagesbestand.
  *      Dazu zählt die beschlossene Reserve von 20 % auf den Bedarf (E5, winterreserveAnteil): Gäste kommen, Berufe wechseln.
- *   3. Eine freie Wohnung (die feste Reihenfolge des Haushaltsverzeichnisses, households.ts).
+ *   3. Eine Wohnung: Der Dorfplan baut für die zugelassenen Haushalte und nur für sie (Seed.zuzug.bau, households.ts bauziel);
+ *      gibt das Bauland keine her, kommt niemand. Geprüft wird das Dorf, wie es mit diesen Häusern dastünde. Gebautes bleibt.
  *
  * Takt nach einer Pause (Entscheidung Stephan 25.12.2026): Das Dorf wächst von seiner heutigen Haushaltszahl aus im Tempo von
  * Kurve B weiter. Was in der Pause ausblieb, wird nicht nachgeholt.
@@ -20,9 +21,9 @@
  * W2: Wer am Ende des Tages im Dorf wohnt, isst den ganzen Tag. Die Zulassung gilt deshalb ab dem Tagesende, zu dem auch die
  * Steuer den Tag bemisst; Vergangenes ändert sich nie.
  */
-import { belegtePlaetze, townTiles } from "../households";
+import { belegtePlaetze, foodCapacity, townTiles } from "../households";
 import { kurveB, kurveBSince } from "../growth-curve";
-import { effAge, type Seed } from "../world";
+import { effAge, planGebaut, radiusOf, type Seed } from "../world";
 import { dorftag, leererBestand, type Bestand, type Eingabe, type Ergebnis, type Person } from "./dorftag";
 import { saisonAn } from "./eingabe";
 import { parameterSatz, wert, type Parameter } from "./parameter";
@@ -61,8 +62,10 @@ export type Zuzugstag = Readonly<{
   tag: number;
   /** Haushalte, die das Dorf am Ende des Tages haben darf, und davor */
   haushalte: number; bisher: number;
-  /** Obergrenze aus Kurve B und aus Wohnungen samt Tragfähigkeit */
-  kurve: number; wohnungen: number;
+  /** Wohnungen, für die der Dorfplan baut (Seed.zuzug.bau); sinkt nie */
+  bau: number;
+  /** Obergrenze des Tages aus Kurve B und Tragfähigkeit */
+  kurve: number;
   grenze: Grenze;
 }>;
 
@@ -72,34 +75,49 @@ export type Zuzugseingabe = Readonly<{
   bestand: Bestand;
   /** Haushalte am Ende des Vortags; null am ersten Versorgungstag: Wer da wohnt, wohnt dort (E9 rechnet mit ihnen). */
   bisher: number | null;
-  kacheln?: ReturnType<typeof townTiles>;
 }>;
+
+/** Das Dorf mit einer weiteren Zulassung ab dem Ende des Tages; unveränderte Zahlen brauchen keinen Eintrag. */
+export function mitZulassung(dorf: Seed, z: Pick<Zuzugstag, "tag" | "haushalte" | "bau">): Seed {
+  const l = dorf.zuzug ?? [], z0 = l.at(-1);
+  return z0?.n === z.haushalte && z0.bau === z.bau ? dorf : { ...dorf, zuzug: [...l, { at: tagesende(dorf, z.tag), n: z.haushalte, bau: z.bau }] };
+}
 
 /** Die Zuzugsentscheidung eines Dorftags. Deterministisch; `dorf` und `welt` sind der Stand am Tagesende. */
 export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
-  const { dorf, tag } = z, welt = inGruendungsfolge(z.welt), bis = tagesende(dorf, tag);
-  const kacheln = z.kacheln ?? townTiles(dorf, welt, bis), wohnungen = belegtePlaetze(dorf, welt, bis, kacheln.byKind, Infinity);
-  if (wohnungen === null) throw new Error("Zuzug: Das Dorf folgt noch nicht der bedarfsabhängigen Planung");
-  // eine verlorene Wohnung (umgebaut, überbaut) wird nicht stillschweigend aufgefüllt: wer neu kommt, wird geprüft
-  const bisher = z.bisher === null ? wohnungen : belegtePlaetze(dorf, welt, bis, kacheln.byKind, z.bisher)!;
+  const { dorf, tag } = z, welt = inGruendungsfolge(z.welt), bis = tagesende(dorf, tag), byKind = townTiles(dorf, welt, bis).byKind;
+  const bisher = belegtePlaetze(dorf, welt, bis, byKind, z.bisher ?? Infinity);
+  if (bisher === null) throw new Error("Zuzug: Das Dorf folgt noch nicht der bedarfsabhängigen Planung");
+  // Was am ersten Versorgungstag gebaut ist, bleibt: Das Bauziel beginnt beim gebauten Stand und sinkt nie.
+  const bau = dorf.zuzug?.at(-1)?.bau ?? planGebaut(dorf, welt, bis), frei = belegtePlaetze(dorf, welt, bis, byKind, Infinity)!;
   const alter = effAge(dorf, welt, bis), aufKurve = (h: number) => Math.ceil(kurveB(h) - 1e-9);
-  let kurve = aufKurve(alter);
   // von der heutigen Größe aus so viele Wachstumsstunden weiter, wie dieser Tag gebracht hat; mindestens eine Familie
-  if (z.bisher !== null) kurve = Math.min(kurve, Math.max(bisher + 1, aufKurve(kurveBSince(bisher) + alter - effAge(dorf, welt, bis - TAG_MS))));
-  const hoechstens = Math.min(wohnungen, kurve);
-  const fertig = (haushalte: number, grenze: Grenze): Zuzugstag => ({ tag, haushalte, bisher, kurve, wohnungen, grenze });
-  if (hoechstens <= bisher) return fertig(bisher, wohnungen <= bisher ? "wohnung" : "kurve");
-  const geht = (n: number) => versorgt(tageseingabe({ dorf, welt, tag, bestand: leererBestand(), kacheln, haushalte: n }).eingabe, z.bestand, tagesmitte(dorf, tag));
-  if (geht(hoechstens)) return fertig(hoechstens, wohnungen <= hoechstens ? "wohnung" : "kurve");
+  const takt = z.bisher === null ? bisher : Math.max(bisher + 1, aufKurve(kurveBSince(bisher) + alter - effAge(dorf, welt, bis - TAG_MS)));
+  const tragf = foodCapacity(dorf, byKind, bis, radiusOf(alter)), kurve = Math.min(aufKurve(alter), takt, tragf);
+  // Probe: das Dorf, wie es mit `n` Haushalten und dem Bauziel `b` dastünde – der Plan baut die fehlenden Häuser am selben Tag
+  const probe = (n: number, b: number) => { const d = mitZulassung(dorf, { tag, haushalte: n, bau: b }); return { d, w: welt.map((s) => (s === dorf ? d : s)) }; };
+  const wohnungen = new Map<number, number>([[bau, frei]]), mitBau = (b: number) => {
+    let n = wohnungen.get(b); if (n === undefined) { const { d, w } = probe(bisher, b); wohnungen.set(b, n = belegtePlaetze(d, w, bis, townTiles(d, w, bis).byKind, Infinity)!); } return n;
+  };
+  // Das kleinste Bauziel, bei dem `n` Wohnungen stehen, höchstens der Bedarf des Plans ohne Kopplung. Haushalte und Bauziel sind
+  // nicht dieselbe Zahl: Gründungshäuser zählt der Plan nicht mit, und ein Haus kann mehrere Wohnungen haben.
+  const plan = Math.max(bau, Math.floor(Math.min(aufKurve(alter), tragf)));
+  const bauFuer = (n: number) => {
+    if (n <= frei) return bau;
+    let zuWenig = bau, genug = Math.min(plan, bau + n - frei); if (mitBau(genug) < n) { zuWenig = genug; genug = plan; }
+    while (genug - zuWenig > 1) { const m = Math.floor((zuWenig + genug) / 2); if (mitBau(m) < n) zuWenig = m; else genug = m; }
+    return genug;
+  };
+  const fertig = (haushalte: number, grenze: Grenze): Zuzugstag => ({ tag, haushalte, bisher, bau: bauFuer(haushalte), kurve, grenze });
+  const wohnt = (n: number) => Math.min(n, mitBau(bauFuer(n)));
+  const geht = (n: number) => { const { d, w } = probe(n, bauFuer(n)); return versorgt(tageseingabe({ dorf: d, welt: w, tag, bestand: leererBestand() }).eingabe, z.bestand, tagesmitte(dorf, tag)); };
+  if (kurve <= bisher) return fertig(bisher, "kurve");
+  const hoechstens = wohnt(kurve), voll: Grenze = hoechstens < kurve ? "wohnung" : "kurve";
+  if (hoechstens <= bisher) return fertig(bisher, "wohnung");
+  if (geht(hoechstens)) return fertig(hoechstens, voll);
   let ja = bisher, nein = hoechstens;
   while (nein - ja > 1) { const m = Math.floor((ja + nein) / 2); if (geht(m)) ja = m; else nein = m; }
   return fertig(ja, "nahrung");
-}
-
-/** Das Dorf mit einer weiteren Zulassung ab dem Ende des Tages; eine unveränderte Zahl braucht keinen Eintrag. */
-export function mitZulassung(dorf: Seed, z: Pick<Zuzugstag, "tag" | "haushalte">): Seed {
-  const l = dorf.zuzug ?? [];
-  return l.at(-1)?.n === z.haushalte ? dorf : { ...dorf, zuzug: [...l, { at: tagesende(dorf, z.tag), n: z.haushalte }] };
 }
 
 export type GekoppelterTag = Readonly<{ dorf: Seed; zuzug: Zuzugstag; ergebnis: Ergebnis }>;

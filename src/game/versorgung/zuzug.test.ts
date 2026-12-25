@@ -3,13 +3,13 @@ import { execSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { chronikWelt, HEUTE } from "../../../scripts/chronik-120/welt";
 import { economyWorldAt } from "../economy-world";
-import { belegtePlaetze, householdsOf, townTiles, zugelassen } from "../households";
+import { bauziel, belegtePlaetze, householdsOf, townTiles, zugelassen } from "../households";
 import { residentTax } from "../resident-tax";
 import { simulate } from "../simulation/engine";
 import { PROFILES } from "../simulation/profiles";
 import type { SimConfig } from "../simulation/types";
 import { kurveB, kurveBSince } from "../growth-curve";
-import { effAge, PLAN_DEMAND_SINCE, seedsKey, type Seed } from "../world";
+import { effAge, PLAN_DEMAND_SINCE, seedsKey, structureAt, type Kind, type Seed } from "../world";
 import { leererBestand, type Eingabe, type Person } from "./dorftag";
 import { tagesende, TAG_MS, versorgungstag, vollendeteTage } from "./versorgungstag";
 import { gekoppelterTag, mitZulassung, versorgt, zuzugstag } from "./zuzug";
@@ -25,23 +25,24 @@ const lauf = (monat: number, days: number, zuzug?: SimConfig["zuzug"]) => simula
 
 describe("Haushaltsverzeichnis mit Zulassung (households.ts)", () => {
   it("ohne Eintrag keine Grenze und kein anderer Schlüssel; der jüngste Eintrag bis zum Zeitpunkt gilt", () => {
-    const s = { zuzug: [{ at: 10, n: 5 }, { at: 20, n: 9 }] } as unknown as Seed;
+    const s = { zuzug: [{ at: 10, n: 5, bau: 5 }, { at: 20, n: 9, bau: 7 }] } as unknown as Seed;
     expect([zugelassen({} as Seed, 99), zugelassen(s, 9), zugelassen(s, 10), zugelassen(s, 19), zugelassen(s, 20)]).toEqual([Infinity, Infinity, 5, 5, 9]);
-    const { welt, dorf } = am(alt, HEUTE); expect(seedsKey(ersetze(welt, dorf, { ...dorf, zuzug: [{ at: HEUTE, n: 9 }] }))).not.toBe(seedsKey(welt));
+    expect([bauziel({} as Seed, 99), bauziel(s, 9), bauziel(s, 19), bauziel(s, 20)]).toEqual([Infinity, Infinity, 5, 7]);
+    const { welt, dorf } = am(alt, HEUTE); expect(seedsKey(ersetze(welt, dorf, { ...dorf, zuzug: [{ at: HEUTE, n: 9, bau: 9 }] }))).not.toBe(seedsKey(welt));
   });
   const nach = PLAN_DEMAND_SINCE + 40 * TAG_MS;
   it("die Grenze nimmt nur vom Ende der festen Reihe: jede kleinere Zahl ist ein Anfang der größeren, die Familien bleiben dieselben", () => {
     const { welt, dorf } = am(alt, nach), alle = householdsOf(dorf, welt, nach), kacheln = townTiles(dorf, welt, nach), voll = belegtePlaetze(dorf, welt, nach, kacheln.byKind, Infinity)!;
     let davor: string[] = [];
     for (const n of [voll - 8, voll - 3, voll]) {
-      const mit = { ...dorf, zuzug: [{ at: nach, n }] }, l = householdsOf(mit, ersetze(welt, dorf, mit), nach);
+      const mit = { ...dorf, zuzug: [{ at: nach, n, bau: 1e6 }] }, l = householdsOf(mit, ersetze(welt, dorf, mit), nach);
       expect(namen(l).slice(0, davor.length)).toEqual(davor); expect(namen(alle).slice(0, l.length)).toEqual(namen(l)); davor = namen(l);
     }
     expect(davor).toEqual(namen(alle));
   });
   it("wer am Stichtag der Planung da war, bleibt auch bei Zulassung null: keine Verdrängung", () => {
     const { welt, dorf } = am(alt, nach), davor = am(alt, PLAN_DEMAND_SINCE - 1), da = householdsOf(davor.dorf, davor.welt, PLAN_DEMAND_SINCE - 1).length;
-    const mit = { ...dorf, zuzug: [{ at: nach, n: 0 }] }; expect(da).toBeGreaterThan(20); expect(householdsOf(mit, ersetze(welt, dorf, mit), nach).length).toBeGreaterThanOrEqual(da - 6);   // Häuser, die inzwischen einem Kauf wichen, und Reisende
+    const mit = { ...dorf, zuzug: [{ at: nach, n: 0, bau: 1e6 }] }; expect(da).toBeGreaterThan(20); expect(householdsOf(mit, ersetze(welt, dorf, mit), nach).length).toBeGreaterThanOrEqual(da - 6);   // Häuser, die inzwischen einem Kauf wichen, und Reisende
   });
 });
 
@@ -70,20 +71,73 @@ describe("Zuzugsentscheidung an einem Dorf der künstlichen Karte", () => {
   });
   it("ohne Nahrung kommt niemand, und niemand geht; mit Nahrung kommt jemand; die Entscheidung ist wiederholbar", () => {
     const winter = zuzugstag({ dorf, welt, tag, bestand: leererBestand(), bisher: da - 10 }); expect(winter).toMatchObject({ haushalte: da - 10, bisher: da - 10, grenze: "nahrung" });
-    const z = { dorf, welt, tag, bestand: satt, bisher: da - 10 }, a = zuzugstag(z); expect(a.haushalte).toBeGreaterThan(da - 10); expect(a.haushalte).toBeLessThanOrEqual(Math.min(a.kurve, a.wohnungen)); expect(zuzugstag(z)).toEqual(a);
+    const z = { dorf, welt, tag, bestand: satt, bisher: da - 10 }, a = zuzugstag(z); expect(a.haushalte).toBeGreaterThan(da - 10); expect(a.haushalte).toBeLessThanOrEqual(a.kurve); expect(zuzugstag(z)).toEqual(a);
     // Takt nach einer Pause: vom heutigen Stand aus nicht mehr, als Kurve B an diesem Tag hergibt, auch wenn Wohnungen und Nahrung reichten
     const stunden = effAge(dorf, welt, bis) - effAge(dorf, welt, bis - TAG_MS), schritt = Math.max(1, Math.ceil(kurveB(kurveBSince(da - 10) + stunden)) - (da - 10));
     expect(schritt).toBeLessThan(10); expect(a.haushalte - (da - 10)).toBeLessThanOrEqual(schritt);
   });
   it("W2: Die Zulassung gilt ab dem Tagesende, die Neuen essen den ganzen Tag und zählen am selben Tag für die Steuer", () => {
     const t = gekoppelterTag({ dorf, welt, tag, bestand: satt, bisher: da - 10 }), neu = ersetze(welt, dorf, t.dorf);
-    expect(t.dorf.zuzug).toEqual([{ at: bis, n: t.zuzug.haushalte }]); expect(t.ergebnis).toEqual(versorgungstag({ dorf: t.dorf, welt: neu, tag, bestand: satt }).ergebnis);
+    expect(t.dorf.zuzug).toEqual([{ at: bis, n: t.zuzug.haushalte, bau: t.zuzug.bau }]); expect(t.ergebnis).toEqual(versorgungstag({ dorf: t.dorf, welt: neu, tag, bestand: satt }).ergebnis);
     expect(residentTax(t.dorf, neu, bis).population).toBeLessThanOrEqual(t.ergebnis.esser); expect(householdsOf(t.dorf, neu, bis - 1)).toEqual(householdsOf(dorf, welt, bis - 1));
-    expect(mitZulassung(t.dorf, { tag: tag + 1, haushalte: t.zuzug.haushalte })).toBe(t.dorf);
+    expect(mitZulassung(t.dorf, { tag: tag + 1, haushalte: t.zuzug.haushalte, bau: t.zuzug.bau })).toBe(t.dorf);
   });
 });
 
+/** Alle Kacheln eines Dorfs mit ihrer Art, Baustellen eingeschlossen. */
+const kacheln = (dorf: Seed, welt: Seed[], t: number) => { const { x0, x1, y0, y1 } = townTiles(dorf, welt, t), m = new Map<string, Kind>(); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const st = structureAt(x, y, welt, t); if (st?.seed.id === dorf.id) m.set(`${x},${y}`, st.kind); } return m; };
+const haeuser = (dorf: Seed, welt: Seed[], t: number) => { const { byKind } = townTiles(dorf, welt, t); return ["hut", "farmhouse", "cottage", "house", "townhouse"].reduce((n, k) => n + (byKind.get(k as Kind)?.length ?? 0), 0); };
+
+/** Ein eben gegründetes Dorf am Platz von `alt`, ohne Käufe und Nachbarn. */
+const neugruendung = (t0: number) => ({ ...am(alt, HEUTE).dorf, id: "neu", created_at: new Date(t0).toISOString(), bought: [], roads: [], works: [], sent: [], letters: [], aid: [], moves: [], votes: [], decisions: [], civicRoads: [], civic: [], blessed: [], charter: undefined }) as unknown as Seed;
+
+describe("Dorfplan baut nur für zugelassene Haushalte", () => {
+  it("Bestandsdorf am ersten Versorgungstag: keine Kachel ändert sich, auch danach fällt kein Haus weg", () => {
+    const s0 = ein.seeds.find((s) => s.id === alt)!, tag = vollendeteTage(s0, PLAN_DEMAND_SINCE + 30 * TAG_MS), bis = tagesende(s0, tag), { welt, dorf } = am(alt, bis);
+    const z = zuzugstag({ dorf, welt, tag, bestand: leererBestand(), bisher: null }), mit = mitZulassung(dorf, z), neu = ersetze(welt, dorf, mit);
+    expect([...kacheln(mit, neu, bis)]).toEqual([...kacheln(dorf, welt, bis)]); expect(namen(householdsOf(mit, neu, bis))).toEqual(namen(householdsOf(dorf, welt, bis)));
+    const spaeter = bis + 20 * TAG_MS; expect(haeuser(mit, neu, spaeter)).toBeGreaterThanOrEqual(haeuser(mit, neu, bis) - 2); expect(haeuser(mit, neu, spaeter)).toBeLessThan(haeuser(dorf, welt, spaeter));
+  });
+  it("Häuser mit mehreren Wohnungen halten das Dorf nicht an: Das Bauziel ist das kleinste, das die Familien unterbringt; „wohnung“ heißt, dass auch der volle Plan keine mehr hergibt", () => {
+    const satt = { ...leererBestand(), getreide: 1e8 }, s0 = ein.seeds.find((s) => s.id === alt)!, t0 = Date.UTC(2027, 9, 4), erster = vollendeteTage(s0, PLAN_DEMAND_SINCE + 30 * TAG_MS);
+    const neu = { ...neugruendung(t0), bought: ["granary", "market", "school", "dairy"].map((item, i) => ({ item, at: t0 + (5 + i) * TAG_MS })) }, folge = (von: number, n: number) => Array.from({ length: n }, (_, i) => von + i);
+    let gebaut = 0, voll = 0;
+    // eine Gründung nach 138 Tagen Pause und ein eng umbautes Bestandsdorf
+    for (const [start, welt0, tage] of [[neu, [neu], [12, ...folge(150, 14)]], [am(alt, HEUTE).dorf, am(alt, tagesende(s0, erster)).welt, folge(erster, 14)]] as [Seed, Seed[], number[]][]) {
+      let welt = welt0, dorf = welt.find((s) => s.id === start.id)!, bisher: number | null = null, bau = 0;
+      for (const tag of tage) {
+        const z = zuzugstag({ dorf, welt, tag, bestand: satt, bisher }), bis = tagesende(dorf, tag), basis = dorf, w0 = welt;
+        const mitZiel = (b: number) => { const d = mitZulassung(basis, { tag, haushalte: 1e6, bau: b }), w = ersetze(w0, basis, d); return belegtePlaetze(d, w, bis, townTiles(d, w, bis).byKind, Infinity)!; };
+        expect(mitZiel(z.bau)).toBeGreaterThanOrEqual(z.haushalte);
+        if (bisher !== null && z.bau > bau) { gebaut++; expect(mitZiel(z.bau - 1)).toBeLessThan(z.haushalte); }
+        if (z.grenze === "wohnung") { voll++; expect(mitZiel(1e6)).toBe(z.haushalte); }
+        const d = mitZulassung(dorf, z); welt = ersetze(welt, dorf, d); dorf = d; bisher = z.haushalte; bau = z.bau;
+      }
+    }
+    expect(gebaut).toBeGreaterThan(5); expect(voll).toBeGreaterThan(5);
+  }, 60000);
+  it("Pause und Übergang: Solange niemand zuzieht, wächst das Bauziel nicht; danach kommen Häuser und Familien im Takt von Kurve B", () => {
+    // Gründung am 4. Oktober: Die Kopplung selbst wird mit leerem und dann vollem Speicher geführt, damit beide Lagen kurz geprüft sind
+    const t0 = Date.UTC(2027, 9, 4); let dorf = neugruendung(t0);
+    let bisher: number | null = null; const reihe: { h: number; bau: number; haus: number; voll: number }[] = [];
+    for (let tag = 1; tag <= 34; tag++) {
+      const bestand = tag > 8 && tag <= 26 ? leererBestand() : { ...leererBestand(), getreide: 1e8 }, z = zuzugstag({ dorf, welt: [dorf], tag, bestand, bisher }); dorf = mitZulassung(dorf, z);
+      const bis = tagesende(dorf, tag); reihe.push({ h: z.haushalte, bau: z.bau, haus: haeuser(dorf, [dorf], bis), voll: belegtePlaetze(dorf, [dorf], bis, townTiles(dorf, [dorf], bis).byKind, Infinity)! });
+      expect(householdsOf(dorf, [dorf], bis).length).toBe(z.haushalte); bisher = z.haushalte;
+    }
+    for (let i = 1; i < reihe.length; i++) { const a = reihe[i - 1]!, b = reihe[i]!; expect(b.h).toBeGreaterThanOrEqual(a.h); expect(b.bau).toBeGreaterThanOrEqual(a.bau); expect(b.haus).toBeGreaterThanOrEqual(a.haus); if (b.h === a.h) expect(b.bau).toBe(a.bau); }
+    const pause = reihe.slice(8, 26), danach = reihe.slice(26);
+    expect(pause.at(-1)!.h).toBe(pause[0]!.h); expect(danach.at(-1)!.h).toBeGreaterThan(pause.at(-1)!.h);
+    const ziel = Math.ceil(kurveB(kurveBSince(pause.at(-1)!.h) + effAge(dorf, [dorf], tagesende(dorf, 34)) - effAge(dorf, [dorf], tagesende(dorf, 26))));
+    expect(danach.at(-1)!.h).toBeLessThanOrEqual(ziel + 8);   // je Tag höchstens auf die nächste ganze Familie gerundet
+  }, 60000);
+});
+
 describe("gekoppelte Simulation", () => {
+  it("Gründung im November: In der Pause baut der Plan nichts, das Dorf hat weniger Häuser als ohne Kopplung und verliert keinen Haushalt", () => {
+    const z = lauf(10, 45, {}).zuzug!; for (let i = 1; i < z.length; i++) { expect(z[i]!.haushalte).toBeGreaterThanOrEqual(z[i - 1]!.haushalte); if (z[i]!.haushalte === z[i - 1]!.haushalte) expect(z[i]!.bau).toBe(z[i - 1]!.bau); }
+    expect(z.at(-1)!.haushalte).toBe(z[24]!.haushalte); expect(z.at(-1)!.bau).toBeLessThanOrEqual(z.at(-1)!.haushalte); expect(z.every((x) => x.ungedeckt === 0)).toBe(true);
+  }, 120000);
   it("Gründung im Juli: Die Nahrung bremst nicht, kein Mangel", () => {
     const z = lauf(6, 20, {}).zuzug!; expect(z.some((x) => x.ungedeckt > 0 || x.grenze === "nahrung")).toBe(false); expect(z.at(-1)!.haushalte).toBeGreaterThan(3 * z[0]!.haushalte);
   }, 60000);

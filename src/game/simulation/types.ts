@@ -120,5 +120,5 @@ export type SimResult = {
   diagnosis?: import("./diagnose").Diagnosis[];
   versorgung?: import("./versorgung-probe").VersorgungsProbe[];
   /** only with SimConfig.zuzug: one row per village day, goods in hundredths */
-  zuzug?: { day: number; haushalte: number; kurve: number; wohnungen: number; grenze: import("../versorgung/zuzug").Grenze; esser: number; bedarf: number; ungedeckt: number; getreide: number }[];
+  zuzug?: { day: number; haushalte: number; kurve: number; bau: number; grenze: import("../versorgung/zuzug").Grenze; esser: number; bedarf: number; ungedeckt: number; getreide: number }[];
 };

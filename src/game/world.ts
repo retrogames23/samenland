@@ -20,7 +20,7 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number }[] };
+export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
 /** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
  *  (DB road_archive, migration 0189) counts only before `until`. */
@@ -1238,6 +1238,21 @@ function lotBuilt(pl: Plan, e: PlanLot, age: number): boolean {
   for (let j = era - 1; j >= 0; j--) { const t = T[j]!; if (t < e.prov) break; if (pl.tab.oldHomes[j]! + e.before[j]! - (any ? lostBefore(L, e.n, t, j) : 0) < planDemand(t, pl.buffer, pl.capT[j] ?? pl.cap, pl.hart)) return true; }
   return false;
 }
+/**
+ * FT4 E1: the smallest housing demand under which everything the plan has built by `now` still stands (never above today's
+ * demand); 0 while the old rule holds. The coupling to the food supply starts from it (Seed.zuzug.bau): nothing built is
+ * taken back, and land laid out later is built on only for households the supply lets in.
+ */
+export function planGebaut(s: Seed, seeds: Seed[], now: number): number {
+  const pl = villagePlan(s, seeds, effAge(s, seeds, now), now); if (!pl) return 0;
+  const T = SLOT_AGES(), L = pl.lost; let n = 0;
+  for (const e of pl.tab.lots.values()) {
+    if (!lotBuilt(pl, e, pl.age)) continue;
+    const lim = Math.min(pl.age, e.cross); let era = 0; while (era < T.length && T[era]! <= lim) era++;
+    n = Math.max(n, pl.tab.oldHomes[era]! + e.before[era]! - (L.groups.length ? lostBefore(L, e.n, lim, era) : 0) + 1);
+  }
+  return Math.min(n, planDemand(pl.age, pl.buffer, pl.cap, pl.hart));
+}
 /** Dwellings (counted with the floors of era `era`) of the places before place `n` that were lost by growth hour `t`. */
 function lostBefore(L: PlanLost, n: number, t: number, era: number): number {
   let sum = 0;
@@ -2176,7 +2191,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
   tup(s.civicRoads?.map((c) => (c.until === undefined ? String(c.at) : `${c.at}-${c.until}`))),
   tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
-  ...(s.zuzug ? [`z${tup(s.zuzug.map((z) => `${z.at}@${z.n}`))}`] : []),   // only coupled villages: every other key stays as it was
+  ...(s.zuzug ? [`z${tup(s.zuzug.map((z) => `${z.at}@${z.n}@${z.bau}`))}`] : []),   // only coupled villages: every other key stays as it was
 ].join(":")).join(";");
 
 /** Growth hour at which the building on this tile is finished (0 for the founding core). */
