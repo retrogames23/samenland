@@ -336,7 +336,7 @@ export const FOOD_BASE = 20, HEALTH_BASE = 25;
 export const PER_HEAD_POP = 25, PER_HEAD_MIN = 0.3;
 export const perHead = (pop: number) => Math.max(PER_HEAD_MIN, Math.min(1, PER_HEAD_POP / Math.max(1, pop)));
 
-/** Village attributes 0–100, derived from age, trade, charter and purchased buildings. Display only; no part comes from the derived larder (FT5-3). */
+/** Village attributes 0–100, derived from age, trade, charter and purchased buildings. Display only; they count points, never a stock (FT5-3). */
 export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: number, alliances = 0) {
   const has = (i: Item | MonumentStep) => purchases.some((p) => p.seed_id === s.id && p.item === i);
   // twins share wells, healer and school at half strength; a protective pact adds health

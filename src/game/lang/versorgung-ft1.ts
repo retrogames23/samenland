@@ -2,7 +2,7 @@ import type { Lang } from "../i18n";
 
 /**
  * FT1 (versorgung-ft1.ts, P2-B08/B09): what Backhaus 2/3 and the finished Erntedankhalle 2 add to the household capacity.
- * Shown only where ft1Active(realm, now) holds – before the switch these steps act on the larder only. The fractions
+ * Shown only where ft1Active(realm, now) holds – before the switch these steps have no such effect. The fractions
  * are the real ones (BACKHAUS_STEP_FOOD, HARVEST2_FOOD; versorgung-ft1.test.ts checks every language against them).
  */
 type Text = { backhaus2: string; backhaus3: string; harvest: string; /** Abschnitt im Wirtschaftskapitel der Anleitung (economy-notice.ts economyChapter), nur wo FT1 gilt. */ guide: [string, string] };

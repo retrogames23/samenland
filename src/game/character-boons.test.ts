@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { fires, STONE_FIRE } from "./disasters";
 import { hubBonus, TRANSIT_HUB, GATEWAY_HUB, type Seed } from "./world";
-import { GRAIN_WINTER } from "./households";
 import { townCharacter } from "./character";
 
 const start = Date.parse("2026-01-01T00:00:00Z"), at = start + 730 * 864e5;
@@ -21,8 +20,5 @@ describe("character strengths", () => {
     expect(hubBonus(coast)).toBeCloseTo(TRANSIT_HUB * 1.5);
     expect(hubBonus(plains)).toBe(TRANSIT_HUB);
     expect(hubBonus(hills)).toBe(TRANSIT_HUB);
-  });
-  it("plains feel only 80 % of the winter food shortfall", () => {
-    expect(GRAIN_WINTER).toBe(0.8);
   });
 });

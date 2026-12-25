@@ -1848,15 +1848,15 @@ export const stepsDone = (s: Seed, key: MonumentKey, t: number) => monumentChain
 /** Zunftturm (Bauhütte): every finished step makes bought buildings and monuments 5 % faster to build. */
 export const GUILDTOWER_STEP = 0.05;
 /** Monument step effects (paid steps count at once, independent of the physical build):
- *  harvest (finished steps only, stepsDone): step 1 care-gate supply, grain store +10 % / +25 %, step 2 halves winter hunger,
- *  step 3 halves the winter sickness surcharge and softens the flood loss of farm produce;
- *  lighthouse (all via stepsDone): step 1 winter fishing 0.5→0.8 + one care-food building, step 2 (own gateway town)
+ *  harvest (finished steps only, stepsDone): step 1 care-gate supply, step 2 a quarter of a supply building from FT1 on (versorgung-ft1.ts),
+ *  step 3 halves the winter sickness surcharge;
+ *  lighthouse (all via stepsDone): step 1 one care-food building, step 2 (own gateway town)
  *  halves the distance loss beyond MIN_SEED_DISTANCE on all own roads, step 3 routed trade touching a coast +20 % and ceiling +0.05;
  *  cathedral: see cathedralDone (all finished steps only);
  *  university: see universityDone (all finished steps only);
  *  exchange: see schuettingDone (all finished steps only); orangery: from step 2 like a herb hut, step 3 sickness −0.01;
  *  opera (Artushof): step 4 roads to partners +10 % trade factor (inside the usual cap). */
-export const HARVEST_GRAIN = [0, 0.1, 0.25, 0.25] as const, LIGHTHOUSE_TRANSIT = 1.2, LIGHTHOUSE_CEIL = [0, 0, 0, 0.05] as const;
+export const LIGHTHOUSE_TRANSIT = 1.2, LIGHTHOUSE_CEIL = [0, 0, 0, 0.05] as const;
 /** Finished lighthouse steps, guarded: while the lighthouse's own build chain is evaluated (sawmill → effAge → trade),
  *  its effects read 0 — no self-acceleration, no recursion, identical on every client and the tax server. */
 export const lighthouseDone = (s: Seed, now: number) =>

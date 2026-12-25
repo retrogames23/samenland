@@ -11,7 +11,6 @@ import { GEMEINWESEN_CLASSIC } from "./gemeinwesen";
 import { FOOD_CRAFTS } from "./food-crafts";
 import { WAY_BIG, questKey } from "./quests";
 import { ITEMS, WAY_ITEM } from "./economy";
-import { BACKHAUS_LEVEL_GRAIN } from "./ausbau";
 import { resourceRates } from "./resources";
 import { HEALER_SICK, HERBS_SICK } from "./sickness";
 import { fires, tileHits } from "./disasters";
@@ -144,8 +143,6 @@ describe("T1: what the texts state is what the code does (German reference)", ()
   });
 
   it("stated figures follow their constants", () => {
-    // backhaus3 states no figure since FT5b-0 (L8 open); BACKHAUS_LEVEL_GRAIN[2] stays the larder rule's constant
-    expect(BACKHAUS_LEVEL_GRAIN[2]).toBeLessThan(1);
     expect(de["harvest1"]![1]).toContain("halber Winterzuschlag bei Krankheit");
     expect(de["lighthouse1"]![1]).toContain("der Turm zählt als Versorgungsbau für den nächsten Stadtrang");
     expect(AUSBAU.de.steps["granary3"]![1]).toBe(`Mehr Lagerplatz für Holz und Stein: je +${GRANARY3_STORE}.`);
