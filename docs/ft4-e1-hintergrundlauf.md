@@ -65,7 +65,8 @@ Jeder Schritt braucht eine eigene Freigabe.
 
 ## 7. Offen
 
-1. **Gründungsunterschrift:** `founding-sig.ts` kennt die Zulassungen nicht. Bucht ein Nachbardorf genau zwischen Prüfung und Gründung einen Tag, bemerkt die Datenbank das nicht.
+1. **Gründungsprüfung: geklärt.** Sie rechnet mit den Bauplätzen bei 20.000 Wachstumsstunden und hängt nicht von Zulassungen ab. Eine Buchung zwischen Prüfung und Gründung ändert ihr Urteil nicht
+   (`zulassungen.test.ts`). `founding-sig.ts` und die Datenbank bleiben, wie sie sind.
 2. **Regelfassung:** `REGEL` steigt mit der ersten Aktivierung auf 2.
 3. **Größe der Leseantwort:** wächst mit jedem Tag mit Zuzug; nach einem Jahr und 90 Dörfern grob einige hundert Kilobyte je Kartenaufruf. Vor einem längeren Betrieb zusammenfassen.
 

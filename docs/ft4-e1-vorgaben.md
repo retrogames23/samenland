@@ -38,3 +38,6 @@ ersten Ernte je Gründungsmonat, Missjahre, 730 Tage, Bestandsdörfer.
 ## Ergänzung vom 25.12.2026 (Produktentscheidung Stephan)
 
 Nach einer Versorgungspause wächst das Dorf ausschließlich im Tempo von Kurve B von seiner aktuellen Haushaltszahl aus weiter. Kein sofortiges Nachholen.
+
+Kriterium 6 verlangt Stabilität bei 80 % und 50 % Ertrag, nicht Mangelfreiheit: keine dauerhafte Verringerung der Haushalte, keine Vertreibung, keine Abwärtsspirale, kein dauerhafter Stillstand,
+weiteres Wachstum nach der Rückkehr normaler Ernten. Zuzug an einem tatsächlichen Mangeltag ist unzulässig.

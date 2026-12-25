@@ -13,7 +13,8 @@ import { kurveB, kurveBSince } from "../growth-curve";
 import { effAge, PLAN_DEMAND_SINCE, seedsKey, structureAt, type Kind, type Seed } from "../world";
 import { leererBestand, type Eingabe, type Person } from "./dorftag";
 import { tagesende, TAG_MS, versorgungstag, vollendeteTage } from "./versorgungstag";
-import { gekoppelterTag, mitZulassung, versorgt, zuzugstag } from "./zuzug";
+import { PARAMETER, parameterSatz, pruefSatz } from "./parameter";
+import { gekoppelterTag, mitZulassung, tagMitZuzug, versorgt, zuzugstag } from "./zuzug";
 
 const namen = (l: { home: readonly number[]; unit?: number }[]) => l.map((h) => `${h.home.join(",")}|${h.unit ?? 0}`);
 const ein = chronikWelt({ bis: HEUTE });
@@ -76,6 +77,12 @@ describe("Zuzugsentscheidung an einem Dorf der künstlichen Karte", () => {
     // Takt nach einer Pause: vom heutigen Stand aus nicht mehr, als Kurve B an diesem Tag hergibt, auch wenn Wohnungen und Nahrung reichten
     const stunden = effAge(dorf, welt, bis) - effAge(dorf, welt, bis - TAG_MS), schritt = Math.max(1, Math.ceil(kurveB(kurveBSince(da - 10) + stunden)) - (da - 10));
     expect(schritt).toBeLessThan(10); expect(a.haushalte - (da - 10)).toBeLessThanOrEqual(schritt);
+  });
+  it("Mangeltag: Bleibt der wirkliche Tag mit den Neuen ungedeckt, kommt niemand und nichts wird gebaut; sonst bleibt die Entscheidung, wie sie ist", () => {
+    const vorher = da - 10, d0: Seed = { ...dorf, zuzug: [{ at: tagesende(dorf, tag - 1), n: vorher, bau: 1e6 }] }, z = { dorf: d0, welt: ersetze(welt, dorf, d0), tag, bestand: satt, bisher: vorher }, plan = zuzugstag(z); expect(plan.haushalte).toBeGreaterThan(vorher);
+    const gerechnet: number[] = [], rechne = (d: Seed, w: Seed[]) => { expect(w).toContain(d); const n = zugelassen(d, tagesende(d, tag)); gerechnet.push(n); return n; };
+    expect(tagMitZuzug(z, rechne, () => 0).zuzug).toEqual(plan); expect(gerechnet.splice(0)).toEqual([plan.haushalte]);
+    const m = tagMitZuzug(z, rechne, (n) => (n > vorher ? 1 : 0)); expect(gerechnet).toEqual([plan.haushalte, vorher]); expect(m.dorf).toBe(d0); expect(m.zuzug).toMatchObject({ haushalte: vorher, bau: 1e6, grenze: "mangel" }); expect(m.tag).toBe(vorher);
   });
   it("W2: Die Zulassung gilt ab dem Tagesende, die Neuen essen den ganzen Tag und zählen am selben Tag für die Steuer", () => {
     const t = gekoppelterTag({ dorf, welt, tag, bestand: satt, bisher: da - 10 }), neu = ersetze(welt, dorf, t.dorf);
@@ -167,6 +174,16 @@ describe("gekoppelte Simulation", () => {
   it("Gründung im Juli: Die Nahrung bremst nicht, kein Mangel", () => {
     const z = lauf(6, 20, {}).zuzug!; expect(z.some((x) => x.ungedeckt > 0 || x.grenze === "nahrung")).toBe(false); expect(z.at(-1)!.haushalte).toBeGreaterThan(3 * z[0]!.haushalte);
   }, 60000);
+  it("Ernteausfall: An keinem Mangeltag zieht jemand zu, niemand geht, danach wächst das Dorf im Takt von Kurve B weiter, ohne nachzuholen", () => {
+    const P = parameterSatz(), ausfall = pruefSatz(Object.fromEntries(Object.keys(PARAMETER).filter((k) => k.startsWith("saison_")).map((k) => [k, 0]))), zu = (d: number) => d >= 12 && d <= 26;
+    const z = lauf(5, 45, { ertrag: (d) => (zu(d) ? ausfall : P) }).zuzug!, frei = lauf(5, 45, {}).zuzug!, mangel = z.filter((x) => x.ungedeckt > 0), h = (d: number) => z[d - 1]!.haushalte;
+    expect(mangel.length).toBeGreaterThan(5); expect(mangel.some((x) => x.grenze === "mangel")).toBe(true);
+    for (const x of mangel) { expect(x.haushalte, `Tag ${x.day}`).toBe(h(x.day - 1)); expect(x.bau).toBe(z[x.day - 2]!.bau); }
+    for (let d = 2; d <= 45; d++) expect(h(d)).toBeGreaterThanOrEqual(h(d - 1));
+    const letzter = mangel.at(-1)!.day; expect(h(45)).toBeGreaterThan(h(letzter)); expect(h(45)).toBeLessThan(frei.at(-1)!.haushalte);
+    // kein Nachholen: kein Tag nach dem Mangel bringt mehr als der stärkste Tag des ungestörten Dorfs in derselben Größe
+    for (let d = letzter + 1; d <= 45; d++) { const i = frei.findIndex((x) => x.haushalte >= h(d - 1)); expect(h(d) - h(d - 1), `Tag ${d}`).toBeLessThanOrEqual(Math.max(...frei.slice(Math.max(1, i - 1), i + 3).map((x) => x.haushalte - frei[x.day - 2]!.haushalte)) + 1); }
+  }, 120000);
   it("Gründung im Januar: weniger Zuzug, nie ein Tag mit Mangel, nie ein Haushalt weniger; ohne Lauf der Kopplung keine Spalte", () => {
     const frei = lauf(0, 45), mit = lauf(0, 45, {}), n = mit.zuzug!.map((z) => z.haushalte); expect(frei.zuzug).toBeUndefined();
     expect(mit.daily.at(-1)!.households).toBeLessThan(frei.daily.at(-1)!.households); expect(mit.zuzug!.filter((z) => z.ungedeckt > 0)).toEqual([]); expect(n.every((x, i) => !i || x >= n[i - 1]!)).toBe(true); expect(n.at(-1)).toBeGreaterThan(n[0]!);
