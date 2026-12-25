@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { chronikWelt, HEUTE } from "../../../scripts/chronik-120/welt";
 import { economyWorldAt } from "../economy-world";
 import { bauziel, belegtePlaetze, householdsOf, townTiles, zugelassen } from "../households";
+import { labourOf, nahrungsrang, rosterOf } from "../people";
 import { residentTax } from "../resident-tax";
 import { simulate } from "../simulation/engine";
 import { PROFILES } from "../simulation/profiles";
@@ -131,6 +132,31 @@ describe("Dorfplan baut nur für zugelassene Haushalte", () => {
     const ziel = Math.ceil(kurveB(kurveBSince(pause.at(-1)!.h) + effAge(dorf, [dorf], tagesende(dorf, 34)) - effAge(dorf, [dorf], tagesende(dorf, 26))));
     expect(danach.at(-1)!.h).toBeLessThanOrEqual(ziel + 8);   // je Tag höchstens auf die nächste ganze Familie gerundet
   }, 60000);
+});
+
+describe("Vorrang der Nahrungsberufe im gekoppelten Dorf (E5, Entscheidung Stephan 25.12.2026)", () => {
+  it("Rang: Bauern, dann Fischer und Jäger, dann Müller, Bäcker und Käser, dann die übrigen", () => {
+    expect([nahrungsrang({ job: "farmer", kind: "harvesthall" }), nahrungsrang({ job: "fisher" }), nahrungsrang({ job: "hunter" }), nahrungsrang({ job: "miller" }), nahrungsrang({ job: "baker" }), nahrungsrang({ job: "farmer", kind: "dairy" }), nahrungsrang({ job: "builder" }), nahrungsrang({ job: "woodcutter" }), nahrungsrang({ job: "innkeeper" })]).toEqual([0, 1, 1, 2, 2, 2, 3, 3, 3]);
+  });
+  const t0 = Date.UTC(2027, 10, 4), bis = t0 + 60 * TAG_MS, klein = { ...neugruendung(t0), bought: ["bakery", "lodge", "fishery", "dairy", "herberge", "infirmary"].map((item, i) => ({ item, at: t0 + (2 + i) * TAG_MS })) };
+  const mit = (n: number, at = bis): Seed => ({ ...klein, zuzug: [{ at, n, bau: 1e6 }] });
+  it("kleines Winterdorf mit mehr Stellen als Kräften: Keine Nahrungsstelle bleibt leer, solange jemand, der sie haben kann, einen übrigen Beruf hat", () => {
+    for (const n of [8, 11, 14]) {
+      const d = mit(n), ro = rosterOf(d, [d], bis), nach = labourOf(ro), ohne = { ...d, zuzug: [{ at: bis - 1, n, bau: 1e6 }] };
+      expect(rosterOf(ohne, [ohne], bis).people).toEqual(ro.people);   // gleich, ob die Zulassung von heute oder von gestern ist
+      const stellen = ro.people.filter((p) => p.post), rang = stellen.map((p) => nahrungsrang({ job: p.job, ...(p.postKind ? { kind: p.postKind } : {}) }));
+      expect(rang.some((r) => r === 3)).toBe(true); expect(nach.baker).toBeGreaterThan(0); expect(nach.miller).toBeGreaterThan(0);
+      expect(rang).toEqual([...rang].sort((a, b) => a - b));   // vergeben wird in der Reihe der Bewohner: erst alle Nahrungsstellen, dann der Rest
+    }
+  });
+  it("Einwohner, Alter und Zahl der Beschäftigten bleiben gleich, nur die Verteilung ändert sich", () => {
+    const vorher = rosterOf(klein, [klein], bis), d = mit(1e6), nachher = rosterOf(d, [d], bis), wer = (r: typeof vorher) => r.people.map((p) => [p.id, p.age, p.sex, p.role]);
+    expect(wer(nachher)).toEqual(wer(vorher)); expect(labourOf(nachher).workers).toBe(labourOf(vorher).workers); expect(nachher.people.map((p) => p.job)).not.toEqual(vorher.people.map((p) => p.job));
+  });
+  it("ohne Kopplung und vor der ersten Zulassung ändert sich keine Beschäftigung", () => {
+    const spaeter = mit(5, bis + 1); expect(rosterOf(spaeter, [spaeter], bis).people).toEqual(rosterOf(klein, [klein], bis).people);
+    const { welt, dorf } = am(alt, HEUTE), z = { ...dorf, zuzug: [{ at: HEUTE + 1, n: 5, bau: 5 }] }; expect(rosterOf(z, ersetze(welt, dorf, z), HEUTE).people).toEqual(rosterOf(dorf, welt, HEUTE).people);
+  });
 });
 
 describe("gekoppelte Simulation", () => {
