@@ -73,6 +73,7 @@ describe("cache catalogue: every module cache is reset on a map switch or review
     "render.ts": { "*": "canvas drawing caches of the browser tab" },
     "nature-sprites.ts": { "*": "loaded images and canvas patterns" },
     "building-sprites.ts": { "*": "sprite shadows and outlines" },
+    "door-green.ts": { images: "loaded images, keyed by url" },
     "folk-sprites.ts": { "*": "loaded and tinted sprites" },
     "walk-rig.ts": { "*": "animation frames" },
     "man-walk8.ts": { "*": "animation frame pairs" },
