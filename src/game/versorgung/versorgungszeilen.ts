@@ -20,7 +20,9 @@ export const TAGE_JE_AUFRUF = 7;
 
 type Bewegung = Readonly<{ erzeugt: number; aus: number; ein: number; verbraucht: number; verdorben: number }>;
 export type Startbeleg = Readonly<{ monat: number; tage: number; jeTag: number }>;
-export type Tagbeleg = Readonly<{ bewohner: number; waisen: number; grenze: number; milch: number; waren: Readonly<Record<Ware, Bewegung>> }>;
+export type Tagbeleg = Readonly<{ bewohner: number; waisen: number; grenze: number; milch: number; waren: Readonly<Record<Ware, Bewegung>>;
+  /** nur FT4 E1 (zulassungen.ts): neue Zulassung ab dem Ende dieses Tags; fehlt, wenn sich nichts ändert */
+  zuzug?: Readonly<{ haushalte: number; bau: number }> }>;
 type Spalten = Readonly<{ tag: number; bis: string; getreide: number; mehl: number; kaese: number; esser: number; gaeste: number; bedarf: number; ungedeckt: number; regel: number }>;
 /** Eine Zeile, wie versorgung_book sie erwartet (Spalten von versorgung_tage ohne seed_id und gebucht_am). */
 export type Versorgungszeile = (Spalten & Readonly<{ art: "start"; beleg: Startbeleg }>) | (Spalten & Readonly<{ art: "tag"; beleg: Tagbeleg }>);

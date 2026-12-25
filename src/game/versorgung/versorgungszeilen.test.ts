@@ -197,7 +197,7 @@ describe("Prüfung vor der Buchung", () => {
   });
   it("ein Weg: nur der Servercode der Versorgung baut Zeilen, nur der Kassenabgleich ruft ihn, und die Tabelle fragt kein Code direkt ab", () => {
     const suche = (was: string) => execSync(`grep -rlE --include=*.ts --include=*.tsx "${was}" src || true`, { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.tsx?$/.test(f));
-    expect(suche("versorgung/versorgungszeilen|[.]/versorgungszeilen")).toEqual(["src/lib/versorgung.server.ts"]);
+    expect(suche("versorgung/versorgungszeilen|[.]/versorgungszeilen")).toEqual(["src/game/versorgung/zulassungen.ts", "src/lib/versorgung.server.ts"]);   // zulassungen.ts: FT4 E1, selbst ohne Aufrufer
     expect(suche("versorgung[.]server|versorgungVorbereiten|versorgungStichtag|versorgungAbgleich").sort()).toEqual(["src/lib/treasury.server.ts", "src/lib/versorgung.server.ts"]);
     expect(suche("[\\\"']versorgung(_book|sstand)[\\\"']")).toEqual(["src/lib/versorgung.server.ts"]);
     expect(suche("[\\\"']versorgung_(tage|pruefung)[\\\"']")).toEqual([]);
