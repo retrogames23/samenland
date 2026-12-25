@@ -330,14 +330,14 @@ export const soften = (v: number) => clamp(v <= SOFT_KNEE ? v : SOFT_KNEE + (100
 /** Prosperity per finished trade road: degressive, but every road still counts. */
 export const ROAD_WEALTH = [10, 8, 6, 4], ROAD_WEALTH_TAIL = 3;
 export const roadWealth = (n: number) => { let w = 0; for (let i = 0; i < n; i++) w += ROAD_WEALTH[i] ?? ROAD_WEALTH_TAIL; return w; };
-/** Base values before buildings; a full larder (supply 1) adds SUPPLY_FOOD. */
-export const FOOD_BASE = 20, HEALTH_BASE = 25, SUPPLY_FOOD = 20;
+/** Base values before buildings. */
+export const FOOD_BASE = 20, HEALTH_BASE = 25;
 /** Residents one hut serves fully; above that its bonus shrinks, but never below PER_HEAD_MIN. */
 export const PER_HEAD_POP = 25, PER_HEAD_MIN = 0.3;
 export const perHead = (pop: number) => Math.max(PER_HEAD_MIN, Math.min(1, PER_HEAD_POP / Math.max(1, pop)));
 
-/** Village attributes 0–100, derived from age, trade, charter, larder and purchased buildings. */
-export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: number, alliances = 0, stores?: { food: number; health: number; supply?: number }) {
+/** Village attributes 0–100, derived from age, trade, charter and purchased buildings. Display only; no part comes from the derived larder (FT5-3). */
+export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: number, alliances = 0) {
   const has = (i: Item | MonumentStep) => purchases.some((p) => p.seed_id === s.id && p.item === i);
   // twins share wells, healer and school at half strength; a protective pact adds health
   const twins = twinLinks(s, seeds, now).map((l) => (l.a.id === s.id ? l.b : l.a));
@@ -348,8 +348,7 @@ export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: n
   const path = s.charter && s.charter.at <= now ? s.charter.path : null;
   // single huts feed/heal a small village fully; in bigger towns their share shrinks (per-capita need)
   const k = perHead(popAt(ageHours(s, now)));
-  const supply = stores?.supply ?? 0;
-  const food = clamp(FOOD_BASE + SUPPLY_FOOD * supply + k * ((has("fisher") ? (waterNearby(s.x, s.y) ? 20 : 8) : 0) + (has("hunter") ? HUNTER_FOOD : 0) + (has("granary") ? 15 : 0) + (has("dairy") ? 15 : 0))
+  const food = clamp(FOOD_BASE + k * ((has("fisher") ? (waterNearby(s.x, s.y) ? 20 : 8) : 0) + (has("hunter") ? HUNTER_FOOD : 0) + (has("granary") ? 15 : 0) + (has("dairy") ? 15 : 0))
     + Math.min(15, trade * (path === "trade" ? 8 : 5)) + (path === "farm" ? 15 : 0));
   const health = clamp(HEALTH_BASE + (food - 50) * 0.3 + k * ((has("healer") ? 20 : 0) + (has("herbs") ? HERBS_HEALTH : 0) + (has("library") ? 10 : 0))
     + (path === "culture" ? 15 : 0) + (near("healer") ? 15 : 0) + (shield ? 10 : 0));
@@ -370,7 +369,6 @@ export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: n
   // weddings: a day of joy (health, prosperity) and lasting craft alliances between families
   const joy = festJoy(s, now);
   b.health += joy ? 10 : 0;
-  if (stores) { b.food += stores.food; b.health += stores.health; }
   // Wohlstand comes only from prosperityAt (same source as estates, house paint and resident tax); no side bonuses.
   return { food: soften(food + b.food), health: soften(health + b.health), wealth: Math.round(prosperityAt(s, now, householdsOf(s, seeds, now).reduce((n, h) => n + h.size, 0))), has };
 }

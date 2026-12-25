@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { foodCapacity, townTiles, householdsOf } from "./households";
 import { townCharacter } from "./character";
-import { boonsOf, type Larder } from "./goods";
+import { boonsOf, larderOf, type Larder } from "./goods";
+import { readFileSync, readdirSync } from "node:fs";
 import { attributes } from "./economy";
 import type { Seed } from "./world";
 
@@ -12,14 +13,20 @@ const plain = mk(532, 124);
 const larder = (food: number): Larder => ({ food, eaters: 20, flows: [] } as unknown as Larder);
 
 describe("supply, capacity and care gate are separate", () => {
+  it("FT5-3: the shown food and health take nothing from the larder — same values in January and October, and no rule module reads attributes()", () => {
+    // same age, same purchases: only the season differs, and with it the old larder
+    const of = (now: number) => { const s = { ...plain, created_at: new Date(now - 60 * 864e5).toISOString() }; const a = attributes(s, [s], [], now); return [a.food, a.health]; };
+    const jan = Date.parse("2027-01-15T11:00:00Z"), oct = Date.parse("2027-10-15T11:00:00Z");
+    expect(boonsOf(larderOf({ ...plain, created_at: new Date(oct - 60 * 864e5).toISOString() }, [plain], oct)).supply).toBeGreaterThan(0);
+    expect(of(oct)[0]).toBe(of(jan)[0]);
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    const users = walk("src").filter((f) => /\.tsx?$/.test(f) && !/\.test\.|\/test\//.test(f) && f !== "src/game/economy.ts" && /\battributes\(/.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")));
+    expect(users).toEqual(["src/components/Game.tsx"]);
+  });
   it("an empty larder removes no existing household", () => {
     const at = start + 120 * 864e5, base = householdsOf(plain, [plain], at);
-    const empty = attributes(plain, [plain], [], at, 0, boonsOf(larder(0)));
-    const full = attributes(plain, [plain], [], at, 0, boonsOf(larder(60)));
     expect(boonsOf(larder(0)).supply).toBe(0);
-    expect(empty.food).toBeLessThan(full.food); // the larder only moves the shown supply value
     expect(householdsOf(plain, [plain], at)).toEqual(base);
-    expect(empty.wealth).toBe(full.wealth);
   });
   it("winter does not lower the permanent household capacity", () => {
     const { byKind } = townTiles(plain, [plain], start + 200 * 864e5);

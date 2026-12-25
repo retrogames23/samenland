@@ -90,12 +90,8 @@ export const fr: Dict = {
     refused: "Ce bourgmestre n'accepte point vos lettres.", slow: "Point de précipitation – reprenez votre souffle.", fail: "Impossible d'envoyer le message.",
   },
   goods: {
-    larder: "Garde-manger",
     chain: "Filière d'approvisionnement",
     missing: "pas encore bâti",
-    food: (n, e) => `${n} repas en réserve pour ${e} villageois`,
-    boonsTitle: "Les bienfaits de réserves pleines",
-    boons: { fed: "Bien nourri : 2 repas par villageois → +10 nourriture, +5 santé", varied: "Variété : deux sortes de vivres → +5 santé", surplus: "Surplus de planches, farine, pain ou fromage (10+)" },
     market: "Grande vente au marché (+15 Mark, le samedi +20 Mark)",
     marketDone: "Déjà vendu aujourd'hui – à demain.",
     smallMarket: "Petite vente aux colporteurs (+6 Mark)",

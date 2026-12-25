@@ -11,6 +11,9 @@
 // lib/treasury-signature, hooks/m4-refresh, hooks/m2-treasury-trigger); hier geht es um das Zusammenspiel.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
+import { DICT } from "@/game/i18n";
+import { UI2 } from "@/game/lang/ui2";
+import { writeUi2 } from "@/components/ui2/flag";
 
 const ME = "village-me",
   NB = "village-nb",
@@ -129,6 +132,9 @@ vi.mock("@/lib/treasury.functions", () => ({
   callNothilfe: vi.fn(async () => ({})),
 }));
 vi.mock("@/lib/resources.functions", () => ({ certifyMySite: vi.fn(async () => ({})) }));
+
+const market = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/market.functions", () => ({ holdMarketSale: market }));
 
 const { Game } = await import("./Game");
 
@@ -297,6 +303,8 @@ beforeEach(() => {
     roadArchive: [],
   }));
   timeSync.mockClear();
+  market.mockReset();
+  localStorage.clear();
 });
 afterEach(() => {
   cleanup();
@@ -866,5 +874,62 @@ describe("M1 in der echten Komponente: im verborgenen Tab fragt nichts Automatis
     expect(d.syncs).toBe(1);
     expect(d.res).toBeGreaterThanOrEqual(1);
     expect(d.time).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("FT5-3: der Marktverkauf liegt oben in „Heute“, in beiden Oberflächen", () => {
+  const sale = { id: "c1", seed_id: ME, day: "2026-12-10", reward: 6, created_at: new Date(NOW).toISOString() };
+  // jsdom reports English as the browser's language
+  const click = (el: Element | null | undefined) =>
+    act(async () => {
+      expect(el).toBeTruthy();
+      (el as HTMLElement).click();
+      await vi.advanceTimersByTimeAsync(200);
+    });
+  const named = (root: ParentNode, text: string) =>
+    [...root.querySelectorAll("button")].find((b) => b.textContent?.trim() === text);
+  const card = () => document.querySelector('[data-testid="market-card"]');
+
+  /** Sells once through the card: one server call that names only the village, then the button is locked for the day. */
+  const sell = async () => {
+    market.mockResolvedValue({ ok: true, row: sale });
+    const c = card()!;
+    expect(c.parentElement!.firstElementChild).toBe(c); // the first card
+    const b = c.querySelector("button")!;
+    expect(b.disabled).toBe(false);
+    await click(b);
+    expect(market.mock.calls).toEqual([[{ data: { seed: ME } }]]);
+    expect(card()!.querySelector("button")!.disabled).toBe(true);
+  };
+
+  it("neue Oberfläche: Dorf › Lage ohne Vorratskammer, mit Hinweis unter den Balken; ein Tipp auf Heute führt zum Verkauf", async () => {
+    await start();
+    await click(document.querySelector(".u-nav button"));
+    expect(document.body.textContent).toContain(UI2.en.attrNote);
+    expect(document.body.textContent).not.toContain("Larder");
+    await click(named(document, UI2.en.today));
+    await sell();
+  });
+
+  it("alte Oberfläche: ein Tipp auf die Balken, schmal wie breit, führt zum Verkauf", async () => {
+    writeUi2(false);
+    await start();
+    const bars = [...document.querySelectorAll(`button[title="${UI2.en.attrNote}"]`)];
+    expect(bars).toHaveLength(2);
+    await click(bars[1]);
+    expect(card()).toBeTruthy();
+    await click(bars[0]);
+    await sell();
+  });
+
+  it("lehnt der Server ab, weil heute schon verkauft wurde, wird nichts gutgeschrieben", async () => {
+    await start();
+    await click(document.querySelector(".u-nav button"));
+    await click(named(document, UI2.en.today));
+    market.mockResolvedValue({ ok: false, code: "today" });
+    await click(card()!.querySelector("button"));
+    expect(market).toHaveBeenCalledTimes(1);
+    expect(card()!.querySelector("button")!.disabled).toBe(false);
+    expect(document.body.textContent).toContain(DICT.en.goods.marketDone);
   });
 });

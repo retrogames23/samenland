@@ -90,12 +90,8 @@ export const es: Dict = {
     refused: "Este alcalde no acepta cartas tuyas.", slow: "No tan deprisa; toma un respiro.", fail: "No se pudo enviar el mensaje.",
   },
   goods: {
-    larder: "Despensa",
     chain: "Cadena de suministro",
     missing: "aún sin construir",
-    food: (n, e) => `${n} raciones guardadas para ${e} habitantes`,
-    boonsTitle: "Lo que aportan los almacenes llenos",
-    boons: { fed: "Bien nutridos: 2 raciones por habitante → +10 alimento, +5 salud", varied: "Variedad: dos clases de alimento → +5 salud", surplus: "Excedente de tablones, harina, pan o queso (10+)" },
     market: "Gran venta en el mercado (+15 Mark, los sábados +20 Mark)",
     marketDone: "Hoy ya se vendió; mañana de nuevo.",
     smallMarket: "Pequeña venta a buhoneros (+6 Mark)",

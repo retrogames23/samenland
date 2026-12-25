@@ -16,7 +16,7 @@ describe("per-capita attributes", () => {
   });
   it("cheap huts no longer max out food and health", () => {
     const p = ["hunter", "fisher", "herbs"].map(buy);
-    const a = attributes(s, [s], p, born + 3600e3, 0, { ...boonsOf(L(60, 10)) });
+    const a = attributes(s, [s], p, born + 3600e3);
     expect(a.food).toBeLessThan(100);
     expect(a.health).toBeLessThan(100);
   });

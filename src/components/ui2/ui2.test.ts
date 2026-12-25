@@ -19,7 +19,7 @@ describe("UI 2 Grundstruktur", () => {
     expect(flag).toContain('return localStorage.getItem(KEY) !== "1";');
     expect(game).toContain("{!ui2 && (<div");
     expect(game).toContain("{ui2 && (\n        <Nav");
-    expect(game).toContain('{ui2 && area === "dorf" && my && at && !larderOpen && (');
+    expect(game).toContain('{ui2 && area === "dorf" && my && at && !bookOpen && (');
   });
   it("the top bar shows the village's own crest (per character), not a generic shield", () => {
     expect(game).toContain("crest={my ? <CharacterShield seed={my} /> : undefined}");
@@ -29,14 +29,14 @@ describe("UI 2 Grundstruktur", () => {
     expect(game).toContain('<Dock value={chron.manual ? dock({ dorf: "chronik" }) : null}>');
     expect(game).toContain("tabs: <Tabs2 items={dorfTabs()} active={o.dorf}");
   });
-  it("windows one looks things up in are docked (larder, town profile, settings pages); confirmations stay sheets in the middle", () => {
-    for (const w of ["<Dock value={dock({ width: 900 })}><Parchment title={t.goods.larder}", "<Dock value={dock()}><TownProfile", "<Dock value={dock()}><Parchment title={t.imprint.title}", "<Dock value={dock()}><Parchment title={SUPPORT[lang].title}", "<Dock value={dock()}><Parchment title={BUGS[lang].button}"]) expect(game).toContain(w);
+  it("windows one looks things up in are docked (town profile, settings pages); confirmations stay sheets in the middle", () => {
+    for (const w of ["<Dock value={dock()}><TownProfile", "<Dock value={dock()}><Parchment title={t.imprint.title}", "<Dock value={dock()}><Parchment title={SUPPORT[lang].title}", "<Dock value={dock()}><Parchment title={BUGS[lang].button}"]) expect(game).toContain(w);
     expect(game).not.toContain("<Dock value={dock()}><Parchment image={ART[\"surveyor\"]} title={t.quit.title");
     expect(game).not.toContain("<Dock value={dock()}><Parchment image={ART[\"surveyor\"]} title={t.delAcc.title");
     expect(game).toContain("const dock = (o?: { dorf?: DTab; width?: number }): DockValue | null => !ui2 ? null :"); // old interface: never docked
   });
-  it("the docked larder replaces the Dorf window instead of lying on top of it", () => {
-    expect(game).toContain('{ui2 && area === "dorf" && my && at && !larderOpen && (');
+  it("the docked chest book replaces the Dorf window instead of lying on top of it", () => {
+    expect(game).toContain('{ui2 && area === "dorf" && my && at && !bookOpen && (');
   });
   it("one width per area, and Stil A (Pergament und Tinte) is in the stylesheet", () => {
     expect(game).toContain('width={my && (tab === "build" || tab === "towns" || tab === "rituals") ? 900 : 560');
