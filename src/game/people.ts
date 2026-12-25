@@ -9,7 +9,7 @@ import { weddingDates, weddingJoy } from "./weddings";
 import { hasTrait } from "./traits";
 import { pathHeading } from "./motion";
 import { courtSolid } from "./court";
-import { HOME_SIZES, townTiles, occupiedHomes } from "./households";
+import { HOME_SIZES, townTiles, zugelassen, occupiedHomes } from "./households";
 import { newcomerNames } from "./moving-family";
 import { dwellingKey, dwellingTile } from "./density";
 export { foodCapacity, FEED_BASE, WILD_MAX, FEED_FIELD, FEED_GARDEN, FEED_PASTURE, FEED_FOOD_ITEM, FEED_HEALTH_ITEM, FEED_WINTER } from "./households";
@@ -197,6 +197,10 @@ export type Roster = ReturnType<typeof townTiles> & {
   growth: number; households: ReturnType<typeof occupiedHomes>; people: RosterPerson[];
   open: (x: number, y: number) => boolean; front: (tl: Tile) => Tile | null;
 };
+/** FT4 E1/E5: farmers, then fishers and hunters, then millers, bakers and cheesemakers, then everyone else. Field work has no
+ *  post: the supply day takes its farmers out of all workers before anybody else (versorgung/dorftag.ts, step 1). */
+export const nahrungsrang = (p: { job: Job; kind?: Kind }): 0 | 1 | 2 | 3 =>
+  p.kind === "dairy" || p.job === "miller" || p.job === "baker" ? 2 : p.job === "farmer" ? 0 : p.job === "fisher" || p.job === "hunter" ? 1 : 3;
 /**
  * Who lives in the village, how old they are and what they do — the one source for age and occupation. townOf builds its
  * scene on it (buildTown), the supply day (FT3-3) counts workers and filled posts from it (labourOf) without the scene:
@@ -227,6 +231,10 @@ export function rosterOf(s: Seed, seeds: Seed[], now: number, tiles = townTiles(
   // every construction site gets builders before anyone else is hired
   sites.sort((a, b) => Math.hypot(a[0] - s.x, a[1] - s.y) - Math.hypot(b[0] - s.x, b[1] - s.y));
   for (const at of sites.slice(0, 4 + Math.floor(r / 8)).reverse()) { const fr = front(at) ?? at; slots.unshift({ job: "builder", at: fr }, { job: "builder", at: fr }); }
+
+  // FT4 E1/E5 (decision Stephan 2026-12-25): a village coupled to its food supply fills the food posts first, each group in
+  // the order above. The past before its first admission, and every other village, keep the order as it is.
+  if (zugelassen(s, now) !== Infinity) slots.sort((a, b) => nahrungsrang(a) - nahrungsrang(b));
 
   const shore = (from: Tile): Tile => {
     let b = from, bd = Infinity;
