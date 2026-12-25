@@ -1,7 +1,7 @@
 # FT4 (E1) – verbindliche Vorgaben: Zuzug und Versorgung koppeln
 
 Stand 21.12.2026. Festgelegt von Stephan beim Abschluss von FT3-3 AP2 (PR #203). **Produktvorgaben, keine
-nachgewiesenen Eigenschaften:** FT4 ist nicht begonnen, keine Zeile Code setzt diese Vorgaben bisher um.
+nachgewiesenen Eigenschaften.** Umsetzung und Messstand seit 25.12.2026: [ft4-e1-zuzug.md](ft4-e1-zuzug.md).
 
 ## Anlass
 
