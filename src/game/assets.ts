@@ -18,7 +18,7 @@ const all = import.meta.glob<string>([
   // no longer wired to any drawing code
   "!@/assets/sprites/mill-body.webp", "!@/assets/sprites/court/parterre.webp",
 ], { eager: true, import: "default" });
-const LATE = /\/night\/|deer|boar|hunter|-night/;
+const LATE = /\/night\/|\/doorgreen\/|deer|boar|hunter|-night/;
 /** Source paths of every picture the pattern builds (preloaded or late) — for assets.test.ts. */
 export const BUNDLED_SPRITES: readonly string[] = Object.keys(all);
 export const CORE_URLS = Object.entries(all).filter(([p]) => !LATE.test(p)).map(([, u]) => u);

@@ -533,6 +533,16 @@ export function roofLine(kind: Kind, x: number, y: number, variant: number, flip
   return { left, top, width, height, at };
 }
 
+/** Placement of the painting actually drawn (same image choice, size and mirroring as drawBuildingSprite): its key, world
+ *  corner and world units per painting pixel. Null while it is still loading. */
+export function paintingFrame(kind: Kind, x: number, y: number, variant: number, flip = false, style?: HouseStyle): { key: string; left: number; top: number; scale: number; flip: boolean } | null {
+  style = draftStyle(kind, style, variant);
+  const sprite = spriteOf(kind, style), st = styledOf(kind, style, variant);
+  if (!sprite || !ready(st ? st.image : sprite.image)) return null;
+  const [, , sw, sh] = st?.crop ?? sprite.crop, width = sprite.width * scaleOf(kind, variant), scale = width / sw;
+  return { key: paintingKey(kind, style, variant), left: x - width / 2, top: y + sprite.base - sh * scale, scale, flip: st?.mirror ? !flip : flip };
+}
+
 /** The light-only layer uses exactly the daylight sprite's framing, scale and mirroring. */
 export function drawBuildingNight(c: CanvasRenderingContext2D, kind: Kind, x: number, y: number, variant: number, intensity: number, flip = false, style?: HouseStyle) {
   style = draftStyle(kind, style, variant);

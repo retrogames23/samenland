@@ -63,6 +63,16 @@ export function feastOn(now: number): FeastCode | null {
   for (const [k, c] of MOVABLE) if (k === off) return c;
   return FIXED[`${m}-${d}`] ?? null;
 }
+export type DoorGreen = "winter" | "birch";
+/** Greenery at the house doors: evergreens from Christmas Eve (20:00) through Epiphany, birch at Whitsun. */
+export function doorGreen(now: number): DoorGreen | null {
+  const f = feastOn(now);
+  if (f === "christmas" || f === "epiphany") return "winter";
+  if (f === "pentecost") return "birch";
+  if (labFeast()) return null;
+  const [, m, d] = realmDate(now);
+  return (m === 12 && d >= 25) || (m === 1 && d <= 6) ? "winter" : null;
+}
 /** A commanded day of rest (like Sunday): fields, workshops and sites stand still. */
 export const isFeastRest = (now: number) => { const f = feastOn(now); return f ? FEASTS[f].rest : false; };
 /** Key for "seen" receipts of the feast overlay: one per feast and game year. */
