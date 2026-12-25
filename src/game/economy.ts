@@ -408,8 +408,8 @@ export const RANK_BONUS: Record<CharterPath, [Partial<Record<"food" | "health" |
   culture: [{ health: 10 }, { health: 20 }],
   farm: [{ food: 10 }, { food: 10, wealth: 10 }],
 };
-/** Craft journeymen build 20 % faster; farm journeymen store 40 more sheaves. */
-export const CRAFT_RANK_BUILD = 0.8, FARM_RANK_GRAIN = 40;
+/** Craft journeymen build 20 % faster. */
+export const CRAFT_RANK_BUILD = 0.8;
 export function rankBoons(s: Seed, purchases: { seed_id: string; item: string }[]) {
   const r = rankOf(s, purchases), out = { food: 0, health: 0, wealth: 0 };
   if (!s.charter || r < 2) return out;
