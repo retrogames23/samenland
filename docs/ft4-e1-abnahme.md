@@ -102,15 +102,18 @@ Tag kann deshalb schon heute schlechter ausfallen als vorausgesehen. In den Läu
   Einen Sprung bei rund 540 zeigt auch das Dorf ohne Kopplung. Der Takt folgt den Wachstumsstunden des jeweiligen Tages; Nachholen ist das nicht. Die beiden anderen Sprünge sind nicht einzeln untersucht.
 - E9 ist damit nicht abgenommen.
 
-## 6. Übrige Beschlüsse im Umfeld von FT4
+## 6. Umfang von FT4
 
-Einordnung nach Codeprüfung. Die Spalte „Vorschlag“ ist **nicht entschieden**.
+**Entscheidung Stephan, 25.12.2026.** FT4 umfasst die Kopplung von Zuzug und Versorgung (E1) mit E6 Stufe 1. Auf die Zeit nach FT4 verschoben und keine Voraussetzung für die Abnahme:
 
-| Beschluss | Verhältnis zur Zuzugsregel | Vorschlag |
-| --- | --- | --- |
-| E6 Stufe 1 (kein Zuzug, keine Geburten) | umgesetzt. Kinder gehören zur festen Haushaltsgröße; keine Geburt ändert die Einwohnerzahl | erledigt |
-| E6 Stufe 2 (Krankheitsrisiko), Stufe 3 (Abwanderung) | nicht umgesetzt. Schwellen und Ziel fehlen; Stufe 3 steht neben „keine Vertreibung“ | nach FT4 |
-| P2-B02 Familiengrößen | keine Voraussetzung. Die Regel zählt die wirklichen Esser. Andere Größen ändern aber die Messwerte, und die Schwellen sind nicht bestätigt | nach FT4, dann nachmessen |
-| P2-B04 Zuordnung nach Hausart | keine Voraussetzung. Die Regel begrenzt die Zahl der Haushalte, nicht ihre Wohnung | nach FT4 |
-| E2 Häuser als physische Grenze | keine Voraussetzung. Zugelassen wird nur, wer eine Wohnung hat; zusätzliche Wohnungen hängen weiter an den Radien 18 und 30 (`dwellingSlots`) | nach FT4, dann nachmessen |
-| E7 Einwohnerbuch | nur Voraussetzung für E6 Stufe 3 (20.12.2026) | mit Stufe 3 |
+| Beschluss | Verhältnis zur Zuzugsregel |
+| --- | --- |
+| E6 Stufe 2 (Krankheitsrisiko), Stufe 3 (begrenzte Abwanderung) | nicht umgesetzt; Schwellen und Ziel fehlen |
+| P2-B02 Familiengrößen | Die Regel zählt die wirklichen Esser. Andere Größen ändern die Messwerte; dann nachmessen |
+| P2-B04 Zuordnung nach Hausart | Die Regel begrenzt die Zahl der Haushalte, nicht ihre Wohnung |
+| E2 Häuser als physische Grenze | Zugelassen wird nur, wer eine Wohnung hat; zusätzliche Wohnungen hängen weiter an den Radien 18 und 30 (`dwellingSlots`). Bei Änderung nachmessen |
+| E7 Einwohnerbuch | nur für E6 Stufe 3 nötig (20.12.2026) |
+
+Die Beschlüsse selbst gelten weiter. Vorhandene oder unabhängig laufende Arbeiten dazu werden weder gelöscht noch zurückgesetzt oder blockiert.
+
+**E6 Stufe 1 ist gewahrt:** An tatsächlichen Mangeltagen gibt es keinen Zuzug. Eine Geburtenmechanik, die die Einwohnerzahl erhöht, gibt es derzeit nicht. Wird später eine eingeführt, ist die Mangelregel dort erneut zu berücksichtigen.
