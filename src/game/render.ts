@@ -360,18 +360,12 @@ function drawSite(c: C, s: Structure, cx: number, cy: number, t: number, detail:
 let fzNow: FeastCode | null = null, fzHour = 12;
 /** Epiphany star singers this frame: person id -> place in the trio (0 carries the star). */
 const fzStars = new Map<number, number>();
-/** Door greenery: fir boughs at Christmas/Epiphany, birch "Maien" at Whitsun. */
-function drawDoorGreen(c: C, x: number, y: number, birch: boolean, sd: number) {
-  if (birch) {
-    c.strokeStyle = "#e8e2d4"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 0.6, y - 8); c.stroke();
-    c.strokeStyle = "#3a3026"; c.lineWidth = 0.3; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x + 0.1 * i, y - 2 - i * 2); c.lineTo(x + 0.5 + 0.1 * i, y - 2 - i * 2); c.stroke(); }
-    c.fillStyle = "rgba(128,170,72,0.9)";
-    for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(x + 0.6 + (hash(sd, i, 81) - 0.5) * 4, y - 8 + hash(sd, i, 82) * 3, 1.3, 0.9, 0, 0, 7); c.fill(); }
-  } else {
-    c.fillStyle = "#2f4a2c";
-    for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x - 2.2 + i * 0.4, y - 1 - i * 1.6); c.lineTo(x, y - 4.2 - i * 1.6); c.lineTo(x + 2.2 - i * 0.4, y - 1 - i * 1.6); c.closePath(); c.fill(); }
-    c.fillStyle = "#9a3328"; c.fillRect(x - 0.6, y - 1.4, 1.2, 0.9); // red woollen band
-  }
+/** Door greenery at Whitsun: birch "Maien". (No fir at Christmas: it read as a Christmas tree, which a village around 1500 did not have.) */
+function drawDoorBirch(c: C, x: number, y: number, sd: number) {
+  c.strokeStyle = "#e8e2d4"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 0.6, y - 8); c.stroke();
+  c.strokeStyle = "#3a3026"; c.lineWidth = 0.3; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x + 0.1 * i, y - 2 - i * 2); c.lineTo(x + 0.5 + 0.1 * i, y - 2 - i * 2); c.stroke(); }
+  c.fillStyle = "rgba(128,170,72,0.9)";
+  for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(x + 0.6 + (hash(sd, i, 81) - 0.5) * 4, y - 8 + hash(sd, i, 82) * 3, 1.3, 0.9, 0, 0, 7); c.fill(); }
 }
 /** Easter: a willow basket of red-dyed eggs set out on the square. */
 function drawEggBasket(c: C, x: number, y: number, sd: number) {
@@ -4845,10 +4839,10 @@ export function draw(
     if (mt) { const [px, py] = iso(mt.x, mt.y), f = (context: C) => drawMartin(context, px, py, mt, t); addProp(Math.round(mt.y) * MAP + Math.round(mt.x), () => f(c)); }
     // Easter / St John's fire: the stacked pile by day, flames and glow in the evening
     if (tw.bonfire) { const bf = tw.bonfire, lit = bonfireLit(now); addProp(bf[1] * MAP + bf[0], (cx, cy) => { prop(c, "logs", cx, cy + 1, 9); if (lit) drawFire(c, cx, cy + 9, t, bf[0] * 31 + bf[1], L); }); }
-    // door greenery (fir at Christmas/Epiphany, birch Maien at Whitsun) beside each lived-in house
-    if (fz === "christmas" || fz === "epiphany" || fz === "pentecost") {
-      const seen = new Set<number>(), birch = fz === "pentecost";
-      for (const pp of tw.people) { const hx = Math.round(pp.home[0]), hy = Math.round(pp.home[1]), k = hy * MAP + hx; if (seen.has(k) || hx < x0 || hx > x1 || hy < y0 || hy > y1) continue; seen.add(k); addProp(k, (cx, cy) => drawDoorGreen(c, cx + 6, cy + 3, birch, k)); }
+    // door greenery (birch Maien at Whitsun) beside each lived-in house
+    if (fz === "pentecost") {
+      const seen = new Set<number>();
+      for (const pp of tw.people) { const hx = Math.round(pp.home[0]), hy = Math.round(pp.home[1]), k = hy * MAP + hx; if (seen.has(k) || hx < x0 || hx > x1 || hy < y0 || hy > y1) continue; seen.add(k); addProp(k, (cx, cy) => drawDoorBirch(c, cx + 6, cy + 3, k)); }
     }
     // Easter: egg baskets set out on the green and by the well
     if (fz === "easter") for (const [i, sp0] of [tw.meet, tw.well].entries()) { const k = sp0[1] * MAP + sp0[0]; addProp(k, (cx, cy) => { drawEggBasket(c, cx - 5 + i * 9, cy + 3, k); drawEggBasket(c, cx + 3 - i * 7, cy + 5, k + 1); }); }
