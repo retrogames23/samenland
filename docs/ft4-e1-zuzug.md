@@ -27,9 +27,9 @@ bisher. Neue Zulassungen gelten ab dem Tagesende, Vergangenes ändert sich nicht
 - Die Zuzugsentscheidung prüft das Dorf so, wie es mit den neuen Häusern dastünde, also samt deren Arbeitsplätzen und Feldern.
 - **Nicht erfasst:** automatische Wahrzeichen (Mühle, Wirtshaus, Kapelle, Bäckerei) entstehen weiter nach Wachstumsstunden, gekaufte Bauten nach dem Kauf.
 
-Messung wie unten, Mangeltage / ungedeckte Mahlzeiten und Haushalte an Tag 365. „Nahrungsberufe zuerst“ ist ein **Versuch außerhalb des Repos**, keine umgesetzte Regel:
+Messung wie unten, Mangeltage / ungedeckte Mahlzeiten und Haushalte an Tag 365. „Schritt 3“ siehe nächster Abschnitt:
 
-| Gründung | Schritt 1 | Schritt 2 | Versuch: Nahrungsberufe zuerst |
+| Gründung | Schritt 1 | Schritt 2 | Schritt 3 |
 | --- | --- | --- | --- |
 | Regelmäßig, Bauernmark, Sep | 0 / 0 – 570 | 0 / 0 – 564 | 0 / 0 – 564 |
 | Regelmäßig, Bauernmark, Nov | 98 / 1.701 – 600 | 60 / 888 – 606 | 0 / 0 – 614 |
@@ -39,7 +39,17 @@ Messung wie unten, Mangeltage / ungedeckte Mahlzeiten und Haushalte an Tag 365. 
 | Optimierer, Handel, Okt | 46 / 1.505 | 0 / 0 – 556 | 0 / 0 – 556 |
 | Gelegenheit, Handwerk, Okt | 33 / 810 | 0 / 0 – 508 | 0 / 0 – 508 |
 
-Bestandsdorf (gegründet Juli), Versorgung ab Tag 150, 500 Tage: kein Mangel, 821 Haushalte (Schritt 1: 880).
+Bestandsdorf (gegründet Juli), Versorgung ab Tag 150, 500 Tage: kein Mangel in allen Schritten, 821 Haushalte (Schritt 1: 880).
+
+## Schritt 3: Nahrungsberufe zuerst (Produktentscheidung Stephan, 25.12.2026, Umsetzung von E5)
+
+Reihenfolge im gekoppelten Dorf: 1. Bauern, 2. Fischer und Jäger, 3. Müller, Bäcker und Käser, 4. übrige Berufe. Innerhalb der Gruppen bleibt die bisherige Reihenfolge.
+
+- **Umsetzung:** `rosterOf` (`people.ts`) sortiert nur die Reihenfolge, in der Stellen besetzt werden. Alter, Eignung und Anteil der Beschäftigten bleiben gleich.
+- **Bauern:** Feldarbeit hat keine Stelle. Der Rechenkern nimmt die Bauern schon vor allen anderen aus sämtlichen Arbeitskräften (`dorftag.ts`, Schritt 1). Im Verzeichnis betrifft Gruppe 1
+  daher nur die Stellen der Erntedankhalle.
+- **Folge:** Auch Bauarbeiter und Holzfäller, bisher immer zuerst besetzt, kommen im gekoppelten Dorf nach den Nahrungsberufen.
+- **Ungekoppelte Dörfer unverändert:** Vergleich mit main auf der künstlichen Karte, 265 Dorfstände mit 72.521 Personen, kein Unterschied. Auch im gekoppelten Dorf bleibt alles vor der ersten Zulassung gleich.
 
 ## Messung zu Schritt 1
 
@@ -92,9 +102,7 @@ Zusammen sinkt der ungedeckte Bedarf um 99,6 %, die Zahl der Mangeltage von 2.10
 ## Offen
 
 1. **Langer Winter:** Ein im Herbst gegründetes Dorf bleibt bis zum Frühsommer klein, im längsten Fall 218 Tage ohne Zuzug (Normaljahr). Das folgt aus E1 und E9.
-2. **Restmangel durch die Stellenvergabe:** In kleinen Winterdörfern binden Wahrzeichen und gekaufte Bauten weiter Arbeitskräfte, und die Stellen werden in zufälliger Reihenfolge
-   besetzt. So bleibt mitunter die einzige Bäckerstelle leer. Würden Bäcker, Müller, Fischer, Jäger und Käser zuerst besetzt, gäbe es keinen Mangel mehr (sechs Versuchsläufe, alle ohne Mangeltag).
-   Das ändert die Berufsvergabe, die laut Entscheidung vom 21.12.2026 unverändert bleibt, und braucht deshalb eine Produktentscheidung.
+2. **Breiterer Nachweis:** Die sechs Vergleichsläufe und das Bestandsdorf haben keinen Mangeltag mehr. Missjahre wurden mit Schritt 2 und 3 nicht neu gerechnet.
 3. **Speichern und Lesen:** Die Zulassung muss je Dorf gebucht und für alle lesbar sein, weil jeder fremde Dörfer sieht. Braucht eine Migration und eine Regel für Dörfer, deren Besitzer lange nicht da war.
 
 Messlauf: `src/game/versorgung/kalibrierung/zuzug-lauf.ts`.
