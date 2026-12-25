@@ -432,7 +432,7 @@ describe("Quelltext des Rechenkerns", () => {
       .flatMap((f) => (readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "").match(/versorgung_(book|pruefung|since|tage)/g) ?? []).map((x) => `${f}: ${x}`));
     expect(imCode).toEqual(["src/lib/versorgung.server.ts: versorgung_since", "src/lib/versorgung.server.ts: versorgung_book"]);
     // und dieses Modul benutzt allein der Kassenabgleich
-    expect(execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung[.]server\" src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.ts$/.test(f))).toEqual(["src/lib/treasury.server.ts"]);
+    expect(execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung[.]server\" src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.ts$/.test(f)).sort()).toEqual(["src/lib/fortschreibung.server.ts", "src/lib/treasury.server.ts"]);   // FT4 E1: derselbe Abgleich, gekoppelte Karten
   });
   it("der Kern ist nirgends im Spiel verdrahtet", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung/\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
@@ -440,7 +440,9 @@ describe("Quelltext des Rechenkerns", () => {
     // FT3-3 P2: der Servercode der Versorgung (benutzt nur vom Kassenabgleich, siehe oben) und sein Datenbanktest
     const erlaubt = ["src/lib/ft3-3-p1.pg.test.ts", "src/lib/ft3-3-p2.pg.test.ts", "src/lib/ft3-3-p3.pg.test.ts", "src/lib/versorgung.server.ts",
       // FT4 E1: die Simulation koppelt den Zuzug, offline; world.ts und households.ts nennen zuzug.ts nur im Kommentar
-      "src/game/simulation/engine.ts", "src/game/simulation/types.ts", "src/game/world.ts", "src/game/households.ts"];
+      "src/game/simulation/engine.ts", "src/game/simulation/types.ts", "src/game/world.ts", "src/game/households.ts",
+      // FT4 E1: nur für Karten in versorgung/kopplung.ts, heute keine (zulassungen.test.ts prüft Liste und Wege)
+      "src/components/Game.tsx", "src/game/economy-world.ts", "src/lib/fortschreibung.server.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/treasury.server.ts", "src/lib/zuzug.functions.ts", "src/routes/api/public/supply-sweep.ts"];
     expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && !erlaubt.includes(f))).toEqual([]);
   });
 });

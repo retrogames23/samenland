@@ -175,5 +175,5 @@ describe("gekoppelte Simulation", () => {
 
 it("nicht verdrahtet: außerhalb von Rechnung, Verzeichnis und Simulation trägt niemand eine Zulassung ein", () => {
   const nutzer = execSync("grep -rlE --include=*.ts --include=*.tsx \"versorgung/zuzug|[.]zuzug|zuzug:\" src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !f.startsWith("src/game/versorgung/") && !f.startsWith("src/game/simulation/"));
-  expect(nutzer.sort()).toEqual(["src/game/economy-world.ts", "src/game/economy.ts", "src/game/households.ts", "src/game/walz.ts", "src/game/world.ts"]);   // lesen nur; Zeilen lädt niemand (zulassungen.test.ts)
+  expect(nutzer.sort()).toEqual(["src/components/Game.tsx", "src/game/economy-world.ts", "src/game/economy.ts", "src/game/households.ts", "src/game/walz.ts", "src/game/world.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/treasury.server.ts"]);   // geladen nur für gekoppelte Karten (zulassungen.test.ts)
 });

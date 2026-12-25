@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CivicSiteRow } from "@/game/civic-site";
 import { archivedRoad, economyWorldAt, type EconomyWorld, type RoadArchiveRow } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
+import { istGekoppelt } from "@/game/versorgung/kopplung";
 import type { Seed } from "@/game/world";
 import { inRealm, asRealm, type Realm } from "@/game/time";
 import { planReceipts, type AnchorAudit, type BookedReceipt, type QuarantineReason, type WeddingClass, type WeddingReceiptRow } from "@/game/wedding-receipts";
@@ -124,12 +125,14 @@ async function loadEconomyRows(realm: string, opts: { moves?: boolean }, withArc
   ]);
   const moves = opts.moves ? await chrono("Moves", () => db.from("building_moves").select("id,seed_id,item,x,y,cost,created_at").in("seed_id", ids)) : undefined;
   const civic = await loadCivicSites(realm);
+  // FT4 E1: only a coupled map reads admissions (game/versorgung/kopplung.ts, none yet); if that fails, nothing is computed for it
+  const zuzug = istGekoppelt(realm) ? await (await import("./fortschreibung.server")).ladeZuzug(realm) : {};
   // read AFTER first_roads: a deletion between the two reads then shows in both (the road gone, its archive row there)
   // or is caught by the revision; never a road that is missing from both
   const own = new Set(ids);
   const roadArchive = withArchive ? (await loadRoadArchive()).filter((r) => own.has(r.seed_id)) : [];
   return { seeds: raw, purchases, blessings, charters, encounters, roads, votes, works, gifts, ...(moves ? { moves } : {}), ...(civic.length ? { civic } : {}),
-    ...(roadArchive.length ? { roadArchive } : {}) } as unknown as EconomyWorld;
+    ...(roadArchive.length ? { roadArchive } : {}), ...zuzug } as unknown as EconomyWorld;
 }
 
 /**
@@ -543,12 +546,18 @@ export async function refreshResources(id: string): Promise<"current" | "booked"
  * written — the inputs are then read again and everything is computed again, once. A second refusal fails the sync
  * (the client simply syncs again a minute later).
  */
-export async function calculateTreasury(id: string, realm: string) {
-  try { return await calculateTreasuryOnce(id, realm); }
+/** Answer of the sync. `fortschritt` only on a coupled map (FT4 E1): what became of its due village days. */
+export type TreasuryAnswer = {
+  seed: string; balance: number; daily: number; population: number; earned: number; active: boolean; settled: boolean; pending: boolean;
+  receipts?: Record<number, number>; roadArchive: { at: number; until: number }[]; fortschritt?: { status: "fertig" | "weiter" | "fehler"; tage: number };
+};
+/** `ende` (FT4 E1, coupled maps only): no village day is begun after this instant (default: FRIST_MS from now). */
+export async function calculateTreasury(id: string, realm: string, o: { ende?: number } = {}): Promise<TreasuryAnswer> {
+  try { return await calculateTreasuryOnce(id, realm, o); }
   catch (e) {
     if (!isWorldStale(e)) throw e;
     await logIntegrity("world_stale", id, new Date().toISOString().slice(0, 10), { realm });
-    return calculateTreasuryOnce(id, realm);
+    return calculateTreasuryOnce(id, realm, o);
   }
 }
 /** Finished roads of the village to neighbours deleted since, as the client's own Seed.civicRoads entries. */
@@ -570,7 +579,7 @@ async function bookTaxDays(id: string, rev: number | undefined, rows: { seed_id:
   if (m.includes("quarantined")) throw new WeddingSettlementError("quarantined", "Wedding settlement quarantined");
   throw new Error("Tax settlement failed");
 }
-async function calculateTreasuryOnce(id: string, realm: string) {
+async function calculateTreasuryOnce(id: string, realm: string, o: { ende?: number }): Promise<TreasuryAnswer> {
   const now = Date.now();
   // Hochzeitspaket: fail closed before any read or write when server and database disagree on the wedding switch.
   await assertWeddingSwitch(realm, now);
@@ -607,7 +616,12 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   }
   const target = input.seeds.find(s => s.id === id);
   if (!target) throw new Error("Missing village");
-  const created = Date.parse(target.created_at), days = Math.max(0, Math.floor((now-created)/DAY));
+  const created = Date.parse(target.created_at), all = Math.max(0, Math.floor((now-created)/DAY));
+  // FT4 E1 (docs/ft4-e1-hintergrundlauf.md): on a coupled map the tax of a supply day is booked only together with that day
+  // (schreibeFort below). The loop here then ends before the first supply day; on every other map nothing changes.
+  const fort = istGekoppelt(realm) ? await import("./fortschreibung.server") : null;
+  const stichtag = fort ? await (await import("./versorgung.server")).versorgungStichtag(asRealm(realm)) : null;
+  const days = stichtag === null ? all : Math.min(all, (await import("@/game/versorgung/versorgungstag")).ersterTag(target, stichtag) - 1);
   const first = cut.data ? Math.max(1, Math.ceil((Date.parse(cut.data.at)-created)/DAY)) : days+1;
   const recorded = await bookedDays(id, first);
   const pending: number[] = [];
@@ -619,6 +633,11 @@ async function calculateTreasuryOnce(id: string, realm: string) {
     return { seed_id:id, day:d, population:tax.population, households:tax.households, income:tax.income, assessed_at:new Date(at).toISOString(), version:1 };
   }));
   const deferred = await bookTaxDays(id, worldRevOf(input, id), rows);
+  // a day the database deferred is not booked yet: the sync is not settled (the client simply syncs again)
+  const taxed = deferred === 0 && (pending.length<BATCH || pending[pending.length-1]===days);
+  const fortschritt = fort && stichtag !== null && target.user_id && taxed && resources !== "pending"
+    ? await fort.schreibeFort({ id, input, stichtag, jetzt: now, ende: o.ende ?? now + fort.FRIST_MS }) : null;
+  if (fortschritt) input = fortschritt.input;
   const daily = inRealm(asRealm(realm), () => {
     const currentSeeds = economyWorldAt(input, now), current = currentSeeds.find(s => s.id===id);
     return current ? residentTax(current, currentSeeds, now) : null;
@@ -629,8 +648,9 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   const { data:confirmed, error:confirmationError } = await supabaseAdmin.rpc("village_receipt_total", {_seed:id});
   if (confirmationError) throw new Error("Receipt verification failed");
   const completed = Number(confirmed ?? 0);
-  // a day the database deferred is not booked yet: the sync is not settled (the client simply syncs again)
-  const settled = deferred === 0 && (pending.length<BATCH || pending[pending.length-1]===days);
+  // Coupled: days still to come leave the sync open like a tax backlog. A failed day does not: the chest is right as far as
+  // it is booked, only later income is missing, and an error of the food supply must never lock an owner out of his chest.
+  const settled = taxed && fortschritt?.status !== "weiter";
   // every stored receipt from the cutover on (paged by day), so the client never re-assesses a booked day
   const rec = await fetchPaged<{ day: number; income: number }>("Tax receipts", (c) => supabaseAdmin.from("tax_receipts").select("day, income").eq("seed_id", id).gte("day", c ? c.day + 1 : first).order("day").limit(PAGE));
   const receipts: Record<number, number> = {};
@@ -639,11 +659,12 @@ async function calculateTreasuryOnce(id: string, realm: string) {
   // FT3-3 P3 (docs/ft3-3-p3-kassenabgleich.md): the food supply comes last — only after weddings and every due tax day are
   // booked — and stands in its own error boundary. Everything returned below is already decided; the outcome is ignored
   // on purpose. Without a switch date for the map this is one read of versorgung_since and nothing else.
-  if (settled && !outstanding) {
+  if (settled && !outstanding && !fort) {
     try { await (await import("./versorgung.server")).versorgungAbgleich({ id, input, jetzt: now }); }
     catch (e) { console.error("Versorgung nicht gebucht", "modul", id, e instanceof Error ? e.message : e); }
   }
   return { seed:id, balance, daily:daily?.income ?? 0, population:daily?.population ?? 0, earned:completed, active:!!cut.data, settled, receipts,
+    ...(fortschritt ? { fortschritt: { status: fortschritt.status, tage: fortschritt.tage } } : {}),
     pending: outstanding,
     // migration 0189: the village's own archived roads (the client has no access to road_archive)
     roadArchive: ownArchive(input.roadArchive, id) };

@@ -15,6 +15,7 @@ import { Route as ApiPublicBugDigestRouteImport } from './routes/api/public/bug-
 import { Route as ApiPublicBuildMailRouteImport } from './routes/api/public/build-mail'
 import { Route as ApiPublicChestMailRouteImport } from './routes/api/public/chest-mail'
 import { Route as ApiPublicIdleSweepRouteImport } from './routes/api/public/idle-sweep'
+import { Route as ApiPublicSupplySweepRouteImport } from './routes/api/public/supply-sweep'
 import { Route as ApiPublicWeddingAuditRouteImport } from './routes/api/public/wedding-audit'
 import { Route as ApiPublicWeddingSweepRouteImport } from './routes/api/public/wedding-sweep'
 import { Route as LovableEmailEventsRouteImport } from './routes/lovable/email/events'
@@ -51,6 +52,11 @@ const ApiPublicChestMailRoute = ApiPublicChestMailRouteImport.update({
 const ApiPublicIdleSweepRoute = ApiPublicIdleSweepRouteImport.update({
   id: '/api/public/idle-sweep',
   path: '/api/public/idle-sweep',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSupplySweepRoute = ApiPublicSupplySweepRouteImport.update({
+  id: '/api/public/supply-sweep',
+  path: '/api/public/supply-sweep',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicWeddingAuditRoute = ApiPublicWeddingAuditRouteImport.update({
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/api/public/build-mail': typeof ApiPublicBuildMailRoute
   '/api/public/chest-mail': typeof ApiPublicChestMailRoute
   '/api/public/idle-sweep': typeof ApiPublicIdleSweepRoute
+  '/api/public/supply-sweep': typeof ApiPublicSupplySweepRoute
   '/api/public/wedding-audit': typeof ApiPublicWeddingAuditRoute
   '/api/public/wedding-sweep': typeof ApiPublicWeddingSweepRoute
   '/lovable/email/events': typeof LovableEmailEventsRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/api/public/build-mail': typeof ApiPublicBuildMailRoute
   '/api/public/chest-mail': typeof ApiPublicChestMailRoute
   '/api/public/idle-sweep': typeof ApiPublicIdleSweepRoute
+  '/api/public/supply-sweep': typeof ApiPublicSupplySweepRoute
   '/api/public/wedding-audit': typeof ApiPublicWeddingAuditRoute
   '/api/public/wedding-sweep': typeof ApiPublicWeddingSweepRoute
   '/lovable/email/events': typeof LovableEmailEventsRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/api/public/build-mail': typeof ApiPublicBuildMailRoute
   '/api/public/chest-mail': typeof ApiPublicChestMailRoute
   '/api/public/idle-sweep': typeof ApiPublicIdleSweepRoute
+  '/api/public/supply-sweep': typeof ApiPublicSupplySweepRoute
   '/api/public/wedding-audit': typeof ApiPublicWeddingAuditRoute
   '/api/public/wedding-sweep': typeof ApiPublicWeddingSweepRoute
   '/lovable/email/events': typeof LovableEmailEventsRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/api/public/build-mail'
     | '/api/public/chest-mail'
     | '/api/public/idle-sweep'
+    | '/api/public/supply-sweep'
     | '/api/public/wedding-audit'
     | '/api/public/wedding-sweep'
     | '/lovable/email/events'
@@ -161,6 +171,7 @@ export interface FileRouteTypes {
     | '/api/public/build-mail'
     | '/api/public/chest-mail'
     | '/api/public/idle-sweep'
+    | '/api/public/supply-sweep'
     | '/api/public/wedding-audit'
     | '/api/public/wedding-sweep'
     | '/lovable/email/events'
@@ -176,6 +187,7 @@ export interface FileRouteTypes {
     | '/api/public/build-mail'
     | '/api/public/chest-mail'
     | '/api/public/idle-sweep'
+    | '/api/public/supply-sweep'
     | '/api/public/wedding-audit'
     | '/api/public/wedding-sweep'
     | '/lovable/email/events'
@@ -192,6 +204,7 @@ export interface RootRouteChildren {
   ApiPublicBuildMailRoute: typeof ApiPublicBuildMailRoute
   ApiPublicChestMailRoute: typeof ApiPublicChestMailRoute
   ApiPublicIdleSweepRoute: typeof ApiPublicIdleSweepRoute
+  ApiPublicSupplySweepRoute: typeof ApiPublicSupplySweepRoute
   ApiPublicWeddingAuditRoute: typeof ApiPublicWeddingAuditRoute
   ApiPublicWeddingSweepRoute: typeof ApiPublicWeddingSweepRoute
   LovableEmailEventsRoute: typeof LovableEmailEventsRoute
@@ -243,6 +256,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/idle-sweep'
       fullPath: '/api/public/idle-sweep'
       preLoaderRoute: typeof ApiPublicIdleSweepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/supply-sweep': {
+      id: '/api/public/supply-sweep'
+      path: '/api/public/supply-sweep'
+      fullPath: '/api/public/supply-sweep'
+      preLoaderRoute: typeof ApiPublicSupplySweepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/wedding-audit': {
@@ -304,6 +324,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBuildMailRoute: ApiPublicBuildMailRoute,
   ApiPublicChestMailRoute: ApiPublicChestMailRoute,
   ApiPublicIdleSweepRoute: ApiPublicIdleSweepRoute,
+  ApiPublicSupplySweepRoute: ApiPublicSupplySweepRoute,
   ApiPublicWeddingAuditRoute: ApiPublicWeddingAuditRoute,
   ApiPublicWeddingSweepRoute: ApiPublicWeddingSweepRoute,
   LovableEmailEventsRoute: LovableEmailEventsRoute,

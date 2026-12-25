@@ -6,7 +6,9 @@ import { economyWorldAt, zulassungenAus, type EconomyWorld, type Zulassungszeile
 import { taxOnDay } from "../economy";
 import { householdsOf } from "../households";
 import { residentTax } from "../resident-tax";
+import { REALMS } from "../time";
 import { PLAN_DEMAND_SINCE } from "../world";
+import { gekoppelteKarten, istGekoppelt } from "./kopplung";
 import { tagesende, TAG_MS, vollendeteTage } from "./versorgungstag";
 import type { Versorgungsstand, Versorgungszeile } from "./versorgungszeilen";
 import { gekoppelteZeilen, zulassungenIn } from "./zulassungen";
@@ -42,10 +44,11 @@ describe("lesen", () => {
     const ab = tagesende(dorf, erster); expect(economyWorldAt(mit(alle), ab - 1)).toEqual(economyWorldAt(ein, ab - 1));
     expect(economyWorldAt(mit(alle), ab).filter((s) => s.zuzug).map((s) => s.id)).toEqual([dorf.id]);
   });
-  it("beschädigte Zeilen werfen: fallende Zahl, doppelter Tag, keine ganze Zahl, fremdes Dorf", () => {
+  it("beschädigte Zeilen werfen: fallendes Bauziel, doppelter Tag, keine ganze Zahl, fremdes Dorf", () => {
     const z = (tag: number, haushalte: number, bau = 5, seed_id = dorf.id) => ({ seed_id, tag, haushalte, bau });
     expect(zulassungenAus(dorf, [z(4, 9), z(3, 8)]).map((x) => x.n)).toEqual([8, 9]);
-    for (const f of [[z(3, 9), z(4, 8)], [z(3, 9, 6), z(4, 9, 5)], [z(3, 9), z(3, 9)], [z(3, 1.5)], [z(0, 3)], [z(3, NaN)], [z(3, 9, 5, "fremd")]]) expect(() => zulassungenAus(dorf, f)).toThrow(/Zulassung für Tag/);
+    expect(zulassungenAus(dorf, [z(3, 9), z(4, 8)]).map((x) => x.n)).toEqual([9, 8]);   // ein Kauf nahm den Platz eines Hauses
+    for (const f of [[z(3, 9, 6), z(4, 9, 5)], [z(3, 9), z(3, 9)], [z(3, 1.5)], [z(0, 3)], [z(3, NaN)], [z(3, 9, 5, "fremd")]]) expect(() => zulassungenAus(dorf, f)).toThrow(/Zulassung für Tag/);
   });
   it("der Steuerspeicher verwechselt gekoppelt und ungekoppelt nicht", () => {
     const tag = erster + 5, t = tagesende(dorf, tag), frei = economyWorldAt(ein, t), eng = economyWorldAt(mit([{ seed_id: dorf.id, tag: erster, haushalte: 1, bau: 1 }]), t), steuer = (w: typeof frei) => { const s = w.find((x) => x.id === dorf.id)!; return [taxOnDay(s, tag, w), residentTax(s, w, t).income]; };
@@ -53,7 +56,11 @@ describe("lesen", () => {
   });
 });
 
-it("nicht verdrahtet: Niemand lädt Zulassungen oder ruft das Fortschreiben", () => {
-  const suche = (was: string) => execSync(`grep -rlE --include=*.ts --include=*.tsx "${was}" src || true`, { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.tsx?$/.test(f)).sort();
-  expect(suche("versorgung/zulassungen|[.]/zulassungen|gekoppelteZeilen[(]")).toEqual(["src/game/versorgung/zulassungen.ts"]); expect(suche("zulassungen[:?]")).toEqual(["src/game/economy-world.ts"]);
+it("nur für gekoppelte Karten: ausgeliefert ist keine gekoppelt; ein Leser, ein Schreibweg, der Browser liest über denselben Leser", () => {
+  expect(gekoppelteKarten()).toEqual([]); for (const r of [...REALMS, "lab", "", null, undefined]) expect(istGekoppelt(r)).toBe(false);
+  const suche = (was: string) => execSync(`grep -rlE --include=*.ts --include=*.tsx "${was}" src || true`, { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.tsx?$/.test(f)).sort(), fort = "src/lib/fortschreibung.server.ts";
+  expect(suche("versorgung/zulassungen|[.]/zulassungen|gekoppelteZeilen[(]")).toEqual(["src/game/versorgung/zulassungen.ts", fort]);
+  expect(suche("[\\\"']dorftag_book[\\\"']|[\\\"']zuzug_staende[\\\"']")).toEqual([fort]);
+  expect(suche("fortschreibung[.]server")).toEqual(["src/game/versorgung/zulassungen.ts", "src/lib/treasury.server.ts", "src/lib/zuzug.functions.ts", "src/routes/api/public/supply-sweep.ts"]);
+  expect(suche("KOPPLUNG_TEST")).toEqual(["src/game/versorgung/kopplung.ts"]);
 });

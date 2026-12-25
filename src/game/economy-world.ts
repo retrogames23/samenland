@@ -24,19 +24,22 @@ export type EconomyWorld = {
   /** DB village_world_rev, read BEFORE every other input (migration 0189): one entry per village that ever lost a road
    *  to a deletion; a village without an entry stands at 0. Absent = a database without the table (before 0189). */
   worldRev?: { seed_id: string; rev: number }[];
-  /** FT4 E1 (docs/ft4-e1-speicherung.md): stored admissions of the coupled villages. Nothing loads them yet; absent = no
-   *  village is coupled. An admission exists from the end of its village day on, whenever it was booked (W2). */
+  /** FT4 E1 (docs/ft4-e1-speicherung.md): stored admissions of the coupled villages, loaded only for maps in
+   *  versorgung/kopplung.ts (none yet); absent = no village is coupled. An admission exists from the end of its village day on, whenever it was booked (W2). */
   zulassungen?: Zulassungszeile[];
+  /** last booked village day per village, read in one statement with `zulassungen` */
+  gebuchtBis?: Record<string, number>;
 };
 /** One stored admission: from the end of village day `tag` on the village may hold `haushalte` households, and its plan builds for `bau` dwellings. */
 export type Zulassungszeile = { seed_id: string; tag: number; haushalte: number; bau: number };
-/** The admissions of one village as Seed.zuzug, checked: whole numbers, one per day, neither number ever falls. A damaged
+/** The admissions of one village as Seed.zuzug, checked: whole numbers, one per day, the building target never
+ *  falls (households may: a bought building can take the place of a house). A damaged
  *  history throws — it must never read as "not coupled" or as an empty village. */
 export function zulassungenAus(dorf: Pick<Seed, "id" | "created_at">, zeilen: readonly Zulassungszeile[]): NonNullable<Seed["zuzug"]> {
   const t0 = Date.parse(dorf.created_at); let vor: Zulassungszeile | null = null;
   return [...zeilen].sort((a, b) => a.tag - b.tag).map((z) => {
     const ganz = [z.tag, z.haushalte, z.bau].every((x) => Number.isSafeInteger(x) && x >= 0);
-    if (!ganz || z.tag < 1 || z.seed_id !== dorf.id || (vor && (z.tag === vor.tag || z.haushalte < vor.haushalte || z.bau < vor.bau))) throw new Error(`Versorgung: Zulassung für Tag ${String(z.tag)} ungültig`);
+    if (!ganz || z.tag < 1 || z.seed_id !== dorf.id || (vor && (z.tag === vor.tag || z.bau < vor.bau))) throw new Error(`Versorgung: Zulassung für Tag ${String(z.tag)} ungültig`);
     vor = z;
     return { at: t0 + z.tag * 864e5, n: z.haushalte, bau: z.bau };
   });
