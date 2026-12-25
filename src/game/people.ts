@@ -203,7 +203,8 @@ export type Roster = ReturnType<typeof townTiles> & {
  * no names, no paths, no weddings, no sickness, no guests, no mayor. Pure; `tiles` may be passed when the caller has
  * just computed townTiles for the same village, world and instant.
  */
-export function rosterOf(s: Seed, seeds: Seed[], now: number, tiles = townTiles(s, seeds, now)): Roster {
+/** `hoechstens`: roster with at most that many households (FT4 E1, trial of a move-in); without it the village as it is. */
+export function rosterOf(s: Seed, seeds: Seed[], now: number, tiles = townTiles(s, seeds, now), hoechstens?: number): Roster {
   const { r, byKind, sites } = tiles;
   // gathering spots sit in front of the inn / on market and squares, never on a roof
   const open = (x: number, y: number) => { const st = structureAt(x, y, seeds, now); return buildable(terrain(x, y)) && (!st || FLAT.has(st.kind)); };
@@ -242,7 +243,7 @@ export function rosterOf(s: Seed, seeds: Seed[], now: number, tiles = townTiles(
     else if ((sl.job === "hunter" || sl.job === "herbalist" || sl.job === "woodcutter") && wood && Math.hypot(wood[0] - sl.at[0], wood[1] - sl.at[1]) < 16) sl.at = wood;
     else if (sl.job === "healer" && wood && Math.hypot(wood[0] - sl.at[0], wood[1] - sl.at[1]) < 12) sl.at = wood;
   }
-  const households = occupiedHomes(s, seeds, now, byKind);
+  const households = occupiedHomes(s, seeds, now, byKind, true, hoechstens);
   const hofs = byKind.get("beginenhof") ?? [];
   const begine = (at: Tile) => hofs.some((b) => Math.abs(at[0] - b[0]) + Math.abs(at[1] - b[1]) <= 3);
   const people: RosterPerson[] = [];

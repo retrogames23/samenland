@@ -1,7 +1,7 @@
 # FT4 (E1) – verbindliche Vorgaben: Zuzug und Versorgung koppeln
 
 Stand 21.12.2026. Festgelegt von Stephan beim Abschluss von FT3-3 AP2 (PR #203). **Produktvorgaben, keine
-nachgewiesenen Eigenschaften:** FT4 ist nicht begonnen, keine Zeile Code setzt diese Vorgaben bisher um.
+nachgewiesenen Eigenschaften.** Umsetzung und Messstand seit 25.12.2026: [ft4-e1-zuzug.md](ft4-e1-zuzug.md).
 
 ## Anlass
 
@@ -34,3 +34,7 @@ FT4 (E1) gilt erst als abnahmefähig, wenn jede Vorgabe mit Messungen belegt ist
 Die Messungen aus FT3-3 sind der Ausgangswert, gegen den FT4 verglichen wird (Werkzeug
 `src/game/versorgung/kalibrierung/e9-neugruendung.test.ts`, Daten `docs/ft3-3/e9-*.csv`): Mangeltage vor und nach der
 ersten Ernte je Gründungsmonat, Missjahre, 730 Tage, Bestandsdörfer.
+
+## Ergänzung vom 25.12.2026 (Produktentscheidung Stephan)
+
+Nach einer Versorgungspause wächst das Dorf ausschließlich im Tempo von Kurve B von seiner aktuellen Haushaltszahl aus weiter. Kein sofortiges Nachholen.

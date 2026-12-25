@@ -438,7 +438,9 @@ describe("Quelltext des Rechenkerns", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung/\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
     // FT3-3 P1: der Datenbanktest der Buchungsgrundlage rechnet seine Zeilen mit dem echten Versorgungstag – kein Spielpfad
     // FT3-3 P2: der Servercode der Versorgung (benutzt nur vom Kassenabgleich, siehe oben) und sein Datenbanktest
-    const erlaubt = ["src/lib/ft3-3-p1.pg.test.ts", "src/lib/ft3-3-p2.pg.test.ts", "src/lib/ft3-3-p3.pg.test.ts", "src/lib/versorgung.server.ts"];
+    const erlaubt = ["src/lib/ft3-3-p1.pg.test.ts", "src/lib/ft3-3-p2.pg.test.ts", "src/lib/ft3-3-p3.pg.test.ts", "src/lib/versorgung.server.ts",
+      // FT4 E1: die Simulation koppelt den Zuzug, offline; world.ts und households.ts nennen zuzug.ts nur im Kommentar
+      "src/game/simulation/engine.ts", "src/game/simulation/types.ts", "src/game/world.ts", "src/game/households.ts"];
     expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && !erlaubt.includes(f))).toEqual([]);
   });
 });
