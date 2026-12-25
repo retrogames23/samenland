@@ -40,7 +40,8 @@ d("FT4 E1: gekoppelte Dörfer fortschreiben (vollständiges Schema, echtes Postg
   beforeAll(async () => {
     planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches();   // the villages below are founded under the demand plan
     sql = postgres(await buildFullSchema(BASE!, DB), { max: 16, onnotice: () => {} }); pg.sql = sql;
-    await sql.unsafe(readFileSync(new globalThis.URL("../../docs/sql/ft4-e1/bedarf.sql", import.meta.url), "utf8"));
+    // migration 0221 (its own PR) creates the same two functions; until it is merged this file stands in for it
+    if (!(await sql`select to_regprocedure('public.dorftag_book(uuid,jsonb,jsonb,bigint,integer)') f`)[0]!["f"]) await sql.unsafe(readFileSync(new globalThis.URL("../../docs/sql/ft4-e1/bedarf.sql", import.meta.url), "utf8"));
     await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'europe' THEN timestamptz '${iso(T)}' END $$`);
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`;
       await tx`insert into public.tax_cutover (singleton, at) values (true, now() - interval '60 days') on conflict (singleton) do update set at = excluded.at`; });
