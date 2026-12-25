@@ -2,8 +2,8 @@ import { structureAt, type Kind, type Seed } from "./world";
 import type { Job, Person, Town } from "./people";
 import { onRealmSwitch } from "./time";
 
-/** The wares that have an icon (WareIcon). Pictures only: real stocks are the resource ledger (resources.ts) and the Versorgungsbuch
- *  (versorgung/). The derived larder that used to live here is gone since FT5-4. */
+/** The wares that have an icon (WareIcon). Pictures only: real stocks are the resource ledger (resources.ts) and, once
+ *  active, the booked food supply. The derived larder that used to live here is gone since FT5-4. */
 export type Ware = "log" | "planks" | "stone" | "grain" | "flour" | "bread" | "fish" | "game" | "herbs" | "cheese" | "beer" | "salt" | "cloth";
 export const WARES: Ware[] = ["log", "planks", "stone", "grain", "flour", "bread", "fish", "game", "herbs", "cheese", "beer", "salt", "cloth"];
 type Tile = [number, number];
