@@ -99,13 +99,19 @@ const hasYardBarn = (h: HomeTile, barns: Set<string>) => {
   return false;
 };
 export type Household = { home: HomeTile; kind: Kind; size: number; unit?: number };
-export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, leave = true): Household[] {
+/** FT4 E1: households the supply allows at `now` (Seed.zuzug, versorgung/zuzug.ts). Infinity without an entry: no coupling. */
+export function zugelassen(s: Seed, now: number): number {
+  let n = Infinity;
+  for (const z of s.zuzug ?? []) if (z.at <= now) n = z.n;
+  return n;
+}
+export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, leave = true, hoechstens = zugelassen(s, now)): Household[] {
   const r = radiusOf(effAge(s, seeds, now));
   const homes = Object.keys(HOME_SIZES).flatMap(k => (byKind.get(k as Kind) ?? []).map(home => ({ home, kind: k as Kind })));
   // AP3-3b: once the demand plan holds for the village, the roster is one fixed sequence (plannedRoster): nobody is moved
   // by a new house or a new floor. Before the cutover the old rule below stands unchanged.
   const order = s.user_id ? homeOrder(s, seeds, now) : null;
-  if (order) return plannedRoster(s, seeds, now, byKind, homes, order, r, leave);
+  if (order) return plannedRoster(s, seeds, now, byKind, homes, order, r, leave, hoechstens).out;
   homes.sort((a, b) => Math.hypot(a.home[0] - s.x, a.home[1] - s.y) - Math.hypot(b.home[0] - s.x, b.home[1] - s.y) || a.home[0] - b.home[0] || a.home[1] - b.home[1]);
   const vacant = new Set<string>();
   if (homes.length > 6 && leave) for (const w of leaversOf(s, seeds, now)) {
@@ -201,10 +207,11 @@ function cutoverRoster(s: Seed, seeds: Seed[]): Household[] {
  * or the capacity falls. The two founding houses change their kind with the stage and stay the same house for their family. Wanderers (leaversOf) leave a house empty
  * for a while as before. Family size and identity come from house and floor exactly as in the old rule.
  */
-function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, homes: { home: HomeTile; kind: Kind }[], order: NonNullable<ReturnType<typeof homeOrder>>, r: number, leave = true): Household[] {
+function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, homes: { home: HomeTile; kind: Kind }[], order: NonNullable<ReturnType<typeof homeOrder>>, r: number, leave: boolean, hoechstens: number): { out: Household[]; n: number } {
   const keys = new Map(homes.map(h => [h.home, order.key(h.home[0], h.home[1])]));
   homes.sort((a, b) => { const p = keys.get(a.home)!, q = keys.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; });
-  const cap = foodCapacity(s, byKind, now, r), way = townCharacter(s).main, barns = new Set((byKind.get("barn") ?? []).map(t => t.join(",")));
+  // FT4 E1: the supply only ever closes the end of the sequence; the households of the cutover below are never cut
+  const cap = Math.min(foodCapacity(s, byKind, now, r), hoechstens), way = townCharacter(s).main, barns = new Set((byKind.get("barn") ?? []).map(t => t.join(",")));
   const family = (home: HomeTile, kind: Kind, unit: number): Household => {
     const range = HOME_SIZES[kind], size = (range ? range[0] + Math.floor(hash(home[0], home[1], 400 + unit * 40) * (range[1] - range[0] + 1)) : 0) + (unit === 0 && kind === "farmhouse" && hasYardBarn(home, barns) ? YARD_HAND : 0);
     return unit ? { home, kind, size, unit } : { home, kind, size };
@@ -254,7 +261,17 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   });
   pool.sort((a, b) => a.era - b.era || a.grp - b.grp || a.i - b.i || a.unit - b.unit);
   for (const p of pool) { if (n >= cap) break; n++; const t = p.h.home.join(","); if (!vacant.has(`${t}|${p.unit}`) && !away.has(t)) out.push(family(p.h.home, p.h.kind, p.unit)); }
-  return out;
+  return { out, n };
+}
+/**
+ * Dwellings of the sequence that are taken with at most `hoechstens` households, families on a journey and houses under
+ * repair included. null while the village still follows the rule before the demand plan (no fixed sequence yet).
+ */
+export function belegtePlaetze(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, hoechstens = zugelassen(s, now)): number | null {
+  const order = s.user_id ? homeOrder(s, seeds, now) : null;
+  if (!order) return null;
+  const homes = Object.keys(HOME_SIZES).flatMap(k => (byKind.get(k as Kind) ?? []).map(home => ({ home, kind: k as Kind })));
+  return plannedRoster(s, seeds, now, byKind, homes, order, radiusOf(effAge(s, seeds, now)), false, hoechstens).n;
 }
 
 export const householdsOf = (s: Seed, seeds: Seed[], now: number) => occupiedHomes(s, seeds, now, townTiles(s, seeds, now).byKind);

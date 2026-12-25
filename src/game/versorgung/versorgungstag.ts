@@ -110,6 +110,8 @@ export type TagesEingabe = Readonly<{
   bestand: Bestand;
   /** Schon berechnete Kacheln des Dorfs für genau diese Welt und dieses Tagesende (z. B. aus der Steuer). */
   kacheln?: ReturnType<typeof townTiles>;
+  /** FT4 E1: höchstens so viele Haushalte (Probe eines Zuzugs, zuzug.ts); ohne Angabe das Dorf, wie es ist. */
+  haushalte?: number;
 }>;
 
 export type Tagesbeleg = Readonly<{
@@ -145,7 +147,7 @@ export function tageseingabe(e: TagesEingabe): { eingabe: Eingabe; roster: Roste
   if (!welt.includes(dorf)) throw new Error("Versorgung: das Dorf gehört nicht zur übergebenen Welt");
   if (e.kacheln && welt !== e.welt) throw new Error("Versorgung: fertige Kacheln gelten nur für eine Welt in Gründungsfolge");
   const von = tagesanfang(dorf, tag), bis = tagesende(dorf, tag), mitte = tagesmitte(dorf, tag);
-  const roster = rosterOf(dorf, welt, bis, e.kacheln ?? townTiles(dorf, welt, bis));
+  const roster = rosterOf(dorf, welt, bis, e.kacheln ?? townTiles(dorf, welt, bis), e.haushalte);
   const arbeit = labourOf(roster);
   const waisen = waisenAm(dorf.decisions ?? [], von, bis), besuche = gaesteAm(dorf, von, bis);
   const personen: Person[] = roster.people.map((p) => ({ rolle: p.role === "lodger" ? "gesinde" as const : "buerger" as const }));

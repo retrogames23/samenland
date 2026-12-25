@@ -1,0 +1,96 @@
+/** FT4 E1: Zuzug an die Versorgung gekoppelt (zuzug.ts, docs/ft4-e1-zuzug.md). Kurze Läufe; die zwölf Gründungsmonate stehen im Dokument. */
+import { execSync } from "node:child_process";
+import { describe, expect, it } from "vitest";
+import { chronikWelt, HEUTE } from "../../../scripts/chronik-120/welt";
+import { economyWorldAt } from "../economy-world";
+import { belegtePlaetze, householdsOf, townTiles, zugelassen } from "../households";
+import { residentTax } from "../resident-tax";
+import { simulate } from "../simulation/engine";
+import { PROFILES } from "../simulation/profiles";
+import type { SimConfig } from "../simulation/types";
+import { PLAN_DEMAND_SINCE, seedsKey, type Seed } from "../world";
+import { leererBestand, type Eingabe, type Person } from "./dorftag";
+import { tagesende, TAG_MS, versorgungstag, vollendeteTage } from "./versorgungstag";
+import { gekoppelterTag, mitZulassung, versorgt, zuzugstag } from "./zuzug";
+
+const namen = (l: { home: readonly number[]; unit?: number }[]) => l.map((h) => `${h.home.join(",")}|${h.unit ?? 0}`);
+const ein = chronikWelt({ bis: HEUTE });
+/** tätigstes Dorf, das nach dem Stichtag der Planung schon stand, und ein später gegründetes, falls es eines gibt */
+const kaeufe = (id: string) => ein.purchases.filter((p) => p.seed_id === id).length;
+const alt = [...ein.seeds].filter((s) => s.user_id && Date.parse(s.created_at) < PLAN_DEMAND_SINCE).sort((a, b) => kaeufe(b.id) - kaeufe(a.id))[0]!.id;
+const am = (id: string, t: number) => { const welt = economyWorldAt(ein, t); return { welt, dorf: welt.find((s) => s.id === id)! }; };
+const ersetze = (welt: Seed[], a: Seed, b: Seed) => welt.map((s) => (s === a ? b : s));
+const lauf = (monat: number, days: number, zuzug?: SimConfig["zuzug"]) => simulate({ profile: PROFILES.regelmaessig!, charter: "farm", location: "grain", days, start: new Date(Date.UTC(2027, monat, 4)).toISOString(), neighbourDistance: 40, ...(zuzug ? { zuzug } : {}) });
+
+describe("Haushaltsverzeichnis mit Zulassung (households.ts)", () => {
+  it("ohne Eintrag keine Grenze und kein anderer Schlüssel; der jüngste Eintrag bis zum Zeitpunkt gilt", () => {
+    const s = { zuzug: [{ at: 10, n: 5 }, { at: 20, n: 9 }] } as unknown as Seed;
+    expect([zugelassen({} as Seed, 99), zugelassen(s, 9), zugelassen(s, 10), zugelassen(s, 19), zugelassen(s, 20)]).toEqual([Infinity, Infinity, 5, 5, 9]);
+    const { welt, dorf } = am(alt, HEUTE); expect(seedsKey(ersetze(welt, dorf, { ...dorf, zuzug: [{ at: HEUTE, n: 9 }] }))).not.toBe(seedsKey(welt));
+  });
+  const nach = PLAN_DEMAND_SINCE + 40 * TAG_MS;
+  it("die Grenze nimmt nur vom Ende der festen Reihe: jede kleinere Zahl ist ein Anfang der größeren, die Familien bleiben dieselben", () => {
+    const { welt, dorf } = am(alt, nach), alle = householdsOf(dorf, welt, nach), kacheln = townTiles(dorf, welt, nach), voll = belegtePlaetze(dorf, welt, nach, kacheln.byKind, Infinity)!;
+    let davor: string[] = [];
+    for (const n of [voll - 8, voll - 3, voll]) {
+      const mit = { ...dorf, zuzug: [{ at: nach, n }] }, l = householdsOf(mit, ersetze(welt, dorf, mit), nach);
+      expect(namen(l).slice(0, davor.length)).toEqual(davor); expect(namen(alle).slice(0, l.length)).toEqual(namen(l)); davor = namen(l);
+    }
+    expect(davor).toEqual(namen(alle));
+  });
+  it("wer am Stichtag der Planung da war, bleibt auch bei Zulassung null: keine Verdrängung", () => {
+    const { welt, dorf } = am(alt, nach), davor = am(alt, PLAN_DEMAND_SINCE - 1), da = householdsOf(davor.dorf, davor.welt, PLAN_DEMAND_SINCE - 1).length;
+    const mit = { ...dorf, zuzug: [{ at: nach, n: 0 }] }; expect(da).toBeGreaterThan(20); expect(householdsOf(mit, ersetze(welt, dorf, mit), nach).length).toBeGreaterThanOrEqual(da - 6);   // Häuser, die inzwischen einem Kauf wichen, und Reisende
+  });
+});
+
+describe("versorgt: zwei Jahre Vorschau mit 20 % Reserve", () => {
+  const dorf = (esser: number, kraefte: number, felder: number): Eingabe => ({ saison: { winter: 0, fruehling: 1, sommer: 0, herbst: 0 }, bestand: leererBestand(), arbeitskraefte: kraefte,
+    personen: Array.from({ length: esser }, (): Person => ({ rolle: "buerger" })), felder: Array.from({ length: felder }, (_, kachel) => ({ kachel, art: "acker" as const, betroffen: 1 })),
+    gebaeude: { fischer: 0, jaeger: 0, muehle: 0, baecker: 0, kaeser: 0, molkerei: false, erntedankhalle3: false, leuchtturm1: false, kornspeicher: false, speicher2: false, speicher3: false, bauernmarkGeselle: false } });
+  const JUNI = Date.UTC(2027, 5, 5, 12), JANUAR = Date.UTC(2027, 0, 5, 12), garben = (n: number) => ({ ...leererBestand(), getreide: n * 100 });
+  it("im Juni trägt die Ernte, im Januar fehlt ohne Vorrat das Brot bis zum Sommer", () => {
+    expect(versorgt(dorf(20, 14, 14), leererBestand(), JUNI)).toBe(true); expect(versorgt(dorf(20, 14, 14), leererBestand(), JANUAR)).toBe(false); expect(versorgt(dorf(20, 14, 14), garben(6000), JANUAR)).toBe(true);
+  });
+  it("ein voller Speicher verdeckt kein dauerhaftes Defizit: im ersten Jahr satt, im zweiten nicht", () => {
+    const knapp = dorf(22, 15, 6), vorrat = garben(7000); expect(versorgt(knapp, vorrat, JUNI, 200)).toBe(true); expect(versorgt(knapp, vorrat, JUNI)).toBe(false);
+  });
+  it("Gäste, Waisen und eine laufende Flut entscheiden nicht mit", () => {
+    const e = dorf(20, 14, 14), mit = { ...e, personen: [...e.personen, ...Array.from({ length: 50 }, (): Person => ({ rolle: "gast" })), { rolle: "waise" } as Person] };
+    expect(versorgt(mit, leererBestand(), JUNI)).toBe(true);
+  });
+});
+
+describe("Zuzugsentscheidung an einem Dorf der künstlichen Karte", () => {
+  const s0 = ein.seeds.find((s) => s.id === alt)!, tag = vollendeteTage(s0, PLAN_DEMAND_SINCE + 30 * TAG_MS), bis = tagesende(s0, tag), { welt, dorf } = am(alt, bis);
+  const da = belegtePlaetze(dorf, welt, bis, townTiles(dorf, welt, bis).byKind, Infinity)!, satt = { ...leererBestand(), getreide: 1e8 };
+  it("erster Versorgungstag: Wer da wohnt, bleibt, auch mit leerem Speicher", () => {
+    expect(zuzugstag({ dorf, welt, tag, bestand: leererBestand(), bisher: null })).toMatchObject({ haushalte: da, bisher: da });
+  });
+  it("ohne Nahrung kommt niemand, und niemand geht; mit Nahrung kommt jemand; die Entscheidung ist wiederholbar", () => {
+    const winter = zuzugstag({ dorf, welt, tag, bestand: leererBestand(), bisher: da - 10 }); expect(winter).toMatchObject({ haushalte: da - 10, bisher: da - 10, grenze: "nahrung" });
+    const z = { dorf, welt, tag, bestand: satt, bisher: da - 10, takt: "nachholen" as const }, a = zuzugstag(z); expect(a.haushalte).toBeGreaterThan(da - 10); expect(a.haushalte).toBeLessThanOrEqual(Math.min(a.kurve, a.wohnungen)); expect(zuzugstag(z)).toEqual(a);
+    expect(zuzugstag({ ...z, takt: "kurve" }).haushalte).toBeLessThanOrEqual(a.haushalte);
+  });
+  it("W2: Die Zulassung gilt ab dem Tagesende, die Neuen essen den ganzen Tag und zählen am selben Tag für die Steuer", () => {
+    const t = gekoppelterTag({ dorf, welt, tag, bestand: satt, bisher: da - 10 }), neu = ersetze(welt, dorf, t.dorf);
+    expect(t.dorf.zuzug).toEqual([{ at: bis, n: t.zuzug.haushalte }]); expect(t.ergebnis).toEqual(versorgungstag({ dorf: t.dorf, welt: neu, tag, bestand: satt }).ergebnis);
+    expect(residentTax(t.dorf, neu, bis).population).toBeLessThanOrEqual(t.ergebnis.esser); expect(householdsOf(t.dorf, neu, bis - 1)).toEqual(householdsOf(dorf, welt, bis - 1));
+    expect(mitZulassung(t.dorf, { tag: tag + 1, haushalte: t.zuzug.haushalte })).toBe(t.dorf);
+  });
+});
+
+describe("gekoppelte Simulation", () => {
+  it("Gründung im Juli: 20 Tage lang dasselbe Dorf wie ohne Kopplung, kein Mangel", () => {
+    const frei = lauf(6, 20), mit = lauf(6, 20, { takt: "nachholen" }); expect(mit.daily.map((d) => d.households)).toEqual(frei.daily.map((d) => d.households)); expect(mit.zuzug!.some((z) => z.ungedeckt > 0)).toBe(false);
+  }, 60000);
+  it("Gründung im Januar: weniger Zuzug, nie ein Tag mit Mangel, nie ein Haushalt weniger; ohne Lauf der Kopplung keine Spalte", () => {
+    const frei = lauf(0, 45), mit = lauf(0, 45, {}), n = mit.zuzug!.map((z) => z.haushalte); expect(frei.zuzug).toBeUndefined();
+    expect(mit.daily.at(-1)!.households).toBeLessThan(frei.daily.at(-1)!.households); expect(mit.zuzug!.filter((z) => z.ungedeckt > 0)).toEqual([]); expect(n.every((x, i) => !i || x >= n[i - 1]!)).toBe(true); expect(n.at(-1)).toBeGreaterThan(n[0]!);
+  }, 120000);
+});
+
+it("nicht verdrahtet: außerhalb von Rechnung, Verzeichnis und Simulation trägt niemand eine Zulassung ein", () => {
+  const nutzer = execSync("grep -rlE --include=*.ts --include=*.tsx \"versorgung/zuzug|[.]zuzug|zuzug:\" src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !f.startsWith("src/game/versorgung/") && !f.startsWith("src/game/simulation/"));
+  expect(nutzer.sort()).toEqual(["src/game/households.ts", "src/game/world.ts"]);
+});

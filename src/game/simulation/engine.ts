@@ -24,6 +24,9 @@ import { Built } from "./built";
 import { diagnose } from "./diagnose";
 import { versorgungsprobe } from "./versorgung-probe";
 import { rankMetrics } from "./rank-metrics";
+import { gekoppelterTag } from "../versorgung/zuzug";
+import { anfangsbestandFuer } from "../versorgung/versorgungstag";
+import type { Bestand } from "../versorgung/dorftag";
 import { COAST_AREA_SINCE, coastAreaCfg } from "../world";
 
 const DAY = 86400000;
@@ -111,6 +114,8 @@ function simulateRun(cfg: SimConfig): SimResult {
   const put = (patch: Partial<Seed>) => { seed = { ...seed, ...patch }; seeds = [seed, ...seeds.slice(1)]; };
   const diagnosis: NonNullable<SimResult["diagnosis"]> = [];
   const versorgung: NonNullable<SimResult["versorgung"]> = [];
+  const zuzug: NonNullable<SimResult["zuzug"]> = [];
+  let nahrung: Bestand | null = null;
   const track: NonNullable<SimResult["track"]> = [];
   const monPart: Record<string, number> = {};
   const all = offerFor(cfg.charter, way), volume = all.reduce((a, o) => a + o.cost, 0);
@@ -163,6 +168,14 @@ function simulateRun(cfg: SimConfig): SimResult {
     const decides = !cfg.passive && day <= (cfg.loginUntil ?? Infinity);
     if (day === 14 && ROADS >= 1 && decides) put({ roads: [...seed.roads!, { target: "nb1", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
     if (day === 45 && ROADS >= 2 && decides) put({ roads: [...seed.roads!, { target: "nb2", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
+    if (cfg.zuzug && day >= (cfg.zuzug.ab ?? 1)) {
+      // FT4 E1: who may live here at the end of this day, then the day's food; everything below sees the village so inhabited
+      nahrung ??= anfangsbestandFuer({ dorf: seed, welt: seeds, stichtag: now - DAY }).bestand;
+      const t = gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null, ...(cfg.zuzug.takt ? { takt: cfg.zuzug.takt } : {}) }, cfg.zuzug.ertrag?.(day));
+      if (t.dorf !== seed) put({ zuzug: t.dorf.zuzug! });
+      nahrung = t.ergebnis.bestand;
+      zuzug.push({ day, haushalte: t.zuzug.haushalte, kurve: t.zuzug.kurve, wohnungen: t.zuzug.wohnungen, grenze: t.zuzug.grenze, esser: t.ergebnis.esser, bedarf: t.ergebnis.bedarf, ungedeckt: t.ergebnis.ungedeckt, getreide: nahrung.getreide });
+    }
     if (cfg.track && (day % every === 0 || day === 1)) track.push({ day, rank: townRank(seed, [...seeds], now), ways: roadsFor(seed, [...seeds], now) });
     if (hanse === null && (day % every === 0 || day === 1)) {
       const r = townRank(seed, [...seeds], now);
@@ -250,7 +263,7 @@ function simulateRun(cfg: SimConfig): SimResult {
     remaining: all.filter((o) => !owned.has(o.item)).map((o) => o.item),
     phases: [phase("bis Hansestadt", 1, h), phase("Hansestadt bis Sättigung", h + 1, Math.max(h, s)), phase("nach Sättigung", Math.max(h, s) + 1, days)],
     daily, ledger, ...(B ? { built: B.result() } : {}), ...(cfg.track ? { track, rankMetrics: Object.fromEntries([2, 3, 4, 5].map((k) => [k, rankMetrics(track, k)])) } : {}),
-    ...(cfg.versorgungAt ? { versorgung } : {}),
+    ...(cfg.versorgungAt ? { versorgung } : {}), ...(cfg.zuzug ? { zuzug } : {}),
     ...(cfg.diagnoseAt ? { diagnosis: [...diagnosis, ...(diagnosis.at(-1)?.day === daily.at(-1)!.day ? [] : [diagnose(seed, [...seeds], c0 + daily.at(-1)!.day * DAY, daily.at(-1)!.day)])] } : {}) };
 }
 

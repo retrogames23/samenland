@@ -56,6 +56,9 @@ export type SimConfig = {
   diagnoseAt?: number[];
   /** FT3-2: Momentaufnahme als Eingabe des Versorgungs-Rechenkerns (versorgung-probe.ts) an diesen Tagen. */
   versorgungAt?: number[];
+  /** FT4 E1: couples the move-in of families to the food supply (versorgung/zuzug.ts) from village day `ab` on (default 1,
+   *  the founding; later = the village stood before the reference date). `ertrag`: yields of a village day for bad years. */
+  zuzug?: { ab?: number; takt?: import("../versorgung/zuzug").Takt; ertrag?: (day: number) => import("../versorgung/parameter").Parameter };
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */
   built?: BuiltOptions | true;
@@ -116,4 +119,6 @@ export type SimResult = {
   /** only with SimConfig.diagnoseAt */
   diagnosis?: import("./diagnose").Diagnosis[];
   versorgung?: import("./versorgung-probe").VersorgungsProbe[];
+  /** only with SimConfig.zuzug: one row per village day, goods in hundredths */
+  zuzug?: { day: number; haushalte: number; kurve: number; wohnungen: number; grenze: import("../versorgung/zuzug").Grenze; esser: number; bedarf: number; ungedeckt: number; getreide: number }[];
 };
