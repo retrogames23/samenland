@@ -8,7 +8,9 @@
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase } from "./full-schema.testkit";
-import { REALMS } from "@/game/time";
+import { economyWorldAt } from "@/game/economy-world";
+import { inRealm, REALMS } from "@/game/time";
+import { gekoppelteZeilen, zulassungenIn } from "@/game/versorgung/zulassungen";
 import { WAREN } from "@/game/versorgung/dorftag";
 import { zeilenfehler, type Versorgungsstand, type Versorgungszeile } from "@/game/versorgung/versorgungszeilen";
 
@@ -122,6 +124,14 @@ d("FT3-3 P2: Schalter lesen und Buchungszeilen vorbereiten (vollständiges Schem
     expect(weiter.zeilen[0]).toMatchObject({ art: "tag", tag: erster + 7 }); expect(weiter).toMatchObject({ nachTag: erster + 6, offen: 0 });
     expect(await dbFehler(weiter.zeilen[0], vor)).toBeNull();
     expect(await bereite(v, stand(weiter.zeilen.at(-1)!))).toEqual({ status: "nichts_faellig", zeilen: [] });
+  });
+  it("Z3 FT4 E1: Zeilen mit Zulassung im Beleg bestehen die Prüfung der Datenbank unverändert, und die Zulassung lässt sich aus dem gespeicherten Beleg lesen", async () => {
+    const v = await village({ ageDays: 14 }), input = await loadEconomyInput("europe"), jetzt = Date.now() + 20 * TAG, dorf = input.seeds.find((s) => s.id === v.id)!;
+    const { zeilen } = inRealm("europe", () => gekoppelteZeilen({ dorf, stichtag: jetzt - 6 * TAG, jetzt, nach: null, weltAm: (t) => economyWorldAt(input, t) }));
+    expect(zeilen.length).toBeGreaterThan(5);
+    for (const [i, z] of zeilen.entries()) expect(await dbFehler(z, zeilen[i - 1] ?? null)).toBeNull();
+    const gelesen = (await sql`select (e ->> 'tag')::int tag, (e -> 'beleg' -> 'zuzug' ->> 'haushalte')::int haushalte, (e -> 'beleg' -> 'zuzug' ->> 'bau')::int bau from jsonb_array_elements(${sql.json(zeilen as never)}) e where e -> 'beleg' ? 'zuzug' order by 1`).map((r) => ({ seed_id: v.id, tag: r["tag"], haushalte: r["haushalte"], bau: r["bau"] }));
+    expect(gelesen.length).toBeGreaterThan(0); expect(gelesen).toEqual(zulassungenIn(v.id, zeilen));
   });
   it("Z2 die Prüfung im Server und versorgung_zeile_fehler in der Datenbank sagen zu jeder Verfälschung wörtlich dasselbe", async () => {
     const v = await village({ ageDays: 14 });

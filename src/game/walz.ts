@@ -81,7 +81,7 @@ function printOf(seeds: Seed[]): Print {
     const add = (list: string, xs: readonly { at: number }[] | undefined) => { for (const x of xs ?? []) rows.push([x.at, `${s.id}${list}${JSON.stringify(x)}`]); };
     rows.push([Date.parse(s.created_at), `${s.id}|${s.x}|${s.y}|${s.created_at}|${s.user_id ?? ""}|${s.realm ?? ""}`]);
     add("b", s.bought); add("r", s.roads); add("d", s.decisions); add("v", s.votes); add("w", s.works); add("m", s.moves);
-    add("g", s.sent); add("c", s.civicRoads); add("p", s.civic); add("h", s.charter ? [s.charter] : undefined);
+    add("g", s.sent); add("c", s.civicRoads); add("p", s.civic); add("z", s.zuzug); add("h", s.charter ? [s.charter] : undefined);
     for (const [k, xs] of [["s", s.blessed], ["a", s.aid]] as const) for (const at of xs ?? []) rows.push([at, `${s.id}${k}${at}`]);
   }
   rows.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));

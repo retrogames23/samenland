@@ -24,7 +24,23 @@ export type EconomyWorld = {
   /** DB village_world_rev, read BEFORE every other input (migration 0189): one entry per village that ever lost a road
    *  to a deletion; a village without an entry stands at 0. Absent = a database without the table (before 0189). */
   worldRev?: { seed_id: string; rev: number }[];
+  /** FT4 E1 (docs/ft4-e1-speicherung.md): stored admissions of the coupled villages. Nothing loads them yet; absent = no
+   *  village is coupled. An admission exists from the end of its village day on, whenever it was booked (W2). */
+  zulassungen?: Zulassungszeile[];
 };
+/** One stored admission: from the end of village day `tag` on the village may hold `haushalte` households, and its plan builds for `bau` dwellings. */
+export type Zulassungszeile = { seed_id: string; tag: number; haushalte: number; bau: number };
+/** The admissions of one village as Seed.zuzug, checked: whole numbers, one per day, neither number ever falls. A damaged
+ *  history throws — it must never read as "not coupled" or as an empty village. */
+export function zulassungenAus(dorf: Pick<Seed, "id" | "created_at">, zeilen: readonly Zulassungszeile[]): NonNullable<Seed["zuzug"]> {
+  const t0 = Date.parse(dorf.created_at); let vor: Zulassungszeile | null = null;
+  return [...zeilen].sort((a, b) => a.tag - b.tag).map((z) => {
+    const ganz = [z.tag, z.haushalte, z.bau].every((x) => Number.isSafeInteger(x) && x >= 0);
+    if (!ganz || z.tag < 1 || z.seed_id !== dorf.id || (vor && (z.tag === vor.tag || z.haushalte < vor.haushalte || z.bau < vor.bau))) throw new Error(`Versorgung: Zulassung für Tag ${String(z.tag)} ungültig`);
+    vor = z;
+    return { at: t0 + z.tag * 864e5, n: z.haushalte, bau: z.bau };
+  });
+}
 export type RoadArchiveRow = { seed_id: string; done_at: string; ended_at: string };
 /** One road_archive row as a Seed.civicRoads entry — the stored finish is used as it is, never recomputed. */
 export const archivedRoad = (r: { done_at: string; ended_at: string }) => ({ at: Date.parse(r.done_at), until: Date.parse(r.ended_at) });
@@ -58,6 +74,12 @@ function civicOf(m: Map<string, CivicSiteRow[]> | null, id: string, at: number):
   return sites.length ? { civic: sites } : {};
 }
 
+/** The village's admissions in force by `at`; field only set when there are any. */
+function zuzugOf(m: Map<string, Zulassungszeile[]> | null, s: Seed, at: number): Pick<Seed, "zuzug"> {
+  const zuzug = m?.has(s.id) ? zulassungenAus(s, m.get(s.id)!).filter((z) => z.at <= at) : NONE;
+  return zuzug.length ? { zuzug } : {};
+}
+
 /** Rebuild only inputs that existed on the assessed day; later villages/buildings must not rewrite the past. */
 export function economyWorldAt(input: EconomyWorld, at: number): Seed[] {
   const sid = (r: Dated) => r.seed_id;
@@ -67,6 +89,7 @@ export function economyWorldAt(input: EconomyWorld, at: number): Seed[] {
   const moves = input.moves ? groupBy(input.moves, sid) : null;
   const civic = input.civic?.length ? groupBy(input.civic, sid) : null;
   const archive = input.roadArchive?.length ? groupBy(input.roadArchive, (r) => r.seed_id) : null;
+  const zulassungen = input.zulassungen?.length ? groupBy(input.zulassungen, (r) => r.seed_id) : null;
   const rev = input.worldRev ? new Map(input.worldRev.map((r) => [r.seed_id, Number(r.rev)])) : null;
   const own = <T extends { created_at: string }>(m: Map<string, T[]>, id: string) => (m.get(id) ?? NONE).filter(r => Date.parse(r.created_at) <= at);
   const seeds: Seed[] = input.seeds.filter(s => Date.parse(s.created_at) <= at).map(s => {
@@ -84,6 +107,7 @@ export function economyWorldAt(input: EconomyWorld, at: number): Seed[] {
     aid: own(aid, s.id).map(g => Date.parse(g.created_at)),
     ...movesOf(moves, s.id, at),
     ...civicOf(civic, s.id, at),
+    ...zuzugOf(zulassungen, s, at),
     ...(rev ? { worldRev: rev.get(s.id) ?? 0 } : {}),
   }); });
   // roadDone(s, o) is null unless one side decided a road towards the other by `at`: only those pairs are evaluated, in the same seed order.
