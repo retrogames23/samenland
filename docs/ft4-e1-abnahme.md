@@ -101,3 +101,16 @@ Tag kann deshalb schon heute schlechter ausfallen als vorausgesehen. In den Läu
 - An einzelnen Tagen ziehen deutlich mehr als die sonst höchstens 7 Haushalte zu: in 10 der ersten 20 Läufe einmal 16 bis 25 bei rund 530 bis 560 Haushalten, in je einem Missjahr-Lauf einmal 9 und einmal 38.
   Einen Sprung bei rund 540 zeigt auch das Dorf ohne Kopplung. Der Takt folgt den Wachstumsstunden des jeweiligen Tages; Nachholen ist das nicht. Die beiden anderen Sprünge sind nicht einzeln untersucht.
 - E9 ist damit nicht abgenommen.
+
+## 6. Übrige Beschlüsse im Umfeld von FT4
+
+Einordnung nach Codeprüfung. Die Spalte „Vorschlag“ ist **nicht entschieden**.
+
+| Beschluss | Verhältnis zur Zuzugsregel | Vorschlag |
+| --- | --- | --- |
+| E6 Stufe 1 (kein Zuzug, keine Geburten) | umgesetzt. Kinder gehören zur festen Haushaltsgröße; keine Geburt ändert die Einwohnerzahl | erledigt |
+| E6 Stufe 2 (Krankheitsrisiko), Stufe 3 (Abwanderung) | nicht umgesetzt. Schwellen und Ziel fehlen; Stufe 3 steht neben „keine Vertreibung“ | nach FT4 |
+| P2-B02 Familiengrößen | keine Voraussetzung. Die Regel zählt die wirklichen Esser. Andere Größen ändern aber die Messwerte, und die Schwellen sind nicht bestätigt | nach FT4, dann nachmessen |
+| P2-B04 Zuordnung nach Hausart | keine Voraussetzung. Die Regel begrenzt die Zahl der Haushalte, nicht ihre Wohnung | nach FT4 |
+| E2 Häuser als physische Grenze | keine Voraussetzung. Zugelassen wird nur, wer eine Wohnung hat; zusätzliche Wohnungen hängen weiter an den Radien 18 und 30 (`dwellingSlots`) | nach FT4, dann nachmessen |
+| E7 Einwohnerbuch | nur Voraussetzung für E6 Stufe 3 (20.12.2026) | mit Stufe 3 |
