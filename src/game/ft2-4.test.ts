@@ -103,7 +103,7 @@ describe("FT5b-0 purchase texts", () => {
         expect(ausbauStepText("granary3", l, r, REAL)).toBe(AUSBAU[l].steps["granary3"]![1]);
       }
       expect(ausbauStepText("granary3", l, null, REAL + 1)).toBeNull();
-      expect(ausbauStepText("granary2", l, "lab", REAL - 1)).toBe(AUSBAU[l].steps["granary2"]![1]);   // K5 open: Speicher 2 untouched
+      expect(ausbauStepText("granary2", l, "lab", REAL - 1)).toBe(AUSBAU[l].steps["granary2"]![1]);
       expect(ausbauStepText("backhaus3", l, "lab", REAL - 1)).toBe(AUSBAU[l].steps["backhaus3"]![1]);
       FT2_4_TEST["lab"] = T;
       expect(ausbauStepText("granary3", l, "lab", T - 1)).toBeNull();

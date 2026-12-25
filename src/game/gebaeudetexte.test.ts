@@ -11,8 +11,8 @@ import { GEMEINWESEN_CLASSIC } from "./gemeinwesen";
 import { FOOD_CRAFTS } from "./food-crafts";
 import { WAY_BIG, questKey } from "./quests";
 import { ITEMS, WAY_ITEM } from "./economy";
-import { BACKHAUS_GRAIN, GRAIN_PER_GRANARY } from "./goods";
-import { BACKHAUS_LEVEL_GRAIN, GRANARY_STEP_CAP } from "./ausbau";
+import { BACKHAUS_LEVEL_GRAIN } from "./ausbau";
+import { resourceRates } from "./resources";
 import { HEALER_SICK, HERBS_SICK } from "./sickness";
 import { fires, tileHits } from "./disasters";
 import type { Seed } from "./world";
@@ -97,13 +97,15 @@ describe("T1: purchase texts in all eight languages", () => {
     }
   });
 
-  it("larder effects are marked as larder effects (Backhaus, Kornspeicher, Backhaus 2, Speicher 2)", () => {
+  it("FT5-2: Backhaus, Kornspeicher, Backhaus 2 and Speicher 2 promise no larder effect; the granaries name their real storage", () => {
+    const store = resourceRates(new Set(["granary"])).wood.cap - resourceRates(new Set()).wood.cap;
+    expect(resourceRates(new Set(["granary", "granary2"])).stone.cap - resourceRates(new Set(["granary"])).stone.cap).toBe(store);
     for (const l of LANGS) {
-      for (const k of ["backhaus", "granary"])
-        expect(DICT[l].items[k]![1], `${l} ${k}`).toContain(LARDER[l]);
-      // granary2 waits for K5; granary3 names its real effect since FT2-4 (+150 wood and stone, shown from the instant)
-      for (const k of ["backhaus2", "granary2"])
-        expect(AUSBAU[l].steps[k]![1], `${l} ${k}`).toContain(LARDER[l]);
+      for (const t of [DICT[l].items["backhaus"]![1], DICT[l].items["granary"]![1], AUSBAU[l].steps["backhaus2"]![1], AUSBAU[l].steps["granary2"]![1]])
+        expect(t, l).not.toContain(LARDER[l]);
+      expect(DICT[l].items["granary"]![1], l).toContain(`+${store}`);
+      expect(AUSBAU[l].steps["granary2"]![1], l).toContain(`+${store}`);
+      expect(AUSBAU[l].steps["backhaus2"]![1], l).not.toMatch(/\d/);
     }
   });
 
@@ -142,18 +144,10 @@ describe("T1: what the texts state is what the code does (German reference)", ()
   });
 
   it("stated figures follow their constants", () => {
-    expect(de["backhaus"]![1]).toContain(
-      `${Math.round((1 - BACKHAUS_GRAIN) * 100)} % weniger Getreide`,
-    );
-    expect(de["granary"]![1]).toContain(`${GRAIN_PER_GRANARY} Garben`);
-    expect(AUSBAU.de.steps["backhaus2"]![1]).toContain(
-      `${Math.round((1 - BACKHAUS_LEVEL_GRAIN[1]) * 100)} %`,
-    );
     // backhaus3 states no figure since FT5b-0 (L8 open); BACKHAUS_LEVEL_GRAIN[2] stays the larder rule's constant
     expect(BACKHAUS_LEVEL_GRAIN[2]).toBeLessThan(1);
     expect(de["harvest1"]![1]).toContain("halber Winterzuschlag bei Krankheit");
     expect(de["lighthouse1"]![1]).toContain("der Turm zählt als Versorgungsbau für den nächsten Stadtrang");
-    expect(AUSBAU.de.steps["granary2"]![1]).toContain(`+${GRANARY_STEP_CAP}`);
     expect(AUSBAU.de.steps["granary3"]![1]).toBe(`Mehr Lagerplatz für Holz und Stein: je +${GRANARY3_STORE}.`);
     expect(HEALER_SICK).toBeGreaterThan(HERBS_SICK); // "deutlich seltener krank" vs "seltener krank"
     // Klostergarten: sickChance and careHealthExtra read stepsPaid (payment), not stepsDone
