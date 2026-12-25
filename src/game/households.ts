@@ -43,7 +43,8 @@ function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: numbe
 export const foodCapacity = (s: Seed, byKind: Map<Kind, unknown[]>, now: number, r = 0) => capacityAt(s, byKind, now, r, foodCatchment);
 // AP3-3: the demand plan may cap its housing demand by this capacity (planDemandCfg.demand = "tragf"); no farm tiles are
 // passed — the catchment term always exceeds the farm term, so the value is the same and the plan needs no map to ask for it
-setPlanCapHook((s, now, r) => foodCapacity(s, new Map(), now, r));
+// FT4 E1: a village coupled to its food supply builds only for the households the supply has let in (bauziel)
+setPlanCapHook((s, now, r) => Math.min(foodCapacity(s, new Map(), now, r), bauziel(s, now)));
 
 export function townTiles(s: Seed, seeds: Seed[], now: number) {
   const rad = radiusOf(effAge(s, seeds, now)), r = reachOf(s, rad);
@@ -103,6 +104,12 @@ export type Household = { home: HomeTile; kind: Kind; size: number; unit?: numbe
 export function zugelassen(s: Seed, now: number): number {
   let n = Infinity;
   for (const z of s.zuzug ?? []) if (z.at <= now) n = z.n;
+  return n;
+}
+/** FT4 E1: dwellings the demand plan may build for at `now` (Seed.zuzug). It never falls, so nothing built is taken back. Infinity: no coupling. */
+export function bauziel(s: Seed, now: number): number {
+  let n = Infinity;
+  for (const z of s.zuzug ?? []) if (z.at <= now) n = z.bau;
   return n;
 }
 export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, leave = true, hoechstens = zugelassen(s, now)): Household[] {

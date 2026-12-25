@@ -10,17 +10,38 @@ Je Dorftag wird entschieden, wie viele Haushalte das Dorf am Tagesende haben dar
 1. **Kurve B:** nicht mehr Haushalte, als die beschlossene Wachstumskurve vorsieht.
 2. **Versorgungskapazität und kein Engpass:** Mit der neuen Familie, dem heutigen Bestand und den heutigen Feldern, Gebäuden und Berufen bleibt das Dorf im Normaljahr zwei Jahre
    ohne ungedeckten Bedarf. Die beschlossene Reserve von 20 % ist eingerechnet. Das erste Jahr zeigt einen Engpass vor der Ernte, das zweite ein dauerhaftes Defizit.
-3. **Freie Wohnung** in der festen Reihenfolge des Haushaltsverzeichnisses.
+3. **Eine Wohnung:** Der Dorfplan baut nur noch für zugelassene Haushalte (Schritt 2, unten). Gibt das Bauland keine Wohnung her, kommt niemand.
 
 **Takt nach einer Pause (Produktentscheidung Stephan, 25.12.2026):** Das Dorf wächst von seiner aktuellen Haushaltszahl aus ausschließlich im Tempo von Kurve B weiter. Sofortiges
 Nachholen ist verworfen.
 
 Niemand wird verdrängt: Fehlt Nahrung, zieht nur niemand zu. Wer am ersten Versorgungstag da ist, bleibt. Nahrung entsteht nirgends zusätzlich.
 
-**Anschluss:** `Seed.zuzug` hält die Zulassungen (Zeitpunkt, Haushalte). `households.ts` begrenzt damit das Verzeichnis, also auch Einwohner, Steuer und Rang. Ohne Eintrag bleibt alles wie
+**Anschluss:** `Seed.zuzug` hält die Zulassungen (Zeitpunkt, Haushalte, Bauziel des Dorfplans). `households.ts` begrenzt damit das Verzeichnis, also auch Einwohner, Steuer und Rang. Ohne Eintrag bleibt alles wie
 bisher. Neue Zulassungen gelten ab dem Tagesende, Vergangenes ändert sich nicht (W2).
 
-## Messung
+## Schritt 2: Der Dorfplan baut nur für zugelassene Haushalte (Auftrag Stephan, 25.12.2026)
+
+- Der Bedarf des Plans ist zusätzlich durch das Bauziel (`Seed.zuzug.bau`) begrenzt. Es steigt nur, wenn die Zuzugsregel Familien zulässt, und nur so weit, dass deren Wohnungen stehen.
+- **Nichts Gebautes verschwindet:** Das Bauziel beginnt am ersten Versorgungstag beim gebauten Stand und sinkt nie.
+- Die Zuzugsentscheidung prüft das Dorf so, wie es mit den neuen Häusern dastünde, also samt deren Arbeitsplätzen und Feldern.
+- **Nicht erfasst:** automatische Wahrzeichen (Mühle, Wirtshaus, Kapelle, Bäckerei) entstehen weiter nach Wachstumsstunden, gekaufte Bauten nach dem Kauf.
+
+Messung wie unten, Mangeltage / ungedeckte Mahlzeiten und Haushalte an Tag 365. „Nahrungsberufe zuerst“ ist ein **Versuch außerhalb des Repos**, keine umgesetzte Regel:
+
+| Gründung | Schritt 1 | Schritt 2 | Versuch: Nahrungsberufe zuerst |
+| --- | --- | --- | --- |
+| Regelmäßig, Bauernmark, Sep | 0 / 0 – 570 | 0 / 0 – 564 | 0 / 0 – 564 |
+| Regelmäßig, Bauernmark, Nov | 98 / 1.701 – 600 | 60 / 888 – 606 | 0 / 0 – 614 |
+| Regelmäßig, Bauernmark, Dez | 97 / 1.331 – 637 | 77 / 949 – 644 | 0 / 0 – 650 |
+| Sparsam, Bauernmark, Nov | 17 / 288 – 496 | 0 / 0 – 496 | – |
+| Sparsam, Handwerk, Okt | 80 / 989 | 82 / 1.189 – 462 | 0 / 0 – 478 |
+| Optimierer, Handel, Okt | 46 / 1.505 | 0 / 0 – 556 | 0 / 0 – 556 |
+| Gelegenheit, Handwerk, Okt | 33 / 810 | 0 / 0 – 508 | 0 / 0 – 508 |
+
+Bestandsdorf (gegründet Juli), Versorgung ab Tag 150, 500 Tage: kein Mangel, 821 Haushalte (Schritt 1: 880).
+
+## Messung zu Schritt 1
 
 Simulation, Normaljahr, Kornland, Bauernmark, Gründung am 4. des Monats 2027, 365 Tage. „Vorher“ ist der Messlauf ohne Kopplung vom 21.12.
 (`ft3-3/e9-ursache-365.csv`). Mangel als Tage / ungedeckte Mahlzeiten, Haushalte an Tag 90 / 180 / 365, Stillstand als längste Folge von Tagen ohne Zuzug.
@@ -71,8 +92,9 @@ Zusammen sinkt der ungedeckte Bedarf um 99,6 %, die Zahl der Mangeltage von 2.10
 ## Offen
 
 1. **Langer Winter:** Ein im Herbst gegründetes Dorf bleibt bis zum Frühsommer klein, im längsten Fall 218 Tage ohne Zuzug (Normaljahr). Das folgt aus E1 und E9.
-2. **Leere Häuser:** Der Dorfplan baut weiter nach Kurve B, auch wenn niemand zuzieht. Die leeren Betriebe ziehen Arbeitskräfte ab: In einem Novemberlauf verlor das Dorf
-   seinen einzigen Bäcker, daher der Restmangel. Nächster Schritt: Der Plan baut nach den zugelassenen Haushalten.
+2. **Restmangel durch die Stellenvergabe:** In kleinen Winterdörfern binden Wahrzeichen und gekaufte Bauten weiter Arbeitskräfte, und die Stellen werden in zufälliger Reihenfolge
+   besetzt. So bleibt mitunter die einzige Bäckerstelle leer. Würden Bäcker, Müller, Fischer, Jäger und Käser zuerst besetzt, gäbe es keinen Mangel mehr (sechs Versuchsläufe, alle ohne Mangeltag).
+   Das ändert die Berufsvergabe, die laut Entscheidung vom 21.12.2026 unverändert bleibt, und braucht deshalb eine Produktentscheidung.
 3. **Speichern und Lesen:** Die Zulassung muss je Dorf gebucht und für alle lesbar sein, weil jeder fremde Dörfer sieht. Braucht eine Migration und eine Regel für Dörfer, deren Besitzer lange nicht da war.
 
 Messlauf: `src/game/versorgung/kalibrierung/zuzug-lauf.ts`.
