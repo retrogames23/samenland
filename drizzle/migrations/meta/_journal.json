@@ -1548,6 +1548,13 @@
       "when": 1798104952997,
       "tag": "0220_apply_0219_ft3_3_versorgungsstand",
       "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1798209176587,
+      "tag": "0221_ft4_e1_dorftag",
+      "breakpoints": true
     }
   ]
 }
