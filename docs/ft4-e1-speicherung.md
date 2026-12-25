@@ -32,14 +32,7 @@ Karteneingaben müssen sie auch der Browser und Gäste lesen können. Dazu bei B
 Belegt durch Tests: In Stücken gerechnet entsteht dasselbe wie in einem Zug. Eine Zulassung ändert vor ihrem Tagesende nichts. Beschädigte Zeilen und ein Stand ohne Zulassung sind Fehler,
 nie „ungekoppelt“. Ohne die Korrektur in `economy.ts` hätte die Steuer eines gekoppelten Dorfs den Betrag des ungekoppelten geliefert.
 
-## 4. Vor der Verdrahtung zu lösen
+## 4. Fortsetzung
 
-1. **Reihenfolge Steuer und Versorgung.** Heute bucht der Kassenabgleich erst alle Steuertage, dann die Versorgung (P3). Nach W2 zählt eine neue Familie am selben Tag für beide. Also muss die
-   Zulassung eines Tages feststehen, bevor dessen Steuer gebucht wird. Folge: Scheitert die Versorgung, bleibt der Steuertag offen und wird später nachgeholt; das Prinzip „kein Fehler der
-   Versorgung erreicht die Steuer“ aus P3 gilt dann nicht mehr. `versorgung_pruefung` vergleicht beide Zahlen und würde die heutige Reihenfolge als Fehler melden.
-2. **Rechenzeit.** Künstliche Karte, 40 Dörfer, 7 Tage je Dorf, kalter Beginn, lokal: Median 4,3 s, höchstens 19 s (ohne Zuzug 1,3 s und 5,7 s). Das kann die Zeitgrenze von 10 s je Abgleich
-   sprengen. Nötig: weniger Tage je Aufruf oder eine schnellere Vorschau.
-3. **Dörfer abwesender Besitzer.** Gebucht wird nur beim Besuch des Besitzers. Ohne Regel stünde das Dorf für alle anderen still und wüchse bei der Rückkehr nachträglich, auch in der
-   Vergangenheit, auf deren Grundlage Nachbarn schon gebucht haben. Heute wächst jedes Dorf auch in Abwesenheit. Entscheidung Stephan offen; Empfehlung: ein täglicher Serverlauf.
-4. **Browser.** `Game.tsx` baut die Welt selbst und muss die Zulassungen mitladen.
-5. **Regelfassung.** Gekoppelte Tage rechnen anders; `REGEL` steigt mit der Verdrahtung auf 2.
+Reihenfolge von Steuer und Versorgung, Rechenzeit, Dörfer abwesender Besitzer und Laden im Browser sind umgesetzt: [ft4-e1-hintergrundlauf.md](ft4-e1-hintergrundlauf.md).
+Neu gegenüber dem Stand oben: Die Lesefunktion ist nur für den Server; Browser und Gäste lesen über ihn. Dazu kommt eine zweite Funktion, die einen Dorftag samt Steuer in einer Transaktion bucht.

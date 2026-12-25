@@ -257,7 +257,9 @@ import { DICT, LANGS, LANG_LABEL, LANG_NAME, RTL, LOCALE, plantError, type Lang 
 import { CHEST } from "@/game/lang/chest";
 import { FOUNDING } from "@/game/lang/founding";
 import { foundingCheck } from "@/game/founding-roads";
-import { seedMove } from "@/game/economy-world";
+import { seedMove, zulassungenAus, type Zulassungszeile } from "@/game/economy-world";
+import { istGekoppelt } from "@/game/versorgung/kopplung";
+import { zulassungenDerKarte } from "@/lib/zuzug.functions";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
@@ -368,6 +370,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [moves, setMoves] = useState<MoveRow[]>([]);
   // Gemeindebau tiles of the loaded map (G0, DB civic_sites): public, like relocations
   const [civicSites, setCivicSites] = useState<CivicSiteRow[]>([]);
+  // FT4 E1: booked admissions of the loaded map (empty on every map that is not coupled)
+  const [zulassungen, setZulassungen] = useState<Zulassungszeile[]>([]);
   /** the stage (and its Kontor limit) waiting for a tile while the player picks one on the map */
   const civicPending = useRef<{ stage: CivicStage; budget: number } | null>(null);
   const [works, setWorks] = useState<{ id: string; seed_id: string; partner_id: string | null; work: string; cost: number; created_at: string }[]>([]);
@@ -415,7 +419,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const civic = civicRoadsOf(rawSeeds, firstRoads);
     const cs = new Map<string, CivicSiteRow[]>();
     for (const c of civicSites) { if (!cs.has(c.seed_id)) cs.set(c.seed_id, []); cs.get(c.seed_id)!.push(c); }
-    return rawSeeds.map((s0) => {
+    const zu = new Map<string, Zulassungszeile[]>();
+    for (const z of zulassungen) { if (!zu.has(z.seed_id)) zu.set(z.seed_id, []); zu.get(z.seed_id)!.push(z); }
+    return rawSeeds.map((r0) => {
+      const s0 = zu.has(r0.id) ? { ...r0, zuzug: zulassungenAus(r0, zu.get(r0.id)!) } : r0;
       const v0 = vo.get(s0.id), w0 = wo.get(s0.id), m0 = mo.get(s0.id), c0 = cs.get(s0.id);
       const s: Seed = v0 || w0 || m0 || c0 ? { ...s0, ...(v0 ? { votes: v0 } : {}), ...(w0 ? { works: w0 } : {}), ...(m0 ? { moves: m0 } : {}), ...(c0 ? { civic: civicSitesAt(c0) } : {}) } : s0;
       const bl = by.get(s.id), bo = buys.get(s.id), ch = charters.find((c) => c.seed_id === s.id), fr0 = firstRoads.filter((f) => f.seed_id === s.id), fr = fr0.length ? fr0 : null, de = decs.get(s.id);
@@ -430,7 +437,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const aid = gifts.filter((g) => g.to_seed === s.id && g.kind === "aid").map((g) => Date.parse(g.created_at));
       return sent.length || aid.length ? { ...s, ...(sent.length ? { sent } : {}), ...(aid.length ? { aid } : {}) } : s;
     });
-  }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites, ownRoads]);
+  }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites, ownRoads, zulassungen]);
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
@@ -721,6 +728,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const realmRef = useRef<Realm>("europe");
   // seed ids of the loaded map: every per-village table is read only for these (never world-wide, never cut at 1000 rows)
   const mapIds = useRef<string[]>([]);
+  // FT4 E1: a coupled map shows the booked admissions only; other viewers' and background bookings arrive with this re-read
+  useEffect(() => {
+    if (!istGekoppelt(realm)) return;
+    let dead = false;
+    const id = setInterval(() => { if (!document.hidden) ladeZuzug(realm).then((z) => { if (!dead && realmRef.current === realm) setZulassungen(z); }, () => { /* the last booked state stays */ }); }, 5 * 60_000);
+    return () => { dead = true; clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [realm, mapGen]);
   // holds realtime events while a map loads (see game/realtime.ts)
   const rtGate = useRef(new LoadGate());
   // tab woke up or realtime joined again: re-read every population input of the loaded map through rtGate (stale after a
@@ -740,8 +755,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       mapRows(ids, (c) => supabase.from("twin_works").select("id, seed_id, partner_id, work, cost, created_at").in("seed_id", c)),
       mapRows(ids, (c) => supabase.from("purchases").select("id, seed_id, item, cost, created_at, x, y").in("seed_id", c)),
       mapRows(ids, (c) => supabase.from("blessings").select("id, seed_id, created_at").in("seed_id", c)),
+      ladeZuzug(r),
     ])] as const;
-    }, ([ss, ids, [enc, ch, fr, vo, wo, pu, bl]]) => {
+    }, ([ss, ids, [enc, ch, fr, vo, wo, pu, bl, zu]]) => {
       if (realmRef.current !== r) return;
       mapIds.current = ids;
       setSeeds(snapRows(ss, (x) => x.realm === r));
@@ -750,7 +766,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       setEncounters(snapRows(enc, (x) => keep(x.seed_id))); setCharters(snapRows(ch, (x) => keep(x.seed_id)));
       setFirstRoads(snapRows(fr, (x) => keep(x.seed_id, x.target_id)));
       setVotes(snapRows(vo, (x) => keep(x.seed_id, x.partner_id))); setWorks(snapRows(wo, (x) => keep(x.seed_id, x.partner_id)));
-      setPurchases(snapRows(pu as Purchase[], (x) => keep(x.seed_id))); setBlessings(snapRows(bl as typeof blessings, (x) => keep(x.seed_id)));
+      setPurchases(snapRows(pu as Purchase[], (x) => keep(x.seed_id))); setBlessings(snapRows(bl as typeof blessings, (x) => keep(x.seed_id))); setZulassungen(zu);
     });
   });
   // swaps the map in place (admin realm switch) — no page reload, no splash
@@ -1186,7 +1202,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const ids = a.data.map((x) => x.id);
       mapIds.current = ids;
       setMapGen((n) => n + 1);
-      const [[b, bl, sg, pu, chq, frq], encRows, voteRows, workRows] = await Promise.all([Promise.all([
+      const [[b, bl, sg, pu, chq, frq], encRows, voteRows, workRows, zuRows] = await Promise.all([Promise.all([
         mapRows(ids, (c) => supabase.from("plantings").select("*").in("seed_id", c)),
         mapRows(ids, (c) => supabase.from("blessings").select("id, seed_id, created_at").in("seed_id", c)),
         mapRows(ids, (c) => supabase.from("signposts").select("id, seed_id, target_id, user_id, message").in("seed_id", c)),
@@ -1198,8 +1214,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         mapRows(ids, (c) => supabase.from("encounters").select("*").in("seed_id", c)) as Promise<EncRow[]>,
         mapRows(ids, (c) => supabase.from("twin_votes").select("id, seed_id, partner_id, pact, created_at").in("seed_id", c)),
         mapRows(ids, (c) => supabase.from("twin_works").select("id, seed_id, partner_id, work, cost, created_at").in("seed_id", c)),
+        ladeZuzug(r),
       ]);
       if (!live()) return;
+      setZulassungen(zuRows);
       const keep = (...xs: (string | null | undefined)[]) => onIds(mapIds.current, ...xs);
       // full snapshots; inserts racing the queries are held by rtGate and replayed after end()
       setCharters(snapRows(chq.data ?? [], (x) => keep(x.seed_id)));
@@ -1935,6 +1953,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const roads = accounting.roadArchive ?? [];
     setOwnRoads((prev) => (sameArchivedRoads(prev && prev.seed === accounting.seed ? prev.roads : [], roads) && (prev === null || prev.seed === accounting.seed) ? prev : { seed: accounting.seed, roads }));
   }, [accounting, my]);
+  // the own sync just booked village days of a coupled map: show them at once
+  const newDays = accounting?.fortschritt?.tage ?? 0;
+  useEffect(() => {
+    if (newDays > 0) void ladeZuzug(realmRef.current).then(setZulassungen, () => { /* the last booked state stays */ });
+  }, [accounting, newDays]);
   // Wirtschaft Paket 1: wood and stone as the database books them; the quote only shows what the guard will charge
   const { res, refreshResources } = useResources(my, userId, [purchases]);
   // Gemeindebauten (P2): stages and quota as the database books them; refreshed with every resource booking
@@ -5155,6 +5178,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
 // The data API returns at most 1000 rows per request — page through growing tables so no claim is ever missed.
 const mapRows = allIn;
+/** FT4 E1: booked admissions of a coupled map; every other map asks nothing. */
+const ladeZuzug = async (realm: string): Promise<Zulassungszeile[]> => (istGekoppelt(realm) ? zulassungenDerKarte({ data: { realm } }) : []);
 /** Placement check of the build preview: a bought building (or its relocation), or the tile of a Gemeindebau chain (G0). */
 function placeErr(item: string, moving: boolean, planted: Parameters<typeof treeGuard>[1], x: number, y: number, own: Seed, seeds: Seed[], now: number): string | null {
   if (isCivicChain(item)) { const e = canPlaceCivic(item, x, y, own, seeds, now, planted); return e === "placed" ? "taken" : e; }

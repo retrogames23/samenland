@@ -3239,12 +3239,26 @@ export const sinceStats = { calls: 0, hits: 0, misses: 0, size: () => sinceStore
 function sinceMap(seeds: Seed[]) {
   let m = sinceMemo.get(seeds);
   if (m) return m;
-  const key = `${seeds.map((s) => s.realm ?? "").join(",")}#${seedsKey(seeds)}`;
+  // FT4 E1: admissions (Seed.zuzug) never enter growth, so villages that differ only in them share these results
+  const key = `${seeds.map((s) => s.realm ?? "").join(",")}#${seeds.some((s) => s.zuzug) ? seedsKeyRaw(seeds.map(({ zuzug: _z, ...s }) => s)) : seedsKey(seeds)}`;
   m = sinceStore.get(key);
   if (m) sinceStore.delete(key);
   else { m = new Map(); if (sinceStore.size >= SINCE_MAX) sinceStore.delete(sinceStore.keys().next().value!); }
   sinceStore.set(key, m); sinceMemo.set(seeds, m);
   return m;
+}
+/**
+ * FT4 E1: `neu` is the village list `alt` with nothing changed but Seed.zuzug (the trial worlds of a move-in decision,
+ * versorgung/zuzug.ts). Growth hours do not depend on admissions, so `neu` reads and fills the growth memos of `alt`.
+ * Everything that does depend on them (plan, tiles, households, rank) keeps its own memo per list. Returns `neu`.
+ */
+export function teileWachstum(neu: Seed[], alt: Seed[]): Seed[] {
+  if (neu.length !== alt.length || neu.some((s, i) => s.id !== alt[i]!.id)) throw new Error("teileWachstum: not the same villages");
+  sinceMemo.set(neu, sinceMap(alt));
+  let a = ageMemo.get(alt); if (!a) { a = []; ageMemo.set(alt, a); }
+  let b = baseMemo.get(alt); if (!b) { b = []; baseMemo.set(alt, b); }
+  ageMemo.set(neu, a); baseMemo.set(neu, b);
+  return neu;
 }
 /** First moment (minute precision) the outskirts of both towns touch; null if not within three years. Pure. */
 export function twinSince(l: Link, seeds: Seed[]): number | null {

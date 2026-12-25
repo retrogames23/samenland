@@ -23,7 +23,7 @@
  */
 import { belegtePlaetze, foodCapacity, townTiles } from "../households";
 import { kurveB, kurveBSince } from "../growth-curve";
-import { effAge, planGebaut, radiusOf, type Seed } from "../world";
+import { effAge, planGebaut, radiusOf, teileWachstum, type Seed } from "../world";
 import { dorftag, leererBestand, type Bestand, type Eingabe, type Ergebnis, type Person } from "./dorftag";
 import { saisonAn } from "./eingabe";
 import { parameterSatz, wert, type Parameter } from "./parameter";
@@ -95,7 +95,7 @@ export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   const takt = z.bisher === null ? bisher : Math.max(bisher + 1, aufKurve(kurveBSince(bisher) + alter - effAge(dorf, welt, bis - TAG_MS)));
   const tragf = foodCapacity(dorf, byKind, bis, radiusOf(alter)), kurve = Math.min(aufKurve(alter), takt, tragf);
   // Probe: das Dorf, wie es mit `n` Haushalten und dem Bauziel `b` dastünde – der Plan baut die fehlenden Häuser am selben Tag
-  const probe = (n: number, b: number) => { const d = mitZulassung(dorf, { tag, haushalte: n, bau: b }); return { d, w: welt.map((s) => (s === dorf ? d : s)) }; };
+  const probe = (n: number, b: number) => { const d = mitZulassung(dorf, { tag, haushalte: n, bau: b }); return { d, w: teileWachstum(welt.map((s) => (s === dorf ? d : s)), welt) }; };
   const wohnungen = new Map<number, number>([[bau, frei]]), mitBau = (b: number) => {
     let n = wohnungen.get(b); if (n === undefined) { const { d, w } = probe(bisher, b); wohnungen.set(b, n = belegtePlaetze(d, w, bis, townTiles(d, w, bis).byKind, Infinity)!); } return n;
   };
