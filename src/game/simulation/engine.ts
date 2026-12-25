@@ -171,7 +171,7 @@ function simulateRun(cfg: SimConfig): SimResult {
     if (cfg.zuzug && day >= (cfg.zuzug.ab ?? 1)) {
       // FT4 E1: who may live here at the end of this day, then the day's food; everything below sees the village so inhabited
       nahrung ??= anfangsbestandFuer({ dorf: seed, welt: seeds, stichtag: now - DAY }).bestand;
-      const t = gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null, ...(cfg.zuzug.takt ? { takt: cfg.zuzug.takt } : {}) }, cfg.zuzug.ertrag?.(day));
+      const t = gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null }, cfg.zuzug.ertrag?.(day));
       if (t.dorf !== seed) put({ zuzug: t.dorf.zuzug! });
       nahrung = t.ergebnis.bestand;
       zuzug.push({ day, haushalte: t.zuzug.haushalte, kurve: t.zuzug.kurve, wohnungen: t.zuzug.wohnungen, grenze: t.zuzug.grenze, esser: t.ergebnis.esser, bedarf: t.ergebnis.bedarf, ungedeckt: t.ergebnis.ungedeckt, getreide: nahrung.getreide });

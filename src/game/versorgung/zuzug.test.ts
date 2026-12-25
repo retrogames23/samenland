@@ -8,7 +8,8 @@ import { residentTax } from "../resident-tax";
 import { simulate } from "../simulation/engine";
 import { PROFILES } from "../simulation/profiles";
 import type { SimConfig } from "../simulation/types";
-import { PLAN_DEMAND_SINCE, seedsKey, type Seed } from "../world";
+import { kurveB, kurveBSince } from "../growth-curve";
+import { effAge, PLAN_DEMAND_SINCE, seedsKey, type Seed } from "../world";
 import { leererBestand, type Eingabe, type Person } from "./dorftag";
 import { tagesende, TAG_MS, versorgungstag, vollendeteTage } from "./versorgungstag";
 import { gekoppelterTag, mitZulassung, versorgt, zuzugstag } from "./zuzug";
@@ -69,8 +70,10 @@ describe("Zuzugsentscheidung an einem Dorf der künstlichen Karte", () => {
   });
   it("ohne Nahrung kommt niemand, und niemand geht; mit Nahrung kommt jemand; die Entscheidung ist wiederholbar", () => {
     const winter = zuzugstag({ dorf, welt, tag, bestand: leererBestand(), bisher: da - 10 }); expect(winter).toMatchObject({ haushalte: da - 10, bisher: da - 10, grenze: "nahrung" });
-    const z = { dorf, welt, tag, bestand: satt, bisher: da - 10, takt: "nachholen" as const }, a = zuzugstag(z); expect(a.haushalte).toBeGreaterThan(da - 10); expect(a.haushalte).toBeLessThanOrEqual(Math.min(a.kurve, a.wohnungen)); expect(zuzugstag(z)).toEqual(a);
-    expect(zuzugstag({ ...z, takt: "kurve" }).haushalte).toBeLessThanOrEqual(a.haushalte);
+    const z = { dorf, welt, tag, bestand: satt, bisher: da - 10 }, a = zuzugstag(z); expect(a.haushalte).toBeGreaterThan(da - 10); expect(a.haushalte).toBeLessThanOrEqual(Math.min(a.kurve, a.wohnungen)); expect(zuzugstag(z)).toEqual(a);
+    // Takt nach einer Pause: vom heutigen Stand aus nicht mehr, als Kurve B an diesem Tag hergibt, auch wenn Wohnungen und Nahrung reichten
+    const stunden = effAge(dorf, welt, bis) - effAge(dorf, welt, bis - TAG_MS), schritt = Math.max(1, Math.ceil(kurveB(kurveBSince(da - 10) + stunden)) - (da - 10));
+    expect(schritt).toBeLessThan(10); expect(a.haushalte - (da - 10)).toBeLessThanOrEqual(schritt);
   });
   it("W2: Die Zulassung gilt ab dem Tagesende, die Neuen essen den ganzen Tag und zählen am selben Tag für die Steuer", () => {
     const t = gekoppelterTag({ dorf, welt, tag, bestand: satt, bisher: da - 10 }), neu = ersetze(welt, dorf, t.dorf);
@@ -81,8 +84,8 @@ describe("Zuzugsentscheidung an einem Dorf der künstlichen Karte", () => {
 });
 
 describe("gekoppelte Simulation", () => {
-  it("Gründung im Juli: 20 Tage lang dasselbe Dorf wie ohne Kopplung, kein Mangel", () => {
-    const frei = lauf(6, 20), mit = lauf(6, 20, { takt: "nachholen" }); expect(mit.daily.map((d) => d.households)).toEqual(frei.daily.map((d) => d.households)); expect(mit.zuzug!.some((z) => z.ungedeckt > 0)).toBe(false);
+  it("Gründung im Juli: Die Nahrung bremst nicht, kein Mangel", () => {
+    const z = lauf(6, 20, {}).zuzug!; expect(z.some((x) => x.ungedeckt > 0 || x.grenze === "nahrung")).toBe(false); expect(z.at(-1)!.haushalte).toBeGreaterThan(3 * z[0]!.haushalte);
   }, 60000);
   it("Gründung im Januar: weniger Zuzug, nie ein Tag mit Mangel, nie ein Haushalt weniger; ohne Lauf der Kopplung keine Spalte", () => {
     const frei = lauf(0, 45), mit = lauf(0, 45, {}), n = mit.zuzug!.map((z) => z.haushalte); expect(frei.zuzug).toBeUndefined();

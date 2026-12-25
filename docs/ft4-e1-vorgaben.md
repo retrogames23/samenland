@@ -34,3 +34,7 @@ FT4 (E1) gilt erst als abnahmefähig, wenn jede Vorgabe mit Messungen belegt ist
 Die Messungen aus FT3-3 sind der Ausgangswert, gegen den FT4 verglichen wird (Werkzeug
 `src/game/versorgung/kalibrierung/e9-neugruendung.test.ts`, Daten `docs/ft3-3/e9-*.csv`): Mangeltage vor und nach der
 ersten Ernte je Gründungsmonat, Missjahre, 730 Tage, Bestandsdörfer.
+
+## Ergänzung vom 25.12.2026 (Produktentscheidung Stephan)
+
+Nach einer Versorgungspause wächst das Dorf ausschließlich im Tempo von Kurve B von seiner aktuellen Haushaltszahl aus weiter. Kein sofortiges Nachholen.

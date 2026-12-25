@@ -58,7 +58,7 @@ export type SimConfig = {
   versorgungAt?: number[];
   /** FT4 E1: couples the move-in of families to the food supply (versorgung/zuzug.ts) from village day `ab` on (default 1,
    *  the founding; later = the village stood before the reference date). `ertrag`: yields of a village day for bad years. */
-  zuzug?: { ab?: number; takt?: import("../versorgung/zuzug").Takt; ertrag?: (day: number) => import("../versorgung/parameter").Parameter };
+  zuzug?: { ab?: number; ertrag?: (day: number) => import("../versorgung/parameter").Parameter };
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */
   built?: BuiltOptions | true;

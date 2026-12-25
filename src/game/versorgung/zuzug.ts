@@ -12,9 +12,8 @@
  *      Dazu zählt die beschlossene Reserve von 20 % auf den Bedarf (E5, winterreserveAnteil): Gäste kommen, Berufe wechseln.
  *   3. Eine freie Wohnung (die feste Reihenfolge des Haushaltsverzeichnisses, households.ts).
  *
- * Takt nach einer Pause: Kurve B ist eine Obergrenze je Wachstumsstunde. Stand der Zuzug Monate still, lägen zwischen Dorf und
- * Kurve Hunderte Haushalte, die sonst an einem Tag kämen. TAKT "kurve" lässt das Dorf von seiner heutigen Größe aus im Tempo
- * der Kurve weiterwachsen, "nachholen" füllt sofort bis zur Kurve auf. Welche Fassung gilt, entscheidet Stephan (offen).
+ * Takt nach einer Pause (Entscheidung Stephan 25.12.2026): Das Dorf wächst von seiner heutigen Haushaltszahl aus im Tempo von
+ * Kurve B weiter. Was in der Pause ausblieb, wird nicht nachgeholt.
  *
  * Niemand wird verdrängt: Die Zahl sinkt nie, weil Nahrung fehlt. Fehlt sie, zieht nur niemand zu; sobald die Rechnung wieder
  * aufgeht, geht der Zuzug weiter. Nahrung entsteht hier nicht, Mitgift gibt es nicht (E9).
@@ -32,9 +31,6 @@ import { inGruendungsfolge, tageseingabe, tagesende, tagesmitte, TAG_MS } from "
 const P = parameterSatz();
 /** Zwei volle Jahre: eines bis hinter die nächste Ernte, eines danach (Bedingungen 2 und 4 oben). */
 export const VORSCHAU_TAGE = 730;
-export type Takt = "kurve" | "nachholen";
-/** Vorgabe bis zur Entscheidung; siehe Kopf. */
-export const TAKT: Takt = "kurve";
 const RESERVE = wert(P, "winterreserveAnteil"), esserDerReserve: Person = { rolle: "gast" };
 
 export type Zulassung = NonNullable<Seed["zuzug"]>[number];
@@ -77,7 +73,6 @@ export type Zuzugseingabe = Readonly<{
   /** Haushalte am Ende des Vortags; null am ersten Versorgungstag: Wer da wohnt, wohnt dort (E9 rechnet mit ihnen). */
   bisher: number | null;
   kacheln?: ReturnType<typeof townTiles>;
-  takt?: Takt;
 }>;
 
 /** Die Zuzugsentscheidung eines Dorftags. Deterministisch; `dorf` und `welt` sind der Stand am Tagesende. */
@@ -90,7 +85,7 @@ export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   const alter = effAge(dorf, welt, bis), aufKurve = (h: number) => Math.ceil(kurveB(h) - 1e-9);
   let kurve = aufKurve(alter);
   // von der heutigen Größe aus so viele Wachstumsstunden weiter, wie dieser Tag gebracht hat; mindestens eine Familie
-  if (z.bisher !== null && (z.takt ?? TAKT) === "kurve") kurve = Math.min(kurve, Math.max(bisher + 1, aufKurve(kurveBSince(bisher) + alter - effAge(dorf, welt, bis - TAG_MS))));
+  if (z.bisher !== null) kurve = Math.min(kurve, Math.max(bisher + 1, aufKurve(kurveBSince(bisher) + alter - effAge(dorf, welt, bis - TAG_MS))));
   const hoechstens = Math.min(wohnungen, kurve);
   const fertig = (haushalte: number, grenze: Grenze): Zuzugstag => ({ tag, haushalte, bisher, kurve, wohnungen, grenze });
   if (hoechstens <= bisher) return fertig(bisher, wohnungen <= bisher ? "wohnung" : "kurve");

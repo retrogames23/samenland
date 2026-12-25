@@ -12,6 +12,9 @@ Je Dorftag wird entschieden, wie viele Haushalte das Dorf am Tagesende haben dar
    ohne ungedeckten Bedarf. Die beschlossene Reserve von 20 % ist eingerechnet. Das erste Jahr zeigt einen Engpass vor der Ernte, das zweite ein dauerhaftes Defizit.
 3. **Freie Wohnung** in der festen Reihenfolge des Haushaltsverzeichnisses.
 
+**Takt nach einer Pause (Produktentscheidung Stephan, 25.12.2026):** Das Dorf wächst von seiner aktuellen Haushaltszahl aus ausschließlich im Tempo von Kurve B weiter. Sofortiges
+Nachholen ist verworfen.
+
 Niemand wird verdrängt: Fehlt Nahrung, zieht nur niemand zu. Wer am ersten Versorgungstag da ist, bleibt. Nahrung entsteht nirgends zusätzlich.
 
 **Anschluss:** `Seed.zuzug` hält die Zulassungen (Zeitpunkt, Haushalte). `households.ts` begrenzt damit das Verzeichnis, also auch Einwohner, Steuer und Rang. Ohne Eintrag bleibt alles wie
@@ -19,7 +22,7 @@ bisher. Neue Zulassungen gelten ab dem Tagesende, Vergangenes ändert sich nicht
 
 ## Messung
 
-Simulation, Normaljahr, Kornland, Bauernmark, Gründung am 4. des Monats 2027, 365 Tage, Takt „kurve“. „Vorher“ ist der Messlauf ohne Kopplung vom 21.12.
+Simulation, Normaljahr, Kornland, Bauernmark, Gründung am 4. des Monats 2027, 365 Tage. „Vorher“ ist der Messlauf ohne Kopplung vom 21.12.
 (`ft3-3/e9-ursache-365.csv`). Mangel als Tage / ungedeckte Mahlzeiten, Haushalte an Tag 90 / 180 / 365, Stillstand als längste Folge von Tagen ohne Zuzug.
 
 | Gründung | Regelmäßig: Mangel vorher | mit Kopplung | Haushalte | Stillstand | Sparsam: Mangel vorher | mit Kopplung | Haushalte | Stillstand |
@@ -67,19 +70,9 @@ Zusammen sinkt der ungedeckte Bedarf um 99,6 %, die Zahl der Mangeltage von 2.10
 
 ## Offen
 
-1. **Entscheidung von Stephan: Takt nach einer Pause.** Beide Fassungen sind umgesetzt (`TAKT`):
-
-   | Gründung | Fassung | höchster Zuzug an einem Tag | Haushalte nach 365 Tagen | Handelsstadt (Rang 4) an Tag |
-   | --- | --- | --- | --- | --- |
-   | Januar | „kurve“: weiter im Tempo der Kurve ab der heutigen Größe | 16 | 668 | 280 |
-   | Januar | „nachholen“: sofort auffüllen | 188 | 736 | 260 |
-   | Oktober | „kurve“ | 7 | 540 | nicht in 365 |
-   | Oktober | „nachholen“ | 291 | 736 | 260 |
-
-   Bis zur Entscheidung ist „kurve“ voreingestellt.
-2. **Langer Winter:** Ein im Herbst gegründetes Dorf bleibt bis zum Frühsommer klein, im längsten Fall 218 Tage ohne Zuzug (Normaljahr). Das folgt aus E1 und E9.
-3. **Leere Häuser:** Der Dorfplan baut weiter nach Kurve B, auch wenn niemand zuzieht. Die leeren Betriebe ziehen Arbeitskräfte ab: In einem Novemberlauf verlor das Dorf
+1. **Langer Winter:** Ein im Herbst gegründetes Dorf bleibt bis zum Frühsommer klein, im längsten Fall 218 Tage ohne Zuzug (Normaljahr). Das folgt aus E1 und E9.
+2. **Leere Häuser:** Der Dorfplan baut weiter nach Kurve B, auch wenn niemand zuzieht. Die leeren Betriebe ziehen Arbeitskräfte ab: In einem Novemberlauf verlor das Dorf
    seinen einzigen Bäcker, daher der Restmangel. Nächster Schritt: Der Plan baut nach den zugelassenen Haushalten.
-4. **Speichern und Lesen:** Die Zulassung muss je Dorf gebucht und für alle lesbar sein, weil jeder fremde Dörfer sieht. Braucht eine Migration und eine Regel für Dörfer, deren Besitzer lange nicht da war.
+3. **Speichern und Lesen:** Die Zulassung muss je Dorf gebucht und für alle lesbar sein, weil jeder fremde Dörfer sieht. Braucht eine Migration und eine Regel für Dörfer, deren Besitzer lange nicht da war.
 
 Messlauf: `src/game/versorgung/kalibrierung/zuzug-lauf.ts`.
