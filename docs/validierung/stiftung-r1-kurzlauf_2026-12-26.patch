@@ -1,0 +1,60 @@
+diff --git a/src/game/stiftung.ts b/src/game/stiftung.ts
+index 79049fba..831c181d 100644
+--- a/src/game/stiftung.ts
++++ b/src/game/stiftung.ts
+@@ -133,7 +133,7 @@ export function stiftOpenLock(a: {
+   now: number;
+ }): StiftOpenLock | null {
+   if (a.now < stiftSince(a.realm)) return { why: "inactive" };
+-  if (!civicDone(a.seed, `${a.bau}1`, a.now)) return { why: "bau" };
++  if (!civicDone(a.seed, `${a.bau}1`, a.now) && !(process.env["R1_FRUEH"] && a.civic.some((c) => c.item === `${a.bau}1` && c.funded_at))) return { why: "bau" };
+   const v = stiftVorrang(a.civic);
+   if (v) return { why: "vorrang", item: v.item, rest: Math.max(0, v.price - a.civicPaid) };
+   const mine = a.rows.filter((r) => r.bau === a.bau);
+diff --git a/src/game/stiftungszeit.ts b/src/game/stiftungszeit.ts
+index d7c09e6a..3d7e8043 100644
+--- a/src/game/stiftungszeit.ts
++++ b/src/game/stiftungszeit.ts
+@@ -12,7 +12,7 @@ export const isStiftBau = (b: string): b is StiftBau =>
+   (STIFT_BAUTEN as readonly string[]).includes(b);
+ 
+ /** Price of a stage: this many times the last booked daily tax, fixed when the stage is opened. */
+-export const STIFT_TAX_DAYS = 4;
++export const STIFT_TAX_DAYS = +(process.env["R1_TAGE"] ?? 4);
+ /** Material of every stage. */
+ export const STIFT_NEED = { wood: 30, stone: 20 } as const;
+ const DAY = 864e5;
+diff --git a/src/game/world.ts b/src/game/world.ts
+index 91755e2e..415f782b 100644
+--- a/src/game/world.ts
++++ b/src/game/world.ts
+@@ -12,7 +12,10 @@ import { marketBoost } from "./freimarkt";
+ import { bauhuetteDone } from "./vorhaben";
+ import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, onRealmSwitch, type Realm } from "./time";
+ import { labVersion } from "./lab-ctl";
+-import { boonHours, type Decision } from "./encounters";
++import { boonHours as boonHours0, type Decision } from "./encounters";
++import { stiftSpans } from "./stiftungszeit";
++const R1G = +(process.env["R1_WACHSTUM"] ?? 0);
++function stiftHours(s: Seed, now: number) { if (!R1G) return 0; let h = 0; for (const b of ["spital", "waage"] as const) { let ende = -Infinity; for (const x of stiftSpans(s, b)) { const a = Math.max(x.at, ende), e = Math.min(now, x.until); if (e > a) h += e - a; ende = Math.max(ende, x.until); } } return h / 3.6e6 * R1G; }
+ import { tileHits, canBurn } from "./disasters";
+ import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook } from "./prosperity";
+ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
+@@ -2979,7 +2982,7 @@ export function linksOfSeed(seeds: Seed[], id: string): Link[] {
+  *    the younger founding and every vote/work row of the pair (twinSince, pact `at` and work done are never earlier). */
+ export function effAgeBound(s: Seed, seeds: Seed[], now: number) {
+   const age = ageHours(s, now), bless = blessHours(s, now);
+-  let base = age + bless + boonHours(s.decisions ?? [], now, s.realm);
++  let base = age + bless + (boonHours0(s.decisions ?? [], now, s.realm) + stiftHours(s, now));
+   if (s.charter?.path === "farm" && now > s.charter.at) base += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
+   const ceil = Math.max(TRADE_CAP, ...OPERA_CEIL_MAX);
+   let h = base + Math.max(0, base) * ceil + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
+@@ -3025,7 +3028,7 @@ function effAgeBase(s: Seed, seeds: Seed[], now: number) {
+   return v;
+ }
+ function effAgeBaseRaw(s: Seed, seeds: Seed[], now: number) {
+-  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm);
++  let h = ageHours(s, now) + blessHours(s, now) + (boonHours0(s.decisions ?? [], now, s.realm) + stiftHours(s, now));
+   if (s.charter?.path === "farm" && now > s.charter.at) h += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
+   const base = h;
+   for (const l of links(seeds)) {

@@ -8,6 +8,7 @@ import { householdsOf } from "./households";
 import { roadsFor, townRank } from "./rank";
 import { setRealm } from "./time";
 import { MONUMENT_PRICES_NEW, monumentStepPrice } from "./monument-price";
+import { FT2_1_SINCE, isTitleItem } from "./ft2-1";
 import { simulate } from "./simulation/engine";
 import { PROFILES, LOCATIONS } from "./simulation/profiles";
 import { NEIGHBOUR_DISTANCE, PASSIVE_SOURCE, START, canonical, configHash, customScenario, d15Plan, deriveV2Stop, existingResult, runScenario, scenarios, type Scen } from "./simulation/validierung";
@@ -181,11 +182,11 @@ describe("D15 monument plan against the game's own price rule (monument-price.ts
 
 describe("scenario list and run identity", () => {
   const S = scenarios();
-  it("every regular scenario stands on 40 tiles or more, founded 2026-11-30, with the D15 plan; ids are unique", () => {
+  it("every regular scenario stands on 40 tiles or more, founded 2026-11-30 (HEUTE: 2026-12-26), with the D15 plan; ids are unique", () => {
     expect(new Set(S.map((s) => s.id)).size).toBe(S.length);
     for (const s of S.filter((q) => !q.historic)) {
       expect(s.cfg.neighbourDistance, s.id).toBeGreaterThanOrEqual(NEIGHBOUR_DISTANCE);
-      expect(s.cfg.start, s.id).toBe(START);
+      expect(s.cfg.start, s.id).toBe(s.test === "HEUTE" ? "2026-12-26T00:00:00Z" : START);
       expect(s.cfg.monumentPlan?.instalments, s.id).toBe(true);
     }
     for (const t of ["V2", "ANNAHME", "PROFIL"]) expect(S.filter((s) => s.test === t).length, t).toBeGreaterThan(0);
@@ -197,6 +198,15 @@ describe("scenario list and run identity", () => {
     expect(customScenario(`J:x:${Buffer.from(JSON.stringify({ charter: "farm", location: "grain", neighbourDistance: 15 })).toString("base64")}`).historic).toBe(true);
     expect(customScenario(`J:x:${Buffer.from(JSON.stringify({ charter: "farm", location: "grain" })).toString("base64")}`).cfg.neighbourDistance).toBe(NEIGHBOUR_DISTANCE);
   });
+  it("HEUTE plays the rules in force since 21.12.2026: free titles without material, one market sale per login day, no retired Herberge step; the older groups do not", () => {
+    const H = S.filter((s) => s.test === "HEUTE"); expect(H.length).toBe(21); for (const s of S) expect(!!s.cfg.heute, s.id).toBe(s.test === "HEUTE");
+    for (const s of H) expect(Date.parse(s.cfg.start!), s.id).toBeGreaterThanOrEqual(FT2_1_SINCE!);
+    const cfg = { ...H.find((s) => s.id === "HEUTE-grain-regelmaessig")!.cfg, days: 120 }, r = simulate(cfg), titel = r.bought.filter((b) => isTitleItem(b.item));
+    expect(titel.length).toBeGreaterThan(0); expect(titel.every((b) => b.cost === 0)).toBe(true);
+    expect(r.ledger.filter((l) => l.source === "market")).toHaveLength(119); expect(new Set(r.ledger.filter((l) => l.source === "market").map((l) => l.amount))).toEqual(new Set([6, 15, 20]));
+    expect(r.finalBalance).toBe(r.booked - r.spent + (r.bySource["raid"] ?? 0));
+    const { heute: _h, ...frueher } = cfg, f = simulate(frueher); expect(f.bySource["market"]).toBeUndefined(); expect(f.bought.filter((b) => isTitleItem(b.item)).every((b) => b.cost > 0)).toBe(true);
+  }, 120000);
   it("V2 has no stop day written down; V3 (iv) runs long enough to reach its rank", () => {
     for (const s of S.filter((q) => q.test === "V2")) { expect(s.v2, s.id).toBeTruthy(); expect(s.cfg.loginUntil, s.id).toBeUndefined(); }
     expect(S.find((s) => s.id === "V3-iv-kueste-0")!.cfg).toMatchObject({ neighbours: 0, days: 1100, location: "gateway", charter: "trade" });

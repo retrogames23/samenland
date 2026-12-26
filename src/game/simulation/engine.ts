@@ -5,7 +5,7 @@
  * the cap valid at that moment; same-time order tax → dowry → other credits → debits → raids, as walkChest).
  * Player behaviour comes only from profiles.ts.
  */
-import { ITEMS, MONUMENTS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, CHEST_STAGE, RANK_PRICE, RANK_STAGE, TITLE_PRICE, TITLE_STAGE, START_TALER, canBuy, canBuyWay, GUILD_OF, type Item } from "../economy";
+import { ITEMS, MONUMENTS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, CHEST_STAGE, RANK_PRICE, RANK_STAGE, TITLE_PRICE, titlePrice, TITLE_STAGE, START_TALER, canBuy, canBuyWay, GUILD_OF, type Item } from "../economy";
 import { ITEM_RANK, raids } from "../disasters";
 import { weddingDates } from "../weddings";
 import { QUESTS, QUEST_REWARD, WAY_SMALL, WAY_BIG } from "../quests";
@@ -19,6 +19,8 @@ import { TWIN_WORKS, type Seed, type CharterPath } from "../world";
 import { LOCATIONS, VISIT_GIFT, WONDER_FIND } from "./profiles";
 import type { Booking, DayRow, Profile, SimConfig, SimResult } from "./types";
 import { AUSBAU_BASES, AUSBAU_STEPS, AUSBAU_PRICE, AUSBAU_RANK } from "../ausbau";
+import { retiredAt } from "../ft2-1";
+import { marketBig } from "../markttag";
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
 import { Built } from "./built";
 import { diagnose } from "./diagnose";
@@ -54,6 +56,8 @@ export function offerFor(charter: CharterPath, way: TownWay): Offer[] {
   MONUMENTS[WAY_MON[way]].prices.forEach((p, i) => o.push({ item: `${WAY_MON[way]}${i + 1}`, cost: p, rank: MONUMENTS[WAY_MON[way]].rank, group: "way-monument" }));
   return o;
 }
+/** Reward of one market sale (DB market_guard, migrations 0114/0217): small 6, big 15, on a Saturday 20 — one sale per login day. */
+export const marketSale = (big: boolean, now: number) => (!big ? 6 : new Date(now).getUTCDay() === 6 ? 20 : 15);
 export const investmentVolume = (charter: CharterPath, way: TownWay) => offerFor(charter, way).reduce((a, o) => a + o.cost, 0);
 
 /** Pure chest booking: credit fills only the room below the current cap; the rest is lost. */
@@ -65,7 +69,8 @@ export function bookCredit(balance: number, cap: number, amount: number) {
 /** Everything a login day's purchase round needs. `buy` does the actual booking and returns false when the chest
  *  (minus reserve) cannot pay or the item is owned; it is the only place that changes `owned`. */
 export type PurchaseCtx = { day: number; rank: number; chest: number; profile: Profile; charter: CharterPath; way: TownWay;
-  owned: ReadonlySet<string>; buy: (item: string, cost: number, reserve?: number) => boolean };
+  owned: ReadonlySet<string>; buy: (item: string, cost: number, reserve?: number) => boolean;
+  /** SimConfig.heute: the instant of the login, so that rules with a reference date (FT2-1) apply; absent = the rules before FT2-1. */ at?: number };
 /** One login day's purchase attempts in the fixed engine order (chest → care → guild → guild ranks → titles → civic →
  *  way → monuments). Returns the new chest stage; the caller adopts it exactly once. */
 export function attemptPurchases(ctx: PurchaseCtx): number {
@@ -78,9 +83,9 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
     if (rank >= RANK_STAGE.rank2) buy("rank2", RANK_PRICE.rank2);
     if (rank >= RANK_STAGE.rank3 && owned.has("belfry4") && owned.has("rank2")) buy("rank3", RANK_PRICE.rank3);
   }
-  if (P.titles) for (const k of ["title1", "title2", "title3"] as const) if (rank >= TITLE_STAGE[k] && (k === "title1" || owned.has(k === "title2" ? "title1" : "title2"))) buy(k, TITLE_PRICE[k]);
+  if (P.titles) for (const k of ["title1", "title2", "title3"] as const) if (rank >= TITLE_STAGE[k] && (k === "title1" || owned.has(k === "title2" ? "title1" : "title2"))) buy(k, ctx.at === undefined ? TITLE_PRICE[k] : titlePrice(k, "europe", ctx.at));
   if (P.civic) for (const it of CIVIC) if (rank >= (ITEM_RANK[it] ?? 0)) buy(it, ITEMS[it as keyof typeof ITEMS]);
-  if (P.ausbau) for (const b of AUSBAU_BASES) for (const k of AUSBAU_STEPS[b]) if (owned.has(b) && rank >= AUSBAU_RANK[k]! && (k.endsWith("2") || owned.has(`${b}2`))) buy(k, AUSBAU_PRICE[k]!);
+  if (P.ausbau) for (const b of AUSBAU_BASES) for (const k of AUSBAU_STEPS[b]) if (owned.has(b) && !(ctx.at !== undefined && retiredAt(k, "europe", ctx.at)) && rank >= AUSBAU_RANK[k]! && (k.endsWith("2") || owned.has(`${b}2`))) buy(k, AUSBAU_PRICE[k]!);
   if (P.way) for (const it of [...WAY_SMALL, ...WAY_BIG]) if (canBuyWay(it as Item, way) && rank >= (ITEM_RANK[it] ?? 0)) buy(it, ITEMS[it as keyof typeof ITEMS]);
   if (P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
     if (rank < MONUMENTS[m].rank) continue;
@@ -140,7 +145,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   const buy = (item: string, price: number, reserve = P.reserve) => {
     if (owned.has(item)) return false;
     // built rules: the purchase also takes its material; what the store lacks comes from the Kontor on top of the price
-    const m = B ? B.material(item, c0 + day * DAY) : null, cost = price + (m?.cost ?? 0);
+    const m = B && price > 0 ? B.material(item, c0 + day * DAY) : null, cost = price + (m?.cost ?? 0); // free = free titles since FT2-1: no material either
     if (balance < cost + reserve) return false;
     m?.apply();
     balance -= cost; spent += cost; daySpent += cost; invested += cost; owned.add(item);
@@ -198,10 +203,12 @@ function simulateRun(cfg: SimConfig): SimResult {
       for (let i = 0; i < Math.min(3 * P.loginEvery, perDay(P.wondersPerWeek)); i++) credit("wonder", WONDER_FIND);
       for (let i = 0; i < perDay(P.visitsPerWeek); i++) credit("visit", VISIT_GIFT);
 
+      if (cfg.heute && day > 1) credit("market", marketSale(marketBig(seed, seeds, now), now));
+
       B?.login(day, now, rank, lastTax);
       const before = bought.length;
       // with a monument plan (D15) the monuments are paid below, not in the purchase round
-      chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy });
+      chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy, ...(cfg.heute ? { at: now } : {}) });
       if (cfg.monumentPlan && P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
         if (rank < MONUMENTS[m].rank) continue;
         const i = MONUMENTS[m].prices.findIndex((_, j) => !owned.has(`${m}${j + 1}`)); if (i < 0) continue;
