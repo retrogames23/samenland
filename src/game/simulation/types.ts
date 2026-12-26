@@ -62,6 +62,9 @@ export type SimConfig = {
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */
   built?: BuiltOptions | true;
+  /** Rules in force since 21.12.2026 that the older set-ups do not know: free honorary titles and retired Herberge steps
+   *  (FT2-1) and one market sale per login day (Markttag Variante G). Needs `start` after that date. Absent = as before. */
+  heute?: true;
 };
 
 export type Booking = {

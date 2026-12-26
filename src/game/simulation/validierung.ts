@@ -1,6 +1,6 @@
 /**
  * Validierungsläufe V1–V4 des Masterplans (11.2, Vor-P6-Prüfung) mit dem Modell der gebauten Regeln.
- * CLI: tsx src/game/simulation/validierung.ts <id,…|V1|V2|V3|V4|GELD|ANNAHME|PROFIL|W|HIST15|liste>
+ * CLI: tsx src/game/simulation/validierung.ts <id,…|V1|V2|V3|V4|GELD|ANNAHME|PROFIL|W|HEUTE|HIST15|liste>
  *      → eine JSON-Datei je Lauf in $SIM_OUT/<id>.json (Standard /tmp/validierung)
  * Offline-Werkzeug, vom Spiel nie importiert. Die Aufbauten folgen dem Masterplan; was dort nicht steht, ist unten als
  * ANNAHME gekennzeichnet.
@@ -77,6 +77,16 @@ export function scenarios(d15 = true): Scen[] {
   for (const [p, n, l, c] of X_RUNS) S.push({ id: `X-${p}-${n}`, test: "PROFIL", cfg: { ...run, profile: P[p], charter: c, location: l } });
   // Ohne Nachbarn: Küste (gateway) und Hügel (workshop), alle Freibriefe, bis Tag 1100.
   for (const l of ["gateway", "workshop"]) for (const c of CH) S.push({ id: `W-${l}-${c}-n0`, test: "W", cfg: { ...run, charter: c, location: l, neighbours: 0, days: 1100, diagnoseAt: [600] } });
+
+  // HEUTE — Geldkreislauf mit den seit Dezember 2026 geltenden Regeln: Gründung 26.12.2026, kostenlose Ehrenämter, Marktverkauf je
+  // Login-Tag, Ausbaustufen. Fünf Profile × drei Basisstandorte. Zusätze: Monumentkauf bzw. Truhenausbau bei den Profilen, die
+  // beides laut Annahme nie tun (trennt Verhalten und Regel); ohne Stiftung; mit der noch nicht aktiven Versorgungskopplung.
+  const H26 = { ...run, start: "2026-12-26T00:00:00Z", heute: true as const, stopAfterHanse: 0 };
+  const heute = (id: string, l: string, c: CharterPath, p: SimConfig["profile"], x: Partial<SimConfig> = {}) => S.push({ id: `HEUTE-${id}`, test: "HEUTE", cfg: { ...H26, location: l, charter: c, profile: { ...p, ausbau: p.civic }, ...x } });
+  for (const [l, c] of [["grain", "farm"], ["workshop", "craft"], ["gateway", "trade"]] as const) for (const p of Object.values(P)) heute(`${l}-${p.key}`, l, c, p);
+  heute("grain-gelegenheit-monumente", "grain", "farm", { ...P.gelegenheit, monumentsFrom: 0 });
+  heute("grain-sparsam-truhe", "grain", "farm", { ...P.sparsam, chest: true });
+  for (const p of [P.gelegenheit, P.regelmaessig]) { heute(`grain-${p.key}-ohne-stiften`, "grain", "farm", p, { built: { stiften: false } }); heute(`grain-${p.key}-versorgung`, "grain", "farm", p, { zuzug: {} }); }
 
   // HIST15 — historischer Aufbau der ersten Berichte: 15 Felder, Gründung 12.11.2026, Katalogpreise, feste V2-Stopptage.
   const old = { profile: P.regelmaessig, start: "2026-11-12T00:00:00Z", neighbourDistance: 15, days: 800, stopAfterHanse: 60, track: true }, oldOpen = without(old, "stopAfterHanse");
@@ -186,6 +196,10 @@ function summary(s: Scen, cfg: SimConfig, r: SimResult, secs: number, argument: 
     foundingWarning: foundingIsolated(x, y, "europe" as never, nbs as never),
     gross: r.gross, booked: r.booked, lost: r.lost, lostShare: r.lostShare, spent: r.spent, bySource: r.bySource, overflowDays: r.overflowDays,
     saturationDay: r.saturationDay, unlockedDoneDay: r.unlockedDoneDay, remaining: r.remaining.length, volume: r.volume, strategyDoneDay: r.strategyDoneDay,
+    // per rank phase (rank counted so far): the overflow of the early game stands apart from the late one
+    rankPhases: [1, 2, 3, 4].map((k) => { const w = d.filter((q) => q.rank === k), f = (g: (q: SimResult["daily"][0]) => number) => w.reduce((a, q) => a + g(q), 0);
+      return { rank: k, days: w.length, income: f((q) => q.income), lost: f((q) => q.lost), spent: f((q) => q.spent), overflowDays: w.filter((q) => q.lost > 0).length, taxEnd: w.at(-1)?.tax ?? null, capEnd: w.at(-1)?.cap ?? null }; }),
+    firstOverflowDay: r.firstOverflowDay, regularOverflowDay: r.regularOverflowDay,
     // per 200-day block: income, lost at the cap, spent
     blocks: [0, 200, 400, 600].map((f) => ({ from: f + 1, income: sum(f + 1, f + 200, (q) => q.income), lost: sum(f + 1, f + 200, (q) => q.lost), spent: sum(f + 1, f + 200, (q) => q.spent) })),
     diagnosis: r.diagnosis ?? null,
