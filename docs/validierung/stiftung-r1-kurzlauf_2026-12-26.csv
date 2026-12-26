@@ -1,0 +1,25 @@
+lauf;variante;hansestadt_tag;brutto_mark;verfallen;verfall_anteil;ausgegeben;stiftungen;buerger_tag90;buerger_tag180;buerger_tag270;buerger_tag365
+grain-regelmaessig;heute;430;943773;44855;0.048;898362;470253;397;1215;1620;2236
+grain-regelmaessig;7 Tagessteuern und frueher Zugang ohne Wachstum;440;960450;854;0.001;959040;651604;397;1215;1619;2104
+grain-regelmaessig;R1;420;918311;854;0.001;916901;617682;399;1236;1685;2210
+workshop-regelmaessig;heute;490;1060101;66656;0.063;992840;535528;466;1113;1498;1911
+workshop-regelmaessig;7 Tagessteuern und frueher Zugang ohne Wachstum;490;1025920;157;0;1025107;709781;466;1112;1498;1911
+workshop-regelmaessig;R1;450;915085;157;0;914372;618155;466;1137;1552;2047
+gateway-regelmaessig;heute;510;1294731;78083;0.06;1216043;672729;466;1102;1496;1959
+gateway-regelmaessig;7 Tagessteuern und frueher Zugang ohne Wachstum;510;1260400;0;0;1259829;896699;476;1103;1496;1959
+gateway-regelmaessig;R1;470;1128711;0;0;1128155;787506;476;1128;1553;2036
+grain-optimierer;heute;450;999933;42325;0.042;957266;503288;408;1183;1607;2184
+grain-optimierer;7 Tagessteuern und frueher Zugang ohne Wachstum;460;1011656;1201;0.001;1010147;686603;408;1183;1604;2032
+grain-optimierer;R1;420;885730;1201;0.001;884266;591241;410;1198;1666;2156
+grain-gelegenheit;heute;470;983544;335946;0.342;630477;512267;424;1170;1587;2146
+grain-gelegenheit;7 Tagessteuern und frueher Zugang ohne Wachstum;480;1014700;67431;0.066;928927;811135;424;1170;1587;2043
+grain-gelegenheit;R1;450;925144;55336;0.06;859414;741627;424;1196;1645;2159
+workshop-gelegenheit;heute;470;946127;316499;0.335;612531;495231;441;1123;1507;2099
+workshop-gelegenheit;7 Tagessteuern und frueher Zugang ohne Wachstum;470;923898;64663;0.07;848329;731029;441;1123;1507;1994
+workshop-gelegenheit;R1;430;822459;53138;0.065;756910;639610;441;1151;1571;2109
+gateway-gelegenheit;heute;490;1187982;426099;0.359;746979;624726;501;1146;1554;2118
+gateway-gelegenheit;7 Tagessteuern und frueher Zugang ohne Wachstum;490;1183697;126574;0.107;1046070;924850;501;1146;1554;2118
+gateway-gelegenheit;R1;450;1047541;115473;0.11;921050;799801;501;1168;1594;2215
+grain-gelegenheit-monumente;heute;400;789909;57511;0.073;719002;369420;424;1220;1674;2268
+grain-gelegenheit-monumente;7 Tagessteuern und frueher Zugang ohne Wachstum;430;901766;38488;0.043;858317;520197;424;1220;1674;2157
+grain-gelegenheit-monumente;R1;410;847444;32774;0.039;809674;486865;424;1238;1733;2248
