@@ -5,6 +5,7 @@
  * the cap valid at that moment; same-time order tax → dowry → other credits → debits → raids, as walkChest).
  * Player behaviour comes only from profiles.ts.
  */
+import { STIFT_NEU_TEST } from "../stiftungszeit";
 import { ITEMS, MONUMENTS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, CHEST_STAGE, RANK_PRICE, RANK_STAGE, TITLE_PRICE, titlePrice, TITLE_STAGE, START_TALER, canBuy, canBuyWay, GUILD_OF, type Item } from "../economy";
 import { ITEM_RANK, raids } from "../disasters";
 import { weddingDates } from "../weddings";
@@ -96,6 +97,11 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
 }
 
 export function simulate(cfg: SimConfig): SimResult {
+  const b = cfg.built;
+  if (b && b !== true && b.stiftNeu) {   // the switch of the new Stiftung rule, for this run only (engine map `europe`, locks asked as `lab`)
+    const alt = { ...STIFT_NEU_TEST }; STIFT_NEU_TEST["europe"] = STIFT_NEU_TEST["lab"] = 0;
+    try { return simulate({ ...cfg, built: { ...b, stiftNeu: false } }); } finally { for (const k of ["europe", "lab"]) { delete STIFT_NEU_TEST[k]; if (k in alt) STIFT_NEU_TEST[k] = alt[k]!; } }
+  }
   // validation only: force one coastal shape rule for this run (world.ts test hook); always restored
   if (!cfg.coastRule) return simulateRun(cfg);
   coastAreaCfg.since = cfg.coastRule === "area" ? 0 : Infinity;

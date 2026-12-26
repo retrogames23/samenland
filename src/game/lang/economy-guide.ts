@@ -178,3 +178,16 @@ export const ECONOMY: Record<Lang, EconomyText> = {
     notice2: { title: "新しい経済が始まりました：木材・石材・公共建築", intro: "12月4日から、あなたの世界で新しい経済のルールが適用されています。建物には倉庫の木材と石材が必要になり、商館がその両方を取引します。施療院、公設秤、寄進が新しい大事業です。", village: ["あなたの村", "これまでに建て、支払ったものはすべてそのままです。今回の切り替えで金庫の残高が変わることはなく、あとから計算し直されるものもありません。村は最初の備蓄として木材 60 と石材 30 を一度だけ受け取ります。それ以降は 1 日に木材 1 と石材 0.5 を産出し、最初の 1 日分の産出は開始の翌日に記帳されます。すでにあるきこりの野営地と穀倉は、最初から産出と倉庫に数えられます。"], old: ["すでにあるものと着手済みのもの", "新しいルールは、開始以降に購入するすべてのものに適用されます。それ以前に購入したものに、あとから資材が必要になることはありません。すでに着手した威信建築の段階をさらに購入する場合、その段階にはほかの新しい購入と同じく木材と石材が必要です。着手済みの威信建築の価格には 12月1日 の保護が引き続き適用され、払い込み済みの分割金はその段階のものとして残ります。"], todo: ["いま気をつけること", "建てるときは倉庫に注意してください。足りない分は商館がマルクと引き換えに納め、上乗せ額は購入の前に表示されます。きこりの野営地と石切り場は毎日の産出を増やします。施療院と公設秤は村の位から着工できます。詳しくは手引きの「経済」の章にあります。"] },
   },
 };
+
+/** Section `stift` under the new rule (stiftungszeit.ts stiftNeu): the same text with these three places replaced (price, access, growth). */
+export const STIFT_NEU_STELLEN: Record<Lang, readonly (readonly [string, string])[]> = {
+  de: [["deren erste Stufe steht", "deren erste Stufe bezahlt ist"], ["das Vierfache der zuletzt", "das Siebenfache der zuletzt"], [" Mehr Stufen verlängern nur", " Außerdem wächst das Dorf während der Stiftungszeit für jeden gestifteten Bau um 10 % schneller. Mehr Stufen verlängern nur"]],
+  en: [["whose first stage stands", "whose first stage is paid for"], ["four times the last booked", "seven times the last booked"], [" More stages only extend", " The village also grows 10 % faster for every endowed building during the endowed time. More stages only extend"]],
+  fr: [["dont la première étape est achevée", "dont la première étape est payée"], ["quatre fois le dernier impôt", "sept fois le dernier impôt"], [" Davantage de paliers", " De plus, pendant le temps de dotation, le village croît 10 % plus vite pour chaque ouvrage doté. Davantage de paliers"]],
+  es: [["cuya primera etapa esté en pie", "cuya primera etapa esté pagada"], ["cuatro veces el último", "siete veces el último"], [" Más tramos solo alargan", " Además, durante el tiempo de dotación el pueblo crece un 10 % más rápido por cada obra dotada. Más tramos solo alargan"]],
+  ar: [["قامت مرحلته الأولى", "دُفع ثمن مرحلته الأولى"], ["أربعة أضعاف آخر", "سبعة أضعاف آخر"], [" المراحل الإضافية تطيل", " وتنمو القرية كذلك أسرع بـ 10 % عن كل مبنى موقوف له في أثناء مدة الوقف. المراحل الإضافية تطيل"]],
+  hi: [["का पहला चरण खड़ा है", "के पहले चरण का भुगतान हो चुका है"], ["का चार गुना", "का सात गुना"], [" अधिक चरण केवल अवधि", " साथ ही, दान-अवधि के दौरान हर दान-निधि वाले निर्माण के लिए गाँव 10 % तेज़ बढ़ता है। अधिक चरण केवल अवधि"]],
+  zh: [["对第一级已经建成的", "对第一级已经付清的"], ["每日税收的四倍", "每日税收的七倍"], ["更多阶段只延长", "此外，捐助期内每座受捐助的工程让村庄成长加快 10 %。更多阶段只延长"]],
+  ja: [["最初の段階が完成している", "最初の段階の支払いが済んだ"], ["一日分の税の四倍", "一日分の税の七倍"], ["段階を重ねても期間が", "また、寄進期間のあいだ、寄進された建物ごとに村の成長が 10 % 速くなります。段階を重ねても期間が"]],
+};
+export const stiftNeuText = (l: Lang): Pair => { const [h, t] = ECONOMY[l].stift; return [h, STIFT_NEU_STELLEN[l].reduce((x, [a, b]) => x.replace(a, b), t)]; };

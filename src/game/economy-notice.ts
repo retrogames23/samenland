@@ -16,11 +16,11 @@ import { ft21Active } from "./ft2-1";
 import { encounterPack } from "./encounters";
 import { ENCOUNTER_PACK } from "./lang/encounter-pack";
 import type { Lang } from "./i18n";
-import { ECONOMY } from "./lang/economy-guide";
+import { ECONOMY, stiftNeuText } from "./lang/economy-guide";
 import { monumentSince } from "./monument-price";
 import { gemeinwesenSince } from "./gemeinwesen";
 import { resourcesSince } from "./resources";
-import { stiftSince } from "./stiftungszeit";
+import { stiftNeu, stiftSince } from "./stiftungszeit";
 
 /** Kill switch for the automatic one-time notices (d15 and p6): held back until the release; the guide chapter stays. */
 export const ECONOMY_NOTICE_ENABLED = true;
@@ -38,6 +38,7 @@ export const economyActive = (realm: string | null | undefined, now: number): Ec
 /** The sections on wood and stone, in reading order — all shown where wood and stone run (`works`). Text only. */
 // FT2-1 (ft2-1.ts): from ft21Since(realm) the material section names offices of honour as material-free (lang/ft2-1.ts)
 const worksSections = (t: (typeof ECONOMY)[Lang], ft21: Pair | null = null): Pair[] => [t.resources, ft21 ?? t.material, t.kontor, t.ankauf, t.works, t.quota];
+const stiftText = (lang: Lang, realm: string | null | undefined, now: number): Pair => (stiftNeu(realm, now) ? stiftNeuText(lang) : ECONOMY[lang].stift);
 /** Guide chapter: the always-true sections, then what is active on this map. */
 export function economyChapter(lang: Lang, realm: string | null | undefined, now: number): [string, Pair[]] {
   const t = ECONOMY[lang], a = economyActive(realm, now);
@@ -45,12 +46,12 @@ export function economyChapter(lang: Lang, realm: string | null | undefined, now
   const pack: Pair[] = encounterPack(realm, now) ? [[...ENCOUNTER_PACK[lang].guide] as unknown as Pair] : [];
   // FT2-1 (ft2-1.ts): its section and the material text without offices of honour, only from ft21Since(realm)
   const ft21 = ft21Active(realm, now) ? FT2_1_TEXT[lang] : null;
-  return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t, ft21 ? [...ft21.material] as unknown as Pair : null) : []), ...(a.stift ? [t.stift] : []), ...(ft1Active(realm, now) ? [FT1_PLUS[lang].guide] : []), ...(ft21 ? [[...ft21.guide] as unknown as Pair] : []), ...pack]];
+  return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t, ft21 ? [...ft21.material] as unknown as Pair : null) : []), ...(a.stift ? [stiftText(lang, realm, now)] : []), ...(ft1Active(realm, now) ? [FT1_PLUS[lang].guide] : []), ...(ft21 ? [[...ft21.guide] as unknown as Pair] : []), ...pack]];
 }
 /** Notice body: only what changed and is active on this map. */
 export function economyNotice(lang: Lang, realm: string | null | undefined, now: number): Pair[] {
   const t = ECONOMY[lang], a = economyActive(realm, now);
-  return [...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t) : []), ...(a.stift ? [t.stift] : [])];
+  return [...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t) : []), ...(a.stift ? [stiftText(lang, realm, now)] : [])];
 }
 /** Receipt key of the second notice: the public start of wood and stone, Gemeindebauten, Gemeinwesen and Stiftungen (P6). */
 export const ECONOMY_NOTICE_P6_KEY = "notice:wirtschaft-2026-12-p6";
@@ -68,7 +69,7 @@ export const economyNoticeKind = (realm: string | null | undefined, createdAt: s
  *  rules that are active, what to mind. */
 export function economyNoticeP6(lang: Lang, realm: string | null | undefined, now: number): Pair[] {
   const t = ECONOMY[lang], a = economyActive(realm, now);
-  return [t.notice2.village, t.notice2.old, ...(a.works ? worksSections(t) : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.stift ? [t.stift] : []), t.notice2.todo];
+  return [t.notice2.village, t.notice2.old, ...(a.works ? worksSections(t) : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.stift ? [stiftText(lang, realm, now)] : []), t.notice2.todo];
 }
 /** The notice is due for a village founded before the D15 cut-over of its map, once that cut-over has passed. */
 export const economyNoticeDue = (realm: string | null | undefined, createdAt: string, now: number) =>

@@ -1583,6 +1583,13 @@
       "when": 1798297947497,
       "tag": "0225_ft4_e1_schonfrist",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1798309300000,
+      "tag": "0226_stiftung_wachstum",
+      "breakpoints": true
     }
   ]
 }

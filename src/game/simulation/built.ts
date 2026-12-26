@@ -22,7 +22,7 @@ import { RESOURCE_START, STEINGRUBE, STEINGRUBE_PRICE, ankaufMark, kontorQuote, 
 import { CIVIC, CIVIC_KEEP, CIVIC_QUOTA, CIVIC_QUOTA_MAX, civicBudgetMax, civicLock, civicNeed, kontorCost, type CivicStage } from "../civic";
 import { FOUNTAIN_PRICE, FOUNTAIN_RANK, fountainDone, nextFountainStep } from "../civic-fountain";
 import { stiftFreeQuota, stiftOpenLock, stiftPlan, waageFactor, type StiftRow } from "../stiftung";
-import { STIFT_BAUTEN, STIFT_NEED, stiftCloseAllowed, stiftEndowed, stiftExtend, stiftMarker, stiftPrice, stiftUntil, type StiftBau } from "../stiftungszeit";
+import { STIFT_BAUTEN, STIFT_NEED, stiftCloseAllowed, stiftEndowed, stiftExtend, stiftMarker, stiftNeu, stiftPrice, stiftUntil, type StiftBau } from "../stiftungszeit";
 import type { TownWay } from "../character";
 import type { Seed } from "../world";
 
@@ -41,9 +41,11 @@ export type BuiltOptions = {
   stiftShare?: number;
   /** Buy the Steingrube and the Marktbrunnen steps when affordable (default true). */
   extras?: boolean;
+  /** Stiftungen under the new rule (stiftungszeit.ts stiftNeu) from the founding on (default false = the rule in force). */
+  stiftNeu?: boolean;
 };
 export const BUILT_DEFAULTS: Required<BuiltOptions> = {
-  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true,
+  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true, stiftNeu: false,
 };
 
 /** What the model needs from the engine: the chest and the village. */
@@ -175,7 +177,7 @@ export class Built {
     if (!row) {
       const lock = stiftOpenLock({ realm: "lab", seed: this.h.seed, bau, rows: this.stift, civic: this.civicRows(), civicPaid: unpaid?.paid ?? 0, lastTax, now: Math.max(now, Date.UTC(2026, 10, 28)) });
       if (lock !== null) return;
-      row = { bau, nr: this.stift.filter((r) => r.bau === bau).length + 1, price: stiftPrice(lastTax!), paid: 0, opened_at: new Date(now).toISOString(),
+      row = { bau, nr: this.stift.filter((r) => r.bau === bau).length + 1, price: stiftPrice(lastTax!, stiftNeu("lab", now)), paid: 0, opened_at: new Date(now).toISOString(),
         funded_at: null, done_at: null, until_at: null, kontor: null, closedDay: null };
       this.stift.push(row);
     }

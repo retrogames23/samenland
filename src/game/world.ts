@@ -13,6 +13,7 @@ import { bauhuetteDone } from "./vorhaben";
 import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, onRealmSwitch, type Realm } from "./time";
 import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
+import { stiftGrowthHours } from "./stiftungszeit";
 import { tileHits, canBurn } from "./disasters";
 import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook } from "./prosperity";
 import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
@@ -2972,14 +2973,14 @@ export function linksOfSeed(seeds: Seed[], id: string): Link[] {
 }
 /** Cheap prefilter-only bound on effAge for gridOf; reads only the seed's own rows and its own links (no effAgeBase,
  *  no twinSiteAt, no twinSince). Proof sketch (each step is ≥ the real term):
- *  - careCeiling(v) ≤ v; base is computed exactly (age + bless + boons + farm);
+ *  - careCeiling(v) ≤ v; base is computed exactly (age + bless + boons + Stiftungen + farm);
  *  - trade extra = base·softTrade(..) ≤ max(0,base)·max(TRADE_CAP, max OPERA_CEIL_MAX) (tradeCapOf is capped by OPERA_CEIL_MAX);
  *  - mentorHours ≤ min(age, MENTOR_SPAN)·MENTOR_RATE;
  *  - twinHours per link ≤ (TWIN_BONUS + max pact + WORK_BONUS)·H + blessHours(s), with H the hours since the earliest of
  *    the younger founding and every vote/work row of the pair (twinSince, pact `at` and work done are never earlier). */
 export function effAgeBound(s: Seed, seeds: Seed[], now: number) {
   const age = ageHours(s, now), bless = blessHours(s, now);
-  let base = age + bless + boonHours(s.decisions ?? [], now, s.realm);
+  let base = age + bless + boonHours(s.decisions ?? [], now, s.realm) + stiftGrowthHours(s, now);
   if (s.charter?.path === "farm" && now > s.charter.at) base += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const ceil = Math.max(TRADE_CAP, ...OPERA_CEIL_MAX);
   let h = base + Math.max(0, base) * ceil + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
@@ -3025,7 +3026,7 @@ function effAgeBase(s: Seed, seeds: Seed[], now: number) {
   return v;
 }
 function effAgeBaseRaw(s: Seed, seeds: Seed[], now: number) {
-  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm);
+  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm) + stiftGrowthHours(s, now);
   if (s.charter?.path === "farm" && now > s.charter.at) h += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const base = h;
   for (const l of links(seeds)) {

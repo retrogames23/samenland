@@ -8,6 +8,8 @@ import type { StiftBau } from "../stiftung";
 export type StiftText = {
   title: string;
   intro: string;
+  /** new rule (stiftungszeit.ts stiftNeu): what replaces the texts of the same name, and the growth */
+  neu: { intro: string; lockBau: (stage: string) => string; lockTax: string; priceHint: string; growth: string };
   bau: Record<StiftBau, string>;
   /** the real effect while endowed, with its end */
   effect: Record<StiftBau, string>;
@@ -59,6 +61,13 @@ const de: StiftText = {
   title: "Stiftungen",
   intro:
     "Eine Stiftung gibt einem fertigen Bau 14 Tage Stiftungszeit. Mehr Stufen verlängern sie (höchstens 28 Tage Vorrat), sie verstärken die Wirkung nicht.",
+  neu: {
+    intro: "Eine Stiftung gibt einem Bau, dessen erste Stufe bezahlt ist, 14 Tage Stiftungszeit. Mehr Stufen verlängern sie (höchstens 28 Tage Vorrat), sie verstärken die Wirkung nicht.",
+    lockBau: (stage) => `Stiftbar, sobald ${stage} bezahlt ist`,
+    lockTax: "Noch keine Tagessteuer gebucht – der Preis einer Stufe ist das Siebenfache der Tagessteuer",
+    priceHint: "Öffnen kostet nichts. Der Preis – 7 × letzte Tagessteuer – steht ab dem Öffnen fest.",
+    growth: "Jeder gestiftete Bau lässt das Dorf um 10 % schneller wachsen, solange die Stiftungszeit läuft; beide zusammen um 20 %.",
+  },
   bau: { spital: "Spital", waage: "Ratswaage" },
   effect: {
     spital:
@@ -124,6 +133,13 @@ const en: StiftText = {
   title: "Endowments",
   intro:
     "An endowment gives a finished building 14 days of endowed time. More stages extend it (28 days in store at most); they never strengthen the effect.",
+  neu: {
+    intro: "An endowment gives a building whose first stage is paid 14 days of endowed time. More stages extend it (28 days in store at most); they never strengthen the effect.",
+    lockBau: (stage) => `Can be endowed once the ${stage} is paid for`,
+    lockTax: "No daily tax booked yet – a stage costs seven times the daily tax",
+    priceHint: "Opening is free. The price – 7 × the last daily tax – is fixed from the opening on.",
+    growth: "Every endowed building lets the village grow 10 % faster while the endowed time runs; both together 20 %.",
+  },
   bau: { spital: "Hospital", waage: "Town scales" },
   effect: {
     spital:
@@ -188,6 +204,13 @@ const fr: StiftText = {
   title: "Dotations",
   intro:
     "Une dotation donne à un ouvrage achevé 14 jours de temps de dotation. D'autres paliers le prolongent (28 jours de réserve au plus) ; ils ne renforcent pas l'effet.",
+  neu: {
+    intro: "Une dotation donne à un ouvrage dont la première étape est payée 14 jours de temps de dotation. D'autres paliers le prolongent (28 jours de réserve au plus) ; ils ne renforcent pas l'effet.",
+    lockBau: (stage) => `Dotation possible dès que « ${stage} » est payé`,
+    lockTax: "Aucun impôt journalier enregistré – un palier coûte sept fois l'impôt journalier",
+    priceHint: "L'ouverture est gratuite. Le prix – 7 × le dernier impôt journalier – est fixé dès l'ouverture.",
+    growth: "Chaque ouvrage doté fait croître le village 10 % plus vite tant que court le temps de dotation ; les deux ensemble 20 %.",
+  },
   bau: { spital: "Hôpital", waage: "Balance publique" },
   effect: {
     spital:
@@ -253,6 +276,13 @@ const es: StiftText = {
   title: "Dotaciones",
   intro:
     "Una dotación da a una obra terminada 14 días de tiempo de dotación. Más tramos lo alargan (como mucho 28 días de reserva); no refuerzan el efecto.",
+  neu: {
+    intro: "Una dotación da a una obra cuya primera etapa está pagada 14 días de tiempo de dotación. Más tramos lo alargan (como mucho 28 días de reserva); no refuerzan el efecto.",
+    lockBau: (stage) => `Se puede dotar cuando «${stage}» esté pagado`,
+    lockTax: "Aún no hay impuesto diario registrado: un tramo cuesta siete veces el impuesto diario",
+    priceHint: "Abrir no cuesta nada. El precio – 7 × el último impuesto diario – queda fijado al abrir.",
+    growth: "Cada obra dotada hace crecer el pueblo un 10 % más rápido mientras dura el tiempo de dotación; las dos juntas, un 20 %.",
+  },
   bau: { spital: "Hospital", waage: "Báscula pública" },
   effect: {
     spital:
@@ -318,6 +348,13 @@ const ar: StiftText = {
   title: "الأوقاف",
   intro:
     "الوقف يمنح مبنى مكتملًا 14 يومًا من مدة الوقف. المراحل الإضافية تطيلها (28 يومًا مخزونًا على الأكثر) ولا تقوّي الأثر.",
+  neu: {
+    intro: "الوقف يمنح مبنى دُفع ثمن مرحلته الأولى 14 يومًا من مدة الوقف. المراحل الإضافية تطيلها (28 يومًا مخزونًا على الأكثر) ولا تقوّي الأثر.",
+    lockBau: (stage) => `يمكن الوقف حالما يُدفع ثمن «${stage}»`,
+    lockTax: "لم تُسجَّل ضريبة يومية بعد – ثمن المرحلة سبعة أضعاف الضريبة اليومية",
+    priceHint: "الفتح مجاني. الثمن – 7 × آخر ضريبة يومية – يثبت منذ الفتح.",
+    growth: "كل مبنى موقوف له يجعل القرية تنمو أسرع بـ 10 % ما دامت مدة الوقف جارية؛ والاثنان معًا 20 %.",
+  },
   bau: { spital: "المارستان", waage: "ميزان المدينة" },
   effect: {
     spital:
@@ -381,6 +418,13 @@ const hi: StiftText = {
   title: "दान-निधियाँ",
   intro:
     "दान-निधि किसी बने हुए निर्माण को 14 दिन की दान-अवधि देती है। और चरण इसे बढ़ाते हैं (अधिकतम 28 दिन का भंडार), प्रभाव को मज़बूत नहीं करते।",
+  neu: {
+    intro: "दान-निधि ऐसे निर्माण को, जिसके पहले चरण का भुगतान हो चुका है, 14 दिन की दान-अवधि देती है। और चरण इसे बढ़ाते हैं (अधिकतम 28 दिन का भंडार), प्रभाव को मज़बूत नहीं करते।",
+    lockBau: (stage) => `"${stage}" का भुगतान होते ही दान-निधि संभव`,
+    lockTax: "अभी कोई दैनिक कर दर्ज नहीं – एक चरण का दाम दैनिक कर का सात गुना है",
+    priceHint: "खोलना मुफ़्त है। दाम – 7 × पिछला दैनिक कर – खोलते ही तय हो जाता है।",
+    growth: "दान-अवधि चलने तक हर दान-निधि वाला निर्माण गाँव को 10 % तेज़ बढ़ाता है; दोनों मिलकर 20 %।",
+  },
   bau: { spital: "अस्पताल", waage: "नगर-तराज़ू" },
   effect: {
     spital:
@@ -442,6 +486,13 @@ const zh: StiftText = {
   title: "捐助",
   intro:
     "一次捐助让一座已建成的工程获得 14 天捐助期。更多阶段只会延长它（最多储存 28 天），不会增强效果。",
+  neu: {
+    intro: "一次捐助让一座第一级已付清的工程获得 14 天捐助期。更多阶段只会延长它（最多储存 28 天），不会增强效果。",
+    lockBau: (stage) => `“${stage}”付清后即可捐助`,
+    lockTax: "尚无已入账的日税——一个阶段的价格是日税的七倍",
+    priceHint: "开启不花钱。价格——上一次日税的 7 倍——自开启起固定。",
+    growth: "捐助期内，每座受捐助的工程让村庄成长加快 10 %；两座合计 20 %。",
+  },
   bau: { spital: "济贫院", waage: "公秤" },
   effect: {
     spital: "捐助期内：患病风险再 ×0.85（降低 15 %）。没有新的捐助，捐助期结束时效果随之结束。",
@@ -501,6 +552,13 @@ const ja: StiftText = {
   title: "寄進",
   intro:
     "寄進は、完成した建物に 14 日間の寄進期間を与えます。段階を重ねると期間が延びるだけで（蓄えは最大 28 日）、効果は強まりません。",
+  neu: {
+    intro: "寄進は、最初の段階の支払いが済んだ建物に 14 日間の寄進期間を与えます。段階を重ねると期間が延びるだけで（蓄えは最大 28 日）、効果は強まりません。",
+    lockBau: (stage) => `「${stage}」の支払いが済むと寄進できます`,
+    lockTax: "日税がまだ記帳されていません。段階の価格は日税の 7 倍です",
+    priceHint: "開くのは無料です。価格（直近の日税の 7 倍）は開いた時点で固定されます。",
+    growth: "寄進期間のあいだ、寄進された建物ごとに村の成長が 10 % 速くなります。両方で 20 % です。",
+  },
   bau: { spital: "施療院", waage: "公設秤" },
   effect: {
     spital:

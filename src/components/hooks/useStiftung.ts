@@ -39,6 +39,8 @@ export type StiftOverview = {
   now?: string;
   tax?: number | null;
   price?: number;
+  /** the new rule applies (migration 0226: price, access, growth); missing = no */
+  neu?: boolean;
   vorrang?: { item: string; rest: number } | null;
   quota?: { wood: number; stone: number };
   reserved?: { wood: number; stone: number };
@@ -199,7 +201,7 @@ export function useStiftung(
   const refreshStiftung = (): Promise<StiftOverview | null> => gate.current!.must();
   /** Only time has passed: share a read that is running, otherwise read once. */
   const freshen = (): Promise<StiftOverview | null> => gate.current!.fresh();
-  /** Öffnen: free; the database fixes the price (4 × last booked daily tax). */
+  /** Öffnen: free; the database fixes the price (4 × last booked daily tax, 7 × under the new rule). */
   const stiftOpen = (bau: StiftBau) =>
     rpc("stift_open", {
       _seed: argsRef.current.my?.id,
