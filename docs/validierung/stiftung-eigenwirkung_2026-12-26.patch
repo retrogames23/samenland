@@ -1,0 +1,29 @@
+diff --git a/src/game/simulation/eigen.ts b/src/game/simulation/eigen.ts
+new file mode 100644
+index 00000000..6bbcb910
+--- /dev/null
++++ b/src/game/simulation/eigen.ts
+@@ -0,0 +1,23 @@
++// plan <szen>: Lauf K (Zahlung an, Wachstum aus), Kaufliste sichern. wert <szen> <ohne|mit>: dieselben Zeilen täglich auswerten.
++import { readFileSync, writeFileSync } from "node:fs";
++import { simulate } from "./engine";
++import { scenarios } from "./validierung";
++import { LOCATIONS } from "./profiles";
++import { residentTax } from "../resident-tax";
++import { townRank } from "../rank";
++import { setRealm } from "../time";
++import { sickChance } from "../sickness";
++import type { Seed } from "../world";
++const [modus, id, art] = process.argv.slice(2), D = 864e5, s = scenarios().find((x) => x.id === id)!, cfg = { ...s.cfg, days: 600 }; delete (cfg as any).stopAfterHanse;
++const f = `/tmp/wi/plan-${id}.json`;
++if (modus === "plan") { const r = simulate(cfg); writeFileSync(f, JSON.stringify({ b: r.finalBought, d: r.daily.map((x) => [x.population, x.households, x.tax]), stift: r.built!.stift.deposits })); console.log(id, "plan", r.built!.stift.deposits); }
++else {
++  setRealm("europe"); const p = JSON.parse(readFileSync(f, "utf8")), c0 = Date.parse(cfg.start!), [x, y] = LOCATIONS[cfg.location]!.at, out: number[][] = [];
++  const alle = (art === "ohne" ? p.b.filter((b: any) => !b.item.startsWith("stift:")) : p.b) as { item: string; at: number }[];
++  const nb = (i: string, dx: number): Seed => ({ id: i, name: i, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(c0 - 60 * D).toISOString() }) as Seed;
++  const n = [nb("nb1", 40), nb("nb2", -40)];
++  for (let t = 1; t <= 600; t++) { const now = c0 + t * D, r = [14, 45].map((k, i) => ({ target: `nb${i + 1}`, at: c0 + k * D })).filter((q) => q.at <= now);
++    const v = { id: `00000000-sim-${cfg.profile.key}-${cfg.charter}-${cfg.location}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(c0).toISOString(), charter: { path: cfg.charter, at: c0 + D }, bought: alle.filter((b) => b.at <= now), roads: r, civicRoads: r.map((q) => ({ at: q.at })) } as unknown as Seed;
++    const w = [v, ...n], a = residentTax(v, w, now); out.push([a.population, a.households, a.income, t % 5 ? -1 : townRank(v, w, now)]); }
++  writeFileSync(`/tmp/wi/wert-${id}-${art}-${process.env["R1_WACHSTUM"] ?? 0}.json`, JSON.stringify(out)); console.log(id, art, process.env["R1_WACHSTUM"] ?? 0, out[599]);
++}
