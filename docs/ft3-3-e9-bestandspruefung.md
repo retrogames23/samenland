@@ -156,13 +156,62 @@ Auftrag Stephan, 26.12.2026 („Starte die lesenden Prüfungen, soweit möglich�
 
 Dazu kommt an **jedem** Stichtag ein Dorf, das beim Export einen Tag alt war. Die Rechnung hält es auf dem Stand des ersten Tages fest; nach der [Bemessung](ft3-3-e9-bemessung.md) trägt sich ein solches Dorf ab dem zweiten Dorftag. Am echten Stichtag wird es einzelne ebenso junge Dörfer geben.
 
+## Zweiter Lauf vom 26.12.2026: mit der neuen Schonfrist
+
+Auftrag Stephan, 26.12.2026, 22:38 Uhr. Rein lesender Export um 21:39 UTC, alle sieben öffentlichen Karten in einer Abfrage zum selben Zeitpunkt, ohne `lab`. Fassung 2, Zeilenzahlen vollständig, 277 Dörfer. Spielcode `f78d683d` (main nach PR #253). Rohdaten nach der Auswertung gelöscht; hier stehen nur Summen.
+**Keine Abnahme, keine beschlossene Regel, keine Freigabe.** Kein Dorf und keine Quittung ist ausgeschlossen. Keine öffentliche Karte hat einen Stichtag oder gebuchte Versorgungstage.
+
+### Abweichende Quittungen
+
+| Zeitraum der Quittung | Zahl | abweichend | aus Dörfern |
+| --- | --- | --- | --- |
+| bis 30.11.2026 | 2.231 | 455 | 85 |
+| 01. bis 09.12. | 1.220 | 83 | 18 |
+| 10. bis 17.12. | 1.082 | 7 | 1 |
+| **18. bis 26.12.** | **1.070** | **0** | 0 |
+| alle | 5.603 | **545** | 90 |
+
+Die Abweichung beträgt im Mittel (Median) 3 Einwohner, höchstens 58. Von den 90 Dörfern haben 73 seit dem 18.12. neue, exakt stimmende Quittungen, 17 nicht. Der strenge Abgleich ist nicht bestanden; die Ursache der alten Abweichungen ist nicht vollständig geklärt.
+
+### Fehlende Quittungen
+
+| Dörfer | Zahl | offene Steuertage |
+| --- | --- | --- |
+| mit Quittung seit dem 18.12. (bestätigt) | 145 | 193 |
+| letzte Quittung älter | 40, davon bei 9 die letzte abweichend | 1.101 |
+| noch nie eine Quittung | 92, davon 56 mindestens 30 Tage alt | 3.127 |
+
+**Lücken zwischen zwei Quittungen gibt es in keinem Dorf.** Es fehlen immer nur die Tage seit der letzten Buchung, weil Steuertage erst beim Besuch gebucht werden. 26 der 132 unbestätigten Dörfer haben nie etwas gekauft.
+
+### Startausstattung
+
+407 zulässige Stichtage vom 27.12.2026 bis 26.12.2028, je 00:00 UTC. Für die Diagnose zählen Quittungen ab dem 18.12. als Prüfmaßstab; gerechnet sind alle 277 Dörfer.
+
+| Stichtag | Werkzeug wie auf main: Dörfer mit Mangel | Zusatzrechnung |
+| --- | --- | --- |
+| 27.12.2026 bis 24.01.2027 | **0** | **0** |
+| 25. bis 31.01.2027 | 1 | 0 |
+| 01.02.2027 | 1 | 1 (2 Tage, 9 Mahlzeiten) |
+| 02. bis 28.02.2027 | 1 | **0** |
+| 01.06.2027 | 4 | 3 (1 Tag, höchstens 2 Mahlzeiten) |
+| 02.06. bis 21.09.2027 | 1 | **0** |
+| 01. bis 05.12.2027 | 6 bis 12 | 1 bis 6 |
+| 06. bis 31.12.2027 | 1 | 0 |
+
+Im Folgejahr bis 26.12.2028 bleibt das Bild gleich; mit der Zusatzrechnung gibt es Mangel nur am 1. und 2. Januar, 1. und 2. Februar und 1. Juni 2028.
+
+- **Ein einziges Dorf** verursacht den Mangel an fast allen Tagen. Es war beim Export einen Tag alt. Das Werkzeug hält Dörfer auf dem Stand des Exports fest, auch wenn sie am Stichtag über 30 Tage alt wären. Es rechnet also mit 27 Essern des ersten Tages, einem Zustand, den das Dorf dann nicht mehr hat.
+- **Zusatzrechnung:** Wer beim Export noch in der Schonfrist war, wird mit dem Stand an deren Ende gerechnet, wie es das Werkzeug für frühere Stichtage schon tut. Das ist eine Annahme und nicht auf main. Änderung in `rechnung.ts`, Funktion `start`: `letzter < ersterTag(s, schonfrist ? stichtag : 0) ? nachSchonfrist() : …`.
+- **Alle Dörfer mit Mangel gehören in beiden Rechnungen zu den unbestätigten.** Bei den 145 bestätigten gibt es an keinem der 407 Tage Mangel.
+- 79 Dörfer waren beim Stand 27.12. noch in der Schonfrist, ab dem 26.01.2027 keines der heutigen mehr.
+
 **Was noch zu entscheiden ist (Stephan):**
 
-1. **Stichtag** der öffentlichen Karten: der frühestmögliche zulässige Tag, sobald alle Nachweise vorliegen (Stephan, 26.12.2026, 18:46). Der 08.02.2027 ist kein Zieltermin mehr. **Keine Freigabe.**
-2. **Quittungsregel:** exakter Abgleich ab dem 18.12.2026 ohne Ausnahme, ältere Abweichungen nur protokolliert.
-3. **Dörfer ohne neuere Quittung:** gerechnet mitzählen oder ausschließen.
-4. ~~Dörfer unter zwei Tagen am Stichtag~~ Erledigt durch die [Schonfrist](ft4-e1-schonfrist.md) (Stephan, 26.12.2026): Dörfer in der Schonfrist beginnen erst an deren Ende.
-5. ~~Neugründungen~~ Rechnerisch erledigt: mit Schonfrist und Verlängerung 0 von 5.110 Fällen 2027 ([Bericht](ft4-e1-schonfrist.md)). Das erfüllt nur dieses eine Kriterium.
+1. **Quittungsregel:** exakter Abgleich ab dem 18.12.2026 ohne Ausnahme; die 545 älteren Abweichungen bleiben ausgewiesen, zählen aber nicht. Die Entscheidung gilt nur, wenn sie auch für den letzten Export vor dem Stichtag ausgesprochen wird.
+2. **132 Dörfer ohne neuere Quittung:** mitzählen und als unbestätigt ausweisen, oder ausschließen. Empfehlung: mitzählen, denn nur dort tritt Mangel auf.
+3. **Junge Dörfer im Werkzeug:** Zusatzrechnung als Regel übernehmen oder nicht.
+4. **Stichtag:** der frühestmögliche zulässige Tag, sobald alle Nachweise vorliegen; der 08.02.2027 ist kein Zieltermin mehr. **Keine Freigabe.** Ungünstig sind Monatserste: Dort springt der Vorrat nach unten.
+5. Neugründungen: rechnerisch 0 von 5.110 Fällen 2027 ([Bericht](ft4-e1-schonfrist.md)). Das erfüllt nur dieses eine Kriterium.
 
 Danach: frischer Export kurz vor dem Stichtag, ein Lauf, formale Abnahme.
 
@@ -173,10 +222,10 @@ Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet 
 | Nr. | Kriterium | Stand 26.12.2026 |
 | --- | --- | --- |
 | N1 | Neugründungen: kein Mangel an jedem Gründungstag | rechnerisch erfüllt (0 von 5.110, Jahr 2027) |
-| B1 | vollständiger Export aller öffentlichen Karten mit Dörfern | **offen:** Export vom 26.12. gelöscht, mit der neuen Regel nicht nachgerechnet |
-| B2 | jede Steuerquittung stimmt exakt | **offen:** 545 von 5.509 weichen ab, ab 18.12. keine; Entscheidung zur Regel |
+| B1 | vollständiger Export aller öffentlichen Karten mit Dörfern | für den Export vom 26.12., 21:39 UTC, erfüllt (7 Karten, 277 Dörfer); für den letzten Export neu zu prüfen |
+| B2 | jede Steuerquittung stimmt exakt | **offen:** 545 von 5.603 weichen ab, ab 18.12. keine von 1.070; Entscheidung zur Regel |
 | B3 | jedes Dorf durch eine Quittung bestätigt | **offen:** 132 von 277 ohne neuere Quittung; Entscheidung |
-| B4 | kein Mangel durch die Startausstattung am vorgesehenen Stichtag | **offen:** zuletzt Mangel nur am 1. Januar (2 Dörfer) und 1. Juni (3), an 175 anderen Tagen keiner; neu zu rechnen |
+| B4 | kein Mangel durch die Startausstattung am vorgesehenen Stichtag | **offen:** 27.12. bis 24.01. kein Mangel, danach abhängig von der Rechnung junger Dörfer; Stichtag fehlt |
 | B5 | frischer Export kurz vor dem Stichtag | **offen** |
 | C1 | beide Läufe mit demselben festgeschriebenen Codestand | **offen** |
 | A1 | formale Abnahme durch Stephan | **offen** |
