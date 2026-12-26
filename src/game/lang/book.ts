@@ -64,7 +64,7 @@ const de: Book = {
     ]],
     ["Wohlstand, Bürgerstände & Steuern", [
       ["Drei Bürgerstände", "Jeder Haushalt gehört einem Stand an: Einfache Bürger zahlen täglich eine Lübische Mark Steuer, Zunfthandwerker zwei und wohlhabende Bürger drei. Ein armes Dorf besteht fast nur aus einfachen Leuten – in einer wohlhabenden Stadt gleicher Größe fließt pro Kopf beinahe doppelt so viel Steuer in die Schatzkammer."],
-      ["Wohlstand mehren", "Wohlstand entsteht aus der Größe des Ortes und aus Bürgerwerken: Fast jeder gekaufte Bau zählt als ein Werk, die Schule als drei, Zunftbauten als zwei, jeder vollendete Prestigebau als zwei; mit 20 Werken ist dieser Teil voll. Mit dem Wohlstand steigen nach und nach mehr Haushalte auf. Volle Speicher machen satt und gesund, lassen aber niemanden dauerhaft in einen höheren Stand aufsteigen."],
+      ["Wohlstand mehren", "Wohlstand entsteht aus der Größe des Ortes und aus Bürgerwerken: Fast jeder gekaufte Bau zählt als ein Werk, die Schule als drei, Zunftbauten als zwei, jeder vollendete Prestigebau als zwei; mit 20 Werken ist dieser Teil voll. Mit dem Wohlstand steigen nach und nach mehr Haushalte auf."],
       ["Sichtbarer Aufstieg", "Den Aufstieg siehst du im Stadtbild: Aus schlichten Katen werden Fachwerk- und Handwerkerhäuser, aus ihnen stattliche Patrizierhäuser. Tippst du einen Bürger oder ein Haus an, zeigt dir das Pergament Stand, Beruf und täglichen Steuerbeitrag."],
       ["Wofür die Lübische Mark dient", "Mit Steuern, Mitgiften und Geschenken finanzierst du neue Gewerbe, Bürger- und Prestigebauten sowie Schutzbauten – und mehrst damit wiederum den Wohlstand."],
     ]],
@@ -130,7 +130,7 @@ const en: Book = {
     ]],
     ["Prosperity, estates & taxes", [
       ["Three estates", "Every household belongs to an estate: ordinary citizens pay one mark of tax a day, skilled workers two and wealthy citizens three. A poor village consists almost only of ordinary folk – a wealthy town of the same size brings in nearly twice as much tax per head."],
-      ["Growing prosperity", "Prosperity comes from the size of the place and from civic works: almost every bought building counts as one work, the school as three, guild buildings as two, every completed prestige building as two; with 20 works this part is full. As prosperity rises, more households gradually move up. Full stores keep people fed and healthy, but promote no one lastingly."],
+      ["Growing prosperity", "Prosperity comes from the size of the place and from civic works: almost every bought building counts as one work, the school as three, guild buildings as two, every completed prestige building as two; with 20 works this part is full. As prosperity rises, more households gradually move up."],
       ["Visible rise", "You see the rise in the townscape: simple cottages become timber-framed and craftsmen's houses, and those become stately patrician homes. Tap a citizen or a house and the parchment shows estate, trade and daily tax."],
       ["What mark are for", "With taxes, dowries and gifts you fund new crafts, civic and prestige buildings and protection – which in turn increase prosperity."],
     ]],
@@ -196,7 +196,7 @@ const fr: Book = {
     ]],
     ["Prospérité, conditions & impôts", [
       ["Trois conditions", "Chaque foyer appartient à une condition : les gens simples paient un mark d'impôt par jour, les artisans qualifiés deux et les bourgeois aisés trois. Un village pauvre ne compte presque que des gens simples – une ville prospère de même taille rapporte près de deux fois plus d'impôt par tête."],
-      ["Accroître la prospérité", "La prospérité naît de la taille du lieu et des ouvrages civiques : presque chaque bâtiment acheté compte pour un ouvrage, l'école pour trois, les bâtiments de corporation pour deux, chaque monument achevé pour deux ; à 20 ouvrages, cette part est pleine. Peu à peu, davantage de foyers s'élèvent. Des greniers pleins nourrissent et soignent, mais n'élèvent personne durablement."],
+      ["Accroître la prospérité", "La prospérité naît de la taille du lieu et des ouvrages civiques : presque chaque bâtiment acheté compte pour un ouvrage, l'école pour trois, les bâtiments de corporation pour deux, chaque monument achevé pour deux ; à 20 ouvrages, cette part est pleine. Peu à peu, davantage de foyers s'élèvent."],
       ["Une ascension visible", "Tu vois l'ascension dans la ville : les chaumières deviennent maisons à colombages et d'artisans, puis demeures patriciennes. Touche un habitant ou une maison pour voir sa condition, son métier et son impôt du jour."],
       ["À quoi servent les marks", "Impôts, dots et cadeaux financent métiers, bâtiments civiques, monuments et protections – qui accroissent à leur tour la prospérité."],
     ]],
@@ -262,7 +262,7 @@ const es: Book = {
     ]],
     ["Prosperidad, estamentos e impuestos", [
       ["Tres estamentos", "Cada hogar pertenece a un estamento: la gente sencilla paga un marco de impuesto al día, los artesanos cualificados dos y los ciudadanos acomodados tres. Una aldea pobre es casi solo gente sencilla; una ciudad próspera del mismo tamaño recauda casi el doble por cabeza."],
-      ["Aumentar la prosperidad", "La prosperidad nace del tamaño del lugar y de las obras cívicas: casi cada edificio comprado cuenta como una obra, la escuela como tres, los edificios gremiales como dos, cada monumento terminado como dos; con 20 obras esta parte está completa. Poco a poco ascienden más hogares. Los graneros llenos alimentan y dan salud, pero no hacen ascender a nadie de forma duradera."],
+      ["Aumentar la prosperidad", "La prosperidad nace del tamaño del lugar y de las obras cívicas: casi cada edificio comprado cuenta como una obra, la escuela como tres, los edificios gremiales como dos, cada monumento terminado como dos; con 20 obras esta parte está completa. Poco a poco ascienden más hogares."],
       ["Ascenso visible", "Ves el ascenso en la ciudad: las chozas se vuelven casas de entramado y de artesanos, y estas, mansiones patricias. Toca a un vecino o una casa para ver su estamento, oficio e impuesto diario."],
       ["Para qué sirven los marcos", "Con impuestos, dotes y regalos financias oficios, edificios cívicos, monumentos y defensas, que a su vez aumentan la prosperidad."],
     ]],
@@ -328,7 +328,7 @@ const ar: Book = {
     ]],
     ["الرخاء والطبقات والضرائب", [
       ["ثلاث طبقات", "ينتمي كل بيت إلى طبقة: العامة يدفعون ماركاً واحداً يومياً، والحرفيون المهرة اثنين، والميسورون ثلاثة. القرية الفقيرة تكاد تكون من العامة وحدهم، بينما تجبي مدينة مزدهرة بالحجم نفسه نحو ضعف الضريبة للفرد."],
-      ["زيادة الرخاء", "ينشأ الرخاء من حجم المكان ومن الأعمال الأهلية: كل مبنى مُشترى تقريباً يُحتسب عملاً واحداً، والمدرسة ثلاثة، ومباني النقابات اثنين، وكل معلم مكتمل اثنين؛ وعند 20 عملاً يكتمل هذا الجزء. ومع الرخاء ترتقي بيوت أكثر شيئاً فشيئاً. المخازن الممتلئة تُشبع وتُصحّ لكنها لا ترفع أحداً إلى طبقة أعلى بشكل دائم."],
+      ["زيادة الرخاء", "ينشأ الرخاء من حجم المكان ومن الأعمال الأهلية: كل مبنى مُشترى تقريباً يُحتسب عملاً واحداً، والمدرسة ثلاثة، ومباني النقابات اثنين، وكل معلم مكتمل اثنين؛ وعند 20 عملاً يكتمل هذا الجزء. ومع الرخاء ترتقي بيوت أكثر شيئاً فشيئاً."],
       ["ارتقاء مرئي", "ترى الارتقاء في صورة البلدة: الأكواخ البسيطة تصير بيوتاً خشبية وبيوت حرفيين، ثم دوراً أرستقراطية فخمة. المس أحد الأهالي أو بيتاً لترى طبقته وحرفته وضريبته اليومية."],
       ["فيمَ تُنفق الماركات", "بالضرائب والمهور والهدايا تموّل الحِرف والمباني المدنية والمعالم والتحصينات، فيزداد الرخاء بدوره."],
     ]],
@@ -394,7 +394,7 @@ const hi: Book = {
     ]],
     ["समृद्धि, वर्ग और कर", [
       ["तीन वर्ग", "हर घर एक वर्ग का होता है: आम नागरिक रोज़ एक तालर कर देते हैं, कुशल कारीगर दो और धनी नागरिक तीन। ग़रीब गाँव में लगभग सब आम लोग हैं – उतने ही बड़े समृद्ध शहर में प्रति व्यक्ति लगभग दोगुना कर आता है।"],
-      ["समृद्धि बढ़ाना", "समृद्धि जगह के आकार और नागरिक निर्माणों से आती है: लगभग हर ख़रीदी इमारत एक निर्माण गिनी जाती है, पाठशाला तीन, श्रेणी-भवन दो, और हर पूरा प्रतिष्ठा भवन दो; 20 निर्माणों पर यह हिस्सा पूरा हो जाता है। समृद्धि के साथ धीरे-धीरे ज़्यादा घर ऊपर उठते हैं। भरे भंडार पेट भरते और स्वस्थ रखते हैं, पर किसी को स्थायी रूप से ऊँचे वर्ग में नहीं ले जाते।"],
+      ["समृद्धि बढ़ाना", "समृद्धि जगह के आकार और नागरिक निर्माणों से आती है: लगभग हर ख़रीदी इमारत एक निर्माण गिनी जाती है, पाठशाला तीन, श्रेणी-भवन दो, और हर पूरा प्रतिष्ठा भवन दो; 20 निर्माणों पर यह हिस्सा पूरा हो जाता है। समृद्धि के साथ धीरे-धीरे ज़्यादा घर ऊपर उठते हैं।"],
       ["दिखता उत्थान", "उत्थान नगर में दिखता है: साधारण झोपड़ियाँ लकड़ी-ढाँचे और कारीगरों के घर बनती हैं, फिर भव्य कुलीन हवेलियाँ। किसी नागरिक या घर को छूकर उसका वर्ग, धंधा और रोज़ का कर देखो।"],
       ["तालर किसलिए", "कर, दहेज और उपहारों से तुम धंधे, नागरिक व प्रतिष्ठा भवन और सुरक्षा बनाते हो – जो बदले में समृद्धि बढ़ाते हैं।"],
     ]],
@@ -460,7 +460,7 @@ const zh: Book = {
     ]],
     ["繁荣、阶层与税收", [
       ["三个阶层", "每户人家属于一个阶层：平民每天缴一马克税，熟练工匠两马克，富裕市民三马克。贫穷的村庄几乎全是平民——同等规模的繁荣城镇，人均税收几乎翻倍。"],
-      ["增进繁荣", "繁荣来自聚落的规模和公共建设：几乎每座购买的建筑算一项，学堂算三项，行会建筑算两项，每座竣工的荣耀建筑算两项；满20项时这一部分即告圆满。随着繁荣提升，越来越多的人家逐步上升。满仓让人吃饱、健康，但不会让任何人长久地升入更高阶层。"],
+      ["增进繁荣", "繁荣来自聚落的规模和公共建设：几乎每座购买的建筑算一项，学堂算三项，行会建筑算两项，每座竣工的荣耀建筑算两项；满20项时这一部分即告圆满。随着繁荣提升，越来越多的人家逐步上升。"],
       ["看得见的上升", "上升体现在城貌中：简陋的小屋变成木构房与工匠屋，再变成气派的贵族宅邸。点一下村民或房屋，羊皮纸会显示其阶层、职业和每日税额。"],
       ["马克的用处", "用税收、嫁妆和礼物资助新行业、公共与荣耀建筑以及防护设施——它们又反过来提升繁荣。"],
     ]],
@@ -526,7 +526,7 @@ const ja: Book = {
     ]],
     ["豊かさ、身分、税", [
       ["三つの身分", "どの世帯もいずれかの身分に属します。庶民は毎日1マルク、熟練職人は2、裕福な市民は3の税を納めます。貧しい村はほぼ庶民ばかりですが、同じ大きさの豊かな町は一人あたりほぼ倍の税を集めます。"],
-      ["豊かさを高める", "豊かさは町の大きさと市民事業から生まれます。購入した建物のほとんどは一つ、学校は三つ、ギルドの建物は二つ、完成した威信建築は二つに数えられ、20で満たされます。豊かさが増すと、少しずつ多くの世帯が上の身分へ上がります。満ちた蔵は腹を満たし健康を保ちますが、誰かを長く上の身分に上げることはありません。"],
+      ["豊かさを高める", "豊かさは町の大きさと市民事業から生まれます。購入した建物のほとんどは一つ、学校は三つ、ギルドの建物は二つ、完成した威信建築は二つに数えられ、20で満たされます。豊かさが増すと、少しずつ多くの世帯が上の身分へ上がります。"],
       ["目に見える出世", "出世は町並みに表れます。素朴な小屋が木組みの家や職人の家に、さらに堂々たる貴族の館になります。村人や家をタップすると、羊皮紙に身分、職業、日々の税が表示されます。"],
       ["マルクの使い道", "税、持参金、贈り物で新しい生業、公共・威信建築、防備をまかない、それがまた豊かさを高めます。"],
     ]],
@@ -551,7 +551,7 @@ for (const lang of Object.keys(BOOK) as Lang[]) {
   BOOK[lang].first.rules.push(ways.first);
   BOOK[lang].chapters.push([character.title, [
     ["", `${ways.intro} ${development.care}`],
-    ...(["grain", "workshop", "gateway"] as const).map((way): [string, string] => [character.names[way], `${development.food[way]} ${development.homes[way]} ${development.boon[way]} ${ways.build[way]}`]),
+    ...(["grain", "workshop", "gateway"] as const).map((way): [string, string] => [character.names[way], [development.food[way], development.homes[way], development.boon[way], ways.build[way]].filter(Boolean).join(" ")]),
     ways.trade,
   ]]);
   BOOK[lang].chapters.push(BOOK_COMMUNITY[lang]);
