@@ -27,13 +27,13 @@ Die Migration bricht ab, wenn beim Einspielen weniger als 48 Stunden bis zum Sti
 | --- | --- |
 | Masterplan v7.2 (`docs/archiv/`, seit 09.12.2026 nur noch Archiv) | Kennt FT4 und die Versorgungskopplung nicht. Sein Vorgehen „erst `lab`, dann öffentlich, je mit eigener Freigabe“ ist eingehalten; die öffentlichen Stichtage (D7) bleiben unberührt |
 | Aktueller Masterplan (`MASTERPLAN_WIRTSCHAFT.md`), Zeitfenster | eingehalten, per Test gesichert |
-| Aktueller Masterplan, „keine Aktivierung von Versorgung, solange E9-P4 fehlt“ | **offen.** E9 ist nicht abgenommen. Ob das auch für `lab` gilt, ist nicht festgelegt und muss Stephan vor dem Merge entscheiden |
+| Aktueller Masterplan, „keine Aktivierung von Versorgung, solange E9-P4 fehlt“ | **Ausnahme nur für `lab`** (Entscheidung Stephan, 26.12.2026): Als rein technische Testkarte darf `lab` vor der E9-Abnahme aktiviert werden. Die Sperre gilt unverändert für alle öffentlichen Karten; das ist keine allgemeine Vorabfreigabe der Versorgung. E9 ist weiter nicht abgenommen |
 | E1-Kette (#230 bis #238) | Regel und Buchungsweg unverändert. `REGEL` 2 war für die erste Aktivierung vorgesehen (`ft4-e1-hintergrundlauf.md`, Abschnitt 7) |
 | Tägliche Fortschreibung ohne Login (25.12.2026) | braucht den Zeitplan. Ohne ihn kommen `lab`-Dörfer ab dem Stichtag nur bei einem Besuch voran |
 
 ## 4. Schritte nach der Freigabe, jeder einzeln durch Stephan
 
-Vor dem Merge zu entscheiden: das Datum (Abschnitt 2) und ob `lab` vor der E9-Abnahme aktiviert werden darf (Abschnitt 3).
+Vor dem Merge noch festzulegen: das Datum (Abschnitt 2). Die Ausnahme von der E9-Sperre ist entschieden (Abschnitt 3); sie ersetzt keine der folgenden Freigaben.
 
 | Nr. | Schritt | Freigabe | Voraussetzung |
 | --- | --- | --- | --- |
@@ -51,8 +51,11 @@ Prüfung um Schritt 3: `docs/sql/0223/zustand.sql` vorher `davor`, nachher `dana
 
 ## 5. Grenzen
 
-- Ob es in `lab` Dörfer gibt und wie viele, ist nicht nachgesehen (kein Produktionszugriff).
+- `lab` enthält vier Dörfer, eines mit Besitzer (gelesen 26.12.2026, 09:23 UTC). Nur dieses wird gekoppelt fortgeschrieben; die drei Beispieldörfer haben keine Kasse. Der Probelauf zeigt damit den Ablauf, nicht
+  das Verhalten vieler Dörfer.
 - Rechenzeit und Netzweg in der Produktion sind nicht gemessen.
-- Gebuchte Tage sind unveränderlich. Nach dem Stichtag gibt es keinen vorgesehenen Weg zurück.
+- Gebuchte Tage sind unveränderlich. Nach dem Stichtag gibt es keinen vorgesehenen Weg zurück; `ruecknahme.sql` bricht dann ab. Lokal gemessen, was ein erzwungenes Zurücksetzen auf NULL bewirkt: Die Steuer läuft
+  allein weiter, das Dorf bleibt bei der zuletzt zugelassenen Haushaltszahl stehen und wächst nicht mehr. Wird der Stichtag danach wieder gesetzt, lassen sich die Tage nicht mehr buchen, weil ihre Steuer schon
+  allein gebucht ist. Betroffen wären nur Dörfer in `lab`.
 
 Tests: `src/lib/ft4-e1-lab.pg.test.ts`, `src/game/versorgung/zulassungen.test.ts`, `src/game/versorgung/versorgungszeilen.test.ts`, `src/lib/ft4-e1-fortschreibung.pg.test.ts`.
