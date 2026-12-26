@@ -86,3 +86,17 @@ Ab dem Stichtag macht der Lauf für ein fälliges `lab`-Dorf den ganzen Kassenab
 Technisch ist jeder dieser Zeitpläne ein Eintrag in `pg_cron`. Abschalten: Zeitplan in Lovable löschen oder deaktivieren; offene Tage holt der nächste Lauf oder Besuch nach.
 
 Tests: `src/lib/ft4-e1-lab.pg.test.ts`, `src/game/versorgung/zulassungen.test.ts`, `src/game/versorgung/versorgungszeilen.test.ts`, `src/lib/ft4-e1-fortschreibung.pg.test.ts`.
+
+## 7. Nachweis ab dem 06.01.2027
+
+Zwei lesende Abfragen, `docs/sql/ft4-lab-nachweis/`. Der erste gekoppelte Dorftag ist spätestens 24 Stunden nach dem Stichtag vollendet und zwei Stunden später fällig.
+
+| Datei | Prüft | Bestanden |
+| --- | --- | --- |
+| `01_dorftage.sql` | 14 Prüfungen: Stichtag nur für `lab`, keine fremde Zeile, kein fehlender Versorgungs- oder Steuertag, Anfangsbestand, Regelfassung 2, dieselben Einwohner in Versorgung und Steuer, nie mehr Haushalte als zugelassen, kein zusätzlicher Zuzug an Mangeltagen, keine Verdrängung, beide Datenbankprüfungen | jede Zeile `ok = true` |
+| `02_zeitplan.sql` | Läufe des Zeitplans in 24 Stunden, Antworten, Fehler, längste Laufzeit | 0 Fehlläufe, `schlecht` 0, `mit_fehler` 0 |
+
+**Reicht für:** Die Kopplung läuft in der Produktion, ohne Login, lückenlos, und die Steuer folgt der Zulassung. **Reicht nicht für:** Verhalten vieler Dörfer, spürbare Bremse durch Nahrungsmangel, FT4-Abnahme.
+Ob der Nahrungsengpass je greift, zeigt Zeile 21; bei einem einzigen Dorf kann sie lange 0 bleiben. Dafür steht der Messbericht [ft4-e1-abnahme.md](ft4-e1-abnahme.md).
+
+`02_zeitplan.sql` lief am 26.12.2026, 12:16 UTC, einmal lesend: 6 Läufe seit der Einrichtung, 0 Fehler, höchstens 200 ms, 0 Tage gebucht.

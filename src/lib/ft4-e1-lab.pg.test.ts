@@ -145,4 +145,23 @@ d("Ausgelieferte Kopplung: nur lab, öffentliche Karten wie bisher (vollständig
     ops = []; const r = await abgleich(europa); expect(r.settled).toBe(true); expect("fortschritt" in r).toBe(false); expect(await steuer(europa)).toEqual(await ungekoppelt(europa));
     expect(ops.filter((o) => /zuzug|dorftag|versorgung/.test(o))).toEqual(["rpc versorgung_since"]); expect(await gebucht()).toBe(z.length);
   }, 60000);
+
+  it("Nachweispaket docs/sql/ft4-lab-nachweis: nur lesend; alles in Ordnung nach echten Läufen, jede Störung fällt genau in ihrer Zeile auf", async () => {
+    const T0 = Math.floor((Date.now() - 4 * TAG) / 60000) * 60000, NACHWEIS = skript("ft4-lab-nachweis/01_dorftage"), WANN_KURZ = "2027-01-05 00:00";
+    for (const t of [NACHWEIS, skript("ft4-lab-nachweis/02_zeitplan")]) { const c = t.replace(/--.*$/gm, "").trim(); expect(c).toMatch(/^BEGIN TRANSACTION READ ONLY;/); expect(c).toMatch(/ROLLBACK;$/); expect(c).not.toMatch(/\b(insert|update|delete|alter|drop|grant|create)\b/i); }
+    expect(NACHWEIS.split(WANN_KURZ)).toHaveLength(2);
+    // the same query, inside the transaction of a case that is undone
+    const abfrage = NACHWEIS.replace(WANN_KURZ, new Date(T0).toISOString().slice(0, 16).replace("T", " ")).replace(/^BEGIN TRANSACTION READ ONLY;$/m, "").replace(/^SET LOCAL.*$/m, "").replace(/^ROLLBACK;$/m, "");
+    const falsch = async (stoerung = "") => { let r: number[] = []; await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; if (stoerung) await tx.unsafe(stoerung);
+      r = (await tx.unsafe(abfrage)).filter((x) => x["ok"] === false).map((x) => Number(x["nr"])); throw new Error("zurück"); }).catch((e: Error) => { if (e.message !== "zurück") throw e; }); return r; };
+    await stichtag(T0); expect(await falsch()).toEqual([4, 5]);                       // nothing booked yet
+    for (let i = 0; i < 10; i++) { const r = await hintergrundlauf(); expect(r.fehler).toEqual([]); if (!r.offen && i) break; }
+    expect(await falsch()).toEqual([]);
+    const letzter = `(select max(tag) from public.versorgung_tage)`;
+    expect(await falsch(`delete from public.versorgung_tage where tag = ${letzter}`)).toEqual([4, 8]);
+    expect(await falsch(`delete from public.tax_receipts where day = ${letzter} and seed_id = '${lab.id}'`)).toEqual([5, 8]);
+    expect(await falsch(`update public.versorgung_tage set regel = 1 where tag = ${letzter}`)).toEqual([7]);
+    expect(await falsch(`update public.tax_receipts set households = households + 1000 where day = ${letzter} and seed_id = '${lab.id}'`)).toEqual([10]);
+    expect(await falsch(`update public.versorgung_tage set seed_id = '${europa.id}'`)).toEqual(expect.arrayContaining([3, 4, 8]));
+  }, 60000);
 });
