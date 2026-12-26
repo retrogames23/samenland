@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
+import { ohneSchonfrist } from "./schonfrist.testkit";
 import { economyWorldAt } from "@/game/economy-world";
 import { inRealm } from "@/game/time";
 import { versorgungszeilen } from "@/game/versorgung/versorgungszeilen";
@@ -36,6 +37,7 @@ d("FT3-3 P3: Versorgung im Kassenabgleich (vollständiges Schema, echtes Postgre
     url = await buildFullSchema(BASE!, DB);
     sql = postgres(url, { max: 16, onnotice: () => {} });
     pg.sql = sql;
+    await ohneSchonfrist(sql);
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`;
       await tx`insert into public.tax_cutover (singleton, at) values (true, now() - interval '4 days') on conflict (singleton) do update set at = excluded.at`; });
     resetWeddingSwitchCache();

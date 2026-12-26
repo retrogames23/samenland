@@ -115,7 +115,7 @@ d("Ausgelieferte Kopplung: nur lab, öffentliche Karten wie bisher (vollständig
   afterAll(async () => { planDemandCfg.since = since; clearPlanCaches(); await sql?.end(); await dropDatabase(BASE!, DB); });
   beforeEach(async () => {
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; for (const t of ["versorgung_tage", "tax_receipts", "purchases", "seeds"]) await tx.unsafe(`delete from public.${t}`); });
-    lab = await village(sql, "lab", 9); europa = await village(sql, "europe", 9); ops = []; pg.before = async (op) => { ops.push(`${op.kind} ${op.name}`); };
+    lab = await village(sql, "lab", 39); europa = await village(sql, "europe", 39); ops = []; pg.before = async (op) => { ops.push(`${op.kind} ${op.name}`); };
   });
   const steuer = async (v: V) => [...await sql`select day, population, households, income from public.tax_receipts where seed_id = ${v.id} order by day`].map((x) => ({ ...x }));
   const tage = (v: V) => vollendeteTage({ created_at: iso(v.created) }, Date.now());
@@ -123,7 +123,7 @@ d("Ausgelieferte Kopplung: nur lab, öffentliche Karten wie bisher (vollständig
   const ungekoppelt = async (v: V) => { const alt = pg.before; pg.before = null; const { zulassungen: _z, gebuchtBis: _g, ...ein } = await loadEconomyInput(v.realm); pg.before = alt;
     return inRealm(v.realm, () => Array.from({ length: tage(v) }, (_, i) => { const t = v.created + (i + 1) * TAG, w = economyWorldAt(ein, t), r = residentTax(w.find((s) => s.id === v.id)!, w, t); return { day: i + 1, population: r.population, households: r.households, income: r.income }; })); };
   /** one sync books at most seven tax days: the client calls again until it is settled */
-  const abgleich = async (v: V) => { let r = await calculateTreasury(v.id, v.realm); for (let i = 0; i < 5 && !r.settled; i++) r = await calculateTreasury(v.id, v.realm); return r; };
+  const abgleich = async (v: V) => { let r = await calculateTreasury(v.id, v.realm); for (let i = 0; i < 9 && !r.settled; i++) r = await calculateTreasury(v.id, v.realm); return r; };
   const gebucht = async () => Number((await sql`select count(*) n from public.versorgung_tage`)[0]!["n"]);
 
   it("lab ohne Stichtag und mit künftigem Stichtag: dieselben Steuertage wie ungekoppelt, kein Versorgungstag, der Hintergrundlauf bucht nichts", async () => {

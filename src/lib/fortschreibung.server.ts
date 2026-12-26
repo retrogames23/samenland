@@ -126,7 +126,8 @@ export async function hintergrundlauf(o: { frist?: number } = {}): Promise<Laufb
     const t0 = Date.now(); if (i && t0 + laengstes >= ende) break; // ein Dorf kommt in jedem Lauf voran
     try {
       const r = await calculateTreasury(d.id, d.karte, { ende });
-      if (r.fortschritt?.status === "fehler" || !r.fortschritt) bericht.fehler.push(d.id);
+      // Ohne Fortschritt, aber noch nicht abgeglichen: Der Aufruf hat ältere Steuertage gebucht (bis zu 30 am Ende der Schonfrist), der nächste macht weiter
+      if (r.fortschritt?.status === "fehler" || (!r.fortschritt && r.settled)) bericht.fehler.push(d.id);
       bericht.tage += r.fortschritt?.tage ?? 0; bericht.offen -= r.fortschritt?.tage ?? 0; bericht.doerfer++;
     } catch (e) {
       if (e instanceof WeddingSettlementError && e.reason === "quarantined") { bericht.gesperrt++; continue; }

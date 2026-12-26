@@ -13,7 +13,7 @@ import { setRealm } from "../time";
 import { leaversOf } from "../wander";
 import type { Seed } from "../world";
 import { leererBestand, WAREN, type Ware } from "./dorftag";
-import { TAG_MS, tagesende, versorgungskette } from "./versorgungstag";
+import { schonfristCfg, TAG_MS, tagesende, versorgungskette } from "./versorgungstag";
 import { pruefeZeilen, tageszeile, versorgungszeilen, zeilenfehler, type Tagbeleg, type Versorgungsstand, type Versorgungszeile } from "./versorgungszeilen";
 
 const H = 3_600_000, CHARAKTERE = ["grain", "workshop", "gateway"] as const;
@@ -22,6 +22,7 @@ const E9 = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112];
 let ein: EconomyWorld;
 const orte = {} as Record<(typeof CHARAKTERE)[number], Seed[]>;
 beforeAll(() => {
+  schonfristCfg.tage = 0; // rows of young villages; the Schonfrist itself: versorgungstag.test.ts
   setRealm("europe");
   ein = chronikWelt({ bis: TAG_120 });
   const n = (s: Seed) => ein.purchases.filter((p) => p.seed_id === s.id).length;

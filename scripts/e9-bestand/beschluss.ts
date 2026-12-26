@@ -21,6 +21,12 @@ export function beschlussEsser(input: EconomyWorld, dorf: Seed, welt: Seed[], bi
     .filter((e) => { const an = Date.parse(e.created_at); return an < bis && an + WAISE_STUNDEN[e.choice]! * STUNDE > bis - 24 * STUNDE; }).length;
   return residentTax(dorf, welt, bis).population + waisen;
 }
-/** Anfangsbestand in Garben. `monat` 1 bis 12: Monat des Stichtags, bei späterer Gründung der Gründungsmonat (UTC). */
+/** Schonfrist, abgeschrieben aus den Beschlüssen vom 26.12.2026: 30 Tage ab Gründung; in der zweiten Hälfte von September und Oktober bis zum nächsten Monatsersten. */
+export const BESCHLUSS_SCHONFRIST = 30;
+export function beschlussSchonfristEnde(gruendung: number): number {
+  const ende = new Date(gruendung + BESCHLUSS_SCHONFRIST * 24 * STUNDE).toISOString(), herbst = /^(\d{4})-(09|10)-(1[6-9]|2\d|3[01])T/.exec(ende);
+  return Date.parse(herbst ? `${herbst[1]}-${herbst[2] === "09" ? "10" : "11"}-01T00:00:00.000Z` : ende);
+}
+/** Anfangsbestand in Garben. `monat` 1 bis 12: Monat, in dem die Versorgung beginnt – Stichtag oder Ende der Schonfrist (UTC). */
 export const beschlussGarben = (esser: number, monat: number) => BESCHLUSS_TAGE[monat - 1]! * BESCHLUSS_GARBEN * esser;
-export const beschlussMonat = (gruendung: number, stichtag: number) => Number(new Date(Math.max(gruendung, stichtag)).toISOString().slice(5, 7));
+export const beschlussMonat = (gruendung: number, stichtag: number) => Number(new Date(Math.max(beschlussSchonfristEnde(gruendung), stichtag)).toISOString().slice(5, 7));

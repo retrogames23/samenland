@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
+import { ohneSchonfrist } from "./schonfrist.testkit";
 import { economyWorldAt } from "@/game/economy-world";
 import { inRealm, REALMS } from "@/game/time";
 import { rosterOf } from "@/game/people";
@@ -67,6 +68,7 @@ d("FT3-3 P1 (0215): Buchungsgrundlage der Versorgung (vollständiges Schema, ech
     url = await buildFullSchema(BASE!, DB);
     sql = postgres(url, { max: 12, onnotice: () => {} });
     pg.sql = sql;
+    await ohneSchonfrist(sql);
     await sql.unsafe("create table if not exists public.build_mail (user_id uuid primary key, enabled boolean, lang text)");
     // tax receipts from four days ago on (the journal sets the cutover to the moment it runs, the row itself is guarded)
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`;
