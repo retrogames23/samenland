@@ -21,7 +21,7 @@ vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg
 const { loadEconomyInput, calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
 const { hintergrundlauf } = await import("./fortschreibung.server");
 
-const MIG = "0223_ft4_e1_lab_stichtag", VOR = "0222_apply_0221_ft4_e1_dorftag", WANN = "2027-01-11 00:00:00+00", T = Date.UTC(2027, 0, 11);
+const MIG = "0223_ft4_e1_lab_stichtag", VOR = "0222_apply_0221_ft4_e1_dorftag", WANN = "2027-01-05 00:00:00+00", T = Date.UTC(2027, 0, 5);
 const skript = (n: string) => readFileSync(new globalThis.URL(`../../docs/sql/${n}.sql`, import.meta.url), "utf8"), M = migration(MIG), RUECK = skript("0223/ruecknahme");
 const code = (t: string) => t.replace(/--.*$/gm, "");
 const H = 3.6e6, TAG = 24 * H, iso = (t: number) => new Date(t).toISOString(), am = (t: number) => iso(t).replace("T", " ").replace(/\.\d+Z$/, "+00");
@@ -45,6 +45,8 @@ it("Dateien: eine Anweisung, ein Datum, dasselbe in Migration, Prüfung und Rüc
   for (const t of [M, RUECK]) { expect(code(t).match(/^DO \$/gm)).toHaveLength(1); expect(code(t)).not.toMatch(/\b(COMMIT|ROLLBACK|CASCADE|CONCURRENTLY|TRUNCATE|DROP|ALTER|INSERT|UPDATE|DELETE)\b|^BEGIN;/m); expect(t).not.toContain("statement-breakpoint"); }
   for (const t of [M, RUECK, skript("0223/zustand")]) expect([...code(t).matchAll(/timestamptz '([^']*)'/g)].map((x) => x[1])).toEqual([WANN]);
   const z = code(skript("0223/zustand")).trim(); expect(z).toMatch(/^BEGIN TRANSACTION READ ONLY;/); expect(z).toMatch(/ROLLBACK;$/);
+  // decision Stephan 26.12.2026: 5 January 2027, 00:00 UTC; the migration refuses to run later than 48 hours before, i.e. after 3 January, 00:00 UTC
+  expect(iso(T)).toBe("2027-01-05T00:00:00.000Z"); expect(code(M)).toContain("clock_timestamp() > ab - interval '48 hours'"); expect(iso(T - 48 * H)).toBe("2027-01-03T00:00:00.000Z");
   // decision Stephan 22.12.2026: 1 December to end of February or 1 June to 21 September
   expect(Date.parse(WANN.replace(" ", "T") + ":00")).toBe(T); const m = new Date(T).getUTCMonth() + 1, tag = new Date(T).getUTCDate();
   expect(m === 12 || m <= 2 || (m >= 6 && m <= 8) || (m === 9 && tag <= 21)).toBe(true);

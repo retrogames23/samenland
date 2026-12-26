@@ -8,18 +8,21 @@ Stand 26.12.2026. Auftrag Stephan, 26.12.2026. **Vorbereitet: nicht gemergt, nic
 | --- | --- |
 | `versorgung/kopplung.ts` | Liste gekoppelter Karten: `lab`. Keine öffentliche Karte |
 | `versorgung/versorgungszeilen.ts` | `REGEL` 1 → 2. Fassung 1 wurde nie gebucht |
-| Migration `0223_ft4_e1_lab_stichtag.sql` | `versorgung_since('lab')` liefert den Stichtag, jede andere Karte weiter NULL. SHA-256 `d8f411c40798b14fc6409ff731bf18e5421266f1dec72bc55d6339582200eb3b`, `when` 1798272337292 |
+| Migration `0223_ft4_e1_lab_stichtag.sql` | `versorgung_since('lab')` liefert den Stichtag, jede andere Karte weiter NULL. SHA-256 `585557db4c4d650a8992e93042bab88097910059df7d056ad0af3bade5d24604`, `when` 1798272337292 |
 | `docs/sql/0223/` | lesende Zustandsprüfung und Vorlage der Rücknahme |
 
 Keine Spielregel, kein Wert und keine öffentliche Karte ist geändert. Ohne Stichtag und bis zum Stichtag rechnet auch `lab` wie bisher.
 
-## 2. Der Stichtag ist ein Vorschlag
+## 2. Stichtag und Termine
 
-**Montag, 11.01.2027, 00:00 UTC (01:00 Uhr deutscher Zeit).** Nirgends war ein Datum festgelegt; dieses ist nicht bestätigt. Gründe: Es liegt im zulässigen Fenster (1. Dezember bis Ende Februar), eine Woche nach
-der Umstellung des Marktverkaufs am 04.01.2027 (FT2-3), damit sich beides getrennt prüfen lässt, und es lässt Zeit für die Schritte unten.
+**Verbindlich (Entscheidung Stephan, 26.12.2026): Dienstag, 05.01.2027, 00:00 UTC (01:00 Uhr deutscher Zeit).** Das liegt im zulässigen Fenster (1. Dezember bis Ende Februar).
 
-Die Migration bricht ab, wenn beim Einspielen weniger als 48 Stunden bis zum Stichtag bleiben, also ab dem 09.01.2027, 00:00 UTC. Ein anderes Datum wird vor dem Merge in der Migration, in
-`docs/sql/0223/` und im Test geändert.
+| Zeitpunkt (UTC) | Was |
+| --- | --- |
+| vor der Migration | Merge dieses PR, dann Veröffentlichung des Stands von main **einschließlich dieses Merges**. Ein früherer Stand enthält `lab` nicht in der Kartenliste |
+| 03.01.2027, 00:00 | spätester Lauf von 0223. Danach bricht die Migration ohne Änderung ab, und es braucht ein neues Datum |
+| 03.01.2027, 23:00 | `lab` stellt den Marktverkauf auf den Ortstag um (FT2-3), 25 Stunden vor dem Stichtag. Beides berührt sich nicht im Code, liegt aber bei der Nachprüfung dicht beieinander |
+| 05.01.2027, 00:00 | Stichtag. Bis dahin ist die Rücknahme möglich |
 
 ## 3. Abgleich mit den Vorgaben
 
@@ -33,13 +36,13 @@ Die Migration bricht ab, wenn beim Einspielen weniger als 48 Stunden bis zum Sti
 
 ## 4. Schritte nach der Freigabe, jeder einzeln durch Stephan
 
-Vor dem Merge noch festzulegen: das Datum (Abschnitt 2). Die Ausnahme von der E9-Sperre ist entschieden (Abschnitt 3); sie ersetzt keine der folgenden Freigaben.
+Stichtag (Abschnitt 2) und Ausnahme von der E9-Sperre (Abschnitt 3) sind entschieden. Sie ersetzen keine der folgenden Freigaben.
 
 | Nr. | Schritt | Freigabe | Voraussetzung |
 | --- | --- | --- | --- |
 | 1 | Merge dieses PR als Merge-Commit | ja | vollständige CI auf dem aktuellen Stand von main. **Ab dem Merge steht 0223 aus** und liefe bei jeder anderen Lovable-Migration mit; Schritte 2 und 3 folgen deshalb unmittelbar |
-| 2 | Veröffentlichung | ja | Veröffentlicht wird der ganze Stand von main, auch FT5. Die sieben Übersetzungen der FT5-Texte müssen vorher von Muttersprachlern geprüft sein |
-| 3 | Migration 0223 mit einer Begleitmigration `SELECT 1;` | ja | **erst nach Schritt 2.** Läuft der Stichtag ab, bevor der Code veröffentlicht ist, kann der veröffentlichte Stand ungekoppelte Tage buchen; solche Dörfer lassen sich nicht nachrüsten |
+| 2 | Veröffentlichung | ja | Veröffentlicht wird der ganze Stand von main, auch FT5 und Änderungen außerhalb des Wirtschaftsumbaus. Für die Sprachen genügen die automatischen Sprach- und Konsistenzprüfungen der CI; eine Prüfung durch Muttersprachler ist keine Voraussetzung (Entscheidung Stephan, 26.12.2026) |
+| 3 | Migration 0223 mit einer Begleitmigration `SELECT 1;` | ja | **erst nach Schritt 2 und spätestens am 03.01.2027, 00:00 UTC.** Vorher nachweisen, dass der veröffentlichte Stand den Merge aus Schritt 1 enthält. Läuft der Stichtag ab, bevor der Code veröffentlicht ist, kann der veröffentlichte Stand ungekoppelte Tage buchen; solche Dörfer lassen sich nicht nachrüsten |
 | 4 | Zeitplan `/api/public/supply-sweep`, alle 15 Minuten | ja | Schritt 2; spätestens zum Stichtag. Angaben: `ft4-e1-migration.md`, Abschnitt 6 |
 | 5 | Stichtag tritt ein | keine weitere | geschieht von selbst: **Die Freigabe von Schritt 3 ist die Aktivierung.** Rücknahme nur vorher möglich |
 | 6 | Nachprüfung und Probelauf | Lesezugriffe: ja | Tage und Steuer lückenlos, Regelfassung 2, `versorgung_pruefung()` ohne Fehler, Laufzeit je Lauf, öffentliche Karten ohne Versorgungszeile |

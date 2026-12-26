@@ -3,8 +3,9 @@
 -- steht, läuft beim nächsten Lauf des Workers mit (docs/lovable-datenbankmigrationen.md). Liegt beim Merge schon eine andere 0223 auf main,
 -- wird DIESE Datei umnummeriert (nächste freie Nummer, späteres `when`), Inhalt sonst unverändert.
 --
--- DATUM = VORSCHLAG, von Stephan noch nicht bestätigt: Montag, 11.01.2027, 00:00 UTC. Es steht hier genau einmal (Konstante `neu`); ein
--- anderes Datum wird vor dem Merge hier, in docs/sql/0223/ und im Test geändert, nie nach dem Einspielen.
+-- STICHTAG, verbindlich (Entscheidung Stephan 26.12.2026): Dienstag, 05.01.2027, 00:00 UTC. Er steht hier genau einmal (Konstante `neu`) und
+-- wortgleich in docs/sql/0223/ und im Test. Die Migration muss spätestens am 03.01.2027, 00:00 UTC gelaufen sein, sonst bricht sie ab.
+-- Nach dem Einspielen wird diese Datei nie geändert.
 --
 -- Wirkung: versorgung_since('lab') liefert den Stichtag. Jede andere Karte, auch jede öffentliche, liefert weiter NULL. Keine Tabelle, keine
 -- Zeile, keine andere Funktion, kein Recht. Bis zum Stichtag ändert sich auch in `lab` nichts.
@@ -19,7 +20,7 @@
 DO $samenland_0223_lab$
 DECLARE
   alt CONSTANT text := 'SELECT NULL::timestamptz';
-  neu CONSTANT text := $b$SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2027-01-11 00:00:00+00' END$b$;
+  neu CONSTANT text := $b$SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2027-01-05 00:00:00+00' END$b$;
   pfad CONSTANT text := current_setting('search_path');
   f CONSTANT oid := to_regprocedure('public.versorgung_since(text)');
   ist text; eigen text; katalog text; ab timestamptz; r text;

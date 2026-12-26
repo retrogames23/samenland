@@ -7,7 +7,7 @@ BEGIN TRANSACTION READ ONLY;
 SET LOCAL search_path TO public;
 SELECT CASE WHEN d.fingerabdruck_0221 IS DISTINCT FROM 'fc6d57bcf4ef09a0d3ede062789f6f52' OR s.ausfuehren IS DISTINCT FROM 'service_role' THEN 'abweichend'
     WHEN s.schalter = 'SELECT NULL::timestamptz' THEN 'davor'
-    WHEN s.schalter = $b$SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2027-01-11 00:00:00+00' END$b$ THEN 'danach' ELSE 'abweichend' END AS zustand,
+    WHEN s.schalter = $b$SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2027-01-05 00:00:00+00' END$b$ THEN 'danach' ELSE 'abweichend' END AS zustand,
   s.schalter, s.ausfuehren, d.fingerabdruck_0221,
   (SELECT md5(string_agg(q.z, E'\n' ORDER BY q.z COLLATE "C")) FROM (
       SELECT 'funktion ' || p.oid::regprocedure || ' ' || p.proowner || ' ' || md5(CASE WHEN p.prokind = 'a' THEN '' ELSE pg_get_functiondef(p.oid) END) || ' ' || coalesce(p.proacl::text, '-') AS z FROM pg_proc p
