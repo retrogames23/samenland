@@ -3,7 +3,7 @@
 -- nachher muss er gleich sein (alles in public außer versorgung_book). Danach zusätzlich economy_integrity_check().
 BEGIN TRANSACTION READ ONLY;
 SET LOCAL search_path TO public;
-SELECT CASE md5(p.prosrc) WHEN '597e7e6d475ae55f0d6cdade9c25fcce' THEN 'davor' WHEN '242f50a39cb66a825007f8c06ac7abf4' THEN 'danach' ELSE 'abweichend' END AS zustand,
+SELECT CASE md5(p.prosrc) WHEN '597e7e6d475ae55f0d6cdade9c25fcce' THEN 'davor' WHEN 'f0ae46c1680b5e9cea1370472e35c2a9' THEN 'danach' ELSE 'abweichend' END AS zustand,
   (SELECT string_agg(pg_get_userbyid(a.grantee)::text, ', ' ORDER BY a.grantee) FROM aclexplode(p.proacl) a WHERE a.grantee <> p.proowner) AS ausfuehren,
   (SELECT count(*) FROM public.versorgung_tage t WHERE t.art = 'start' AND t.tag < 30) AS frueh,
   (SELECT md5(string_agg(q.z, E'\n' ORDER BY q.z COLLATE "C")) FROM (

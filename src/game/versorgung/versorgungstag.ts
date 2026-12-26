@@ -232,15 +232,21 @@ export function anfangsbestand(esser: number, monat: number): Bestand {
 
 /**
  * Schonfrist (Entscheidung Stephan 26.12.2026, docs/ft4-e1-schonfrist.md): Die Versorgung eines Dorfs beginnt frühestens nach 30 vollen
- * Dorftagen. Bis dahin wächst es wie ohne Versorgung; dann bekommt es einmalig den Anfangsbestand E9. Spiegel: versorgung_book (Migration 0225).
+ * Dorftagen. Endet die Frist nach dem 15. September oder nach dem 15. Oktober, läuft sie bis zum nächsten Monatsersten (UTC): Die E9-Tabelle
+ * springt dort, und wer kurz davor beginnt, ginge mit zu wenig Getreide in den Winter. Bis zum Ende wächst das Dorf wie ohne Versorgung; dann bekommt es einmalig den Anfangsbestand E9. Spiegel: versorgung_book (Migration 0225).
  */
 export const SCHONFRIST_TAGE = 30;
 /** Nur für Tests der Buchung und Fortschreibung an jungen Dörfern (schonfrist.testkit.ts). Die Produktion ändert hier nichts. */
 export const schonfristCfg = { tage: SCHONFRIST_TAGE };
+/** Ende der Schonfrist (Zeitpunkt). */
+export function schonfristEnde(dorf: Pick<Seed, "created_at">): number {
+  const ende = gruendung(dorf) + schonfristCfg.tage * TAG_MS, d = new Date(ende), monat = d.getUTCMonth();
+  return schonfristCfg.tage && (monat === 8 || monat === 9) && d.getUTCDate() > 15 ? Date.UTC(d.getUTCFullYear(), monat + 1, 1) : ende;
+}
 /** Ab wann ein Dorf versorgt wird: der Stichtag der Karte, für ein jüngeres Dorf das Ende seiner Schonfrist. */
-export const versorgungAb = (dorf: Pick<Seed, "created_at">, stichtag: number) => Math.max(stichtag, gruendung(dorf) + schonfristCfg.tage * TAG_MS);
-/** Erster Versorgungstag: der erste Dorftag, der nach dem Stichtag endet, frühestens Tag 31. */
-export const ersterTag = (dorf: Pick<Seed, "created_at">, stichtag: number) => Math.max(vollendeteTage(dorf, stichtag), schonfristCfg.tage) + 1;
+export const versorgungAb = (dorf: Pick<Seed, "created_at">, stichtag: number) => Math.max(stichtag, schonfristEnde(dorf));
+/** Erster Versorgungstag: der Dorftag, der dann läuft – frühestens Tag 31. */
+export const ersterTag = (dorf: Pick<Seed, "created_at">, stichtag: number) => vollendeteTage(dorf, versorgungAb(dorf, stichtag)) + 1;
 
 /**
  * E9 für ein Dorf: der Monat, in dem seine Versorgung beginnt (versorgungAb: Stichtag oder Ende der Schonfrist;

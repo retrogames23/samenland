@@ -1,10 +1,13 @@
 -- Rücknahme der Migration 0225 (FT4 E1, Schonfrist). NUR nach ausdrücklicher Freigabe durch Stephan, zusammen mit dem Code ohne Schonfrist.
--- Setzt versorgung_book auf die Fassung aus 0215 zurück. Bricht ab, sobald ein Dorf nach der Schonfrist begonnen hat (Anfangsbestand an Tag 30).
+-- Setzt versorgung_book auf die Fassung aus 0215 zurück. Bricht ab, sobald ein Dorf nach der Schonfrist begonnen hat (Anfangsbestand nach dem Stichtag).
 DO $samenland_0225_ruecknahme$
 DECLARE
   von CONSTANT text := $von$
-  -- erster Versorgungstag: der erste Dorftag, der nach dem Stichtag endet, frühestens Tag 31 (30 Tage Schonfrist, 0225; versorgungstag.ts ersterTag)
-  erster := greatest(30, floor(extract(epoch FROM seit - gruendung) / 86400))::integer + 1;$von$;
+  -- erster Versorgungstag (versorgungstag.ts versorgungAb, ersterTag): der Dorftag, der am Stichtag läuft, für ein jüngeres Dorf der am Ende der
+  -- Schonfrist (0225): 30 Tage ab Gründung; endet sie nach dem 15. September oder 15. Oktober (UTC), dann erst am nächsten Monatsersten
+  erster := (SELECT floor(extract(epoch FROM greatest(seit, (CASE WHEN extract(month FROM e.ende) IN (9, 10) AND extract(day FROM e.ende) > 15
+      THEN date_trunc('month', e.ende) + interval '1 month' ELSE e.ende END) AT TIME ZONE 'UTC') - gruendung) / 86400)::integer + 1
+    FROM (SELECT (gruendung + interval '720 hours') AT TIME ZONE 'UTC' AS ende) e);$von$;
   nach CONSTANT text := $nach$
   -- erster Versorgungstag: der erste Dorftag, der nach dem Stichtag endet (versorgungstag.ts ersterTag)
   erster := greatest(0, floor(extract(epoch FROM seit - gruendung) / 86400))::integer + 1;$nach$;
@@ -23,8 +26,8 @@ BEGIN
     RAISE NOTICE 'Rücknahme 0225: Schonfrist ist nicht eingespielt – nichts getan';
     RETURN;
   END IF;
-  IF md5(ist) IS DISTINCT FROM '242f50a39cb66a825007f8c06ac7abf4' THEN RAISE EXCEPTION 'Rücknahme 0225: versorgung_book fehlt oder weicht ab (%). Nichts geändert', coalesce(md5(ist), 'fehlt'); END IF;
-  IF EXISTS (SELECT 1 FROM public.versorgung_tage t WHERE t.art = 'start' AND t.tag = 30) THEN RAISE EXCEPTION 'Rücknahme 0225: ein Dorf hat seine Versorgung nach der Schonfrist begonnen. Nichts geändert'; END IF;
+  IF md5(ist) IS DISTINCT FROM 'f0ae46c1680b5e9cea1370472e35c2a9' THEN RAISE EXCEPTION 'Rücknahme 0225: versorgung_book fehlt oder weicht ab (%). Nichts geändert', coalesce(md5(ist), 'fehlt'); END IF;
+  IF EXISTS (SELECT 1 FROM public.versorgung_tage t JOIN public.seeds s ON s.id = t.seed_id WHERE t.art = 'start' AND t.bis > public.versorgung_since(s.realm)) THEN RAISE EXCEPTION 'Rücknahme 0225: ein Dorf hat seine Versorgung nach der Schonfrist begonnen. Nichts geändert'; END IF;
   katalog := (SELECT md5(string_agg(q.z, E'\n' ORDER BY q.z COLLATE "C")) FROM (
       SELECT 'funktion ' || p.oid::regprocedure || ' ' || p.proowner || ' ' || md5(CASE WHEN p.prokind = 'a' THEN '' ELSE pg_get_functiondef(p.oid) END) || ' ' || coalesce(p.proacl::text, '-') AS z FROM pg_proc p
        WHERE p.pronamespace = 'public'::regnamespace AND p.proname <> 'versorgung_book'

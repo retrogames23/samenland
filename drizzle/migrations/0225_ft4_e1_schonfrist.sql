@@ -1,13 +1,15 @@
--- Migration 0225: FT4 E1 – 30 Tage Schonfrist für junge Dörfer (Entscheidung Stephan 26.12.2026; docs/ft4-e1-schonfrist.md).
+-- Migration 0225: FT4 E1 – Schonfrist für junge Dörfer: 30 Tage, im Herbst bis zum nächsten Monatsersten (Entscheidungen Stephan 26.12.2026;
+-- docs/ft4-e1-schonfrist.md).
 -- EINE Anweisung (ein DO-Block). Vorbereitet, NICHT eingespielt, bis Stephan es ausdrücklich freigibt. Achtung: Was auf main im Journal
 -- steht, läuft beim nächsten Lauf des Workers mit (docs/lovable-datenbankmigrationen.md). Liegt beim Merge schon eine andere 0225 auf main,
 -- wird DIESE Datei umnummeriert (nächste freie Nummer, späteres `when`). Nach dem Einspielen wird sie nie geändert.
 --
 -- Wirkung: versorgung_book (0215) erwartet den Anfangsbestand frühestens am Dorftag 30, den ersten Versorgungstag also frühestens an Tag 31.
--- Eine Zahl in einer Funktion. Keine Tabelle, keine Zeile, kein Recht, kein Stichtag. Dörfer, die am Stichtag mindestens 30 volle Tage alt
--- sind, rechnen wie bisher. Karten ohne Stichtag (alle öffentlichen) buchen weiter nichts.
+-- Endet die Schonfrist nach dem 15. September oder 15. Oktober, beginnt die Versorgung erst am nächsten Monatsersten (UTC).
+-- Eine Stelle in einer Funktion. Keine Tabelle, keine Zeile, kein Recht, kein Stichtag. Dörfer, deren Schonfrist am Stichtag vorbei ist,
+-- rechnen wie bisher. Karten ohne Stichtag (alle öffentlichen) buchen weiter nichts.
 -- Reihenfolge: zuerst den Code mit SCHONFRIST_TAGE veröffentlichen, unmittelbar danach diese Migration. Dazwischen (und umgekehrt) lehnt die
--- Datenbank nur den ersten Tag gekoppelter Dörfer unter 30 Tagen ab; es entsteht keine falsche Zeile, der nächste Lauf holt nach.
+-- Datenbank nur den ersten Tag gekoppelter Dörfer in der Schonfrist ab; es entsteht keine falsche Zeile, der nächste Lauf holt nach.
 --
 -- Zustände: Fassung aus 0215 -> ersetzt; schon diese Fassung -> nichts getan, Hinweis; alles andere -> Abbruch ohne Änderung. Ebenso Abbruch,
 -- wenn schon ein Dorf vor Tag 30 begonnen hat. Prüfung: docs/sql/0225/zustand.sql. Rücknahme: docs/sql/0225/ruecknahme.sql.
@@ -18,8 +20,11 @@ DECLARE
   -- erster Versorgungstag: der erste Dorftag, der nach dem Stichtag endet (versorgungstag.ts ersterTag)
   erster := greatest(0, floor(extract(epoch FROM seit - gruendung) / 86400))::integer + 1;$von$;
   nach CONSTANT text := $nach$
-  -- erster Versorgungstag: der erste Dorftag, der nach dem Stichtag endet, frühestens Tag 31 (30 Tage Schonfrist, 0225; versorgungstag.ts ersterTag)
-  erster := greatest(30, floor(extract(epoch FROM seit - gruendung) / 86400))::integer + 1;$nach$;
+  -- erster Versorgungstag (versorgungstag.ts versorgungAb, ersterTag): der Dorftag, der am Stichtag läuft, für ein jüngeres Dorf der am Ende der
+  -- Schonfrist (0225): 30 Tage ab Gründung; endet sie nach dem 15. September oder 15. Oktober (UTC), dann erst am nächsten Monatsersten
+  erster := (SELECT floor(extract(epoch FROM greatest(seit, (CASE WHEN extract(month FROM e.ende) IN (9, 10) AND extract(day FROM e.ende) > 15
+      THEN date_trunc('month', e.ende) + interval '1 month' ELSE e.ende END) AT TIME ZONE 'UTC') - gruendung) / 86400)::integer + 1
+    FROM (SELECT (gruendung + interval '720 hours') AT TIME ZONE 'UTC' AS ende) e);$nach$;
   pfad CONSTANT text := current_setting('search_path');
   f CONSTANT oid := to_regprocedure('public.versorgung_book(uuid, jsonb, bigint, integer)');
   ist text; eigen text; katalog text; zeilen numeric;
@@ -30,7 +35,7 @@ BEGIN
 
   -- 1) Ausgangszustand
   SELECT p.prosrc, concat_ws('|', p.proowner, p.prolang, p.prosecdef, p.provolatile, p.proretset, p.prorettype::regtype, p.proconfig, coalesce(p.proacl::text, '-'), pg_get_function_identity_arguments(p.oid), obj_description(p.oid, 'pg_proc')) INTO ist, eigen FROM pg_proc p WHERE p.oid = f;
-  IF md5(ist) = '242f50a39cb66a825007f8c06ac7abf4' THEN
+  IF md5(ist) = 'f0ae46c1680b5e9cea1370472e35c2a9' THEN
     PERFORM set_config('search_path', pfad, true);
     RAISE NOTICE '0225: bereits eingespielt – nichts getan';
     RETURN;
@@ -52,7 +57,7 @@ BEGIN
   EXECUTE format('CREATE OR REPLACE FUNCTION public.versorgung_book(_seed uuid, _rows jsonb, _world_rev bigint, _nach_tag integer) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO %L AS %L', 'public', replace(ist, von, nach));
 
   -- 3) Nachprüfung: genau diese Fassung, Eigenschaften und Rechte gleich, alles Übrige in public unverändert, keine Zeile geschrieben
-  IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = f) IS DISTINCT FROM '242f50a39cb66a825007f8c06ac7abf4' THEN RAISE EXCEPTION '0225: versorgung_book nicht wie vorgesehen. Nichts geändert'; END IF;
+  IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = f) IS DISTINCT FROM 'f0ae46c1680b5e9cea1370472e35c2a9' THEN RAISE EXCEPTION '0225: versorgung_book nicht wie vorgesehen. Nichts geändert'; END IF;
   IF eigen IS DISTINCT FROM (SELECT concat_ws('|', p.proowner, p.prolang, p.prosecdef, p.provolatile, p.proretset, p.prorettype::regtype, p.proconfig, coalesce(p.proacl::text, '-'), pg_get_function_identity_arguments(p.oid), obj_description(p.oid, 'pg_proc')) FROM pg_proc p WHERE p.oid = f) THEN
     RAISE EXCEPTION '0225: Eigenschaften oder Rechte von versorgung_book haben sich verändert. Nichts geändert';
   END IF;
