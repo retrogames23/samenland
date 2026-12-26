@@ -2392,6 +2392,16 @@ export type Database = {
       client_gate_lead: { Args: Record<PropertyKey, never>; Returns: string }
       client_gate_open: { Args: { _seed: string }; Returns: boolean }
       client_protocol_min: { Args: Record<PropertyKey, never>; Returns: number }
+      dorftag_book: {
+        Args: {
+          _nach_tag: number
+          _rows: Json
+          _seed: string
+          _steuer: Json
+          _world_rev: number
+        }
+        Returns: Json
+      }
       economy_guard_check: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2865,6 +2875,7 @@ export type Database = {
         Returns: boolean
       }
       wedding_switch_since: { Args: { _realm: string }; Returns: string }
+      zuzug_staende: { Args: { _realm: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"
