@@ -159,7 +159,7 @@ Dazu kommt an **jedem** Stichtag ein Dorf, das beim Export einen Tag alt war. Di
 ## Zweiter Lauf vom 26.12.2026: mit der neuen Schonfrist
 
 Auftrag Stephan, 26.12.2026, 22:38 Uhr. Rein lesender Export um 21:39 UTC, alle sieben öffentlichen Karten in einer Abfrage zum selben Zeitpunkt, ohne `lab`. Fassung 2, Zeilenzahlen vollständig, 277 Dörfer. Spielcode `f78d683d` (main nach PR #253). Rohdaten nach der Auswertung gelöscht; hier stehen nur Summen.
-**Keine Abnahme, keine beschlossene Regel, keine Freigabe.** Kein Dorf und keine Quittung ist ausgeschlossen. Keine öffentliche Karte hat einen Stichtag oder gebuchte Versorgungstage.
+**Keine Abnahme und keine Freigabe.** Gerechnet vor den [Beschlüssen](#beschlüsse-vom-26122026) am Ende dieses Abschnitts; deren Regeln entsprechen der Spalte „Prognose“. Kein Dorf und keine Quittung ist ausgeschlossen. Keine öffentliche Karte hat einen Stichtag oder gebuchte Versorgungstage.
 
 ### Abweichende Quittungen
 
@@ -187,7 +187,7 @@ Die Abweichung beträgt im Mittel (Median) 3 Einwohner, höchstens 58. Von den 9
 
 407 zulässige Stichtage vom 27.12.2026 bis 26.12.2028, je 00:00 UTC. Für die Diagnose zählen Quittungen ab dem 18.12. als Prüfmaßstab; gerechnet sind alle 277 Dörfer.
 
-| Stichtag | Werkzeug wie auf main: Dörfer mit Mangel | Zusatzrechnung |
+| Stichtag | beobachteter Stand: Dörfer mit gerechnetem Mangel | junge Dörfer als Prognose (beschlossen) |
 | --- | --- | --- |
 | 27.12.2026 bis 24.01.2027 | **0** | **0** |
 | 25. bis 31.01.2027 | 1 | 0 |
@@ -198,34 +198,56 @@ Die Abweichung beträgt im Mittel (Median) 3 Einwohner, höchstens 58. Von den 9
 | 01. bis 05.12.2027 | 6 bis 12 | 1 bis 6 |
 | 06. bis 31.12.2027 | 1 | 0 |
 
-Im Folgejahr bis 26.12.2028 bleibt das Bild gleich; mit der Zusatzrechnung gibt es Mangel nur am 1. und 2. Januar, 1. und 2. Februar und 1. Juni 2028.
+Im Folgejahr bis 26.12.2028 bleibt das Bild gleich; mit der Prognose gibt es Mangel nur am 1. und 2. Januar, 1. und 2. Februar und 1. Juni 2028.
 
 - **Ein einziges Dorf** verursacht den Mangel an fast allen Tagen. Es war beim Export einen Tag alt. Das Werkzeug hält Dörfer auf dem Stand des Exports fest, auch wenn sie am Stichtag über 30 Tage alt wären. Es rechnet also mit 27 Essern des ersten Tages, einem Zustand, den das Dorf dann nicht mehr hat.
-- **Zusatzrechnung:** Wer beim Export noch in der Schonfrist war, wird mit dem Stand an deren Ende gerechnet, wie es das Werkzeug für frühere Stichtage schon tut. Das ist eine Annahme und nicht auf main. Änderung in `rechnung.ts`, Funktion `start`: `letzter < ersterTag(s, schonfrist ? stichtag : 0) ? nachSchonfrist() : …`.
-- **Alle Dörfer mit Mangel gehören in beiden Rechnungen zu den unbestätigten.** Bei den 145 bestätigten gibt es an keinem der 407 Tage Mangel.
+- **Prognose:** Wer beim Export noch in der Schonfrist war, wird mit dem errechneten Stand an deren Ende gerechnet.
+- **Getrennt nach Datenlage:** Bei den 145 aktuell bestätigten Dörfern gibt es an keinem der 407 Tage gerechneten Mangel. Alle Dörfer mit gerechnetem Mangel gehören zu den 132 nicht aktuell bestätigten: 16 mit dem beobachteten Stand, 10 mit der Prognose. Fehlende Quittungen belegen dabei weder Mangel noch Mangelfreiheit.
 - 79 Dörfer waren beim Stand 27.12. noch in der Schonfrist, ab dem 26.01.2027 keines der heutigen mehr.
 
-**Was noch zu entscheiden ist (Stephan):**
+### Beschlüsse vom 26.12.2026
 
-1. **Quittungsregel:** exakter Abgleich ab dem 18.12.2026 ohne Ausnahme; die 545 älteren Abweichungen bleiben ausgewiesen, zählen aber nicht. Die Entscheidung gilt nur, wenn sie auch für den letzten Export vor dem Stichtag ausgesprochen wird.
-2. **132 Dörfer ohne neuere Quittung:** mitzählen und als unbestätigt ausweisen, oder ausschließen. Empfehlung: mitzählen, denn nur dort tritt Mangel auf.
-3. **Junge Dörfer im Werkzeug:** Zusatzrechnung als Regel übernehmen oder nicht.
-4. **Stichtag:** der frühestmögliche zulässige Tag, sobald alle Nachweise vorliegen; der 08.02.2027 ist kein Zieltermin mehr. **Keine Freigabe.** Ungünstig sind Monatserste: Dort springt der Vorrat nach unten.
-5. Neugründungen: rechnerisch 0 von 5.110 Fällen 2027 ([Bericht](ft4-e1-schonfrist.md)). Das erfüllt nur dieses eine Kriterium.
+Entscheidung Stephan, 26.12.2026, 23:54 Uhr. Umgesetzt im Werkzeug mit PR #255.
 
-Danach: frischer Export kurz vor dem Stichtag, ein Lauf, formale Abnahme.
+1. **Quittungen:** exakter Abgleich ab dem 18.12.2026, ohne Ausnahme; das ist jetzt die Vorgabe des Werkzeugs. Die 545 älteren Abweichungen bleiben als historische Diagnose sichtbar und zählen nicht zum aktuellen Abgleich.
+2. **Nicht aktuell bestätigte Dörfer:** Alle Dörfer bleiben in der Rechnung. Wer seit dem 18.12. keine Quittung hat, ist als „nicht aktuell bestätigt“ gekennzeichnet. **Eine fehlende Quittung gilt weder als Mangelfreiheit noch als Mangel.** Ergebnisse stehen für bestätigte, nicht bestätigte und alle Dörfer getrennt.
+3. **Junge Dörfer:** gerechnet mit dem errechneten Stand am Ende der Schonfrist, gekennzeichnet als Prognose. Der beobachtete Stand wird nie überschrieben und steht daneben.
+
+E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
+
+**Grenze:** Die Rohdaten waren beim Umbau schon gelöscht. Die Spalte „Prognose“ oben ist mit derselben Formel gerechnet, die geänderte Fassung des Werkzeugs selbst ist aber nur an künstlichen Dörfern gelaufen. Ihr erster Lauf mit wirklichen Dörfern ist der nächste Export.
+
+### Frühestmöglicher Stichtag
+
+**Ergebnis: rechnerisch frühestens Samstag, 09.01.2027, 00:00 UTC. Vorschlag: Dienstag, 12.01.2027, 00:00 UTC.** Kein Beschluss, keine Freigabe.
+
+| Bedingung | Folge |
+| --- | --- |
+| Zulässiges Fenster | bis 28.02.2027, danach erst ab 01.06. |
+| Startausstattung | 27.12. bis 31.01. und 02. bis 28.02. kein gerechneter Mangel. Der 01.02. fällt aus: ein nicht bestätigtes Dorf |
+| `lab` | Stichtag 05.01.; erste vollständige Nachprüfung ab 06.01. |
+| Code und Migrationen | öffentliche Karten in `kopplung.ts`, Merge, Veröffentlichung, 0225, Stichtagsmigration: alle offen, je eigene Freigabe |
+| Vorlauf | mindestens 48 Stunden zwischen Stichtagsmigration und Stichtag, wie bei 0223 |
+
+- **09.01.** verlangt, dass am 06.01. `lab` geprüft, der frische Export ausgewertet, E9 abgenommen und alles eingespielt wird. Es gibt keine Reserve.
+- **12.01.** lässt eine Woche Betrieb in `lab` zu. Die letzte Stichtagsmigration wäre am 09.01. um 24:00 UTC.
+- Jeder andere Tag bis zum 31.01. ist rechnerisch gleichwertig. Verschiebt sich etwas, muss kein neues Fenster gesucht werden.
+- **Vorher zu klären:** Der Hintergrundlauf ist in der Produktion nur mit `lab` (ein Dorf mit Besitzer) in Betrieb. Zum Stichtag kommen 277 Dörfer mit rund 4.400 offenen Steuertagen dazu. Lokal gemessen brauchen 89 Dörfer 14 von 96 möglichen Läufen am Tag, hochgerechnet auf 277 also rund 44, ohne die offenen Steuertage. In der Produktion ist die Dauer nicht gemessen.
+- Der Export vom 26.12. ist die Ausgangsbasis und ersetzt nicht den frischen Export kurz vor dem Stichtag.
 
 ### Stand aller Kriterien
 
 Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet nie „bestanden“.
 
-| Nr. | Kriterium | Stand 26.12.2026 |
+| Nr. | Kriterium | Stand 27.12.2026 |
 | --- | --- | --- |
 | N1 | Neugründungen: kein Mangel an jedem Gründungstag | rechnerisch erfüllt (0 von 5.110, Jahr 2027) |
 | B1 | vollständiger Export aller öffentlichen Karten mit Dörfern | für den Export vom 26.12., 21:39 UTC, erfüllt (7 Karten, 277 Dörfer); für den letzten Export neu zu prüfen |
-| B2 | jede Steuerquittung stimmt exakt | **offen:** 545 von 5.603 weichen ab, ab 18.12. keine von 1.070; Entscheidung zur Regel |
-| B3 | jedes Dorf durch eine Quittung bestätigt | **offen:** 132 von 277 ohne neuere Quittung; Entscheidung |
-| B4 | kein Mangel durch die Startausstattung am vorgesehenen Stichtag | **offen:** 27.12. bis 24.01. kein Mangel, danach abhängig von der Rechnung junger Dörfer; Stichtag fehlt |
+| B2 | jede Steuerquittung seit dem 18.12.2026 stimmt exakt | für diesen Export rechnerisch erfüllt: 0 von 1.070. Historische Diagnose, zählt nicht: 545 von 4.533 älteren |
+| B3 | jedes Dorf durch eine Quittung seit dem 18.12.2026 bestätigt | mit Einschränkung: 145 von 277 bestätigt, 132 nicht; alle gerechnet |
+| B4 | kein Mangel durch die Startausstattung am vorgesehenen Stichtag, alle Dörfer | **offen,** Stichtag fehlt. Für den Vorschlag 12.01.: kein gerechneter Mangel, mit Einschränkung |
+| B4a | dasselbe, aktuell bestätigte Dörfer | kein gerechneter Mangel an allen 407 Tagen |
+| B4b | dasselbe, nicht aktuell bestätigte Dörfer | am 12.01. kein gerechneter Mangel; ohne Bestätigung kein Beleg |
 | B5 | frischer Export kurz vor dem Stichtag | **offen** |
 | C1 | beide Läufe mit demselben festgeschriebenen Codestand | **offen** |
 | A1 | formale Abnahme durch Stephan | **offen** |
@@ -234,9 +256,9 @@ Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet 
 
 - **564 von 5.022 Steuerquittungen weichen von der Nachrechnung ab.** Der strenge Abgleich ist damit nicht bestanden. Ein Teil ist durch frühere
   Codestände und gelöschte Nachbardörfer erklärbar, der Rest ist ungeklärt und gilt nicht als erklärt.
-- **Der strenge Abgleich bleibt die Vorgabe** und wird nicht stillschweigend gelockert. Ohne Angabe hält das Werkzeug an der ersten Abweichung an.
+- **Seit dem Beschluss vom 26.12.2026** gilt der exakte Abgleich ab dem 18.12.2026. Ohne Angabe hält das Werkzeug an der ersten Abweichung seit diesem Tag an; ältere weist es nur aus.
 - **Die Sonderregel vom 22.12.** (Quittungen ab dem 10.12. und eine dokumentierte Ausnahme) gilt nur für den Export vom 21.12. Für jeden neuen Export
-  braucht jede Abweichung vom strengen Verfahren eine neue ausdrückliche Entscheidung von Stephan.
+  braucht jede Abweichung von dieser Regel eine neue ausdrückliche Entscheidung von Stephan.
 - 121 der 271 Dörfer haben keine neuere Quittung; ihr Zustand ist nicht unabhängig bestätigt.
 - Der Export vom 21.12. ist Fassung 1, ohne Zeilenzahlen.
 
@@ -252,10 +274,10 @@ Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet 
 | 1 | Geplanter Stichtag mit Uhrzeit in einem zulässigen Zeitraum | Stephan |
 | 2 | Freigabe Stufe 1 (Umfang) | Stephan |
 | 3 | Getrennte Freigabe Stufe 2 (Export je Karte, Fassung 2, kurz vor dem Stichtag) | Stephan |
-| 4 | Strenger Steuerabgleich bestanden, oder ausdrückliche Entscheidung über Abweichungen für genau diesen Export | Lauf, sonst Stephan |
-| 5 | Entscheidung über Dörfer ohne bestätigende Quittung | Stephan |
+| 4 | Exakter Steuerabgleich ab dem 18.12.2026 bestanden (Beschluss 26.12.2026) | Lauf |
+| 5 | ~~Entscheidung über Dörfer ohne bestätigende Quittung~~ Entschieden am 26.12.2026: alle rechnen, getrennt ausweisen | erledigt |
 | 6 | Kriterium für bestehende Dörfer mit neuem Export, berichtigtem Werkzeug und festgelegtem Stichtag rechnerisch erfüllt | Lauf |
-| 7 | Neugründungen: Die 36 E9-relevanten Fälle des Messlaufs (Gründung am 4. des Monats im Jahr 2027) sind behoben oder ausdrücklich akzeptiert. Dazu gehört die Frage, ob Gründungen spät im Oktober und November eigens zu bewerten sind (dort alle 14 Dörfer betroffen). Reine Wachstumsfälle (132) sind kein Hindernis. Vorerst gelten die Fälle als Messbefunde; Entscheidungsvorlage: `docs/ft3-3-e9-entscheidungsvorlage.md` | Stephan |
+| 7 | ~~Neugründungen~~ Rechnerisch erledigt: 0 von 5.110 Fällen 2027 mit der umgesetzten Schonfrist ([Bericht](ft4-e1-schonfrist.md)) | erledigt |
 | 8 | Ausdrückliche formale Abnahme | Stephan |
 
 ## Was je Dorf festgestellt wird
@@ -363,8 +385,8 @@ Rückgabewert: 0 fertig (auch wenn das Kriterium nicht erfüllt ist), 2 Export o
 1. **Einlesen** (`einlesen.ts`): genaue Felder, Zeilenzahlen, Karte, Bezüge auf Dörfer, Zeiten, Reihenfolge, doppelte Kennungen, Lücken in den
    Steuertagen. Jeder Verstoß hält an.
 2. **Steuerabgleich** (`steuerabgleich.ts`): Bevölkerung an jedem gebuchten Steuertag gegen `tax_receipts.population`. **Vorgabe: Jede
-   Abweichung hält an**, vor jeder E9-Rechnung. `--quittungen-ab <Tag>` und `--ausnahme "karte #nn"` lockern das nur auf ausdrückliche
-   Angabe und nur nach Entscheidung Stephans; die jüngste Quittung eines Dorfs deckt keine Ausnahme. Der Bericht nennt die benutzte Regel.
+   Abweichung seit dem 18.12.2026 hält an**, vor jeder E9-Rechnung; ältere sind historische Diagnose. Ein späteres `--quittungen-ab <Tag>` und `--ausnahme "karte #nn"` lockern das nur auf ausdrückliche
+   Angabe und nur nach neuer Entscheidung Stephans; die jüngste Quittung eines Dorfs deckt keine Ausnahme. Der Bericht nennt die benutzte Regel.
 3. **E9 zweimal** (`beschluss.ts`): Monat, Esserzahl und Anfangsbestand werden aus dem Beschluss ein zweites Mal gerechnet, ohne den
    Versorgungscode des Spiels (Bevölkerung aus `residentTax`, Waisen aus den Zeilen). Eine Abweichung hält an.
 4. **Verbindliches Kriterium:** Start an jedem zulässigen Kalendertag des Prüfzeitraums, 365 Tage, Normaljahr, ohne Gäste (`aktivierungstage.csv`). Deckt der
@@ -374,7 +396,9 @@ Rückgabewert: 0 fertig (auch wenn das Kriterium nicht erfüllt ist), 2 Export o
    Bedarf, niedrigster Bestand, Bestand nach der ersten Ernte.
 6. **Rückschau** 30 und 90 Tage vor dem Export mit den gebuchten Käufen, getrennt nach zulässigem und unzulässigem Stichtag und nach Ursache. Die
    Rückschau ab der Gründung steht getrennt unter Neugründungen und ergänzt dort nur den eigenständigen Nachweis.
-7. **Auswertung** nach Größe, Alter, Siedlungscharakter, Gründungsmonat und Datenlage; die auffälligsten Dörfer einzeln.
+7. **Junge Dörfer:** Beim Export noch in der Schonfrist heißt Prognose mit dem errechneten Stand an deren Ende (`grundlage` in `aktivierungstage.csv`); die Rechnung mit dem beobachteten Stand steht in eigenen Spalten.
+8. **Getrennt und gemeinsam:** Mangel für aktuell bestätigte, nicht aktuell bestätigte und alle Dörfer, dazu die zulässigen Stichtage ohne gerechneten Mangel (Bericht Abschnitt 1.2, `befund.json`).
+9. **Auswertung** nach Größe, Alter, Siedlungscharakter, Gründungsmonat und Datenlage; die auffälligsten Dörfer einzeln.
 
 Am 22.12.2026 hat Stephan außerdem entschieden: Dörfer ohne neuere Quittung werden getrennt ausgewiesen, die 90-Tage-Rückschau entfiel mangels Alter,
 und die zwölf Monate gehen vom gleichen Zustand aus.

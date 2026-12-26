@@ -322,7 +322,7 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 - Das Werkzeug rechnet offline, die SQL-Dateien lesen nur; PR #226 enthielt keine Spielcode-, Parameter-, E9-, FT4- oder Datenbankänderung.
 - Stufe 1 und Stufe 2 eines neuen Produktionslaufs benötigen jeweils eine eigene Freigabe von Stephan.
 - Export und Einzeldaten dürfen nicht in das Repository.
-- Der strenge Steuerabgleich stoppt bei jeder nicht reproduzierten Steuerquittung.
+- Der Steuerabgleich stoppt bei jeder nicht reproduzierten Steuerquittung seit dem 18.12.2026; ältere Abweichungen sind historische Diagnose (Beschluss 26.12.2026).
 - Exportvollständigkeit: Abgeschnittene Dateien und, bei Export-Fassung 2, fehlende Zeilen werden erkannt. Käufe, die schon in der SQL-Abfrage fehlen, werden nicht zuverlässig erkannt, vollständig fehlende Karten gar nicht. Ein beendeter Lauf belegt keinen vollständigen Export.
 - Der Export vom 21.12. ist wegen 564 Abweichungen und 121 von 271 Dörfern ohne bestätigende Quittung keine ausreichende formale Datenbasis. Die Sonderregel vom 22.12. gilt nur für den damals ausdrücklich freigegebenen Export, nicht automatisch für neue Exporte.
 - Für bestehende Dörfer gilt als Abnahmekriterium nur der zulässige Aktivierungszeitraum: 01.12. bis 28./29.02. sowie 01.06. bis einschließlich 21.09. Jeder zulässige Tag wird geprüft. Alle zwölf Monate bleiben vollständige Diagnose. **Nachweis offen.** Der bisherige rechnerische Nachweis für Bestandsdörfer ist nicht belastbar. Die Nachprüfung vom 24.12.2026 hat Fehler beim Beginn des ersten Versorgungstags und bei der Berücksichtigung des Schaltjahres 2028 festgestellt. Das korrigierte Prüfwerkzeug liegt in `main`; ein neuer Nachweis damit und mit einem konkret festgelegten Stichtag steht aus; das Ergebnis hängt auch vom Stichtag ab.
@@ -441,6 +441,7 @@ Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-1
 | 26.12.2026 | Stiftung: 10 % Wachstumsbonus weiterverfolgen, Umsetzung als eigener PR. | Vor dem Merge nachweisen: positive Wachstumswirkung, keine unbeabsichtigte Nebenwirkung, verträglich mit der Nahrungskopplung. |
 | 26.12.2026 | Schonfrist im Herbst verlängert: Endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten. E9-Tabelle unverändert. | Umgesetzt in #253, nichts eingespielt; Neugründungen 2027 rechnerisch 0 von 5.110 Fällen ([Bericht](ft4-e1-schonfrist.md)). Keine E9-Abnahme. |
 | 26.12.2026 | Öffentlicher Stichtag: frühestmöglicher zulässiger Tag, sobald die Nachweise vorliegen. Ersetzt den Zieltermin 08.02.2027 vom selben Tag. | Keine Freigabe. Merge, Migration, Veröffentlichung und Aktivierung bleiben je gesondert freigabepflichtig. |
+| 26.12.2026 | E9 für bestehende Dörfer: exakter Quittungsabgleich ab 18.12.2026, ältere Abweichungen nur Diagnose; alle Dörfer rechnen, bestätigte und nicht aktuell bestätigte getrennt; junge Dörfer als gekennzeichnete Prognose neben dem beobachteten Stand. | Im Werkzeug mit PR #255 umgesetzt ([Bestandsprüfung](ft3-3-e9-bestandspruefung.md)). **E9 bleibt offen.** |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
@@ -493,8 +494,10 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Varianten für den langsamen Anfang gekoppelter Winter-Neugründungen gerechnet ([Bericht](ft4-e1-winter.md)): 30 Tage Schonfrist löst ihn.
 - [x] Schonfrist von 30 Tagen entschieden (26.12.2026) und umgesetzt, Migration 0225 vorbereitet, nichts eingespielt.
 - [x] Rest von 223 von 5.110 E9-Fällen: durch die Verlängerung im Herbst beseitigt (entschieden und umgesetzt am 26.12.2026).
-- [ ] E9 für bestehende Dörfer mit frischem Export nachrechnen (eigene Freigabe); offene Kriterien in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
-- [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme.
+- [x] E9 für bestehende Dörfer mit dem Export vom 26.12.2026, 21:39 UTC, nachgerechnet. Keine Abnahme.
+- [ ] Frischer Export kurz vor dem Stichtag (eigene Freigabe), dann formale E9-Abnahme; offene Kriterien in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
+- [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme. Rechnerisch frühestens 09.01.2027, Vorschlag 12.01.2027, je 00:00 UTC; nicht beschlossen.
+- [ ] Dauer des Hintergrundlaufs für alle öffentlichen Dörfer samt offener Steuertage vor dem Stichtag klären.
 - [ ] Danach: E6 Stufe 2 (Krankheitsrisiko). Schwellen und Ziel fehlen, Entscheidung Stephan.
 
 ### G4 – FT2-Nachweise und Aktivierungen
@@ -632,3 +635,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 26.12.2026 | PRs #249, #250, #251 gemergt (Freigabe Stephan, `ac3c72a1`); keine Abnahme. Ergebnisse zu Winter-Neugründungen und zur Eigenwirkung der Stiftung ergänzt. |
 | 26.12.2026 | PR #252 gemergt (`0c13840b`). Schonfrist, Stiftungsbonus und Zieltermin als Beschlüsse eingetragen; Schonfrist umgesetzt und E9 für Neugründungen neu gerechnet. Keine Abnahme. |
 | 26.12.2026 | Verlängerung der Schonfrist im Herbst eingetragen (Auftrag Stephan, 18:46 Uhr), Zieltermin 08.02.2027 gestrichen, Stand der E9-Kriterien ergänzt. Keine Abnahme. |
+| 27.12.2026 | PR #253 gemergt (`f78d683d`). Zweiter Bestandsexport ausgewertet, drei E9-Beschlüsse und Vorschlag für den Stichtag eingetragen. Keine Abnahme, keine Freigabe. |

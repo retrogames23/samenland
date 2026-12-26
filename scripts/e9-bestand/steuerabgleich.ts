@@ -2,6 +2,8 @@
  * Stufe 3, Schritt 1: Die aus dem Export gebaute Welt muss die gebuchten Steuerquittungen ergeben. Vorgabe: jede Quittung exakt.
  * Quittungen sind unveränderlich und zum Teil mit älterem Spielcode gebucht; ein späterer Beginn (`ab`) und benannte Ausnahmen
  * sind deshalb möglich, aber nur als ausdrückliche Angabe und nur nach Stephans Entscheidung (sie stehen im Bericht).
+ * Beschluss Stephan 26.12.2026: exakt ab QUITTUNGEN_AB, ohne Ausnahme. Ältere Abweichungen sind historische Diagnose: sichtbar, ohne Wirkung auf den
+ * aktuellen Abgleich. Ein Dorf ohne Quittung seitdem ist nicht aktuell bestätigt; das belegt weder Mangel noch Mangelfreiheit.
  */
 import { economyWorldAt } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
@@ -9,6 +11,9 @@ import { inRealm } from "@/game/time";
 import type { Welt } from "./einlesen";
 
 export type Abgleichregel = Readonly<{ /** Quittungen davor werden nur protokolliert (Millisekunden) */ ab?: number; /** Pseudonyme, deren ältere Quittungen abweichen dürfen; die jüngste nie */ ausnahmen?: readonly string[] }>;
+export const QUITTUNGEN_AB = Date.UTC(2026, 11, 18);
+/** Weicher als der Beschluss: späterer Beginn oder eine Ausnahme. */
+export const gelockert = (r: Abgleichregel | undefined) => (r?.ab ?? -Infinity) > QUITTUNGEN_AB || !!r?.ausnahmen?.length;
 export type Quittungspruefung = Readonly<{ dorf: string; tag: number; zeit: number; gebucht: number; berechnet: number; zaehlt: boolean }>;
 export type Abgleich = Readonly<{ zeilen: Quittungspruefung[]; /** Dörfer, deren jüngste Quittung im Prüfzeitraum liegt und stimmt */ bestaetigt: ReadonlySet<string>; verstoesse: string[] }>;
 
