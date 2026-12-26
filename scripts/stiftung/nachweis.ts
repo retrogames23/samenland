@@ -8,7 +8,7 @@
  *   neu   – mit den Zeilen, neue Regel an
  * 1 Wachstum:      neu gegen alt, täglich Bürger, Haushalte und Steuer, jeden fünften Tag der Rang. Nie weniger, am Ende mehr.
  * 2 Nebenwirkung:  neu gegen alt müssen Krankheitsrisiko, Kontorfaktor und die Steuer beider Nachbardörfer an jedem Tag gleich sein.
- * 3 Nahrung:       dieselben Zeilen gekoppelt (FT4 E1, gekoppelteZeilen): kein Mangeltag mehr, nie ein Haushalt weniger als am Vortag.
+ * 3 Nahrung:       dieselben Zeilen gekoppelt (FT4 E1, gekoppelteZeilen): kein Mangeltag mehr; Haushalte neu gegen alt.
  * Dazu drei freie Läufe (nie stiften, heutige Regel, neue Regel), in denen das Geld dafür woanders fehlt.
  */
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
@@ -27,12 +27,14 @@ import { gekoppelteZeilen } from "@/game/versorgung/zulassungen";
 import type { Seed } from "@/game/world";
 
 const D = 864e5;
+/** Die Kennung bestimmt Größe und Berufe der Haushalte. `--kennung` rechnet dieselben Käufe für ein anderes Dorf, zur Probe auf Zufall. */
+let kennung = "";
 export const FAELLE = [["grain", "farm", "regelmaessig", "2026-12-26"], ["workshop", "craft", "regelmaessig", "2026-12-26"], ["gateway", "trade", "regelmaessig", "2026-12-26"], ["grain", "culture", "regelmaessig", "2026-12-26"],
   ["grain", "farm", "gelegenheit", "2026-12-26"], ["grain", "farm", "optimierer", "2026-12-26"], ["grain", "farm", "sparsam", "2026-12-26"],
   ["grain", "farm", "regelmaessig", "2027-03-20"], ["grain", "farm", "regelmaessig", "2027-06-21"], ["grain", "farm", "regelmaessig", "2027-09-28"]] as const;
 export type Fall = (typeof FAELLE)[number];
 
-const grund = ([ort, satzung, profil, start]: Fall, tage: number): SimConfig => ({ start: `${start}T00:00:00Z`, neighbourDistance: 40, monumentPlan: d15Plan(), heute: true, days: tage, rankEvery: 1, location: ort, charter: satzung,
+export const grund = ([ort, satzung, profil, start]: Fall, tage: number): SimConfig => ({ start: `${start}T00:00:00Z`, neighbourDistance: 40, monumentPlan: d15Plan(), heute: true, days: tage, rankEvery: 1, location: ort, charter: satzung,
   profile: { ...PROFILES[profil], ausbau: PROFILES[profil].civic } });
 const schalter = (an: boolean) => { if (an) STIFT_NEU_TEST["europe"] = 0; else delete STIFT_NEU_TEST["europe"]; };
 type Kauf = NonNullable<Seed["bought"]>[number];
@@ -41,7 +43,7 @@ type Tag = { buerger: number; haushalte: number; steuer: number; rang: number | 
 function welt([ort, satzung, , start]: Fall, alle: readonly Kauf[], now: number): Seed[] {
   const c0 = Date.parse(start), [x, y] = LOCATIONS[ort]!.at, roads = [14, 45].map((d, i) => ({ target: `nb${i + 1}`, at: c0 + d * D })).filter((q) => q.at <= now);
   const nb = (id: string, dx: number) => ({ id, name: id, owner: "nb", user_id: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(c0 - 60 * D).toISOString() }) as Seed;
-  return [{ id: `00000000-sim-${ort}-${satzung}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(c0).toISOString(), ...(now >= c0 + D ? { charter: { path: satzung, at: c0 + D } } : {}),
+  return [{ id: kennung || `00000000-sim-${ort}-${satzung}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(c0).toISOString(), ...(now >= c0 + D ? { charter: { path: satzung, at: c0 + D } } : {}),
     bought: alle.filter((b) => b.at <= now), roads, civicRoads: roads.map((q) => ({ at: q.at })) } as unknown as Seed, nb("nb1", 40), nb("nb2", -40)];
 }
 export function auswerten(f: Fall, alle: readonly Kauf[], tage: number, neu: boolean): Tag[] {
@@ -79,10 +81,10 @@ export function nachweis(f: Fall, tage: number) {
     nahrung: { mangeltage: [kAlt, kNeu].map((l) => l.filter((q) => q.ungedeckt > 0).length), rueckgang: [fallend(kAlt), fallend(kNeu)], tageWenigerHaushalte: kNeu.filter((q, i) => q.haushalte < kAlt[i]!.haushalte).length, haushalte: [90, 180, 300, tage].map((t) => [t, ...[kAlt, kNeu].map((l) => l.find((q) => q.tag === Math.min(t, tage))?.haushalte ?? 0)]) },
     frei };
 }
-const HILFE = "node scripts/stiftung/start.mjs --ausgabe <leerer Ordner> [--tage 600] [--teil 1/2] [--fall 1]";
+const HILFE = "node scripts/stiftung/start.mjs --ausgabe <leerer Ordner> [--tage 600] [--teil 1/2] [--fall 1] [--kennung 11111111-aaaa-4000-8000-000000000001]";
 export function main(args: string[], codestand: string): number {
-  const f: Record<string, string> = {}; for (let i = 0; i < args.length; i += 2) { const k = args[i]!.replace(/^--/, ""), v = args[i + 1]; if (!["ausgabe", "tage", "teil", "fall"].includes(k) || v === undefined) throw new Error(HILFE); f[k] = v; }
-  const [n, m] = (f["teil"] ?? "1/1").split("/").map(Number) as [number, number], tage = Number(f["tage"] ?? 600), aus = f["ausgabe"]; if (!aus || !(n >= 1 && n <= m) || !Number.isInteger(tage) || tage < 60) throw new Error(HILFE);
+  const f: Record<string, string> = {}; for (let i = 0; i < args.length; i += 2) { const k = args[i]!.replace(/^--/, ""), v = args[i + 1]; if (!["ausgabe", "tage", "teil", "fall", "kennung"].includes(k) || v === undefined) throw new Error(HILFE); f[k] = v; }
+  const [n, m] = (f["teil"] ?? "1/1").split("/").map(Number) as [number, number], tage = Number(f["tage"] ?? 600), aus = f["ausgabe"]; kennung = f["kennung"] ?? ""; if (!aus || !(n >= 1 && n <= m) || !Number.isInteger(tage) || tage < 60) throw new Error(HILFE);
   if (existsSync(aus) && readdirSync(aus).length) throw new Error(`Ausgabeordner ist nicht leer: ${aus}`); mkdirSync(aus, { recursive: true });
   const faelle = f["fall"] ? [FAELLE[Number(f["fall"]) - 1]!] : FAELLE.filter((_, i) => i % m === n - 1), l = faelle.map((x) => { const r = nachweis(x, tage); console.log(JSON.stringify(r)); return r; });
   writeFileSync(path.join(aus, "nachweis.json"), JSON.stringify({ codestand, faelle: l }, null, 1) + "\n"); return 0;
