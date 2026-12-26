@@ -352,10 +352,35 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
   Karte mit Stichtag, 0 gebuchte Versorgungstage.
 - Keine Veröffentlichung, keine Aktivierung.
 
+**26.12.2026 – 0221 mit Begleitmigration 0222 (FT4 E1 Dorftag)**
+
+- Fachlich: `0221_ft4_e1_dorftag.sql`, Hash `509538daff41f3ae632e40ac5ebf8127e3e83e457fcb58bbfc7a6e21d7f0c8f1`, über PR #237 nach `main`
+  (Merge-Commit `74feed5`). Legt nur die Funktionen `zuzug_staende` und `dorftag_book` an.
+- Begleitend: `0222_apply_0221_ft4_e1_dorftag.sql`, Inhalt exakt `SELECT 1;`, Hash
+  `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` (Lovable-Commit `db3e87d`).
+- Vor dem Lauf gestoppt: Auf dem Merge-Commit schlug ein Test fehl, weil die feste Dateiliste in `zuzug.test.ts` die neue Testdatei nicht
+  kannte. Der grüne Testlauf des PR stammte von einem älteren Stand von `main`. Berichtigt mit PR #245 (Merge-Commit `e9d1d15`), danach CI
+  vollständig grün und eigene Freigabe des Laufs durch Stephan am 26.12.2026. **Für künftige Läufe:** Vor dem Merge einer Migration muss die
+  vollständige CI auf dem aktuellen Stand von `main` gelaufen sein, denn nach dem Merge steht die Migration aus.
+- Vorprüfung: Produktion bei ID 222 (0220) mit 221 Einträgen, ausstehend nur 0221, `docs/sql/0221/01_vorher.sql` = `davor`, zehn Prüfpunkte ok,
+  Katalog-Prüfsumme `dca40db30fac95d18584716ec21a1c42`, `economy_integrity_check()` 26 × 0.
+- Lauf zwischen 07:18:31 und 07:18:43 UTC (08:18 Uhr deutscher Zeit), im ersten Anlauf. Eine genauere Start- und Endzeit meldet das Werkzeug nicht.
+- Journal danach: ID 223 = 0221 (`when` 1798209176587), ID 224 = 0222 (`when` 1798269515528, 07:18:35 UTC); 223 Einträge, die 221 alten
+  unverändert, keine ausstehende Migration.
+- Nachprüfung bestanden, zusätzlich zu Lovables Bericht eigens nachgelesen: `docs/sql/0221/02_nachher.sql` = `danach`, Fingerabdruck
+  `fc6d57bcf4ef09a0d3ede062789f6f52`, zehn Prüfpunkte ok, Katalog-Prüfsumme unverändert; Quelltext beider Funktionen zeichengleich mit der
+  Migrationsdatei, Eigentümer `postgres`, SECURITY DEFINER, ausführen darf außer dem Eigentümer nur `service_role`; `economy_integrity_check()` 26 × 0;
+  0 gebuchte Versorgungstage, 0 Zulassungen.
+- Nur von Lovable ausgeführt: `docs/sql/ft3-3-p1/zustand.sql` und `docs/sql/ft3-3-p3/zustand.sql` unverändert `danach`; `versorgung_since` auf allen
+  zwölf Karten NULL. Die Fingerabdrücke zu 0215 und 0219 und der leere Stichtag im Funktionstext sind über `02_nachher.sql` selbst bestätigt.
+- `main` nach dem Lovable-Commit: `db3e87db7a590125e74672d09688a1ea443deb50`, CI vollständig grün (je 4.294 Tests unter PostgreSQL 16 und 17).
+- Keine Veröffentlichung, keine Aktivierung, kein Stichtag, kein Zeitplan, keine Testbuchung.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
+| 0221 (+ 0222) | ausgeführt und nachkontrolliert, 26.12.2026; keine Karte gekoppelt, Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `db3e87d`; 0221 = ID 223, 0222 = ID 224; `docs/ft4-e1-migration.md` |
 | 0219 (+ 0220) | ausgeführt und nachkontrolliert, 24.12.2026; Code nicht veröffentlicht, Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `44ba49c`; 0219 = ID 221, 0220 = ID 222 |
 | 0217 (+ 0218) | ausgeführt und nachkontrolliert, 23.12.2026; Code veröffentlicht am selben Tag; Stichtag 04.01.2027 gesetzt, Wirkung danach noch zu prüfen | Lauf oben; Lovable-Commit `d46b40d`; 0217 = ID 219, 0218 = ID 220; `docs/ft2-3.md` |
 | 0215 (+ 0216) | ausgeführt und nachkontrolliert, 22.12.2026; Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `130f802`; 0215 = ID 217, 0216 = ID 218 |
@@ -373,7 +398,7 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf (24.12.2026): Produktion bei ID 222 (0220), 221 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf (26.12.2026): Produktion bei ID 224 (0222), 223 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag
