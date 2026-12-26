@@ -1,5 +1,7 @@
 # Gebäude und Monumente bis zur Hansestadt – Wirkungen (Inventar)
 
+**Berichtigt am 26.12.2026:** Die alte Vorratskammer ist mit FT5-4 entfernt (#242, veröffentlicht 26.12.2026). Wo diese Tabelle eine Wirkung „Vorratskammer“ nennt (Kornspeicher, Gemeindebackhaus, Erntedankhalle, Leuchtturm, Ausbaustufen), gibt es sie nicht mehr; alle übrigen Wirkungen gelten weiter.
+
 Stand: 30.11.2026, `main` nach PR #85. Quelle ist der Code, nicht die Anzeige. „Server“ heißt: Der vertrauenswürdige
 Server rechnet Steuer, Haushalte, Rang und Krankheit mit denselben TypeScript-Regeln wie der Client; Preise, Reihenfolge
 und Rang beim Kauf prüft die Datenbank (`purchase_guard`). Die Kopfwerte Nahrung, Gesundheit und Wohlstand im HUD sind
