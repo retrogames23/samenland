@@ -1,0 +1,43 @@
+diff --git a/src/game/simulation/engine.ts b/src/game/simulation/engine.ts
+index 0cc13b6a..020375f6 100644
+--- a/src/game/simulation/engine.ts
++++ b/src/game/simulation/engine.ts
+@@ -175,7 +175,7 @@ function simulateRun(cfg: SimConfig): SimResult {
+     if (day === 45 && ROADS >= 2 && decides) put({ roads: [...seed.roads!, { target: "nb2", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
+     if (cfg.zuzug && day >= (cfg.zuzug.ab ?? 1)) {
+       // FT4 E1: who may live here at the end of this day, then the day's food; everything below sees the village so inhabited
+-      nahrung ??= anfangsbestandFuer({ dorf: seed, welt: seeds, stichtag: now - DAY }).bestand;
++      if (!nahrung) { const a = anfangsbestandFuer({ dorf: seed, welt: seeds, stichtag: now - DAY }).bestand; nahrung = { ...a, getreide: Math.round(a.getreide * +(process.env["W_E9"] ?? 1)) }; }
+       const t = gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null }, cfg.zuzug.ertrag?.(day));
+       if (t.dorf !== seed) put({ zuzug: t.dorf.zuzug! });
+       nahrung = t.ergebnis.bestand;
+diff --git a/src/game/versorgung/zuzug.ts b/src/game/versorgung/zuzug.ts
+index 4ab2a5b3..8cd7bd43 100644
+--- a/src/game/versorgung/zuzug.ts
++++ b/src/game/versorgung/zuzug.ts
+@@ -33,7 +33,7 @@ import { inGruendungsfolge, tageseingabe, tagesende, tagesmitte, TAG_MS } from "
+ const P = parameterSatz();
+ /** Zwei volle Jahre: eines bis hinter die nächste Ernte, eines danach (Bedingungen 2 und 4 oben). */
+ export const VORSCHAU_TAGE = 730;
+-const RESERVE = wert(P, "winterreserveAnteil"), esserDerReserve: Person = { rolle: "gast" };
++const RESERVE = +(process.env["W_RESERVE"] ?? wert(P, "winterreserveAnteil")), esserDerReserve: Person = { rolle: "gast" };
+ 
+ export type Zulassung = NonNullable<Seed["zuzug"]>[number];
+ 
+diff --git a/src/game/simulation/winter.ts b/src/game/simulation/winter.ts
+new file mode 100644
+index 00000000..b2093128
+--- /dev/null
++++ b/src/game/simulation/winter.ts
+@@ -0,0 +1,11 @@
++import { writeFileSync } from "node:fs";
++import { simulate } from "./engine";
++import { PROFILES } from "./profiles";
++import { d15Plan } from "./validierung";
++const [name, start, ab, prof = "regelmaessig", loc = "grain", charter = "farm", days = "240"] = process.argv.slice(2);
++const P = PROFILES[prof as keyof typeof PROFILES];
++const r = simulate({ profile: { ...P, ausbau: P.civic }, charter: charter as never, location: loc!, start: `${start}T00:00:00Z`, days: +days!, rankEvery: 5, neighbourDistance: 40, built: true, heute: true, monumentPlan: d15Plan(), ...(ab === "ohne" ? {} : { zuzug: { ab: +ab! } }) });
++const d = r.daily, z = r.zuzug ?? [], hh = d.map((x) => x.households); let pause = 0, lauf = 0; for (let i = 1; i < hh.length; i++) { lauf = hh[i]! > hh[i - 1]! ? 0 : lauf + 1; pause = Math.max(pause, lauf); }
++const s = (n: number) => { const w = d.slice(0, n), e = w.reduce((a, x) => a + x.income, 0); return { einnahmen: Math.round(e), verfall: +(w.reduce((a, x) => a + x.lost, 0) / e).toFixed(3) }; };
++const o = { name, start, prof, loc, hh: Object.fromEntries([30, 60, 90, 120, 180, 240, 365].filter((k) => k <= d.length).map((k) => [k, hh[k - 1]])), rang2: r.rankDays[2] ?? null, rang3: r.rankDays[3] ?? null, s180: s(180), pause, mangeltage: z.filter((x) => x.ungedeckt > 0).length, ungedeckt: Math.round(z.reduce((a, x) => a + x.ungedeckt, 0) / 100), ersterMangel: z.find((x) => x.ungedeckt > 0)?.day ?? null };
++writeFileSync(`/tmp/wi/out/${name}-${start}-${prof}-${loc}.json`, JSON.stringify(o)); console.log(JSON.stringify(o));

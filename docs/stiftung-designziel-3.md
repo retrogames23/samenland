@@ -46,6 +46,24 @@ Drei Einschränkungen waren dort nicht oder nur am Rand genannt:
 
 Alle Unterschiede in dieser Tabelle sind Gesamtdifferenzen, also Eigenwirkung und Opportunitätskosten zusammen. Abschnitt 4 trennt sie annähernd. Welche der seit dem 09.12. geänderten Regeln die Opportunitätskosten vergrößert, ist **nicht untersucht**.
 
+### Nachtrag 26.12.2026: Eigenwirkung streng isoliert
+
+Kauf- und Zahlungsplan aus dem Lauf ohne Wachstumswirkung (7 Tagessteuern, Zugang ab Bezahlung), dann **dieselben Zeilen** 600 Tage lang täglich ausgewertet: ohne Stiftungszeilen, mit heutiger Wirkung, mit 10 % Wachstum je gestiftetem Gebäude. Gründung 26.12.2026, heutige Regeln.
+
+| Dorf und Spielweise | Einzahlung | Heutige Wirkung: Steuer / Bürger | Mit Wachstum: Steuer | Mit Wachstum: Bürger Tag 200 / 400 / 600 | Tage mit weniger Bürgern, Haushalten oder Rang |
+| --- | --- | --- | --- | --- | --- |
+| Kornkammer, Regelmäßig | 1.237.337 | +238 / 0 | +91.544 (5,3 %) | +23 / +137 / +164 | 0 |
+| Werkbank, Regelmäßig | 1.076.827 | +249 / 0 | +84.549 (5,7 %) | +26 / +125 / +162 | 0 |
+| Tor zur Welt, Regelmäßig | 1.231.856 | +245 / 0 | +79.658 (4,8 %) | +33 / +103 / +145 | 0 |
+| Kornkammer, Optimierer | 1.178.922 | +223 / 0 | +80.823 (5,0 %) | +27 / +125 / +155 | 0 |
+| Kornkammer, Gelegenheit | 1.260.455 | +715 / 0 | +76.343 (5,1 %) | +30 / +104 / +165 | 0 |
+| Kornkammer, Sparsam | 53.246 | +36 / 0 | +3.484 (0,4 %) | +3 / +7 / +10 | 0 |
+
+- **Heutige Regel:** Die Eigenwirkung ist nicht negativ, aber in Steuer und Einwohnern praktisch null. Weniger Krankheit und der günstigere Kontor sind hier nur über die Steuer bzw. gar nicht erfasst.
+- **Beschlossene Regel:** K1 (Abschnitt 8.4) ist in allen sechs Läufen erfüllt, der Nutzen ist im Dorf sichtbar.
+- **Weiter Annahme:** Der Bonus zählt als zusätzliche Dorfstunden, wie bei den Begegnungen. Diese Stelle ist nicht beschlossen. Nicht gerechnet sind Nahrungskopplung, andere Gründungszeiten und weitere Satzungen.
+- Die Auswertung sieht Käufe am selben Zeitpunkt schon mit; gegenüber dem Lauf weicht das an 4 bis 12 von 600 Tagen ab, in allen drei Fassungen gleich. [Skript](validierung/stiftung-eigenwirkung_2026-12-26.patch), zusammen mit dem [R1-Patch](validierung/stiftung-r1-kurzlauf_2026-12-26.patch).
+
 ## 4. Zerlegung
 
 Kornkammer, Bauernsatzung, „Regelmäßig“, 600 Tage, heutige Regeln, Rang täglich. Jede Zeile ist die Differenz zweier Läufe, bei denen gezielt nur die genannte Einstellung geändert wurde. **Zahlungen und Käufe sind dabei nicht exakt gleich**, weil sie auf die geänderte Regel reagieren. Die Zerlegung ist deshalb eine Annäherung, auch wenn sie sich rechnerisch ohne Rest addiert.

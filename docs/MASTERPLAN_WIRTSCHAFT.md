@@ -163,7 +163,7 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 
 **Teilmessung mit heutigen Regeln (24.12.2026, nur Modell, 600 Tage):** Mit Gemeindebauten, aber ohne Stiftungen verfallen je nach Standort 52–59 % der Einnahmen beim Profil „Regelmäßig“; bei „Gelegenheit“ und „Sparsam“ rund 90 %. Das ersetzt die ausstehende Neumessung nicht.
 
-**Neumessung mit heutigen Regeln (26.12.2026, nur Modell, 21 Läufe):** Bis zur Hansestadt verfallen bei aktiven Spielweisen 4–8 % der Einnahmen, bei „Gelegenheit“ 34–36 %, bei „Sparsam“ 87–88 %. Rund die Hälfte der Ausgaben aktiver Spieler fließt in Stiftungen mit bisher kaum messbarem Nutzen. Die Geldschwemme ist damit überwiegend gebunden, nicht gelöst. Bericht: `docs/geldkreislauf-heute.md` (PR #250, offen).
+**Neumessung mit heutigen Regeln (26.12.2026, nur Modell, 21 Läufe):** Bis zur Hansestadt verfallen bei aktiven Spielweisen 4–8 % der Einnahmen, bei „Gelegenheit“ 34–36 %, bei „Sparsam“ 87–88 %. Rund die Hälfte der Ausgaben aktiver Spieler fließt in Stiftungen mit bisher kaum messbarem Nutzen. Die Geldschwemme ist damit überwiegend gebunden, nicht gelöst. Bericht: [geldkreislauf-heute.md](geldkreislauf-heute.md).
 
 ### 3.1a P6 – öffentlicher Start der neuen Wirtschaft
 
@@ -451,7 +451,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [ ] Jede neue Regel gegen alle zehn Designziele prüfen.
 - [x] Stiftungen und Designziel 3: Maßstab geklärt (Stephan, 24.12.2026). Es zählt die Eigenwirkung; die Verzögerung durch Opportunitätskosten ist kein Konflikt.
-- [ ] **Offene Bewertungsfrage:** Ist der Nutzen der Stiftung groß genug und für Spieler spürbar? [Untersuchungsauftrag](stiftung-designziel-3.md), Abschnitt 8, mit der beschlossenen Variante R1 ausführen, danach Bewertung durch Stephan. Keine Freigabe zur Umsetzung.
+- [ ] **Offene Bewertungsfrage:** Ist der Nutzen der Stiftung groß genug und für Spieler spürbar? [Untersuchungsauftrag](stiftung-designziel-3.md): Eigenwirkung heute und mit der beschlossenen Variante streng isoliert (26.12.2026). Heute praktisch null, mit 10 % Wachstum rund 5 % mehr Steuer und nie ein Nachteil. Offen: Stelle des Wachstumsbonus festlegen und Umsetzung freigeben (Stephan).
 - [x] Stiftungspause (P2-B15): von Stephan am 24.12.2026 aufgehoben, wird nicht mehr umgesetzt.
 - [ ] Keine Aktivierung von Versorgung, solange E9-P4 und alle vorgesehenen Freigaben fehlen.
 - [ ] Für jede Ausgabe positiven Nutzen und unschädliche Eigenwirkung nachweisen; Opportunitätskosten getrennt ausweisen.
@@ -485,8 +485,9 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Regel, Dorfplan, Buchung, tägliche Fortschreibung und Migrationen (#230–#248).
 - [x] Felder und Esser wachsen gemeinsam; kein Stillstand, keine Vertreibung, keine Abwärtsspirale; zwölf Monate und Missjahre gemessen ([Messbericht](ft4-e1-abnahme.md)).
 - [x] Beschlüsse P2-B02, P2-B04, E2 und E7 eingeordnet: nach FT4.
-- [ ] `lab` ab 06.01.2027 nachprüfen (lesend; Prüfpaket in PR #249).
-- [ ] Langsamer Anfang gekoppelter Winter-Neugründungen: Entscheidung Stephan.
+- [ ] `lab` ab 06.01.2027 nachprüfen (lesend; [Prüfpaket](ft4-e1-lab.md), Abschnitt 7).
+- [x] Varianten für den langsamen Anfang gekoppelter Winter-Neugründungen gerechnet ([Bericht](ft4-e1-winter.md)): 30 Tage Schonfrist löst ihn.
+- [ ] Schonfrist für Neugründungen: Entscheidung Stephan, vor der öffentlichen Kopplung.
 - [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme.
 - [ ] Danach: E6 Stufe 2 (Krankheitsrisiko). Schwellen und Ziel fehlen, Entscheidung Stephan.
 
@@ -622,3 +623,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 24.12.2026 | **E9-Nachweis für Bestandsdörfer berichtigt** (Auftrag von Stephan vom 24.12.2026, 21:41 Uhr): Die Aussage „vorläufig rechnerisch erfüllt“ ist zurückgenommen, weil das Prüfwerkzeug den Beginn des ersten Versorgungstags und das Schaltjahr 2028 falsch behandelt hat. Neuer Nachweis steht aus, E9 bleibt formal nicht abgenommen. Die 36 von 168 Fällen bei Neugründungen sind auf Gründungstag und Jahr eingegrenzt. |
 | 25.12.2026 | **PR #226 gemergt** (Freigabe von Stephan nur für den Merge, `113f265f1d33e75e2de9f6922308d675ec72a577`): P4-Prüfwerkzeug, Prüfunterlagen und Bemessungsuntersuchung als in `main` enthalten eingetragen, Verweise vom PR-Zweig auf `main` umgestellt, Grenzen der Exportprüfung ergänzt. Zwei erledigte Einträge aus der Liste überholter Aussagen genommen (0219 in P3-Dokument und `AGENTS.md`, Migrationsprotokoll). **E9 bleibt nicht abgenommen**; Datenqualität, neuer Export, Neugründungsfälle und formale Entscheidung sind unverändert offen. |
 | 26.12.2026 | **Status nachgezogen**, keine neue Fassung (Auftrag von Stephan, 26.12.2026, 13:07 Uhr). Veröffentlichter Stand `2b1de2c`; FT4 E1 (#230–#248), FT5 (#239–#244) und Beschlüsse vom 25./26.12. eingetragen; überholte Aussagen zu FT3-3, FT4 und FT5 ersetzt; E9-Lauf und Geldkreislauf-Messung vom 26.12. ergänzt; Backlog G1 bis G3, G5, G6 bereinigt. Keine Abnahme. |
+| 26.12.2026 | PRs #249, #250, #251 gemergt (Freigabe Stephan, `ac3c72a1`); keine Abnahme. Ergebnisse zu Winter-Neugründungen und zur Eigenwirkung der Stiftung ergänzt. |
