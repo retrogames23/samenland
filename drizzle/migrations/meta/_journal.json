@@ -1576,6 +1576,13 @@
       "when": 1798281556267,
       "tag": "0224_apply_0223_ft4_e1_lab_stichtag",
       "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1798297947497,
+      "tag": "0225_ft4_e1_schonfrist",
+      "breakpoints": true
     }
   ]
 }

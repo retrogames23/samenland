@@ -8,6 +8,7 @@
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase } from "./full-schema.testkit";
+import { ohneSchonfrist } from "./schonfrist.testkit";
 import { economyWorldAt } from "@/game/economy-world";
 import { inRealm, REALMS } from "@/game/time";
 import { gekoppelteZeilen, zulassungenIn } from "@/game/versorgung/zulassungen";
@@ -32,7 +33,7 @@ d("FT3-3 P2: Schalter lesen und Buchungszeilen vorbereiten (vollständiges Schem
   const DB = `ft33p2_${process.pid}_${Date.now()}`;
   let sql: postgres.Sql, ops: string[] = [];
   beforeAll(async () => {
-    sql = postgres(await buildFullSchema(BASE!, DB), { max: 6, onnotice: () => {} });
+    sql = postgres(await buildFullSchema(BASE!, DB), { max: 6, onnotice: () => {} }); await ohneSchonfrist(sql);
     pg.sql = sql;
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`;
       await tx`insert into public.tax_cutover (singleton, at) values (true, now() - interval '4 days') on conflict (singleton) do update set at = excluded.at`; });

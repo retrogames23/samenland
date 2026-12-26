@@ -56,8 +56,8 @@ export type SimConfig = {
   diagnoseAt?: number[];
   /** FT3-2: Momentaufnahme als Eingabe des Versorgungs-Rechenkerns (versorgung-probe.ts) an diesen Tagen. */
   versorgungAt?: number[];
-  /** FT4 E1: couples the move-in of families to the food supply (versorgung/zuzug.ts) from village day `ab` on (default 1,
-   *  the founding; later = the village stood before the reference date). `ertrag`: yields of a village day for bad years. */
+  /** FT4 E1: couples the move-in of families to the food supply (versorgung/zuzug.ts) from village day `ab` on (default:
+   *  the rule of the game, day 31 after the Schonfrist; given = E9 is booked on that day, e.g. a village older than the reference date). `ertrag`: yields of a village day for bad years. */
   zuzug?: { ab?: number; ertrag?: (day: number) => import("../versorgung/parameter").Parameter };
   /** Modell der gebauten Regeln (built.ts: wood/stone, Kontor, Ankauf, Gemeindebauten, Marktbrunnen-Material, Stiftungen).
    *  Absent = the money-only model as before; true = default behaviour assumptions. */

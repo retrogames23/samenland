@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase } from "./full-schema.testkit";
+import { ohneSchonfrist } from "./schonfrist.testkit";
 import { economyWorldAt } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
 import { inRealm } from "@/game/time";
@@ -39,7 +40,7 @@ d("FT4 E1: gekoppelte Dörfer fortschreiben (vollständiges Schema, echtes Postg
   const mit = (eingriff?: (op: Op) => Promise<string | void> | string | void) => { ops = []; pg.before = async (op) => { ops.push(`${op.kind} ${op.name}`); return eingriff?.(op); }; };
   beforeAll(async () => {
     planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches();   // the villages below are founded under the demand plan
-    sql = postgres(await buildFullSchema(BASE!, DB), { max: 16, onnotice: () => {} }); pg.sql = sql;
+    sql = postgres(await buildFullSchema(BASE!, DB), { max: 16, onnotice: () => {} }); pg.sql = sql; await ohneSchonfrist(sql);
     // migration 0221 (its own PR) creates the same two functions; until it is merged this file stands in for it
     if (!(await sql`select to_regprocedure('public.dorftag_book(uuid,jsonb,jsonb,bigint,integer)') f`)[0]!["f"]) await sql.unsafe(readFileSync(new globalThis.URL("../../docs/sql/ft4-e1/bedarf.sql", import.meta.url), "utf8"));
     await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'europe' THEN timestamptz '${iso(T)}' END $$`);

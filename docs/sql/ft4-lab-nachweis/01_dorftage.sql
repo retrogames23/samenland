@@ -1,13 +1,14 @@
 -- FT4 E1 – Nachweis der gekoppelten Dorftage auf der Testkarte `lab`. NUR LESEND. Ab 06.01.2027 (erster gekoppelter Tag vollendet).
 -- Eine Abfrage, ein Ergebnis: je Zeile Prüfung, Ist, Soll, ok. Nennt kein Dorf. ok = NULL sind Angaben ohne Sollwert.
 -- Alle ok = true heißt: Der Ablauf stimmt in der Produktion. Das ist keine Abnahme von FT4 (docs/ft4-e1-lab.md, Abschnitt 7).
+-- Seit 0225 mit 30 Tagen Schonfrist: Ein jüngeres Dorf ist erst ab Tag 31 fällig. Dörfer, die am Stichtag älter sind, prüft die Abfrage wie zuvor.
 -- Ausführen als Rolle mit Leserecht auf versorgung_tage und Ausführungsrecht auf versorgung_pruefung (Lovable: postgres).
 BEGIN TRANSACTION READ ONLY;
 SET LOCAL search_path TO public;
 WITH schalter AS (SELECT public.versorgung_since('lab') AS ab),
-dorf AS ( -- erster Versorgungstag = der am Stichtag laufende Dorftag (ersterTag in versorgungstag.ts); Tagesende wie in 0215
+dorf AS ( -- erster Versorgungstag = der am Stichtag laufende Dorftag, frühestens Tag 31 (Schonfrist; ersterTag in versorgungstag.ts); Tagesende wie in 0215
   SELECT s.id, date_trunc('milliseconds', s.created_at) AS g,
-         greatest(1, floor(extract(epoch FROM w.ab - date_trunc('milliseconds', s.created_at)) / 86400)::int + 1) AS erster
+         greatest(30, floor(extract(epoch FROM w.ab - date_trunc('milliseconds', s.created_at)) / 86400)::int) + 1 AS erster
     FROM public.seeds s, schalter w WHERE s.realm = 'lab' AND s.user_id IS NOT NULL AND w.ab IS NOT NULL),
 soll AS ( -- jeder Dorftag, der seit mindestens zwei Stunden vollendet ist (der Zeitplan läuft alle 15 Minuten)
   SELECT d.id, t.tag FROM dorf d, LATERAL generate_series(d.erster, floor(extract(epoch FROM now() - interval '2 hours' - d.g) / 86400)::int) AS t(tag)),

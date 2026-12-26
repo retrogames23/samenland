@@ -158,10 +158,10 @@ Dazu kommt an **jedem** Stichtag ein Dorf, das beim Export einen Tag alt war. Di
 
 **Was noch zu entscheiden ist (Stephan):**
 
-1. **Stichtag** der öffentlichen Karten mit Uhrzeit, nicht an einem Monatsersten.
+1. **Stichtag** der öffentlichen Karten: Ziel 08.02.2027, 00:00 UTC, spätestens 25.02.2027 (Stephan, 26.12.2026). **Keine Freigabe;** trägt der frische Export oder die E9-Abnahme das nicht, wird auf Juni verschoben.
 2. **Quittungsregel:** exakter Abgleich ab dem 18.12.2026 ohne Ausnahme, ältere Abweichungen nur protokolliert.
 3. **Dörfer ohne neuere Quittung:** gerechnet mitzählen oder ausschließen.
-4. **Dörfer unter zwei Tagen am Stichtag:** wie Neugründungen behandeln oder als Hindernis werten.
+4. ~~Dörfer unter zwei Tagen am Stichtag~~ Erledigt durch die [Schonfrist](ft4-e1-schonfrist.md) (Stephan, 26.12.2026): Dörfer unter 30 Tagen beginnen erst an Tag 31.
 5. **Neugründungen:** 36 von 168 Fällen beheben oder akzeptieren. Mit der Kopplung aus FT4 E1 blieben in 24 Läufen 3 Mangeltage mit 5 Mahlzeiten statt 2.105 Tagen ([Messbericht](ft4-e1-abnahme.md)).
 
 Danach: frischer Export kurz vor dem Stichtag, ein Lauf, formale Abnahme.

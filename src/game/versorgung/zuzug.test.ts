@@ -168,15 +168,15 @@ describe("Vorrang der Nahrungsberufe im gekoppelten Dorf (E5, Entscheidung Steph
 
 describe("gekoppelte Simulation", () => {
   it("Gründung im November: In der Pause baut der Plan nichts, das Dorf hat weniger Häuser als ohne Kopplung und verliert keinen Haushalt", () => {
-    const z = lauf(10, 45, {}).zuzug!; for (let i = 1; i < z.length; i++) { expect(z[i]!.haushalte).toBeGreaterThanOrEqual(z[i - 1]!.haushalte); if (z[i]!.haushalte === z[i - 1]!.haushalte) expect(z[i]!.bau).toBe(z[i - 1]!.bau); }
+    const z = lauf(10, 45, { ab: 1 }).zuzug!; for (let i = 1; i < z.length; i++) { expect(z[i]!.haushalte).toBeGreaterThanOrEqual(z[i - 1]!.haushalte); if (z[i]!.haushalte === z[i - 1]!.haushalte) expect(z[i]!.bau).toBe(z[i - 1]!.bau); }
     expect(z.at(-1)!.haushalte).toBe(z[24]!.haushalte); expect(z.at(-1)!.bau).toBeLessThanOrEqual(z.at(-1)!.haushalte); expect(z.every((x) => x.ungedeckt === 0)).toBe(true);
   }, 120000);
   it("Gründung im Juli: Die Nahrung bremst nicht, kein Mangel", () => {
-    const z = lauf(6, 20, {}).zuzug!; expect(z.some((x) => x.ungedeckt > 0 || x.grenze === "nahrung")).toBe(false); expect(z.at(-1)!.haushalte).toBeGreaterThan(3 * z[0]!.haushalte);
+    const z = lauf(6, 20, { ab: 1 }).zuzug!; expect(z.some((x) => x.ungedeckt > 0 || x.grenze === "nahrung")).toBe(false); expect(z.at(-1)!.haushalte).toBeGreaterThan(3 * z[0]!.haushalte);
   }, 60000);
   it("Ernteausfall: An keinem Mangeltag zieht jemand zu, niemand geht, danach wächst das Dorf im Takt von Kurve B weiter, ohne nachzuholen", () => {
     const P = parameterSatz(), ausfall = pruefSatz(Object.fromEntries(Object.keys(PARAMETER).filter((k) => k.startsWith("saison_")).map((k) => [k, 0]))), zu = (d: number) => d >= 12 && d <= 26;
-    const z = lauf(5, 45, { ertrag: (d) => (zu(d) ? ausfall : P) }).zuzug!, frei = lauf(5, 45, {}).zuzug!, mangel = z.filter((x) => x.ungedeckt > 0), h = (d: number) => z[d - 1]!.haushalte;
+    const z = lauf(5, 45, { ab: 1, ertrag: (d) => (zu(d) ? ausfall : P) }).zuzug!, frei = lauf(5, 45, { ab: 1 }).zuzug!, mangel = z.filter((x) => x.ungedeckt > 0), h = (d: number) => z[d - 1]!.haushalte;
     expect(mangel.length).toBeGreaterThan(5); expect(mangel.some((x) => x.grenze === "mangel")).toBe(true);
     for (const x of mangel) { expect(x.haushalte, `Tag ${x.day}`).toBe(h(x.day - 1)); expect(x.bau).toBe(z[x.day - 2]!.bau); }
     for (let d = 2; d <= 45; d++) expect(h(d)).toBeGreaterThanOrEqual(h(d - 1));
@@ -185,9 +185,14 @@ describe("gekoppelte Simulation", () => {
     for (let d = letzter + 1; d <= 45; d++) { const i = frei.findIndex((x) => x.haushalte >= h(d - 1)); expect(h(d) - h(d - 1), `Tag ${d}`).toBeLessThanOrEqual(Math.max(...frei.slice(Math.max(1, i - 1), i + 3).map((x) => x.haushalte - frei[x.day - 2]!.haushalte)) + 1); }
   }, 120000);
   it("Gründung im Januar: weniger Zuzug, nie ein Tag mit Mangel, nie ein Haushalt weniger; ohne Lauf der Kopplung keine Spalte", () => {
-    const frei = lauf(0, 45), mit = lauf(0, 45, {}), n = mit.zuzug!.map((z) => z.haushalte); expect(frei.zuzug).toBeUndefined();
+    const frei = lauf(0, 45), mit = lauf(0, 45, { ab: 1 }), n = mit.zuzug!.map((z) => z.haushalte); expect(frei.zuzug).toBeUndefined();
     expect(mit.daily.at(-1)!.households).toBeLessThan(frei.daily.at(-1)!.households); expect(mit.zuzug!.filter((z) => z.ungedeckt > 0)).toEqual([]); expect(n.every((x, i) => !i || x >= n[i - 1]!)).toBe(true); expect(n.at(-1)).toBeGreaterThan(n[0]!);
   }, 120000);
+  it("Schonfrist: ohne Angabe beginnt die Kopplung an Tag 31 mit einem einmaligen Vorrat; bis dahin wächst das Winterdorf wie ohne Kopplung, danach ohne Mangel", () => {
+    const frei = lauf(0, 60), mit = lauf(0, 60, {}), z = mit.zuzug!; expect(z[0]!.day).toBe(31); expect(z).toHaveLength(30); expect(z.every((x) => x.ungedeckt === 0)).toBe(true);
+    expect(mit.daily.slice(0, 30).map((d) => d.households)).toEqual(frei.daily.slice(0, 30).map((d) => d.households)); expect(mit.daily.at(-1)!.households).toBeGreaterThan(mit.daily[30]!.households);
+    for (let i = 1; i < z.length; i++) expect(z[i]!.getreide).toBeLessThan(z[i - 1]!.getreide);   // January: the stock only shrinks, nothing is added later
+  }, 60000);
 });
 
 it("nicht verdrahtet: außerhalb von Rechnung, Verzeichnis und Simulation trägt niemand eine Zulassung ein", () => {

@@ -1,0 +1,58 @@
+-- Rücknahme der Migration 0225 (FT4 E1, Schonfrist). NUR nach ausdrücklicher Freigabe durch Stephan, zusammen mit dem Code ohne Schonfrist.
+-- Setzt versorgung_book auf die Fassung aus 0215 zurück. Bricht ab, sobald ein Dorf nach der Schonfrist begonnen hat (Anfangsbestand an Tag 30).
+DO $samenland_0225_ruecknahme$
+DECLARE
+  von CONSTANT text := $von$
+  -- erster Versorgungstag: der erste Dorftag, der nach dem Stichtag endet, frühestens Tag 31 (30 Tage Schonfrist, 0225; versorgungstag.ts ersterTag)
+  erster := greatest(30, floor(extract(epoch FROM seit - gruendung) / 86400))::integer + 1;$von$;
+  nach CONSTANT text := $nach$
+  -- erster Versorgungstag: der erste Dorftag, der nach dem Stichtag endet (versorgungstag.ts ersterTag)
+  erster := greatest(0, floor(extract(epoch FROM seit - gruendung) / 86400))::integer + 1;$nach$;
+  pfad CONSTANT text := current_setting('search_path');
+  f CONSTANT oid := to_regprocedure('public.versorgung_book(uuid, jsonb, bigint, integer)');
+  ist text; eigen text; katalog text; zeilen numeric;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('samenland-migration'));
+  PERFORM set_config('lock_timeout', '5s', true);
+  PERFORM set_config('search_path', 'public', true);   -- die Fingerabdrücke hängen sonst vom Suchpfad der Sitzung ab; am Ende zurück
+
+  -- 1) Ausgangszustand
+  SELECT p.prosrc, concat_ws('|', p.proowner, p.prolang, p.prosecdef, p.provolatile, p.proretset, p.prorettype::regtype, p.proconfig, coalesce(p.proacl::text, '-'), pg_get_function_identity_arguments(p.oid), obj_description(p.oid, 'pg_proc')) INTO ist, eigen FROM pg_proc p WHERE p.oid = f;
+  IF md5(ist) = '597e7e6d475ae55f0d6cdade9c25fcce' THEN
+    PERFORM set_config('search_path', pfad, true);
+    RAISE NOTICE 'Rücknahme 0225: Schonfrist ist nicht eingespielt – nichts getan';
+    RETURN;
+  END IF;
+  IF md5(ist) IS DISTINCT FROM '242f50a39cb66a825007f8c06ac7abf4' THEN RAISE EXCEPTION 'Rücknahme 0225: versorgung_book fehlt oder weicht ab (%). Nichts geändert', coalesce(md5(ist), 'fehlt'); END IF;
+  IF EXISTS (SELECT 1 FROM public.versorgung_tage t WHERE t.art = 'start' AND t.tag = 30) THEN RAISE EXCEPTION 'Rücknahme 0225: ein Dorf hat seine Versorgung nach der Schonfrist begonnen. Nichts geändert'; END IF;
+  katalog := (SELECT md5(string_agg(q.z, E'\n' ORDER BY q.z COLLATE "C")) FROM (
+      SELECT 'funktion ' || p.oid::regprocedure || ' ' || p.proowner || ' ' || md5(CASE WHEN p.prokind = 'a' THEN '' ELSE pg_get_functiondef(p.oid) END) || ' ' || coalesce(p.proacl::text, '-') AS z FROM pg_proc p
+       WHERE p.pronamespace = 'public'::regnamespace AND p.proname <> 'versorgung_book'
+      UNION ALL SELECT 'objekt ' || c.oid || ' ' || c.relname || ' ' || c.relkind::text || ' ' || c.relowner || ' ' || c.relrowsecurity || ' ' || c.relforcerowsecurity || ' ' || coalesce(c.relacl::text, '-') FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace
+      UNION ALL SELECT 'spalte ' || a.attrelid || ' ' || a.attnum || ' ' || a.attname || ' ' || a.atttypid || ' ' || a.attnotnull || ' ' || coalesce(a.attacl::text, '-') FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0
+      UNION ALL SELECT 'regel ' || k.oid || ' ' || pg_get_constraintdef(k.oid) FROM pg_constraint k WHERE k.connamespace = 'public'::regnamespace
+      UNION ALL SELECT 'trigger ' || t.oid || ' ' || t.tgenabled::text || ' ' || pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = 'public'::regnamespace
+      UNION ALL SELECT 'policy ' || p.oid || ' ' || p.polname || ' ' || p.polcmd::text || ' ' || p.polroles::text || ' ' || coalesce(pg_get_expr(p.polqual, p.polrelid), '-') || ' ' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '-') FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid WHERE c.relnamespace = 'public'::regnamespace
+      UNION ALL SELECT 'standardrecht ' || d.defaclrole || ' ' || d.defaclnamespace || ' ' || d.defaclobjtype::text || ' ' || d.defaclacl::text FROM pg_default_acl d) q);
+  zeilen := (SELECT coalesce(sum(s.n_tup_ins + s.n_tup_upd + s.n_tup_del), 0) FROM pg_stat_xact_all_tables s WHERE s.schemaname = 'public');
+
+  -- 2) Genau eine Stelle. CREATE OR REPLACE erhält Eigentümer, Rechte und Kommentar.
+  EXECUTE format('CREATE OR REPLACE FUNCTION public.versorgung_book(_seed uuid, _rows jsonb, _world_rev bigint, _nach_tag integer) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO %L AS %L', 'public', replace(ist, von, nach));
+
+  -- 3) Nachprüfung: genau diese Fassung, Eigenschaften und Rechte gleich, alles Übrige in public unverändert, keine Zeile geschrieben
+  IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = f) IS DISTINCT FROM '597e7e6d475ae55f0d6cdade9c25fcce' THEN RAISE EXCEPTION 'Rücknahme 0225: versorgung_book nicht wie vorgesehen. Nichts geändert'; END IF;
+  IF eigen IS DISTINCT FROM (SELECT concat_ws('|', p.proowner, p.prolang, p.prosecdef, p.provolatile, p.proretset, p.prorettype::regtype, p.proconfig, coalesce(p.proacl::text, '-'), pg_get_function_identity_arguments(p.oid), obj_description(p.oid, 'pg_proc')) FROM pg_proc p WHERE p.oid = f) THEN
+    RAISE EXCEPTION 'Rücknahme 0225: Eigenschaften oder Rechte von versorgung_book haben sich verändert. Nichts geändert';
+  END IF;
+  IF katalog IS DISTINCT FROM (SELECT md5(string_agg(q.z, E'\n' ORDER BY q.z COLLATE "C")) FROM (
+      SELECT 'funktion ' || p.oid::regprocedure || ' ' || p.proowner || ' ' || md5(CASE WHEN p.prokind = 'a' THEN '' ELSE pg_get_functiondef(p.oid) END) || ' ' || coalesce(p.proacl::text, '-') AS z FROM pg_proc p
+       WHERE p.pronamespace = 'public'::regnamespace AND p.proname <> 'versorgung_book'
+      UNION ALL SELECT 'objekt ' || c.oid || ' ' || c.relname || ' ' || c.relkind::text || ' ' || c.relowner || ' ' || c.relrowsecurity || ' ' || c.relforcerowsecurity || ' ' || coalesce(c.relacl::text, '-') FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace
+      UNION ALL SELECT 'spalte ' || a.attrelid || ' ' || a.attnum || ' ' || a.attname || ' ' || a.atttypid || ' ' || a.attnotnull || ' ' || coalesce(a.attacl::text, '-') FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0
+      UNION ALL SELECT 'regel ' || k.oid || ' ' || pg_get_constraintdef(k.oid) FROM pg_constraint k WHERE k.connamespace = 'public'::regnamespace
+      UNION ALL SELECT 'trigger ' || t.oid || ' ' || t.tgenabled::text || ' ' || pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = 'public'::regnamespace
+      UNION ALL SELECT 'policy ' || p.oid || ' ' || p.polname || ' ' || p.polcmd::text || ' ' || p.polroles::text || ' ' || coalesce(pg_get_expr(p.polqual, p.polrelid), '-') || ' ' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '-') FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid WHERE c.relnamespace = 'public'::regnamespace
+      UNION ALL SELECT 'standardrecht ' || d.defaclrole || ' ' || d.defaclnamespace || ' ' || d.defaclobjtype::text || ' ' || d.defaclacl::text FROM pg_default_acl d) q) THEN RAISE EXCEPTION 'Rücknahme 0225: ein anderes Objekt oder Recht in public hat sich verändert. Nichts geändert'; END IF;
+  IF zeilen IS DISTINCT FROM (SELECT coalesce(sum(s.n_tup_ins + s.n_tup_upd + s.n_tup_del), 0) FROM pg_stat_xact_all_tables s WHERE s.schemaname = 'public') THEN RAISE EXCEPTION 'Rücknahme 0225: es wurden Zeilen geschrieben. Nichts geändert'; END IF;
+  PERFORM set_config('search_path', pfad, true);
+END $samenland_0225_ruecknahme$;
