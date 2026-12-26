@@ -2,7 +2,7 @@
 
 Stand 24.12.2026 (FT3-3 P4, mit Stephans Klarstellung vom selben Tag). **Werkzeug und Abfragen sind fertig. E9 ist formal nicht abgenommen:** Der
 maßgebliche Lauf mit einem frischen Export steht aus, und die Datenqualität ist nicht geklärt. Stufe 1 und Stufe 2 brauchen je eine eigene
-Freigabe von Stephan. **Für bestehende Dörfer gibt es derzeit keinen gültigen Nachweis:** Die frühere Aussage „rechnerisch erfüllt“ ist zurückgenommen
+Freigabe von Stephan. **Neuer Diagnoselauf vom 26.12.2026 unten.** **Für bestehende Dörfer gibt es derzeit keinen gültigen Nachweis:** Die frühere Aussage „rechnerisch erfüllt“ ist zurückgenommen
 (Nachprüfung vom 24.12.2026, unten).
 
 | Datum | Was | Stand |
@@ -11,6 +11,7 @@ Freigabe von Stephan. **Für bestehende Dörfer gibt es derzeit keinen gültigen
 | 21.12.2026 | Stufe 1 und Stufe 2 über Lovable, je mit Freigabe, nur lesend | ausgeführt, Export der Fassung 1, nicht im Repository |
 | 22.12.2026 | Stufe 3 mit einmaligen Skripten außerhalb des Repositorys | ausgeführt; Entscheidungen Stephans unten |
 | 24.12.2026 | P4: Export der Fassung 2, Werkzeug `scripts/e9-bestand`, Tests | dieser PR; keine Produktionsabfrage |
+| 26.12.2026 | Stufe 1 und 2 neu gelesen (Export Fassung 2), Stufe 3 als Diagnose | ausgeführt; Abschnitt „Lauf vom 26.12.2026“ |
 | 24.12.2026 | Nachprüfung: Beginn des ersten Versorgungstags und Kalender berichtigt, mit Regressionstests | dieser PR; kein neuer Export |
 
 ## Zweck
@@ -129,6 +130,41 @@ Eine zweite, neu geschriebene Tagesrechnung ohne den Rechenkern des Spiels stimm
 
 Der Stichtag dieser Rückschau lag am 21. November, also außerhalb der zulässigen Zeiträume. Der Anteil der Startausstattung zählt deshalb nicht gegen
 das Kriterium. Vom ungedeckten Bedarf fehlen 14 % auch ohne Wachstum. Eine Rückschau mit zulässigem Stichtag ist mit diesem Export nicht möglich.
+
+## Lauf vom 26.12.2026: neuer Export, Diagnose
+
+Auftrag Stephan, 26.12.2026 („Starte die lesenden Prüfungen, soweit möglich“). Export um 12:08 UTC, Fassung 2, alle sieben öffentlichen Karten mit Dörfern, Zeilenzahlen vollständig. 277 Dörfer. Export und Einzelwerte sind nicht im Repository.
+**Keine Abnahme und keine beschlossene Regel:** Der strenge Abgleich hält weiterhin an. Für die Diagnose zählten nur Quittungen ab dem 18.12.2026.
+
+**Datenqualität**
+
+| Quittungen | Zahl | abweichend |
+| --- | --- | --- |
+| alle seit Oktober | 5.509 | 545 |
+| ab 10.12.2026 | 2.058 | 7, alle aus einem einzigen Dorf |
+| **ab 18.12.2026** | **976 aus 145 Dörfern** | **0** |
+
+132 Dörfer haben seit dem 18.12. keine Quittung, 92 davon nie eine (Steuertage bucht erst ein Besuch des Besitzers). Ihr Zustand folgt aus Gründung und gebuchten Käufen, ist aber nicht unabhängig bestätigt. 26 der 132 haben nie etwas gekauft.
+
+**Kriterium für bestehende Dörfer**, 177 zulässige Stichtage vom 27.12.2026 bis 21.09.2027, je 00:00 UTC:
+
+| Stichtag | Dörfer mit Mangel | höchste Mangeltage | höchster Fehlbetrag (Mahlzeiten) |
+| --- | --- | --- | --- |
+| 1. Januar 2027 | 2 | 2 | 7,7 |
+| 1. Juni 2027 | 3 | 1 | 1,8 |
+| alle übrigen 175 Tage | 0 | – | – |
+
+Dazu kommt an **jedem** Stichtag ein Dorf, das beim Export einen Tag alt war. Die Rechnung hält es auf dem Stand des ersten Tages fest; nach der [Bemessung](ft3-3-e9-bemessung.md) trägt sich ein solches Dorf ab dem zweiten Dorftag. Am echten Stichtag wird es einzelne ebenso junge Dörfer geben.
+
+**Was noch zu entscheiden ist (Stephan):**
+
+1. **Stichtag** der öffentlichen Karten mit Uhrzeit, nicht an einem Monatsersten.
+2. **Quittungsregel:** exakter Abgleich ab dem 18.12.2026 ohne Ausnahme, ältere Abweichungen nur protokolliert.
+3. **Dörfer ohne neuere Quittung:** gerechnet mitzählen oder ausschließen.
+4. **Dörfer unter zwei Tagen am Stichtag:** wie Neugründungen behandeln oder als Hindernis werten.
+5. **Neugründungen:** 36 von 168 Fällen beheben oder akzeptieren. Mit der Kopplung aus FT4 E1 blieben in 24 Läufen 3 Mangeltage mit 5 Mahlzeiten statt 2.105 Tagen ([Messbericht](ft4-e1-abnahme.md)).
+
+Danach: frischer Export kurz vor dem Stichtag, ein Lauf, formale Abnahme.
 
 ## Datenqualität: ungelöste Einschränkung
 

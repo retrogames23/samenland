@@ -1,10 +1,10 @@
 # Masterplan Wirtschaftsumbau
 
-**Stand:** 25.12.2026  
-**Geprüfter Hauptstand:** `main` · `113f265f1d33e75e2de9f6922308d675ec72a577` (seit `44ba49c` nur Dokumentation, Messdaten, Tests und Offline-Prüfwerkzeuge; kein vom Spiel benutzter Code, keine Migration)  
+**Stand:** 26.12.2026  
+**Geprüfter Hauptstand:** `main` · `e280e1b2768715ecabad7e13957e8fc87a732029` (Merge #248)  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist nicht abgenommen.**  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
-**Art der Prüfung:** Repository, PRs, CI und Projektdokumentation. Für diese Fassung lief keine Produktionsabfrage; Produktionsstände stammen aus den verlinkten Berichten.
+**Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
 
 > Dieses Dokument beantwortet drei Fragen: Was ist verbindlich entschieden? Was ist nachweislich umgesetzt? Was ist noch offen? Es ist der fortlaufend zu pflegende Projekt-Masterplan für den Wirtschaftsumbau (Grundlagen, FT1 bis FT5) und ersetzt keine technische Einzelspezifikation.
 
@@ -111,8 +111,9 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `d46b40d` | 23.12.2026 01:59:33 | ebenso | FT2-3 |
 | `53a1857` | 23.12.2026 10:30:18 | Angabe Lovable, [FT2-5](ft2-5.md) | FT2-5 ohne Stichtag, Handbuch |
 
-**Letzter im Repository belegter Stand ist `53a1857`.** Nicht darin enthalten sind unter anderem PR #221/#222 (schnellere Chronik), #223, P2 (#224) und P3 (#225). Nach Angabe von Stephan im Chat war `a5de1ee` (23.12.2026) online; auch dieser Stand enthält sie nicht, Zeitpunkt und Beleg
-fehlen im Repository. Welcher Stand heute veröffentlicht ist, bleibt hier **offen**; Lovables Projektauskunft vom 24.12.2026 nennt nur den neuesten Commit im Projekt (`44ba49c`), nicht den veröffentlichten.
+| `2b1de2c` | 26.12.2026 10:30:43 | `published_commit_sha` laut Lovable, Handbuchtexte auf samenland.app geprüft | #221–#225 (Chronik, P2, P3), **FT4 E1 (#230–#247)**, **FT5-1 bis FT5-6 (#239–#244)** |
+
+**Aktuell veröffentlicht ist `2b1de2c`.** #248 danach ist nur Dokumentation.
 
 ### 2.2 Pakete
 
@@ -128,17 +129,17 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT2-3 Ortstag | ja | #210 | 0217/0218 | `d46b40d` | **noch nicht**, ab 04.01.2027 | erst danach prüfbar | offen |
 | FT2-4 Speicher 3 | ja | #196, #197 | 0211–0214 | `6b6cf73` | 22.12.2026 | offen, kein Kauf bis 22.12. | offen |
 | FT2-5 Gesellen-Walz | ja, ohne Stichtag | #211, #214 | – | `53a1857` | **nein**, `FT2_5_SINCE = null` | – | offen |
-| FT3-1 Rechenkern | ja (C1–C11) | #198 | – | `184b091`, ohne Aufruf | **nein** | – | offen |
-| FT3-2 Kalibrierung | ja | #199 | – | `184b091`, ohne Aufruf | **nein** | nur Simulation | offen |
-| FT3-3 AP1/AP2 | ja | #202, #203, #223 | – | AP1/AP2 `184b091`; #223 nicht belegt | Versorgung **nein** | – | offen |
-| FT3-3 P1 Buchungsgrundlage | ja | #205 (mit #206) | 0215/0216 | – | **nein**, Schalter NULL | – | offen |
-| FT3-3 P2 Buchungszeilen | ja | #224 | – | nicht belegt | **nein** | – | offen |
-| FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | nicht belegt | **nein**, Schalter NULL | – | offen |
+| FT3-1 Rechenkern | ja (C1–C11) | #198 | – | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
+| FT3-2 Kalibrierung | ja | #199 | – | `2b1de2c` | nur `lab`, ab 05.01.2027 | nur Simulation | offen |
+| FT3-3 AP1/AP2 | ja | #202, #203, #223 | – | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
+| FT3-3 P1 Buchungsgrundlage | ja | #205 (mit #206) | 0215/0216 | – | nur `lab`, ab 05.01.2027 | – | offen |
+| FT3-3 P2 Buchungszeilen | ja | #224 | – | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
+| FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **nein**, E9 nicht abgenommen |
-| FT4 E1 Zuzug und Versorgung | Vorgaben ja, Mechanik offen | nein | nein | nein | nein | – | – |
-| FT5 Ablösung alter Logik | Ziel ja, Umfang offen | nur FT5b-0 (#196) | – | FT5b-0 `6b6cf73` | FT5b-0 | – | – |
+| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248 | 0221–0224 | `2b1de2c` | **nur `lab`**, Stichtag 05.01.2027 00:00 UTC; öffentliche Karten **nein** | noch nicht möglich, ab 06.01.2027 | offen |
+| FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
-**Wichtig:** FT3-3 hat Buchungsinfrastruktur und einen vorbereiteten Versorgungspfad. Nahrung beeinflusst dadurch weder Gesundheit noch Wohlstand oder Wachstum. Die Versorgung ist nicht aktiviert.
+**Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Gekoppelt wird ab dem 05.01.2027 nur die Testkarte `lab`, und dort nur der Zuzug.
 
 ---
 
@@ -161,6 +162,8 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 **Achtung:** Die öffentlichen Läufe rechnen ohne Gemeindebauten und Stiftungen. Beide gelten öffentlich seit dem 04.12.2026 (3.1a); die Zahlen beschreiben den heutigen Stand also nicht. Prio 1 und 3 sind nicht erledigt.
 
 **Teilmessung mit heutigen Regeln (24.12.2026, nur Modell, 600 Tage):** Mit Gemeindebauten, aber ohne Stiftungen verfallen je nach Standort 52–59 % der Einnahmen beim Profil „Regelmäßig“; bei „Gelegenheit“ und „Sparsam“ rund 90 %. Das ersetzt die ausstehende Neumessung nicht.
+
+**Neumessung mit heutigen Regeln (26.12.2026, nur Modell, 21 Läufe):** Bis zur Hansestadt verfallen bei aktiven Spielweisen 4–8 % der Einnahmen, bei „Gelegenheit“ 34–36 %, bei „Sparsam“ 87–88 %. Rund die Hälfte der Ausgaben aktiver Spieler fließt in Stiftungen mit bisher kaum messbarem Nutzen. Die Geldschwemme ist damit überwiegend gebunden, nicht gelöst. Bericht: `docs/geldkreislauf-heute.md` (PR #250, offen).
 
 ### 3.1a P6 – öffentlicher Start der neuen Wirtschaft
 
@@ -268,7 +271,7 @@ Beleg: [FT2-4](ft2-4.md).
   - Status: berichtet, aber noch nicht unabhängig anhand eines Protokolls nachvollzogen.
   - Fehlender Nachweis: vollständiges Messprotokoll, also Gerät, Stand, Messwerte und Zeitpunkt. [ft2-5-telefonmessung.md](ft2-5-telefonmessung.md) enthält noch keine Telefonwerte.
   - Folge: kein vollständig belegter technischer Nachweis und keine Aktivierungsfreigabe. Der Schalter bleibt `null`, bis Stephan gesondert entscheidet.
-- Beschleunigung der Chronik (PR #221, #222): gemergt am 23.12.2026, Veröffentlichung nicht belegt.
+- Beschleunigung der Chronik (PR #221, #222): gemergt am 23.12.2026, veröffentlicht mit `2b1de2c` am 26.12.2026.
 
 **Offen:** FT2-3 nach dem 04.01. nachprüfen; Stichtag und die Veröffentlichung, die ihn enthält, ausdrücklich freigeben; Messprotokoll der Telefonmessung nachreichen. PR #220 bleibt nach Stephans Vorgabe offen.  
 Belege: [FT2-5](ft2-5.md), [Rangabfragen](ft2-5-rangabfragen.md), offener Mess-/Dokumentations-PR [#220](https://github.com/retrogames23/samenland/pull/220).
@@ -277,7 +280,7 @@ Belege: [FT2-5](ft2-5.md), [Rangabfragen](ft2-5-rangabfragen.md), offener Mess-/
 
 #### FT3-1 und FT3-2: Rechenkern und Kalibrierung
 
-**Status: BESCHLOSSEN · GEMERGT · IM VERÖFFENTLICHTEN CODE OHNE AUFRUF · KEINE SPIELWIRKUNG.**
+**Status: BESCHLOSSEN · GEMERGT · VERÖFFENTLICHT · WIRKT AB 05.01.2027 NUR AUF `lab`.**
 
 - `dorftag` ist eine reine Tagesfunktion mit Erhaltungsprüfung.
 - Der Parametersatz wurde am 21.12. beschlossen und in `parameter.ts` als Spielparametersatz hinterlegt.
@@ -288,7 +291,7 @@ Belege: [FT3-1](ft3-1-rechenkern.md), [FT3-2](ft3-2-kalibrierung.md).
 
 #### FT3-3 AP1/AP2: Roster und Versorgungstag
 
-**Status: GEMERGT · KEINE EIGENE SPIELWIRKUNG.** AP1/AP2 sind veröffentlicht, der Nachweis PR #223 nicht belegt.
+**Status: GEMERGT · VERÖFFENTLICHT · WIRKT AB 05.01.2027 NUR AUF `lab`.**
 
 - tatsächliche besetzte Berufe statt angebotener Gebäudestellen,
 - Dorftag ab Gründungszeit mit 24-Stunden-Fenstern,
@@ -299,15 +302,15 @@ Belege: [AP1](ft3-3-ap1-roster.md), [AP2](ft3-3-ap2-versorgungstag.md), PR #223.
 
 #### FT3-3 P1/P2/P3: Buchung und Kassenabgleich
 
-**Status: GEMERGT · MIGRIERT (0215/0216, 0219/0220) · P2/P3-CODE: VERÖFFENTLICHUNG NICHT BELEGT · NICHT AKTIVIERT.**
+**Status: GEMERGT · MIGRIERT (0215/0216, 0219/0220) · VERÖFFENTLICHT (`2b1de2c`) · STICHTAG NUR FÜR `lab`: 05.01.2027, 00:00 UTC.**
 
 - P1: Versorgungstage, Buchungsfunktion, Prüffunktion und Switch; 0215/0216 migriert und nachgeprüft.
 - P2: Switch lesen, Zeilen vorbereiten und prüfen; PR #224 gemergt.
 - P3: VersorgungAbgleich im Kassenabgleich; nur nach erfolgreichem Settling und ohne Pending; maximal sieben Tage je Buchung; Fehler bleiben vom Kontostand, Steuern, Käufen und Settling getrennt.
 - 0219 stellt den letzten gebuchten Versorgungsstand bereit; Migration 0219 und Begleitmigration 0220 wurden am 24.12.2026 gegen 09:35 UTC eingespielt (Commit `44ba49c`, Journal-IDs 221 und 222, 221 Einträge). Nachprüfung bestanden: Zustand `danach`, Integrität 26 Prüfungen ohne Fehler. Laufeintrag: [Migrationsprotokoll](lovable-datenbankmigrationen.md), Abschnitt 5.
-- Der Versorgungsschalter ist auf allen Karten NULL, es sind keine Versorgungstage gebucht (Nachprüfung vom 24.12.2026).
+- Der Versorgungsschalter ist auf den elf öffentlichen Karten NULL; für `lab` steht er seit Migration 0223 auf 05.01.2027, 00:00 UTC. Gebuchte Versorgungstage: 0 (Nachprüfung vom 26.12.2026).
 
-**Daraus folgt:** Es gibt gegenwärtig keine spielmechanische Nahrungswirkung aus dieser Buchung. Kein Hunger-, Gesundheits- oder Wachstumseffekt ist aktiv. P3-Codeveröffentlichung und ein etwaiger Versorgungsstichtag benötigen separate Freigaben.
+**Daraus folgt:** Es gibt gegenwärtig keine spielmechanische Nahrungswirkung aus dieser Buchung. Jeder Stichtag einer öffentlichen Karte braucht eine eigene Freigabe.
 
 Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-p3-kassenabgleich.md), [Migrationsprotokoll](lovable-datenbankmigrationen.md), PRs #205/#206/#224/#225.
 
@@ -327,6 +330,12 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 - Der bisherige Messlauf ergab 36 E9-relevante Fälle von 168, bei Gründung am 4. des Monats im Jahr 2027. Stichproben an anderen Gründungstagen und in anderen Kalenderjahren ergeben 34 bis 45 Fälle. Die vollständige Tagesdiagnose umfasst 5.110 Gründungstage; dort wurden 1.239 Mangelfälle gezählt. Diese Zahlen haben unterschiedliche Grundgesamtheiten und dürfen nicht gleichgesetzt werden.
 - Die Entscheidungsvorlage trennt drei Ursachen: A Monatssprung in der E9-Tabelle, B knappe Startversorgung, C strukturelles Produktionsdefizit. Für C ist ein größerer Startvorrat keine dauerhafte Lösung.
 - Alle Versorgungslücken bleiben bis FT4 reine Mess- und Buchungswerte ohne Spieleffekt. Das ist keine E9-Abnahme.
+
+**Neuer Export und Diagnoselauf am 26.12.2026** (277 Dörfer, sieben Karten; [Bestandsprüfung](ft3-3-e9-bestandspruefung.md), Abschnitt „Lauf vom 26.12.2026“). Keine Abnahme:
+
+- Seit dem 18.12.2026 stimmen alle 976 Steuerquittungen exakt. Die 545 Abweichungen von 5.509 sind sämtlich älter.
+- Mit Mangel durch die Startausstattung: 2 Dörfer bei Stichtag 1. Januar, 3 bei 1. Juni 2027, an allen übrigen 175 zulässigen Tagen keines. Dazu an jedem Tag ein Dorf, das beim Export einen Tag alt war.
+- **Folge:** Ein Stichtag, der nicht auf einen Monatsersten fällt, erfüllt das Kriterium rechnerisch, sobald Stephan über Quittungsregel und jüngste Dörfer entschieden hat.
 
 **Taggenaue und dorfgenaue Bemessung mit Wachstum: SIMULIERT am 24.12.2026** (45.990 Fälle: 14 Konstellationen × 365 Gründungstage × 9 Wachstumsannahmen; reine Messung, nichts ausgewählt):
 
@@ -351,7 +360,12 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 
 ### 3.5 FT4 E1 – Versorgung und Wachstum koppeln
 
-**Status: PRODUKTVORGABEN ENTSCHIEDEN · NICHT BEGONNEN.**
+**Status: UMGESETZT · GEMERGT · MIGRIERT (0221–0224) · VERÖFFENTLICHT (26.12.2026) · STICHTAG NUR FÜR `lab` (05.01.2027, 00:00 UTC) · ÖFFENTLICH NICHT AKTIV · NICHT ABGENOMMEN.**
+
+- **Umfang (Stephan, 25.12.2026):** E1 und E6 Stufe 1. E6 Stufen 2 und 3, P2-B02, P2-B04, E2 und E7 folgen nach FT4.
+- **Messung:** 3 statt 2.105 Mangeltage in 24 Läufen; alle neun Kriterien gemessen, Kriterium 6 im getesteten Umfang bestanden. [Messbericht](ft4-e1-abnahme.md), keine Gesamtabnahme.
+- **Betrieb:** Zeitplan `supply-sweep` alle 15 Minuten seit 26.12.2026, 11:00 UTC; bis zum Stichtag bucht er nichts. [Testkarte und Freigabeschritte](ft4-e1-lab.md).
+- **Offener Befund (26.12.2026, Modell):** Gekoppelt steht eine Neugründung im Winter rund fünf Monate mit 14 bis 18 Haushalten fast still und wird erst an Tag 160 statt 30 zum Dorf. Ein bestehendes Dorf wurde durch eine Kopplung im Februar nicht gebremst. Vor der öffentlichen Kopplung zu entscheiden.
 
 Verbindliche Anforderungen:
 
@@ -365,19 +379,23 @@ Verbindliche Anforderungen:
 8. Sommergründungen auf Mangel im folgenden Frühjahr prüfen.
 9. Herbst- und Wintergründungen auf Mangel vor der ersten Ernte prüfen.
 
-**Offen:** Architektur, Regelmechanik, Simulationen und Implementierung. Die Lösung darf keine tägliche Pflicht und keinen Dorfkollaps erzeugen.
+**Offen:** Nachweis in `lab` ab 06.01.2027, E9-Abnahme, öffentlicher Stichtag, FT4-Abnahme.
 
-Beleg: [FT4 E1 – verbindliche Vorgaben](ft4-e1-vorgaben.md).
+Belege: [Vorgaben](ft4-e1-vorgaben.md), [Regel](ft4-e1-zuzug.md), [Fortschreibung](ft4-e1-hintergrundlauf.md), [Messbericht](ft4-e1-abnahme.md), [Testkarte](ft4-e1-lab.md).
 
 ### 3.6 FT5 – Ablösung alter Wirtschaftslogiken
 
-**Status: GESAMTPAKET OFFEN.**
+**Status: ANZEIGEN UND CODE DER ALTEN VORRATSKAMMER ENTFERNT · VERÖFFENTLICHT (26.12.2026) · NICHT ABGENOMMEN.**
 
-FT5 soll alte widersprüchliche oder pseudomechanische Vorrats- und Wirtschaftslogiken durch das reale Ressourcenmodell ersetzen. Einzelne Texte wurden bereits korrigiert (FT5b-0), daraus folgt kein abgeschlossener Umbau.
+- #239 bis #244 haben die errechneten Bestände, Zuschläge, das Fenster und die Rechnung entfernt (`larderOf`, `storedAt`, `boonsOf`). Geblieben ist nur die Warenkette aus echten Arbeitsorten (`chainOf`).
+- Nachgeprüft am 26.12.2026: kein Aufruf der alten Rechnung und keine Wirkungsaussage über die Vorratskammer im Spielcode mehr. Das Wort steht noch in drei Erzähltexten ohne Wirkung (Überfall, Beiname der Bauernmark, Antwort im Erntefest).
+- Keine Spielregel, kein gebuchter Vorgang und kein früherer Kauf wurde geändert.
 
-Stand im Code: Die alte Vorratskammer (`goods.ts`: `larderOf`, `storedAt`, `chainOf`) ist weiter vorhanden und wird angezeigt. Seit FT2-2 liest sie laut `AGENTS.md` keine Spielregel mehr. Das berührt Designziel 2 und 6 („keine bloßen Anzeigen“) und bleibt bis zur Ablösung offen.
+**Offen bis zur Abnahme:**
 
-Offen sind insbesondere eine belastbare Bestandsaufnahme, Migrations-/Ablösefolge, Kompatibilität historischer Käufe und Bestände, Single Source of Truth pro Ressource und Nachweise, dass keine alten Anzeigen oder Mechaniken weiterhin fiktive Bestände/Wirkungen suggerieren.
+1. Bauernmark-Geselle (250 Mark, heute nur Balkenbonus und Zugang zum Meister) gegen Designziel 3 ([FT5-3](ft5-3.md)); Entscheidung Stephan.
+2. Texte zu Kornspeicher, Jahreszeit und Versorgung erst mit der öffentlichen Kopplung.
+3. Balken Nahrung und Gesundheit sind Punktwerte aus Bauten. Echte Werte brauchen die aktive Versorgung (Designziele 2 und 6).
 
 ### 3.7 Standortgerechtigkeit und Wachstum (Prio 4)
 
@@ -416,6 +434,10 @@ Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-1
 | 24.12.2026 | Taggenaue und dorfgenaue Bemessung mit Wachstum simulieren, E9 unverändert. | Erledigt am 24.12.2026 (PR #226), reine Entscheidungsvorlage. Beschluss vom 21.12. bleibt unverändert. |
 | 24.12.2026 | P2-B15 (befristete Stiftungspause vom 10.12.) ist aufgehoben und wird nicht mehr umgesetzt. | Die seit 04.12.2026 aktiven Stiftungen laufen ohne Unterbrechung weiter. Die heutige Regel gilt bis zu einer gesondert validierten und freigegebenen Neuregelung. P2-B11 bis B14 bleiben beschlossen und nicht implementiert. |
 | 24.12.2026 | Aktivierung von FT2-2 (Markttag Variante G) vom 20.12.2026 nachträglich bestätigt. | Freigabelücke geschlossen. Die Wirkung im Spiel bleibt gesondert zu prüfen. |
+| 25.12.2026 | FT4 E1: Takt nach Kurve B ohne Nachholen, Dorfplan nur für zugelassene Haushalte, Nahrungsberufe zuerst, kein Zuzug am Mangeltag, tägliche Fortschreibung ohne Login. | Umgesetzt; nicht neu öffnen. |
+| 25.12.2026 | FT4-Kriterium 6 verlangt Stabilität in Missjahren, nicht Mangelfreiheit. FT4-Umfang: E1 und E6 Stufe 1. | Die übrigen Beschlüsse (3.5) sind keine Voraussetzung der FT4-Abnahme. |
+| 26.12.2026 | `lab` darf vor der E9-Abnahme gekoppelt werden; Stichtag 05.01.2027, 00:00 UTC. | Ausnahme nur für `lab`, keine Vorabfreigabe öffentlicher Karten. |
+| 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
 
@@ -443,31 +465,30 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Standort- und Dorfkennungsstichprobe verbreitern; alle 14 Konstellationen und alle Gründungstage transparent halten.
 - [ ] Fehlende Simulationen zu Feldern, Startbevölkerung und Gebäuden mit echter Bauzeit/Kosten ausführen, sofern sie für eine Variante erforderlich sind.
 - [ ] Keine Variante auswählen oder umsetzen, bevor Stephan entschieden hat.
-- [ ] Für Bestandsdörfer Stufe 1 und Stufe 2 jeweils neu und getrennt freigeben lassen; frischen Export kurz vor dem vorgesehenen Stichtag erstellen.
-- [ ] Datenqualität lösen: 564 Steuerabweichungen, 121 Dörfer ohne bestätigende Quittung; keine stillschweigende Lockerung.
+- [x] Stufe 1 und 2 neu gelesen und ausgewertet (26.12.2026, Diagnose).
+- [ ] Öffentlichen Stichtag mit Uhrzeit festlegen (kein Monatserster); kurz davor frischer Export mit eigener Freigabe.
+- [ ] Datenqualität entscheiden: Reicht der exakte Abgleich ab dem 18.12.2026, und wie zählen Dörfer ohne neuere Quittung (132 von 277)? Keine stillschweigende Lockerung.
 - [ ] E9-Kriterien mit frischem Export erneut rechnen und vollständig dokumentieren.
 - [ ] Neugründungsfälle beheben oder ausdrücklich durch Stephan akzeptieren lassen; ohne das keine formale E9-Abnahme.
 - [ ] Ausdrückliche formale E9-Abnahme durch Stephan.
 
 ### G2 – FT3-3 technische Betriebsreife
 
-- [ ] Heute veröffentlichten Commit feststellen und in 2.1 eintragen.
-- [ ] P3-Code gesondert veröffentlichen lassen; Veröffentlichung nicht mit Migration oder Aktivierung gleichsetzen.
-- [ ] Produktionslaufzeit/P5 auf echtem Server messen.
+- [x] Veröffentlichten Commit festgestellt (`2b1de2c`, 26.12.2026); P2/P3 sind darin enthalten.
+- [ ] Produktionslaufzeit/P5 auf echtem Server messen: mit `lab` ab 06.01.2027.
 - [ ] Offene Kanten der Schalter-/Wiederaktivierungslogik behandeln, insbesondere Abschalten und späteres Wiedereinschalten einer Karte.
-- [ ] Nach Veröffentlichung weiterhin prüfen: Versorgungsschalter NULL, keine unerwarteten Buchungen, keine Abweichung im Kassenabgleich.
+- [x] Nach der Veröffentlichung geprüft: öffentliche Karten NULL, keine Buchung, Integrität ohne Fehler (26.12.2026).
 - [ ] Einen produktiven Versorgungsstichtag nur nach E9-Abnahme, vollständigen Vorprüfungen und eigener Freigabe von Stephan setzen. Zulässige Zeitfenster beachten.
 
-### G3 – FT4 E1 konzipieren und umsetzen
+### G3 – FT4 E1 nachweisen und abnehmen
 
-- [ ] Architektur für Versorgungskapazität und Zuzug festlegen.
-- [ ] Felder und Esser gemeinsam wachsen lassen oder nachweisen, dass kein Dorf auf dem Startstand hängen bleibt (Befund aus der Bemessungssimulation).
-- [ ] Beschlüsse P2-B02, P2-B04, E2 und E7 (Familiengrößen, Zuordnung, Häuser als Grenze, Einwohnerbuch) einordnen; sie sind beschlossen, aber nicht umgesetzt.
-- [ ] Wachstum darf bei Mangel langsamer werden, aber nicht dauerhaft stehen bleiben.
-- [ ] Nachweis gegen Abwärtsspirale und Vertreibung.
-- [ ] Alle zwölf Gründungsmonate, Missjahre 0,8/0,5, verschiedene Standorte und Spielweisen simulieren.
-- [ ] Versorgung darf nicht künstlich erzeugt werden; jede Ressource muss eine echte Quelle haben.
-- [ ] Messwerte vor/nach FT4 gegenüber den FT3-3-Baselines ausweisen.
+- [x] Regel, Dorfplan, Buchung, tägliche Fortschreibung und Migrationen (#230–#248).
+- [x] Felder und Esser wachsen gemeinsam; kein Stillstand, keine Vertreibung, keine Abwärtsspirale; zwölf Monate und Missjahre gemessen ([Messbericht](ft4-e1-abnahme.md)).
+- [x] Beschlüsse P2-B02, P2-B04, E2 und E7 eingeordnet: nach FT4.
+- [ ] `lab` ab 06.01.2027 nachprüfen (lesend; Prüfpaket in PR #249).
+- [ ] Langsamer Anfang gekoppelter Winter-Neugründungen: Entscheidung Stephan.
+- [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme.
+- [ ] Danach: E6 Stufe 2 (Krankheitsrisiko). Schwellen und Ziel fehlen, Entscheidung Stephan.
 
 ### G4 – FT2-Nachweise und Aktivierungen
 
@@ -487,18 +508,16 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Prio 3: Late-Game-Investitionen/Verwendung analysieren, ohne die Hansestadt-Phase mit dem bisherigen Umbau zu vermischen.
 - [ ] P6: Gemeindebauten und Stiftungen gelten öffentlich seit 04.12.2026. Nachkontrolle nachholen, Nutzen im Spiel prüfen, Stiftungen siehe G0.
 - [ ] D10b: Windmühlenreihe und Hammerwerk haben derzeit Arbeiter/Aufgabenzähler, aber keine Rechenwirkung. Wirkung bleibt offene Produktentscheidung.
-- [ ] Steueranteil, Verfall und Investitionsmöglichkeiten mit aktuellen Simulationen neu messen: öffentliche Regeln seit 04.12.2026 samt FT1 und FT2, danach mit echten Spieldaten vergleichen.
+- [x] Verfall und Investitionen mit den heutigen Regeln neu simuliert (26.12.2026, PR #250).
+- [ ] Mit echten Truhenständen vergleichen (Leseabfrage, eigene Freigabe).
 - [ ] Offene Entscheidungen der Validierung vom 09.12.2026 zu Standorten treffen (3.7).
 
 - [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B07 (Rangprüfung nur bei der ersten Rate), P2-B10 (Zunftrang 3, Preis offen), P2-B11 bis B14 (Stiftung).
 
 ### G6 – FT5 Systemablösung
 
-- [ ] Alte Vorratskammer-/Pseudobestandslogik vollständig inventarisieren.
-- [ ] Je Ressource eine verbindliche Quelle und einen verbindlichen Bestand festlegen.
-- [ ] Historische Kauf- und Bestandsdaten schützen; keine rückwirkende Änderung bereits gebuchter Vorgänge ohne Beschluss.
-- [ ] Ablösung in kleinen, separat prüfbaren Paketen planen.
-- [ ] Texte, Anzeigen, Serverrechnung und Clientdarstellung auf gleiche reale Mechanik abgleichen.
+- [x] Alte Vorratskammer inventarisiert und in kleinen Paketen entfernt (#239–#244); Käufe und gebuchte Vorgänge unverändert.
+- [ ] Die drei offenen Punkte aus 3.6, danach Abnahme durch Stephan.
 
 ---
 
@@ -577,7 +596,8 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | FT3-3 AP1/AP2 | [ft3-3-ap1-roster.md](ft3-3-ap1-roster.md), [ft3-3-ap2-versorgungstag.md](ft3-3-ap2-versorgungstag.md) |
 | FT3-3 Buchung P1/P2/P3 | [ft3-3-p1-buchung.md](ft3-3-p1-buchung.md), [ft3-3-p2-buchungszeilen.md](ft3-3-p2-buchungszeilen.md), [ft3-3-p3-kassenabgleich.md](ft3-3-p3-kassenabgleich.md) |
 | FT3-3 E9 / P4 | [ft3-3-e9-bestandspruefung.md](ft3-3-e9-bestandspruefung.md), [ft3-3-e9-neugruendungen.md](ft3-3-e9-neugruendungen.md), [ft3-3-e9-entscheidungsvorlage.md](ft3-3-e9-entscheidungsvorlage.md), [ft3-3-e9-bemessung.md](ft3-3-e9-bemessung.md); alle Fundstellen in Abschnitt 3.4 |
-| FT4 E1 | [ft4-e1-vorgaben.md](ft4-e1-vorgaben.md) |
+| FT4 E1 | [ft4-e1-vorgaben.md](ft4-e1-vorgaben.md), [ft4-e1-lab.md](ft4-e1-lab.md), [ft4-e1-abnahme.md](ft4-e1-abnahme.md) |
+| FT5 | [ft5-3.md](ft5-3.md), PRs #239–#244 |
 | Geldschwemme | [geldschwemme-d15.md](geldschwemme-d15.md) |
 | Öffentlicher Start P6 | [p6-aktivierung.md](p6-aktivierung.md), `src/game/economy-since.ts` |
 | Beschlüsse P2-B01 bis B17, E1 bis E9 | [wirtschaft-beschlussregister.md](wirtschaft-beschlussregister.md) |
@@ -601,3 +621,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 24.12.2026 | Zwei Entscheidungen von Stephan eingetragen (Auftrag vom 24.12.2026, 21:01 Uhr). **P2-B15:** befristete Stiftungspause aufgehoben; aktive Stiftungen laufen weiter, P2-B11 bis B14 unverändert beschlossen und nicht implementiert. **FT2-2:** Aktivierung von Variante G nachträglich bestätigt; Spielwirkung weiter offen, keine Abnahme. Statuskopf von `markttag-g.md` berichtigt und aus der Liste überholter Aussagen genommen. |
 | 24.12.2026 | **E9-Nachweis für Bestandsdörfer berichtigt** (Auftrag von Stephan vom 24.12.2026, 21:41 Uhr): Die Aussage „vorläufig rechnerisch erfüllt“ ist zurückgenommen, weil das Prüfwerkzeug den Beginn des ersten Versorgungstags und das Schaltjahr 2028 falsch behandelt hat. Neuer Nachweis steht aus, E9 bleibt formal nicht abgenommen. Die 36 von 168 Fällen bei Neugründungen sind auf Gründungstag und Jahr eingegrenzt. |
 | 25.12.2026 | **PR #226 gemergt** (Freigabe von Stephan nur für den Merge, `113f265f1d33e75e2de9f6922308d675ec72a577`): P4-Prüfwerkzeug, Prüfunterlagen und Bemessungsuntersuchung als in `main` enthalten eingetragen, Verweise vom PR-Zweig auf `main` umgestellt, Grenzen der Exportprüfung ergänzt. Zwei erledigte Einträge aus der Liste überholter Aussagen genommen (0219 in P3-Dokument und `AGENTS.md`, Migrationsprotokoll). **E9 bleibt nicht abgenommen**; Datenqualität, neuer Export, Neugründungsfälle und formale Entscheidung sind unverändert offen. |
+| 26.12.2026 | **Status nachgezogen**, keine neue Fassung (Auftrag von Stephan, 26.12.2026, 13:07 Uhr). Veröffentlichter Stand `2b1de2c`; FT4 E1 (#230–#248), FT5 (#239–#244) und Beschlüsse vom 25./26.12. eingetragen; überholte Aussagen zu FT3-3, FT4 und FT5 ersetzt; E9-Lauf und Geldkreislauf-Messung vom 26.12. ergänzt; Backlog G1 bis G3, G5, G6 bereinigt. Keine Abnahme. |
