@@ -3,7 +3,7 @@
 Stand 25.12.2026. **Produktentscheidung Stephan, 25.12.2026:** Gekoppelte Dörfer werden täglich auf dem Server weitergerechnet, auch wenn ihr Besitzer nicht da ist. Kein Login-Zwang.
 Ungekoppelte Dörfer rechnen unverändert.
 
-**Ohne Wirkung ausgeliefert:** Keine Karte ist gekoppelt (`versorgung/kopplung.ts` ist leer), kein Zeitplan ist eingerichtet, keine Migration liegt im Journal.
+**Ohne Wirkung ausgeliefert:** Keine Karte hat einen Stichtag, kein Zeitplan ist eingerichtet. In der Liste gekoppelter Karten steht nur die Testkarte `lab` ([ft4-e1-lab.md](ft4-e1-lab.md)).
 
 ## 1. Vorhandener Mechanismus
 

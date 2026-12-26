@@ -59,7 +59,7 @@ describe("Anfangsbestand und erster Versorgungstag", () => {
     expect(zeilen.map((z) => [z.art, z.tag])).toEqual([["start", erster - 1], ["tag", erster]]);
     expect(offen).toBe(0);
     const [a, b] = zeilen as [Versorgungszeile, Versorgungszeile];
-    expect(a).toMatchObject({ getreide: 112 * 200 * b.esser, mehl: 0, kaese: 0, esser: b.esser, gaeste: 0, bedarf: 0, ungedeckt: 0, regel: 1, beleg: { monat: 12, tage: 112, jeTag: 200 * b.esser } });
+    expect(a).toMatchObject({ getreide: 112 * 200 * b.esser, mehl: 0, kaese: 0, esser: b.esser, gaeste: 0, bedarf: 0, ungedeckt: 0, regel: 2, beleg: { monat: 12, tage: 112, jeTag: 200 * b.esser } });
     expect(b.esser).toBeGreaterThan(50);
     nachgerechnet(s, zeilen);
   });
@@ -177,7 +177,7 @@ describe("Prüfung vor der Buchung", () => {
     nein([{ ...s, tag: s.tag - 1, bis: new Date(Date.parse(s.bis) - TAG_MS).toISOString() }, t1], /tag des anfangsbestands/);
     nein([{ ...s, beleg: { ...s.beleg, monat: 7 } }, t1], /E9/);
     nein([{ ...s, getreide: 0, beleg: { ...s.beleg, tage: 0 } }, t1], /E9/);
-    nein([s, { ...t1, regel: 2 }], /regelfassung/);
+    nein([s, { ...t1, regel: 1 }], /regelfassung/);
     nein([s, { ...t1, bedarf: t1.bedarf + 100 }], /bedarf/);
     nein([s, { ...t1, getreide: t1.getreide + 1 }], /erhaltung: getreide/); nein([s, { ...t1, kaese: -1 }], /keine ganze Zahl: kaese/);
     nein([s, t1, null], /zeile fehlt/);

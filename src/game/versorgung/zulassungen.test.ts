@@ -66,8 +66,8 @@ it("die Gründungsprüfung (L1) hängt nicht von Zulassungen ab: Eine Buchung zw
   expect(nachbarn.some((s) => g(frei, s.id)[1] > g(eng, s.id)[1])).toBe(true);   // the admissions do bite, only not here
 }, 120000);
 
-it("nur für gekoppelte Karten: ausgeliefert ist keine gekoppelt; ein Leser, ein Schreibweg, der Browser liest über denselben Leser", () => {
-  expect(gekoppelteKarten()).toEqual([]); for (const r of [...REALMS, "lab", "", null, undefined]) expect(istGekoppelt(r)).toBe(false);
+it("nur für gekoppelte Karten: ausgeliefert ist allein die Testkarte lab, keine öffentliche; ein Leser, ein Schreibweg, der Browser liest über denselben Leser", () => {
+  expect(gekoppelteKarten()).toEqual(["lab"]); expect(istGekoppelt("lab")).toBe(true); for (const r of [...REALMS, "LAB", "lab-2", "", null, undefined]) expect(istGekoppelt(r)).toBe(false);
   const suche = (was: string) => execSync(`grep -rlE --include=*.ts --include=*.tsx "${was}" src || true`, { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.tsx?$/.test(f)).sort(), fort = "src/lib/fortschreibung.server.ts";
   expect(suche("versorgung/zulassungen|[.]/zulassungen|gekoppelteZeilen[(]")).toEqual(["src/game/versorgung/zulassungen.ts", fort]);
   expect(suche("[\\\"']dorftag_book[\\\"']|[\\\"']zuzug_staende[\\\"']")).toEqual([fort]);

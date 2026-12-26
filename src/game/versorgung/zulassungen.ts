@@ -1,6 +1,6 @@
 /**
  * FT4 E1 (docs/ft4-e1-speicherung.md): Zulassungen fortschreiben und aus gebuchten Zeilen lesen. Reine Funktionen: keine
- * Datenbank, keine Uhr, keine Buchung. Einziger Aufrufer: fortschreibung.server.ts, nur für gekoppelte Karten (heute keine).
+ * Datenbank, keine Uhr, keine Buchung. Einziger Aufrufer: fortschreibung.server.ts, nur für gekoppelte Karten (heute nur lab).
  *
  * Die Zulassung ist ein fortgeschriebener Zustand wie der Vorrat: Sie hängt vom Vortag ab und lässt sich nicht ableiten.
  * Sie steht deshalb im Beleg derselben Tageszeile (versorgung_tage, 0215 erlaubt weitere Angaben) und wird mit ihr zusammen

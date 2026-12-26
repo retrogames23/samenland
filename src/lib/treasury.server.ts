@@ -125,7 +125,7 @@ async function loadEconomyRows(realm: string, opts: { moves?: boolean }, withArc
   ]);
   const moves = opts.moves ? await chrono("Moves", () => db.from("building_moves").select("id,seed_id,item,x,y,cost,created_at").in("seed_id", ids)) : undefined;
   const civic = await loadCivicSites(realm);
-  // FT4 E1: only a coupled map reads admissions (game/versorgung/kopplung.ts, none yet); if that fails, nothing is computed for it
+  // FT4 E1: only a coupled map reads admissions (game/versorgung/kopplung.ts, only lab); if that fails, nothing is computed for it
   const zuzug = istGekoppelt(realm) ? await (await import("./fortschreibung.server")).ladeZuzug(realm) : {};
   // read AFTER first_roads: a deletion between the two reads then shows in both (the road gone, its archive row there)
   // or is caught by the revision; never a road that is missing from both
