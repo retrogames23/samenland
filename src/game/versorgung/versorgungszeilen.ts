@@ -9,7 +9,7 @@
 import type { Seed } from "../world";
 import { leererBestand, WAREN, LAGERWAREN, HUNDERTSTEL, type Bestand, type Ware } from "./dorftag";
 import { parameterSatz, wert } from "./parameter";
-import { anfangsbestandFuer, ANFANG_VERBRAUCHSTAGE, breibedarfJeTag, ersterTag, tagesende, versorgungskette, vollendeteTage, type Tagesbeleg } from "./versorgungstag";
+import { anfangsbestandFuer, ANFANG_VERBRAUCHSTAGE, breibedarfJeTag, ersterTag, tagesende, versorgungAb, versorgungskette, vollendeteTage, type Tagesbeleg } from "./versorgungstag";
 
 /**
  * Fassung der Rechenregeln (Spalte `regel`). Steigt mit jeder beschlossenen Änderung, die einen Tag anders rechnet.
@@ -151,7 +151,7 @@ export function pruefeZeilen(r: Pruefrahmen, zeilen: readonly Versorgungszeile[]
     if (z.regel !== REGEL) faul(z, "regelfassung");
     if (z.art === "start") {
       if (z.tag !== erster - 1) faul(z, "tag des anfangsbestands");
-      const g = Date.parse(r.dorf.created_at), monat = new Date(g < r.stichtag ? r.stichtag : g).getUTCMonth();
+      const monat = new Date(versorgungAb(r.dorf, r.stichtag)).getUTCMonth();
       if (z.beleg.monat !== monat + 1 || z.beleg.tage !== ANFANG_VERBRAUCHSTAGE[monat] || z.beleg.jeTag !== breibedarfJeTag(z.esser)) faul(z, "E9");
     } else {
       if (tagesende(r.dorf, z.tag) > r.jetzt) faul(z, "tag noch nicht vollendet");

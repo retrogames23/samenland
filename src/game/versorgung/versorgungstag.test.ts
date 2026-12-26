@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { ANFANG_VERBRAUCHSTAGE, TAG_MS, anfangsbestand, anfangsbestandFuer, breibedarfJeTag, ersterTag, gaesteAm, tagesanfang, tagesende, tageseingabe, tagesmitte,
+import { ANFANG_VERBRAUCHSTAGE, SCHONFRIST_TAGE, TAG_MS, versorgungAb, anfangsbestand, anfangsbestandFuer, breibedarfJeTag, ersterTag, gaesteAm, tagesanfang, tagesende, tageseingabe, tagesmitte,
   versorgungskette, versorgungstag, vollendeteTage, waisenAm, type Tagesbeleg } from "./versorgungstag";
 import { WAREN, leererBestand, type Bestand } from "./dorftag";
 import { saisonAn, ueberdeckterAnteil } from "./eingabe";
@@ -363,7 +363,7 @@ describe("Bestände und Rechenkern", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgungstag\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
     // FT3-3 P1: allein der Datenbanktest der Buchungsgrundlage – kein Spielpfad
     expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && f !== "src/lib/ft3-3-p1.pg.test.ts" && f !== "src/game/simulation/engine.ts").sort())
-      .toEqual(["src/lib/fortschreibung.server.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/ft4-e1-lab.pg.test.ts", "src/lib/treasury.server.ts"]);   // FT4 E1: Simulation offline; Server nur für Karten in kopplung.ts (zulassungen.test.ts)
+      .toEqual(["src/lib/fortschreibung.server.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/ft4-e1-lab.pg.test.ts", "src/lib/ft4-e1-schonfrist.pg.test.ts", "src/lib/schonfrist.testkit.ts", "src/lib/treasury.server.ts"]);   // FT4 E1: Simulation offline; Server nur für Karten in kopplung.ts (zulassungen.test.ts)
   });
 });
 
@@ -395,11 +395,15 @@ describe("Anfangsbestand (E9)", () => {
     expect(a.bestand.getreide).toBeLessThanOrEqual(b.ergebnis.getreidegrenze);     // 112 Tage liegen unter der Grenze von 160 Tagen
     expect(b.ergebnis.ungedeckt).toBe(0);
   });
-  it("nach dem Stichtag gegründet: Gründungsmonat und Tag 1", () => {
-    const a = anfangsbestandFuer({ dorf: BAUER, welt: WELT, stichtag: Date.UTC(2026, 11, 22) });   // Stichtag vor der Gründung im Februar
-    expect([a.tag, a.monat]).toEqual([1, 1]);
-    expect(a.bestand.getreide).toBe(61 * a.esser * 200);
-    expect(a.esser).toBe(tag(1).ergebnis.esser);
+  it("Schonfrist (Stephan 26.12.2026): nach dem Stichtag gegründet oder an ihm jünger als 30 Tage – Tag 31, Monat ihres Endes, Esser dieses Tages", () => {
+    const g = Date.parse(BAUER.created_at), ende = new Date(g + 30 * TAG_MS);
+    for (const stichtag of [Date.UTC(2026, 11, 22), g, g + TAG_MS / 2, g + 29.9 * TAG_MS]) {
+      const a = anfangsbestandFuer({ dorf: BAUER, welt: WELT, stichtag });
+      expect([a.tag, a.monat, a.esser]).toEqual([31, ende.getUTCMonth(), tag(31).ergebnis.esser]);
+      expect(a.bestand.getreide).toBe(ANFANG_VERBRAUCHSTAGE[a.monat]! * a.esser * 200); expect(versorgungAb(BAUER, stichtag)).toBe(+ende);
+    }
+    expect(SCHONFRIST_TAGE).toBe(30); expect([30, 30.5, 31, 45].map((t) => ersterTag(BAUER, g + t * TAG_MS))).toEqual([31, 31, 32, 46]);   // 30 full days old: as before
+    expect(versorgungAb(BAUER, g + 45 * TAG_MS)).toBe(g + 45 * TAG_MS);
   });
 });
 
@@ -438,5 +442,9 @@ describe("Tageskette", () => {
     expect(() => versorgungskette({ dorf: { id: BAUER.id, created_at: "2020-01-01T00:00:00Z" }, weltAm: () => WELT, vonTag: 1, bisTag: 2, bestand: start })).toThrow(/Gründungszeit/);
     expect(() => versorgungskette({ dorf: BAUER, weltAm: () => WELT, vonTag: 5, bisTag: 4, bestand: start })).toThrow(/rückwärts/);
     expect(() => versorgungstag({ dorf: { ...BAUER }, welt: WELT, tag: 3, bestand: start })).toThrow(/gehört nicht zur übergebenen Welt/);
+  });
+  it("der Testschalter der Schonfrist wird außerhalb von Tests nirgends gesetzt", () => {
+    expect(execSync("grep -rl --include=*.ts --include=*.tsx schonfristCfg src scripts || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.(test|testkit)\.ts$/.test(f))).toEqual(["src/game/versorgung/versorgungstag.ts"]);
+    expect(readFileSync(new URL("./versorgungstag.ts", import.meta.url), "utf8")).not.toMatch(/schonfristCfg\.tage\s*=[^=]/);
   });
 });

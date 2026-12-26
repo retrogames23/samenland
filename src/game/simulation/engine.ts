@@ -27,8 +27,8 @@ import { diagnose } from "./diagnose";
 import { versorgungsprobe } from "./versorgung-probe";
 import { rankMetrics } from "./rank-metrics";
 import { gekoppelterTag } from "../versorgung/zuzug";
-import { anfangsbestandFuer } from "../versorgung/versorgungstag";
-import type { Bestand } from "../versorgung/dorftag";
+import { anfangsbestand, anfangsbestandFuer, SCHONFRIST_TAGE, tageseingabe } from "../versorgung/versorgungstag";
+import { leererBestand, type Bestand } from "../versorgung/dorftag";
 import { COAST_AREA_SINCE, coastAreaCfg } from "../world";
 
 const DAY = 86400000;
@@ -173,9 +173,11 @@ function simulateRun(cfg: SimConfig): SimResult {
     const decides = !cfg.passive && day <= (cfg.loginUntil ?? Infinity);
     if (day === 14 && ROADS >= 1 && decides) put({ roads: [...seed.roads!, { target: "nb1", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
     if (day === 45 && ROADS >= 2 && decides) put({ roads: [...seed.roads!, { target: "nb2", at: now }], civicRoads: [...seed.civicRoads!, { at: now }] });
-    if (cfg.zuzug && day >= (cfg.zuzug.ab ?? 1)) {
+    if (cfg.zuzug && day >= (cfg.zuzug.ab ?? SCHONFRIST_TAGE + 1)) {
       // FT4 E1: who may live here at the end of this day, then the day's food; everything below sees the village so inhabited
-      nahrung ??= anfangsbestandFuer({ dorf: seed, welt: seeds, stichtag: now - DAY }).bestand;
+      // default: the rule of the game (E9 at the end of the Schonfrist); a given `ab` = E9 on that day, also for studies before the Schonfrist ends
+      nahrung ??= cfg.zuzug.ab === undefined ? anfangsbestandFuer({ dorf: seed, welt: seeds, stichtag: 0 }).bestand
+        : anfangsbestand(tageseingabe({ dorf: seed, welt: seeds, tag: day, bestand: leererBestand() }).eingabe.personen.filter((p) => p.rolle !== "gast").length, new Date(now - DAY).getUTCMonth());
       const t = gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null }, cfg.zuzug.ertrag?.(day));
       if (t.dorf !== seed) put({ zuzug: t.dorf.zuzug! });
       nahrung = t.ergebnis.bestand;

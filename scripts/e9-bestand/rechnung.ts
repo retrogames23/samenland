@@ -7,6 +7,8 @@
  * Zuzug und kein Hochwasser. Mit dem Monat ändern sich nur die E9-Tage und die Jahreszeiten.
  * Kalender: Gerechnet werden wirkliche Kalendertage eines Prüfzeitraums, Schalttage inbegriffen. Der erste Versorgungstag beginnt wie im
  * Spiel (`ersterTag`): Es ist der am Stichtag laufende Dorftag, er hat also bis zu 24 Stunden vor dem Stichtag begonnen.
+ * Schonfrist (Stephan 26.12.2026): Ein Dorf, das am Stichtag jünger als 30 Tage ist, beginnt erst an Tag 31, mit dem Monat dieses Tages und
+ * dem Dorf, wie es dann ohne weitere Käufe dasteht (Fortschreibung mit dem Spielcode); danach steht es wie alle anderen still.
  * Rückschau: die wirkliche Geschichte, Tag für Tag, mit dem heutigen Spielcode. Das ist kein Beleg, dass damals so gerechnet wurde.
  */
 import { townCharacter } from "@/game/character";
@@ -15,7 +17,7 @@ import { inRealm } from "@/game/time";
 import { dorftag, leererBestand, pruefeErhaltung, type Eingabe, type Person } from "@/game/versorgung/dorftag";
 import { saisonAn } from "@/game/versorgung/eingabe";
 import { parameterSatz, pruefSatz, wert, type Parameter } from "@/game/versorgung/parameter";
-import { anfangsbestand, anfangsbestandFuer, ersterTag, tageseingabe, tagesanfang, tagesende, vollendeteTage } from "@/game/versorgung/versorgungstag";
+import { anfangsbestand, anfangsbestandFuer, ersterTag, tageseingabe, tagesanfang, tagesende, versorgungAb, vollendeteTage } from "@/game/versorgung/versorgungstag";
 import type { Seed } from "@/game/world";
 import { beschlussEsser, beschlussGarben, beschlussMonat } from "./beschluss";
 import { TAG, type Welt } from "./einlesen";
@@ -56,7 +58,7 @@ export function reihe(start: number, tage: number, bestand: Eingabe["bestand"], 
 
 export type Monatslauf = Readonly<{ stichtag: number; monat: number; start: "erster" | "letzter"; ertrag: Ertrag; gaeste: boolean; e9: number; imFenster: boolean; r: Reihe; /** Mangeltage im zweiten Jahr (nur Normaljahr ohne Gäste) */ jahr2: number | null }>;
 /** Verbindlicher Maßstab der Bestandsdörfer: ein Start an jedem einzelnen zulässigen Aktivierungstag, Normaljahr, ohne Gäste. */
-export type Tageslauf = Readonly<{ stichtag: number; /** Beginn des ersten Versorgungstags, höchstens 24 Stunden vor dem Stichtag */ beginn: number; monat: number; tag: number; e9: number; r: Reihe }>;
+export type Tageslauf = Readonly<{ stichtag: number; /** Beginn des ersten Versorgungstags, höchstens 24 Stunden vor dem Stichtag; bei einem Dorf in der Schonfrist deren Ende */ beginn: number; monat: number; tag: number; e9: number; r: Reihe }>;
 export type Rueckschau = Readonly<{ art: "30 Tage" | "90 Tage" | "ab Gründung"; moeglich: false } | {
   art: "30 Tage" | "90 Tage" | "ab Gründung"; moeglich: true; /** Stichtag wäre für Bestandsdörfer zulässig; bei „ab Gründung“ ohne Bedeutung */ zulaessig: boolean; monat: number; e9: number; vonTag: number; bisTag: number; esserAnfang: number; esserEnde: number;
   /** wirkliche Geschichte bis zum Export, mit und ohne Gäste */ mitGaesten: Reihe; ohneGaeste: Reihe;
@@ -130,14 +132,22 @@ function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, bestaetigt:
     tage.push({ basis, ohne: { ...basis, personen: ohneGaeste }, esser: ohneGaeste.length, gaeste: personen.length - ohneGaeste.length });
   }
   const heute = tage.at(-1)!, trocken = (t: Tag): Basis => ({ ...t.ohne, felder: t.ohne.felder.map((f) => ({ ...f, betroffen: 0 })) }), fest = trocken(heute);
-  const folge = tage.slice(-GAESTE_TAGE).map((t) => t.gaeste), mitFolge = folge.map((n) => (n ? { ...fest, personen: [...fest.personen, ...gaesteListe(n)] } : fest));
+  const folge = tage.slice(-GAESTE_TAGE).map((t) => t.gaeste);
 
   // E9 für den heutigen Stand an einem künftigen Stichtag: Monat des Stichtags, Beginn mit dem laufenden Dorftag
+  let jung: { esser: number; fest: Basis } | null = null;
+  const nachSchonfrist = () => {
+    if (jung) return jung;
+    const tag = ersterTag(s, g), bis = tagesende(s, tag), welt = economyWorldAt(w.input, bis), d = welt.find((x) => x.id === s.id)!, { personen, arbeitskraefte, felder, gebaeude } = tageseingabe({ dorf: d, welt, tag, bestand: leererBestand() }).eingabe;
+    const bleibend = personen.filter((p) => p.rolle !== "gast"); gleich(`${dorf}, Esser am Tag ${tag}`, bleibend.length, beschlussEsser(w.input, d, welt, bis));
+    return (jung = { esser: bleibend.length, fest: { personen: bleibend, arbeitskraefte, gebaeude, felder: felder.map((f) => ({ ...f, betroffen: 0 })) } });
+  };
   const start = (stichtag: number) => {
-    const monat = new Date(stichtag).getUTCMonth() + 1, bestand = anfangsbestand(heute.esser, monat - 1), beginn = versorgungsbeginn(s, stichtag);
-    gleich(`${dorf}, Monat`, monat, beschlussMonat(g, stichtag)); gleich(`${dorf}, Anfangsbestand Monat ${monat}`, bestand.getreide, beschlussGarben(heute.esser, monat) * 100);
-    if (beginn > stichtag || beginn <= stichtag - TAG) throw new Error(`${dorf}: Der erste Versorgungstag ist nicht der laufende Dorftag. Auswertung angehalten`);
-    return { bestand, beginn };
+    const ab = versorgungAb(s, stichtag), schonfrist = ab > stichtag, dann = schonfrist && letzter < ersterTag(s, stichtag) ? nachSchonfrist() : { esser: heute.esser, fest };
+    const monat = new Date(ab).getUTCMonth() + 1, bestand = anfangsbestand(dann.esser, monat - 1), beginn = versorgungsbeginn(s, stichtag);
+    gleich(`${dorf}, Monat`, monat, beschlussMonat(g, stichtag)); gleich(`${dorf}, Anfangsbestand Monat ${monat}`, bestand.getreide, beschlussGarben(dann.esser, monat) * 100);
+    if (beginn > ab || beginn <= ab - TAG) throw new Error(`${dorf}: Der erste Versorgungstag ist nicht der laufende Dorftag. Auswertung angehalten`);
+    return { bestand, beginn, ab, fest: dann.fest };
   };
 
   // 2. zwölf Stichtagsmonate mit demselben Zustand, jeweils der nächste ab Beginn des Prüfzeitraums; am Monatsersten vollständig, am Monatsletzten nur im Normaljahr
@@ -145,8 +155,8 @@ function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, bestaetigt:
   for (let m = 0; m < 12; m++) {
     const jahr = Date.UTC(vonJahr, m, 1) >= zeitraum.von ? vonJahr : vonJahr + 1;
     const lauf = (wann: "erster" | "letzter", ertrag: Ertrag, gaeste: boolean) => {
-      const t = wann === "erster" ? Date.UTC(jahr, m, 1) : Date.UTC(jahr, m + 1, 0), stichtag = t + zeitraum.uhrzeit, { bestand, beginn } = start(stichtag);
-      const basis = gaeste ? (i: number) => mitFolge[i % mitFolge.length]! : () => fest, r = reihe(beginn, JAHR, bestand, basis, ERTRAEGE[ertrag], stichtag);
+      const t = wann === "erster" ? Date.UTC(jahr, m, 1) : Date.UTC(jahr, m + 1, 0), stichtag = t + zeitraum.uhrzeit, { bestand, beginn, ab, fest: dorfDann } = start(stichtag);
+      const basis = gaeste ? (i: number): Basis => { const n = folge[i % folge.length]!; return n ? { ...dorfDann, personen: [...dorfDann.personen, ...gaesteListe(n)] } : dorfDann; } : () => dorfDann, r = reihe(beginn, JAHR, bestand, basis, ERTRAEGE[ertrag], ab);
       const jahr2 = ertrag === "normal" && !gaeste ? reihe(beginn + JAHR * TAG, JAHR, r.endbestand, basis).mangeltage : null;
       monate.push({ stichtag, monat: m + 1, start: wann, ertrag, gaeste, e9: bestand.getreide, imFenster: imFenster(m + 1, new Date(t).getUTCDate()), r, jahr2 });
     };
@@ -155,7 +165,7 @@ function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, bestaetigt:
   }
 
   // 3. verbindlicher Maßstab der Bestandsdörfer: jeder zulässige Aktivierungstag des Prüfzeitraums
-  const fenster = stichtage(zeitraum).map(({ stichtag, monat, tag }): Tageslauf => { const { bestand, beginn } = start(stichtag); return { stichtag, beginn, monat, tag, e9: bestand.getreide, r: reihe(beginn, JAHR, bestand, () => fest, P, stichtag) }; });
+  const fenster = stichtage(zeitraum).map(({ stichtag, monat, tag }): Tageslauf => { const { bestand, beginn, ab, fest: dorfDann } = start(stichtag); return { stichtag, beginn, monat, tag, e9: bestand.getreide, r: reihe(beginn, JAHR, bestand, () => dorfDann, P, ab) }; });
 
   // 4. Rückschau
   const juni = (t: number) => { const d = new Date(t), y = d.getUTCFullYear(), z = Date.UTC(y, 5, 1); return z >= t ? z : Date.UTC(y + 1, 5, 1); };

@@ -9,7 +9,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { chronikWelt, HEUTE } from "../../../scripts/chronik-120/welt";
 import { abnahme, auffaellige, URSACHEN, ursache, werteAus, type Auswertung } from "../../../scripts/e9-bestand/auswertung";
-import { BESCHLUSS_GARBEN, BESCHLUSS_TAGE, beschlussGarben, beschlussMonat } from "../../../scripts/e9-bestand/beschluss";
+import { BESCHLUSS_GARBEN, BESCHLUSS_SCHONFRIST, BESCHLUSS_TAGE, beschlussGarben, beschlussMonat } from "../../../scripts/e9-bestand/beschluss";
 import { DATENSAETZE, Exportfehler, leseExport } from "../../../scripts/e9-bestand/einlesen";
 import { main } from "../../../scripts/e9-bestand/lauf";
 import { ganzesJahr, imFenster, reihe, stichtage, versorgungsbeginn, zeitraumFuer } from "../../../scripts/e9-bestand/rechnung";
@@ -19,7 +19,7 @@ import { economyWorldAt, type EconomyWorld } from "../economy-world";
 import { residentTax } from "../resident-tax";
 import { setRealm } from "../time";
 import { leererBestand, type Person } from "./dorftag";
-import { ANFANG_VERBRAUCHSTAGE, anfangsbestandFuer, breibedarfJeTag, ersterTag, tagesanfang, TAG_MS, versorgungskette } from "./versorgungstag";
+import { ANFANG_VERBRAUCHSTAGE, anfangsbestandFuer, breibedarfJeTag, ersterTag, SCHONFRIST_TAGE, tagesanfang, TAG_MS, versorgungskette } from "./versorgungstag";
 
 type Zeile = Record<string, unknown>;
 type Export = Record<string, Zeile[]> & { anzahl: Record<string, number> };
@@ -81,10 +81,16 @@ describe("Auswertung an künstlichen Dörfern aller drei Siedlungstypen", () => 
   }, 60000);
   it("älter als 90 Tage: auch diese Rückschau wird gerechnet, mit dem Monat ihres Stichtags", () => {
     const alt = { ...ein, seeds: [ein.seeds[0]!], ...Object.fromEntries((["purchases", "blessings", "charters", "encounters"] as const).map((k) => [k, (ein[k] as { seed_id: string }[]).filter((z) => z.seed_id === ein.seeds[0]!.id)])), roads: [] } as EconomyWorld;
-    const at = Date.parse(alt.seeds[0]!.created_at) + 100.5 * TAG_MS, x = werteAus({ exporte: [{ quelle: "alt", text: JSON.stringify(exportAus(alt, at, 1)) }] }).doerfer[0]!.rueckschau.find((y) => y.art === "90 Tage")!;
-    if (!x.moeglich) throw new Error("90 Tage fehlen"); expect(x.vonTag).toBe(11); expect(x.bisTag).toBe(100); expect(x.monat).toBe(new Date(at - 90 * TAG_MS).getUTCMonth() + 1); 
+    const at = Date.parse(alt.seeds[0]!.created_at) + 130.5 * TAG_MS, x = werteAus({ exporte: [{ quelle: "alt", text: JSON.stringify(exportAus(alt, at, 1)) }] }).doerfer[0]!.rueckschau.find((y) => y.art === "90 Tage")!;
+    if (!x.moeglich) throw new Error("90 Tage fehlen"); expect(x.vonTag).toBe(41); expect(x.bisTag).toBe(130); expect(x.monat).toBe(new Date(at - 90 * TAG_MS).getUTCMonth() + 1); 
     const mit = (wirklich: number, stehend: number) => ursache({ ...x, ohneGaeste: { ...x.ohneGaeste, ungedeckt: wirklich }, danach: { ...x.danach, ungedeckt: 0 }, prognose: { ...x.prognose, ungedeckt: stehend }, prognoseDanach: { ...x.prognoseDanach, ungedeckt: 0 } });
     expect([mit(0, 5), mit(9, 0), mit(9, 5), mit(5, 5), mit(4, 5)]).toEqual(["kein Mangel", "nur Wachstum", "Startausstattung und Wachstum", "Startausstattung", "Startausstattung"]);
+  }, 60000);
+  it("Dorf in der Schonfrist: Es beginnt an Tag 31 mit dem Dorf und dem Monat dieses Tages, nicht mit dem kleinen Dorf des Exports", () => {
+    const s = ein.seeds[0]!, eins = { ...ein, seeds: [s], ...Object.fromEntries((["purchases", "blessings", "charters", "encounters"] as const).map((k) => [k, (ein[k] as { seed_id: string; created_at: string }[]).filter((z) => z.seed_id === s.id && Date.parse(z.created_at) < Date.parse(s.created_at) + 3 * TAG_MS)])), roads: [] } as EconomyWorld;
+    const g = Date.parse(s.created_at), at = g + 3.5 * TAG_MS, von = Math.floor(at / TAG_MS + 1) * TAG_MS, d = werteAus({ exporte: [{ quelle: "jung", text: JSON.stringify(exportAus(eins, at, 1)) }], zeitraum: { von, bis: von + 400 * TAG_MS } }).doerfer[0]!;
+    const frueh = d.fenster.filter((x) => x.stichtag < g + 30 * TAG_MS), spaet = d.fenster.find((x) => x.stichtag >= g + 31 * TAG_MS)!, esser = (x: (typeof d.fenster)[number], monat: number) => x.e9 / (ANFANG_VERBRAUCHSTAGE[monat]! * breibedarfJeTag(1)), monat = new Date(g + 30 * TAG_MS).getUTCMonth();
+    for (const x of frueh) { expect(x.beginn).toBe(g + 30 * TAG_MS); if (ANFANG_VERBRAUCHSTAGE[monat]) expect(esser(x, monat)).toBeGreaterThan(2 * d.esser); } expect(spaet.beginn).toBeLessThanOrEqual(spaet.stichtag);
   }, 60000);
   it("wiederholbar: Zeichen für Zeichen dieselben Dateien; keine Kennung, keine Koordinaten, keine Namen darin; alle vier Gruppen und die Einzelfälle im Bericht", () => {
     const nochmal = werteAus({ exporte: [{ quelle: "künstlich", text }] }); expect(nochmal.dateien).toEqual(r.dateien);
@@ -116,7 +122,7 @@ describe("Auswertung an künstlichen Dörfern aller drei Siedlungstypen", () => 
     const zwoelf = r.doerfer.filter((d) => d.monate.some((m) => m.start === "erster" && m.ertrag === "normal" && !m.gaeste && m.r.mangeltage > 0)).map((d) => d.dorf), fenster = r.doerfer.filter((d) => d.fenster.some((x) => x.r.mangeltage > 0)).map((d) => d.dorf);
     expect(r.abnahme.zwoelfMonate).toEqual(zwoelf); expect(r.abnahme.imFenster).toEqual(fenster); expect(r.abnahme.kriteriumErfuellt).toBe(fenster.length === 0);
     const b = r.dateien["BERICHT.md"]!, teil = (von: string, bis: string) => b.slice(b.indexOf(von), b.indexOf(bis)); expect(teil("## 3. Diagnose", "## 4.").match(/^\| (Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez) /gm)).toHaveLength(12); expect(teil("## 6. Neugründungen", "## 7.").match(/^\| (Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez) /gm)).toHaveLength(12);
-    expect(teil("## 5.", "## 6.")).not.toContain("ab Gründung"); for (const u of URSACHEN) expect(b).toContain(u); expect(b).toContain("kein Abnahmehindernis");
+    expect(teil("## 5.", "## 6.")).not.toContain("ab Gründung"); for (const u of new Set(r.doerfer.flatMap((d) => d.rueckschau.flatMap((x) => (x.moeglich && x.art !== "ab Gründung" ? [ursache(x)] : []))))) if (u !== "kein Mangel") expect(b).toContain(u); expect(b).toContain("kein Abnahmehindernis");
   });
   it("Mangel nur außerhalb der Zeiträume verletzt das Kriterium nicht, Mangel an einem einzigen zulässigen Tag schon", () => {
     const satt = <X extends { r: { mangeltage: number } }>(x: X, mangel: boolean): X => ({ ...x, r: { ...x.r, mangeltage: mangel ? 3 : 0 } });
@@ -186,10 +192,10 @@ describe("Kennzahlen und unabhängige Nachrechnung", () => {
     expect(reihe(Date.UTC(2025, 5, 1), 8, leererBestand(), () => basis)).toMatchObject({ mangeltage: 8, vorErnteTage: 0 });
     expect(reihe(Date.UTC(2025, 10, 28), 8, { ...leererBestand(), getreide: 10000 }, () => basis).nachErnte).toBe(4000);
   });
-  it("E9 aus dem Beschlussdokument abgeschrieben, gleich der Tabelle des Spiels; Monat nach Stichtag, bei späterer Gründung nach Gründung", () => {
+  it("E9 aus dem Beschlussdokument abgeschrieben, gleich der Tabelle des Spiels; Monat nach Stichtag, bei jüngeren Dörfern nach dem Ende der Schonfrist", () => {
     const satz = /Jan (\d+), Feb (\d+), Mär (\d+), Apr (\d+), Mai (\d+), Jun–Sep (\d+), Okt (\d+),\s+Nov (\d+), Dez (\d+)/.exec(readFileSync("docs/ft3-2-kalibrierung.md", "utf8"))!.slice(1).map(Number);
     expect(BESCHLUSS_TAGE).toEqual([...satz.slice(0, 5), satz[5], satz[5], satz[5], satz[5], ...satz.slice(6)]); expect(BESCHLUSS_TAGE).toEqual(ANFANG_VERBRAUCHSTAGE); expect(BESCHLUSS_GARBEN * 100).toBe(breibedarfJeTag(1));
-    expect(beschlussGarben(100, 12)).toBe(22400); expect(beschlussMonat(Date.UTC(2026, 9, 5), Date.UTC(2027, 1, 28, 23))).toBe(2); expect(beschlussMonat(Date.UTC(2027, 5, 30, 23, 30), Date.UTC(2027, 1, 1))).toBe(6);
+    expect(beschlussGarben(100, 12)).toBe(22400); expect(beschlussMonat(Date.UTC(2026, 9, 5), Date.UTC(2027, 1, 28, 23))).toBe(2); expect(beschlussMonat(Date.UTC(2027, 5, 1, 23, 30), Date.UTC(2027, 1, 1))).toBe(7); expect(beschlussMonat(Date.UTC(2027, 0, 20), Date.UTC(2027, 1, 8))).toBe(2); expect(BESCHLUSS_SCHONFRIST).toBe(SCHONFRIST_TAGE);
   });
 });
 

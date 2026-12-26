@@ -230,17 +230,26 @@ export function anfangsbestand(esser: number, monat: number): Bestand {
   return { ...leererBestand(), getreide: tage * breibedarfJeTag(esser) };
 }
 
-/** Erster Versorgungstag eines Dorfs: der erste Dorftag, der nach dem Aktivierungsstichtag endet; Tag 1 für ein später gegründetes Dorf. */
-export const ersterTag = (dorf: Pick<Seed, "created_at">, stichtag: number) => vollendeteTage(dorf, stichtag) + 1;
+/**
+ * Schonfrist (Entscheidung Stephan 26.12.2026, docs/ft4-e1-schonfrist.md): Die Versorgung eines Dorfs beginnt frühestens nach 30 vollen
+ * Dorftagen. Bis dahin wächst es wie ohne Versorgung; dann bekommt es einmalig den Anfangsbestand E9. Spiegel: versorgung_book (Migration 0225).
+ */
+export const SCHONFRIST_TAGE = 30;
+/** Nur für Tests der Buchung und Fortschreibung an jungen Dörfern (schonfrist.testkit.ts). Die Produktion ändert hier nichts. */
+export const schonfristCfg = { tage: SCHONFRIST_TAGE };
+/** Ab wann ein Dorf versorgt wird: der Stichtag der Karte, für ein jüngeres Dorf das Ende seiner Schonfrist. */
+export const versorgungAb = (dorf: Pick<Seed, "created_at">, stichtag: number) => Math.max(stichtag, gruendung(dorf) + schonfristCfg.tage * TAG_MS);
+/** Erster Versorgungstag: der erste Dorftag, der nach dem Stichtag endet, frühestens Tag 31. */
+export const ersterTag = (dorf: Pick<Seed, "created_at">, stichtag: number) => Math.max(vollendeteTage(dorf, stichtag), schonfristCfg.tage) + 1;
 
 /**
- * E9 für ein Dorf: der Monat des Stichtags für ein Dorf, das am Stichtag schon bestand, sonst der Gründungsmonat
- * (Kalendermonat in UTC, wie die Jahreszeiten in season.ts); die Esser sind die des ersten Versorgungstags
+ * E9 für ein Dorf: der Monat, in dem seine Versorgung beginnt (versorgungAb: Stichtag oder Ende der Schonfrist;
+ * Kalendermonat in UTC, wie die Jahreszeiten in season.ts); die Esser sind die des ersten Versorgungstags
  * (Bewohner und aufgenommene Waisen, ohne Gäste). `welt` ist die Welt zum Ende dieses ersten Tages.
  */
 export function anfangsbestandFuer(a: { dorf: Seed; welt: Seed[]; stichtag: number; kacheln?: ReturnType<typeof townTiles> }): { tag: number; monat: number; esser: number; bestand: Bestand } {
   const tag = ersterTag(a.dorf, a.stichtag);
-  const monat = new Date(gruendung(a.dorf) < a.stichtag ? a.stichtag : gruendung(a.dorf)).getUTCMonth();
+  const monat = new Date(versorgungAb(a.dorf, a.stichtag)).getUTCMonth();
   const { eingabe } = tageseingabe({ dorf: a.dorf, welt: a.welt, tag, bestand: leererBestand(), ...(a.kacheln ? { kacheln: a.kacheln } : {}) });
   const esser = esserZahl(eingabe.personen).esser;
   return { tag, monat, esser, bestand: anfangsbestand(esser, monat) };
