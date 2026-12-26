@@ -126,8 +126,8 @@ d("FT4 E1: gekoppelte Dörfer fortschreiben (vollständiges Schema, echtes Postg
     for (let i = 0; i < 5 && (await hintergrundlauf()).offen; i++); await vollstaendig();
   }, 60000);
 
-  it("ungekoppelt, wie ausgeliefert: keine zusätzliche Abfrage, der Abgleich bucht Steuer und Versorgung wie bisher getrennt, der Hintergrundlauf fragt nichts", async () => {
-    KOPPLUNG_TEST.clear(); mit(); expect(await hintergrundlauf()).toMatchObject({ dran: 0, tage: 0 }); expect(ops).toEqual([]);
+  it("ungekoppelt, wie jede öffentliche Karte ausgeliefert ist: keine zusätzliche Abfrage, der Abgleich bucht Steuer und Versorgung wie bisher getrennt, der Hintergrundlauf fragt nur den Schalter der Testkarte", async () => {
+    KOPPLUNG_TEST.clear(); mit(); expect(await hintergrundlauf()).toMatchObject({ dran: 0, tage: 0 }); expect(ops).toEqual(["rpc versorgung_since"]);
     const v = dorf[2]!, r = await calculateTreasury(v.id, "europe"); expect("fortschritt" in r).toBe(false);
     expect(ops.filter((o) => /zuzug|dorftag/.test(o))).toEqual([]); expect(ops.filter((o) => /tax_receipts_book|versorgung_book/.test(o))).toEqual(["rpc tax_receipts_book", "rpc versorgung_book"]);
     const w = await loadEconomyInput("europe"); expect("zulassungen" in w || "gebuchtBis" in w).toBe(false);

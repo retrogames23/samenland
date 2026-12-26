@@ -48,13 +48,13 @@ type Antwort = { status: string; gebucht: number; aufgeschoben?: number; letzter
 const zeile = (b: Tagesbeleg): Zeile => {
   const e = b.ergebnis;
   return { tag: b.tag, art: "tag", bis: iso(b.bis), getreide: b.ende.getreide, mehl: b.ende.mehl, kaese: b.ende.kaese,
-    esser: e.esser, gaeste: e.gaeste, bedarf: e.bedarf, ungedeckt: e.ungedeckt, regel: 1,
+    esser: e.esser, gaeste: e.gaeste, bedarf: e.bedarf, ungedeckt: e.ungedeckt, regel: 2,
     beleg: { bewohner: b.bewohner, waisen: b.waisen, grenze: e.getreidegrenze, milch: e.milch.verarbeitet,
       waren: Object.fromEntries(WAREN.map((w) => [w, { erzeugt: e.erzeugt[w], aus: e.verarbeitetAus[w], ein: e.verarbeitetEin[w], verbraucht: e.verbraucht[w], verdorben: e.verdorben[w] }])) } };
 };
 const startzeile = (v: { created_at: string }, a: ReturnType<typeof anfangsbestandFuer>): Zeile => ({
   tag: a.tag - 1, art: "start", bis: iso(tagesende(v, a.tag - 1)), getreide: a.bestand.getreide, mehl: 0, kaese: 0,
-  esser: a.esser, gaeste: 0, bedarf: 0, ungedeckt: 0, regel: 1,
+  esser: a.esser, gaeste: 0, bedarf: 0, ungedeckt: 0, regel: 2,
   beleg: { monat: a.monat + 1, tage: ANFANG_VERBRAUCHSTAGE[a.monat], jeTag: breibedarfJeTag(a.esser) },
 });
 

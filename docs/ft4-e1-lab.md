@@ -1,0 +1,64 @@
+# FT4 E1 – Testkarte `lab`: Kopplung, Regelfassung 2, Stichtag
+
+Stand 26.12.2026. Auftrag Stephan, 26.12.2026. **Vorbereitet: nicht gemergt, nicht eingespielt, nicht veröffentlicht, nicht aktiviert.**
+
+## 1. Inhalt
+
+| Teil | Änderung |
+| --- | --- |
+| `versorgung/kopplung.ts` | Liste gekoppelter Karten: `lab`. Keine öffentliche Karte |
+| `versorgung/versorgungszeilen.ts` | `REGEL` 1 → 2. Fassung 1 wurde nie gebucht |
+| Migration `0223_ft4_e1_lab_stichtag.sql` | `versorgung_since('lab')` liefert den Stichtag, jede andere Karte weiter NULL. SHA-256 `585557db4c4d650a8992e93042bab88097910059df7d056ad0af3bade5d24604`, `when` 1798272337292 |
+| `docs/sql/0223/` | lesende Zustandsprüfung und Vorlage der Rücknahme |
+
+Keine Spielregel, kein Wert und keine öffentliche Karte ist geändert. Ohne Stichtag und bis zum Stichtag rechnet auch `lab` wie bisher.
+
+## 2. Stichtag und Termine
+
+**Verbindlich (Entscheidung Stephan, 26.12.2026): Dienstag, 05.01.2027, 00:00 UTC (01:00 Uhr deutscher Zeit).** Das liegt im zulässigen Fenster (1. Dezember bis Ende Februar).
+
+| Zeitpunkt (UTC) | Was |
+| --- | --- |
+| vor der Migration | Merge dieses PR, dann Veröffentlichung des Stands von main **einschließlich dieses Merges**. Ein früherer Stand enthält `lab` nicht in der Kartenliste |
+| 03.01.2027, 00:00 | spätester Lauf von 0223. Danach bricht die Migration ohne Änderung ab, und es braucht ein neues Datum |
+| 03.01.2027, 23:00 | `lab` stellt den Marktverkauf auf den Ortstag um (FT2-3), 25 Stunden vor dem Stichtag. Beides berührt sich nicht im Code, liegt aber bei der Nachprüfung dicht beieinander |
+| 05.01.2027, 00:00 | Stichtag. Bis dahin ist die Rücknahme möglich |
+
+## 3. Abgleich mit den Vorgaben
+
+| Vorgabe | Ergebnis |
+| --- | --- |
+| Masterplan v7.2 (`docs/archiv/`, seit 09.12.2026 nur noch Archiv) | Kennt FT4 und die Versorgungskopplung nicht. Sein Vorgehen „erst `lab`, dann öffentlich, je mit eigener Freigabe“ ist eingehalten; die öffentlichen Stichtage (D7) bleiben unberührt |
+| Aktueller Masterplan (`MASTERPLAN_WIRTSCHAFT.md`), Zeitfenster | eingehalten, per Test gesichert |
+| Aktueller Masterplan, „keine Aktivierung von Versorgung, solange E9-P4 fehlt“ | **Ausnahme nur für `lab`** (Entscheidung Stephan, 26.12.2026): Als rein technische Testkarte darf `lab` vor der E9-Abnahme aktiviert werden. Die Sperre gilt unverändert für alle öffentlichen Karten; das ist keine allgemeine Vorabfreigabe der Versorgung. E9 ist weiter nicht abgenommen |
+| E1-Kette (#230 bis #238) | Regel und Buchungsweg unverändert. `REGEL` 2 war für die erste Aktivierung vorgesehen (`ft4-e1-hintergrundlauf.md`, Abschnitt 7) |
+| Tägliche Fortschreibung ohne Login (25.12.2026) | braucht den Zeitplan. Ohne ihn kommen `lab`-Dörfer ab dem Stichtag nur bei einem Besuch voran |
+
+## 4. Schritte nach der Freigabe, jeder einzeln durch Stephan
+
+Stichtag (Abschnitt 2) und Ausnahme von der E9-Sperre (Abschnitt 3) sind entschieden. Sie ersetzen keine der folgenden Freigaben.
+
+| Nr. | Schritt | Freigabe | Voraussetzung |
+| --- | --- | --- | --- |
+| 1 | Merge dieses PR als Merge-Commit | ja | vollständige CI auf dem aktuellen Stand von main. **Ab dem Merge steht 0223 aus** und liefe bei jeder anderen Lovable-Migration mit; Schritte 2 und 3 folgen deshalb unmittelbar |
+| 2 | Veröffentlichung | ja | Veröffentlicht wird der ganze Stand von main, auch FT5 und Änderungen außerhalb des Wirtschaftsumbaus. Für die Sprachen genügen die automatischen Sprach- und Konsistenzprüfungen der CI; eine Prüfung durch Muttersprachler ist keine Voraussetzung (Entscheidung Stephan, 26.12.2026) |
+| 3 | Migration 0223 mit einer Begleitmigration `SELECT 1;` | ja | **erst nach Schritt 2 und spätestens am 03.01.2027, 00:00 UTC.** Vorher nachweisen, dass der veröffentlichte Stand den Merge aus Schritt 1 enthält. Läuft der Stichtag ab, bevor der Code veröffentlicht ist, kann der veröffentlichte Stand ungekoppelte Tage buchen; solche Dörfer lassen sich nicht nachrüsten |
+| 4 | Zeitplan `/api/public/supply-sweep`, alle 15 Minuten | ja | Schritt 2; spätestens zum Stichtag. Angaben: `ft4-e1-migration.md`, Abschnitt 6 |
+| 5 | Stichtag tritt ein | keine weitere | geschieht von selbst: **Die Freigabe von Schritt 3 ist die Aktivierung.** Rücknahme nur vorher möglich |
+| 6 | Nachprüfung und Probelauf | Lesezugriffe: ja | Tage und Steuer lückenlos, Regelfassung 2, `versorgung_pruefung()` ohne Fehler, Laufzeit je Lauf, öffentliche Karten ohne Versorgungszeile |
+
+Danach und nicht Teil dieses Pakets: E9-Abnahme, öffentliche Karten, FT4-Abnahme.
+
+Prüfung um Schritt 3: `docs/sql/0223/zustand.sql` vorher `davor`, nachher `danach`, Spalte `katalog` gleich; `docs/sql/0221/05_zeilen.sql` 0 | 0; `economy_integrity_check()` 26 × 0.
+`docs/sql/0221/01_vorher.sql` und `02_nachher.sql` melden nach 0223 beim Punkt „Stichtag je Karte“ eine Abweichung; das ist dann richtig.
+
+## 5. Grenzen
+
+- `lab` enthält vier Dörfer, eines mit Besitzer (gelesen 26.12.2026, 09:23 UTC). Nur dieses wird gekoppelt fortgeschrieben; die drei Beispieldörfer haben keine Kasse. Der Probelauf zeigt damit den Ablauf, nicht
+  das Verhalten vieler Dörfer.
+- Rechenzeit und Netzweg in der Produktion sind nicht gemessen.
+- Gebuchte Tage sind unveränderlich. Nach dem Stichtag gibt es keinen vorgesehenen Weg zurück; `ruecknahme.sql` bricht dann ab. Lokal gemessen, was ein erzwungenes Zurücksetzen auf NULL bewirkt: Die Steuer läuft
+  allein weiter, das Dorf bleibt bei der zuletzt zugelassenen Haushaltszahl stehen und wächst nicht mehr. Wird der Stichtag danach wieder gesetzt, lassen sich die Tage nicht mehr buchen, weil ihre Steuer schon
+  allein gebucht ist. Betroffen wären nur Dörfer in `lab`.
+
+Tests: `src/lib/ft4-e1-lab.pg.test.ts`, `src/game/versorgung/zulassungen.test.ts`, `src/game/versorgung/versorgungszeilen.test.ts`, `src/lib/ft4-e1-fortschreibung.pg.test.ts`.

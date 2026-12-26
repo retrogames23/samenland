@@ -359,11 +359,11 @@ describe("Bestände und Rechenkern", () => {
     expect(quelle).toContain("parameterSatz()");
     expect(quelle).not.toContain("pruefSatz");
   });
-  it("außerhalb des Ordners benutzt den Versorgungstag nur der Server für gekoppelte Karten (heute keine), dazu Simulation und Datenbanktests", () => {
+  it("außerhalb des Ordners benutzt den Versorgungstag nur der Server für gekoppelte Karten (heute nur lab), dazu Simulation und Datenbanktests", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgungstag\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
     // FT3-3 P1: allein der Datenbanktest der Buchungsgrundlage – kein Spielpfad
     expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && f !== "src/lib/ft3-3-p1.pg.test.ts" && f !== "src/game/simulation/engine.ts").sort())
-      .toEqual(["src/lib/fortschreibung.server.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/treasury.server.ts"]);   // FT4 E1: Simulation offline; Server nur für Karten in kopplung.ts (zulassungen.test.ts)
+      .toEqual(["src/lib/fortschreibung.server.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/ft4-e1-lab.pg.test.ts", "src/lib/treasury.server.ts"]);   // FT4 E1: Simulation offline; Server nur für Karten in kopplung.ts (zulassungen.test.ts)
   });
 });
 

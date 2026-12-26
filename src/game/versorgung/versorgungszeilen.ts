@@ -11,8 +11,11 @@ import { leererBestand, WAREN, LAGERWAREN, HUNDERTSTEL, type Bestand, type Ware 
 import { parameterSatz, wert } from "./parameter";
 import { anfangsbestandFuer, ANFANG_VERBRAUCHSTAGE, breibedarfJeTag, ersterTag, tagesende, versorgungskette, vollendeteTage, type Tagesbeleg } from "./versorgungstag";
 
-/** Fassung der Rechenregeln (Spalte `regel`). Steigt mit jeder beschlossenen Änderung, die einen Tag anders rechnet. */
-export const REGEL = 1;
+/**
+ * Fassung der Rechenregeln (Spalte `regel`). Steigt mit jeder beschlossenen Änderung, die einen Tag anders rechnet.
+ * 1 = FT3-3 ohne Kopplung (nie gebucht); 2 = FT4 E1, mit der ersten gekoppelten Karte (docs/ft4-e1-lab.md).
+ */
+export const REGEL = 2;
 /** Höchstzahl der Zeilen je Aufruf der Datenbank (0215). */
 export const ZEILEN_HOECHSTENS = 32;
 /** Versorgungstage je Aufruf, wie die Steuer im Kassenabgleich (treasury.server.ts BATCH); der Rest folgt beim nächsten Mal. */

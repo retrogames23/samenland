@@ -25,7 +25,7 @@ export type EconomyWorld = {
    *  to a deletion; a village without an entry stands at 0. Absent = a database without the table (before 0189). */
   worldRev?: { seed_id: string; rev: number }[];
   /** FT4 E1 (docs/ft4-e1-speicherung.md): stored admissions of the coupled villages, loaded only for maps in
-   *  versorgung/kopplung.ts (none yet); absent = no village is coupled. An admission exists from the end of its village day on, whenever it was booked (W2). */
+   *  versorgung/kopplung.ts (only lab); absent = no village is coupled. An admission exists from the end of its village day on, whenever it was booked (W2). */
   zulassungen?: Zulassungszeile[];
   /** last booked village day per village, read in one statement with `zulassungen` */
   gebuchtBis?: Record<string, number>;

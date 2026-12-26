@@ -1562,6 +1562,13 @@
       "when": 1798269515528,
       "tag": "0222_apply_0221_ft4_e1_dorftag",
       "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1798272337292,
+      "tag": "0223_ft4_e1_lab_stichtag",
+      "breakpoints": true
     }
   ]
 }
