@@ -22,7 +22,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
         for (const r of args._rows as Row[]) if (!t.some((x: Row) => x.seed_id === args._seed && x.day === r.day)) { t.push({ seed_id: args._seed, ...r }); inserted++; }
         return Promise.resolve({ data: { inserted, already: (args._rows as Row[]).length - inserted, deferred: db.defer ?? 0 }, error: null });
       }
-      // FT4 E1: `lab` is coupled (versorgung/kopplung.ts) — no admission stored (0221), no switch date (0215)
+      // FT4 E1: `lab` is a coupled map — no admission stored (0221), no switch date (0215)
       if (fn === "zuzug_staende") return Promise.resolve({ data: [], error: null });
       if (fn === "versorgung_since") return Promise.resolve({ data: null, error: null });
       return Promise.resolve({ data: fn === "wedding_switch_since" ? "2100-01-04T00:00:00+00:00" : fn === "village_balance" ? 0
