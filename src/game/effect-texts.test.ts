@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { DICT, LANGS } from "./i18n";
-import { needRankOf } from "./economy";
+import { needRankOf, RANK_BONUS } from "./economy";
+import { ECONOMY } from "./lang/economy-guide";
 import { BOOK } from "./lang/book";
 
 // AGENTS.md "Gegenwert": every announced effect must actually occur.
@@ -41,6 +42,22 @@ describe("effect texts promise no HUD prosperity points", () => {
         ),
       ];
       for (const [k, s] of texts) expect(s, `${l} ${k}`).not.toMatch(re);
+    }
+  });
+});
+
+describe("FT5-5: food in the charter, guild and guide texts means the bar, never a stock", () => {
+  it("in all eight languages", () => {
+    for (const l of LANGS) {
+      const t = d(l), label = DICT[l].attrs.food.toLowerCase(), has = (s: string) => expect(s.toLowerCase(), `${l}: ${s}`).toContain(label);
+      const farm = t.rank.perks["farm"]![0]!;
+      has(farm);
+      expect(farm.match(/\d+/g), l).toEqual([String(RANK_BONUS.farm[0].food)]); // the one figure is the bar bonus, no store of sheaves
+      has(t.charter.paths["farm"]![2]!);
+      has(t.charter.bonus["trade"]!);
+      expect(t.charter.bonus["farm"], l).toMatch(/15/);
+      const hud = ECONOMY[l].hud[1];
+      for (const old of ["Vorrat", "Jahreszeit", "stores", "season", "réserves", "saison", "reservas", "estación", "المؤن", "الفصل", "भंडार", "ऋतु", "储备", "季节", "蓄え", "季節"]) expect(hud, l).not.toContain(old);
     }
   });
 });
