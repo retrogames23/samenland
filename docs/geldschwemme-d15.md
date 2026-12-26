@@ -1,5 +1,7 @@
 # Geldschwemme nach D15 – Simulation über 730 Tage
 
+**Überholt für den heutigen Stand (26.12.2026):** Die öffentlichen Läufe rechnen ohne Gemeindebauten und Stiftungen. Aktuell: [geldkreislauf-heute.md](geldkreislauf-heute.md).
+
 Stand 30.11.2026, endgültige Kombination dieses PR: **Marktbrunnen 3 = ¼ Versorgungsbau, keine D10b-Wirkung**
 (Windmühlenreihe/Hammerwerk ohne Bürgerwerk), übrige D15-Wirkungen unverändert.
 
