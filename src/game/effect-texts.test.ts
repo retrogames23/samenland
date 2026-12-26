@@ -3,6 +3,7 @@ import { DICT, LANGS } from "./i18n";
 import { needRankOf, RANK_BONUS } from "./economy";
 import { ECONOMY } from "./lang/economy-guide";
 import { BOOK } from "./lang/book";
+import { TOWN_DEVELOPMENT } from "./lang/development";
 
 // AGENTS.md "Gegenwert": every announced effect must actually occur.
 // - Buildings count as civic works in prosperityAt (never "+N Wohlstand"); rank/title/charter wealth only raises
@@ -58,6 +59,20 @@ describe("FT5-5: food in the charter, guild and guide texts means the bar, never
       expect(t.charter.bonus["farm"], l).toMatch(/15/);
       const hud = ECONOMY[l].hud[1];
       for (const old of ["Vorrat", "Jahreszeit", "stores", "season", "réserves", "saison", "reservas", "estación", "المؤن", "الفصل", "भंडार", "ऋतु", "储备", "季节", "蓄え", "季節"]) expect(hud, l).not.toContain(old);
+    }
+  });
+});
+
+describe("FT5-6: no text names an effect that went with the old larder", () => {
+  it("bakehouse, prosperity chapter and the plains' strength, in all eight languages", () => {
+    for (const l of LANGS) {
+      const all = JSON.stringify(BOOK[l]);
+      for (const old of ["Zehntel Getreide", "tenth of the grain", "dixième du grain", "décima parte del grano", "عُشر الحبوب", "दसवाँ हिस्सा", "节省一成粮食", "穀物を一割節約",
+        "machen satt und gesund", "fed and healthy", "nourrissent et soignent", "alimentan y dan salud", "تُشبع وتُصحّ", "पेट भरते और स्वस्थ", "吃饱、健康", "腹を満たし健康",
+        "den Winter milder", "soften the winter", "adoucissent l'hiver", "suavizan el invierno", "قسوة الشتاء", "सर्दी को हल्का", "冬天更好过", "冬を和らげ"]) expect(all, `${l}: ${old}`).not.toContain(old);
+      expect(TOWN_DEVELOPMENT[l].boon.grain, l).toBeUndefined();
+      expect(TOWN_DEVELOPMENT[l].boon.workshop && TOWN_DEVELOPMENT[l].boon.gateway, l).toBeTruthy();
+      expect(all, l).not.toMatch(/undefined/);
     }
   });
 });
