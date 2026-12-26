@@ -237,11 +237,11 @@ describe("Steuerabgleich: Die Welt muss die gebuchten Quittungen ergeben, sonst 
 
 describe("Befehlszeile und Grenzen", () => {
   const ordner = mkdtempSync(path.join(tmpdir(), "e9-")), datei = path.join(ordner, "welt.json"); afterAll(() => rmSync(ordner, { recursive: true, force: true }));
-  it("schreibt sechs Dateien; bei schlechtem Export oder Abgleich keine E9-Datei; nie ins Repository und nie in einen gefüllten Ordner", () => {
+  it("schreibt sieben Dateien; bei schlechtem Export oder Abgleich keine E9-Datei; nie ins Repository und nie in einen gefüllten Ordner", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const wurzel = process.cwd(), aus = (n: string) => path.join(ordner, n), start = (n: string, ...a: string[]) => main(["--ausgabe", aus(n), ...a, datei], wurzel, "test");
-      const text = JSON.stringify(klein); writeFileSync(datei, text); expect(start("gut")).toBe(0); expect(readdirSync(aus("gut")).sort()).toEqual(["BERICHT.md", "aktivierungstage.csv", "doerfer.csv", "monate.csv", "rueckschau.csv", "steuerabgleich.csv"]);
+      const text = JSON.stringify(klein); writeFileSync(datei, text); expect(start("gut")).toBe(0); expect(readdirSync(aus("gut")).sort()).toEqual(["BERICHT.md", "aktivierungstage.csv", "befund.json", "doerfer.csv", "monate.csv", "rueckschau.csv", "steuerabgleich.csv"]);
       expect(() => start("gut")).toThrow(/nicht leer/);
       writeFileSync(datei, text.slice(0, -5)); expect(start("kaputt")).toBe(2); expect(readdirSync(aus("kaputt"))).toEqual([]);
       const e = kopie(klein); (e["steuer"]![0]!["population"] as number)++; writeFileSync(datei, JSON.stringify(e)); expect(start("abweichend")).toBe(3); expect(readdirSync(aus("abweichend"))).toEqual(["steuerabgleich.csv"]);
@@ -251,7 +251,7 @@ describe("Befehlszeile und Grenzen", () => {
   }, 120000);
   it("kein Spielcode benutzt das Werkzeug, und es öffnet weder Netz noch Datenbank", () => {
     const suche = (was: string, wo: string) => execSync(`grep -rlE --include=*.ts --include=*.tsx --include=*.mjs "${was}" ${wo} || true`, { encoding: "utf8" }).split("\n").filter(Boolean);
-    expect(suche("scripts/e9-bestand", "src").sort()).toEqual(["src/game/versorgung/e9-bestand.test.ts", "src/lib/e9-bestand-sql.pg.test.ts"]);
+    expect(suche("scripts/e9-bestand", "src").sort()).toEqual(["src/game/versorgung/e9-bestand.test.ts", "src/game/versorgung/e9-neugruendungen.test.ts", "src/game/versorgung/versorgungstag.test.ts", "src/lib/e9-bestand-sql.pg.test.ts"]);
     expect(suche("supabase|postgres|fetch[(]|https?:|node:(net|http)", "scripts/e9-bestand")).toEqual([]);
   });
 });

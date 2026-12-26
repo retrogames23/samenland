@@ -2,6 +2,8 @@
  * Stand aller E9-Kriterien aus den Ergebnissen der beiden Läufe. Entscheidet nichts und meldet nie „bestanden“: Die formale Abnahme trifft
  * Stephan. Rechnerisches Bestehen der Neugründungen sagt nichts über bestehende Dörfer und umgekehrt.
  */
+import { imFenster } from "./rechnung";
+
 export type Befund = Readonly<{ codestand: string }>;
 export type BefundNeu = Befund & Readonly<{ art: "neugruendungen"; jahr: number; uhrzeit: string; regel: string; faelle: number; gruendungstage: number; tageImJahr: number; mitMangel: number; tageMitMangel: string[] }>;
 export type BefundBestand = Befund & Readonly<{ art: "bestand"; exportiert: string; karten: { karte: string; fassung: number; doerfer: number }[]; doerfer: number; ohneTag: number; quittungen: number; abweichend: number; gelockertAb: string | null; ausnahmen: number;
@@ -28,7 +30,9 @@ export function kriterien(neu: BefundNeu | null, alt: BefundBestand | null, o: {
     dazu(...B[1], locker ? "Entscheidung offen" : alt.abweichend ? "nicht erfüllt" : "rechnerisch erfüllt", `${alt.abweichend} von ${alt.quittungen} weichen ab${locker ? `; gerechnet mit gelockerter Regel (${[alt.gelockertAb ? `ab ${alt.gelockertAb}` : "", alt.ausnahmen ? `${alt.ausnahmen} Ausnahmen` : ""].filter(Boolean).join(", ")})` : ""}`);
     dazu(...B[2], alt.unbestaetigt || alt.ohneTag ? "Entscheidung offen" : "rechnerisch erfüllt", `${alt.unbestaetigt} von ${alt.doerfer} ohne Quittung${alt.ohneTag ? `, ${alt.ohneTag} ohne vollendeten Tag nicht gerechnet` : ""}`);
     const s = o.stichtag, drin = s !== undefined && s >= alt.von && s <= alt.bis;
-    if (s !== undefined) dazu(...B[3], !drin ? "nicht geprüft" : alt.tageMitMangel.includes(s) ? "nicht erfüllt" : "rechnerisch erfüllt", !drin ? `${s} liegt nicht im Prüfzeitraum ${alt.von} bis ${alt.bis}` : alt.tageMitMangel.includes(s) ? `Mangel bei Stichtag ${s}` : `kein Dorf mit Mangel bei Stichtag ${s}`);
+    const [, m = 0, t = 0] = (s ?? "").split("-").map(Number);
+    if (s !== undefined && !imFenster(m, t)) dazu(...B[3], "nicht erfüllt", `${s} ist kein zulässiger Stichtag (1. Dezember bis 28./29. Februar, 1. Juni bis 21. September)`);
+    else if (s !== undefined) dazu(...B[3], !drin ? "nicht geprüft" : alt.tageMitMangel.includes(s) ? "nicht erfüllt" : "rechnerisch erfüllt", !drin ? `${s} liegt nicht im Prüfzeitraum ${alt.von} bis ${alt.bis}` : alt.tageMitMangel.includes(s) ? `Mangel bei Stichtag ${s}` : `kein Dorf mit Mangel bei Stichtag ${s}`);
     else dazu(...B[3], alt.mitMangel ? "nicht erfüllt" : alt.ganzesJahr ? "rechnerisch erfüllt" : "nicht geprüft", alt.mitMangel ? `${alt.mitMangel} Dörfer, Stichtag ${datum(alt.tageMitMangel)}` : `kein Mangel an ${alt.tage} Tagen (${alt.von} bis ${alt.bis})${alt.ganzesJahr ? "" : ", nicht jeder zulässige Tag eines Jahres"}`);
     const abstand = s === undefined ? null : Math.round((Date.parse(s) - Date.parse(alt.exportiert.slice(0, 10))) / 864e5);
     dazu(...B[4], "Entscheidung offen", `Export vom ${alt.exportiert.slice(0, 10)}${abstand === null ? "; Stichtag nicht angegeben (--stichtag)" : `, ${abstand} Tage vor dem Stichtag`}. Wie viele Tage genügen, ist nicht beschlossen.`);

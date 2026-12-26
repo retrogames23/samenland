@@ -6,7 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { ANFANG_VERBRAUCHSTAGE, SCHONFRIST_TAGE, TAG_MS, versorgungAb, anfangsbestand, anfangsbestandFuer, breibedarfJeTag, ersterTag, gaesteAm, tagesanfang, tagesende, tageseingabe, tagesmitte,
+import { beschlussSchonfristEnde } from "../../../scripts/e9-bestand/beschluss";
+import { ANFANG_VERBRAUCHSTAGE, SCHONFRIST_TAGE, schonfristEnde, TAG_MS, versorgungAb, anfangsbestand, anfangsbestandFuer, breibedarfJeTag, ersterTag, gaesteAm, tagesanfang, tagesende, tageseingabe, tagesmitte,
   versorgungskette, versorgungstag, vollendeteTage, waisenAm, type Tagesbeleg } from "./versorgungstag";
 import { WAREN, leererBestand, type Bestand } from "./dorftag";
 import { saisonAn, ueberdeckterAnteil } from "./eingabe";
@@ -442,6 +443,15 @@ describe("Tageskette", () => {
     expect(() => versorgungskette({ dorf: { id: BAUER.id, created_at: "2020-01-01T00:00:00Z" }, weltAm: () => WELT, vonTag: 1, bisTag: 2, bestand: start })).toThrow(/Gründungszeit/);
     expect(() => versorgungskette({ dorf: BAUER, weltAm: () => WELT, vonTag: 5, bisTag: 4, bestand: start })).toThrow(/rückwärts/);
     expect(() => versorgungstag({ dorf: { ...BAUER }, welt: WELT, tag: 3, bestand: start })).toThrow(/gehört nicht zur übergebenen Welt/);
+  });
+  it("Schonfrist im Herbst (Stephan 26.12.2026): endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten; sonst nach genau 30 Tagen", () => {
+    const ende = (g: string) => new Date(schonfristEnde({ created_at: g })).toISOString();
+    for (const [g, soll] of [["2027-08-16T23:59:59.999Z", "2027-09-15T23:59:59.999Z"], ["2027-08-17T00:00:00.000Z", "2027-10-01T00:00:00.000Z"], ["2027-08-31T23:59:59.999Z", "2027-10-01T00:00:00.000Z"], ["2027-09-01T00:00:00.000Z", "2027-10-01T00:00:00.000Z"],
+      ["2027-09-15T23:59:59.999Z", "2027-10-15T23:59:59.999Z"], ["2027-09-16T00:00:00.000Z", "2027-11-01T00:00:00.000Z"], ["2027-10-01T23:59:59.999Z", "2027-11-01T00:00:00.000Z"], ["2027-10-02T00:00:00.000Z", "2027-11-01T00:00:00.000Z"], ["2027-11-20T06:00:00.000Z", "2027-12-20T06:00:00.000Z"]] as const) expect(ende(g), g).toBe(soll);
+    // the decision written down a second time agrees for every third hour of a common and a leap year
+    for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2029, 0, 1); t += 3 * 3.6e6) if (schonfristEnde({ created_at: new Date(t).toISOString() }) !== beschlussSchonfristEnde(t)) throw new Error(new Date(t).toISOString());
+    // a village more than 30 days old on the reference date still waits for the first of the month
+    const g = { created_at: "2027-08-20T12:00:00.000Z" }; expect(versorgungAb(g, Date.UTC(2027, 8, 21))).toBe(Date.UTC(2027, 9, 1)); expect(ersterTag(g, Date.UTC(2027, 8, 21))).toBe(42); expect(versorgungAb(g, Date.UTC(2027, 11, 1))).toBe(Date.UTC(2027, 11, 1));
   });
   it("der Testschalter der Schonfrist wird außerhalb von Tests nirgends gesetzt", () => {
     expect(execSync("grep -rl --include=*.ts --include=*.tsx schonfristCfg src scripts || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.(test|testkit)\.ts$/.test(f))).toEqual(["src/game/versorgung/versorgungstag.ts"]);
