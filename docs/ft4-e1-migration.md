@@ -75,7 +75,7 @@ aber erst ab dem Stichtag, deshalb sperrt jeder Stichtag. Vor einer Rücknahme i
 
 ## 6. Zeitplan für `/api/public/supply-sweep` (nur Beschreibung)
 
-**Nicht eingerichtet, nicht aktiviert.** Der Weg gehört zu PR #236.
+**Eingerichtet am 26.12.2026**, tatsächliche Werte in [ft4-e1-lab.md](ft4-e1-lab.md), Abschnitt 6. Die Tabelle ist die ursprüngliche Planung; die Adresse vergibt Lovable selbst.
 
 | Punkt | Wert |
 | --- | --- |

@@ -3,12 +3,12 @@
 Stand 25.12.2026. **Produktentscheidung Stephan, 25.12.2026:** Gekoppelte Dörfer werden täglich auf dem Server weitergerechnet, auch wenn ihr Besitzer nicht da ist. Kein Login-Zwang.
 Ungekoppelte Dörfer rechnen unverändert.
 
-**Ohne Wirkung ausgeliefert:** Keine Karte hat einen Stichtag, kein Zeitplan ist eingerichtet. In der Liste gekoppelter Karten steht nur die Testkarte `lab` ([ft4-e1-lab.md](ft4-e1-lab.md)).
+**Stand 26.12.2026:** Nur die Testkarte `lab` ist gekoppelt, Stichtag 05.01.2027, 00:00 UTC. Der Zeitplan läuft und bucht bis dahin nichts ([ft4-e1-lab.md](ft4-e1-lab.md), Abschnitt 6).
 
 ## 1. Vorhandener Mechanismus
 
 Das Spiel hat schon Hintergrundläufe: Lovables Zeitplan ruft geschützte Adressen unter `/api/public/` mit dem Schlüssel `LOVABLE_CRON_SECRET` auf (`build-mail` alle 15 Minuten, `idle-sweep` und
-`bug-digest` täglich). Der neue Lauf `/api/public/supply-sweep` nutzt genau das. Keine neue Infrastruktur, kein `pg_cron`.
+`bug-digest` täglich). Der neue Lauf `/api/public/supply-sweep` nutzt genau das. Keine neue Infrastruktur. Berichtigt am 26.12.2026: Lovables Zeitpläne laufen technisch über `pg_cron`, und `build-mail` läuft stündlich (`7 * * * *`), nicht alle 15 Minuten.
 
 ## 2. Ein Dorftag, eine Transaktion
 

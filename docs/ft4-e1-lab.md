@@ -1,6 +1,6 @@
 # FT4 E1 – Testkarte `lab`: Kopplung, Regelfassung 2, Stichtag
 
-Stand 26.12.2026. Auftrag Stephan, 26.12.2026. **Vorbereitet: nicht gemergt, nicht eingespielt, nicht veröffentlicht, nicht aktiviert.**
+Stand 26.12.2026. Auftrag Stephan, 26.12.2026. **Gemergt (PR #247), veröffentlicht, Migration 0223 eingespielt, Zeitplan eingerichtet. Der Stichtag 05.01.2027, 00:00 UTC steht noch bevor; bis dahin ändert sich in `lab` nichts.** Abschnitt 4 beschreibt die Schritte, wie sie geplant waren: 1 bis 4 sind am 26.12.2026 erledigt, offen sind 5 und 6.
 
 ## 1. Inhalt
 
@@ -60,5 +60,29 @@ Prüfung um Schritt 3: `docs/sql/0223/zustand.sql` vorher `davor`, nachher `dana
 - Gebuchte Tage sind unveränderlich. Nach dem Stichtag gibt es keinen vorgesehenen Weg zurück; `ruecknahme.sql` bricht dann ab. Lokal gemessen, was ein erzwungenes Zurücksetzen auf NULL bewirkt: Die Steuer läuft
   allein weiter, das Dorf bleibt bei der zuletzt zugelassenen Haushaltszahl stehen und wächst nicht mehr. Wird der Stichtag danach wieder gesetzt, lassen sich die Tage nicht mehr buchen, weil ihre Steuer schon
   allein gebucht ist. Betroffen wären nur Dörfer in `lab`.
+
+## 6. Zeitplan `supply-sweep`
+
+Freigabe Stephan, 26.12.2026. Eingerichtet über Lovables Zeitplanverwaltung, wie die vier vorhandenen Zeitpläne (`build-mail`, `idle-sweep-daily`, `bug-digest-daily`, `chest-mail`).
+
+| Punkt | Wert |
+| --- | --- |
+| Name, Kennung | `supply-sweep`, 5, aktiv |
+| Aufruf | `POST /api/public/supply-sweep`, Anmeldung mit dem vorhandenen `LOVABLE_CRON_SECRET` |
+| Adresse | `https://project--b481721d-d092-4f3a-ab51-11ca3ead05b8.lovable.app/api/public/supply-sweep`. Lovable trägt sie für jeden Zeitplan selbst ein; `samenland.app` lässt sich dort nicht wählen |
+| Takt | `*/15 * * * *`, Zeitzone GMT, also UTC |
+| Erster Lauf | 26.12.2026, 11:00:00 UTC |
+| Ergebnis | HTTP 200, `{"dran":0,"doerfer":0,"tage":0,"offen":0,"gesperrt":0,"ms":117,"fehler":0}`; danach 0 Versorgungstage, 0 Zulassungen, `economy_integrity_check()` ohne Fehler |
+
+**Vor der Einrichtung geprüft** (Code auf `9715bc4` und lokaler Durchlauf des echten Endpoints gegen das vollständige Schema):
+
+1. **Vor dem Stichtag keine Buchung.** Der Lauf liest je gekoppelter Karte nur den Schalter und endet dort: genau ein Datenbankzugriff je Aufruf, der Bestand blieb gleich.
+2. **Nur Karten mit erreichtem Stichtag, die zugleich in `kopplung.ts` stehen**, heute also nur `lab`. Ein Stichtag allein genügt nicht.
+3. **Wiederholbar und parallel sicher.** Vier gleichzeitige Aufrufe nach dem Stichtag buchten jeden Tag einmal, weitere änderten nichts. Dorfsperre, Abgleich des letzten Tages und Primärschlüssel je Dorf und Tag.
+4. **Geschützt.** Nur POST; ohne, mit falschem oder falsch geformtem Schlüssel 401 vor jedem Datenbankzugriff, Vergleich in konstanter Zeit.
+
+Ab dem Stichtag macht der Lauf für ein fälliges `lab`-Dorf den ganzen Kassenabgleich, auch Hochzeiten, Rohstoffe und offene Steuertage, genau wie ein Besuch des Besitzers.
+
+Technisch ist jeder dieser Zeitpläne ein Eintrag in `pg_cron`. Abschalten: Zeitplan in Lovable löschen oder deaktivieren; offene Tage holt der nächste Lauf oder Besuch nach.
 
 Tests: `src/lib/ft4-e1-lab.pg.test.ts`, `src/game/versorgung/zulassungen.test.ts`, `src/game/versorgung/versorgungszeilen.test.ts`, `src/lib/ft4-e1-fortschreibung.pg.test.ts`.
