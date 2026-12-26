@@ -158,13 +158,28 @@ Dazu kommt an **jedem** Stichtag ein Dorf, das beim Export einen Tag alt war. Di
 
 **Was noch zu entscheiden ist (Stephan):**
 
-1. **Stichtag** der öffentlichen Karten: Ziel 08.02.2027, 00:00 UTC, spätestens 25.02.2027 (Stephan, 26.12.2026). **Keine Freigabe;** trägt der frische Export oder die E9-Abnahme das nicht, wird auf Juni verschoben.
+1. **Stichtag** der öffentlichen Karten: der frühestmögliche zulässige Tag, sobald alle Nachweise vorliegen (Stephan, 26.12.2026, 18:46). Der 08.02.2027 ist kein Zieltermin mehr. **Keine Freigabe.**
 2. **Quittungsregel:** exakter Abgleich ab dem 18.12.2026 ohne Ausnahme, ältere Abweichungen nur protokolliert.
 3. **Dörfer ohne neuere Quittung:** gerechnet mitzählen oder ausschließen.
-4. ~~Dörfer unter zwei Tagen am Stichtag~~ Erledigt durch die [Schonfrist](ft4-e1-schonfrist.md) (Stephan, 26.12.2026): Dörfer unter 30 Tagen beginnen erst an Tag 31.
-5. **Neugründungen:** 36 von 168 Fällen beheben oder akzeptieren. Mit der Kopplung aus FT4 E1 blieben in 24 Läufen 3 Mangeltage mit 5 Mahlzeiten statt 2.105 Tagen ([Messbericht](ft4-e1-abnahme.md)).
+4. ~~Dörfer unter zwei Tagen am Stichtag~~ Erledigt durch die [Schonfrist](ft4-e1-schonfrist.md) (Stephan, 26.12.2026): Dörfer in der Schonfrist beginnen erst an deren Ende.
+5. ~~Neugründungen~~ Rechnerisch erledigt: mit Schonfrist und Verlängerung 0 von 5.110 Fällen 2027 ([Bericht](ft4-e1-schonfrist.md)). Das erfüllt nur dieses eine Kriterium.
 
 Danach: frischer Export kurz vor dem Stichtag, ein Lauf, formale Abnahme.
+
+### Stand aller Kriterien
+
+Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet nie „bestanden“.
+
+| Nr. | Kriterium | Stand 26.12.2026 |
+| --- | --- | --- |
+| N1 | Neugründungen: kein Mangel an jedem Gründungstag | rechnerisch erfüllt (0 von 5.110, Jahr 2027) |
+| B1 | vollständiger Export aller öffentlichen Karten mit Dörfern | **offen:** Export vom 26.12. gelöscht, mit der neuen Regel nicht nachgerechnet |
+| B2 | jede Steuerquittung stimmt exakt | **offen:** 545 von 5.509 weichen ab, ab 18.12. keine; Entscheidung zur Regel |
+| B3 | jedes Dorf durch eine Quittung bestätigt | **offen:** 132 von 277 ohne neuere Quittung; Entscheidung |
+| B4 | kein Mangel durch die Startausstattung am vorgesehenen Stichtag | **offen:** zuletzt Mangel nur am 1. Januar (2 Dörfer) und 1. Juni (3), an 175 anderen Tagen keiner; neu zu rechnen |
+| B5 | frischer Export kurz vor dem Stichtag | **offen** |
+| C1 | beide Läufe mit demselben festgeschriebenen Codestand | **offen** |
+| A1 | formale Abnahme durch Stephan | **offen** |
 
 ## Datenqualität: ungelöste Einschränkung
 

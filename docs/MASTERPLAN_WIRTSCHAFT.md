@@ -439,7 +439,8 @@ Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-1
 | 26.12.2026 | `lab` darf vor der E9-Abnahme gekoppelt werden; Stichtag 05.01.2027, 00:00 UTC. | Ausnahme nur für `lab`, keine Vorabfreigabe öffentlicher Karten. |
 | 26.12.2026 | 30 Tage Schonfrist für Neugründungen; der größere Startvorrat ist eine einmalige Starthilfe, keine laufende Nahrung. | Umsetzung mit Migration 0225 vorbereitet; E9 dafür neu gerechnet ([Bericht](ft4-e1-schonfrist.md)). |
 | 26.12.2026 | Stiftung: 10 % Wachstumsbonus weiterverfolgen, Umsetzung als eigener PR. | Vor dem Merge nachweisen: positive Wachstumswirkung, keine unbeabsichtigte Nebenwirkung, verträglich mit der Nahrungskopplung. |
-| 26.12.2026 | Öffentlicher Stichtag: Ziel 08.02.2027, spätestens 25.02.2027, sonst Juni. | Ziel, keine Freigabe. Voraussetzungen: Schonfrist, frischer Export, formale E9-Abnahme. |
+| 26.12.2026 | Schonfrist im Herbst verlängert: Endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten. E9-Tabelle unverändert. | Umgesetzt in #253, nichts eingespielt; Neugründungen 2027 rechnerisch 0 von 5.110 Fällen ([Bericht](ft4-e1-schonfrist.md)). Keine E9-Abnahme. |
+| 26.12.2026 | Öffentlicher Stichtag: frühestmöglicher zulässiger Tag, sobald die Nachweise vorliegen. Ersetzt den Zieltermin 08.02.2027 vom selben Tag. | Keine Freigabe. Merge, Migration, Veröffentlichung und Aktivierung bleiben je gesondert freigabepflichtig. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
@@ -491,7 +492,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] `lab` ab 06.01.2027 nachprüfen (lesend; [Prüfpaket](ft4-e1-lab.md), Abschnitt 7).
 - [x] Varianten für den langsamen Anfang gekoppelter Winter-Neugründungen gerechnet ([Bericht](ft4-e1-winter.md)): 30 Tage Schonfrist löst ihn.
 - [x] Schonfrist von 30 Tagen entschieden (26.12.2026) und umgesetzt, Migration 0225 vorbereitet, nichts eingespielt.
-- [ ] Rest von 223 von 5.110 E9-Fällen (Ende der Schonfrist Ende September oder Ende Oktober): Vorschlag im [Bericht](ft4-e1-schonfrist.md), Entscheidung Stephan.
+- [x] Rest von 223 von 5.110 E9-Fällen: durch die Verlängerung im Herbst beseitigt (entschieden und umgesetzt am 26.12.2026).
+- [ ] E9 für bestehende Dörfer mit frischem Export nachrechnen (eigene Freigabe); offene Kriterien in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
 - [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme.
 - [ ] Danach: E6 Stufe 2 (Krankheitsrisiko). Schwellen und Ziel fehlen, Entscheidung Stephan.
 
@@ -629,3 +631,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 26.12.2026 | **Status nachgezogen**, keine neue Fassung (Auftrag von Stephan, 26.12.2026, 13:07 Uhr). Veröffentlichter Stand `2b1de2c`; FT4 E1 (#230–#248), FT5 (#239–#244) und Beschlüsse vom 25./26.12. eingetragen; überholte Aussagen zu FT3-3, FT4 und FT5 ersetzt; E9-Lauf und Geldkreislauf-Messung vom 26.12. ergänzt; Backlog G1 bis G3, G5, G6 bereinigt. Keine Abnahme. |
 | 26.12.2026 | PRs #249, #250, #251 gemergt (Freigabe Stephan, `ac3c72a1`); keine Abnahme. Ergebnisse zu Winter-Neugründungen und zur Eigenwirkung der Stiftung ergänzt. |
 | 26.12.2026 | PR #252 gemergt (`0c13840b`). Schonfrist, Stiftungsbonus und Zieltermin als Beschlüsse eingetragen; Schonfrist umgesetzt und E9 für Neugründungen neu gerechnet. Keine Abnahme. |
+| 26.12.2026 | Verlängerung der Schonfrist im Herbst eingetragen (Auftrag Stephan, 18:46 Uhr), Zieltermin 08.02.2027 gestrichen, Stand der E9-Kriterien ergänzt. Keine Abnahme. |

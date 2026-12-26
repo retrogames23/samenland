@@ -1,6 +1,6 @@
 # FT4 E1 – Langsamer Anfang gekoppelter Neugründungen
 
-**Entschieden am 26.12.2026: 30 Tage.** Umsetzung und genauere Prüfung aller Gründungstage: [ft4-e1-schonfrist.md](ft4-e1-schonfrist.md). „Kein Mangeltag“ gilt unten nur für Gründungen am 4. des Monats; Ende August und Ende September entsteht Mangel.
+**Entschieden am 26.12.2026: 30 Tage, im Herbst bis zum nächsten Monatsersten.** Umsetzung und genauere Prüfung aller Gründungstage: [ft4-e1-schonfrist.md](ft4-e1-schonfrist.md). „Kein Mangeltag“ gilt unten nur für Gründungen am 4. des Monats; den Mangel bei Gründung Ende August und Ende September beseitigt die Verlängerung.
 
 Stand 26.12.2026 · nur Offline-Simulation in einer Wegwerfkopie · **keine Regel geändert, nichts entschieden.** Alle 46 Läufe: [CSV](validierung/ft4-e1-winter_2026-12-26.csv).
 

@@ -3,8 +3,8 @@
 Stand 21.12.2026, Branch `ft3-3/ap2-tagesfunktion` (PR #203). Die E9-Formel, `versorgungstag.ts`, der Rechenkern und die
 FT3-2-Parameter sind unverändert. Dieses Dokument bleibt die Entscheidungsgrundlage der folgenden Entscheidung.
 
-**Seit 26.12.2026 beginnt die Versorgung erst nach 30 Tagen Schonfrist** (Stephan). Damit neu gerechnet: 0 statt 36 von 168 Fällen bei Gründung am 4. des Monats, 223 statt 1.239 von 5.110 an allen Tagen; Kriterium weiter nicht erfüllt. Ergebnis und
-Vorschlag: [ft4-e1-schonfrist.md](ft4-e1-schonfrist.md). Die Zahlen unten gelten ohne Schonfrist.
+**Seit 26.12.2026 gilt eine Schonfrist** von 30 Tagen, im Herbst bis zum nächsten Monatsersten (Stephan). Mit der umgesetzten Regel neu gerechnet: 0 von 5.110 Fällen für 2027, das Kriterium für Neugründungen ist rechnerisch erfüllt.
+E9 insgesamt ist nicht abgenommen. Ergebnis: [ft4-e1-schonfrist.md](ft4-e1-schonfrist.md). Die Zahlen unten gelten ohne Schonfrist.
 
 ## Entscheidung (Stephan, 21.12.2026) – verbindlich
 
