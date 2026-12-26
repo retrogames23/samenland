@@ -1,5 +1,5 @@
 // Test support (realm isolation): one small made-up world and one battery of the computations the trusted server
-// runs (tax, rank, weddings, larder, ruins, placement, character, roads, clock). The battery returns plain data, so two
+// runs (tax, rank, weddings, supply chain, ruins, placement, character, roads, clock). The battery returns plain data, so two
 // runs can be compared with toEqual. It takes the game modules as an argument: a test may hand it a freshly loaded
 // module graph (vi.resetModules) to get the answer of a process that has never seen another map.
 import type { Seed } from "@/game/world";
@@ -33,12 +33,12 @@ export function worldInput(realm: Realm, tag = "a"): EconomyWorld {
 
 export type GameMods = {
   eco: typeof import("@/game/economy-world"); tax: typeof import("@/game/resident-tax"); rank: typeof import("@/game/rank"); world: typeof import("@/game/world");
-  dis: typeof import("@/game/disasters"); goods: typeof import("@/game/goods"); char: typeof import("@/game/character"); wed: typeof import("@/game/wedding-receipts");
+  dis: typeof import("@/game/disasters"); goods: typeof import("@/game/goods"); char: typeof import("@/game/character"); people: typeof import("@/game/people"); wed: typeof import("@/game/wedding-receipts");
   civic: typeof import("@/game/civic-site"); time: typeof import("@/game/time"); hh: typeof import("@/game/households");
 };
 export async function loadMods(): Promise<GameMods> {
   return { eco: await import("@/game/economy-world"), tax: await import("@/game/resident-tax"), rank: await import("@/game/rank"), world: await import("@/game/world"),
-    dis: await import("@/game/disasters"), goods: await import("@/game/goods"), char: await import("@/game/character"), wed: await import("@/game/wedding-receipts"),
+    dis: await import("@/game/disasters"), goods: await import("@/game/goods"), char: await import("@/game/character"), people: await import("@/game/people"), wed: await import("@/game/wedding-receipts"),
     civic: await import("@/game/civic-site"), time: await import("@/game/time"), hh: await import("@/game/households") };
 }
 
@@ -51,14 +51,14 @@ export function battery(m: GameMods, input: EconomyWorld, at = NOW) {
   const tax = [at - 4 * DAY, at - DAY, at].map((t) => { const w = m.eco.economyWorldAt(input, t), me = w[0]!; return m.tax.residentTax(me, w, t); });
   const ri = m.rank.rankInput(s, seeds, at);
   const links = m.world.links(seeds).map((l) => `${l.a.id.slice(7, 8)}-${l.b.id.slice(7, 8)}:${l.tiles.length}:${Math.round(l.since)}:${Math.round(l.d * 100)}`);
-  const larder = m.goods.larderOf(s, seeds, at);
+  const town = m.people.townOf(s, seeds, at), places = m.goods.workplacesOf(town, seeds, at);
   return {
     tax, rank: m.rank.townRank(s, seeds, at), rankInput: ri, ways: m.world.seaWays(s, at),
     effAge: seeds.map((x) => Math.round(m.world.effAge(x, seeds, at) * 1000)),
     homes: m.hh.householdsOf(s, seeds, at).map((h) => `${h.home[0]},${h.home[1]},${h.kind},${h.size},${h.unit ?? 0}`),
     links, sites: [...m.world.specialSites(s)].map(([k, v]) => `${k}:${v.kind}`),
     ruins: m.dis.activeRuins(s, at).length, fires: m.dis.fires(s, at).map((f) => `${Math.round(f.at)}:${f.tiles.join(",")}`), floods: m.dis.floods(s, at).length, river: m.dis.nearRiver(s),
-    surplus: m.goods.boonsOf(larder).surplus, larder: JSON.stringify(larder).length,
+    places: [...places].map(([k, v]) => `${k}:${v.join(" ")}`), chain: m.goods.chainOf("mill", [s.x, s.y], places, town.people),
     character: m.char.townCharacter(s).main,
     weddings: m.wed.weddingReceiptRows(s, at).map((r) => `${r.wedding_index}:${r.occurred_at}:${r.dowry}`),
     plan: m.wed.planReceipts(s, [], at).rows.length,

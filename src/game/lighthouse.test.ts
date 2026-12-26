@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { careFoodExtra, careStage, seaDist, tradeCapOf, tradeFactor, monumentChain, stepsDone, MIN_SEED_DISTANCE, type Seed } from "./world";
-import { fishWinter, LIGHTHOUSE_WINTER_FISH } from "./goods";
 import { townCharacter } from "./character";
 import { prosperityAt } from "./prosperity";
 import * as W from "./world";
@@ -18,11 +17,6 @@ const done = (s: Seed, i: number) => monumentChain(s, "lighthouse")[i]!.done;
 
 describe("Leuchtturm: alle Stufen erst nach Fertigstellung", () => {
   it("Testorte gefunden", () => { expect(coast && land).toBeTruthy(); });
-  it("Stufe 1: Winterfischerei 0,5 → 0,8, Sommer unverändert", () => {
-    expect(fishWinter(false)).toBe(0.5);
-    expect(fishWinter(true)).toBe(LIGHTHOUSE_WINTER_FISH);
-    expect(LIGHTHOUSE_WINTER_FISH).toBe(0.8);
-  });
   it("Stufe 1: genau +1 Care-Food, erst fertig, ohne Rekursion", () => {
     const s = town(coast!, 1, [["fisher", T - DAY], ["herbs", T - DAY]]), d = done(s, 0);
     expect(careFoodExtra(s, d - 1)).toBe(0);

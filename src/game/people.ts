@@ -12,7 +12,7 @@ import { courtSolid } from "./court";
 import { HOME_SIZES, townTiles, zugelassen, occupiedHomes } from "./households";
 import { newcomerNames } from "./moving-family";
 import { dwellingKey, dwellingTile } from "./density";
-export { foodCapacity, FEED_BASE, WILD_MAX, FEED_FIELD, FEED_GARDEN, FEED_PASTURE, FEED_FOOD_ITEM, FEED_HEALTH_ITEM, FEED_WINTER } from "./households";
+export { foodCapacity, FEED_BASE, WILD_MAX, FEED_FIELD, FEED_GARDEN, FEED_PASTURE, FEED_FOOD_ITEM, FEED_HEALTH_ITEM } from "./households";
 import { fires, burningHouse, floods, floodFront, floodWet, fireRackUp } from "./disasters";
 import { guestNow, maypoleUp, cowsOf } from "./encounters";
 import { orphanNow } from "./orphan";
@@ -66,7 +66,7 @@ export type Person = {
 };
 export type Role = "head" | "spouse" | "child" | "elder" | "lodger" | "mayor" | "guest";
 /** Single source of truth for "who lives here": everyone born into an occupied household (occupiedHomes),
- * never the mayor's avatar or travelling guests. HUD, roll, chronicle and larder all count this. */
+ * never the mayor's avatar or travelling guests. HUD, roll and chronicle all count this. */
 export const isCitizen = (p: Person) => p.role !== "mayor" && p.role !== "guest";
 export const citizensOf = (t: Town) => t.people.filter(isCitizen);
 /** Who appears for each visitor encounter: [job, sex, age, dx, dy] around the well. */

@@ -4,16 +4,15 @@ import { stepsDone, PLAN_DEMAND_SINCE, PLAN_DEMAND_OFF } from "./world";
 /**
  * Wirtschaftsumbau Fast Track, Paket FT1 – echte Versorgungswirkung bezahlter Stufen (Beschlüsse P2-B08 und P2-B09).
  *
- * Bisher wirken Backhaus 2/3 und Erntedankhalle 2 nur in der alten Vorratskammer (goods.ts larderOf): weniger Getreide je
- * Mahlzeit bzw. weniger Winterhunger. Das ist keine Spielwirkung auf Haushalte, Wachstum oder Steuer. Ab dem Schalter
+ * Vorher wirkten Backhaus 2/3 und Erntedankhalle 2 nur in der alten Vorratskammer (entfernt mit FT5-4): weniger Getreide je
+ * Mahlzeit bzw. weniger Winterhunger. Das war keine Spielwirkung auf Haushalte, Wachstum oder Steuer. Ab dem Schalter
  * zählen sie zusätzlich in der Tragfähigkeit (households.ts capacityAt, Nahrungsteil) als Bruchteil eines
  * Versorgungsbaus – wie der Marktbrunnen 3 (FOUNTAIN_FOOD) und der Klostergarten (ORANGERY_FOOD):
  *   - Backhaus Stufe 2 (gekauft): +1/16 Versorgungsbau        (P2-B08)
  *   - Backhaus Stufe 3 (gekauft): weitere +1/8 Versorgungsbau  (P2-B08) – zusammen 3/16; additiv je Stufe, von Stephan
  *     am 18.12.2026 bestätigt (entschieden, keine Lesart mehr)
  *   - Erntedankhalle, Abschnitt 2 fertig gebaut: +1/4 Versorgungsbau (P2-B09) – nur fertig, nie schon bei Zahlung
- * Die Werte erhöhen nur die Tragfähigkeit; sie nehmen nie etwas weg (P1). Die alte Vorratskammer bleibt unverändert, bis
- * Paket C sie abschaltet.
+ * Die Werte erhöhen nur die Tragfähigkeit; sie nehmen nie etwas weg (P1).
  *
  * Schalter: Die Wirkung gilt ab ft1Since(realm), geprüft gegen den Zeitpunkt der Rechnung (`now`), nie gegen das Kaufdatum –
  * ein vor dem Schalter gekaufter Ausbau wirkt ab dem Schalter mit. Vor dem Schalter rechnet alles byte-gleich wie bisher.

@@ -51,7 +51,7 @@ import { traitsOf, thoughtOf } from "@/game/traits";
 import { banter } from "@/game/banter";
 import { weddingJoy, weddingLive } from "@/game/weddings";
 import { inspectAt, ensembleOver, paintedKind, type Inspect } from "@/game/inspect";
-import { larderOf, chainOf } from "@/game/goods";
+import { chainOf, workplacesOf } from "@/game/goods";
 import { JoyRing } from "@/components/hud/JoyRing";
 import { closeTopEscapeLayer, closeViaRule, escapeConsumed, pushEscapeLayer, ESC_LEVEL } from "@/components/escape-layers";
 import { SIDE_BY_SIDE_QUERY, settingsMustClose, drawerMustClose } from "@/components/window-rule";
@@ -5124,8 +5124,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                     );
                   })()}
                   {(() => {
-                    const l = larderOf(ins.seed, seeds, clock());
-                    const ch = chainOf(ins.kind, [ins.x, ins.y], l, townOf(ins.seed, seeds, clock()).people);
+                    const nw = clock(), town = townOf(ins.seed, seeds, nw);
+                    const ch = chainOf(ins.kind, [ins.x, ins.y], workplacesOf(town, seeds, nw), town.people);
                     return (<>
                       {ch && <div className="text-xs"><div className="font-semibold">{t.goods.chain}</div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1">{ch.map((c, i) => (

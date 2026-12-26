@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { transitRoutes, monumentChain, LIGHTHOUSE_TRANSIT, type Seed } from "./world";
-import { larderOf } from "./goods";
 import { townCharacter } from "./character";
 
-// Integration: real A–B–C transit routes and the real larder, coastal vs. inland.
+// Integration: real A–B–C transit routes, coastal vs. inland.
 const T = Date.parse("2026-03-02T06:00:00Z"), DAY = 864e5, C = "2025-01-01T00:00:00Z";
 const mk = (x: number, y: number, own = false): Seed => ({ id: `t${x}_${y}${own ? "o" : ""}`, name: "T", owner: "o", hue: 1, x, y, created_at: C, ...(own ? { user_id: "u" } : {}) } as Seed);
 const isCoast = (s: Seed) => townCharacter(s).main === "gateway";
@@ -53,16 +52,5 @@ describe("Leuchtturm Stufe 3: echter Transitbonus", () => {
     expect(routeBonus(c.s, c.v, c.t, 3).r).toBeTruthy();
     const with3 = routeBonus(c.s, c.v, c.t, 3), none = routeBonus(c.s, c.v, c.t, 0);
     expect(with3.r!.bonus(with3.now) / none.r!.bonus(with3.now)).toBeCloseTo(1, 5);
-  });
-});
-
-describe("Leuchtturm Stufe 1: Vorrat ohne Fischerei", () => {
-  it("ohne Fischerei entsteht im Winter kein Fisch", () => {
-    const base = grid.find(isCoast)!;
-    const s: Seed = { ...mk(base.x, base.y, true), id: "lf", bought: [{ item: "lighthouse1", at: T, x: base.x + 2, y: base.y + 1 }] } as Seed;
-    const winter = Date.parse("2027-01-15T12:00:00Z");
-    expect(monumentChain(s, "lighthouse")[0]!.done).toBeLessThan(winter);
-    const fish = larderOf(s, [s], winter).flows.find((f) => f.ware === "fish");
-    expect(fish?.made ?? 0).toBe(0);
   });
 });
