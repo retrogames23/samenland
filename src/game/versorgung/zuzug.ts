@@ -38,7 +38,7 @@ const RESERVE = wert(P, "winterreserveAnteil"), esserDerReserve: Person = { roll
 export type Zulassung = NonNullable<Seed["zuzug"]>[number];
 
 /** Die Bewohner und trockenen Felder eines Tages: Gäste und Waisen gehen wieder, eine Flut geht vorüber. */
-const dauerhaft = (e: Eingabe): Omit<Eingabe, "bestand" | "saison"> => ({
+export const dauerhaft = (e: Eingabe): Omit<Eingabe, "bestand" | "saison"> => ({
   personen: e.personen.filter((p) => p.rolle === "buerger" || p.rolle === "gesinde"), arbeitskraefte: e.arbeitskraefte,
   felder: e.felder.map((f) => ({ ...f, betroffen: 0 })), gebaeude: e.gebaeude,
 });

@@ -10,7 +10,7 @@ export function DorfPanel(p: {
   bars: { label: string; have: number; want: number }[]; stalled?: { title: string; lines: string[]; action: { label: string; onClick: () => void } } | undefined;
   attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string }; attrNote: string;
   residents: number; cash: number; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
-  tabs: { k: string; label: string }[]; /** opens the chest book (Truhenbuch) */ book?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined;
+  tabs: { k: string; label: string }[]; /** opens the chest book (Truhenbuch) */ book?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined; /** real food of the village (FoodCard); absent = the map is not coupled */ food?: ReactNode | undefined;
   tab: "lage" | "bauten"; onTab: (t: never) => void; stock: ReactNode;
   closeLabel: string; onClose: () => void; swipe?: Parameters<typeof Panel>[0]["swipe"];
 }) {
@@ -58,6 +58,7 @@ export function DorfPanel(p: {
           {p.resources && <div style={{ marginTop: 8 }}>{p.resources}</div>}
         </Card>
       </div>
+      {p.food}
       </>)}
     </Panel>
   );

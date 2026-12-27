@@ -261,6 +261,9 @@ import { foundingCheck } from "@/game/founding-roads";
 import { seedMove, zulassungenAus, type Zulassungszeile } from "@/game/economy-world";
 import { istGekoppelt } from "@/game/versorgung/kopplung";
 import { zulassungenDerKarte } from "@/lib/zuzug.functions";
+import { useVersorgungslage } from "@/components/hooks/useVersorgungslage";
+import { FoodCard } from "@/components/ui2/FoodCard";
+import { nahrungsnotiz } from "@/game/lang/nahrung-lage";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
@@ -1970,6 +1973,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // Wirtschaft Paket 1: wood and stone as the database books them; the quote only shows what the guard will charge
   const { res, refreshResources } = useResources(my, userId, [purchases]);
   // Gemeindebauten (P2): stages and quota as the database books them; refreshed with every resource booking
+  const foodLage = useVersorgungslage(my?.id, ui2 && area === "dorf" && dtab === "lage" && !!my?.user_id && my.user_id === userId && zuzugLaeuft(my.realm, zulassungen.length), [purchases, zulassungen]);
   const { civic, quota: civicQuota, refreshCivic } = useCivic(my, userId, [purchases, res]);
   // Stiftungen (P4): overview and the three player actions; asks nothing before stiftSince (only the lab map is active, migration 0169)
   // the overview is read by the Stiftung card alone (build drawer, "Projekte"): while it shows, the hook also reads when
@@ -3169,6 +3173,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stockOpen, my, seeds, slow, purchases, at, lang, civic]);
   const stockView = stock && <Stock bought={stock.bought} works={stock.works} grown={stock.grown} labels={{ all: UI2[lang].all, works: UI2[lang].works, bought: UI2[lang].bought, grown: UI2[lang].grown, show: UI2[lang].show, none: UI2[lang].noneBought, building: stock.building > 0 ? UI2[lang].building(stock.building) : undefined }} />;
+  // FT5 (docs/ft5-nahrung-sichtbar.md): what a purchase does for the food – only where the coupling runs
+  const foodNote = (item: string) => (my && zuzugLaeuft(my.realm, zulassungen.length) ? nahrungsnotiz(item, lang, (n) => n.toLocaleString(LOCALE[lang])) : null);
   const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
     .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
     .map((it) => {
@@ -3176,7 +3182,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return {
         id: it, name: t.items[it]![0], img: spriteUrl(SPECIAL_KIND[it]!) || undefined, price: t.taler(ITEMS[it]), desc: t.items[it]![1],
         badges: [GUILD[it] ? t.charter.guild : "", WAY_ITEM[it] ? TOWN_CHARACTER[lang].names[WAY_ITEM[it]!] : ""].filter(Boolean),
-        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : ""].filter(Boolean),
+        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : "", foodNote(it) ?? ""].filter(Boolean),
         material: <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />,
         state: locked ? "locked" as const : gap > 0 ? "short" as const : "ok" as const,
         shortText: gap > 0 ? UI2[lang].missing(t.taler(gap)) : undefined,
@@ -3243,6 +3249,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                     <ul className="mt-1 space-y-0.5">
                       {t.rank.perks[myCharter]!.map((p, k) => <li key={k} className={k + 2 <= r ? "text-primary" : "opacity-70"}>{k + 2 <= r ? "✓" : "·"} <b>{t.rank.ranks[k + 1]}:</b> {p}</li>)}
                     </ul>
+                    {step === "rank2" && myCharter === "farm" && foodNote("rank2") && <div className="mt-1">{foodNote("rank2")}</div>}
                     {blk === "max" ? <div className="mt-1 font-semibold text-primary">{t.rank.need.max}</div>
                       : blk ? <div className="mt-1 text-muted-foreground">{t.rank.exam[r]}: {why}</div>
                       : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < RANK_PRICE[step] + kontorOf(step)} onClick={() => void buy(step)}>{t.rank.exam[r]} · {t.taler(RANK_PRICE[step])}</Button></>}
@@ -3303,6 +3310,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <div className="text-xs text-muted-foreground">{t.items[it]![1]}</div>
                 {GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{GEMEINWESEN_T[lang]}</div>}
                 {it === "badestube" && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{BADESTUBE_WINTER_T[lang]}</div>}
+                {foodNote(it) && <div className="text-xs text-wood">{foodNote(it)}</div>}
                 {!at.has(it) && <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />}
                 <div className="mt-1.5">
                   {at.has(it) ? <span className="text-xs font-semibold text-primary">{t.owned}</span> : (
@@ -3330,6 +3338,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                         </div>
                         <div className="mt-0.5 font-semibold">{at.steps[k]![0]}</div>
                         {ausbauStepText(k, lang, my.realm, now) != null && <div className="mt-0.5">{ausbauStepText(k, lang, my.realm, now)}</div>}
+                        {foodNote(k) && <div className="mt-0.5">{foodNote(k)}</div>}
                         {(k === "backhaus2" || k === "backhaus3") && ft1Active(my.realm, now) && <div className="mt-0.5">{FT1_PLUS[lang][k]}</div>}
                         <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{at.baseReq(at.names[b])}<br />{t.needStage(t.stages[AUSBAU_RANK[k]!] ?? "")}</div>
                         {status !== "bought" && status !== "retired" && status !== "notYet" && <MaterialLine q={matQuote(k)} lang={lang} taler={t.taler} />}
@@ -3480,6 +3489,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="text-xs text-muted-foreground">{t.items[`${key}1`]![1]}</div>
               {(MONUMENT_PLUS[lang] as Record<string, string>)[key] && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{(MONUMENT_PLUS[lang] as Record<string, string>)[key]}</div>}
               {key === "harvest" && ft1Active(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{FT1_PLUS[lang].harvest}</div>}
+              {foodNote(key === "harvest" ? "harvest3" : `${key}1`) && <div className="mt-0.5 text-xs text-muted-foreground">{foodNote(key === "harvest" ? "harvest3" : `${key}1`)}</div>}
               <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
             </div>
           ))}
@@ -3503,6 +3513,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <div className="text-xs text-muted-foreground">{t.items[first]![1]}</div>
                 {plus && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{plus}</div>}
                 {key === "harvest" && ft1Active(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{FT1_PLUS[lang].harvest}</div>}
+              {foodNote(key === "harvest" ? "harvest3" : `${key}1`) && <div className="mt-0.5 text-xs text-muted-foreground">{foodNote(key === "harvest" ? "harvest3" : `${key}1`)}</div>}
                 <div className="mt-1 h-1.5 overflow-hidden rounded bg-ink/15"><div className="h-full bg-brass" style={{ width: `${100 * prog}%` }} /></div>
                 <ol className="mt-1 space-y-0.5 text-xs">
                   {mt.steps.map((name, k) => <li key={k} className={k < i ? "text-primary" : k === i ? "font-semibold" : "opacity-60"}>{k < i ? "✓" : `${k + 1}.`} {name}</li>)}
@@ -4391,7 +4402,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
             residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
-            attrNote={UI2[lang].attrNote}
+            attrNote={UI2[lang].attrNote} food={foodLage && <FoodCard lang={lang} lage={foodLage} fmt={(n) => n.toLocaleString(LOCALE[lang])} />}
             book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
             closeLabel={t.hud.close} onClose={() => setArea(null)}
