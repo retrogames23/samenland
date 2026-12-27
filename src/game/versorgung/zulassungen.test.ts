@@ -72,5 +72,5 @@ it("gekoppelt sind alle öffentlichen Karten und die Testkarte lab, sonst keine;
   expect(suche("versorgung/zulassungen|[.]/zulassungen|gekoppelteZeilen[(]")).toEqual(["src/game/versorgung/zulassungen.ts", fort]);
   expect(suche("[\\\"']dorftag_book[\\\"']|[\\\"']zuzug_staende[\\\"']")).toEqual([fort]);
   expect(suche("fortschreibung[.]server")).toEqual(["src/game/versorgung/zulassungen.ts", "src/lib/treasury.server.ts", "src/lib/zuzug.functions.ts", "src/routes/api/public/supply-sweep.ts"]);
-  expect(suche("KOPPLUNG_TEST")).toEqual(["src/game/versorgung/kopplung.ts"]);
+  expect(suche("KOPPLUNG_TEST")).toEqual(["src/game/versorgung/kopplung.ts", "src/lib/kopplung.testkit.ts"]);
 });
