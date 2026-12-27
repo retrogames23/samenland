@@ -1,5 +1,7 @@
 # Geldkreislauf mit den heute geltenden Regeln
 
+**Fortgeschrieben am 27.12.2026** mit Nahrungskopplung und echten Daten: [Abnahmematrix](wirtschaftsumbau-abnahmematrix.md).
+
 Stand 26.12.2026 · Offline-Simulation, keine Produktionsdaten · **keine Produktentscheidung, keine Regel geändert.** Ersetzt für den Zustand von heute die Zahlen aus [geldschwemme-d15.md](geldschwemme-d15.md).
 
 **Gerechnet:** Gründung 26.12.2026, bis zur Hansestadt (höchstens 800 Tage), 5 Spielweisen × 3 Standorte und 6 Zusatzläufe, alle 21 in der [CSV](validierung/geldkreislauf-heute_2026-12-26.csv).

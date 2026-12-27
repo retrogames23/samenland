@@ -89,7 +89,7 @@ Die folgenden Punkte verdichten die zehn verbindlichen Designziele. Wortlaut und
 | **Prio 1** | Early-Game-Geldschwemme strukturell beheben | offen; bisher nicht systemweit gelöst, siehe 3.1 |
 | **Prio 2** | sinnvolle frühe Entscheidungen und Investitionen schaffen | teilweise umgesetzt, Gesamtnachweis offen |
 | **Prio 3** | Late-Game-Geldschwemme strukturell beheben | offen |
-| **Prio 4** | Standortgerechtigkeit bis zur Hansestadt nachweisen | Simulation vom 09.12.2026 günstig, aber vor FT1/AP3 und ohne Nahrungskopplung; Entscheidungen und Live-Nachweis offen, siehe 3.7 |
+| **Prio 4** | Standortgerechtigkeit bis zur Hansestadt nachweisen | im Modell mit allen heutigen Regeln samt Nahrungskopplung erfüllt (27.12.2026, [Abnahmematrix](wirtschaftsumbau-abnahmematrix.md)); Live-Nachweis offen, siehe 3.7 |
 | **Prio 5** | neues Hansestadt-Late-Game | nachgelagert; eigener Spielabschnitt |
 
 Prio 0 ist eine übergeordnete Bedingung für alle anderen Arbeiten, keine gewöhnliche Reihenfolgeposition.
@@ -113,8 +113,9 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 
 | `2b1de2c` | 26.12.2026 10:30:43 | `published_commit_sha` laut Lovable, Handbuchtexte auf samenland.app geprüft | #221–#225 (Chronik, P2, P3), **FT4 E1 (#230–#247)**, **FT5-1 bis FT5-6 (#239–#244)** |
 | `017856ed` | 27.12.2026 09:18:59 | `published_commit_sha` laut Lovable; der Hintergrundlauf um 09:30 UTC meldet den neuen Wert `rueckstand` | #248–#253, #256; im Spielcode Schonfrist und Hintergrundlauf |
+| `f6a7f72c` | 27.12.2026 17:04:06 | `published_commit_sha` laut Lovable; Hintergrundlauf danach fehlerfrei | #255, #257–#259, #261, #262; öffentliche Kopplung vorbereitet, **nicht aktiviert** |
 
-**Aktuell veröffentlicht ist `017856ed`.**
+**Aktuell veröffentlicht ist `f6a7f72c`.** Migration 0227 liegt auf `main` und ist nicht eingespielt: Jede andere Lovable-Migration würde sie mit ausführen.
 
 ### 2.2 Pakete
 
@@ -124,9 +125,9 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 |---|---|---|---|---|---|---|---|
 | D15 Monumentpreise | ja | #85, #86 | 0172–0174, 0176–0178 | 30.11.2026 | 01.12.2026 | offen, nur Simulation | nicht dokumentiert |
 | P6 Öffentlicher Start: Holz/Stein, Kontor, Ankauf, Gemeindebauten, Gemeinwesen, Stiftungen | ja | ja | 0182, Nachkontrolle nicht dokumentiert | Zeitpunkt nicht dokumentiert; Code in jedem Stand aus 2.1 enthalten | 04.12.2026 | offen | nicht dokumentiert |
-| FT1 / AP3, L1 | ja | #188–#190, #192 | 0205/0206 (nur L1) | `c70970c` | 21.12.2026 | offen | offen |
+| FT1 / AP3, L1 | ja | #188–#190, #192 | 0205/0206 (nur L1) | `c70970c` | 21.12.2026 | ja, über die Steuerquittungen (27.12.2026) | offen |
 | FT2-1 Ehrenämter, Herberge | ja | #193, #195 | 0207–0210 | `c70970c` | 21.12.2026 | teils: seit dem Stichtag bis 22.12. kein Verkauf Herberge 2/3; kostenloser Titel offen | offen |
-| FT2-2 Markttag G | ja | #194 | – | `c70970c` | spätestens seit 20.12.2026; von Stephan am 24.12.2026 bestätigt | offen | offen |
+| FT2-2 Markttag G | ja | #194 | – | `c70970c` | spätestens seit 20.12.2026; von Stephan am 24.12.2026 bestätigt | ja, 145 Verkäufe (27.12.2026) | offen |
 | FT2-3 Ortstag | ja | #210 | 0217/0218 | `d46b40d` | **noch nicht**, ab 04.01.2027 | erst danach prüfbar | offen |
 | FT2-4 Speicher 3 | ja | #196, #197 | 0211–0214 | `6b6cf73` | 22.12.2026 | offen, kein Kauf bis 22.12. | offen |
 | FT2-5 Gesellen-Walz | ja, ohne Stichtag | #211, #214 | – | `53a1857` | **nein**, `FT2_5_SINCE = null` | – | offen |
@@ -506,8 +507,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [x] FT2-2: Veröffentlichung belegt (`c70970c`, 20.12.2026).
 - [x] FT2-2: Aktivierung von Stephan nachträglich bestätigt (24.12.2026).
-- [ ] FT2-2: Wirkung prüfen, also echte große und kleine Verkäufe nach neuer Regel. Produktionsabfrage, braucht eine eigene Freigabe.
-- [ ] FT1/AP3: Wirkung an echten Dörfern prüfen.
+- [x] FT2-2: Wirkung geprüft (27.12.2026, nur Summen): 123 große und 22 kleine Verkäufe mit den vorgesehenen Beträgen, keiner doppelt. Abnahme offen.
+- [x] FT1/AP3: 0 von 1.172 Steuerquittungen seit dem 18.12.2026 weichen ab; Haushalte und Steuer rechnet die Produktion also nach diesen Regeln. Abnahme offen.
 - [ ] FT2-3: ab 04.01.2027 reale Tagesgrenzen, Doppelverkäufe, Löhne und UI prüfen.
 - [ ] FT2-4: reale +150-Lagerwirkung nach einem Speicher-3-Kauf prüfen.
 - [ ] FT2-5: vollständiges Protokoll der Telefonmessung nachtragen und prüfen; nach FT2-3-Nachprüfung legt Stephan einen Stichtag fest; bis dahin Schalter null.
@@ -521,7 +522,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] P6: Gemeindebauten und Stiftungen gelten öffentlich seit 04.12.2026. Nachkontrolle nachholen, Nutzen im Spiel prüfen, Stiftungen siehe G0.
 - [ ] D10b: Windmühlenreihe und Hammerwerk haben derzeit Arbeiter/Aufgabenzähler, aber keine Rechenwirkung. Wirkung bleibt offene Produktentscheidung.
 - [x] Verfall und Investitionen mit den heutigen Regeln neu simuliert (26.12.2026, PR #250).
-- [ ] Mit echten Truhenständen vergleichen (Leseabfrage, eigene Freigabe).
+- [x] Mit echten Daten verglichen (27.12.2026): 77 % der Käufe aktiver Dörfer gehen in Spital und Waage, die fast nichts bringen ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md), Abschnitt 3 und 4).
+- [ ] Produktentscheidungen aus der Abnahmematrix, Abschnitt 6 (Stephan).
 - [ ] Offene Entscheidungen der Validierung vom 09.12.2026 zu Standorten treffen (3.7).
 
 - [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B07 (Rangprüfung nur bei der ersten Rate), P2-B10 (Zunftrang 3, Preis offen), P2-B11 bis B14 (Stiftung).
@@ -545,6 +547,8 @@ Der Wirtschaftsumbau ist **nicht** fertig, wenn nur FT2 bis FT5 gemergt oder Mig
 6. Ebene, Hügelland und Küste können mit geeigneter Pflege und zwei passenden Handelswegen die Hansestadt erreichen.
 7. Gelegenheitsspieler werden nicht bestraft; kein Dorf kollabiert oder stirbt.
 8. Simulationen und echte Spieldaten belegen die Ergebnisse.
+
+**Stand je Kriterium (27.12.2026):** [Abnahmematrix](wirtschaftsumbau-abnahmematrix.md). Kriterien 3 und 5 sind nicht erfüllt, 6 und 7 nur im Modell.
 
 Ein technischer Teilabschluss darf dokumentiert werden, aber nicht als Gesamtabschluss des Wirtschaftsumbaus erscheinen.
 
@@ -639,3 +643,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 26.12.2026 | Verlängerung der Schonfrist im Herbst eingetragen (Auftrag Stephan, 18:46 Uhr), Zieltermin 08.02.2027 gestrichen, Stand der E9-Kriterien ergänzt. Keine Abnahme. |
 | 27.12.2026 | PR #253 gemergt (`f78d683d`). Zweiter Bestandsexport ausgewertet, drei E9-Beschlüsse und Vorschlag für den Stichtag eingetragen. Keine Abnahme, keine Freigabe. |
 | 27.12.2026 | #256 gemergt, `017856ed` veröffentlicht, 0225/0226 eingespielt (Freigaben Stephan). Öffentliche Kopplung vorbereitet, nicht freigegeben. Keine Abnahme. |
+| 27.12.2026 | #255, #257–#259, #261, #262 gemergt, `f6a7f72c` veröffentlicht. Gesamtsimulation, Geldkreislauf mit echten Daten und Wirkung einzelner Käufe eingetragen ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md)). Keine Abnahme, keine Aktivierung. |
