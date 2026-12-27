@@ -108,7 +108,7 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Dokumentierter Inhalt:** Bei der ersten Stufe eines Monuments wird der Rang nur bei der ersten Rate geprüft.
 - **Gültigkeit:** gilt; am 14.12.2026 ausdrücklich als entschieden geführt.
-- **Ebenen:** B ja · I nein. `monument_deposit_price` (Migration 0172) prüft den Rang bei **jeder** Rate der ersten Stufe.
+- **Ebenen:** B ja · I als Vorlage vorbereitet (27.12.2026, [Paket](p2-b07-rangpruefung.md)), Migration erst nach 0227. Bis dahin prüft `monument_deposit_price` (Migration 0172) den Rang bei **jeder** Rate der ersten Stufe.
 - **Folge im Spiel:** Sinkt der Rang nach der ersten Rate, lassen sich weitere Raten nicht zahlen. Ob das vorkommt, ist nicht gemessen.
 
 ### P2-B08 – Kapazität Backhaus 2 und 3
