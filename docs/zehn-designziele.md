@@ -29,7 +29,7 @@ Messbar, von Stephan zu bestätigen. Zahlen mit * sind Vorschläge und nirgends 
 | 2 | jeder angezeigte Wert aus der Rechnung stammt, die das Spiel benutzt, und jeder der drei Werte mindestens einen anderen verändert | nein: Balken Nahrung und Gesundheit zählen Punkte, Nahrung verändert die Gesundheit nicht |
 | 3 | jeder käufliche Posten in der Kaufwirkungsmatrix eine echte Wirkung hat und kein Kauf an irgendeinem Tag die Zahl der Haushalte senkt (Grenze null, beschlossen) | nein |
 | 4 | die Hansestadt für regelmäßiges Spiel an allen Standorten zwischen Tag 365* und 730* liegt und jeder spätere Rang länger dauert als der vorige | ja im Modell |
-| 5 | der langsamste Standort bei gleicher Spielweise höchstens 20 %* länger braucht als der schnellste | Kornland–Küste 490 zu 560 Tage (14 %), beim Vielspieler Kornland–Hügelland 440 zu 540 (23 %): dort nicht erfüllt |
+| 5 | der langsamste Standort bei gleicher Spielweise höchstens 20 %* länger braucht als der schnellste | Kornland–Küste 490 zu 560 Tage (14 %), beim Vielspieler Kornland–Hügelland 440 zu 540 (23 %): dort nicht erfüllt. Die Vorlage vom 09.12.2026 empfahl 35 %, damit wäre es erfüllt |
 | 6 | je Ressource ein Bestand existiert, jede Bewegung gebucht ist und die Integritätsprüfung täglich 0 meldet | Nahrung noch nicht öffentlich |
 | 7 | bei Gelegenheit, regelmäßig und viel höchstens 10 %* der Einnahmen verfallen und jeder Posten mit mehr als 10 %* der Ausgaben sich in höchstens 365* Tagen zurückzahlt oder einen anderen benannten Nutzen hat | nein |
 | 8 | in jedem Rang immer mindestens zwei* bezahlbare Käufe mit echter Wirkung offen sind | nein, als Dorf und bei Gelegenheit nicht |
