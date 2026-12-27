@@ -20,7 +20,7 @@ const d = BASE ? describe : describe.skip;
 const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null }));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { loadEconomyInput, calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
-const { hintergrundlauf, ladeZuzug, reihe } = await import("./fortschreibung.server");
+const { hintergrundlauf, kartenweise, ladeZuzug, reihe } = await import("./fortschreibung.server");
 
 const H = 3.6e6, TAG = 24 * H, iso = (t: number) => new Date(t).toISOString();
 let n = 0;
@@ -30,6 +30,7 @@ type V = { id: string; owner: string; created: number };
 it("Reihenfolge: ältester offener Tag zuerst; jeder zweite Lauf beginnt an einer wandernden Stelle, sodass jedes Dorf einmal vorn steht", () => {
   const l = ["a", "b", "c"].map((id, i) => ({ id, offenAb: 10 - i })), Q = 15 * 60_000, vorn = (t: number) => reihe(l, t * Q)[0]!.id;
   expect(reihe(l, 0).map((x) => x.id)).toEqual(["c", "b", "a"]); expect([0, 2, 4].map(vorn)).toEqual(["c", "c", "c"]); expect(new Set([1, 3, 5].map(vorn)).size).toBe(3); expect(reihe([], Q)).toEqual([]);
+  const k = (l: string[]) => kartenweise(l.map((x) => ({ karte: x[0]!, x }))).map((x) => x.x); expect(k(["b1", "a1", "b2", "c1", "a2"])).toEqual(["b1", "b2", "a1", "c1", "a2"]); expect(k([])).toEqual([]);
 });
 
 d("FT4 E1: gekoppelte Dörfer fortschreiben (vollständiges Schema, echtes PostgreSQL)", () => {
@@ -98,6 +99,19 @@ d("FT4 E1: gekoppelte Dörfer fortschreiben (vollständiges Schema, echtes Postg
     await Promise.all([hintergrundlauf(), hintergrundlauf(), hintergrundlauf(), calculateTreasury(dorf[0]!.id, "europe"), calculateTreasury(dorf[2]!.id, "europe")]);
     await ganzeTage(); for (let i = 0; i < 5 && (await hintergrundlauf()).offen; i++); await vollstaendig();
   }, 120000);
+
+  it("Stichtag steht bevor: der Lauf holt nur ältere Steuertage nach, mit denselben Werten wie der Besuch des Besitzers, und bucht keine Versorgung", async () => {
+    const setze = (t: number) => sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'europe' THEN timestamptz '${iso(t)}' END $$`);
+    await setze(Date.now() + 2 * TAG);
+    try {
+      let r = await hintergrundlauf(); expect(r).toMatchObject({ dran: 0, tage: 0, rueckstand: 4, fehler: [] }); for (let i = 0; i < 6 && r.rueckstand; i++) r = await hintergrundlauf();
+      expect(r).toMatchObject({ rueckstand: 0, doerfer: 0 }); const nachgeholt = await Promise.all(dorf.map(steuer));
+      dorf.forEach((v, i) => expect(nachgeholt[i]!.map((x) => x.day)).toEqual(tage(1, bis(v)))); expect((await sql`select 1 from public.versorgung_tage`).length).toBe(0);
+      await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.tax_receipts`; });
+      for (const v of dorf) for (let i = 0; i < 3; i++) await calculateTreasury(v.id, "europe");
+      expect(await Promise.all(dorf.map(steuer))).toEqual(nachgeholt);
+    } finally { await setze(T); }
+  }, 60000);
 
   it("W2 am Tag des Zuzugs: Haushalte der Zulassung, der Steuer und die Esser der Versorgung steigen am selben Dorftag", async () => {
     for (let i = 0; i < 5 && (await hintergrundlauf()).offen; i++);

@@ -9,6 +9,9 @@ import type postgres from "postgres";
 type Result = { data: unknown; error: { message: string; code?: string } | null; count?: number | null };
 const ident = (s: string) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`bad identifier ${s}`); return s; };
 
+/** An instant is compared as one, as PostgREST does. */
+const ZEIT = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
+
 /** Test hook, called before every statement of the stand-in. It may change the database first (a deletion that
  *  commits between two reads of the server) or return a message: the statement then fails with it (a temporary error). */
 export type PgBefore = (op: { kind: "read" | "rpc" | "write"; name: string; eq: Record<string, string>; args: Record<string, unknown> }) => Promise<string | void>;
@@ -61,7 +64,7 @@ export function pgSupabase(pg: { sql: postgres.Sql; before?: PgBefore | null }, 
         return q;
       },
       eq(k: string, v: unknown) { eqs[k] = String(v); where.push(`${ident(k)}::text = ${p(String(v))}`); return q; },
-      gt(k: string, v: unknown) { where.push(typeof v === "number" ? `${ident(k)} > ${p(v)}::numeric` : `${ident(k)}::text > ${p(String(v))}`); return q; },
+      gt(k: string, v: unknown) { where.push(typeof v === "number" ? `${ident(k)} > ${p(v)}::numeric` : ZEIT.test(String(v)) ? `${ident(k)} > ${p(v)}::timestamptz` : `${ident(k)}::text > ${p(String(v))}`); return q; },
       gte(k: string, v: unknown) { where.push(typeof v === "number" ? `${ident(k)} >= ${p(v)}::numeric` : `${ident(k)}::text >= ${p(String(v))}`); return q; },
       in(k: string, v: unknown[]) { where.push(v.length ? `${ident(k)}::text in (${v.map((x) => p(String(x))).join(", ")})` : "false"); return q; },
       is(k: string, v: null) { if (v !== null) throw new Error("is: only null"); where.push(`${ident(k)} is null`); return q; },
