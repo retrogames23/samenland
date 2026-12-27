@@ -416,9 +416,9 @@ Belege: [Vorgaben](ft4-e1-vorgaben.md), [Regel](ft4-e1-zuzug.md), [Fortschreibun
 | Nie eingeloggt | 3 | bleibt stabil Weiler (730 Tage) | ebenso | ebenso |
 
 - **Kornland ist überall am schnellsten.** Bei sonst gleichem Lauf braucht der langsamste Standort 4 bis 17 % länger, beim Vielspieler 23 %.
-- **Grenzen:** zwei Nachbarn in 40 Feldern, Normaljahr, angenommenes Spielverhalten.
+- **Grenzen:** zwei Nachbarn in 40 Feldern, Normaljahr, angenommenes Spielverhalten. Je Standort nur eine Satzung (Bauern, Handwerk, Handel); die übrigen Kombinationen vom 09.12.2026 sind mit Nahrungskopplung nicht gerechnet.
 - **Nicht neu gerechnet:** das Küstendorf ohne Landnachbarn, 810 Tage im Lauf vom 09.12.2026, noch ohne FT1/AP3 und Nahrungskopplung. Nach Designziel 4 darf ein einzelnes Dorf ohne geeignete Handelsverbindung Kleinstadt bleiben; eine Pflicht zur Hansestadt besteht dort nicht.
-- **Überholt:** die 24 Kernkombinationen vom 09.12.2026 (Tag 390 bis 470), gerechnet vor FT1/AP3 und ohne Nahrungskopplung.
+- **Überholt:** die 24 Kernkombinationen vom 09.12.2026 (Tag 390 bis 470), gerechnet vor FT1/AP3 und ohne Nahrungskopplung. Damals war die Küste am schnellsten, heute ist sie meist am langsamsten.
 
 **Offen:** Grenzwert für den Standortvergleich (empfohlen am 09.12.2026: 35 %, strengerer Vorschlag vom 27.12.2026: [20 %](zehn-designziele.md); nicht beschlossen, bei 20 % läge der Vielspieler darüber) und Küstenform (Stephan); Vergleich mit echten Dörfern nach der öffentlichen Kopplung.
 Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-12-09.md).
