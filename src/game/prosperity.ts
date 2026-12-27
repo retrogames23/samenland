@@ -1,5 +1,6 @@
 import type { Seed, Kind, CivicRoad } from "./world";
 import { monumentEffects, UNIVERSITY_PROSPER } from "./monument-price";
+import { gemeindebauWohlstand } from "./gemeindebau-wohlstand";
 
 /** Civic prosperity is deliberately independent of population, stocks and world geometry.
  * The database mirrors this ledger, so a building never earns taxes before it was paid for.
@@ -68,7 +69,7 @@ export function prosperityAt(s: Seed, at: number, citizens: number): number {
   // D15 (from monumentSince): the Universität educates the town — Wohlstand points by finished steps on top of the
   // works (which are capped at WORKS_FULL): 1 lecturers +2, 2 chancery and messengers +2, 4 doctorate +2; at most 100.
   const uni = monumentEffects(s.realm, at) && own.has("university1") ? UNIVERSITY_PROSPER[Math.min(4, universitySteps?.(s, at) ?? 0)]! : 0;
-  return Math.min(100, 100 * (0.7 * dev + 0.3 * civ) + uni);
+  return Math.min(100, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own));   // Spital und Waage: +2 je fertiger Stufe, Schalter aus
 }
 /** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. */
 export function sharesFromProsperity(p: number) {
