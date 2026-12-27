@@ -114,6 +114,16 @@ d("FT4 E1: gekoppelte Dörfer fortschreiben (vollständiges Schema, echtes Postg
     } finally { await setze(T); }
   }, 60000);
 
+  it("Schalter aus oder verschoben, nachdem Tage gebucht sind: nichts wird ungekoppelt gebucht; steht er wieder wie zuvor, geht es lückenlos weiter wie in einem Zug", async () => {
+    const setze = (t: number | null) => sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT ${t === null ? "NULL::timestamptz" : `CASE WHEN _realm = 'europe' THEN timestamptz '${iso(t)}' END`} $$`);
+    const v = dorf[0]!, stand = async () => [await versorgung(v), await steuer(v)];
+    // nur dieses Dorf: eines ohne gebuchten Versorgungstag bucht bei ausgeschaltetem Schalter zu Recht reine Steuertage
+    dorf = [v]; await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.seeds where id <> ${v.id}`; await tx`delete from public.purchases where seed_id <> ${v.id}`; });
+    for (let i = 0; i < 20 && !(await versorgung(v)).length; i++) await hintergrundlauf({ frist: 1 }); const vorher = await stand(); expect(vorher[0]!.length).toBeGreaterThan(0); expect(vorher[1]!.length).toBeLessThan(bis(v));
+    try { for (const t of [null, T + 3 * TAG]) { await setze(t); await calculateTreasury(v.id, "europe"); await hintergrundlauf(); expect(await stand()).toEqual(vorher); } } finally { await setze(T); }
+    for (let i = 0; i < 40 && (await hintergrundlauf()).offen; i++); await ganzeTage(); await vollstaendig();
+  }, 120000);
+
   it("W2 am Tag des Zuzugs: Haushalte der Zulassung, der Steuer und die Esser der Versorgung steigen am selben Dorftag", async () => {
     for (let i = 0; i < 5 && (await hintergrundlauf()).offen; i++);
     let zuzuege = 0;

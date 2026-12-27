@@ -61,7 +61,7 @@ Prüfung hier spart nur vergebliche Rechnung. Die E9-Prüfung nutzt dieselbe Tab
 - Einbau in den Kassenabgleich nach Hochzeits- und Steuerbuchung, mit eigenem Fehlerbereich.
 - Aufruf von `versorgung_book` und Umgang mit seinen Antworten.
 
-**Noch nicht entschieden, heute ohne Folge:** Wird eine Karte abgeschaltet und später mit einem späteren Stichtag wieder eingeschaltet, lägen
+**Abgesichert (27.12.2026, [P3](ft3-3-p3-kassenabgleich.md), Abschnitt 5):** Wird eine Karte abgeschaltet und später mit einem späteren Stichtag wieder eingeschaltet, lägen
 gebuchte Tage vor dem neuen ersten Tag. P2 bricht dann mit einem Fehler ab, statt eine Regel zu erfinden.
 
 Das zulässige Aktivierungsfenster prüft P2 nicht; es gilt für die Migration, die einen Stichtag setzt.

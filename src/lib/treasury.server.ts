@@ -621,7 +621,11 @@ async function calculateTreasuryOnce(id: string, realm: string, o: { ende?: numb
   // (schreibeFort below). The loop here then ends before the first supply day; on every other map nothing changes.
   const fort = istGekoppelt(realm) ? await import("./fortschreibung.server") : null;
   const stichtag = fort ? await (await import("./versorgung.server")).versorgungStichtag(asRealm(realm)) : null;
-  const days = stichtag === null ? all : Math.min(all, (await import("@/game/versorgung/versorgungstag")).ersterTag(target, stichtag) - 1);
+  // A village with booked supply days never goes back to uncoupled days, whatever the switch says (switched off, moved): its tax
+  // waits with its supply and follows without a gap once the switch stands as before (docs/ft3-3-p3-kassenabgleich.md, section 5).
+  const gebucht = input.gebuchtBis?.[id];
+  if (gebucht !== undefined && stichtag === null) console.error("Versorgung: Schalter aus trotz gebuchter Tage, nichts gebucht", realm);
+  const days = gebucht !== undefined ? Math.min(all, gebucht) : stichtag === null ? all : Math.min(all, (await import("@/game/versorgung/versorgungstag")).ersterTag(target, stichtag) - 1);
   const first = cut.data ? Math.max(1, Math.ceil((Date.parse(cut.data.at)-created)/DAY)) : days+1;
   const recorded = await bookedDays(id, first);
   const pending: number[] = [];

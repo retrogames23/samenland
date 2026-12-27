@@ -71,7 +71,7 @@ eine Änderung an einer bestehenden Tabelle und ist nicht Teil von P3. Dauerhaft
 
 - **P4**, die unabhängige Nachrechnung von E9, ist zwingend vor dem ersten produktiven Stichtag.
 - Veröffentlichung des Codes und der Stichtag, jeweils mit eigener Freigabe und nur im Aktivierungsfenster.
-- Offen aus P2: die Regel für eine Karte, die abgeschaltet und mit späterem Stichtag wieder eingeschaltet wird. Heute protokollierter Fehler.
+- Erledigt am 27.12.2026: Wird der Schalter nach gebuchten Tagen abgeschaltet oder verschoben, bucht das Dorf weder Steuer noch Versorgung und meldet es im Protokoll. Steht er wieder wie zuvor, holt der Lauf alles lückenlos nach. Ein Dorf ohne gebuchten Versorgungstag bucht bei ausgeschaltetem Schalter normale Steuertage. Einen neuen, späteren Stichtag für ein schon gekoppeltes Dorf gibt es nicht.
 - Nicht gemessen: Rechenzeit auf dem Produktionsserver (P5). Lokale Werte stehen in P1, Abschnitt 9.
 
 ## 6. Tests
