@@ -1,6 +1,6 @@
 /**
  * Validierungsläufe V1–V4 des Masterplans (11.2, Vor-P6-Prüfung) mit dem Modell der gebauten Regeln.
- * CLI: tsx src/game/simulation/validierung.ts <id,…|V1|V2|V3|V4|GELD|ANNAHME|PROFIL|W|HEUTE|HIST15|liste>
+ * CLI: tsx src/game/simulation/validierung.ts <id,…|V1|V2|V3|V4|GELD|ANNAHME|PROFIL|W|HEUTE|GESAMT|HIST15|liste>
  *      → eine JSON-Datei je Lauf in $SIM_OUT/<id>.json (Standard /tmp/validierung)
  * Offline-Werkzeug, vom Spiel nie importiert. Die Aufbauten folgen dem Masterplan; was dort nicht steht, ist unten als
  * ANNAHME gekennzeichnet.
@@ -87,6 +87,15 @@ export function scenarios(d15 = true): Scen[] {
   heute("grain-gelegenheit-monumente", "grain", "farm", { ...P.gelegenheit, monumentsFrom: 0 });
   heute("grain-sparsam-truhe", "grain", "farm", { ...P.sparsam, chest: true });
   for (const p of [P.gelegenheit, P.regelmaessig]) { heute(`grain-${p.key}-ohne-stiften`, "grain", "farm", p, { built: { stiften: false } }); heute(`grain-${p.key}-versorgung`, "grain", "farm", p, { zuzug: {} }); }
+
+  // GESAMT — alle Regeln zusammen, wie sie ab dem 09.01.2027 gelten: HEUTE samt Nahrungskopplung. "bestand" = am 20.11.2026 gegründet, am
+  // Stichtag 50 Tage alt, E9 an diesem Tag (Dorftag 51); "neu" = Neugründung mit Schonfrist, Winter und Sommer; "ohne-login" = nie ein Kauf, kein Freibrief,
+  // keine Straße; "abwesend" = regelmäßig bis Tag 150, danach nie wieder.
+  const G = (id: string, l: string, c: CharterPath, p: SimConfig["profile"], x: Partial<SimConfig>) => S.push({ id: `GESAMT-${id}`, test: "GESAMT", cfg: { ...H26, location: l, charter: c, profile: { ...p, ausbau: p.civic }, ...x } });
+  const BESTAND = { start: "2026-11-20T00:00:00Z", zuzug: { ab: 51 } }, BASIS = [["grain", "farm"], ["workshop", "craft"], ["gateway", "trade"]] as const;
+  for (const p of [P.regelmaessig, P.gelegenheit, P.vielspieler, P.sparsam]) for (const [l, c] of BASIS) G(`bestand-${l}-${p.key}`, l, c, p, BESTAND);
+  for (const [n, start] of [["winter", "2027-01-10T00:00:00Z"], ["sommer", "2027-07-10T00:00:00Z"]] as const) for (const p of [P.regelmaessig, P.gelegenheit]) for (const [l, c] of BASIS) G(`neu-${n}-${l}-${p.key}`, l, c, p, { start, zuzug: {} });
+  for (const [l, c] of BASIS) { G(`ohne-login-${l}`, l, c, P.regelmaessig, { ...BESTAND, passive: true, noCharter: true, days: 730 }); G(`abwesend-${l}`, l, c, P.regelmaessig, { ...BESTAND, loginUntil: 150, days: 730 }); }
 
   // HIST15 — historischer Aufbau der ersten Berichte: 15 Felder, Gründung 12.11.2026, Katalogpreise, feste V2-Stopptage.
   const old = { profile: P.regelmaessig, start: "2026-11-12T00:00:00Z", neighbourDistance: 15, days: 800, stopAfterHanse: 60, track: true }, oldOpen = without(old, "stopAfterHanse");
@@ -203,6 +212,9 @@ function summary(s: Scen, cfg: SimConfig, r: SimResult, secs: number, argument: 
     // per 200-day block: income, lost at the cap, spent
     blocks: [0, 200, 400, 600].map((f) => ({ from: f + 1, income: sum(f + 1, f + 200, (q) => q.income), lost: sum(f + 1, f + 200, (q) => q.lost), spent: sum(f + 1, f + 200, (q) => q.spent) })),
     diagnosis: r.diagnosis ?? null,
+    // FT4 E1: food of the coupled village – days short, days without newcomers by reason, longest pause, fewest days of food in store
+    nahrung: r.zuzug?.length ? { abTag: r.zuzug[0]!.day, mangeltage: r.zuzug.filter((q) => q.ungedeckt > 0).length, ungedeckt: r.zuzug.reduce((n, q) => n + q.ungedeckt, 0) / 100, grenze: Object.fromEntries(["nahrung", "kurve", "wohnung", "mangel"].map((g) => [g, r.zuzug!.filter((q) => q.grenze === g).length])),
+      laengstePause: r.zuzug.reduce((o, q, i, l) => { const n = i && q.haushalte === l[i - 1]!.haushalte ? o.n + 1 : 0; return { n, max: Math.max(o.max, n) }; }, { n: 0, max: 0 }).max, haushalteFallen: r.zuzug.some((q, i, l) => i > 0 && q.haushalte < l[i - 1]!.haushalte), wenigsterVorratTage: Math.min(...r.zuzug.map((q) => (q.bedarf ? (q.getreide / 2) / q.bedarf : Infinity))) } : null,
     built_: b ? { options: b.options, stock: b.stock, quota: b.quota, ankauf: b.ankauf, kontor: b.kontor, produced: b.produced,
       civic: b.civic.map((c) => ({ item: c.item, opened: c.openedDay, funded: c.fundedDay, material: c.materialDay, done: c.doneDay, paid: c.paid, price: c.price, kontor: c.kontor, budget: c.budget, got: c.got, need: c.need })),
       stift: { closes: b.stift.closes, deposits: b.stift.deposits, endowedDays: b.stift.endowedDays, open: b.stift.rows.filter((q) => !q.done_at).map((q) => ({ bau: q.bau, nr: q.nr, price: q.price, paid: q.paid, opened: q.opened_at })),
