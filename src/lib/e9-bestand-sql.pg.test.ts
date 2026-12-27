@@ -88,7 +88,8 @@ d("FT3-3 P4: lesendes SQL der E9-Bestandsprüfung (vollständiges Schema, echtes
   it("vom Export bis zum Ergebnis: Die Auswertung nimmt beide Karten an, die echten Quittungen des Kassenabgleichs stimmen, jedes Dorf ist gerechnet", async () => {
     const exporte = []; for (const realm of ["europe", "asia"]) { const [[r]] = (await lies("02_export_lesend", "'europe'::text", `'${realm}'::text`)) as [[{ welt: unknown }]]; exporte.push({ quelle: realm, text: JSON.stringify(r.welt) }); }
     expect(leseExport(exporte[0]!.text, "europe").hinweise).toEqual(["Geschenke ohne Absender (Absenderdorf gelöscht)"]);
-    const r = werteAus({ exporte });
+    // one year holds every admissible date once; the default of two years only repeats the same calculation (its range: e9-bestand.test.ts)
+    const von = (Math.floor(Date.now() / TAG) + 1) * TAG, r = werteAus({ exporte, zeitraum: { von, bis: von + 364 * TAG } });
     expect(r.doerfer).toHaveLength(8); expect(r.abgleich.bestaetigt.size).toBe(6); expect(r.abgleich.zeilen.every((z) => z.gebucht === z.berechnet)).toBe(true);
     expect(r.doerfer.filter((x) => !x.spieler)).toHaveLength(2); expect(r.doerfer.some((x) => x.waisen === 1)).toBe(true);
   }, 120000);
