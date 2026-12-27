@@ -480,3 +480,19 @@ Was daraus für die Arbeit folgt – als Regel dieses Projekts, nicht als Aussag
 - Ein Test Draft (Punkt 8) ist kein freigegebener Weg dieses Projekts. Wer ihn nutzen will, klärt das vorher mit
   Stephan.
 
+## 8. Zeitpläne: Einstellungen, die Lovable nicht kennt
+
+Keine Migration, aber dieselbe Falle: Eine Änderung in der Produktion, die weder im Repo noch in Lovables Verwaltung steht. Zeitpläne sind Einträge in `cron.job`. Lovables Zeitplanverwaltung kennt nur Name,
+Takt, Zielpfad und Inhalt, **keine Wartezeit** (Auskunft des Lovable-Agenten, 27.12.2026).
+
+**Betroffen: `supply-sweep`, Job 5.** Die Wartezeit steht seit 27.12.2026 auf 15 statt 5 Sekunden, direkt per `cron.alter_job` eingetragen. Grund und Messwerte: [Lasttest](ft4-e1-lasttest.md), Abschnitt 5.
+
+**Risiko:** Ändert jemand den Zeitplan über Lovable oder legt ihn dort neu an, kann die Angabe verloren gehen; dann gelten wieder 5 Sekunden, ohne Fehlermeldung. Dasselbe ist möglich, wenn Lovable den Schlüssel erneuert. Beides ist nicht erprobt.
+
+**Regeln:**
+
+1. `supply-sweep` nicht über Lovable ändern, sondern per `cron.alter_job`, mit eigener Freigabe. Das gilt auch für die **Umstellung auf 5 Minuten, geplant am 06.01.2027 (nicht freigegeben):** nur den Takt übergeben, der Befehl bleibt dann stehen:
+   `SELECT cron.alter_job(job_id := 5, schedule := '*/5 * * * *');`
+2. Nach jeder Änderung an Zeitplänen und nach jeder Schlüsselerneuerung `docs/sql/ft4-lab-nachweis/03_takt.sql` lesend ausführen. Erwartet: `im_auftrag_ms` = 15000.
+3. Den Befehl nie ausgeben, er enthält den Schlüssel. Zum Vergleich Prüfsummen nehmen (`md5(command)`).
+4. Vorher prüfen, dass der Ausgangsstand stimmt, und bei Abweichung ohne Änderung abbrechen.

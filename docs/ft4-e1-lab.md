@@ -71,12 +71,13 @@ Freigabe Stephan, 26.12.2026. Eingerichtet über Lovables Zeitplanverwaltung, wi
 | Aufruf | `POST /api/public/supply-sweep`, Anmeldung mit dem vorhandenen `LOVABLE_CRON_SECRET` |
 | Adresse | `https://project--b481721d-d092-4f3a-ab51-11ca3ead05b8.lovable.app/api/public/supply-sweep`. Lovable trägt sie für jeden Zeitplan selbst ein; `samenland.app` lässt sich dort nicht wählen |
 | Takt | `*/15 * * * *`, Zeitzone GMT, also UTC |
+| Wartezeit | seit 27.12.2026, 08:28 UTC: 15 Sekunden (vorher 5, Vorgabe von `pg_net`). **Lovable kann sie bei späteren Änderungen zurücksetzen:** [Regeln](lovable-datenbankmigrationen.md#8-zeitpläne-einstellungen-die-lovable-nicht-kennt) |
 | Erster Lauf | 26.12.2026, 11:00:00 UTC |
 | Ergebnis | HTTP 200, `{"dran":0,"doerfer":0,"tage":0,"offen":0,"gesperrt":0,"ms":117,"fehler":0}`; danach 0 Versorgungstage, 0 Zulassungen, `economy_integrity_check()` ohne Fehler |
 
 **Vor der Einrichtung geprüft** (Code auf `9715bc4` und lokaler Durchlauf des echten Endpoints gegen das vollständige Schema):
 
-1. **Vor dem Stichtag keine Buchung.** Der Lauf liest je gekoppelter Karte nur den Schalter und endet dort: genau ein Datenbankzugriff je Aufruf, der Bestand blieb gleich.
+1. **Vor dem Stichtag keine Buchung.** Der Lauf liest je gekoppelter Karte nur den Schalter und endet dort: genau ein Datenbankzugriff je Aufruf, der Bestand blieb gleich. **Ändert sich mit dem [Lasttest](ft4-e1-lasttest.md)-PR** (noch nicht gemergt): Dann holt der Lauf vor dem Stichtag offene Steuertage nach, aber keine Versorgung.
 2. **Nur Karten mit erreichtem Stichtag, die zugleich in `kopplung.ts` stehen**, heute also nur `lab`. Ein Stichtag allein genügt nicht.
 3. **Wiederholbar und parallel sicher.** Vier gleichzeitige Aufrufe nach dem Stichtag buchten jeden Tag einmal, weitere änderten nichts. Dorfsperre, Abgleich des letzten Tages und Primärschlüssel je Dorf und Tag.
 4. **Geschützt.** Nur POST; ohne, mit falschem oder falsch geformtem Schlüssel 401 vor jedem Datenbankzugriff, Vergleich in konstanter Zeit.

@@ -8,7 +8,7 @@
  * vom 11.03.2027 und lässt sich mit der echten Karte vergleichen, bevor man dem 120-Tage-Wert traut.
  */
 import type { EconomyWorld } from "@/game/economy-world";
-import { setRealm } from "@/game/time";
+import { setRealm, type Realm } from "@/game/time";
 import { MAP, canPlant, roadCandidates, type Seed } from "@/game/world";
 
 const TAG = 864e5;
@@ -30,10 +30,10 @@ const WEGE = ["trade", "craft", "culture", "farm"];
 const wuerfel = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const iso = (t: number) => new Date(t).toISOString();
 
-export type WeltWahl = { bis: number; startwert?: number; /** Vielfaches der gemessenen Häufigkeit (2 = doppelt so viele Ereignisse). */ dichte?: number };
-export function chronikWelt({ bis, startwert = 1, dichte = 1 }: WeltWahl): EconomyWorld {
-  setRealm("europe");
-  const r = wuerfel(startwert), alter = ALTER.flatMap(([t, n]) => Array.from({ length: n }, () => t)), seeds: Seed[] = [];
+export type WeltWahl = { bis: number; startwert?: number; /** Vielfaches der gemessenen Häufigkeit (2 = doppelt so viele Ereignisse). */ dichte?: number; /** andere Karte und Zahl der Dörfer (Lasttest, scripts/hintergrundlauf); ohne Angabe europe mit allen */ karte?: Realm; doerfer?: number; /** jüngere Dörfer weglassen (Tage am Stand HEUTE) */ abAlter?: number };
+export function chronikWelt({ bis, startwert = 1, dichte = 1, karte = "europe", doerfer, abAlter = 0 }: WeltWahl): EconomyWorld {
+  setRealm(karte);
+  const r = wuerfel(startwert), alle = ALTER.filter(([t]) => t >= abAlter).flatMap(([t, n]) => Array.from({ length: n }, () => t)), anzahlDoerfer = doerfer ?? alle.length, alter = Array.from({ length: anzahlDoerfer }, (_, i) => alle[Math.floor((i * alle.length) / anzahlDoerfer)]!), seeds: Seed[] = [];
   // 1. Lage: wie im Spiel nur, wo gegründet werden darf (canPlant: Land, mindestens 40 Felder Abstand); meist nahe bei einem anderen Dorf
   for (let i = 0; i < alter.length; i++) {
     let x = 0, y = 0, frei = false;
@@ -43,7 +43,7 @@ export function chronikWelt({ bis, startwert = 1, dichte = 1 }: WeltWahl): Econo
       frei = x > 20 && y > 20 && x < MAP - 20 && y < MAP - 20 && canPlant(x, y, seeds) === null;
     }
     if (!frei) throw new Error(`kein Platz für Dorf ${i}`);
-    seeds.push({ id: `0000${i.toString(16).padStart(4, "0")}-0000-4000-8000-000000000000`, name: `Dorf ${i + 1}`, owner: "", hue: 0, x, y, realm: "europe", user_id: `n${i}`, created_at: iso(HEUTE - (alter[i]! + r() * 0.9) * TAG) } as Seed);
+    seeds.push({ id: `0000${i.toString(16).padStart(4, "0")}-0000-4000-8000-000000000000`, name: `Dorf ${i + 1}`, owner: "", hue: 0, x, y, realm: karte, user_id: `n${i}`, created_at: iso(HEUTE - (alter[i]! + r() * 0.9) * TAG) } as Seed);
   }
   const w = { seeds, purchases: [], blessings: [], charters: [], encounters: [], roads: [], votes: [], works: [], gifts: [] } as unknown as Record<string, Record<string, unknown>[]>;
   // 2. Leben: jedes Dorf hat einen eigenen Würfel, damit ein späteres `bis` nichts Früheres ändert

@@ -12,7 +12,7 @@ import { gekoppelteKarten, istGekoppelt } from "@/game/versorgung/kopplung";
 import { ersterTag, tagesende, vollendeteTage } from "@/game/versorgung/versorgungstag";
 import type { Versorgungsstand, Versorgungszeile } from "@/game/versorgung/versorgungszeilen";
 import { gekoppelteZeilen, zulassungenIn } from "@/game/versorgung/zulassungen";
-import { allPages } from "./fetch-all";
+import { allIn, allPages } from "./fetch-all";
 import { calculateTreasury, WeddingSettlementError, worldRevOf, WORLD_STALE } from "./treasury.server";
 import { letzterStand, versorgungStichtag } from "./versorgung.server";
 
@@ -90,7 +90,7 @@ export async function schreibeFort(a: { id: string; input: EconomyWorld; stichta
   }
 }
 
-export type Laufbericht = { dran: number; doerfer: number; tage: number; offen: number; /** in Hochzeitsquarantäne: nichts gebucht, wird danach lückenlos nachgeholt */ gesperrt: number; fehler: string[]; ms: number };
+export type Laufbericht = { dran: number; doerfer: number; tage: number; offen: number; /** Dörfer, bei denen nur ältere Steuertage offen sind (vor ihrem ersten Versorgungstag) */ rueckstand: number; /** in Hochzeitsquarantäne: nichts gebucht, wird danach lückenlos nachgeholt */ gesperrt: number; fehler: string[]; ms: number };
 /** Alle 15 Minuten rückt der Anfang der Reihe weiter, siehe `reihe`. */
 const TAKT_MS = 15 * 60_000;
 /**
@@ -102,27 +102,41 @@ export function reihe<T extends { offenAb: number; id: string }>(dran: T[], jetz
   return [...l.slice(k), ...l.slice(0, k)];
 }
 /**
+ * Innerhalb eines Laufs zuerst die Dörfer der Karte, die vorn steht: Ein Kartenwechsel leert die Rechenspeicher der Karte (game/time.ts).
+ * Wer vorn steht, entscheidet weiter `reihe`; ein Lauf schafft ohnehin nur wenige Dörfer.
+ */
+export const kartenweise = <T extends { karte: string }>(l: readonly T[]): T[] => [...l.filter((x) => x.karte === l[0]!.karte), ...l.filter((x) => x.karte !== l[0]!.karte)];
+/** Dörfer mit der Quittung ihres letzten vollendeten Tages. Quittungen haben keine Lücken: Wer sie hat, hat keinen Steuerrückstand. */
+async function steuerAktuell(ids: string[], jetzt: number): Promise<Set<string>> {
+  // höchstens eine Zeile je Dorf
+  return new Set((await allIn<{ seed_id: string }>(ids, (c) => untyped.from("tax_receipts").select("seed_id").in("seed_id", c).gt("assessed_at", new Date(jetzt - 864e5).toISOString()), "seed_id")).map((x) => x.seed_id));
+}
+/**
  * Ein begrenzter Hintergrundlauf über alle gekoppelten Karten. Merkt sich nichts: Jeder Lauf liest aus der Datenbank, was
- * offen ist. Ausgefallene oder abgebrochene Läufe holt deshalb jeder spätere nach, zwei gleichzeitige buchen nichts doppelt.
+ * offen ist. Sobald eine Karte einen Stichtag hat, auch wenn er noch bevorsteht, holt der Lauf nachrangig ältere Steuertage nach
+ * (docs/ft4-e1-lasttest.md); sonst träfe der ganze Rückstand auf den ersten Versorgungstag. Ausgefallene oder abgebrochene Läufe holt deshalb jeder spätere nach, zwei gleichzeitige buchen nichts doppelt.
  */
 export async function hintergrundlauf(o: { frist?: number } = {}): Promise<Laufbericht> {
-  const start = Date.now(), ende = start + (o.frist ?? FRIST_MS), bericht: Laufbericht = { dran: 0, doerfer: 0, tage: 0, offen: 0, gesperrt: 0, fehler: [], ms: 0 };
-  const dran: { id: string; karte: string; offenAb: number; tage: number }[] = [];
-  for (const karte of gekoppelteKarten()) {
-    if (!istGekoppelt(karte)) continue;
+  const start = Date.now(), ende = start + (o.frist ?? FRIST_MS), bericht: Laufbericht = { dran: 0, doerfer: 0, tage: 0, offen: 0, rueckstand: 0, gesperrt: 0, fehler: [], ms: 0 };
+  const dran: { id: string; karte: string; offenAb: number; tage: number }[] = [], alt: typeof dran = [];
+  // Karten nebeneinander: nacheinander kostete allein das Auflisten von sieben Karten über 20 Datenbankwege je Lauf
+  await Promise.all(gekoppelteKarten().filter(istGekoppelt).map(async (karte) => {
     try {
-      const stichtag = await versorgungStichtag(karte as Realm); if (stichtag === null || stichtag > start) continue;
+      const stichtag = await versorgungStichtag(karte as Realm); if (stichtag === null) return;
       const [{ gebuchtBis }, doerfer] = [await ladeZuzug(karte), await allPages<{ id: string; created_at: string; user_id: string | null }>(() => untyped.from("seeds").select("id, created_at, user_id").eq("realm", karte), "id", 1000, "seeds")];
+      const vor: typeof dran = [];
       for (const d of doerfer ?? []) {
         if (!d.user_id) continue; // Beispieldörfer haben keine Kasse und keine Tragfähigkeit
         const naechster = (gebuchtBis?.[d.id] ?? ersterTag(d, stichtag) - 1) + 1, letzter = vollendeteTage(d, start);
         if (letzter >= naechster) dran.push({ id: d.id, karte, offenAb: tagesende(d, naechster), tage: letzter - naechster + 1 });
+        else if (letzter >= 1 && gebuchtBis?.[d.id] === undefined) vor.push({ id: d.id, karte, offenAb: Date.parse(d.created_at), tage: 0 });
       }
+      const aktuell = await steuerAktuell(vor.map((d) => d.id), start); alt.push(...vor.filter((d) => !aktuell.has(d.id)));
     } catch (e) { console.error("Hintergrundlauf: Karte nicht lesbar", karte, e instanceof Error ? e.message : e); bericht.fehler.push(karte); }
-  }
-  bericht.dran = dran.length; bericht.offen = dran.reduce((n, d) => n + d.tage, 0);
+  }));
+  bericht.rueckstand = alt.length; bericht.dran = dran.length; bericht.offen = dran.reduce((n, d) => n + d.tage, 0);
   let laengstes = 0;
-  for (const [i, d] of reihe(dran, start).entries()) {
+  for (const [i, d] of kartenweise([...reihe(dran, start), ...reihe(alt, start)]).entries()) {
     const t0 = Date.now(); if (i && t0 + laengstes >= ende) break; // ein Dorf kommt in jedem Lauf voran
     try {
       const r = await calculateTreasury(d.id, d.karte, { ende });

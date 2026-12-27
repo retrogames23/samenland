@@ -126,11 +126,11 @@ d("Ausgelieferte Kopplung: nur lab, öffentliche Karten wie bisher (vollständig
   const abgleich = async (v: V) => { let r = await calculateTreasury(v.id, v.realm); for (let i = 0; i < 9 && !r.settled; i++) r = await calculateTreasury(v.id, v.realm); return r; };
   const gebucht = async () => Number((await sql`select count(*) n from public.versorgung_tage`)[0]!["n"]);
 
-  it("lab ohne Stichtag und mit künftigem Stichtag: dieselben Steuertage wie ungekoppelt, kein Versorgungstag, der Hintergrundlauf bucht nichts", async () => {
+  it("lab ohne Stichtag und mit künftigem Stichtag: dieselben Steuertage wie ungekoppelt, kein Versorgungstag; der Hintergrundlauf holt vor einem künftigen Stichtag nur Steuertage nach und bucht ohne Stichtag nichts", async () => {
     expect(gekoppelteKarten()).toEqual(["lab"]);
     for (const t of [null, Date.now() + 3 * TAG]) {
       await stichtag(t); await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`delete from public.tax_receipts`; });
-      expect(await hintergrundlauf()).toMatchObject({ dran: 0, tage: 0, fehler: [] }); expect(ops.some((o) => /book/.test(o))).toBe(false);
+      expect(await hintergrundlauf()).toMatchObject({ dran: 0, tage: 0, fehler: [] }); expect([...new Set(ops.filter((o) => /book/.test(o)))]).toEqual(t ? ["rpc tax_receipts_book"] : []);
       expect(await abgleich(lab)).toMatchObject({ settled: true, pending: false }); expect(await steuer(lab)).toEqual(await ungekoppelt(lab)); expect(await gebucht()).toBe(0);
       expect(ops.filter((o) => /dorftag_book|versorgung_book/.test(o))).toEqual([]); ops = [];
     }
