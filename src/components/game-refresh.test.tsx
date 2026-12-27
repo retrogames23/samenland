@@ -10,9 +10,11 @@
 // Die Regeln selbst sind in den Modultests geprüft (lib/map-refresh, lib/realtime-supervisor, lib/realtime-2118,
 // lib/treasury-signature, hooks/m4-refresh, hooks/m2-treasury-trigger); hier geht es um das Zusammenspiel.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { DICT } from "@/game/i18n";
+import { ECONOMY } from "@/game/lang/economy-guide";
 import { UI2 } from "@/game/lang/ui2";
+import { ZUZUG_NAHRUNG } from "@/game/lang/zuzug-nahrung";
 import { writeUi2 } from "@/components/ui2/flag";
 
 const ME = "village-me",
@@ -324,6 +326,20 @@ async function start() {
 }
 
 describe("Ausgangslage in der echten Komponente", () => {
+  it("FT4 E1: ohne gebuchte Zulassungen erscheint kein Hinweis zu Zuzug und Nahrung", async () => {
+    localStorage.setItem(`samenland:notice:${USER}:notice:wirtschaft-2026-12-p6`, "1"); await start(); await pass(120_000); expect(screen.queryByText(ZUZUG_NAHRUNG.en.notice.title)).toBeNull();
+  });
+  it("FT4 E1: der Hinweis zu Zuzug und Nahrung kommt mit den Zulassungen, nach dem älteren Hinweis, einmal je Konto", async () => {
+    const titel = ZUZUG_NAHRUNG.en.notice.title, zeile = [{ seed_id: NB, tag: 90, haushalte: 60, bau: 60 }];
+    const knopf = () => screen.getAllByRole("button", { name: ECONOMY.en.notice.ok }).at(-1)!;   // the cross carries the same name
+    zuzug.mockResolvedValue(zeile);
+    try {
+      await start(); await pass(61_000); expect(screen.queryByText(titel)).toBeNull(); expect(screen.getByText(ECONOMY.en.notice2.title)).toBeTruthy();   // the older one first
+      fireEvent.click(knopf()); await pass(61_000); expect(screen.getByText(titel)).toBeTruthy();
+      fireEvent.click(knopf()); await pass(200_000); expect(screen.queryByText(titel)).toBeNull();
+      expect(localStorage.getItem(`samenland:notice:${USER}:notice:zuzug-nahrung-2027-01`)).toBe("1");
+    } finally { zuzug.mockReset(); zuzug.mockResolvedValue([]); }
+  });
   it("FT4 E1: scheitert die Abfrage der Zulassungen, lädt die Karte trotzdem (ein zweiter Versuch, dann ohne) und die Kasse gleicht ab", async () => {
     zuzug.mockRejectedValue(new Error("Zuzug: Stände nicht lesbar"));
     try {

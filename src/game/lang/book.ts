@@ -32,7 +32,7 @@ const de: Book = {
   chapters: [
     ["Die Grundregel", [
       ["", "Samenland ist ein langsames Spiel in stetigem Echtzeit-Tempo. Es gibt keinen Klick-Zwang, keinen Verfall bei Abwesenheit, und dein Ort kann niemals untergehen."],
-      ["Die Grenzen des Dorfes", "Ohne die lenkende Hand des Schulzen wächst dein Ort bis zur Größe eines Dorfes und pendelt sich dort ein – mehr Menschen kann das unbestellte Land nicht ernähren. Zur Stadt erwächst er nur, wenn du für Nahrung, Gesundheit, Handwerk und Wege sorgst. Was du einmal erreicht hast, fällt nicht ins Bodenlose: Lässt deine Fürsorge nach, wandern höchstens einige Familien ab, bis Ort und Versorgung wieder im Gleichgewicht sind."],
+      ["Die Grenzen des Dorfes", "Ohne die lenkende Hand des Schulzen wächst dein Ort bis zur Größe eines Dorfes und pendelt sich dort ein – mehr Menschen kann das unbestellte Land nicht ernähren. Zur Stadt erwächst er nur, wenn du für Nahrung, Gesundheit, Handwerk und Wege sorgst. Was du einmal erreicht hast, bleibt: Lässt deine Fürsorge nach, muss keine Familie weichen. Dein Ort wächst dann nur nicht weiter, bis Ort und Versorgung wieder zusammenpassen."],
     ]],
     ["Weltzeit, Licht & Jahreszeiten", [
       ["Echtzeit nach Zeitzone", "Der Lauf der Sonne, Dämmerung und Nacht richten sich nach der Zeitzone deiner Spielwelt. Geht bei dir die Sonne unter, dämmert es auch über den Dächern. Nachts gehen warme Lichter in den Fenstern an und die Bewohner schlafen in ihren Betten."],
@@ -98,7 +98,7 @@ const en: Book = {
   chapters: [
     ["The ground rule", [
       ["", "Samenland is a slow game at a steady real-time pace. There is no clicking pressure, no decay while you're away, and your settlement can never perish."],
-      ["The village's limits", "Without the headman's guiding hand your settlement grows to the size of a village and settles there – untended land cannot feed more people. It only becomes a town if you provide food, health, crafts and roads. What you have reached never collapses: if your care slackens, at most some families move away until settlement and supply are balanced again."],
+      ["The village's limits", "Without the headman's guiding hand your settlement grows to the size of a village and settles there – untended land cannot feed more people. It only becomes a town if you provide food, health, crafts and roads. What you have reached remains: if your care slackens, no family has to go. Your settlement just stops growing until settlement and supply match again."],
     ]],
     ["World time, light & seasons", [
       ["Real time by time zone", "Sunrise, dusk and night follow the time zone of your world. When the sun sets for you, dusk falls over the roofs too. At night warm lights glow in the windows and the villagers sleep in their beds."],
@@ -164,7 +164,7 @@ const fr: Book = {
   chapters: [
     ["La règle de base", [
       ["", "Samenland est un jeu lent, au rythme constant du temps réel. Pas d'obligation de cliquer, pas de déclin en ton absence, et ton village ne peut jamais disparaître."],
-      ["Les limites du village", "Sans la main du bourgmestre, ton bourg grandit jusqu'à la taille d'un village et s'y stabilise – la terre non cultivée ne nourrit pas davantage de monde. Il ne devient une ville que si tu veilles à la nourriture, la santé, l'artisanat et les routes. Ce que tu as atteint ne s'effondre pas : si tes soins faiblissent, quelques familles partent tout au plus, jusqu'à ce que bourg et approvisionnement retrouvent l'équilibre."],
+      ["Les limites du village", "Sans la main du bourgmestre, ton bourg grandit jusqu'à la taille d'un village et s'y stabilise – la terre non cultivée ne nourrit pas davantage de monde. Il ne devient une ville que si tu veilles à la nourriture, la santé, l'artisanat et les routes. Ce que tu as atteint demeure : si tes soins faiblissent, aucune famille n'a à s'en aller. Ton bourg cesse seulement de grandir, jusqu'à ce que bourg et approvisionnement s'accordent de nouveau."],
     ]],
     ["Heure du monde, lumière & saisons", [
       ["Temps réel selon le fuseau", "Le cours du soleil, le crépuscule et la nuit suivent le fuseau horaire de ton monde. Quand le soleil se couche chez toi, le soir tombe aussi sur les toits. La nuit, de chaudes lumières brillent aux fenêtres et les habitants dorment."],
@@ -230,7 +230,7 @@ const es: Book = {
   chapters: [
     ["La regla básica", [
       ["", "Samenland es un juego lento, al ritmo constante del tiempo real. No hay obligación de hacer clic, no hay decadencia en tu ausencia y tu pueblo nunca puede desaparecer."],
-      ["Los límites de la aldea", "Sin la mano del alcalde, tu pueblo crece hasta el tamaño de una aldea y se estabiliza allí: la tierra sin cuidar no alimenta a más gente. Solo se convierte en ciudad si cuidas la comida, la salud, los oficios y los caminos. Lo alcanzado no se derrumba: si tus cuidados disminuyen, como mucho algunas familias se marchan hasta que pueblo y abastecimiento vuelven a equilibrarse."],
+      ["Los límites de la aldea", "Sin la mano del alcalde, tu pueblo crece hasta el tamaño de una aldea y se estabiliza allí: la tierra sin cuidar no alimenta a más gente. Solo se convierte en ciudad si cuidas la comida, la salud, los oficios y los caminos. Lo alcanzado permanece: si tus cuidados disminuyen, ninguna familia tiene que irse. Tu pueblo solo deja de crecer hasta que pueblo y abastecimiento vuelven a corresponderse."],
     ]],
     ["Hora del mundo, luz y estaciones", [
       ["Tiempo real según zona horaria", "El sol, el crepúsculo y la noche siguen la zona horaria de tu mundo. Cuando el sol se pone para ti, también anochece sobre los tejados. De noche brillan luces cálidas y los vecinos duermen."],
@@ -296,7 +296,7 @@ const ar: Book = {
   chapters: [
     ["القاعدة الأساسية", [
       ["", "سامنلاند لعبة هادئة تسير بإيقاع ثابت في الزمن الحقيقي. لا إلزام بالنقر، ولا اضمحلال في غيابك، ولا يمكن لبلدتك أن تفنى أبداً."],
-      ["حدود القرية", "بدون يد الشيخ الموجِّهة تنمو بلدتك حتى حجم قرية وتستقر عنده، فالأرض غير المعتنى بها لا تُطعم أكثر من ذلك. ولا تصير بلدة إلا إذا اعتنيت بالطعام والصحة والحِرف والطرق. وما بلغته لا ينهار: إن قلّت رعايتك رحلت بعض العائلات فقط حتى يتوازن السكان والمؤن من جديد."],
+      ["حدود القرية", "بدون يد الشيخ الموجِّهة تنمو بلدتك حتى حجم قرية وتستقر عنده، فالأرض غير المعتنى بها لا تُطعم أكثر من ذلك. ولا تصير بلدة إلا إذا اعتنيت بالطعام والصحة والحِرف والطرق. وما بلغته يبقى: إن قلّت رعايتك فلا تُضطر أي عائلة إلى المغادرة. إنما يتوقف نمو بلدتك فحسب حتى يتوافق السكان والمؤن من جديد."],
     ]],
     ["زمن العالم والضوء والفصول", [
       ["زمن حقيقي حسب المنطقة الزمنية", "شروق الشمس والغسق والليل تتبع المنطقة الزمنية لعالمك. حين تغرب الشمس عندك يحل المساء فوق السطوح أيضاً، وفي الليل تتوهج أضواء دافئة في النوافذ وينام الأهالي."],
@@ -362,7 +362,7 @@ const hi: Book = {
   chapters: [
     ["मूल नियम", [
       ["", "सामेनलैंड असली समय की स्थिर गति वाला धीमा खेल है। क्लिक की मजबूरी नहीं, तुम्हारी ग़ैरहाज़िरी में कोई गिरावट नहीं, और तुम्हारी बस्ती कभी नष्ट नहीं हो सकती।"],
-      ["गाँव की सीमाएँ", "प्रधान के मार्गदर्शन के बिना तुम्हारी बस्ती गाँव के आकार तक बढ़कर वहीं ठहर जाती है – बिना जोती ज़मीन इससे ज़्यादा लोगों को नहीं खिला सकती। शहर तभी बनता है जब तुम भोजन, स्वास्थ्य, धंधों और रास्तों का ध्यान रखो। जो पा लिया वह ढहता नहीं: देखभाल घटे तो बस कुछ परिवार चले जाते हैं, जब तक बस्ती और आपूर्ति फिर संतुलित न हो जाएँ।"],
+      ["गाँव की सीमाएँ", "प्रधान के मार्गदर्शन के बिना तुम्हारी बस्ती गाँव के आकार तक बढ़कर वहीं ठहर जाती है – बिना जोती ज़मीन इससे ज़्यादा लोगों को नहीं खिला सकती। शहर तभी बनता है जब तुम भोजन, स्वास्थ्य, धंधों और रास्तों का ध्यान रखो। जो पा लिया वह बना रहता है: देखभाल घटे तो भी किसी परिवार को जाना नहीं पड़ता। तुम्हारी बस्ती बस तब तक आगे नहीं बढ़ती, जब तक बस्ती और आपूर्ति फिर मेल न खाएँ।"],
     ]],
     ["दुनिया का समय, रोशनी और ऋतुएँ", [
       ["समय क्षेत्र के अनुसार असली समय", "सूर्योदय, साँझ और रात तुम्हारी दुनिया के समय क्षेत्र के अनुसार चलते हैं। रात में खिड़कियों में गर्म रोशनी जलती है और लोग सोते हैं।"],
@@ -428,7 +428,7 @@ const zh: Book = {
   chapters: [
     ["基本规则", [
       ["", "Samenland 是一款节奏缓慢、按真实时间稳步推进的游戏。没有点击压力，你不在时不会衰败，你的聚落也永远不会灭亡。"],
-      ["村庄的极限", "没有村长的引导，你的聚落会长到村庄规模并稳定在那里——无人照料的土地养不活更多的人。只有你照顾好食物、健康、手艺和道路，它才会成为城镇。已经达到的不会崩塌：若照料减少，最多有几户人家迁走，直到聚落与供给重新平衡。"],
+      ["村庄的极限", "没有村长的引导，你的聚落会长到村庄规模并稳定在那里——无人照料的土地养不活更多的人。只有你照顾好食物、健康、手艺和道路，它才会成为城镇。已经达到的会保留下来：即使照料减少，也没有任何家庭必须迁走。你的聚落只是暂时不再增长，直到聚落与供给重新相称。"],
     ]],
     ["世界时间、光线与季节", [
       ["按时区的真实时间", "日出、黄昏和夜晚遵循你所在世界的时区。夜里窗户亮起温暖的灯光，村民在床上入睡。"],
@@ -494,7 +494,7 @@ const ja: Book = {
   chapters: [
     ["基本のルール", [
       ["", "Samenland は現実の時間で着実に進む、ゆっくりとしたゲームです。クリックの義務も、留守中の衰退もなく、あなたの集落が滅びることは決してありません。"],
-      ["村の限界", "村長の導きがなければ、集落は村の大きさまで育ってそこで落ち着きます——手入れされない土地はそれ以上の人を養えません。食べ物、健康、手仕事、道を整えたときにだけ町へと育ちます。一度到達したものは崩れません。世話が減っても、集落と供給が再び釣り合うまで、いくつかの家族が去るだけです。"],
+      ["村の限界", "村長の導きがなければ、集落は村の大きさまで育ってそこで落ち着きます——手入れされない土地はそれ以上の人を養えません。食べ物、健康、手仕事、道を整えたときにだけ町へと育ちます。一度到達したものは保たれます。世話が減っても、どの家族も村を離れる必要はありません。集落と供給が再び釣り合うまで、成長が止まるだけです。"],
     ]],
     ["世界の時間、光、季節", [
       ["タイムゾーンに沿った現実の時間", "日の出、夕暮れ、夜はあなたの世界のタイムゾーンに従います。夜には窓に温かな灯がともり、村人は眠ります。"],

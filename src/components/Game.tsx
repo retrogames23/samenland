@@ -144,6 +144,8 @@ import { buildingName } from "@/game/building-name";
 import { CivicSiteStatus, KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
+import { ZUZUG_NOTICE_KEY, zuzugLaeuft, zuzugNoticeDue } from "@/game/zuzug-hinweis";
+import { ZUZUG_NAHRUNG } from "@/game/lang/zuzug-nahrung";
 import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { FT1_PLUS } from "@/game/lang/versorgung-ft1";
@@ -573,8 +575,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // feast-day parchment: once per feast and game year (receipt in this browser), derived from the realm clock
   // One-time notice about the Wirtschaftsumbau (economy-notice.ts): shown once per account, receipt only after it was closed.
   const [econNotice, setEconNotice] = useState<"auto" | "again" | null>(null);
-  // which notice is shown: the Dec-1 prices ("d15") or the public start of the new economy ("p6")
-  const [econKind, setEconKind] = useState<"d15" | "p6">("d15");
+  const noticeOpen = useRef(false); noticeOpen.current = econNotice !== null;
+  // which notice is shown: the Dec-1 prices ("d15"), the public start of the new economy ("p6") or newcomers and food ("zuzug")
+  const [econKind, setEconKind] = useState<"d15" | "p6" | "zuzug">("d15");
+  // FT4 E1: bookings on the map of the own village decide whether its rule is shown
+  const zuzugZahl = useRef(0); zuzugZahl.current = zulassungen.length;
   // M1: both receipt checks (this notice and the feast parchment below) ask only while the tab is visible — at once
   // for a new village or account, then every NOTICE_EVERY_MS. An answer for another village or account is dropped.
   const noticeFor = useRef({ mine, userId });
@@ -585,21 +590,25 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const still = () => noticeFor.current.mine === mine && noticeFor.current.userId === userId;
     if (!ECONOMY_NOTICE_ENABLED) return;   // held back until released (economy-notice.ts)
     const my = seeds.find((x) => x.id === mine); if (!my) return;
-    const kind = economyNoticeKind(my.realm, my.created_at, clock()); if (!kind) return;
-    const key = kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY;
-    const k = `samenland:notice:${userId}:${key}`;
-    try { if (localStorage.getItem(k)) return; } catch { /* private mode */ }
-    const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", key).maybeSingle();
-    if (!still() || error) return;   // unknown receipt state: rather ask again later than show twice
-    if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } return; }
-    setEconKind(kind);
-    setEconNotice((v) => v ?? "auto");
+    // one at a time, the older one first: the next check brings the other
+    const kind = economyNoticeKind(my.realm, my.created_at, clock());
+    for (const [was, key] of [...(kind ? [[kind, kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY] as const] : []), ...(zuzugNoticeDue(my.realm, my.created_at, zuzugZahl.current) ? [["zuzug", ZUZUG_NOTICE_KEY] as const] : [])]) {
+      const k = `samenland:notice:${userId}:${key}`;
+      try { if (localStorage.getItem(k)) continue; } catch { /* private mode */ }
+      const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", key).maybeSingle();
+      if (!still() || error) return;   // unknown receipt state: rather ask again later than show twice
+      if (data) { try { localStorage.setItem(k, "1"); } catch { /* private mode */ } continue; }
+      if (noticeOpen.current) return;   // never swap the text of an open notice
+      setEconKind(was);
+      setEconNotice((v) => v ?? "auto");
+      return;
+    }
   };
   useVisiblePoll({ enabled: !!mine && !!userId, key: [mine, userId], every: NOTICE_EVERY_MS, onDue: () => { void checkEconNotice(); } });
   const closeEconNotice = () => {
     if (econNotice === "auto" && userId) {
       // the newer notice names the older rules too (they stand in the guide): closing it settles both receipts
-      for (const key of econKind === "p6" ? [ECONOMY_NOTICE_P6_KEY, ECONOMY_NOTICE_KEY] : [ECONOMY_NOTICE_KEY]) {
+      for (const key of econKind === "zuzug" ? [ZUZUG_NOTICE_KEY] : econKind === "p6" ? [ECONOMY_NOTICE_P6_KEY, ECONOMY_NOTICE_KEY] : [ECONOMY_NOTICE_KEY]) {
         try { localStorage.setItem(`samenland:notice:${userId}:${key}`, "1"); } catch { /* private mode */ }
         void supabase.from("feast_reads").upsert({ user_id: userId, feast: key }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
       }
@@ -4501,6 +4510,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {econNotice && !introOpen && !feast && (() => {
         const et = ECONOMY[lang], rm = seeds.find((x) => x.id === mine)?.realm ?? realm;
+        if (econKind === "zuzug") return (
+          <Parchment wide image={ART["guide"]} title={ZUZUG_NAHRUNG[lang].notice.title} later={et.notice.ok} onLater={closeEconNotice}>
+            {ZUZUG_NAHRUNG[lang].notice.text.map((x) => <p key={x} className="mt-2 text-sm">{x}</p>)}
+            <p className="mt-3 text-sm text-muted-foreground">{ZUZUG_NAHRUNG[lang].notice.more}</p>
+          </Parchment>
+        );
         return (
           <Parchment wide image={ART["guide"]} title={econKind === "p6" ? et.notice2.title : et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
             <p className="text-sm">{econKind === "p6" ? et.notice2.intro : et.notice.intro}</p>
@@ -4710,12 +4725,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </ol>
           {ui2 && (
             <nav aria-label={UI2[lang].chapters} className="mt-3 flex flex-wrap gap-1.5">
-              {[...bookChapters(lang, now, undefined, seeds.find((x) => x.id === mine)?.realm ?? realm), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
+              {[...bookChapters(lang, now, undefined, seeds.find((x) => x.id === mine)?.realm ?? realm, zuzugLaeuft(realm, zulassungen.length)), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h], ci) => (
                 <button key={h} type="button" className="hit relative rounded border border-ink/25 px-2 py-1 text-xs text-ink hover:bg-ink/10" onClick={() => document.getElementById(`guide-ch-${ci}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{h}</button>
               ))}
             </nav>
           )}
-          {[...bookChapters(lang, now, undefined, seeds.find((x) => x.id === mine)?.realm ?? realm), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
+          {[...bookChapters(lang, now, undefined, seeds.find((x) => x.id === mine)?.realm ?? realm, zuzugLaeuft(realm, zulassungen.length)), economyChapter(lang, seeds.find((x) => x.id === mine)?.realm ?? realm, now)].map(([h, items], ci) => (
             <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">

@@ -4,6 +4,7 @@ import { BOOK_AP3_WOHNRAUM } from "./lang/book-ap3";
 import { PLAN_DEMAND_SINCE } from "./world";
 import { ft21Active } from "./ft2-1";
 import { FT2_1_TEXT } from "./lang/ft2-1";
+import { ZUZUG_NAHRUNG } from "./lang/zuzug-nahrung";
 
 /**
  * Dorfbuch zum Zeitpunkt `now` (Release FT1 + AP3). Bis zum Stichtag PLAN_DEMAND_SINCE zeigt es BOOK unverändert – der
@@ -13,9 +14,14 @@ import { FT2_1_TEXT } from "./lang/ft2-1";
  */
 const DE_TITLE = "Wohnraum, Zuzug & Wegzug";
 const after = new Map<Lang, Book["chapters"]>();
-export function bookChapters(lang: Lang, now: number, since = PLAN_DEMAND_SINCE, realm?: string | null): Book["chapters"] {
-  const base = apChapters(lang, now, since);
-  return ft21Active(realm, now) ? withFt21(lang, base) : base;
+export function bookChapters(lang: Lang, now: number, since = PLAN_DEMAND_SINCE, realm?: string | null, zuzug = false): Book["chapters"] {
+  const base = apChapters(lang, now, since), ft21 = ft21Active(realm, now) ? withFt21(lang, base) : base;
+  return zuzug ? withZuzug(lang, ft21) : ft21;
+}
+/** FT4 E1: where food decides about newcomers (zuzug-hinweis.ts zuzugLaeuft) one more section follows „Wohnraum, Zuzug & Wegzug“. */
+function withZuzug(lang: Lang, chapters: Book["chapters"]): Book["chapters"] {
+  const de = BOOK.de.chapters, c = de.findIndex(([, items]) => items.some((x) => x[0] === DE_TITLE)), s = c < 0 ? -1 : de[c]![1].findIndex((x) => x[0] === DE_TITLE);
+  return c < 0 ? chapters : chapters.map(([h, items], i) => [h, i === c ? [...items.slice(0, s + 1), [...ZUZUG_NAHRUNG[lang].guide] as [string, string], ...items.slice(s + 1)] : items]);
 }
 /**
  * FT2-1 (ft2-1.ts): from ft21Since(realm) the section „Zunftlade & Ämter“ says that offices of honour cost nothing
