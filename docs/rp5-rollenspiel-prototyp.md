@@ -110,9 +110,9 @@ anderen Sprache, nie eine ausgeblendete Szene. Fehlende Originaldialoge erschein
 Keine Abweichung sind die drei Besuche in Aufgabe 23: Fassung 3 stuft Besuche als schwach ein, und „Die strittige Mark“,
 Fassung 2, führt sie seit dem 27.12.2026 ebenso (vorher stark).
 
-Außerhalb des Ausschnitts: Fassung 3 führt die Schrittart „Gespräch am Hof“ als mittel, weil sie die Kartenuhr prüft. Für
-`audienz` und `spruch` gilt die Festlegung vom 27.12.2026 (`strong`, siehe Abschnitt 2), weil dort die Uhrzeit nichts
-sperrt. Fassung 3 ist nicht geändert.
+Ebenfalls keine Abweichung sind `audienz` und `spruch` (nicht modelliert, siehe Abschnitt 2): Fassung 3 stuft das Gespräch
+am Hof seit der Berichtigung vom 27.12.2026 als stark ein (vorher mittel). `medium` gilt dort nur, wenn die Kartenuhr eine
+tatsächliche Bedingung für die Erfüllung einer Handlung oder den Abschluss eines Schritts ist.
 
 Gegenüber dem Entwurf RP2/RP4: Bauzustände „im Bau“ und „im Wiederaufbau“ entfallen, weil das Spiel dafür keinen eigenen
 Typ hat und keine Szene sie braucht. Die Tageszeit ist die Kartenstunde als Zahl statt eines neuen Tag/Nacht-Typs.
