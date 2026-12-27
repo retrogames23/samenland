@@ -235,6 +235,23 @@ E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
 - **Hintergrundlauf:** Der Lasttest vom 27.12.2026 (eigener PR, nur lokal) fand keinen Grund gegen den 09.01. Voraussetzungen: offene Steuertage werden schon vor dem Stichtag nachgeholt, und der Zeitplan läuft alle 5 statt 15 Minuten. Die Dauer in der Produktion ist nicht gemessen.
 - Der Export vom 26.12. ist die Ausgangsbasis und ersetzt nicht den frischen Export kurz vor dem Stichtag.
 
+### Lauf vom 27.12.2026: Stichtag 09.01.2027, 00:00 UTC
+
+**Keine Abnahme.** Export der sieben Karten vom 27.12.2026, 14:19 UTC, nur gelesen, danach gelöscht. Codestand `ba6df271`.
+
+| Datenlage | Dörfer | davon Prognose | gerechneter Mangel | niedrigster Bestand (Garben) |
+| --- | --- | --- | --- | --- |
+| aktuell bestätigt | 147 | 36 | 0 | 6.891 |
+| nicht aktuell bestätigt | 130 | 44 | 0 | 1.291 |
+| gemeinsam | 277 | 80 | 0 | 1.291 |
+
+- 1.161 Quittungen ab 18.12.2026, 0 abweichend; 545 von 4.545 älteren weichen ab (Diagnose).
+- Nicht aktuell bestätigt: 40 Dörfer haben nur ältere Quittungen, 90 keine. Ihr Ergebnis ist gerechnet, nicht unabhängig bestätigt. Stephan akzeptiert das und die Prognosen als gekennzeichnete Einschränkung (27.12.2026).
+- Vom 28.12.2026 bis 28.02.2027 gibt es gerechneten Mangel nur am 01.02.2027, bei einem nicht aktuell bestätigten Dorf.
+- Das 278. Dorf war am Exporttag gegründet und fiel aus der Rechnung heraus. **Seither rechnet das Werkzeug solche Dörfer mit:** allein als Prognose, eigens benannt (`grundlage`: „prognose ohne vollendeten Dorftag“), ohne beobachteten Stand. Fehlt trotzdem ein Dorf, bricht der Lauf ab.
+
+**Vor der Abnahme (Stephan, 27.12.2026):** Rechnung mit einem frischen Export kurz vor dem Stichtag wiederholen, damit Käufe und Veränderungen bis dahin enthalten sind.
+
 ### Stand aller Kriterien
 
 Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet nie „bestanden“.
@@ -396,7 +413,7 @@ Rückgabewert: 0 fertig (auch wenn das Kriterium nicht erfüllt ist), 2 Export o
    Bedarf, niedrigster Bestand, Bestand nach der ersten Ernte.
 6. **Rückschau** 30 und 90 Tage vor dem Export mit den gebuchten Käufen, getrennt nach zulässigem und unzulässigem Stichtag und nach Ursache. Die
    Rückschau ab der Gründung steht getrennt unter Neugründungen und ergänzt dort nur den eigenständigen Nachweis.
-7. **Junge Dörfer:** Beim Export noch in der Schonfrist heißt Prognose mit dem errechneten Stand an deren Ende (`grundlage` in `aktivierungstage.csv`); die Rechnung mit dem beobachteten Stand steht in eigenen Spalten.
+7. **Junge Dörfer:** Beim Export noch in der Schonfrist heißt Prognose mit dem errechneten Stand an deren Ende (`grundlage` in `aktivierungstage.csv`); die Rechnung mit dem beobachteten Stand steht in eigenen Spalten. Ohne vollendeten Dorftag gibt es keinen beobachteten Stand; diese Spalten bleiben dann leer.
 8. **Getrennt und gemeinsam:** Mangel für aktuell bestätigte, nicht aktuell bestätigte und alle Dörfer, dazu die zulässigen Stichtage ohne gerechneten Mangel (Bericht Abschnitt 1.2, `befund.json`).
 9. **Auswertung** nach Größe, Alter, Siedlungscharakter, Gründungsmonat und Datenlage; die auffälligsten Dörfer einzeln.
 

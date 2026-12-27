@@ -155,6 +155,17 @@ describe("Beschlüsse vom 26.12.2026: Quittungen, Datenlage, junge Dörfer", () 
     expect(x.doerfer.map((d) => d.bestaetigt)).toEqual([true, false]); expect(x.doerfer.map((d) => d.fenster)).toEqual(voll.doerfer.map((d) => d.fenster)); expect(x.abnahme.imFenster).toEqual(voll.abnahme.imFenster); expect([...x.abnahme.bestaetigt, ...x.abnahme.unbestaetigt].sort()).toEqual([...x.abnahme.imFenster].sort());
     expect(b).toMatch(/Historische Diagnose: \d+ ältere Quittungen, 1 abweichend/); expect(b).toMatch(/Aktueller Abgleich: 1 Quittungen, 0 abweichend/); expect(b).toContain("belegt weder Mangelfreiheit noch Mangel"); for (const n of ["| aktuell bestätigt | 1 |", "| nicht aktuell bestätigt | 1 |", "| **gemeinsam** | 2 |"]) expect(b).toContain(n);
   }, 60000);
+  it("ein Dorf ohne vollendeten Dorftag fällt nicht heraus: allein als Prognose gerechnet, benannt, ohne beobachteten Stand, und gleich dem Ergebnis eines späteren Exports", () => {
+    const s = ein.seeds[0]!, g = Date.parse(s.created_at), eins = { ...ein, seeds: [s], purchases: [], blessings: [], charters: [], encounters: [], roads: [] } as EconomyWorld, von = Math.floor(g / TAG_MS + 4) * TAG_MS, zeitraum = { von, bis: von + 400 * TAG_MS };
+    // an older village without purchases carries the receipt that the reconciliation needs
+    const zwei = { ...eins, seeds: zeitlich([s, { ...s, id: "00000000-0000-4000-8000-000000000001", x: s.x + 40, created_at: iso(g - 5.5 * TAG_MS) }] as never) as never } as EconomyWorld;
+    const lauf = (at: number) => werteAus({ exporte: [{ quelle: "neu", text: JSON.stringify(exportAus(zwei, at, 1)) }], zeitraum }), x = lauf(g + 5 * 3600_000), spaeter = lauf(g + 2.5 * TAG_MS), d = x.doerfer[1]!, b = x.dateien["BERICHT.md"]!;
+    expect(x.doerfer).toHaveLength(2); expect(x.ohneTag).toEqual(["europe #02"]); expect(d).toMatchObject({ dorf: "europe #02", neu: true, bestaetigt: false, stand: 0, alter: 0 }); expect(d.rueckschau.map((r) => r.moeglich)).toEqual([false, false, false]); expect(d.prognose!.esser).toBeGreaterThan(0);
+    expect(d.fenster.length).toBeGreaterThan(0); expect(d.fenster.every((f) => f.beobachtet === null)).toBe(true);
+    expect(spaeter.ohneTag).toEqual([]); expect(spaeter.doerfer[1]!.neu).toBe(false); expect(d.prognose).toEqual(spaeter.doerfer[1]!.prognose); expect(d.fenster.map((f) => [f.stichtag, f.e9, f.r])).toEqual(spaeter.doerfer[1]!.fenster.map((f) => [f.stichtag, f.e9, f.r]));
+    expect(b).toContain("**Noch ohne vollendeten Dorftag:** 1 Dörfer (europe #02)"); expect(b).toContain("| nicht aktuell bestätigt | 1 | 1 |"); expect(x.abnahme.offen.join()).toContain("1 von 2 Dörfern hatten beim Export noch keinen vollendeten Dorftag");
+    for (const c of ["doerfer.csv", "aktivierungstage.csv"]) expect(x.dateien[c]).toContain("europe #02;" + (c === "doerfer.csv" ? "europe;" : "") + "nein;" + (c === "doerfer.csv" ? "" : iso(d.fenster[0]!.stichtag).slice(0, 10) + ";") + "prognose ohne vollendeten Dorftag;");
+  }, 60000);
   it("mangelfreie Stichtage: lückenlose Abschnitte, ein Mangeltag und die Sperrzeit trennen sie", () => {
     const z = { von: Date.UTC(2027, 1, 1), bis: Date.UTC(2027, 5, 5), uhrzeit: 0 }, d = r.doerfer[0]!, tage = stichtage(z).map((x) => ({ ...d.fenster[0]!, ...x, r: { ...d.fenster[0]!.r, mangeltage: iso(x.stichtag).startsWith("2027-02-10") ? 1 : 0 } }));
     expect(mangelfrei([{ ...d, fenster: tage }], z).map((x) => [iso(x.von).slice(0, 10), iso(x.bis).slice(0, 10)])).toEqual([["2027-02-01", "2027-02-09"], ["2027-02-11", "2027-02-28"], ["2027-06-01", "2027-06-05"]]);

@@ -68,7 +68,7 @@ export type Rueckschau = Readonly<{ art: "30 Tage" | "90 Tage" | "ab Gründung";
   /** Fortsetzung bis zum nächsten 1. Juni mit festgehaltenem Dorf (Annahme): wirkliche Geschichte bzw. Prognose */ bisJuni: number; danach: Reihe; prognoseDanach: Reihe;
 }>;
 export type Dorfergebnis = Readonly<{
-  dorf: string; karte: string; bestaetigt: boolean; charakter: string; gegruendet: string; alter: number; spieler: boolean; stand: number;
+  dorf: string; karte: string; bestaetigt: boolean; /** beim Export noch ohne vollendeten Dorftag: gerechnet allein als Prognose, `einwohner` und `esser` sind der errechnete Stand am Ende des ersten Dorftags */ neu: boolean; charakter: string; gegruendet: string; alter: number; spieler: boolean; stand: number;
   /** beim Export noch in der Schonfrist: Monate und Fenster rechnen mit dem errechneten Stand an deren Ende; `esser` hier ist diese Prognose */ prognose: { esser: number } | null;
   /** beobachteter Stand des Exports, auch bei jungen Dörfern */ einwohner: number; esser: number; waisen: number; arbeitskraefte: number; baecker: number; feldkacheln: number; grenze: number; gaesteFolge: number[];
   monate: Monatslauf[]; fenster: Tageslauf[]; rueckschau: Rueckschau[];
@@ -102,18 +102,18 @@ function gleich(was: string, spiel: number, beschluss: number) {
   if (spiel !== beschluss) throw new Error(`Unabhängige Nachrechnung weicht ab – ${was}: Spiel ${spiel}, Beschluss ${beschluss}. Auswertung angehalten`);
 }
 
-/** Alle Dörfer einer Karte. Ein Dorf ohne vollendeten Dorftag hat nichts zu rechnen und wird benannt. */
+/** Alle Dörfer einer Karte, keines fällt heraus. Ein Dorf ohne vollendeten Dorftag wird als Prognose gerechnet und zusätzlich benannt (Stephan, 27.12.2026). */
 export function rechneKarte(w: Welt, bestaetigt: ReadonlySet<string>, zeitraum: Zeitraum, melde: (dorf: string) => void = () => {}): { doerfer: Dorfergebnis[]; ohneTag: string[] } {
   const doerfer: Dorfergebnis[] = [], ohneTag: string[] = [];
   for (const s of w.input.seeds) {
     const dorf = w.name.get(s.id)!, letzter = vollendeteTage(s, w.exportiert);
-    if (letzter < 1) { ohneTag.push(dorf); continue; }
-    doerfer.push(inRealm(w.karte, () => rechneDorf(w, s, dorf, letzter, bestaetigt.has(dorf), zeitraum))); melde(dorf);
+    if (letzter < 1) ohneTag.push(dorf);
+    doerfer.push(inRealm(w.karte, () => rechneDorf(w, s, dorf, Math.max(1, letzter), letzter < 1, bestaetigt.has(dorf), zeitraum))); melde(dorf);
   }
   return { doerfer, ohneTag };
 }
 
-function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, bestaetigt: boolean, zeitraum: Zeitraum): Dorfergebnis {
+function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, neu: boolean, bestaetigt: boolean, zeitraum: Zeitraum): Dorfergebnis {
   const g = Date.parse(s.created_at);
   // 1. jeder vollendete Dorftag einmal, aus der Welt seines Tagesendes; Esser und E9 zugleich nach dem Beschluss nachgerechnet
   type Tag = { basis: Basis; ohne: Basis; esser: number; gaeste: number };
@@ -167,12 +167,12 @@ function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, bestaetigt:
   }
 
   // 3. verbindlicher Maßstab der Bestandsdörfer: jeder zulässige Aktivierungstag des Prüfzeitraums
-  const fenster = stichtage(zeitraum).map(({ stichtag, monat, tag }): Tageslauf => { const { bestand, beginn, ab, fest: dorfDann } = start(stichtag); const b = prognose ? start(stichtag, beobachtet) : null;
+  const fenster = stichtage(zeitraum).map(({ stichtag, monat, tag }): Tageslauf => { const { bestand, beginn, ab, fest: dorfDann } = start(stichtag); const b = prognose && !neu ? start(stichtag, beobachtet) : null;
     return { stichtag, beginn, monat, tag, e9: bestand.getreide, r: reihe(beginn, JAHR, bestand, () => dorfDann, P, ab), beobachtet: b && { e9: b.bestand.getreide, r: reihe(b.beginn, JAHR, b.bestand, () => b.fest, P, b.ab) } }; });
 
   // 4. Rückschau
   const juni = (t: number) => { const d = new Date(t), y = d.getUTCFullYear(), z = Date.UTC(y, 5, 1); return z >= t ? z : Date.UTC(y + 1, 5, 1); };
-  const rueckschau = ([...RUECKSCHAU_TAGE.map((n) => [`${n} Tage`, w.exportiert - n * TAG]), ["ab Gründung", g]] as [("30 Tage" | "90 Tage" | "ab Gründung"), number][]).map(([art, stichtag]): Rueckschau => {
+  const rueckschau = neu ? ([...RUECKSCHAU_TAGE.map((n) => `${n} Tage`), "ab Gründung"] as Rueckschau["art"][]).map((art): Rueckschau => ({ art, moeglich: false })) : ([...RUECKSCHAU_TAGE.map((n) => [`${n} Tage`, w.exportiert - n * TAG]), ["ab Gründung", g]] as [("30 Tage" | "90 Tage" | "ab Gründung"), number][]).map(([art, stichtag]): Rueckschau => {
     if (art !== "ab Gründung" && stichtag <= g) return { art, moeglich: false };
     const a = e9(stichtag); if (a.tag > letzter) return { art, moeglich: false };
     const t0 = tagesanfang(s, a.tag), n = letzter - a.tag + 1, ab = (i: number) => tage[a.tag - 1 + i]!, anfang = trocken(ab(0)), ende = tagesende(s, letzter), rest = Math.max(0, Math.round((juni(ende) - ende) / TAG));
@@ -183,7 +183,7 @@ function rechneDorf(w: Welt, s: Seed, dorf: string, letzter: number, bestaetigt:
   });
 
   const rollen = zuletzt!.roster.people.length, stellen = heute.basis.gebaeude;
-  return { dorf, karte: w.karte, bestaetigt, charakter: townCharacter(s).main, gegruendet: s.created_at.slice(0, 7), alter: Math.floor((w.exportiert - g) / TAG), spieler: s.user_id !== null, stand: letzter, prognose: prognose && { esser: prognose.esser },
+  return { dorf, karte: w.karte, bestaetigt, neu, charakter: townCharacter(s).main, gegruendet: s.created_at.slice(0, 7), alter: Math.floor((w.exportiert - g) / TAG), spieler: s.user_id !== null, stand: neu ? 0 : letzter, prognose: prognose && { esser: prognose.esser },
     einwohner: rollen, esser: heute.esser, waisen: zuletzt!.waisen, arbeitskraefte: heute.basis.arbeitskraefte, baecker: stellen.baecker, feldkacheln: fest.felder.length,
     grenze: dorftag({ ...fest, saison: saisonAn(w.exportiert), bestand: leererBestand() }, P).getreidegrenze, gaesteFolge: folge, monate, fenster, rueckschau };
 }
