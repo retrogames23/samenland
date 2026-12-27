@@ -402,6 +402,31 @@ describe("Aufgabe 23: unabhängige Teilschritte", () => {
       abt_willigt: true,
     });
   });
+  it("der Baubrief allein genügt nicht: Vor Aufgabe 24 liegen alle drei Zustände in der Zeile", async () => {
+    const ZUSTAND = {
+      r23_hinrich: "marke_hinrich",
+      r23_tideke: "marke_tideke",
+      r23_abt: "abt_willigt",
+    };
+    const w = welt(row("r23_start"));
+    expect((await w.act("r23_auftakt")).row).toMatchObject({
+      step: "r23_marken",
+      facts: { baubrief: true },
+    });
+    for (let m = 0; m < 8; m++) {
+      const da = BESUCHE.filter((_, i) => m & (1 << i));
+      const facts: FactShape = { baubrief: true };
+      for (const b of da) facts[ZUSTAND[b]] = true;
+      const x = explore(ritter, "r23_marken", facts);
+      for (const e of x.ends)
+        expect(Object.keys(e.facts)).toEqual(expect.arrayContaining(Object.values(ZUSTAND)));
+      // Ein weiterer Besuch schließt nur ab, wenn er der letzte fehlende ist.
+      for (const b of BESUCHE.filter((y) => !da.includes(y))) {
+        const r = await welt(row("r23_marken", facts)).act(b);
+        expect(r.row!.step).toBe(da.length === 2 ? "r24_start" : "r23_marken");
+      }
+    }
+  });
   it("derselbe Besuch zweimal zählt nicht für einen anderen", async () => {
     const w = welt(row("r23_start"));
     await w.act("r23_auftakt");

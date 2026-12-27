@@ -33,6 +33,7 @@ export const RITTER = defineStory(
     /** aus Aufgabe 4, Aktion „fund“ */
     radnagel: { kind: "item" },
     kraemer: { kind: "choice", values: ["busse", "zeuge"] },
+    /** Entsteht schon beim Auftakt von Aufgabe 23, ungezeichnet. Fertig ist er erst mit den drei Fakten darunter. */
     baubrief: { kind: "item" },
     /** technische Schlüssel für die in Fassung 2 verlangten „zwei Marken“ */
     marke_hinrich: { kind: "flag" },

@@ -67,6 +67,11 @@ Besuche bei Hinrich, Tideke und dem Abt gilt Architektur Fassung 3.
 - Eine spätere belastbare serverseitige Ortsprüfung könnte eine Neubewertung ermöglichen. Sie ist nicht Teil von RP5 und
   nicht beauftragt.
 
+**Baubrief.** `baubrief` entsteht beim Auftakt von Aufgabe 23, noch ungezeichnet. Seine Existenz belegt nicht den fertigen
+Brief. Den Übergang zu Aufgabe 24 gibt der Speicher erst frei, wenn `marke_hinrich`, `marke_tideke` und `abt_willigt` in
+der Zeile stehen (`complete`). Aufgabe 24 ist nicht modelliert. Wird sie gebaut, darf ihr Abschluss `strong` sein, soweit
+er diesen gespeicherten Stand prüft; die drei Besuche bleiben `weak` und werden dadurch nicht aufgewertet.
+
 **Kartentag.** Gespeichert wird der Beginn des Kartentags, an dem zuletzt eine Aufgabe begann. Uhr und Tagesgrenze kommen
 von außen; ein Test benutzt `worldDayStart` des Spiels.
 
