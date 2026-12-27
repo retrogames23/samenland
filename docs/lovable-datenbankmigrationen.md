@@ -393,6 +393,33 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
   0 Zulassungen. Nur von Lovable ausgeführt: `docs/sql/ft3-3-p1/zustand.sql` und `docs/sql/ft3-3-p3/zustand.sql`, beide `danach`.
 - Der Lauf enthielt keine Veröffentlichung, keinen Zeitplan und keine Testbuchung. Der Zeitplan kam danach mit eigener Freigabe (`docs/ft4-e1-lab.md`, Abschnitt 6).
 
+**27.12.2026 – 0225 mit Begleitmigration 0226 (FT4 E1 Schonfrist)**
+
+- Fachlich: `0225_ft4_e1_schonfrist.sql`, Hash `bb668936729954b7a78ae95f1aca3a6db2c94ce15dc73ad21e60310161256f91`, über PR #253 nach `main` (Merge-Commit `f78d683`).
+  Ändert nur eine Stelle in `versorgung_book`. Freigabe Stephan 27.12.2026 für 0225 und 0226.
+- Begleitend: `0226_apply_0225_ft4_e1_schonfrist.sql`, Inhalt exakt `SELECT 1;`, Hash
+  `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` (Lovable-Commit `2945f48`).
+- Vorher veröffentlicht, mit eigener Freigabe: `017856ed4018d99db6fcbf29f1b57950b73e1c40`, 27.12.2026 09:18:59 UTC (Angabe Lovable, `published_commit_sha`).
+- Lauf zwischen 09:46:47 und 09:46:55 UTC, im ersten Anlauf. Ausstehend war ausschließlich 0225.
+
+| Prüfpunkt, selbst nachgelesen | vorher (09:44:44 UTC) | nachher (09:48:23 UTC) |
+| --- | --- | --- |
+| `docs/sql/0225/zustand.sql` | `davor` | `danach` |
+| Prüfsumme des Quelltexts von `versorgung_book` | `597e7e6d475ae55f0d6cdade9c25fcce` | `f0ae46c1680b5e9cea1370472e35c2a9` (Sollwert) |
+| Eigentümer, SECURITY DEFINER, `search_path`, Rechte | `postgres`, ja, `public`, nur `service_role` | gleich |
+| Katalog-Prüfsumme aller übrigen Objekte und Rechte | `3a54f9fd81c0db9eefddba863f2638a6` | gleich |
+| Journal | 225 Einträge, letzte ID 226 | 227 Einträge, letzte ID 228 |
+| Prüfsumme der Journalzeilen bis ID 226 | `b7ef0ba709097e2c43e5a3666d23e747` | gleich |
+| `economy_integrity_check()` | 26 × 0 | 26 × 0 |
+| `versorgung_pruefung()` | nicht abgefragt | 12 Zeilen, 0 Fehler |
+| Stichtage | nur `lab`, 05.01.2027 00:00 UTC | gleich |
+| Gebuchte Versorgungstage | 0 | 0 |
+
+- Neue Journalzeilen: ID 227 = 0225 (`when` 1798297947497), ID 228 = 0226 (`when` 1798364812418, 09:46:52 UTC). Keine ausstehende Migration.
+- Zeitplan `supply-sweep` nach dem Lauf unverändert (15 Minuten, Wartezeit 15 Sekunden).
+- Lovable konnte `zustand.sql` nicht unverändert ausführen (kein Leserecht seiner Rolle auf `versorgung_tage`) und nahm eine Arbeitskopie ohne die Spalte `frueh`; diese las es getrennt: 0. Die Werte oben stammen aus der eigenen Abfrage.
+- Keine Veröffentlichung, keine Aktivierung, kein Stichtag, keine Testbuchung im Lauf.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |

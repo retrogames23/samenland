@@ -112,8 +112,9 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `53a1857` | 23.12.2026 10:30:18 | Angabe Lovable, [FT2-5](ft2-5.md) | FT2-5 ohne Stichtag, Handbuch |
 
 | `2b1de2c` | 26.12.2026 10:30:43 | `published_commit_sha` laut Lovable, Handbuchtexte auf samenland.app geprüft | #221–#225 (Chronik, P2, P3), **FT4 E1 (#230–#247)**, **FT5-1 bis FT5-6 (#239–#244)** |
+| `017856ed` | 27.12.2026 09:18:59 | `published_commit_sha` laut Lovable; der Hintergrundlauf um 09:30 UTC meldet den neuen Wert `rueckstand` | #248–#253, #256; im Spielcode Schonfrist und Hintergrundlauf |
 
-**Aktuell veröffentlicht ist `2b1de2c`.** #248 danach ist nur Dokumentation.
+**Aktuell veröffentlicht ist `017856ed`.**
 
 ### 2.2 Pakete
 
@@ -136,7 +137,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT3-3 P2 Buchungszeilen | ja | #224 | – | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **nein**, E9 nicht abgenommen |
-| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248 | 0221–0224 | `2b1de2c` | **nur `lab`**, Stichtag 05.01.2027 00:00 UTC; öffentliche Karten **nein** | noch nicht möglich, ab 06.01.2027 | offen |
+| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256 | 0221–0226 | `017856ed` | **nur `lab`**, Stichtag 05.01.2027 00:00 UTC; öffentliche Karten **nein** | noch nicht möglich, ab 06.01.2027 | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
 **Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Gekoppelt wird ab dem 05.01.2027 nur die Testkarte `lab`, und dort nur der Zuzug.
@@ -360,7 +361,7 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 
 ### 3.5 FT4 E1 – Versorgung und Wachstum koppeln
 
-**Status: UMGESETZT · GEMERGT · MIGRIERT (0221–0224) · VERÖFFENTLICHT (26.12.2026) · STICHTAG NUR FÜR `lab` (05.01.2027, 00:00 UTC) · ÖFFENTLICH NICHT AKTIV · NICHT ABGENOMMEN.**
+**Status: UMGESETZT · GEMERGT · MIGRIERT (0221–0226) · VERÖFFENTLICHT (27.12.2026) · STICHTAG NUR FÜR `lab` (05.01.2027, 00:00 UTC) · ÖFFENTLICH NICHT AKTIV · NICHT ABGENOMMEN.**
 
 - **Umfang (Stephan, 25.12.2026):** E1 und E6 Stufe 1. E6 Stufen 2 und 3, P2-B02, P2-B04, E2 und E7 folgen nach FT4.
 - **Messung:** 3 statt 2.105 Mangeltage in 24 Läufen; alle neun Kriterien gemessen, Kriterium 6 im getesteten Umfang bestanden. [Messbericht](ft4-e1-abnahme.md), keine Gesamtabnahme.
@@ -438,9 +439,9 @@ Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-1
 | 25.12.2026 | FT4 E1: Takt nach Kurve B ohne Nachholen, Dorfplan nur für zugelassene Haushalte, Nahrungsberufe zuerst, kein Zuzug am Mangeltag, tägliche Fortschreibung ohne Login. | Umgesetzt; nicht neu öffnen. |
 | 25.12.2026 | FT4-Kriterium 6 verlangt Stabilität in Missjahren, nicht Mangelfreiheit. FT4-Umfang: E1 und E6 Stufe 1. | Die übrigen Beschlüsse (3.5) sind keine Voraussetzung der FT4-Abnahme. |
 | 26.12.2026 | `lab` darf vor der E9-Abnahme gekoppelt werden; Stichtag 05.01.2027, 00:00 UTC. | Ausnahme nur für `lab`, keine Vorabfreigabe öffentlicher Karten. |
-| 26.12.2026 | 30 Tage Schonfrist für Neugründungen; der größere Startvorrat ist eine einmalige Starthilfe, keine laufende Nahrung. | Umsetzung mit Migration 0225 vorbereitet; E9 dafür neu gerechnet ([Bericht](ft4-e1-schonfrist.md)). |
+| 26.12.2026 | 30 Tage Schonfrist für Neugründungen; der größere Startvorrat ist eine einmalige Starthilfe, keine laufende Nahrung. | Umgesetzt, Migration 0225 am 27.12.2026 eingespielt; E9 dafür neu gerechnet ([Bericht](ft4-e1-schonfrist.md)). |
 | 26.12.2026 | Stiftung: 10 % Wachstumsbonus weiterverfolgen, Umsetzung als eigener PR. | Vor dem Merge nachweisen: positive Wachstumswirkung, keine unbeabsichtigte Nebenwirkung, verträglich mit der Nahrungskopplung. |
-| 26.12.2026 | Schonfrist im Herbst verlängert: Endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten. E9-Tabelle unverändert. | Umgesetzt in #253, nichts eingespielt; Neugründungen 2027 rechnerisch 0 von 5.110 Fällen ([Bericht](ft4-e1-schonfrist.md)). Keine E9-Abnahme. |
+| 26.12.2026 | Schonfrist im Herbst verlängert: Endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten. E9-Tabelle unverändert. | Umgesetzt in #253, eingespielt am 27.12.2026 (0225); Neugründungen 2027 rechnerisch 0 von 5.110 Fällen ([Bericht](ft4-e1-schonfrist.md)). Keine E9-Abnahme. |
 | 26.12.2026 | Öffentlicher Stichtag: frühestmöglicher zulässiger Tag, sobald die Nachweise vorliegen. Ersetzt den Zieltermin 08.02.2027 vom selben Tag. | Keine Freigabe. Merge, Migration, Veröffentlichung und Aktivierung bleiben je gesondert freigabepflichtig. |
 | 26.12.2026 | E9 für bestehende Dörfer: exakter Quittungsabgleich ab 18.12.2026, ältere Abweichungen nur Diagnose; alle Dörfer rechnen, bestätigte und nicht aktuell bestätigte getrennt; junge Dörfer als gekennzeichnete Prognose neben dem beobachteten Stand. | Im Werkzeug mit PR #255 umgesetzt ([Bestandsprüfung](ft3-3-e9-bestandspruefung.md)). **E9 bleibt offen.** |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
@@ -493,7 +494,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Beschlüsse P2-B02, P2-B04, E2 und E7 eingeordnet: nach FT4.
 - [ ] `lab` ab 06.01.2027 nachprüfen (lesend; [Prüfpaket](ft4-e1-lab.md), Abschnitt 7).
 - [x] Varianten für den langsamen Anfang gekoppelter Winter-Neugründungen gerechnet ([Bericht](ft4-e1-winter.md)): 30 Tage Schonfrist löst ihn.
-- [x] Schonfrist von 30 Tagen entschieden (26.12.2026) und umgesetzt, Migration 0225 vorbereitet, nichts eingespielt.
+- [x] Schonfrist von 30 Tagen entschieden (26.12.2026) und umgesetzt; Migration 0225 am 27.12.2026 eingespielt.
 - [x] Rest von 223 von 5.110 E9-Fällen: durch die Verlängerung im Herbst beseitigt (entschieden und umgesetzt am 26.12.2026).
 - [x] E9 für bestehende Dörfer mit dem Export vom 26.12.2026, 21:39 UTC, nachgerechnet. Keine Abnahme.
 - [ ] Frischer Export kurz vor dem Stichtag (eigene Freigabe), dann formale E9-Abnahme; offene Kriterien in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
@@ -637,3 +638,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 26.12.2026 | PR #252 gemergt (`0c13840b`). Schonfrist, Stiftungsbonus und Zieltermin als Beschlüsse eingetragen; Schonfrist umgesetzt und E9 für Neugründungen neu gerechnet. Keine Abnahme. |
 | 26.12.2026 | Verlängerung der Schonfrist im Herbst eingetragen (Auftrag Stephan, 18:46 Uhr), Zieltermin 08.02.2027 gestrichen, Stand der E9-Kriterien ergänzt. Keine Abnahme. |
 | 27.12.2026 | PR #253 gemergt (`f78d683d`). Zweiter Bestandsexport ausgewertet, drei E9-Beschlüsse und Vorschlag für den Stichtag eingetragen. Keine Abnahme, keine Freigabe. |
+| 27.12.2026 | #256 gemergt, `017856ed` veröffentlicht, 0225/0226 eingespielt (Freigaben Stephan). Öffentliche Kopplung vorbereitet, nicht freigegeben. Keine Abnahme. |
