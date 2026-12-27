@@ -200,7 +200,7 @@ describe("scenario list and run identity", () => {
   });
   it("HEUTE plays the rules in force since 21.12.2026: free titles without material, one market sale per login day, no retired Herberge step; the older groups do not", () => {
     const H = S.filter((s) => s.test === "HEUTE"); expect(H.length).toBe(21); for (const s of S) expect(!!s.cfg.heute, s.id).toBe(s.test === "HEUTE" || s.test === "GESAMT");
-    const G = S.filter((s) => s.test === "GESAMT"); expect(G).toHaveLength(30); for (const s of G) expect(s.cfg.zuzug, s.id).toBeDefined();   // GESAMT: dieselben Regeln, immer mit Nahrungskopplung
+    const G = S.filter((s) => s.test === "GESAMT"); expect(G).toHaveLength(30); for (const s of G) expect(s.cfg, s.id).toHaveProperty("zuzug");   // GESAMT: dieselben Regeln, immer mit Nahrungskopplung
     for (const s of H) expect(Date.parse(s.cfg.start!), s.id).toBeGreaterThanOrEqual(FT2_1_SINCE!);
     const cfg = { ...H.find((s) => s.id === "HEUTE-grain-regelmaessig")!.cfg, days: 120 }, r = simulate(cfg), titel = r.bought.filter((b) => isTitleItem(b.item));
     expect(titel.length).toBeGreaterThan(0); expect(titel.every((b) => b.cost === 0)).toBe(true);
