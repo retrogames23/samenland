@@ -4,9 +4,18 @@ import { worldDayStart } from "../time";
 import type { FactShape } from "./condition";
 import { APPLIED_MAX, memoryStore } from "./memory-store";
 import { RITTER } from "./regeln/ritter";
-import { advance, anyRule, defineStory, permitted, resolve, type AnyRule } from "./rules";
+import {
+  advance,
+  anyRule,
+  CHECKS,
+  defineStory,
+  permitted,
+  resolve,
+  type AnyRule,
+  type Check,
+} from "./rules";
 import { parseRequest, storyService, type ActionRequest } from "./service";
-import type { StoryRow } from "./store";
+import type { StoreCommand, StoryRow } from "./store";
 import { checkRule, explore } from "./validate";
 
 const ritter = anyRule(RITTER);
@@ -500,4 +509,158 @@ describe("Grenze zum Client", () => {
     expect(await w.service.act(ICH, raw)).toEqual({ code: "denied", row: null });
     expect(await w.stand()).toEqual(A5());
   });
+});
+
+describe("Berechtigung gilt für Lesen und Schreiben", () => {
+  const q = {
+    village: V,
+    story: "ritter",
+    version: 1,
+    action: "r05_auftakt",
+    outcome: "done",
+    actionId: "b",
+    rev: 7,
+  };
+  const lies = (w: ReturnType<typeof welt>, user: string) => w.service.load(user, V, "ritter");
+  const nichts = { code: "denied", row: null };
+
+  it("berechtigter Ritter liest und schreibt", async () => {
+    const w = welt(A5());
+    expect(await lies(w, ICH)).toEqual(A5());
+    expect(await w.service.act(ICH, q)).toMatchObject({ code: "ok", row: { step: "r05_nagel" } });
+  });
+  it.each([
+    ["Dorfeigentümer ohne Ritterschlag", ICH, []],
+    ["Eigentümer, nur ein anderes Dorf hat den Ritterschlag", ICH, ["fremd"]],
+    ["fremder Nutzer, Dorf mit Ritterschlag", "andere", [V]],
+    ["fremder Nutzer, Dorf ohne Ritterschlag", "andere", []],
+    ["leerer Nutzer", "", [V]],
+  ])("%s: liest nichts, schreibt nichts, erfährt nichts", async (_n, user, knights) => {
+    const w = welt(row("r05_start", { radnagel: true }, { applied: ["alt"] }), { knights });
+    expect(await lies(w, user)).toBeNull();
+    // auch dort keine Zeile, wo ein Berechtigter already, stale, reload oder denied samt Zeile bekäme
+    for (const x of [
+      q,
+      { ...q, actionId: "alt" },
+      { ...q, rev: 3 },
+      { ...q, action: "r99_nichts" },
+    ])
+      expect(await w.service.act(user, x)).toEqual(nichts);
+    expect((await w.service.act(user, { ...q, version: 2 })).row).toBeNull();
+    // unverändert, gelesen mit der Berechtigung, die im Test nur der Speicher selbst vergibt
+    expect(await w.store.load({ user: ICH, village: V, story: "ritter", access: "owner" })).toEqual(
+      row("r05_start", { radnagel: true }, { applied: ["alt"] }),
+    );
+  });
+  it("ohne Berechtigung sieht eine vorhandene Zeile aus wie keine", async () => {
+    const mit = welt(A5(), { knights: [] }),
+      ohne = welt(null, { knights: [] });
+    expect(await lies(mit, ICH)).toEqual(await lies(ohne, ICH));
+    expect(await mit.service.act(ICH, q)).toEqual(await ohne.service.act(ICH, q));
+  });
+  it("eine Geschichte für jeden Dorfbesitzer braucht keinen Ritterschlag, aber den Besitz", async () => {
+    const w = welt(A5(), { knights: [], rules: [anyRule({ ...ritter, access: "owner" })] });
+    expect(await lies(w, ICH)).toEqual(A5());
+    expect(await lies(w, "andere")).toBeNull();
+    expect((await w.service.act(ICH, q)).code).toBe("ok");
+  });
+  it("eine unbekannte Zugriffsart öffnet nichts, unbekannte Geschichten auch nicht", async () => {
+    const w = welt(A5(), { rules: [anyRule({ ...ritter, access: "alle" })] });
+    expect(await lies(w, ICH)).toBeNull();
+    expect(await w.service.act(ICH, q)).toEqual(nichts);
+    expect(await w.service.load(ICH, V, "andere")).toBeNull();
+    expect(checkRule(anyRule({ ...ritter, access: "alle" }))).toContain(
+      "ritter: Zugriffsart alle unbekannt",
+    );
+  });
+  it("Nutzer und Zugriffsart in der Anfrage werden abgelehnt", async () => {
+    const w = welt(A5());
+    for (const x of [{ user: ICH }, { access: "owner" }])
+      expect(await w.service.act("andere", { ...q, ...x })).toEqual(nichts);
+    expect(await w.stand()).toEqual(A5());
+  });
+});
+
+describe("Prüfklassen", () => {
+  /** Bewusste Einstufung jedes Ausgangs. Ein neuer Ausgang ohne Eintrag hier lässt den Test scheitern. */
+  const EINSTUFUNG: Record<string, Check> = {
+    "r05_auftakt/done": "weak",
+    "r05_vorlegen/done": "strong",
+    "r05_urteilen/busse": "strong",
+    "r05_urteilen/zeuge": "strong",
+    "r23_auftakt/done": "weak",
+    "r23_hinrich/done": "weak",
+    "r23_tideke/done": "weak",
+    "r23_abt/done": "weak",
+  };
+  const alle = Object.values(ritter.steps).flatMap((s) =>
+    Object.entries(s.actions).flatMap(([a, r]) =>
+      Object.keys(r.outcomes).map((o) => [a, o] as const),
+    ),
+  );
+  it("jeder Ausgang ist eingestuft, wie vorgesehen", () => {
+    expect(
+      Object.fromEntries(alle.map(([a, o]) => [`${a}/${o}`, resolve(ritter, a, o)!.check])),
+    ).toEqual(EINSTUFUNG);
+  });
+  it("strong steht nur, wo ein Gegenstand verbraucht oder eine Entscheidung gespeichert wird", () => {
+    for (const [a, o] of alle) {
+      const t = resolve(ritter, a, o)!;
+      const uebergabe = t.drop.some((k) => t.requires[k] === true);
+      const entscheidung = Object.keys(t.set).some((k) => ritter.facts[k]!.kind === "choice");
+      if (t.check === "strong") expect(uebergabe || entscheidung, `${a}/${o}`).toBe(true);
+    }
+  });
+  const mitKlasse = (check: unknown) =>
+    anyRule({
+      ...ritter,
+      outside: ["r01_start", "r05_nagel"],
+      steps: {
+        r05_start: {
+          task: "a05",
+          actions: {
+            r05_auftakt: { startsTask: true, outcomes: { done: { check, next: "r05_nagel" } } },
+          },
+        },
+      },
+    });
+  it.each(CHECKS)("%s kommt unverändert im Speicher an", async (check) => {
+    const rule = mitKlasse(check);
+    expect(checkRule(rule)).toEqual([]);
+    const gesehen: StoreCommand[] = [];
+    const s = storyService([rule], {
+      load: async () => null,
+      apply: async (c) => {
+        gesehen.push(c);
+        return { code: "ok", row: null };
+      },
+    });
+    const q = {
+      village: V,
+      story: "ritter",
+      version: 1,
+      action: "r05_auftakt",
+      outcome: "done",
+      actionId: "k",
+      rev: 0,
+    };
+    await s.act(ICH, q);
+    expect(gesehen.map((c) => c.transition.check)).toEqual([check]);
+    // der Client kann die Klasse nicht nennen
+    expect((await s.act(ICH, { ...q, check: "strong" })).code).toBe("denied");
+    expect(gesehen).toHaveLength(1);
+  });
+  it.each([undefined, null, "", "stark", "STRONG", "toString", 1])(
+    "unbekannte Prüfklasse %s: Regelprüfung meldet sie, die Aktion wird abgelehnt",
+    async (check) => {
+      const rule = mitKlasse(check);
+      expect(checkRule(rule)).toEqual([
+        `ritter: r05_auftakt/done: Prüfklasse ${String(check)} unbekannt`,
+      ]);
+      expect(resolve(rule, "r05_auftakt", "done")).toBeNull();
+      const w = welt(A5(), { rules: [rule] });
+      expect((await w.act("r05_auftakt")).code).toBe("denied");
+      expect(await w.stand()).toEqual(A5());
+    },
+  );
 });

@@ -24,8 +24,18 @@ export type FactsOf<D extends FactDefs> = {
     : true;
 };
 
-/** stark: gegen gespeicherten Stand prüfbar. mittel: Reihenfolge oder Uhrzeit. schwach: nur „dieser Schritt ist offen“. */
-export type Check = "strong" | "medium" | "weak";
+/**
+ * Prüfklasse: Was eine spätere Serverumsetzung für diesen Ausgang belegen kann (Fassung 3, Teil D).
+ *   strong  gegen gespeicherten Stand: Gegenstand wird verbraucht, oder die Antwort selbst ist der Inhalt (Entscheidung)
+ *   medium  belastbare Reihenfolge oder serverseitiges Merkmal wie die Kartenuhr
+ *   weak    nur, dass dieser Schritt offen und die Aktion zulässig ist; Besuche, Funde und Gespräche
+ * Der Prototyp reicht die Klasse nur durch. Sie ist eine Einstufung und ersetzt keine Prüfung.
+ */
+export const CHECKS = ["strong", "medium", "weak"] as const;
+export type Check = (typeof CHECKS)[number];
+export const isCheck = (v: unknown): v is Check => (CHECKS as readonly unknown[]).includes(v);
+/** Wer eine Geschichte lesen und spielen darf: der Besitzer des Dorfs, oder nur, wenn es den Ritterschlag hat. */
+export type Access = "owner" | "knight";
 
 export type Outcome<F = FactShape, S extends string = string> = {
   readonly check: Check;
@@ -58,7 +68,7 @@ export type StepRule<F = FactShape, S extends string = string> = {
 export type StoryRule<D extends FactDefs = FactDefs, S extends string = string> = {
   readonly story: string;
   readonly version: number;
-  readonly access: "owner" | "knight";
+  readonly access: Access;
   readonly pace: "none" | "one_task_per_realm_day";
   readonly first: S;
   readonly facts: D;
@@ -70,7 +80,7 @@ export type StoryRule<D extends FactDefs = FactDefs, S extends string = string> 
 export type AnyRule = {
   readonly story: string;
   readonly version: number;
-  readonly access: "owner" | "knight";
+  readonly access: Access;
   readonly pace: "none" | "one_task_per_realm_day";
   readonly first: string;
   readonly facts: FactDefs;
@@ -90,6 +100,8 @@ export type Transition = {
   readonly step: string;
   readonly task: string;
   readonly startsTask: boolean;
+  /** Prüfklasse des Ausgangs, für die spätere serverseitige Prüfung. */
+  readonly check: Check;
   readonly requires: Readonly<FactShape>;
   readonly absent: readonly string[];
   readonly set: Readonly<FactShape>;
@@ -99,17 +111,19 @@ export type Transition = {
   readonly complete: Complete | null;
 };
 
-/** Schlägt nur in der Definition nach; unbekannte Aktion oder unbekannter Ausgang ergibt null. */
+/** Schlägt nur in der Definition nach; unbekannte Aktion, unbekannter Ausgang oder unbekannte Prüfklasse ergibt null. */
 export function resolve(rule: AnyRule, action: string, outcome: string): Transition | null {
   for (const [step, s] of Object.entries(rule.steps)) {
     if (!Object.hasOwn(s.actions, action)) continue;
     const a = s.actions[action]!;
     if (!Object.hasOwn(a.outcomes, outcome)) return null;
     const o = a.outcomes[outcome]!;
+    if (!isCheck(o.check)) return null;
     return {
       step,
       task: s.task,
       startsTask: a.startsTask === true,
+      check: o.check,
       requires: (o.requires ?? {}) as FactShape,
       absent: o.absent ?? [],
       set: (o.set ?? {}) as FactShape,

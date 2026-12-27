@@ -38,8 +38,25 @@ bei bekanntem Wahr. Jeder Knoten hat einen neutralen Text ohne Bedingung (Pflich
 | `set` | schreibt einen Fakt zum ersten Mal | muss in `absent` stehen; nichts wird überschrieben |
 
 **Prüfreihenfolge.** Form der Anfrage → Regelversion des Clients (`reload`) → Aktion und Ausgang bekannt (`denied`) →
-Besitz und Ritterschlag (`denied`) → `action_id` (`already`) → Version der Zeile (`reload`) → Revision und Schritt
+Besitz und Ritterschlag (`denied`, immer ohne Zeile) → `action_id` (`already`) → Version der Zeile (`reload`) → Revision und Schritt
 (`stale`) → `requires`/`absent` (`denied`) → Kartentag, nur bei Aufgabenbeginn (`wait`) → schreiben (`ok`).
+
+**Berechtigung.** Lesen und Schreiben laufen durch dieselbe Prüfung: Dorf gehört dem Nutzer, und bei `access: "knight"`
+hat das Dorf den Ritterschlag. Der Nutzer kommt vom vertrauenswürdigen Aufrufer, die Zugriffsart aus der Regeldefinition;
+eine Anfrage, die eines davon nennt, ist ungültig. Fehlt die Berechtigung, ergibt `load` null und `act` ein `row: null`.
+Beides verrät nicht, ob es eine Zeile gibt.
+
+**Prüfklassen.** `strong`, `medium` und `weak` gehen unverändert von `Outcome` über `Transition` in den `StoreCommand`.
+Eine unbekannte Klasse meldet `checkRule`, und `resolve` lehnt die Aktion ab.
+
+| Ausgang | Klasse | Grund |
+|---|---|---|
+| Auftakt 5 und 23 | `weak` | Gespräch; belegt ist nur der offene Schritt |
+| Radnagel vorlegen | `strong` | Übergabe: Der Gegenstand steht in der Zeile und wird verbraucht |
+| Buße oder Zeuge | `strong` | Entscheidung: Die zulässige Antwort selbst ist der Inhalt |
+| Hinrich, Tideke, Abt | `weak` | Besuche; der Baubrief wird nur vorgezeigt, den Ort belegt niemand |
+
+`strong` heißt beim Radnagel nicht, dass der Ritter bei Ludeke stand, und nicht, dass der Fund davor belegt wäre.
 
 **Kartentag.** Gespeichert wird der Beginn des Kartentags, an dem zuletzt eine Aufgabe begann. Uhr und Tagesgrenze kommen
 von außen; ein Test benutzt `worldDayStart` des Spiels.
@@ -57,16 +74,30 @@ anderen Sprache, nie eine ausgeblendete Szene. Fehlende Originaldialoge erschein
 6. Eine Aufgabe beginnt mit ihrer ersten gespeicherten Aktion, nicht mit der Annahme beim Fürsten (8.3).
 7. Gespeichert wird der Kartentag statt eines Zeitpunkts (`task_started_at`).
 8. Fremde benutzen nicht die Gastfigur (`guestNow`), weil die Versorgung sie als Esser zählt.
-9. Die Größengrenzen je Zeile (64 Ereignisse, 8 kB) sind nicht nachgebildet, nur die acht Kennungen.
+9. Die drei Besuche in Aufgabe 23 sind `weak`. „Die strittige Mark“, Fassung 2, nennt sie stark („mit vorhandenem
+   Brief“); Architektur Fassung 3 stuft Besuche als schwach ein, und einen Nachweis des Orts gibt es nicht.
+10. Die Größengrenzen je Zeile (64 Ereignisse, 8 kB) sind nicht nachgebildet, nur die acht Kennungen.
 
 Gegenüber dem Entwurf RP2/RP4: Bauzustände „im Bau“ und „im Wiederaufbau“ entfallen, weil das Spiel dafür keinen eigenen
 Typ hat und keine Szene sie braucht. Die Tageszeit ist die Kartenstunde als Zahl statt eines neuen Tag/Nacht-Typs.
 
-## 4 Nicht bewiesen
+## 4 Geprüft, eingestuft, nicht bewiesen
+
+**Tatsächlich geprüft** (im Arbeitsspeicher, durch Tests): Form der Anfrage, Regelversion, Besitz und Ritterschlag gegen
+die im Test vorgegebenen Listen beim Lesen und Schreiben, `action_id`, Revision, offener Schritt, `requires`, `absent`,
+Kartentag, ganz oder gar nicht.
+
+**Nur eingestuft:** die Prüfklasse. Der Speicher nimmt sie entgegen und prüft daraufhin nichts zusätzlich. Sie ersetzt
+keine Prüfung. Eine Produktionsumsetzung muss für jede Klasse die zugehörige Prüfmethode serverseitig verbindlich
+ausführen; für `weak` gibt es über den offenen Schritt hinaus keine, und daran darf nie ein Vorteil hängen. `medium`
+kommt im Ausschnitt nicht vor.
+
+**Erst mit Datenbank und Einbau nachweisbar:**
 
 - **Transaktion:** Der Speicher ist nur unteilbar, weil JavaScript zwischen Prüfung und Schreiben nicht unterbricht. Über
   Sperren, Isolationsstufen, Rückabwicklung und parallele Anfragen in PostgreSQL sagt das nichts.
-- **Rechte:** Besitz und Ritterschlag sind Listen im Test. RLS, Ausführungsrechte und Anmeldung sind ungeprüft.
+- **Rechte:** Besitz und Ritterschlag sind Listen im Test. RLS, Ausführungsrechte und Anmeldung sind ungeprüft. Die
+  spätere Leserichtlinie muss bei Rittergeschichten auch den Ritterschlag verlangen, nicht nur den Besitz.
 - **Alte Tabs:** Ob ein Tab aus einem älteren Build eine neuere Serverfunktion erreicht, ist offen.
 - **Datenquellen:** Der Prototyp prüft übergebene Werte, liest sie aber nicht aus dem Spiel. Aktualität der Karte
   (`MapRefresher.owed`), Abgleich der Uhr und Schwellen (Wetterstärke, dargestellter Schlamm) gehören zum Einbau.
@@ -96,11 +127,12 @@ zugleich auf einer alten Zeile, Abbruch zwischen Prüfung und Schreiben, Wiederh
 
 ## 6 Tests
 
-`npx vitest run src/game/story` – 132 Tests in vier Dateien: `logic.test.ts` (Logik, Kontext, Erinnerung),
-`progress.test.ts` (Regeln, sechs Ergebnisse, Kartentag, Aufgabe 23), `scenes.test.ts` (Szenen, Texte, Gesprächsablauf),
+`npx vitest run src/game/story` – vier Dateien: `logic.test.ts` (Logik, Kontext, Erinnerung), `progress.test.ts` (Regeln,
+sechs Ergebnisse, Kartentag, Aufgabe 23, Berechtigung, Prüfklassen), `scenes.test.ts` (Szenen, Texte, Gesprächsablauf),
 `grenzen.test.ts` (Schichten, Isolation). Der Netztest betrachtet nur die Dialoglogik, nicht die Spielseite.
 
-Stand 27.12.2026 auf `main` f6a7f72: Prototyp 132 von 132 bestanden. Gesamtsuite 3.703 bestanden, 0 fehlgeschlagen, 770
-Datenbanktests übersprungen (lokal kein PostgreSQL; der Prototyp ändert dort nichts). Typprüfung, ESLint und Prettier für
-`src/game/story` sowie der Build ohne Befund; im Build kommt der Prototyp nicht vor. Gegenprobe: 27 gezielt eingebaute
-Fehler, alle von den Tests gefunden.
+Stand 27.12.2026, Nachbesserung auf Grundlage von c7e5411 (`main` f6a7f72): Prototyp 154 von 154 bestanden. Gesamtsuite
+4.495 von 4.495 bestanden, nichts übersprungen, Datenbanktests gegen ein lokales Wegwerf-PostgreSQL 16; sie prüfen das
+bestehende Spiel, nicht den Prototyp. Typprüfung und Build ohne Befund, im Build kommt der Prototyp nicht vor. ESLint und
+Prettier ohne Befund für `src/game/story`; über das ganze Repository meldet ESLint 38.053 Fehler im Bestand, keinen davon
+hier. Gegenprobe: 37 gezielt eingebaute Fehler, alle von den Tests gefunden.

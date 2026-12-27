@@ -3,7 +3,7 @@
  * prüft alles, was vom gespeicherten Stand abhängt, zusammen mit dem Schreiben.
  */
 import type { FactShape } from "./condition";
-import type { Transition } from "./rules";
+import type { Access, Transition } from "./rules";
 
 /**
  * ok      einmal verbucht
@@ -30,12 +30,21 @@ export type StoryRow = {
 };
 export type StoryResult = { readonly code: ResultCode; readonly row: StoryRow | null };
 
+/**
+ * `user` kommt aus der geprüften Anmeldung, `access` aus der Regeldefinition des Dienstes. Beides nennt nie der Client.
+ */
+export type StoreQuery = {
+  readonly user: string;
+  readonly village: string;
+  readonly story: string;
+  readonly access: Access;
+};
 export type StoreCommand = {
   readonly user: string;
   readonly village: string;
   readonly story: string;
   readonly version: number;
-  readonly access: "owner" | "knight";
+  readonly access: Access;
   readonly pace: "none" | "one_task_per_realm_day";
   readonly first: string;
   readonly actionId: string;
@@ -43,8 +52,12 @@ export type StoreCommand = {
   readonly transition: Transition;
 };
 
+/**
+ * Lesen und Schreiben unterliegen derselben Berechtigung. Fehlt sie, kommt nie eine Zeile zurück: `load` ergibt null,
+ * `apply` ergibt denied mit row: null. Null sagt absichtlich nicht, ob es eine Zeile gibt.
+ */
 export interface StoryStore {
-  load(user: string, village: string, story: string): Promise<StoryRow | null>;
+  load(q: StoreQuery): Promise<StoryRow | null>;
   apply(cmd: StoreCommand): Promise<StoryResult>;
 }
 

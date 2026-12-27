@@ -1,6 +1,14 @@
 /**
  * RP5: Ausschnitt der Rittergeschichte „Die strittige Mark“ (Fassung 2, Teil C): Aufgabe 5 und Aufgabe 23.
  * Die übrigen 22 Aufgaben fehlen absichtlich. Ein Stand vor Aufgabe 5 oder 23 entsteht nur als Testvorgabe.
+ *
+ * Prüfklassen:
+ *   Auftakte (5, 23)     weak    Gespräch; belegt ist nur der offene Schritt.
+ *   Radnagel vorlegen    strong  Übergabe: Der Gegenstand steht in der Zeile und wird verbraucht. Belegt nicht, dass der
+ *                                Ritter bei Ludeke stand, und nicht, wie er an den Nagel kam (Fund in Aufgabe 4: weak).
+ *   Buße oder Zeuge      strong  Entscheidung: Die zulässige Antwort selbst ist der Inhalt.
+ *   Hinrich, Tideke, Abt weak    Besuche. Der Baubrief wird nur vorgezeigt und nicht verbraucht; dass der Ritter dort
+ *                                war, belegt niemand. Fassung 2 stuft sie als stark ein, Fassung 3 Besuche als schwach.
  */
 import { defineStory, type FactsOf } from "../rules";
 
@@ -95,7 +103,7 @@ export const RITTER = defineStory(
         r23_hinrich: {
           outcomes: {
             done: {
-              check: "strong",
+              check: "weak",
               requires: { baubrief: true },
               absent: ["marke_hinrich"],
               set: { marke_hinrich: true },
@@ -106,7 +114,7 @@ export const RITTER = defineStory(
         r23_tideke: {
           outcomes: {
             done: {
-              check: "strong",
+              check: "weak",
               requires: { baubrief: true },
               absent: ["marke_tideke"],
               set: { marke_tideke: true },
@@ -117,7 +125,7 @@ export const RITTER = defineStory(
         r23_abt: {
           outcomes: {
             done: {
-              check: "strong",
+              check: "weak",
               requires: { baubrief: true },
               absent: ["abt_willigt"],
               set: { abt_willigt: true },

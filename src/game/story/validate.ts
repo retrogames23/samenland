@@ -1,6 +1,6 @@
 /** RP5: Prüfung von Regeln und Szenen als Daten. Läuft in Tests, nicht im Spiel. Leere Liste = in Ordnung. */
 import type { FactShape } from "./condition";
-import { advance, permitted, resolve, type AnyRule } from "./rules";
+import { advance, isCheck, permitted, resolve, type AnyRule } from "./rules";
 import { END, type AnyScene } from "./scene";
 
 const KEY = /^[a-z][a-z0-9_]{0,39}$/;
@@ -20,6 +20,8 @@ export function checkRule(r: AnyRule): string[] {
   };
   key(r.story);
   Object.keys(r.facts).forEach(key);
+  if (r.access !== "owner" && r.access !== "knight")
+    bad(`Zugriffsart ${String(r.access)} unbekannt`);
   if (!Number.isSafeInteger(r.version) || r.version < 1) bad("Version ungültig");
   if (!step(r.first)) bad(`erster Schritt ${r.first} fehlt`);
   for (const s of r.outside)
@@ -42,6 +44,7 @@ export function checkRule(r: AnyRule): string[] {
       for (const [ok, o] of Object.entries(a.outcomes)) {
         const w = `${ak}/${ok}`;
         key(ok);
+        if (!isCheck(o.check)) bad(`${w}: Prüfklasse ${String(o.check)} unbekannt`);
         const requires = (o.requires ?? {}) as FactShape;
         values(w, requires);
         values(w, (o.set ?? {}) as FactShape);

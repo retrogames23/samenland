@@ -1,13 +1,21 @@
 /**
  * RP5: Speicher im Arbeitsspeicher. Er zeigt die Reihenfolge der Prüfungen und dass jede Aktion ganz oder gar nicht
- * wirkt.
+ * wirkt. Die Prüfklasse des Übergangs (`transition.check`) nimmt er entgegen, prüft daraufhin aber nichts zusätzlich:
+ * Er kennt weder Ort noch Verhalten des Spielers.
  *
  * WAS DARAUS NICHT FOLGT: Der kritische Abschnitt läuft ohne `await` in einem einzigen JavaScript-Prozess und ist nur
  * deshalb unteilbar. Das belegt nichts über Datenbanksperren, parallele Anfragen auf mehreren Servern, Rechte,
  * Isolationsstufen oder Rückabwicklung in PostgreSQL. Es gibt hier keine Tabelle und keine Vorstufe davon.
  */
 import { advance, permitted } from "./rules";
-import type { RealmClock, StoreCommand, StoryResult, StoryRow, StoryStore } from "./store";
+import type {
+  RealmClock,
+  StoreCommand,
+  StoreQuery,
+  StoryResult,
+  StoryRow,
+  StoryStore,
+} from "./store";
 
 /** Annahme aus Fassung 3, noch zu bestätigen: Eine noch ältere Wiederholung ergibt stale statt already. */
 export const APPLIED_MAX = 8;
@@ -34,17 +42,18 @@ export function memoryStore(setup: MemoryStoreSetup): StoryStore {
   const at = (village: string, story: string) => JSON.stringify([village, story]);
   for (const [village, list] of Object.entries(setup.rows ?? {}))
     for (const r of list) rows.set(at(village, r.story), freeze(r));
-  const owns = (user: string, village: string) =>
-    Object.hasOwn(setup.villages, village) && setup.villages[village] === user;
+  /** Die eine Berechtigungsprüfung für Lesen und Schreiben. */
+  const allowed = (q: StoreQuery) =>
+    Object.hasOwn(setup.villages, q.village) &&
+    setup.villages[q.village] === q.user &&
+    (q.access === "owner" || (q.access === "knight" && (setup.knights ?? []).includes(q.village)));
 
   function applyNow(c: StoreCommand): StoryResult {
     const t = c.transition;
-    if (!owns(c.user, c.village)) return { code: "denied", row: null };
+    if (!allowed(c)) return { code: "denied", row: null };
     const row = rows.get(at(c.village, c.story)) ?? null;
     const answer = (code: StoryResult["code"]): StoryResult => ({ code, row });
 
-    if (c.access === "knight" && !(setup.knights ?? []).includes(c.village))
-      return answer("denied");
     if (row?.applied.includes(c.actionId)) return answer("already");
     if (row && row.version !== c.version) return answer("reload");
     if (c.rev !== (row?.rev ?? 0) || t.step !== (row?.step ?? c.first)) return answer("stale");
@@ -76,8 +85,7 @@ export function memoryStore(setup: MemoryStoreSetup): StoryStore {
   }
 
   return {
-    load: async (user, village, story) =>
-      owns(user, village) ? (rows.get(at(village, story)) ?? null) : null,
+    load: async (q) => (allowed(q) ? (rows.get(at(q.village, q.story)) ?? null) : null),
     apply: async (cmd) => applyNow(cmd),
   };
 }

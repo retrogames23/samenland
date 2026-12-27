@@ -38,23 +38,27 @@ export function parseRequest(raw: unknown): ActionRequest | null {
   return { ...o } as ActionRequest;
 }
 
+/** `user` stammt später aus der geprüften Anmeldung, nie aus der Anfrage. */
 export type StoryService = {
+  /** null: keine Berechtigung, unbekannte Geschichte oder noch nicht begonnen; nicht unterscheidbar. */
   load(user: string, village: string, story: string): Promise<StoryRow | null>;
-  /** `user` stammt später aus der geprüften Anmeldung, nie aus der Anfrage. */
   act(user: string, raw: unknown): Promise<StoryResult>;
 };
 
 export function storyService(rules: readonly AnyRule[], store: StoryStore): StoryService {
   const byKey = new Map(rules.map((r) => [r.story, r]));
   return {
-    load: (user, village, story) => store.load(user, village, story),
+    async load(user, village, story) {
+      const rule = byKey.get(story);
+      return rule ? store.load({ user, village, story, access: rule.access }) : null;
+    },
     async act(user, raw) {
       const q = parseRequest(raw);
       const rule = q && byKey.get(q.story);
       if (!q || !rule) return { code: "denied", row: null };
       const answer = async (code: "reload" | "denied") => ({
         code,
-        row: await store.load(user, q.village, q.story),
+        row: await store.load({ user, village: q.village, story: q.story, access: rule.access }),
       });
       if (q.version !== rule.version) return answer("reload");
       const transition = resolve(rule, q.action, q.outcome);
