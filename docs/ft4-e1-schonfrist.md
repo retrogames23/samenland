@@ -1,6 +1,6 @@
 # FT4 E1 – Schonfrist für Neugründungen
 
-Stand 26.12.2026. **Entscheidungen Stephan, 26.12.2026:** 30 Tage Schonfrist; Verlängerung im Herbst bis zum nächsten Monatsersten. Umgesetzt im PR dieses Dokuments (#253), Migration 0225 vorbereitet. **Nicht eingespielt, nicht veröffentlicht. Keine öffentliche Karte ist gekoppelt.**
+Stand 27.12.2026. **Entscheidungen Stephan, 26.12.2026:** 30 Tage Schonfrist; Verlängerung im Herbst bis zum nächsten Monatsersten. Umgesetzt im PR dieses Dokuments (#253), veröffentlicht am 27.12.2026 mit `017856ed`, **Migration 0225 am 27.12.2026 eingespielt** ([Nachweis](lovable-datenbankmigrationen.md)). **Keine öffentliche Karte ist gekoppelt.**
 
 ## 1. Regel
 
