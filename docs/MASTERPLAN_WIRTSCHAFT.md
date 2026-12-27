@@ -484,7 +484,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [x] Veröffentlichten Commit festgestellt (`2b1de2c`, 26.12.2026); P2/P3 sind darin enthalten.
 - [ ] Produktionslaufzeit/P5 auf echtem Server messen: mit `lab` ab 06.01.2027.
-- [ ] Offene Kanten der Schalter-/Wiederaktivierungslogik behandeln, insbesondere Abschalten und späteres Wiedereinschalten einer Karte.
+- [x] Kante der Schalterlogik geschlossen (#264, 27.12.2026): kein ungekoppelter Tag nach gebuchter Versorgung. Noch nicht veröffentlicht.
 - [x] Nach der Veröffentlichung geprüft: öffentliche Karten NULL, keine Buchung, Integrität ohne Fehler (26.12.2026).
 - [ ] Einen produktiven Versorgungsstichtag nur nach E9-Abnahme, vollständigen Vorprüfungen und eigener Freigabe von Stephan setzen. Zulässige Zeitfenster beachten.
 
@@ -531,7 +531,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 ### G6 – FT5 Systemablösung
 
 - [x] Alte Vorratskammer inventarisiert und in kleinen Paketen entfernt (#239–#244); Käufe und gebuchte Vorgänge unverändert.
-- [ ] Die drei offenen Punkte aus 3.6, danach Abnahme durch Stephan.
+- [x] Echte Nahrung sichtbar gemacht (#263, 27.12.2026), noch nicht veröffentlicht.
+- [ ] Balken Nahrung und Gesundheit auf echte Werte umstellen; vorher Entscheidung zu den Zunfträngen, deren Vorteile nur dort stehen ([Befund](zehn-designziele.md), Abschnitt 4). Danach Abnahme durch Stephan.
 
 ---
 
@@ -547,6 +548,8 @@ Der Wirtschaftsumbau ist **nicht** fertig, wenn nur FT2 bis FT5 gemergt oder Mig
 6. Ebene, Hügelland und Küste können mit geeigneter Pflege und zwei passenden Handelswegen die Hansestadt erreichen.
 7. Gelegenheitsspieler werden nicht bestraft; kein Dorf kollabiert oder stirbt.
 8. Simulationen und echte Spieldaten belegen die Ergebnisse.
+
+**Alle zehn Designziele einzeln, mit Bestehenskriterien und Restarbeit (27.12.2026):** [Zehn Designziele](zehn-designziele.md). Alle Käufe: [Kaufwirkungsmatrix](kaufwirkungsmatrix.md).
 
 **Stand je Kriterium (27.12.2026):** [Abnahmematrix](wirtschaftsumbau-abnahmematrix.md). Kriterien 3 und 5 sind nicht erfüllt, 6 und 7 nur im Modell.
 
@@ -644,3 +647,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 27.12.2026 | PR #253 gemergt (`f78d683d`). Zweiter Bestandsexport ausgewertet, drei E9-Beschlüsse und Vorschlag für den Stichtag eingetragen. Keine Abnahme, keine Freigabe. |
 | 27.12.2026 | #256 gemergt, `017856ed` veröffentlicht, 0225/0226 eingespielt (Freigaben Stephan). Öffentliche Kopplung vorbereitet, nicht freigegeben. Keine Abnahme. |
 | 27.12.2026 | #255, #257–#259, #261, #262 gemergt, `f6a7f72c` veröffentlicht. Gesamtsimulation, Geldkreislauf mit echten Daten und Wirkung einzelner Käufe eingetragen ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md)). Keine Abnahme, keine Aktivierung. |
+| 27.12.2026 | #263, #264, #265 gemergt (`d44fb969`, Freigabe Stephan), nicht veröffentlicht. Entscheidung: Spital und Waage +2 Wohlstand je Stufe (PR #267, Schalter aus). P2-B07 vorbereitet (PR #266). Zehn Designziele und Kaufwirkungsmatrix angelegt. Keine Abnahme. |

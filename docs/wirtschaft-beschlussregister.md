@@ -69,6 +69,12 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 - **Ebenen:** B ja · I/G **teilweise**, als Bedarfsgröße der Dorfplanung (AP3, PR #188, #192) · M – · V `c70970c` · A 21.12.2026 · F nein.
 - **Grenze:** Kurve B steuert das Bauland, nicht den Einzug von Familien. Das ist E1/FT4.
 
+### Grenze für Haushaltsverluste durch Käufe
+
+- **Inhalt:** Kein Kauf darf durch seine eigene Wirkung an irgendeinem Tag einen Haushalt kosten, verglichen mit demselben Dorf ohne ihn. Die Abnahmegrenze ist null; ausgeglichen werden gekaufte und gesperrte Felder durch zusätzliche Siedlungsfläche, nicht Ruinen.
+- **Quelle:** Stephan, 09. und 10.12.2026, im Chat zum Wachstumsumbau; hier am 27.12.2026 nachgetragen.
+- **Ebenen:** B ja · I nein, gemessen in der [Kaufwirkungsmatrix](kaufwirkungsmatrix.md), Abschnitt 6.
+
 ### P2-B02 – Familiengrößen
 
 - **Dokumentierter Inhalt:** Mittlere Familiengröße linear zwischen 2,72, 3,09 und 3,69. Die Schwellen 1.080, 3.270 und 5.490 Wachstumsstunden sind nur eine Rechenannahme.

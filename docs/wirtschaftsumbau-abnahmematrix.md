@@ -1,6 +1,6 @@
 # Wirtschaftsumbau – Abnahmematrix und Geldkreislauf
 
-Stand 27.12.2026, Codestand `f6a7f72c`. Auftrag Stephan, 27.12.2026 (Abschlusssprint). **Keine Abnahme, keine Regel geändert, nichts aktiviert.** Was nicht nachgewiesen ist, steht als offen.
+Stand 27.12.2026, Codestand `f6a7f72c`. Auftrag Stephan, 27.12.2026 (Abschlusssprint). Fortgeführt in [Zehn Designziele](zehn-designziele.md) und [Kaufwirkungsmatrix](kaufwirkungsmatrix.md). **Keine Abnahme, keine Regel geändert, nichts aktiviert.** Was nicht nachgewiesen ist, steht als offen.
 
 ## 1. Ergebnis
 
@@ -125,7 +125,7 @@ Nichts davon ist umgesetzt.
 | --- | --- | --- | --- |
 | 1 | **Nutzen von Spital und Waage?** | Hier steckt fast das ganze Geld aktiver Spieler. Varianten in Abschnitt 4 | A, mit eigenem Stichtag |
 | 2 | **Stiftung mit 10 % Wachstum (#254)?** | Verfall aktiver Spieler fast null, Hansestadt 10 bis 40 Tage früher, aber zwei Drittel aller Ausgaben in einer einzigen Investition | ja, nach 1 und nach 0227 |
-| 3 | **Bauten, die einen Hausplatz kosten?** | höchstens 0,6 % weniger Steuer, zeitweise 1 bis 3 Haushalte | als vernachlässigbar festhalten oder den Dorfplan ändern (eigenes Paket) |
+| 3 | **Bauten, die einen Hausplatz kosten?** | höchstens 0,6 % weniger Steuer, zeitweise 1 bis 4 Haushalte | **keine offene Frage:** Die Grenze ist seit dem 10.12.2026 null. Offene Arbeit am Dorfplan |
 | 4 | **Geselle der Bauernmark (250 Mark)?** | heute keine messbare Wirkung. Mit einem Bürgerwerk als Dorf +14 bis +20 Mark am Tag, später null | ein Bürgerwerk |
 | 5 | **Windmühlenreihe und Hammerwerk (je 700)?** | keine eigene Steuerwirkung; Bürgerwerke helfen nicht | Richtung vorgeben, dann messen |
 | 6 | **Winterpause im Sommer gegründeter Dörfer?** | Kein Zuzug von Ende Oktober bis Anfang Februar, 92 bis 103 Tage; ein Kornland-Dorf blieb vier Haushalte vor der Kleinstadt stehen. Hansestadt an Tag 510 bis 560 | belassen: die beschlossene Regel, kein Mangel |
