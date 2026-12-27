@@ -25,6 +25,18 @@ Zusätzliche Steuer in Mark je Tag durch diese eine Stufe, Mittel über 180 Tage
 
 Haushalte und Bürger änderten sich in keiner der Messungen. „–“ heißt: in diesem Rang noch nicht baubar oder an der Stelle noch nicht im Angebot des Laufs. Messung: `kaufwirkung.ts` mit eingeschaltetem Schalter, ohne Nahrungskopplung.
 
+### Ganze Entwicklung
+
+Bestandsdorf mit Nahrungskopplung bis zur Hansestadt, Regel ab dem 20.01.2027, sechs Läufe, sonst gleich:
+
+| Spielweise | Einnahmen | Hansestadt | Verfall |
+| --- | --- | --- | --- |
+| Regelmäßig (Kornland / Hügelland / Küste) | +4 / +3 / +7 % | Tag 490 → 480 / 520 → 510 / 560 → 560 | unverändert 3 bis 5 % |
+| Gelegenheit | +8 / +8 / +6 % | 520 / 540 / 580, unverändert | 36 bis 37 → 37 bis 38 % |
+
+- Kein Mangeltag, kein Rangverlust, längste Zuzugspause unverändert.
+- **Die Regel gibt den Bauten einen Nutzen (Designziel 3), löst aber die Geldschwemme nicht (Designziel 7).** Sie erhöht die Einnahmen, und bei Gelegenheitsspielern verfällt ein ähnlicher Anteil.
+
 ## Geprüfte Nebenwirkungen
 
 | Bereich | Ergebnis |
