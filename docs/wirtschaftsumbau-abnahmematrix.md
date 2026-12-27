@@ -152,6 +152,7 @@ Die Frage zum Küstendorf ohne Nachbarn (Masterplan 3.7) ist durch Designziel 4 
 ## 8. Grundlagen und Grenzen
 
 - **Gesamtsimulation:** 30 Läufe, Gruppe `GESAMT` in `validierung.ts`, [CSV](validierung/gesamtsimulation_2026-12-27.csv). Bestand: gegründet 20.11.2026, Kopplung am 51. Dorftag. Neu: gegründet 10.01. und 10.07.2027 mit Schonfrist. Ohne Login: 730 Tage. Abwesend: regelmäßig bis Tag 150, danach nie wieder.
+- Alle Regeln gelten im Modell ab der Gründung, auch bei den Bestandsdörfern vom 20.11.2026.
 - Spielverhalten ist angenommen, zwei Nachbarn in 40 Feldern, Normaljahr, ohne Hochwasser. Missjahre stehen im [Messbericht zu FT4](ft4-e1-abnahme.md). Rang alle zehn Tage gezählt.
 - Der Kornspeicher ist in manchen Läufen kurz vor der Ernte leer; dann trägt das Mehl. Der Bedarf war an jedem Tag gedeckt.
 - **Kaufwirkung:** `tsx src/game/simulation/kaufwirkung.ts <standort> <tag> [dauer]`. Ein Kauf einzeln; Wirkungen, die erst zusammen mit anderen entstehen, zeigt sie nicht.
