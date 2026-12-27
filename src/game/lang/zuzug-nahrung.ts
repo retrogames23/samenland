@@ -5,7 +5,7 @@ import type { Lang } from "../i18n";
  * läuft (zuzug-hinweis.ts). In allen acht Sprachen inhaltlich gleich.
  *   guide   eigener Absatz im Dorfbuch, direkt nach „Wohnraum, Zuzug & Wegzug“ (book-at.ts)
  *   notice  einmaliger Hinweis für Dörfer, die es vor dem Stichtag schon gab
- * Belege: Zuzug braucht Versorgung bis über die nächste Ernte – versorgung/zuzug.ts Regel 2; niemand wird verdrängt, kein Nachholen, Tempo der
+ * Belege: Zuzug braucht Versorgung bis über die nächste Ernte (Regel 2), niemand wird verdrängt, kein Nachholen, Tempo der
  * Kurve B – docs/ft4-e1-zuzug.md; Fischer, Jäger, Käser liefern Nahrung – versorgung/dorftag.ts; 30 Tage – SCHONFRIST_TAGE. Der Balken zeigt
  * Bauten, keinen Vorrat (lang/economy-guide.ts hud). Keine Werte, keine Regel in dieser Datei.
  */
