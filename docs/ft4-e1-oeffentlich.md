@@ -11,6 +11,7 @@ Stand 27.12.2026. Auftrag Stephan, 27.12.2026. **Vorbereitet, nichts davon ist f
 | `versorgung/kopplung.ts` | alle elf öffentlichen Karten neben `lab`; auch Karten ohne Dörfer, weil sich eine laufende Karte nicht nachrüsten lässt |
 | Migration `0227_ft4_e1_oeffentlicher_stichtag.sql` | `versorgung_since` liefert für diese elf Karten den Stichtag, `lab` behält den 05.01.2027. SHA-256 `e40fd7298fd2dfec8a0197a14ecab24f99d397105e3880fb809aa21852ec3f35`, `when` 1798364977470 |
 | `client-protocol.ts` | neues Tor 5: Ab dem Stichtag lädt ein offener Tab mit altem Code neu. Er würde sonst Dörfer mit zu vielen Haushalten zeigen |
+| `Game.tsx` | Scheitert die Abfrage der Zulassungen, öffnet die Karte trotzdem und holt den Stand binnen fünf Minuten nach. Vorher wäre sie leer geblieben |
 | `docs/sql/0227/` | lesende Zustandsprüfung und Vorlage der Rücknahme |
 | Tests | `ft4-e1-oeffentlich.pg.test.ts`; Tests des ungekoppelten Wegs laufen über `kopplung.testkit.ts` weiter |
 
