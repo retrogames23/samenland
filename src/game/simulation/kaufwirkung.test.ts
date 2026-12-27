@@ -1,0 +1,8 @@
+import { expect, it } from "vitest";
+import { kaufwirkung } from "./kaufwirkung";
+
+it("misst je Kauf Steuer, Haushalte und Krankheit gegen dasselbe Dorf ohne ihn; ein Bau ohne Rechenwirkung misst null", () => {
+  const r = kaufwirkung("grain", "farm", 60, 60, 20), z = Object.fromEntries(r.zeilen.map((x) => [x.item, x]));
+  expect(z["hunter"]!.steuerTag).toBeGreaterThan(0); expect(z["herbs"]!.gesuender).toBeGreaterThan(0); expect(z["spital1"]!.gesuender).toBeGreaterThan(0);
+  expect(z["waage1"]).toMatchObject({ steuerTag: 0, haushalte: 0, gesuender: 0 }); expect(z["granary3"]).toBeUndefined(); expect(z["harvest1"]).toBeUndefined();
+}, 300000);
