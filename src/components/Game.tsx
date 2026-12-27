@@ -3402,7 +3402,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       // the answer to "buy at the Kontor?": null until one of the three is chosen (and a valid amount typed)
                       const startBudget = kontorChoiceBudget(civicChoice[stage], Math.floor(+(civicOwn[stage] ?? "") || 0), max);
                       // spent / limit, quota and — only when certain — why the Kontor delivers nothing right now (display only)
-                      const kontorUi = row ? <KontorStatus lang={lang} row={row} site={res.site ?? null} waage={waage} quota={civicQuota} cash={cash} taler={t.taler} /> : null;
+                      const kontorUi = row ? <KontorStatus lang={lang} row={row} site={res.site ?? null} waage={waage} quota={civicQuota} cash={cash} store={{ wood: res.wood.stock, stone: res.stone.stock }} taler={t.taler} /> : null;
                       const raiseUi = span ? (
                         <div className="mt-1 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1">
@@ -5090,7 +5090,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="text-xs text-muted-foreground">{t.inTown(name, ins.seed.name)}</div>
               {my && gathering ? (
                 <div className="mt-1">
-                  <CivicSiteStatus lang={lang} row={gathering} site={res?.active ? res.site ?? null : null} waage={waageFactor(my, now)} quota={civicQuota} cash={confirmedBalance(accounting, my.id) ?? 0} taler={t.taler}
+                  <CivicSiteStatus lang={lang} row={gathering} site={res?.active ? res.site ?? null : null} waage={waageFactor(my, now)} quota={civicQuota} cash={confirmedBalance(accounting, my.id) ?? 0} store={res?.active ? { wood: res.wood.stock, stone: res.stone.stock } : null} taler={t.taler}
                     paid={purchases.filter((p) => p.seed_id === my.id && isCivicInstalment(gathering.item, p.item)).reduce((a, p) => a + p.cost, 0)} />
                 </div>
               ) : ins.build !== null ? (

@@ -69,8 +69,8 @@ describe("KontorChoice", () => {
 describe("KontorStatus (laufende Baustelle)", () => {
   const row = (o: Partial<CivicRow> = {}): CivicRow => ({ item: "spital1", price: 10000, budget: 200, need_wood: 50, need_stone: 33, wood_got: 38, stone_got: 25, kontor_spent: 198,
     opened_at: "2026-12-04T10:00:00Z", funded_at: "2026-12-05T10:00:00Z", material_at: null, done_at: null, ...o });
-  const status = (r: CivicRow, cash = 5000, quota: { wood: number; stone: number } | null = { wood: 20, stone: 15 }) =>
-    render(<KontorStatus lang="de" row={r} site={null} waage={false} quota={quota} cash={cash} taler={taler} />).container;
+  const status = (r: CivicRow, cash = 5000, quota: { wood: number; stone: number } | null = { wood: 20, stone: 15 }, store: { wood: number; stone: number } | null = null) =>
+    render(<KontorStatus lang="de" row={r} site={null} waage={false} quota={quota} cash={cash} store={store} taler={taler} />).container;
   const t = CIVIC_T.de;
   it("zeigt Ausgegebenes und Limit; ohne sicheren Grund steht kein Grund da", () => {
     const c = status(row({ budget: 398, kontor_spent: 120 }));
@@ -104,6 +104,21 @@ describe("KontorStatus (laufende Baustelle)", () => {
     expect(c.textContent).toBe(`${t.kontor("0 Mark", "398 Mark")}⚠ ${t.stop.unpaid}`);   // no quota line before deliveries can start
     for (const el of [c]) expect(el.querySelectorAll("[data-kontor-status]").length).toBe(1);
   });
+  // Player report 27.12.2026 (Dinkelwinkel): everything paid, 155 wood and 110 stone in the store, 4 Mark in the chest
+  it("das eigene Lager deckt alles: keine Geldwarnung, sondern wann es losgeht", () => {
+    const waage = row({ item: "waage1", price: 12000, budget: 480, need_wood: 60, need_stone: 40, wood_got: 0, stone_got: 0, kontor_spent: 0 }), q = { wood: 92, stone: 69 };
+    for (const r of [waage, { ...waage, budget: 0 }]) {
+      const c = status(r, 4, q, { wood: 155, stone: 110 });
+      expect(c.textContent).toContain(t.storeCovers); expect(c.textContent).not.toContain("⚠"); cleanup();
+    }
+    // 40 wood and 30 stone stay in the store: exactly enough, then one stone short
+    expect(status(waage, 4, q, { wood: 100, stone: 70 }).textContent).toContain(t.storeCovers); cleanup();
+    const short = status(waage, 4, q, { wood: 100, stone: 69 });
+    expect(short.textContent).not.toContain(t.storeCovers); expect(short.textContent).toContain(t.stop.cash); cleanup();
+    // not fully paid yet: the store promises nothing
+    expect(status({ ...waage, funded_at: null }, 4, q, { wood: 155, stone: 110 }).textContent).not.toContain(t.storeCovers);
+    expect(new Set(LANGS.map((l) => CIVIC_T[l].storeCovers)).size).toBe(LANGS.length);
+  });
 });
 
 // Player report 12/2026: "my Krankensaal is still at 0 %" — the card of the site said only that, for weeks.
@@ -111,7 +126,7 @@ describe("CivicSiteStatus (Karte der eigenen Baustelle vor der Bauzeit)", () => 
   const row = (o: Partial<CivicRow> = {}): CivicRow => ({ item: "spital1", price: 10000, budget: 0, need_wood: 50, need_stone: 33, wood_got: 0, stone_got: 0, kontor_spent: 0,
     opened_at: "2026-12-05T00:00:00Z", funded_at: null, material_at: null, done_at: null, ...o });
   const card = (r: CivicRow, paid: number, lang: (typeof LANGS)[number] = "de") =>
-    render(<CivicSiteStatus lang={lang} row={r} site={null} waage={false} quota={{ wood: 40, stone: 30 }} cash={500} taler={taler} paid={paid} />).container;
+    render(<CivicSiteStatus lang={lang} row={r} site={null} waage={false} quota={{ wood: 40, stone: 30 }} cash={500} store={null} taler={taler} paid={paid} />).container;
   it("nennt beim Einzahlen den bezahlten Teil des Baupreises", () => {
     const c = card(row(), 2500);
     expect(c.querySelector("[data-civic-status]")?.getAttribute("data-civic-status")).toBe("funding");

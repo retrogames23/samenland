@@ -189,6 +189,20 @@ export function civicKontorStop(
   return null;
 }
 
+/**
+ * What the village store gives a fully paid stage at the next booked day, before anything is bought (DB civic_day, step 1):
+ * everything above CIVIC_KEEP, at most what is missing. `all`: the store alone completes the material, so the Kontor and
+ * the money in the chest no longer matter. Display only; as of now — what is spent before the day turns is not there then.
+ */
+export function civicFromStore(
+  row: Pick<CivicRow, "need_wood" | "need_stone" | "wood_got" | "stone_got" | "funded_at" | "material_at">, store: Stock | null,
+): Stock & { all: boolean } {
+  if (!store || !row.funded_at || row.material_at) return { wood: 0, stone: 0, all: false };
+  const mw = Math.max(0, row.need_wood - row.wood_got), ms = Math.max(0, row.need_stone - row.stone_got);
+  const wood = Math.min(mw, Math.max(0, Math.floor(store.wood) - CIVIC_KEEP.wood)), stone = Math.min(ms, Math.max(0, Math.floor(store.stone) - CIVIC_KEEP.stone));
+  return { wood, stone, all: wood === mw && stone === ms };
+}
+
 export type CivicPhase = "funding" | "material" | "building" | "done";
 /**
  * The most that can be paid into an open building price right now, and what limits it: the confirmed chest ("cash") or
