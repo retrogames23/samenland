@@ -496,7 +496,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Rest von 223 von 5.110 E9-Fällen: durch die Verlängerung im Herbst beseitigt (entschieden und umgesetzt am 26.12.2026).
 - [x] E9 für bestehende Dörfer mit dem Export vom 26.12.2026, 21:39 UTC, nachgerechnet. Keine Abnahme.
 - [ ] Frischer Export kurz vor dem Stichtag (eigene Freigabe), dann formale E9-Abnahme; offene Kriterien in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
-- [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme. Rechnerisch frühestens 09.01.2027, Vorschlag 12.01.2027, je 00:00 UTC; nicht beschlossen.
+- [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme. Vorrangiges Planungsziel (Stephan, 27.12.2026): 09.01.2027, 00:00 UTC; 12.01. nur bei konkretem Hindernis. Keine Freigabe.
 - [ ] Dauer des Hintergrundlaufs für alle öffentlichen Dörfer samt offener Steuertage vor dem Stichtag klären.
 - [ ] Danach: E6 Stufe 2 (Krankheitsrisiko). Schwellen und Ziel fehlen, Entscheidung Stephan.
 

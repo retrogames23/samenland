@@ -219,7 +219,7 @@ E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
 
 ### Frühestmöglicher Stichtag
 
-**Ergebnis: rechnerisch frühestens Samstag, 09.01.2027, 00:00 UTC. Vorschlag: Dienstag, 12.01.2027, 00:00 UTC.** Kein Beschluss, keine Freigabe.
+**Vorrangiges Planungsziel (Stephan, 27.12.2026): Samstag, 09.01.2027, 00:00 UTC.** Das ist rechnerisch der früheste Termin. Der 12.01. ist nur die Ausweichoption, falls ein konkreter Prüfschritt oder technischer Befund den 09.01. verhindert. Keine Freigabe.
 
 | Bedingung | Folge |
 | --- | --- |
@@ -230,9 +230,9 @@ E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
 | Vorlauf | mindestens 48 Stunden zwischen Stichtagsmigration und Stichtag, wie bei 0223 |
 
 - **09.01.** verlangt, dass am 06.01. `lab` geprüft, der frische Export ausgewertet, E9 abgenommen und alles eingespielt wird. Es gibt keine Reserve.
-- **12.01.** lässt eine Woche Betrieb in `lab` zu. Die letzte Stichtagsmigration wäre am 09.01. um 24:00 UTC.
+- **12.01.** (Ausweichoption): Die letzte Stichtagsmigration wäre am 09.01. um 24:00 UTC.
 - Jeder andere Tag bis zum 31.01. ist rechnerisch gleichwertig. Verschiebt sich etwas, muss kein neues Fenster gesucht werden.
-- **Vorher zu klären:** Der Hintergrundlauf ist in der Produktion nur mit `lab` (ein Dorf mit Besitzer) in Betrieb. Zum Stichtag kommen 277 Dörfer mit rund 4.400 offenen Steuertagen dazu. Lokal gemessen brauchen 89 Dörfer 14 von 96 möglichen Läufen am Tag, hochgerechnet auf 277 also rund 44, ohne die offenen Steuertage. In der Produktion ist die Dauer nicht gemessen.
+- **Hintergrundlauf:** Der Lasttest vom 27.12.2026 (eigener PR, nur lokal) fand keinen Grund gegen den 09.01. Voraussetzungen: offene Steuertage werden schon vor dem Stichtag nachgeholt, und der Zeitplan läuft alle 5 statt 15 Minuten. Die Dauer in der Produktion ist nicht gemessen.
 - Der Export vom 26.12. ist die Ausgangsbasis und ersetzt nicht den frischen Export kurz vor dem Stichtag.
 
 ### Stand aller Kriterien
@@ -245,9 +245,9 @@ Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet 
 | B1 | vollständiger Export aller öffentlichen Karten mit Dörfern | für den Export vom 26.12., 21:39 UTC, erfüllt (7 Karten, 277 Dörfer); für den letzten Export neu zu prüfen |
 | B2 | jede Steuerquittung seit dem 18.12.2026 stimmt exakt | für diesen Export rechnerisch erfüllt: 0 von 1.070. Historische Diagnose, zählt nicht: 545 von 4.533 älteren |
 | B3 | jedes Dorf durch eine Quittung seit dem 18.12.2026 bestätigt | mit Einschränkung: 145 von 277 bestätigt, 132 nicht; alle gerechnet |
-| B4 | kein Mangel durch die Startausstattung am vorgesehenen Stichtag, alle Dörfer | **offen,** Stichtag fehlt. Für den Vorschlag 12.01.: kein gerechneter Mangel, mit Einschränkung |
+| B4 | kein Mangel durch die Startausstattung am vorgesehenen Stichtag, alle Dörfer | **offen,** Stichtag nicht freigegeben. Für den 09.01. und den 12.01.: kein gerechneter Mangel, mit Einschränkung |
 | B4a | dasselbe, aktuell bestätigte Dörfer | kein gerechneter Mangel an allen 407 Tagen |
-| B4b | dasselbe, nicht aktuell bestätigte Dörfer | am 12.01. kein gerechneter Mangel; ohne Bestätigung kein Beleg |
+| B4b | dasselbe, nicht aktuell bestätigte Dörfer | am 09.01. und am 12.01. kein gerechneter Mangel; ohne Bestätigung kein Beleg |
 | B5 | frischer Export kurz vor dem Stichtag | **offen** |
 | C1 | beide Läufe mit demselben festgeschriebenen Codestand | **offen** |
 | A1 | formale Abnahme durch Stephan | **offen** |
