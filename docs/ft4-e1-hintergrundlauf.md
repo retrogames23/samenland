@@ -51,6 +51,8 @@ Danach war jeder Tag genau einmal gebucht, die Prüfung der Datenbank fand keine
 Möglich wurde das, weil sich die Proben einer Zuzugsentscheidung die Wachstumsrechnung teilen (`teileWachstum`). Sieben Tage eines Dorfs dauern jetzt im Median 2,2 s statt 4,2 s, höchstens 5,1 s
 statt 13,7 s, mit bitgleichen Zeilen.
 
+**Mit 277 Dörfern und 4.414 offenen Steuertagen:** [Lasttest vom 27.12.2026](ft4-e1-lasttest.md). Seitdem holt der Lauf ältere Steuertage schon vor dem Stichtag nach.
+
 **Grenze:** Das sind lokale Werte. Netzweg zur Datenbank und Rechenleistung des Servers in der Produktion sind nicht gemessen.
 
 ## 6. Bedarf für die Produktion (nichts davon ausgeführt)

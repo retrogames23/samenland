@@ -76,7 +76,7 @@ Freigabe Stephan, 26.12.2026. Eingerichtet über Lovables Zeitplanverwaltung, wi
 
 **Vor der Einrichtung geprüft** (Code auf `9715bc4` und lokaler Durchlauf des echten Endpoints gegen das vollständige Schema):
 
-1. **Vor dem Stichtag keine Buchung.** Der Lauf liest je gekoppelter Karte nur den Schalter und endet dort: genau ein Datenbankzugriff je Aufruf, der Bestand blieb gleich.
+1. **Vor dem Stichtag keine Buchung.** Der Lauf liest je gekoppelter Karte nur den Schalter und endet dort: genau ein Datenbankzugriff je Aufruf, der Bestand blieb gleich. **Ändert sich mit dem [Lasttest](ft4-e1-lasttest.md)-PR** (noch nicht gemergt): Dann holt der Lauf vor dem Stichtag offene Steuertage nach, aber keine Versorgung.
 2. **Nur Karten mit erreichtem Stichtag, die zugleich in `kopplung.ts` stehen**, heute also nur `lab`. Ein Stichtag allein genügt nicht.
 3. **Wiederholbar und parallel sicher.** Vier gleichzeitige Aufrufe nach dem Stichtag buchten jeden Tag einmal, weitere änderten nichts. Dorfsperre, Abgleich des letzten Tages und Primärschlüssel je Dorf und Tag.
 4. **Geschützt.** Nur POST; ohne, mit falschem oder falsch geformtem Schlüssel 401 vor jedem Datenbankzugriff, Vergleich in konstanter Zeit.

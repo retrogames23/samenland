@@ -102,7 +102,7 @@ export function reihe<T extends { offenAb: number; id: string }>(dran: T[], jetz
   return [...l.slice(k), ...l.slice(0, k)];
 }
 /**
- * Innerhalb eines Laufs zuerst die Dörfer der Karte, die vorn steht: Ein Kartenwechsel leert die Rechenspeicher der Karte (time.ts setRealm).
+ * Innerhalb eines Laufs zuerst die Dörfer der Karte, die vorn steht: Ein Kartenwechsel leert die Rechenspeicher der Karte (game/time.ts).
  * Wer vorn steht, entscheidet weiter `reihe`; ein Lauf schafft ohnehin nur wenige Dörfer.
  */
 export const kartenweise = <T extends { karte: string }>(l: readonly T[]): T[] => [...l.filter((x) => x.karte === l[0]!.karte), ...l.filter((x) => x.karte !== l[0]!.karte)];
@@ -119,10 +119,10 @@ async function steuerAktuell(ids: string[], jetzt: number): Promise<Set<string>>
 export async function hintergrundlauf(o: { frist?: number } = {}): Promise<Laufbericht> {
   const start = Date.now(), ende = start + (o.frist ?? FRIST_MS), bericht: Laufbericht = { dran: 0, doerfer: 0, tage: 0, offen: 0, rueckstand: 0, gesperrt: 0, fehler: [], ms: 0 };
   const dran: { id: string; karte: string; offenAb: number; tage: number }[] = [], alt: typeof dran = [];
-  for (const karte of gekoppelteKarten()) {
-    if (!istGekoppelt(karte)) continue;
+  // Karten nebeneinander: nacheinander kostete allein das Auflisten von sieben Karten über 20 Datenbankwege je Lauf
+  await Promise.all(gekoppelteKarten().filter(istGekoppelt).map(async (karte) => {
     try {
-      const stichtag = await versorgungStichtag(karte as Realm); if (stichtag === null) continue;
+      const stichtag = await versorgungStichtag(karte as Realm); if (stichtag === null) return;
       const [{ gebuchtBis }, doerfer] = [await ladeZuzug(karte), await allPages<{ id: string; created_at: string; user_id: string | null }>(() => untyped.from("seeds").select("id, created_at, user_id").eq("realm", karte), "id", 1000, "seeds")];
       const vor: typeof dran = [];
       for (const d of doerfer ?? []) {
@@ -133,7 +133,7 @@ export async function hintergrundlauf(o: { frist?: number } = {}): Promise<Laufb
       }
       const aktuell = await steuerAktuell(vor.map((d) => d.id), start); alt.push(...vor.filter((d) => !aktuell.has(d.id)));
     } catch (e) { console.error("Hintergrundlauf: Karte nicht lesbar", karte, e instanceof Error ? e.message : e); bericht.fehler.push(karte); }
-  }
+  }));
   bericht.rueckstand = alt.length; bericht.dran = dran.length; bericht.offen = dran.reduce((n, d) => n + d.tage, 0);
   let laengstes = 0;
   for (const [i, d] of kartenweise([...reihe(dran, start), ...reihe(alt, start)]).entries()) {
