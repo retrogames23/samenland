@@ -365,7 +365,7 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 - **Umfang (Stephan, 25.12.2026):** E1 und E6 Stufe 1. E6 Stufen 2 und 3, P2-B02, P2-B04, E2 und E7 folgen nach FT4.
 - **Messung:** 3 statt 2.105 Mangeltage in 24 Läufen; alle neun Kriterien gemessen, Kriterium 6 im getesteten Umfang bestanden. [Messbericht](ft4-e1-abnahme.md), keine Gesamtabnahme.
 - **Betrieb:** Zeitplan `supply-sweep` alle 15 Minuten seit 26.12.2026, 11:00 UTC; bis zum Stichtag bucht er nichts. [Testkarte und Freigabeschritte](ft4-e1-lab.md).
-- **Lasttest (27.12.2026, lokal):** 277 Dörfer, 4.414 offene Steuertage. Der 09.01.2027 ist technisch realistisch, mit Nachholen vor dem Stichtag (eigener PR, nicht gemergt) und Takt 5 Minuten. Offen: Wartezeit des Zeitplans, Tempo in der Produktion. [Bericht](ft4-e1-lasttest.md).
+- **Lasttest (27.12.2026, lokal):** 277 Dörfer, 4.414 offene Steuertage. Der 09.01.2027 ist technisch realistisch, mit Nachholen vor dem Stichtag (eigener PR, nicht gemergt) und Takt 5 Minuten. Wartezeit des Zeitplans von 5 auf 15 Sekunden zu erhöhen (nicht freigegeben). Offen: Tempo in der Produktion. [Bericht](ft4-e1-lasttest.md).
 - **Offener Befund (26.12.2026, Modell):** Gekoppelt steht eine Neugründung im Winter rund fünf Monate mit 14 bis 18 Haushalten fast still und wird erst an Tag 160 statt 30 zum Dorf. Ein bestehendes Dorf wurde durch eine Kopplung im Februar nicht gebremst. Vor der öffentlichen Kopplung zu entscheiden.
 
 Verbindliche Anforderungen:

@@ -8,7 +8,7 @@ Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur lokal, nur künstliche Dörfe
 
 1. **Codeänderung dieses PR:** Der Lauf holt offene Steuertage schon vor dem Stichtag nach. Ohne sie bleibt rund drei Tage lang ein Teil der Dörfer im Rückstand.
 2. **Takt 5 statt 15 Minuten,** ab der Stichtagsmigration. Bei langsamer Datenbankverbindung reichen 15 Minuten nicht.
-3. **Wartezeit des Aufrufers prüfen.** Bricht der Zeitplan seinen Aufruf nach ein bis zwei Sekunden ab, kommt je Lauf vielleicht kein Dorf voran. Der eingestellte Wert ist nicht bekannt.
+3. **Wartezeit des Aufrufers 15 statt 5 Sekunden.** Heute gelten 5 Sekunden, ein Lauf dauert unter Last bis zu 7 (Abschnitt 5).
 
 Nicht gemessen ist die Geschwindigkeit in der Produktion. `lab` hat nur ein Dorf mit Besitzer und zeigt deshalb die Dauer eines Dorfs, aber keine Last.
 
@@ -65,8 +65,18 @@ Je derselbe Ausgangsstand mit 159 fälligen Dorftagen:
 - **Andere Zeitpläne** (`build-mail`, `chest-mail`, `idle-sweep`, `bug-digest`): keine gemeinsame Sperre über das einzelne Dorf hinaus, am Code geprüft, nicht unter Last gemessen.
 - **Nebenwirkung:** Die Truhen lange nicht besuchter Dörfer füllen sich durch die nachgeholte Steuer schon vor dem Stichtag. Wer die Truhen-Mail eingeschaltet hat, kann sie dadurch früher bekommen. Die Beträge sind dieselben wie beim nächsten Besuch.
 
-**Wartezeit des Aufrufers.** Der Zeitplan ruft über `pg_net` auf und wartet nur eine begrenzte Zeit; je nach Fassung sind ein bis fünf Sekunden voreingestellt. Ein Lauf dauert bis zu 7. Ob der Server danach weiterrechnet, ist offen.
-Ein Abbruch verliert keine Daten (Abschnitt 4), kostet aber Durchsatz. `docs/sql/ft4-lab-nachweis/03_takt.sql` liest den Wert, ohne den Schlüssel auszugeben. Noch nicht ausgeführt, braucht eine eigene Freigabe.
+**Wartezeit des Aufrufers: zu kurz.** Am 27.12.2026 mit Freigabe lesend abgefragt (`docs/sql/ft4-lab-nachweis/03_takt.sql`, ergänzt um die Laufzeiten der letzten Antworten; keine Spieldaten, kein Schlüssel):
+
+| Punkt | Wert |
+| --- | --- |
+| Takt | alle 15 Minuten, aktiv; 85 Läufe seit der Einrichtung, 0 Fehlläufe |
+| Wartezeit | im Zeitplan nichts eingetragen, also die Vorgabe von `pg_net` 0.20.4: **5 Sekunden** |
+| Dauer heute | 83 bis 244 ms, im Mittel 154 ms (24 Antworten), fast ohne Arbeit: je Lauf eine Datenbankabfrage |
+
+Der Takt von 5 Minuten passt zur Laufzeit, die Wartezeit nicht: Unter Last dauert ein Lauf bis zu 7 Sekunden. Nach 5 Sekunden bricht der Aufrufer ab. Ob der Server dann weiterrechnet, ist offen. Daten gehen nicht
+verloren (Abschnitt 4), aber die Antwort fehlt in der Überwachung, und möglicherweise auch Durchsatz. Nötig ist eine Wartezeit von 15 Sekunden; das deckt auch einen halb so schnellen Server. Sie ist nur eine Obergrenze und verlangsamt nichts.
+
+Die 83 bis 244 ms enthalten mehr als den Netzweg. Sie zeigen aber, dass der Fall „100 ms“ in Abschnitt 3 nicht abwegig ist. Der Takt von 5 Minuten bleibt deshalb nötig.
 
 ## 6. Was der Code ändert
 
@@ -83,7 +93,7 @@ Alle Zeiten UTC. Jeder Schritt braucht seine eigene Freigabe.
 
 | Bis | Schritt |
 | --- | --- |
-| 04.01. | Wartezeit des Zeitplans gelesen und, falls zu kurz, erhöht. Dieser PR gemergt und veröffentlicht. 0225 eingespielt |
+| 04.01. | Wartezeit des Zeitplans auf 15 Sekunden erhöht. Dieser PR gemergt und veröffentlicht. 0225 eingespielt |
 | 05.01. | PR mit den öffentlichen Karten und der Stichtagsmigration fertig und grün. Stichtag `lab` um 00:00 |
 | 06.01., ab 02:00 | `lab` prüfen: Dorftag, Laufzeit, Antworten des Zeitplans |
 | 06.01., tagsüber | frischer Export und Auswertung, danach Entscheidung über die E9-Abnahme |
