@@ -26,9 +26,10 @@ export type FactsOf<D extends FactDefs> = {
 
 /**
  * Prüfklasse: Was eine spätere Serverumsetzung für diesen Ausgang belegen kann (Fassung 3, Teil D).
- *   strong  gegen gespeicherten Stand: Gegenstand wird verbraucht, oder die Antwort selbst ist der Inhalt (Entscheidung)
- *   medium  belastbare Reihenfolge oder serverseitiges Merkmal wie die Kartenuhr
- *   weak    nur, dass dieser Schritt offen und die Aktion zulässig ist; Besuche, Funde und Gespräche
+ *   strong  Die Antwort selbst ist der Inhalt, oder ein gespeicherter Zustand belegt die Handlung (Gegenstand verbraucht).
+ *   medium  Eine serverseitig prüfbare Bedingung bestimmt Erfüllung oder Abschluss. Reihenfolge allein genügt nicht; die
+ *           Kartenuhr zählt nur als solche Bedingung, nicht, wenn sie bloß Figur oder Dialogvariante bestimmt.
+ *   weak    Belegt ist nur, dass der Schritt offen und die Aktion zulässig ist, etwa bei Besuchen und Funden.
  * Der Prototyp reicht die Klasse nur durch. Sie ist eine Einstufung und ersetzt keine Prüfung.
  */
 export const CHECKS = ["strong", "medium", "weak"] as const;
