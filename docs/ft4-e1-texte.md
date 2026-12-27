@@ -18,7 +18,7 @@ Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur Anzeige: keine Regel, kein We
 
 ## Wann sie erscheinen
 
-- Beide erst, wenn auf der Karte die ersten gekoppelten Tage gebucht sind, also im Lauf des 09.01.2027. Wird der Stichtag nicht aktiviert oder zurückgenommen, erscheint nichts.
+- Absatz und Hinweis erst, wenn auf der Karte die ersten gekoppelten Tage gebucht sind, also im Lauf des 09.01.2027. Wird der Stichtag nicht aktiviert oder zurückgenommen, erscheint nichts.
 - Der Hinweis nur für Dörfer, die es vor dem Stichtag gab, einmal je Konto, mit derselben Quittung wie die bisherigen Wirtschaftshinweise. Ist ein älterer Hinweis noch offen, kommt dieser zuerst.
 - Nicht auf `lab`. Dort steht nur der Absatz in der Anleitung.
 - Bei einem anderen Stichtag ist der Tag im Hinweis mitzuändern; ein Test schlägt sonst an.
@@ -27,6 +27,10 @@ Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur Anzeige: keine Regel, kein We
 
 `src/game/zuzug-hinweis.test.ts`: vollständig, keine Kopie, keine Kurzfassung, gleiche Zahlen, Bauten und Balken mit ihren Namen aus dem Spiel, „wer da ist, bleibt“ in Absatz und Hinweis, keine Wörter für Wegzug, Hunger oder Tod. Keine Prüfung durch Muttersprachler (Entscheidung Stephan, 26.12.2026).
 
-## Nicht geändert
+## Berichtigt: „Die Grenzen des Dorfes“
 
-Der ältere Absatz „Die Grenzen des Dorfes“ sagt, bei nachlassender Fürsorge „wandern höchstens einige Familien ab“. Das passt schon seit der Dorfplanung vom 21.12.2026 nicht zu „Wer eingezogen ist, bleibt“. Er war nicht Teil des Auftrags; Entscheidung Stephan.
+Auftrag Stephan, 27.12.2026, 12:46 Uhr. Der ältere Absatz sagte, bei nachlassender Fürsorge „wandern höchstens einige Familien ab“. Das widerspricht der Regel, dass ansässige Familien bleiben. Neuer Schluss, in allen acht Sprachen:
+
+> Was du einmal erreicht hast, bleibt: Lässt deine Fürsorge nach, muss keine Familie weichen. Dein Ort wächst dann nur nicht weiter, bis Ort und Versorgung wieder zusammenpassen.
+
+Die Regel selbst ist unverändert. Der Satz gilt schon heute und erscheint deshalb mit der Veröffentlichung, nicht erst am Stichtag.

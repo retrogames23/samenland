@@ -33,6 +33,13 @@ describe("Texte in acht Sprachen", () => {
   });
 });
 
+it("das Dorfbuch sagt auch in „Die Grenzen des Dorfes“ in jeder Sprache, dass keine Familie weichen muss; die alte Abwanderung steht nirgends mehr", () => {
+  const c = BOOK.de.chapters.findIndex(([, x]) => x.some((y) => y[0] === "Die Grenzen des Dorfes")), s = BOOK.de.chapters[c]![1].findIndex((y) => y[0] === "Die Grenzen des Dorfes");
+  const neu: Record<Lang, string> = { de: "muss keine Familie weichen", en: "no family has to go", fr: "aucune famille n'a à s'en aller", es: "ninguna familia tiene que irse", ar: "فلا تُضطر أي عائلة إلى المغادرة", hi: "किसी परिवार को जाना नहीं पड़ता", zh: "没有任何家庭必须迁走", ja: "どの家族も村を離れる必要はありません" };
+  const alt = /wandern (höchstens einige )?Familien ab|some families move away|families (drift|move) away|quelques familles partent|algunas familias se marchan|رحلت بعض العائلات|कुछ परिवार चले जाते|几户人家迁走|いくつかの家族が去る/;
+  for (const l of LANGS) { expect(BOOK[l].chapters[c]![1][s]![1], l).toContain(neu[l]); for (const z of [false, true]) expect(JSON.stringify(bookChapters(l, OEFFENTLICH_AB, undefined, "europe", z)), l).not.toMatch(alt); }
+});
+
 describe("Wann sie erscheinen", () => {
   const ALT = "2026-11-01T00:00:00Z";
   it("nur wo Zulassungen gebucht sind; der Hinweis nur auf öffentlichen Karten und nur für Dörfer von vor dem Stichtag", () => {
