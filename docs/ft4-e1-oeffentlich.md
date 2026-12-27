@@ -56,5 +56,5 @@ Prüfung um Schritt 4: `docs/sql/0227/zustand.sql` vorher `davor`, nachher `dana
 
 ## 5. Offen
 
-- **Texte im Spiel:** Kein Text sagt den Spielern bisher, dass Zuzug ab dem Stichtag Nahrung braucht. Der Masterplan (3.6) sieht diese Texte zusammen mit der öffentlichen Kopplung vor. Entscheidung Stephan.
+- **Texte im Spiel:** vorbereitet in einem eigenen PR ([Texte](ft4-e1-texte.md)), nicht gemergt.
 - E9-Abnahme, `lab`-Nachweis, frischer Export.
