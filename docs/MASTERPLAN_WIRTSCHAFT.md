@@ -402,14 +402,26 @@ Belege: [Vorgaben](ft4-e1-vorgaben.md), [Regel](ft4-e1-zuzug.md), [Fortschreibun
 
 ### 3.7 Standortgerechtigkeit und Wachstum (Prio 4)
 
-**Status: SIMULIERT (09.12.2026) · ENTSCHEIDUNGEN OFFEN · KEIN LIVE-NACHWEIS.**
+**Status: SIMULIERT MIT ALLEN HEUTIGEN REGELN SAMT NAHRUNGSKOPPLUNG (27.12.2026) · ENTSCHEIDUNGEN OFFEN · KEIN LIVE-NACHWEIS · NICHT ABGENOMMEN.**
 
-- Alle 24 Kernkombinationen der Validierung erreichen im Modell die Hansestadt an Tag 390 bis 470.
-- Ein Küstendorf ohne Landnachbarn braucht im Modell 810 Tage.
-- Die Läufe entstanden vor FT1/AP3 und ohne Nahrungskopplung. Vor FT4 und danach sind sie zu wiederholen.
+30 Läufe an Kornland, Hügelland und Küste ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md), [CSV](validierung/gesamtsimulation_2026-12-27.csv)). In keinem gab es einen Mangeltag, einen Rangverlust oder einen Kollaps. Die Hansestadt erreichen 24 davon:
 
-Offen bei Stephan: Umgang mit dem Küstendorf ohne Nachbarn, Grenzwert für den Standortvergleich, Küstenform.
-Beleg: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-12-09.md). Eine Antwort darauf ist im Repository nicht dokumentiert.
+| Spielweise | Läufe | Kornland | Hügelland | Küste |
+| --- | --- | --- | --- | --- |
+| Regelmäßig | 9 | Tag 480–510 | 520–560 | 540–560 |
+| Gelegenheit | 9 | 510–530 | 520–540 | 530–580 |
+| Vielspieler | 3 | 440 | 540 | 520 |
+| Abwesend ab Tag 150 | 3 | 550 | 610 | 620 |
+| Sparsam, baut die Truhe nie aus | 3 | in 800 Tagen Handelsstadt | ebenso | ebenso |
+| Nie eingeloggt | 3 | bleibt stabil Weiler (730 Tage) | ebenso | ebenso |
+
+- **Kornland ist überall am schnellsten.** Bei sonst gleichem Lauf braucht der langsamste Standort 4 bis 17 % länger, beim Vielspieler 23 %.
+- **Grenzen:** zwei Nachbarn in 40 Feldern, Normaljahr, angenommenes Spielverhalten. Je Standort nur eine Satzung (Bauern, Handwerk, Handel); die übrigen Kombinationen vom 09.12.2026 sind mit Nahrungskopplung nicht gerechnet.
+- **Nicht neu gerechnet:** das Küstendorf ohne Landnachbarn, 810 Tage im Lauf vom 09.12.2026, noch ohne FT1/AP3 und Nahrungskopplung. Nach Designziel 4 darf ein einzelnes Dorf ohne geeignete Handelsverbindung Kleinstadt bleiben; eine Pflicht zur Hansestadt besteht dort nicht.
+- **Überholt:** die 24 Kernkombinationen vom 09.12.2026 (Tag 390 bis 470), gerechnet vor FT1/AP3 und ohne Nahrungskopplung. Damals war die Küste am schnellsten, heute ist sie meist am langsamsten.
+
+**Offen:** Grenzwert für den Standortvergleich (empfohlen am 09.12.2026: 35 %, strengerer Vorschlag vom 27.12.2026: [20 %](zehn-designziele.md); nicht beschlossen, bei 20 % läge der Vielspieler darüber) und Küstenform (Stephan); Vergleich mit echten Dörfern nach der öffentlichen Kopplung.
+Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-12-09.md).
 
 ### 3.8 Handel zwischen Dörfern
 
@@ -484,7 +496,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [x] Veröffentlichten Commit festgestellt (`2b1de2c`, 26.12.2026); P2/P3 sind darin enthalten.
 - [ ] Produktionslaufzeit/P5 auf echtem Server messen: mit `lab` ab 06.01.2027.
-- [ ] Offene Kanten der Schalter-/Wiederaktivierungslogik behandeln, insbesondere Abschalten und späteres Wiedereinschalten einer Karte.
+- [x] Kante der Schalterlogik geschlossen (#264, 27.12.2026): kein ungekoppelter Tag nach gebuchter Versorgung. Noch nicht veröffentlicht.
 - [x] Nach der Veröffentlichung geprüft: öffentliche Karten NULL, keine Buchung, Integrität ohne Fehler (26.12.2026).
 - [ ] Einen produktiven Versorgungsstichtag nur nach E9-Abnahme, vollständigen Vorprüfungen und eigener Freigabe von Stephan setzen. Zulässige Zeitfenster beachten.
 
@@ -524,14 +536,16 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Verfall und Investitionen mit den heutigen Regeln neu simuliert (26.12.2026, PR #250).
 - [x] Mit echten Daten verglichen (27.12.2026): 77 % der Käufe aktiver Dörfer gehen in Spital und Waage, die fast nichts bringen ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md), Abschnitt 3 und 4).
 - [ ] Produktentscheidungen aus der Abnahmematrix, Abschnitt 6 (Stephan).
-- [ ] Offene Entscheidungen der Validierung vom 09.12.2026 zu Standorten treffen (3.7).
+- [x] Standortvergleich mit allen heutigen Regeln samt Nahrungskopplung neu simuliert (27.12.2026, 3.7).
+- [ ] Grenzwert für den Standortvergleich und Küstenform entscheiden (3.7).
 
 - [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B07 (Rangprüfung nur bei der ersten Rate), P2-B10 (Zunftrang 3, Preis offen), P2-B11 bis B14 (Stiftung).
 
 ### G6 – FT5 Systemablösung
 
 - [x] Alte Vorratskammer inventarisiert und in kleinen Paketen entfernt (#239–#244); Käufe und gebuchte Vorgänge unverändert.
-- [ ] Die drei offenen Punkte aus 3.6, danach Abnahme durch Stephan.
+- [x] Echte Nahrung sichtbar gemacht (#263, 27.12.2026), noch nicht veröffentlicht.
+- [ ] Balken Nahrung und Gesundheit auf echte Werte umstellen; vorher Entscheidung zu den Zunfträngen, deren Vorteile nur dort stehen ([Befund](zehn-designziele.md), Abschnitt 4). Danach Abnahme durch Stephan.
 
 ---
 
@@ -547,6 +561,8 @@ Der Wirtschaftsumbau ist **nicht** fertig, wenn nur FT2 bis FT5 gemergt oder Mig
 6. Ebene, Hügelland und Küste können mit geeigneter Pflege und zwei passenden Handelswegen die Hansestadt erreichen.
 7. Gelegenheitsspieler werden nicht bestraft; kein Dorf kollabiert oder stirbt.
 8. Simulationen und echte Spieldaten belegen die Ergebnisse.
+
+**Alle zehn Designziele einzeln, mit Bestehenskriterien und Restarbeit (27.12.2026):** [Zehn Designziele](zehn-designziele.md). Alle Käufe: [Kaufwirkungsmatrix](kaufwirkungsmatrix.md).
 
 **Stand je Kriterium (27.12.2026):** [Abnahmematrix](wirtschaftsumbau-abnahmematrix.md). Kriterien 3 und 5 sind nicht erfüllt, 6 und 7 nur im Modell.
 
@@ -644,3 +660,5 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 27.12.2026 | PR #253 gemergt (`f78d683d`). Zweiter Bestandsexport ausgewertet, drei E9-Beschlüsse und Vorschlag für den Stichtag eingetragen. Keine Abnahme, keine Freigabe. |
 | 27.12.2026 | #256 gemergt, `017856ed` veröffentlicht, 0225/0226 eingespielt (Freigaben Stephan). Öffentliche Kopplung vorbereitet, nicht freigegeben. Keine Abnahme. |
 | 27.12.2026 | #255, #257–#259, #261, #262 gemergt, `f6a7f72c` veröffentlicht. Gesamtsimulation, Geldkreislauf mit echten Daten und Wirkung einzelner Käufe eingetragen ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md)). Keine Abnahme, keine Aktivierung. |
+| 27.12.2026 | #263, #264, #265 gemergt (`d44fb969`, Freigabe Stephan), nicht veröffentlicht. Entscheidung: Spital und Waage +2 Wohlstand je Stufe (PR #267, Schalter aus). P2-B07 vorbereitet (PR #266). Zehn Designziele und Kaufwirkungsmatrix angelegt. Keine Abnahme. |
+| 27.12.2026 | Abschnitt 3.7 auf die Gesamtsimulation mit Nahrungskopplung umgestellt (Hinweis Stephan); Läufe vom 09.12.2026 als überholt gekennzeichnet. Keine Abnahme. |

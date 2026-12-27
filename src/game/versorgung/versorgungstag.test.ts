@@ -363,7 +363,7 @@ describe("Bestände und Rechenkern", () => {
   it("außerhalb des Ordners benutzt den Versorgungstag nur der Server für gekoppelte Karten, dazu Simulation und Datenbanktests", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgungstag\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
     // FT3-3 P1: allein der Datenbanktest der Buchungsgrundlage – kein Spielpfad
-    expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && f !== "src/lib/ft3-3-p1.pg.test.ts" && f !== "src/game/simulation/engine.ts").sort())
+    expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && f !== "src/lib/ft3-3-p1.pg.test.ts" && f !== "src/game/simulation/engine.ts" && f !== "src/game/simulation/kaufwirkung.ts").sort())
       .toEqual(["src/game/zuzug-hinweis.test.ts", "src/lib/fortschreibung.server.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/ft4-e1-lab.pg.test.ts", "src/lib/ft4-e1-oeffentlich.pg.test.ts", "src/lib/ft4-e1-schonfrist.pg.test.ts", "src/lib/schonfrist.testkit.ts", "src/lib/treasury.server.ts", "src/lib/versorgungslage.server.ts"]);   // FT4 E1: Simulation offline; Server nur für Karten in kopplung.ts (zulassungen.test.ts)
   });
 });
