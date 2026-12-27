@@ -331,7 +331,7 @@ describe("Ausgangslage in der echten Komponente", () => {
   });
   it("FT4 E1: der Hinweis zu Zuzug und Nahrung kommt mit den Zulassungen, nach dem älteren Hinweis, einmal je Konto", async () => {
     const titel = ZUZUG_NAHRUNG.en.notice.title, zeile = [{ seed_id: NB, tag: 90, haushalte: 60, bau: 60 }];
-    const knopf = () => screen.getByRole("button", { name: ECONOMY.en.notice.ok });
+    const knopf = () => screen.getAllByRole("button", { name: ECONOMY.en.notice.ok }).at(-1)!;   // the cross carries the same name
     zuzug.mockResolvedValue(zeile);
     try {
       await start(); await pass(61_000); expect(screen.queryByText(titel)).toBeNull(); expect(screen.getByText(ECONOMY.en.notice2.title)).toBeTruthy();   // the older one first
