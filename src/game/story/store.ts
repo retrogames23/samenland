@@ -1,0 +1,56 @@
+/**
+ * RP5: Vertrag des austauschbaren Speichers. `apply` bekommt den Übergang vom Dienst (service.ts), nie vom Client, und
+ * prüft alles, was vom gespeicherten Stand abhängt, zusammen mit dem Schreiben.
+ */
+import type { FactShape } from "./condition";
+import type { Transition } from "./rules";
+
+/**
+ * ok      einmal verbucht
+ * already diese action_id ist schon verbucht; nichts geschrieben
+ * stale   Schritt oder Revision ist nicht mehr der erwartete
+ * wait    die Aktion begänne eine neue Aufgabe, heute (Kartentag) begann schon eine
+ * denied  nicht berechtigt, unbekannt oder Voraussetzung fehlt
+ * reload  Regelversionen von Client, Dienst und Zeile passen nicht zusammen
+ */
+export type ResultCode = "ok" | "already" | "stale" | "wait" | "denied" | "reload";
+
+export type StoryRow = {
+  readonly story: string;
+  readonly version: number;
+  readonly step: string;
+  readonly facts: Readonly<FactShape>;
+  readonly events: readonly { readonly key: string; readonly at: number }[];
+  readonly rev: number;
+  /** zuletzt verbuchte Kennungen, neueste zuerst */
+  readonly applied: readonly string[];
+  /** Beginn des Kartentags, an dem zuletzt eine Aufgabe begonnen wurde */
+  readonly taskDay: number | null;
+  readonly done: boolean;
+};
+export type StoryResult = { readonly code: ResultCode; readonly row: StoryRow | null };
+
+export type StoreCommand = {
+  readonly user: string;
+  readonly village: string;
+  readonly story: string;
+  readonly version: number;
+  readonly access: "owner" | "knight";
+  readonly pace: "none" | "one_task_per_realm_day";
+  readonly first: string;
+  readonly actionId: string;
+  readonly rev: number;
+  readonly transition: Transition;
+};
+
+export interface StoryStore {
+  load(user: string, village: string, story: string): Promise<StoryRow | null>;
+  apply(cmd: StoreCommand): Promise<StoryResult>;
+}
+
+/** Uhr der Karte. Kommt immer von außen; der Prototyp liest nirgends die Gerätezeit. */
+export interface RealmClock {
+  now(): number;
+  /** Beginn des laufenden Kartentags für dieses Dorf (Spiel: worldDayStart / realm_day_start). */
+  dayStart(village: string): number;
+}

@@ -1,0 +1,76 @@
+/**
+ * RP5: Stellvertreter der späteren Serverfunktion (Variante A). Er nimmt die Absicht des Clients entgegen, schlägt den
+ * Übergang in der eigenen Regeldefinition nach und gibt ihn an den Speicher. Kein HTTP, keine Anmeldung, keine Datenbank.
+ */
+import { resolve, type AnyRule } from "./rules";
+import type { StoryResult, StoryRow, StoryStore } from "./store";
+
+/** Alles, was ein Client senden darf. Fakten, Schritt, Folgeschritt, Zeit und Kartentag gehören nicht dazu. */
+export type ActionRequest = {
+  readonly village: string;
+  readonly story: string;
+  readonly version: number;
+  readonly action: string;
+  readonly outcome: string;
+  readonly actionId: string;
+  readonly rev: number;
+};
+const FIELDS = {
+  village: "string",
+  story: "string",
+  version: "number",
+  action: "string",
+  outcome: "string",
+  actionId: "string",
+  rev: "number",
+} as const satisfies Record<keyof ActionRequest, "string" | "number">;
+
+/** Streng: Fehlende, falsch getippte oder zusätzliche Felder machen die ganze Anfrage ungültig. */
+export function parseRequest(raw: unknown): ActionRequest | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  if (Object.keys(o).length !== Object.keys(FIELDS).length) return null;
+  for (const [k, type] of Object.entries(FIELDS)) {
+    if (!Object.hasOwn(o, k) || typeof o[k] !== type) return null;
+    if (type === "number" ? !Number.isSafeInteger(o[k]) || (o[k] as number) < 0 : o[k] === "")
+      return null;
+  }
+  return { ...o } as ActionRequest;
+}
+
+export type StoryService = {
+  load(user: string, village: string, story: string): Promise<StoryRow | null>;
+  /** `user` stammt später aus der geprüften Anmeldung, nie aus der Anfrage. */
+  act(user: string, raw: unknown): Promise<StoryResult>;
+};
+
+export function storyService(rules: readonly AnyRule[], store: StoryStore): StoryService {
+  const byKey = new Map(rules.map((r) => [r.story, r]));
+  return {
+    load: (user, village, story) => store.load(user, village, story),
+    async act(user, raw) {
+      const q = parseRequest(raw);
+      const rule = q && byKey.get(q.story);
+      if (!q || !rule) return { code: "denied", row: null };
+      const answer = async (code: "reload" | "denied") => ({
+        code,
+        row: await store.load(user, q.village, q.story),
+      });
+      if (q.version !== rule.version) return answer("reload");
+      const transition = resolve(rule, q.action, q.outcome);
+      if (!transition) return answer("denied");
+      return store.apply({
+        user,
+        village: q.village,
+        story: rule.story,
+        version: rule.version,
+        access: rule.access,
+        pace: rule.pace,
+        first: rule.first,
+        actionId: q.actionId,
+        rev: q.rev,
+        transition,
+      });
+    },
+  };
+}

@@ -1,0 +1,83 @@
+/**
+ * RP5: Speicher im Arbeitsspeicher. Er zeigt die Reihenfolge der Prüfungen und dass jede Aktion ganz oder gar nicht
+ * wirkt.
+ *
+ * WAS DARAUS NICHT FOLGT: Der kritische Abschnitt läuft ohne `await` in einem einzigen JavaScript-Prozess und ist nur
+ * deshalb unteilbar. Das belegt nichts über Datenbanksperren, parallele Anfragen auf mehreren Servern, Rechte,
+ * Isolationsstufen oder Rückabwicklung in PostgreSQL. Es gibt hier keine Tabelle und keine Vorstufe davon.
+ */
+import { advance, permitted } from "./rules";
+import type { RealmClock, StoreCommand, StoryResult, StoryRow, StoryStore } from "./store";
+
+/** Annahme aus Fassung 3, noch zu bestätigen: Eine noch ältere Wiederholung ergibt stale statt already. */
+export const APPLIED_MAX = 8;
+
+export type MemoryStoreSetup = {
+  readonly clock: RealmClock;
+  /** Dorf → Besitzer */
+  readonly villages: Readonly<Record<string, string>>;
+  readonly knights?: readonly string[];
+  /** Testvorgaben: Dorf → Zeilen. Ersetzt die im Ausschnitt fehlenden Aufgaben. */
+  readonly rows?: Readonly<Record<string, readonly StoryRow[]>>;
+};
+
+const freeze = (r: StoryRow): StoryRow =>
+  Object.freeze({
+    ...r,
+    facts: Object.freeze({ ...r.facts }),
+    events: Object.freeze(r.events.map((e) => Object.freeze({ ...e }))),
+    applied: Object.freeze([...r.applied]),
+  });
+
+export function memoryStore(setup: MemoryStoreSetup): StoryStore {
+  const rows = new Map<string, StoryRow>();
+  const at = (village: string, story: string) => JSON.stringify([village, story]);
+  for (const [village, list] of Object.entries(setup.rows ?? {}))
+    for (const r of list) rows.set(at(village, r.story), freeze(r));
+  const owns = (user: string, village: string) =>
+    Object.hasOwn(setup.villages, village) && setup.villages[village] === user;
+
+  function applyNow(c: StoreCommand): StoryResult {
+    const t = c.transition;
+    if (!owns(c.user, c.village)) return { code: "denied", row: null };
+    const row = rows.get(at(c.village, c.story)) ?? null;
+    const answer = (code: StoryResult["code"]): StoryResult => ({ code, row });
+
+    if (c.access === "knight" && !(setup.knights ?? []).includes(c.village))
+      return answer("denied");
+    if (row?.applied.includes(c.actionId)) return answer("already");
+    if (row && row.version !== c.version) return answer("reload");
+    if (c.rev !== (row?.rev ?? 0) || t.step !== (row?.step ?? c.first)) return answer("stale");
+    if (!permitted(t, row?.facts ?? {})) return answer("denied");
+    let taskDay = row?.taskDay ?? null;
+    if (t.startsTask) {
+      const today = setup.clock.dayStart(c.village);
+      if (c.pace === "one_task_per_realm_day" && taskDay !== null && taskDay >= today)
+        return answer("wait");
+      taskDay = today;
+    }
+
+    // Ab hier ist alles geprüft. Der neue Stand entsteht vollständig, bevor er den alten ersetzt.
+    const now = setup.clock.now();
+    const to = advance(t, row?.facts ?? {});
+    const next = freeze({
+      story: c.story,
+      version: c.version,
+      step: to.step,
+      facts: to.facts,
+      events: [...(row?.events ?? []), ...to.events.map((key) => ({ key, at: now }))],
+      rev: (row?.rev ?? 0) + 1,
+      applied: [c.actionId, ...(row?.applied ?? [])].slice(0, APPLIED_MAX),
+      taskDay,
+      done: to.step === "end",
+    });
+    rows.set(at(c.village, c.story), next);
+    return { code: "ok", row: next };
+  }
+
+  return {
+    load: async (user, village, story) =>
+      owns(user, village) ? (rows.get(at(village, story)) ?? null) : null,
+    apply: async (cmd) => applyNow(cmd),
+  };
+}
