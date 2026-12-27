@@ -1,5 +1,5 @@
 /**
- * Was ein einzelner Kauf bringt (docs/kaufwirkung.md): dasselbe Dorf mit und ohne diesen einen Kauf, danach kauft es nichts mehr. Offline-Werkzeug.
+ * Was ein einzelner Kauf bringt (docs/wirtschaftsumbau-abnahmematrix.md): dasselbe Dorf mit und ohne diesen einen Kauf, danach kauft es nichts mehr. Offline-Werkzeug.
  * CLI: tsx src/game/simulation/kaufwirkung.ts <standort> <tag> [monate] → CSV. Gemessen wird nur, was die Spielregeln selbst rechnen
  * (residentTax, Haushalte). Ohne Nahrungskopplung; Lager, Kontorpreise, Brände und Bauzeiten stehen nicht in Steuer oder Haushalten und fehlen hier.
  */

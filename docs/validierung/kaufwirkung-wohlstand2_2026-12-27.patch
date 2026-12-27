@@ -1,0 +1,12 @@
+--- a/src/game/prosperity.ts	2026-12-27 18:45:41.846232462 +0100
++++ b/src/game/prosperity.ts	2026-12-27 19:33:18.853385361 +0100
+@@ -68,7 +68,8 @@
+   // D15 (from monumentSince): the Universität educates the town — Wohlstand points by finished steps on top of the
+   // works (which are capped at WORKS_FULL): 1 lecturers +2, 2 chancery and messengers +2, 4 doctorate +2; at most 100.
+   const uni = monumentEffects(s.realm, at) && own.has("university1") ? UNIVERSITY_PROSPER[Math.min(4, universitySteps?.(s, at) ?? 0)]! : 0;
+-  return Math.min(100, 100 * (0.7 * dev + 0.3 * civ) + uni);
++  const gem = 2 * ["spital1", "spital2", "spital3", "waage1", "waage2"].filter((i) => own.has(i)).length;
++  return Math.min(100, 100 * (0.7 * dev + 0.3 * civ) + uni + gem);
+ }
+ /** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. */
+ export function sharesFromProsperity(p: number) {
