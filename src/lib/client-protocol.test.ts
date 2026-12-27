@@ -10,6 +10,7 @@ import { FT2_1_SINCE } from "@/game/ft2-1";
 import { FT2_4_SINCE } from "@/game/ft2-4";
 import { FT2_3_FIRST } from "@/game/ft2-3";
 import { FT2_5_SINCE } from "@/game/ft2-5";
+import { OEFFENTLICH_AB } from "@/game/versorgung/kopplung";
 import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { weddingSwitchSince, WEDDING_SWITCH_SINCE } from "@/game/weddings";
 
@@ -116,9 +117,15 @@ describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt
     expect([releaseOutdated(3, T - 1), releaseOutdated(3, T), releaseOutdated(undefined, T)]).toEqual([false, true, true]);
     for (const at of [T - 1, T]) expect(releaseOutdated(4, at)).toBe(false);
   });
-  it("R6 FT2-5: Tor 5 gibt es erst mit dem Stichtag – ohne Datum bleibt der Client Release 4, damit seine Tabs am Stichtag neu laden", () => {
-    if (FT2_5_SINCE === null) { expect(CLIENT_RELEASE).toBe(4); expect(RELEASE_GATES).toHaveLength(4); }
-    else { expect(CLIENT_RELEASE).toBe(5); expect(RELEASE_GATES[4]).toEqual([5, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(4, FT2_5_SINCE - 1), releaseOutdated(4, FT2_5_SINCE)]).toEqual([false, true]); }
+  it("R6 FT4 E1: Tor 5 = öffentlicher Stichtag (2027-01-09 00:00 UTC) lädt jeden Tab ohne die öffentlichen Karten neu, vorher niemanden mit Release 4", () => {
+    const T = Date.parse("2027-01-09T00:00:00Z");
+    expect(OEFFENTLICH_AB).toBe(T); expect(RELEASE_GATES[4]).toEqual([5, T]);
+    expect([releaseOutdated(4, T - 1), releaseOutdated(4, T), releaseOutdated(undefined, T)]).toEqual([false, true, true]);
+    for (const at of [T - 1, T]) expect(releaseOutdated(5, at)).toBe(false);
+  });
+  it("R7 FT2-5: Tor 6 gibt es erst mit dem Stichtag – ohne Datum bleibt der Client Release 5, damit seine Tabs am Stichtag neu laden", () => {
+    if (FT2_5_SINCE === null) { expect(CLIENT_RELEASE).toBe(5); expect(RELEASE_GATES).toHaveLength(5); }
+    else { expect(CLIENT_RELEASE).toBe(6); expect(RELEASE_GATES[5]).toEqual([6, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(5, FT2_5_SINCE - 1), releaseOutdated(5, FT2_5_SINCE)]).toEqual([false, true]); }
   });
   it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
     const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));
