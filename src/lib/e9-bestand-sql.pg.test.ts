@@ -6,6 +6,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DATENSAETZE, leseExport } from "../../scripts/e9-bestand/einlesen";
 import { werteAus } from "../../scripts/e9-bestand/auswertung";
+import { ganzesJahr, stichtage, zeitraumFuer } from "../../scripts/e9-bestand/rechnung";
 import { buildFullSchema, dropDatabase } from "./full-schema.testkit";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
@@ -88,11 +89,13 @@ d("FT3-3 P4: lesendes SQL der E9-Bestandsprüfung (vollständiges Schema, echtes
   it("vom Export bis zum Ergebnis: Die Auswertung nimmt beide Karten an, die echten Quittungen des Kassenabgleichs stimmen, jedes Dorf ist gerechnet", async () => {
     const exporte = []; for (const realm of ["europe", "asia"]) { const [[r]] = (await lies("02_export_lesend", "'europe'::text", `'${realm}'::text`)) as [[{ welt: unknown }]]; exporte.push({ quelle: realm, text: JSON.stringify(r.welt) }); }
     expect(leseExport(exporte[0]!.text, "europe").hinweise).toEqual(["Geschenke ohne Absender (Absenderdorf gelöscht)"]);
-    // one year holds every admissible date once; the default of two years only repeats the same calculation (its range: e9-bestand.test.ts)
-    const von = (Math.floor(Date.now() / TAG) + 1) * TAG, r = werteAus({ exporte, zeitraum: { von, bis: von + 364 * TAG } });
+    const r = werteAus({ exporte });
+    // the whole range of the tool, two years: every admissible date is calculated for every village, each with its own following year (29 February 2028 among them)
+    const tage = stichtage(zeitraumFuer(Math.max(...r.welten.map((w) => w.exportiert)))).map((x) => x.stichtag); expect(tage.length).toBeGreaterThanOrEqual(2 * 203); expect(ganzesJahr(r.zeitraum)).toBe(true);
+    for (const x of r.doerfer) { expect(x.fenster.map((f) => f.stichtag)).toEqual(tage); for (const f of x.fenster) expect(f.r.bedarf).toBeGreaterThan(0); }
     expect(r.doerfer).toHaveLength(8); expect(r.abgleich.bestaetigt.size).toBe(6); expect(r.abgleich.zeilen.every((z) => z.gebucht === z.berechnet)).toBe(true);
     expect(r.doerfer.filter((x) => !x.spieler)).toHaveLength(2); expect(r.doerfer.some((x) => x.waisen === 1)).toBe(true);
-  }, 120000);
+  }, 300000);   // about 70 s, 125 s on a slow CI machine: the limit only stops a hang, the calculation is not cut
   it("Stufe 1 nennt je Karte die genauen Zeilenzahlen aller 13 Datensätze und die Verteilung der Dörfer, sonst nichts", async () => {
     const [verteilung, umfang] = await lies("01_umfang_lesend") as [Record<string, unknown>[], Record<string, unknown>[]];
     expect(verteilung.reduce((s, r) => s + Number(r["doerfer"]), 0)).toBe(8);

@@ -103,7 +103,7 @@ describe("Auswertung an künstlichen Dörfern aller drei Siedlungstypen", () => 
     for (const t of ["Fehlen Käufe schon in der SQL-Abfrage", "belegt nicht, dass der vorliegende Export vollständig ist", "laufende Dorftag", "Prüfzeitraum"]) expect(b).toContain(t);
     expect(r.dateien["monate.csv"]!.trim().split("\n")).toHaveLength(1 + 6 * 96); for (const c of ["doerfer.csv", "aktivierungstage.csv", "monate.csv", "rueckschau.csv", "steuerabgleich.csv"]) { const z = r.dateien[c]!.trim().split("\n"); expect(new Set(z.map((x) => x.split(";").length)).size, c).toBe(1); }
     const f = auffaellige(r.doerfer); expect(new Set(f.map((x) => x.d.dorf)).size).toBe(f.length); expect(f.length).toBeGreaterThan(0);
-  }, 60000);
+  }, 300000);   // two full years twice, about 30 s, up to a minute on a slow CI machine
   it("verbindlicher Maßstab: jeder zulässige Aktivierungstag, 1. Dezember bis 28./29. Februar und 1. Juni bis 21. September, und kein anderer", () => {
     expect([[12, 1], [12, 31], [1, 31], [2, 28], [2, 29], [6, 1], [9, 21]].every(([m, t]) => imFenster(m!, t!))).toBe(true); expect([[3, 1], [5, 31], [9, 22], [10, 1], [11, 30]].some(([m, t]) => imFenster(m!, t!))).toBe(false);
     const alle = stichtage(r.zeitraum), je = new Map<string, number>(); for (const x of alle) je.set(`${x.monat}-${x.tag}`, (je.get(`${x.monat}-${x.tag}`) ?? 0) + 1);
