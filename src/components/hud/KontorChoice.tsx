@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import type { Lang } from "@/game/i18n";
 import { CIVIC_T } from "@/game/lang/civic";
-import { CIVIC, civicKontorStop, kontorChoiceBudget, type CivicRow, type KontorChoice as Choice } from "@/game/civic";
+import { CIVIC, civicFromStore, civicKontorStop, kontorChoiceBudget, type CivicRow, type KontorChoice as Choice } from "@/game/civic";
 import type { TownWay } from "@/game/character";
 
 /**
@@ -67,14 +67,18 @@ export function KontorStatus(p: {
   waage: boolean | number;
   quota: { wood: number; stone: number } | null;
   cash: number;
+  /** wood and stone in the village store: the site takes from it first, so only the rest is a matter for the Kontor */
+  store: { wood: number; stone: number } | null;
   taler: (n: number) => string;
 }) {
-  const t = CIVIC_T[p.lang], r = p.row, stop = civicKontorStop(r, p.site, p.waage, p.quota, p.cash);
+  const t = CIVIC_T[p.lang], r = p.row, own = civicFromStore(r, p.store);
+  const stop = own.all ? null : civicKontorStop({ ...r, wood_got: r.wood_got + own.wood, stone_got: r.stone_got + own.stone }, p.site, p.waage, p.quota, p.cash);
   // with no purchases released the line "0 of at most 0" would only repeat the reason below
   const facts = [r.budget > 0 ? t.kontor(p.taler(r.kontor_spent), p.taler(r.budget)) : "", r.funded_at && p.quota ? t.quota(p.quota.wood, p.quota.stone) : ""].filter(Boolean);
   return (
     <div className="space-y-0.5" data-kontor-status={stop ?? "ok"}>
       {facts.length > 0 && <div className="text-muted-foreground">{facts.join(" · ")}</div>}
+      {own.all && <div className="text-ink" data-store-covers>{t.storeCovers}</div>}
       {stop && <div className="text-ink">⚠ {t.stop[stop]}</div>}
       {stop === "limit" && <div className="font-semibold text-ink" data-missing>{t.missing(Math.max(0, r.need_wood - r.wood_got), Math.max(0, r.need_stone - r.stone_got))}</div>}
     </div>
@@ -93,7 +97,7 @@ export function CivicSiteStatus(p: Parameters<typeof KontorStatus>[0] & { paid: 
     <div className="space-y-1 text-xs" data-civic-status={funding ? "funding" : "material"}>
       <div className="text-sm">{funding ? t.paid(p.taler(p.paid), p.taler(r.price)) : t.material(r.wood_got, r.need_wood, r.stone_got, r.need_stone)}</div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-muted"><div className="h-full bg-brass" style={{ width: `${Math.min(100, funding ? (100 * p.paid) / Math.max(1, r.price) : (100 * got) / need)}%` }} /></div>
-      <KontorStatus lang={p.lang} row={r} site={p.site} waage={p.waage} quota={p.quota} cash={p.cash} taler={p.taler} />
+      <KontorStatus lang={p.lang} row={r} site={p.site} waage={p.waage} quota={p.quota} cash={p.cash} store={p.store} taler={p.taler} />
       <div className="text-muted-foreground">{t.payThen(CIVIC[r.item].days)}</div>
     </div>
   );

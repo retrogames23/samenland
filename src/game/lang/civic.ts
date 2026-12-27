@@ -41,6 +41,8 @@ type Text = {
   /** why the Kontor delivers nothing more to the open stage right now (civic.ts civicKontorStop) */
   /** `limit`: the rest of the limit pays no further delivery — not necessarily spent to the last Mark */
   stop: { none: string; unpaid: string; limit: string; cash: string; quota: string };
+  /** the village store alone completes the material at the next booked day (civic.ts civicFromStore) */
+  storeCovers: string;
   /** what the open stage still lacks, shown prominently when the limit is used up (a resource that is complete is left out) */
   missing: (wood: number, stone: number) => string;
   rate: string;
@@ -121,6 +123,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       cash: "Zu wenig Geld in der Truhe für die nächste Lieferung.",
       quota: "Kontingent für heute verbraucht. Täglich kommen 4 Holz und 3 Stein dazu.",
     },
+    storeCovers: "Dein Lager reicht: Beim nächsten Tageswechsel holt sich die Baustelle Holz und Stein selbst. Dann beginnt die Bauzeit.",
     missing: (w, s) => `Es fehlen noch ${lacks(w, s, (n) => `${n} Holz`, (n) => `${n} Stein`, " und ")}.`,
     payHow:
       "Einzahlen kannst du jederzeit und beliebig oft. Jede Einzahlung wird sofort und einmalig aus der Truhe abgebucht – nichts läuft automatisch.",
@@ -208,6 +211,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       cash: "Too little money in the chest for the next delivery.",
       quota: "Quota used up for today. 4 wood and 3 stone are added every day.",
     },
+    storeCovers: "Your store is enough: when the day turns, the site fetches the wood and stone by itself. Then the building time begins.",
     missing: (w, s) => `Still missing: ${lacks(w, s, (n) => `${n} wood`, (n) => `${n} stone`, " and ")}.`,
     payHow:
       "You can pay in at any time and as often as you like. Each payment is taken from the chest at once, one time only – nothing runs by itself.",
@@ -295,6 +299,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       cash: "Trop peu d’argent dans le coffre pour la prochaine livraison.",
       quota: "Contingent épuisé pour aujourd’hui. 4 bois et 3 pierres s’ajoutent chaque jour.",
     },
+    storeCovers: "Ta réserve suffit : au prochain changement de jour, le chantier prend lui-même le bois et la pierre. La durée de construction commence alors.",
     missing: (w, s) => `Il manque encore ${lacks(w, s, (n) => `${n} bois`, (n) => `${n} pierres`, " et ")}.`,
     payHow:
       "Tu peux verser à tout moment et aussi souvent que tu veux. Chaque versement est prélevé du coffre aussitôt et une seule fois – rien ne se fait automatiquement.",
@@ -381,6 +386,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       cash: "Muy poco dinero en el arca para la próxima entrega.",
       quota: "Cupo agotado por hoy. Cada día se suman 4 de madera y 3 de piedra.",
     },
+    storeCovers: "Tu almacén alcanza: con el próximo cambio de día, la obra toma por sí sola la madera y la piedra. Entonces empieza el tiempo de construcción.",
     missing: (w, s) => `Faltan aún ${lacks(w, s, (n) => `${n} de madera`, (n) => `${n} de piedra`, " y ")}.`,
     payHow:
       "Puedes aportar en cualquier momento y tantas veces como quieras. Cada aporte se descuenta del cofre al instante y una sola vez; nada ocurre automáticamente.",
@@ -460,6 +466,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       cash: "المال في الخزينة لا يكفي للتسليم القادم.",
       quota: "استُنفدت حصة اليوم. يُضاف كل يوم 4 خشب و3 حجر.",
     },
+    storeCovers: "مخزونك يكفي: عند بداية اليوم التالي تأخذ الورشة الخشب والحجر بنفسها، ثم تبدأ مدة البناء.",
     missing: (w, s) => `ما زال ينقص: ${lacks(w, s, (n) => `${n} خشب`, (n) => `${n} حجر`, " و")}.`,
     payHow:
       "يمكنك الدفع في أي وقت وبأي عدد من المرات. يُخصم كل مبلغ من الخزانة فورًا ولمرة واحدة فقط – لا شيء يجري تلقائيًا.",
@@ -541,6 +548,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       cash: "अगली आपूर्ति के लिए संदूक में पैसा कम है।",
       quota: "आज का कोटा ख़त्म। रोज़ 4 लकड़ी और 3 पत्थर जुड़ते हैं।",
     },
+    storeCovers: "तुम्हारा भंडार काफ़ी है: अगला दिन शुरू होते ही निर्माण-स्थल लकड़ी और पत्थर ख़ुद ले लेगा। तब निर्माण की अवधि शुरू होगी।",
     missing: (w, s) => `अभी कम है: ${lacks(w, s, (n) => `${n} लकड़ी`, (n) => `${n} पत्थर`, " और ")}।`,
     payHow:
       "आप कभी भी और जितनी बार चाहें जमा कर सकते हैं। हर राशि तुरंत और केवल एक बार संदूक से कटती है – अपने आप कुछ नहीं होता।",
@@ -614,6 +622,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       cash: "金库里的钱不够下一次供货。",
       quota: "今天的配额已用完。每天增加 4 木材和 3 石料。",
     },
+    storeCovers: "你的库存足够：下一次日期更替时，工地会自行取用木材和石料，随后开始计算工期。",
     missing: (w, s) => `还缺：${lacks(w, s, (n) => `木材 ${n}`, (n) => `石料 ${n}`, "、")}。`,
     payHow:
       "你可以随时存入，次数不限。每笔款项都会立即从钱箱中一次性扣除——不会自动进行。",
@@ -693,6 +702,7 @@ export const CIVIC_T: Record<Lang, Text> = {
       cash: "次の納入には金庫のお金が足りません。",
       quota: "今日の割当は使い切りました。毎日 木材 4 と石材 3 が加わります。",
     },
+    storeCovers: "蓄えは足りています。次に日付が変わると、現場が木材と石材を自分で運び出し、そこから工期が始まります。",
     missing: (w, s) => `まだ足りない資材：${lacks(w, s, (n) => `木材 ${n}`, (n) => `石材 ${n}`, "、")}。`,
     payHow:
       "払い込みはいつでも何度でもできます。払い込むたびに、その額がすぐに一度だけ金庫から引かれます。自動では何も行われません。",
