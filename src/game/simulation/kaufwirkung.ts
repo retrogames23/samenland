@@ -11,7 +11,7 @@ import { AUSBAU_PRICE, AUSBAU_RANK } from "../ausbau";
 import { townCharacter } from "../character";
 import { CIVIC } from "../civic";
 import { MONUMENT_PRICES_NEW } from "../monument-price";
-import { sickTaxRate } from "../prosperity";
+import { sickChance } from "../sickness";
 import { residentTax } from "../resident-tax";
 import { setRealm } from "../time";
 import type { CharterPath, Seed } from "../world";
@@ -29,7 +29,7 @@ export function kaufwirkung(location: string, charter: CharterPath, tag: number,
   const nbs = [nb("nb1", NEIGHBOUR_DISTANCE), nb("nb2", -NEIGHBOUR_DISTANCE)], wege = [[14, "nb1"], [45, "nb2"]] as const;
   const dorf = (bought: NonNullable<Seed["bought"]>): Seed => ({ id: `00000000-sim-${profile.key}-${charter}-${location}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(start).toISOString(),
     charter: { path: charter, at: start + DAY }, bought, roads: wege.map(([d, t]) => ({ target: t, at: start + d * DAY })), civicRoads: wege.map(([d]) => ({ at: start + d * DAY })) });
-  const lauf = (bought: NonNullable<Seed["bought"]>) => { const s = dorf(bought), w = [s, ...nbs]; return Array.from({ length: Math.floor(dauer / schritt) }, (_, i) => { const t = jetzt + (i + 1) * schritt * DAY; return { ...residentTax(s, w, t), krank: sickTaxRate(s, t) }; }); };
+  const lauf = (bought: NonNullable<Seed["bought"]>) => { const s = dorf(bought), w = [s, ...nbs]; return Array.from({ length: Math.floor(dauer / schritt) }, (_, i) => { const t = jetzt + (i + 1) * schritt * DAY; return { ...residentTax(s, w, t), krank: sickChance(s, t) }; }); };
   const basis = r.finalBought!.filter((b) => b.at <= jetzt), hat = new Set(basis.map((b) => b.item)), ohne = lauf(basis);
   const rang = Math.max(...Object.entries(r.rankDays).filter(([, d]) => d <= tag).map(([k]) => Number(k)));
   const preis = new Map<string, number>();
