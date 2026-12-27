@@ -115,6 +115,8 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `017856ed` | 27.12.2026 09:18:59 | `published_commit_sha` laut Lovable; der Hintergrundlauf um 09:30 UTC meldet den neuen Wert `rueckstand` | #248–#253, #256; im Spielcode Schonfrist und Hintergrundlauf |
 | `f6a7f72c` | 27.12.2026 17:04:06 | `published_commit_sha` laut Lovable; Hintergrundlauf danach fehlerfrei | #255, #257–#259, #261, #262; öffentliche Kopplung vorbereitet, **nicht aktiviert** |
 
+**Stand von `main` (28.12.2026): `1618568d`,** alle vier CI-Prüfungen grün. Gegenüber dem veröffentlichten Stand neu: #263, #264, #265, #268; keine neue Migration. Nicht veröffentlicht.
+
 **Aktuell veröffentlicht ist `f6a7f72c`.** Migration 0227 liegt auf `main` und ist nicht eingespielt: Jede andere Lovable-Migration würde sie mit ausführen.
 
 ### 2.2 Pakete
@@ -539,7 +541,14 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Standortvergleich mit allen heutigen Regeln samt Nahrungskopplung neu simuliert (27.12.2026, 3.7).
 - [ ] Grenzwert für den Standortvergleich und Küstenform entscheiden (3.7).
 
-- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B07 (Rangprüfung nur bei der ersten Rate), P2-B10 (Zunftrang 3, Preis offen), P2-B11 bis B14 (Stiftung).
+- [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): vorbereitet in PR #266, bleibt offen und ungemergt (Stephan, 28.12.2026). Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
+  1. 0227 samt Begleitmigration ist eingespielt und nachgeprüft.
+  2. Die beiden betroffenen Funktionen in der Produktion lesend mit den erwarteten Prüfsummen vergleichen.
+  3. Erst dann aus der Vorlage eine Migration mit der nächsten freien Nummer und Journaleintrag machen; volle CI.
+  4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
+  5. Migration einspielen und nachprüfen.
+  6. Veröffentlichen und die Oberfläche prüfen.
+- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Zunftrang 3, Preis offen), P2-B11 bis B14 (Stiftung).
 
 ### G6 – FT5 Systemablösung
 
@@ -662,3 +671,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 27.12.2026 | #255, #257–#259, #261, #262 gemergt, `f6a7f72c` veröffentlicht. Gesamtsimulation, Geldkreislauf mit echten Daten und Wirkung einzelner Käufe eingetragen ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md)). Keine Abnahme, keine Aktivierung. |
 | 27.12.2026 | #263, #264, #265 gemergt (`d44fb969`, Freigabe Stephan), nicht veröffentlicht. Entscheidung: Spital und Waage +2 Wohlstand je Stufe (PR #267, Schalter aus). P2-B07 vorbereitet (PR #266). Zehn Designziele und Kaufwirkungsmatrix angelegt. Keine Abnahme. |
 | 27.12.2026 | Abschnitt 3.7 auf die Gesamtsimulation mit Nahrungskopplung umgestellt (Hinweis Stephan); Läufe vom 09.12.2026 als überholt gekennzeichnet. Keine Abnahme. |
+| 28.12.2026 | #268 gemergt (`1618568d`, Freigabe Stephan), CI vollständig grün, nicht veröffentlicht. PR #266 (P2-B07) und PR #267 (Spital und Waage) bleiben auf Anweisung offen; Schritte für P2-B07 eingetragen. Keine Migration, kein Stichtag, keine Aktivierung. |

@@ -1,6 +1,6 @@
 # Die zehn Designziele – Stand, Bestehenskriterien, Restarbeit
 
-Stand 27.12.2026, `main` `d44fb969`, im Spiel `f6a7f72c`. Auftrag Stephan, 27.12.2026. **Kein Ziel ist abgenommen.** Wortlaut der Ziele: [Designgrundsätze](WIRTSCHAFT_DESIGNGRUNDSAETZE.md). Messwerte: [Abnahmematrix](wirtschaftsumbau-abnahmematrix.md), Käufe im Einzelnen: [Kaufwirkungsmatrix](kaufwirkungsmatrix.md).
+Stand 27.12.2026, gemessen auf `main` `d44fb969` (seit dem 28.12.2026 `1618568d`, Spielcode unverändert), im Spiel `f6a7f72c`. Auftrag Stephan, 27.12.2026. **Kein Ziel ist abgenommen.** Wortlaut der Ziele: [Designgrundsätze](WIRTSCHAFT_DESIGNGRUNDSAETZE.md). Messwerte: [Abnahmematrix](wirtschaftsumbau-abnahmematrix.md), Käufe im Einzelnen: [Kaufwirkungsmatrix](kaufwirkungsmatrix.md).
 
 „Aktiv“ heißt: auf öffentlichen Karten wirksam. „Kopplung“ ist die Verbindung von Nahrung und Zuzug (FT4 E1): gemergt, eingespielt bis 0226, veröffentlicht, aktiv nur auf `lab` ab 05.01.2027. Für öffentliche Karten fehlen E9-Abnahme, Migration 0227 und Stichtag.
 
@@ -40,7 +40,7 @@ Messbar, von Stephan zu bestätigen. Zahlen mit * sind Vorschläge und nirgends 
 
 | Arbeit | Stand |
 | --- | --- |
-| P2-B07 Rang nur bei der ersten Rate | PR #266, Migration als Vorlage, erst nach 0227 |
+| P2-B07 Rang nur bei der ersten Rate | PR #266, bleibt ungemergt, bis die Datenbankregel freigegeben ist; Schritte im [Masterplan](MASTERPLAN_WIRTSCHAFT.md), Abschnitt G5 |
 | Spital und Waage +2 Wohlstand je Stufe | PR #267, Schalter aus. Gibt den Bauten Nutzen (Ziel 3), senkt aber den Verfall nicht (Ziel 7) |
 | **Kein Kauf kostet einen Haushalt** (Grenze null) | offen. Gemessen: Bauten verdrängen zeitweise 1 bis 4 Haushalte, weil sie einen Hausplatz belegen |
 | **Balken Nahrung und Gesundheit** zeigen echte Werte oder entfallen (Beschluss 09.12.2026: keine rein dekorativen Kennzahlen) | offen, hängt an der Entscheidung zu den Zunfträngen in Abschnitt 4 |
