@@ -2,17 +2,18 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { abgleichCsv, werteAus } from "./auswertung";
+import { abgleichCsv, mangelfrei, werteAus } from "./auswertung";
 import { Exportfehler } from "./einlesen";
 import { alsMarkdown, kriterien, type BefundBestand, type BefundNeu } from "./kriterien";
 import { DOERFER, gekoppelt, KOPF, KOPF_K, REGELN, stehend, zeile, zeileK, type Regel } from "./neugruendungen";
 import { ERTRAEGE, ganzesJahr, stichtage, type Ertrag } from "./rechnung";
-import { Steuerabweichung } from "./steuerabgleich";
+import { QUITTUNGEN_AB, Steuerabweichung } from "./steuerabgleich";
 
 const HILFE = `node scripts/e9-bestand/start.mjs --ausgabe <leerer Ordner> [--von 2027-06-01] [--bis 2027-09-21] [--uhrzeit 00:00] [--quittungen-ab 2026-12-10] [--ausnahme "karte #nn"]... [--ohne-zeilenzahlen] <export.json>...
   --von, --bis                  Prüfzeitraum der Stichtage; ohne Angabe zwei Jahre ab dem Tag nach dem Export
   --uhrzeit                     Uhrzeit des Stichtags (UTC), ohne Angabe 00:00
-  --quittungen-ab, --ausnahme   nur nach Entscheidung von Stephan; ohne sie muss jede Quittung exakt stimmen
+  --quittungen-ab               ohne Angabe 2026-12-18 (Beschluss Stephan 26.12.2026): ab dann muss jede Quittung exakt stimmen, ältere sind Diagnose
+  --ausnahme                    und ein späterer Beginn: nur nach neuer Entscheidung von Stephan
   --ohne-zeilenzahlen           nimmt Exporte der Fassung 1 an (vor dem 24.12.2026)
 
 node scripts/e9-bestand/start.mjs neugruendungen --ausgabe <leerer Ordner> --jahr 2027 [--von 2027-08-16] [--bis 2027-10-01] [--uhrzeit 00:00] [--teil 1/2] [--regel spiel|30|ohne] [--ertrag normal|0,8|0,5]
@@ -68,7 +69,7 @@ export function main(args: string[], wurzel: string, codestand: string): number 
   if (args[0] === "neugruendungen") return neugruendungen(args.slice(1), codestand);
   if (args[0] === "gekoppelt") return gekoppelteProbe(args.slice(1));
   if (args[0] === "kriterien") return uebersicht(args.slice(1));
-  const dateien: string[] = [], ausnahmen: string[] = []; let ausgabe = "", ab: number | undefined, ohneZahlen = false; const zeitraum: { von?: number; bis?: number; uhrzeit?: number } = {};
+  const dateien: string[] = [], ausnahmen: string[] = []; let ausgabe = "", ab = QUITTUNGEN_AB, ohneZahlen = false; const zeitraum: { von?: number; bis?: number; uhrzeit?: number } = {};
   const datum = (v: string) => { const t = /^\d{4}-\d\d-\d\d$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN; if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== v) throw new Error(`kein Datum: ${v}`); return t; };
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!, wert = () => { const v = args[++i]; if (v === undefined || v.startsWith("--")) throw new Error(`${a} braucht einen Wert\n${HILFE}`); return v; };
@@ -86,15 +87,16 @@ export function main(args: string[], wurzel: string, codestand: string): number 
   mkdirSync(ausgabe, { recursive: true });
   const schreibe = (name: string, text: string) => writeFileSync(path.join(ausgabe, name), text);
   try {
-    const r = werteAus({ codestand, ohneZahlen, zeitraum, regel: { ...(ab === undefined ? {} : { ab }), ausnahmen }, melde: (t) => console.log(t),
+    const r = werteAus({ codestand, ohneZahlen, zeitraum, regel: { ab, ausnahmen }, melde: (t) => console.log(t),
       exporte: dateien.map((d) => { const text = readFileSync(d, "utf8"); return { quelle: path.basename(d), text, sha256: createHash("sha256").update(text).digest("hex") }; }) });
     for (const [name, text] of Object.entries(r.dateien)) schreibe(name, text);
-    const iso = (t: number) => new Date(t).toISOString().slice(0, 10), mangel = r.doerfer.flatMap((d) => d.fenster.filter((x) => x.r.mangeltage).map((x) => iso(x.stichtag)));
+    const iso = (t: number) => new Date(t).toISOString().slice(0, 10), tage = (l: typeof r.doerfer, beobachtet = false) => [...new Set(l.flatMap((d) => d.fenster.filter((x) => ((beobachtet ? x.beobachtet?.r : null) ?? x.r).mangeltage).map((x) => iso(x.stichtag))))].sort();
+    const ja = r.doerfer.filter((d) => d.bestaetigt), nein = r.doerfer.filter((d) => !d.bestaetigt), neu = r.abgleich.zeilen.filter((z) => z.zaehlt), alt = r.abgleich.zeilen.filter((z) => !z.zaehlt), falsch = (l: typeof neu) => l.filter((z) => z.gebucht !== z.berechnet).length;
     const b: BefundBestand = { art: "bestand", codestand, exportiert: new Date(Math.min(...r.welten.map((w) => w.exportiert))).toISOString(), karten: r.welten.map((w) => ({ karte: w.karte, fassung: w.fassung, doerfer: w.input.seeds.length })), doerfer: r.doerfer.length, ohneTag: r.ohneTag.length,
-      quittungen: r.abgleich.zeilen.length, abweichend: r.abgleich.zeilen.filter((z) => z.gebucht !== z.berechnet).length, gelockertAb: ab === undefined ? null : iso(ab), ausnahmen: ausnahmen.length, unbestaetigt: r.doerfer.filter((d) => !d.bestaetigt).length,
-      von: iso(r.zeitraum.von), bis: iso(r.zeitraum.bis), tage: stichtage(r.zeitraum).length, ganzesJahr: ganzesJahr(r.zeitraum), mitMangel: r.abnahme.imFenster.length, tageMitMangel: [...new Set(mangel)].sort() };
+      quittungenAb: iso(ab), quittungen: neu.length, abweichend: falsch(neu), historisch: alt.length, historischAbweichend: falsch(alt), ausnahmen: ausnahmen.length, unbestaetigt: nein.length, prognosen: r.doerfer.filter((d) => d.prognose).length,
+      von: iso(r.zeitraum.von), bis: iso(r.zeitraum.bis), tage: stichtage(r.zeitraum).length, ganzesJahr: ganzesJahr(r.zeitraum), mitMangel: r.abnahme.imFenster.length, mitMangelBestaetigt: r.abnahme.bestaetigt.length, mitMangelBeobachtet: r.abnahme.beobachtet.length, tageMitMangel: tage(r.doerfer), tageMitMangelBestaetigt: tage(ja), tageMitMangelUnbestaetigt: tage(nein), tageMitMangelBeobachtet: tage(r.doerfer, true), mangelfrei: mangelfrei(r.doerfer, r.zeitraum).map((x) => [iso(x.von), iso(x.bis)] as const) };
     schreibe("befund.json", JSON.stringify(b, null, 1) + "\n");
-    console.log(`Bestehende Dörfer, zulässige Aktivierungstage im Prüfzeitraum: Kriterium rechnerisch ${r.abnahme.kriteriumErfuellt ? "erfüllt" : "nicht erfüllt"} (${r.doerfer.length} Dörfer). Keine formale Abnahme, offen: ${r.abnahme.offen.length} Punkte aus diesem Lauf und die Entscheidung von Stephan. Bericht: ${path.join(ausgabe, "BERICHT.md")}`);
+    console.log(`Bestehende Dörfer, zulässige Aktivierungstage im Prüfzeitraum: Kriterium rechnerisch ${r.abnahme.kriteriumErfuellt ? "erfüllt" : "nicht erfüllt"} (${r.doerfer.length} Dörfer, gerechneter Mangel bei ${r.abnahme.bestaetigt.length} von ${ja.length} aktuell bestätigten und ${r.abnahme.unbestaetigt.length} von ${nein.length} nicht aktuell bestätigten). Keine formale Abnahme, offen: ${r.abnahme.offen.length} Punkte aus diesem Lauf und die Entscheidung von Stephan. Bericht: ${path.join(ausgabe, "BERICHT.md")}`);
     return 0;
   } catch (e) {
     if (e instanceof Exportfehler) { console.error(`Export unbrauchbar, nichts gerechnet. ${e.quelle}:\n- ${e.fehler.join("\n- ")}`); return 2; }
