@@ -1,5 +1,5 @@
 // FT4 E1, test map `lab` (docs/ft4-e1-lab.md): migration 0223 (the switch date of `lab`), its read-only check and its rollback, and the
-// delivered coupling list against throw-away PostgreSQL databases with the COMPLETE schema. BUILD_MAIL_TEST_PG=postgres://… ; own
+// coupling of `lab` alone (as delivered until the public date, now through kopplung.testkit.ts) against throw-away PostgreSQL databases with the COMPLETE schema. BUILD_MAIL_TEST_PG=postgres://… ; own
 // databases. Never point this at a shared or production database. No test depends on the date on which it runs.
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
@@ -17,6 +17,7 @@ const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: FT4 E1 lab tests must run");
 const d = BASE ? describe : describe.skip;
 const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null }));
+vi.mock("@/game/versorgung/kopplung", async (echt) => (await import("./kopplung.testkit")).nurLab(await echt()));   // the uncoupled path
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { loadEconomyInput, calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
 const { hintergrundlauf } = await import("./fortschreibung.server");
@@ -104,7 +105,7 @@ d("Migration 0223 (vollständiges Schema, echtes PostgreSQL)", () => {
   }, 60000);
 });
 
-d("Ausgelieferte Kopplung: nur lab, öffentliche Karten wie bisher (vollständiges Schema, echtes PostgreSQL)", () => {
+d("Nur lab gekoppelt, öffentliche Karten wie zuvor (vollständiges Schema, echtes PostgreSQL)", () => {
   const DB = `ft4labk_${process.pid}_${Date.now()}`, since = planDemandCfg.since; let sql: postgres.Sql, ops: string[] = [], lab: V, europa: V;
   const stichtag = (t: number | null) => sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT ${t === null ? "NULL::timestamptz" : `CASE WHEN _realm = 'lab' THEN timestamptz '${iso(t)}' END`} $$`);
   beforeAll(async () => {

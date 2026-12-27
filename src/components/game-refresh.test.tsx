@@ -134,6 +134,8 @@ vi.mock("@/lib/treasury.functions", () => ({
 vi.mock("@/lib/resources.functions", () => ({ certifyMySite: vi.fn(async () => ({})) }));
 
 const market = vi.hoisted(() => vi.fn());
+const zuzug = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
+vi.mock("@/lib/zuzug.functions", () => ({ zulassungenDerKarte: zuzug }));   // FT4 E1: every public map reads its admissions
 vi.mock("@/lib/market.functions", () => ({ holdMarketSale: market }));
 
 const { Game } = await import("./Game");
@@ -322,6 +324,13 @@ async function start() {
 }
 
 describe("Ausgangslage in der echten Komponente", () => {
+  it("FT4 E1: scheitert die Abfrage der Zulassungen, lädt die Karte trotzdem (ein zweiter Versuch, dann ohne) und die Kasse gleicht ab", async () => {
+    zuzug.mockRejectedValue(new Error("Zuzug: Stände nicht lesbar"));
+    try {
+      await start(); expect(zuzug.mock.calls.length).toBeGreaterThanOrEqual(2);
+      expect(reads("purchases")).toBe(1); expect(settle).toHaveBeenCalledTimes(1);
+    } finally { zuzug.mockReset(); zuzug.mockResolvedValue([]); }
+  });
   it("der Kartenkanal trägt alle zwölf Tabellen und meldet seinen Zustand; der Start liest die Karte einmal und gleicht die Kasse einmal ab", async () => {
     await start();
     expect(world().handlers.map((h) => `${h.table}:${h.event}`)).toEqual([

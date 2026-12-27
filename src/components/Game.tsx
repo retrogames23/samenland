@@ -754,7 +754,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       mapRows(ids, (c) => supabase.from("twin_works").select("id, seed_id, partner_id, work, cost, created_at").in("seed_id", c)),
       mapRows(ids, (c) => supabase.from("purchases").select("id, seed_id, item, cost, created_at, x, y").in("seed_id", c)),
       mapRows(ids, (c) => supabase.from("blessings").select("id, seed_id, created_at").in("seed_id", c)),
-      ladeZuzug(r),
+      ladeZuzug(r).catch(() => null),   // the map must not depend on it: the last booked state stays
     ])] as const;
     }, ([ss, ids, [enc, ch, fr, vo, wo, pu, bl, zu]]) => {
       if (realmRef.current !== r) return;
@@ -765,7 +765,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       setEncounters(snapRows(enc, (x) => keep(x.seed_id))); setCharters(snapRows(ch, (x) => keep(x.seed_id)));
       setFirstRoads(snapRows(fr, (x) => keep(x.seed_id, x.target_id)));
       setVotes(snapRows(vo, (x) => keep(x.seed_id, x.partner_id))); setWorks(snapRows(wo, (x) => keep(x.seed_id, x.partner_id)));
-      setPurchases(snapRows(pu as Purchase[], (x) => keep(x.seed_id))); setBlessings(snapRows(bl as typeof blessings, (x) => keep(x.seed_id))); setZulassungen(zu);
+      setPurchases(snapRows(pu as Purchase[], (x) => keep(x.seed_id))); setBlessings(snapRows(bl as typeof blessings, (x) => keep(x.seed_id))); if (zu) setZulassungen(zu);
     });
   });
   // swaps the map in place (admin realm switch) — no page reload, no splash
@@ -1213,7 +1213,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         mapRows(ids, (c) => supabase.from("encounters").select("*").in("seed_id", c)) as Promise<EncRow[]>,
         mapRows(ids, (c) => supabase.from("twin_votes").select("id, seed_id, partner_id, pact, created_at").in("seed_id", c)),
         mapRows(ids, (c) => supabase.from("twin_works").select("id, seed_id, partner_id, work, cost, created_at").in("seed_id", c)),
-        ladeZuzug(r),
+        // read again once; still failing, the map opens without the admissions and the five-minute read brings them
+        ladeZuzug(r).catch(() => new Promise((f) => setTimeout(f, 1000)).then(() => ladeZuzug(r))).catch(() => []),
       ]);
       if (!live()) return;
       setZulassungen(zuRows);
