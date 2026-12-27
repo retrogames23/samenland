@@ -7,8 +7,9 @@
  *   Radnagel vorlegen    strong  Übergabe: Der Gegenstand steht in der Zeile und wird verbraucht. Belegt nicht, dass der
  *                                Ritter bei Ludeke stand, und nicht, wie er an den Nagel kam (Fund in Aufgabe 4: weak).
  *   Buße oder Zeuge      strong  Entscheidung: Die zulässige Antwort selbst ist der Inhalt.
- *   Hinrich, Tideke, Abt weak    Besuche. Der Baubrief wird nur vorgezeigt und nicht verbraucht; dass der Ritter dort
- *                                war, belegt niemand. Fassung 2 stuft sie als stark ein, Fassung 3 Besuche als schwach.
+ *   Hinrich, Tideke, Abt weak    Bewusste Produktentscheidung (Stephan, 27.12.2026) nach Architektur Fassung 3: Das
+ *                                Spiel bestätigt den Handlungsschritt, kann die Anwesenheit am Ort aber nicht
+ *                                belastbar nachweisen. Daran hängt kein Vorteil. Siehe Doku, Abschnitt 2.
  */
 import { defineStory, type FactsOf } from "../rules";
 

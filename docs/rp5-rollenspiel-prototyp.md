@@ -54,9 +54,18 @@ Eine unbekannte Klasse meldet `checkRule`, und `resolve` lehnt die Aktion ab.
 | Auftakt 5 und 23 | `weak` | Gespräch; belegt ist nur der offene Schritt |
 | Radnagel vorlegen | `strong` | Übergabe: Der Gegenstand steht in der Zeile und wird verbraucht |
 | Buße oder Zeuge | `strong` | Entscheidung: Die zulässige Antwort selbst ist der Inhalt |
-| Hinrich, Tideke, Abt | `weak` | Besuche; der Baubrief wird nur vorgezeigt, den Ort belegt niemand |
+| Hinrich, Tideke, Abt | `weak` | Besuche; Produktentscheidung, siehe unten |
 
 `strong` heißt beim Radnagel nicht, dass der Ritter bei Ludeke stand, und nicht, dass der Fund davor belegt wäre.
+
+**Die drei Besuche in Aufgabe 23 sind `weak`.** Das ist eine bewusste Produktentscheidung (Stephan, 27.12.2026): Für die
+Besuche bei Hinrich, Tideke und dem Abt gilt Architektur Fassung 3.
+
+- Das Spiel bestätigt den Handlungsschritt: Er ist offen, der Baubrief liegt vor, der Besuch ist noch nicht verbucht. Die
+  tatsächliche Anwesenheit am Ort kann es nicht belastbar nachweisen.
+- Daraus entstehen keine wirtschaftlichen, wettbewerblichen, Rang- oder sonstigen Gameplay-Vorteile.
+- Eine spätere belastbare serverseitige Ortsprüfung könnte eine Neubewertung ermöglichen. Sie ist nicht Teil von RP5 und
+  nicht beauftragt.
 
 **Kartentag.** Gespeichert wird der Beginn des Kartentags, an dem zuletzt eine Aufgabe begann. Uhr und Tagesgrenze kommen
 von außen; ein Test benutzt `worldDayStart` des Spiels.
@@ -74,9 +83,10 @@ anderen Sprache, nie eine ausgeblendete Szene. Fehlende Originaldialoge erschein
 6. Eine Aufgabe beginnt mit ihrer ersten gespeicherten Aktion, nicht mit der Annahme beim Fürsten (8.3).
 7. Gespeichert wird der Kartentag statt eines Zeitpunkts (`task_started_at`).
 8. Fremde benutzen nicht die Gastfigur (`guestNow`), weil die Versorgung sie als Esser zählt.
-9. Die drei Besuche in Aufgabe 23 sind `weak`. „Die strittige Mark“, Fassung 2, nennt sie stark („mit vorhandenem
-   Brief“); Architektur Fassung 3 stuft Besuche als schwach ein, und einen Nachweis des Orts gibt es nicht.
-10. Die Größengrenzen je Zeile (64 Ereignisse, 8 kB) sind nicht nachgebildet, nur die acht Kennungen.
+9. Die Größengrenzen je Zeile (64 Ereignisse, 8 kB) sind nicht nachgebildet, nur die acht Kennungen.
+
+Keine Abweichung sind die drei Besuche in Aufgabe 23: Fassung 3 stuft Besuche als schwach ein, und „Die strittige Mark“,
+Fassung 2, führt sie seit dem 27.12.2026 ebenso (vorher stark).
 
 Gegenüber dem Entwurf RP2/RP4: Bauzustände „im Bau“ und „im Wiederaufbau“ entfallen, weil das Spiel dafür keinen eigenen
 Typ hat und keine Szene sie braucht. Die Tageszeit ist die Kartenstunde als Zahl statt eines neuen Tag/Nacht-Typs.
