@@ -113,7 +113,7 @@ A folgt dem Muster der Universität (D15) und trägt in jedem Rang; die Kosten k
 | FT4 | öffentliche Kopplung ab 09.01., danach Prüfung | Freigaben, Produktionsnachweis |
 | FT5 | echte Nahrung sichtbar: PR #263. Geselle der Bauernmark | Merge, Entscheidung |
 | Geldkreislauf | Abschnitt 6; Stiftung #254 (Migration vor dem Merge neu nummerieren, 0226 ist vergeben) | Entscheidungen |
-| P2-B07 | Rangprüfung nur bei der ersten Rate. In allen Läufen ging nie ein Rang verloren, die Regel hätte dort nichts geändert | Migration nach 0227 |
+| P2-B07 | Rangprüfung nur bei der ersten Rate. In allen Läufen ging nie ein Rang verloren, die Regel hätte dort nichts geändert. Änderung: eine Bedingung in `monument_deposit_price` (Rang nur prüfen, wenn die Rate die erste ist). Nummer erst nach 0227 und dessen Begleitmigration vergeben | Migration nach 0227 |
 
 Das größte öffentliche Dorf hatte am 27.12. 408 Bürger und 152 Haushalte. Die Kleinstadt beginnt bei 500 und 220.
 
