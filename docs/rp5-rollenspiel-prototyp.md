@@ -72,6 +72,23 @@ Brief. Den Übergang zu Aufgabe 24 gibt der Speicher erst frei, wenn `marke_hinr
 der Zeile stehen (`complete`). Aufgabe 24 ist nicht modelliert. Wird sie gebaut, darf ihr Abschluss `strong` sein, soweit
 er diesen gespeicherten Stand prüft; die drei Besuche bleiben `weak` und werden dadurch nicht aufgewertet.
 
+**Festlegungen für nicht modellierte Aufgaben** (Stephan, 27.12.2026). Sie stehen in „Die strittige Mark“, Fassung 2, und
+gelten, sobald die Aufgaben gebaut werden. In RP5 gibt es dafür keine Regeln und keine Tests.
+
+| Aufgabe | Ausgang | Klasse | Grund |
+|---|---|---|---|
+| 1 | `annahme` | `strong` | Annahme im Gespräch, so in Fassung 3 festgelegt |
+| 1 | `audienz` | `strong` | Die Antwort ist die starke Handlung |
+| 14 | `lade_offen` mit Schlüssel | `strong` | Der Schlüssel wird geprüft und verbraucht; ein Empfänger ist nicht nötig |
+| 14 | `lade_offen` ohne Schlüssel | `weak` | belegt ist nur der offene Schritt |
+| 19 | `spruch` | `strong` | Die Antwort ist die starke Handlung |
+| 20 | `siegel_abt` | `weak` | Der Spruchbrief wird vorgelegt, nicht übergeben oder verbraucht |
+
+Bei `audienz` und `spruch` bestimmt die Hofstunde nur, ob der Fürst oder der Herold auftritt. Sie ist keine
+Abschlussbedingung. Der Vermerk `abt_gesiegelt` hält nur den Fortschritt fest und belegt die Siegelhandlung nicht
+unabhängig. Nur eine spätere echte serverseitige Zustandsprüfung des gesiegelten Gegenstands könnte eine Neubewertung
+rechtfertigen.
+
 **Kartentag.** Gespeichert wird der Beginn des Kartentags, an dem zuletzt eine Aufgabe begann. Uhr und Tagesgrenze kommen
 von außen; ein Test benutzt `worldDayStart` des Spiels.
 
@@ -92,6 +109,10 @@ anderen Sprache, nie eine ausgeblendete Szene. Fehlende Originaldialoge erschein
 
 Keine Abweichung sind die drei Besuche in Aufgabe 23: Fassung 3 stuft Besuche als schwach ein, und „Die strittige Mark“,
 Fassung 2, führt sie seit dem 27.12.2026 ebenso (vorher stark).
+
+Außerhalb des Ausschnitts: Fassung 3 führt die Schrittart „Gespräch am Hof“ als mittel, weil sie die Kartenuhr prüft. Für
+`audienz` und `spruch` gilt die Festlegung vom 27.12.2026 (`strong`, siehe Abschnitt 2), weil dort die Uhrzeit nichts
+sperrt. Fassung 3 ist nicht geändert.
 
 Gegenüber dem Entwurf RP2/RP4: Bauzustände „im Bau“ und „im Wiederaufbau“ entfallen, weil das Spiel dafür keinen eigenen
 Typ hat und keine Szene sie braucht. Die Tageszeit ist die Kartenstunde als Zahl statt eines neuen Tag/Nacht-Typs.
