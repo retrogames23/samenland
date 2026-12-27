@@ -22,6 +22,7 @@ vi.mock("@/game/versorgung/kopplung", async (echt) => (await import("./kopplung.
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { loadEconomyInput, calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
 const { hintergrundlauf, kartenweise, ladeZuzug, reihe } = await import("./fortschreibung.server");
+const { ladeVersorgungslage } = await import("./versorgungslage.server");
 
 const H = 3.6e6, TAG = 24 * H, iso = (t: number) => new Date(t).toISOString();
 let n = 0;
@@ -85,6 +86,14 @@ d("FT4 E1: gekoppelte Dörfer fortschreiben (vollständiges Schema, echtes Postg
       for (const z of await steuer(v)) if (z.day >= ab(v)) { const t = v.created + z.day * TAG, r = inRealm("europe", () => { const w = economyWorldAt(input, t); return residentTax(w.find((x) => x.id === v.id)!, w, t); }); expect([r.population, r.households, r.income]).toEqual([z.population, z.households, z.income]); }
     }
   };
+
+  it("FT5: die Versorgungslage zeigt genau den gebuchten Stand, vor der ersten Buchung und auf ungekoppelten Karten nichts – und bucht nie", async () => {
+    const [a] = dorf as [V]; expect(await ladeVersorgungslage(a.id, "europe")).toBeNull();
+    for (let i = 0; i < 40 && (await hintergrundlauf()).offen; i++);
+    const zeilen = await versorgung(a), z = zeilen.at(-1) as unknown as Record<string, number>, l = await ladeVersorgungslage(a.id, "europe"); if (l?.art !== "lage") throw new Error("keine Lage");
+    expect([l.tag, l.getreide, l.mehl, l.kaese]).toEqual([z["tag"], ...["getreide", "mehl", "kaese"].map((w) => Math.floor(z[w]! / 100))]); expect(l.grenze).toBeGreaterThan(0);
+    expect(await versorgung(a)).toEqual(zeilen); expect(await ladeVersorgungslage(a.id, "asia")).toBeNull(); expect(await ladeVersorgungslage(a.id, "europe", T - 1)).toBeNull();
+  }, 120000);
 
   it("Ausfall, abgeschnittene Läufe, Wiederanlauf mit mehreren Dörfern: nie ein halber Tag, am Ende lückenlos, einmalig und wie in einem Zug gerechnet; danach bucht ein Lauf nichts mehr", async () => {
     let k = 0; mit((op) => (op.name === "dorftag_book" && ++k === 3 ? "connection lost" : undefined));

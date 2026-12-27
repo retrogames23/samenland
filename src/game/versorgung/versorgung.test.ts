@@ -432,7 +432,7 @@ describe("Quelltext des Rechenkerns", () => {
       .flatMap((f) => (readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "").match(/versorgung_(book|pruefung|since|tage)/g) ?? []).map((x) => `${f}: ${x}`));
     expect(imCode).toEqual(["src/lib/versorgung.server.ts: versorgung_since", "src/lib/versorgung.server.ts: versorgung_book"]);
     // und dieses Modul benutzt allein der Kassenabgleich
-    expect(execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung[.]server\" src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.ts$/.test(f)).sort()).toEqual(["src/lib/fortschreibung.server.ts", "src/lib/treasury.server.ts"]);   // FT4 E1: derselbe Abgleich, gekoppelte Karten
+    expect(execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung[.]server\" src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.ts$/.test(f)).sort()).toEqual(["src/lib/fortschreibung.server.ts", "src/lib/treasury.server.ts", "src/lib/versorgungslage.server.ts"]);   // FT4 E1: derselbe Abgleich, gekoppelte Karten; FT5-7: die Lage liest nur den Schalter
   });
   it("der Kern ist nirgends im Spiel verdrahtet", () => {
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx \"versorgung/\" src || true", { encoding: "utf8" }).split("\n").filter(Boolean);
@@ -446,7 +446,10 @@ describe("Quelltext des Rechenkerns", () => {
       // FT4 E1 öffentlich: Tor 5 der Clients liest den Stichtag; Tests des ungekoppelten Wegs
       "src/lib/client-protocol.ts", "src/lib/client-protocol.test.ts", "src/lib/ft4-e1-oeffentlich.pg.test.ts", "src/lib/hochzeit-archiv-0193.pg.test.ts", "src/lib/kopplung.testkit.ts", "src/lib/strassenarchiv-0189.pg.test.ts",
       // FT4 E1: Texte zu Zuzug und Nahrung – nur Anzeige (Liste der Karten, Stichtag)
-      "src/game/zuzug-hinweis.ts", "src/game/zuzug-hinweis.test.ts", "src/game/lang/zuzug-nahrung.ts"];
+      "src/game/zuzug-hinweis.ts", "src/game/zuzug-hinweis.test.ts", "src/game/lang/zuzug-nahrung.ts",
+      // FT5-7: Karte „Nahrung und Zuzug“ – liest gebuchte Tage und zeigt sie, bucht nichts (Prüfung unten)
+      "src/game/lang/nahrung-lage.ts", "src/lib/versorgungslage.functions.ts", "src/lib/versorgungslage.server.ts"];
+    expect(readFileSync("src/lib/versorgungslage.server.ts", "utf8")).not.toMatch(/versorgung(Abgleich|Vorbereiten)|_book|\.(insert|update|upsert|delete|rpc)\(/);
     expect(nutzer.filter((f) => !f.startsWith("src/game/versorgung/") && !erlaubt.includes(f))).toEqual([]);
   });
 });
