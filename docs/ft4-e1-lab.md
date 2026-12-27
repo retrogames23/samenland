@@ -71,6 +71,7 @@ Freigabe Stephan, 26.12.2026. Eingerichtet über Lovables Zeitplanverwaltung, wi
 | Aufruf | `POST /api/public/supply-sweep`, Anmeldung mit dem vorhandenen `LOVABLE_CRON_SECRET` |
 | Adresse | `https://project--b481721d-d092-4f3a-ab51-11ca3ead05b8.lovable.app/api/public/supply-sweep`. Lovable trägt sie für jeden Zeitplan selbst ein; `samenland.app` lässt sich dort nicht wählen |
 | Takt | `*/15 * * * *`, Zeitzone GMT, also UTC |
+| Wartezeit | seit 27.12.2026, 08:28 UTC: 15 Sekunden (vorher 5, Vorgabe von `pg_net`). **Lovable kann sie bei späteren Änderungen zurücksetzen:** [Regeln](lovable-datenbankmigrationen.md#8-zeitpläne-einstellungen-die-lovable-nicht-kennt) |
 | Erster Lauf | 26.12.2026, 11:00:00 UTC |
 | Ergebnis | HTTP 200, `{"dran":0,"doerfer":0,"tage":0,"offen":0,"gesperrt":0,"ms":117,"fehler":0}`; danach 0 Versorgungstage, 0 Zulassungen, `economy_integrity_check()` ohne Fehler |
 

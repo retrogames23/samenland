@@ -8,7 +8,7 @@ Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur lokal, nur künstliche Dörfe
 
 1. **Codeänderung dieses PR:** Der Lauf holt offene Steuertage schon vor dem Stichtag nach. Ohne sie bleibt rund drei Tage lang ein Teil der Dörfer im Rückstand.
 2. **Takt 5 statt 15 Minuten,** ab der Stichtagsmigration. Bei langsamer Datenbankverbindung reichen 15 Minuten nicht.
-3. **Wartezeit des Aufrufers 15 statt 5 Sekunden.** Heute gelten 5 Sekunden, ein Lauf dauert unter Last bis zu 7 (Abschnitt 5).
+3. **Wartezeit des Aufrufers 15 statt 5 Sekunden.** Ein Lauf dauert unter Last bis zu 7 Sekunden (Abschnitt 5). **Erledigt am 27.12.2026.**
 
 Nicht gemessen ist die Geschwindigkeit in der Produktion. `lab` hat nur ein Dorf mit Besitzer und zeigt deshalb die Dauer eines Dorfs, aber keine Last.
 
@@ -65,16 +65,26 @@ Je derselbe Ausgangsstand mit 159 fälligen Dorftagen:
 - **Andere Zeitpläne** (`build-mail`, `chest-mail`, `idle-sweep`, `bug-digest`): keine gemeinsame Sperre über das einzelne Dorf hinaus, am Code geprüft, nicht unter Last gemessen.
 - **Nebenwirkung:** Die Truhen lange nicht besuchter Dörfer füllen sich durch die nachgeholte Steuer schon vor dem Stichtag. Wer die Truhen-Mail eingeschaltet hat, kann sie dadurch früher bekommen. Die Beträge sind dieselben wie beim nächsten Besuch.
 
-**Wartezeit des Aufrufers: zu kurz.** Am 27.12.2026 mit Freigabe lesend abgefragt (`docs/sql/ft4-lab-nachweis/03_takt.sql`, ergänzt um die Laufzeiten der letzten Antworten; keine Spieldaten, kein Schlüssel):
+**Wartezeit des Aufrufers: war zu kurz, ist geändert.** Am 27.12.2026 mit Freigabe lesend abgefragt (`docs/sql/ft4-lab-nachweis/03_takt.sql`, ergänzt um die Laufzeiten der letzten Antworten; keine Spieldaten, kein Schlüssel):
 
 | Punkt | Wert |
 | --- | --- |
 | Takt | alle 15 Minuten, aktiv; 85 Läufe seit der Einrichtung, 0 Fehlläufe |
-| Wartezeit | im Zeitplan nichts eingetragen, also die Vorgabe von `pg_net` 0.20.4: **5 Sekunden** |
+| Wartezeit vor der Änderung | im Zeitplan nichts eingetragen, also die Vorgabe von `pg_net` 0.20.4: **5 Sekunden** |
 | Dauer heute | 83 bis 244 ms, im Mittel 154 ms (24 Antworten), fast ohne Arbeit: je Lauf eine Datenbankabfrage |
 
 Der Takt von 5 Minuten passt zur Laufzeit, die Wartezeit nicht: Unter Last dauert ein Lauf bis zu 7 Sekunden. Nach 5 Sekunden bricht der Aufrufer ab. Ob der Server dann weiterrechnet, ist offen. Daten gehen nicht
 verloren (Abschnitt 4), aber die Antwort fehlt in der Überwachung, und möglicherweise auch Durchsatz. Nötig ist eine Wartezeit von 15 Sekunden; das deckt auch einen halb so schnellen Server. Sie ist nur eine Obergrenze und verlangsamt nichts.
+
+**Änderung vom 27.12.2026, 08:28 UTC** (Freigabe Stephan): Lovables Zeitplanverwaltung bietet keine Wartezeit an, deshalb direkt per `cron.alter_job`, nur mit neuem Befehlstext. Eingefügt wurde allein `timeout_milliseconds := 15000`.
+
+| Nachprüfung, lesend | Ergebnis |
+| --- | --- |
+| Wartezeit | 15000 ms |
+| Befehl ohne diese Angabe | Prüfsumme gleich wie vorher, also Ziel, Inhalt und Anmeldung unverändert |
+| Takt, Aktivstatus, Benutzer, Datenbank | unverändert: `*/15 * * * *`, aktiv |
+| Die vier anderen Zeitpläne | Prüfsummen und Takt unverändert |
+| Nächster planmäßiger Lauf, 08:30 UTC | mit 15 Sekunden gestartet, HTTP 200, 167 ms, 0 Tage, 0 Fehler. Kein Lauf von Hand |
 
 Die 83 bis 244 ms enthalten mehr als den Netzweg. Sie zeigen aber, dass der Fall „100 ms“ in Abschnitt 3 nicht abwegig ist. Der Takt von 5 Minuten bleibt deshalb nötig.
 
@@ -93,11 +103,11 @@ Alle Zeiten UTC. Jeder Schritt braucht seine eigene Freigabe.
 
 | Bis | Schritt |
 | --- | --- |
-| 04.01. | Wartezeit des Zeitplans auf 15 Sekunden erhöht. Dieser PR gemergt und veröffentlicht. 0225 eingespielt |
+| 04.01. | Wartezeit des Zeitplans auf 15 Sekunden erhöht (**erledigt 27.12.**). Dieser PR gemergt und veröffentlicht. 0225 eingespielt |
 | 05.01. | PR mit den öffentlichen Karten und der Stichtagsmigration fertig und grün. Stichtag `lab` um 00:00 |
 | 06.01., ab 02:00 | `lab` prüfen: Dorftag, Laufzeit, Antworten des Zeitplans |
 | 06.01., tagsüber | frischer Export und Auswertung, danach Entscheidung über die E9-Abnahme |
-| 06.01., 24:00 | Merge, Veröffentlichung, Stichtagsmigration, Takt 5 Minuten |
+| 06.01., 24:00 | Merge, Veröffentlichung, Stichtagsmigration, Takt 5 Minuten per `cron.alter_job` ([Regeln](lovable-datenbankmigrationen.md#8-zeitpläne-einstellungen-die-lovable-nicht-kennt)), danach Wartezeit lesend prüfen |
 | 08.01., abends | `rueckstand` 0 oder fast 0, sonst Rücknahme möglich bis 24:00 |
 | 09.01., 00:00 | Stichtag |
 
