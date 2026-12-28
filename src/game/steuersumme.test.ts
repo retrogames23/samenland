@@ -8,6 +8,15 @@ vi.mock("./resident-tax", async (orig) => {
   return { ...a, residentTax: (...x: Parameters<typeof a.residentTax>) => { lists.seen.push(x[1]); return a.residentTax(...x); } };
 });
 
+// The map of scripts/chronik-120 was drawn before the march existed (mark-field.ts, 2026-12-28): three of its 89 invented
+// villages stand in or beside the field of Altenland. GOLD belongs to exactly that map, so this file computes it without
+// the field – same generator, same villages, same amounts. The rule itself is tested in mark-field.test.ts.
+vi.mock("./mark-field", async (orig) => ({
+  ...(await orig<typeof import("./mark-field")>()),
+  inMark: () => false,
+  nearMark: () => false,
+}));
+
 import { TAG_120, chronikWelt } from "../../scripts/chronik-120/welt";
 import { CAP_ALL_SINCE, chestBook, taxBetween, taxEarned, taxOnDay, treasury, type Purchase } from "./economy";
 import { economyWorldAt, type EconomyWorld } from "./economy-world";
