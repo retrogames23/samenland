@@ -136,7 +136,8 @@ import { MayorEditor } from "@/components/MayorEditor";
 import { MAYOR } from "@/game/lang/mayor";
 import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address";
 import { COURT } from "@/game/lang/court";
-import { setWayside, lastWayside, storySpots } from "@/game/render";
+import { setWayside, lastWayside, storySpots, WAY_MARK } from "@/game/render";
+import { storyAt } from "@/game/mark-paint";
 import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
 import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
 import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
@@ -1839,8 +1840,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         sayAt(isNight() ? dt.sleepy(n) : ls[Math.floor(Math.random() * ls.length)]!, wx, wy, 5); if (isNight()) tap(); else animalCall("dog"); return true;
       } }
     { const r = canvasRef.current!.getBoundingClientRect(), c = cam.current, wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
-      const hit = storySpots.find((f) => Math.hypot(f.x - wx, f.y - 2.5 - wy) < Math.max(3.2, (coarse ? 34 : 16) / c.zoom));
-      if (hit && ritterApi.current?.tap(hit.id)) { tap(); return true; } }
+      const hit = storyAt(storySpots, wx, wy, Math.max(3.2, (coarse ? 24 : 16) / c.zoom), WAY_MARK.lift + (8 + WAY_MARK.h / 2) / c.zoom);
+      if (hit && ritterApi.current?.tap(hit.id, hit.tile)) { tap(); return true; } }
     const p = personAt(e);
     if (p && p.role === "mayor" && p.seed.id !== mine && p.seed.user_id && userId) { setDmPeer(p.seed.user_id); setTavernOpen(true); return true; }
     if (p && guestTap(p)) { tap(); return true; }

@@ -1,7 +1,8 @@
 /**
- * Die festen Orte der Rittergeschichte (Fassung 2, Teil B). Zwanzig liegen in der Mark, als Abstand von der Nordwestecke
- * des freigegebenen Felds (mark-field.ts); zwei liegen außerhalb. Hier steht nur Geometrie: Server und Regeln kennen keine
- * Orte, und eine Zahl zu ändern ändert keinen Fortschritt.
+ * Wo Figuren stehen und etwas zu untersuchen ist. Das sind nicht die zwölf Hauptorte aus Fassung 2, sondern Punkte an
+ * ihnen; die Zuordnung steht in docs/rittergeschichte.md. Zwanzig liegen in der Mark, als Abstand von der Nordwestecke des
+ * freigegebenen Felds (mark-field.ts); zwei liegen außerhalb. Alle Zahlen sind Entwurf. Hier steht nur Geometrie: Server
+ * und Regeln kennen keine Orte, und eine Zahl zu ändern ändert keinen Fortschritt.
  */
 export const AUSSEN = ["dorf", "hof"] as const;
 export const MARK_ORTE = {

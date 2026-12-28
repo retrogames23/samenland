@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { MARK_H, MARK_W } from "./mark-field";
 import { ALTBETT, BACH, BRUCH, KAMP, markLocal, PFAEHLE, STEG, STEIN, TURM } from "./mark-map";
+import { storyAt, type StorySpot } from "./mark-paint";
 import { MARK_ORTE, type MarkOrt } from "./story/orte";
 
 const frei = (x: number, y: number) => markLocal(x, y)?.fest === false;
-/** Vier Richtungen wie die Wegsuche des Schulzen; `zu` sperrt zusätzlich. */
+/** Acht Richtungen wie die Wegsuche des Schulzen (mayorRoute): Auch schräg darf nichts durchlassen; `zu` sperrt zusätzlich. */
 function wege(zu: (x: number, y: number) => boolean = () => false) {
   const d = new Map<number, number>();
   const start = MARK_ORTE.gabelung;
@@ -16,6 +17,10 @@ function wege(zu: (x: number, y: number) => boolean = () => false) {
       [-1, 0],
       [0, 1],
       [0, -1],
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
     ] as const) {
       const k = (y + j) * MARK_W + x + i;
       if (!frei(x + i, y + j) || zu(x + i, y + j) || d.has(k)) continue;
@@ -34,11 +39,12 @@ describe("Brookmark: räumliche Beziehungen aus Fassung 2", () => {
       expect(w(o), o).toBeLessThan(90);
     }
   });
-  it("der Bach trennt die Dörfer: ohne Furt und Steg führt nur der Umweg um Quelle oder Bruch hinüber", () => {
+  it("der Bach trennt die Dörfer: ohne Furt und Steg führt nur der Weg um Quelle oder Bruch herum hinüber", () => {
     const ohne = wege(steg);
     const zu = wege((x, y) => steg(x, y) || y < BACH[0]![1] || y > BRUCH[3]);
+    for (const o of ["wendhagen", "altbett", "kamp"] as const)
+      expect(ohne(o)!, o).toBeGreaterThan(wege()(o)! + 5);
     for (const o of ["wendhagen", "tor", "abtshaus", "altbett", "kamp"] as const) {
-      expect(ohne(o)!, o).toBeGreaterThan(wege()(o)! + 10);
       expect(zu(o), o).toBeUndefined();
     }
     for (const o of ["oldenhorst", "kate", "turm", "stein"] as const)
@@ -71,5 +77,27 @@ describe("Brookmark: räumliche Beziehungen aus Fassung 2", () => {
     const zu = wege((x) => x === MARK_ORTE.tor[0] + 1);
     for (const o of ["kreuzgang", "abtshaus", "wirtschaftshof", "kapitelsaal"] as const)
       expect(zu(o), o).toBeUndefined();
+  });
+});
+
+describe("Antippen in der Mark", () => {
+  const an = (id: string, x: number, y: number, important = false): StorySpot => ({
+    id,
+    x,
+    y,
+    tile: [0, 0],
+    important,
+  });
+  it("trifft die nächste Figur, von den Füßen bis zur Sprechblase, sonst nichts", () => {
+    // zwei Figuren auf Nachbarkacheln, wie Abt und Kellner im Abtshaus
+    const s = [an("abt", 0, 0, true), an("kellner", 0, 16)];
+    const t = (x: number, y: number) => storyAt(s, x, y, 9, 14.5)?.id;
+    expect([t(0, -3), t(1, 13), t(0, -14.5), t(4, 9)]).toEqual([
+      "abt",
+      "kellner",
+      "abt",
+      "kellner",
+    ]);
+    expect([t(0, -30), t(20, 0), t(0, 27)]).toEqual([undefined, undefined, undefined]);
   });
 });

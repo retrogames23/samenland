@@ -95,7 +95,7 @@ import caravanU from "@/assets/sprites/wonders/caravan.webp";
 import springU from "@/assets/sprites/wonders/spring.webp";
 import { courtPieces, courtPoses, inCourt, courtSite, courtCenter, COURT_LAYOUT, COURT_STRIDE, GUARD_STRIDE, type CourtPiece, type CourtPose, type CourtRole } from "./court";
 import { markBare } from "./mark-map";
-import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece } from "./mark-paint";
+import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece, type StorySpot } from "./mark-paint";
 import wellU from "@/assets/sprites/cohesive/well.webp";
 import campfireU from "@/assets/sprites/campfire.webp";
 import castleU from "@/assets/sprites/court/castle.webp";
@@ -3565,8 +3565,8 @@ function drawCourtLabel(c: C, cam: Camera, w: number, h: number, z: number, dpr:
   return [sx, sy] as [number, number];
 }
 // ---------------- the march of the knight story (mark-map.ts, mark-paint.ts) ----------------
-/** Drawn story figures of the last frame (world px at their feet), for tapping. */
-export const storySpots: { x: number; y: number; id: string }[] = [];
+/** Drawn story figures and things to look at of the last frame (world px at their feet), for tapping (storyAt). */
+export const storySpots: StorySpot[] = [];
 type StoryLook = { job: string; sex: "m" | "f"; age: number; carry?: Pose["carry"] };
 /** Existing folk sprites stand in for the cast; own pictures for abbot, cellarer and the rest are a later art order. */
 const STORY_LOOK: Record<string, StoryLook> = {
@@ -5098,8 +5098,9 @@ export function draw(
     const [fx, fy] = iso(f.x, f.y);
     if (fx < cs0x - 40 || fx > cs1x + 40 || fy < cs0y - 40 || fy > cs1y + 40) continue;
     roadProp(fx, fy, 1, (cx) => drawStoryFigure(cx, f, fx, fy, t), true, `story:${f.id}`);
-    storySpots.push({ x: fx, y: fy, id: f.id });
+    storySpots.push({ x: fx, y: fy, id: f.id, tile: [f.x, f.y], important: f.important });
   }
+  for (const f of markScene().spots) { const [fx, fy] = iso(f.x, f.y); if (fx > cs0x - 40 && fx < cs1x + 40 && fy > cs0y - 40 && fy < cs1y + 40) storySpots.push({ x: fx, y: fy, id: "umgebung", tile: [f.x, f.y], important: f.important }); }
   for (const f of markScene().spots) if (!f.important) { const [fx, fy] = iso(f.x, f.y); roadProp(fx, fy, 1, (cx) => drawWonderGlimmer(cx, fx, fy + 12, t), true); } // something to look at
 
   lastWayside.length = 0;

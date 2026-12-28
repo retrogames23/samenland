@@ -78,9 +78,6 @@ Schlüssel werden nie umgedeutet.
 
 ## Auslegungen, die Stephan kennen sollte
 
-- **Orte.** Fassung 2 nennt zwölf Orte, der Auftrag „sechs feste Orte“. Umgesetzt sind die aus Fassung 2: Dorf und Hof außerhalb, alles andere im
-  freigegebenen Feld. Die Ecken sind unverändert. Der Grundriss innerhalb des Felds folgt den verbindlichen Beziehungen aus Fassung 2
-  (`mark-map.test.ts`); seine einzelnen Zahlen sind dort als Entwurf bezeichnet und lassen sich ändern, ohne einen Spielstand zu berühren.
 - **Bilder.** Die Mark und ihre Leute benutzen vorhandene Bilder des Spiels. Eigene Bilder für Abt, Kellner, Turm, Kloster und Kate (Fassung 2, „Neue
   Grafiken“) sind ein eigener Auftrag.
 - **Offene Vorschläge aus Fassung 2, Teil G**, sind wie vorgeschlagen umgesetzt: Knopf nur von daheim aus, Bruch nur auf dem Damm begehbar, der Abt tritt
@@ -89,10 +86,61 @@ Schlüssel werden nie umgedeutet.
 - **Karte `lab`** hat kein Mark-Feld und deshalb keine Rittergeschichte.
 - **Andere Spieler** sehen den eigenen Schulzen auf seinem Spaziergang wie bisher live, also auch in der Mark. Vom Fortschritt sehen sie nichts.
 
-## Offen: der Rittersitz
+## Orte und Koordinaten
 
-Größe, Standort und Bau des Rittersitzes sind laut Fassung 2 und Fassung 3 ein eigener Entwurf. Die Geschichte speichert dafür `done_at` (Anrecht),
-`sitz_lage` (Wunsch) und `wappen`. Der für alle sichtbare Sitz selbst ist hier nicht enthalten.
+Drei Listen, die verschiedene Fragen beantworten:
+
+- **Sechs Erzählorte** stammen aus Fassung 1: Oldenhorst, Weggabelung, Furt am Grenzbach, Waldrand, gespaltener Stein, Wartturm im Bruch. Dorfplatz
+  und Fürstenhof kamen dort hinzu. Der Bauauftrag vom 28.12.2026 übernimmt die Zahl, ohne die Orte aufzuzählen; die Zuordnung zu Fassung 1 ist
+  daraus erschlossen. Fassung 2 ersetzt diese sechs ausdrücklich (Abschnitt „Bisher/Neu“).
+- **Zwölf Orte** nennt Fassung 2. Sie gelten. Zehn liegen in der Mark und sind die Hauptorte der Landschaft, zwei liegen außerhalb.
+- **Zweiundzwanzig Schlüssel** stehen in `story/orte.ts`: die beiden Orte außerhalb und zwanzig Punkte, an denen Figuren stehen oder etwas zu
+  untersuchen ist. Das sind keine zusätzlichen Hauptorte.
+
+Abstände in Kacheln von der Nordwestecke des Felds (Ost, Süd).
+
+| Nr. | Ort nach Fassung 2 | In den sechs? | Lage laut Fassung 2 | Gebaut (`mark-map.ts`) | Gesprächs- und Untersuchungspunkte (`orte.ts`) |
+|---|---|---|---|---|---|
+| 1 | Eigenes Dorf | dazu | außerhalb | vorhandenes Dorf | `dorf` |
+| 2 | Oldenhorst | ja | 15–23, 19–25 | fünf Häuser zwischen 13–23, 19–25; Brunnen 20,23 | `oldenhorst` 19,22 · `eggert` 22,26 · `mette` 14,26 |
+| 3 | Wendhagen | nein | 43–51, 19–25 | fünf Häuser zwischen 44–50, 20–25 | `wendhagen` 47,22 |
+| 4 | Kloster Sankt Marien | nein | 55–68, 5–15 | Mauer 52–65, 4–16; Tor 52, 11–12 | `tor` 51,11 · `wirtschaftshof` 55,13 · `kreuzgang` 59,12 · `kapitelsaal` 59,9 · `abtshaus` 62,14 |
+| 5 | Furt am Grenzbach | ja | 29,22; Pfähle 5 östlich | Steg 28–31, 22–23; Pfähle 35,21 und 35,23 | `furt` 27,22 · `altbett` 36,22 · `kamp` 32,31 |
+| 6 | Bruch und Moor | nein | 6–66, 34–51 | 6–66, 34–49; Damm von 11,32 bis 35,45 | `moorrand` 11,32 |
+| 7 | Wartturm | ja | 35,44 | 35,44; Kuppe 33–37, 43–47 | `turm` 35,46 |
+| 8 | Gesches Kate | beim Turm | 12,34 | 12,34 | `kate` 13,35 |
+| 9 | Gespaltener Stein | ja | 35,8 | 35,8 | `stein` 34,8 |
+| 10 | Weggabelung | ja | 5,22 | Wege kreuzen bei 5,22; Zeichen 6,21 | `gabelung` 5,22 |
+| 11 | Waldrand | ja | 16,9 | Holzweg über 16,9; Feuerstelle 21,14 | `waldrand` 16,9 · `feuerstelle` 20,13 · `gleise` 12,29 |
+| 12 | Fürstenhof | dazu | außerhalb | vorhandener Hof | `hof` |
+
+`eggert`, `mette`, die fünf Punkte im Kloster und `altbett`, `kamp`, `feuerstelle`, `gleise` sind Unterorte: Man sieht dort etwas Eigenes, sie gehören
+aber zu einem Hauptort. Die übrigen Punkte sind nur der Standplatz an ihrem Hauptort. `gleise` liegt am Holzweg näher beim Bruch als beim Waldrand und
+ist nach seinem Inhalt zugeordnet. Reden mehrere Leute am selben Punkt, stehen sie auf Nachbarkacheln; das rechnet das Fenster aus.
+
+### Was feststeht und was Entwurf ist
+
+| Stand | Was |
+|---|---|
+| **Verbindlich**, Beschluss Stephan 28.12.2026 | die elf Felder in `mark-field.ts` (`docs/mark-schutz.md`): Lage, Größe, keine Drehung, keine Spiegelung |
+| **Verbindlich**, Fassung 2 | die zwölf Orte und ihre räumlichen Beziehungen (`mark-map.test.ts`) |
+| **Entwurf, nicht freigegeben** | alle Zahlen des Grundrisses in `mark-map.ts`: Bach, altes Bett, Steg, Damm, Bruch, Wege, Häuser, Mauer, Turm, Stein |
+| **Entwurf, nur Platzierung** | alle zwanzig Punkte in `orte.ts` |
+
+Vom Zahlenentwurf der Fassung 2 weicht der Grundriss an drei Stellen ab: Das Kloster liegt drei Kacheln weiter westlich und reicht nach Norden und
+Süden je eine Kachel weiter, das Bruch endet zwei Kacheln früher im Süden, und Mettes Haus steht zwei Kacheln westlich der angegebenen Fläche von
+Oldenhorst. Keine Abweichung verletzt eine der verbindlichen Beziehungen; sie sind mit dem übrigen Grundriss freizugeben oder zu ändern.
+Kein Spielstand speichert eine Koordinate; eine Änderung braucht keine Migration und keine neue Regelfassung.
+
+## Der Rittersitz ist nicht Teil dieses PR
+
+- Aufgabe 24 erteilt das Baurecht und schließt die Geschichte ab (`done_at`). Gebaut wird hier nichts, und es gibt keine Bau- oder
+  Platzierungsmechanik.
+- Der Bau ist ein eigenes Arbeitspaket. Zielbild: ein Bau von 2 × 2 Kacheln, ein Prestigeobjekt, für alle Spieler sichtbar.
+- Der Sitz bringt keine Vorteile bei Wirtschaft, Wachstum oder Rang und auch keine anderen passiven Spielvorteile.
+- Der Spieler soll den Standort selbst wählen. Der zulässige Baubereich und die technische Umsetzung sind **noch nicht freigegeben**.
+- Die Antwort aus Aufgabe 22 (`sitz_lage`: am Dorf, am Feld, an der Straße) ist ein erzählerischer Wunsch und **keine Bauplatzfreigabe**. Dasselbe gilt
+  für `wappen`: Es ist eine Angabe der Geschichte, kein Bauteil.
 
 ## Prüfungen
 
@@ -102,4 +150,9 @@ Größe, Standort und Bau des Rittersitzes sind laut Fassung 2 und Fassung 3 ein
 | Dienst, Szenenformat, Schichtgrenzen | `src/game/story/*.test.ts` |
 | Echte Datenbank: ganze Geschichte, Rechte, Gleichzeitigkeit, Kartentag, Fassungen, Löschen | `src/lib/story.pg.test.ts` |
 | Fenster: Anfragen, Doppelklick, Netzfehler, fehlende Tabelle, Anrede | `src/components/ritter/ritter.test.tsx` |
-| Räumliche Beziehungen der Mark | `src/game/mark-map.test.ts` |
+| Räumliche Beziehungen der Mark, Antippen | `src/game/mark-map.test.ts` |
+
+Rundgang am 28.12.2026 im echten Spiel (Chromium, 1280 × 900 mit Maus und Tasten, 390 × 844 mit Berührung), Karte Störwerder, gegen eine lokale
+Testdatenbank, nicht gegen die Produktion und nicht auf einem echten Telefon: alle zwanzig Punkte wurden zu Fuß erreicht, jede geprüfte Figur und
+Stelle ließ sich antippen und öffnete ihr Gespräch. Bach, Bruch, Häuser, Turm und Klostermauer sperren. Die übrigen zehn Karten sind mit der
+Wegsuche des Spiels nachgerechnet, nicht im Browser begangen: Von Weggabelung, Turm und Abtshaus führt überall ein Weg zu jedem Punkt.

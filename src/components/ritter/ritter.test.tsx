@@ -225,6 +225,23 @@ describe("Rittergeschichte im Spiel", () => {
     fireEvent.click(screen.getByText(/In die Mark reiten/));
     expect(x.rideTo).toHaveBeenCalledWith(543 + 5, 591 + 22);
   });
+  it("Antippen: von weitem reitet der Schulze neben die Figur, nie auf sie; in Reichweite beginnt das Gespräch", async () => {
+    const x = zeige({
+      row: stand("r02_start", { haltung: "recht", geleitbrief: true }, { rev: 2 }),
+    });
+    await screen.findByRole("button", { name: "Rittergeschichte" });
+    const hof = [543 + 19, 591 + 22] as const;
+    act(() => x.api.current!.tick(hof[0] - 9, hof[1]));
+    act(() => void x.api.current!.tap("hinrich", hof));
+    const [gx, gy] = x.guideTo.mock.lastCall as [number, number];
+    expect([gx, gy]).not.toEqual([...hof]);
+    expect(Math.hypot(gx - hof[0], gy - hof[1])).toBeLessThan(2);
+    expect(screen.queryByTestId("ritter-talk")).toBeNull();
+    act(() => x.api.current!.tick(gx, gy));
+    act(() => void x.api.current!.tap("hinrich", hof));
+    expect(screen.getByTestId("ritter-talk")).toBeTruthy();
+    expect(x.guideTo).toHaveBeenCalledTimes(1);
+  });
   it("Anrede nach Geschlecht; Sprachen ohne eigene Fassung zeigen Englisch, nie Deutsch", async () => {
     for (const [lang, gender, soll] of [
       ["de", "w", "Sache, Herrin."],

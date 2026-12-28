@@ -6,7 +6,7 @@ import { Parchment } from "@/components/hud/Parchment";
 import { Button } from "@/components/ui/button";
 import type { Lang } from "@/game/i18n";
 import { RITTER_UI } from "@/game/lang/ritter";
-import { markLocal, markPlace } from "@/game/mark-map";
+import { markLocal, markPlace, markSolid } from "@/game/mark-map";
 import { NEUTRAL, setMarkScene, type MarkFigure, type MarkScene } from "@/game/mark-paint";
 import { inDerMark, MARK_ORTE, type MarkOrt } from "@/game/story/orte";
 import type { Auftritt } from "@/game/story/regie";
@@ -23,8 +23,8 @@ export const TALK_REACH = 2.6;
 export type RitterApi = {
   /** Standort des Schulzen im Spaziergang. */
   tick: (x: number, y: number) => void;
-  /** Eine gezeichnete Erzählfigur wurde angetippt; true, wenn sie jemand ist, zu dem man gehen oder mit dem man reden kann. */
-  tap: (id: string) => boolean;
+  /** Eine gezeichnete Figur oder Stelle wurde angetippt: in Reichweite beginnt das Gespräch, sonst reitet der Schulze hin. */
+  tap: (id: string, tile: readonly [number, number]) => boolean;
 };
 export type RitterProps = {
   lang: Lang;
@@ -91,6 +91,28 @@ const BESIDE = [
   [0, -2],
 ] as const;
 
+/** Neben der Figur, auf dem Bildschirm zuerst rechts oder links von ihr: Auf ihrer Kachel verdeckte das Pferd sie. */
+const ASIDE = [
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+  [-1, -1],
+] as const;
+/** Wohin der Schulze reitet, wenn der Spieler eine Figur antippt: eine freie Kachel neben ihr, auf der niemand steht. */
+export function standBeside(
+  a: { x: number; y: number },
+  others: readonly { x: number; y: number }[],
+): [number, number] {
+  const at = ASIDE.map(([i, j]): [number, number] => [a.x + i, a.y + j]).find(
+    ([x, y]) => !markSolid(x, y) && !others.some((o) => o.x === x && o.y === y),
+  );
+  return at ?? [a.x, a.y];
+}
+
 /** Tagebuch, Gespräche und Figuren der Rittergeschichte. Wird erst geladen, wenn das eigene Dorf den Ritterschlag hat. */
 export default function RitterStory(p: RitterProps) {
   const u = RITTER_UI[p.lang];
@@ -156,8 +178,10 @@ export default function RitterStory(p: RitterProps) {
   const placedRef = useRef(placed);
   placedRef.current = placed;
   const { atCourt } = p;
+  const mayorAt = useRef<readonly [number, number] | null>(null);
   const pickNear = useCallback(
     (x: number, y: number) => {
+      mayorAt.current = [x, y];
       let best: Placed | null = null;
       let d = TALK_REACH;
       for (const a of placedRef.current) {
@@ -190,11 +214,13 @@ export default function RitterStory(p: RitterProps) {
   useEffect(() => {
     api.current = {
       tick: pickNear,
-      tap: (id) => {
-        const a = placedRef.current.find((o) => o.figure === id && Number.isFinite(o.x));
+      tap: (id, [x, y]) => {
+        const a = placedRef.current.find((o) => o.figure === id && o.x === x && o.y === y);
         if (!a) return false;
-        if (nearRef.current === a.scene.id) beginRef.current(a);
-        else guideTo(a.x, a.y);
+        const m = mayorAt.current;
+        if (m && Math.hypot(x - m[0], y - m[1]) < TALK_REACH) beginRef.current(a);
+        else if (id === "umgebung") guideTo(x, y);
+        else guideTo(...standBeside(a, placedRef.current));
         return true;
       },
     };

@@ -319,3 +319,36 @@ export function drawMarkFlood(c: C, iso: Tools["iso"], t: number) {
   }
   c.restore();
 }
+
+/** Gezeichnete Figur oder Untersuchungsstelle, in Weltpunkten; `tile` ist ihre Kachel. */
+export type StorySpot = {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly tile: readonly [number, number];
+  /** Darüber steht eine Sprechblase. */
+  readonly important: boolean;
+};
+/**
+ * Worauf der Spieler tippt: die nächste Figur oder Stelle. Es zählt der ganze Streifen von den Füßen bis zum Kopf, mit
+ * Sprechblase bis zu deren Mitte (`mark` Weltpunkte über den Füßen).
+ */
+export function storyAt(
+  spots: readonly StorySpot[],
+  wx: number,
+  wy: number,
+  reach: number,
+  mark: number,
+): StorySpot | null {
+  let best: StorySpot | null = null;
+  let d = reach;
+  for (const s of spots) {
+    const top = s.y - (s.important ? mark : 5);
+    const h = Math.hypot(s.x - wx, wy - Math.min(s.y, Math.max(top, wy)));
+    if (h < d) {
+      d = h;
+      best = s;
+    }
+  }
+  return best;
+}
