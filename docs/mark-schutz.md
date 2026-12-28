@@ -45,6 +45,15 @@ frischen lesenden Abgleich wiederholt; bei einer Abweichung wird angehalten und 
 
 Neue Dörfer verlieren je Karte 3 bis 7 Prozent der bisher freien Gründungsplätze.
 
+## Abgleich vor der Veröffentlichung
+
+Nur lesend und nur auf Freigabe. Bei einer Abweichung anhalten und Stephan fragen; nichts verschieben oder löschen.
+
+1. `docs/sql/mark-schutz/export.sql` mit einem schreibgeschützten Zugang ausführen, Ergebnis außerhalb des Repositorys ablegen.
+2. `npx tsx scripts/mark-schutz/vergleich.ts <Arbeitskopie> <export.json> <ergebnis.json>` einmal mit einer Arbeitskopie des
+   veröffentlichten Stands, einmal mit dem neuen Stand.
+3. Soll: beide Ergebnisdateien bytegleich, beim neuen Stand „Befunde im oder am Feld: 0“.
+
 ## Tests
 
 `src/game/mark-field.test.ts`: alle elf Karten mit allen Feldrändern, `lab`, Kartenwechsel, Gründung, fünf Jahre Wachstum,
