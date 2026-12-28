@@ -182,21 +182,21 @@ describe.each(RELEASED)("%s", (realm, X, Y) => {
     "no purchase, move, civic building, pond or sapling in the field, not even for a village with a very wide reach",
     () => {
       // standing right beside the field, as no new village may: the hardest case
+      // (east or south of it, so that the back tiles of a 2×2 building reach across the edge)
       const spot = [
-        [-4, 26],
         [75, 26],
-        [36, -4],
         [36, 55],
-        [-9, 26],
         [80, 26],
-        [36, -9],
         [36, 60],
+        [75, 10],
+        [10, 55],
       ]
         .map(([i, j]) => [X + i!, Y + j!] as const)
         .find(([x, y]) => buildable(terrain(x, y)))!;
       const old = village(realm, "c0", spot[0], spot[1], { created_at: "2024-01-01T00:00:00Z" });
       const seeds = [old];
       const outside: string[] = [];
+      let backOnly = 0;
       for (let y = Y - 1; y <= Y + MARK_H; y++)
         for (let x = X - 1; x <= X + MARK_W; x++) {
           for (const item of ["herbs", "fisher", "cathedral1"]) {
@@ -205,6 +205,7 @@ describe.each(RELEASED)("%s", (realm, X, Y) => {
             const e = canPlaceSpecial(item, x, y, old, seeds, NOW);
             if (inMark(x, y) || back) {
               if (e === null) throw new Error(`${item} ${x},${y}`);
+              if (!inMark(x, y) && e === "ground") backOnly++;
             } else if (e === null) outside.push(item);
           }
           if (!inMark(x, y)) continue;
@@ -213,6 +214,7 @@ describe.each(RELEASED)("%s", (realm, X, Y) => {
             throw new Error(`civic ${x},${y}`);
         }
       expect(outside.length).toBeGreaterThan(0); // the rim itself stays usable
+      expect(backOnly).toBeGreaterThan(0); // refused for a back tile alone
       for (const [x, y] of saplingSpots(old, seeds, () => false, NOW))
         expect(inMark(x, y)).toBe(false);
     },
@@ -235,6 +237,18 @@ describe.each(RELEASED)("%s", (realm, X, Y) => {
         if (structureAt(x, y, forged, NOW)) throw new Error(`${x},${y}`);
       });
       for (const k of pondTiles(forged)) expect(inMark(k % MAP, Math.floor(k / MAP))).toBe(false);
+      // an honest fisher's hut beside the field digs its pond on the other side
+      let ponds = 0;
+      for (let y = Y; y < Y + MARK_H; y++)
+        for (const x of [X - 1, X + MARK_W]) {
+          const hut = [{ item: "fisher", at: NOW - 9 * DAY, x, y }];
+          for (const k of pondTiles([village(realm, "d1", vx, vy, { bought: hut })])) {
+            ponds++;
+            if (inMark(k % MAP, Math.floor(k / MAP)))
+              throw new Error(`pond of the hut at ${x},${y}`);
+          }
+        }
+      expect(ponds).toBeGreaterThan(20);
     },
     T.timeout,
   );
