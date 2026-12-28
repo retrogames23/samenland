@@ -1597,6 +1597,13 @@
       "when": 1798364977470,
       "tag": "0227_ft4_e1_oeffentlicher_stichtag",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1798446101114,
+      "tag": "0228_mark_schutz",
+      "breakpoints": true
     }
   ]
 }
