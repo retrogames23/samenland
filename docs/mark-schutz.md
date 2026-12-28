@@ -59,6 +59,6 @@ Nur lesend und nur auf Freigabe. Bei einer Abweichung anhalten und Stephan frage
 `src/game/mark-field.test.ts`: alle elf Karten mit allen Feldrändern, `lab`, Kartenwechsel, Gründung, fünf Jahre Wachstum,
 Käufe samt 2×2, Umsetzung, Gemeindebau, Teich, Setzling, gefälschte Zeilen, Straßen, Meldung in acht Sprachen.
 
-Zwei ältere Testwelten lagen im oder am Feld von Altenland. `founding-check.test.ts` gründet das ferne Dorf jetzt außerhalb
-des Schutzabstands. `steuersumme.test.ts` rechnet die Karte von `scripts/chronik-120` ohne Feld, weil seine Sollbeträge zu
-genau dieser Karte gehören; Generator und Beträge sind unverändert.
+Ältere Testwelten lagen im oder am Feld von Altenland. `founding-check.test.ts` gründet das ferne Dorf jetzt außerhalb des
+Schutzabstands. `steuersumme`, `e9-bestand` und `versorgungseingabe` rechnen die Karte von `scripts/chronik-120` ohne Feld,
+weil ihre Sollwerte und Beispieldörfer zu genau dieser Karte gehören; Generator, Beträge und Erwartungen sind unverändert.
