@@ -1969,6 +1969,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
   // the wayside encounter waiting by the stroll: on the whole map its figure is not painted, but the speech bubble marks
   // the place and reports it for tapping, as in the close view
   lastWayside.length = 0;
+  for (const f of [...markScene().figures, ...markScene().spots]) if (f.important) { const [fx, fy] = iso(f.x, f.y); drawWayMark(c, fx, fy, cam, z, w, h, dpr, performance.now()); }
   if (waysideNow) { const [wx, wy] = iso(waysideNow.x, waysideNow.y); lastWayside.push({ x: wx, y: wy }); drawWayMark(c, wx, wy, cam, z, w, h, dpr, performance.now()); }
 }
 /**
@@ -5099,6 +5100,7 @@ export function draw(
     roadProp(fx, fy, 1, (cx) => drawStoryFigure(cx, f, fx, fy, t), true, `story:${f.id}`);
     storySpots.push({ x: fx, y: fy, id: f.id });
   }
+  for (const f of markScene().spots) if (!f.important) { const [fx, fy] = iso(f.x, f.y); roadProp(fx, fy, 1, (cx) => drawWonderGlimmer(cx, fx, fy + 12, t), true); } // something to look at
 
   lastWayside.length = 0;
   if (waysideNow) {
@@ -5453,6 +5455,9 @@ export function draw(
   // own steered mayor: a small golden diamond floats above his actual position (not his goal), constant screen size
   // so it stays findable when zoomed out; drawn above roofs and the night mask. The goal is a ground ellipse — never confused.
   if (steer && ownPose) drawMayorDiamond(c, ownPose, cam, z, w, h, dpr, t);
+  // where the own knight story goes on: the same mark over the figure or the place
+  { const ms = markScene();
+    for (const f of [...ms.figures, ...ms.spots]) if (f.important) { const [fx, fy] = iso(f.x, f.y); drawWayMark(c, fx, fy, cam, z, w, h, dpr, performance.now()); } }
   // a wayside encounter waiting by the stroll carries a small speech bubble, so it is noticed and found (wayside.ts)
   if (lastWayside[0]) drawWayMark(c, lastWayside[0].x, lastWayside[0].y, cam, z, w, h, dpr, t);
 

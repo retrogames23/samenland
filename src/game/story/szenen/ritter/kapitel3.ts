@@ -26,20 +26,29 @@ export const KAPITEL_3 = [
       k_weg: k([], { v: je("steinzeuge", "hinrich", "tideke", "beide") }),
     },
   ),
-  szene("a10_stein", "umgebung", "stein", [[schritt("r10_stein"), "k_dornen"], [schritt("r11_start"), "k_turm"]], {
-    k_dornen: k([sag("frei", "k_stein")], { v: je("steinzeuge", "hinrich", "tideke", "beide") }),
-    k_stein: k([
-      sag("links", "k_fuerst", nicht(sah("a10_stein.k_fuerst"))),
-      sag("rechts", "k_abt", nicht(sah("a10_stein.k_abt"))),
-      sag("oben", "k_kerbe", nicht(sah("a10_stein.k_kerbe"))),
-      tu("linie", "k_blick", "r10_stein", "done", stein),
-    ]),
-    k_fuerst: k([zurueck("k_stein")]),
-    k_abt: k([zurueck("k_stein")]),
-    k_kerbe: k([zurueck("k_stein")]),
-    k_blick: k([weiter("k_turm")], { v: je("steinzeuge", "hinrich", "tideke", "beide") }),
-    k_turm: k([]),
-  }),
+  szene(
+    "a10_stein",
+    "umgebung",
+    "stein",
+    [
+      [schritt("r10_stein"), "k_dornen"],
+      [schritt("r11_start"), "k_turm"],
+    ],
+    {
+      k_dornen: k([sag("frei", "k_stein")], { v: je("steinzeuge", "hinrich", "tideke", "beide") }),
+      k_stein: k([
+        sag("links", "k_fuerst", nicht(sah("a10_stein.k_fuerst"))),
+        sag("rechts", "k_abt", nicht(sah("a10_stein.k_abt"))),
+        sag("oben", "k_kerbe", nicht(sah("a10_stein.k_kerbe"))),
+        tu("linie", "k_blick", "r10_stein", "done", stein),
+      ]),
+      k_fuerst: k([zurueck("k_stein")]),
+      k_abt: k([zurueck("k_stein")]),
+      k_kerbe: k([zurueck("k_stein")]),
+      k_blick: k([weiter("k_turm")], { v: je("steinzeuge", "hinrich", "tideke", "beide") }),
+      k_turm: k([]),
+    },
+  ),
 
   szene(
     "a11_gesche",
@@ -51,7 +60,9 @@ export const KAPITEL_3 = [
       [schritt("r11_turm"), "k_damm"],
     ],
     {
-      k_spaten: k([tu("turm", "k_wahl", "r11_auftakt"), sag("kalb", "k_kalb")], { v: { sofort: ist("moor_mut", "sofort"), besonnen: ist("moor_mut", "besonnen") } }),
+      k_spaten: k([tu("turm", "k_wahl", "r11_auftakt"), sag("kalb", "k_kalb")], {
+        v: { sofort: ist("moor_mut", "sofort"), besonnen: ist("moor_mut", "besonnen") },
+      }),
       k_kalb: k([tu("turm", "k_wahl", "r11_auftakt")]),
       k_wahl: k([
         tu("wort", "k_damm", "r11_weg", "wort"),
@@ -60,7 +71,9 @@ export const KAPITEL_3 = [
         sag("angst", "k_angst", nicht(sah("a11_gesche.k_angst"))),
       ]),
       k_angst: k([zurueck("k_wahl")]),
-      k_damm: k([sag("pfahl", "k_pfahl_1", ist("gesche", "allein"))], { v: je("gesche", "wort", "befohlen", "allein") }),
+      k_damm: k([sag("pfahl", "k_pfahl_1", ist("gesche", "allein"))], {
+        v: je("gesche", "wort", "befohlen", "allein"),
+      }),
       // drei Pfähle, rein erzählt: Wer falsch tritt, wird nass und versucht es noch einmal
       k_pfahl_1: k([sag("moos", "k_pfahl_2"), sag("gerade", "k_nass_1")], { who: "umgebung" }),
       k_nass_1: k([zurueck("k_pfahl_1")], { who: "umgebung" }),
@@ -81,22 +94,32 @@ export const KAPITEL_3 = [
     k_buechse: k([]),
   }),
 
-  szene("a12_turm", "umgebung", "turm", [[schritt("r12_start"), "k_leer"], [schritt("r12_brief"), "k_suche"], [schritt("r12_buechse"), "k_kommt"]], {
-    k_leer: k([tu("suchen", "k_suche", "r12_auftakt")]),
-    k_suche: k([
-      sag("stroh", "k_stroh", nicht(sah("a12_turm.k_stroh"))),
-      sag("wand", "k_wand", nicht(sah("a12_turm.k_wand"))),
-      sag("nische", "k_nische"),
-    ]),
-    k_stroh: k([zurueck("k_suche")]),
-    k_wand: k([zurueck("k_suche")]),
-    k_nische: k([
-      tu("ziehen", "k_brief", "r12_brief", "done", nische),
-      { ...zurueck("k_suche"), when: nicht(nische) },
-    ]),
-    k_brief: k([weiter("k_kommt")]),
-    k_kommt: k([], { who: "gesche" }),
-  }),
+  szene(
+    "a12_turm",
+    "umgebung",
+    "turm",
+    [
+      [schritt("r12_start"), "k_leer"],
+      [schritt("r12_brief"), "k_suche"],
+      [schritt("r12_buechse"), "k_kommt"],
+    ],
+    {
+      k_leer: k([tu("suchen", "k_suche", "r12_auftakt")]),
+      k_suche: k([
+        sag("stroh", "k_stroh", nicht(sah("a12_turm.k_stroh"))),
+        sag("wand", "k_wand", nicht(sah("a12_turm.k_wand"))),
+        sag("nische", "k_nische"),
+      ]),
+      k_stroh: k([zurueck("k_suche")]),
+      k_wand: k([zurueck("k_suche")]),
+      k_nische: k([
+        tu("ziehen", "k_brief", "r12_brief", "done", nische),
+        { ...zurueck("k_suche"), when: nicht(nische) },
+      ]),
+      k_brief: k([weiter("k_kommt")]),
+      k_kommt: k([], { who: "gesche" }),
+    },
+  ),
   szene(
     "a12_kate",
     "clawes",
@@ -109,7 +132,9 @@ export const KAPITEL_3 = [
     {
       k_lager: k([sag("geschehen", "k_nacht")]),
       k_nacht: k([sag("karren", "k_karren")]),
-      k_karren: k([tu("buechse", "k_siegel", "r12_buechse", "done", ist("botenbuechse", true))], { plus: je("verdacht", "oldenhorst", "wendhagen", "niemand") }),
+      k_karren: k([tu("buechse", "k_siegel", "r12_buechse", "done", ist("botenbuechse", true))], {
+        plus: je("verdacht", "oldenhorst", "wendhagen", "niemand"),
+      }),
       k_siegel: k([
         tu("erbrochen", "k_folge", "r12_siegel", "erbrochen", ist("kanzleibrief", true)),
         tu("kloster", "k_folge", "r12_siegel", "kloster", ist("kanzleibrief", true)),
@@ -148,13 +173,22 @@ export const KAPITEL_3 = [
   szene("a13_tor", "pfoertner", "tor", [[schritt("r13_anselm"), "k_weg"]], {
     k_weg: k([], { v: { kloster: ist("siegel", "kloster") } }),
   }),
-  szene("a13_anselm", "anselm", "kreuzgang", [[schritt("r13_anselm"), "k_sonne"], [schritt("r13_lade"), "k_gruss"]], {
-    k_sonne: k([sag("tag", "k_wachs")]),
-    k_wachs: k([sag("bach", "k_steine")]),
-    k_steine: k([tu("lade", "k_herd", "r13_anselm")]),
-    k_herd: k([weiter("k_gruss")]),
-    k_gruss: k([]),
-  }),
+  szene(
+    "a13_anselm",
+    "anselm",
+    "kreuzgang",
+    [
+      [schritt("r13_anselm"), "k_sonne"],
+      [schritt("r13_lade"), "k_gruss"],
+    ],
+    {
+      k_sonne: k([sag("tag", "k_wachs")]),
+      k_wachs: k([sag("bach", "k_steine")]),
+      k_steine: k([tu("lade", "k_herd", "r13_anselm")]),
+      k_herd: k([weiter("k_gruss")]),
+      k_gruss: k([]),
+    },
+  ),
 
   szene(
     "a14_turm",
@@ -172,8 +206,20 @@ export const KAPITEL_3 = [
       k_treppe: k([weiter("k_lade")]),
       k_lade: k(
         [
-          tu("schluessel", "k_urkunde", "r14_lade_offen", "schluessel", ist("turmschluessel", true)),
-          tu("aufgebrochen", "k_urkunde", "r14_lade_offen", "aufgebrochen", ist("lade_weg", "aufbrechen")),
+          tu(
+            "schluessel",
+            "k_urkunde",
+            "r14_lade_offen",
+            "schluessel",
+            ist("turmschluessel", true),
+          ),
+          tu(
+            "aufgebrochen",
+            "k_urkunde",
+            "r14_lade_offen",
+            "aufgebrochen",
+            ist("lade_weg", "aufbrechen"),
+          ),
         ],
         { v: je("lade_weg", "schluessel", "aufbrechen") },
       ),

@@ -1,4 +1,4 @@
-/** RP5: englische Texte, zugleich Rückfall der übrigen Sprachen. Entwurf wie die deutsche Fassung. */
+/** Rollenspiel: englische Texte, zugleich Rückfall der übrigen Sprachen. Entwurf wie die deutsche Fassung. */
 import type { de } from "./de";
 import type { TextEntry } from "./text";
 

@@ -3,56 +3,80 @@ export const EN_6 = {
   z_hinrich: {
     k_wort: "“I’m busy,” says Hinrich, and stays where he is.",
     "k_wort:flut": "“Water’s gone. Mud’s here. Pegs are here. Same as ever.”",
-    "k_wort:verdacht": "“You reported Oldenhorst. To the Prince.” He spits. “I’m talking to you all the same. Remember that.”",
-    "k_wort:urkunde": "“1462. My father was a child then. And he told me it was the brook.” He shakes his head. “And he knew everything.”",
-    "k_wort:friede": "“Yesterday I said good day to a Wendhagen man. By mistake. He said it back. Now I can’t stop.”",
+    "k_wort:verdacht":
+      "“You reported Oldenhorst. To the Prince.” He spits. “I’m talking to you all the same. Remember that.”",
+    "k_wort:urkunde":
+      "“1462. My father was a child then. And he told me it was the brook.” He shakes his head. “And he knew everything.”",
+    "k_wort:friede":
+      "“Yesterday I said good day to a Wendhagen man. By mistake. He said it back. Now I can’t stop.”",
   },
   z_abelke: {
     k_wort: "“You hear everything at the well if you draw slowly,” says Abelke, drawing slowly.",
-    "k_wort:flut": "“My apron still isn’t clean. The channel’s dry again already. A brook like that has no memory, but it has habits.”",
+    "k_wort:flut":
+      "“My apron still isn’t clean. The channel’s dry again already. A brook like that has no memory, but it has habits.”",
     "k_wort:friede": "“Hinrich says good day now,” says Abelke. “I find it a little uncanny.”",
   },
   z_eggert: {
-    k_wort: "Eggert turns his cap. “Is something the matter again?” Nothing is. He almost believes you.",
+    k_wort:
+      "Eggert turns his cap. “Is something the matter again?” Nothing is. He almost believes you.",
     "k_wort:abgabe": "“Half and half,” says Eggert. He says it like a prayer.",
-    "k_wort:friede": "Eggert is wearing his cap on his head. “All’s well,” he says, of his own accord.",
+    "k_wort:friede":
+      "Eggert is wearing his cap on his head. “All’s well,” he says, of his own accord.",
   },
   z_mette: {
     k_wort: "Mette is plucking. “If you only want to sit there, at least hold the basket.”",
-    "k_wort:lade": "“What does Anselm say about the stair?” Mette wants to know. “Nothing? He says nothing? Then he’s been thinking.”",
-    "k_wort:rute": "“Three people have been here about the rod today,” says Mette. “Two wanted to measure. One just wanted to knock.”",
-    "k_wort:friede": "“Anselm has sent me honey. From the abbey. Not a word in forty years, and then honey.” She goes on plucking very fast.",
+    "k_wort:lade":
+      "“What does Anselm say about the stair?” Mette wants to know. “Nothing? He says nothing? Then he’s been thinking.”",
+    "k_wort:rute":
+      "“Three people have been here about the rod today,” says Mette. “Two wanted to measure. One just wanted to knock.”",
+    "k_wort:friede":
+      "“Anselm has sent me honey. From the abbey. Not a word in forty years, and then honey.” She goes on plucking very fast.",
   },
   z_tideke: {
-    k_wort: "“I shall not detain you,” says Tideke, and it is not clear whether that is meant politely.",
-    "k_wort:flut": "“What was left of the hay has been counted,” says Tideke. “It was I who counted it.”",
-    "k_wort:verdacht": "“We have been reported to the court, I hear,” says Tideke. “I do not answer such reports. I keep them.”",
-    "k_wort:furt": "“Since the ford was settled, someone asks me every day where it is,” says Tideke. “I show it to him. It is pleasant work.”",
-    "k_wort:friede": "“Three nights a week I now do not know what to do,” says Tideke. “My wife suggests sleeping.”",
+    k_wort:
+      "“I shall not detain you,” says Tideke, and it is not clear whether that is meant politely.",
+    "k_wort:flut":
+      "“What was left of the hay has been counted,” says Tideke. “It was I who counted it.”",
+    "k_wort:verdacht":
+      "“We have been reported to the court, I hear,” says Tideke. “I do not answer such reports. I keep them.”",
+    "k_wort:furt":
+      "“Since the ford was settled, someone asks me every day where it is,” says Tideke. “I show it to him. It is pleasant work.”",
+    "k_wort:friede":
+      "“Three nights a week I now do not know what to do,” says Tideke. “My wife suggests sleeping.”",
   },
   z_stegknecht: {
     k_wort: "The bridge hand holds out his palm, recognises you and scratches his head with it.",
-    "k_wort:bote": "“The messenger who was never here has been here now,” says the bridge hand. “He paid. Of his own free will! I counted it twice.”",
-    "k_wort:friede": "“Neighbours free, strangers one, half of it there and half of it there.” The bridge hand counts it off on his fingers. “Now all I need is half a stranger.”",
+    "k_wort:bote":
+      "“The messenger who was never here has been here now,” says the bridge hand. “He paid. Of his own free will! I counted it twice.”",
+    "k_wort:friede":
+      "“Neighbours free, strangers one, half of it there and half of it there.” The bridge hand counts it off on his fingers. “Now all I need is half a stranger.”",
   },
   z_gesche: {
     k_wort: "“Do you want something, or are you just standing in the light?” asks Gesche.",
-    "k_wort:bote": "“He eats like a horse,” says Gesche. “How do you tell when a man is well and only stays because he likes the food?”",
-    "k_wort:friede": "“It’s quiet in the fen at night now,” says Gesche. “Was that you? And who’s to wake me from now on?”",
-    "k_wort:ende": "“Are you hungry?” asks Gesche. It is the first time she has asked a question to which she does not already know the answer.",
+    "k_wort:bote":
+      "“He eats like a horse,” says Gesche. “How do you tell when a man is well and only stays because he likes the food?”",
+    "k_wort:friede":
+      "“It’s quiet in the fen at night now,” says Gesche. “Was that you? And who’s to wake me from now on?”",
+    "k_wort:ende":
+      "“Are you hungry?” asks Gesche. It is the first time she has asked a question to which she does not already know the answer.",
   },
   z_pfoertner: {
     k_wort: "The hatch opens. “Ah, it is you.” The hatch closes. It sounds friendly.",
-    "k_wort:friede": "“Since the peace, people from Oldenhorst have been knocking,” says the gatekeeper. “I have oiled the hatch. For thirty years there was no need.”",
+    "k_wort:friede":
+      "“Since the peace, people from Oldenhorst have been knocking,” says the gatekeeper. “I have oiled the hatch. For thirty years there was no need.”",
   },
   z_kellner: {
     k_wort: "“One moment,” says Brother Godeke. “I am at the barley.” He remains at the barley.",
-    "k_wort:haelften": "“I have added a new column,” says Brother Godeke. “‘Settlements’. There is only one in it so far. One has to begin somewhere.”",
-    "k_wort:friede": "“Two half sheaves make a whole one,” says Brother Godeke. “The result is the same as before, only without delays. Two hours, four oxen. I have worked it out.”",
+    "k_wort:haelften":
+      "“I have added a new column,” says Brother Godeke. “‘Settlements’. There is only one in it so far. One has to begin somewhere.”",
+    "k_wort:friede":
+      "“Two half sheaves make a whole one,” says Brother Godeke. “The result is the same as before, only without delays. Two hours, four oxen. I have worked it out.”",
   },
   z_anselm: {
-    k_wort: "Anselm has his eyes closed. “Mette is wrong,” he says contentedly. “It was the hearthstone.”",
-    "k_wort:urkunde": "“Under the hearth and under the stair,” says Anselm. “Both. I have been laughing about it ever since you told me. Quietly, because of the others.”",
+    k_wort:
+      "Anselm has his eyes closed. “Mette is wrong,” he says contentedly. “It was the hearthstone.”",
+    "k_wort:urkunde":
+      "“Under the hearth and under the stair,” says Anselm. “Both. I have been laughing about it ever since you told me. Quietly, because of the others.”",
     "k_wort:friede": "“I have sent her honey,” says Anselm. “Do you think it was too much?”",
   },
   allg: { weiter: "Go on.", zurueck: "Back." },
@@ -92,10 +116,12 @@ export const EN_6 = {
   ziel: {
     r01_start: "A rider from the Prince is waiting on your village green with a letter.",
     r01_hof: "Ride to the Prince’s court and hear what he wants of you.",
-    r02_start: "A tithe is outstanding in Oldenhorst. Report to the reeve, Hinrich Voss, by the well.",
+    r02_start:
+      "A tithe is outstanding in Oldenhorst. Report to the reeve, Hinrich Voss, by the well.",
     r02_kerbholz: "Hear Eggert Wulf in Oldenhorst.",
     r02_entscheid: "Eggert is waiting for your word: what will the bailiff be told?",
-    r03_start: "Every morning Tideke Brandt, the reeve of Wendhagen, is at the footbridge over the brook.",
+    r03_start:
+      "Every morning Tideke Brandt, the reeve of Wendhagen, is at the footbridge over the brook.",
     r03_gruss: "Tideke has spoken. How do you meet him?",
     r03_kloster: "Take the Prince’s greeting to the abbey of Saint Mary, beyond Wendhagen.",
     r04_start: "Something bearing the Prince’s sign is lying in the grass at the fork.",
@@ -109,8 +135,10 @@ export const EN_6 = {
     r06_furt: "Ask after the messenger at the footbridge.",
     r06_meldung: "The herald is waiting at the fork for your report.",
     r07_start: "A herding child is holding a saddled horse at the edge of the wood.",
-    r07_spuren: "Follow the hoofprints down from the edge of the wood: to the fireplace, the cart ruts and the edge of the fen.",
-    r07_entscheid: "At the edge of the fen, footprints lead on to the old causeway. What do you do?",
+    r07_spuren:
+      "Follow the hoofprints down from the edge of the wood: to the fireplace, the cart ruts and the edge of the fen.",
+    r07_entscheid:
+      "At the edge of the fen, footprints lead on to the old causeway. What do you do?",
     r08_start: "Someone is raising the alarm by the brook. Ride to the ford.",
     r08_hilfe: "The brook has burst its banks. Decide at the ford whom to help first.",
     r08_getan: "Lend a hand at the ford.",
@@ -118,7 +146,8 @@ export const EN_6 = {
     r09_ruten: "Take both measuring rods at the new field.",
     r09_befund: "Have the two rods measured in your village.",
     r09_entscheid: "Decide on the village green whether both sides are told the result.",
-    r10_start: "Mette Holt, widow of the last man on the tower, lives in Oldenhorst. She knows where the split stone lies.",
+    r10_start:
+      "Mette Holt, widow of the last man on the tower, lives in Oldenhorst. She knows where the split stone lies.",
     r10_zeuge: "Mette wants to know whom you will take as a witness.",
     r10_stein: "Look for the split stone at the edge of the wood, above the spring.",
     r11_start: "Only the old causeway leads to the tower. Gesche’s cottage stands where it begins.",
@@ -127,7 +156,8 @@ export const EN_6 = {
     r12_start: "The letter case was empty. Search the tower again, thoroughly.",
     r12_brief: "Look for the messenger’s letter in the tower.",
     r12_buechse: "Gesche has called you to her cottage. The messenger is lying there.",
-    r12_siegel: "In the cottage you are holding a letter that is not addressed to you. What becomes of the seal?",
+    r12_siegel:
+      "In the cottage you are holding a letter that is not addressed to you. What becomes of the seal?",
     r13_start: "Mette Holt in Oldenhorst was there when the settlement was sealed.",
     r13_anselm: "Brother Anselm, the second witness, lives in the cloister of the abbey.",
     r13_lade: "Return to Mette. She has the key to the chest.",
@@ -158,7 +188,8 @@ export const EN_6 = {
     r22_lage: "Walk the three places at the edge of the village with Master Arnd.",
     r22_gemeinde: "Ask the elders of your village for the ground, on the village green.",
     r23_start: "The herald is bringing the letter concerning house and ditch.",
-    r23_marken: "Fetch the marks of Hinrich in Oldenhorst, Tideke in Wendhagen and the Abbot at the abbey, in any order.",
+    r23_marken:
+      "Fetch the marks of Hinrich in Oldenhorst, Tideke in Wendhagen and the Abbot at the abbey, in any order.",
     r24_start: "People are gathering on your village green. A rider is coming.",
     r24_gesche: "One name may still be added. Speak for Gesche on the village green.",
     r24_brief: "Accept the sealed letter on the village green.",

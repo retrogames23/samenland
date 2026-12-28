@@ -1,4 +1,4 @@
-/** RP5: die Szenen durchgespielt, Texte, und dass Gespräche von sich aus nichts senden. */
+/** Rollenspiel: die Szenen durchgespielt, Texte, und dass Gespräche von sich aus nichts senden. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LANGS } from "../i18n";
 import { noStory, storyView, type Env, type FactShape } from "./condition";

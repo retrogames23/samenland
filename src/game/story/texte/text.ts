@@ -1,4 +1,4 @@
-/** RP5: Textauswahl mit Rückfall. Eine Lücke blendet nie eine Szene aus und zeigt nie Deutsch in einer anderen Sprache. */
+/** Rollenspiel: Textauswahl mit Rückfall. Eine Lücke blendet nie eine Szene aus und zeigt nie Deutsch in einer anderen Sprache. */
 import type { Lang } from "../../i18n";
 
 /** Text oder ausdrücklicher Vermerk, dass der Originaldialog noch fehlt. */

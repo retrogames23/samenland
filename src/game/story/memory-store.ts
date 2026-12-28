@@ -1,5 +1,5 @@
 /**
- * RP5: Speicher im Arbeitsspeicher. Er zeigt die Reihenfolge der Prüfungen und dass jede Aktion ganz oder gar nicht
+ * Rollenspiel: Speicher im Arbeitsspeicher. Er zeigt die Reihenfolge der Prüfungen und dass jede Aktion ganz oder gar nicht
  * wirkt. Die Prüfklasse des Übergangs (`transition.check`) nimmt er entgegen, prüft daraufhin aber nichts zusätzlich:
  * Er kennt weder Ort noch Verhalten des Spielers.
  *

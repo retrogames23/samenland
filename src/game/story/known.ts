@@ -1,5 +1,5 @@
 /**
- * RP5: dreiwertige Logik des Rollenspiels. Ein Wert ist entweder bekannt oder ausdrücklich unbekannt; „unbekannt“ ist nie
+ * Rollenspiel: dreiwertige Logik des Rollenspiels. Ein Wert ist entweder bekannt oder ausdrücklich unbekannt; „unbekannt“ ist nie
  * dasselbe wie „falsch“ und lässt sich ohne Prüfung von `known` nicht lesen (der Typ hat dann kein `value`).
  */
 

@@ -1,5 +1,5 @@
 /**
- * RP5: lokale Erinnerung. Sie ist Komfort, nie Nachweis eines Fortschritts, und kennt genau die Einträge unten.
+ * Rollenspiel: lokale Erinnerung. Sie ist Komfort, nie Nachweis eines Fortschritts, und kennt genau die Einträge unten.
  * Der Prototyp hält sie im Arbeitsspeicher. Vorgesehener Ort später: Browser, je Konto und Dorf.
  */
 import { known, unknown, type Known } from "./known";

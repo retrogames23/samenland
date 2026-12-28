@@ -20,7 +20,9 @@ type Teil = Readonly<Record<string, Readonly<Record<string, string>>>>;
 const flach = (...teile: Teil[]): Catalog =>
   Object.fromEntries(
     teile.flatMap((t) =>
-      Object.entries(t).flatMap(([szene, x]) => Object.entries(x).map(([k, v]) => [`${szene}.${k}`, v])),
+      Object.entries(t).flatMap(([szene, x]) =>
+        Object.entries(x).map(([k, v]) => [`${szene}.${k}`, v]),
+      ),
     ),
   );
 export const RITTER_TEXTE: Catalogs = {

@@ -14,7 +14,8 @@ export const DE_2 = {
     k_urteil:
       "Ludeke sieht den Nagel mit der kleinen Rosette an und wird still. Dann redet er doppelt so schnell.\n„Es war dunkel. Die Einfahrt ist eng. Und das Zeichen steht genau da, wo ein Mensch abbiegt, der den Steg nicht mag. Ich habe es knacken hören und gehofft, es wäre mein Karren.“",
     "k_urteil.busse": "Ihr schnitzt ein neues Zeichen und setzt es selbst.",
-    "k_urteil.zeuge": "Das Zeichen vergesse ich. Dafür sagt Ihr vor jedem aus, wer am Steg was genommen hat.",
+    "k_urteil.zeuge":
+      "Das Zeichen vergesse ich. Dafür sagt Ihr vor jedem aus, wer am Steg was genommen hat.",
     k_folge: "Ludeke nimmt den Hut ab und setzt ihn wieder auf.",
     "k_folge:busse":
       "„Schnitzen.“ Er besieht seine Hände. „Darf ich mein Krämerzeichen klein daruntersetzen? Nur klein. Es kommen ja doch Leute vorbei.“",
@@ -33,7 +34,8 @@ export const DE_2 = {
       "„Jung. Grüßt jeden. Nimmt Abkürzungen.“ Der Herold sieht zur Seite. „Ich habe ihm gesagt, er soll Abkürzungen nehmen.“",
     "k_wer.suchen": "Ich reite in die Mark und frage nach ihm.",
     "k_wer.brief": "Was stand in dem Brief?",
-    k_brief: "„Eine Frage der Kanzlei an das Kloster, wegen alter Papiere. Mehr sagt man mir nicht, und meistens bin ich froh darum.“",
+    k_brief:
+      "„Eine Frage der Kanzlei an das Kloster, wegen alter Papiere. Mehr sagt man mir nicht, und meistens bin ich froh darum.“",
     "k_brief.suchen": "Ich reite in die Mark und frage nach ihm.",
     "k_brief.wer": "Was ist er für ein Mensch?",
     k_los:
@@ -48,7 +50,8 @@ export const DE_2 = {
     "k_pferd.damm": "Er wollte über den alten Damm?",
     k_hinrich:
       "Hinrich ist dazugekommen und hat nur die Hälfte gehört.\n„Drüben verschwindet manches, was vom Hof kommt. Fragt die Wendhagener. Fragt laut.“\n„Du hast ihn doch gar nicht gesehen“, sagt Abelke.\n„Eben“, sagt Hinrich.",
-    k_drueben: "„Fragt am Steg, ob er hinüber ist. Wenn nicht, dann ist er noch diesseits. Irgendwo.“",
+    k_drueben:
+      "„Fragt am Steg, ob er hinüber ist. Wenn nicht, dann ist er noch diesseits. Irgendwo.“",
   },
   a06_furt: {
     k_schwur:
@@ -64,7 +67,8 @@ export const DE_2 = {
       "„Einen Brief habt Ihr schon von mir verlangt, nun verlangt Ihr auch noch einen Boten“, sagt Tideke. „Ich habe keinen von beiden. Fragt doch in Oldenhorst, was man dort nachts im Bruch treibt.“",
     "k_tideke.nacht": "Woher wisst Ihr, was nachts im Bruch geschieht?",
     "k_tideke.selbst": "Und Eure Leute schlafen nachts?",
-    k_selbst: "„Meine Leute“, sagt Tideke, „schlafen, wenn sie müde sind.“\nDer Knecht betrachtet sehr aufmerksam das Wasser.",
+    k_selbst:
+      "„Meine Leute“, sagt Tideke, „schlafen, wenn sie müde sind.“\nDer Knecht betrachtet sehr aufmerksam das Wasser.",
     "k_selbst.nacht": "Woher wisst Ihr dann, was nachts im Bruch geschieht?",
     k_gabelung:
       "Darauf bekommt Ihr keine Antwort. Beide wissen etwas, und beide zeigen auf den anderen. An der Gabelung wartet der Herold.",
@@ -76,11 +80,14 @@ export const DE_2 = {
     "k_frage.wendhagen": "Wendhagen. Dort weiß man mehr, als man sagt.",
     "k_frage.niemand": "Niemanden. Ich weiß es noch nicht.",
     k_folge: "Der Herold wiederholt es leise, damit er es behält.",
-    "k_folge:oldenhorst": "„Oldenhorst“, sagt der Herold. „Hinrich Voss wird das übermorgen wissen. Sein Schwager schuht unsere Pferde.“",
-    "k_folge:wendhagen": "„Wendhagen“, sagt der Herold. „Das hört der Abt, ehe ich abgesessen bin. Er wird sehr höflich werden.“",
+    "k_folge:oldenhorst":
+      "„Oldenhorst“, sagt der Herold. „Hinrich Voss wird das übermorgen wissen. Sein Schwager schuht unsere Pferde.“",
+    "k_folge:wendhagen":
+      "„Wendhagen“, sagt der Herold. „Das hört der Abt, ehe ich abgesessen bin. Er wird sehr höflich werden.“",
     "k_folge:niemand":
       "„Ich weiß es noch nicht“, wiederholt der Herold. „Das wollte dem Fürsten schon lange niemand mehr sagen. Ich bin gespannt.“",
-    k_pferd: "Er wendet das Pferd.\n„Eines noch. Am Waldrand soll ein Hirtenkind ein gesatteltes Pferd halten.“",
+    k_pferd:
+      "Er wendet das Pferd.\n„Eines noch. Am Waldrand soll ein Hirtenkind ein gesatteltes Pferd halten.“",
   },
   a07_kind: {
     k_pferd:
@@ -122,7 +129,8 @@ export const DE_2 = {
       "Fünf Knüppel weit geht es gut. Der sechste dreht sich, und Ihr steht bis zum Gürtel im Bruch. Es dauert eine Weile, bis Ihr wieder am Rand seid, und beide Stiefel mitzubringen, dauert länger.",
     "k_folge:besonnen":
       "Ihr bindet einen Streifen Tuch an den dritten Pfahl. Als Ihr Euch umdreht, ist im Laden der Kate ein Spalt offen. Dann ist er zu.",
-    k_eisen: "Vom Bach her schlägt jemand an ein Eisen, schnell und ohne Takt. So ruft man, wenn es brennt. Oder wenn das Wasser kommt.",
+    k_eisen:
+      "Vom Bach her schlägt jemand an ein Eisen, schnell und ohne Takt. So ruft man, wenn es brennt. Oder wenn das Wasser kommt.",
   },
   a08_furt: {
     k_wasser:
@@ -148,8 +156,10 @@ export const DE_2 = {
       "Abelke wringt ihre Schürze aus.\n„In der Rinne? Da floss er, als meine Mutter jung war. Da war die Furt, zwischen den Pfählen. Dann ist er umgezogen.“ Sie sieht dem Wasser zu. „Es weiß den Weg noch.“",
     "k_rinne.getan": "Weitermachen, bis der letzte Halm und das letzte Kalb im Trockenen sind.",
     k_trocken: "Gegen Abend fällt das Wasser.",
-    "k_trocken:vieh": "Gegen Abend fällt das Wasser. Hinrich drückt Euch die Hand, dass die Ringe knacken. Tideke zählt drüben, was ihm an Heu geblieben ist, und lässt sich Zeit damit.",
-    "k_trocken:heu": "Gegen Abend fällt das Wasser. Tideke verneigt sich, einen Fingerbreit tiefer als sonst. Ein Kalb fehlt. Hinrich sagt Euch, welches.",
+    "k_trocken:vieh":
+      "Gegen Abend fällt das Wasser. Hinrich drückt Euch die Hand, dass die Ringe knacken. Tideke zählt drüben, was ihm an Heu geblieben ist, und lässt sich Zeit damit.",
+    "k_trocken:heu":
+      "Gegen Abend fällt das Wasser. Tideke verneigt sich, einen Fingerbreit tiefer als sonst. Ein Kalb fehlt. Hinrich sagt Euch, welches.",
     "k_trocken:gemeinsam":
       "Gegen Abend fällt das Wasser. Die Kette am Steg löst sich auf, und zwei, die nebeneinanderstanden, sagen einander ihre Namen, als hätten sie die nicht gewusst.",
     k_streifen:
@@ -161,17 +171,20 @@ export const DE_2 = {
     "k_pfloecke.zuhoeren": "Und was sagt Wendhagen dazu?",
     k_ruten:
       "„Wendhagen sagt, dass die Rute des Klosters im Kreuzgang hing, als der Großvater dieses Mannes noch in der Wiege lag“, erwidert Tideke, „und dass demnach wohl die Rute des Amts zu kurz ist, nicht aber unsere zu lang.“\nBeide halten Euch ihre Stange hin. Beide sind sicher.",
-    "k_ruten.nehmen": "Beide Ruten nehme ich mit. Bei mir im Dorf misst sie einer, der weder Euch noch Euch kennt.",
+    "k_ruten.nehmen":
+      "Beide Ruten nehme ich mit. Bei mir im Dorf misst sie einer, der weder Euch noch Euch kennt.",
     "k_ruten.pfloecke": "Die beiden Reihen abschreiten.",
     k_abstand:
       "Nach der ersten Rute klaffen die Reihen zwei Fuß auseinander, nach der zweiten vier, nach der dritten sechs. Kein Pflock ist versetzt, keiner schlampig gesteckt. Wer betrügt, ist selten so gleichmäßig.",
     "k_abstand.nehmen": "Beide Ruten an sich nehmen und im eigenen Dorf prüfen lassen.",
-    k_heim: "Zwei Stangen quer über dem Sattel, zwei Schulzen, die Euch nachsehen. In {dorf} wird sich jemand finden, der messen kann.",
+    k_heim:
+      "Zwei Stangen quer über dem Sattel, zwei Schulzen, die Euch nachsehen. In {dorf} wird sich jemand finden, der messen kann.",
   },
   a09_dorf: {
     k_stangen:
       "Ein Alter aus dem Dorf legt die beiden Stangen auf der Bank vor dem Haus nebeneinander. Er war sein Leben lang auf Baustellen, sagt er, und sein Fuß ist ein Fuß.",
-    "k_stangen:zimmermann": "Der Zimmermann legt die beiden Stangen auf den Boden der Werkstatt, Ende an Ende, und zieht die Schuhe aus.",
+    "k_stangen:zimmermann":
+      "Der Zimmermann legt die beiden Stangen auf den Boden der Werkstatt, Ende an Ende, und zieht die Schuhe aus.",
     "k_stangen:schmied":
       "Der Schmied legt die beiden Stangen auf den Boden der Schmiede. Holz ist sonst nicht seine Sache, sagt er, aber gerade ist gerade. Dann zieht er die Schuhe aus.",
     "k_stangen.gefaelscht": "Eine davon soll gefälscht sein. Welche?",

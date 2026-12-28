@@ -1,5 +1,5 @@
 /**
- * RP5, Szene 2: Quacksalber am Dorfplatz. Kein Auftrag, kein Geld. Er ist kein Gast der Versorgung (encounters.ts
+ * Entwurf aus RP5: Quacksalber am Dorfplatz. Kein Auftrag, kein Geld. Er ist kein Gast der Versorgung (encounters.ts
  * guestNow). Wann und wie oft er kommt, ist nicht entschieden und deshalb hier nicht geregelt.
  */
 import type { TalkAnswer, TalkScene } from "../scene";

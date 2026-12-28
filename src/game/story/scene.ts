@@ -1,5 +1,5 @@
 /**
- * RP5: Szenenstruktur. Szenen nennen Textschlüssel, keine Texte, und Aktionsschlüssel, keine Folgen. Zwei Arten:
+ * Rollenspiel: Szenenstruktur. Szenen nennen Textschlüssel, keine Texte, und Aktionsschlüssel, keine Folgen. Zwei Arten:
  *   TalkScene   Alltag und Begegnung. Kann höchstens lokal etwas merken; eine Aufgabenaktion ist nicht formulierbar.
  *   StoryScene  Teil einer Geschichte. Eine Antwort darf genau eine Aufgabenaktion auslösen.
  */

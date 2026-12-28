@@ -1,4 +1,4 @@
-/** RP5: Prüfung von Regeln und Szenen als Daten. Läuft in Tests, nicht im Spiel. Leere Liste = in Ordnung. */
+/** Rollenspiel: Prüfung von Regeln und Szenen als Daten. Läuft in Tests, nicht im Spiel. Leere Liste = in Ordnung. */
 import type { FactShape } from "./condition";
 import { advance, isCheck, permitted, resolve, type AnyRule } from "./rules";
 import { END, type AnyScene } from "./scene";
@@ -92,7 +92,12 @@ export function explore(r: AnyRule, step: string, facts: FactShape): Explored {
         for (const [k, v] of Object.entries(o.requires ?? {})) if (v !== true) asked.add(k);
   }
   const id = (s: string, f: FactShape) =>
-    JSON.stringify([s, Object.entries(f).map(([k, v]) => [k, asked.has(k) ? v : 1]).sort()]);
+    JSON.stringify([
+      s,
+      Object.entries(f)
+        .map(([k, v]) => [k, asked.has(k) ? v : 1])
+        .sort(),
+    ]);
   const todo = [{ step, facts }];
   while (todo.length) {
     const at = todo.pop()!;

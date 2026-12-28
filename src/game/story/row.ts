@@ -19,7 +19,9 @@ export function rowOf(v: unknown): StoryRow | null {
   if (typeof version !== "number" || typeof rev !== "number") return null;
   if (!obj(facts) || !Array.isArray(events) || !Array.isArray(applied)) return null;
   if (!Object.values(facts).every((x) => x === true || typeof x === "string")) return null;
-  const list = events.map((e) => (obj(e) && typeof e["key"] === "string" ? { key: e["key"], at: zeit(e["at"]) } : null));
+  const list = events.map((e) =>
+    obj(e) && typeof e["key"] === "string" ? { key: e["key"], at: zeit(e["at"]) } : null,
+  );
   if (list.some((e) => !e || e.at === null)) return null;
   return {
     story,

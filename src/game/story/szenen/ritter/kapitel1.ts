@@ -1,23 +1,52 @@
 /** Kapitel I „Der neue Ritter“, Aufgaben 1 bis 4 (Fassung 2). */
-import { je, k, ist, nicht, sag, sah, schritt, szene, tu, und, weiter, zurueck, type C } from "../bau";
+import {
+  je,
+  k,
+  ist,
+  nicht,
+  sag,
+  sah,
+  schritt,
+  szene,
+  tu,
+  und,
+  weiter,
+  zurueck,
+  type C,
+} from "../bau";
 
 /** Der Fürst hält von 9 bis 13 Uhr Hof; sonst spricht der Herold für ihn. Beides führt zum selben Abschluss. */
-export const HEROLD_SPRICHT = { when: { not: { ctx: "hour", from: 9, to: 13 } } as C, id: "herold" };
+export const HEROLD_SPRICHT = {
+  when: { not: { ctx: "hour", from: 9, to: 13 } } as C,
+  id: "herold",
+};
 const herold = { herold: HEROLD_SPRICHT.when };
 
 export const KAPITEL_1 = [
-  szene("a01_dorf", "herold", "dorf", [[schritt("r01_start"), "k_brief"], [schritt("r01_hof"), "k_danach"]], {
-    k_brief: k([sag("lesen", "k_lesen"), sag("was", "k_was")]),
-    k_was: k([sag("lesen", "k_lesen")]),
-    k_lesen: k([tu("annehmen", "k_danach", "r01_annahme"), sag("stiefel", "k_stiefel")]),
-    k_stiefel: k([tu("annehmen", "k_danach", "r01_annahme")]),
-    k_danach: k([]),
-  }),
+  szene(
+    "a01_dorf",
+    "herold",
+    "dorf",
+    [
+      [schritt("r01_start"), "k_brief"],
+      [schritt("r01_hof"), "k_danach"],
+    ],
+    {
+      k_brief: k([sag("lesen", "k_lesen"), sag("was", "k_was")]),
+      k_was: k([sag("lesen", "k_lesen")]),
+      k_lesen: k([tu("annehmen", "k_danach", "r01_annahme"), sag("stiefel", "k_stiefel")]),
+      k_stiefel: k([tu("annehmen", "k_danach", "r01_annahme")]),
+      k_danach: k([]),
+    },
+  ),
   szene(
     "a01_hof",
     "fuerst",
     "hof",
-    [[schritt("r01_hof"), "k_gruss"], [schritt("r02_start"), "k_antwort"]],
+    [
+      [schritt("r01_hof"), "k_gruss"],
+      [schritt("r02_start"), "k_antwort"],
+    ],
     {
       k_gruss: k([sag("name", "k_mark"), sag("ruf", "k_mark")], { v: herold }),
       k_mark: k([sag("ausrichten", "k_auftrag"), sag("abt", "k_abt")], { v: herold }),
@@ -51,7 +80,9 @@ export const KAPITEL_1 = [
       k_woher: k([tu("zehnt", "k_eggert", "r02_auftakt")]),
       k_eggert: k([sag("meinung", "k_meinung")]),
       k_meinung: k([]),
-      k_danach: k([weiter("k_steg")], { v: je("zehnt_eggert", "aufschub", "eintreiben", "buergschaft") }),
+      k_danach: k([weiter("k_steg")], {
+        v: je("zehnt_eggert", "aufschub", "eintreiben", "buergschaft"),
+      }),
       k_steg: k([]),
     },
   ),
@@ -89,10 +120,15 @@ export const KAPITEL_1 = [
     ],
     {
       k_steg: k(
-        [tu("zeigen", "k_ton", "r03_auftakt", "done", ist("geleitbrief", true)), sag("wem", "k_wem")],
+        [
+          tu("zeigen", "k_ton", "r03_auftakt", "done", ist("geleitbrief", true)),
+          sag("wem", "k_wem"),
+        ],
         { who: "stegknecht" },
       ),
-      k_wem: k([tu("zeigen", "k_ton", "r03_auftakt", "done", ist("geleitbrief", true))], { who: "stegknecht" }),
+      k_wem: k([tu("zeigen", "k_ton", "r03_auftakt", "done", ist("geleitbrief", true))], {
+        who: "stegknecht",
+      }),
       k_ton: k([
         tu("foermlich", "k_antwort", "r03_gruss", "foermlich"),
         tu("herzlich", "k_antwort", "r03_gruss", "herzlich"),
@@ -106,13 +142,22 @@ export const KAPITEL_1 = [
     k_klappe: k([sag("pferd", "k_pferd")]),
     k_pferd: k([]),
   }),
-  szene("a03_kellner", "kellner", "abtshaus", [[schritt("r03_kloster"), "k_empfang"], [schritt("r04_start"), "k_gabelung"]], {
-    k_empfang: k([tu("gruss", "k_dank", "r03_kloster")]),
-    k_dank: k([sag("warum", "k_warum"), sag("sagen", "k_sagen")]),
-    k_warum: k([weiter("k_gabelung")]),
-    k_sagen: k([weiter("k_gabelung")]),
-    k_gabelung: k([]),
-  }),
+  szene(
+    "a03_kellner",
+    "kellner",
+    "abtshaus",
+    [
+      [schritt("r03_kloster"), "k_empfang"],
+      [schritt("r04_start"), "k_gabelung"],
+    ],
+    {
+      k_empfang: k([tu("gruss", "k_dank", "r03_kloster")]),
+      k_dank: k([sag("warum", "k_warum"), sag("sagen", "k_sagen")]),
+      k_warum: k([weiter("k_gabelung")]),
+      k_sagen: k([weiter("k_gabelung")]),
+      k_gabelung: k([]),
+    },
+  ),
 
   szene(
     "a04_zeichen",
@@ -126,13 +171,24 @@ export const KAPITEL_1 = [
     ],
     {
       k_liegt: k([tu("ansehen", "k_suche", "r04_auftakt")]),
-      k_suche: k([sag("stumpf", "k_stumpf"), sag("spur", "k_spur"), sag("gras", "k_gras")], { who: "umgebung" }),
+      k_suche: k([sag("stumpf", "k_stumpf"), sag("spur", "k_spur"), sag("gras", "k_gras")], {
+        who: "umgebung",
+      }),
       k_stumpf: k([zurueck("k_suche")], { who: "umgebung" }),
       k_spur: k([zurueck("k_suche")], { who: "umgebung" }),
       k_gras: k(
         [
-          tu("aufheben", "k_hinrich", "r04_fund", "done", und(sah("a04_zeichen.k_stumpf"), sah("a04_zeichen.k_spur"))),
-          { ...zurueck("k_suche"), when: nicht(und(sah("a04_zeichen.k_stumpf"), sah("a04_zeichen.k_spur"))) },
+          tu(
+            "aufheben",
+            "k_hinrich",
+            "r04_fund",
+            "done",
+            und(sah("a04_zeichen.k_stumpf"), sah("a04_zeichen.k_spur")),
+          ),
+          {
+            ...zurueck("k_suche"),
+            when: nicht(und(sah("a04_zeichen.k_stumpf"), sah("a04_zeichen.k_spur"))),
+          },
         ],
         { who: "umgebung" },
       ),

@@ -1,5 +1,5 @@
 /**
- * RP5: Vertrag des austauschbaren Speichers. `apply` bekommt den Übergang vom Dienst (service.ts), nie vom Client, und
+ * Rollenspiel: Vertrag des austauschbaren Speichers. `apply` bekommt den Übergang vom Dienst (service.ts), nie vom Client, und
  * prüft alles, was vom gespeicherten Stand abhängt, zusammen mit dem Schreiben.
  */
 import type { FactShape } from "./condition";

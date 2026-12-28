@@ -1,4 +1,4 @@
-/** RP5: Müller und Quacksalber, deutsch. Entwürfe, noch nicht abgenommen und nicht eingebaut. */
+/** Rollenspiel: Müller und Quacksalber, deutsch. Entwürfe, noch nicht abgenommen und nicht eingebaut. */
 import type { Catalog } from "./text";
 
 export const de = {

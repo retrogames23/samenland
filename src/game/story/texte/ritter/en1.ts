@@ -57,15 +57,21 @@ export const EN_1 = {
       "By the well of Oldenhorst stands a broad man, thumbs in his belt. He lets you come all the way up to him.\n“Hinrich Voss. Reeve here. You’re from the court. You’re here about Eggert.”",
     "k_gruss.zehnt": "I am here about a tithe that is missing.",
     "k_gruss.woher": "How do you know that?",
-    k_woher: "“Three times a man came from the bailiff. Three times about Eggert. You’re the fourth visit. You’ve got the better horse.”",
+    k_woher:
+      "“Three times a man came from the bailiff. Three times about Eggert. You’re the fourth visit. You’ve got the better horse.”",
     "k_woher.zehnt": "Then hear it a fourth time: the tithe is missing.",
-    k_eggert: "“Eggert’s no thief. Ask him yourself. Third house. Where the children are screaming.”",
+    k_eggert:
+      "“Eggert’s no thief. Ask him yourself. Third house. Where the children are screaming.”",
     "k_eggert.meinung": "What has he done, then?",
-    k_meinung: "“Worked. Down by the fen. Broke a piece of new ground, alone, with one ox. Now there’s rye on it. Since then every lord knows his name.”",
+    k_meinung:
+      "“Worked. Down by the fen. Broke a piece of new ground, alone, with one ox. Now there’s rye on it. Since then every lord knows his name.”",
     k_danach: "“You’ve talked to Eggert. Good. Talk costs nothing.”",
-    "k_danach:aufschub": "“A delay.” Hinrich chews on the word. “You’re waiting until you know something. We haven’t had that here before.”",
-    "k_danach:eintreiben": "“So he pays. He’s paid once already, and now he pays again. Write that down, since you’re writing.”",
-    "k_danach:buergschaft": "“You’re standing surety. For Eggert.” For the first time he really looks at you. “Nobody who wears spurs has done that here.”",
+    "k_danach:aufschub":
+      "“A delay.” Hinrich chews on the word. “You’re waiting until you know something. We haven’t had that here before.”",
+    "k_danach:eintreiben":
+      "“So he pays. He’s paid once already, and now he pays again. Write that down, since you’re writing.”",
+    "k_danach:buergschaft":
+      "“You’re standing surety. For Eggert.” For the first time he really looks at you. “Nobody who wears spurs has done that here.”",
     k_steg:
       "“If you want to know who fetches sheaves here, ask over there. Tideke Brandt, the reeve. He’s at the footbridge every morning. Take your letter. Without a letter it costs a penny.”",
   },
@@ -89,9 +95,12 @@ export const EN_1 = {
     "k_urteil.eintreiben": "That the Prince shall have his share. From you.",
     "k_urteil.buergschaft": "That I stand surety for you with my word.",
     k_danach: "“Thank you for coming all this way.” He turns his cap.",
-    "k_danach:aufschub": "“Waiting.” He puts on his cap, for the first time since you came. “I can wait. So can the grain.”",
-    "k_danach:eintreiben": "He nods, a great many times. “Twice, then. It’ll go somehow. It always has.”\nThe child lets go of the stirrup.",
-    "k_danach:buergschaft": "He does not grasp it at once. Then he does, and the cap falls to the ground.\n“But what if I’m in the wrong after all?”\nHe means it.",
+    "k_danach:aufschub":
+      "“Waiting.” He puts on his cap, for the first time since you came. “I can wait. So can the grain.”",
+    "k_danach:eintreiben":
+      "He nods, a great many times. “Twice, then. It’ll go somehow. It always has.”\nThe child lets go of the stirrup.",
+    "k_danach:buergschaft":
+      "He does not grasp it at once. Then he does, and the cap falls to the ground.\n“But what if I’m in the wrong after all?”\nHe means it.",
   },
   a03_furt: {
     k_steg:
@@ -112,7 +121,8 @@ export const EN_1 = {
       "“Twice, and in bad years three times.” He looks at the bridge and then at you, as if something needed measuring afresh. “It is a long while since anyone asked who did not merely want to get across.”",
     "k_antwort:fordernd":
       "“The letter,” he says after a pause, “is kept by the abbey and not by the bridge. You will understand that I do not carry about in my apron a document I live by every day, so that anyone with a horse may read it over.”",
-    k_abt: "“Take the greeting to the Abbot. I am only his reeve. You go straight through Wendhagen, then you will see the wall, and in the wall there is exactly one gate.”",
+    k_abt:
+      "“Take the greeting to the Abbot. I am only his reeve. You go straight through Wendhagen, then you will see the wall, and in the wall there is exactly one gate.”",
   },
   a03_tor: {
     k_klappe:
@@ -128,7 +138,8 @@ export const EN_1 = {
       "“We give thanks. I shall enter them.” He really does enter them. “Now that you are here: three days after Michaelmas, men of Oldenhorst held up our tithe cart, two hours, four oxen. That makes eight. Would the Prince perhaps admonish his people to refrain from it in future?”",
     "k_dank.warum": "Why did they hold it up?",
     "k_dank.sagen": "I shall tell him.",
-    k_warum: "The pen stops.\n“That,” he says amiably, “is not written here.” He turns back a page. “Nor is there a column provided for it.”",
+    k_warum:
+      "The pen stops.\n“That,” he says amiably, “is not written here.” He turns back a page. “Nor is there a column provided for it.”",
     k_sagen: "“With the number of hours, if it is no trouble.”",
     k_gabelung:
       "He is already bent over the book again.\n“By the way, something has been lying in the grass at the fork since yesterday. It bears the sign of your lord.”",
@@ -137,21 +148,27 @@ export const EN_1 = {
     k_liegt:
       "The waymark at the fork lies in the grass, the Prince’s shield face down. Hinrich Voss stands beside it as if he had been guarding it.\n“Wendhagen,” he says. “Who else.”",
     "k_liegt.ansehen": "I shall look at it for myself.",
-    k_suche: "Three things stand out: the stump of the post, the soft ground in front of it, and something dark in the grass.",
+    k_suche:
+      "Three things stand out: the stump of the post, the soft ground in front of it, and something dark in the grass.",
     "k_suche.stumpf": "Examine the stump.",
     "k_suche.spur": "Search the ground.",
     "k_suche.gras": "Reach into the grass.",
-    k_stumpf: "The break is splintered, long pale fibres, all in one direction. That was no axe. Something heavy pushed the post over.",
-    k_spur: "A cart track, deep and slanting. It is narrower than those of the farm carts. Whoever turned here pulled the reins late and hard, and towards the wood road.",
-    k_gras: "A linchpin of iron, barely rusted. The head is forged into a small rosette. Nobody likes to lose such a thing, and nobody loses it standing still.",
+    k_stumpf:
+      "The break is splintered, long pale fibres, all in one direction. That was no axe. Something heavy pushed the post over.",
+    k_spur:
+      "A cart track, deep and slanting. It is narrower than those of the farm carts. Whoever turned here pulled the reins late and hard, and towards the wood road.",
+    k_gras:
+      "A linchpin of iron, barely rusted. The head is forged into a small rosette. Nobody likes to lose such a thing, and nobody loses it standing still.",
     "k_gras.aufheben": "Pocket the linchpin.",
-    k_hinrich: "“Splintered, not chopped,” Hinrich repeats. He turns the word over and finds nothing underneath. “Fine. Then it was a Wendhagen cart.”",
+    k_hinrich:
+      "“Splintered, not chopped,” Hinrich repeats. He turns the word over and finds nothing underneath. “Fine. Then it was a Wendhagen cart.”",
     "k_hinrich.gerichtet": "Lend a hand. The mark stands before we leave.",
     "k_hinrich.liegt": "It stays where it is until I know who knocked it down.",
     k_folge: "Hinrich grunts something.",
     "k_folge:gerichtet":
       "The two of you lift. The post is shorter than before, but it stands, and Hinrich stamps down the earth as if there were a man of Wendhagen beneath it.\n“Crooked,” he says contentedly.",
-    "k_folge:liegt": "“Leave it lying.” Hinrich looks at the Prince’s shield in the grass. “Bold. Then at least everyone will trip over it.”",
+    "k_folge:liegt":
+      "“Leave it lying.” Hinrich looks at the Prince’s shield in the grass. “Bold. Then at least everyone will trip over it.”",
     k_kraemer:
       "He walks three steps and stops, visibly against his will.\n“Only one cart around here has a track that narrow. The pedlar’s. He gets everywhere. To your place too.”",
   },

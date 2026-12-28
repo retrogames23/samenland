@@ -2,7 +2,12 @@ import type { Lang } from "@/game/i18n";
 import { pickText } from "@/game/story/texte/text";
 import { RITTER_TEXTE } from "@/game/story/texte/ritter";
 
-export type Anrede = { name: string; dorf: string; schulze: string; gender: "m" | "w" | "d" | null };
+export type Anrede = {
+  name: string;
+  dorf: string;
+  schulze: string;
+  gender: "m" | "w" | "d" | null;
+};
 
 const HERR: Record<"de" | "en", Record<"m" | "w" | "d", string>> = {
   // ohne Angabe „männlich“ wie in address.ts; für „d“ entfällt die Anrede, sie steht immer hinter einem Komma

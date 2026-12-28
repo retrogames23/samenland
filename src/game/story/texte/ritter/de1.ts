@@ -147,7 +147,8 @@ export const DE_1 = {
     k_liegt:
       "Das Wegzeichen an der Gabelung liegt im Gras, das Schild des Fürsten nach unten. Hinrich Voss steht daneben, als hätte er es bewacht.\n„Wendhagen“, sagt er. „Wer sonst.“",
     "k_liegt.ansehen": "Das sehe ich mir selbst an.",
-    k_suche: "Drei Dinge fallen auf: der Stumpf des Pfahls, der weiche Boden davor und etwas Dunkles im Gras.",
+    k_suche:
+      "Drei Dinge fallen auf: der Stumpf des Pfahls, der weiche Boden davor und etwas Dunkles im Gras.",
     "k_suche.stumpf": "Den Stumpf betrachten.",
     "k_suche.spur": "Den Boden absuchen.",
     "k_suche.gras": "Ins Gras greifen.",

@@ -1,4 +1,4 @@
-/** RP5: dreiwertige Logik, Kontext, Erinnerung und Bedingungen. */
+/** Rollenspiel: dreiwertige Logik, Kontext, Erinnerung und Bedingungen. */
 import { describe, expect, it } from "vitest";
 import { evaluate, noStory, storyView, type Cond, type Env } from "./condition";
 import { CONTEXT_KEYS, MILLS, SEASONS, snapshot, WEATHERS, type RawContext } from "./context";

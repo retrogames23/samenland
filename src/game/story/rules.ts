@@ -1,5 +1,5 @@
 /**
- * RP5: Regeldefinition einer Geschichte. Diese Schicht kennt weder Szenen noch Texte und ist später die einzige, die
+ * Rollenspiel: Regeldefinition einer Geschichte. Diese Schicht kennt weder Szenen noch Texte und ist die einzige, die
  * Browser und Server gemeinsam laden.
  *
  * Bedeutung der vier Listen eines Ausgangs. Alle beziehen sich auf den Stand VOR der Aktion, geschrieben wird erst,

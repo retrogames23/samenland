@@ -1,5 +1,5 @@
 /**
- * RP5: ein Gespräch als reine Zustandsfolge. Öffnen, Anzeigen und Wählen sind Funktionen ohne Zugang nach außen: Es gibt
+ * Rollenspiel: ein Gespräch als reine Zustandsfolge. Öffnen, Anzeigen und Wählen sind Funktionen ohne Zugang nach außen: Es gibt
  * hier keinen Parameter, über den ein Serveraufruf möglich wäre. Nur `perform` bekommt einen Sender, und nur ein
  * Gespräch, in dem eine Aufgabenaktion gewählt wurde, passt hinein.
  */

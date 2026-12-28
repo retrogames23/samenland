@@ -1,4 +1,4 @@
-/** RP5: Schichtgrenzen und Isolation vom übrigen Spiel, geprüft am Quelltext. */
+/** Rollenspiel: Schichtgrenzen und Isolation vom übrigen Spiel, geprüft am Quelltext. */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve as pfad } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -79,6 +79,8 @@ describe("Isolation", () => {
   it("die Entwürfe aus RP5 (Müller, Quacksalber) sind nicht eingebaut", () => {
     for (const f of dateien(SRC).filter((x) => !x.startsWith(HIER)))
       for (const i of lies(f).matchAll(/from\s+"([^"]+)"|import\s*\(\s*"([^"]+)"/g))
-        expect(i[1] ?? i[2], relative(SRC, f)).not.toMatch(/story\/(szenen|texte)(\/(index|de|en|mueller|quacksalber))?$/);
+        expect(i[1] ?? i[2], relative(SRC, f)).not.toMatch(
+          /story\/(szenen|texte)(\/(index|de|en|mueller|quacksalber))?$/,
+        );
   });
 });

@@ -1,4 +1,4 @@
-/** RP5: Bedingungen an Einstiege, Textvarianten und Antworten. Reine Daten, reine Auswertung, kein Code im Inhalt. */
+/** Rollenspiel: Bedingungen an Einstiege, Textvarianten und Antworten. Reine Daten, reine Auswertung, kein Code im Inhalt. */
 import type { BoolContext, BuildingContext, Context, EnumContext, NumberContext } from "./context";
 import { allOf, anyOf, known, notOf, test, unknown, type Known, type Tri } from "./known";
 import type { Memory, MemoryKey, MemoryShape } from "./memory";

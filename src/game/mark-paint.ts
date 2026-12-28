@@ -7,8 +7,24 @@
  */
 import { MARK_H, MARK_W, markCorner } from "./mark-field";
 import {
-  ALTBETT, ALTER_DAMM, BACH, BRUCH, BRUNNEN, DAMM, FEUER, KAMP, MARK_BAUTEN, MAUER, PFAEHLE, STEG, STEIN, TORF, TURM,
-  WEGE, ZEICHEN, type MarkBau,
+  ALTBETT,
+  ALTER_DAMM,
+  BACH,
+  BRUCH,
+  BRUNNEN,
+  DAMM,
+  FEUER,
+  KAMP,
+  MARK_BAUTEN,
+  MAUER,
+  PFAEHLE,
+  STEG,
+  STEIN,
+  TORF,
+  TURM,
+  WEGE,
+  ZEICHEN,
+  type MarkBau,
 } from "./mark-map";
 
 type C = CanvasRenderingContext2D;
@@ -24,7 +40,14 @@ export type MarkScene = {
   stegNeu: boolean;
   flut: boolean;
 };
-export const NEUTRAL: MarkScene = { figures: [], spots: [], zeichen: "steht", steinFrei: false, stegNeu: false, flut: false };
+export const NEUTRAL: MarkScene = {
+  figures: [],
+  spots: [],
+  zeichen: "steht",
+  steinFrei: false,
+  stegNeu: false,
+  flut: false,
+};
 let scene: MarkScene = NEUTRAL;
 export const setMarkScene = (s: MarkScene) => {
   scene = s;
@@ -182,7 +205,21 @@ export function drawMarkGround(c: C, o: Tools) {
       c.stroke();
     }
   }
-  // der Grenzbach, heutiger Lauf
+  // der Grenzbach, heutiger Lauf; er kommt aus einer Quelle und verliert sich in einem Tümpel im Bruch
+  for (const [q, b] of [
+    [BACH[0]!, 17],
+    [BACH[BACH.length - 1]!, 34],
+  ] as const) {
+    const [x, y] = mitte(q);
+    c.fillStyle = "rgba(72,62,38,0.55)";
+    c.beginPath();
+    c.ellipse(x, y, b * 1.18, b * 0.62, 0, 0, 7);
+    c.fill();
+    c.fillStyle = o.texture(c, "water") ?? "#7fa6b4";
+    c.beginPath();
+    c.ellipse(x, y, b, b * 0.5, 0, 0, 7);
+    c.fill();
+  }
   zug(c, mitte, BACH);
   c.strokeStyle = "rgba(72,62,38,0.6)";
   c.lineWidth = 24;
@@ -219,10 +256,16 @@ export function drawMarkGround(c: C, o: Tools) {
     }
   };
   const [tx, ty] = at(TURM);
-  c.fillStyle = o.winter ? "rgba(226,222,208,0.95)" : "#cdb98a";
-  c.beginPath();
-  c.ellipse(tx, ty + 6, 62, 32, 0, 0, 7);
-  c.fill();
+  for (const [g, a] of [
+    [1.16, 0.3],
+    [1.06, 0.45],
+    [0.94, 0.8],
+  ] as const) {
+    c.fillStyle = o.winter ? `rgba(206,200,182,${a})` : `rgba(196,176,128,${a})`;
+    c.beginPath();
+    c.ellipse(tx, ty + 6, 62 * g, 32 * g, 0, 0, 7);
+    c.fill();
+  }
   knueppel(ALTER_DAMM, false);
   knueppel(DAMM, true);
   c.restore();
@@ -265,7 +308,10 @@ export function drawMarkFlood(c: C, iso: Tools["iso"], t: number) {
   if (!ecke || !scene.flut) return;
   c.save();
   c.lineCap = "round";
-  for (const [p, b, a] of [[ALTBETT, 20, 0.62], [BACH, 44, 0.42]] as const) {
+  for (const [p, b, a] of [
+    [ALTBETT, 20, 0.62],
+    [BACH, 44, 0.42],
+  ] as const) {
     zug(c, ([i, j]) => iso(ecke[0] + i + 0.5, ecke[1] + j), p);
     c.strokeStyle = `rgba(110,142,150,${a + Math.sin(t / 900) * 0.04})`;
     c.lineWidth = b;

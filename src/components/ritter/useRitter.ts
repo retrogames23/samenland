@@ -15,7 +15,8 @@ import { choose, open, perform, type Notice, type PendingTalk, type Talk } from 
 
 export const RULE = anyRule(RITTER);
 /** absent: Die Tabelle gibt es noch nicht (Migration nicht eingespielt); dann bleibt alles unsichtbar. */
-export type RitterState = { kind: "none" | "loading" | "failed" | "absent" } | { kind: "ready"; row: StoryRow | null };
+export type RitterState =
+  { kind: "none" | "loading" | "failed" | "absent" } | { kind: "ready"; row: StoryRow | null };
 
 /** Eigener Stand, wie die heutige Regelfassung ihn sieht; null: nicht lesbar (Zeile einer neueren Fassung). */
 export function positionOf(row: StoryRow | null): StoryRow | null | "newer" {
@@ -25,21 +26,23 @@ export function positionOf(row: StoryRow | null): StoryRow | null | "newer" {
 }
 
 type Read = () => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
-const readRow = (village: string): Read => () =>
-  (
-    supabase as unknown as {
-      from: (t: string) => {
-        select: (c: string) => {
-          eq: (k: string, v: string) => { eq: (k: string, v: string) => { maybeSingle: Read } };
+const readRow =
+  (village: string): Read =>
+  () =>
+    (
+      supabase as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            eq: (k: string, v: string) => { eq: (k: string, v: string) => { maybeSingle: Read } };
+          };
         };
-      };
-    }
-  )
-    .from("story_state")
-    .select(STORY_COLUMNS)
-    .eq("seed_id", village)
-    .eq("story", RULE.story)
-    .maybeSingle();
+      }
+    )
+      .from("story_state")
+      .select(STORY_COLUMNS)
+      .eq("seed_id", village)
+      .eq("story", RULE.story)
+      .maybeSingle();
 
 /**
  * Rittergeschichte im Browser. Eine Leseanfrage je geladenem Dorf, und nur für Dörfer mit Ritterschlag; danach folgt der
@@ -105,12 +108,19 @@ export function useRitter(o: {
         measurer: { state: "ready", value: c.measurer() },
       }),
       memory: readMemory(inMemoryPort(), { account: "", village: village ?? "" }),
-      story: storyView({ step: own?.step ?? RULE.first, rev: own?.rev ?? 0, facts: own?.facts ?? {} }),
+      story: storyView({
+        step: own?.step ?? RULE.first,
+        rev: own?.rev ?? 0,
+        facts: own?.facts ?? {},
+      }),
       seen: seen.current,
     };
   }, [own, village]);
   /** Wartet die nächste Aufgabe auf den neuen Kartentag? Nur Anzeige; maßgeblich ist die Datenbank. */
-  const waiting = useCallback(() => ready && mustWait(RULE, own, now.current.dayStart()), [ready, own]);
+  const waiting = useCallback(
+    () => ready && mustWait(RULE, own, now.current.dayStart()),
+    [ready, own],
+  );
   const stage = useCallback(
     (): readonly Auftritt[] => (ready ? cast(RULE, RITTER_SZENEN, env(), waiting()) : []),
     [ready, env, waiting],
@@ -162,6 +172,20 @@ export function useRitter(o: {
     setNotice(null);
   };
 
-  return { state, ready, newer: row === "newer", row: own, talk, notice, busy, waiting, stage, begin, answer, retry, close };
+  return {
+    state,
+    ready,
+    newer: row === "newer",
+    row: own,
+    talk,
+    notice,
+    busy,
+    waiting,
+    stage,
+    begin,
+    answer,
+    retry,
+    close,
+  };
 }
 export type Ritter = ReturnType<typeof useRitter>;

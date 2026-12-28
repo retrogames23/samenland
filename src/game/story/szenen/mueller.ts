@@ -1,4 +1,4 @@
-/** RP5, Szene 1: gewöhnliches Gespräch mit dem Müller. Keine Aufgabe, keine Erinnerung, keine Speicherung. */
+/** Entwurf aus RP5: gewöhnliches Gespräch mit dem Müller. Keine Aufgabe, keine Erinnerung, keine Speicherung. */
 import type { TalkScene } from "../scene";
 
 const GRUSS = { id: "gruss", text: "mueller.a.gruss", to: "end" } as const;

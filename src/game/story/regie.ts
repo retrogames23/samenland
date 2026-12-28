@@ -69,7 +69,9 @@ export function cast(
     void rank;
     // „umgebung“ ist keine Person: davon kann es an jedem Ort eine geben
     const taken = (o: Auftritt) =>
-      a.figure === "umgebung" ? o.figure === "umgebung" && o.place === a.place : o.figure === a.figure;
+      a.figure === "umgebung"
+        ? o.figure === "umgebung" && o.place === a.place
+        : o.figure === a.figure;
     if (!out.some(taken)) out.push(a);
   }
   return out;

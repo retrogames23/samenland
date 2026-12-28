@@ -14,25 +14,34 @@ export const DE_3 = {
     "k_zeuge.tideke": "Tideke Brandt soll es sehen.",
     "k_zeuge.beide": "Beide. Und zwar zugleich.",
     k_weg: "„Nehmt ein Messer mit. Die Brombeeren haben ihn jetzt lange allein gehabt.“",
-    "k_weg:hinrich": "„Hinrich. Der glaubt es dann. Und morgen glaubt es ganz Oldenhorst, lauter. Nehmt ein Messer mit, wegen der Brombeeren.“",
-    "k_weg:tideke": "„Den Wendhagener!“ Sie pfeift durch eine Zahnlücke. „Das wird ein stiller Weg. Nehmt ein Messer mit, wegen der Brombeeren.“",
-    "k_weg:beide": "„Beide zugleich.“ Sie rupft weiter, sehr vergnügt. „Geht Ihr in der Mitte. Und nehmt das Messer selbst.“",
+    "k_weg:hinrich":
+      "„Hinrich. Der glaubt es dann. Und morgen glaubt es ganz Oldenhorst, lauter. Nehmt ein Messer mit, wegen der Brombeeren.“",
+    "k_weg:tideke":
+      "„Den Wendhagener!“ Sie pfeift durch eine Zahnlücke. „Das wird ein stiller Weg. Nehmt ein Messer mit, wegen der Brombeeren.“",
+    "k_weg:beide":
+      "„Beide zugleich.“ Sie rupft weiter, sehr vergnügt. „Geht Ihr in der Mitte. Und nehmt das Messer selbst.“",
   },
   a10_stein: {
     k_dornen: "Am Waldrand ein Hügel aus Brombeeren, brusthoch. Darunter etwas Graues.",
-    "k_dornen:hinrich": "Am Waldrand ein Hügel aus Brombeeren, brusthoch. Hinrich geht mit bloßen Händen hinein, flucht und zieht weiter. Darunter kommt etwas Graues zum Vorschein.",
-    "k_dornen:tideke": "Am Waldrand ein Hügel aus Brombeeren, brusthoch. Tideke zieht erst Handschuhe an und schneidet dann Ranke um Ranke, von außen nach innen. Darunter kommt etwas Graues zum Vorschein.",
+    "k_dornen:hinrich":
+      "Am Waldrand ein Hügel aus Brombeeren, brusthoch. Hinrich geht mit bloßen Händen hinein, flucht und zieht weiter. Darunter kommt etwas Graues zum Vorschein.",
+    "k_dornen:tideke":
+      "Am Waldrand ein Hügel aus Brombeeren, brusthoch. Tideke zieht erst Handschuhe an und schneidet dann Ranke um Ranke, von außen nach innen. Darunter kommt etwas Graues zum Vorschein.",
     "k_dornen:beide":
       "Am Waldrand ein Hügel aus Brombeeren, brusthoch. Hinrich reißt links, Tideke schneidet rechts. In der Mitte treffen sie auf dasselbe Graue und tun, als hätte jeder es allein gefunden.",
     "k_dornen.frei": "Den Stein ganz freilegen.",
-    k_stein: "Ein Stein, hüfthoch, von oben bis zur Hälfte gespalten. Kein Frost spaltet so gerade. Er hat zwei Seiten und eine Oberkante.",
+    k_stein:
+      "Ein Stein, hüfthoch, von oben bis zur Hälfte gespalten. Kein Frost spaltet so gerade. Er hat zwei Seiten und eine Oberkante.",
     "k_stein.links": "Die eine Seite vom Moos befreien.",
     "k_stein.rechts": "Die andere Seite vom Moos befreien.",
     "k_stein.oben": "Mit der Hand über die Oberkante fahren.",
     "k_stein.linie": "Das Auge an die Kerbe legen und an ihr entlangsehen.",
-    k_fuerst: "Unter dem Moos ein eingehauenes Zeichen, tief und schlicht: das Zeichen des Fürsten. Dasselbe wie auf dem Wegzeichen an der Gabelung, nur älter und besser gemacht.",
-    k_abt: "Ein Krummstab, sorgfältig gemeißelt, die Krümme zum Kloster hin. Zwei Herren haben an diesem Stein gestanden, und keiner hat seine Hälfte schlechter gemacht als die des anderen.",
-    k_kerbe: "Oben läuft eine Kerbe, gerade wie mit der Schnur gezogen, von der einen Kante zur anderen. Regenwasser steht darin.",
+    k_fuerst:
+      "Unter dem Moos ein eingehauenes Zeichen, tief und schlicht: das Zeichen des Fürsten. Dasselbe wie auf dem Wegzeichen an der Gabelung, nur älter und besser gemacht.",
+    k_abt:
+      "Ein Krummstab, sorgfältig gemeißelt, die Krümme zum Kloster hin. Zwei Herren haben an diesem Stein gestanden, und keiner hat seine Hälfte schlechter gemacht als die des anderen.",
+    k_kerbe:
+      "Oben läuft eine Kerbe, gerade wie mit der Schnur gezogen, von der einen Kante zur anderen. Regenwasser steht darin.",
     k_blick:
       "Die Kerbe zeigt über die Wiese, über zwei schwarze Pfähle hinweg, die im Trockenen stehen, und genau auf den Turm im Bruch. Der Bach fließt ein gutes Stück daneben.",
     "k_blick:hinrich":
@@ -41,7 +50,8 @@ export const DE_3 = {
       "Die Kerbe zeigt über die Wiese, über zwei schwarze Pfähle im Trockenen, genau auf den Turm im Bruch. Der Bach fließt ein gutes Stück daneben.\nTideke richtet sich langsam auf.\n„Ich hätte es lieber nicht gesehen“, sagt er. „Aber ich habe es gesehen, und so werde ich es auch sagen.“",
     "k_blick:beide":
       "Die Kerbe zeigt über die Wiese, über zwei schwarze Pfähle im Trockenen, genau auf den Turm im Bruch. Der Bach fließt ein gutes Stück daneben.\nHinrich sieht hindurch, dann Tideke. Keiner sagt etwas. Es ist das erste Mal, dass die beiden über eine Sache dasselbe schweigen.",
-    k_turm: "Die Grenze, die hier einmal gesetzt wurde, führt zum Turm. Und zum Turm führt nur der alte Damm, an dem die Fußspur begann.",
+    k_turm:
+      "Die Grenze, die hier einmal gesetzt wurde, führt zum Turm. Und zum Turm führt nur der alte Damm, an dem die Fußspur begann.",
   },
   a11_gesche: {
     k_spaten:
@@ -70,44 +80,61 @@ export const DE_3 = {
     "k_damm:allein":
       "„Allein?“ Sie sticht weiter. „Habt Ihr denn gesehen, welche Pfähle alt sind und welche nur so tun?“",
     "k_damm.pfahl": "Auf den Damm gehen.",
-    k_pfahl_1: "Hinter dem sechsten Knüppel hört das Holz auf. Zwei Pfähle ragen aus dem Wasser. Einer ist kerzengerade, der andere dick bemoost.",
+    k_pfahl_1:
+      "Hinter dem sechsten Knüppel hört das Holz auf. Zwei Pfähle ragen aus dem Wasser. Einer ist kerzengerade, der andere dick bemoost.",
     "k_pfahl_1.moos": "Zum bemoosten Pfahl.",
     "k_pfahl_1.gerade": "Zum geraden Pfahl.",
-    k_nass_1: "Der gerade Pfahl ist gar keiner, sondern ein toter Baum, und er steht auf nichts. Ihr auch. Man lernt das Bruch schnell kennen, wenn man es bis zur Brust kennt.",
-    k_pfahl_2: "Der bemooste trägt. Unter dem Wasser liegt festes Holz. Weiter vorn wieder zwei: ein heller, frisch gespitzt, und ein schwarzer, der sich zum Turm neigt.",
+    k_nass_1:
+      "Der gerade Pfahl ist gar keiner, sondern ein toter Baum, und er steht auf nichts. Ihr auch. Man lernt das Bruch schnell kennen, wenn man es bis zur Brust kennt.",
+    k_pfahl_2:
+      "Der bemooste trägt. Unter dem Wasser liegt festes Holz. Weiter vorn wieder zwei: ein heller, frisch gespitzt, und ein schwarzer, der sich zum Turm neigt.",
     "k_pfahl_2.schief": "Zum schwarzen, schiefen Pfahl.",
     "k_pfahl_2.neu": "Zum hellen Pfahl.",
-    k_nass_2: "Der helle markiert einen Torfstich, frisch und sehr tief. Irgendwo hinter Euch hört Ihr eine alte Frau nicht lachen.",
-    k_pfahl_3: "Der schwarze trägt, und hinter ihm auch der nächste. Dann knirscht Sand unter den Sohlen. Vor Euch steht der Turm.",
+    k_nass_2:
+      "Der helle markiert einen Torfstich, frisch und sehr tief. Irgendwo hinter Euch hört Ihr eine alte Frau nicht lachen.",
+    k_pfahl_3:
+      "Der schwarze trägt, und hinter ihm auch der nächste. Dann knirscht Sand unter den Sohlen. Vor Euch steht der Turm.",
   },
   a11_turm: {
-    k_tuer: "Der Turm steht trocken auf einer Kuppe aus Sand. Über der Tür hängt ein Schild, ganz von Efeu bedeckt. Die Tür klemmt.",
-    "k_tuer:wort": "Der Turm steht trocken auf einer Kuppe aus Sand. Über der Tür hängt ein Schild, ganz von Efeu bedeckt. Die Tür klemmt.\n„Müsst Ihr sie nicht anheben?“, fragt Gesche. Sie bleibt draußen.",
-    "k_tuer:befohlen": "Der Turm steht trocken auf einer Kuppe aus Sand. Über der Tür hängt ein Schild, ganz von Efeu bedeckt. Die Tür klemmt. Gesche hat sich auf einen Stein gesetzt und sieht zu, wie Ihr zieht.",
-    "k_tuer:allein": "Der Turm steht trocken auf einer Kuppe aus Sand. Über der Tür hängt ein Schild, ganz von Efeu bedeckt. Die Tür klemmt. Eure Stiefel stehen voll Wasser, und Ihr seid sehr stolz.",
+    k_tuer:
+      "Der Turm steht trocken auf einer Kuppe aus Sand. Über der Tür hängt ein Schild, ganz von Efeu bedeckt. Die Tür klemmt.",
+    "k_tuer:wort":
+      "Der Turm steht trocken auf einer Kuppe aus Sand. Über der Tür hängt ein Schild, ganz von Efeu bedeckt. Die Tür klemmt.\n„Müsst Ihr sie nicht anheben?“, fragt Gesche. Sie bleibt draußen.",
+    "k_tuer:befohlen":
+      "Der Turm steht trocken auf einer Kuppe aus Sand. Über der Tür hängt ein Schild, ganz von Efeu bedeckt. Die Tür klemmt. Gesche hat sich auf einen Stein gesetzt und sieht zu, wie Ihr zieht.",
+    "k_tuer:allein":
+      "Der Turm steht trocken auf einer Kuppe aus Sand. Über der Tür hängt ein Schild, ganz von Efeu bedeckt. Die Tür klemmt. Eure Stiefel stehen voll Wasser, und Ihr seid sehr stolz.",
     "k_tuer.hinein": "Die Tür anheben und eintreten.",
-    k_innen: "Ein runder Raum, eine Treppe, ein kalter Herd. Dohlen, wie versprochen. Aber jemand war hier, und es ist nicht lange her.",
+    k_innen:
+      "Ein runder Raum, eine Treppe, ein kalter Herd. Dohlen, wie versprochen. Aber jemand war hier, und es ist nicht lange her.",
     "k_innen.stroh": "Das Lager aus Stroh ansehen.",
     "k_innen.schiene": "Den Türpfosten ansehen.",
     "k_innen.buechse": "Unter der Treppe nachsehen.",
-    k_stroh: "Frisches Stroh, darauf der Abdruck eines Körpers. Daneben liegt ein abgebrochener Sporn. Das Stroh ist an einer Stelle zur Wand hin weggeschoben.",
-    k_schiene: "In den steinernen Pfosten ist eine eiserne Schiene eingelassen, länger als zwei Männer hoch. Sie hat Kerben in gleichen Abständen. Für einen Riegel ist sie zu sorgfältig gemacht.",
+    k_stroh:
+      "Frisches Stroh, darauf der Abdruck eines Körpers. Daneben liegt ein abgebrochener Sporn. Das Stroh ist an einer Stelle zur Wand hin weggeschoben.",
+    k_schiene:
+      "In den steinernen Pfosten ist eine eiserne Schiene eingelassen, länger als zwei Männer hoch. Sie hat Kerben in gleichen Abständen. Für einen Riegel ist sie zu sorgfältig gemacht.",
     k_buechse:
       "Unter der Treppe liegt eine lederne Büchse mit dem Zeichen des Fürsten. Der Deckel ist offen, und sie ist leer. Der Bote war hier. Den Brief hat er herausgenommen, und er ist nicht mit ihm fortgegangen, denn sonst hätte er die Büchse behalten.",
   },
   a12_turm: {
-    k_leer: "Der Turm bei Tageslicht. Ihr habt die Büchse. Ihr habt keinen Boten und keinen Brief. Das Stroh liegt noch so da, zur Wand hin weggeschoben.",
+    k_leer:
+      "Der Turm bei Tageslicht. Ihr habt die Büchse. Ihr habt keinen Boten und keinen Brief. Das Stroh liegt noch so da, zur Wand hin weggeschoben.",
     "k_leer.suchen": "Den Raum von Grund auf absuchen.",
     k_suche: "Das Stroh, die Wand dahinter und die kleine Nische, in der früher ein Licht stand.",
     "k_suche.stroh": "Im Stroh suchen.",
     "k_suche.wand": "Die Wand abklopfen.",
     "k_suche.nische": "In die Nische greifen.",
-    k_stroh: "Im Stroh eine Kruste Brot und ein Stück Leinen mit Blut. Jemand hat sich hier selbst verbunden, schlecht und im Dunkeln. Von hier aus reicht der Arm eines Liegenden genau bis zur Nische.",
-    k_wand: "Die Steine klingen satt, einer wie der andere. Bis auf einen, unten in der Nische. An seinem Rand fehlt der Mörtel, und im Staub davor sind vier Fingerspuren.",
+    k_stroh:
+      "Im Stroh eine Kruste Brot und ein Stück Leinen mit Blut. Jemand hat sich hier selbst verbunden, schlecht und im Dunkeln. Von hier aus reicht der Arm eines Liegenden genau bis zur Nische.",
+    k_wand:
+      "Die Steine klingen satt, einer wie der andere. Bis auf einen, unten in der Nische. An seinem Rand fehlt der Mörtel, und im Staub davor sind vier Fingerspuren.",
     k_nische: "Eine leere Nische, rußig, mit einem Stein, der vielleicht ein wenig vorsteht.",
     "k_nische.ziehen": "Den lockeren Stein herausziehen.",
-    k_brief: "Dahinter steckt ein Brief, trocken, das Siegel heil. „Dem ehrwürdigen Herrn, dem Abt zu Sankt Marien.“ Wer ihn hier versteckt hat, wollte ihn nicht stehlen, sondern retten.",
-    k_kommt: "Als Ihr aus der Tür tretet, steht Gesche davor. Sie sieht den Brief an, nicht Euch.\n„Dann habt Ihr ihn also gefunden? Kommt. In der Kate liegt der, der ihn sucht.“",
+    k_brief:
+      "Dahinter steckt ein Brief, trocken, das Siegel heil. „Dem ehrwürdigen Herrn, dem Abt zu Sankt Marien.“ Wer ihn hier versteckt hat, wollte ihn nicht stehlen, sondern retten.",
+    k_kommt:
+      "Als Ihr aus der Tür tretet, steht Gesche davor. Sie sieht den Brief an, nicht Euch.\n„Dann habt Ihr ihn also gefunden? Kommt. In der Kate liegt der, der ihn sucht.“",
   },
   a12_kate: {
     k_lager:
@@ -118,9 +145,12 @@ export const DE_3 = {
     "k_nacht.karren": "Und warum habt Ihr den Brief versteckt?",
     k_karren:
       "„Nachts kamen Karren. Lichter, Stimmen. Ich dachte: Räuber. Also weg mit dem Brief. Am Morgen kam dann nur sie hier.“ Er sieht zu Gesche. „Die Karren kamen aus beiden Richtungen, {herr}. Die einen haben sich vor den anderen versteckt. Torf haben sie gestochen. Alle beide.“",
-    "k_karren+oldenhorst": "Also hatte Oldenhorst ihm nichts getan. Der Verdacht, den Ihr gemeldet habt, war falsch, und Hinrich weiß inzwischen davon.",
-    "k_karren+wendhagen": "Also hatte Wendhagen ihm nichts getan. Der Verdacht, den Ihr gemeldet habt, war falsch, und Tideke weiß inzwischen davon.",
-    "k_karren+niemand": "Niemand hatte ihm etwas getan. Genau so habt Ihr es gemeldet, und es war das Einzige, was stimmte.",
+    "k_karren+oldenhorst":
+      "Also hatte Oldenhorst ihm nichts getan. Der Verdacht, den Ihr gemeldet habt, war falsch, und Hinrich weiß inzwischen davon.",
+    "k_karren+wendhagen":
+      "Also hatte Wendhagen ihm nichts getan. Der Verdacht, den Ihr gemeldet habt, war falsch, und Tideke weiß inzwischen davon.",
+    "k_karren+niemand":
+      "Niemand hatte ihm etwas getan. Genau so habt Ihr es gemeldet, und es war das Einzige, was stimmte.",
     "k_karren.buechse": "Hier ist Eure Büchse. Ohne sie seid Ihr ja nicht im Dienst.",
     k_siegel:
       "Er hält die Büchse fest, als könnte sie noch einmal wegreiten.\n„Und der Brief? Er ist noch zu, nicht wahr?“\nEr ist zu. Er gehört dem Abt, er kommt vom Fürsten, und er liegt in Eurer Hand.",
@@ -159,11 +189,14 @@ export const DE_3 = {
     k_wort:
       "„Ein Wort. Wenn Ihr das Ding gelesen habt und alle durcheinanderreden, dann redet Oldenhorst zuerst. Mein Mann hat dreißig Jahre für die da draußen gesessen, und wenn es etwas zu sagen gab, hat man immer erst das Kloster gefragt.“",
     k_danach: "„Im Turm zieht es. Nehmt ein Licht mit Deckel.“",
-    "k_danach:schluessel": "Sie zieht die Schnur über den Kopf. Ohne den Schlüssel sieht ihr Hals nackt aus.\n„Verliert ihn nicht. Und verliert Euer Wort nicht. Im Turm zieht es, nehmt ein Licht mit Deckel.“",
-    "k_danach:aufbrechen": "Sie steckt den Schlüssel wieder unter das Tuch.\n„Aufbrechen. Eine gute Lade. Mein Mann hat sie jedes Jahr geölt.“ Eine Weile sagt sie nichts. „Dann nehmt wenigstens ein ordentliches Eisen.“",
+    "k_danach:schluessel":
+      "Sie zieht die Schnur über den Kopf. Ohne den Schlüssel sieht ihr Hals nackt aus.\n„Verliert ihn nicht. Und verliert Euer Wort nicht. Im Turm zieht es, nehmt ein Licht mit Deckel.“",
+    "k_danach:aufbrechen":
+      "Sie steckt den Schlüssel wieder unter das Tuch.\n„Aufbrechen. Eine gute Lade. Mein Mann hat sie jedes Jahr geölt.“ Eine Weile sagt sie nichts. „Dann nehmt wenigstens ein ordentliches Eisen.“",
   },
   a13_tor: {
-    k_weg: "Die Klappe, das Auge, das Tor.\n„Zu Bruder Anselm? Durch den Wirtschaftshof in den Kreuzgang, der Sonne nach. Sprecht laut. Er hört gut, er freut sich nur, wenn es lauter ist als die Stille.“",
+    k_weg:
+      "Die Klappe, das Auge, das Tor.\n„Zu Bruder Anselm? Durch den Wirtschaftshof in den Kreuzgang, der Sonne nach. Sprecht laut. Er hört gut, er freut sich nur, wenn es lauter ist als die Stille.“",
     "k_weg:kloster":
       "Diesmal geht die Klappe gar nicht erst auf, sondern gleich das Tor.\n„Ihr habt uns den Brief gebracht. Das vergisst man an einer Pforte nicht. Zu Bruder Anselm? Durch den Wirtschaftshof in den Kreuzgang, der Sonne nach.“",
   },
@@ -182,15 +215,19 @@ export const DE_3 = {
     k_gruss: "„Grüßt sie von mir. Sagt ihr: der Herdstein. Und sagt ihr, dass das Bier gut war.“",
   },
   a14_turm: {
-    k_zwei: "Der Turm, der Herd, die Treppe. Mette sagt: unter der Treppe. Anselm sagt: unter dem Herdstein. Unter der Treppe ist festes Pflaster, und zwischen Herd und Treppe liegen fünf Schritte.",
+    k_zwei:
+      "Der Turm, der Herd, die Treppe. Mette sagt: unter der Treppe. Anselm sagt: unter dem Herdstein. Unter der Treppe ist festes Pflaster, und zwischen Herd und Treppe liegen fünf Schritte.",
     "k_zwei.suchen": "Den Herdstein untersuchen.",
-    k_herd: "Der Herdstein hat an einer Seite einen Eisenring, unter Asche, die seit Jahren kalt ist. Er lässt sich einen Fingerbreit bewegen, dann mehr.",
+    k_herd:
+      "Der Herdstein hat an einer Seite einen Eisenring, unter Asche, die seit Jahren kalt ist. Er lässt sich einen Fingerbreit bewegen, dann mehr.",
     "k_herd.heben": "Den Stein anheben.",
     k_treppe:
       "Darunter eine Falltür, darunter eine Stiege. Sie führt hinab, macht einen Bogen und endet in einem kleinen Gewölbe. Ihr seht nach oben und müsst lachen. Ihr steht genau unter der Treppe. Mette war die Frau, die unten fegte. Anselm war der Junge, der oben leuchtete. Beide hatten recht.",
     k_lade: "In der Mitte des Gewölbes steht eine Lade aus Eiche.",
-    "k_lade:schluessel": "In der Mitte des Gewölbes steht eine Lade aus Eiche. Das Schloss ist geölt. Der Schlüssel an Mettes Schnur ist noch warm von Eurer Hand.",
-    "k_lade:aufbrechen": "In der Mitte des Gewölbes steht eine Lade aus Eiche. Das Schloss ist geölt, und wer es geölt hat, dachte bestimmt nicht an ein Brecheisen.",
+    "k_lade:schluessel":
+      "In der Mitte des Gewölbes steht eine Lade aus Eiche. Das Schloss ist geölt. Der Schlüssel an Mettes Schnur ist noch warm von Eurer Hand.",
+    "k_lade:aufbrechen":
+      "In der Mitte des Gewölbes steht eine Lade aus Eiche. Das Schloss ist geölt, und wer es geölt hat, dachte bestimmt nicht an ein Brecheisen.",
     "k_lade.schluessel": "Mettes Schlüssel umdrehen.",
     "k_lade.aufgebrochen": "Das Eisen ansetzen.",
     k_urkunde:
@@ -208,9 +245,13 @@ export const DE_3 = {
     "k_zuerst.beide": "Beide Seiten zugleich, an der Furt.",
     "k_zuerst.tideke": "Tideke. Er soll im Kloster die zweite Hälfte suchen lassen.",
     k_folge: "Ihr rollt das Pergament ein.",
-    "k_folge:fuerst": "Ihr schickt den Herold mit einer Abschrift voraus. Die Antwort kommt noch am Abend, ein einziger Satz: „Behaltet sie, bis Ihr wisst, was sie anrichtet.“",
-    "k_folge:beide": "An der Furt haltet Ihr das Pergament hoch und lest vor, einmal für jede Seite des Wassers. Hinrich verlangt, dass Ihr die Stelle mit dem Torf wiederholt. Tideke verlangt die Stelle mit der Trift. Mit dem Rest wollen sie erst einmal schlafen.",
-    "k_folge:tideke": "Tideke liest es zweimal, ohne sich zu setzen.\n„Ihr hättet es Hinrich zeigen können“, sagt er schließlich, „und Ihr habt es mir gezeigt. Ich werde im Kloster fragen, ob man dort eine Truhe hat, in die lange niemand gesehen hat.“",
-    k_eggert: "Jedem Herrn die halbe Garbe. In Oldenhorst wartet ein Bauer, der dem einen eine ganze gegeben hat und dem anderen eine ganze geben soll.",
+    "k_folge:fuerst":
+      "Ihr schickt den Herold mit einer Abschrift voraus. Die Antwort kommt noch am Abend, ein einziger Satz: „Behaltet sie, bis Ihr wisst, was sie anrichtet.“",
+    "k_folge:beide":
+      "An der Furt haltet Ihr das Pergament hoch und lest vor, einmal für jede Seite des Wassers. Hinrich verlangt, dass Ihr die Stelle mit dem Torf wiederholt. Tideke verlangt die Stelle mit der Trift. Mit dem Rest wollen sie erst einmal schlafen.",
+    "k_folge:tideke":
+      "Tideke liest es zweimal, ohne sich zu setzen.\n„Ihr hättet es Hinrich zeigen können“, sagt er schließlich, „und Ihr habt es mir gezeigt. Ich werde im Kloster fragen, ob man dort eine Truhe hat, in die lange niemand gesehen hat.“",
+    k_eggert:
+      "Jedem Herrn die halbe Garbe. In Oldenhorst wartet ein Bauer, der dem einen eine ganze gegeben hat und dem anderen eine ganze geben soll.",
   },
 } as const;

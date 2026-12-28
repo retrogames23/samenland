@@ -1,4 +1,4 @@
-/** RP5: Regeln, Dienst und Speicher im Arbeitsspeicher. Belegt nichts über Datenbank, Sperren oder Rechte. */
+/** Rollenspiel: Regeln, Dienst und Speicher im Arbeitsspeicher. Belegt nichts über Datenbank, Sperren oder Rechte. */
 import { describe, expect, it } from "vitest";
 import { worldDayStart } from "../time";
 import type { FactShape } from "./condition";

@@ -23,9 +23,19 @@ type Knoten = {
 };
 
 /** Antwort, die nur weiterführt. */
-export const sag = (id: string, to: string, when?: C): Antwort => ({ id, to, ...(when ? { when } : {}) });
+export const sag = (id: string, to: string, when?: C): Antwort => ({
+  id,
+  to,
+  ...(when ? { when } : {}),
+});
 /** Antwort, die eine Aufgabenaktion auslöst. */
-export const tu = (id: string, to: string, action: string, outcome = "done", when?: C): Antwort => ({
+export const tu = (
+  id: string,
+  to: string,
+  action: string,
+  outcome = "done",
+  when?: C,
+): Antwort => ({
   id,
   to,
   act: { action, outcome },
@@ -33,10 +43,14 @@ export const tu = (id: string, to: string, action: string, outcome = "done", whe
 });
 export const weiter = (to: string): Antwort => ({ id: "weiter", to, allg: "allg.weiter" });
 export const zurueck = (to: string): Antwort => ({ id: "zurueck", to, allg: "allg.zurueck" });
-export const k = (answers: Antwort[], o: Omit<Knoten, "answers"> = {}): Knoten => ({ answers, ...o });
+export const k = (answers: Antwort[], o: Omit<Knoten, "answers"> = {}): Knoten => ({
+  answers,
+  ...o,
+});
 
 export const schritt = (step: string): C => ({ step });
-export const ist = <K extends keyof RitterFacts>(fact: K, is: RitterFacts[K]): C => ({ fact, is }) as C;
+export const ist = <K extends keyof RitterFacts>(fact: K, is: RitterFacts[K]): C =>
+  ({ fact, is }) as C;
 export const offen = (fact: keyof RitterFacts): C => ({ fact, is: null }) as C;
 export const da = (fact: keyof RitterFacts): C => ({ not: offen(fact) });
 export const und = (...all: [C, ...C[]]): C => ({ all });

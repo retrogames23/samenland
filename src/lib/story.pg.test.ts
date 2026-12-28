@@ -28,7 +28,11 @@ const d = BASE ? describe : describe.skip;
 const TAG = "0230_story_state";
 const R = anyRule(RITTER);
 type Sql = postgres.Sql;
-const err = (p: PromiseLike<unknown>) => Promise.resolve(p).then(() => "ok", (e: Error) => e.message);
+const err = (p: PromiseLike<unknown>) =>
+  Promise.resolve(p).then(
+    () => "ok",
+    (e: Error) => e.message,
+  );
 
 describe("0230: form", () => {
   it("is one DO statement that touches no existing object", () => {
@@ -36,7 +40,9 @@ describe("0230: form", () => {
     expect(bare.startsWith("DO $samenland_0230_story$")).toBe(true);
     expect(bare.endsWith("END\n$samenland_0230_story$;")).toBe(true);
     expect(migration(TAG)).not.toMatch(/statement-breakpoint|\bCOMMIT\b|\bROLLBACK\b|CONCURRENTLY/);
-    expect(bare).not.toMatch(/ALTER TABLE public\.(?!story_state)|DROP |CREATE OR REPLACE|PUBLICATION/);
+    expect(bare).not.toMatch(
+      /ALTER TABLE public\.(?!story_state)|DROP |CREATE OR REPLACE|PUBLICATION/,
+    );
   });
 });
 
@@ -75,18 +81,35 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
       }),
     );
   const row = async (v: V): Promise<StoryRow | null> => {
-    const [z] = await sql`select to_jsonb(s) as z from public.story_state s where seed_id = ${v.id}`;
+    const [z] =
+      await sql`select to_jsonb(s) as z from public.story_state s where seed_id = ${v.id}`;
     return z ? rowOf(z["z"]) : null;
   };
-  const q = (v: V, action: string, outcome: string, rev: number, actionId: string = randomUUID(), version = 1) => ({
-    village: v.id, story: "ritter", version, action, outcome, actionId, rev,
+  const q = (
+    v: V,
+    action: string,
+    outcome: string,
+    rev: number,
+    actionId: string = randomUUID(),
+    version = 1,
+  ) => ({
+    village: v.id,
+    story: "ritter",
+    version,
+    action,
+    outcome,
+    actionId,
+    rev,
   });
-  const gestern = (v: V) => sql`update public.story_state set task_started_at = task_started_at - interval '2 days' where seed_id = ${v.id}`;
+  const gestern = (v: V) =>
+    sql`update public.story_state set task_started_at = task_started_at - interval '2 days' where seed_id = ${v.id}`;
   /** Every action and outcome the rules allow right now. */
   const moeglich = (r: StoryRow | null, rule = R) => {
     const step = r?.step ?? rule.first;
     return Object.entries(rule.steps[step]?.actions ?? {}).flatMap(([a, x]) =>
-      Object.keys(x.outcomes).flatMap((o) => (permitted(resolve(rule, a, o)!, r?.facts ?? {}) ? [[a, o] as const] : [])),
+      Object.keys(x.outcomes).flatMap((o) =>
+        permitted(resolve(rule, a, o)!, r?.facts ?? {}) ? [[a, o] as const] : [],
+      ),
     );
   };
   const bis = async (v: V, step: string) => {
@@ -112,22 +135,33 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
       const v = await village();
       const uhr = { t: Date.UTC(2027, 0, 1) };
       const echt = dienst();
-      const probe = storyService([R], memoryStore({ clock: { now: () => uhr.t, dayStart: () => Math.floor(uhr.t / 864e5) * 864e5 }, villages: { [v.id]: v.user }, knights: [v.id] }));
+      const probe = storyService(
+        [R],
+        memoryStore({
+          clock: { now: () => uhr.t, dayStart: () => Math.floor(uhr.t / 864e5) * 864e5 },
+          villages: { [v.id]: v.user },
+          knights: [v.id],
+        }),
+      );
       let tage = 0;
-      for (let r: StoryRow | null = null; !r?.done; ) {
+      for (let r: StoryRow | null = null; !r?.done;) {
         const m = moeglich(r);
         const [a, o] = m[Math.min(wahl, m.length - 1)]!;
         const anfrage = q(v, a, o, r?.rev ?? 0);
         if (r && R.steps[r.step]!.actions[a]!.startsTask) {
           const w = [await echt.act(v.user, anfrage), await probe.act(v.user, anfrage)];
-          expect(w.map((x) => x.code), a).toEqual(["wait", "wait"]);
+          expect(
+            w.map((x) => x.code),
+            a,
+          ).toEqual(["wait", "wait"]);
           expect(await row(v)).toEqual(r);
           await gestern(v);
           uhr.t += 2 * 864e5;
           tage++;
         }
         const [x, y] = [await echt.act(v.user, anfrage), await probe.act(v.user, anfrage)];
-        const kern = (z: StoryRow | null) => z && { ...z, taskStartedAt: null, events: z.events.map((e) => e.key) };
+        const kern = (z: StoryRow | null) =>
+          z && { ...z, taskStartedAt: null, events: z.events.map((e) => e.key) };
         expect(x.code, `${a}/${o}`).toBe("ok");
         expect(kern(x.row), `${a}/${o}`).toEqual(kern(y.row));
         r = x.row;
@@ -136,7 +170,8 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
       const ende = (await row(v))!;
       expect(ende).toMatchObject({ step: "end", done: true, rev: 74 });
       expect(ende.events).toHaveLength(7);
-      const [g] = await sql`select octet_length(facts::text) as f, cardinality(applied_actions) as a from public.story_state where seed_id = ${v.id}`;
+      const [g] =
+        await sql`select octet_length(facts::text) as f, cardinality(applied_actions) as a from public.story_state where seed_id = ${v.id}`;
       expect(Number(g!["f"])).toBeLessThan(2048);
       expect(g!["a"]).toBe(8);
       // finished is finished
@@ -148,8 +183,10 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
   it("S  nothing else in the database moves while the story is played", async () => {
     const v = await village();
     const andere = async () =>
-      JSON.stringify(await sql`select (select count(*) from public.purchases) p, (select count(*) from public.princely_tasks) t, (select count(*) from public.knighthoods) k,
-        (select count(*) from public.encounters) e, (select count(*) from public.quest_claims) c, (select to_jsonb(s) from public.seeds s where id = ${v.id}) s`);
+      JSON.stringify(
+        await sql`select (select count(*) from public.purchases) p, (select count(*) from public.princely_tasks) t, (select count(*) from public.knighthoods) k,
+        (select count(*) from public.encounters) e, (select count(*) from public.quest_claims) c, (select to_jsonb(s) from public.seeds s where id = ${v.id}) s`,
+      );
     const vor = await andere();
     await bis(v, "r06_start");
     expect(await andere()).toBe(vor);
@@ -165,13 +202,21 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
     it("only the owner of a knighted village reads, only his own row", async () => {
       const [a, b] = [await village(), await village()];
       for (const v of [a, b]) await dienst().act(v.user, q(v, "r01_annahme", "done", 0));
-      const lies = (role: string, uid: string) => als(role, uid, (tx) => tx`select seed_id from public.story_state where seed_id in (${a.id}, ${b.id})`);
+      const lies = (role: string, uid: string) =>
+        als(
+          role,
+          uid,
+          (tx) => tx`select seed_id from public.story_state where seed_id in (${a.id}, ${b.id})`,
+        );
       expect((await lies("authenticated", a.user)).map((x) => x["seed_id"])).toEqual([a.id]);
       expect(await lies("authenticated", randomUUID())).toHaveLength(0);
       expect(await err(lies("anon", ""))).toMatch(/permission denied/);
       await sql`delete from public.knighthoods where seed_id = ${a.id}`;
       expect(await lies("authenticated", a.user)).toHaveLength(0);
-      expect(await dienst().act(a.user, q(a, "r01_audienz", "recht", 1))).toEqual({ code: "denied", row: null });
+      expect(await dienst().act(a.user, q(a, "r01_audienz", "recht", 1))).toEqual({
+        code: "denied",
+        row: null,
+      });
     });
     it("no role writes the table directly, and no player calls story_apply", async () => {
       const v = await village();
@@ -184,11 +229,23 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
           `truncate public.story_state`,
           `insert into public.story_state select * from public.story_state`,
         ])
-          expect(await err(als(role, v.user, (tx) => tx.unsafe(s))), `${role}: ${s}`).toMatch(/permission denied/);
+          expect(await err(als(role, v.user, (tx) => tx.unsafe(s))), `${role}: ${s}`).toMatch(
+            /permission denied/,
+          );
       for (const role of ["anon", "authenticated"])
-        expect(await err(als(role, v.user, (tx) => tx`select public.story_apply(${v.user}::uuid, ${v.id}::uuid, 'ritter', 'owner', 'none', 'r01_start', 1, 1, ${randomUUID()}::uuid, '{"step":"r01_hof","next":"end"}'::jsonb)`))).toMatch(/permission denied/);
+        expect(
+          await err(
+            als(
+              role,
+              v.user,
+              (tx) =>
+                tx`select public.story_apply(${v.user}::uuid, ${v.id}::uuid, 'ritter', 'owner', 'none', 'r01_start', 1, 1, ${randomUUID()}::uuid, '{"step":"r01_hof","next":"end"}'::jsonb)`,
+            ),
+          ),
+        ).toMatch(/permission denied/);
       expect(await row(v)).toEqual(vor);
-      const [p] = await sql`select count(*)::int as n from pg_publication_tables where tablename = 'story_state'`;
+      const [p] =
+        await sql`select count(*)::int as n from pg_publication_tables where tablename = 'story_state'`;
       expect(p!["n"]).toBe(0);
     });
     it("stranger, village without accolade, unknown village: denied, without a row and without a trace", async () => {
@@ -196,7 +253,9 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
       const nichts = { code: "denied", row: null };
       expect(await dienst().act(b.user, q(a, "r01_annahme", "done", 0))).toEqual(nichts);
       expect(await dienst().act(c.user, q(c, "r01_annahme", "done", 0))).toEqual(nichts);
-      expect(await dienst().act(a.user, q({ id: randomUUID(), user: a.user }, "r01_annahme", "done", 0))).toEqual(nichts);
+      expect(
+        await dienst().act(a.user, q({ id: randomUUID(), user: a.user }, "r01_annahme", "done", 0)),
+      ).toEqual(nichts);
       expect([await row(a), await row(c)]).toEqual([null, null]);
     });
   });
@@ -210,7 +269,11 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
           if (step !== "r01_start") await bis(v, step);
           const rev = (await row(v))?.rev ?? 0;
           const id = randomUUID();
-          const r = await Promise.all(Array.from({ length: 10 }, () => dienst().act(v.user, q(v, a!, o!, rev, gleich ? id : randomUUID()))));
+          const r = await Promise.all(
+            Array.from({ length: 10 }, () =>
+              dienst().act(v.user, q(v, a!, o!, rev, gleich ? id : randomUUID())),
+            ),
+          );
           const zahl = (c: string) => r.filter((x) => x.code === c).length;
           expect([zahl("ok"), zahl(gleich ? "already" : "stale")]).toEqual([1, 9]);
           expect((await row(v))!.rev).toBe(rev + 1);
@@ -221,9 +284,13 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
       const v = await village();
       await bis(v, "r05_nagel");
       const rev = (await row(v))!.rev;
-      const nagel = await Promise.all([1, 2, 3].map(() => dienst().act(v.user, q(v, "r05_vorlegen", "done", rev))));
+      const nagel = await Promise.all(
+        [1, 2, 3].map(() => dienst().act(v.user, q(v, "r05_vorlegen", "done", rev))),
+      );
       expect(nagel.map((x) => x.code).sort()).toEqual(["ok", "stale", "stale"]);
-      const urteil = await Promise.all(["busse", "zeuge"].map((o) => dienst().act(v.user, q(v, "r05_urteilen", o, rev + 1))));
+      const urteil = await Promise.all(
+        ["busse", "zeuge"].map((o) => dienst().act(v.user, q(v, "r05_urteilen", o, rev + 1))),
+      );
       expect(urteil.map((x) => x.code).sort()).toEqual(["ok", "stale"]);
       expect((await row(v))!.facts["kraemer"]).toBe(urteil[0]!.code === "ok" ? "busse" : "zeuge");
       expect((await row(v))!.facts["radnagel"]).toBeUndefined();
@@ -235,15 +302,19 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
       const halten = new Promise<void>((f) => (frei = f));
       let dran = () => {};
       const begonnen = new Promise<void>((f) => (dran = f));
-      const erste = sql.begin(async (tx) => {
-        await tx`select public.story_apply(${v.user}::uuid, ${v.id}::uuid, 'ritter', 'knight', 'none', 'r01_start', 1, 1, ${randomUUID()}::uuid, ${sql.json(resolve(R, "r01_audienz", "recht") as never)})`;
-        dran();
-        await halten;
-        throw new Error("zurück");
-      }).catch((e: Error) => e.message);
+      const erste = sql
+        .begin(async (tx) => {
+          await tx`select public.story_apply(${v.user}::uuid, ${v.id}::uuid, 'ritter', 'knight', 'none', 'r01_start', 1, 1, ${randomUUID()}::uuid, ${sql.json(resolve(R, "r01_audienz", "recht") as never)})`;
+          dran();
+          await halten;
+          throw new Error("zurück");
+        })
+        .catch((e: Error) => e.message);
       await begonnen;
       let fertig = false;
-      const zweite = dienst().act(v.user, q(v, "r01_audienz", "frieden", 1)).then((x) => ((fertig = true), x));
+      const zweite = dienst()
+        .act(v.user, q(v, "r01_audienz", "frieden", 1))
+        .then((x) => ((fertig = true), x));
       await new Promise((f) => setTimeout(f, 300));
       expect(fertig).toBe(false);
       frei();
@@ -257,7 +328,8 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
     for (const realm of ["us-west", "asia-2"]) {
       const v = await village({ realm });
       await bis(v, "r02_start");
-      const setze = (vor: string) => sql`update public.story_state set task_started_at = public.realm_day_start(${v.id}) - ${vor}::interval where seed_id = ${v.id}`;
+      const setze = (vor: string) =>
+        sql`update public.story_state set task_started_at = public.realm_day_start(${v.id}) - ${vor}::interval where seed_id = ${v.id}`;
       const rev = (await row(v))!.rev;
       await setze("0");
       expect((await dienst().act(v.user, q(v, "r02_auftakt", "done", rev))).code).toBe("wait");
@@ -266,31 +338,72 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
       // the task that was begun today may be finished today
       expect((await dienst().act(v.user, q(v, "r02_kerbholz", "done", rev + 1))).code).toBe("ok");
     }
-    const [z] = await sql`select count(distinct public.realm_day_start(id))::int as n from public.seeds where realm in ('us-west', 'asia-2')`;
+    const [z] =
+      await sql`select count(distinct public.realm_day_start(id))::int as n from public.seeds where realm in ('us-west', 'asia-2')`;
     expect(z!["n"]).toBe(2);
   });
 
   it("V  versions: old tab, old row carried over together with the action, missing way over, newer row", async () => {
     // Version 2 renames the open step of version 1 and keeps the facts
     const neu = anyRule({
-      ...R, version: 2,
-      steps: Object.fromEntries(Object.entries(R.steps).map(([k, s]) => [k === "r02_kerbholz" ? "r02_holz" : k,
-        k === "r02_start" ? { ...s, actions: { r02_auftakt: { startsTask: true, outcomes: { done: { check: "weak", next: "r02_holz" } } } } } : s])),
-      upgrades: { 1: (p: { step: string; facts: object }) => ({ step: p.step === "r02_kerbholz" ? "r02_holz" : p.step, facts: p.facts }) },
+      ...R,
+      version: 2,
+      steps: Object.fromEntries(
+        Object.entries(R.steps).map(([k, s]) => [
+          k === "r02_kerbholz" ? "r02_holz" : k,
+          k === "r02_start"
+            ? {
+                ...s,
+                actions: {
+                  r02_auftakt: {
+                    startsTask: true,
+                    outcomes: { done: { check: "weak", next: "r02_holz" } },
+                  },
+                },
+              }
+            : s,
+        ]),
+      ),
+      upgrades: {
+        1: (p: { step: string; facts: object }) => ({
+          step: p.step === "r02_kerbholz" ? "r02_holz" : p.step,
+          facts: p.facts,
+        }),
+      },
     });
     const v = await village();
     await bis(v, "r02_kerbholz");
     const vor = (await row(v))!;
-    expect((await dienst([neu]).act(v.user, q(v, "r02_kerbholz", "done", vor.rev))).code).toBe("reload"); // old tab, new server
+    expect((await dienst([neu]).act(v.user, q(v, "r02_kerbholz", "done", vor.rev))).code).toBe(
+      "reload",
+    ); // old tab, new server
     expect(await row(v)).toEqual(vor);
     const { upgrades: _u, ...ohne } = neu;
-    expect((await dienst([ohne as AnyRule]).act(v.user, q(v, "r02_kerbholz", "done", vor.rev, randomUUID(), 2))).code).toBe("reload");
-    const paar = await Promise.all([1, 2].map(() => dienst([neu]).act(v.user, q(v, "r02_kerbholz", "done", vor.rev, randomUUID(), 2))));
+    expect(
+      (
+        await dienst([ohne as AnyRule]).act(
+          v.user,
+          q(v, "r02_kerbholz", "done", vor.rev, randomUUID(), 2),
+        )
+      ).code,
+    ).toBe("reload");
+    const paar = await Promise.all(
+      [1, 2].map(() =>
+        dienst([neu]).act(v.user, q(v, "r02_kerbholz", "done", vor.rev, randomUUID(), 2)),
+      ),
+    );
     expect(paar.map((x) => x.code).sort()).toEqual(["ok", "stale"]);
     const nach = (await row(v))!;
-    expect(nach).toMatchObject({ version: 2, step: "r02_entscheid", rev: vor.rev + 1, facts: { ...vor.facts, kerbholz: true } });
+    expect(nach).toMatchObject({
+      version: 2,
+      step: "r02_entscheid",
+      rev: vor.rev + 1,
+      facts: { ...vor.facts, kerbholz: true },
+    });
     // the server was rolled back to version 1: the newer row stays untouched
-    expect((await dienst().act(v.user, q(v, "r02_entscheid", "aufschub", nach.rev))).code).toBe("reload");
+    expect((await dienst().act(v.user, q(v, "r02_entscheid", "aufschub", nach.rev))).code).toBe(
+      "reload",
+    );
     expect(await row(v)).toEqual(nach);
   });
 
@@ -298,10 +411,15 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
     const v = await village();
     await dienst().act(v.user, q(v, "r01_annahme", "done", 0));
     const vor = await row(v);
-    const ruf = (t: object) => err(sql`select public.story_apply(${v.user}::uuid, ${v.id}::uuid, 'ritter', 'knight', 'none', 'r01_start', 1, 1, ${randomUUID()}::uuid, ${sql.json(t as never)})`);
+    const ruf = (t: object) =>
+      err(
+        sql`select public.story_apply(${v.user}::uuid, ${v.id}::uuid, 'ritter', 'knight', 'none', 'r01_start', 1, 1, ${randomUUID()}::uuid, ${sql.json(t as never)})`,
+      );
     expect(await ruf({ step: "r01_hof" })).toMatch(/unvollständig/);
     expect(await ruf({ step: "r01_hof", next: "Nicht Erlaubt" })).toMatch(/story_state_step_check/);
-    expect(await ruf({ step: "r01_hof", next: "r02_start", set: { x: "y".repeat(9000) } })).toMatch(/story_state_facts_check/);
+    expect(await ruf({ step: "r01_hof", next: "r02_start", set: { x: "y".repeat(9000) } })).toMatch(
+      /story_state_facts_check/,
+    );
     expect(await row(v)).toEqual(vor);
   });
 
@@ -321,15 +439,20 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
   });
 
   it("F  second run changes nothing; a different object with this name stops it", async () => {
-    const stand = async () => JSON.stringify(await sql`select md5(prosrc) m, proacl::text a from pg_proc where proname = 'story_apply'`);
+    const stand = async () =>
+      JSON.stringify(
+        await sql`select md5(prosrc) m, proacl::text a from pg_proc where proname = 'story_apply'`,
+      );
     const vor = await stand();
     expect(await err(sql.unsafe(migration(TAG)))).toBe("ok");
     expect(await stand()).toBe(vor);
-    const r = await err(sql.begin(async (tx) => {
-      await tx`drop function public.story_apply`;
-      await tx`create function public.story_apply(a int) returns int language sql as 'select 1'`;
-      await tx.unsafe(migration(TAG));
-    }));
+    const r = await err(
+      sql.begin(async (tx) => {
+        await tx`drop function public.story_apply`;
+        await tx`create function public.story_apply(a int) returns int language sql as 'select 1'`;
+        await tx.unsafe(migration(TAG));
+      }),
+    );
     expect(r).toMatch(/unerwartetem Stand/);
     expect(await stand()).toBe(vor);
   });

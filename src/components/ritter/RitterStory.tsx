@@ -65,10 +65,13 @@ function lookOf(row: StoryRow | null): Omit<MarkScene, "figures" | "spots"> {
   const z = f["wegzeichen"];
   return {
     zeichen:
-      f["kraemer"] === "busse" ? "kraemer"
-      : z === "gerichtet" ? "gerichtet"
-      : z === "liegt" || step.startsWith("r04_") ? "liegt"
-      : "steht",
+      f["kraemer"] === "busse"
+        ? "kraemer"
+        : z === "gerichtet"
+          ? "gerichtet"
+          : z === "liegt" || step.startsWith("r04_")
+            ? "liegt"
+            : "steht",
     steinFrei: f["kerbe_turm"] === true,
     stegNeu: f["friede_wort"] !== undefined,
     flut: step.startsWith("r08_"),
@@ -76,14 +79,29 @@ function lookOf(row: StoryRow | null): Omit<MarkScene, "figures" | "spots"> {
 }
 
 type Placed = Auftritt & { x: number; y: number };
-const BESIDE = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [0, 2], [-2, 0], [0, -2]] as const;
+const BESIDE = [
+  [0, 0],
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+  [2, 0],
+  [0, 2],
+  [-2, 0],
+  [0, -2],
+] as const;
 
 /** Tagebuch, Gespräche und Figuren der Rittergeschichte. Wird erst geladen, wenn das eigene Dorf den Ritterschlag hat. */
 export default function RitterStory(p: RitterProps) {
   const u = RITTER_UI[p.lang];
   const T = (key: string, neutral?: string) => storyText(p.lang, p.anrede, key, neutral);
   const r = useRitter({
-    village: p.village, send: p.send, hour: p.hour, dayStart: p.dayStart, measurer: p.measurer, onDone: p.onEvent,
+    village: p.village,
+    send: p.send,
+    hour: p.hour,
+    dayStart: p.dayStart,
+    measurer: p.measurer,
+    onDone: p.onEvent,
   });
   const [book, setBook] = useState(false);
   // die Regie hängt an Kartenstunde und Kartentag: einmal je Minute neu, ohne Anfrage
@@ -121,9 +139,12 @@ export default function RitterStory(p: RitterProps) {
   const look = useMemo(() => lookOf(r.row), [r.row]);
   useEffect(() => {
     const at = placed.filter((a) => Number.isFinite(a.x));
-    const figures: MarkFigure[] = at.filter((a) => a.figure !== "umgebung")
+    const figures: MarkFigure[] = at
+      .filter((a) => a.figure !== "umgebung")
       .map((a) => ({ id: a.figure, x: a.x, y: a.y, important: a.important }));
-    const spots = at.filter((a) => a.figure === "umgebung").map(({ x, y, important }) => ({ x, y, important }));
+    const spots = at
+      .filter((a) => a.figure === "umgebung")
+      .map(({ x, y, important }) => ({ x, y, important }));
     // Besuch am Dorfplatz und Leute der Mark stehen nur da, solange der Spieler spazieren geht
     setMarkScene(p.walk ? { ...look, figures, spots } : { ...look, figures: [], spots: [] });
   }, [placed, look, p.walk]);
@@ -135,22 +156,30 @@ export default function RitterStory(p: RitterProps) {
   const placedRef = useRef(placed);
   placedRef.current = placed;
   const { atCourt } = p;
-  const pickNear = useCallback((x: number, y: number) => {
-    let best: Placed | null = null;
-    let d = TALK_REACH;
-    for (const a of placedRef.current) {
-      const h = a.place === "hof" ? (atCourt ? 0 : Infinity) : Math.hypot(a.x - x, a.y - y) - (a.important ? 0.6 : 0);
-      if (h < d) {
-        d = h;
-        best = a;
+  const pickNear = useCallback(
+    (x: number, y: number) => {
+      let best: Placed | null = null;
+      let d = TALK_REACH;
+      for (const a of placedRef.current) {
+        const h =
+          a.place === "hof"
+            ? atCourt
+              ? 0
+              : Infinity
+            : Math.hypot(a.x - x, a.y - y) - (a.important ? 0.6 : 0);
+        if (h < d) {
+          d = h;
+          best = a;
+        }
       }
-    }
-    const id = best?.scene.id ?? null;
-    if (id !== nearRef.current) {
-      nearRef.current = id;
-      setNear(id);
-    }
-  }, [atCourt]);
+      const id = best?.scene.id ?? null;
+      if (id !== nearRef.current) {
+        nearRef.current = id;
+        setNear(id);
+      }
+    },
+    [atCourt],
+  );
   const begin = (a: Placed) => {
     setBook(false);
     r.begin(a);
@@ -187,7 +216,12 @@ export default function RitterStory(p: RitterProps) {
   const { onChronicle } = p;
   const events = r.row?.events;
   useEffect(() => {
-    onChronicle((events ?? []).map((e) => ({ at: e.at, text: storyText(p.lang, p.anrede, `chronik.${e.key}`) })));
+    onChronicle(
+      (events ?? []).map((e) => ({
+        at: e.at,
+        text: storyText(p.lang, p.anrede, `chronik.${e.key}`),
+      })),
+    );
   }, [events, onChronicle, p.lang, p.anrede]);
 
   if (r.state.kind === "none" || r.state.kind === "absent") return null;
@@ -199,25 +233,50 @@ export default function RitterStory(p: RitterProps) {
   return (
     <>
       {!p.covered && !book && !talk && (
-        <div data-walk className="pointer-events-none absolute start-2 z-30" style={{ top: p.walk ? "6.5rem" : p.barH + 56 }}>
-          <WoodButton label={u.open} onClick={() => setBook(true)} className="pointer-events-auto relative h-10 gap-1.5 px-3">
+        <div
+          data-walk
+          className={`pointer-events-none absolute z-30 ${p.walk ? "end-2 top-2" : "start-2 md:start-28"}`}
+          style={p.walk ? undefined : { top: p.barH + 8 }}
+        >
+          <WoodButton
+            label={u.open}
+            onClick={() => setBook(true)}
+            className="pointer-events-auto relative h-10 gap-1.5 px-3"
+          >
             <BookOpen className="h-4 w-4" aria-hidden />
             <span className="text-xs font-semibold">{u.open}</span>
-            {fresh && <span aria-hidden data-testid="ritter-fresh" className="absolute -end-1 -top-1 h-3 w-3 rounded-full border border-background bg-brass" />}
+            {fresh && (
+              <span
+                aria-hidden
+                data-testid="ritter-fresh"
+                className="absolute -end-1 -top-1 h-3 w-3 rounded-full border border-background bg-brass"
+              />
+            )}
           </WoodButton>
         </div>
       )}
       {p.walk && here && !talk && !book && (
-        <div data-walk className="absolute inset-x-0 top-[22%] z-40 flex justify-center px-3">
-          <WoodButton label={here.figure === "umgebung" ? u.look : u.talk(who(here.figure))} onClick={() => begin(here)} className="h-11 max-w-full px-4">
-            <span className="truncate text-sm font-semibold">{here.figure === "umgebung" ? `🔎 ${u.look} · ${T(`ort.${here.place}`)}` : `💬 ${who(here.figure)}`}</span>
+        <div
+          data-walk
+          className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--dock-bottom)+9rem)] z-40 flex justify-center px-3 [&>*]:pointer-events-auto"
+        >
+          <WoodButton
+            label={here.figure === "umgebung" ? u.look : u.talk(who(here.figure))}
+            onClick={() => begin(here)}
+            className="h-11 max-w-full px-4"
+          >
+            <span className="truncate text-sm font-semibold">
+              {here.figure === "umgebung"
+                ? `🔎 ${u.look} · ${T(`ort.${here.place}`)}`
+                : `💬 ${who(here.figure)}`}
+            </span>
           </WoodButton>
         </div>
       )}
       {talk && <TalkWindow r={r} T={T} lang={p.lang} />}
       {book && (
         <div data-walk className="contents">
-          <Parchment title={u.title} later={u.leave} onLater={() => setBook(false)}>
+          <Parchment title={u.title} later={u.close} onLater={() => setBook(false)}>
             <Journal {...{ p, r, u, T, goal }} close={() => setBook(false)} />
           </Parchment>
         </div>
@@ -239,46 +298,114 @@ function TalkWindow({ r, T, lang }: { r: ReturnType<typeof useRitter>; T: TextOf
   }, [node]);
   if (!r.talk) return null;
   const v = view(r.talk);
-  const lines = [T(v.text, v.neutral), ...v.plus.map((k) => T(k))].flatMap((x) => x.split("\n")).filter(Boolean);
+  const lines = [T(v.text, v.neutral), ...v.plus.map((k) => T(k))]
+    .flatMap((x) => x.split("\n"))
+    .filter(Boolean);
   const name = T(`figur.${v.who}`) || T(`ort.${r.talk.scene.place}`);
   const lost = r.notice === "unreachable" && !!r.talk.pending;
   return (
-    <div data-walk ref={box} tabIndex={-1} role="dialog" aria-label={name} data-testid="ritter-talk" data-node={node} lang={storyLang(lang)} dir="ltr"
-      className="parchment absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto max-h-[72dvh] w-[min(34rem,94vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] outline-none animate-in fade-in zoom-in-95 md:bottom-auto md:top-[12%]">
-      <button type="button" aria-label={u.leave} onClick={r.close} className="hit absolute end-2 top-2 grid h-9 w-9 place-items-center rounded-full text-ink/60 hover:text-ink"><X className="h-4 w-4" /></button>
+    <div
+      data-walk
+      ref={box}
+      tabIndex={-1}
+      role="dialog"
+      aria-label={name}
+      data-testid="ritter-talk"
+      data-node={node}
+      lang={storyLang(lang)}
+      dir="ltr"
+      className="parchment absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto max-h-[72dvh] w-[min(34rem,94vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] outline-none animate-in fade-in zoom-in-95 md:bottom-auto md:top-[12%]"
+    >
+      <button
+        type="button"
+        aria-label={u.leave}
+        onClick={r.close}
+        className="hit absolute end-2 top-2 grid h-9 w-9 place-items-center rounded-full text-ink/60 hover:text-ink"
+      >
+        <X className="h-4 w-4" />
+      </button>
       <h2 className="pe-8 font-display text-xl leading-tight">{name}</h2>
       <div className="my-2 h-px w-2/3 bg-ink/30" />
       <div aria-live="polite" className="space-y-2 text-[15px] leading-relaxed">
-        {lines.map((l, i) => <p key={i} className={/^[„“"]/.test(l) ? "" : "text-ink/85"}>{l}</p>)}
+        {lines.map((l, i) => (
+          <p key={i} className={/^[„“"]/.test(l) ? "" : "text-ink/85"}>
+            {l}
+          </p>
+        ))}
       </div>
       {r.notice && (
-        <p role="status" lang={lang} data-testid="ritter-notice" className="mt-3 rounded border border-ink/30 bg-ink/5 px-3 py-2 text-sm">{u.notice[r.notice]}</p>
+        <p
+          role="status"
+          lang={lang}
+          data-testid="ritter-notice"
+          className="mt-3 rounded border border-ink/30 bg-ink/5 px-3 py-2 text-sm"
+        >
+          {u.notice[r.notice]}
+        </p>
       )}
       <div className="mt-3 flex flex-col gap-2">
-        {lost
-          ? <Button type="button" size="sm" disabled={r.busy} onClick={r.retry}>{u.retry}</Button>
-          : r.notice === "reload"
-            ? <Button type="button" size="sm" onClick={() => location.reload()}>{u.reload}</Button>
-            : v.answers.map((a) => (
-              <Button key={a.id} type="button" size="sm" variant="outline" disabled={r.busy} data-answer={a.id} className="h-auto justify-start whitespace-normal py-2 text-start text-sm" onClick={() => r.answer(a.id)}>{T(a.text)}</Button>
-            ))}
-        <button type="button" onClick={r.close} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink"><span lang={lang}>{u.leave}</span></button>
+        {lost ? (
+          <Button type="button" size="sm" disabled={r.busy} onClick={r.retry}>
+            {u.retry}
+          </Button>
+        ) : r.notice === "reload" ? (
+          <Button type="button" size="sm" onClick={() => location.reload()}>
+            {u.reload}
+          </Button>
+        ) : (
+          v.answers.map((a) => (
+            <Button
+              key={a.id}
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={r.busy}
+              data-answer={a.id}
+              className="h-auto justify-start whitespace-normal py-2 text-start text-sm"
+              onClick={() => r.answer(a.id)}
+            >
+              {T(a.text)}
+            </Button>
+          ))
+        )}
+        <button
+          type="button"
+          onClick={r.close}
+          className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink"
+        >
+          <span lang={lang}>{u.leave}</span>
+        </button>
       </div>
     </div>
   );
 }
 
-function Journal({ p, r, u, T, goal, close }: {
-  p: RitterProps; r: ReturnType<typeof useRitter>; u: (typeof RITTER_UI)["de"]; T: TextOf; goal: readonly Placed[]; close: () => void;
+function Journal({
+  p,
+  r,
+  u,
+  T,
+  goal,
+  close,
+}: {
+  p: RitterProps;
+  r: ReturnType<typeof useRitter>;
+  u: (typeof RITTER_UI)["de"];
+  T: TextOf;
+  goal: readonly Placed[];
+  close: () => void;
 }) {
   if (r.state.kind === "loading") return <p className="py-6 text-center text-sm text-ink/70">…</p>;
   if (r.state.kind === "failed") return <p className="py-4 text-sm">{u.failed}</p>;
-  if (r.newer) return (
-    <div className="py-4 text-sm">
-      <p>{u.notice.reload}</p>
-      <Button type="button" size="sm" className="mt-3 w-full" onClick={() => location.reload()}>{u.reload}</Button>
-    </div>
-  );
+  if (r.newer)
+    return (
+      <div className="py-4 text-sm">
+        <p>{u.notice.reload}</p>
+        <Button type="button" size="sm" className="mt-3 w-full" onClick={() => location.reload()}>
+          {u.reload}
+        </Button>
+      </div>
+    );
   const row = r.row;
   const done = row?.done === true;
   const step = row?.step ?? RULE.first;
@@ -297,27 +424,59 @@ function Journal({ p, r, u, T, goal, close }: {
   return (
     <div className="space-y-4 text-ink">
       <section>
-        <div className="text-sm text-ink/70" lang={storyLang(p.lang)}>{u.chapter(chapterOf(n), T(`kapitel.k${chapterOf(n)}`))}</div>
-        <h3 className="font-display text-xl leading-snug" lang={storyLang(p.lang)}>{done ? u.done : u.task(n, T(`titel.${task}`))}</h3>
-        <p className="mt-1 text-[15px] leading-relaxed" data-testid="ritter-goal" lang={storyLang(p.lang)}>{waiting ? <span lang={p.lang}>{u.wait}</span> : T(`ziel.${step}`)}</p>
+        <div className="text-sm text-ink/70" lang={storyLang(p.lang)}>
+          {u.chapter(chapterOf(n), T(`kapitel.k${chapterOf(n)}`))}
+        </div>
+        <h3 className="font-display text-xl leading-snug" lang={storyLang(p.lang)}>
+          {done ? u.done : u.task(n, T(`titel.${task}`))}
+        </h3>
+        <p
+          className="mt-1 text-[15px] leading-relaxed"
+          data-testid="ritter-goal"
+          lang={storyLang(p.lang)}
+        >
+          {waiting ? <span lang={p.lang}>{u.wait}</span> : T(`ziel.${step}`)}
+        </p>
         {!waiting && goal.length > 0 && (
-          <p className="mt-2 text-sm text-ink/80">📍 {u.where}: {[...new Set(goal.map((g) => T(`ort.${g.place}`)))].join(" · ")}</p>
+          <p className="mt-2 text-sm text-ink/80">
+            📍 {u.where}: {[...new Set(goal.map((g) => T(`ort.${g.place}`)))].join(" · ")}
+          </p>
         )}
         {!waiting && target && (
           <div className="mt-3 flex flex-col gap-2">
-            {place && atHome && (<>
-              <Button type="button" onClick={act(() => p.rideTo(place[0], place[1]))}>🐎 {u.ride}</Button>
-              <p className="text-xs text-ink/70">{u.rideHint}</p>
-            </>)}
-            {!p.walk && !place && <Button type="button" onClick={act(p.startWalk)}>{u.stroll}</Button>}
-            {p.walk && Number.isFinite(target.x) && (!place || !atHome) && <Button type="button" variant="outline" onClick={act(() => p.guideTo(target.x, target.y))}>{u.guide}</Button>}
+            {place && atHome && (
+              <>
+                <Button type="button" onClick={act(() => p.rideTo(place[0], place[1]))}>
+                  🐎 {u.ride}
+                </Button>
+                <p className="text-xs text-ink/70">{u.rideHint}</p>
+              </>
+            )}
+            {!p.walk && !place && (
+              <Button type="button" onClick={act(p.startWalk)}>
+                {u.stroll}
+              </Button>
+            )}
+            {p.walk && Number.isFinite(target.x) && (!place || !atHome) && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={act(() => p.guideTo(target.x, target.y))}
+              >
+                {u.guide}
+              </Button>
+            )}
           </div>
         )}
       </section>
       {bag.length > 0 && (
         <section>
           <h4 className="font-display text-lg">{u.bag}</h4>
-          <ul className="mt-1 list-disc ps-5 text-sm" lang={storyLang(p.lang)}>{bag.map((k) => <li key={k}>{T(`ding.${k}`)}</li>)}</ul>
+          <ul className="mt-1 list-disc ps-5 text-sm" lang={storyLang(p.lang)}>
+            {bag.map((k) => (
+              <li key={k}>{T(`ding.${k}`)}</li>
+            ))}
+          </ul>
         </section>
       )}
       {!!row?.events.length && (
@@ -325,7 +484,12 @@ function Journal({ p, r, u, T, goal, close }: {
           <h4 className="font-display text-lg">{u.chronicle}</h4>
           <ul className="mt-1 space-y-0.5 text-sm">
             {row.events.map((e) => (
-              <li key={e.key} className="flex gap-2"><span className="w-20 shrink-0 text-ink/60">{new Date(e.at).toLocaleDateString(p.locale, { day: "numeric", month: "short" })}</span><span lang={storyLang(p.lang)}>{T(`chronik.${e.key}`)}</span></li>
+              <li key={e.key} className="flex gap-2">
+                <span className="w-20 shrink-0 text-ink/60">
+                  {new Date(e.at).toLocaleDateString(p.locale, { day: "numeric", month: "short" })}
+                </span>
+                <span lang={storyLang(p.lang)}>{T(`chronik.${e.key}`)}</span>
+              </li>
             ))}
           </ul>
         </section>

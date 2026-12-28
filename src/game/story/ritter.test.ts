@@ -121,7 +121,8 @@ function spiel(stunde = 10, pruefer: string = "elder") {
     if (c.kind === "talk") return ((seen = c.talk.env.seen!), c.talk);
     if (c.kind !== "act") throw new Error(`${t.scene.id}.${t.node}.${id}: ${c.kind}`);
     const s = await perform(c.talk, { village: "dorf", version: 1 }, (q) => service.act("ich", q));
-    if (s.kind !== "talk" || s.notice) throw new Error(`${t.scene.id}.${t.node}.${id}: ${JSON.stringify(s).slice(0, 200)}`);
+    if (s.kind !== "talk" || s.notice)
+      throw new Error(`${t.scene.id}.${t.node}.${id}: ${JSON.stringify(s).slice(0, 200)}`);
     return ((seen = s.talk.env.seen!), s.talk);
   };
   const oeffne = async (a: Auftritt): Promise<Talk> => {
@@ -187,12 +188,21 @@ describe("Durchspielen", () => {
       expect(nachher.some((a) => a.important)).toBe(false);
       for (const a of nachher) texte.add(view(await s.oeffne(a)).text);
       expect(r.events.map((e) => e.key)).toEqual([
-        "brief_des_fuersten", "grenzbrief_gefunden", "furt_bestimmt", "spruch_des_fuersten",
-        "friede_an_der_furt", "mark_willigt_ein", "recht_zum_rittersitz",
+        "brief_des_fuersten",
+        "grenzbrief_gefunden",
+        "furt_bestimmt",
+        "spruch_des_fuersten",
+        "friede_an_der_furt",
+        "mark_willigt_ein",
+        "recht_zum_rittersitz",
       ]);
-      const dinge = Object.keys(r.facts).filter((k) => R.facts[k]!.kind === "item").sort();
+      const dinge = Object.keys(r.facts)
+        .filter((k) => R.facts[k]!.kind === "item")
+        .sort();
       expect(dinge).toEqual(
-        r.facts["rute_hut"] === "ritter" ? ["baubrief", "geleitbrief", "turmrute"] : ["baubrief", "geleitbrief"],
+        r.facts["rute_hut"] === "ritter"
+          ? ["baubrief", "geleitbrief", "turmrute"]
+          : ["baubrief", "geleitbrief"],
       );
       expect(Object.keys(r.facts).filter((k) => R.facts[k]!.kind === "choice")).toHaveLength(23);
       expect(JSON.stringify(r.facts).length).toBeLessThan(8192);
@@ -200,10 +210,14 @@ describe("Durchspielen", () => {
     // jeder Ort aus Fassung 2 wird gebraucht; Feuerstelle und Gleise liegen am Weg
     expect(ORTE.filter((o) => !orte.has(o))).toEqual(["feuerstelle", "gleise"]);
     // jede Antwort ist erreichbar, und fast jeder Text wurde gelesen; ungelesen dürfen nur neutrale Rückfälle bleiben
-    const alleAntworten = RITTER_SZENEN.flatMap((x) => Object.values(x.nodes).flatMap((k) => k.answers.map((a) => a.text)));
+    const alleAntworten = RITTER_SZENEN.flatMap((x) =>
+      Object.values(x.nodes).flatMap((k) => k.answers.map((a) => a.text)),
+    );
     expect(alleAntworten.filter((k) => !antworten.has(k))).toEqual([]);
     const varianten = RITTER_SZENEN.flatMap((x) =>
-      Object.values(x.nodes).flatMap((k) => [...(k.say.variants ?? []), ...(k.say.plus ?? [])].map((v) => v.text)),
+      Object.values(x.nodes).flatMap((k) =>
+        [...(k.say.variants ?? []), ...(k.say.plus ?? [])].map((v) => v.text),
+      ),
     );
     expect(varianten.filter((k) => !texte.has(k))).toEqual([]);
   }, 120_000);

@@ -1,5 +1,5 @@
 /**
- * RP5: Dorfkontext als Momentaufnahme. Der Aufrufer übergibt, was er schon im Speicher hat; dieses Modul liest selbst
+ * Rollenspiel: Dorfkontext als Momentaufnahme. Der Aufrufer übergibt, was er schon im Speicher hat; dieses Modul liest selbst
  * nichts, rechnet nichts nach und kennt keine Datenbank. Fehlendes, Ladendes, Veraltetes und Ungültiges wird unbekannt.
  *
  * Bewusst nicht vorhanden: Nahrung, Mangel, Gesundheit, Wohlstand, Haushalte, Zuzug, Rang, Kasse, Holz, Stein

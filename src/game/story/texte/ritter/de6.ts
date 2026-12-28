@@ -3,56 +3,80 @@ export const DE_6 = {
   z_hinrich: {
     k_wort: "„Ich habe zu tun“, sagt Hinrich und bleibt stehen.",
     "k_wort:flut": "„Wasser weg. Schlamm da. Pflöcke da. Alles wie immer.“",
-    "k_wort:verdacht": "„Ihr habt Oldenhorst gemeldet. Beim Fürsten.“ Er spuckt aus. „Ich rede trotzdem mit Euch. Merkt Euch das.“",
-    "k_wort:urkunde": "„1462. Da war mein Vater ein Kind. Und der hat mir gesagt, der Bach ist es.“ Er schüttelt den Kopf. „Und der wusste alles.“",
-    "k_wort:friede": "„Gestern habe ich einen Wendhagener gegrüßt. Aus Versehen. Er hat zurückgegrüßt. Jetzt kann ich nicht mehr aufhören.“",
+    "k_wort:verdacht":
+      "„Ihr habt Oldenhorst gemeldet. Beim Fürsten.“ Er spuckt aus. „Ich rede trotzdem mit Euch. Merkt Euch das.“",
+    "k_wort:urkunde":
+      "„1462. Da war mein Vater ein Kind. Und der hat mir gesagt, der Bach ist es.“ Er schüttelt den Kopf. „Und der wusste alles.“",
+    "k_wort:friede":
+      "„Gestern habe ich einen Wendhagener gegrüßt. Aus Versehen. Er hat zurückgegrüßt. Jetzt kann ich nicht mehr aufhören.“",
   },
   z_abelke: {
     k_wort: "„Am Brunnen hört man alles, wenn man langsam zieht“, sagt Abelke und zieht langsam.",
-    "k_wort:flut": "„Meine Schürze ist noch immer nicht sauber. Die Rinne ist schon wieder trocken. So ein Bach hat kein Gedächtnis, aber eine Gewohnheit.“",
+    "k_wort:flut":
+      "„Meine Schürze ist noch immer nicht sauber. Die Rinne ist schon wieder trocken. So ein Bach hat kein Gedächtnis, aber eine Gewohnheit.“",
     "k_wort:friede": "„Hinrich grüßt jetzt“, sagt Abelke. „Es ist mir ein bisschen unheimlich.“",
   },
   z_eggert: {
     k_wort: "Eggert dreht die Mütze. „Ist wieder etwas?“ Es ist nichts. Er glaubt es Euch fast.",
     "k_wort:abgabe": "„Halb und halb“, sagt Eggert. Er sagt es wie ein Gebet.",
-    "k_wort:friede": "Eggert trägt die Mütze auf dem Kopf. „Alles in Ordnung“, sagt er, von sich aus.",
+    "k_wort:friede":
+      "Eggert trägt die Mütze auf dem Kopf. „Alles in Ordnung“, sagt er, von sich aus.",
   },
   z_mette: {
     k_wort: "Mette rupft. „Wenn Ihr nur dasitzen wollt, haltet wenigstens den Korb.“",
-    "k_wort:lade": "„Was sagt Anselm zur Treppe?“, will Mette wissen. „Nichts? Er sagt nichts? Dann hat er nachgedacht.“",
-    "k_wort:rute": "„Heute waren schon drei da, wegen der Rute“, sagt Mette. „Zwei wollten messen. Einer wollte nur einmal anklopfen.“",
-    "k_wort:friede": "„Anselm hat mir Honig geschickt. Aus dem Kloster. In vierzig Jahren kein Wort, und dann Honig.“ Sie rupft sehr schnell weiter.",
+    "k_wort:lade":
+      "„Was sagt Anselm zur Treppe?“, will Mette wissen. „Nichts? Er sagt nichts? Dann hat er nachgedacht.“",
+    "k_wort:rute":
+      "„Heute waren schon drei da, wegen der Rute“, sagt Mette. „Zwei wollten messen. Einer wollte nur einmal anklopfen.“",
+    "k_wort:friede":
+      "„Anselm hat mir Honig geschickt. Aus dem Kloster. In vierzig Jahren kein Wort, und dann Honig.“ Sie rupft sehr schnell weiter.",
   },
   z_tideke: {
-    k_wort: "„Ich halte Euch nicht auf“, sagt Tideke, und es ist nicht klar, ob das höflich gemeint ist.",
-    "k_wort:flut": "„Man hat gezählt, was vom Heu geblieben ist“, sagt Tideke. „Ich war es, der gezählt hat.“",
-    "k_wort:verdacht": "„Man hat uns beim Hof gemeldet, wie ich höre“, sagt Tideke. „Ich beantworte solche Meldungen nicht. Ich bewahre sie auf.“",
-    "k_wort:furt": "„Seit die Furt bestimmt ist, fragt mich jeden Tag einer, wo sie ist“, sagt Tideke. „Ich zeige sie ihm. Es ist eine angenehme Arbeit.“",
-    "k_wort:friede": "„Drei Nächte in der Woche weiß ich jetzt nicht, was ich tun soll“, sagt Tideke. „Meine Frau schlägt vor zu schlafen.“",
+    k_wort:
+      "„Ich halte Euch nicht auf“, sagt Tideke, und es ist nicht klar, ob das höflich gemeint ist.",
+    "k_wort:flut":
+      "„Man hat gezählt, was vom Heu geblieben ist“, sagt Tideke. „Ich war es, der gezählt hat.“",
+    "k_wort:verdacht":
+      "„Man hat uns beim Hof gemeldet, wie ich höre“, sagt Tideke. „Ich beantworte solche Meldungen nicht. Ich bewahre sie auf.“",
+    "k_wort:furt":
+      "„Seit die Furt bestimmt ist, fragt mich jeden Tag einer, wo sie ist“, sagt Tideke. „Ich zeige sie ihm. Es ist eine angenehme Arbeit.“",
+    "k_wort:friede":
+      "„Drei Nächte in der Woche weiß ich jetzt nicht, was ich tun soll“, sagt Tideke. „Meine Frau schlägt vor zu schlafen.“",
   },
   z_stegknecht: {
     k_wort: "Der Stegknecht hebt die Hand, erkennt Euch und kratzt sich damit am Kopf.",
-    "k_wort:bote": "„Der Bote, der nicht hier war, war inzwischen hier“, sagt der Stegknecht. „Er hat gezahlt. Freiwillig! Ich habe es zweimal gezählt.“",
-    "k_wort:friede": "„Nachbarn frei, Fremde einen, davon die Hälfte dorthin und die Hälfte dahin.“ Der Stegknecht zählt es an den Fingern ab. „Jetzt fehlt mir nur noch ein halber Fremder.“",
+    "k_wort:bote":
+      "„Der Bote, der nicht hier war, war inzwischen hier“, sagt der Stegknecht. „Er hat gezahlt. Freiwillig! Ich habe es zweimal gezählt.“",
+    "k_wort:friede":
+      "„Nachbarn frei, Fremde einen, davon die Hälfte dorthin und die Hälfte dahin.“ Der Stegknecht zählt es an den Fingern ab. „Jetzt fehlt mir nur noch ein halber Fremder.“",
   },
   z_gesche: {
     k_wort: "„Wollt Ihr etwas, oder steht Ihr nur im Licht?“, fragt Gesche.",
-    "k_wort:bote": "„Er isst wie ein Pferd“, sagt Gesche. „Woran erkennt man, dass einer gesund ist und nur noch bleibt, weil es ihm schmeckt?“",
-    "k_wort:friede": "„Nachts ist es jetzt still im Bruch“, sagt Gesche. „Habt Ihr das gemacht? Und wer weckt mich nun?“",
-    "k_wort:ende": "„Habt Ihr Hunger?“, fragt Gesche. Es ist das erste Mal, dass sie eine Frage stellt, auf die sie die Antwort nicht schon kennt.",
+    "k_wort:bote":
+      "„Er isst wie ein Pferd“, sagt Gesche. „Woran erkennt man, dass einer gesund ist und nur noch bleibt, weil es ihm schmeckt?“",
+    "k_wort:friede":
+      "„Nachts ist es jetzt still im Bruch“, sagt Gesche. „Habt Ihr das gemacht? Und wer weckt mich nun?“",
+    "k_wort:ende":
+      "„Habt Ihr Hunger?“, fragt Gesche. Es ist das erste Mal, dass sie eine Frage stellt, auf die sie die Antwort nicht schon kennt.",
   },
   z_pfoertner: {
     k_wort: "Die Klappe geht auf. „Ach, Ihr.“ Die Klappe geht zu. Sie klingt freundlich.",
-    "k_wort:friede": "„Seit dem Frieden klopfen Leute aus Oldenhorst“, sagt der Pförtner. „Ich habe die Klappe geölt. Dreißig Jahre lang war das nicht nötig.“",
+    "k_wort:friede":
+      "„Seit dem Frieden klopfen Leute aus Oldenhorst“, sagt der Pförtner. „Ich habe die Klappe geölt. Dreißig Jahre lang war das nicht nötig.“",
   },
   z_kellner: {
-    k_wort: "„Einen Augenblick“, sagt Bruder Godeke. „Ich bin bei der Gerste.“ Er bleibt bei der Gerste.",
-    "k_wort:haelften": "„Ich habe eine neue Spalte angelegt“, sagt Bruder Godeke. „‚Vergleiche‘. Es steht erst einer darin. Man muss ja einmal anfangen.“",
-    "k_wort:friede": "„Zwei halbe Garben ergeben eine ganze“, sagt Bruder Godeke. „Das Ergebnis ist dasselbe wie früher, nur ohne Aufenthalt. Zwei Stunden, vier Ochsen. Ich habe es ausgerechnet.“",
+    k_wort:
+      "„Einen Augenblick“, sagt Bruder Godeke. „Ich bin bei der Gerste.“ Er bleibt bei der Gerste.",
+    "k_wort:haelften":
+      "„Ich habe eine neue Spalte angelegt“, sagt Bruder Godeke. „‚Vergleiche‘. Es steht erst einer darin. Man muss ja einmal anfangen.“",
+    "k_wort:friede":
+      "„Zwei halbe Garben ergeben eine ganze“, sagt Bruder Godeke. „Das Ergebnis ist dasselbe wie früher, nur ohne Aufenthalt. Zwei Stunden, vier Ochsen. Ich habe es ausgerechnet.“",
   },
   z_anselm: {
-    k_wort: "Anselm hat die Augen geschlossen. „Mette hat unrecht“, sagt er zufrieden. „Es war der Herdstein.“",
-    "k_wort:urkunde": "„Unter dem Herd und unter der Treppe“, sagt Anselm. „Beides. Darüber muss ich lachen, seit Ihr es erzählt habt. Leise, wegen der anderen.“",
+    k_wort:
+      "Anselm hat die Augen geschlossen. „Mette hat unrecht“, sagt er zufrieden. „Es war der Herdstein.“",
+    "k_wort:urkunde":
+      "„Unter dem Herd und unter der Treppe“, sagt Anselm. „Beides. Darüber muss ich lachen, seit Ihr es erzählt habt. Leise, wegen der anderen.“",
     "k_wort:friede": "„Ich habe ihr Honig geschickt“, sagt Anselm. „Meint Ihr, das war zu viel?“",
   },
   allg: { weiter: "Weiter.", zurueck: "Zurück." },
@@ -92,10 +116,12 @@ export const DE_6 = {
   ziel: {
     r01_start: "Am Dorfplatz wartet ein Reiter des Fürsten mit einem Brief.",
     r01_hof: "Reitet zum Fürstenhof und hört, was der Fürst von Euch will.",
-    r02_start: "In Oldenhorst steht ein Zehnt aus. Meldet Euch beim Schulzen Hinrich Voss am Brunnen.",
+    r02_start:
+      "In Oldenhorst steht ein Zehnt aus. Meldet Euch beim Schulzen Hinrich Voss am Brunnen.",
     r02_kerbholz: "Hört Euch in Oldenhorst Eggert Wulf an.",
     r02_entscheid: "Eggert wartet auf Euer Wort: Was soll das Amt erfahren?",
-    r03_start: "Am Steg über den Grenzbach steht jeden Morgen Tideke Brandt, der Schulze von Wendhagen.",
+    r03_start:
+      "Am Steg über den Grenzbach steht jeden Morgen Tideke Brandt, der Schulze von Wendhagen.",
     r03_gruss: "Tideke hat gesprochen. Wie begegnet Ihr ihm?",
     r03_kloster: "Tragt den Gruß des Fürsten ins Kloster Sankt Marien, hinter Wendhagen.",
     r04_start: "An der Weggabelung liegt etwas im Gras, das das Zeichen des Fürsten trägt.",
@@ -109,16 +135,19 @@ export const DE_6 = {
     r06_furt: "Fragt am Steg nach dem Boten.",
     r06_meldung: "Der Herold wartet an der Gabelung auf Eure Meldung.",
     r07_start: "Am Waldrand hält ein Hirtenkind ein gesatteltes Pferd.",
-    r07_spuren: "Folgt der Hufspur vom Waldrand hinunter: zur Feuerstelle, zu den Karrengleisen und an den Rand des Bruchs.",
+    r07_spuren:
+      "Folgt der Hufspur vom Waldrand hinunter: zur Feuerstelle, zu den Karrengleisen und an den Rand des Bruchs.",
     r07_entscheid: "Am Rand des Bruchs führt eine Fußspur auf den alten Damm. Was tut Ihr?",
     r08_start: "Vom Bach her schlägt jemand Alarm. Reitet zur Furt.",
-    r08_hilfe: "Der Bach ist über die Ufer getreten. Entscheidet an der Furt, wem Ihr zuerst helft.",
+    r08_hilfe:
+      "Der Bach ist über die Ufer getreten. Entscheidet an der Furt, wem Ihr zuerst helft.",
     r08_getan: "Packt an der Furt mit an.",
     r09_start: "Auf dem Streifen am Bach streiten beide Schulzen um Pflöcke und Ruten.",
     r09_ruten: "Nehmt am Bruchkamp beide Messruten an Euch.",
     r09_befund: "Lasst die beiden Ruten in Eurem Dorf nachmessen.",
     r09_entscheid: "Entscheidet auf dem Dorfplatz, ob beide Seiten das Ergebnis erfahren.",
-    r10_start: "In Oldenhorst wohnt Mette Holt, die Witwe des letzten Turmknechts. Sie weiß, wo der gespaltene Stein liegt.",
+    r10_start:
+      "In Oldenhorst wohnt Mette Holt, die Witwe des letzten Turmknechts. Sie weiß, wo der gespaltene Stein liegt.",
     r10_zeuge: "Mette will wissen, wen Ihr als Zeugen mitnehmt.",
     r10_stein: "Sucht am Waldrand über der Quelle den gespaltenen Stein.",
     r11_start: "Zum Turm führt nur der alte Damm. An seinem Anfang steht Gesches Kate.",
@@ -127,7 +156,8 @@ export const DE_6 = {
     r12_start: "Die Büchse war leer. Durchsucht den Turm noch einmal gründlich.",
     r12_brief: "Sucht im Turm nach dem Brief des Boten.",
     r12_buechse: "Gesche hat Euch zu ihrer Kate gerufen. Dort liegt der Bote.",
-    r12_siegel: "Ihr haltet in der Kate einen Brief, der nicht an Euch gerichtet ist. Was geschieht mit dem Siegel?",
+    r12_siegel:
+      "Ihr haltet in der Kate einen Brief, der nicht an Euch gerichtet ist. Was geschieht mit dem Siegel?",
     r13_start: "Mette Holt in Oldenhorst war dabei, als der Vergleich besiegelt wurde.",
     r13_anselm: "Im Kreuzgang des Klosters lebt Bruder Anselm, der zweite Zeuge.",
     r13_lade: "Kehrt zu Mette zurück. Sie hat den Schlüssel zur Lade.",
@@ -158,7 +188,8 @@ export const DE_6 = {
     r22_lage: "Geht mit Meister Arnd die drei Stellen am Dorfrand ab.",
     r22_gemeinde: "Bittet auf dem Dorfplatz die Ältesten Eures Dorfes um den Grund.",
     r23_start: "Der Herold bringt den Brief über Haus und Graben.",
-    r23_marken: "Holt die Zeichen von Hinrich in Oldenhorst, Tideke in Wendhagen und dem Abt im Kloster, in beliebiger Reihenfolge.",
+    r23_marken:
+      "Holt die Zeichen von Hinrich in Oldenhorst, Tideke in Wendhagen und dem Abt im Kloster, in beliebiger Reihenfolge.",
     r24_start: "Auf Eurem Dorfplatz sammeln sich die Leute. Ein Reiter kommt.",
     r24_gesche: "Ein Name darf noch nachgetragen werden. Sprecht auf dem Dorfplatz für Gesche.",
     r24_brief: "Nehmt auf dem Dorfplatz den gesiegelten Brief entgegen.",
