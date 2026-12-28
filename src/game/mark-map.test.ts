@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { MARK_H, MARK_W } from "./mark-field";
+import { ALTBETT, BACH, BRUCH, KAMP, markLocal, PFAEHLE, STEG, STEIN, TURM } from "./mark-map";
+import { MARK_ORTE, type MarkOrt } from "./story/orte";
+
+const frei = (x: number, y: number) => markLocal(x, y)?.fest === false;
+/** Vier Richtungen wie die Wegsuche des Schulzen; `zu` sperrt zusätzlich. */
+function wege(zu: (x: number, y: number) => boolean = () => false) {
+  const d = new Map<number, number>();
+  const start = MARK_ORTE.gabelung;
+  const q: [number, number][] = [[start[0], start[1]]];
+  d.set(start[1] * MARK_W + start[0], 0);
+  for (const [x, y] of q)
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const k = (y + j) * MARK_W + x + i;
+      if (!frei(x + i, y + j) || zu(x + i, y + j) || d.has(k)) continue;
+      d.set(k, d.get(y * MARK_W + x)! + 1);
+      q.push([x + i, y + j]);
+    }
+  return (o: MarkOrt) => d.get(MARK_ORTE[o][1] * MARK_W + MARK_ORTE[o][0]);
+}
+const steg = (x: number, y: number) => x >= STEG.x0 && x <= STEG.x1 && y >= STEG.y0 && y <= STEG.y1;
+
+describe("Brookmark: räumliche Beziehungen aus Fassung 2", () => {
+  it("jeder Ort ist frei und von der Weggabelung aus zu erreichen, die Mitte in weniger als 90 Schritten", () => {
+    const w = wege();
+    for (const o of Object.keys(MARK_ORTE) as MarkOrt[]) {
+      expect(frei(...(MARK_ORTE[o] as unknown as [number, number])), o).toBe(true);
+      expect(w(o), o).toBeLessThan(90);
+    }
+  });
+  it("der Bach trennt die Dörfer: ohne Furt und Steg führt nur der Umweg um Quelle oder Bruch hinüber", () => {
+    const ohne = wege(steg);
+    const zu = wege((x, y) => steg(x, y) || y < BACH[0]![1] || y > BRUCH[3]);
+    for (const o of ["wendhagen", "tor", "abtshaus", "altbett", "kamp"] as const) {
+      expect(ohne(o)!, o).toBeGreaterThan(wege()(o)! + 10);
+      expect(zu(o), o).toBeUndefined();
+    }
+    for (const o of ["oldenhorst", "kate", "turm", "stein"] as const) expect(zu(o), o).toBeDefined();
+  });
+  it("Stein, alte Furtpfähle und Turm liegen auf einer Geraden, der Bach fließt daneben", () => {
+    expect(new Set([STEIN[0], TURM[0], ...PFAEHLE.map((p) => p[0])]).size).toBe(1);
+    expect(STEIN[1]).toBeLessThan(PFAEHLE[0]![1]);
+    expect(PFAEHLE[1]![1]).toBeLessThan(TURM[1]);
+    expect(ALTBETT.some(([x]) => x === PFAEHLE[0]![0])).toBe(true);
+    expect(PFAEHLE[0]![0]).toBeGreaterThan(STEG.x1);
+  });
+  it("Eggerts Kamp liegt zwischen heutigem Bach und altem Bett", () => {
+    for (const [x, y] of KAMP) {
+      const bach = Array.from({ length: MARK_W }, (_, i) => i).filter((i) => markLocal(i, y)!.grund === "bach");
+      expect(x).toBeGreaterThan(Math.max(...bach));
+      expect(x).toBeLessThan(PFAEHLE[0]![0]);
+    }
+  });
+  it("zum Turm führt nur der Damm, das Bruch trägt sonst nirgends", () => {
+    expect(wege((x, y) => markLocal(x, y)!.grund === "damm")("turm")).toBeUndefined();
+    for (let y = 0; y < MARK_H; y++)
+      for (let x = 0; x < MARK_W; x++) if (markLocal(x, y)!.grund === "bruch") expect(frei(x, y)).toBe(false);
+  });
+  it("das Kloster liegt jenseits von Wendhagen und hat genau ein Tor", () => {
+    expect(MARK_ORTE.tor[0]).toBeGreaterThan(MARK_ORTE.wendhagen[0]);
+    const zu = wege((x) => x === MARK_ORTE.tor[0] + 1);
+    for (const o of ["kreuzgang", "abtshaus", "wirtschaftshof", "kapitelsaal"] as const) expect(zu(o), o).toBeUndefined();
+  });
+});

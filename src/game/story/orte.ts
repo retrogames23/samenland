@@ -15,7 +15,7 @@ export const MARK_ORTE = {
   moorrand: [11, 32],
   kate: [13, 35],
   turm: [35, 46],
-  stein: [36, 9],
+  stein: [34, 8],
   furt: [27, 22],
   altbett: [36, 22],
   kamp: [32, 31],

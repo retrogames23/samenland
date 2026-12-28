@@ -34,6 +34,12 @@ onRealmSwitch((r) => {
   corner = of(r);
 });
 
+/** North-west corner of the field of the active map; null where there is none. */
+export function markCorner(): readonly [x: number, y: number] | null {
+  biomeKey(); // checked reader, as in inMark
+  return corner;
+}
+
 /** Is this tile part of the field of the active map? Pure geometry: no terrain, no date, no database. */
 export function inMark(x: number, y: number): boolean {
   biomeKey(); // checked reader: applies a pending map switch, refuses a server path that names no map
