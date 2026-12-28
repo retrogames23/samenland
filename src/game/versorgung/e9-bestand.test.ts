@@ -7,6 +7,14 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+// Die ausgewürfelte Karte ist älter als das Feld der Mark (mark-field.ts, 28.12.2026): drei ihrer 89 erfundenen Dörfer stehen
+// darin oder daran. Damit es dieselbe Karte bleibt, wird hier ohne Feld gerechnet; die Regel prüft mark-field.test.ts.
+vi.mock("../mark-field", async (orig) => ({
+  ...(await orig<typeof import("../mark-field")>()),
+  inMark: () => false,
+  nearMark: () => false,
+}));
+
 import { chronikWelt, HEUTE } from "../../../scripts/chronik-120/welt";
 import { abnahme, auffaellige, mangelfrei, URSACHEN, ursache, werteAus, type Auswertung } from "../../../scripts/e9-bestand/auswertung";
 import { BESCHLUSS_GARBEN, BESCHLUSS_SCHONFRIST, BESCHLUSS_TAGE, beschlussGarben, beschlussMonat } from "../../../scripts/e9-bestand/beschluss";
