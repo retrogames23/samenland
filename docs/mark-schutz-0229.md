@@ -60,6 +60,11 @@ Die Nummer 0228 bleibt für die Begleitmigration von 0227 frei, die Lovable beim
 Zweig holen, den Journaleintrag ans Ende setzen und ihm ein `when` geben, das später liegt als das der Begleitmigration (sonst
 überspringt Drizzle die Migration ohne Fehler). Ist 0229 dann belegt, gilt die nächste freie Nummer.
 
+**Gemeinsamer Lauf (Beschluss Stephan, 28.12.2026):** 0227 läuft mit ihrer Begleitmigration allein. Danach laufen 0229 und 0230 (PR #272) in
+einem Lovable-Lauf. Vom Merge dieses PR bis zu diesem Lauf steht 0229 aus: **Solange darf keine andere Lovable-Migration starten.** Der
+lesende Abgleich (`abgleich.sql`) bleibt vor dem Merge Pflicht und braucht eine eigene Freigabe. Die Abnahme von 0229 entfällt nicht: Nach dem Lauf
+zeigt `zustand.sql` alle fünf Zeilen mit `passt`, `abgleich.sql` keine Zeile, und das Journal führt 0229 vor 0230.
+
 ## Prüfungen
 
 | Datei                            | Zweck                                                            |
