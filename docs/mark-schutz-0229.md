@@ -1,4 +1,4 @@
-# Migration 0228: Datenbanksperre für die Mark
+# Migration 0229: Datenbanksperre für die Mark
 
 Vorbereitet am 28.12.2026, **nicht eingespielt**. Ergänzt den Spielcode aus `docs/mark-schutz.md`. Merge erst nach dem Lauf
 von 0227 und nur auf Freigabe von Stephan; Ausführung über Lovable nach `docs/lovable-datenbankmigrationen.md`.
@@ -54,16 +54,19 @@ legt dann an. Abbruch ohne Änderung, wenn
 - eine Sperre nicht rechtzeitig zu bekommen ist.
 
 Ein zweiter Lauf tut nichts. Die Migration läuft in der Reihenfolge des Journals: Läge sie vor dem Lauf von 0227 auf `main`,
-liefe sie mit. Belegt die Begleitmigration von 0227 die Nummer 0228, wird diese Datei samt `docs/sql/0228/`, Test und
-Verweisen umnummeriert und bekommt ein späteres `when`.
+liefe sie mit.
+
+Die Nummer 0228 bleibt für die Begleitmigration von 0227 frei, die Lovable beim Lauf anlegt. Danach, vor dem Merge: `main` in den
+Zweig holen, den Journaleintrag ans Ende setzen und ihm ein `when` geben, das später liegt als das der Begleitmigration (sonst
+überspringt Drizzle die Migration ohne Fehler). Ist 0229 dann belegt, gilt die nächste freie Nummer.
 
 ## Prüfungen
 
 | Datei                            | Zweck                                                            |
 | -------------------------------- | ---------------------------------------------------------------- |
-| `docs/sql/0228/abgleich.sql`     | vor dem Lauf, nur lesend: Einträge im Feld, Sollwert keine Zeile |
-| `docs/sql/0228/zustand.sql`      | vorher und nachher, nur lesend: Funktionen, Rechte, Trigger      |
-| `docs/sql/0228/ruecknahme.sql`   | Vorlage für eine Rücknahme, nur auf Freigabe                     |
+| `docs/sql/0229/abgleich.sql`     | vor dem Lauf, nur lesend: Einträge im Feld, Sollwert keine Zeile |
+| `docs/sql/0229/zustand.sql`      | vorher und nachher, nur lesend: Funktionen, Rechte, Trigger      |
+| `docs/sql/0229/ruecknahme.sql`   | Vorlage für eine Rücknahme, nur auf Freigabe                     |
 | `src/lib/mark-schutz.pg.test.ts` | Tests gegen echtes PostgreSQL mit vollständigem Schema           |
 
 Die Tests decken ab: Gleichheit mit `MARK_NW` und `FOOT2`, alle vier Ränder aller elf Felder, Rückkacheln, `UPDATE` und
