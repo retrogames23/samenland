@@ -10,6 +10,7 @@
 //   V   versions: old tab, old row (carried over in the same transaction), newer row
 //   L   limits and broken calls leave no trace; giving up the village or the account removes the row
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { memoryStore } from "@/game/story/memory-store";
@@ -455,5 +456,26 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
     );
     expect(r).toMatch(/unerwartetem Stand/);
     expect(await stand()).toBe(vor);
+  });
+
+  it("F  the read-only check of docs/sql/0230 passes on the migrated database and sees a widened right", async () => {
+    const file = new globalThis.URL("../../docs/sql/0230/zustand.sql", import.meta.url);
+    const u = new globalThis.URL(BASE!);
+    u.pathname = `/${DB}`;
+    // the script opens its own read-only transaction: it needs a connection of its own
+    const eigen = postgres(u.toString(), { max: 1, onnotice: () => {} });
+    const zustand = async () => {
+      const r = (await eigen.unsafe(readFileSync(file, "utf8"))).flat() as unknown[];
+      return (r as { objekt?: string; vorhanden: boolean; passt: boolean }[]).filter(
+        (x) => x?.objekt,
+      );
+    };
+    const gut = await zustand();
+    expect(gut).toHaveLength(7);
+    expect(gut.filter((r) => !r.vorhanden || !r.passt)).toEqual([]);
+    await sql`grant insert on public.story_state to authenticated`;
+    expect((await zustand()).filter((r) => !r.passt)).toHaveLength(1);
+    await sql`revoke insert on public.story_state from authenticated`;
+    await eigen.end();
   });
 });

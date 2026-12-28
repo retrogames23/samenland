@@ -71,7 +71,34 @@ Schlüssel werden nie umgedeutet.
 
 ## Einspielen und Veröffentlichen
 
-Verbindliche Folge: 0227 mit Begleitmigration, dann 0229 (PR #271), dann 0230. Geprüft am 28.12.2026 mit dem Migrator aus `drizzle-orm` 0.45.4 in
+Beschluss Stephan, 28.12.2026: 0227 läuft mit ihrer Begleitmigration allein. Danach laufen 0229 (PR #271) und 0230 in **einem** gemeinsamen
+Lovable-Lauf. Der Kopf von 0230 verlangt noch, dass 0229 vorher „erledigt“ ist; gemeint ist jetzt: auf `main`. Die Datei bleibt trotzdem
+unverändert, damit ihr Hash der geprüfte bleibt.
+
+| Nr. | Schritt, jeder mit eigener Freigabe |
+|---|---|
+| 1 | E9-Abnahme |
+| 2 | 0227 mit Begleitmigration; Erfolg und Journal bestätigt |
+| 3 | Produktionsabgleich 2 für 0229, nur lesend |
+| 4 | #271 mergen. **Ab hier steht 0229 aus: Bis Schritt 7 darf keine andere Lovable-Migration starten.** |
+| 5 | #272 auf `main` abgleichen (siehe unten), volle CI |
+| 6 | #272 mergen |
+| 7 | Gemeinsamer Lauf. Ausstehen dürfen genau 0229 und 0230, sonst STOPP |
+| 8 | Gemeinsame Schlussabnahme in zwei Abschnitten |
+| 9 | Veröffentlichen |
+
+**Schlussabnahme, nur lesend.** Zuerst das Produktionsjournal: 0229 und 0230 mit Hash und `when` gebucht, in dieser Folge, nichts ausstehend.
+
+- *0229:* `docs/sql/0229/zustand.sql` (fünf Zeilen, alle `passt`), `docs/sql/0229/abgleich.sql` (keine Zeile).
+- *0230:* `docs/sql/0230/zustand.sql` (sieben Zeilen, alle `passt`): Tabelle, Rechte, Zeilenschutz, Löschen mit dem Dorf, Fassung von `story_apply`.
+  Wiederholungsschutz und Tagesgrenze werden in der Produktion nicht ausprobiert, weil das Testdaten hinterließe. Belegt sind sie durch
+  `story.pg.test.ts` und den Fingerabdruck, der dort dieselbe Funktion nachweist.
+
+**Wenn der Lauf scheitert.** 0229 und 0230 sind je eine unteilbare Anweisung und erkennen einen zweiten Lauf. Scheitert 0230, ist nach Auskunft des
+Lovable-Supports auch 0229 zurückgerollt; träfe das nicht zu, bliebe 0229 vollständig und gebucht und der nächste Lauf führte nur 0230 aus.
+Beide Fälle sind durchgespielt. Zuerst also Journal und beide `zustand.sql` lesen, dann entscheiden.
+
+Geprüft am 28.12.2026 mit dem Migrator aus `drizzle-orm` 0.45.4 in
 Wegwerf-Datenbanken, dem Lovable laut Support entspricht.
 
 **Warum diese Folge.** Das SQL von 0227, 0229 und 0230 hängt nicht voneinander ab: Alle sechs Reihenfolgen laufen durch und ergeben dasselbe
@@ -85,8 +112,6 @@ aus. Daraus folgt:
 | 0230 läuft vor 0229, 0229 behält ein kleineres `when` | 0229 wird ohne Fehler übersprungen. |
 | 0227 läuft bis zum 07.01.2027, 00:00 UTC nicht | 0227 bricht ab und mit ihr jeder weitere Lauf, auch der von 0229 und 0230, bis 0227 ein neues Datum hat. |
 | 0227 und 0229 stehen im selben Lauf, 0229 bricht ab | Auch 0227 ist zurückgerollt. Deshalb nie zusammen. |
-
-0229 und 0230 dürfen nach 0227 getrennt oder in einem Lauf laufen. In einem Lauf gilt: Bricht eine ab, ist keine eingespielt.
 
 **Schritte für diesen PR, sobald 0229 auf `main` ist:**
 
