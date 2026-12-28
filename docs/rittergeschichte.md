@@ -71,10 +71,39 @@ Schlüssel werden nie umgedeutet.
 
 ## Einspielen und Veröffentlichen
 
-1. Migration 0230 kommt erst nach 0227 samt Begleitmigration und nach 0229 (PR #271) nach main. Was im Journal auf main steht, läuft beim nächsten Lauf mit.
-   Beide PRs hängen einen Eintrag ans Ende des Journals; der zweite bekommt beim Zusammenführen das spätere `when`.
-2. Reihenfolge von Migration und Code ist frei. Ohne Tabelle bleibt die Geschichte unsichtbar (PGRST205/42P01, PGRST202), die Mark ist zu sehen.
-3. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply; DROP TABLE public.story_state;`. Danach gingen Stände verloren.
+Verbindliche Folge: 0227 mit Begleitmigration, dann 0229 (PR #271), dann 0230. Geprüft am 28.12.2026 mit dem Migrator aus `drizzle-orm` 0.45.4 in
+Wegwerf-Datenbanken, dem Lovable laut Support entspricht.
+
+**Warum diese Folge.** Das SQL von 0227, 0229 und 0230 hängt nicht voneinander ab: Alle sechs Reihenfolgen laufen durch und ergeben dasselbe
+Schema. Die Folge erzwingt das Journal. Der Migrator liest zu Beginn das größte schon gebuchte `when` und führt dann jeden Eintrag mit größerem `when`
+aus. Daraus folgt:
+
+| Fall | Ergebnis |
+|---|---|
+| 0229 oder 0230 kommt auf `main`, solange 0227 aussteht | Derselbe Lauf führt 0227 mit aus und aktiviert damit den öffentlichen Stichtag. |
+| 0229 und 0230 behalten ihr heutiges `when`, die Begleitmigration von 0227 lief schon | Beide werden **ohne Fehler übersprungen**. |
+| 0230 läuft vor 0229, 0229 behält ein kleineres `when` | 0229 wird ohne Fehler übersprungen. |
+| 0227 läuft bis zum 07.01.2027, 00:00 UTC nicht | 0227 bricht ab und mit ihr jeder weitere Lauf, auch der von 0229 und 0230, bis 0227 ein neues Datum hat. |
+| 0227 und 0229 stehen im selben Lauf, 0229 bricht ab | Auch 0227 ist zurückgerollt. Deshalb nie zusammen. |
+
+0229 und 0230 dürfen nach 0227 getrennt oder in einem Lauf laufen. In einem Lauf gilt: Bricht eine ab, ist keine eingespielt.
+
+**Schritte für diesen PR, sobald 0229 auf `main` ist:**
+
+1. `main` in den Zweig holen. Erwartet ist genau ein Konflikt, `drizzle/migrations/meta/_journal.json`.
+2. Journal von `main` übernehmen und 0230 anhängen. Das `when` ist der Zeitpunkt dieses Schritts, nie ein Datum in der Zukunft: Sonst bekäme die
+   nächste Migration von Lovable ein kleineres und würde übersprungen.
+   ```sh
+   git show origin/main:drizzle/migrations/meta/_journal.json > drizzle/migrations/meta/_journal.json
+   node -e 'const f="drizzle/migrations/meta/_journal.json",fs=require("fs"),j=JSON.parse(fs.readFileSync(f)),l=j.entries.at(-1),w=Date.now();if(!(l.idx<230&&l.when<w))throw Error("Nummer oder when prüfen");j.entries.push({idx:230,version:"7",when:w,tag:"0230_story_state",breakpoints:true});fs.writeFileSync(f,JSON.stringify(j,null,2)+"\n")'
+   ```
+   Hat Lovable die Nummer 0230 schon vergeben, bekommt diese Datei die nächste freie Nummer, Inhalt sonst unverändert.
+3. Volle CI. Steht danach vor dem Merge ein neuer Eintrag auf `main`, Schritt 1 und 2 wiederholen.
+4. Nach dem Lauf im Produktionsjournal lesend nachweisen, dass 0230 mit Hash eingetragen ist. Eine Erfolgsmeldung genügt nicht, weil Überspringen
+   keinen Fehler auslöst.
+
+Migration und Veröffentlichung des Codes sind unabhängig. Ohne Tabelle bleibt die Geschichte unsichtbar (PGRST205/42P01, PGRST202), die Mark ist zu
+sehen. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply; DROP TABLE public.story_state;`. Danach gingen Stände verloren.
 
 ## Auslegungen, die Stephan kennen sollte
 
