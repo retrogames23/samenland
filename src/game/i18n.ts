@@ -38,6 +38,7 @@ const de = {
   noGrow: "Hier wächst nichts.",
   hill: "Im Gebirge wird nicht gebaut.",
   court: "Zu nah am Sitz des Landesfürsten – such dir Land weiter draußen.",
+  markLand: "Zu nah an umstrittenem Land, das frei bleiben muss – such dir einen Platz weiter entfernt.",
   l1Land: (n: string) => n ? `Hier bliebe ${n} auf lange Sicht zu wenig Land für eine Hansestadt – such dir einen Platz weiter entfernt.` : "Hier bliebe deinem neuen Dorf auf lange Sicht zu wenig Land für eine Hansestadt – such dir einen freieren Platz.",
   foundingStale: "Eben wurde in der Nähe ein Dorf gegründet – bitte wähle den Platz noch einmal.",
   foundingFail: "Der Platz ließ sich gerade nicht prüfen – bitte versuche es gleich noch einmal.",
@@ -413,6 +414,7 @@ const en: typeof de = {
   noGrow: "Nothing grows here.",
   hill: "Nothing is built in the mountains.",
   court: "Too close to the prince's seat – look for land further out.",
+  markLand: "Too close to disputed land that must stay free – look for a place further away.",
   l1Land: (n: string) => n ? `${n} would be left with too little land for a Hanseatic town in the long run – look for a spot further away.` : "Your new village would be left with too little land for a Hanseatic town in the long run – look for a roomier spot.",
   foundingStale: "A village was just founded nearby – please choose your spot again.",
   foundingFail: "The spot could not be checked just now – please try again in a moment.",
@@ -788,6 +790,7 @@ tagline: "播下一粒种子，看村庄随时光生长——即使你不在，�
   noGrow: "这里无法生长。",
   hill: "山中无法建造。",
   court: "离亲王府邸太近——请到更远处寻找土地。",
+  markLand: "离必须保持空置的争议之地太近——请到更远处寻找土地。",
   l1Land: (n: string) => n ? `${n}从长远看将没有足够的土地成为汉萨城市——请在更远处选址。` : "你的新村庄从长远看将没有足够的土地成为汉萨城市——请选择更开阔的地方。",
   foundingStale: "附近刚刚有村庄建立——请重新选择地点。",
   foundingFail: "暂时无法检查该地点——请稍后再试。",
@@ -1164,6 +1167,7 @@ tagline: "種をまき、村の育ちを見守りましょう。留守の間も�
   noGrow: "ここでは何も育ちません。",
   hill: "山には建物を建てられません。",
   court: "領主の居城に近すぎます — もっと離れた土地を探しましょう。",
+  markLand: "誰も住んではならない係争地に近すぎます — もっと離れた土地を探しましょう。",
   l1Land: (n: string) => n ? `この場所では${n}に、将来ハンザ都市になるだけの土地が残りません — もっと離れた場所を探しましょう。` : "この場所では新しい村に、将来ハンザ都市になるだけの土地が残りません — もっと広い場所を探しましょう。",
   foundingStale: "近くで今しがた村が築かれました — もう一度場所を選んでください。",
   foundingFail: "いまはこの場所を確認できませんでした — 少ししてからもう一度お試しください。",
@@ -1535,5 +1539,6 @@ export function plantError(t: Dict, code: string) {
   if (code.startsWith("land:")) return t.l1Land(code.slice(5));
   if (code === "stale") return t.foundingStale;
   if (code === "fail") return t.foundingFail;
+  if (code === "mark") return t.markLand;
   return code === "court" ? t.court : code === "hill" ? t.hill : t.water;
 }

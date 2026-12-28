@@ -1,3 +1,4 @@
+import { inMark } from "./mark-field";
 import { buildable, terrain, structureAt, radiusOf, effAge, type Seed } from "./world";
 
 /** Extra tiles beyond the village radius where a rare sapling may go. */
@@ -15,7 +16,7 @@ export function saplingSpots(my: Seed, seeds: Seed[], planted: (x: number, y: nu
     for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) {
       if (Math.hypot(dx, dy) > R) continue;
       const x = Math.round(my.x) + dx, y = Math.round(my.y) + dy;
-      if (!buildable(terrain(x, y)) || structureAt(x, y, seeds, now) || planted(x, y)) continue;
+      if (!buildable(terrain(x, y)) || structureAt(x, y, seeds, now) || planted(x, y) || inMark(x, y)) continue;
       out.push([x, y]);
     }
     if (out.length >= 3) return out;

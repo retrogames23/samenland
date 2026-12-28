@@ -1,4 +1,5 @@
 import { pSA } from "./perf-probe";
+import { inMark, nearMark } from "./mark-field";
 import { kurveB } from "./growth-curve";
 import { dwellingSlots } from "./density";
 import { FOOD_CRAFTS } from "./food-crafts";
@@ -2299,6 +2300,11 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
   const c = scache.get(ck);
   if (c !== undefined) { pSA(false); return c; }
   pSA(true);
+  // the march stays free, whatever a row or a growing town asks for (mark-field.ts)
+  if (inMark(x, y)) {
+    scache.set(ck, null);
+    return null;
+  }
   let best: Structure | null = null;
   // an old Steingrube without a position (auto site) yields to anything else on its tile: never overwrites a building
   let autoQuarry: Structure | null = null;
@@ -2425,6 +2431,8 @@ export function canPlant(x: number, y: number, seeds: Seed[]): string | null {
   if (tt === "mountain") return "hill";
   if (!buildable(tt)) return "water";
   if (nearCourt(x, y)) return "court";
+  const cand: ShapeSeed = { id: "mark", x, y };
+  if (nearMark(x, y, (i, j) => townDist(i, j, cand))) return "mark";
   for (const s of seeds) if (Math.hypot(x - s.x, y - s.y) < MIN_SEED_DISTANCE) return `near:${s.name}`;
   return null;
 }
@@ -2690,6 +2698,7 @@ function buildLink(a: Seed, b: Seed, d: number): Link | null {
   for (let k = rev.length - 1; k >= 0; k--) {
     const i = rev[k]!, x = (i % W) + x0, y = ((i / W) | 0) + y0, t = terrain(x, y);
     if (t === "deep") deep++;
+    if (inMark(x, y)) return null; // no road crosses the march
     tiles.push([x, y]); water.push(isWater(t));
   }
   if (deep > 6) return null; // no roads across the open sea
@@ -3504,7 +3513,7 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   if (d < 1) return "taken";
   // woodland is cleared for a bought building: its trees are simply not drawn under a structure
   const tt = terrain(x, y);
-  if (!buildable(tt)) return "ground";
+  if (!buildable(tt) || inMark(x, y)) return "ground";
   // the whole course of a decided trade road stays free, also the part not yet built: a building put there would cut it
   if (onRoadCourse(x, y, seeds, now)) return "road";
   const st = structureAt(x, y, seeds, now);
@@ -3516,7 +3525,7 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   // 2×2 ensembles: the three tiles behind the front tile must be free ground too
   if (FOOT2.has(kind)) for (const [i, j] of FOOT2_BACK) {
     const xx = x + i, yy = y + j, t2 = terrain(xx, yy);
-    if (!buildable(t2)) return "ground";
+    if (!buildable(t2) || inMark(xx, yy)) return "ground";
     if (onRoadCourse(xx, yy, seeds, now)) return "road";
     const b = structureAt(xx, yy, seeds, now);
     if (b && !agri(b.kind)) return "taken";
@@ -3622,7 +3631,7 @@ function pondSpot(x: number, y: number, taken?: (k: number) => boolean): [number
   const o = Math.floor(hash(x, y, 4711) * 4);
   for (let k = 0; k < 4; k++) {
     const [i, j] = nb[(o + k) % 4]!, t = terrain(x + i, y + j);
-    if (buildable(t) && t !== "forest" && !taken?.((y + j) * MAP + x + i)) return [x + i, y + j];
+    if (buildable(t) && t !== "forest" && !inMark(x + i, y + j) && !taken?.((y + j) * MAP + x + i)) return [x + i, y + j];
   }
   return null;
 }
