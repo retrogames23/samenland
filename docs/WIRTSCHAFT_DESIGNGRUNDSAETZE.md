@@ -1,8 +1,8 @@
 # Samenland – Verbindliche Designgrundsätze des Wirtschaftssystems
 
-**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026; Klarstellung zu Ziel 3 vom 24.12.2026.
+**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026; Klarstellung zu Ziel 3 vom 24.12.2026, Klarstellungen zu den Zielen 1, 7, 9 und 10 vom 29.12.2026.
 
-> Samenland soll eine gemütliche, dauerhaft lebendige Siedlungssimulation bleiben, in der eine echte und nachvollziehbare Wirtschaft entsteht. Der Spieler kann sein Dorf durch sinnvolle Entscheidungen zu einer Stadt entwickeln. Nahrung, Gesundheit, Wohlstand, Ressourcen, Arbeit und Geld müssen tatsächlich etwas bewirken. Jede Investition muss sich lohnen können. Kein Siedlungscharakter darf als Typ grundsätzlich benachteiligt und kein Spieler für seltenes Spielen bestraft werden.
+> Samenland soll eine gemütliche, dauerhaft lebendige Siedlungssimulation bleiben, in der eine echte und nachvollziehbare Wirtschaft entsteht. Der Spieler kann sein Dorf durch sinnvolle Entscheidungen zu einer Stadt entwickeln. Nahrung, Gesundheit, Wohlstand, Ressourcen, Arbeit und Geld müssen tatsächlich etwas bewirken. Jede Investition muss sich lohnen können. Kein Siedlungscharakter darf als Typ grundsätzlich benachteiligt werden. Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden.
 
 ## Verbindlichkeit und Rangordnung
 
@@ -25,7 +25,7 @@ Samenland bleibt eine gemütliche, dauerhaft lebendige Dorf- und Stadtsimulation
 - Kein Dorf stirbt.
 - Kein Dorf kollabiert, weil ein Spieler längere Zeit nicht eingeloggt ist.
 - Kein täglicher Login-Zwang.
-- Keine Strafmechaniken für Gelegenheitsspieler.
+- Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden.
 - Keine erzwungenen Ausgaben.
 - Die Wirtschaft darf keinen Verfallsdruck erzeugen, der das Grundversprechen unterläuft.
 
@@ -35,7 +35,12 @@ Das Leitmotiv lautet:
 
 Ohne Investitionen kann ein Dorf stagnieren. Mit Investitionen entwickelt es sich qualitativ und quantitativ weiter. Die Mitwirkung des Spielers soll einen Unterschied machen, aber keine tägliche Pflicht sein.
 
-Häufigere aktive Mitwirkung darf ein Dorf spürbar schneller wachsen lassen. Abwesenheit darf es nicht verfallen oder kollabieren lassen und nicht durch täglichen Handlungszwang unter Druck setzen.
+**Klarstellung von Stephan, 29.12.2026 (verbindlich, gilt auch für die Ziele 9 und 10 und für Abnahmekriterium 7): Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden.**
+
+- Regelmäßige aktive Mitwirkung und sinnvolle Investitionen dürfen einen deutlichen Entwicklungsvorteil bringen. Gelegenheitsspieler dürfen langsamer wachsen und Entwicklungsmöglichkeiten später erreichen.
+- Längere Abwesenheit darf jedoch nicht zu automatischem Verfall, Rückschritt, Kollaps oder Verlust des Dorfes führen. Das Spiel darf keine tägliche Aktivität verlangen.
+
+**Klarstellung von Stephan, 29.12.2026 (verbindlich):** Eine freiwillige Aufgabe des Dorfes durch den Spieler ist jederzeit möglich und widerspricht dem Grundsatz „Das Dorf stirbt nie“ nicht. Der Grundsatz schützt vor automatischem Verfall und Kollaps durch die Spielmechanik, nicht vor einer bewussten Entscheidung des Spielers, sein Dorf aufzugeben.
 
 ### 2. Nahrung, Gesundheit und Wohlstand müssen echte Spielwerte sein
 
@@ -122,13 +127,20 @@ Ein zentrales Problem des alten Systems war, dass sehr große Teile der Einnahme
 Daraus folgt:
 
 - Einnahmen und Preise müssen grundlegend neu austariert werden.
-- Steuern dürfen nicht nahezu die gesamte wirtschaftliche Bedeutung bestimmen.
+- Steuern dürfen die wirtschaftliche Bedeutung aller anderen Einnahmequellen nicht verdrängen.
 - Es müssen sinnvolle Investitionsmöglichkeiten entstehen.
 - Early Game und Late Game benötigen unterschiedliche Ausgaben- und Investitionsstrukturen.
 - Geld soll einen spielerischen Zweck haben.
 - Geldverfall darf nicht als Ersatz für eine funktionierende Wirtschaft dienen.
 
 Das eigentliche Problem ist nicht zu viel Geld allein, sondern das Fehlen sinnvoller Verwendungsmöglichkeiten.
+
+**Klarstellung von Stephan zu den Steuern, 29.12.2026 (verbindlich):**
+
+- Steuern dürfen eine wichtige und verlässliche Einnahmequelle bleiben. Die Wirtschaft muss aber mehrere tatsächlich relevante Einnahme- und Entwicklungsmöglichkeiten bieten.
+- Andere Einnahmequellen, wirtschaftliche Aktivitäten und Investitionen müssen einen erkennbaren Beitrag zur wirtschaftlichen Entwicklung leisten können. Sie dürfen nicht bloß dekorative oder wirtschaftlich bedeutungslose Ergänzungen sein.
+- Die Wirtschaft darf nicht so konstruiert sein, dass nahezu alle Einnahmen aus Steuern stammen und der Spieler deshalb wirtschaftlich kaum andere Möglichkeiten hat.
+- Eine feste Prozentgrenze für den Steueranteil ist nicht beschlossen.
 
 ### 8. Regelmäßige sinnvolle Entscheidungen schaffen
 
@@ -148,7 +160,7 @@ Gleichzeitig darf daraus kein Login-Zwang entstehen.
 Die Wirtschaft soll Tiefe haben, ohne den Charakter des Spiels zu zerstören.
 
 - Kein Dorf stirbt.
-- Keine Bestrafung von Gelegenheitsspielern, auch nicht für längere Abwesenheit. Ein Entwicklungsvorteil durch häufigere aktive Mitwirkung ist erlaubt und keine Bestrafung.
+- Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden, auch längere nicht (Klarstellung in Ziel 1). Ein deutlicher Entwicklungsvorteil durch regelmäßige aktive Mitwirkung ist erlaubt und keine Bestrafung.
 - Keine erzwungenen Ausgaben.
 - Keine künstlichen Engpässe, die nur Druck erzeugen.
 - Keine Pseudomechaniken, die Komplexität vortäuschen.
@@ -166,10 +178,10 @@ Die Simulation muss mindestens diese Spielweisen berücksichtigen:
 - Regelmäßige Spieler.
 - Vielspieler.
 
-Die Wirtschaft muss für alle drei funktionieren. Dabei gilt:
+Die Wirtschaft muss für alle drei funktionieren, aber nicht zwingend gleich schnell. Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden (Klarstellung in Ziel 1). Dabei gilt:
 
-- **Erlaubt:** Wer häufiger spielt und sinnvolle Entscheidungen trifft oder investiert, darf dadurch einen echten Entwicklungsvorteil haben und spürbar schneller wachsen. Es besteht kein Anspruch auf identische Wachstumsgeschwindigkeit unabhängig von der Spielaktivität.
-- **Unzulässig:** Gelegenheitsspieler für längere Abwesenheit zu bestrafen, etwa durch Verfall, Kollaps oder täglichen Handlungszwang.
+- **Erlaubt:** Wer regelmäßig aktiv mitwirkt und sinnvoll investiert, darf dadurch einen deutlichen Entwicklungsvorteil haben. Gelegenheitsspieler dürfen langsamer wachsen und Entwicklungsmöglichkeiten später erreichen. Es besteht kein Anspruch auf identische Wachstumsgeschwindigkeit unabhängig von der Spielaktivität.
+- **Unzulässig:** automatischer Verfall, Rückschritt, Kollaps oder Verlust des Dorfes durch längere Abwesenheit sowie der Zwang zu täglicher Aktivität.
 
 Simulationen und Live-Daten sollen zeigen, ob die Regeln tatsächlich funktionieren. Annahmen allein reichen nicht.
 
@@ -208,5 +220,5 @@ Er ist erst abgeschlossen, wenn im laufenden Spiel gilt:
 4. Es gibt sinnvolle Investitionsentscheidungen in Early und Late Game.
 5. Die Geldschwemme ist strukturell gelöst und nicht nur durch Verfall kaschiert.
 6. Alle drei Siedlungscharaktere können bei ausreichender Pflege und zwei geeigneten Handelswegen Hansestadt werden. Einzelne Dörfer, deren Lage keine geeignete Handelsverbindung zulässt, dürfen dauerhaft Kleinstadt bleiben.
-7. Gelegenheitsspieler werden nicht bestraft und kein Dorf stirbt.
+7. Abwesenheit wird nicht bestraft, und kein Dorf stirbt durch die Spielmechanik (Klarstellungen in Ziel 1).
 8. Die Ergebnisse sind durch Simulationen und reale Spieldaten belegt.
