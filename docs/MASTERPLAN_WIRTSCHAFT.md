@@ -1,7 +1,7 @@
 # Masterplan Wirtschaftsumbau
 
-**Stand:** 26.12.2026  
-**Geprüfter Hauptstand:** `main` · `e280e1b2768715ecabad7e13957e8fc87a732029` (Merge #248)  
+**Stand:** 29.12.2026  
+**Geprüfter Hauptstand:** `main` · `e76ca6b3c07e57ee2a055898cff7956105fc3994` (Merge #274)  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -110,14 +110,14 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `184b091` | 22.12.2026 20:15:59 | ebenso | FT3-1, FT3-2, FT3-3 AP1/AP2; ohne Aufruf im Spiel |
 | `d46b40d` | 23.12.2026 01:59:33 | ebenso | FT2-3 |
 | `53a1857` | 23.12.2026 10:30:18 | Angabe Lovable, [FT2-5](ft2-5.md) | FT2-5 ohne Stichtag, Handbuch |
-
 | `2b1de2c` | 26.12.2026 10:30:43 | `published_commit_sha` laut Lovable, Handbuchtexte auf samenland.app geprüft | #221–#225 (Chronik, P2, P3), **FT4 E1 (#230–#247)**, **FT5-1 bis FT5-6 (#239–#244)** |
 | `017856ed` | 27.12.2026 09:18:59 | `published_commit_sha` laut Lovable; der Hintergrundlauf um 09:30 UTC meldet den neuen Wert `rueckstand` | #248–#253, #256; im Spielcode Schonfrist und Hintergrundlauf |
 | `f6a7f72c` | 27.12.2026 17:04:06 | `published_commit_sha` laut Lovable; Hintergrundlauf danach fehlerfrei | #255, #257–#259, #261, #262; öffentliche Kopplung vorbereitet, **nicht aktiviert** |
+| `e76ca6b3` | 29.12.2026 15:41 | `published_commit_sha` laut Lovable, am 29.12.2026 lesend geprüft; Uhrzeit laut Stephan | #263–#265, #268–#270, #274: Karte „Nahrung und Zuzug“, Schutz der Mark im Spielcode, Schonfrist 45 Tage. Öffentliche Kopplung weiter **nicht aktiviert** |
 
-**Stand von `main` (28.12.2026): `1618568d`,** alle vier CI-Prüfungen grün. Gegenüber dem veröffentlichten Stand neu: #263, #264, #265, #268; keine neue Migration. Nicht veröffentlicht.
+**`main` und veröffentlichter Stand sind gleich (29.12.2026): `e76ca6b3`,** alle vier CI-Prüfungen auf `main` grün.
 
-**Aktuell veröffentlicht ist `f6a7f72c`.** Migration 0227 liegt auf `main` und ist nicht eingespielt: Jede andere Lovable-Migration würde sie mit ausführen.
+**Migrationen 0227 und 0228 liegen auf `main` und sind nicht eingespielt.** Jeder Lovable-Migrationslauf, gleich wofür, würde beide mit ausführen und damit den öffentlichen Stichtag setzen. Nach der Veröffentlichung laut Stephan: Produktionsjournal 227 Einträge, kein Stichtag auf den elf öffentlichen Karten, keine gebuchten Versorgungstage, Integrität 26 × 0, Hintergrundlauf fehlerfrei.
 
 ### 2.2 Pakete
 
@@ -140,7 +140,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT3-3 P2 Buchungszeilen | ja | #224 | – | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **ja**, E9 am 29.12.2026 abgenommen |
-| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256 | 0221–0226 | `017856ed` | **nur `lab`**, Stichtag 05.01.2027 00:00 UTC; öffentliche Karten **nein** | noch nicht möglich, ab 06.01.2027 | offen |
+| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256, #257, #274 | 0221–0226; 0227 und 0228 stehen aus | `e76ca6b3` | **nur `lab`**, Stichtag 05.01.2027 00:00 UTC; öffentliche Karten **nein** | noch nicht möglich, ab 06.01.2027 | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
 **Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Gekoppelt wird ab dem 05.01.2027 nur die Testkarte `lab`, und dort nur der Zuzug.
@@ -364,7 +364,7 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 
 ### 3.5 FT4 E1 – Versorgung und Wachstum koppeln
 
-**Status: UMGESETZT · GEMERGT · MIGRIERT (0221–0226) · VERÖFFENTLICHT (27.12.2026) · STICHTAG NUR FÜR `lab` (05.01.2027, 00:00 UTC) · ÖFFENTLICH NICHT AKTIV · NICHT ABGENOMMEN.**
+**Status: UMGESETZT · GEMERGT · MIGRIERT (0221–0226; 0227 und 0228 stehen aus) · VERÖFFENTLICHT (29.12.2026, `e76ca6b3`) · STICHTAG NUR FÜR `lab` (05.01.2027, 00:00 UTC) · ÖFFENTLICH NICHT AKTIV · NICHT ABGENOMMEN.**
 
 - **Umfang (Stephan, 25.12.2026):** E1 und E6 Stufe 1. E6 Stufen 2 und 3, P2-B02, P2-B04, E2 und E7 folgen nach FT4.
 - **Messung:** 3 statt 2.105 Mangeltage in 24 Läufen; alle neun Kriterien gemessen, Kriterium 6 im getesteten Umfang bestanden. [Messbericht](ft4-e1-abnahme.md), keine Gesamtabnahme.
@@ -459,7 +459,7 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 26.12.2026 | Schonfrist im Herbst verlängert: Endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten. E9-Tabelle unverändert. | Umgesetzt in #253, eingespielt am 27.12.2026 (0225); Neugründungen 2027 rechnerisch 0 von 5.110 Fällen ([Bericht](ft4-e1-schonfrist.md)). Keine E9-Abnahme. |
 | 26.12.2026 | Öffentlicher Stichtag: frühestmöglicher zulässiger Tag, sobald die Nachweise vorliegen. Ersetzt den Zieltermin 08.02.2027 vom selben Tag. | Keine Freigabe. Merge, Migration, Veröffentlichung und Aktivierung bleiben je gesondert freigabepflichtig. |
 | 26.12.2026 | E9 für bestehende Dörfer: exakter Quittungsabgleich ab 18.12.2026, ältere Abweichungen nur Diagnose; alle Dörfer rechnen, bestätigte und nicht aktuell bestätigte getrennt; junge Dörfer als gekennzeichnete Prognose neben dem beobachteten Stand. | Im Werkzeug mit PR #255 umgesetzt ([Bestandsprüfung](ft3-3-e9-bestandspruefung.md)). **E9 bleibt offen.** |
-| 29.12.2026 | Schonfrist 45 Tage, Verlängerung bis 1. November bei Ende nach dem 10. Oktober, November 67 Vorratstage; Nebenwirkungen eingeschlossen. | PR #274, Migration 0228 nicht eingespielt ([Bericht](ft4-e1-schonfrist.md)). |
+| 29.12.2026 | Schonfrist 45 Tage, Verlängerung bis 1. November bei Ende nach dem 10. Oktober, November 67 Vorratstage; Nebenwirkungen eingeschlossen. | PR #274 gemergt und veröffentlicht (29.12.2026, `e76ca6b3`), Migration 0228 nicht eingespielt ([Bericht](ft4-e1-schonfrist.md)). |
 | 29.12.2026 | E9 formal abgenommen für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen. | Frischer Export vor 0227 bleibt Schranke; keine Freigabe von Veröffentlichung oder Migration. |
 | 29.12.2026 | 0227 und 0228 laufen in einem gemeinsamen Lovable-Lauf (ändert den Beschluss vom 28.12.2026). | Ausführung nicht freigegeben ([Ablauf](ft4-e1-oeffentlich.md)). |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
@@ -501,7 +501,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [x] Veröffentlichten Commit festgestellt (`2b1de2c`, 26.12.2026); P2/P3 sind darin enthalten.
 - [ ] Produktionslaufzeit/P5 auf echtem Server messen: mit `lab` ab 06.01.2027.
-- [x] Kante der Schalterlogik geschlossen (#264, 27.12.2026): kein ungekoppelter Tag nach gebuchter Versorgung. Noch nicht veröffentlicht.
+- [x] Kante der Schalterlogik geschlossen (#264, 27.12.2026): kein ungekoppelter Tag nach gebuchter Versorgung. Veröffentlicht am 29.12.2026 (`e76ca6b3`).
 - [x] Nach der Veröffentlichung geprüft: öffentliche Karten NULL, keine Buchung, Integrität ohne Fehler (26.12.2026).
 - [ ] Einen produktiven Versorgungsstichtag nur nach E9-Abnahme, vollständigen Vorprüfungen und eigener Freigabe von Stephan setzen. Zulässige Zeitfenster beachten.
 
@@ -556,7 +556,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 ### G6 – FT5 Systemablösung
 
 - [x] Alte Vorratskammer inventarisiert und in kleinen Paketen entfernt (#239–#244); Käufe und gebuchte Vorgänge unverändert.
-- [x] Echte Nahrung sichtbar gemacht (#263, 27.12.2026), noch nicht veröffentlicht.
+- [x] Echte Nahrung sichtbar gemacht (#263, 27.12.2026), veröffentlicht am 29.12.2026 (`e76ca6b3`).
 - [ ] Balken Nahrung und Gesundheit auf echte Werte umstellen; vorher Entscheidung zu den Zunfträngen, deren Vorteile nur dort stehen ([Befund](zehn-designziele.md), Abschnitt 4). Danach Abnahme durch Stephan.
 
 ---
@@ -586,7 +586,7 @@ Ein technischer Teilabschluss darf dokumentiert werden, aber nicht als Gesamtabs
 
 Diese Regeln sind für alle künftigen KI- und Entwicklungsaufträge verbindlich, soweit Stephan sie nicht ändert:
 
-1. **Produktentscheidung:** Stephan entscheidet Spielregeln, Parameteränderungen, Ausnahmen, Aktivierungsdaten und Abnahmen. KI/Entwicklung legt Optionen und Folgen vor, entscheidet nicht selbst.
+1. **Produktentscheidung:** Stephan entscheidet Spielregeln, Parameteränderungen, Ausnahmen, Aktivierungsdaten und Abnahmen. KI/Entwicklung legt Optionen und Folgen vor, entscheidet nicht selbst. **Rollen seit 29.12.2026:** Claude Code entscheidet über Architektur und Technik und setzt um, ChatGPT prüft jeden PR unabhängig, Stephan gibt Merge, Migration, Veröffentlichung und Aktivierung je einzeln frei.
 2. **Repo-Arbeit:** Codeänderungen über Claude Code/GitHub; Lovable wird nicht für GitHub-Codearbeit beauftragt.
 3. **Produktion:** Lovable ausschließlich für freigegebene Produktionsdatenbank-Arbeiten und Veröffentlichungen. Migration, Veröffentlichung und Aktivierung sind getrennte Schritte mit jeweils eigener Freigabe.
 4. **Migrationen:** Vor jedem Lauf den aktuellen main-Commit, das Journal und sämtliche ausstehenden Migrationen prüfen. Der nächste Lovable-Migrationslauf kann alle ausstehenden Migrationen ausführen. STOPP bei jeder nicht ausdrücklich freigegebenen ausstehenden Migration. Vorher-/Nachher-Prüfung ist Pflicht.
@@ -676,3 +676,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 27.12.2026 | Abschnitt 3.7 auf die Gesamtsimulation mit Nahrungskopplung umgestellt (Hinweis Stephan); Läufe vom 09.12.2026 als überholt gekennzeichnet. Keine Abnahme. |
 | 28.12.2026 | #268 gemergt (`1618568d`, Freigabe Stephan), CI vollständig grün, nicht veröffentlicht. PR #266 (P2-B07) und PR #267 (Spital und Waage) bleiben auf Anweisung offen; Schritte für P2-B07 eingetragen. Keine Migration, kein Stichtag, keine Aktivierung. |
 | 29.12.2026 | **Status nachgezogen**, keine neue Fassung: Korrektur der Schonfrist, formale E9-Abnahme und gemeinsamer Migrationslauf (Beschlüsse Stephan). Nichts veröffentlicht, keine Migration. |
+| 29.12.2026 | `e76ca6b3` veröffentlicht (15:41 UTC); veröffentlichten Stand, ausstehende Migrationen 0227 und 0228 und die neue Rollenverteilung eingetragen (Übergabe Stephan). Stiftung und Radius 30 bleiben pausiert; Haushalts- und Wohnplatzlogik ist nicht freigegeben. Keine Migration, keine Aktivierung. |

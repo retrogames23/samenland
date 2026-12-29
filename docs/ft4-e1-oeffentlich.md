@@ -1,6 +1,6 @@
 # FT4 E1 – Öffentliche Karten: Kopplung und Stichtag
 
-Stand 27.12.2026. Auftrag Stephan, 27.12.2026. **Vorbereitet, nichts davon ist freigegeben: kein Merge, keine Veröffentlichung, keine Migration, keine Aktivierung. E9 ist nicht abgenommen.**
+Stand 29.12.2026. Auftrag Stephan, 27.12.2026. **Code gemergt und veröffentlicht, E9 abgenommen. Nicht freigegeben: Migration und Aktivierung.**
 
 **Vorrangiges Planungsziel: Samstag, 09.01.2027, 00:00 UTC (01:00 Uhr deutscher Zeit).** Ausweichoption 12.01.2027, nur bei einem konkreten Hindernis.
 
@@ -32,8 +32,8 @@ Sie bricht ohne jede Änderung ab, wenn
 
 | Nr. | Schritt | Spätestens (UTC) |
 | --- | --- | --- |
-| 1 | Merge von PR #274, vollständige CI auf `main` | 05.01. |
-| 2 | Veröffentlichung; nachweisen, dass sie den Merge enthält | 05.01., vor Schritt 4 |
+| 1 | Merge von PR #274, vollständige CI auf `main` | **erledigt** 29.12.2026 (`e76ca6b3`) |
+| 2 | Veröffentlichung; nachweisen, dass sie den Merge enthält | **erledigt** 29.12.2026, 15:41 (`published_commit_sha` = `e76ca6b3`) |
 | 3 | `lab`-Nachweis (letzter Dorftag endet am 05.01., 23:40; fällig ab 06.01., 01:40), dann frischer Export mit Rechnung für den 09.01. | 06.01., ab 03:00 |
 | 4 | **Ein Lauf: 0227, 0228 und eine Begleitmigration `SELECT 1;`. Das ist die Aktivierung.** | 07.01., 00:00 |
 | 5 | Takt auf 5 Minuten per `cron.alter_job`, danach die Wartezeit prüfen | direkt nach Schritt 4 |
