@@ -38,12 +38,16 @@ node scripts/versorgung-einreihen.cjs <when des jüngsten Eintrags>
 
 Beide Dateien bekommen die nächsten zwei freien Nummern (voraussichtlich 0234 und 0235) und neue Zeitkennungen; der Inhalt bleibt. Texte und
 Meldungen in den Dateien nennen also weiter 0227 und 0228, ebenso `docs/sql/0227`, `0228` und `0227-0228`. Das Werkzeug bricht ab, wenn auf `main`
-noch etwas aussteht, die Zeitkennung nicht die der Produktion ist oder eine Datei nicht den geprüften Hash hat.
+noch etwas aussteht, die Zeitkennung nicht die der Produktion ist eine Datei nicht
+den geprüften Hash hat oder eine der zwei Nummern schon belegt ist. Es ändert alles oder nichts: Scheitert ein Schritt, stellt es den alten Zustand
+wieder her. Wird der Vorgang von außen hart beendet (Stromausfall), hilft das nicht: dann mit `git status` prüfen und die Änderungen verwerfen.
+0234 und 0235 sind nur die Erwartung; maßgeblich ist das Journal auf `main` nach dem Ritterlauf.
 
 Im Lauf ausstehen dürfen dann genau diese beiden. Das Produktionsjournal hat vorher 231 Einträge, nachher 234. Die Spalte `katalog` aus
 `docs/sql/0227-0228/zustand.sql` hat nach dem Ritterlauf einen anderen Wert als am 29.12.; verglichen wird direkt vor und nach dem Lauf.
 
 ## Prüfungen
 
-- `versorgung-einreihen.test.ts`: Ablage und Journal passen zusammen; Werkzeug mit jeder Abbruchbedingung; Rückfall auf 0226.
+- `versorgung-einreihen.test.ts`: Ablage und Journal passen zusammen; Werkzeug mit jeder Abbruchbedingung; Rückfall auf 0226; Fehler bei
+  beiden Umbenennungen und beim Schreiben des Journals, danach jeweils der alte Zustand.
 - `ft4-e1-oeffentlich.pg.test.ts` und `ft4-e1-schonfrist.pg.test.ts` prüfen beide Dateien unverändert weiter, in der Ablage wie im Journal.
