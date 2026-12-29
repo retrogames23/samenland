@@ -8,7 +8,7 @@ Stand 27.12.2026, gemessen auf `main` `d44fb969` (seit dem 28.12.2026 `1618568d`
 
 | Ziel | Beschlossen | Im Code auf `main` | Eingespielt und veröffentlicht | Aktiv | Simulation | Echte Daten | Fehlt bis zur Abnahme |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 Das Dorf stirbt nie | ja; keine Vertreibung, 30 Tage Schonfrist; freiwillige Aufgabe bleibt möglich | ja | ja | ja; mit Kopplung erst `lab` | 30 Läufe: kein Mangeltag, kein Rangverlust; ohne Login 730 Tage stabil | keine zur Kopplung | Kopplung 30 Tage live ohne Mangeltag |
+| 1 Das Dorf stirbt nie | ja; keine Vertreibung, 45 Tage Schonfrist; freiwillige Aufgabe bleibt möglich | ja | ja | ja; mit Kopplung erst `lab` | 30 Läufe: kein Mangeltag, kein Rangverlust; ohne Login 730 Tage stabil | keine zur Kopplung | Kopplung 30 Tage live ohne Mangeltag |
 | 2 Nahrung, Gesundheit, Wohlstand echt | Zuzug an Nahrung; Krankheit bei Mangel (E6 Stufe 2) ohne Schwellen | Zuzug ja, E6 Stufe 2 nein | Zuzug ja | Wohlstand und Gesundheit wirken auf die Steuer; Nahrung nein | Nahrung bremst den Zuzug wie beschlossen | Steuer: 0 von 1.172 Quittungen abweichend | Kopplung live; Regel Nahrung → Gesundheit; Balken mit echten Werten |
 | 3 Jede Ausgabe mit Nutzen | ja; Grenze für Haushaltsverlust ist null (10.12.2026) | teilweise | teilweise | teilweise | Zunftränge der Gelehrten, Hammerwerk und Windmühlenreihe ohne Wirkung; einige Bauten kosten zeitweise 1 bis 4 Haushalte | 77 % der Käufe in Spital und Waage | Abschnitt 3 und Entscheidungen |
 | 4 Wachstum erreichbar | zwei Handelswege für die Hansestadt | ja | ja | ja | Hansestadt an Tag 440 bis 580 | größtes Dorf 408 Bürger, Kleinstadt noch keine | erste Kleinstadt und Handelsstadt live |
