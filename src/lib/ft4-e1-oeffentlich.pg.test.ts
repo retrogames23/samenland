@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { buildFullSchema, dropDatabase, journalTags } from "./full-schema.testkit";
+import { imJournal, mitVersorgungslauf, STICHTAG, versorgungsSql } from "./versorgung-lauf.testkit";
 import { REALMS, type Realm } from "@/game/time";
 import { gekoppelteKarten, OEFFENTLICH_AB } from "@/game/versorgung/kopplung";
 import { ersterTag, vollendeteTage } from "@/game/versorgung/versorgungstag";
@@ -19,8 +20,8 @@ vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg
 const { calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
 const { hintergrundlauf } = await import("./fortschreibung.server");
 
-const MIG = "0227_ft4_e1_oeffentlicher_stichtag", VOR = "0226_apply_0225_ft4_e1_schonfrist", WANN = "2027-01-09 00:00:00+00", LAB = "2027-01-05 00:00:00+00", T = Date.UTC(2027, 0, 9);
-const skript = (n: string) => readFileSync(new globalThis.URL(`../../docs/sql/${n}.sql`, import.meta.url), "utf8"), M = migration(MIG), RUECK = skript("0227/ruecknahme");
+const VOR = "0226_apply_0225_ft4_e1_schonfrist", WANN = "2027-01-09 00:00:00+00", LAB = "2027-01-05 00:00:00+00", T = Date.UTC(2027, 0, 9);
+const skript = (n: string) => readFileSync(new globalThis.URL(`../../docs/sql/${n}.sql`, import.meta.url), "utf8"), M = versorgungsSql(STICHTAG), RUECK = skript("0227/ruecknahme");
 const code = (t: string) => t.replace(/--.*$/gm, "");
 const H = 3.6e6, TAG = 24 * H, iso = (t: number) => new Date(t).toISOString(), am = (t: number) => iso(t).replace("T", " ").replace(/\.\d+Z$/, "+00");
 /** the same file with its one date moved */
@@ -39,7 +40,7 @@ const village = async (q: postgres.Sql, realm: Realm, ageDays: number, buy = tru
 };
 
 it("Dateien: eine Anweisung, dasselbe Datum in Migration, Prüfung, Rücknahme und Code; der Stichtag liegt im zulässigen Fenster", () => {
-  const tags = journalTags(); expect(tags.indexOf(MIG)).toBeGreaterThan(tags.indexOf(VOR));
+  const tags = journalTags(), ein = imJournal(STICHTAG); if (ein) expect(tags.indexOf(ein)).toBeGreaterThan(tags.indexOf(VOR));
   for (const t of [M, RUECK]) { expect(code(t).match(/^DO \$/gm)).toHaveLength(1); expect(code(t)).not.toMatch(/\b(COMMIT|ROLLBACK|CASCADE|CONCURRENTLY|TRUNCATE|DROP|ALTER|INSERT|UPDATE|DELETE)\b|^BEGIN;/m); expect(t).not.toContain("statement-breakpoint"); }
   for (const t of [M, RUECK, skript("0227/zustand")]) expect([...code(t).matchAll(/timestamptz '([^']*)'/g)].map((x) => x[1]).sort()).toEqual([LAB, LAB, WANN]);
   const z = code(skript("0227/zustand")).trim(); expect(z).toMatch(/^BEGIN TRANSACTION READ ONLY;/); expect(z).toMatch(/ROLLBACK;$/);
@@ -110,7 +111,7 @@ d("Alle öffentlichen Karten über den Stichtag (vollständiges Schema, echtes P
   const DB = `ft4oeffk_${process.pid}_${Date.now()}`, since = planDemandCfg.since; let sql: postgres.Sql;
   const setze = (t: number) => sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT timestamptz '${iso(t)}' $$`);
   beforeAll(async () => {
-    planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches(); sql = postgres(await buildFullSchema(BASE!, DB), { max: 8, onnotice: () => {} }); pg.sql = sql; pg.before = null;
+    planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches(); sql = postgres(await mitVersorgungslauf(await buildFullSchema(BASE!, DB)), { max: 8, onnotice: () => {} }); pg.sql = sql; pg.before = null;
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.tax_cutover (singleton, at) values (true, now() - interval '60 days') on conflict (singleton) do update set at = excluded.at`; });
     resetWeddingSwitchCache();
   }, 300000);

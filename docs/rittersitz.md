@@ -113,8 +113,8 @@ deshalb gemeinsam veröffentlicht.
 
 ## Reihenfolge der Freigaben
 
-**Beschluss Stephan, 29.12.2026:** 0232 läuft im selben Lovable-Lauf wie 0230 und 0231, in der Folge 0230 → 0231 → 0232 → Begleitmigration.
-Die Planung ist keine Freigabe. Merge-Folge, Voraussetzungen und das Erneuern der Zeitkennungen nach 0229 stehen in `docs/lauf2-0230-0232.md`.
+**Beschluss Stephan, 29.12.2026:** 0232 läuft im selben Lovable-Lauf wie 0230 und 0231, in der Folge 0230 → 0231 → 0232 → Begleitmigration,
+und **vor** 0227 und 0228 („Ritter vorziehen“, PR #281). Die Planung ist keine Freigabe. Merge-Folge und Voraussetzungen stehen in `docs/lauf2-0230-0232.md`.
 
 Prüfung von 0232 vorher und nachher: `docs/sql/0232/zustand.sql`. Veröffentlicht wird erst danach (Grund oben: Realtime), #278 und #279
 gemeinsam. Alte Tabs zeigen Burgen erst nach dem Neuladen.

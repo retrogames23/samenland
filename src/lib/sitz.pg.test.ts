@@ -41,20 +41,14 @@ const err = (p: PromiseLike<unknown>) =>
   );
 
 describe("0232: Form", () => {
-  it("läuft nach 0227, 0228, 0230 und 0231, jede mit späterem Zeitstempel; Begleitmigrationen von Lovable dürfen dazwischen stehen", () => {
+  it("läuft nach 0226, 0230 und 0231, jede mit späterem Zeitstempel; 0227 und 0228 stehen nicht davor", () => {
     const tags = journalTags();
     const j = JSON.parse(readFileSync("drizzle/migrations/meta/_journal.json", "utf8")) as {
       entries: { tag: string; when: number }[];
     };
-    const kette = tags.filter((t) => t >= "0227" && t <= TAG);
-    // 0229 legt Lovable beim Lauf von 0227 und 0228 an; der Zeitstempel muss auch danach noch steigen
-    expect(kette.filter((t) => !/^\d{4}_apply_/.test(t)).map((t) => t.slice(0, 4))).toEqual([
-      "0227",
-      "0228",
-      "0230",
-      "0231",
-      "0232",
-    ]);
+    const kette = tags.filter((t) => t >= "0226" && t <= TAG);
+    // 0227 und 0228 sind zurückgestellt und kommen unter Nummern nach dieser zurück (docs/versorgung-zurueckgestellt.md)
+    expect(kette.map((t) => t.slice(0, 4))).toEqual(["0226", "0230", "0231", "0232"]);
     const when = kette.map((t) => j.entries.find((e) => e.tag === t)!.when);
     expect(when).toEqual([...when].sort((a, b) => a - b));
     expect(new Set(when).size).toBe(when.length);
@@ -76,11 +70,18 @@ d("0232 ritter_sitze (vollständiges Schema, echtes PostgreSQL)", () => {
   type V = { id: string; user: string; x: number; y: number };
   let n = 0;
   const village = async (
-    o: { x?: number; y?: number; realm?: string; knight?: boolean; done?: boolean } = {},
+    o: {
+      id?: string;
+      x?: number;
+      y?: number;
+      realm?: string;
+      knight?: boolean;
+      done?: boolean;
+    } = {},
   ): Promise<V> => {
     n++;
     const v = {
-      id: randomUUID(),
+      id: o.id ?? randomUUID(),
       user: randomUUID(),
       x: o.x ?? 60 + (n % 13) * 70,
       y: o.y ?? 60 + Math.floor(n / 13) * 70,
@@ -210,25 +211,34 @@ d("0232 ritter_sitze (vollständiges Schema, echtes PostgreSQL)", () => {
   });
 
   it("S  Serverweg: baut auf freiem Platz, Wiederholung nennt den stehenden Sitz, alles andere lehnt ab", async () => {
-    const v = await village({ x: 525, y: 902, realm: "europe" });
+    // feste Kennung: Sie bestimmt den Grundriss, und nicht jeder lässt einen Platz, der für Sitz und Gemeindebau zugleich taugt
+    const v = await village({
+      id: "5172a000-0000-4000-8000-000000000001",
+      x: 525,
+      y: 902,
+      realm: "europe",
+    });
     const input = await loadEconomyInput("europe", { moves: true });
-    const [frei, belegt] = inRealm("europe", () => {
+    const [frei, belegt, beide] = inRealm("europe", () => {
       const seeds = economyWorldAt(input, Date.now());
       const s = seeds.find((q) => q.id === v.id)!;
       const out: [number, number][] = [];
       let voll: [number, number] | null = null;
+      let doppelt = 0;
       for (let y = v.y - 29; y <= v.y + 29; y++)
         for (let x = v.x - 30; x <= v.x + 30; x++) {
           const e = canPlaceSitz(x, y, s, seeds, Date.now(), [], []);
-          if (e === null)
-            out[
-              canPlaceCivic("spital", x, y, s, seeds, Date.now(), []) === null ? "unshift" : "push"
-            ]([x, y]);
+          if (e === null) {
+            const auchBau = canPlaceCivic("spital", x, y, s, seeds, Date.now(), []) === null;
+            if (auchBau) doppelt++;
+            out[auchBau ? "unshift" : "push"]([x, y]);
+          }
           if (e === "plan") voll ??= [x, y];
         }
-      return [out, voll!] as const;
+      return [out, voll!, doppelt] as const;
     });
-    expect(frei.length).toBeGreaterThan(20); // die ersten taugen auch für einen Gemeindebau
+    expect(frei.length).toBeGreaterThan(20);
+    expect(beide).toBeGreaterThan(3); // die ersten taugen auch für einen Gemeindebau
     const [x, y] = frei[0]!;
     const vor = await reihen();
     expect(await buildSitz(randomUUID(), v.id, x, y)).toEqual({ ok: false, error: "denied" });
