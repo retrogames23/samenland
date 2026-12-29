@@ -260,6 +260,7 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 
 - **Dokumentierter Inhalt (15.12.):** Einmalig berechneter Anfangsbestand am Stichtag, keine Mitgift.
 - **Originalwortlaut der Ausgestaltung (AP2, 21.12.):** „Der einmalige Anfangsbestand liegt ausschließlich in Getreide.“ Verbrauchstage Januar bis Dezember: 88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112.
+- **Vorbereitet am 29.12.2026 (Auftrag Stephan), nicht in Kraft:** November 67 statt 66 Tage, zusammen mit 45 Tagen Schonfrist ([Bericht](ft4-e1-schonfrist.md)).
 - **Gültigkeit:** gilt, präzisiert. 21.12.2026: Bemessung A unverändert für Neu- und Bestandsdörfer, kein geschützter Vorrat. 24.12.2026: Abnahmekriterien; der Beschluss vom 21.12. bleibt. Die Simulation in PR #226 ist kein Anlass, ihn zu öffnen.
 - **Ebenen:** B ja · I/G ja (`versorgungstag.ts`, PR #203, #224) · M Prüfung in 0215 · V Buchungspfad nicht belegt · A nein · **F nein, formal nicht abgenommen.**
 

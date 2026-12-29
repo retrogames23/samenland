@@ -254,6 +254,8 @@ E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
 
 ### Stand aller Kriterien
 
+**Neuer Lauf am 29.12.2026** mit der vorbereiteten Korrektur der Schonfrist (Export 11:42 UTC, 281 Dörfer, Code `159059fb`): kein gerechneter Mangel vom 05.01. bis 28.02.2027, 0 von 1.400 Quittungen seit dem 18.12. abweichend, 151 Dörfer bestätigt, 130 nicht, 158 Prognosen. Neugründungen: [Schonfrist, Abschnitt 0](ft4-e1-schonfrist.md). E9 ist nicht abgenommen. Die Tabelle unten hält den Stand vom 27.12. fest.
+
 Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet nie „bestanden“.
 
 | Nr. | Kriterium | Stand 27.12.2026 |

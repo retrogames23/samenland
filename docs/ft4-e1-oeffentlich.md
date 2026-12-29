@@ -23,7 +23,7 @@ Sie bricht ohne jede Änderung ab, wenn
 
 - weniger als 48 Stunden bis zum Stichtag bleiben, also **nach dem 07.01.2027, 00:00 UTC**,
 - ein öffentliches Dorf schon einen Versorgungstag hat (gebuchte Tage in `lab` sind erlaubt),
-- Migration 0225 (Schonfrist) oder 0221 fehlt oder abweicht,
+- Migration 0225 (Schonfrist) oder 0221 fehlt oder abweicht (die vorbereitete Korrektur 0228 muss deshalb nach 0227 laufen),
 - der Schalter nicht genau auf dem Stand von 0223 steht.
 
 ## 3. Schritte, jeder mit eigener Freigabe

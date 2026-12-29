@@ -3,6 +3,7 @@
 Stand 21.12.2026, Branch `ft3-3/ap2-tagesfunktion` (PR #203). Die E9-Formel, `versorgungstag.ts`, der Rechenkern und die
 FT3-2-Parameter sind unverändert. Dieses Dokument bleibt die Entscheidungsgrundlage der folgenden Entscheidung.
 
+**Vorbereitet, nicht eingespielt (29.12.2026):** Korrektur auf 45 Tage, weil wirkliche Dörfer ohne Käufe das Kriterium verfehlten, siehe [Abschnitt 0](ft4-e1-schonfrist.md).
 **Seit 26.12.2026 gilt eine Schonfrist** von 30 Tagen, im Herbst bis zum nächsten Monatsersten (Stephan). Mit der umgesetzten Regel neu gerechnet: 0 von 5.110 Fällen für 2027, das Kriterium für Neugründungen ist rechnerisch erfüllt.
 E9 insgesamt ist nicht abgenommen. Ergebnis: [ft4-e1-schonfrist.md](ft4-e1-schonfrist.md). Die Zahlen unten gelten ohne Schonfrist.
 

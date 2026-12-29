@@ -1,5 +1,62 @@
 # FT4 E1 – Schonfrist für Neugründungen
 
+> **Stand 29.12.2026: Korrektur vorbereitet (Auftrag Stephan, 29.12.2026), PR #274, nicht gemergt, nicht veröffentlicht, Migration 0228 nicht eingespielt.** Abschnitt 0 beschreibt sie.
+> Die Abschnitte 1 bis 6 halten die Fassung vom 26.12.2026 fest (30 Tage, Migration 0225), die bis dahin gilt.
+
+## 0. Korrektur: 45 Tage, Grenze 10. Oktober, 67 Vorratstage im November
+
+**Anlass:** Der vereinbarte Test mit 14 kaufenden Testdörfern war bestanden. Die 26 wirklichen Dörfer ohne Käufe, an allen 365 Gründungstagen 2027 gerechnet, hatten mit der alten Regel in 472 von 9.490 Fällen Mangel.
+
+| | bisher (0225) | Korrektur |
+| --- | --- | --- |
+| Schonfrist | 30 Tage | **45 Tage**, erster Versorgungstag frühestens Tag 46 |
+| Ende nach dem 15. September | verlängert bis 1. Oktober | unverändert |
+| Ende im Oktober | nach dem 15. verlängert bis 1. November | **nach dem 10.** verlängert bis 1. November |
+| E9-Vorrat bei Beginn im November | 66 Tage | **67 Tage**, die übrigen elf Monate unverändert |
+
+Verlängert werden Gründungen vom 2. bis 16. August und vom 27. August bis 16. September; höchstens 66 statt 46 Tage ohne Versorgung.
+
+**67 statt 66:** Ein einziger Fall blieb mit 66 Tagen übrig (Asien, Gründung am 4. September, 4 Mangeltage, weil am ersten Versorgungstag für einen Tag die Bäcker fehlen). Ein Tag mehr behebt ihn; mehr Startvorrat verschlechtert kein Dorf.
+
+### Umsetzung
+
+| Teil | Änderung |
+| --- | --- |
+| `versorgungstag.ts` | `SCHONFRIST_TAGE`, `SCHONFRIST_GRENZTAG`, November in der E9-Tabelle |
+| Migration `0228_ft4_e1_schonfrist_45.sql` | eine Stelle in `versorgung_book`: dieselbe Regel in SQL. Keine Tabelle, keine Zeile, kein Recht, kein Stichtag. Bricht ab, wenn `versorgung_book` nicht die Fassung aus 0225 ist oder ein Dorf vor dem neuen Ende begonnen hat |
+| `docs/sql/0228/` | lesende Zustandsprüfung, Rücknahme |
+| `docs/sql/ft4-lab-nachweis/01_dorftage.sql` | dieselbe Schonfrist in der Kontrollabfrage |
+| `scripts/e9-bestand/beschluss.ts` | unabhängig aufgeschriebener Sollstand |
+
+`REGEL` bleibt 2. Die Vorratstage stehen nur im Code. **`lab`:** Die vorhandenen Dörfer sind älter als 45 Tage; für sie ändert sich nichts.
+
+**Reihenfolge:** Merge, Veröffentlichung, dann Migration. **0228 muss nach 0227 laufen,** denn 0227 verlangt die Fassung aus 0225; im selben Lauf ist das durch die Reihenfolge im Journal gegeben. Ab dem Merge läuft 0228 bei jeder Lovable-Migration mit.
+
+### Ergebnis (Code `159059fb`, Normaljahr, je 365 Versorgungstage)
+
+| Prüfung | bisher | Korrektur |
+| --- | --- | --- |
+| Neugründungen, 14 Testdörfer × 365 Gründungstage 2027 ([Tageswerte](ft3-3/e9-schonfrist-45-2027.csv)) | 0 von 5.110 | **0 von 5.110** |
+| 26 wirkliche Dörfer ohne Käufe × 365, 00:00 Uhr | 472 von 9.490 | **0 von 9.490** |
+| dieselben, 23:59 Uhr | – | **0 von 9.490** |
+| dieselben im gekoppelten Spiel, 00:00 Uhr | 24 von 9.490 | **0 von 9.490** ¹ |
+| Bestandsdörfer am 09.01.2027 (Export 29.12.2026, 11:42 UTC) | 0 | **0 von 281** |
+
+¹ Mit 67 Vorratstagen neu gerechnet sind die 1.326 Fälle mit Beginn im November. Die übrigen 8.164 sind aus der Vorprüfung vom 29.12. mit derselben Schonfristregel übernommen (Export 28.12.2026); auf sie wirkt die Änderung im November nicht.
+
+Am 09.01.2027 sind 90 dieser 281 Dörfer noch in der Schonfrist, das letzte bis zum 12.02.2027. Sie sind in den 281 mit ihrem errechneten Stand am Ende der Schonfrist enthalten.
+
+### Nebenwirkungen
+
+- Neue Dörfer bleiben 15 Tage länger ohne Versorgung.
+- **Mehr Starthilfe:** Gründungen vom 27. August bis 15. September bekommen 67 statt 17 Vorratstage, für ein größeres Dorf.
+- **Wachstum:** Haushalte an Tag 180 (Median der Testdörfer) bei Gründung am 15. September 179 statt 81, am 26. August 103 statt 121.
+- **Knappere Speicher:** Bei den Dörfern ohne Käufe sinkt der Vorrat öfter zeitweise unter 50 Garben (1.440 statt 739 Fälle), ohne Mangel.
+
+**Das ist keine Abnahme von E9.** Sie erteilt allein Stephan.
+
+---
+
 Stand 27.12.2026. **Entscheidungen Stephan, 26.12.2026:** 30 Tage Schonfrist; Verlängerung im Herbst bis zum nächsten Monatsersten. Umgesetzt im PR dieses Dokuments (#253), veröffentlicht am 27.12.2026 mit `017856ed`, **Migration 0225 am 27.12.2026 eingespielt** ([Nachweis](lovable-datenbankmigrationen.md)). **Keine öffentliche Karte ist gekoppelt.**
 
 ## 1. Regel
