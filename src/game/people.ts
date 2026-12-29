@@ -410,10 +410,10 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   }
   const ina = inauguration(s, seeds, now);
   if (ina) {
-    const fr = front(ina.tile) ?? ina.tile; let n = 0;
+    const at = tileView(ina.tile, seeds, now), fr = front(at) ?? at; let n = 0; // where the map shows the building (burg-ansicht.ts)
     for (const q of people) {
       if (q.proc || q.sick || q.carer != null || q.arrive || hash(q.id, 31, 720) >= share(0.88)) continue;
-      q.fete = { at: ina.at, spot: fan(fr, n++, 0.5, widen(0.88)), face: ina.tile, lag: hash(q.id, 34, 720) * 240 };
+      q.fete = { at: ina.at, spot: fan(fr, n++, 0.5, widen(0.88)), face: at, lag: hash(q.id, 34, 720) * 240 };
     }
   }
   // ---- encounter scenes: what the parchment tells is also seen on the square ----
@@ -543,12 +543,12 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
     if (now < f.at || now >= f.end) continue;
     // to the house that burns, not to the spot the calendar drew; nobody runs when none does
     const house = burningHouse(s, seeds, f, now); if (!house) continue;
-    const [fx, fy] = house;
+    const [fx, fy] = tileView(house, seeds, now);
     let n = 0;
     for (const q of people) {
       if (q.proc || q.sick || q.arrive || q.age < 16 || q.age > 64) continue;
       const crew = q.job === "firewarden" || q.job === "watchman";
-      if (!crew && (n >= 10 || hash(q.id, f.at % 9973, 1410) > 0.4 || Math.hypot(q.home[0] - fx, q.home[1] - fy) > 8)) continue;
+      if (!crew && (n >= 10 || hash(q.id, f.at % 9973, 1410) > 0.4 || Math.hypot(q.home[0] - house[0], q.home[1] - house[1]) > 8)) continue;
       n++;
       let spot: Tile = [fx + 2, fy];
       for (let i = 0; i < 8; i++) { const a = hash(q.id, i, 1411) * Math.PI * 2, d = 1.8 + hash(q.id, i, 1412) * 0.9, x = fx + Math.cos(a) * d, y = fy + Math.sin(a) * d; if (open(Math.round(x), Math.round(y))) { spot = [x, y]; break; } }
@@ -653,7 +653,7 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   const starDoors = stars.length ? starRound([...new Map(people.filter((q) => q.job !== "mayor").map((q) => [Math.round(q.home[0]) * 4096 + Math.round(q.home[1]), [Math.round(q.home[0]), Math.round(q.home[1]) + 0.55] as Tile])).values()], sk) : [];
   // a house or workplace under a Rittersitz stands elsewhere on the map (burg-ansicht.ts): its people live and work there.
   // Last of all: names, weddings and ages above are drawn from the tile of the calculation, the same with and without it.
-  if (sitze().length) for (const q of people) { q.home = tileView(q.home, seeds, now); if (q.work) q.work = tileView(q.work, seeds, now); }
+  if (sitze().length) for (const q of people) { q.home = tileView(q.home, seeds, now); if (q.work) q.work = tileView(q.work, seeds, now); if (q.haul) q.haul = { ...q.haul, from: tileView(q.haul.from, seeds, now), to: tileView(q.haul.to, seeds, now) }; }
   return { seed: s, people, well, meet, meets, plays, school, play, x0, y0, x1, y1, routes: new Map(), now, freeC: new Map(), costC: new Map(), doors: new Map(), weddings, church, maypole, cows, fireRack, feast, bonfire, pigs, steg, stars, starDoors };
 }
 

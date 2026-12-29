@@ -25,9 +25,12 @@ import {
   inSettlementPlan,
   isTwin,
   isWater,
+  landmarkRefuges,
+  landmarkSpots,
   links,
   MAP,
   onRoadCourse,
+  onVillageLane,
   pondTiles,
   radiusOf,
   reachOf,
@@ -35,6 +38,7 @@ import {
   specialSites,
   structureAt,
   terrain,
+  twinSiteGet,
   type Link,
   type Seed,
   type Structure,
@@ -73,10 +77,16 @@ type Wege = {
   neu: Map<number, { link: Link; i: number }>;
   /** Kacheln, die durch eine Umleitung keine Straße mehr tragen */
   weg: Set<number>;
+  /** Brunnen, Plätze und Marktstände an der Mitte einer Zwillingsstraße: Kachel der Karte → Kachel der Berechnung und zurück */
+  tor: Map<number, number>;
+  torVon: Map<number, number>;
 };
 let wegeMemo: { seeds: Seed[]; base: Link[]; stand: number; wege: Wege } | null = null;
 /** Verplante Kacheln (nur Gelände und Dorflage), je Dorfliste. */
-let planMemo = new WeakMap<Seed[], { reach: number[]; tiles: Map<number, boolean> }>();
+let planMemo = new WeakMap<
+  Seed[],
+  { reach: number[]; bau: Set<number>; tiles: Map<number, number> }
+>();
 let lageMemo: { seeds: Seed[]; stand: string; lage: Lage } | null = null;
 onRealmSwitch(() => {
   wegeMemo = null;
@@ -84,21 +94,62 @@ onRealmSwitch(() => {
   planMemo = new WeakMap();
 });
 
-/** Liegt die Kachel in der Siedlungsplanung irgendeines Dorfs oder auf einem festen Bauplatz? */
-function verplant(x: number, y: number, seeds: Seed[]): boolean {
+/** Der Platz eines gemeinsamen Zwillingsbaus neben der Straßenmitte, gebaut oder nicht (dieselbe Lage wie twinSites in world.ts). */
+export function werkPlatz(l: Link): Tile | null {
+  const m = Math.floor(l.tiles.length / 2);
+  if (l.tiles.length < 7 || l.water[m]) return null;
+  const [x, y] = l.tiles[m]!,
+    [ax, ay] = l.tiles[m - 1]!,
+    [bx, by] = l.tiles[m + 1]!;
+  return [x + (-Math.sign(by - ay) * 2 || 2), y + Math.sign(bx - ax) * 2];
+}
+/** Feste Bauplätze: Kaufbauten, Gemeindebauten, Wahrzeichen (auch verdrängte) und Zwillingsbauten aller Dörfer. */
+function festeBauten(seeds: Seed[]): Set<number> {
+  const out = new Set<number>();
+  // verdrängte Wahrzeichen hängen an den Käufen: gelesen nach dem jüngsten, damit der Verlauf nicht mit der Uhr wandert
+  const at = Math.max(
+    0,
+    ...sitze().map((r) => Date.parse(r.created_at)),
+    ...seeds.flatMap((v) => [
+      ...(v.bought ?? []).map((b) => b.at),
+      ...(v.civic ?? []).map((c) => c.at),
+    ]),
+  );
+  for (const v of seeds) {
+    if (!sitze().some((r) => Math.hypot(r.x - v.x, r.y - v.y) < 60)) continue; // keine Burg in Reichweite einer Verlegung
+    if (v.bought?.length || v.civic?.length) for (const k of specialSites(v).keys()) out.add(k);
+    for (const k of landmarkSpots(v).keys()) {
+      const [i, j] = k.split(",").map(Number) as Tile;
+      out.add(key(v.x + i, v.y + j));
+    }
+    if (at >= Date.parse(v.created_at))
+      for (const k of landmarkRefuges(v, seeds, at).keys()) out.add(k);
+  }
+  for (const l of links(seeds)) {
+    const w = werkPlatz(l);
+    if (w) out.add(key(...w));
+  }
+  return out;
+}
+/** 2 = fester Bauplatz, 1 = Siedlungsplanung irgendeines Dorfs, 0 = von niemandem verplant. */
+function verplant(x: number, y: number, seeds: Seed[]): number {
   let m = planMemo.get(seeds);
   if (!m) {
-    m = { reach: seeds.map((v) => reachOf(v, radiusOf(L1_AGE)) + 2), tiles: new Map() };
+    m = {
+      reach: seeds.map((v) => reachOf(v, radiusOf(L1_AGE)) + 2),
+      bau: festeBauten(seeds),
+      tiles: new Map(),
+    };
     planMemo.set(seeds, m);
   }
   const k = key(x, y),
     hit = m.tiles.get(k);
   if (hit !== undefined) return hit;
-  const r = seeds.some((v, i) => {
-    if (Math.abs(v.x - x) > m.reach[i]! || Math.abs(v.y - y) > m.reach[i]!) return false;
-    if ((v.bought?.length || v.civic?.length) && specialSites(v).has(k)) return true;
-    return inSettlementPlan(x, y, v, L1_AGE);
-  });
+  const imPlan = (v: Seed, i: number) =>
+    Math.abs(v.x - x) <= m.reach[i]! &&
+    Math.abs(v.y - y) <= m.reach[i]! &&
+    inSettlementPlan(x, y, v, L1_AGE);
+  const r = m.bau.has(k) ? 2 : seeds.some(imPlan) ? 1 : 0;
   m.tiles.set(k, r);
   return r;
 }
@@ -118,7 +169,7 @@ function umweg(a: Tile, b: Tile, seeds: Seed[]): Tile[] | null {
     if (t === "deep" || t === "mountain") return 400;
     let c = isWater(t) ? 40 : t === "hill" ? 4 : t === "forest" ? 1.8 : 1;
     if (nearWonder(x, y) || baeume.has(key(x, y)) || pondTiles(seeds).has(key(x, y))) c += 60;
-    return verplant(x, y, seeds) ? c + 6 : c;
+    return c + [0, 6, 60][verplant(x, y, seeds)]!; // nie durch einen Bau, wenn es anders geht
   };
   const g = new Map<number, number>([[key(...a), 0]]),
     from = new Map<number, number>(),
@@ -183,6 +234,45 @@ function umBurgen(l: Link, seeds: Seed[]): { link: Link; at: number[] } | null {
   return { link: { ...l, tiles, water: tiles.map(([x, y]) => isWater(terrain(x, y))) }, at };
 }
 
+/**
+ * Liegt ein Teil des Zwillingstors unter der Burg oder abseits der Umleitung, zieht das ganze Tor an die nächste passende Stelle
+ * des gezeichneten Verlaufs: Brunnen, Plätze und Stände bleiben beisammen und an der Straße.
+ */
+function torAn(l: Link, u: { link: Link; at: number[] }, seeds: Seed[], wege: Wege) {
+  const m = Math.floor(l.tiles.length / 2),
+    neu = u.link.tiles,
+    da = new Set(neu.map(([x, y]) => key(x, y))),
+    teile = [-2, -1, 0, 1, 2];
+  if (l.tiles.length < 7 || neu.length < 7) return;
+  if (teile.every((d) => da.has(key(...l.tiles[m + d]!)))) return;
+  let best = -1,
+    bw = Infinity;
+  for (let q = 2; q < neu.length - 2; q++) {
+    let w = Math.abs(u.at[q]! - m);
+    // auf der Kachel eines Marktstands steht außerhalb der Marktzeit manchmal ein Haus: kein Platz für den Brunnen
+    if ([-2, 2].some((d) => key(...l.tiles[m + d]!) === key(...neu[q]!))) w += 40;
+    // der Brunnen zählt am meisten: Auf seiner Kachel soll nie ein Haus des Dorfs stehen
+    for (const d of teile)
+      w += (u.link.water[q + d] ? 40 : 10 * verplant(...neu[q + d]!, seeds)) * (d ? 1 : 4);
+    if (w < bw) [bw, best] = [w, q];
+  }
+  for (const d of teile) {
+    const von = key(...l.tiles[m + d]!),
+      nach = key(...neu[best + d]!);
+    wege.tor.set(nach, von);
+    wege.torVon.set(von, nach);
+  }
+}
+
+/** Wohin dieser Teil des Tors jetzt zieht; undefined, wenn dort keiner ist oder am neuen Platz ein Haus steht. */
+function torZiel(von: number, wege: Wege, seeds: Seed[], now: number): number | undefined {
+  const nach = wege.torVon.get(von);
+  if (nach === undefined || !twinSiteGet(von, seeds, now)) return undefined;
+  const st = structureAt(...tileOf(nach), seeds, now);
+  const frei = !st || FLAT.has(st.kind) || LAND.has(st.kind) || !!twinSiteGet(nach, seeds, now);
+  return frei ? nach : undefined;
+}
+
 function wegeOf(seeds: Seed[]): Wege | null {
   if (!sitze().length) return null;
   const base = links(seeds);
@@ -193,7 +283,14 @@ function wegeOf(seeds: Seed[]): Wege | null {
     wegeMemo.stand === sitzStand()
   )
     return wegeMemo.wege;
-  const wege: Wege = { list: [], raw: new Map(), neu: new Map(), weg: new Set() };
+  const wege: Wege = {
+    list: [],
+    raw: new Map(),
+    neu: new Map(),
+    weg: new Set(),
+    tor: new Map(),
+    torVon: new Map(),
+  };
   const bleibt = new Set<number>();
   for (const l of base) {
     const u = umBurgen(l, seeds);
@@ -211,6 +308,7 @@ function wegeOf(seeds: Seed[]): Wege | null {
       if (!alt.has(k) && !wege.neu.has(k)) wege.neu.set(k, { link: l, i: u.at[i]! });
     });
     for (const k of alt) wege.weg.add(k);
+    torAn(l, u, seeds, wege);
   }
   for (const k of bleibt) wege.weg.delete(k);
   wegeMemo = { seeds, base, stand: sitzStand(), wege };
@@ -257,6 +355,7 @@ function lageOf(seeds: Seed[], now: number): Lage {
       [r.x, r.y - 1],
       [r.x - 1, r.y - 1],
     ] as const) {
+      if (torZiel(key(x, y), wege, seeds, now) !== undefined) continue; // steht mit dem Tor an der Straße
       const st = structureAt(x, y, seeds, now);
       if (!st || FLAT.has(st.kind) || SCHMUCK.has(st.kind)) continue;
       // zuerst Plätze, die kein Dorf verplant hat: Dort bleibt das Haus für immer stehen
@@ -299,7 +398,20 @@ export function structureView(x: number, y: number, seeds: Seed[], now: number):
   if (her !== undefined) return structureAt(...tileOf(her), seeds, now);
   const st = structureAt(x, y, seeds, now),
     wege = wegeOf(seeds)!;
-  if ((st?.kind === "road" || st?.kind === "bridge") && wege.weg.has(k)) return null;
+  const teil = wege.tor.get(k),
+    hier = torZiel(k, wege, seeds, now) !== undefined;
+  if (teil !== undefined && torZiel(teil, wege, seeds, now) !== undefined)
+    return structureAt(...tileOf(teil), seeds, now);
+  if (hier) return wege.weg.has(k) ? null : { kind: "street", seed: st!.seed, v: st!.v };
+  if (wege.weg.has(k)) {
+    if (st?.kind === "road" || st?.kind === "bridge") return null;
+    // das Pflaster einer Zwillingsstraße geht mit ihr, eine Gasse des Dorfs selbst bleibt
+    if (
+      st?.kind === "street" &&
+      !seeds.some((v) => Math.hypot(v.x - x, v.y - y) < 60 && onVillageLane(x, y, v, L1_AGE))
+    )
+      return null;
+  }
   const neu = wege.neu.get(k);
   if (!neu || (st && !LAND.has(st.kind))) return st;
   // dieselbe Regel wie roadAt in world.ts, gemessen am alten Verlauf: Die Umleitung ist so weit gebaut wie die Straße
@@ -315,13 +427,20 @@ export function structureView(x: number, y: number, seeds: Seed[], now: number):
 
 /** Kachel der Berechnung → Kachel auf der Karte (dieselbe, solange keine Burg darauf steht). */
 export function tileView(t: Tile, seeds: Seed[], now: number): Tile {
-  if (!sitze().length || !sitzAt(t[0], t[1])) return t;
+  if (!sitze().length) return t;
+  const tor = torZiel(key(t[0], t[1]), wegeOf(seeds)!, seeds, now);
+  if (tor !== undefined) return tileOf(tor);
+  if (!sitzAt(t[0], t[1])) return t;
   const z = lageOf(seeds, now).hin.get(key(t[0], t[1]));
   return z === undefined ? t : tileOf(z);
 }
 /** Kachel auf der Karte → Kachel der Berechnung (Gegenstück zu tileView). */
 export function tileOrigin(x: number, y: number, seeds: Seed[], now: number): Tile {
-  const h = sitze().length ? lageOf(seeds, now).her.get(key(x, y)) : undefined;
+  if (!sitze().length) return [x, y];
+  const wege = wegeOf(seeds)!,
+    tor = wege.tor.get(key(x, y));
+  if (tor !== undefined && torZiel(tor, wege, seeds, now) !== undefined) return tileOf(tor);
+  const h = lageOf(seeds, now).her.get(key(x, y));
   return h === undefined ? [x, y] : tileOf(h);
 }
 /** Trägt die Kachel ein verlegtes Haus oder eine Umleitung? Dort baut und pflanzt niemand. */
