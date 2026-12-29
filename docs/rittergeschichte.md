@@ -132,7 +132,7 @@ sehen. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply;
 
 ## Auslegungen, die Stephan kennen sollte
 
-- **Bilder.** Kirche, Kreuzgang und Kapitelsaal sind ein eigenes Bild (Gemini nach Auftrag vom 29.12.2026, `sprites/mark/abbey.webp`), ohne Turm, wie
+- **Bilder.** Kirche, Kreuzgang und Kapitelsaal sind ein eigenes Bild (Gemini nach Auftrag vom 29.12.2026, `sprites/mark/abbey.webp` mit Fenstermaske `abbey-night.webp`), ohne Turm, wie
   bei Zisterziensern üblich. Alle übrigen Bauten und die Leute der Mark benutzen vorhandene Bilder des Spiels. Den Kreuzgang betritt man nicht:
   Bruder Anselm steht vor der Pforte.
 - **Offene Vorschläge aus Fassung 2, Teil G**, sind wie vorgeschlagen umgesetzt: Knopf nur von daheim aus, Bruch nur auf dem Damm begehbar, der Abt tritt

@@ -98,6 +98,7 @@ import { markBare } from "./mark-map";
 import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece, type StorySpot } from "./mark-paint";
 import wellU from "@/assets/sprites/cohesive/well.webp";
 import abbeyU from "@/assets/sprites/mark/abbey.webp";
+import abbeyNightU from "@/assets/sprites/mark/abbey-night.webp";
 import campfireU from "@/assets/sprites/campfire.webp";
 import castleU from "@/assets/sprites/court/castle.webp";
 import stableU from "@/assets/sprites/court/stable.webp";
@@ -3596,11 +3597,23 @@ function drawStoryFigure(c: C, f: MarkFigure, x: number, y: number, t: number) {
   }
   drawPerson(c, x, y, { p, x: 0, y: 0, visible: true, walking: false, dir: [1, 0.2], phase: 0, act: "work", working: false, talk: null, talkTurn: false, carry: k.carry ?? null, dest: null }, t, false);
 }
-function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, L: Light[], t: number, sd: number, now: number) {
+/** Window light of one picture on the light layer: its walls first erase the lights behind them, then its own panes glow. */
+function onLit(c: C, walls: (l: C) => void, panes: ((l: C) => void) | null) {
+  if (!lit) return;
+  lit.c.setTransform(c.getTransform());
+  lit.c.globalCompositeOperation = "destination-out"; walls(lit.c);
+  lit.c.globalCompositeOperation = "source-over"; if (panes) panes(lit.c);
+}
+function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, t: number, sd: number, now: number) {
   const pic = (key: string, u: string, w: number, dx = 0, dy = 4) => { const im = huntIm(key, u); if (!im) return; const h = (w * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx + dx - w / 2, cy + dy - h, w, h); };
+  // houses of the march light their own windows, by the same hours and on the same layer as in a village
+  const haus = (kind: Kind, v: number) => {
+    if (!drawBuildingSprite(c, kind, cx, cy, v)) return;
+    const an = hasNightSprite(kind) && houseLit(kind, sd, localHour(), sunNow().rise, sunNow().set);
+    onLit(c, (l) => drawBuildingSprite(l, kind, cx, cy, v), an ? (l) => drawBuildingNight(l, kind, cx, cy, v, candleFlicker(t, sd) * lampStrength(kind)) : null);
+  };
   if (p.art === "bau") {
-    drawBuildingSprite(c, p.bau.kind, cx, FOOT2.has(p.bau.kind) ? cy - TH / 2 : cy, p.bau.v);
-    if (p.bau.kind !== "granary" && p.bau.kind !== "barn" && nightLevel(now) > 0.3) L.push({ x: cx + 3, y: cy - 4, r: 4 });
+    haus(p.bau.kind, p.bau.v);
   } else if (p.art === "mauer") {
     // a low abbey wall, textured like the paving: one arm from the middle of the tile to each neighbour
     const h = 6.5;
@@ -3611,15 +3624,14 @@ function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, L: Light[], t
       c.strokeStyle = "#8d4a32"; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(cx, cy - h); c.lineTo(ex, ey - h); c.stroke(); c.lineCap = "butt";
     }
   } else if (p.art === "tor") {
-    drawBuildingSprite(c, "gatehouse", cx, cy, 0);
-    if (nightLevel(now) > 0.3) L.push({ x: cx + 3, y: cy - 4, r: 4 });
+    haus("gatehouse", 0);
   } else if (p.art === "klausur") {
     // the front corner of the painting stands on the front corner of the 4 × 4 block (one tile left, three half tiles down)
-    const im = huntIm("mark-abbey", abbeyU), fx = cx - TW / 2, fy = cy + 2 * TH;
+    const im = huntIm("mark-abbey", abbeyU), glow = huntIm("mark-abbey-night", abbeyNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
     if (im) {
-      const w = 107, h = (w * im.naturalHeight) / im.naturalWidth;
-      c.drawImage(seasonalImage(im), fx - w * 0.498, fy - h, w, h);
-      if (nightLevel(now) > 0.3) for (const [u, v, r] of [[0.77, 0.77, 3], [0.84, 0.735, 3], [0.9, 0.7, 3], [0.33, 0.8, 2], [0.13, 0.65, 1.6], [0.42, 0.83, 1.6], [0.53, 0.86, 1.6]] as const) L.push({ x: fx - w * 0.498 + w * u, y: fy - h + h * v, r });
+      const w = 107, h = (w * im.naturalHeight) / im.naturalWidth, at = [fx - w * 0.498, fy - h, w, h] as const;
+      c.drawImage(seasonalImage(im), ...at);
+      onLit(c, (l) => l.drawImage(im, ...at), glow && nightLevel(now) > 0.3 ? (l) => { l.globalAlpha = candleFlicker(t, sd); l.drawImage(glow, ...at); l.globalAlpha = 1; } : null);
     }
   } else if (p.art === "brunnen") pic("mark-well", wellU, 11);
   else if (p.art === "turm") { pic("wonder-ruin", ruinU, 46, 0, 8); }
@@ -3631,7 +3643,6 @@ function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, L: Light[], t
   } else if (p.art === "feuer") pic("mark-fire", campfireU, 10);
   else if (p.art === "pfahl") prop(c, "bridgePile", cx, cy + 2, 1.9);
   else if (p.art === "torf") pic("wp:peat", wayPeat.url, 12);
-  void t; void sd;
 }
 
 const COURT_ART: Record<CourtPiece, string> = { castle: castleU, stable: stableU, fountain: fountainU, pavilion: pavilionU, garden: parterreU };
@@ -5333,7 +5344,7 @@ export function draw(
       if (focused) L.push({ x: cx + 5, y: cy + 1, r: 6 });
     }
     if (!st) { const cp = courtPieces().get(y * MAP + x); if (cp) drawCourtPiece(c, cp, cx, cy, L, t); for (const q of courtFigures(t).get(y * MAP + x) ?? []) drawCourtFigure(c, q, t); }
-    if (markSeen && !st) { const mp = markPieceAt(x, y); if (mp) drawMarkPiece(c, mp, cx, cy, L, t, x * 31 + y, now); }
+    if (markSeen && !st) { const mp = markPieceAt(x, y); if (mp) drawMarkPiece(c, mp, cx, cy, t, x * 31 + y, now); }
     // a wonder under a village: on open ground it still shows, under a house or way only its glimmer does (wonder-look.ts wonderLook)
     const wk = wonderMap().get(y * MAP + x), wp = wk ? wonderPaint(wonderLook(st), wonderReady && !wonderFound.has(`${wk}:${x}:${y}`)) : null;
     if (wk && wp!.sprite) drawWonder(c, wk, cx, cy, L);
