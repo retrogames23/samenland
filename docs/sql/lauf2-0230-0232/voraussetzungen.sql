@@ -1,4 +1,4 @@
--- Lauf 2 (0230, 0231, 0232): Voraussetzungen. NUR LESEND, direkt vor dem Lauf. Eine Zeile je Prüfpunkt, Sollwert überall ok = true.
+-- Ritterlauf (0230, 0231, 0232): Voraussetzungen. NUR LESEND, direkt vor dem Lauf. Eine Zeile je Prüfpunkt, Sollwert überall ok = true.
 -- Prüft dasselbe, woran die drei Migrationen sonst abbrechen. Dazu gehört docs/sql/0230/abgleich.sql (keine Zeile). Ablauf: docs/lauf2-0230-0232.md.
 BEGIN TRANSACTION READ ONLY;
 SELECT 'Tabellen vorhanden' AS pruefpunkt, count(to_regclass('public.' || t)) = 6 AS ok, count(to_regclass('public.' || t))::text AS ist
