@@ -8,7 +8,7 @@ import { residentTax } from "@/game/resident-tax";
 import type { Seed } from "@/game/world";
 
 /** Verbrauchstage Januar bis Dezember; die Reserve von 20 % ist darin enthalten. */
-export const BESCHLUSS_TAGE = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112] as const;
+export const BESCHLUSS_TAGE = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 67, 112] as const;
 /** Breibedarf: 2 Garben je Esser und Tag. */
 export const BESCHLUSS_GARBEN = 2;
 const STUNDE = 3_600_000;
@@ -21,10 +21,10 @@ export function beschlussEsser(input: EconomyWorld, dorf: Seed, welt: Seed[], bi
     .filter((e) => { const an = Date.parse(e.created_at); return an < bis && an + WAISE_STUNDEN[e.choice]! * STUNDE > bis - 24 * STUNDE; }).length;
   return residentTax(dorf, welt, bis).population + waisen;
 }
-/** Schonfrist, abgeschrieben aus den Beschlüssen vom 26.12.2026: 30 Tage ab Gründung; in der zweiten Hälfte von September und Oktober bis zum nächsten Monatsersten. */
-export const BESCHLUSS_SCHONFRIST = 30;
+/** Schonfrist, abgeschrieben aus dem Beschluss vom 26.12.2026 in der Fassung vom 29.12.2026: 45 Tage ab Gründung; vom 16. bis 30. September und vom 11. bis 31. Oktober bis zum nächsten Monatsersten. */
+export const BESCHLUSS_SCHONFRIST = 45;
 export function beschlussSchonfristEnde(gruendung: number): number {
-  const ende = new Date(gruendung + BESCHLUSS_SCHONFRIST * 24 * STUNDE).toISOString(), herbst = /^(\d{4})-(09|10)-(1[6-9]|2\d|3[01])T/.exec(ende);
+  const ende = new Date(gruendung + BESCHLUSS_SCHONFRIST * 24 * STUNDE).toISOString(), herbst = /^(\d{4})-(?:(09)-(?:1[6-9]|2\d|30)|(10)-(?:1[1-9]|2\d|3[01]))T/.exec(ende);
   return Date.parse(herbst ? `${herbst[1]}-${herbst[2] === "09" ? "10" : "11"}-01T00:00:00.000Z` : ende);
 }
 /** Anfangsbestand in Garben. `monat` 1 bis 12: Monat, in dem die Versorgung beginnt – Stichtag oder Ende der Schonfrist (UTC). */

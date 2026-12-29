@@ -369,7 +369,7 @@ describe("Bestände und Rechenkern", () => {
 });
 
 describe("Anfangsbestand (E9)", () => {
-  const TAGE = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112];
+  const TAGE = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 67, 112];
   it("alle zwölf Monate: nur Getreide, Verbrauchstage × Breibedarf der Esser eines Tages, kein zweiter Aufschlag", () => {
     expect(ANFANG_VERBRAUCHSTAGE).toEqual(TAGE);
     expect(breibedarfJeTag(1)).toBe(200);                                         // 1 Mahlzeit ÷ 0,5 Mahlzeiten je Garbe = 2 Garben = 200 Hundertstel
@@ -396,15 +396,15 @@ describe("Anfangsbestand (E9)", () => {
     expect(a.bestand.getreide).toBeLessThanOrEqual(b.ergebnis.getreidegrenze);     // 112 Tage liegen unter der Grenze von 160 Tagen
     expect(b.ergebnis.ungedeckt).toBe(0);
   });
-  it("Schonfrist (Stephan 26.12.2026): nach dem Stichtag gegründet oder an ihm jünger als 30 Tage – Tag 31, Monat ihres Endes, Esser dieses Tages", () => {
-    const g = Date.parse(BAUER.created_at), ende = new Date(g + 30 * TAG_MS);
-    for (const stichtag of [Date.UTC(2026, 11, 22), g, g + TAG_MS / 2, g + 29.9 * TAG_MS]) {
+  it("Schonfrist (Stephan 26.12.2026, Fassung 29.12.2026): nach dem Stichtag gegründet oder an ihm jünger als 45 Tage – Tag 46, Monat ihres Endes, Esser dieses Tages", () => {
+    const g = Date.parse(BAUER.created_at), ende = new Date(g + 45 * TAG_MS);
+    for (const stichtag of [Date.UTC(2026, 11, 22), g, g + TAG_MS / 2, g + 30 * TAG_MS, g + 44.9 * TAG_MS]) {
       const a = anfangsbestandFuer({ dorf: BAUER, welt: WELT, stichtag });
-      expect([a.tag, a.monat, a.esser]).toEqual([31, ende.getUTCMonth(), tag(31).ergebnis.esser]);
+      expect([a.tag, a.monat, a.esser]).toEqual([46, ende.getUTCMonth(), tag(46).ergebnis.esser]);
       expect(a.bestand.getreide).toBe(ANFANG_VERBRAUCHSTAGE[a.monat]! * a.esser * 200); expect(versorgungAb(BAUER, stichtag)).toBe(+ende);
     }
-    expect(SCHONFRIST_TAGE).toBe(30); expect([30, 30.5, 31, 45].map((t) => ersterTag(BAUER, g + t * TAG_MS))).toEqual([31, 31, 32, 46]);   // 30 full days old: as before
-    expect(versorgungAb(BAUER, g + 45 * TAG_MS)).toBe(g + 45 * TAG_MS);
+    expect(SCHONFRIST_TAGE).toBe(45); expect([45, 45.5, 46, 60].map((t) => ersterTag(BAUER, g + t * TAG_MS))).toEqual([46, 46, 47, 61]);   // 45 full days old: as before
+    expect(versorgungAb(BAUER, g + 60 * TAG_MS)).toBe(g + 60 * TAG_MS);
   });
 });
 
@@ -444,14 +444,14 @@ describe("Tageskette", () => {
     expect(() => versorgungskette({ dorf: BAUER, weltAm: () => WELT, vonTag: 5, bisTag: 4, bestand: start })).toThrow(/rückwärts/);
     expect(() => versorgungstag({ dorf: { ...BAUER }, welt: WELT, tag: 3, bestand: start })).toThrow(/gehört nicht zur übergebenen Welt/);
   });
-  it("Schonfrist im Herbst (Stephan 26.12.2026): endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten; sonst nach genau 30 Tagen", () => {
+  it("Schonfrist im Herbst (Fassung 29.12.2026): endet sie nach dem 15. September oder 10. Oktober, dann erst am nächsten Monatsersten; sonst nach genau 45 Tagen", () => {
     const ende = (g: string) => new Date(schonfristEnde({ created_at: g })).toISOString();
-    for (const [g, soll] of [["2027-08-16T23:59:59.999Z", "2027-09-15T23:59:59.999Z"], ["2027-08-17T00:00:00.000Z", "2027-10-01T00:00:00.000Z"], ["2027-08-31T23:59:59.999Z", "2027-10-01T00:00:00.000Z"], ["2027-09-01T00:00:00.000Z", "2027-10-01T00:00:00.000Z"],
-      ["2027-09-15T23:59:59.999Z", "2027-10-15T23:59:59.999Z"], ["2027-09-16T00:00:00.000Z", "2027-11-01T00:00:00.000Z"], ["2027-10-01T23:59:59.999Z", "2027-11-01T00:00:00.000Z"], ["2027-10-02T00:00:00.000Z", "2027-11-01T00:00:00.000Z"], ["2027-11-20T06:00:00.000Z", "2027-12-20T06:00:00.000Z"]] as const) expect(ende(g), g).toBe(soll);
+    for (const [g, soll] of [["2027-08-01T23:59:59.999Z", "2027-09-15T23:59:59.999Z"], ["2027-08-02T00:00:00.000Z", "2027-10-01T00:00:00.000Z"], ["2027-08-16T23:59:59.999Z", "2027-10-01T00:00:00.000Z"], ["2027-08-17T00:00:00.000Z", "2027-10-01T00:00:00.000Z"],
+      ["2027-08-26T23:59:59.999Z", "2027-10-10T23:59:59.999Z"], ["2027-08-27T00:00:00.000Z", "2027-11-01T00:00:00.000Z"], ["2027-09-15T23:59:59.999Z", "2027-11-01T00:00:00.000Z"], ["2027-09-16T23:59:59.999Z", "2027-11-01T00:00:00.000Z"], ["2027-09-17T00:00:00.000Z", "2027-11-01T00:00:00.000Z"], ["2027-11-20T06:00:00.000Z", "2028-01-04T06:00:00.000Z"]] as const) expect(ende(g), g).toBe(soll);
     // the decision written down a second time agrees for every third hour of a common and a leap year
     for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2029, 0, 1); t += 3 * 3.6e6) if (schonfristEnde({ created_at: new Date(t).toISOString() }) !== beschlussSchonfristEnde(t)) throw new Error(new Date(t).toISOString());
-    // a village more than 30 days old on the reference date still waits for the first of the month
-    const g = { created_at: "2027-08-20T12:00:00.000Z" }; expect(versorgungAb(g, Date.UTC(2027, 8, 21))).toBe(Date.UTC(2027, 9, 1)); expect(ersterTag(g, Date.UTC(2027, 8, 21))).toBe(42); expect(versorgungAb(g, Date.UTC(2027, 11, 1))).toBe(Date.UTC(2027, 11, 1));
+    // a village more than 45 days old on the reference date still waits for the first of the month
+    const g = { created_at: "2027-08-05T12:00:00.000Z" }; expect(versorgungAb(g, Date.UTC(2027, 8, 21))).toBe(Date.UTC(2027, 9, 1)); expect(ersterTag(g, Date.UTC(2027, 8, 21))).toBe(57); expect(versorgungAb(g, Date.UTC(2027, 11, 1))).toBe(Date.UTC(2027, 11, 1));
   });
   it("der Testschalter der Schonfrist wird außerhalb von Tests nirgends gesetzt", () => {
     expect(execSync("grep -rl --include=*.ts --include=*.tsx schonfristCfg src scripts || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.(test|testkit)\.ts$/.test(f))).toEqual(["src/game/versorgung/versorgungstag.ts"]);

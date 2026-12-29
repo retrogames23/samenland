@@ -188,9 +188,9 @@ describe("gekoppelte Simulation", () => {
     const frei = lauf(0, 45), mit = lauf(0, 45, { ab: 1 }), n = mit.zuzug!.map((z) => z.haushalte); expect(frei.zuzug).toBeUndefined();
     expect(mit.daily.at(-1)!.households).toBeLessThan(frei.daily.at(-1)!.households); expect(mit.zuzug!.filter((z) => z.ungedeckt > 0)).toEqual([]); expect(n.every((x, i) => !i || x >= n[i - 1]!)).toBe(true); expect(n.at(-1)).toBeGreaterThan(n[0]!);
   }, 120000);
-  it("Schonfrist: ohne Angabe beginnt die Kopplung an Tag 31 mit einem einmaligen Vorrat; bis dahin wächst das Winterdorf wie ohne Kopplung, danach ohne Mangel", () => {
-    const frei = lauf(0, 60), mit = lauf(0, 60, {}), z = mit.zuzug!; expect(z[0]!.day).toBe(31); expect(z).toHaveLength(30); expect(z.every((x) => x.ungedeckt === 0)).toBe(true);
-    expect(mit.daily.slice(0, 30).map((d) => d.households)).toEqual(frei.daily.slice(0, 30).map((d) => d.households)); expect(mit.daily.at(-1)!.households).toBeGreaterThan(mit.daily[30]!.households);
+  it("Schonfrist: ohne Angabe beginnt die Kopplung an Tag 46 mit einem einmaligen Vorrat; bis dahin wächst das Winterdorf wie ohne Kopplung, danach ohne Mangel", () => {
+    const frei = lauf(0, 75), mit = lauf(0, 75, {}), z = mit.zuzug!; expect(z[0]!.day).toBe(46); expect(z).toHaveLength(30); expect(z.every((x) => x.ungedeckt === 0)).toBe(true);
+    expect(mit.daily.slice(0, 45).map((d) => d.households)).toEqual(frei.daily.slice(0, 45).map((d) => d.households)); expect(mit.daily.at(-1)!.households).toBeGreaterThan(mit.daily[45]!.households);
     for (let i = 1; i < z.length; i++) expect(z[i]!.getreide).toBeLessThan(z[i - 1]!.getreide);   // January: the stock only shrinks, nothing is added later
   }, 60000);
 });

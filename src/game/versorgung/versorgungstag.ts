@@ -213,8 +213,8 @@ export function versorgungskette(k: KettenEingabe): Tagesbeleg[] {
 
 // ------------------------------------------------------------------------------------------- Anfangsbestand (E9)
 
-/** E9: Verbrauchstage je Monat (Januar … Dezember), FT3-2 Abschnitt 4.6; die 20 % Reserve sind darin enthalten. */
-export const ANFANG_VERBRAUCHSTAGE: readonly number[] = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112];
+/** E9: Verbrauchstage je Monat (Januar … Dezember), FT3-2 Abschnitt 4.6; die 20 % Reserve sind darin enthalten. November 67 statt 66: Vorschlag vom 29.12.2026, docs/ft4-e1-schonfrist.md. */
+export const ANFANG_VERBRAUCHSTAGE: readonly number[] = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 67, 112];
 
 /** Getreide in Hundertsteln, das `esser` Esser an einem Tag als Brei brauchen (Mahlzeiten je Esser ÷ Nährwert des Breis). */
 export const breibedarfJeTag = (esser: number) => Math.round(esser * wert(P, "mahlzeitenJeEsser") / wert(P, "naehrwertBrei") * HUNDERTSTEL);
@@ -231,21 +231,24 @@ export function anfangsbestand(esser: number, monat: number): Bestand {
 }
 
 /**
- * Schonfrist (Entscheidung Stephan 26.12.2026, docs/ft4-e1-schonfrist.md): Die Versorgung eines Dorfs beginnt frühestens nach 30 vollen
- * Dorftagen. Endet die Frist nach dem 15. September oder nach dem 15. Oktober, läuft sie bis zum nächsten Monatsersten (UTC): Die E9-Tabelle
- * springt dort, und wer kurz davor beginnt, ginge mit zu wenig Getreide in den Winter. Bis zum Ende wächst das Dorf wie ohne Versorgung; dann bekommt es einmalig den Anfangsbestand E9. Spiegel: versorgung_book (Migration 0225).
+ * Schonfrist (Entscheidung Stephan 26.12.2026, geändert am 29.12.2026, docs/ft4-e1-schonfrist.md): Die Versorgung eines Dorfs beginnt frühestens
+ * nach 45 vollen Dorftagen. Endet die Frist nach dem 15. September oder nach dem 10. Oktober, läuft sie bis zum nächsten Monatsersten (UTC): Die
+ * E9-Tabelle springt dort, und wer kurz davor beginnt, ginge mit zu wenig Getreide in den Winter. Bis zum Ende wächst das Dorf wie ohne Versorgung;
+ * dann bekommt es einmalig den Anfangsbestand E9. Spiegel: versorgung_book (Migrationen 0225 und 0228).
  */
-export const SCHONFRIST_TAGE = 30;
+export const SCHONFRIST_TAGE = 45;
+/** Endet die Frist nach diesem Tag des Monats (UTC; 8 = September, 9 = Oktober), läuft sie bis zum nächsten Monatsersten. */
+export const SCHONFRIST_GRENZTAG: Readonly<Record<number, number>> = { 8: 15, 9: 10 };
 /** Nur für Tests der Buchung und Fortschreibung an jungen Dörfern (schonfrist.testkit.ts). Die Produktion ändert hier nichts. */
 export const schonfristCfg = { tage: SCHONFRIST_TAGE };
 /** Ende der Schonfrist (Zeitpunkt). */
 export function schonfristEnde(dorf: Pick<Seed, "created_at">): number {
-  const ende = gruendung(dorf) + schonfristCfg.tage * TAG_MS, d = new Date(ende), monat = d.getUTCMonth();
-  return schonfristCfg.tage && (monat === 8 || monat === 9) && d.getUTCDate() > 15 ? Date.UTC(d.getUTCFullYear(), monat + 1, 1) : ende;
+  const ende = gruendung(dorf) + schonfristCfg.tage * TAG_MS, d = new Date(ende), monat = d.getUTCMonth(), grenze = SCHONFRIST_GRENZTAG[monat];
+  return schonfristCfg.tage && grenze !== undefined && d.getUTCDate() > grenze ? Date.UTC(d.getUTCFullYear(), monat + 1, 1) : ende;
 }
 /** Ab wann ein Dorf versorgt wird: der Stichtag der Karte, für ein jüngeres Dorf das Ende seiner Schonfrist. */
 export const versorgungAb = (dorf: Pick<Seed, "created_at">, stichtag: number) => Math.max(stichtag, schonfristEnde(dorf));
-/** Erster Versorgungstag: der Dorftag, der dann läuft – frühestens Tag 31. */
+/** Erster Versorgungstag: der Dorftag, der dann läuft – frühestens Tag 46. */
 export const ersterTag = (dorf: Pick<Seed, "created_at">, stichtag: number) => vollendeteTage(dorf, versorgungAb(dorf, stichtag)) + 1;
 
 /**
