@@ -1,6 +1,6 @@
 # FT4 E1 – Öffentliche Karten: Kopplung und Stichtag
 
-Stand 29.12.2026. Auftrag Stephan, 27.12.2026. **Code gemergt und veröffentlicht, E9 abgenommen. Nicht freigegeben: Migration und Aktivierung.**
+Stand 29.12.2026. Auftrag Stephan, 27.12.2026. **Code gemergt und veröffentlicht (`e76ca6b3`), E9 abgenommen. 0227 und 0228 sind nicht ausgeführt; der gemeinsame Lauf und die Aktivierung sind nicht freigegeben.**
 
 **Vorrangiges Planungsziel: Samstag, 09.01.2027, 00:00 UTC (01:00 Uhr deutscher Zeit).** Ausweichoption 12.01.2027, nur bei einem konkreten Hindernis.
 
@@ -40,7 +40,7 @@ Sie bricht ohne jede Änderung ab, wenn
 | 6 | Rückstand prüfen: `rueckstand` im Bericht des Hintergrundlaufs 0 oder fast 0 | 08.01., abends |
 | 7 | Stichtag tritt von selbst ein | 09.01., 00:00 |
 
-Nach Schritt 4 holt der Lauf auf den öffentlichen Karten offene Steuertage nach, noch ohne Versorgung ([Lasttest](ft4-e1-lasttest.md)). Bei Karten ohne Stichtag ändert Schritt 3 nichts am Spiel.
+Nach Schritt 4 holt der Lauf auf den öffentlichen Karten offene Steuertage nach, noch ohne Versorgung ([Lasttest](ft4-e1-lasttest.md)). Bei Karten ohne Stichtag ändert Schritt 2 nichts am Spiel.
 
 Prüfung um Schritt 4: `docs/sql/0227-0228/zustand.sql` vorher `davor`, nachher `danach`, Spalte `katalog` gleich (die Einzelprüfungen zu 0227 und 0228 melden hier zu Unrecht einen geänderten Katalog); `economy_integrity_check()` 26 × 0. `docs/sql/0223/zustand.sql` meldet danach `abweichend`; das ist dann richtig.
 
@@ -74,5 +74,5 @@ Am 29.12.2026 mit dem Migrator aus `drizzle-orm` in einer Wegwerf-Datenbank durc
 
 ## 5. Offen
 
-- **Texte im Spiel:** vorbereitet in einem eigenen PR ([Texte](ft4-e1-texte.md)), nicht gemergt.
-- `lab`-Nachweis, frischer Export, Freigabe von Veröffentlichung und Lauf.
+- `lab`-Nachweis und frischer Export, danach Stephans Freigabe des gemeinsamen Laufs, der zugleich die Aktivierung ist.
+- **Texte im Spiel:** erledigt, PR #259 ([Texte](ft4-e1-texte.md)) ist gemergt und seit 27.12.2026 veröffentlicht (`f6a7f72c`).

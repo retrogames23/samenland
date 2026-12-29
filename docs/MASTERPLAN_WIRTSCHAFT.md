@@ -1,7 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
 **Stand:** 29.12.2026  
-**Geprüfter Hauptstand:** `main` · `e76ca6b3c07e57ee2a055898cff7956105fc3994` (Merge #274)  
+**Geprüfter Hauptstand:** `main` · `97e13b377316af45cfd1b1f8e8cecfc6d05ccefc` (Merge #277)  
+**Veröffentlichter Stand:** `e76ca6b3c07e57ee2a055898cff7956105fc3994` (Merge #274); #275 und #277 sind gemergt, aber noch nicht veröffentlicht  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -113,10 +114,18 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `53a1857` | 23.12.2026 10:30:18 | Angabe Lovable, [FT2-5](ft2-5.md) | FT2-5 ohne Stichtag, Handbuch |
 | `2b1de2c` | 26.12.2026 10:30:43 | `published_commit_sha` laut Lovable, Handbuchtexte auf samenland.app geprüft | #221–#225 (Chronik, P2, P3), **FT4 E1 (#230–#247)**, **FT5-1 bis FT5-6 (#239–#244)** |
 | `017856ed` | 27.12.2026 09:18:59 | `published_commit_sha` laut Lovable; der Hintergrundlauf um 09:30 UTC meldet den neuen Wert `rueckstand` | #248–#253, #256; im Spielcode Schonfrist und Hintergrundlauf |
-| `f6a7f72c` | 27.12.2026 17:04:06 | `published_commit_sha` laut Lovable; Hintergrundlauf danach fehlerfrei | #255, #257–#259, #261, #262; öffentliche Kopplung vorbereitet, **nicht aktiviert** |
+| `f6a7f72c` | 27.12.2026 17:04:06 | `published_commit_sha` laut Lovable; Hintergrundlauf danach fehlerfrei | #255, #257–#262; öffentliche Kopplung vorbereitet, **nicht aktiviert** |
 | `e76ca6b3` | 29.12.2026 15:41 | `published_commit_sha` laut Lovable, am 29.12.2026 lesend geprüft; Uhrzeit laut Stephan | #263–#265, #268–#270, #274: Karte „Nahrung und Zuzug“, Schutz der Mark im Spielcode, Schonfrist 45 Tage. Öffentliche Kopplung weiter **nicht aktiviert** |
 
-**`main` und veröffentlichter Stand sind gleich (29.12.2026): `e76ca6b3`,** alle vier CI-Prüfungen auf `main` grün.
+**`main` und veröffentlichter Stand sind verschieden (geprüft am 29.12.2026, abends):**
+
+| Ebene | Commit | Beleg |
+|---|---|---|
+| `main` | `97e13b3` (Merge #277) | GitHub; alle vier CI-Prüfungen grün |
+| Quellstand bei Lovable | `97e13b3` | `latest_commit_sha`, lesend geprüft; übernommen, **nicht veröffentlicht** |
+| Veröffentlicht | `e76ca6b3` (Merge #274) | `published_commit_sha`, lesend geprüft |
+
+**Gemergt, aber noch nicht veröffentlicht:** #275 (Ortssteckbrief nennt den Grund, warum keine direkte Straße möglich ist; reine Anzeige) und #277 (Klarstellungen der Designgrundsätze, nur Dokumentation). Beide bringen keine Migration mit. Ihre Veröffentlichung ist nicht freigegeben.
 
 **Migrationen 0227 und 0228 liegen auf `main` und sind nicht eingespielt.** Jeder Lovable-Migrationslauf, gleich wofür, würde beide mit ausführen und damit den öffentlichen Stichtag setzen. Nach der Veröffentlichung laut Stephan: Produktionsjournal 227 Einträge, kein Stichtag auf den elf öffentlichen Karten, keine gebuchten Versorgungstage, Integrität 26 × 0, Hintergrundlauf fehlerfrei.
 
@@ -370,7 +379,7 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 - **Umfang (Stephan, 25.12.2026):** E1 und E6 Stufe 1. E6 Stufen 2 und 3, P2-B02, P2-B04, E2 und E7 folgen nach FT4.
 - **Messung:** 3 statt 2.105 Mangeltage in 24 Läufen; alle neun Kriterien gemessen, Kriterium 6 im getesteten Umfang bestanden. [Messbericht](ft4-e1-abnahme.md), keine Gesamtabnahme.
 - **Betrieb:** Zeitplan `supply-sweep` alle 15 Minuten seit 26.12.2026, 11:00 UTC; bis zum Stichtag bucht er nichts. [Testkarte und Freigabeschritte](ft4-e1-lab.md).
-- **Lasttest (27.12.2026, lokal):** 277 Dörfer, 4.414 offene Steuertage. Der 09.01.2027 ist technisch realistisch, mit Nachholen vor dem Stichtag (eigener PR, nicht gemergt) und Takt 5 Minuten. Wartezeit des Zeitplans seit 27.12.2026 auf 15 Sekunden. Offen: Tempo in der Produktion. [Bericht](ft4-e1-lasttest.md).
+- **Lasttest (27.12.2026, lokal):** 277 Dörfer, 4.414 offene Steuertage. Der 09.01.2027 ist technisch realistisch, mit Nachholen vor dem Stichtag (PR #256, gemergt und seit 27.12.2026 veröffentlicht) und Takt 5 Minuten. Wartezeit des Zeitplans seit 27.12.2026 auf 15 Sekunden. Offen: Tempo in der Produktion. [Bericht](ft4-e1-lasttest.md).
 - **Offener Befund (26.12.2026, Modell):** Gekoppelt steht eine Neugründung im Winter rund fünf Monate mit 14 bis 18 Haushalten fast still und wird erst an Tag 160 statt 30 zum Dorf. Ein bestehendes Dorf wurde durch eine Kopplung im Februar nicht gebremst. Vor der öffentlichen Kopplung zu entscheiden.
 
 Verbindliche Anforderungen:
@@ -517,7 +526,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Schonfrist von 30 Tagen entschieden (26.12.2026) und umgesetzt; Migration 0225 am 27.12.2026 eingespielt.
 - [x] Rest von 223 von 5.110 E9-Fällen: durch die Verlängerung im Herbst beseitigt (entschieden und umgesetzt am 26.12.2026).
 - [x] E9 für bestehende Dörfer mit dem Export vom 26.12.2026, 21:39 UTC, nachgerechnet. Keine Abnahme.
-- [ ] Frischer Export kurz vor dem Stichtag (eigene Freigabe), dann formale E9-Abnahme; offene Kriterien in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
+- [ ] Frischer Export kurz vor dem Stichtag, Pflicht vor dem Lauf von 0227 und 0228. Die formale E9-Abnahme ist am 29.12.2026 erfolgt; ihre Einschränkungen stehen in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
 - [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme. Vorrangiges Planungsziel (Stephan, 27.12.2026): 09.01.2027, 00:00 UTC; 12.01. nur bei konkretem Hindernis. Keine Freigabe.
 - [ ] Dauer des Hintergrundlaufs für alle öffentlichen Dörfer samt offener Steuertage vor dem Stichtag klären.
 - [ ] Danach: E6 Stufe 2 (Krankheitsrisiko). Schwellen und Ziel fehlen, Entscheidung Stephan.
@@ -547,7 +556,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Grenzwert für den Standortvergleich und Küstenform entscheiden (3.7).
 
 - [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): vorbereitet in PR #266, bleibt offen und ungemergt (Stephan, 28.12.2026). Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
-  1. 0227 samt Begleitmigration ist eingespielt und nachgeprüft.
+  1. 0227 und 0228 samt Begleitmigration sind eingespielt und nachgeprüft (gemeinsamer Lauf, Beschluss vom 29.12.2026).
   2. Die beiden betroffenen Funktionen in der Produktion lesend mit den erwarteten Prüfsummen vergleichen.
   3. Erst dann aus der Vorlage eine Migration mit der nächsten freien Nummer und Journaleintrag machen; volle CI.
   4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
@@ -680,3 +689,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 29.12.2026 | Klarstellungen von Stephan zu den Designzielen 1, 7, 9 und 10 übernommen, auch im Grundlagendokument und in den [Zehn Designzielen](zehn-designziele.md). Status, Messwerte, Prioritäten und Abnahmen unverändert. |
 | 29.12.2026 | **Status nachgezogen**, keine neue Fassung: Korrektur der Schonfrist, formale E9-Abnahme und gemeinsamer Migrationslauf (Beschlüsse Stephan). Nichts veröffentlicht, keine Migration. |
 | 29.12.2026 | `e76ca6b3` veröffentlicht (15:41 UTC); veröffentlichten Stand, ausstehende Migrationen 0227 und 0228 und die neue Rollenverteilung eingetragen (Übergabe Stephan). Stiftung und Radius 30 bleiben pausiert; Haushalts- und Wohnplatzlogik ist nicht freigegeben. Keine Migration, keine Aktivierung. |
+| 29.12.2026 | **Berichtigt nach unabhängiger QA zu PR #276:** `main` steht auf `97e13b3`, veröffentlicht ist weiterhin `e76ca6b3`. #275 und #277 gemergt, noch nicht veröffentlicht. Veraltete Angaben zu #256, zum frischen Export nach der E9-Abnahme und zur Voraussetzung von P2-B07 nachgezogen. Keine Migration, keine Veröffentlichung, keine Aktivierung. |
