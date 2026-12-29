@@ -1,6 +1,6 @@
 # Automatischer Testlauf (GitHub Actions)
 
-Stand 07.12.2026. Workflow: `.github/workflows/tests.yml`. Er läuft bei jedem Pull Request, bei jedem Push auf `main`
+Stand 29.12.2026. Workflow: `.github/workflows/tests.yml`. Er läuft bei jedem Pull Request, bei jedem Push auf `main`
 und von Hand (`workflow_dispatch`).
 
 ## Was läuft
@@ -27,6 +27,10 @@ Das Ergebnis prüft `scripts/ci-vitest-result.cjs`: Es gibt die Zahlen aus und m
 - Jeder Testjob startet einen eigenen PostgreSQL-Container (`postgres:16` bzw. `postgres:17`) auf dem Runner, gebunden
   an `127.0.0.1:5432`, mit denselben Einstellungen wie die lokalen Testserver (`max_connections=200`, `fsync=off`,
   Sortierung `C.UTF-8`). Er endet mit dem Job.
+- Ob der Server bereit ist, prüft der Startschritt über TCP (`psql -h 127.0.0.1` im Container), nicht über den
+  Unix-Socket (seit 29.12.2026). Das Image startet beim Einrichten kurz einen Hilfsserver, der nur auf dem Socket hört
+  und wieder endet. Traf die Prüfung diesen, scheiterte der Job, bevor die Suite anlief (Job 162840565197). Antwortet
+  der Server nach 60 Versuchen nicht, scheitert der Schritt.
 - `BUILD_MAIL_TEST_PG` steht fest im Workflow: `postgres://postgres:ci@127.0.0.1:5432/postgres`. Das Kennwort gilt nur
   für diesen Container und ist kein Geheimnis.
 - Das Schema baut das Testkit aus dem Migrationsjournal (`buildFullSchema`), jede Testdatei in eigenen
