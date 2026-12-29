@@ -75,14 +75,14 @@ Schlüssel werden nie umgedeutet.
 0228. Reihenfolge, Voraussetzungen und das Erneuern des `when` stehen in `docs/lauf2-0230-0232.md`. Der Kopf von 0231 verlangt noch, dass 0230
 vorher „erledigt“ ist; gemeint ist jetzt: im selben Lauf davor. Veröffentlicht wird erst nach der Schlussabnahme.
 
-**Schlussabnahme, nur lesend.** Zuerst das Produktionsjournal: 0230 und 0231 mit Hash und `when` gebucht, in dieser Folge, nichts ausstehend.
+**Schlussabnahme, nur lesend.** Zuerst das Produktionsjournal: 0230, 0231 und 0232 mit Hash und `when` gebucht, in dieser Folge, nichts ausstehend.
 
 - *0230:* `docs/sql/0230/zustand.sql` (fünf Zeilen, alle `passt`), `docs/sql/0230/abgleich.sql` (keine Zeile).
 - *0231:* `docs/sql/0231/zustand.sql` (sieben Zeilen, alle `passt`): Tabelle, Rechte, Zeilenschutz, Löschen mit dem Dorf, Fassung von `story_apply`.
   Wiederholungsschutz und Tagesgrenze werden in der Produktion nicht ausprobiert, weil das Testdaten hinterließe. Belegt sind sie durch
   `story.pg.test.ts` und den Fingerabdruck, der dort dieselbe Funktion nachweist.
 
-**Wenn der Lauf scheitert.** 0230 und 0231 sind je eine unteilbare Anweisung und erkennen einen zweiten Lauf. Scheitert 0231, ist nach Auskunft des
+**Wenn der Lauf scheitert** (mit 0232 ebenso). 0230 und 0231 sind je eine unteilbare Anweisung und erkennen einen zweiten Lauf. Scheitert 0231, ist nach Auskunft des
 Lovable-Supports auch 0230 zurückgerollt; träfe das nicht zu, bliebe 0230 vollständig und gebucht und der nächste Lauf führte nur 0231 aus.
 Beide Fälle sind durchgespielt. Zuerst also Journal und beide `zustand.sql` lesen, dann entscheiden.
 
