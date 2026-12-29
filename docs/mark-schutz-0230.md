@@ -19,6 +19,24 @@ veränderten Client ins Feld zu bauen; pflanzen lässt sich so auf jeder Karte.
 Beide Funktionen haben einen leeren `search_path` und kein Ausführungsrecht für `PUBLIC`, `anon`, `authenticated` und
 `service_role`; der Trigger wirkt trotzdem. Keine Zeile und kein vorhandenes Objekt wird geändert.
 
+## Grundflächen: Spiel und SQL sind abgeglichen
+
+Geprüft am 29.12.2026, keine Abweichung. Spielcode, Wächter, Bestandsprüfung in 0230 und `abgleich.sql` führen dasselbe.
+
+| Bau                                                                       | Grundfläche im Spiel                             | im SQL                            |
+| ------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------- |
+| `beginen`, `cathedral1` (Dom, Bild `factory`), `orangery1`, `university1` | 2×2: Vorderkachel und (−1, 0), (0, −1), (−1, −1) | dieselben vier, dieselben Kacheln |
+| alle anderen Käufe, auch die übrigen Prestigebauten                       | eine Kachel                                      | eine Kachel                       |
+| Spital und Waage, jede Stufe                                              | eine Kachel                                      | eine Kachel                       |
+| spätere Stufen der Prestigebauten und der Gemeindebauten                  | kein eigener Platz                               | Koordinaten werden abgelehnt      |
+
+Zwei weitere Anlagen reichen über eine Kachel hinaus, haben aber keine Zeile mit Platz in der Datenbank: Der Karpfenteich einer Fischerhütte
+liegt auf einer Nachbarkachel und wird im Spiel nie ins Feld gelegt (`pondSpot`). Der Fürstenhof steht fest und liegt auf keiner Karte im Feld.
+Käufe ohne Koordinaten (sehr alte Zeilen) sieht das SQL nicht; das Spiel setzt sie nahe an den Dorfkern und zeigt im Feld nie ein Bauwerk.
+
+`src/lib/mark-geometrie.pg.test.ts` hält das fest: Es nimmt die Kacheln aus dem Spielcode, führt alle drei SQL-Stellen aus und vergleicht für
+jeden Bau rund um alle elf Felder. Ein fünfter 2×2-Bau, eine andere Form oder eine verschobene Grenze auf einer der beiden Seiten lässt ihn scheitern.
+
 ## Welche Schreibwege es gibt
 
 Geprüft am vollständigen Schema bis 0226 (Rechte, Regeln, Trigger, alle Funktionen in `public`).
