@@ -149,7 +149,7 @@ describe("eigene Bildebene", () => {
     setSitze(seeds.map((v, i) => row(v, frei[i * 9]![0], frei[i * 9]![1])));
     expect(bild()).toEqual(ohne);
   }, 120_000);
-  it("kein Rechenweg liest den Sitz: Nur Anzeige, Platzprüfung und sein eigener Serverweg kennen ihn", () => {
+  it("kein Rechenweg liest den Sitz: Nur Anzeige, Platzprüfung, Standortsuche und sein eigener Serverweg kennen ihn", () => {
     const wer: string[] = [];
     const lauf = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -170,6 +170,7 @@ describe("eigene Bildebene", () => {
       "src/game/animals.ts", // Tiere der Anzeige
       "src/game/burg-ansicht.ts", // Lageschicht: verlegt nur das Bild
       "src/game/chronicle.ts", // wohin die Kamera fliegt
+      "src/game/economy-world.ts", // reicht die Burgkacheln an die Standortsuche weiter (mitBurgen), sonst nichts
       "src/game/goods.ts", // Arbeitsorte im Gebäudefenster
       "src/game/inspect.ts", // Antippen
       "src/game/lang/sitz.ts", // nur der Typ der Fehlercodes

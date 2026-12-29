@@ -274,7 +274,7 @@ import { nahrungsnotiz } from "@/game/lang/nahrung-lage";
 import { keepSame } from "@/lib/same-content";
 import { canPlaceSitz, SITZ, SITZ_REACH } from "@/game/rittersitz";
 import { structureView } from "@/game/burg-ansicht";
-import { setSitze, sitzAt, sitze, sitzTiles, type SitzRow } from "@/game/sitz-ebene";
+import { mitBurgen, setSitze, sitzAt, sitze, sitzTiles, type SitzRow } from "@/game/sitz-ebene";
 import { SITZ_UI } from "@/game/lang/sitz";
 import sitzArt from "@/assets/sprites/mark/rittersitz.webp";
 import { buildMySitz } from "@/lib/sitz.functions";
@@ -388,7 +388,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [moves, setMoves] = useState<MoveRow[]>([]);
   // Gemeindebau tiles of the loaded map (G0, DB civic_sites): public, like relocations
   const [civicSites, setCivicSites] = useState<CivicSiteRow[]>([]);
-  // Rittersitze of the loaded map (DB ritter_sitze): a painted layer of their own, never part of a Seed (rittersitz.ts)
+  // Rittersitze of the loaded map (DB ritter_sitze): a painted layer of their own (rittersitz.ts); a Seed only knows the tiles (mitBurgen)
   const [sitzRows, setSitzRows] = useState<SitzRow[]>([]);
   if (typeof window !== "undefined") setSitze(sitzRows);
   const [sitzAsk, setSitzAsk] = useState<[number, number] | null>(null);
@@ -427,7 +427,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [signs, setSigns] = useState<Signpost[]>([]);
   const [signDraft, setSignDraft] = useState<Record<string, string>>({});
   // blessing timestamps travel with the seed, so growth stays a pure function of shared rows
-  const seeds = useMemo(() => {
+  const seedsOhneBurgen = useMemo(() => {
     const by = new Map<string, number[]>();
     for (const b of blessings) { if (!by.has(b.seed_id)) by.set(b.seed_id, []); by.get(b.seed_id)!.push(Date.parse(b.created_at)); }
     const buys = new Map<string, NonNullable<Seed["bought"]>>();
@@ -461,6 +461,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return sent.length || aid.length ? { ...s, ...(sent.length ? { sent } : {}), ...(aid.length ? { aid } : {}) } : s;
     });
   }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites, ownRoads, zulassungen]);
+  // what finds its own place (unplaced Steingrube, carp pond) never finds a castle's tiles; the same list when nothing does
+  const seeds = useMemo(() => mitBurgen(seedsOhneBurgen, sitzRows), [seedsOhneBurgen, sitzRows]);
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);

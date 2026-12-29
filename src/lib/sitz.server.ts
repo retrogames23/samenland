@@ -84,7 +84,7 @@ async function versuch(
   const sitze = await sitzeDerKarte(realm);
   const mine = sitze.find((r) => r.seed_id === seed);
   if (mine) return { ok: false, error: "placed", row: mine };
-  const input = await loadEconomyInput(realm, { moves: true });
+  const input = { ...(await loadEconomyInput(realm, { moves: true })), sitze };
   const ids = input.seeds.map((s) => s.id);
   type Tree = { id: string; x: number; y: number };
   const planted = await fetchPaged<Tree>("Plantings", (c) => {

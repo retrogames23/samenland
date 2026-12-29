@@ -18,7 +18,7 @@ import { rankInput, townRank } from "./rank";
 import { residentTax } from "./resident-tax";
 import { canPlaceSitz, SITZ_REACH } from "./rittersitz";
 import { treeGuard } from "./relocate";
-import { setSitze, sitzAt, sitzTiles, type SitzRow } from "./sitz-ebene";
+import { mitBurgen, setSitze, sitzAt, sitze, sitzTiles, type SitzRow } from "./sitz-ebene";
 import { setRealm } from "./time";
 import {
   buildable,
@@ -28,6 +28,7 @@ import {
   links,
   MAP,
   roadHours,
+  specialSites,
   structureAt,
   terrain,
   type Seed,
@@ -127,7 +128,10 @@ describe("kein Nachteil", () => {
   it("Häuser, Haushalte, Bewohner, Posten, Steuer, Rang und Straßen sind an jedem Tag gleich, auch im später gegründeten Dorf", () => {
     // eigene Kennungen im Speicher: kein Ergebnis der einen Welt beantwortet die andere
     const bild = (welt: Seed[]) => {
-      const w = welt.map((v) => ({ ...v, name: `${v.name}${Math.random()}` }) as Seed);
+      const w = mitBurgen(
+        welt.map((v) => ({ ...v, name: `${v.name}${Math.random()}` }) as Seed),
+        sitze(), // wie im Spiel: Fischerhütte und Steingrube kennen die Burgkacheln
+      );
       const kern = (p: unknown) =>
         JSON.stringify(p, (k, v) => (["seed", "name", "a", "b"].includes(k) ? undefined : v));
       return TAGE.flatMap((d) => {
@@ -253,6 +257,45 @@ describe("nichts steht auf der Burg", () => {
       setSitze([]);
       expect(treeGuard(() => null, [])("bakery", x, y, c.welt[0]!, c.welt, t)).toBeNull();
     });
+  });
+});
+
+describe("Steingrube ohne gewählten Platz", () => {
+  it("weicht schon in der Berechnung aus: Standort, Karte und Antippen nennen dieselbe Kachel, kein Haus wird darauf verlegt", () => {
+    let geprueft = 0;
+    jeder((c) => {
+      const at = T0 + 20 * TAG;
+      const v = {
+        ...c.welt[0]!,
+        bought: [...c.welt[0]!.bought!, { item: "steingrube", at, x: null, y: null }],
+      };
+      const ort = (s: Seed) => {
+        const k = [...specialSites(s)].find(([, q]) => q.kind === "quarry")![0];
+        return [k % MAP, Math.floor(k / MAP)] as [number, number];
+      };
+      const k0 = ort(v);
+      const rows = [...c.sitze, row("fremd", k0)];
+      setSitze(rows);
+      const welt = mitBurgen([v, ...c.welt.slice(1)], rows);
+      const k = ort(welt[0]!);
+      expect(sitzAt(...k0)).toBeDefined();
+      expect(sitzAt(...k)).toBeUndefined();
+      for (const d of [21, 60, 400]) {
+        const t = T0 + d * TAG;
+        // auf keiner Burgkachel steht rechnerisch eine Grube, die nur das Bild versteckte
+        for (const r of rows)
+          for (const [a, b] of sitzTiles(r.x, r.y))
+            expect(structureAt(a, b, welt, t)?.kind).not.toBe("quarry");
+        expect(tileView(k, welt, t)).toEqual(k);
+        expect(tileOrigin(...k, welt, t)).toEqual(k);
+        const st = structureAt(...k, welt, t);
+        expect(structureView(...k, welt, t)).toBe(st);
+        if (st?.kind !== "quarry") continue; // später darf das Dorf darüber wachsen, wie bisher
+        expect(inspectAt(...k, welt, t)).toMatchObject({ x: k[0], y: k[1], kind: "quarry" });
+        geprueft++;
+      }
+    });
+    expect(geprueft).toBeGreaterThan(2);
   });
 });
 

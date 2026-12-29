@@ -21,7 +21,7 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[] };
+export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[]; /** tiles of the Rittersitze near by (sitz-ebene.ts mitBurgen), sorted; only for villages that own something which finds its own place: an unplaced Steingrube or a fishery's carp pond */ burgen?: readonly number[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
 /** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
  *  (DB road_archive, migration 0189) counts only before `until`. */
@@ -2089,25 +2089,26 @@ const siteRows = (s: Seed): unknown[] => {
   for (const m of s.moves ?? []) r.push(m.item, m.at, m.x, m.y);
   r.push(null);
   for (const c of s.civic ?? []) r.push(c.chain, c.at, c.x, c.y);
+  r.push(s.burgen?.join() ?? null);
   return r;
 };
 function sameRows(r: unknown[], s: Seed): boolean {
   const B = s.bought ?? NO_BOUGHT, M = s.moves, C = s.civic;
-  if (r.length !== 4 * (B.length + (M?.length ?? 0) + (C?.length ?? 0)) + 2) return false;
+  if (r.length !== 4 * (B.length + (M?.length ?? 0) + (C?.length ?? 0)) + 3) return false;
   let i = 0;
   for (const b of B) if (r[i++] !== b.item || r[i++] !== b.at || r[i++] !== b.x || r[i++] !== b.y) return false;
   i++;
   if (M) for (const m of M) if (r[i++] !== m.item || r[i++] !== m.at || r[i++] !== m.x || r[i++] !== m.y) return false;
   i++;
   if (C) for (const c of C) if (r[i++] !== c.chain || r[i++] !== c.at || r[i++] !== c.x || r[i++] !== c.y) return false;
-  return true;
+  return r[i] === (s.burgen?.join() ?? null);
 }
 const NO_BOUGHT: NonNullable<Seed["bought"]> = [];
 export function specialSites(s: Seed): Map<number, Site> {
   const quick = s.bought ? siteQuick.get(s.bought) : undefined;
   if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && sameRows(quick.rows, s)) return quick.m;
   const items = (s.bought ?? []).filter((b) => SPECIAL_KIND[b.item]);
-  const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}|${(s.civic ?? []).map((c) => `${c.chain}${c.at}@${c.x},${c.y}`).join(",")}`;
+  const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}|${(s.civic ?? []).map((c) => `${c.chain}${c.at}@${c.x},${c.y}`).join(",")}${s.burgen ? `|b${s.burgen.join()}` : ""}`;
   const hit = siteCache.get(key); if (hit) { if (s.bought) { lockSeed(s); siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, rows: siteRows(s), m: hit }); } return hit; }
   const out = new Map<number, Site>();
   // relocations (Umsetzen): original sites are placed exactly as before (no auto spot ever shifts), moves overlay them afterwards
@@ -2171,14 +2172,16 @@ export function specialSites(s: Seed): Map<number, Site> {
 }
 /** Spot for a Steingrube bought without a position (migration 0143, lab only): the nearest buildable tile just outside
  *  the village's largest possible reach at purchase time (effAgeBound of the village alone + QUARRY_MARGIN), so it
- *  stands on land that was free then and displaces neither a bought building (`taken`) nor a grown house. Pure. */
+ *  stands on land that was free then and displaces neither a bought building (`taken`) nor a grown house. Pure.
+ *  Never a tile of a Rittersitz (Seed.burgen), whichever was there first: a castle is never built on a site of this list
+ *  (canPlaceSitz), so leaving its tiles out never moves a Steingrube that already stands. */
 export const QUARRY_MARGIN = 2;
 function oldQuarrySpot(s: Seed, at: number, taken: Map<number, Site>): number {
   const inner = radiusOf(effAgeBound(s, soloSeeds(s), at)) + 0.5 + QUARRY_MARGIN;
   let best = -1, bs = Infinity;
   for (let dy = -Math.ceil(inner + 8); dy <= inner + 8; dy++) for (let dx = -Math.ceil(inner + 8); dx <= inner + 8; dx++) {
     const x = s.x + dx, y = s.y + dy, k = y * MAP + x, d = townDist(x, y, s);
-    if (d < inner || d > inner + 8 || taken.has(k)) continue;
+    if (d < inner || d > inner + 8 || taken.has(k) || s.burgen?.includes(k)) continue;
     if (!buildable(terrain(x, y)) || terrain(x, y) === "forest" || pathAt(x, y, s, 20000, 10)) continue;
     const sc = d + hash(x, y, 778) * 0.5;
     if (sc < bs) { bs = sc; best = k; }
@@ -2203,6 +2206,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
   tup(s.civicRoads?.map((c) => (c.until === undefined ? String(c.at) : `${c.at}-${c.until}`))),
   tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
+  ...(s.burgen ? [`b${s.burgen.join()}`] : []),   // likewise: every other key stays as it was
   ...(s.zuzug ? [`z${tup(s.zuzug.map((z) => `${z.at}@${z.n}@${z.bau}`))}`] : []),   // only coupled villages: every other key stays as it was
 ].join(":")).join(";");
 
@@ -3679,7 +3683,7 @@ export function pondTiles(seeds: Seed[]): Set<number> {
     const x = k % MAP, y = Math.floor(k / MAP);
     if (waterBeside(x, y)) continue;
     // tiles of buildings that stand there now (not ones moved away since)
-    const p = pondSpot(x, y, (t) => { const o = sites.get(t); return !!o && o.until == null; }); if (p) out.add(p[1] * MAP + p[0]);
+    const p = pondSpot(x, y, (t) => { const o = sites.get(t); return (!!o && o.until == null) || !!s.burgen?.includes(t); }); if (p) out.add(p[1] * MAP + p[0]);
   } }
   if (pondCache.size > 20) pondCache.clear();
   pondCache.set(key, out);
