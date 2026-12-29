@@ -1921,12 +1921,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (Math.hypot(x - my.x, y - my.y) > radiusOf(effAge(my, seeds, clock())) + 3)
         return setMsg(t.nearOnly);
       if (!buildable(terrain(x, y)) || sitzAt(x, y)) return setMsg(t.noGrow);
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("plantings")
         .insert({ seed_id: my.id, kind: mode, x, y })
         .select()
         .single();
       if (data) setPlantings((p) => [...p, data as Planting]);
+      else if (error?.message?.includes("seat reserved")) setMsg(t.noGrow); // eine eben gebaute Burg (0232)
     }
   };
 
@@ -2937,7 +2938,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         if (m.includes("previous step open")) return rollback(item.endsWith("2") ? at.needBase : at.needPrevious);
         if (m.includes("rank too low")) return rollback(t.needStage(t.stages[AUSBAU_RANK[item]!] ?? ""));
       }
-      return rollback(m.includes("not enough money") ? t.poor : t.buyFail);
+      return rollback(m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : t.buyFail);
     }
     setPurchases((s) => [...s.filter((x) => x.id !== data.id && x.id !== tmpId), data]);
     const fresh = isAusbau(item) ? await refreshAccounting() : null;
@@ -2957,7 +2958,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [civicRate, setCivicRate] = useState("");
   const [monRate, setMonRate] = useState<Record<string, string>>({});
   const [civicRaise, setCivicRaise] = useState("");
-  const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("place missing") || m.includes("place expired") || m.includes("place taken") ? ct.place : m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
+  const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("place missing") || m.includes("place expired") || m.includes("place taken") || m.includes("seat reserved") ? ct.place : m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
   /** Raise the Kontor limit of the open stage (DB civic_raise_budget books the open days with the old limit first). */
   const civicRaiseBudget = async (stage: CivicStage, budget: number) => {
     if (!my || civicBusy.current) return;
@@ -3146,7 +3147,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const { data, error } = await retryOnPending(() => supabase.from("building_moves").insert({ seed_id: my.id, user_id: userId!, item, x, y }).select("id, seed_id, item, x, y, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) {
       const m = error?.message ?? "";
-      return rollback(isSettlementPending(m) ? pendingMsg() : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
+      return rollback(isSettlementPending(m) ? pendingMsg() : m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
     }
     setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]);
     void refreshTreasury();

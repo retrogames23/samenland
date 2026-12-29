@@ -9,7 +9,13 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.ritter_sitze) THEN
     RAISE EXCEPTION '0232: Es stehen Rittersitze. Nichts geändert';
   END IF;
-  DROP FUNCTION public.sitz_bauen(uuid, uuid, integer, integer);
+  DROP TRIGGER sitz_guard ON public.building_moves;
+  DROP TRIGGER sitz_guard ON public.civic_sites;
+  DROP TRIGGER sitz_guard ON public.plantings;
+  DROP TRIGGER sitz_guard ON public.purchases;
+  DROP FUNCTION public.sitz_guard();
+  DROP FUNCTION public.sitz_bauen(uuid, uuid, integer, integer, text, timestamptz);
+  DROP FUNCTION public.sitz_belegt(text, integer, integer);
   DROP TABLE public.ritter_sitze;
 END
 $ruecknahme_0232$;

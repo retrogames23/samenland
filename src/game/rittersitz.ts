@@ -25,8 +25,14 @@ import {
 
 /** Kennung in der Platzvorschau des Spiels; kein Kaufartikel und keine Kartenart. */
 export const SITZ = "rittersitz";
-/** So weit vom Dorfplatz darf er stehen. Neue Dörfer halten 40 Kacheln Abstand, ihr Kern erreicht ihn also nie. */
-export const SITZ_REACH = 30;
+/** So weit vom eigenen Dorfplatz darf jede seiner vier Kacheln liegen (DB sitz_bauen: 29). */
+export const SITZ_REACH = 29;
+/**
+ * So viel Abstand hält jede Kachel zu jedem Dorfplatz (DB sitz_bauen: 11). Ein Kaufbau ohne gewählten Platz sucht sich selbst einen
+ * bis 9 Kacheln vom Dorfplatz (specialSites), ein 2×2-Bau reicht noch eine nach hinten: Er trifft die Burg also nie. Für später
+ * gegründete Dörfer folgt dasselbe aus MIN_SEED_DISTANCE − SITZ_REACH.
+ */
+export const SITZ_CORE = 11;
 export const SITZ_ERRORS = ["far", "ground", "taken", "road", "plan", "placed"] as const;
 export type SitzError = (typeof SITZ_ERRORS)[number];
 const OPEN: ReadonlySet<string> = new Set(["field", "pasture", "garden"]);
@@ -49,12 +55,12 @@ export function canPlaceSitz(
   if (sitze.some((r) => r.seed_id === s.id)) return "placed";
   if (!Number.isInteger(x) || !Number.isInteger(y) || x < 2 || y < 2 || x >= MAP || y >= MAP)
     return "ground";
-  if (Math.hypot(x - s.x, y - s.y) > SITZ_REACH) return "far";
   const tree = (a: number, b: number) =>
     planted instanceof Map
       ? planted.has(`${a},${b}`)
       : (planted as readonly { x: number; y: number }[]).some((p) => p.x === a && p.y === b);
   const own = sitzTiles(x, y);
+  if (own.some(([a, b]) => Math.hypot(a - s.x, b - s.y) > SITZ_REACH)) return "far";
   for (const [a, b] of own) {
     if (!buildable(terrain(a, b)) || inMark(a, b) || inCourt(a, b)) return "ground";
     if (nearWonder(a, b) || tree(a, b)) return "taken";
@@ -72,6 +78,7 @@ export function canPlaceSitz(
       const sites = specialSites(v);
       if (all.some(([a, b]) => sites.has(b * MAP + a))) return "taken";
     }
+    if (own.some(([a, b]) => Math.hypot(a - v.x, b - v.y) < SITZ_CORE)) return "plan";
     if (all.some(([a, b]) => inSettlementPlan(a, b, v, L1_AGE))) return "plan";
   }
   return null;

@@ -33,7 +33,7 @@ export const SITZ_UI: Record<Lang, SitzUi> = {
     done: "Euer Rittersitz steht. Alle auf der Karte können ihn sehen.",
     failed: "Keine Antwort vom Server. Versucht es noch einmal, doppelt gebaut wird nie.",
     err: {
-      far: "Zu weit vom Dorf. Bis 30 Felder vom Dorfplatz sind möglich.",
+      far: "Zu weit vom Dorf. Bis 29 Felder vom Dorfplatz sind möglich.",
       ground: "Auf diesem Boden kann die Burg nicht stehen.",
       taken: "Hier oder direkt dahinter steht schon etwas.",
       road: "Hier verläuft eine Handelsstraße.",
@@ -56,7 +56,7 @@ export const SITZ_UI: Record<Lang, SitzUi> = {
     done: "Your knight's seat stands. Everyone on the map can see it.",
     failed: "No answer from the server. Try again; it is never built twice.",
     err: {
-      far: "Too far from the village. Up to 30 tiles from the square are possible.",
+      far: "Too far from the village. Up to 29 tiles from the square are possible.",
       ground: "The castle can't stand on this ground.",
       taken: "Something already stands here or right behind.",
       road: "A trade road runs here.",
@@ -79,7 +79,7 @@ export const SITZ_UI: Record<Lang, SitzUi> = {
     done: "Votre manoir est bâti. Tous peuvent le voir sur la carte.",
     failed: "Pas de réponse du serveur. Réessayez ; il n'est jamais bâti deux fois.",
     err: {
-      far: "Trop loin du village. 30 cases au plus depuis la place.",
+      far: "Trop loin du village. 29 cases au plus depuis la place.",
       ground: "Le château ne peut pas tenir sur ce terrain.",
       taken: "Il y a déjà quelque chose ici ou juste derrière.",
       road: "Une route commerciale passe ici.",
@@ -102,7 +102,7 @@ export const SITZ_UI: Record<Lang, SitzUi> = {
     done: "Vuestra casa solariega está en pie. Todos pueden verla en el mapa.",
     failed: "El servidor no responde. Intentadlo de nuevo; nunca se construye dos veces.",
     err: {
-      far: "Demasiado lejos del pueblo. Como máximo a 30 casillas de la plaza.",
+      far: "Demasiado lejos del pueblo. Como máximo a 29 casillas de la plaza.",
       ground: "El castillo no puede alzarse en este terreno.",
       taken: "Aquí o justo detrás ya hay algo.",
       road: "Por aquí pasa una ruta comercial.",
@@ -125,7 +125,7 @@ export const SITZ_UI: Record<Lang, SitzUi> = {
     done: "مقر الفارس قائم. يمكن للجميع رؤيته على الخريطة.",
     failed: "لا رد من الخادم. حاول مرة أخرى، ولن يُبنى مرتين أبدًا.",
     err: {
-      far: "بعيد جدًا عن القرية. الحد الأقصى 30 مربعًا من الساحة.",
+      far: "بعيد جدًا عن القرية. الحد الأقصى 29 مربعًا من الساحة.",
       ground: "لا يمكن للقلعة أن تقوم على هذه الأرض.",
       taken: "يوجد شيء هنا أو خلف المكان مباشرة.",
       road: "يمر من هنا طريق تجاري.",
@@ -148,7 +148,7 @@ export const SITZ_UI: Record<Lang, SitzUi> = {
     done: "आपका गढ़ खड़ा है। नक्शे पर सब इसे देख सकते हैं।",
     failed: "सर्वर से उत्तर नहीं मिला। फिर कोशिश करें; यह कभी दो बार नहीं बनता।",
     err: {
-      far: "गाँव से बहुत दूर। चौक से 30 खाने तक संभव है।",
+      far: "गाँव से बहुत दूर। चौक से 29 खाने तक संभव है।",
       ground: "इस ज़मीन पर गढ़ नहीं बन सकता।",
       taken: "यहाँ या ठीक पीछे पहले से कुछ है।",
       road: "यहाँ से व्यापार मार्ग गुज़रता है।",
@@ -171,7 +171,7 @@ export const SITZ_UI: Record<Lang, SitzUi> = {
     done: "你的骑士城堡已建成，地图上的所有人都能看到。",
     failed: "服务器没有回应。请再试一次，绝不会重复建造。",
     err: {
-      far: "离村庄太远。距广场最多30格。",
+      far: "离村庄太远。距广场最多29格。",
       ground: "城堡不能建在这片土地上。",
       taken: "这里或正后方已有东西。",
       road: "这里有一条商路经过。",
@@ -194,7 +194,7 @@ export const SITZ_UI: Record<Lang, SitzUi> = {
     done: "騎士の館が建ちました。地図の誰からも見えます。",
     failed: "サーバーから返事がありません。もう一度お試しください。二重に建つことはありません。",
     err: {
-      far: "村から遠すぎます。広場から30マスまでです。",
+      far: "村から遠すぎます。広場から29マスまでです。",
       ground: "この土地には館を建てられません。",
       taken: "ここか、すぐ後ろにすでに何かあります。",
       road: "ここには交易路が通っています。",

@@ -9,7 +9,7 @@ import { SITZ_UI } from "./lang/sitz";
 import { rosterOf } from "./people";
 import { rankInput, townRank } from "./rank";
 import { natureBlocked } from "./render";
-import { canPlaceSitz, SITZ_ERRORS, SITZ_REACH } from "./rittersitz";
+import { canPlaceSitz, SITZ_CORE, SITZ_ERRORS, SITZ_REACH } from "./rittersitz";
 import { saplingSpots } from "./saplings";
 import { setSitze, sitzAt, sitzTiles, type SitzRow } from "./sitz-ebene";
 import { setRealm } from "./time";
@@ -17,6 +17,7 @@ import {
   canPlant,
   inSettlementPlan,
   MAP,
+  MIN_SEED_DISTANCE,
   specialSites,
   structureAt,
   villagePlan,
@@ -59,10 +60,18 @@ beforeAll(() => {
 afterEach(() => setSitze([]));
 
 describe("Platzregel", () => {
-  it("jedes Dorf findet reichlich Platz, höchstens 30 Kacheln vom Dorfplatz", () => {
+  it("jedes Dorf findet reichlich Platz, jede Kachel höchstens SITZ_REACH vom eigenen und mindestens SITZ_CORE von jedem Dorfplatz", () => {
     expect(frei.length).toBeGreaterThan(50);
-    for (const [x, y] of frei) expect(Math.hypot(x - s.x, y - s.y)).toBeLessThanOrEqual(SITZ_REACH);
-    expect(canPlaceSitz(s.x + 31, s.y, s, seeds, NOW, [], [])).toBe("far");
+    for (const [x, y] of frei)
+      for (const [a, b] of sitzTiles(x, y)) {
+        expect(Math.hypot(a - s.x, b - s.y)).toBeLessThanOrEqual(SITZ_REACH);
+        for (const v of seeds)
+          expect(Math.hypot(a - v.x, b - v.y)).toBeGreaterThanOrEqual(SITZ_CORE);
+      }
+    // ein selbst platzierter Kaufbau reicht höchstens 9 Kacheln weit, ein 2×2-Bau eine mehr nach hinten: nie bis zur Burg
+    expect(9 + Math.SQRT2).toBeLessThan(SITZ_CORE);
+    expect(MIN_SEED_DISTANCE - SITZ_REACH).toBeGreaterThanOrEqual(SITZ_CORE);
+    expect(canPlaceSitz(s.x + SITZ_REACH + 1, s.y, s, seeds, NOW, [], [])).toBe("far");
   });
   it("kein geplanter Bauplatz irgendeines Dorfs liegt bis L1_AGE unter der Burg oder auf den fünf Kacheln dahinter", () => {
     const plan = new Set<number>();
