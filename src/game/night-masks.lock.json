@@ -32,12 +32,12 @@
   "note": "2026-11-08: visuell geprüft: Speicher ohne Fenster"
  },
  "beginenhof": {
-  "day": "5431b832a7649735",
+  "day": "3098117dff5876ed",
   "night": "6b6f4190d9642a89",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-09: Pilot visuell abgenommen – Referenzstil"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-29: Tagesbild nur an Kanten und zwei Baumkronen von Farbresten befreit, Maske unverändert; Überlagerung von Claude geprüft, Sichtvermerk durch Stephan offen"
  },
  "belfry": {
   "day": "5a90d279aa6680e9",

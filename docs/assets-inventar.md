@@ -28,7 +28,7 @@ Ausrichtung auf der Karte) – das ist eine Sichtprüfung und liegt bei Lovable 
 | Gemeindebackhaus | `backhaus` | `backhaus.webp` 480×389 | `night/backhaus.webp` | Maske abgenommen | – |
 | Gesellenherberge | `herberge` | `herberge.webp` 470×480 | `night/herberge.webp` | Maske abgenommen | – |
 | Badestube | `badestube` | `badestube.webp` 480×376 | `night/badestube.webp` | Maske abgenommen | – |
-| Beginenhof | `beginenhof` | `beginenhof.webp` 480×374 | `night/beginenhof.webp` | Maske abgenommen | – |
+| Beginenhof | `beginenhof` | `beginenhof.webp` 480×374 | `night/beginenhof.webp` | Tagesbild 29.12.2026 bereinigt, Sichtvermerk offen | – |
 | Feuerordnung | `firerack` | `fire-rack.webp` 390×480 | – | bewusst unbeleuchtet | – |
 | Löschgerätehaus | `firehouse` | `firehouse.webp` 446×480 | `night/firehouse.webp` | bewusst unbeleuchtet | – |
 | Schule | `school` | `school.webp` 474×480 | `night/school.webp` | Maske abgenommen | – |
