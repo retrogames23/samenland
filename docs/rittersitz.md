@@ -113,10 +113,31 @@ deshalb gemeinsam veröffentlicht.
 
 ## Reihenfolge der Freigaben
 
-1. 0227/0228 müssen vorher erledigt oder ausdrücklich mit freigegeben sein: Lovable führt immer alle ausstehenden Migrationen aus.
-2. Merge nach Mark-Schutz (0230) und Rittergeschichte (0231), `when` im Journal erneuern, volle CI.
-3. Migration 0232 im selben Lauf wie 0230/0231 oder danach. Prüfung vorher und nachher: `docs/sql/0232/zustand.sql`.
-4. Erst danach veröffentlichen (Grund oben: Realtime). Alte Tabs zeigen Burgen erst nach dem Neuladen.
+Stand 29.12.2026, geprüft an Commit-Verlauf und Journal. Die Zweige bauen aufeinander auf: `main` ← #271 (0230) ← #272 (0231) ← #278 (0232)
+← #279 (keine Migration). Jeder Schritt braucht Stephans eigene Freigabe.
+
+| Nr. | Schritt                                                                                                                           | Danach ausstehend |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| 1   | Lauf 1: 0227 und 0228 mit Begleitmigration (voraussichtlich 0229), Nachprüfung                                                    | nichts            |
+| 2   | Produktionsabgleich 2 für 0230, nur lesend                                                                                        | nichts            |
+| 3   | `main` in #271 holen, von dort weiter nach #272, #278 und #279; Zeitkennungen (`when`) von 0230, 0231 und 0232 erneuern; volle CI | nichts            |
+| 4   | #271 mergen, dann #272. Ab jetzt keine andere Lovable-Migration                                                                   | 0230, 0231        |
+| 5   | #278 mergen: vor oder nach Lauf 2, siehe unten                                                                                    | dazu 0232         |
+| 6   | Lauf 2 mit Begleitmigration, Nachprüfung je Migration                                                                             | nichts            |
+| 7   | #279 mergen, dann #278 und #279 gemeinsam veröffentlichen                                                                         | nichts            |
+
+**Schritt 3 ist Pflicht.** Lovable gibt der Begleitmigration als `when` den Zeitpunkt ihrer Anlage. Die heutigen Werte von 0230, 0231 und 0232
+stammen vom 29.12.2026 und liegen davor: Ohne neue Werte überspränge Drizzle alle drei ohne Fehler. Neue Werte sind der Zeitpunkt dieses
+Schritts, streng steigend, nie in der Zukunft. Bis dahin sind die heutigen Werte nur Platzhalter in richtiger Reihenfolge.
+
+**Schritt 5 ist offen (Entscheidung Stephan).** Beschlossen ist bisher der gemeinsame Lauf von 0230 und 0231.
+
+- _0232 im selben Lauf:_ Alle Nummern bleiben, die Begleitmigration heißt voraussichtlich 0233.
+- _0232 in einem eigenen Lauf danach:_ Die Begleitmigration von Lauf 2 bekommt voraussichtlich die Nummer 0232. Dann muss `0232_ritter_sitze`
+  vor dem Merge von #278 auf die nächste freie Nummer umziehen, mit neuem `when`.
+
+Die Merges sind Merge-Commits, kein Squash und kein Rebase: Sonst verlieren die folgenden Zweige den gemeinsamen Verlauf. Prüfung von 0232 vorher
+und nachher: `docs/sql/0232/zustand.sql`. Veröffentlicht wird erst danach (Grund oben: Realtime). Alte Tabs zeigen Burgen erst nach dem Neuladen.
 
 Rücknahme, solange kein Sitz gebaut ist: `docs/sql/0232/ruecknahme_entwurf.sql` (Entwurf außerhalb des Journals).
 
