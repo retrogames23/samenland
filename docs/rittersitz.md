@@ -108,12 +108,23 @@ Nachweis: `src/game/burg-standort.test.ts` und der Test „Steingrube ohne Platz
 
 **Beschluss Stephan, 29.12.2026** (Antwort „ja“ auf die folgenden Regeln):
 
-1. Ab dem Bau einer Burg stehen auf ihren vier Kacheln nie Haus, Bauplatz, Dorfweg, Zwillingsbau oder verdrängtes Wahrzeichen, egal aus
-   welchem Dorf: auch nicht aus später gegründeten Dörfern oder spätem Wachstum.
-2. Neue Handelsstraßen führen um sie herum. Bestehende Straßen und Häuser bleiben.
+1. Ab dem Bau einer Burg zeigt die Karte auf ihren vier Kacheln nie Haus, Bauplatz, Dorfweg, Zwillingsbau oder verdrängtes Wahrzeichen,
+   egal aus welchem Dorf: auch nicht aus später gegründeten Dörfern oder spätem Wachstum.
+2. Neue Handelsstraßen führen auf der Karte um sie herum. Bestehende Straßen und Häuser bleiben.
 3. **Mit Burg wächst kein Dorf schlechter als ohne.** Ein betroffenes Haus steht an anderer Stelle. Ist kein Platz frei, zählen seine
    Wohnungen weiter, nur das Bild fehlt. Eine Burg führt nie zur Ablehnung einer Gründung und macht nie eine Straße unmöglich.
 4. Die Burg bringt weiterhin keinen Vorteil. Wohnungen zählen nie doppelt.
+
+**Bestätigt von Stephan, 29.12.2026 (verbindlich, nicht erneut zur Entscheidung stellen):** Für gewachsene Häuser und Straßen bleibt es bei
+der Lageschicht.
+
+- Gewachsene Häuser und Straßen **dürfen rechnerisch auf Burgkacheln liegen**.
+- Die Lageschicht stellt sie außerhalb der Burgfläche dar.
+- Einwohner, Haushalte, Wachstum, Steuern, Rang und Wege-Berechnungen bleiben unverändert.
+- Die Burg darf keinen Wachstumsnachteil verursachen.
+- Die vier Burgkacheln sind **darstellerisch dauerhaft reserviert, aber nicht rückwirkend in allen Simulationsdaten technisch frei**.
+- Die harte Sperre für neue Kauf- und Platzierungsbauten bleibt: Sie belegen die Burgfläche weder rechnerisch noch sichtbar. Dazu gehören
+  die Standortsuche von Steingrube und Karpfenteich (Abschnitt davor) und `sitz_guard`.
 
 **Umsetzung** (`src/game/burg-ansicht.ts`): Die Berechnung des Wachstums bleibt unverändert und kennt keine Burg; nur
 die Standortsuche von Steingrube und Karpfenteich lässt ihre Kacheln aus (voriger Abschnitt), sie braucht die Lageschicht also nicht. `structureAt` und `links` liefern mit
@@ -137,6 +148,21 @@ abhängt, muss auch der Gründungsschutz (0205) sie nicht kennen.
 Versorgungsbauten (gut 2 000 Einwohner je Dorf). Eine Burg steht dort, wo später bewohnte Häuser hinkommen, eine auf der späteren Straße.
 An fünf Tagen bis zum 1 100. Tag sind Haushalte, Bewohner, Posten, Steuer, Rang und Straßen mit und ohne Burg gleich, ebenso die
 Gründungsprüfung. Jedes verdrängte Haus fand einen Platz und zog in drei Jahren nie um.
+
+### Prüfung vom 29.12.2026: Zwillingsbauten, Wahrzeichen, Dorfwege
+
+Keiner der drei Fälle ist gespeichert; die Lage errechnen Browser und Server aus Dörfern, Straßen und Käufen. Die Simulation liest die Burg
+nirgends, alle Korrekturen liegen in der Darstellung.
+
+| Fall                                                               | Berechnung                             | Befund auf der Karte                                                                                                                                                                                                                                              | Stand                                                                                                             |
+| ------------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Brunnen, Plätze und Marktstände an der Mitte einer Zwillingsstraße | `twinSites`                            | **Fehler:** Der Brunnen zog allein bis zu 6 Kacheln von der Straße weg, einzelne Plätze und Pflasterkacheln blieben am alten Verlauf liegen.                                                                                                                      | Behoben: Das Tor zieht als Ganzes an die Umleitung. Ein Haus dort bleibt stehen, dann entfällt ein Platz im Bild. |
+| Gemeinsamer Zwillingsbau (Torhaus, Markthalle, Kirche)             | `twinSites`, 2 Kacheln neben der Mitte | Unter der Burg stand er richtig daneben. **Lücke:** Eine Umleitung kannte seinen Platz nicht und konnte durch ihn führen.                                                                                                                                         | Behoben: Umleitungen meiden feste Bauplätze, auch Kaufbauten und verdrängte Wahrzeichen.                          |
+| Wahrzeichen                                                        | `landmarkSpots`, `landmarkRefuges`     | Weiter als 11 Kacheln vom Dorfplatz liegt fast nur das Sägewerk (388 von 400 erzeugten Dörfern, sonst Manufaktur, Bahnhof, Dampfwerk). Der Bau selbst stand richtig neben der Burg. **Fehler:** Die Einweihungsfeier und die Lastwege der Säger führten zur Burg. | Behoben, ebenso für die Löschkette vor einem verlegten Haus.                                                      |
+| Dorfwege                                                           | `pathAt`                               | Kein Fehler: Auf der Burg ist kein Weg zu sehen, ringsum bleibt jeder, niemand läuft über sie. Ein Weg, der auf sie zuläuft, endet an ihr.                                                                                                                        | Unverändert                                                                                                       |
+
+Nachweis: `src/game/burg-darstellung.test.ts`. Zusätzlich einmalig gemessen: 561 Lagen einer Burg über einer Zwillingsmitte zu je bis zu vier
+Zeitpunkten, der Brunnen war in allen 2 244 Fällen genau an seinem Platz zu sehen.
 
 ## Reihenfolge der Freigaben
 
