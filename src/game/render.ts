@@ -97,6 +97,7 @@ import { courtPieces, courtPoses, inCourt, courtSite, courtCenter, COURT_LAYOUT,
 import { markBare } from "./mark-map";
 import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece, type StorySpot } from "./mark-paint";
 import wellU from "@/assets/sprites/cohesive/well.webp";
+import abbeyU from "@/assets/sprites/mark/abbey.webp";
 import campfireU from "@/assets/sprites/campfire.webp";
 import castleU from "@/assets/sprites/court/castle.webp";
 import stableU from "@/assets/sprites/court/stable.webp";
@@ -3601,11 +3602,25 @@ function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, L: Light[], t
     drawBuildingSprite(c, p.bau.kind, cx, FOOT2.has(p.bau.kind) ? cy - TH / 2 : cy, p.bau.v);
     if (p.bau.kind !== "granary" && p.bau.kind !== "barn" && nightLevel(now) > 0.3) L.push({ x: cx + 3, y: cy - 4, r: 4 });
   } else if (p.art === "mauer") {
-    // a low abbey wall, one segment per tile, textured like the paving
-    const [ax, ay, bx, by] = p.ns ? [cx + 8, cy - 4, cx - 8, cy + 4] : [cx - 8, cy - 4, cx + 8, cy + 4], h = 6.5;
-    c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(bx, by - h); c.lineTo(ax, ay - h); c.closePath();
-    c.fillStyle = texture(c, "cobble") ?? "#a7977c"; c.fill(); c.fillStyle = p.ns ? "rgba(60,34,18,0.34)" : "rgba(60,34,18,0.2)"; c.fill();
-    c.strokeStyle = "#8d4a32"; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, ay - h); c.lineTo(bx, by - h); c.stroke();
+    // a low abbey wall, textured like the paving: one arm from the middle of the tile to each neighbour
+    const h = 6.5;
+    for (const [i, j] of p.arme) {
+      const ex = cx + (i - j) * 8, ey = cy + (i + j) * 4;
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.lineTo(ex, ey - h); c.lineTo(cx, cy - h); c.closePath();
+      c.fillStyle = texture(c, "cobble") ?? "#a7977c"; c.fill(); c.fillStyle = j ? "rgba(60,34,18,0.34)" : "rgba(60,34,18,0.2)"; c.fill();
+      c.strokeStyle = "#8d4a32"; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(cx, cy - h); c.lineTo(ex, ey - h); c.stroke(); c.lineCap = "butt";
+    }
+  } else if (p.art === "tor") {
+    drawBuildingSprite(c, "gatehouse", cx, cy, 0);
+    if (nightLevel(now) > 0.3) L.push({ x: cx + 3, y: cy - 4, r: 4 });
+  } else if (p.art === "klausur") {
+    // the front corner of the painting stands on the front corner of the 4 × 4 block (one tile left, three half tiles down)
+    const im = huntIm("mark-abbey", abbeyU), fx = cx - TW / 2, fy = cy + 2 * TH;
+    if (im) {
+      const w = 107, h = (w * im.naturalHeight) / im.naturalWidth;
+      c.drawImage(seasonalImage(im), fx - w * 0.498, fy - h, w, h);
+      if (nightLevel(now) > 0.3) for (const [u, v, r] of [[0.77, 0.77, 3], [0.84, 0.735, 3], [0.9, 0.7, 3], [0.33, 0.8, 2], [0.13, 0.65, 1.6], [0.42, 0.83, 1.6], [0.53, 0.86, 1.6]] as const) L.push({ x: fx - w * 0.498 + w * u, y: fy - h + h * v, r });
+    }
   } else if (p.art === "brunnen") pic("mark-well", wellU, 11);
   else if (p.art === "turm") { pic("wonder-ruin", ruinU, 46, 0, 8); }
   else if (p.art === "stein") { if (markScene().steinFrei) prop(c, "stone", cx, cy + 1, 4.6); else { prop(c, "stone", cx, cy + 1, 4.6); for (const [i, d] of [[-4, 1], [3, 2], [0, 3]] as const) drawNature(c, "bush", cx + i, cy + d, 0.62, 0, i > 0); } }

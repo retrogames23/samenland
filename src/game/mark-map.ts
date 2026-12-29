@@ -75,6 +75,11 @@ export const WEGE: readonly (readonly P[])[] = [
     [58, 12],
     [62, 13],
   ],
+  // zur Pforte der Klausur
+  [
+    [58, 12],
+    [60, 11],
+  ],
   [
     [5, 22],
     [9, 14],
@@ -121,7 +126,7 @@ export const KAMP: readonly P[] = [
 ];
 
 export type MarkBau = { kind: Kind; x: number; y: number; v: number };
-/** Häuser, je auf ihrer vorderen Kachel; Kirche und Kreuzgang sind 2 × 2 und stehen auf x − 1 … x, y − 1 … y. */
+/** Häuser, je auf ihrer Kachel. */
 export const MARK_BAUTEN: readonly MarkBau[] = [
   // Oldenhorst
   { kind: "farmhouse", x: 16, y: 20, v: 1 },
@@ -136,9 +141,6 @@ export const MARK_BAUTEN: readonly MarkBau[] = [
   { kind: "farmhouse", x: 44, y: 24, v: 1 },
   { kind: "hut", x: 49, y: 25, v: 2 },
   // Sankt Marien
-  { kind: "gatehouse", x: 52, y: 10, v: 0 },
-  { kind: "church", x: 59, y: 7, v: 0 },
-  { kind: "beginenhof", x: 61, y: 11, v: 0 },
   { kind: "steinhaus", x: 63, y: 13, v: 0 },
   { kind: "granary", x: 56, y: 14, v: 0 },
   // Gesches Kate
@@ -149,8 +151,10 @@ export const TURM: P = [35, 44];
 export const STEIN: P = [35, 8];
 export const ZEICHEN: P = [6, 21];
 export const FEUER: P = [21, 14];
-/** Klostermauer mit dem Tor im Westen. */
-export const MAUER = { x0: 52, y0: 4, x1: 65, y1: 16, tor: [11, 12] } as const;
+/** Klostermauer mit dem Tor im Westen; das Torhaus steht über der Öffnung, der Weg führt hindurch. */
+export const MAUER = { x0: 52, y0: 4, x1: 65, y1: 16, tor: 11 as number };
+/** Klausur in einem Bild: Kirche im Norden, Kreuzgang, Kapitelsaal im Osten, Pforte im Süden. 4 × 4 Kacheln. */
+export const KLAUSUR = { x0: 58, y0: 7, x1: 61, y1: 10 } as const;
 export const TORF: readonly P[] = [
   [16, 40],
   [22, 45],
@@ -204,8 +208,7 @@ function grundriss(): Kachel[] {
           f[(y + j) * MARK_W + x + i] = { ...f[(y + j) * MARK_W + x + i]!, kahl: true };
   };
   for (const b of MARK_BAUTEN) {
-    const n = b.kind === "church" || b.kind === "beginenhof" ? 1 : 0;
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) sperre(b.x - i, b.y - j);
+    sperre(b.x, b.y);
     kahl(b.x, b.y, 2);
   }
   for (const [x, y] of [BRUNNEN, TURM, STEIN, ZEICHEN, FEUER, ...PFAEHLE]) {
@@ -217,7 +220,8 @@ function grundriss(): Kachel[] {
     for (let y = MAUER.y0; y <= MAUER.y1; y++) {
       kahl(x, y, 0);
       const rand = x === MAUER.x0 || x === MAUER.x1 || y === MAUER.y0 || y === MAUER.y1;
-      if (rand && !(x === MAUER.x0 && (MAUER.tor as readonly number[]).includes(y))) sperre(x, y);
+      if (rand && !(x === MAUER.x0 && y === MAUER.tor)) sperre(x, y);
+      if (x >= KLAUSUR.x0 && x <= KLAUSUR.x1 && y >= KLAUSUR.y0 && y <= KLAUSUR.y1) sperre(x, y);
     }
   for (const [x, y] of Object.values(MARK_ORTE)) kahl(x, y, 1);
   return (feld = f);

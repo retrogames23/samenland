@@ -15,6 +15,7 @@ import {
   DAMM,
   FEUER,
   KAMP,
+  KLAUSUR,
   MARK_BAUTEN,
   MAUER,
   PFAEHLE,
@@ -56,21 +57,36 @@ export const markScene = () => scene;
 
 export type MarkPiece =
   | { art: "bau"; bau: MarkBau }
-  | { art: "brunnen" | "turm" | "stein" | "zeichen" | "feuer" | "pfahl" | "torf" }
-  | { art: "mauer"; ns: boolean };
+  | {
+      art:
+        "brunnen" | "turm" | "stein" | "zeichen" | "feuer" | "pfahl" | "torf" | "tor" | "klausur";
+    }
+  | { art: "mauer"; arme: readonly P[] };
+/** Erst die hinteren, dann die vorderen Nachbarn. */
+const RICHTUNG: readonly P[] = [
+  [-1, 0],
+  [0, -1],
+  [1, 0],
+  [0, 1],
+];
 let pieces: Map<number, MarkPiece> | null = null;
 /** Einzelstücke und Häuser nach Kachel (j · MARK_W + i). */
 function byTile(): Map<number, MarkPiece> {
   if (pieces) return pieces;
   const m = new Map<number, MarkPiece>();
   const put = ([i, j]: P, p: MarkPiece) => void m.set(j * MARK_W + i, p);
-  for (let x = MAUER.x0; x <= MAUER.x1; x++)
-    for (let y = MAUER.y0; y <= MAUER.y1; y++) {
-      const ns = x === MAUER.x0 || x === MAUER.x1;
-      if (!ns && y !== MAUER.y0 && y !== MAUER.y1) continue;
-      if (x === MAUER.x0 && (MAUER.tor as readonly number[]).includes(y)) continue;
-      put([x, y], { art: "mauer", ns });
+  // jede Mauerkachel reicht von der Mitte bis zu ihren Nachbarn, so schließen auch die Ecken und das Tor
+  const { x0, y0, x1, y1, tor } = MAUER;
+  const wand = (x: number, y: number) =>
+    x >= x0 && x <= x1 && y >= y0 && y <= y1 && (x === x0 || x === x1 || y === y0 || y === y1);
+  for (let x = x0; x <= x1; x++)
+    for (let y = y0; y <= y1; y++) {
+      if (!wand(x, y)) continue;
+      if (x === x0 && y === tor) put([x, y], { art: "tor" });
+      else put([x, y], { art: "mauer", arme: RICHTUNG.filter(([i, j]) => wand(x + i, y + j)) });
     }
+  // auf der Kachel gezeichnet, nach der alles hinter und vor der alles vor dem Bau an der Reihe ist
+  put([KLAUSUR.x1 - 1, KLAUSUR.y1 - 2], { art: "klausur" });
   for (const bau of MARK_BAUTEN) put([bau.x, bau.y], { art: "bau", bau });
   put(BRUNNEN, { art: "brunnen" });
   put(TURM, { art: "turm" });

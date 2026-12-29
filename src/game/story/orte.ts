@@ -24,7 +24,7 @@ export const MARK_ORTE = {
   tor: [51, 11],
   wirtschaftshof: [55, 13],
   kreuzgang: [59, 12],
-  kapitelsaal: [59, 9],
+  kapitelsaal: [62, 8],
   abtshaus: [62, 14],
 } as const satisfies Record<string, readonly [number, number]>;
 export type MarkOrt = keyof typeof MARK_ORTE;
