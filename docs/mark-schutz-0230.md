@@ -56,14 +56,11 @@ legt dann an. Abbruch ohne Änderung, wenn
 Ein zweiter Lauf tut nichts. Die Migration läuft in der Reihenfolge des Journals: Läge sie vor dem Lauf von 0227 auf `main`,
 liefe sie mit.
 
-Die Nummer 0228 gehört der Korrektur der Schonfrist (PR #274), 0229 bleibt für die gemeinsame Begleitmigration frei, die Lovable beim Lauf anlegt. Danach, vor dem Merge: `main` in den
-Zweig holen, den Journaleintrag ans Ende setzen und ihm ein `when` geben, das später liegt als das der Begleitmigration (sonst
-überspringt Drizzle die Migration ohne Fehler). Ist 0230 dann belegt, gilt die nächste freie Nummer.
+Die Nummer 0228 gehört der Korrektur der Schonfrist (PR #274), 0229 legt Lovable als Begleitmigration von 0227 und 0228 an.
 
-**Zwei Läufe (Beschlüsse Stephan, 28. und 29.12.2026):** 0227 und 0228 laufen zuerst gemeinsam mit einer Begleitmigration. Danach laufen 0230 und 0231 (PR #272) in
-einem Lovable-Lauf. Vom Merge dieses PR bis zu diesem Lauf steht 0230 aus: **Solange darf keine andere Lovable-Migration starten.** Der
-lesende Abgleich (`abgleich.sql`) bleibt vor dem Merge Pflicht und braucht eine eigene Freigabe. Die Abnahme von 0230 entfällt nicht: Nach dem Lauf
-zeigt `zustand.sql` alle fünf Zeilen mit `passt`, `abgleich.sql` keine Zeile, und das Journal führt 0230 vor 0231.
+**Gemeinsamer Lauf mit 0231 und 0232 (Beschluss Stephan, 29.12.2026):** Reihenfolge, Voraussetzungen und das Erneuern des `when` stehen in
+`docs/lauf2-0230-0232.md`. Der lesende Abgleich (`abgleich.sql`) bleibt vor dem Merge Pflicht und braucht eine eigene Freigabe. Die Abnahme von
+0230 entfällt nicht: Nach dem Lauf zeigt `zustand.sql` alle fünf Zeilen mit `passt`, `abgleich.sql` keine Zeile.
 
 ## Prüfungen
 
