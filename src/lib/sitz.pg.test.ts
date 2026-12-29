@@ -41,13 +41,20 @@ const err = (p: PromiseLike<unknown>) =>
   );
 
 describe("0232: Form", () => {
-  it("läuft nach 0227, 0228, 0230 und 0231, jede mit späterem Zeitstempel; 0229 bleibt für die Begleitmigration frei", () => {
+  it("läuft nach 0227, 0228, 0230 und 0231, jede mit späterem Zeitstempel; Begleitmigrationen von Lovable dürfen dazwischen stehen", () => {
     const tags = journalTags();
     const j = JSON.parse(readFileSync("drizzle/migrations/meta/_journal.json", "utf8")) as {
       entries: { tag: string; when: number }[];
     };
     const kette = tags.filter((t) => t >= "0227" && t <= TAG);
-    expect(kette.map((t) => t.slice(0, 4))).toEqual(["0227", "0228", "0230", "0231", "0232"]);
+    // 0229 legt Lovable beim Lauf von 0227 und 0228 an; der Zeitstempel muss auch danach noch steigen
+    expect(kette.filter((t) => !/^\d{4}_apply_/.test(t)).map((t) => t.slice(0, 4))).toEqual([
+      "0227",
+      "0228",
+      "0230",
+      "0231",
+      "0232",
+    ]);
     const when = kette.map((t) => j.entries.find((e) => e.tag === t)!.when);
     expect(when).toEqual([...when].sort((a, b) => a - b));
     expect(new Set(when).size).toBe(when.length);
