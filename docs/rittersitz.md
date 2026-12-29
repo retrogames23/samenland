@@ -26,7 +26,8 @@ Vorschau im Browser und Server benutzen dieselbe Funktion.
   den fünf Kacheln dahinter liegen, die das Bild teils verdeckt.
 - Umgekehrt sperrt die Burg ihre vier Kacheln für Kaufbauten, Umsetzen, Gemeindebauten und Pflanzungen.
 
-Gemessen mit erzeugten Dörfern (je 45 auf `europe`, `europe-3`, `us-west`, `us-east`): mindestens 6 freie Plätze, im Median 239 bis 300.
+Gemessen mit erzeugten, sehr dicht stehenden Dörfern (je 45 auf `europe`, `europe-3`, `us-west`, `us-east`, 29.12.2026): im Median 66 bis 85
+freie Plätze. Eines der 180 Dörfer (`us-west`) hat keinen einzigen, ein weiteres nur 4. In lockerer Umgebung sind es Hunderte.
 
 ## Technik
 
@@ -116,7 +117,7 @@ Rücknahme, solange kein Sitz gebaut ist: `docs/sql/0232/ruecknahme_entwurf.sql`
 
 - Schutz auf Lebenszeit gegen spätere Dörfer, Straßen und Wachstum nach 20 000 Stunden (Abschnitt oben).
 - Die Burg lässt sich nicht versetzen und nicht abreißen. Bisher nur der kleinste Umfang, kein Beschluss; der Spieler wird vor dem Bau gewarnt.
-- In sehr dichter Umgebung kann ein Dorf keinen freien Platz finden. Was dann gilt, ist nicht entschieden.
+- In sehr dichter Umgebung kann ein Dorf keinen freien Platz finden (1 von 180 erzeugten Dörfern). Was dann gilt, ist nicht entschieden.
 
 **Technische Restmängel**
 
