@@ -1618,6 +1618,13 @@
       "when": 1798543620000,
       "tag": "0231_story_state",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798543680000,
+      "tag": "0232_ritter_sitze",
+      "breakpoints": true
     }
   ]
 }

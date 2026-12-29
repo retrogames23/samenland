@@ -1450,6 +1450,17 @@ function pathSince(x: number, y: number, s: Seed): number {
 }
 /** Growth hour from which the village radius is at least `d` (a hair late rather than early). */
 const reachSince = (d: number) => (d <= 1.6 ? 0 : birthAt(d) + 1e-6);
+/**
+ * Does this tile belong to the planned settlement of `s` up to growth hour `until`: founding core, place of a landmark, a
+ * village road, or ground beside one, where the lots lie (planTable)? Wider than the lot table on purpose: it never misses
+ * a lot, needs no table and no neighbours. Tiles outside are only ever field, garden or pasture. Pure.
+ */
+export function inSettlementPlan(x: number, y: number, s: Seed, until: number): boolean {
+  const dx = x - s.x, dy = y - s.y;
+  if ((!dx && !dy) || CORE[`${dx},${dy}`] || landmarkSpots(s).has(`${dx},${dy}`) || townDist(x, y, s) < 0.8) return true;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (pathSince(x + i, y + j, s) <= until) return true;
+  return false;
+}
 /** Is this tile a lot the old rule builds on at `age` (born, on a road, settled)? The same tests as in forSeed. */
 function lotStands(x: number, y: number, s: Seed, age: number, r: number, d: number, open: number | null): boolean {
   if (d > r + 0.5 || !buildable(terrain(x, y)) || pathAt(x, y, s, age, r)) return false;
@@ -2730,7 +2741,7 @@ function roadAt(x: number, y: number, seeds: Seed[], now: number) {
 }
 
 /** On the course of a trade road decided by `now` (built or still to come)? Only for placing bought buildings. */
-function onRoadCourse(x: number, y: number, seeds: Seed[], now: number): boolean {
+export function onRoadCourse(x: number, y: number, seeds: Seed[], now: number): boolean {
   links(seeds);
   const r = roadIdx.get(y * MAP + x);
   return !!r && now >= r.link.since;

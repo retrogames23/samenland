@@ -347,7 +347,7 @@ describe("Ausgangslage in der echten Komponente", () => {
       expect(reads("purchases")).toBe(1); expect(settle).toHaveBeenCalledTimes(1);
     } finally { zuzug.mockReset(); zuzug.mockResolvedValue([]); }
   });
-  it("der Kartenkanal trägt alle zwölf Tabellen und meldet seinen Zustand; der Start liest die Karte einmal und gleicht die Kasse einmal ab", async () => {
+  it("der Kartenkanal trägt alle dreizehn Tabellen und meldet seinen Zustand; der Start liest die Karte einmal und gleicht die Kasse einmal ab", async () => {
     await start();
     expect(world().handlers.map((h) => `${h.table}:${h.event}`)).toEqual([
       "seeds:INSERT",
@@ -355,6 +355,7 @@ describe("Ausgangslage in der echten Komponente", () => {
       "plantings:INSERT",
       "building_moves:INSERT",
       "civic_sites:*",
+      "ritter_sitze:INSERT",
       "purchases:INSERT",
       "letters:INSERT",
       "charters:INSERT",
