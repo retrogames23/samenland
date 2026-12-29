@@ -118,7 +118,7 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 
 **Stand von `main` (28.12.2026): `1618568d`,** alle vier CI-Prüfungen grün. Gegenüber dem veröffentlichten Stand neu: #263, #264, #265, #268; keine neue Migration. Nicht veröffentlicht.
 
-**Aktuell veröffentlicht ist `f6a7f72c`.** Migration 0227 liegt auf `main` und ist nicht eingespielt: Jede andere Lovable-Migration würde sie mit ausführen.
+**Aktuell veröffentlicht ist `e76ca6b3`** (`published_commit_sha` laut Lovable, abgefragt am 29.12.2026, 22:45 UTC; Zeitpunkt der Veröffentlichung nicht belegt). Der Stand enthält #274. Die Migrationen 0227 und 0228 sind nicht eingespielt und warten außerhalb des Journals ([Ablauf](versorgung-zurueckgestellt.md)).
 
 ### 2.2 Pakete
 
@@ -463,6 +463,7 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 29.12.2026 | Schonfrist 45 Tage, Verlängerung bis 1. November bei Ende nach dem 10. Oktober, November 67 Vorratstage; Nebenwirkungen eingeschlossen. | PR #274, Migration 0228 nicht eingespielt ([Bericht](ft4-e1-schonfrist.md)). |
 | 29.12.2026 | E9 formal abgenommen für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen. | Frischer Export vor 0227 bleibt Schranke; keine Freigabe von Veröffentlichung oder Migration. |
 | 29.12.2026 | 0227 und 0228 laufen in einem gemeinsamen Lovable-Lauf (ändert den Beschluss vom 28.12.2026). | Ausführung nicht freigegeben ([Ablauf](ft4-e1-oeffentlich.md)). |
+| 29.12.2026 | „Ritter vorziehen“: 0230 bis 0232 laufen vor 0227 und 0228. Stichtag 09.01.2027 und Schranken der Versorgung unverändert. | 0227 und 0228 zurückgestellt, kommen unter neuen Nummern zurück. Merge, Läufe und Veröffentlichung nicht freigegeben ([Ablauf](versorgung-zurueckgestellt.md)). |
 | 29.12.2026 | Drei Klarstellungen der Designgrundsätze: freiwillige Dorfaufgabe widerspricht Ziel 1 nicht; Aktivität darf belohnt, Abwesenheit nicht bestraft werden (Ziele 1, 9, 10); Steuern verdrängen andere Einnahmequellen nicht (Ziel 7), ohne Prozentgrenze. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. Keine Änderung an Code, Regeln oder Parametern. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
 
@@ -679,3 +680,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 28.12.2026 | #268 gemergt (`1618568d`, Freigabe Stephan), CI vollständig grün, nicht veröffentlicht. PR #266 (P2-B07) und PR #267 (Spital und Waage) bleiben auf Anweisung offen; Schritte für P2-B07 eingetragen. Keine Migration, kein Stichtag, keine Aktivierung. |
 | 29.12.2026 | Klarstellungen von Stephan zu den Designzielen 1, 7, 9 und 10 übernommen, auch im Grundlagendokument und in den [Zehn Designzielen](zehn-designziele.md). Status, Messwerte, Prioritäten und Abnahmen unverändert. |
 | 29.12.2026 | **Status nachgezogen**, keine neue Fassung: Korrektur der Schonfrist, formale E9-Abnahme und gemeinsamer Migrationslauf (Beschlüsse Stephan). Nichts veröffentlicht, keine Migration. |
+| 29.12.2026 | **„Ritter vorziehen“** (Beschluss Stephan): 0227 und 0228 aus dem Journal genommen, veröffentlichten Stand auf `e76ca6b3` nachgezogen ([Ablauf](versorgung-zurueckgestellt.md)). Nichts gemergt, keine Migration, keine Veröffentlichung. |
