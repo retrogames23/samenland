@@ -38,6 +38,13 @@ def tuch(x0, y0, x1, y1):
     t[..., :3] = np.where(stoff[..., None], np.clip(farbe * np.where(silber[..., None], 1, hell), 0, 255), t[..., :3])
 
 tuch(684, 384, 728, 520)
+# Wappentuch am Bergfried: oben Silber, unten Blau, ohne Reste von Adler, Kreuz und gelbem Saum
+for y in range(H):
+    for x in range(W):
+        X, Y = x * 3 + 1.5, y * 3 + 1.5
+        if 687 <= X <= 725 and 391 <= Y <= 508:
+            falte = 1.05 - 0.22 * abs((X - 701) / 21)
+            a[y, x, :3] = np.array([206, 212, 220] if Y < 449 else [44, 78, 138]) * falte
 tuch(780, 24, 874, 86)
 tuch(1274, 340, 1312, 394)
 
@@ -58,7 +65,16 @@ licht = Image.new("L", (img.width * 3, img.height * 3), 0)
 z = ImageDraw.Draw(licht)
 for x, y, b, h in FENSTER:
     z.rounded_rectangle((x - b / 2, y - h / 2, x + b / 2, y + h / 2), radius=b / 2, fill=235, corners=(True, True, False, False))
-licht = licht.filter(ImageFilter.GaussianBlur(1.5)).resize(img.size, Image.LANCZOS)
+licht = np.asarray(licht.filter(ImageFilter.GaussianBlur(1.5)).resize(img.size, Image.LANCZOS)).astype(float)
+# Nur das dunkle Glas leuchtet voll; Fensterkreuz und Gewände bleiben im Licht als dunklere Linien stehen
+grau = np.asarray(img.convert("L")).astype(float)
+for x, y, b, h in FENSTER:
+    x0, x1, y0, y1 = int((x - b / 2) / 3) - 1, int((x + b / 2) / 3) + 2, int((y - h / 2) / 3) - 1, int((y + h / 2) / 3) + 2
+    g = grau[y0:y1, x0:x1]
+    innen = g[licht[y0:y1, x0:x1] > 120]
+    dunkel, hell = np.percentile(innen, 45), max(np.percentile(innen, 95), np.percentile(innen, 45) + 25)
+    licht[y0:y1, x0:x1] *= 1 - 0.72 * np.clip((g - dunkel) / (hell - dunkel), 0, 1)
+licht = Image.fromarray(licht.astype("uint8"), "L")
 nacht = Image.new("RGBA", img.size, (255, 196, 92, 0))
 nacht.putalpha(licht)
 nacht.save(out / "rittersitz-night.webp", quality=90, method=6)
