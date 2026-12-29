@@ -2,7 +2,7 @@
 
 **Stand:** 26.12.2026  
 **Geprüfter Hauptstand:** `main` · `e280e1b2768715ecabad7e13957e8fc87a732029` (Merge #248)  
-**P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist nicht abgenommen.**  
+**P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
 
@@ -14,7 +14,7 @@
 
 ### 0.1 Oberste Produktgrundlage
 
-Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellung zu Ziel 3 vom 24.12.2026. Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
+Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellungen vom 24.12.2026 (Ziel 3) und 29.12.2026 (Ziele 1, 7, 9 und 10). Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
 
 - Sie haben **uneingeschränkt Vorrang** vor einzelnen Produktbeschlüssen, Chat-Aussagen, technischen Entscheidungen, Parametern, bestehendem Code, gemergten PRs und älteren Plänen. Es kommt nicht darauf an, welche Quelle jünger ist.
 - **Nur Stephan ändert sie**, durch eine ausdrückliche Produktentscheidung über die Grundsätze selbst. Die Änderung gilt für die Arbeit erst, wenn sie im Grundlagendokument steht.
@@ -73,13 +73,14 @@ Die folgenden Punkte verdichten die zehn verbindlichen Designziele. Wortlaut und
 
 ### 1.1 Nicht verhandelbare Leitplanken – Prio 0
 
-- Kein Dorf stirbt oder kollabiert durch Abwesenheit oder fehlende tägliche Aktivität.
-- Kein täglicher Login-Zwang, keine Bestrafung von Gelegenheitsspielern, keine erzwungenen Ausgaben.
+- Kein Dorf stirbt oder kollabiert durch Abwesenheit oder fehlende tägliche Aktivität. Eine freiwillige Aufgabe des Dorfes durch den Spieler bleibt jederzeit möglich und widerspricht dem nicht (Klarstellung vom 29.12.2026).
+- Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden (Klarstellung vom 29.12.2026). Kein täglicher Login-Zwang, keine erzwungenen Ausgaben.
 - Nahrung, Gesundheit und Wohlstand sind reale, wirksame Spielwerte.
 - Jede Ausgabe hat einen echten positiven spielmechanischen Nutzen; insbesondere darf ihre **eigene Wirkung** das Wachstum nicht verschlechtern. **Opportunitätskosten sind erlaubt:** Fehlt das Geld dadurch bei einer anderen Investition und wächst das Dorf deshalb langsamer, ist das eine strategische Abwägung und kein Verstoß (Klarstellung vom 24.12.2026).
 - Produktion, Bestand, Arbeit, Verbrauch, Nahrung, Lager, Handel und Geld bilden eine echte, geschlossene Wirtschaft. Je Ressource gibt es einen verbindlichen Bestand.
 - Die drei Standorttypen Ebene, Hügelland und Küste haben unterschiedliche, aber langfristig gleichwertige Entwicklungsmöglichkeiten. Eine Hansestadt setzt zwei geeignete Handelswege voraus.
-- Unterschiedliche Spielaktivität darf unterschiedliche Entwicklungsgeschwindigkeit erzeugen; Abwesenheit darf keinen Verfall auslösen.
+- Steuern dürfen die wirtschaftliche Bedeutung aller anderen Einnahmequellen nicht verdrängen. Sie dürfen wichtig und verlässlich bleiben; eine feste Prozentgrenze ist nicht beschlossen (Klarstellung vom 29.12.2026).
+- Unterschiedliche Spielaktivität darf deutlich unterschiedliche Entwicklungsgeschwindigkeit erzeugen; Gelegenheitsspieler dürfen langsamer wachsen. Längere Abwesenheit darf nicht zu automatischem Verfall, Rückschritt, Kollaps oder Verlust des Dorfes führen.
 
 ### 1.2 Arbeitsprioritäten
 
@@ -139,7 +140,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT3-3 P1 Buchungsgrundlage | ja | #205 (mit #206) | 0215/0216 | – | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P2 Buchungszeilen | ja | #224 | – | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
-| FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **nein**, E9 nicht abgenommen |
+| FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **ja**, E9 am 29.12.2026 abgenommen |
 | FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256 | 0221–0226 | `017856ed` | **nur `lab`**, Stichtag 05.01.2027 00:00 UTC; öffentliche Karten **nein** | noch nicht möglich, ab 06.01.2027 | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
@@ -320,7 +321,7 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 
 #### FT3-3 P4: unabhängige E9-Abnahme
 
-**Status: PRÜFWERKZEUG UND UNTERLAGEN GEMERGT (PR #226) · PRÜFUNG OFFEN · E9 NICHT ABGENOMMEN.**
+**Status: E9 FORMAL ABGENOMMEN (Stephan, 29.12.2026), für den 09.01.2027, 00:00 UTC. Frischer Export vor 0227 bleibt Pflicht.** Die Punkte darunter halten den Weg dorthin fest.
 
 - **In `main` seit 25.12.2026**, Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. Stephans Freigabe galt nur dem Merge, nicht einer E9-Abnahme.
 - Das Werkzeug rechnet offline, die SQL-Dateien lesen nur; PR #226 enthielt keine Spielcode-, Parameter-, E9-, FT4- oder Datenbankänderung.
@@ -384,7 +385,7 @@ Verbindliche Anforderungen:
 8. Sommergründungen auf Mangel im folgenden Frühjahr prüfen.
 9. Herbst- und Wintergründungen auf Mangel vor der ersten Ernte prüfen.
 
-**Offen:** Nachweis in `lab` ab 06.01.2027, E9-Abnahme, öffentlicher Stichtag, FT4-Abnahme.
+**Offen:** Nachweis in `lab` ab 06.01.2027, öffentlicher Stichtag, FT4-Abnahme.
 
 Belege: [Vorgaben](ft4-e1-vorgaben.md), [Regel](ft4-e1-zuzug.md), [Fortschreibung](ft4-e1-hintergrundlauf.md), [Messbericht](ft4-e1-abnahme.md), [Testkarte](ft4-e1-lab.md).
 
@@ -459,6 +460,10 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 26.12.2026 | Schonfrist im Herbst verlängert: Endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten. E9-Tabelle unverändert. | Umgesetzt in #253, eingespielt am 27.12.2026 (0225); Neugründungen 2027 rechnerisch 0 von 5.110 Fällen ([Bericht](ft4-e1-schonfrist.md)). Keine E9-Abnahme. |
 | 26.12.2026 | Öffentlicher Stichtag: frühestmöglicher zulässiger Tag, sobald die Nachweise vorliegen. Ersetzt den Zieltermin 08.02.2027 vom selben Tag. | Keine Freigabe. Merge, Migration, Veröffentlichung und Aktivierung bleiben je gesondert freigabepflichtig. |
 | 26.12.2026 | E9 für bestehende Dörfer: exakter Quittungsabgleich ab 18.12.2026, ältere Abweichungen nur Diagnose; alle Dörfer rechnen, bestätigte und nicht aktuell bestätigte getrennt; junge Dörfer als gekennzeichnete Prognose neben dem beobachteten Stand. | Im Werkzeug mit PR #255 umgesetzt ([Bestandsprüfung](ft3-3-e9-bestandspruefung.md)). **E9 bleibt offen.** |
+| 29.12.2026 | Schonfrist 45 Tage, Verlängerung bis 1. November bei Ende nach dem 10. Oktober, November 67 Vorratstage; Nebenwirkungen eingeschlossen. | PR #274, Migration 0228 nicht eingespielt ([Bericht](ft4-e1-schonfrist.md)). |
+| 29.12.2026 | E9 formal abgenommen für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen. | Frischer Export vor 0227 bleibt Schranke; keine Freigabe von Veröffentlichung oder Migration. |
+| 29.12.2026 | 0227 und 0228 laufen in einem gemeinsamen Lovable-Lauf (ändert den Beschluss vom 28.12.2026). | Ausführung nicht freigegeben ([Ablauf](ft4-e1-oeffentlich.md)). |
+| 29.12.2026 | Drei Klarstellungen der Designgrundsätze: freiwillige Dorfaufgabe widerspricht Ziel 1 nicht; Aktivität darf belohnt, Abwesenheit nicht bestraft werden (Ziele 1, 9, 10); Steuern verdrängen andere Einnahmequellen nicht (Ziel 7), ohne Prozentgrenze. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. Keine Änderung an Code, Regeln oder Parametern. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
@@ -491,8 +496,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Öffentlichen Stichtag mit Uhrzeit festlegen (kein Monatserster); kurz davor frischer Export mit eigener Freigabe.
 - [ ] Datenqualität entscheiden: Reicht der exakte Abgleich ab dem 18.12.2026, und wie zählen Dörfer ohne neuere Quittung (132 von 277)? Keine stillschweigende Lockerung.
 - [ ] E9-Kriterien mit frischem Export erneut rechnen und vollständig dokumentieren.
-- [ ] Neugründungsfälle beheben oder ausdrücklich durch Stephan akzeptieren lassen; ohne das keine formale E9-Abnahme.
-- [ ] Ausdrückliche formale E9-Abnahme durch Stephan.
+- [x] Neugründungsfälle behoben: Schonfrist 45 Tage, November 67 Vorratstage (29.12.2026, PR #274).
+- [x] Formale E9-Abnahme durch Stephan (29.12.2026).
 
 ### G2 – FT3-3 technische Betriebsreife
 
@@ -568,7 +573,7 @@ Der Wirtschaftsumbau ist **nicht** fertig, wenn nur FT2 bis FT5 gemergt oder Mig
 4. Early- und Late-Game haben sinnvolle, abwägbare Investitionen.
 5. Die Geldschwemme ist strukturell und nicht durch Verfall kaschiert gelöst.
 6. Ebene, Hügelland und Küste können mit geeigneter Pflege und zwei passenden Handelswegen die Hansestadt erreichen.
-7. Gelegenheitsspieler werden nicht bestraft; kein Dorf kollabiert oder stirbt.
+7. Abwesenheit wird nicht bestraft; kein Dorf kollabiert oder stirbt durch die Spielmechanik.
 8. Simulationen und echte Spieldaten belegen die Ergebnisse.
 
 **Alle zehn Designziele einzeln, mit Bestehenskriterien und Restarbeit (27.12.2026):** [Zehn Designziele](zehn-designziele.md). Alle Käufe: [Kaufwirkungsmatrix](kaufwirkungsmatrix.md).
@@ -672,3 +677,5 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 27.12.2026 | #263, #264, #265 gemergt (`d44fb969`, Freigabe Stephan), nicht veröffentlicht. Entscheidung: Spital und Waage +2 Wohlstand je Stufe (PR #267, Schalter aus). P2-B07 vorbereitet (PR #266). Zehn Designziele und Kaufwirkungsmatrix angelegt. Keine Abnahme. |
 | 27.12.2026 | Abschnitt 3.7 auf die Gesamtsimulation mit Nahrungskopplung umgestellt (Hinweis Stephan); Läufe vom 09.12.2026 als überholt gekennzeichnet. Keine Abnahme. |
 | 28.12.2026 | #268 gemergt (`1618568d`, Freigabe Stephan), CI vollständig grün, nicht veröffentlicht. PR #266 (P2-B07) und PR #267 (Spital und Waage) bleiben auf Anweisung offen; Schritte für P2-B07 eingetragen. Keine Migration, kein Stichtag, keine Aktivierung. |
+| 29.12.2026 | Klarstellungen von Stephan zu den Designzielen 1, 7, 9 und 10 übernommen, auch im Grundlagendokument und in den [Zehn Designzielen](zehn-designziele.md). Status, Messwerte, Prioritäten und Abnahmen unverändert. |
+| 29.12.2026 | **Status nachgezogen**, keine neue Fassung: Korrektur der Schonfrist, formale E9-Abnahme und gemeinsamer Migrationslauf (Beschlüsse Stephan). Nichts veröffentlicht, keine Migration. |

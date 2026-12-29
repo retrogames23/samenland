@@ -260,8 +260,10 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 
 - **Dokumentierter Inhalt (15.12.):** Einmalig berechneter Anfangsbestand am Stichtag, keine Mitgift.
 - **Originalwortlaut der Ausgestaltung (AP2, 21.12.):** „Der einmalige Anfangsbestand liegt ausschließlich in Getreide.“ Verbrauchstage Januar bis Dezember: 88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112.
+- **Beschluss Stephan, 29.12.2026:** November 67 statt 66 Tage; 45 Tage Schonfrist, Verlängerung bis 1. November bei Ende nach dem 10. Oktober ([Bericht](ft4-e1-schonfrist.md)). Wirksam mit Veröffentlichung und Migration 0228.
+- **Formale Abnahme durch Stephan, 29.12.2026,** für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen und Pflicht zum frischen Export vor 0227 ([Wortlaut der Grenzen](ft3-3-e9-bestandspruefung.md)).
 - **Gültigkeit:** gilt, präzisiert. 21.12.2026: Bemessung A unverändert für Neu- und Bestandsdörfer, kein geschützter Vorrat. 24.12.2026: Abnahmekriterien; der Beschluss vom 21.12. bleibt. Die Simulation in PR #226 ist kein Anlass, ihn zu öffnen.
-- **Ebenen:** B ja · I/G ja (`versorgungstag.ts`, PR #203, #224) · M Prüfung in 0215 · V Buchungspfad nicht belegt · A nein · **F nein, formal nicht abgenommen.**
+- **Ebenen:** B ja · I/G ja (`versorgungstag.ts`, PR #203, #224) · M Prüfung in 0215 · V Buchungspfad nicht belegt · A nein · **F ja, 29.12.2026.**
 
 ---
 

@@ -9,8 +9,8 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { dorftag } from "../dorftag";
 import { parameterSatz } from "../parameter";
-import { ANFANG_VERBRAUCHSTAGE, breibedarfJeTag } from "../versorgungstag";
-import { alsEingabe, datumVon, folgeFuer, grenzeVon, JAHR, KURZ, laufe, leseVerlaeufe, name, noetigDirekt, noetigGeschuetzt, rechneTag, TEMPO, traegtSich, type Lager, type Verlauf } from "./e9-bemessung";
+import { breibedarfJeTag } from "../versorgungstag";
+import { E9_MESSUNG, alsEingabe, datumVon, folgeFuer, grenzeVon, JAHR, KURZ, laufe, leseVerlaeufe, name, noetigDirekt, noetigGeschuetzt, rechneTag, TEMPO, traegtSich, type Lager, type Verlauf } from "./e9-bemessung";
 
 const O = "docs/ft3-3/", VERLAEUFE = `${O}e9-bemessung-verlaeufe.csv.gz`;
 const lies = (n: string) => { const d = `${O}${n}.csv`, [k, ...z] = (existsSync(d) ? readFileSync(d, "utf8") : gunzipSync(readFileSync(`${d}.gz`)).toString()).trim().split("\n").map((x) => x.split(";")); return z.map((x) => Object.fromEntries(k!.map((s, i) => [s, x[i]!]))); };
@@ -36,7 +36,7 @@ describe("E9 taggenau und dorfgenau mit Wachstum", () => {
     const altNach = new Map(alt.map((z) => [`${KURZ[z["profil"]!]}-${z["standort"]} ${z["monat"]} ${z["tag"]}`, z]));
     for (const z of still) { const a = altNach.get(`${z["dorf"]} ${z["monat"]} ${z["tag"]}`)!; expect([z["m1"], z["m2"], z["noetig"]]).toEqual([a["mangeltage_jahr1"], a["mangeltage_jahr2"], a["noetig_direkt_garben"]]); expect(Number(z["u1"])).toBeCloseTo(Number(a["ungedeckt_jahr1"]), 6); }
     for (const [di, ti, t] of [[0, 0, 303], [6, 1, 100], [6, 8, 200], [12, 4, 333], [3, 7, 20]] as const) {
-      const d = D[di]!, [tempo, art, zeit] = TEMPO[ti]!, f = folgeFuer(alle, d, art, zeit, t), dt = datumVon(t), z = T.find((x) => x["dorf"] === name(d) && x["tempo"] === tempo && x["monat"] === String(dt.getUTCMonth() + 1) && x["tag"] === String(dt.getUTCDate()))!, l = laufe(f, t, ANFANG_VERBRAUCHSTAGE[dt.getUTCMonth()]! * breibedarfJeTag(f[0]!.esser)), n = noetigDirekt(f, t);
+      const d = D[di]!, [tempo, art, zeit] = TEMPO[ti]!, f = folgeFuer(alle, d, art, zeit, t), dt = datumVon(t), z = T.find((x) => x["dorf"] === name(d) && x["tempo"] === tempo && x["monat"] === String(dt.getUTCMonth() + 1) && x["tag"] === String(dt.getUTCDate()))!, l = laufe(f, t, E9_MESSUNG[dt.getUTCMonth()]! * breibedarfJeTag(f[0]!.esser)), n = noetigDirekt(f, t);
       expect([z["m1"], z["u1"], z["m2"], z["noetig"], z["geschuetzt"]]).toEqual([l.mangel[0], g(l.ungedeckt[0]), l.mangel[1], n ?? "", noetigGeschuetzt(f, t)].map(String));
       if (n) { expect(laufe(f, t, n * 100).mangel[0]).toBe(0); expect(laufe(f, t, (n - 1) * 100).mangel[0]).toBeGreaterThan(0); }
     }

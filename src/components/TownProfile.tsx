@@ -41,7 +41,7 @@ export function TownProfile({ t, lang, town, me, seeds, now, seenDays, onLook, o
           <p>{v.rankDiff > 0 ? d.bigger : v.rankDiff < 0 ? d.smaller : d.sameSize}</p>
           {v.theyGive.length > 0 && <p>{d.theyGive(g(v.theyGive))}</p>}
           {v.weGive.length > 0 && <p>{d.weGive(g(v.weGive))}</p>}
-          <p>{v.road ? d.road : d.noRoad} {d.ride(v.rideMin)}</p>
+          <p>{v.road ? d.road : !v.block ? d.noRoad : v.block.why === "far" ? d.far(v.block.dist, v.block.reach) : d[v.block.why]} {d.ride(v.rideMin)}</p>
           {v.gifts > 0 && <p>{d.gifts(v.gifts)}</p>}
           <p className="pt-1 text-center text-xs italic text-muted-foreground">{d.note}</p>
         </div>

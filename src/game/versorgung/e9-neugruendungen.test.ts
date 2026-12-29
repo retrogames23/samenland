@@ -11,10 +11,10 @@ const T = (t: string) => Date.parse(`${t}T00:00:00Z`);
 
 describe("Neugründungen im Herbst: die umgesetzte Regel", () => {
   it("erster und letzter verlängerter Gründungstag und die beiden schlimmsten ohne Verlängerung: kein Dorf mit Mangel", () => {
-    for (const t of ["2027-08-17", "2027-08-31", "2027-09-16", "2027-10-01"]) for (const d of DOERFER) expect(stehend(d, T(t)).r.mangeltage, `${t} ${d.join("/")}`).toBe(0);
+    for (const t of ["2027-08-02", "2027-08-17", "2027-08-27", "2027-09-16"]) for (const d of DOERFER) expect(stehend(d, T(t)).r.mangeltage, `${t} ${d.join("/")}`).toBe(0);
   }, 120000);
   it("Uhrzeit: Gründung mittags und kurz vor Mitternacht an den Grenztagen; auch dort kein Mangel", () => {
-    for (const t of ["2027-08-16", "2027-08-31", "2027-09-15", "2027-10-01"]) for (const h of [43_200_000, 86_399_999]) for (const d of [DOERFER[0], DOERFER[3], DOERFER[7]] as const) expect(stehend(d, T(t) + h).r.mangeltage, `${t} ${h} ${d.join("/")}`).toBe(0);
+    for (const t of ["2027-08-01", "2027-08-16", "2027-08-26", "2027-09-16"]) for (const h of [43_200_000, 86_399_999]) for (const d of [DOERFER[0], DOERFER[3], DOERFER[7]] as const) expect(stehend(d, T(t) + h).r.mangeltage, `${t} ${h} ${d.join("/")}`).toBe(0);
   }, 120000);
   it("die Prüfung schlägt an: ohne Verlängerung und ohne Schonfrist findet sie den bekannten Mangel", () => {
     expect(stehend(DOERFER[0], T("2027-10-01"), "30").r.mangeltage).toBeGreaterThan(30); expect(DOERFER.some((d) => stehend(d, T("2027-10-31"), "ohne").r.mangeltage > 0)).toBe(true);

@@ -116,7 +116,7 @@ d("Nur lab gekoppelt, öffentliche Karten wie zuvor (vollständiges Schema, echt
   afterAll(async () => { planDemandCfg.since = since; clearPlanCaches(); await sql?.end(); await dropDatabase(BASE!, DB); });
   beforeEach(async () => {
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; for (const t of ["versorgung_tage", "tax_receipts", "purchases", "seeds"]) await tx.unsafe(`delete from public.${t}`); });
-    lab = await village(sql, "lab", 39); europa = await village(sql, "europe", 39); ops = []; pg.before = async (op) => { ops.push(`${op.kind} ${op.name}`); };
+    lab = await village(sql, "lab", 54); europa = await village(sql, "europe", 54); ops = []; pg.before = async (op) => { ops.push(`${op.kind} ${op.name}`); };
   });
   const steuer = async (v: V) => [...await sql`select day, population, households, income from public.tax_receipts where seed_id = ${v.id} order by day`].map((x) => ({ ...x }));
   const tage = (v: V) => vollendeteTage({ created_at: iso(v.created) }, Date.now());
