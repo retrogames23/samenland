@@ -7,7 +7,7 @@ import type { StoreCommand, StoryResult, StoryStore } from "@/game/story/store";
 
 /**
  * Rollenspiel-Geschichten auf dem Server. Regeln stehen im Code (src/game/story/regeln), geprüft und geschrieben wird in
- * EINEM Aufruf von story_apply (Migration 0230): Dorf, Besitzer, Ritterschlag, Kennung, Fassung, Revision, Fakten, Kartentag.
+ * EINEM Aufruf von story_apply (Migration 0231): Dorf, Besitzer, Ritterschlag, Kennung, Fassung, Revision, Fakten, Kartentag.
  * Kein Kartenladen, kein Dorfzustand, kein Geld.
  */
 type Rpc = (

@@ -1,4 +1,4 @@
--- Migration 0230: Zustand von story_state und story_apply. NUR LESEND, vor und nach dem Lauf. Liest nur Systemkataloge. Eine Zeile je Prüfpunkt.
+-- Migration 0231: Zustand von story_state und story_apply. NUR LESEND, vor und nach dem Lauf. Liest nur Systemkataloge. Eine Zeile je Prüfpunkt.
 -- Vorher: alle vorhanden = false. Nachher: alle vorhanden = true und passt = true. Der Rumpf-Fingerabdruck belegt, dass genau die
 -- getestete Fassung läuft (Wiederholung, Kartentag, Besitz und Ritterschlag stehen im Rumpf; Tests: src/lib/story.pg.test.ts).
 -- Bewertet werden die Rechte der vier Spielrollen; weitere Rollen der Plattform nennt die Spalte ist, darüber entscheidet ein Mensch.

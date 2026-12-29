@@ -1,4 +1,4 @@
-/** Zeile von story_state (Migration 0230) ↔ StoryRow. Browser und Server lesen sie mit derselben Prüfung. */
+/** Zeile von story_state (Migration 0231) ↔ StoryRow. Browser und Server lesen sie mit derselben Prüfung. */
 import type { FactShape } from "./condition";
 import type { ResultCode, StoryResult, StoryRow } from "./store";
 

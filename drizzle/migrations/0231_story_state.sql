@@ -1,7 +1,7 @@
--- Migration 0230: Rollenspiel – Fortschritt der Geschichten (docs/rittergeschichte.md). Auftrag Stephan 28.12.2026.
+-- Migration 0231: Rollenspiel – Fortschritt der Geschichten (docs/rittergeschichte.md). Auftrag Stephan 28.12.2026.
 -- EINE Anweisung (ein DO-Block), unteilbar. Vorbereitet, NICHT eingespielt, bis Stephan es ausdrücklich freigibt. Achtung: Was auf main im
 -- Journal steht, läuft beim nächsten Lauf des Workers mit (docs/lovable-datenbankmigrationen.md). Deshalb erst mergen, wenn 0227 mit ihrer
--- Begleitmigration und 0229 (Mark-Schutz) erledigt sind. Vergibt Lovable die Nummer 0230 vorher anders, wird DIESE Datei umnummeriert
+-- Begleitmigration und 0230 (Mark-Schutz) erledigt sind. Vergibt Lovable die Nummer 0231 vorher anders, wird DIESE Datei umnummeriert
 -- (nächste freie Nummer, späteres `when`), Inhalt sonst unverändert.
 --
 -- Wirkung: eine Tabelle story_state (eine Zeile je Dorf und Geschichte, entsteht mit der ersten Aktion) und eine Funktion story_apply.
@@ -10,7 +10,7 @@
 -- Rechte: Lesen darf angemeldet nur der Besitzer des Dorfs, bei access = 'knight' nur mit Ritterschlag (RLS). Schreiben darf niemand
 -- direkt; story_apply darf nur die Dienstrolle ausführen. Nicht in der Realtime-Publikation.
 -- Zustände: nichts vorhanden -> angelegt; genau dieser Stand -> nichts getan, Hinweis; alles andere -> Abbruch ohne Änderung.
-DO $samenland_0230_story$
+DO $samenland_0231_story$
 DECLARE
   rumpf CONSTANT text := $f$
 DECLARE
@@ -101,13 +101,13 @@ BEGIN
   SELECT p.prosrc INTO ist FROM pg_proc p WHERE p.oid = to_regprocedure(sig);
   IF tab IS NOT NULL OR ist IS NOT NULL OR EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'story_apply') THEN
     IF tab IS NOT NULL AND ist = rumpf THEN
-      RAISE NOTICE '0230: bereits eingespielt – nichts getan';
+      RAISE NOTICE '0231: bereits eingespielt – nichts getan';
       RETURN;
     END IF;
-    RAISE EXCEPTION '0230: story_state oder story_apply steht in unerwartetem Stand. Nichts geändert';
+    RAISE EXCEPTION '0231: story_state oder story_apply steht in unerwartetem Stand. Nichts geändert';
   END IF;
   IF to_regclass('public.knighthoods') IS NULL OR to_regclass('public.seeds') IS NULL OR to_regprocedure('public.realm_day_start(uuid)') IS NULL THEN
-    RAISE EXCEPTION '0230: Voraussetzung fehlt (seeds, knighthoods, realm_day_start). Nichts geändert';
+    RAISE EXCEPTION '0231: Voraussetzung fehlt (seeds, knighthoods, realm_day_start). Nichts geändert';
   END IF;
 
   CREATE TABLE public.story_state (
@@ -140,4 +140,4 @@ BEGIN
   EXECUTE 'REVOKE ALL ON FUNCTION ' || sig || ' FROM PUBLIC, anon, authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION ' || sig || ' TO service_role';
 END
-$samenland_0230_story$;
+$samenland_0231_story$;

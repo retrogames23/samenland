@@ -1599,10 +1599,10 @@
       "breakpoints": true
     },
     {
-      "idx": 230,
+      "idx": 231,
       "version": "7",
       "when": 1798456083000,
-      "tag": "0230_story_state",
+      "tag": "0231_story_state",
       "breakpoints": true
     }
   ]

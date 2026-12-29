@@ -1,4 +1,4 @@
-// Migration 0230 (story_state, story_apply) against a throw-away PostgreSQL with the complete schema.
+// Migration 0231 (story_state, story_apply) against a throw-away PostgreSQL with the complete schema.
 // BUILD_MAIL_TEST_PG=postgres://… ; own databases. Never point this at a shared or production database.
 //
 //   F   form of the migration, second run, foreign objects
@@ -26,7 +26,7 @@ const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"]))
   throw new Error("BUILD_MAIL_TEST_PG missing: story DB tests must run");
 const d = BASE ? describe : describe.skip;
-const TAG = "0230_story_state";
+const TAG = "0231_story_state";
 const R = anyRule(RITTER);
 type Sql = postgres.Sql;
 const err = (p: PromiseLike<unknown>) =>
@@ -35,11 +35,11 @@ const err = (p: PromiseLike<unknown>) =>
     (e: Error) => e.message,
   );
 
-describe("0230: form", () => {
+describe("0231: form", () => {
   it("is one DO statement that touches no existing object", () => {
     const bare = migration(TAG).replace(/--.*$/gm, "").trim();
-    expect(bare.startsWith("DO $samenland_0230_story$")).toBe(true);
-    expect(bare.endsWith("END\n$samenland_0230_story$;")).toBe(true);
+    expect(bare.startsWith("DO $samenland_0231_story$")).toBe(true);
+    expect(bare.endsWith("END\n$samenland_0231_story$;")).toBe(true);
     expect(migration(TAG)).not.toMatch(/statement-breakpoint|\bCOMMIT\b|\bROLLBACK\b|CONCURRENTLY/);
     expect(bare).not.toMatch(
       /ALTER TABLE public\.(?!story_state)|DROP |CREATE OR REPLACE|PUBLICATION/,
@@ -47,7 +47,7 @@ describe("0230: form", () => {
   });
 });
 
-d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
+d("0231 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
   const DB = `story_${process.pid}_${Date.now()}`;
   let sql: Sql;
   let n = 0;
@@ -458,8 +458,8 @@ d("0230 story_state (vollständiges Schema, echtes PostgreSQL)", () => {
     expect(await stand()).toBe(vor);
   });
 
-  it("F  the read-only check of docs/sql/0230 passes on the migrated database and sees a widened right", async () => {
-    const file = new globalThis.URL("../../docs/sql/0230/zustand.sql", import.meta.url);
+  it("F  the read-only check of docs/sql/0231 passes on the migrated database and sees a widened right", async () => {
+    const file = new globalThis.URL("../../docs/sql/0231/zustand.sql", import.meta.url);
     const u = new globalThis.URL(BASE!);
     u.pathname = `/${DB}`;
     // the script opens its own read-only transaction: it needs a connection of its own
