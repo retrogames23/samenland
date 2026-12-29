@@ -28,7 +28,9 @@ Sie bricht ohne jede Änderung ab, wenn
 
 ## 3. Schritte, jeder mit eigener Freigabe
 
-**Stand 29.12.2026:** Der Code (PR #257) ist gemergt, E9 ist abgenommen. Stephan hat den gemeinsamen Lauf von 0227 und 0228 grundsätzlich genehmigt, **nicht seine Ausführung.** Bis dahin startet keine andere Lovable-Migration.
+**Stand 29.12.2026:** Der Code (PR #257) ist gemergt, E9 ist abgenommen. Stephan hat den gemeinsamen Lauf von 0227 und 0228 grundsätzlich genehmigt, **nicht seine Ausführung.** 
+
+> **Reihenfolge geändert (Stephan, 29.12.2026):** Die Ritteraufgaben laufen vorher. 0227 und 0228 sind dafür aus dem Journal genommen und kommen unverändert unter neuen Nummern zurück ([Ablauf](versorgung-zurueckgestellt.md)). Nummern, `when` und Zahl der Journaleinträge unten gelten dann nach dieser Seite; Termine, Hashes und STOPP-Regeln bleiben.
 
 | Nr. | Schritt | Spätestens (UTC) |
 | --- | --- | --- |
@@ -62,7 +64,7 @@ Prüfung um Schritt 4: `docs/sql/0227-0228/zustand.sql` vorher `davor`, nachher 
 - **Scheitert eine der beiden,** wird laut Lovable-Support der ganze Lauf zurückgerollt. Danach zuerst Journal und Zustand lesen.
 - Lesend geprüft in der Produktion am 29.12.2026, 14:13 UTC: `davor`, `frueh` 0, Rechte `service_role`, Katalog `e80f5cb334859688a681ccc2278cb4a6`; 14:08 UTC: 0 Zeilen in `versorgung_tage`, 0 Starts vor Tag 45.
 - **Frischer Export:** die sieben Karten mit `02_export_lesend.sql`, vorher zählen, ob weitere Karten Dörfer haben. Dann `node scripts/e9-bestand/start.mjs --von 2027-01-09 --bis 2027-01-09 …`. Der Neugründungslauf wird nicht wiederholt.
-- **Danach:** 0230, 0231 und 0232 (#271, #272, #278) laufen gemeinsam in einem eigenen Lauf und bekommen erst nach 0229 ein neues `when`: [Lauf 2](lauf2-0230-0232.md).
+- **Davor:** 0230, 0231 und 0232 (#271, #272, #278) laufen gemeinsam in einem eigenen Lauf: [Ritterlauf](lauf2-0230-0232.md).
 
 Am 29.12.2026 mit dem Migrator aus `drizzle-orm` in einer Wegwerf-Datenbank durchgespielt: 0227, 0228, Begleitmigration, danach 0230, 0231, Begleitmigration; alle Zustandsprüfungen wie erwartet.
 

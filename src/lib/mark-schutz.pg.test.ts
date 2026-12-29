@@ -44,14 +44,14 @@ const O = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}
 describe("0230: form", () => {
   const text = migration(TAG);
   const bare = text.replace(/--.*$/gm, "").trim();
-  it("is one DO statement without transaction commands or break marks, after 0227 in the journal", () => {
+  it("is one DO statement without transaction commands or break marks, after 0226 in the journal", () => {
     expect(bare.startsWith("DO $samenland_0230_mark$")).toBe(true);
     expect(bare.endsWith("END $samenland_0230_mark$;")).toBe(true);
     expect(bare.split("$samenland_0230_mark$")).toHaveLength(3);
     expect(text).not.toMatch(/statement-breakpoint|\bCOMMIT\b|\bROLLBACK\b|CONCURRENTLY/);
     expect(bare).not.toMatch(/\b(UPDATE|DELETE FROM|INSERT INTO|TRUNCATE)\s+public\./);
     const tags = journalTags();
-    expect(tags.indexOf(TAG)).toBeGreaterThan(tags.indexOf("0227_ft4_e1_oeffentlicher_stichtag"));
+    expect(tags.indexOf(TAG)).toBeGreaterThan(tags.indexOf("0226_apply_0225_ft4_e1_schonfrist"));
   });
   it("migration and check script carry exactly the corners of MARK_NW", () => {
     const want = FIELDS.map((f) => `${f.realm},${f.x},${f.y}`).sort();
