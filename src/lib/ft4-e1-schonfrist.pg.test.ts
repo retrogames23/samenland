@@ -1,4 +1,4 @@
-// FT4 E1, 30 days of Schonfrist (docs/ft4-e1-schonfrist.md): migration 0225 with its check and rollback, and the rule on both sides – code
+// FT4 E1, 45 days of Schonfrist (docs/ft4-e1-schonfrist.md): migrations 0225 (30 days) and 0228 (45 days) with their checks and rollbacks, and the rule on both sides – code
 // and database – against throw-away PostgreSQL databases with the COMPLETE schema. BUILD_MAIL_TEST_PG=postgres://… ; own databases.
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
@@ -8,7 +8,7 @@ import { economyWorldAt } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
 import { inRealm } from "@/game/time";
 import { KOPPLUNG_TEST } from "@/game/versorgung/kopplung";
-import { ANFANG_VERBRAUCHSTAGE, ersterTag, SCHONFRIST_TAGE, schonfristCfg, vollendeteTage } from "@/game/versorgung/versorgungstag";
+import { ANFANG_VERBRAUCHSTAGE, ersterTag, SCHONFRIST_GRENZTAG, SCHONFRIST_TAGE, schonfristCfg, vollendeteTage } from "@/game/versorgung/versorgungstag";
 import { clearPlanCaches, planDemandCfg } from "@/game/world";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
@@ -19,22 +19,24 @@ vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg
 const { loadEconomyInput, calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
 const { hintergrundlauf, rechneDorftag, schreibeFort } = await import("./fortschreibung.server");
 
-const MIG = "0225_ft4_e1_schonfrist", VOR = "0224_apply_0223_ft4_e1_lab_stichtag", TAG = 864e5, iso = (t: number) => new Date(t).toISOString();
-const skript = (n: string) => readFileSync(new globalThis.URL(`../../docs/sql/${n}.sql`, import.meta.url), "utf8"), M = migration(MIG), RUECK = skript("0225/ruecknahme");
+const STUFEN = [{ nr: "0225", MIG: "0225_ft4_e1_schonfrist", VOR: "0224_apply_0223_ft4_e1_lab_stichtag", tage: 30 }, { nr: "0228", MIG: "0228_ft4_e1_schonfrist_45", VOR: "0227_ft4_e1_oeffentlicher_stichtag", tage: 45 }] as const, TAG = 864e5, iso = (t: number) => new Date(t).toISOString();
+const skript = (n: string) => readFileSync(new globalThis.URL(`../../docs/sql/${n}.sql`, import.meta.url), "utf8");
 const err = async (p: PromiseLike<unknown>) => { try { await p; return "kein Fehler"; } catch (e) { return (e as Error).message; } };
 type Z = Record<string, unknown>;
 
-it("eine Anweisung, nach 0224; Code und Datenbank nennen dieselbe Frist", () => {
-  const tags = journalTags(), code = (t: string) => t.replace(/--.*$/gm, ""); expect(tags.indexOf(MIG)).toBeGreaterThan(tags.indexOf(VOR));
-  for (const t of [M, RUECK]) { expect(code(t).match(/^DO \$/gm)).toHaveLength(1); expect(t).not.toContain("statement-breakpoint"); expect(code(t)).not.toMatch(/\b(COMMIT|ROLLBACK|CASCADE|TRUNCATE|DROP|ALTER|INSERT|UPDATE|DELETE)\b/); }
-  expect(SCHONFRIST_TAGE).toBe(30); expect(schonfristCfg.tage).toBe(30); expect(M).toContain(`gruendung + interval '${SCHONFRIST_TAGE * 24} hours'`);
+it("je eine Anweisung, 0225 nach 0224 und 0228 nach 0227; Code und Datenbank nennen dieselbe Frist und dieselben Grenztage", () => {
+  const tags = journalTags(), code = (t: string) => t.replace(/--.*$/gm, "");
+  for (const { nr, MIG, VOR } of STUFEN) { expect(tags.indexOf(MIG)).toBeGreaterThan(tags.indexOf(VOR));
+    for (const t of [migration(MIG), skript(`${nr}/ruecknahme`)]) { expect(code(t).match(/^DO \$/gm)).toHaveLength(1); expect(t).not.toContain("statement-breakpoint"); expect(code(t)).not.toMatch(/\b(COMMIT|ROLLBACK|CASCADE|TRUNCATE|DROP|ALTER|INSERT|UPDATE|DELETE)\b/); } }
+  const M = migration(STUFEN[1].MIG); expect(SCHONFRIST_TAGE).toBe(45); expect(schonfristCfg.tage).toBe(45); expect(M).toContain(`gruendung + interval '${SCHONFRIST_TAGE * 24} hours'`);
+  expect(M).toContain(`WHEN 9 THEN ${SCHONFRIST_GRENZTAG[8]} WHEN 10 THEN ${SCHONFRIST_GRENZTAG[9]} ELSE 31 END`); expect(Object.keys(SCHONFRIST_GRENZTAG)).toEqual(["8", "9"]);
 });
 
-d("Migration 0225 (vollständiges Schema bis 0224, echtes PostgreSQL)", () => {
-  const DB = `schonfrist_${process.pid}_${Date.now()}`, notiz: string[] = []; let q: postgres.Sql;
+for (const { nr, MIG, VOR, tage } of STUFEN) d(`Migration ${nr} (vollständiges Schema bis ${VOR.slice(0, 4)}, echtes PostgreSQL)`, () => {
+  const M = migration(MIG), RUECK = skript(`${nr}/ruecknahme`), DB = `schonfrist${nr}_${process.pid}_${Date.now()}`, notiz: string[] = []; let q: postgres.Sql;
   beforeAll(async () => { q = postgres(await buildFullSchema(BASE!, DB, VOR), { max: 1, onnotice: (m) => notiz.push(String(m["message"])) }); }, 300000);
   afterAll(async () => { await q?.end(); await dropDatabase(BASE!, DB); });
-  const zustand = async () => ((await q.unsafe(skript("0225/zustand"))) as unknown as Z[][]).flat().find((r) => "zustand" in r)!;
+  const zustand = async () => ((await q.unsafe(skript(`${nr}/zustand`))) as unknown as Z[][]).flat().find((r) => "zustand" in r)!;
   const probe = async (vorher: string, was: string) => { await q.unsafe("begin"); try { await q.unsafe(vorher); return await err(q.unsafe(was)); } finally { await q.unsafe("rollback"); } };
 
   it("ändert genau eine Funktion, behält Rechte; ein zweiter Lauf tut nichts; die Rücknahme stellt den alten Stand Zeichen für Zeichen her", async () => {
@@ -43,16 +45,33 @@ d("Migration 0225 (vollständiges Schema bis 0224, echtes PostgreSQL)", () => {
     await q.unsafe(M); const b = await def(), anders = b.filter((x, i) => JSON.stringify(x) !== JSON.stringify(a[i]));
     expect(b).toHaveLength(a.length); expect(anders).toHaveLength(1); expect(anders[0]!["d"]).toContain("FUNCTION public.versorgung_book("); expect(anders[0]!["a"]).toBe(a.find((x) => x["o"] === anders[0]!["o"])!["a"]);
     expect(await zustand()).toMatchObject({ zustand: "danach", ausfuehren: "service_role", frueh: "0", katalog: v["katalog"] }); expect((await q`show search_path`)[0]!["search_path"]).toBe('"$user", public');
-    notiz.length = 0; await q.unsafe(M); expect(notiz.join()).toContain("0225: bereits eingespielt"); expect(await def()).toEqual(b);
+    notiz.length = 0; await q.unsafe(M); expect(notiz.join()).toContain(`${nr}: bereits eingespielt`); expect(await def()).toEqual(b);
     await q.unsafe(RUECK); expect(await def()).toEqual(a); expect(await zustand()).toMatchObject({ zustand: "davor", katalog: v["katalog"] });
   }, 60000);
-  it("bricht ohne Änderung ab: abweichende Funktion, ein vor Tag 30 begonnenes Dorf; Rücknahme nicht mehr, wenn ein Dorf nach der Schonfrist begonnen hat", async () => {
+  it("bricht ohne Änderung ab: abweichende Funktion, ein zu früh begonnenes Dorf; Rücknahme nicht mehr, wenn ein Dorf nach der Schonfrist begonnen hat", async () => {
     // lab has its reference date (0223); an opening stock after it belongs to a village that came out of its Schonfrist
     const start = (tag: number, nachStichtag = false) => `set local session_replication_role = replica; insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values ('00000000-0000-0000-0000-000000f45001', gen_random_uuid(), 'T', 'D', 400, 260, 'lab', now());
       insert into public.versorgung_tage (seed_id, tag, art, bis, getreide, mehl, kaese, esser, gaeste, bedarf, ungedeckt, beleg, regel) values ('00000000-0000-0000-0000-000000f45001', ${tag}, 'start', public.versorgung_since('lab') + interval '${nachStichtag ? 20 : -20} hours', 0, 0, 0, 0, 0, 0, 0, '{}', 2); set local session_replication_role = origin`;
-    expect(await probe("create or replace function public.versorgung_book(_seed uuid, _rows jsonb, _world_rev bigint, _nach_tag integer) returns jsonb language sql as $$ select null::jsonb $$", M)).toMatch(/0225: versorgung_book fehlt oder weicht ab/);
-    expect(await probe(start(29), M)).toMatch(/0225: ein Dorf hat seine Versorgung schon vor Tag 30 begonnen/); expect(await probe(start(58), M)).toBe("kein Fehler");
-    await q.unsafe(M); expect(await probe(start(30, true), RUECK)).toMatch(/Rücknahme 0225: ein Dorf hat/); expect(await probe(start(58), RUECK)).toBe("kein Fehler");
+    expect(await probe("create or replace function public.versorgung_book(_seed uuid, _rows jsonb, _world_rev bigint, _nach_tag integer) returns jsonb language sql as $$ select null::jsonb $$", M)).toContain(`${nr}: versorgung_book fehlt oder weicht ab`);
+    expect(await probe(start(tage - 1), M)).toContain(`${nr}: ein Dorf hat seine Versorgung schon vor Tag ${tage} begonnen`); expect(await probe(start(58), M)).toBe("kein Fehler");
+    await q.unsafe(M); expect(await probe(start(tage, true), RUECK)).toContain(`Rücknahme ${nr}: ein Dorf hat`); expect(await probe(start(58), RUECK)).toBe("kein Fehler");
+  }, 60000);
+});
+
+d("Gemeinsamer Lauf von 0227 und 0228 (Beschluss Stephan, 29.12.2026; vollständiges Schema bis 0226)", () => {
+  const DB = `schonfristg_${process.pid}_${Date.now()}`; let q: postgres.Sql;
+  beforeAll(async () => { q = postgres(await buildFullSchema(BASE!, DB, "0226_apply_0225_ft4_e1_schonfrist"), { max: 1, onnotice: () => {} }); }, 300000);
+  afterAll(async () => { await q?.end(); await dropDatabase(BASE!, DB); });
+  const zustand = async () => ((await q.unsafe(skript("0227-0228/zustand"))) as unknown as Z[][]).flat().find((r) => "zustand" in r)!;
+  const lauf = (tags: string[], vorher = "select 1") => err(q.begin(async (tx) => { await tx.unsafe(vorher); for (const t of tags) await tx.unsafe(migration(t)); }));
+  const [A, B] = ["0227_ft4_e1_oeffentlicher_stichtag", "0228_ft4_e1_schonfrist_45"] as const;
+  it("nur in der Folge 0227, 0228; scheitert 0228, bleibt auch 0227 aus; die gemeinsame Prüfung erkennt davor, danach und halbe Läufe", async () => {
+    const rechte = { rechte_0227: "service_role", rechte_0228: "service_role", frueh: "0" }, v = await zustand(); expect(v).toMatchObject({ zustand: "davor", ...rechte });
+    expect(await lauf([B, A])).toContain("0227: versorgung_book ist nicht die Fassung aus 0225"); expect(await zustand()).toMatchObject({ zustand: "davor", katalog: v["katalog"] });
+    const frueh = `set local session_replication_role = replica; insert into public.versorgung_tage (seed_id, tag, art, bis, getreide, mehl, kaese, esser, gaeste, bedarf, ungedeckt, beleg, regel) values ('00000000-0000-0000-0000-000000f45002', 44, 'start', now(), 0, 0, 0, 0, 0, 0, 0, '{}', 2); set local session_replication_role = origin`;
+    expect(await lauf([A, B], frueh)).toContain("0228: ein Dorf hat seine Versorgung schon vor Tag 45 begonnen"); expect(await zustand()).toMatchObject({ zustand: "davor", katalog: v["katalog"] });
+    expect(await lauf([A])).toBe("kein Fehler"); expect(await zustand()).toMatchObject({ zustand: "abweichend", stichtag_0227: "danach", schonfrist_0228: "davor" });
+    expect(await lauf([B])).toBe("kein Fehler"); expect(await zustand()).toMatchObject({ zustand: "danach", ...rechte, katalog: v["katalog"] });
   }, 60000);
 });
 
@@ -62,8 +81,8 @@ d("Schonfrist im Betrieb (vollständiges Schema, echtes PostgreSQL)", () => {
     planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches(); KOPPLUNG_TEST.add("europe"); sql = postgres(await buildFullSchema(BASE!, DB), { max: 8, onnotice: () => {} }); pg.sql = sql;
     await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'europe' THEN timestamptz '${iso(T)}' END $$`);
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.tax_cutover (singleton, at) values (true, now() - interval '60 days') on conflict (singleton) do update set at = excluded.at`;
-      // on the reference date 39, 27, 14 and not yet founded
-      for (const [i, alter] of [45, 33, 20, 2].entries()) { const id = `00000000-0000-0000-0000-000000f4600${i}`, owner = `00000000-0000-0000-0000-000000f4700${i}`, created = Date.now() - alter * TAG - 5 * 3.6e6; dorf[alter] = { id, created };
+      // on the reference date 54, 42, 14 and not yet founded
+      for (const [i, alter] of [60, 48, 20, 2].entries()) { const id = `00000000-0000-0000-0000-000000f4600${i}`, owner = `00000000-0000-0000-0000-000000f4700${i}`, created = Date.now() - alter * TAG - 5 * 3.6e6; dorf[alter] = { id, created };
         await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${id}, ${owner}, 'Test', ${"Dorf " + i}, ${500 + i * 40}, 260, 'europe', ${iso(created)})`;
         for (const [k, item] of ["fisher", "hunter", "granary", "herbs"].entries()) await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${id}, ${owner}, ${item}, 0, ${iso(created + (k + 1) * 8 * 3.6e6)})`; } });
     resetWeddingSwitchCache();
@@ -72,16 +91,16 @@ d("Schonfrist im Betrieb (vollständiges Schema, echtes PostgreSQL)", () => {
   const zeilen = async (id: string) => (await sql`select tag, art, getreide::float8 getreide, esser, beleg from public.versorgung_tage where seed_id = ${id} order by tag`).map((x) => ({ ...x }) as Z);
   const steuer = async (id: string) => (await sql`select day, population, households, income from public.tax_receipts where seed_id = ${id} order by day`).map((x) => ({ ...x }));
 
-  it("ein Dorf ab 30 Tagen beginnt am Stichtag, ein jüngeres an Tag 31, einmal und mit dem Vorrat für seine Größe dann; in der Schonfrist zahlt und wächst es wie ohne Versorgung", async () => {
+  it("ein Dorf ab 45 Tagen beginnt am Stichtag, ein jüngeres an Tag 46, einmal und mit dem Vorrat für seine Größe dann; in der Schonfrist zahlt und wächst es wie ohne Versorgung", async () => {
     const { zulassungen: _z, gebuchtBis: _g, ...ein } = await loadEconomyInput("europe");
     for (let i = 0; i < 40; i++) { const r = await hintergrundlauf(); expect(r.fehler).toEqual([]); if (!r.offen) break; }
     for (const alter of [20, 2]) { let r = await calculateTreasury(dorf[alter]!.id, "europe"); for (let i = 0; i < 9 && !r.settled; i++) r = await calculateTreasury(dorf[alter]!.id, "europe"); expect(r.settled).toBe(true); }
-    for (const [alter, erster] of [[45, 40], [33, 31]] as const) {
-      const v = dorf[alter]!, z = await zeilen(v.id), monat = new Date(Math.max(T, v.created + 30 * TAG)).getUTCMonth(); expect(vollendeteTage({ created_at: iso(v.created) }, Date.now())).toBe(alter);
+    for (const [alter, erster] of [[60, 55], [48, 46]] as const) {
+      const v = dorf[alter]!, z = await zeilen(v.id), monat = new Date(Math.max(T, v.created + 45 * TAG)).getUTCMonth(); expect(vollendeteTage({ created_at: iso(v.created) }, Date.now())).toBe(alter);
       expect(z.map((x) => [x["tag"], x["art"]])).toEqual([[erster - 1, "start"], ...Array.from({ length: alter - erster + 1 }, (_, i) => [erster + i, "tag"])]);
       expect(z[0]!["beleg"]).toMatchObject({ monat: monat + 1, tage: ANFANG_VERBRAUCHSTAGE[monat] }); expect(z[0]!["getreide"]).toBe(ANFANG_VERBRAUCHSTAGE[monat]! * Number(z[0]!["esser"]) * 200); expect((await steuer(v.id)).map((x) => x["day"])).toEqual(Array.from({ length: alter }, (_, i) => i + 1));
     }
-    expect(Number((await zeilen(dorf[33]!.id))[0]!["esser"])).toBeGreaterThan(40);
+    expect(Number((await zeilen(dorf[48]!.id))[0]!["esser"])).toBeGreaterThan(40);
     for (const alter of [20, 2]) { const v = dorf[alter]!; expect(await zeilen(v.id)).toEqual([]);
       expect(await steuer(v.id)).toEqual(inRealm("europe", () => Array.from({ length: alter }, (_, i) => { const t = v.created + (i + 1) * TAG, w = economyWorldAt(ein, t), r = residentTax(w.find((s) => s.id === v.id)!, w, t); return { day: i + 1, population: r.population, households: r.households, income: r.income }; }))); }
     expect(await sql`select pruefung from public.versorgung_pruefung() where (art = 'fehler' or pruefung = 'einwohner_wie_steuer') and anzahl > 0`).toHaveLength(0); expect((await hintergrundlauf()).dran).toBe(0);
@@ -91,7 +110,7 @@ d("Schonfrist im Betrieb (vollständiges Schema, echtes PostgreSQL)", () => {
     const v = dorf[20]!, input = await loadEconomyInput("europe"), vorher = await steuer(v.id); schonfristCfg.tage = 0;
     const t = inRealm("europe", () => rechneDorftag({ id: v.id, input, stichtag: T, jetzt: Date.now(), nach: null }))!; schonfristCfg.tage = SCHONFRIST_TAGE; expect(t.zeilen[0]).toMatchObject({ art: "start", tag: 14 });
     const rev = Number((await sql`select coalesce((select rev from public.village_world_rev where seed_id = ${v.id}), 0)::float8 r`)[0]!["r"]);
-    expect(await err(sql.unsafe("select public.dorftag_book($1, $2::text::jsonb, $3::text::jsonb, $4, null)", [v.id, JSON.stringify(t.zeilen), JSON.stringify(t.steuer), rev] as never[]))).toMatch(/Anfangsbestand am Tag 14 statt 30/);
+    expect(await err(sql.unsafe("select public.dorftag_book($1, $2::text::jsonb, $3::text::jsonb, $4, null)", [v.id, JSON.stringify(t.zeilen), JSON.stringify(t.steuer), rev] as never[]))).toMatch(/Anfangsbestand am Tag 14 statt 45/);
     expect(await zeilen(v.id)).toEqual([]); expect(await steuer(v.id)).toEqual(vorher);
   }, 60000);
 });
@@ -102,11 +121,11 @@ d("Herbst: Verlängerung bis zum nächsten Monatsersten (vollständiges Schema, 
   const id = (n: number) => `00000000-0000-0000-0000-${(0xf48000 + n).toString(16).padStart(12, "0")}`;
   /** founded, end of the Schonfrist, first supply day, month and days of the opening stock – written down by hand, not calculated */
   const TAFEL = [
-    ["2026-08-15T10:00:00.000Z", 31, 9, 0], ["2026-08-16T23:59:59.999Z", 31, 9, 0],   // ends on 15 September: not extended
-    ["2026-08-17T00:00:00.000Z", 46, 10, 17], ["2026-08-27T14:30:00.000Z", 35, 10, 17], ["2026-08-31T23:00:00.000Z", 31, 10, 17],   // 16 to 30 September: 1 October
-    ["2026-09-01T00:00:00.000Z", 31, 10, 17], ["2026-09-15T23:59:59.999Z", 31, 10, 17],   // 1 to 15 October: not extended
-    ["2026-09-16T00:00:00.000Z", 47, 11, 66], ["2026-09-28T14:00:00.000Z", 34, 11, 66], ["2026-10-01T23:59:59.999Z", 31, 11, 66],   // 16 to 31 October: 1 November
-    ["2026-10-02T00:00:00.000Z", 31, 11, 66], ["2026-10-31T12:00:00.000Z", 31, 11, 66], ["2026-11-01T00:00:00.000Z", 31, 12, 112],
+    ["2026-08-01T10:00:00.000Z", 46, 9, 0], ["2026-08-01T23:59:59.999Z", 46, 9, 0],   // ends on 15 September: not extended
+    ["2026-08-02T00:00:00.000Z", 61, 10, 17], ["2026-08-12T14:30:00.000Z", 50, 10, 17], ["2026-08-16T23:00:00.000Z", 46, 10, 17],   // 16 to 30 September: 1 October
+    ["2026-08-17T00:00:00.000Z", 46, 10, 17], ["2026-08-26T23:59:59.999Z", 46, 10, 17],   // 1 to 10 October: not extended
+    ["2026-08-27T00:00:00.000Z", 67, 11, 67], ["2026-09-08T14:00:00.000Z", 54, 11, 67], ["2026-09-16T23:59:59.999Z", 46, 11, 67],   // 11 to 31 October: 1 November
+    ["2026-09-17T00:00:00.000Z", 46, 11, 67], ["2026-10-16T12:00:00.000Z", 46, 11, 67], ["2026-10-17T00:00:00.000Z", 46, 12, 112],
   ] as const;
   beforeAll(async () => {
     planDemandCfg.since = Date.UTC(2026, 0, 1); clearPlanCaches(); KOPPLUNG_TEST.add("europe"); sql = postgres(await buildFullSchema(BASE!, DB), { max: 4, onnotice: () => {} }); pg.sql = sql;

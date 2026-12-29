@@ -12,7 +12,7 @@
 import { saisonAn } from "../eingabe";
 import { saisonfaktor, type Eingabe } from "../dorftag";
 import { parameterSatz, wert } from "../parameter";
-import { ANFANG_VERBRAUCHSTAGE, breibedarfJeTag, TAG_MS } from "../versorgungstag";
+import { breibedarfJeTag, TAG_MS } from "../versorgungstag";
 
 const P = parameterSatz(), w = (n: Parameters<typeof wert>[1]) => wert(P, n);
 export const JAHR = 365;
@@ -139,7 +139,9 @@ export function neuBesetzt(s: Stand): Stand {
   const ziel = Math.ceil(s.esser / Z.brei * (1 + w("winterreserveAnteil")) / Z.acker), bauern = Math.min(Math.floor(s.arbeitskraefte), Math.floor(s.felder * w("kraefteJeFeld")), ziel);
   return { ...s, bauern, weiden_bestellt: Math.min(s.weiden_bestellt, bauern) };
 }
-export const e9Tage = (kalendertag: number) => ANFANG_VERBRAUCHSTAGE[new Date(NULLTAG + kalendertag * TAG_MS).getUTCMonth()]!;
+/** E9-Tabelle, mit der am 21.12.2026 gemessen wurde (November 66). Die gespeicherten Messdaten hängen an ihr; das Spiel hat seit der Änderung vom 29.12.2026 November 67. */
+export const E9_MESSUNG: readonly number[] = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112];
+export const e9Tage = (kalendertag: number) => E9_MESSUNG[new Date(NULLTAG + kalendertag * TAG_MS).getUTCMonth()]!;
 export const datumVon = (kalendertag: number) => new Date(NULLTAG + kalendertag * TAG_MS);
 /** Verlauf für einen Gründungstag: die Simulation, deren Gründung im selben Halbjahr liegt. */
 export const verlaufFuer = (alle: readonly Verlauf[], dorf: Pick<Verlauf, "profil" | "satzung" | "standort">, art: string, kalendertag: number) => {

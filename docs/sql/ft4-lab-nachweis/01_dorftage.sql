@@ -1,15 +1,15 @@
 -- FT4 E1 – Nachweis der gekoppelten Dorftage auf der Testkarte `lab`. NUR LESEND. Ab 06.01.2027 (erster gekoppelter Tag vollendet).
 -- Eine Abfrage, ein Ergebnis: je Zeile Prüfung, Ist, Soll, ok. Nennt kein Dorf. ok = NULL sind Angaben ohne Sollwert.
 -- Alle ok = true heißt: Der Ablauf stimmt in der Produktion. Das ist keine Abnahme von FT4 (docs/ft4-e1-lab.md, Abschnitt 7).
--- Seit 0225 mit Schonfrist: Ein jüngeres Dorf ist erst nach ihrem Ende fällig, frühestens an Tag 31. Dörfer, die am Stichtag älter sind, prüft die Abfrage wie zuvor.
+-- Mit Schonfrist (0225, seit 0228 45 Tage): Ein jüngeres Dorf ist erst nach ihrem Ende fällig, frühestens an Tag 46. Dörfer, die am Stichtag älter sind, prüft die Abfrage wie zuvor.
 -- Ausführen als Rolle mit Leserecht auf versorgung_tage und Ausführungsrecht auf versorgung_pruefung (Lovable: postgres).
 BEGIN TRANSACTION READ ONLY;
 SET LOCAL search_path TO public;
 WITH schalter AS (SELECT public.versorgung_since('lab') AS ab),
-dorf AS ( -- erster Versorgungstag = der am Stichtag laufende Dorftag, frühestens Tag 31 (Schonfrist; ersterTag in versorgungstag.ts); Tagesende wie in 0215
-  SELECT s.id, s.g, floor(extract(epoch FROM greatest(w.ab, (CASE WHEN extract(month FROM s.ende) IN (9, 10) AND extract(day FROM s.ende) > 15
+dorf AS ( -- erster Versorgungstag = der am Stichtag laufende Dorftag, frühestens Tag 46 (Schonfrist; ersterTag in versorgungstag.ts); Tagesende wie in 0215
+  SELECT s.id, s.g, floor(extract(epoch FROM greatest(w.ab, (CASE WHEN extract(day FROM s.ende) > CASE extract(month FROM s.ende) WHEN 9 THEN 15 WHEN 10 THEN 10 ELSE 31 END
            THEN date_trunc('month', s.ende) + interval '1 month' ELSE s.ende END) AT TIME ZONE 'UTC') - s.g) / 86400)::int + 1 AS erster
-    FROM (SELECT q.*, date_trunc('milliseconds', q.created_at) AS g, (date_trunc('milliseconds', q.created_at) + interval '720 hours') AT TIME ZONE 'UTC' AS ende FROM public.seeds q) s, schalter w WHERE s.realm = 'lab' AND s.user_id IS NOT NULL AND w.ab IS NOT NULL),
+    FROM (SELECT q.*, date_trunc('milliseconds', q.created_at) AS g, (date_trunc('milliseconds', q.created_at) + interval '1080 hours') AT TIME ZONE 'UTC' AS ende FROM public.seeds q) s, schalter w WHERE s.realm = 'lab' AND s.user_id IS NOT NULL AND w.ab IS NOT NULL),
 soll AS ( -- jeder Dorftag, der seit mindestens zwei Stunden vollendet ist (der Zeitplan läuft alle 15 Minuten)
   SELECT d.id, t.tag FROM dorf d, LATERAL generate_series(d.erster, floor(extract(epoch FROM now() - interval '2 hours' - d.g) / 86400)::int) AS t(tag)),
 tage AS (SELECT t.* FROM public.versorgung_tage t JOIN dorf d ON d.id = t.seed_id),
