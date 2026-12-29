@@ -2432,10 +2432,11 @@ let maskKey = "", mask: { x: number; y: number; r2: number }[] = [];
 let maskSeeds: Seed[] | null = null;
 let maskSitze: readonly SitzRow[] = sitze();
 function syncMask(seeds: Seed[]) {
-  if (sitze() !== maskSitze) { maskSitze = sitze(); clearBaked(chunkCache); clearOut(); } // no wild trees under a new castle
-  if (seeds === maskSeeds) return; maskSeeds = seeds;
+  const burg = sitze() !== maskSitze; // a new Rittersitz: the baked ground still shows wild trees under it
+  if (seeds === maskSeeds && !burg) return; maskSeeds = seeds; maskSitze = sitze();
+  if (burg) clearOut();
   const k = seeds.map((s) => s.id + s.x + "," + s.y).join("|");
-  if (k !== maskKey) { maskKey = k; mask = seeds.map((s) => { const r = reachOf(s, radiusOf(30000)) + 4; return { x: s.x, y: s.y, r2: r * r }; }); clearBaked(chunkCache); } // start of a frame: nothing of it is painted yet
+  if (k !== maskKey || burg) { maskKey = k; mask = seeds.map((s) => { const r = reachOf(s, radiusOf(30000)) + 4; return { x: s.x, y: s.y, r2: r * r }; }); clearBaked(chunkCache); } // start of a frame: nothing of it is painted yet
 }
 // per-tile memo of the mask test (0 = unknown, 1 = no, 2 = yes); reset whenever the mask changes
 let nearMemo = new Uint8Array(0), nearMemoKey = "";

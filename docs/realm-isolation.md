@@ -165,6 +165,7 @@ Prüfstand: Nach dem zweiten Commit lief die gesamte Suite (372 Dateien, 3043 Te
 | `world.ts`: `tcache`, `riverField`, `oceanMask`, `snId`/`snVal`, `lastSeeds`/`lastTick`/`lastLab`/`lastCache`, `linkKey`/`linkCache`/`roadIdx`, `pathSheets`, `chainMemo` | in `voidWorld` geleert |
 | `weather.ts`: `cache`, `coverCache` | über `onRealmSwitch` geleert |
 | `people.ts`: `paintedSolid`/`paintedKey`, `wetMemo` | über `onRealmSwitch` geleert |
+| `sitz-ebene.ts`: `rows`, `tiles` | gespeicherte Burgen der geladenen Karte, nur im Browser gefüllt (`Game.tsx`); auf dem Server immer leer, kein Geländewert |
 | `time.ts`: `cache`, `hours` | mit der Zeitzone ersetzt |
 | `time.ts`: `wdFmt`, `dsFmt`; `feasts.ts`: `fmt`; `sun.ts`: `cache` | führen die Zeitzone im Schlüssel |
 | `wonders.ts`: `cache`; `court.ts`: `site`, `pieceM`; `character.ts`: `cache` | über `resetWonders`, `resetCourt`, `resetCharacters` in `voidWorld` |
