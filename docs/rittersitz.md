@@ -51,7 +51,7 @@ freie Plätze. Eines der 180 Dörfer (`us-west`) hat keinen einzigen, ein weiter
 | Datenbankschutz     | Fehlte. Kauf, Umsetzung und Pflanzung auf einer Burg verhinderte nur der Browser; ein alter oder veränderter Client kam durch. |
 | Prüfung und Buchung | Nicht atomar. Zwischen `canPlaceSitz` und `sitz_bauen` konnten Kauf, Straße, Gründung oder Pflanzung den Platz belegen.        |
 | Gemeindebau         | Ein Platzzertifikat gilt 15 Minuten; eine in dieser Zeit gebaute Burg hielt die Einlösung nicht auf.                           |
-| Dauerhafter Schutz  | Nicht gegeben, siehe „Offene Produktentscheidung“.                                                                             |
+| Dauerhafter Schutz  | Nicht gegeben; gelöst durch die Lageschicht, siehe „Schutz auf Lebenszeit“.                                                    |
 
 ### Lösung (in Migration 0232, Schutz 0230 bleibt unverändert)
 
@@ -75,32 +75,43 @@ freie Plätze. Eines der 180 Dörfer (`us-west`) hat keinen einzigen, ein weiter
 | `civic_open`, `civic_place` (Zertifikat)   | Der Server prüft beim Ausstellen, `sitz_guard` beim Einlösen                          |
 | Kauf ohne Koordinaten                      | Trifft wegen der 11 Kacheln Abstand nie eine Burg; Ausnahme Steingrube, siehe Grenzen |
 | `ritter_sitze`                             | Keine Rolle darf direkt schreiben, auch `service_role` nicht; nur `sitz_bauen`        |
-| `seeds` (Gründung), `first_roads` (Straße) | Unverändert. Folgen für die Burg: offene Produktentscheidung                          |
+| `seeds` (Gründung), `first_roads` (Straße) | Unverändert. Die Karte verlegt Häuser und Straßen, siehe „Schutz auf Lebenszeit“      |
 
 Alte Clients: Der Server lehnt ab, nichts wird abgebucht. Beim Kauf und Umsetzen zeigen sie ihre allgemeine Fehlermeldung, beim Baumpflanzen
 nichts. Neue Clients sagen, dass hier schon etwas steht. Nicht abgedeckt ist, wie bei jedem Trigger, wer als Eigentümer Trigger abschaltet.
 
-## Offene Produktentscheidung: Schutz auf Lebenszeit
+## Schutz auf Lebenszeit: Lageschicht (eigener PR nach #278)
 
-Die Platzregel kennt nur die Dörfer und Straßen von heute, und sie sieht 20 000 Wachstumsstunden voraus (gut zwei Jahre). Gemessen mit
-erzeugten Dörfern (`europe`, `europe-3`, `us-west`, `asia`; je vier Dörfer mit je sechs nahen erlaubten Neugründungen):
+**Beschluss Stephan, 29.12.2026** (Antwort „ja“ auf die folgenden Regeln):
 
-- 95 von 96 Neugründungen verplanen mindestens einen Teil der zuvor zulässigen Burgplätze, im Mittel 32 %.
-- 43 von 48 Straßen zu einem neuen Nachbarn laufen über mindestens einen zulässigen Burgplatz. Auch Zwillingsbauten an solchen Straßen und
-  verdrängte Wahrzeichen (Mühle) suchen sich ihren Platz ohne Kenntnis der Burg.
-- 37 % der zulässigen Plätze liegen in Siedlungsfläche, die ein heutiges Dorf erst nach mehr als 20 000 Stunden erreicht
-  (gerechnet bis 1 Million Stunden).
+1. Ab dem Bau einer Burg stehen auf ihren vier Kacheln nie Haus, Bauplatz, Dorfweg, Zwillingsbau oder verdrängtes Wahrzeichen, egal aus
+   welchem Dorf: auch nicht aus später gegründeten Dörfern oder spätem Wachstum.
+2. Neue Handelsstraßen führen um sie herum. Bestehende Straßen und Häuser bleiben.
+3. **Mit Burg wächst kein Dorf schlechter als ohne.** Ein betroffenes Haus steht an anderer Stelle. Ist kein Platz frei, zählen seine
+   Wohnungen weiter, nur das Bild fehlt. Eine Burg führt nie zur Ablehnung einer Gründung und macht nie eine Straße unmöglich.
+4. Die Burg bringt weiterhin keinen Vorteil. Wohnungen zählen nie doppelt.
 
-Ein Haus unter der Burg zählt vollständig, wird aber nicht gezeichnet. Der Burg selbst passiert nichts.
+**Umsetzung** (`src/game/burg-ansicht.ts`): Die Berechnung bleibt unverändert und kennt keine Burg. `structureAt` und `links` liefern mit
+und ohne Burg dasselbe, also auch Haushalte, Bauplan, Gründungsprüfung, Steuer, Versorgung, Rang und Straßenbauzeit. Erst die Karte verlegt:
 
-| Lösung                                            | Wirkung                                                                                                                                                                                                                                          | Nachteil                                                                                                                                                             |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **B: Dörfer bauen um die Burg herum** (empfohlen) | Die vier Kacheln gelten ab dem Bau der Burg als verlorener Bauplatz, wie heute schon ein Kaufbau eines Nachbarn (`planLostOf`, E1). Das Dorf baut den nächsten Platz seiner Bauliste. Neue Straßen, Zwillingsbauten und Wahrzeichen weichen aus. | Ändert Wohnplatz- und Straßenlogik, die nicht freigegeben ist. Braucht einen eigenen PR und den Nachweis, dass heutige Haushalte, Häuser und Straßen gleich bleiben. |
-| A: Gründung ablehnen                              | Ein neues Dorf, dessen Plan eine Burg berührt, darf dort nicht gegründet werden.                                                                                                                                                                 | Eine Burg sperrt Bauland für fremde Spieler. Straßen, Zwillingsbauten und Wachstum nach 20 000 Stunden bleiben ungelöst.                                             |
-| C: weiter vorausschauen                           | Die Platzregel rechnet 100 000 statt 20 000 Stunden voraus.                                                                                                                                                                                      | Löst nur das eigene Wachstum. Bei 45 dicht stehenden Dörfern je Karte hat das ungünstigste Dorf noch 2 bis 12 statt 4 bis 39 Plätze.                                 |
-| D: so lassen                                      | Keine Änderung, die Einschränkung wird bekannt gemacht.                                                                                                                                                                                          | Die Vorgabe „Schutz für die gesamte Lebensdauer“ ist nicht erfüllt.                                                                                                  |
+- Ein Haus unter der Burg steht auf der nächsten freien oder als Acker, Weide oder Garten genutzten Kachel, die kein Dorf verplant hat
+  (2 bis 14 Kacheln neben der Burg). Es bleibt dort stehen; seine Bewohner wohnen, arbeiten und laufen dort, Antippen zeigt das Haus.
+- Eine Straße läuft lückenlos um die Burg, mit denselben Enden. Reisezeiten und Bauzeit hängen am alten Verlauf.
+- Felder, Gärten, Dorfwege und Feldschmuck unter der Burg werden nur nicht gezeichnet. Leute umgehen die Burg.
+- Der Browser sperrt Ersatzplatz und Umleitung für andere Bauten und Setzlinge.
 
-Bis zur Entscheidung ist keine der Lösungen gebaut. Empfehlung: B vor der Veröffentlichung des Rittersitzes umsetzen.
+Das weicht von Lösung B der ersten Fassung ab (Bauplatz gilt als verloren, das Dorf baut den nächsten seiner Liste): Dort hätte die
+Berechnung sich geändert, und Regel 3 wäre nur annähernd erfüllbar gewesen. So folgt sie aus dem Aufbau, und Wohnplatz- und Straßenlogik
+bleiben unangetastet.
+
+**Datenbank:** keine Änderung und keine weitere Migration. Häuser, Bauplätze und Straßenverläufe sind nirgends gespeichert, also kann sie auch
+kein direkter Zugriff auf die Burg legen. Alles, was eine Kachel speichert, sperrt `sitz_guard` aus 0232. Weil keine Gründung von einer Burg
+abhängt, muss auch der Gründungsschutz (0205) sie nicht kennen.
+
+**Nachweis** (`src/game/burg-ansicht.test.ts`): drei erzeugte Dorfpaare auf `europe`, das zweite Dorf jeweils nach der Burg gegründet, mit
+Versorgungsbauten (gut 2 000 Einwohner je Dorf). Eine Burg steht dort, wo später bewohnte Häuser hinkommen, eine auf der späteren Straße.
+An fünf Tagen bis zum 1 100. Tag sind Haushalte, Bewohner, Posten, Steuer, Rang und Straßen mit und ohne Burg gleich, ebenso die
+Gründungsprüfung. Jedes verdrängte Haus fand einen Platz und zog in drei Jahren nie um.
 
 ## Reihenfolge der Freigaben
 
@@ -115,12 +126,14 @@ Rücknahme, solange kein Sitz gebaut ist: `docs/sql/0232/ruecknahme_entwurf.sql`
 
 **Produktentscheidungen (Stephan)**
 
-- Schutz auf Lebenszeit gegen spätere Dörfer, Straßen und Wachstum nach 20 000 Stunden (Abschnitt oben).
 - Die Burg lässt sich nicht versetzen und nicht abreißen. Bisher nur der kleinste Umfang, kein Beschluss; der Spieler wird vor dem Bau gewarnt.
 - In sehr dichter Umgebung kann ein Dorf keinen freien Platz finden (1 von 180 erzeugten Dörfern). Was dann gilt, ist nicht entschieden.
 
 **Technische Restmängel**
 
+- Die Datenbank kennt den Ersatzplatz eines Hauses nicht. Kauft ein alter Client genau dort, weicht das Haus auf den nächsten Platz aus.
+- Ein Dorfweg, der auf die Burg zuläuft, endet an ihr; nur Handelsstraßen bekommen eine gezeichnete Umleitung.
+- Alte Clients zeigen bis zum Neuladen Häuser und Straßen am alten Platz.
 - Kaufbauten und Umsetzungen prüft die Datenbank weiterhin nicht auf Häuser, Wege oder Wasser, nur auf Mark, Burg und Entfernung. Das bestand
   schon vorher und betrifft die Burg nicht.
 - Eine Steingrube ohne gewählten Platz (nur mit verändertem Client möglich) sucht sich selbst einen und könnte unter einer Burg liegen. Sie

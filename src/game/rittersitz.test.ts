@@ -156,19 +156,30 @@ describe("eigene Bildebene", () => {
         const p = `${dir}/${e.name}`;
         if (e.isDirectory()) lauf(p);
         else if (/\.tsx?$/.test(e.name) && !/\.test\./.test(e.name))
-          if (/sitz-ebene"|\/rittersitz"|ritter_sitze|sitz_bauen/.test(readFileSync(p, "utf8")))
+          if (
+            /sitz-ebene"|burg-ansicht"|\/rittersitz"|ritter_sitze|sitz_bauen/.test(
+              readFileSync(p, "utf8"),
+            )
+          )
             wer.push(p);
       }
     };
     lauf("src");
     expect(wer.sort()).toEqual([
       "src/components/Game.tsx",
+      "src/game/animals.ts", // Tiere der Anzeige
+      "src/game/burg-ansicht.ts", // Lageschicht: verlegt nur das Bild
+      "src/game/chronicle.ts", // wohin die Kamera fliegt
+      "src/game/goods.ts", // Arbeitsorte im Gebäudefenster
+      "src/game/inspect.ts", // Antippen
       "src/game/lang/sitz.ts", // nur der Typ der Fehlercodes
       "src/game/people.ts", // Laufwege der gezeichneten Leute
       "src/game/relocate.ts", // Platzsperre für andere Bauten
       "src/game/render.ts",
       "src/game/rittersitz.ts",
       "src/game/saplings.ts", // Platzsperre für Setzlinge
+      "src/game/supporter.ts", // Schmuck der Unterstützer
+      "src/game/tile-info.ts", // Kachelauskunft
       "src/lib/civic-place.server.ts", // Platzsperre für Gemeindebauten
       "src/lib/sitz.server.ts",
     ]);
