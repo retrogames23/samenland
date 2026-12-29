@@ -14,7 +14,7 @@
 
 ### 0.1 Oberste Produktgrundlage
 
-Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellung zu Ziel 3 vom 24.12.2026. Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
+Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellungen vom 24.12.2026 (Ziel 3) und 29.12.2026 (Ziele 1, 7, 9 und 10). Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
 
 - Sie haben **uneingeschränkt Vorrang** vor einzelnen Produktbeschlüssen, Chat-Aussagen, technischen Entscheidungen, Parametern, bestehendem Code, gemergten PRs und älteren Plänen. Es kommt nicht darauf an, welche Quelle jünger ist.
 - **Nur Stephan ändert sie**, durch eine ausdrückliche Produktentscheidung über die Grundsätze selbst. Die Änderung gilt für die Arbeit erst, wenn sie im Grundlagendokument steht.
@@ -73,13 +73,14 @@ Die folgenden Punkte verdichten die zehn verbindlichen Designziele. Wortlaut und
 
 ### 1.1 Nicht verhandelbare Leitplanken – Prio 0
 
-- Kein Dorf stirbt oder kollabiert durch Abwesenheit oder fehlende tägliche Aktivität.
-- Kein täglicher Login-Zwang, keine Bestrafung von Gelegenheitsspielern, keine erzwungenen Ausgaben.
+- Kein Dorf stirbt oder kollabiert durch Abwesenheit oder fehlende tägliche Aktivität. Eine freiwillige Aufgabe des Dorfes durch den Spieler bleibt jederzeit möglich und widerspricht dem nicht (Klarstellung vom 29.12.2026).
+- Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden (Klarstellung vom 29.12.2026). Kein täglicher Login-Zwang, keine erzwungenen Ausgaben.
 - Nahrung, Gesundheit und Wohlstand sind reale, wirksame Spielwerte.
 - Jede Ausgabe hat einen echten positiven spielmechanischen Nutzen; insbesondere darf ihre **eigene Wirkung** das Wachstum nicht verschlechtern. **Opportunitätskosten sind erlaubt:** Fehlt das Geld dadurch bei einer anderen Investition und wächst das Dorf deshalb langsamer, ist das eine strategische Abwägung und kein Verstoß (Klarstellung vom 24.12.2026).
 - Produktion, Bestand, Arbeit, Verbrauch, Nahrung, Lager, Handel und Geld bilden eine echte, geschlossene Wirtschaft. Je Ressource gibt es einen verbindlichen Bestand.
 - Die drei Standorttypen Ebene, Hügelland und Küste haben unterschiedliche, aber langfristig gleichwertige Entwicklungsmöglichkeiten. Eine Hansestadt setzt zwei geeignete Handelswege voraus.
-- Unterschiedliche Spielaktivität darf unterschiedliche Entwicklungsgeschwindigkeit erzeugen; Abwesenheit darf keinen Verfall auslösen.
+- Steuern dürfen die wirtschaftliche Bedeutung aller anderen Einnahmequellen nicht verdrängen. Sie dürfen wichtig und verlässlich bleiben; eine feste Prozentgrenze ist nicht beschlossen (Klarstellung vom 29.12.2026).
+- Unterschiedliche Spielaktivität darf deutlich unterschiedliche Entwicklungsgeschwindigkeit erzeugen; Gelegenheitsspieler dürfen langsamer wachsen. Längere Abwesenheit darf nicht zu automatischem Verfall, Rückschritt, Kollaps oder Verlust des Dorfes führen.
 
 ### 1.2 Arbeitsprioritäten
 
@@ -462,6 +463,7 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 29.12.2026 | Schonfrist 45 Tage, Verlängerung bis 1. November bei Ende nach dem 10. Oktober, November 67 Vorratstage; Nebenwirkungen eingeschlossen. | PR #274, Migration 0228 nicht eingespielt ([Bericht](ft4-e1-schonfrist.md)). |
 | 29.12.2026 | E9 formal abgenommen für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen. | Frischer Export vor 0227 bleibt Schranke; keine Freigabe von Veröffentlichung oder Migration. |
 | 29.12.2026 | 0227 und 0228 laufen in einem gemeinsamen Lovable-Lauf (ändert den Beschluss vom 28.12.2026). | Ausführung nicht freigegeben ([Ablauf](ft4-e1-oeffentlich.md)). |
+| 29.12.2026 | Drei Klarstellungen der Designgrundsätze: freiwillige Dorfaufgabe widerspricht Ziel 1 nicht; Aktivität darf belohnt, Abwesenheit nicht bestraft werden (Ziele 1, 9, 10); Steuern verdrängen andere Einnahmequellen nicht (Ziel 7), ohne Prozentgrenze. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. Keine Änderung an Code, Regeln oder Parametern. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
@@ -571,7 +573,7 @@ Der Wirtschaftsumbau ist **nicht** fertig, wenn nur FT2 bis FT5 gemergt oder Mig
 4. Early- und Late-Game haben sinnvolle, abwägbare Investitionen.
 5. Die Geldschwemme ist strukturell und nicht durch Verfall kaschiert gelöst.
 6. Ebene, Hügelland und Küste können mit geeigneter Pflege und zwei passenden Handelswegen die Hansestadt erreichen.
-7. Gelegenheitsspieler werden nicht bestraft; kein Dorf kollabiert oder stirbt.
+7. Abwesenheit wird nicht bestraft; kein Dorf kollabiert oder stirbt durch die Spielmechanik.
 8. Simulationen und echte Spieldaten belegen die Ergebnisse.
 
 **Alle zehn Designziele einzeln, mit Bestehenskriterien und Restarbeit (27.12.2026):** [Zehn Designziele](zehn-designziele.md). Alle Käufe: [Kaufwirkungsmatrix](kaufwirkungsmatrix.md).
@@ -675,4 +677,5 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 27.12.2026 | #263, #264, #265 gemergt (`d44fb969`, Freigabe Stephan), nicht veröffentlicht. Entscheidung: Spital und Waage +2 Wohlstand je Stufe (PR #267, Schalter aus). P2-B07 vorbereitet (PR #266). Zehn Designziele und Kaufwirkungsmatrix angelegt. Keine Abnahme. |
 | 27.12.2026 | Abschnitt 3.7 auf die Gesamtsimulation mit Nahrungskopplung umgestellt (Hinweis Stephan); Läufe vom 09.12.2026 als überholt gekennzeichnet. Keine Abnahme. |
 | 28.12.2026 | #268 gemergt (`1618568d`, Freigabe Stephan), CI vollständig grün, nicht veröffentlicht. PR #266 (P2-B07) und PR #267 (Spital und Waage) bleiben auf Anweisung offen; Schritte für P2-B07 eingetragen. Keine Migration, kein Stichtag, keine Aktivierung. |
+| 29.12.2026 | Klarstellungen von Stephan zu den Designzielen 1, 7, 9 und 10 übernommen, auch im Grundlagendokument und in den [Zehn Designzielen](zehn-designziele.md). Status, Messwerte, Prioritäten und Abnahmen unverändert. |
 | 29.12.2026 | **Status nachgezogen**, keine neue Fassung: Korrektur der Schonfrist, formale E9-Abnahme und gemeinsamer Migrationslauf (Beschlüsse Stephan). Nichts veröffentlicht, keine Migration. |
