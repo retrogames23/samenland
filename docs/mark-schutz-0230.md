@@ -1,7 +1,7 @@
 # Migration 0230: Datenbanksperre für die Mark
 
-Vorbereitet am 28.12.2026, **nicht eingespielt**. Ergänzt den Spielcode aus `docs/mark-schutz.md`. Merge erst nach dem Lauf
-von 0227 und nur auf Freigabe von Stephan; Ausführung über Lovable nach `docs/lovable-datenbankmigrationen.md`.
+Vorbereitet am 28.12.2026, **nicht eingespielt**. Ergänzt den Spielcode aus `docs/mark-schutz.md`. Merge und
+Lauf nur auf Freigabe von Stephan, vor 0227 und 0228; Ausführung über Lovable nach `docs/lovable-datenbankmigrationen.md`.
 
 ## Warum
 
@@ -21,7 +21,7 @@ Beide Funktionen haben einen leeren `search_path` und kein Ausführungsrecht fü
 
 ## Welche Schreibwege es gibt
 
-Geprüft am vollständigen Schema bis 0227 (Rechte, Regeln, Trigger, alle Funktionen in `public`).
+Geprüft am vollständigen Schema bis 0226 (Rechte, Regeln, Trigger, alle Funktionen in `public`).
 
 | Weg                               | `purchases`                                 | `building_moves` | `plantings`                     |
 | --------------------------------- | ------------------------------------------- | ---------------- | ------------------------------- |
@@ -53,12 +53,12 @@ legt dann an. Abbruch ohne Änderung, wenn
 - eine Tabelle oder der Wächter aus 0195 fehlt,
 - eine Sperre nicht rechtzeitig zu bekommen ist.
 
-Ein zweiter Lauf tut nichts. Die Migration läuft in der Reihenfolge des Journals: Läge sie vor dem Lauf von 0227 auf `main`,
-liefe sie mit.
+Ein zweiter Lauf tut nichts. Die Migration läuft in der Reihenfolge des Journals: Steht dort eine
+andere Migration aus, liefe sie mit. Deshalb sind 0227 und 0228 vorher aus dem Journal genommen (PR #281).
 
-Die Nummer 0228 gehört der Korrektur der Schonfrist (PR #274), 0229 legt Lovable als Begleitmigration von 0227 und 0228 an.
+Die Nummern 0227 bis 0229 bleiben im Journal eine Lücke; Drizzle ordnet nur nach `when`.
 
-**Gemeinsamer Lauf mit 0231 und 0232 (Beschluss Stephan, 29.12.2026):** Reihenfolge, Voraussetzungen und das Erneuern des `when` stehen in
+**Gemeinsamer Lauf mit 0231 und 0232 (Beschluss Stephan, 29.12.2026):** Reihenfolge und Voraussetzungen stehen in
 `docs/lauf2-0230-0232.md`. Der lesende Abgleich (`abgleich.sql`) bleibt vor dem Merge Pflicht und braucht eine eigene Freigabe. Die Abnahme von
 0230 entfällt nicht: Nach dem Lauf zeigt `zustand.sql` alle fünf Zeilen mit `passt`, `abgleich.sql` keine Zeile.
 

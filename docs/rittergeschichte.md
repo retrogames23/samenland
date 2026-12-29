@@ -71,9 +71,9 @@ Schlüssel werden nie umgedeutet.
 
 ## Einspielen und Veröffentlichen
 
-**Gemeinsamer Lauf mit 0230 und 0232 (Beschluss Stephan, 29.12.2026):** 0230 → 0231 → 0232 → Begleitmigration, nach dem Lauf von 0227 und
-0228. Reihenfolge, Voraussetzungen und das Erneuern des `when` stehen in `docs/lauf2-0230-0232.md`. Der Kopf von 0231 verlangt noch, dass 0230
-vorher „erledigt“ ist; gemeint ist jetzt: im selben Lauf davor. Veröffentlicht wird erst nach der Schlussabnahme.
+**Gemeinsamer Lauf mit 0230 und 0232 (Beschluss Stephan, 29.12.2026):** 0230 → 0231 → 0232 → Begleitmigration, **vor** 0227 und
+0228 („Ritter vorziehen“, PR #281). Reihenfolge und Voraussetzungen stehen in `docs/lauf2-0230-0232.md`. Der Kopf von 0231 verlangt noch, dass 0227 und
+0230 vorher „erledigt“ sind; es gilt: 0230 im selben Lauf davor, 0227 danach. Veröffentlicht wird erst nach der Schlussabnahme.
 
 **Schlussabnahme, nur lesend.** Zuerst das Produktionsjournal: 0230, 0231 und 0232 mit Hash und `when` gebucht, in dieser Folge, nichts ausstehend.
 
@@ -95,11 +95,10 @@ aus. Daraus folgt:
 
 | Fall | Ergebnis |
 |---|---|
-| 0230 oder 0231 kommt auf `main`, solange 0227 aussteht | Derselbe Lauf führt 0227 mit aus und aktiviert damit den öffentlichen Stichtag. |
-| 0230 und 0231 behalten ihr heutiges `when`, die Begleitmigration von 0227 lief schon | Beide werden **ohne Fehler übersprungen**. |
+| 0227 steht noch im Journal auf `main` | Derselbe Lauf führt 0227 mit aus und aktiviert damit den öffentlichen Stichtag. Deshalb wird zuerst #281 gemergt. |
+| Eine andere Migration läuft vorher, 0230 bis 0232 behalten ihr heutiges `when` | Alle drei werden **ohne Fehler übersprungen**. Dann neu planen. |
 | 0231 läuft vor 0230, 0230 behält ein kleineres `when` | 0230 wird ohne Fehler übersprungen. |
-| 0227 läuft bis zum 07.01.2027, 00:00 UTC nicht | 0227 bricht ab und mit ihr jeder weitere Lauf, auch der von 0230 und 0231, bis 0227 ein neues Datum hat. |
-| 0227 und 0230 stehen im selben Lauf, 0230 bricht ab | Auch 0227 ist zurückgerollt. Deshalb nie zusammen. |
+| Die Versorgung wird vor dem 07.01.2027, 00:00 UTC nicht eingespielt | 0227 bricht danach ab und mit ihr jeder weitere Lauf, bis 0227 ein neues Datum hat. |
 
 Migration und Veröffentlichung des Codes sind unabhängig. Ohne Tabelle bleibt die Geschichte unsichtbar (PGRST205/42P01, PGRST202), die Mark ist zu
 sehen. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply; DROP TABLE public.story_state;`. Danach gingen Stände verloren.
