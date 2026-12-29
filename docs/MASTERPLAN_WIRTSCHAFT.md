@@ -118,7 +118,7 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 
 **Stand von `main` (28.12.2026): `1618568d`,** alle vier CI-Prüfungen grün. Gegenüber dem veröffentlichten Stand neu: #263, #264, #265, #268; keine neue Migration. Nicht veröffentlicht.
 
-**Aktuell veröffentlicht ist `e76ca6b3`** (`published_commit_sha` laut Lovable, abgefragt am 29.12.2026, 22:45 UTC; Zeitpunkt der Veröffentlichung nicht belegt). Der Stand enthält #274. Die Migrationen 0227 und 0228 sind nicht eingespielt und warten außerhalb des Journals ([Ablauf](versorgung-zurueckgestellt.md)).
+**Aktuell veröffentlicht ist `f6a7f72c`.** Migration 0227 liegt auf `main` und ist nicht eingespielt: Jede andere Lovable-Migration würde sie mit ausführen.
 
 ### 2.2 Pakete
 
@@ -679,5 +679,5 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 27.12.2026 | Abschnitt 3.7 auf die Gesamtsimulation mit Nahrungskopplung umgestellt (Hinweis Stephan); Läufe vom 09.12.2026 als überholt gekennzeichnet. Keine Abnahme. |
 | 28.12.2026 | #268 gemergt (`1618568d`, Freigabe Stephan), CI vollständig grün, nicht veröffentlicht. PR #266 (P2-B07) und PR #267 (Spital und Waage) bleiben auf Anweisung offen; Schritte für P2-B07 eingetragen. Keine Migration, kein Stichtag, keine Aktivierung. |
 | 29.12.2026 | Klarstellungen von Stephan zu den Designzielen 1, 7, 9 und 10 übernommen, auch im Grundlagendokument und in den [Zehn Designzielen](zehn-designziele.md). Status, Messwerte, Prioritäten und Abnahmen unverändert. |
+| 29.12.2026 | **„Ritter vorziehen“** (Beschluss Stephan): 0227 und 0228 aus dem Journal genommen ([Ablauf](versorgung-zurueckgestellt.md)). Nichts gemergt, keine Migration, keine Veröffentlichung. |
 | 29.12.2026 | **Status nachgezogen**, keine neue Fassung: Korrektur der Schonfrist, formale E9-Abnahme und gemeinsamer Migrationslauf (Beschlüsse Stephan). Nichts veröffentlicht, keine Migration. |
-| 29.12.2026 | **„Ritter vorziehen“** (Beschluss Stephan): 0227 und 0228 aus dem Journal genommen, veröffentlichten Stand auf `e76ca6b3` nachgezogen ([Ablauf](versorgung-zurueckgestellt.md)). Nichts gemergt, keine Migration, keine Veröffentlichung. |
