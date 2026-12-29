@@ -252,7 +252,17 @@ E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
 
 **Vor der Abnahme (Stephan, 27.12.2026):** Rechnung mit einem frischen Export kurz vor dem Stichtag wiederholen, damit Käufe und Veränderungen bis dahin enthalten sind.
 
+### Formale E9-Abnahme (Stephan, 29.12.2026)
+
+**E9 ist formal abgenommen** für den Stichtag 09.01.2027, 00:00 UTC, auf dem Codestand `159059fb` und für den dokumentierten Prüfbereich.
+
+- **Ausdrücklich dokumentierte Einschränkungen:** 130 Dörfer ohne aktuelle Bestätigung, 158 Prognosen, historische Steuerabweichungen (545 von 4.553).
+- **Verpflichtende Schranke:** Unmittelbar vor 0227 wird mit einem frischen Export gerechnet. Ergibt er am Stichtag einen Mangel, wird 0227 nicht eingespielt.
+- Merge, Veröffentlichung, Migration und Aktivierung sind damit nicht freigegeben.
+
 ### Stand aller Kriterien
+
+**Neuer Lauf am 29.12.2026** mit der vorbereiteten Korrektur der Schonfrist (Export 11:42 UTC, 281 Dörfer, Code `159059fb`): kein gerechneter Mangel vom 05.01. bis 28.02.2027, 0 von 1.400 Quittungen seit dem 18.12. abweichend, 151 Dörfer bestätigt, 130 nicht, 158 Prognosen. Neugründungen: [Schonfrist, Abschnitt 0](ft4-e1-schonfrist.md). Die Tabelle unten hält den Stand vom 27.12. fest.
 
 Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet nie „bestanden“.
 

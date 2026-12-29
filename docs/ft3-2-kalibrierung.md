@@ -206,7 +206,7 @@ Bäcker backen seit B4 nur den Rest, sodass Fang und Jagd nicht mehr verderben.
 
 Mit leerem Lager (A5) hat 56 von 84 Zuständen im ersten Jahr Mangel – der Winter kommt vor der Ernte. Nötiger Bestand
 am ersten Tag, in Tagen Verbrauch, bei 20 % Reserve: Jan 88, Feb 61, Mär 35, Apr 23, Mai 11, Jun–Sep 0, Okt 17,
-Nov 66, Dez 112. Das ist die Größe, die der Anfangsbestand nach E9 am Stichtag haben muss (FT3-3, L9).
+Nov 67, Dez 112. Das ist die Größe, die der Anfangsbestand nach E9 am Stichtag haben muss (FT3-3, L9). November: gerechnet waren 66 Tage; 67 seit dem 29.12.2026 (Vorschlag zu N1, [Schonfrist](ft4-e1-schonfrist.md)).
 
 ### 4.7 Parameterregister (beschlossen 21.12.2026)
 

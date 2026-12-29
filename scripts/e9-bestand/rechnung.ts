@@ -7,7 +7,7 @@
  * Zuzug und kein Hochwasser. Mit dem Monat ändern sich nur die E9-Tage und die Jahreszeiten.
  * Kalender: Gerechnet werden wirkliche Kalendertage eines Prüfzeitraums, Schalttage inbegriffen. Der erste Versorgungstag beginnt wie im
  * Spiel (`ersterTag`): Es ist der am Stichtag laufende Dorftag, er hat also bis zu 24 Stunden vor dem Stichtag begonnen.
- * Schonfrist (Stephan 26.12.2026): Ein Dorf, das am Stichtag jünger als 30 Tage ist, beginnt erst an Tag 31, mit dem Monat dieses Tages und
+ * Schonfrist (Stephan 26.12.2026): Ein Dorf, das am Stichtag jünger als 45 Tage ist, beginnt erst an Tag 46, mit dem Monat dieses Tages und
  * dem Dorf, wie es dann ohne weitere Käufe dasteht (Fortschreibung mit dem Spielcode); danach steht es wie alle anderen still.
  * Junge Dörfer (Beschluss Stephan 26.12.2026): Wer beim Export noch in der Schonfrist war, wird an jedem Stichtag mit diesem errechneten Stand
  * gerechnet. Das ist eine PROGNOSE und so gekennzeichnet; die Rechnung mit dem beobachteten Stand des Exports steht daneben und bleibt unverändert.
