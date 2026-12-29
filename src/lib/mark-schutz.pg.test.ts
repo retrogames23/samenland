@@ -1,7 +1,7 @@
-// Migration 0229 (Schutz der Mark) against a throw-away PostgreSQL with the complete schema.
+// Migration 0230 (Schutz der Mark) against a throw-away PostgreSQL with the complete schema.
 // BUILD_MAIL_TEST_PG=postgres://… ; own databases. Never point this at a shared or production database.
 //
-//   F   form and journal: one statement, no transaction command, the files under docs/sql/0229 name the same fields
+//   F   form and journal: one statement, no transaction command, the files under docs/sql/0230 name the same fields
 //   G   the same geometry as the game: MARK_NW tile by tile around all eleven fields, lab free; the 2×2 list = FOOT2
 //   I   INSERT on all three tables: all edges of all eleven maps, back tiles of the 2×2 buildings
 //   U   UPDATE and UPSERT, as owner, stranger and service_role; the villages themselves cannot be moved
@@ -22,7 +22,7 @@ if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"]))
   throw new Error("BUILD_MAIL_TEST_PG missing: mark protection DB tests must run");
 const d = BASE ? describe : describe.skip;
 
-const TAG = "0229_mark_schutz";
+const TAG = "0230_mark_schutz";
 const FIELDS = Object.entries(MARK_NW).map(([realm, [x, y]]) => ({ realm, x, y }));
 const BIG = Object.keys(SPECIAL_KIND)
   .filter((k) => FOOT2.has(SPECIAL_KIND[k]!))
@@ -31,7 +31,7 @@ const TABLES = ["purchases", "building_moves", "plantings"] as const;
 type Table = (typeof TABLES)[number];
 type Sql = postgres.Sql;
 const sqlFile = (f: string) =>
-  readFileSync(new globalThis.URL(`../../docs/sql/0229/${f}.sql`, import.meta.url), "utf8");
+  readFileSync(new globalThis.URL(`../../docs/sql/0230/${f}.sql`, import.meta.url), "utf8");
 const err = (p: PromiseLike<unknown>) =>
   Promise.resolve(p).then(
     () => "ok",
@@ -41,13 +41,13 @@ const err = (p: PromiseLike<unknown>) =>
 const V = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, "0")}`;
 const O = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
-describe("0229: form", () => {
+describe("0230: form", () => {
   const text = migration(TAG);
   const bare = text.replace(/--.*$/gm, "").trim();
   it("is one DO statement without transaction commands or break marks, after 0227 in the journal", () => {
-    expect(bare.startsWith("DO $samenland_0229_mark$")).toBe(true);
-    expect(bare.endsWith("END $samenland_0229_mark$;")).toBe(true);
-    expect(bare.split("$samenland_0229_mark$")).toHaveLength(3);
+    expect(bare.startsWith("DO $samenland_0230_mark$")).toBe(true);
+    expect(bare.endsWith("END $samenland_0230_mark$;")).toBe(true);
+    expect(bare.split("$samenland_0230_mark$")).toHaveLength(3);
     expect(text).not.toMatch(/statement-breakpoint|\bCOMMIT\b|\bROLLBACK\b|CONCURRENTLY/);
     expect(bare).not.toMatch(/\b(UPDATE|DELETE FROM|INSERT INTO|TRUNCATE)\s+public\./);
     const tags = journalTags();
@@ -64,7 +64,7 @@ describe("0229: form", () => {
   });
 });
 
-d("0229 Schutz der Mark (vollständiges Schema, echtes PostgreSQL)", () => {
+d("0230 Schutz der Mark (vollständiges Schema, echtes PostgreSQL)", () => {
   const stamp = `${process.pid}_${Date.now()}`;
   const TEMPLATE = `ms_tpl_${stamp}`;
   const dbs: string[] = [TEMPLATE];
@@ -79,7 +79,7 @@ d("0229 Schutz der Mark (vollständiges Schema, echtes PostgreSQL)", () => {
     open.push(s);
     return s;
   };
-  /** A copy of the schema right before 0229, with one village beside every field. */
+  /** A copy of the schema right before 0230, with one village beside every field. */
   const before = async (label: string, notices?: string[]) => {
     const name = `ms_${label}_${stamp}`;
     dbs.push(name);
@@ -441,12 +441,12 @@ d("0229 Schutz der Mark (vollständiges Schema, echtes PostgreSQL)", () => {
       const was = await objects();
       notices.length = 0;
       await run(sql);
-      expect(notices).toEqual(["0229: bereits eingespielt – nichts getan"]);
+      expect(notices).toEqual(["0230: bereits eingespielt – nichts getan"]);
       expect(await objects()).toEqual(was);
     });
   });
 
-  it("C: the forged requests on Störwerder pass every guard of today and fail with 0229", async () => {
+  it("C: the forged requests on Störwerder pass every guard of today and fail with 0230", async () => {
     const { sql } = await before("faelschung");
     const [seed, uid] = [V(800), O(800)];
     await sql.unsafe("set session_replication_role = replica");
@@ -599,7 +599,7 @@ d("0229 Schutz der Mark (vollständiges Schema, echtes PostgreSQL)", () => {
         await sql.unsafe("set session_replication_role = origin");
         const was = await catalog(sql);
         const msg = await err(run(sql));
-        expect(msg).toContain("0229: 1 Eintrag/Einträge liegen schon im Feld der Mark");
+        expect(msg).toContain("0230: 1 Eintrag/Einträge liegen schon im Feld der Mark");
         expect(msg).toContain(cases[i]![2]);
         expect(await ours(sql)).toBe(0);
         expect(await catalog(sql)).toBe(was);

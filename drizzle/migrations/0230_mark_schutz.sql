@@ -1,8 +1,8 @@
--- Migration 0229: Schutz der Mark – die elf Felder bleiben auch gegen veränderte Clients frei (Auftrag Stephan 28.12.2026; docs/mark-schutz-0229.md).
+-- Migration 0230: Schutz der Mark – die elf Felder bleiben auch gegen veränderte Clients frei (Auftrag Stephan 28.12.2026; docs/mark-schutz-0230.md).
 -- EINE Anweisung (ein DO-Block). Vorbereitet, NICHT eingespielt, bis Stephan es ausdrücklich freigibt. Achtung: Was auf main im Journal
 -- steht, läuft beim nächsten Lauf des Workers mit (docs/lovable-datenbankmigrationen.md). Deshalb erst NACH dem Lauf von 0227 mergen.
--- Die Nummer 0228 bleibt für die Begleitmigration von 0227 frei. Vor dem Merge bekommt der Journaleintrag ein `when`, das später liegt als
--- der jüngste Eintrag auf main; ist 0229 dann belegt, gilt die nächste freie Nummer. Inhalt sonst unverändert.
+-- 0227 läuft gemeinsam mit 0228 (PR #274); 0229 ist für ihre Begleitmigration frei. Vor dem Merge bekommt der Journaleintrag ein `when`, das
+-- später liegt als der jüngste Eintrag auf main; ist 0230 dann belegt, gilt die nächste freie Nummer. Inhalt sonst unverändert.
 --
 -- Die elf Ecken sind dieselben wie MARK_NW in src/game/mark-field.ts (Freigabe Stephan 28.12.2026, verbindlich); Gleichheitstest:
 -- src/lib/mark-schutz.pg.test.ts. Feld 72 × 52 Kacheln, `lab` hat keines.
@@ -13,10 +13,10 @@
 --   UPDATE: nur auf plantings. purchases und building_moves lehnen jedes UPDATE schon ab (economy_input_immutable, 0195).
 --
 -- Abbruch ohne jede Änderung: eine der Tabellen oder der Wächter aus 0195 fehlt; eines der neuen Objekte gibt es schon in anderer Form;
--- im Feld liegt schon ein Dorfkern, Kauf, umgesetzter Bau, Gemeindebau oder eine Pflanzung (docs/sql/0229/abgleich.sql nennt sie);
+-- im Feld liegt schon ein Dorfkern, Kauf, umgesetzter Bau, Gemeindebau oder eine Pflanzung (docs/sql/0230/abgleich.sql nennt sie);
 -- eine Sperre ist nicht binnen 5 Sekunden zu bekommen. Zweiter Lauf: Hinweis, nichts getan.
--- Rücknahme: docs/sql/0229/ruecknahme.sql. Eine DO-Anweisung ist unteilbar. Kein EXCEPTION-Teil. NICHT teilen, keine Trennmarke einfügen.
-DO $samenland_0229_mark$
+-- Rücknahme: docs/sql/0230/ruecknahme.sql. Eine DO-Anweisung ist unteilbar. Kein EXCEPTION-Teil. NICHT teilen, keine Trennmarke einfügen.
+DO $samenland_0230_mark$
 DECLARE
   tabellen CONSTANT text[] := ARRAY['building_moves', 'plantings', 'purchases'];
   feld CONSTANT text := $a$
@@ -46,12 +46,12 @@ BEGIN
 
   -- 1) Voraussetzungen
   FOREACH t IN ARRAY tabellen || ARRAY['civic_sites', 'seeds'] LOOP
-    IF to_regclass('public.' || t) IS NULL THEN RAISE EXCEPTION '0229: Tabelle % fehlt. Nichts geändert', t; END IF;
+    IF to_regclass('public.' || t) IS NULL THEN RAISE EXCEPTION '0230: Tabelle % fehlt. Nichts geändert', t; END IF;
   END LOOP;
   SELECT count(*) INTO n FROM pg_trigger g WHERE NOT g.tgisinternal AND g.tgname = 'economy_input_immutable' AND g.tgenabled = 'O'
     AND g.tgrelid IN ('public.purchases'::regclass, 'public.building_moves'::regclass) AND g.tgfoid = to_regprocedure('public.economy_input_immutable()')
     AND g.tgtype = 17 AND g.tgqual IS NULL AND g.tgattr = ''::int2vector AND encode(g.tgargs, 'escape') = 'row\000'; -- AFTER UPDATE, je Zeile, Art „row“
-  IF n <> 2 THEN RAISE EXCEPTION '0229: Der Wächter gegen UPDATE auf purchases oder building_moves (0195) fehlt oder weicht ab. Nichts geändert'; END IF;
+  IF n <> 2 THEN RAISE EXCEPTION '0230: Der Wächter gegen UPDATE auf purchases oder building_moves (0195) fehlt oder weicht ab. Nichts geändert'; END IF;
 
   -- 2) Schon eingespielt? Dieselben beiden Funktionen und genau drei Trigger: nichts tun. Irgendetwas davon in anderer Form: Abbruch.
   SELECT (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('mark_blocked', 'mark_guard'))
@@ -62,8 +62,8 @@ BEGIN
          + (SELECT count(*) FROM pg_trigger g WHERE NOT g.tgisinternal AND g.tgname = 'mark_guard' AND g.tgenabled = 'O' AND g.tgfoid = to_regprocedure('public.mark_guard()')
               AND ((g.tgrelid IN ('public.purchases'::regclass, 'public.building_moves'::regclass) AND g.tgtype = 7)
                 OR (g.tgrelid = 'public.plantings'::regclass AND g.tgtype = 23))) INTO n;
-    IF n = 5 AND vorhanden = 5 THEN RAISE NOTICE '0229: bereits eingespielt – nichts getan'; RETURN; END IF;
-    RAISE EXCEPTION '0229: mark_blocked, mark_guard oder ein Trigger mark_guard besteht schon in anderer Form. Nichts geändert';
+    IF n = 5 AND vorhanden = 5 THEN RAISE NOTICE '0230: bereits eingespielt – nichts getan'; RETURN; END IF;
+    RAISE EXCEPTION '0230: mark_blocked, mark_guard oder ein Trigger mark_guard besteht schon in anderer Form. Nichts geändert';
   END IF;
 
   -- 3) Schreiber anhalten (Lesen bleibt möglich): Zwischen Prüfung und Trigger darf keine Zeile dazukommen.
@@ -86,10 +86,10 @@ BEGIN
       WHERE public.mark_blocked(s.realm, o.x, o.y) OR (o.was IN ('beginen', 'cathedral1', 'orangery1', 'university1')
         AND (public.mark_blocked(s.realm, o.x - 1, o.y) OR public.mark_blocked(s.realm, o.x, o.y - 1) OR public.mark_blocked(s.realm, o.x - 1, o.y - 1)))
       ORDER BY 1, 2, 4, 5) z;
-  IF n > 0 THEN RAISE EXCEPTION '0229: % Eintrag/Einträge liegen schon im Feld der Mark: %. Nichts geändert', n, left(befund, 1500); END IF;
+  IF n > 0 THEN RAISE EXCEPTION '0230: % Eintrag/Einträge liegen schon im Feld der Mark: %. Nichts geändert', n, left(befund, 1500); END IF;
 
   -- 5) Die drei Trigger
   CREATE TRIGGER mark_guard BEFORE INSERT ON public.purchases FOR EACH ROW EXECUTE FUNCTION public.mark_guard();
   CREATE TRIGGER mark_guard BEFORE INSERT ON public.building_moves FOR EACH ROW EXECUTE FUNCTION public.mark_guard();
   CREATE TRIGGER mark_guard BEFORE INSERT OR UPDATE ON public.plantings FOR EACH ROW EXECUTE FUNCTION public.mark_guard();
-END $samenland_0229_mark$;
+END $samenland_0230_mark$;

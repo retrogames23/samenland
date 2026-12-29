@@ -1,4 +1,4 @@
--- Migration 0229: Zustand der Schutzobjekte. NUR LESEND, vor und nach dem Lauf. Eine Zeile je Prüfpunkt.
+-- Migration 0230: Zustand der Schutzobjekte. NUR LESEND, vor und nach dem Lauf. Eine Zeile je Prüfpunkt.
 -- Vorher: alle vorhanden = false. Nachher: alle vorhanden = true und passt = true.
 BEGIN TRANSACTION READ ONLY;
 SELECT f.name AS objekt, p.oid IS NOT NULL AS vorhanden,

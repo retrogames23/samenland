@@ -34,7 +34,7 @@ Stichtag, kein gespeicherter Zustand.
 
 Die Gründung ist damit auch gegen einen veränderten Client gesichert (Gründungszertifikat, Migration 0205), Gemeindebauten
 über ihr Platzzertifikat (0180). Käufe, Umsetzungen und Pflanzungen schreibt der Client selbst in die Datenbank. Dafür
-braucht es zusätzlich die Datenbanksperre aus Migration 0229 (`docs/mark-schutz-0229.md`), vorbereitet und nicht eingespielt.
+braucht es zusätzlich die Datenbanksperre aus Migration 0230 (`docs/mark-schutz-0230.md`), vorbereitet und nicht eingespielt.
 
 ## Bestand
 
