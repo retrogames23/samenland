@@ -149,7 +149,7 @@ describe("eigene Bildebene", () => {
     setSitze(seeds.map((v, i) => row(v, frei[i * 9]![0], frei[i * 9]![1])));
     expect(bild()).toEqual(ohne);
   }, 120_000);
-  it("kein Rechenweg liest den Sitz: Nur Anzeige, Platzprüfung und sein eigener Serverweg kennen ihn", () => {
+  it("kein Rechenweg liest den Sitz: Nur Anzeige, Platzprüfung, Standortsuche und sein eigener Serverweg kennen ihn", () => {
     const wer: string[] = [];
     const lauf = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -163,6 +163,7 @@ describe("eigene Bildebene", () => {
     lauf("src");
     expect(wer.sort()).toEqual([
       "src/components/Game.tsx",
+      "src/game/economy-world.ts", // reicht die Burgkacheln an die Standortsuche weiter (mitBurgen), sonst nichts
       "src/game/lang/sitz.ts", // nur der Typ der Fehlercodes
       "src/game/people.ts", // Laufwege der gezeichneten Leute
       "src/game/relocate.ts", // Platzsperre für andere Bauten

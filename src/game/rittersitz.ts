@@ -17,6 +17,7 @@ import {
   MAP,
   onRoadCourse,
   PLAN_NEAR,
+  pondTiles,
   specialSites,
   structureAt,
   terrain,
@@ -29,7 +30,8 @@ export const SITZ = "rittersitz";
 export const SITZ_REACH = 29;
 /**
  * So viel Abstand hält jede Kachel zu jedem Dorfplatz (DB sitz_bauen: 11). Ein Kaufbau ohne gewählten Platz sucht sich selbst einen
- * bis 9 Kacheln vom Dorfplatz (specialSites), ein 2×2-Bau reicht noch eine nach hinten: Er trifft die Burg also nie. Für später
+ * bis 9 Kacheln vom Dorfplatz (specialSites), ein 2×2-Bau reicht noch eine nach hinten: Er trifft die Burg also nie. Steingrube und
+ * Karpfenteich reichen weiter; sie lassen die Burgkacheln aus (Seed.burgen, mitBurgen). Für später
  * gegründete Dörfer folgt dasselbe aus MIN_SEED_DISTANCE − SITZ_REACH.
  */
 export const SITZ_CORE = 11;
@@ -61,9 +63,10 @@ export function canPlaceSitz(
       : (planted as readonly { x: number; y: number }[]).some((p) => p.x === a && p.y === b);
   const own = sitzTiles(x, y);
   if (own.some(([a, b]) => Math.hypot(a - s.x, b - s.y) > SITZ_REACH)) return "far";
+  const teiche = pondTiles(seeds);
   for (const [a, b] of own) {
     if (!buildable(terrain(a, b)) || inMark(a, b) || inCourt(a, b)) return "ground";
-    if (nearWonder(a, b) || tree(a, b)) return "taken";
+    if (nearWonder(a, b) || tree(a, b) || teiche.has(b * MAP + a)) return "taken";
   }
   if (sitze.some((r) => Math.abs(r.x - x) < 3 && Math.abs(r.y - y) < 3)) return "taken";
   const all = [...own, ...FOOT2_RING_BACK.map(([i, j]) => [x + i, y + j] as const)];

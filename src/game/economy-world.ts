@@ -1,5 +1,6 @@
 import { roadDone, type Seed, type CharterPath, type PactKind, type WorkKind } from "./world";
 import { civicSitesAt, type CivicSiteRow } from "./civic-site";
+import { mitBurgen, type SitzRow } from "./sitz-ebene";
 
 type Dated = { seed_id: string; created_at: string };
 export type EconomyWorld = {
@@ -18,6 +19,9 @@ export type EconomyWorld = {
   /** Gemeindebau tiles (G0, DB civic_sites). Loaded for every use — tax, rank and placement see the same claimed tiles
    *  as the player; a claim only exists from its created_at on, so no assessed day before it changes. */
   civic?: CivicSiteRow[];
+  /** Rittersitze of the map (DB ritter_sitze), only loaded when something looks for its own place (mitBurgen). Not filtered by
+   *  `at`: a castle never stands on a place found before it, so an earlier day gets the same answer with or without it. */
+  sitze?: readonly SitzRow[];
   /** Finished roads to villages deleted since (DB road_archive, migration 0189): the binding finish instant and the end
    *  of the road. They are history — included for every `at`, each entry carries its own interval. */
   roadArchive?: RoadArchiveRow[];
@@ -117,9 +121,9 @@ export function economyWorldAt(input: EconomyWorld, at: number): Seed[] {
   const decided = new Set<string>();
   for (const s of seeds) for (const r of s.roads ?? []) { decided.add(`${s.id}|${r.target}`); decided.add(`${r.target}|${s.id}`); }
   // archived roads follow the living ones (migration 0189); a village without any keeps exactly the former list
-  return seeds.map(s => {
+  return mitBurgen(seeds.map(s => {
     const living = seeds.filter(o => o.id !== s.id && decided.has(`${s.id}|${o.id}`)).flatMap(o => { const done = roadDone(s, o); return done === null ? [] : [{ at: done }]; });
     const gone = archive?.get(s.id);
     return { ...s, civicRoads: gone ? [...living, ...gone.map(archivedRoad)] : living };
-  });
+  }), input.sitze ?? NONE);
 }

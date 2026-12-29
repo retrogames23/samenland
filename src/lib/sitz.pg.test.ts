@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { FOOT2, SPECIAL_KIND } from "@/game/world";
+import { FOOT2, MAP, SPECIAL_KIND, specialSites, type Seed } from "@/game/world";
 import { sitzTiles } from "@/game/sitz-ebene";
 import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 
@@ -473,6 +473,86 @@ d("0232 ritter_sitze (vollständiges Schema, echtes PostgreSQL)", () => {
       }
     expect(await versuch("purchases", "herbs", null, null)).toBe("ok");
   }, 60_000);
+
+  it("G  Steingrube ohne Platz: Der direkte Kauf geht durch, der errechnete Standort liegt nie auf einer Burg, eigener oder fremder", async () => {
+    const grube = (s: Seed) => {
+      const k = [...specialSites(s)].find(([, q]) => q.kind === "quarry")?.[0];
+      return k === undefined ? null : ([k % MAP, Math.floor(k / MAP)] as const);
+    };
+    const welt = async (moves: boolean) => {
+      const input = await loadEconomyInput("us-west", { moves });
+      return { input, seeds: inRealm("us-west", () => economyWorldAt(input, Date.now() + 1000)) };
+    };
+    /** Kauf wie aus einem veränderten Client: Tabelle direkt, ohne Kacheln, mit allen echten Wächtern und als diese Rolle. */
+    const kauf = (v: V, role: string, x: number | null = null, y: number | null = null) =>
+      err(
+        sql.begin(async (tx) => {
+          await tx.unsafe(`set local role ${role}`);
+          await tx`select set_config('test.uid', ${v.user}, true), set_config('test.role', ${role}, true)`;
+          await tx`insert into public.purchases (seed_id, user_id, item, x, y) values (${v.id}, ${v.user}, 'steingrube', ${x}, ${y})`;
+        }),
+      );
+    const raster = n; // eigene Dorfplätze: das Raster der übrigen Tests bleibt
+    // eigene Burg, dann die eines anderen Dorfs; gebucht über die Datenbankfunktion, die Burg soll genau über dem Platz stehen
+    for (const fremd of [false, true]) {
+      const v = await village({ x: fremd ? 482 : 782, y: 454, realm: "us-west" });
+      const vor = await welt(true);
+      if (!fremd) expect(vor.input.sitze).toBeUndefined(); // niemand sucht: Der Server liest die Burgen gar nicht erst
+      const q = inRealm("us-west", () => {
+        const s = vor.seeds.find((w) => w.id === v.id)!;
+        return grube({ ...s, bought: [{ item: "steingrube", at: Date.now() }] })!;
+      });
+      const [dx, dy] = [Math.sign(q[0] - v.x) || 1, Math.sign(q[1] - v.y) || 1];
+      const herr = fremd
+        ? await village({ x: q[0] + 18 * dx, y: q[1] + 18 * dy, realm: "us-west" })
+        : v;
+      let burg: readonly [number, number] | null = null;
+      for (const [i, j] of [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ] as const) {
+        const platz = [q[0] + i, q[1] + j] as const;
+        const ok = (await rpc(herr, ...platz)).code === "ok";
+        if (ok) burg = platz;
+        if (ok) break;
+      }
+      expect(burg, "eine Burg genau über dem errechneten Platz").not.toBeNull();
+      // mit Platzangabe hält der Wächter jede der vier Kacheln, für jede Rolle
+      for (const [a, b] of sitzTiles(...burg!))
+        for (const role of ["authenticated", "service_role"])
+          expect(await kauf(v, role, a, b), `${role} ${a},${b}`).toBe("seat reserved");
+      expect(await kauf(v, fremd ? "service_role" : "authenticated")).toBe("ok");
+      const [zeile] =
+        await sql`select x, y, cost from public.purchases where seed_id = ${v.id} and item = 'steingrube'`;
+      expect(zeile).toEqual({ x: null, y: null, cost: 150 });
+      let steht: readonly [number, number] = q;
+      for (const moves of [false, true]) {
+        const nach = await welt(moves);
+        expect(nach.input.sitze!.some((r) => r.seed_id === herr.id)).toBe(true);
+        steht = inRealm("us-west", () => {
+          const s = nach.seeds.find((w) => w.id === v.id)!;
+          const { burgen: _weg, ...blind } = s;
+          expect(grube(blind)).toEqual(q); // ohne die Korrektur läge sie genau unter der Burg
+          return grube(s)!;
+        });
+        expect(sitzTiles(...burg!).map(String)).not.toContain(String(steht));
+      }
+      // und umgekehrt: Auf die nun stehende Grube baut niemand eine Burg
+      const nachbar = await village({ x: v.x - 45 * dx, y: v.y, realm: "us-west" });
+      const { seeds } = await welt(true);
+      inRealm("us-west", () => {
+        const h = {
+          ...seeds.find((w) => w.id === nachbar.id)!,
+          x: steht[0] + 15 * dx,
+          y: steht[1],
+        };
+        expect(canPlaceSitz(...steht, h, seeds, Date.now(), [], [])).not.toBeNull();
+      });
+    }
+    n = raster;
+  }, 180_000);
 
   it("G  Gemeindebau: ein vor der Burg ausgestelltes Zertifikat lässt sich auf ihren Kacheln nicht mehr einlösen", async () => {
     const v = await village();
