@@ -58,6 +58,23 @@ for (const { nr, MIG, VOR, tage } of STUFEN) d(`Migration ${nr} (vollständiges 
   }, 60000);
 });
 
+d("Gemeinsamer Lauf von 0227 und 0228 (Beschluss Stephan, 29.12.2026; vollständiges Schema bis 0226)", () => {
+  const DB = `schonfristg_${process.pid}_${Date.now()}`; let q: postgres.Sql;
+  beforeAll(async () => { q = postgres(await buildFullSchema(BASE!, DB, "0226_apply_0225_ft4_e1_schonfrist"), { max: 1, onnotice: () => {} }); }, 300000);
+  afterAll(async () => { await q?.end(); await dropDatabase(BASE!, DB); });
+  const zustand = async () => ((await q.unsafe(skript("0227-0228/zustand"))) as unknown as Z[][]).flat().find((r) => "zustand" in r)!;
+  const lauf = (tags: string[], vorher = "select 1") => err(q.begin(async (tx) => { await tx.unsafe(vorher); for (const t of tags) await tx.unsafe(migration(t)); }));
+  const [A, B] = ["0227_ft4_e1_oeffentlicher_stichtag", "0228_ft4_e1_schonfrist_45"] as const;
+  it("nur in der Folge 0227, 0228; scheitert 0228, bleibt auch 0227 aus; die gemeinsame Prüfung erkennt davor, danach und halbe Läufe", async () => {
+    const rechte = { rechte_0227: "service_role", rechte_0228: "service_role", frueh: "0" }, v = await zustand(); expect(v).toMatchObject({ zustand: "davor", ...rechte });
+    expect(await lauf([B, A])).toContain("0227: versorgung_book ist nicht die Fassung aus 0225"); expect(await zustand()).toMatchObject({ zustand: "davor", katalog: v["katalog"] });
+    const frueh = `set local session_replication_role = replica; insert into public.versorgung_tage (seed_id, tag, art, bis, getreide, mehl, kaese, esser, gaeste, bedarf, ungedeckt, beleg, regel) values ('00000000-0000-0000-0000-000000f45002', 44, 'start', now(), 0, 0, 0, 0, 0, 0, 0, '{}', 2); set local session_replication_role = origin`;
+    expect(await lauf([A, B], frueh)).toContain("0228: ein Dorf hat seine Versorgung schon vor Tag 45 begonnen"); expect(await zustand()).toMatchObject({ zustand: "davor", katalog: v["katalog"] });
+    expect(await lauf([A])).toBe("kein Fehler"); expect(await zustand()).toMatchObject({ zustand: "abweichend", stichtag_0227: "danach", schonfrist_0228: "davor" });
+    expect(await lauf([B])).toBe("kein Fehler"); expect(await zustand()).toMatchObject({ zustand: "danach", ...rechte, katalog: v["katalog"] });
+  }, 60000);
+});
+
 d("Schonfrist im Betrieb (vollständiges Schema, echtes PostgreSQL)", () => {
   const DB = `schonfristb_${process.pid}_${Date.now()}`, since = planDemandCfg.since, T = Date.now() - 6 * TAG; let sql: postgres.Sql; const dorf: Record<number, { id: string; created: number }> = {};
   beforeAll(async () => {

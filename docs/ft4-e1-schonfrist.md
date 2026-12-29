@@ -1,6 +1,6 @@
 # FT4 E1 – Schonfrist für Neugründungen
 
-> **Stand 29.12.2026: Korrektur vorbereitet (Auftrag Stephan, 29.12.2026), PR #274, nicht gemergt, nicht veröffentlicht, Migration 0228 nicht eingespielt.** Abschnitt 0 beschreibt sie.
+> **Stand 29.12.2026: Korrektur mit ihren Nebenwirkungen beschlossen und E9 auf ihrer Grundlage formal abgenommen (Stephan, 29.12.2026).** PR #274; Veröffentlichung und Migration 0228 brauchen je eine eigene Freigabe. Abschnitt 0 beschreibt sie.
 > Die Abschnitte 1 bis 6 halten die Fassung vom 26.12.2026 fest (30 Tage, Migration 0225), die bis dahin gilt.
 
 ## 0. Korrektur: 45 Tage, Grenze 10. Oktober, 67 Vorratstage im November
@@ -30,7 +30,7 @@ Verlängert werden Gründungen vom 2. bis 16. August und vom 27. August bis 16. 
 
 `REGEL` bleibt 2. Die Vorratstage stehen nur im Code. **`lab`:** Die vorhandenen Dörfer sind älter als 45 Tage; für sie ändert sich nichts.
 
-**Reihenfolge:** Merge, Veröffentlichung, dann Migration. **0228 muss nach 0227 laufen,** denn 0227 verlangt die Fassung aus 0225; im selben Lauf ist das durch die Reihenfolge im Journal gegeben. Ab dem Merge läuft 0228 bei jeder Lovable-Migration mit.
+**Reihenfolge:** Merge, Veröffentlichung, dann Migration. **0228 muss nach 0227 laufen,** denn 0227 verlangt die Fassung aus 0225; im selben Lauf ist das durch die Reihenfolge im Journal gegeben. Ab dem Merge läuft 0228 bei jeder Lovable-Migration mit. Beschluss Stephan, 29.12.2026: gemeinsamer Lauf, Ablauf in [ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md), Abschnitt 3.
 
 ### Ergebnis (Code `159059fb`, Normaljahr, je 365 Versorgungstage)
 
@@ -53,7 +53,7 @@ Am 09.01.2027 sind 90 dieser 281 Dörfer noch in der Schonfrist, das letzte bis 
 - **Wachstum:** Haushalte an Tag 180 (Median der Testdörfer) bei Gründung am 15. September 179 statt 81, am 26. August 103 statt 121.
 - **Knappere Speicher:** Bei den Dörfern ohne Käufe sinkt der Vorrat öfter zeitweise unter 50 Garben (1.440 statt 739 Fälle), ohne Mangel.
 
-**Das ist keine Abnahme von E9.** Sie erteilt allein Stephan.
+**E9 ist am 29.12.2026 von Stephan formal abgenommen,** für den Stichtag 09.01.2027, 00:00 UTC, mit den dokumentierten Einschränkungen ([Bestandsprüfung](ft3-3-e9-bestandspruefung.md)).
 
 ---
 
