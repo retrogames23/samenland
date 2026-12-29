@@ -71,30 +71,18 @@ Schlüssel werden nie umgedeutet.
 
 ## Einspielen und Veröffentlichen
 
-Beschlüsse Stephan, 28. und 29.12.2026: 0227 und 0228 (Schonfrist, PR #274) laufen gemeinsam mit einer Begleitmigration, voraussichtlich 0229. Danach laufen 0230 (PR #271) und 0231 in **einem** gemeinsamen
-Lovable-Lauf. Der Kopf von 0231 verlangt noch, dass 0230 vorher „erledigt“ ist; gemeint ist jetzt: auf `main`. Am 29.12.2026
-wurden beide Dateien umnummeriert (vorher 0229 und 0230), das SQL ist sonst unverändert.
+**Gemeinsamer Lauf mit 0230 und 0232 (Beschluss Stephan, 29.12.2026):** 0230 → 0231 → 0232 → Begleitmigration, nach dem Lauf von 0227 und
+0228. Reihenfolge, Voraussetzungen und das Erneuern des `when` stehen in `docs/lauf2-0230-0232.md`. Der Kopf von 0231 verlangt noch, dass 0230
+vorher „erledigt“ ist; gemeint ist jetzt: im selben Lauf davor. Veröffentlicht wird erst nach der Schlussabnahme.
 
-| Nr. | Schritt, jeder mit eigener Freigabe |
-|---|---|
-| 1 | E9-Abnahme |
-| 2 | 0227 und 0228 mit Begleitmigration; Erfolg und Journal bestätigt |
-| 3 | Produktionsabgleich 2 für 0230, nur lesend |
-| 4 | #271 mergen. **Ab hier steht 0230 aus: Bis Schritt 7 darf keine andere Lovable-Migration starten.** |
-| 5 | #272 auf `main` abgleichen (siehe unten), volle CI |
-| 6 | #272 mergen |
-| 7 | Gemeinsamer Lauf. Ausstehen dürfen genau 0230 und 0231, sonst STOPP |
-| 8 | Gemeinsame Schlussabnahme in zwei Abschnitten |
-| 9 | Veröffentlichen |
-
-**Schlussabnahme, nur lesend.** Zuerst das Produktionsjournal: 0230 und 0231 mit Hash und `when` gebucht, in dieser Folge, nichts ausstehend.
+**Schlussabnahme, nur lesend.** Zuerst das Produktionsjournal: 0230, 0231 und 0232 mit Hash und `when` gebucht, in dieser Folge, nichts ausstehend.
 
 - *0230:* `docs/sql/0230/zustand.sql` (fünf Zeilen, alle `passt`), `docs/sql/0230/abgleich.sql` (keine Zeile).
 - *0231:* `docs/sql/0231/zustand.sql` (sieben Zeilen, alle `passt`): Tabelle, Rechte, Zeilenschutz, Löschen mit dem Dorf, Fassung von `story_apply`.
   Wiederholungsschutz und Tagesgrenze werden in der Produktion nicht ausprobiert, weil das Testdaten hinterließe. Belegt sind sie durch
   `story.pg.test.ts` und den Fingerabdruck, der dort dieselbe Funktion nachweist.
 
-**Wenn der Lauf scheitert.** 0230 und 0231 sind je eine unteilbare Anweisung und erkennen einen zweiten Lauf. Scheitert 0231, ist nach Auskunft des
+**Wenn der Lauf scheitert** (mit 0232 ebenso). 0230 und 0231 sind je eine unteilbare Anweisung und erkennen einen zweiten Lauf. Scheitert 0231, ist nach Auskunft des
 Lovable-Supports auch 0230 zurückgerollt; träfe das nicht zu, bliebe 0230 vollständig und gebucht und der nächste Lauf führte nur 0231 aus.
 Beide Fälle sind durchgespielt. Zuerst also Journal und beide `zustand.sql` lesen, dann entscheiden.
 
@@ -112,20 +100,6 @@ aus. Daraus folgt:
 | 0231 läuft vor 0230, 0230 behält ein kleineres `when` | 0230 wird ohne Fehler übersprungen. |
 | 0227 läuft bis zum 07.01.2027, 00:00 UTC nicht | 0227 bricht ab und mit ihr jeder weitere Lauf, auch der von 0230 und 0231, bis 0227 ein neues Datum hat. |
 | 0227 und 0230 stehen im selben Lauf, 0230 bricht ab | Auch 0227 ist zurückgerollt. Deshalb nie zusammen. |
-
-**Schritte für diesen PR, sobald 0230 auf `main` ist:**
-
-1. `main` in den Zweig holen. Erwartet ist genau ein Konflikt, `drizzle/migrations/meta/_journal.json`.
-2. Journal von `main` übernehmen und 0231 anhängen. Das `when` ist der Zeitpunkt dieses Schritts, nie ein Datum in der Zukunft: Sonst bekäme die
-   nächste Migration von Lovable ein kleineres und würde übersprungen.
-   ```sh
-   git show origin/main:drizzle/migrations/meta/_journal.json > drizzle/migrations/meta/_journal.json
-   node -e 'const f="drizzle/migrations/meta/_journal.json",fs=require("fs"),j=JSON.parse(fs.readFileSync(f)),l=j.entries.at(-1),w=Date.now();if(!(l.idx<231&&l.when<w))throw Error("Nummer oder when prüfen");j.entries.push({idx:231,version:"7",when:w,tag:"0231_story_state",breakpoints:true});fs.writeFileSync(f,JSON.stringify(j,null,2)+"\n")'
-   ```
-   Hat Lovable die Nummer 0231 schon vergeben, bekommt diese Datei die nächste freie Nummer, Inhalt sonst unverändert.
-3. Volle CI. Steht danach vor dem Merge ein neuer Eintrag auf `main`, Schritt 1 und 2 wiederholen.
-4. Nach dem Lauf im Produktionsjournal lesend nachweisen, dass 0231 mit Hash eingetragen ist. Eine Erfolgsmeldung genügt nicht, weil Überspringen
-   keinen Fehler auslöst.
 
 Migration und Veröffentlichung des Codes sind unabhängig. Ohne Tabelle bleibt die Geschichte unsichtbar (PGRST205/42P01, PGRST202), die Mark ist zu
 sehen. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply; DROP TABLE public.story_state;`. Danach gingen Stände verloren.
