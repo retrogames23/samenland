@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { MARK_H, MARK_W } from "./mark-field";
-import { ALTBETT, BACH, BRUCH, KAMP, markLocal, PFAEHLE, STEG, STEIN, TURM } from "./mark-map";
+import {
+  ALTBETT,
+  BACH,
+  BEETE,
+  BRUCH,
+  KAMP,
+  MARK_BAUTEN,
+  markLocal,
+  OBST,
+  PFAEHLE,
+  STEG,
+  STEIN,
+  TURM,
+} from "./mark-map";
 import { storyAt, type StorySpot } from "./mark-paint";
 import { MARK_ORTE, type MarkOrt } from "./story/orte";
 
@@ -71,6 +84,13 @@ describe("Brookmark: räumliche Beziehungen aus Fassung 2", () => {
     for (let y = 0; y < MARK_H; y++)
       for (let x = 0; x < MARK_W; x++)
         if (markLocal(x, y)!.grund === "bruch") expect(frei(x, y)).toBe(false);
+  });
+  it("Bäume und Beete des Klosters lassen jeden Gesprächsort und das Feld darum frei", () => {
+    for (const [x, y] of [...OBST, ...BEETE]) {
+      expect(MARK_BAUTEN.some((b) => b.x === x && b.y === y)).toBe(false);
+      for (const [o, [i, j]] of Object.entries(MARK_ORTE))
+        expect(Math.max(Math.abs(i - x), Math.abs(j - y)), `${o} ${x},${y}`).toBeGreaterThan(1);
+    }
   });
   it("das Kloster liegt jenseits von Wendhagen und hat genau ein Tor", () => {
     expect(MARK_ORTE.tor[0]).toBeGreaterThan(MARK_ORTE.wendhagen[0]);

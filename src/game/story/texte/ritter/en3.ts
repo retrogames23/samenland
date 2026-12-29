@@ -197,13 +197,13 @@ export const EN_3 = {
   },
   a13_tor: {
     k_weg:
-      "The hatch, the eye, the gate.\n“To Brother Anselm? Through the grange yard into the cloister, follow the sun. Speak up. He hears well, he just likes it when something is louder than the silence.”",
+      "The hatch, the eye, the gate.\n“To Brother Anselm? Through the grange yard to the cloister door, follow the sun. Speak up. He hears well, he just likes it when something is louder than the silence.”",
     "k_weg:kloster":
-      "This time the hatch does not open at all; the gate does, straight away.\n“You brought us the letter. A gatehouse does not forget that. To Brother Anselm? Through the grange yard into the cloister, follow the sun.”",
+      "This time the hatch does not open at all; the gate does, straight away.\n“You brought us the letter. A gatehouse does not forget that. To Brother Anselm? Through the grange yard to the cloister door, follow the sun.”",
   },
   a13_anselm: {
     k_sonne:
-      "By the cloister’s fountain house a very old lay brother sits in the sun with his eyes closed.\n“Spurs,” he says without opening them. “The last time we had those here, something was being sealed.”",
+      "By the cloister door a very old lay brother waits in the sun with his eyes closed.\n“Spurs,” he says without opening them. “The last time we had those here, something was being sealed.”",
     "k_sonne.tag": "It is that day I want to hear about.",
     k_wachs:
       "“I held the wax. Green for us, red for the Prince. You must keep it warm, but it must not drip.” He shows a pale mark on his thumb. “It dripped.”",

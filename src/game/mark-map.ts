@@ -155,6 +155,21 @@ export const FEUER: P = [21, 14];
 export const MAUER = { x0: 52, y0: 4, x1: 65, y1: 16, tor: 11 as number };
 /** Klausur in einem Bild: Kirche im Norden, Kreuzgang, Kapitelsaal im Osten, Pforte im Süden. 4 × 4 Kacheln. */
 export const KLAUSUR = { x0: 58, y0: 7, x1: 61, y1: 10 } as const;
+/** Innerhalb der Mauer: Baumgarten im Nordwesten und Osten, Kräuter- und Gemüsebeete im Süden. Alles gesperrt. */
+export const OBST: readonly P[] = [
+  [54, 6],
+  [56, 6],
+  [55, 8],
+  [53, 8],
+  [64, 6],
+  [64, 10],
+];
+export const BEETE: readonly P[] = [
+  [58, 14],
+  [59, 14],
+  [58, 15],
+  [59, 15],
+];
 export const TORF: readonly P[] = [
   [16, 40],
   [22, 45],
@@ -223,6 +238,7 @@ function grundriss(): Kachel[] {
       if (rand && !(x === MAUER.x0 && y === MAUER.tor)) sperre(x, y);
       if (x >= KLAUSUR.x0 && x <= KLAUSUR.x1 && y >= KLAUSUR.y0 && y <= KLAUSUR.y1) sperre(x, y);
     }
+  for (const [x, y] of [...OBST, ...BEETE]) sperre(x, y);
   for (const [x, y] of Object.values(MARK_ORTE)) kahl(x, y, 1);
   return (feld = f);
 }

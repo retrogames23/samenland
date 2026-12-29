@@ -196,13 +196,13 @@ export const DE_3 = {
   },
   a13_tor: {
     k_weg:
-      "Die Klappe, das Auge, das Tor.\n„Zu Bruder Anselm? Durch den Wirtschaftshof in den Kreuzgang, der Sonne nach. Sprecht laut. Er hört gut, er freut sich nur, wenn es lauter ist als die Stille.“",
+      "Die Klappe, das Auge, das Tor.\n„Zu Bruder Anselm? Durch den Wirtschaftshof zur Pforte am Kreuzgang, der Sonne nach. Sprecht laut. Er hört gut, er freut sich nur, wenn es lauter ist als die Stille.“",
     "k_weg:kloster":
-      "Diesmal geht die Klappe gar nicht erst auf, sondern gleich das Tor.\n„Ihr habt uns den Brief gebracht. Das vergisst man an einer Pforte nicht. Zu Bruder Anselm? Durch den Wirtschaftshof in den Kreuzgang, der Sonne nach.“",
+      "Diesmal geht die Klappe gar nicht erst auf, sondern gleich das Tor.\n„Ihr habt uns den Brief gebracht. Das vergisst man an einer Pforte nicht. Zu Bruder Anselm? Durch den Wirtschaftshof zur Pforte am Kreuzgang, der Sonne nach.“",
   },
   a13_anselm: {
     k_sonne:
-      "An der Brunnenstube des Kreuzgangs sitzt ein sehr alter Laienbruder mit geschlossenen Augen in der Sonne.\n„Sporen“, sagt er, ohne sie zu öffnen. „Die hatten wir hier zuletzt, als gesiegelt wurde.“",
+      "Vor der Pforte zum Kreuzgang wartet ein sehr alter Laienbruder mit geschlossenen Augen in der Sonne.\n„Sporen“, sagt er, ohne sie zu öffnen. „Die hatten wir hier zuletzt, als gesiegelt wurde.“",
     "k_sonne.tag": "Von diesem Tag will ich hören.",
     k_wachs:
       "„Ich hielt das Wachs. Grünes für uns, rotes für den Fürsten. Man muss es warm halten, aber es darf nicht tropfen.“ Er zeigt eine helle Stelle am Daumen. „Es hat getropft.“",

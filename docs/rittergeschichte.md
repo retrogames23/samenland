@@ -132,9 +132,11 @@ sehen. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply;
 
 ## Auslegungen, die Stephan kennen sollte
 
-- **Bilder.** Kirche, Kreuzgang und Kapitelsaal sind ein eigenes Bild (Gemini nach Auftrag vom 29.12.2026, `sprites/mark/abbey.webp` mit Fenstermaske `abbey-night.webp`), ohne Turm, wie
-  bei Zisterziensern üblich. Alle übrigen Bauten und die Leute der Mark benutzen vorhandene Bilder des Spiels. Den Kreuzgang betritt man nicht:
-  Bruder Anselm steht vor der Pforte.
+- **Bilder.** Kirche, Kreuzgang und Kapitelsaal sind ein eigenes Bild (Gemini nach Auftrag vom 29.12.2026, `sprites/mark/abbey.webp`), ohne Turm, wie
+  bei Zisterziensern üblich. Zwei Fenstermasken liegen darüber: Das Haus leuchtet bis nach der Komplet, die Kirche zur Vesper, zum Nachtgebet und vor
+  Sonnenaufgang (`abbeyLit` in `night.ts`). Abt und Kellner tragen Weiß mit schwarzem Skapulier, Pförtner und Anselm als Laienbrüder Braun; die drei
+  Bilder sind aus dem Priester des Spiels abgeleitet. Baumgarten und Beete folgen den Jahreszeiten. Alles Übrige sind vorhandene Bilder.
+- **Kreuzgang.** Man betritt ihn nicht; Bruder Anselm wartet vor der Pforte, und die Texte sagen das auch so.
 - **Offene Vorschläge aus Fassung 2, Teil G**, sind wie vorgeschlagen umgesetzt: Knopf nur von daheim aus, Bruch nur auf dem Damm begehbar, der Abt tritt
   selbst auf, Eggert behält den Kamp. Namenlose Bauern und Mönche für alle gibt es nicht.
 - **Aufgabe 6** fragt erst am Brunnen, dann am Steg; Fassung 2 legt die Reihenfolge nicht fest.
@@ -159,7 +161,7 @@ Abstände in Kacheln von der Nordwestecke des Felds (Ost, Süd).
 | 1 | Eigenes Dorf | dazu | außerhalb | vorhandenes Dorf | `dorf` |
 | 2 | Oldenhorst | ja | 15–23, 19–25 | fünf Häuser zwischen 13–23, 19–25; Brunnen 20,23 | `oldenhorst` 19,22 · `eggert` 22,26 · `mette` 14,26 |
 | 3 | Wendhagen | nein | 43–51, 19–25 | fünf Häuser zwischen 44–50, 20–25 | `wendhagen` 47,22 |
-| 4 | Kloster Sankt Marien | nein | 55–68, 5–15 | Mauer 52–65, 4–16; Torhaus über der Öffnung 52,11; Klausur (Kirche, Kreuzgang, Kapitelsaal) 58–61, 7–10 | `tor` 51,11 · `wirtschaftshof` 55,13 · `kreuzgang` 59,12 · `kapitelsaal` 62,8 · `abtshaus` 62,14 |
+| 4 | Kloster Sankt Marien | nein | 55–68, 5–15 | Mauer 52–65, 4–16; Torhaus über der Öffnung 52,11; Klausur (Kirche, Kreuzgang, Kapitelsaal) 58–61, 7–10; Beete 58–59, 14–15 | `tor` 51,11 · `wirtschaftshof` 55,13 · `kreuzgang` 59,12 · `kapitelsaal` 62,8 · `abtshaus` 62,14 |
 | 5 | Furt am Grenzbach | ja | 29,22; Pfähle 5 östlich | Steg 28–31, 22–23; Pfähle 35,21 und 35,23 | `furt` 27,22 · `altbett` 36,22 · `kamp` 32,31 |
 | 6 | Bruch und Moor | nein | 6–66, 34–51 | 6–66, 34–49; Damm von 11,32 bis 35,45 | `moorrand` 11,32 |
 | 7 | Wartturm | ja | 35,44 | 35,44; Kuppe 33–37, 43–47 | `turm` 35,46 |
@@ -207,7 +209,7 @@ Kein Spielstand speichert eine Koordinate; eine Änderung braucht keine Migratio
 | Fenster: Anfragen, Doppelklick, Netzfehler, fehlende Tabelle, Anrede | `src/components/ritter/ritter.test.tsx` |
 | Räumliche Beziehungen der Mark, Antippen | `src/game/mark-map.test.ts` |
 
-Rundgang am 28.12.2026 im echten Spiel (Chromium, 1280 × 900 mit Maus und Tasten, 390 × 844 mit Berührung), Karte Störwerder, gegen eine lokale
+Rundgang am 28.12.2026 und, nach dem Umbau des Klosters, am 29.12.2026 im echten Spiel (Chromium, 1280 × 900 mit Maus und Tasten, 390 × 844 mit Berührung), Karte Störwerder, gegen eine lokale
 Testdatenbank, nicht gegen die Produktion und nicht auf einem echten Telefon: alle zwanzig Punkte wurden zu Fuß erreicht, jede geprüfte Figur und
 Stelle ließ sich antippen und öffnete ihr Gespräch. Bach, Bruch, Häuser, Turm und Klostermauer sperren. Die übrigen zehn Karten sind mit der
 Wegsuche des Spiels nachgerechnet, nicht im Browser begangen: Von Weggabelung, Turm und Abtshaus führt überall ein Weg zu jedem Punkt.

@@ -10,6 +10,7 @@ import {
   ALTBETT,
   ALTER_DAMM,
   BACH,
+  BEETE,
   BRUCH,
   BRUNNEN,
   DAMM,
@@ -18,6 +19,7 @@ import {
   KLAUSUR,
   MARK_BAUTEN,
   MAUER,
+  OBST,
   PFAEHLE,
   STEG,
   STEIN,
@@ -61,7 +63,10 @@ export type MarkPiece =
       art:
         "brunnen" | "turm" | "stein" | "zeichen" | "feuer" | "pfahl" | "torf" | "tor" | "klausur";
     }
-  | { art: "mauer"; arme: readonly P[] };
+  | { art: "mauer"; arme: readonly P[] }
+  | { art: "obst"; sorte: "cherry" | "quince" }
+  /** `rand`: Seiten ohne Nachbarbeet, dort steht die Einfassung (Nord, Ost, Süd, West). */
+  | { art: "beet"; rand: boolean[] };
 /** Erst die hinteren, dann die vorderen Nachbarn. */
 const RICHTUNG: readonly P[] = [
   [-1, 0],
@@ -88,6 +93,13 @@ function byTile(): Map<number, MarkPiece> {
   // auf der Kachel gezeichnet, nach der alles hinter und vor der alles vor dem Bau an der Reihe ist
   put([KLAUSUR.x1 - 1, KLAUSUR.y1 - 2], { art: "klausur" });
   for (const bau of MARK_BAUTEN) put([bau.x, bau.y], { art: "bau", bau });
+  OBST.forEach((p, i) => put(p, { art: "obst", sorte: i % 3 === 1 ? "quince" : "cherry" }));
+  const beet = (x: number, y: number) => BEETE.some((b) => b[0] === x && b[1] === y);
+  for (const [x, y] of BEETE)
+    put([x, y], {
+      art: "beet",
+      rand: [!beet(x, y - 1), !beet(x + 1, y), !beet(x, y + 1), !beet(x - 1, y)],
+    });
   put(BRUNNEN, { art: "brunnen" });
   put(TURM, { art: "turm" });
   put(STEIN, { art: "stein" });

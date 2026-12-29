@@ -237,7 +237,7 @@ export const DE_6 = {
     wendhagen: "Wendhagen",
     tor: "Klostertor",
     wirtschaftshof: "Wirtschaftshof",
-    kreuzgang: "Kreuzgang",
+    kreuzgang: "Pforte am Kreuzgang",
     kapitelsaal: "Kapitelsaal",
     abtshaus: "Abtshaus",
   },

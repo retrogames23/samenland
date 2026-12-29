@@ -45,7 +45,7 @@ import { roadMotion, screenFacing } from "./motion";
 import { walkersNow, walkProgress, marketOpen, type Walker } from "./wander";
 import { walzOn } from "./walz";
 import { freimarktOpen } from "./freimarkt";
-import { houseLit, candleFlicker, lampStrength } from "./night";
+import { abbeyLit, houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
 const sunNow = () => sunTimes(clock());
 import { setArtTime, seasonalImage, standIns } from "./season-art";
@@ -99,6 +99,10 @@ import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, ma
 import wellU from "@/assets/sprites/cohesive/well.webp";
 import abbeyU from "@/assets/sprites/mark/abbey.webp";
 import abbeyNightU from "@/assets/sprites/mark/abbey-night.webp";
+import abbeyChurchNightU from "@/assets/sprites/mark/abbey-church-night.webp";
+import monkU from "@/assets/sprites/mark/monk.webp";
+import monkOldU from "@/assets/sprites/mark/monk-old.webp";
+import layBrotherU from "@/assets/sprites/mark/lay-brother.webp";
 import campfireU from "@/assets/sprites/campfire.webp";
 import castleU from "@/assets/sprites/court/castle.webp";
 import stableU from "@/assets/sprites/court/stable.webp";
@@ -3570,19 +3574,20 @@ function drawCourtLabel(c: C, cam: Camera, w: number, h: number, z: number, dpr:
 /** Drawn story figures and things to look at of the last frame (world px at their feet), for tapping (storyAt). */
 export const storySpots: StorySpot[] = [];
 type StoryLook = { job: string; sex: "m" | "f"; age: number; carry?: Pose["carry"] };
-/** Existing folk sprites stand in for the cast; own pictures for abbot, cellarer and the rest are a later art order. */
+/** Existing folk sprites stand in for the cast; only the abbey has its own: choir monks in white with a black scapular, lay brothers in brown. */
 const STORY_LOOK: Record<string, StoryLook> = {
   hinrich: { job: "farmer", sex: "m", age: 48 }, abelke: { job: "carter", sex: "f", age: 44 }, eggert: { job: "carter", sex: "m", age: 36 },
   mette: { job: "carter", sex: "f", age: 72 }, tideke: { job: "merchant", sex: "m", age: 45 }, stegknecht: { job: "crafter", sex: "m", age: 30 },
-  pfoertner: { job: "priest", sex: "m", age: 50 }, kellner: { job: "priest", sex: "m", age: 45 }, abt: { job: "priest", sex: "m", age: 60 }, anselm: { job: "priest", sex: "m", age: 60 },
   gesche: { job: "herbalist", sex: "f", age: 70 }, clawes: { job: "carter", sex: "m", age: 25, carry: "bundle" }, ludeke: { job: "merchant", sex: "m", age: 40, carry: "bundle" },
   hirtenkind: { job: "child", sex: "m", age: 9 }, messer: { job: "crafter", sex: "m", age: 55 }, aeltester: { job: "carter", sex: "m", age: 72 }, arnd: { job: "mason", sex: "m", age: 50 },
 };
+const STORY_MONK: Record<string, string> = { pfoertner: layBrotherU, anselm: layBrotherU, kellner: monkU, abt: monkOldU };
 const storyFolk = new Map<string, Person>();
 function drawStoryFigure(c: C, f: MarkFigure, x: number, y: number, t: number) {
-  if (f.id === "herold" || f.id === "fuerst") {
-    const im = huntIm(`courtfig-${f.id === "herold" ? "herald" : "prince"}`, f.id === "herold" ? heraldU : princeU); if (!im) return;
-    const h = courtHeight(f.id === "herold" ? "herald" : "prince"), w = (h * im.naturalWidth) / im.naturalHeight;
+  const court = f.id === "herold" ? "herald" : f.id === "fuerst" ? "prince" : null, own = court ? (court === "herald" ? heraldU : princeU) : STORY_MONK[f.id];
+  if (own) {
+    const im = huntIm(`storyfig-${f.id}`, own); if (!im) return;
+    const h = court ? courtHeight(court) : 4.4, w = (h * im.naturalWidth) / im.naturalHeight;
     c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(x + 0.6, y + 0.1, w * 0.55, 0.6, 0.1, 0, 7); c.fill();
     c.drawImage(im, x - w / 2, y - h, w, h);
     return;
@@ -3627,12 +3632,19 @@ function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, t: number, sd
     haus("gatehouse", 0);
   } else if (p.art === "klausur") {
     // the front corner of the painting stands on the front corner of the 4 × 4 block (one tile left, three half tiles down)
-    const im = huntIm("mark-abbey", abbeyU), glow = huntIm("mark-abbey-night", abbeyNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
+    const im = huntIm("mark-abbey", abbeyU), house = huntIm("mark-abbey-night", abbeyNightU), church = huntIm("mark-abbey-church-night", abbeyChurchNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
     if (im) {
       const w = 107, h = (w * im.naturalHeight) / im.naturalWidth, at = [fx - w * 0.498, fy - h, w, h] as const;
       c.drawImage(seasonalImage(im), ...at);
-      onLit(c, (l) => l.drawImage(im, ...at), glow && nightLevel(now) > 0.3 ? (l) => { l.globalAlpha = candleFlicker(t, sd); l.drawImage(glow, ...at); l.globalAlpha = 1; } : null);
+      const lh = localHour(), { rise, set } = sunNow(), glow = [house && abbeyLit("house", lh, rise, set) ? house : null, church && abbeyLit("church", lh, rise, set) ? church : null];
+      onLit(c, (l) => l.drawImage(im, ...at), (l) => { glow.forEach((g, n) => { if (!g) return; l.globalAlpha = candleFlicker(t, sd + n); l.drawImage(g, ...at); }); l.globalAlpha = 1; });
     }
+  } else if (p.art === "obst") drawRareTree(c, cx, cy, p.sorte, 400 + (sd % 100), now, t, sd);
+  else if (p.art === "beet") {
+    const winter = seasonAt(now).winter >= 0.6, along = true;
+    acrePath(c, cx, cy, sd, 5003, p.rand); c.fillStyle = texture(c, "dirt") ?? "#8a6a44"; c.fill(); c.fillStyle = "rgba(60,40,22,0.35)"; c.fill();
+    const sp = agriSprite({ kind: "garden", ripe: false, along, outer: p.rand, winter, hx: sd, hy: 5003, k2: 0.5 }, `mark${sd}${winter}`);
+    if (sp) c.drawImage(sp, cx - AGRI_W / 2, cy - AGRI_UP, AGRI_W, AGRI_H);
   } else if (p.art === "brunnen") pic("mark-well", wellU, 11);
   else if (p.art === "turm") { pic("wonder-ruin", ruinU, 46, 0, 8); }
   else if (p.art === "stein") { if (markScene().steinFrei) prop(c, "stone", cx, cy + 1, 4.6); else { prop(c, "stone", cx, cy + 1, 4.6); for (const [i, d] of [[-4, 1], [3, 2], [0, 3]] as const) drawNature(c, "bush", cx + i, cy + d, 0.62, 0, i > 0); } }
