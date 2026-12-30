@@ -9,6 +9,7 @@ import { dowryEarned } from "./weddings";
 import { fires, floods, floodFront, raids, raidLoss, canBurn, type Fire } from "./disasters";
 import { MAP } from "./world";
 import { townOf, citizensOf } from "./people";
+import { tileView } from "./burg-ansicht";
 import { bridesOf, movesOf, letterArrives } from "./wander";
 import { journeymenTo } from "./walz";
 import { seasonAt, type Season } from "./season";
@@ -41,6 +42,8 @@ export type ChronEvent =
   | { at: number; code: "orphan"; choice: OrphanChoice }
   /** The accolade at the prince's court (DB knighthoods.created_at) — added by withKnight, not derived from the seeds. */
   | { at: number; code: "knight" }
+  /** A chapter mark of the own knight story (story_state.events) — added by withStory, seen only by its player. */
+  | { at: number; code: "story"; text: string }
   | { at: number; code: "bride"; name: string; sex: "f" | "m"; other: string; away: boolean };
 
 /** Homes whose completion brings a family (mirrors HOMES in people.ts). */
@@ -179,6 +182,8 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
   }
   for (const o of orphanStays(s.decisions ?? [])) if (o.until > from && o.until <= to) ev.push({ at: o.until, code: "orphan", choice: o.choice });
   ev.sort((a, b) => a.at - b.at);
+  // the camera flies to where a house really stands on the map (burg-ansicht.ts)
+  for (const e of ev) if ("x" in e && e.x != null && e.y != null) [e.x, e.y] = tileView([e.x, e.y], seeds, to);
   return { from, to, events: ev };
 }
 /** The building a fire struck: the first burnable structure of this village on its tiles just before it broke out (display only). */
@@ -201,6 +206,12 @@ export function withKnight<C extends { from: number; to: number; events: ChronEv
   if (knightedAt == null || !(knightedAt > c.from && knightedAt <= c.to) || c.events.some((e) => e.code === "knight")) return c;
   const events = [...c.events, { at: knightedAt, code: "knight" as const }].sort((a, b) => a.at - b.at);
   return { ...c, events };
+}
+/** Adds the own story's entries that fall into the window. */
+export function withStory<C extends { from: number; to: number; events: ChronEvent[] }>(c: C, story: readonly { at: number; text: string }[]): C {
+  const add = story.filter((e) => e.at > c.from && e.at <= c.to && !c.events.some((o) => o.code === "story" && o.at === e.at));
+  if (!add.length) return c;
+  return { ...c, events: [...c.events, ...add.map((e) => ({ at: e.at, code: "story" as const, text: e.text }))].sort((a, b) => a.at - b.at) };
 }
 export function chronicle(s: Seed, seeds: Seed[], from: number, to: number): Chronicle {
   const c = chronicleEvents(s, seeds, from, to);

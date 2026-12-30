@@ -18,7 +18,7 @@ import { pruefeZeilen, tageszeile, versorgungszeilen, zeilenfehler, type Tagbele
 
 const H = 3_600_000, CHARAKTERE = ["grain", "workshop", "gateway"] as const;
 /** E9 aus dem Beschluss, hier von Hand: Verbrauchstage Januar bis Dezember, 2 Garben je Esser und Tag */
-const E9 = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112];
+const E9 = [88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 67, 112];
 let ein: EconomyWorld;
 const orte = {} as Record<(typeof CHARAKTERE)[number], Seed[]>;
 beforeAll(() => {

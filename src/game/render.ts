@@ -45,11 +45,12 @@ import { roadMotion, screenFacing } from "./motion";
 import { walkersNow, walkProgress, marketOpen, type Walker } from "./wander";
 import { walzOn } from "./walz";
 import { freimarktOpen } from "./freimarkt";
-import { houseLit, candleFlicker, lampStrength } from "./night";
+import { abbeyLit, houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
 const sunNow = () => sunTimes(clock());
 import { setArtTime, seasonalImage, standIns } from "./season-art";
-import { chunkKey, pickChunk, nextShown, freeOldest } from "./ground-chunks";
+import { chunkKey, nearerBake, pickChunk, type BakeWish, nextShown, freeOldest } from "./ground-chunks";
+import { meanTone, underlayPixels, type Rgb } from "./ground-underlay";
 import { flatQ } from "./field-rows";
 import { FLOW_BLOCK, STREAKS, flowBlock, flowBlockIfReady, flowBuild, flowCacheSize, flowPatch, streakAt, zoomKeep } from "./river-flow";
 import { SEA_FAR, coastDist, crescent, isSea, onshore, seaBlock, seaBlockIfReady, seaPrepare, sheenDir, sheenIndex, surfFront, surfOffsetD, swellPhase, waterBuild, waterCacheStats, waterConcept, waterFrameGap, waterQuality, waterQualityLevel, type SeaBlock } from "./water-look";
@@ -94,6 +95,21 @@ import ruinU from "@/assets/sprites/wonders/ruin.webp";
 import caravanU from "@/assets/sprites/wonders/caravan.webp";
 import springU from "@/assets/sprites/wonders/spring.webp";
 import { courtPieces, courtPoses, inCourt, courtSite, courtCenter, COURT_LAYOUT, COURT_STRIDE, GUARD_STRIDE, type CourtPiece, type CourtPose, type CourtRole } from "./court";
+import { markBare } from "./mark-map";
+import { sitzAt, sitze, type SitzRow } from "./sitz-ebene";
+// what the map shows where a Rittersitz stands in the way of a house or road; without one exactly structureAt and links
+import { lageStand, linksView, rawLink, setBaeume, structureView, tileView } from "./burg-ansicht";
+import sitzU from "@/assets/sprites/mark/rittersitz.webp";
+import sitzNightU from "@/assets/sprites/mark/rittersitz-night.webp";
+import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece, type StorySpot } from "./mark-paint";
+import wellU from "@/assets/sprites/cohesive/well.webp";
+import abbeyU from "@/assets/sprites/mark/abbey.webp";
+import abbeyNightU from "@/assets/sprites/mark/abbey-night.webp";
+import abbeyChurchNightU from "@/assets/sprites/mark/abbey-church-night.webp";
+import monkU from "@/assets/sprites/mark/monk.webp";
+import monkOldU from "@/assets/sprites/mark/monk-old.webp";
+import layBrotherU from "@/assets/sprites/mark/lay-brother.webp";
+import campfireU from "@/assets/sprites/campfire.webp";
 import castleU from "@/assets/sprites/court/castle.webp";
 import stableU from "@/assets/sprites/court/stable.webp";
 import fountainU from "@/assets/sprites/court/fountain.webp";
@@ -117,7 +133,7 @@ import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perf
 import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, clearBaked, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
 import { isCivicKind, isPlacedSite, placedBehind, gardenUnderFlank } from "./world";
-import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, structureAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
+import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
 
 export const TW = 32, TH = 16;
 export const iso = (x: number, y: number) => [(x - y) * (TW / 2), (x + y) * (TH / 2)] as const;
@@ -140,7 +156,7 @@ const ROW_OF: Partial<Record<Look, RowKind>> = { green: "green", ripe: "ripe", s
  *  own painted ground fills the space to the next row); winter rye and furrows leave the soil showing between them. */
 const ROW_H: Record<RowKind | "winter", number> = { green: 2.4, ripe: 3.0, stubble: 1.5, furrow: 0.85, winter: 1.3 };
 /** Scythe only on ripe grain; gardens and pastures keep their usual work cycle. */
-const farmReaps = (p: { work: [number, number] | null; seed: Seed }, now: number) => { const w = p.work!, st = structureAt(w[0], w[1], soloSeeds(p.seed), now); return st?.kind !== "field" || farmTask(fieldLook(acreOf(w[0], w[1], p.seed).id, now)) === "reap"; };
+const farmReaps = (p: { work: [number, number] | null; seed: Seed }, now: number) => { const w = p.work!, st = structureView(w[0], w[1], soloSeeds(p.seed), now); return st?.kind !== "field" || farmTask(fieldLook(acreOf(w[0], w[1], p.seed).id, now)) === "reap"; };
 const fieldTex = (x: number, y: number, s: Seed, now: number): Tex => LOOK_TEX[fieldLook(acreOf(x, y, s).id, now)];
 const TEX_OF: Record<string, Tex> = { deep: "water", water: "water", sand: "sand", grass: "grass", meadow: "meadow", forest: "forest", hill: "grass", fertile: "fertile", mountain: "rock" };
 const TERRAIN: Record<string, [number, number, number]> = {
@@ -630,8 +646,8 @@ function drawBird(c: C, cx: number, cy: number, gull: boolean, sd: number) {
 }
 /** Free natural ground for game: open land, no building, site, road, field, pasture or water. */
 const WILD_OK = new Set(["forest", "meadow", "grass", "hill", "fertile"]);
-const freeGround = (x: number, y: number) => WILD_OK.has(terrain(x, y)) && !structureAt(x, y, renderSeeds, renderNow);
-const isLodgeAt = (x: number, y: number) => { const s = structureAt(x, y, renderSeeds, renderNow); return s?.kind === "lodge" && s.build === undefined; };
+const freeGround = (x: number, y: number) => WILD_OK.has(terrain(x, y)) && !structureView(x, y, renderSeeds, renderNow);
+const isLodgeAt = (x: number, y: number) => { const s = structureView(x, y, renderSeeds, renderNow); return s?.kind === "lodge" && s.build === undefined; };
 /** Nearest finished lodge within reach of a den (cached a minute) — the lodge that hunts it. */
 const ownerCache = new Map<number, { at: number; o: [number, number] | null }>();
 function denOwner(x: number, y: number): [number, number] | null {
@@ -710,7 +726,7 @@ const houseStyle = (s: Structure): HouseStyle | undefined => { const m = townCha
 function drawStructure(c: C, s: Structure, cx: number, cy: number, x: number, y: number, t: number, L: Light[], front?: StreetFront | null) {
   const behind = s.build === undefined && isHomeKind(s.kind);
   // firewood is stacked against the north wall, so the house in front hides most of it
-  if (behind) { const lv = woodpileLevel(renderNow), im = folkImage("woodpile"); if (im && hash(x, y, 81) < 0.7 && woodpileFits(structureAt(x - 1, y, renderSeeds, renderNow)?.kind)) {
+  if (behind) { const lv = woodpileLevel(renderNow), im = folkImage("woodpile"); if (im && hash(x, y, 81) < 0.7 && woodpileFits(structureView(x - 1, y, renderSeeds, renderNow)?.kind)) {
     const w = 9, h = (w * im.naturalHeight) / im.naturalWidth, vis = 0.45 + 0.55 * lv, sx = cx - 7, sy = cy - 4;
     c.drawImage(im, 0, im.naturalHeight * (1 - vis), im.naturalWidth, im.naturalHeight * vis, sx - w / 2, sy - h * vis, w, h * vis); } }
   pFB(s.build !== undefined ? "p2.s.site" : FLAT.has(s.kind) ? "p2.s.flatKind" : "p2.s.building"); drawStructureBase(c, s, cx, cy, x, y, t, L, front); pFE();
@@ -792,7 +808,7 @@ function drawStructureBase(c: C, s: Structure, cx: number, cy: number, x: number
   // town bell: from the Kleinstadt seat (Amtshaus with bell gable) on, plus belfry, church and cathedral
   if (s.build === undefined && BELL_KINDS.has(s.kind) && lastSources.length < 200) lastSources.push({ x: cx, y: cy, k: "bell" });
   if (s.build !== undefined) { drawSite(c, s, cx, cy, t, true); return; }
-  const flip = faceFlip(s.kind, x, y, (i, j) => { const k = structureAt(i, j, renderSeeds, renderNow)?.kind; return !!k && PATHLIKE.has(k); }, front);
+  const flip = faceFlip(s.kind, x, y, (i, j) => { const k = structureView(i, j, renderSeeds, renderNow)?.kind; return !!k && PATHLIKE.has(k); }, front);
   const style = houseStyle(s);
   // free-standing objects without a plinth get a soft ground-contact shadow so they never look like floating
   if (GROUNDED.has(s.kind)) { c.fillStyle = "rgba(30,22,12,0.28)"; c.beginPath(); c.ellipse(cx + 0.5, cy + 3.2, 3.6, 1.5, 0, 0, 7); c.fill(); c.fillStyle = "rgba(30,22,12,0.14)"; c.beginPath(); c.ellipse(cx + 1.4, cy + 3.6, 4.6, 2, 0, 0, 7); c.fill(); }
@@ -842,7 +858,7 @@ function drawStructureBase(c: C, s: Structure, cx: number, cy: number, x: number
       const p = P(cx, cy);
       const lp = (a: Pt, b: Pt, k: number): Pt => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
       // wattle fence only along the outer edge of the paddock: posts with sagging rails, never a tile grid
-      const isPas = (i: number, j: number) => structureAt(x + i, y + j, renderSeeds, renderNow)?.kind === "pasture";
+      const isPas = (i: number, j: number) => structureView(x + i, y + j, renderSeeds, renderNow)?.kind === "pasture";
       const edges: [number, number, Pt, Pt, Pt, Pt][] = [
         [0, 1, p(-0.5, 0.5), p(0.5, 0.5), p(-0.5, 0.5, 1.6), p(0.5, 0.5, 1.6)],
         [1, 0, p(0.5, -0.5), p(0.5, 0.5), p(0.5, -0.5, 1.6), p(0.5, 0.5, 1.6)],
@@ -991,8 +1007,8 @@ const ribbonCache = new WeakMap<object, Map<string, Ribbon>>();
 /** Built, dry stretches of a trade road drawn as one smooth band with frayed verges, instead of per-tile strokes. */
 function drawRoadRibbon(c: C, l: { tiles: [number, number][] }, seeds: Seed[], now: number) {
   const pts = smoothRoad(l), n = l.tiles.length;
-  const on = (i: number) => { const st = structureAt(l.tiles[i]![0], l.tiles[i]![1], seeds, now); return st?.kind === "road"; };
-  const joins = (i: number) => { if (i < 0 || i >= n) return false; const st = structureAt(l.tiles[i]![0], l.tiles[i]![1], seeds, now); return !!st && PATHLIKE.has(st.kind); };
+  const on = (i: number) => { const st = structureView(l.tiles[i]![0], l.tiles[i]![1], seeds, now); return st?.kind === "road"; };
+  const joins = (i: number) => { if (i < 0 || i >= n) return false; const st = structureView(l.tiles[i]![0], l.tiles[i]![1], seeds, now); return !!st && PATHLIKE.has(st.kind); };
   // the built runs only change with the cache tick: sample the tiles once per minute, not every frame
   const rk = Math.floor(now / 60000), rm = runMemo.get(l);
   let runs: [number, number][], key: string;
@@ -1139,8 +1155,8 @@ export const heraldSpots = new Map<string, { x: number; y: number }>();
 const heraldPaths = new Map<string, [number, number][]>();
 /** Approach in tile coordinates: the last stretch of the village's first road, else open land from a hashed side. */
 function heraldPath(sd: Seed, seeds: Seed[], goal: [number, number]): [number, number][] {
-  const key = `${sd.id}:${seeds.length}:${goal[0]}:${goal[1]}`, hit = heraldPaths.get(key); if (hit) return hit;
-  const l = links(seeds).find((k) => k.a.id === sd.id || k.b.id === sd.id);
+  const key = `${sd.id}:${seeds.length}:${goal[0]}:${goal[1]}:${sitze().length}`, hit = heraldPaths.get(key); if (hit) return hit;
+  const l = linksView(seeds).find((k) => k.a.id === sd.id || k.b.id === sd.id);
   let pts: [number, number][];
   if (l && l.tiles.length > 4) {
     const tl = l.a.id === sd.id ? [...l.tiles].reverse() : l.tiles, n = tl.length;
@@ -1844,7 +1860,7 @@ function drawOverviewTown(c: C, s: Seed, Ri: number, step: number, z: number, ix
   const ox = ix - (Ri + 1) * TW, oy = iy - Ri * TH - 160;
   const ww = 2 * (Ri + 1) * TW, hh = 2 * Ri * TH + 200;
   const kk = Math.min(k, OV_PX / ww, OV_PX / hh);
-  const key = overviewKey(s, Ri, step, kk, now, warm);
+  const key = overviewKey(s, Ri, step, kk, now, warm) + lageStand(renderSeeds, now);
   let e = ovCache.get(s.id);
   if (!e || e.key !== key) {
     pCount("cache.ovTown.miss"); pBegin("overview.townBake");
@@ -1885,7 +1901,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
   const px = 1 / z;
   const maxEntries = overviewCapacity(seeds.length);
   c.lineJoin = "round"; c.lineCap = "round";
-  for (const l of links(seeds)) {
+  for (const l of linksView(seeds)) {
     const p = roadProgress(l, now); if (p <= 0) continue;
     const pts = smoothRoad(l);
     c.beginPath();
@@ -1909,7 +1925,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
     const paint = (g: C) => {
       for (let d = -2 * Ri; d <= 2 * Ri; d++) for (let x = s.x - Ri; x <= s.x + Ri; x += step) {
         const y = s.x + s.y + d - x; if (y < s.y - Ri || y > s.y + Ri) continue;
-        const st = structureAt(x, y, seeds, now); if (!st) continue;
+        const st = structureView(x, y, seeds, now); if (!st) continue;
         const [cx, cy] = iso(x, y);
         if (st.kind === "field") { g.fillStyle = texture(g, fieldTex(x, y, st.seed, now)) ?? "#c9b46a"; diamond(g, cx, cy, step); g.fill(); }
         else if (PATHLIKE.has(st.kind) || st.kind === "square") { g.fillStyle = texture(g, st.kind === "street" || st.kind === "square" ? "cobble" : "dirt") ?? "#bfa47a"; diamond(g, cx, cy, step * 0.8); g.fill(); }
@@ -1923,6 +1939,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
     const cs0 = courtSite();
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const cp = courtPieces().get((cs0.y + j) * MAP + cs0.x + i); if (cp) { const [cx, cy] = iso(cs0.x + i, cs0.y + j); drawCourtPiece(c, cp, cx, cy, []); } }
   }
+  for (const r of sitze()) { const [cx, cy] = iso(r.x, r.y); if (cx > vx0 - SITZ_W && cx < vx1 + SITZ_W && cy > vy0 - SITZ_W && cy < vy1 + SITZ_W * 2) drawSitz(c, r, cx, cy, 0); }
   c.setTransform(1, 0, 0, 1, 0, 0);
   // same dusk/night grade as the close view, so zooming out never jumps to daylight
   const night = skyTint(c, w, h);
@@ -1965,6 +1982,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
   // the wayside encounter waiting by the stroll: on the whole map its figure is not painted, but the speech bubble marks
   // the place and reports it for tapping, as in the close view
   lastWayside.length = 0;
+  for (const f of [...markScene().figures, ...markScene().spots]) if (f.important) { const [fx, fy] = iso(f.x, f.y); drawWayMark(c, fx, fy, cam, z, w, h, dpr, performance.now()); }
   if (waysideNow) { const [wx, wy] = iso(waysideNow.x, waysideNow.y); lastWayside.push({ x: wx, y: wy }); drawWayMark(c, wx, wy, cam, z, w, h, dpr, performance.now()); }
 }
 /**
@@ -2415,10 +2433,13 @@ let groundRefused = false;
 // everywhere else they are baked into ground chunks — same placement either way, so zoom never changes the scene.
 let maskKey = "", mask: { x: number; y: number; r2: number }[] = [];
 let maskSeeds: Seed[] | null = null;
+let maskSitze: readonly SitzRow[] = sitze();
 function syncMask(seeds: Seed[]) {
-  if (seeds === maskSeeds) return; maskSeeds = seeds;
+  const burg = sitze() !== maskSitze; // a new Rittersitz: the baked ground still shows wild trees under it
+  if (seeds === maskSeeds && !burg) return; maskSeeds = seeds; maskSitze = sitze();
+  if (burg) clearOut();
   const k = seeds.map((s) => s.id + s.x + "," + s.y).join("|");
-  if (k !== maskKey) { maskKey = k; mask = seeds.map((s) => { const r = reachOf(s, radiusOf(30000)) + 4; return { x: s.x, y: s.y, r2: r * r }; }); clearBaked(chunkCache); } // start of a frame: nothing of it is painted yet
+  if (k !== maskKey || burg) { maskKey = k; mask = seeds.map((s) => { const r = reachOf(s, radiusOf(30000)) + 4; return { x: s.x, y: s.y, r2: r * r }; }); clearBaked(chunkCache); } // start of a frame: nothing of it is painted yet
 }
 // per-tile memo of the mask test (0 = unknown, 1 = no, 2 = yes); reset whenever the mask changes
 let nearMemo = new Uint8Array(0), nearMemoKey = "";
@@ -2681,7 +2702,7 @@ function drawAgri(c: C, x: number, y: number, cx: number, cy: number, st: Struct
   const winter = seasonAt(now).winter >= 0.6;
   let a: AgriSpec, key: string;
   if (st.kind === "pasture") {
-    const isP = (i: number, j: number) => structureAt(x + i, y + j, seeds, now)?.kind === "pasture";
+    const isP = (i: number, j: number) => structureView(x + i, y + j, seeds, now)?.kind === "pasture";
     const k2 = 0.5 + (isP(1, 0) && isP(0, 1) && isP(-1, 0) && isP(0, -1) ? 0.06 : 0);
     const pp = P(cx, cy), d0 = pp(-k2, -k2), d1 = pp(k2, -k2), d2 = pp(k2, k2), d3 = pp(-k2, k2);
     c.beginPath(); c.moveTo(d0[0], d0[1]); c.lineTo(d1[0], d1[1]); c.lineTo(d2[0], d2[1]); c.lineTo(d3[0], d3[1]); c.closePath();
@@ -2690,7 +2711,7 @@ function drawAgri(c: C, x: number, y: number, cx: number, cy: number, st: Struct
     a = { kind: "pasture", ripe: false, along: false, outer: [], winter, hx, hy, k2 }; key = `p${k2}|${v}`;
   } else {
     const ac = acreOf(x, y, st.seed), look = st.kind === "field" ? fieldLook(ac.id, now) : undefined, ripe = look === "ripe";
-    const sameA = (i: number, j: number) => { const o = structureAt(x + i, y + j, seeds, now); return !!o && o.kind === st.kind && acreOf(x + i, y + j, o.seed).id === ac.id; };
+    const sameA = (i: number, j: number) => { const o = structureView(x + i, y + j, seeds, now); return !!o && o.kind === st.kind && acreOf(x + i, y + j, o.seed).id === ac.id; };
     const outer = NS4.map(([i, j]) => !sameA(i, j));
     acrePath(c, cx, cy, hx, hy, outer);
     if (st.kind === "garden") {
@@ -2708,7 +2729,7 @@ function drawAgri(c: C, x: number, y: number, cx: number, cy: number, st: Struct
 /** A building stands just in front (south) of this tile, so a wild tree here would be cut by its walls — keep it clear (display only). */
 function roofInFront(x: number, y: number, seeds: Seed[], now: number): boolean {
   for (const [i, j] of [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2], [2, 0], [0, 2]] as const) {
-    const st = structureAt(x + i, y + j, seeds, now);
+    const st = structureView(x + i, y + j, seeds, now);
     if (st && !FLAT.has(st.kind) && (i + j <= 2 && i < 2 && j < 2 || FOOT2.has(st.kind))) return true;
   }
   return false;
@@ -2719,7 +2740,7 @@ const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFr
 /** Wild trees, bushes, crags and ore rocks of one tile — the single source for every zoom level. */
 /** No wild nature (trees, crags, boulders) on this tile: estate lawns, and dug carp ponds, which have no structure
  *  of their own (sparePlanted reports null) and so used to get the tile's wild tree drawn into the water. */
-export const natureBlocked = (x: number, y: number, ponds: ReadonlySet<number>) => inCourt(x, y) || ponds.has(y * MAP + x);
+export const natureBlocked = (x: number, y: number, ponds: ReadonlySet<number>) => inCourt(x, y) || markBare(x, y) || !!sitzAt(x, y) || ponds.has(y * MAP + x);
 function natureAt(g: C, x: number, y: number, cx: number, cy: number, t: number, free: boolean, turf = true, px = 0) {
   if (natureBlocked(x, y, pondsNow)) return;
   const tr = terrain(x, y);
@@ -2779,6 +2800,7 @@ function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCa
   const a = iso(X0 - 0.5, Y0 - 0.5), b = iso(X1 + 0.5, Y0 - 0.5), d = iso(X1 + 0.5, Y1 + 0.5), e = iso(X0 - 0.5, Y1 + 0.5);
   g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(d[0], d[1]); g.lineTo(e[0], e[1]); g.closePath(); g.clip();
   drawGround(g, X0, X1, Y0, Y1, 0, false);
+  if (markTouches(X0, X1, Y0, Y1)) drawMarkGround(g, { iso, texture, hash, winter: !!waySnow(renderNow) });
   g.restore();
   let missing = false;
   for (let s = X0 + Y0; s <= X1 + Y1; s++) for (let x = Math.max(X0, s - Y1); x <= Math.min(X1, s - Y0); x++) {
@@ -2832,7 +2854,7 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
   outDone.clear(); let outBaked = 0;
   if (!TOUCH) return; // desktop: outskirt trees stay live so they sway in the wind
   outFrame++;
-  const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + ":" + links(seeds).length;
+  const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + ":" + linksView(seeds).length + lageStand(seeds, now);
   const cx0 = Math.floor(x0 / CH), cx1 = Math.floor(x1 / CH), cy0 = Math.floor(y0 / CH), cy1 = Math.floor(y1 / CH);
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
     const iy = s - ix, X0 = ix * CH, Y0 = iy * CH, X1 = Math.min(MAP - 1, X0 + CH - 1), Y1 = Math.min(MAP - 1, Y0 + CH - 1);
@@ -2854,7 +2876,7 @@ function drawOutskirts(c: C, x0: number, x1: number, y0: number, y1: number, z: 
         const g = n.getContext("2d")!; g.setTransform(q, 0, 0, q, -left * q, -top * q); const si0 = standIns();
         for (let d = X0 + Y0; d <= X1 + Y1; d++) for (let x = Math.max(X0, d - Y1); x <= Math.min(X1, d - Y0); x++) {
           const y = d - x;
-          if (!nearTown(x, y) || !outskirt(x, y) || sparePlanted(x, y, structureAt(x, y, seeds, now))) continue;
+          if (!nearTown(x, y) || !outskirt(x, y) || sparePlanted(x, y, structureView(x, y, seeds, now))) continue;
           const [px, py] = iso(x, y); natureAt(g, x, y, px, py, 0, treeFree(x, y, seeds, now), false);
         }
         if (!allTexturesReady() || !natureReady() || standIns() !== si0) { freeCanvas(n); continue; } // art loading: stay live, retry later (the scratch canvas was never drawn)
@@ -3358,13 +3380,56 @@ function groundOnScreen(ix: number, iy: number): boolean {
   const X0 = ix * CH, Y0 = iy * CH, X1 = X0 + CH - 1, Y1 = Y0 + CH - 1;
   return !(iso(X1, Y0)[0] + TW < v.vx0 || iso(X0, Y1)[0] - TW > v.vx1 || iso(X1, Y1)[1] + TH < v.vy0 || iso(X0, Y0)[1] - TH - PAD_TOP > v.vy1);
 }
+/** Stand-ins for ground blocks without a picture (ground-underlay.ts), per block; emptied with the season and the map. */
+const underlays = new Map<number, HTMLCanvasElement>();
+let underlaySeason = "";
+const underlayTones = new Map<string, Rgb>();
+const WATER_TONE: Rgb = [54, 101, 103], DEEP_TONE: Rgb = [50, 93, 96]; // the painted water, measured (waterBase tints its texture)
+function underlayTone(x: number, y: number): Rgb {
+  const tr = terrain(x, y); if (tr === "water") return WATER_TONE; if (tr === "deep") return DEEP_TONE;
+  let c = underlayTones.get(tr);
+  if (!c) { const sm = texSample(TEX_OF[tr]!); if (!sm) return [122, 138, 80]; c = meanTone(sm.d); if (tr === "hill") c = [c[0] * 0.82 + 38.5, c[1] * 0.82 + 34, c[2] * 0.82 + 21.6]; underlayTones.set(tr, c); } // hill: drawGround's upland tint
+  return c;
+}
+/** Under blocks that have no picture yet. Drawn before the baked blocks and one tile larger than the gap, so the finished
+ *  neighbours cover the rim and the frame's background never shows through as a seam. */
+function underlayGround(c: C, holes: readonly [number, number][]) {
+  const sk = seasonKey(renderNow), ready = allTexturesReady(), W = CH + 2;
+  if (underlaySeason !== sk || underlays.size > 600) { underlays.clear(); underlayTones.clear(); underlaySeason = sk; }
+  c.save(); c.imageSmoothingEnabled = true;
+  for (const [ix, iy] of holes) {
+    const key = iy * 4096 + ix, X0 = ix * CH, Y0 = iy * CH;
+    let cv = underlays.get(key);
+    if (!cv) {
+      cv = document.createElement("canvas"); cv.width = cv.height = W;
+      const g = cv.getContext("2d"); if (!g) continue;
+      g.putImageData(new ImageData(underlayPixels(X0, Y0, CH, MAP, underlayTone), W, W), 0, 0);
+      if (ready) underlays.set(key, cv); // textures still loading: only this frame
+    }
+    const [ox, oy] = iso(X0 - 1.5, Y0 - 1.5); // one picture pixel = one tile
+    c.save(); c.transform(TW / 2, TH / 2, -TW / 2, TH / 2, ox, oy); c.drawImage(cv, 0, 0); c.restore();
+  }
+  c.restore();
+}
 function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, z: number, vx0: number, vx1: number, vy0: number, vy1: number, far = false): number {
   const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + (labEdge() ? `|e${labEdge()!.core},${labEdge()!.grain}${labEdge()!.v2 ? "v2" : ""}` : "") + (waterConcept() !== "main" ? `|w${waterConcept()}` : "");
-  let baked = 0, drawn = 0, missing = 0, vis = 0;
+  let drawn = 0, missing = 0, vis = 0;
   groundFrame++;
   groundHoles.clear();
   const cx0 = Math.floor(x0 / CH), cx1 = Math.floor(x1 / CH), cy0 = Math.floor(y0 / CH), cy1 = Math.floor(y1 / CH);
   groundView.cx0 = cx0; groundView.cx1 = cx1; groundView.cy0 = cy0; groundView.cy1 = cy1; groundView.vx0 = vx0; groundView.vx1 = vx1; groundView.vy0 = vy0; groundView.vy1 = vy1;
+  // The one bake of this frame goes to the block nearest the middle of the view, blocks without any picture first.
+  const mx = (vx0 + vx1) / 2, my = (vy0 + vy1) / 2, may = frameBakes < 1, holes: [number, number][] = [];
+  let next: BakeWish | null = null;
+  for (let iy = cy0; iy <= cy1; iy++) for (let ix = cx0; ix <= cx1; ix++) {
+    if (chunkHas(chunkKey(ix, iy, q, sk)) || !groundOnScreen(ix, iy)) continue;
+    const hole = !pickChunk(chunkHas, ix, iy, q, sk, shownSk);
+    if (hole && !far) holes.push([ix, iy]); // far: the overview bitmap already lies underneath
+    if (!may) continue;
+    const [px, py] = iso(ix * CH + (CH - 1) / 2, iy * CH + (CH - 1) / 2);
+    next = nearerBake(next, { ix, iy, hole, dist: Math.hypot(px - mx, py - my) });
+  }
+  if (holes.length) underlayGround(c, holes);
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
     const iy = s - ix;
     if (!groundOnScreen(ix, iy)) continue;
@@ -3373,7 +3438,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
     let fresh: BakedChunk | null = null, tried = false;
     vis++;
     if (!chunkCache.has(cur)) {
-      if (baked < 1 && frameBakes < 1) { baked++; frameBakes++; tried = true; fresh = groundChunk(ix, iy, q, sk) as BakedChunk | null; } // spread baking over frames
+      if (next && next.ix === ix && next.iy === iy) { frameBakes++; tried = true; fresh = groundChunk(ix, iy, q, sk) as BakedChunk | null; } // spread baking over frames
       if (!chunkCache.has(cur)) missing++;
     } else if (shownSk !== sk) { const n = chunkCache.get(cur)!; chunkCache.delete(cur); chunkCache.set(cur, n); n.used = groundFrame; } // keep new bakes alive until the swap
     // P2b: while a new season key bakes, the last complete key stays on screen (no placeholder, no piecewise swap)
@@ -3392,8 +3457,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
     }
     if (far) continue; // overview bitmap already underneath
     if (groundStat) groundStat.placeholders++;
-    groundHoles.add(iy * 4096 + ix); // placeholder only: no river current may be drawn over it
-    const [a, b] = iso(X0 + CH / 2, Y0 + CH / 2); c.fillStyle = "#7a8a50"; c.beginPath(); c.moveTo(a, b - CH * TH / 2); c.lineTo(a + CH * TW / 2, b); c.lineTo(a, b + CH * TH / 2); c.lineTo(a - CH * TW / 2, b); c.fill();
+    groundHoles.add(iy * 4096 + ix); // only the underlay shows here: no river current may be drawn over it
   }
   shownSk = nextShown(shownSk, sk, missing, vis, SWAP_HOLD_CAP);
   const held = evictToBudget(chunkCache, groundBudget(), (e) => e.used === groundFrame, groundEvicted);
@@ -3405,7 +3469,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
 const WONDER_ART: Record<WonderKind, [string, number]> = { wreck: [wreckU, 36], cave: [caveU, 54], oak: [oakU, 74], ruin: [ruinU, 70], caravan: [caravanU, 24], spring: [springU, 46] };
 let wonderM: Map<number, WonderKind> | null = null;
 // realm switch: drop map-specific caches so no wonder or ground from the previous island lingers
-onGeoChange(() => { wonderM = null; overview = null; clearBaked(chunkCache); clearOut(); geomCache.clear(); clearFlat(); });
+onGeoChange(() => { wonderM = null; overview = null; clearBaked(chunkCache); underlays.clear(); clearOut(); geomCache.clear(); clearFlat(); });
 const wonderMap = () => wonderM ??= new Map(wonders().map((w) => [w.y * MAP + w.x, w.kind]));
 let wonderFound = new Set<string>();
 // ---------------- supporter decorations (src/game/supporter.ts): purely cosmetic ----------------
@@ -3417,7 +3481,7 @@ let rareHere = (x: number, y: number) => isPlantedRare(plantedNow, x, y), rareKe
 /** The supporter decoration drawn on this tile (same condition as the draw pass), for the tile info. */
 export function decorOn(x: number, y: number, seeds: Seed[], now: number): RewardKey | null {
   const k = supportOwned.size ? decorMap(seeds, supportOwned, now, MAP, rareHere).get(y * MAP + x) : undefined; if (!k) return null;
-  const st = structureAt(x, y, seeds, now);
+  const st = structureView(x, y, seeds, now);
   return !st || (DECOR_GROUND.has(st.kind) && st.build === undefined) ? k : null;
 }
 export const decorPlace = (seedId: string, k: RewardKey, seeds: Seed[], now: number) => decorSpot(seedId, k, seeds, supportOwned, now, MAP, rareHere);
@@ -3490,7 +3554,7 @@ function fountainMap(seeds: Seed[], now: number, decor: Map<number, unknown> | n
     const n = fountainDone(s, now); if (!n) continue;
     const k = `${s.x},${s.y}`; let m = fountainSpot.get(s.id);
     if (!m || m.k !== k || now - m.at > 6e5) {
-      const kindAt = (x: number, y: number) => structureAt(x, y, seeds, now)?.kind ?? null;
+      const kindAt = (x: number, y: number) => structureView(x, y, seeds, now)?.kind ?? null;
       const free = (x: number, y: number) => !isWater(terrain(x, y)) && !decor?.has(y * MAP + x) && !wonderMap().has(y * MAP + x);
       const t = pickFountainTile(seatTile(s), [s.x, s.y], kindAt, free);
       m = { k, tile: t ? t[1] * MAP + t[0] : null, at: now }; fountainSpot.set(s.id, m);
@@ -3558,6 +3622,93 @@ function drawCourtLabel(c: C, cam: Camera, w: number, h: number, z: number, dpr:
   c.fillStyle = hsl(345, 45, 30); c.fillText(courtName, sx, sy);
   return [sx, sy] as [number, number];
 }
+// ---------------- the march of the knight story (mark-map.ts, mark-paint.ts) ----------------
+/** Drawn story figures and things to look at of the last frame (world px at their feet), for tapping (storyAt). */
+export const storySpots: StorySpot[] = [];
+type StoryLook = { job: string; sex: "m" | "f"; age: number; carry?: Pose["carry"] };
+/** Existing folk sprites stand in for the cast; only the abbey has its own: choir monks in white with a black scapular, lay brothers in brown. */
+const STORY_LOOK: Record<string, StoryLook> = {
+  hinrich: { job: "farmer", sex: "m", age: 48 }, abelke: { job: "carter", sex: "f", age: 44 }, eggert: { job: "carter", sex: "m", age: 36 },
+  mette: { job: "carter", sex: "f", age: 72 }, tideke: { job: "merchant", sex: "m", age: 45 }, stegknecht: { job: "crafter", sex: "m", age: 30 },
+  gesche: { job: "herbalist", sex: "f", age: 70 }, clawes: { job: "carter", sex: "m", age: 25, carry: "bundle" }, ludeke: { job: "merchant", sex: "m", age: 40, carry: "bundle" },
+  hirtenkind: { job: "child", sex: "m", age: 9 }, messer: { job: "crafter", sex: "m", age: 55 }, aeltester: { job: "carter", sex: "m", age: 72 }, arnd: { job: "mason", sex: "m", age: 50 },
+};
+const STORY_MONK: Record<string, string> = { pfoertner: layBrotherU, anselm: layBrotherU, kellner: monkU, abt: monkOldU };
+const storyFolk = new Map<string, Person>();
+function drawStoryFigure(c: C, f: MarkFigure, x: number, y: number, t: number) {
+  const court = f.id === "herold" ? "herald" : f.id === "fuerst" ? "prince" : null, own = court ? (court === "herald" ? heraldU : princeU) : STORY_MONK[f.id];
+  if (own) {
+    const im = huntIm(`storyfig-${f.id}`, own); if (!im) return;
+    const h = court ? courtHeight(court) : 4.4, w = (h * im.naturalWidth) / im.naturalHeight;
+    c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(x + 0.6, y + 0.1, w * 0.55, 0.6, 0.1, 0, 7); c.fill();
+    c.drawImage(im, x - w / 2, y - h, w, h);
+    return;
+  }
+  const k = STORY_LOOK[f.id]; if (!k) return;
+  let p = storyFolk.get(f.id);
+  if (!p) {
+    const n = 9e6 + storyFolk.size;
+    p = { id: n, seed: null as never, first: "", last: "", sex: k.sex, age: k.age, job: k.job as Person["job"], home: [0, 0], work: null, workIndoor: false, speed: 0.3,
+      looks: { skin: hash(n, 3, 11), hair: hash(n, 4, 11), shirt: hash(n, 5, 11), pants: hash(n, 6, 11), hat: k.age < 60, stick: k.age >= 65 }, haul: null };
+    storyFolk.set(f.id, p);
+  }
+  drawPerson(c, x, y, { p, x: 0, y: 0, visible: true, walking: false, dir: [1, 0.2], phase: 0, act: "work", working: false, talk: null, talkTurn: false, carry: k.carry ?? null, dest: null }, t, false);
+}
+/** Window light of one picture on the light layer: its walls first erase the lights behind them, then its own panes glow. */
+function onLit(c: C, walls: (l: C) => void, panes: ((l: C) => void) | null) {
+  if (!lit) return;
+  lit.c.setTransform(c.getTransform());
+  lit.c.globalCompositeOperation = "destination-out"; walls(lit.c);
+  lit.c.globalCompositeOperation = "source-over"; if (panes) panes(lit.c);
+}
+function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, t: number, sd: number, now: number) {
+  const pic = (key: string, u: string, w: number, dx = 0, dy = 4) => { const im = huntIm(key, u); if (!im) return; const h = (w * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx + dx - w / 2, cy + dy - h, w, h); };
+  // houses of the march light their own windows, by the same hours and on the same layer as in a village
+  const haus = (kind: Kind, v: number) => {
+    if (!drawBuildingSprite(c, kind, cx, cy, v)) return;
+    const an = hasNightSprite(kind) && houseLit(kind, sd, localHour(), sunNow().rise, sunNow().set);
+    onLit(c, (l) => drawBuildingSprite(l, kind, cx, cy, v), an ? (l) => drawBuildingNight(l, kind, cx, cy, v, candleFlicker(t, sd) * lampStrength(kind)) : null);
+  };
+  if (p.art === "bau") {
+    haus(p.bau.kind, p.bau.v);
+  } else if (p.art === "mauer") {
+    // a low abbey wall, textured like the paving: one arm from the middle of the tile to each neighbour
+    const h = 6.5;
+    for (const [i, j] of p.arme) {
+      const ex = cx + (i - j) * 8, ey = cy + (i + j) * 4;
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.lineTo(ex, ey - h); c.lineTo(cx, cy - h); c.closePath();
+      c.fillStyle = texture(c, "cobble") ?? "#a7977c"; c.fill(); c.fillStyle = j ? "rgba(60,34,18,0.34)" : "rgba(60,34,18,0.2)"; c.fill();
+      c.strokeStyle = "#8d4a32"; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(cx, cy - h); c.lineTo(ex, ey - h); c.stroke(); c.lineCap = "butt";
+    }
+  } else if (p.art === "tor") {
+    haus("gatehouse", 0);
+  } else if (p.art === "klausur") {
+    // the front corner of the painting stands on the front corner of the 4 × 4 block (one tile left, three half tiles down)
+    const im = huntIm("mark-abbey", abbeyU), house = huntIm("mark-abbey-night", abbeyNightU), church = huntIm("mark-abbey-church-night", abbeyChurchNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
+    if (im) {
+      const w = 107, h = (w * im.naturalHeight) / im.naturalWidth, at = [fx - w * 0.498, fy - h, w, h] as const;
+      c.drawImage(seasonalImage(im), ...at);
+      const lh = localHour(), { rise, set } = sunNow(), glow = [house && abbeyLit("house", lh, rise, set) ? house : null, church && abbeyLit("church", lh, rise, set) ? church : null];
+      onLit(c, (l) => l.drawImage(im, ...at), (l) => { glow.forEach((g, n) => { if (!g) return; l.globalAlpha = candleFlicker(t, sd + n); l.drawImage(g, ...at); }); l.globalAlpha = 1; });
+    }
+  } else if (p.art === "obst") drawRareTree(c, cx, cy, p.sorte, 400 + (sd % 100), now, t, sd);
+  else if (p.art === "beet") {
+    const winter = seasonAt(now).winter >= 0.6, along = true;
+    acrePath(c, cx, cy, sd, 5003, p.rand); c.fillStyle = texture(c, "dirt") ?? "#8a6a44"; c.fill(); c.fillStyle = "rgba(60,40,22,0.35)"; c.fill();
+    const sp = agriSprite({ kind: "garden", ripe: false, along, outer: p.rand, winter, hx: sd, hy: 5003, k2: 0.5 }, `mark${sd}${winter}`);
+    if (sp) c.drawImage(sp, cx - AGRI_W / 2, cy - AGRI_UP, AGRI_W, AGRI_H);
+  } else if (p.art === "brunnen") pic("mark-well", wellU, 11);
+  else if (p.art === "turm") { pic("wonder-ruin", ruinU, 46, 0, 8); }
+  else if (p.art === "stein") { if (markScene().steinFrei) prop(c, "stone", cx, cy + 1, 4.6); else { prop(c, "stone", cx, cy + 1, 4.6); for (const [i, d] of [[-4, 1], [3, 2], [0, 3]] as const) drawNature(c, "bush", cx + i, cy + d, 0.62, 0, i > 0); } }
+  else if (p.art === "zeichen") {
+    const z = markScene().zeichen;
+    if (z === "liegt") { c.save(); c.translate(cx, cy + 1); c.rotate(1.35); prop(c, "signpost", 0, 0, 4.4); c.restore(); }
+    else { c.save(); if (z === "gerichtet") { c.translate(cx, cy); c.rotate(0.14); c.translate(-cx, -cy); } prop(c, "signpost", cx, cy + 1, z === "gerichtet" ? 4 : 4.4); c.restore(); }
+  } else if (p.art === "feuer") pic("mark-fire", campfireU, 10);
+  else if (p.art === "pfahl") prop(c, "bridgePile", cx, cy + 2, 1.9);
+  else if (p.art === "torf") pic("wp:peat", wayPeat.url, 12);
+}
+
 const COURT_ART: Record<CourtPiece, string> = { castle: castleU, stable: stableU, fountain: fountainU, pavilion: pavilionU, garden: parterreU };
 const COURT_FIG: Record<CourtRole, string> = { prince: princeU, princess: princessU, herald: heraldU, guard: guardU, gardener: gardenerU, groom: courtGroomU };
 /** Pixel-native water: 4 baked frames of the sprite where only its own water pixels shift brightness in bands that travel downward (falling streams, basin ripples) — no vector overlay. */
@@ -3583,6 +3734,33 @@ function fountainFrames(im: HTMLImageElement) {
   }
   return (fountainFr = out);
 }
+/** Rittersitz: one painting over 2 × 2 tiles, windows lit by the hours of an inn (dusk to about a quarter to one), front tile at (cx,cy). Width against 5.4px figures: half the prince's castle. */
+const SITZ_W = 56;
+function sitzBox(cx: number, cy: number) {
+  const im = huntIm("rittersitz", sitzU), h = im ? (SITZ_W * im.naturalHeight) / im.naturalWidth : SITZ_W;
+  return { im, at: [cx - SITZ_W * 0.56, cy + TH / 2 + 2 - h, SITZ_W, h] as const };
+}
+function drawSitz(c: C, r: SitzRow, cx: number, cy: number, t: number, night = false) {
+  const { im, at } = sitzBox(cx, cy);
+  if (!im) return;
+  c.drawImage(seasonalImage(im), ...at);
+  if (!night) return;
+  const glow = huntIm("rittersitz-night", sitzNightU), { rise, set } = sunNow(), sd = r.x * 31 + r.y;
+  const on = glow && houseLit("inn", sd, localHour(), rise, set) ? glow : null;
+  onLit(c, (l) => l.drawImage(im, ...at), on && ((l) => { l.globalAlpha = candleFlicker(t, sd); l.drawImage(on, ...at); l.globalAlpha = 1; }));
+}
+/** The seat whose painting lies under this world point (tap); the four ground tiles count without the picture too. */
+export function sitzHit(wx: number, wy: number): SitzRow | null {
+  for (const r of sitze()) {
+    const [cx, cy] = iso(r.x, r.y), [x, y, w, h] = sitzBox(cx, cy).at;
+    if (Math.abs(wx - cx) > TW * 2 || Math.abs(wy - cy) > SITZ_W * 2) continue;
+    // the roofline falls from the keep on the left to the corner tower on the right
+    if (wx > x + 1 && wx < x + w - 1 && wy < y + h - 3 && wy > y + h * (wx < x + w * 0.42 ? 0.12 : 0.42)) return r;
+  }
+  return null;
+}
+/** Placement preview: the painting alone. */
+export function drawSitzGhost(c: C, cx: number, cy: number) { const { im, at } = sitzBox(cx, cy); if (im) c.drawImage(im, ...at); }
 function drawCourtPiece(c: C, k: CourtPiece, cx: number, cy: number, L: Light[], t = 0) {
   const n = COURT_LAYOUT[k][2], im = huntIm(`court-${k}`, COURT_ART[k]);
   if (k === "garden") { // flat rose parterre, anchored on its back tile, spans the whole footprint
@@ -4304,7 +4482,7 @@ function bakeFlatInner(e: FlatChunk, ix: number, iy: number, q: number, seeds: S
   let any = false;
   const sts: (Structure | null)[] = [];
   for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
-    const st = sparePlanted(x, y, structureAt(x, y, seeds, now)), tk = flatTok(x, y, st);
+    const st = sparePlanted(x, y, structureView(x, y, seeds, now)), tk = flatTok(x, y, st);
     e.tok[(y - Y0) * FC + (x - X0)] = tk; sts[(y - Y0) * FC + (x - X0)] = st; if (tk) any = true;
   }
   // the previous picture goes now: this chunk is baked before it is blitted, so the frame has not drawn it
@@ -4383,17 +4561,19 @@ function drawFlatChunks(c: C, x0: number, x1: number, y0: number, y1: number, z:
     need += b; admitted.add(key);
   }
   let bakes = 0, staleAdmitted = 0, vBaked = 0;
+  // visKeys runs from the middle of the view outwards: the first one in need gets this frame's bake
+  const isStale = (e: FlatChunk) => e.dirty || e.q !== q || e.sk !== sk || (!e.full && t - e.baked > 2000); // art still loading: bake anyway, but refresh that chunk every 2 s until it is complete
+  const next = frameBakes < 1 ? visKeys.find((k) => { const e = flatCache.get(k); return admitted.has(k) && (!e || isStale(e)); }) : undefined;
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
     const iy = s - ix, key = iy * 4096 + ix, adm = admitted.has(key);
     let e = flatCache.get(key);
     if (!e) { if (!adm) continue; e = newFlat(); flatCache.set(key, e); }
     else { flatCache.delete(key); flatCache.set(key, e); }
-    // art still loading: bake anyway, but refresh that chunk every 2 s until it is complete
-    const stale = e.dirty || e.q !== q || e.sk !== sk || (!e.full && t - e.baked > 2000);
+    const stale = isStale(e);
     if (stale && adm) staleAdmitted++;
     if (stale && adm && perfOn()) pCount(e.baked <= -1e9 ? "flat.staleNew" : e.dirty ? "flat.staleDirty" : e.q !== q ? "flat.staleQ" : e.sk !== sk ? "flat.staleSeason" : "flat.staleArt");
     if (perfOn()) { pCount("flat.chunksVisible"); if (stale && adm) pCount("flat.chunksStale"); if (e.dirty) pCount("flat.chunksDirty"); }
-    if (stale && adm && bakes < 1 && frameBakes < 1) { bakes++; frameBakes++; pCount("flat.bakeCount"); { const si0 = standIns(); bakeFlat(e, ix, iy, q, seeds, now, t, z); e.full = ready && !agriMiss && standIns() === si0; } e.q = q; e.sk = sk; e.baked = t; e.dirty = false; staleAdmitted--; }
+    if (key === next && bakes < 1) { bakes++; frameBakes++; pCount("flat.bakeCount"); { const si0 = standIns(); bakeFlat(e, ix, iy, q, seeds, now, t, z); e.full = ready && !agriMiss && standIns() === si0; } e.q = q; e.sk = sk; e.baked = t; e.dirty = false; staleAdmitted--; }
     if (e.empty && e.q === q) { flatSet.add(key); vBaked++; continue; }
     // soft fallback: while a re-bake is pending, keep showing the previous bake scaled (never live-draw the whole chunk)
     if (e.pic && e.sk === sk) { pCount("flat.chunksBlit"); c.drawImage(bakedSource(e.pic)!, e.pic.ox, e.pic.oy, e.pic.w / e.q, e.pic.h / e.q); flatSet.add(key); if (e.q === q) vBaked++; }
@@ -4451,7 +4631,7 @@ export function setPlanted(plantings: Map<string, Planting>) {
   if (plantings === plantedNow) return;
   plantedNow = plantings;
   let key = ""; for (const [k, p] of plantings) if (p.kind === "cherry" || p.kind === "quince") key += `${k};`;
-  if (key !== rareKey) { rareKey = key; rareHere = (x, y) => isPlantedRare(plantedNow, x, y); }
+  if (key !== rareKey) { rareKey = key; rareHere = (x, y) => isPlantedRare(plantedNow, x, y); setBaeume(new Set(key.split(";").filter(Boolean).map((k) => { const [x, y] = k.split(",").map(Number); return y! * MAP + x!; }))); }
 }
 const KEEP_KINDS = new Set(["road", "bridge", "street"]);
 export function isPlantedRare(p: Map<string, Planting>, x: number, y: number) {
@@ -4534,7 +4714,7 @@ function flatTile(c: C, x: number, y: number, cx: number, cy: number, st: Struct
       const street = st.kind === "street" || st.kind === "avenue";
       const col = texture(c, street ? "cobble" : "dirt") ?? (street ? "#b3aa98" : "#c49e6c");
       const wBase = street ? 7 : 4.6;
-      const isP = (i: number, j: number) => { const o = structureAt(x + i, y + j, seeds, now); return !!o && PATHLIKE.has(o.kind); };
+      const isP = (i: number, j: number) => { const o = structureView(x + i, y + j, seeds, now); return !!o && PATHLIKE.has(o.kind); };
       // Connect orthogonal neighbours; a diagonal only when no orthogonal step already links them,
       // so adjacent path tiles never form a lattice of crossing strokes.
       const con: [number, number][] = [];
@@ -4633,7 +4813,7 @@ export function draw(
   if (cam.zoom < OVERVIEW_BELOW) { pBegin("overview"); try { return drawOverview(c, w, h, dpr, cam, seeds, now); } finally { pEnd(); } }
   pBegin("near.setup");
   const t = performance.now(); setSpriteTime(t);
-  pFB("setup.links"); const worldLinks = links(seeds); pFE(); // one lookup per frame: the cache key itself serialises every seed
+  pFB("setup.links"); const worldLinks = linksView(seeds); pFE(); // one lookup per frame: the cache key itself serialises every seed
   const z = cam.zoom * dpr;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.fillStyle = hsl(205, 30, 58); c.fillRect(0, 0, w, h);
@@ -4717,7 +4897,7 @@ export function draw(
       const [cx, cy] = iso(x, y);
       // diamond culling: the tile rectangle's corners lie off-canvas; tall sprites rise from below, so keep a deep bottom margin
       if (cx < cs0x - 56 || cx > cs1x + 56 || cy < cs0y - 28 || cy > cs1y + 96) continue; // margins: widest sprite half-width / tallest sprite height
-      pFB("flat.structureAt"); const st = sparePlanted(x, y, structureAt(x, y, seeds, now)); pFE();
+      pFB("flat.structureAt"); const st = sparePlanted(x, y, structureView(x, y, seeds, now)); pFE();
       { const slot = tiles[nTiles] ?? (tiles[nTiles] = { x: 0, y: 0, cx: 0, cy: 0, st: null }); slot.x = x; slot.y = y; slot.cx = cx; slot.cy = cy; slot.st = st; nTiles++; }
       if (!detail) {
         if (st && !FLAT.has(st.kind)) { /* drawn in pass 2 */ }
@@ -4744,6 +4924,10 @@ export function draw(
     if (roadProgress(l, now) <= 0) continue;
     drawRoadRibbon(c, l, seeds, now);
   }
+
+  // the march (mark-paint.ts): its ground lies in the baked chunks; footbridge and the flood of the own story are live
+  const markSeen = markTouches(x0, x1, y0, y1);
+  if (markSeen) { drawMarkFlood(c, iso, t); drawMarkSteg(c, iso, "#8a6a42"); }
 
   pEnd(); pBegin("near.folk");
   // ---- villagers, bucketed by tile for depth sorting ----
@@ -4849,7 +5033,7 @@ export function draw(
   // knights: the saddled horse stands by the seat unless the knight is out riding it
   if (folkOn) for (const sd of nearSeeds) {
     if (!knightSeeds.has(sd.id) || riddenOut.has(sd.id)) continue;
-    const [hx, hy] = seatTile(sd), spot = ([[1, 1], [-1, 1], [1, 0], [0, 1], [-1, 0], [1, -1]] as const).map(([ox, oy]) => [hx + ox, hy + oy] as const).find(([a, b]) => freeGround(a, b) || ["street", "path", "square"].includes(structureAt(a, b, seeds, now)?.kind ?? ""));
+    const [hx, hy] = seatTile(sd), spot = ([[1, 1], [-1, 1], [1, 0], [0, 1], [-1, 0], [1, -1]] as const).map(([ox, oy]) => [hx + ox, hy + oy] as const).find(([a, b]) => freeGround(a, b) || ["street", "path", "square"].includes(structureView(a, b, seeds, now)?.kind ?? ""));
     if (!spot) continue;
     const [tx, ty] = spot;
     if (tx < x0 - 2 || tx > x1 + 2 || ty < y0 - 2 || ty > y1 + 2) continue;
@@ -4894,8 +5078,8 @@ export function draw(
       const [ax, ay] = iso(A[0], A[1]), [bx, by] = iso(B[0], B[1]);
       // cheap screen test first; the costly build-state lookups only run for visible crossings
       if (Math.max(ax, bx) > cs0x - 60 && Math.min(ax, bx) < cs1x + 60 && Math.max(ay, by) > cs0y - 60 && Math.min(ay, by) < cs1y + 60) {
-        const built = [s0, s1].every((k) => { const st = structureAt(l.tiles[k]![0], l.tiles[k]![1], seeds, now); return !!st && PATHLIKE.has(st.kind); })
-          && structureAt(l.tiles[i]![0], l.tiles[i]![1], seeds, now)?.kind === "bridge";
+        const built = [s0, s1].every((k) => { const st = structureView(l.tiles[k]![0], l.tiles[k]![1], seeds, now); return !!st && PATHLIKE.has(st.kind); })
+          && structureView(l.tiles[i]![0], l.tiles[i]![1], seeds, now)?.kind === "bridge";
         if (built) bridgeInDepth(l.tiles.slice(i, j + 1), () => drawBridgeSpan(c, [ax, ay], [bx, by], A[0] * 31 + A[1], t));
       }
       i = j;
@@ -4935,7 +5119,7 @@ export function draw(
     if (hx < x0 - 20 || hx > x1 + 20 || hy < y0 - 20 || hy > y1 + 20) continue;
     let goal: [number, number] = [hx + 0.5, hy + 2.5];
     for (const [ox, oy] of [[0, 2], [1, 2], [2, 1], [-1, 2], [2, 2], [0, 3], [3, 1], [1, 3], [-2, 2], [3, 3]] as const) {
-      const st = structureAt(hx + ox, hy + oy, seeds, now);
+      const st = structureView(hx + ox, hy + oy, seeds, now);
       if (!isWater(terrain(hx + ox, hy + oy)) && (!st || PATHLIKE.has(st.kind))) { goal = [hx + ox, hy + oy]; break; }
     }
     const path = heraldPath(sd, seeds, goal);
@@ -4974,7 +5158,7 @@ export function draw(
       for (let d = -2; d <= 2; d++) {
         const j = Math.max(0, Math.min(l.tiles.length - 1, idx + d));
         let ok = openMemo.get(j);
-        if (ok === undefined) { const st = structureAt(l.tiles[j]![0], l.tiles[j]![1], seeds, now); ok = !!st && (st.kind === "road" || st.kind === "bridge" || (twinOk && st.kind === "street")); openMemo.set(j, ok); }
+        if (ok === undefined) { const st = structureView(l.tiles[j]![0], l.tiles[j]![1], seeds, now); ok = !!st && (st.kind === "road" || st.kind === "bridge" || (twinOk && st.kind === "street")); openMemo.set(j, ok); }
         if (ok) open++;
       }
       const f = open / 5;
@@ -5004,7 +5188,7 @@ export function draw(
       lastTraders.push({ x, y, from: from.name, to: to.name, good, cart });
     }
     // journeymen and messengers on their way to the neighbour
-    if (n >= 2) for (const w of walkersNow(l, now, worldLinks, walzNow)) {
+    if (n >= 2) for (const w of walkersNow(rawLink(l), now, links(seeds), walzNow)) {
       const end = n - 1, pr = walkProgress(w, now) * end, fwd = w.from.id === l.a.id;
       // roadMotion's second half (phase end..2·end) already runs b→a with a reversed heading
       const m = roadMotion(pts, fwd ? Math.min(pr, end - 1e-6) : end + pr);
@@ -5026,6 +5210,17 @@ export function draw(
     c.globalAlpha = 1;
   }
   c.globalAlpha = 1;
+
+  // figures of the own knight story (story/regie.ts): in the march and on the own square, only on this player's screen
+  storySpots.length = 0;
+  for (const f of markScene().figures) {
+    const [fx, fy] = iso(f.x, f.y);
+    if (fx < cs0x - 40 || fx > cs1x + 40 || fy < cs0y - 40 || fy > cs1y + 40) continue;
+    roadProp(fx, fy, 1, (cx) => drawStoryFigure(cx, f, fx, fy, t), true, `story:${f.id}`);
+    storySpots.push({ x: fx, y: fy, id: f.id, tile: [f.x, f.y], important: f.important });
+  }
+  for (const f of markScene().spots) { const [fx, fy] = iso(f.x, f.y); if (fx > cs0x - 40 && fx < cs1x + 40 && fy > cs0y - 40 && fy < cs1y + 40) storySpots.push({ x: fx, y: fy, id: "umgebung", tile: [f.x, f.y], important: f.important }); }
+  for (const f of markScene().spots) if (!f.important) { const [fx, fy] = iso(f.x, f.y); roadProp(fx, fy, 1, (cx) => drawWonderGlimmer(cx, fx, fy + 12, t), true); } // something to look at
 
   lastWayside.length = 0;
   if (waysideNow) {
@@ -5067,7 +5262,7 @@ export function draw(
         if (placed >= want) break;
         const tx = host.x + dx, ty = host.y + dy;
         if (isWater(terrain(tx, ty))) continue;
-        const st = structureAt(tx, ty, seeds, now);
+        const st = structureView(tx, ty, seeds, now);
         if (st && (!FLAT.has(st.kind) || st.build !== undefined)) continue;
         if (st && (st.kind === "field" || st.kind === "pasture" || st.kind === "garden" || st.kind === "bridge")) continue;
         const owner = gs[placed % gs.length]!;
@@ -5098,13 +5293,13 @@ export function draw(
       if (v.kind !== "lodge") continue;
       const x = k % MAP, y = (k - x) / MAP;
       if (x < x0 - M || x > x1 + M || y < y0 - M || y > y1 + M) continue;
-      const st = structureAt(x, y, seeds, now);
+      const st = structureView(x, y, seeds, now);
       if (st?.kind === "lodge" && st.build === undefined) huntFigures(x, y, hunt, c, L);
     }
     // free game is display only and about a pixel tall below this zoom; den stock and hunts are unaffected
     // cold start (fresh caches, flat chunks still unbaked): skip free game for that frame so the tab never stalls
     if (cam.zoom >= WILD_FIGS_FROM && flatDone.size * FC * FC >= nTiles * 0.5) for (let y = Math.max(0, y0 - 4); y <= Math.min(MAP - 1, y1 + 4); y++) for (let x = Math.max(0, x0 - 4); x <= Math.min(MAP - 1, x1 + 4); x++) {
-      if (wildCandidate(x, y, (a, b) => !!structureAt(a, b, seeds, now))) wildFigures(x, y, hunt, c);
+      if (wildCandidate(x, y, (a, b) => !!structureView(a, b, seeds, now))) wildFigures(x, y, hunt, c);
     }
   }
   pEnd();
@@ -5125,7 +5320,7 @@ export function draw(
     pFB("p2.streetHouse");
     // Change only the paint used by this depth pass, never the simulation's tile.
     // one street-front lookup per tile, shared by the paint substitution and the mirror decision
-    const isRoadT = (rx: number, ry: number) => { const k = structureAt(rx, ry, seeds, now)?.kind; return !!k && PATHLIKE.has(k); };
+    const isRoadT = (rx: number, ry: number) => { const k = structureView(rx, ry, seeds, now)?.kind; return !!k && PATHLIKE.has(k); };
     const front = original && (streetHouseNeedsFront(original) || (original.build === undefined && MIRROR_KINDS.has(original.kind))) ? streetFront(x, y, isRoadT) : undefined;
     const st = original ? streetHouse(original, x, y, isRoadT, front) : original;
     pFE(); pFB("p2.sort");
@@ -5135,6 +5330,7 @@ export function draw(
     if (!detail) {
       if (st?.build !== undefined) drawSite(c, st, cx, cy, t, false);
       else if (st && !FLAT.has(st.kind)) { drawBuildingSprite(c, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v); if (st.next) drawBuildingSprite(c, st.next.kind, cx, cy, st.v, st.next.p); }
+      { const r = sitzAt(x, y); if (r && r.x === x && r.y === y) drawSitz(c, r, cx, cy, t, true); }
       continue; // forests and crags are baked into the ground chunks
     }
     if (!st && !fountains?.has(y * MAP + x) && (sharp || nearTown(x, y)) && !(outDone.has(((y / CH) | 0) * 4096 + ((x / CH) | 0)) && outskirt(x, y))) natureAt(c, x, y, cx, cy, t, treeFree(x, y, seeds, now), false, z); // turf already lies in the flat pass
@@ -5242,6 +5438,8 @@ export function draw(
       if (focused) L.push({ x: cx + 5, y: cy + 1, r: 6 });
     }
     if (!st) { const cp = courtPieces().get(y * MAP + x); if (cp) drawCourtPiece(c, cp, cx, cy, L, t); for (const q of courtFigures(t).get(y * MAP + x) ?? []) drawCourtFigure(c, q, t); }
+    { const r = sitzAt(x, y); if (r && r.x === x && r.y === y) { drawSitz(c, r, cx, cy, t, true); const [bx, by, bw, bh] = sitzBox(cx, cy).at; occ.push(ti, bx + 2, by + bh * 0.3, bx + bw - 2, by + bh - 2); } }
+    if (markSeen && !st) { const mp = markPieceAt(x, y); if (mp) drawMarkPiece(c, mp, cx, cy, t, x * 31 + y, now); }
     // a wonder under a village: on open ground it still shows, under a house or way only its glimmer does (wonder-look.ts wonderLook)
     const wk = wonderMap().get(y * MAP + x), wp = wk ? wonderPaint(wonderLook(st), wonderReady && !wonderFound.has(`${wk}:${x}:${y}`)) : null;
     if (wk && wp!.sprite) drawWonder(c, wk, cx, cy, L);
@@ -5306,7 +5504,8 @@ export function draw(
   // border banners in both town colours and the carved border stone at the twin gate
   for (const l of worldLinks) {
     if (!twinInFrame(l, seeds, now)) continue;
-    const g = l.tiles[Math.floor(l.tiles.length / 2)]; if (!g) continue;
+    const mid = rawLink(l).tiles; if (!mid.length) continue;
+    const g = tileView(mid[Math.floor(mid.length / 2)]!, seeds, now); if (sitzAt(g[0], g[1])) continue;
     const [gx, gy] = iso(g[0], g[1]);
     if (gx < cs0x - 40 || gx > cs1x + 40 || gy < cs0y - 40 || gy > cs1y + 40) continue;
     const pole = folkImage("bannerPole");
@@ -5379,6 +5578,9 @@ export function draw(
   // own steered mayor: a small golden diamond floats above his actual position (not his goal), constant screen size
   // so it stays findable when zoomed out; drawn above roofs and the night mask. The goal is a ground ellipse — never confused.
   if (steer && ownPose) drawMayorDiamond(c, ownPose, cam, z, w, h, dpr, t);
+  // where the own knight story goes on: the same mark over the figure or the place
+  { const ms = markScene();
+    for (const f of [...ms.figures, ...ms.spots]) if (f.important) { const [fx, fy] = iso(f.x, f.y); drawWayMark(c, fx, fy, cam, z, w, h, dpr, performance.now()); } }
   // a wayside encounter waiting by the stroll carries a small speech bubble, so it is noticed and found (wayside.ts)
   if (lastWayside[0]) drawWayMark(c, lastWayside[0].x, lastWayside[0].y, cam, z, w, h, dpr, t);
 

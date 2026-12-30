@@ -41,3 +41,10 @@ export function pickChunk(has: (k: string) => boolean, ix: number, iy: number, q
  *  versions of the view would not both fit the cache (cap), the hold is skipped so baking can never thrash. */
 export const nextShown = (shown: string, sk: string, missing: number, visible: number, cap: number) =>
   missing === 0 || !shown || visible * 2 > cap ? sk : shown;
+
+/** A visible block that lacks its picture in the wanted quality and season. `hole`: nothing at all can be shown for it. */
+export type BakeWish = { ix: number; iy: number; hole: boolean; dist: number };
+/** Which of two blocks is baked first: one with nothing to show before one that has a stand-in, then the one nearer to the
+ *  middle of the view; on a tie the earlier one stays, so a still camera always gives the same order. */
+export const nearerBake = (a: BakeWish | null, b: BakeWish): BakeWish =>
+  !a || (a.hole === b.hole ? b.dist < a.dist : b.hole) ? b : a;

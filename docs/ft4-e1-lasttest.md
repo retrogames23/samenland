@@ -1,6 +1,6 @@
 # FT4 E1 – Lasttest des Hintergrundlaufs mit 277 Dörfern
 
-Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur lokal, nur künstliche Dörfer. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung, kein Zugriff auf die Produktion. E9 bleibt offen.
+Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur lokal, nur künstliche Dörfer. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung, kein Zugriff auf die Produktion. Diese Angaben gelten für den Lasttest selbst; der zugehörige PR #256 ist seit 27.12.2026 veröffentlicht, E9 seit 29.12.2026 abgenommen.
 
 ## 1. Ergebnis
 
@@ -98,6 +98,8 @@ Die 83 bis 244 ms enthalten mehr als den Netzweg. Sie zeigen aber, dass der Fall
 **Folge für `lab`:** Ab der Veröffentlichung holt der Lauf dort offene Steuertage nach, auch vor dem 05.01. Es sind dieselben Buchungen wie bei einem Besuch des Besitzers.
 
 ## 7. Zeitplan zum 09.01.2027
+
+**Stand der Planung vom 27.12.2026.** Erledigt sind seitdem 0225, #256, #257, die Veröffentlichung und die E9-Abnahme (29.12.2026). Was noch aussteht, steht in [ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md), Abschnitt 3.
 
 Alle Zeiten UTC. Jeder Schritt braucht seine eigene Freigabe.
 

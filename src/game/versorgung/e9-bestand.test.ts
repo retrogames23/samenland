@@ -7,7 +7,15 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { chronikWelt, HEUTE } from "../../../scripts/chronik-120/welt";
+// Die ausgewürfelte Karte ist älter als das Feld der Mark (mark-field.ts, 28.12.2026): drei ihrer 89 erfundenen Dörfer stehen
+// darin oder daran. Damit es dieselbe Karte bleibt, wird hier ohne Feld gerechnet; die Regel prüft mark-field.test.ts.
+vi.mock("../mark-field", async (orig) => ({
+  ...(await orig<typeof import("../mark-field")>()),
+  inMark: () => false,
+  nearMark: () => false,
+}));
+
+import { chronikWelt, HEUTE as WELT_BIS } from "../../../scripts/chronik-120/welt";
 import { abnahme, auffaellige, mangelfrei, URSACHEN, ursache, werteAus, type Auswertung } from "../../../scripts/e9-bestand/auswertung";
 import { BESCHLUSS_GARBEN, BESCHLUSS_SCHONFRIST, BESCHLUSS_TAGE, beschlussGarben, beschlussMonat } from "../../../scripts/e9-bestand/beschluss";
 import { DATENSAETZE, Exportfehler, leseExport } from "../../../scripts/e9-bestand/einlesen";
@@ -25,6 +33,8 @@ type Zeile = Record<string, unknown>;
 type Export = Record<string, Zeile[]> & { anzahl: Record<string, number> };
 const iso = (t: number) => new Date(t).toISOString(), kopie = (e: Export) => JSON.parse(JSON.stringify(e)) as Export;
 /** sechs Dörfer, je zwei Ebene, Hügelland und Küste, das tätigste und ein stilles */
+/** Export 15 Tage nach dem letzten Ereignis der künstlichen Karte: Dann ist jedes gewählte Dorf aus der Schonfrist. */
+const HEUTE = WELT_BIS + 15 * TAG_MS;
 let ein: EconomyWorld, exp: Export, text: string, r: Auswertung;
 /** nur die beiden jüngsten Dörfer: für Abgleich und Befehlszeile, wo der Umfang nichts zeigt */
 let klein: Export;
@@ -41,7 +51,7 @@ const zeitlich = (l: { created_at: string; id?: string }[]) => l.sort((a, b) => 
 
 beforeAll(() => {
   setRealm("europe");
-  const alle = chronikWelt({ bis: HEUTE }), n = (id: string) => alle.purchases.filter((p) => p.seed_id === id).length;
+  const alle = chronikWelt({ bis: WELT_BIS }), n = (id: string) => alle.purchases.filter((p) => p.seed_id === id).length;
   const wahl = (["grain", "workshop", "gateway"] as const).flatMap((c) => { const l = alle.seeds.filter((s) => townCharacter(s).main === c).sort((a, b) => n(b.id) - n(a.id) || (a.id < b.id ? -1 : 1)); return [l[0]!, l.at(-2)!]; }), ids = new Set(wahl.map((s) => s.id));
   const eigen = <T extends { seed_id: string }>(l: T[]) => l.filter((z) => ids.has(z.seed_id));
   ein = { ...alle, seeds: zeitlich(wahl) as never, purchases: zeitlich(eigen(alle.purchases) as never) as never, blessings: eigen(alle.blessings), charters: eigen(alle.charters), encounters: zeitlich(eigen(alle.encounters) as never) as never, roads: zeitlich(eigen(alle.roads).filter((z) => ids.has(z.target_id)) as never) as never };
@@ -81,19 +91,19 @@ describe("Auswertung an künstlichen Dörfern aller drei Siedlungstypen", () => 
   }, 60000);
   it("älter als 90 Tage: auch diese Rückschau wird gerechnet, mit dem Monat ihres Stichtags", () => {
     const alt = { ...ein, seeds: [ein.seeds[0]!], ...Object.fromEntries((["purchases", "blessings", "charters", "encounters"] as const).map((k) => [k, (ein[k] as { seed_id: string }[]).filter((z) => z.seed_id === ein.seeds[0]!.id)])), roads: [] } as EconomyWorld;
-    const at = Date.parse(alt.seeds[0]!.created_at) + 130.5 * TAG_MS, x = werteAus({ exporte: [{ quelle: "alt", text: JSON.stringify(exportAus(alt, at, 1)) }] }).doerfer[0]!.rueckschau.find((y) => y.art === "90 Tage")!;
-    if (!x.moeglich) throw new Error("90 Tage fehlen"); expect(x.vonTag).toBe(41); expect(x.bisTag).toBe(130); expect(x.monat).toBe(new Date(at - 90 * TAG_MS).getUTCMonth() + 1); 
+    const at = Date.parse(alt.seeds[0]!.created_at) + 145.5 * TAG_MS, x = werteAus({ exporte: [{ quelle: "alt", text: JSON.stringify(exportAus(alt, at, 1)) }] }).doerfer[0]!.rueckschau.find((y) => y.art === "90 Tage")!;
+    if (!x.moeglich) throw new Error("90 Tage fehlen"); expect(x.vonTag).toBe(56); expect(x.bisTag).toBe(145); expect(x.monat).toBe(new Date(at - 90 * TAG_MS).getUTCMonth() + 1); 
     const mit = (wirklich: number, stehend: number) => ursache({ ...x, ohneGaeste: { ...x.ohneGaeste, ungedeckt: wirklich }, danach: { ...x.danach, ungedeckt: 0 }, prognose: { ...x.prognose, ungedeckt: stehend }, prognoseDanach: { ...x.prognoseDanach, ungedeckt: 0 } });
     expect([mit(0, 5), mit(9, 0), mit(9, 5), mit(5, 5), mit(4, 5)]).toEqual(["kein Mangel", "nur Wachstum", "Startausstattung und Wachstum", "Startausstattung", "Startausstattung"]);
   }, 60000);
-  it("Dorf in der Schonfrist: Es beginnt an Tag 31 mit dem Dorf und dem Monat dieses Tages, nicht mit dem kleinen Dorf des Exports", () => {
+  it("Dorf in der Schonfrist: Es beginnt an Tag 46 mit dem Dorf und dem Monat dieses Tages, nicht mit dem kleinen Dorf des Exports", () => {
     const s = ein.seeds[0]!, eins = { ...ein, seeds: [s], ...Object.fromEntries((["purchases", "blessings", "charters", "encounters"] as const).map((k) => [k, (ein[k] as { seed_id: string; created_at: string }[]).filter((z) => z.seed_id === s.id && Date.parse(z.created_at) < Date.parse(s.created_at) + 3 * TAG_MS)])), roads: [] } as EconomyWorld;
     const g = Date.parse(s.created_at), at = g + 3.5 * TAG_MS, von = Math.floor(at / TAG_MS + 1) * TAG_MS, d = werteAus({ exporte: [{ quelle: "jung", text: JSON.stringify(exportAus(eins, at, 1)) }], zeitraum: { von, bis: von + 400 * TAG_MS } }).doerfer[0]!;
-    const frueh = d.fenster.filter((x) => x.stichtag < g + 30 * TAG_MS), spaet = d.fenster.find((x) => x.stichtag >= g + 31 * TAG_MS)!, esser = (x: (typeof d.fenster)[number], monat: number) => x.e9 / (ANFANG_VERBRAUCHSTAGE[monat]! * breibedarfJeTag(1)), monat = new Date(g + 30 * TAG_MS).getUTCMonth();
+    const frueh = d.fenster.filter((x) => x.stichtag < g + SCHONFRIST_TAGE * TAG_MS), spaet = d.fenster.find((x) => x.stichtag >= g + (SCHONFRIST_TAGE + 1) * TAG_MS)!, esser = (x: (typeof d.fenster)[number], monat: number) => x.e9 / (ANFANG_VERBRAUCHSTAGE[monat]! * breibedarfJeTag(1)), monat = new Date(g + SCHONFRIST_TAGE * TAG_MS).getUTCMonth();
     // the forecast is marked, counts at every reference date, and stands beside the observed state of the export, which stays as it was
     const nurBeobachtet = economyWorldAt(eins, g + 3 * TAG_MS).find((x) => x.id === s.id)!; expect(d.einwohner).toBe(residentTax(nurBeobachtet, economyWorldAt(eins, g + 3 * TAG_MS), g + 3 * TAG_MS).population);
-    expect(d.prognose!.esser).toBeGreaterThan(2 * d.esser); for (const x of d.fenster) { const vorrat = (n: number) => ANFANG_VERBRAUCHSTAGE[new Date(Math.max(x.stichtag, g + 30 * TAG_MS)).getUTCMonth()]! * breibedarfJeTag(n); expect(x.e9).toBe(vorrat(d.prognose!.esser)); expect(x.beobachtet!.e9).toBe(vorrat(d.esser)); expect(x.beobachtet!.r.bedarf).toBeLessThan(x.r.bedarf); }
-    for (const x of frueh) { expect(x.beginn).toBe(g + 30 * TAG_MS); if (ANFANG_VERBRAUCHSTAGE[monat]) expect(esser(x, monat)).toBeGreaterThan(2 * d.esser); } expect(spaet.beginn).toBeLessThanOrEqual(spaet.stichtag);
+    expect(d.prognose!.esser).toBeGreaterThan(2 * d.esser); for (const x of d.fenster) { const vorrat = (n: number) => ANFANG_VERBRAUCHSTAGE[new Date(Math.max(x.stichtag, g + SCHONFRIST_TAGE * TAG_MS)).getUTCMonth()]! * breibedarfJeTag(n); expect(x.e9).toBe(vorrat(d.prognose!.esser)); expect(x.beobachtet!.e9).toBe(vorrat(d.esser)); expect(x.beobachtet!.r.bedarf).toBeLessThan(x.r.bedarf); }
+    for (const x of frueh) { expect(x.beginn).toBe(g + SCHONFRIST_TAGE * TAG_MS); if (ANFANG_VERBRAUCHSTAGE[monat]) expect(esser(x, monat)).toBeGreaterThan(2 * d.esser); } expect(spaet.beginn).toBeLessThanOrEqual(spaet.stichtag);
   }, 60000);
   it("wiederholbar: Zeichen für Zeichen dieselben Dateien; keine Kennung, keine Koordinaten, keine Namen darin; alle vier Gruppen und die Einzelfälle im Bericht", () => {
     const nochmal = werteAus({ exporte: [{ quelle: "künstlich", text }] }); expect(nochmal.dateien).toEqual(r.dateien);
@@ -228,7 +238,7 @@ describe("Kennzahlen und unabhängige Nachrechnung", () => {
   it("E9 aus dem Beschlussdokument abgeschrieben, gleich der Tabelle des Spiels; Monat nach Stichtag, bei jüngeren Dörfern nach dem Ende der Schonfrist", () => {
     const satz = /Jan (\d+), Feb (\d+), Mär (\d+), Apr (\d+), Mai (\d+), Jun–Sep (\d+), Okt (\d+),\s+Nov (\d+), Dez (\d+)/.exec(readFileSync("docs/ft3-2-kalibrierung.md", "utf8"))!.slice(1).map(Number);
     expect(BESCHLUSS_TAGE).toEqual([...satz.slice(0, 5), satz[5], satz[5], satz[5], satz[5], ...satz.slice(6)]); expect(BESCHLUSS_TAGE).toEqual(ANFANG_VERBRAUCHSTAGE); expect(BESCHLUSS_GARBEN * 100).toBe(breibedarfJeTag(1));
-    expect(beschlussGarben(100, 12)).toBe(22400); expect(beschlussMonat(Date.UTC(2026, 9, 5), Date.UTC(2027, 1, 28, 23))).toBe(2); expect(beschlussMonat(Date.UTC(2027, 5, 1, 23, 30), Date.UTC(2027, 1, 1))).toBe(7); expect(beschlussMonat(Date.UTC(2027, 0, 20), Date.UTC(2027, 1, 8))).toBe(2); expect(BESCHLUSS_SCHONFRIST).toBe(SCHONFRIST_TAGE);
+    expect(beschlussGarben(100, 12)).toBe(22400); expect(beschlussMonat(Date.UTC(2026, 9, 5), Date.UTC(2027, 1, 28, 23))).toBe(2); expect(beschlussMonat(Date.UTC(2027, 5, 1, 23, 30), Date.UTC(2027, 1, 1))).toBe(7); expect(beschlussMonat(Date.UTC(2027, 0, 20), Date.UTC(2027, 1, 8))).toBe(3); expect(BESCHLUSS_SCHONFRIST).toBe(SCHONFRIST_TAGE);
   });
 });
 

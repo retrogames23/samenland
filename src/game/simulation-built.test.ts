@@ -1,7 +1,8 @@
 // Modell der gebauten Regeln (simulation/built.ts): the day mechanics step by step with a hand-held chest — fast, part of
 // the regular suite. The agreement with the database runs in src/lib/stiftung.pg.test.ts ("Modell ↔ Datenbank"), the
 // long runs in src/game/simulation/built.test.ts (vitest.sim.config.ts).
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { GELDPAKET_TEST } from "./geldpaket";
 import { Built, BUILT_DEFAULTS, type BuiltHost, type BuiltOptions } from "./simulation/built";
 import { CIVIC, CIVIC_KEEP, CIVIC_QUOTA_MAX, civicBudgetMax, civicNeed, kontorCost } from "./civic";
 import { ANKAUF_PRICE, RESOURCE_START, STEINGRUBE, kontorQuote, materialOf, resourceRates } from "./resources";
@@ -10,6 +11,8 @@ import { waageFactor } from "./stiftung";
 import type { Seed } from "./world";
 import type { TownWay } from "./character";
 
+// The steps below describe the Stiftung before the Geldpaket; Built is driven by hand here, without the engine that switches it.
+beforeAll(() => { GELDPAKET_TEST["lab"] = Infinity; }); afterAll(() => { delete GELDPAKET_TEST["lab"]; });
 const DAY = 864e5, C0 = Date.UTC(2027, 0, 1);
 function world(o: { cash?: number; reserve?: number; way?: TownWay; options?: BuiltOptions } = {}) {
   const seed = { id: "s", x: 0, y: 0, created_at: new Date(C0).toISOString(), bought: [] as { item: string; at: number }[] } as unknown as Seed;
@@ -201,6 +204,6 @@ describe("Modell der gebauten Regeln: Stiftungen", () => {
     expect(b.stift[0]!.kontor).toBeGreaterThan(0);
   });
   it("Standardannahmen stehen an einer Stelle und sind Annahmen, keine Regeln", () => {
-    expect(BUILT_DEFAULTS).toEqual({ civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true });
+    expect(BUILT_DEFAULTS).toEqual({ civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true, geldpaket: false });
   });
 });

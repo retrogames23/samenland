@@ -3,7 +3,7 @@
 Stand 25.12.2026. **Produktentscheidung Stephan, 25.12.2026:** Gekoppelte Dörfer werden täglich auf dem Server weitergerechnet, auch wenn ihr Besitzer nicht da ist. Kein Login-Zwang.
 Ungekoppelte Dörfer rechnen unverändert.
 
-**Stand 26.12.2026:** Nur die Testkarte `lab` ist gekoppelt, Stichtag 05.01.2027, 00:00 UTC. Der Zeitplan läuft und bucht bis dahin nichts ([ft4-e1-lab.md](ft4-e1-lab.md), Abschnitt 6).
+**Stand 30.12.2026:** Einen Stichtag hat nur die Testkarte `lab`: 05.01.2027, 00:00 UTC. Die elf öffentlichen Karten stehen seit `f6a7f72c` (27.12.2026) in der Kartenliste, haben aber keinen Stichtag und rechnen wie bisher ([Ablauf](ft4-e1-oeffentlich.md)). Der Zeitplan läuft und bucht bis zum Stichtag keine Versorgung ([ft4-e1-lab.md](ft4-e1-lab.md), Abschnitt 6).
 
 ## 1. Vorhandener Mechanismus
 

@@ -14,7 +14,12 @@ import { KnightFest } from "./hud/KnightFest";
 import { noteKnightFest, owedKnightFest } from "@/lib/knight-fest-pending";
 import { homecomingOwed, ridesIn, welcomedHome, noteWelcomedHome, planHomecoming, startHomecoming, homecomingArrived, homecomingRuns, endHomecoming, seatFront, entryTile } from "@/game/homecoming";
 import { KNIGHT_HOME } from "@/game/lang/knight-home";
-import { withKnight } from "@/game/chronicle";
+import { withKnight, withStory } from "@/game/chronicle";
+import { inMark, MARK_NW } from "@/game/mark-field";
+import { actInStory } from "@/lib/story.functions";
+import type { ActionRequest } from "@/game/story/service";
+import { seatTile } from "@/game/supporter";
+import type { RitterApi } from "@/components/ritter/RitterStory";
 import { errandQuery, loadErrandRows, type ErrandRow } from "@/lib/errand-rows";
 import { readBodies, toFetch, bodyView, type BodyMiss } from "@/lib/letter-bodies";
 import { maxZoom } from "@/game/camera";
@@ -33,12 +38,14 @@ const FORCE_EUROPE = new Set(["victoria.halper@gmail.com", "johanna.mellentin@gm
 import { REALMS, REALM_TZ, detectRealm, setRealm, clock, worldHour, isSunday, isLab, labJump, setLabJump, LAB_SPEED, gameDate, workDone, openRealm, isRealmFull, nextOpenRealm, initTimeSync, syncServerTime, wakeSync, SYNC_EVERY, type Realm } from "@/game/time";
 import { getServerTime } from "@/game/time.functions";
 import { useModeCursor } from "@/components/hooks/useModeCursor";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { wonders, wonderClaims, firstFinder, daysSince, ownSites, WONDER_REACH, type WonderFind } from "@/game/wonders";
 import { wonderLook, wonderName, type WonderLook } from "@/game/wonder-look";
-import { draw, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
+import { draw, drawSitzGhost, sitzHit, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
 /** Stroll position kept across reloads (browser only, never stored on the server). */
+/** Knight story: its rules, scenes and texts are loaded only for the owner of a knighted village (story/, ritter/). */
+const RitterStory = lazy(() => import("@/components/ritter/RitterStory"));
 const STROLL_KEY = "samenland-stroll", STROLL_TTL = 30 * 60e3, VIEW_KEY = "samenland-view";
 /** Tiles within which strangers in a foreign village speak to the strolling mayor. */
 const MEET_TILES = 4;
@@ -70,7 +77,7 @@ import { FLAT } from "@/game/world";
 import { Panel as Panel2 } from "@/components/ui2/primitives";
 import { ensureUi2Fonts, readUi2, writeUi2 } from "@/components/ui2/flag";
 import { UI2 } from "@/game/lang/ui2";
-import { careMissing } from "@/game/world";
+import { careMissing, isWater } from "@/game/world";
 import { Parchment, WaxSeal, buzz, Dock, type DockValue } from "@/components/hud/Parchment";
 import { ChestBook } from "@/components/hud/ChestBook";
 import { chestBook, CAP_ALL_SINCE } from "@/game/economy";
@@ -129,7 +136,8 @@ import { MayorEditor } from "@/components/MayorEditor";
 import { MAYOR } from "@/game/lang/mayor";
 import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address";
 import { COURT } from "@/game/lang/court";
-import { setWayside, lastWayside } from "@/game/render";
+import { setWayside, lastWayside, storySpots, WAY_MARK } from "@/game/render";
+import { storyAt } from "@/game/mark-paint";
 import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
 import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
 import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
@@ -140,13 +148,16 @@ import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
+import { GEMEINDEBAU_T } from "@/game/lang/gemeindebau";
+import { GELDPAKET_NOTICE_KEY, geldpaketActive, geldpaketNoticeDue, kaufHebtWohlstand } from "@/game/geldpaket";
+import { GELDPAKET_T } from "@/game/lang/geldpaket";
 import { buildingName } from "@/game/building-name";
 import { CivicSiteStatus, KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
 import { ZUZUG_NOTICE_KEY, zuzugLaeuft, zuzugNoticeDue } from "@/game/zuzug-hinweis";
 import { ZUZUG_NAHRUNG } from "@/game/lang/zuzug-nahrung";
-import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
+import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6, geldpaketNotice } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { FT1_PLUS } from "@/game/lang/versorgung-ft1";
 import { FT2_1_TEXT } from "@/game/lang/ft2-1";
@@ -204,7 +215,6 @@ import {
   specialDone,
   monumentProgress,
   MONUMENT_KEYS, MONUMENT_DEFS, monumentSteps, monumentOf,
-  structureAt,
   radiusOf,
   ageHours,
   effAge,
@@ -264,9 +274,16 @@ import { zulassungenDerKarte } from "@/lib/zuzug.functions";
 import { useVersorgungslage } from "@/components/hooks/useVersorgungslage";
 import { FoodCard } from "@/components/ui2/FoodCard";
 import { nahrungsnotiz } from "@/game/lang/nahrung-lage";
+import { keepSame } from "@/lib/same-content";
+import { canPlaceSitz, SITZ, SITZ_REACH } from "@/game/rittersitz";
+import { structureView } from "@/game/burg-ansicht";
+import { mitBurgen, setSitze, sitzAt, sitze, sitzTiles, type SitzRow } from "@/game/sitz-ebene";
+import { SITZ_UI } from "@/game/lang/sitz";
+import sitzArt from "@/assets/sprites/mark/rittersitz.webp";
+import { buildMySitz } from "@/lib/sitz.functions";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
-import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
+import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_PRICE, chestLevel, chestCap, chestSize, chestBlock } from "@/game/economy";
 import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
@@ -374,6 +391,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [moves, setMoves] = useState<MoveRow[]>([]);
   // Gemeindebau tiles of the loaded map (G0, DB civic_sites): public, like relocations
   const [civicSites, setCivicSites] = useState<CivicSiteRow[]>([]);
+  // Rittersitze of the loaded map (DB ritter_sitze): a painted layer of their own (rittersitz.ts); a Seed only knows the tiles (mitBurgen)
+  const [sitzRows, setSitzRows] = useState<SitzRow[]>([]);
+  if (typeof window !== "undefined") setSitze(sitzRows);
+  const [sitzAsk, setSitzAsk] = useState<[number, number] | null>(null);
+  const sitzBusy = useRef(false);
   // FT4 E1: booked admissions of the loaded map (empty on every map that is not coupled)
   const [zulassungen, setZulassungen] = useState<Zulassungszeile[]>([]);
   /** the stage (and its Kontor limit) waiting for a tile while the player picks one on the map */
@@ -408,7 +430,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [signs, setSigns] = useState<Signpost[]>([]);
   const [signDraft, setSignDraft] = useState<Record<string, string>>({});
   // blessing timestamps travel with the seed, so growth stays a pure function of shared rows
-  const seeds = useMemo(() => {
+  const seedsOhneBurgen = useMemo(() => {
     const by = new Map<string, number[]>();
     for (const b of blessings) { if (!by.has(b.seed_id)) by.set(b.seed_id, []); by.get(b.seed_id)!.push(Date.parse(b.created_at)); }
     const buys = new Map<string, NonNullable<Seed["bought"]>>();
@@ -442,6 +464,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return sent.length || aid.length ? { ...s, ...(sent.length ? { sent } : {}), ...(aid.length ? { aid } : {}) } : s;
     });
   }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites, ownRoads, zulassungen]);
+  // what finds its own place (unplaced Steingrube, carp pond) never finds a castle's tiles; the same list when nothing does
+  const seeds = useMemo(() => mitBurgen(seedsOhneBurgen, sitzRows), [seedsOhneBurgen, sitzRows]);
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
@@ -479,7 +503,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const own = placing ? seeds.find((x) => x.id === mine) : undefined;
     if (!placing || !own) { st.current.spots = []; return; }
     const now = clock();
-    st.current.spots = goodSpots(placing, own, seeds, now, (x, y) => placeErr(placing, moving, plantings, x, y, own, seeds, now) === null);
+    const trees = new Map(plantings.map((p) => [`${p.x},${p.y}`, p]));
+    st.current.spots = goodSpots(placing, own, seeds, now, (x, y) => placeErr(placing, moving, trees, x, y, own, seeds, now) === null, placing === SITZ ? SITZ_REACH : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placing, moving, mine, seeds]);
   const [hover, setHover] = useState<[number, number] | null>(null);
@@ -490,7 +515,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const showTileInfo = (nt: [number, number], fade?: number) => {
     const box = tileInfoRef.current; if (!box || openCard.current) return;
     const f = tileFacts(nt[0], nt[1], st.current.seeds, clock(), isPlantedRare(st.current.plantings, nt[0], nt[1])), ti = TILEINFO[lang];
-    const head = f.kind ? `${buildingName(lang, f.kind)}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
+    const seat = sitzAt(nt[0], nt[1]);
+    if (seat) { f.kind = null; f.animals = []; f.effects = []; f.rebuild = null; } // the field under the castle is not shown
+    const head = seat ? SITZ_UI[lang].of(st.current.seeds.find((x) => x.id === seat.seed_id)?.name ?? "?") : f.kind ? `${buildingName(lang, f.kind)}${f.seed ? ` (${f.seed})` : ""}` : t.terrain[f.terrain];
     const deco = decorOn(nt[0], nt[1], st.current.seeds, clock());
     const parts = [...(deco ? [SUPPORT[lang].names[deco]] : []), head, ...(f.kind ? [t.terrain[f.terrain]] : []), ...f.animals.map((a) => ti.animals[a])];
     // a rebuild after fire or flood takes far longer than an ordinary site: say so, with the time left
@@ -579,8 +606,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // One-time notice about the Wirtschaftsumbau (economy-notice.ts): shown once per account, receipt only after it was closed.
   const [econNotice, setEconNotice] = useState<"auto" | "again" | null>(null);
   const noticeOpen = useRef(false); noticeOpen.current = econNotice !== null;
-  // which notice is shown: the Dec-1 prices ("d15"), the public start of the new economy ("p6") or newcomers and food ("zuzug")
-  const [econKind, setEconKind] = useState<"d15" | "p6" | "zuzug">("d15");
+  // which notice is shown: the Dec-1 prices ("d15"), the public start of the new economy ("p6") newcomers and food ("zuzug") or the Geldpaket ("geld")
+  const [econKind, setEconKind] = useState<"d15" | "p6" | "zuzug" | "geld">("d15");
   // FT4 E1: bookings on the map of the own village decide whether its rule is shown
   const zuzugZahl = useRef(0); zuzugZahl.current = zulassungen.length;
   // M1: both receipt checks (this notice and the feast parchment below) ask only while the tab is visible — at once
@@ -595,7 +622,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const my = seeds.find((x) => x.id === mine); if (!my) return;
     // one at a time, the older one first: the next check brings the other
     const kind = economyNoticeKind(my.realm, my.created_at, clock());
-    for (const [was, key] of [...(kind ? [[kind, kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY] as const] : []), ...(zuzugNoticeDue(my.realm, my.created_at, zuzugZahl.current) ? [["zuzug", ZUZUG_NOTICE_KEY] as const] : [])]) {
+    for (const [was, key] of [...(kind ? [[kind, kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY] as const] : []), ...(zuzugNoticeDue(my.realm, my.created_at, zuzugZahl.current) ? [["zuzug", ZUZUG_NOTICE_KEY] as const] : []), ...(geldpaketNoticeDue(my.realm, my.created_at, clock()) ? [["geld", GELDPAKET_NOTICE_KEY] as const] : [])]) {
       const k = `samenland:notice:${userId}:${key}`;
       try { if (localStorage.getItem(k)) continue; } catch { /* private mode */ }
       const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", key).maybeSingle();
@@ -611,7 +638,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const closeEconNotice = () => {
     if (econNotice === "auto" && userId) {
       // the newer notice names the older rules too (they stand in the guide): closing it settles both receipts
-      for (const key of econKind === "zuzug" ? [ZUZUG_NOTICE_KEY] : econKind === "p6" ? [ECONOMY_NOTICE_P6_KEY, ECONOMY_NOTICE_KEY] : [ECONOMY_NOTICE_KEY]) {
+      for (const key of econKind === "zuzug" ? [ZUZUG_NOTICE_KEY] : econKind === "geld" ? [GELDPAKET_NOTICE_KEY] : econKind === "p6" ? [ECONOMY_NOTICE_P6_KEY, ECONOMY_NOTICE_KEY] : [ECONOMY_NOTICE_KEY]) {
         try { localStorage.setItem(`samenland:notice:${userId}:${key}`, "1"); } catch { /* private mode */ }
         void supabase.from("feast_reads").upsert({ user_id: userId, feast: key }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
       }
@@ -725,6 +752,25 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         out.push(...data);
       }
       if (!dead) setCivicSites(out);
+    })();
+    return () => { dead = true; };
+  }, [mapGen]);
+  // Rittersitze of the loaded map; before migration 0232 the table is missing and the map simply has none
+  useEffect(() => {
+    const ids = mapIds.current; if (!ids.length) { setSitzRows([]); return; }
+    let dead = false;
+    const on = new Set(ids);
+    setSitzRows((old) => (old.every((r) => on.has(r.seed_id)) ? old : [])); // never another map's castles
+    void (async () => {
+      type Q = { from: (t: string) => { select: (c: string) => { eq: (c: string, v: string) => { order: (c: string) => { range: (a: number, b: number) => Promise<{ data: SitzRow[] | null; error: unknown }> } } } } };
+      const out: SitzRow[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await (supabase as unknown as Q).from("ritter_sitze").select("seed_id, x, y, created_at").eq("realm", realmRef.current).order("seed_id").range(from, from + 999);
+        if (error || !data) return;
+        out.push(...data);
+        if (data.length < 1000) break;
+      }
+      if (!dead) setSitzRows((old) => keepSame(old, out.filter((r) => on.has(r.seed_id)))); // same rows keep their array: the baked ground stays
     })();
     return () => { dead = true; };
   }, [mapGen]);
@@ -1338,7 +1384,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         setEncounters((r) => withoutSeed(r, id, "seed_id")); setCharters((r) => withoutSeed(r, id, "seed_id"));
         setFirstRoads((r) => withoutSeed(r, id, "seed_id", "target_id")); setVotes((r) => withoutSeed(r, id, "seed_id", "partner_id"));
         setWorks((r) => detachSeed(r, id, ["seed_id"], ["partner_id"])); setPurchases((r) => withoutSeed(r, id, "seed_id"));
-        setBlessings((r) => withoutSeed(r, id, "seed_id")); setPlantings((r) => withoutSeed(r, id, "seed_id"));
+        setBlessings((r) => withoutSeed(r, id, "seed_id")); setPlantings((r) => withoutSeed(r, id, "seed_id")); setSitzRows((r) => withoutSeed(r, id, "seed_id"));
         setGifts((r) => detachSeed(r, id, [], ["from_seed", "to_seed"])); setSigns((r) => withoutSeed(r, id, "seed_id", "target_id"));
         // abandon_village also deletes letters to/from the village: drop them and their bodies, close views on it
         setLetters((r) => { const gone = r.filter((l) => l.from_seed === id || l.to_seed === id).map((l) => l.id); if (gone.length) setBodies((b) => withoutKeys(b, gone)); return gone.length ? withoutSeed(r, id, "from_seed", "to_seed") : r; });
@@ -1355,6 +1401,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       .on("postgres_changes", { event: "*", schema: "public", table: "civic_sites" }, held((p) => {
         const n = p.new as CivicSiteRow | undefined; if (!n?.seed_id || !onMap(n.seed_id)) return;
         setCivicSites((s) => [...s.filter((x) => !(x.seed_id === n.seed_id && x.chain === n.chain)), n]);
+      }))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ritter_sitze" }, held((p) => {
+        const n = p.new as SitzRow; if (!onMap(n.seed_id)) return;
+        setSitzRows((s) => (s.some((x) => x.seed_id === n.seed_id) ? s : [...s, n]));
       }))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "purchases" }, held((p) => {
         const n = p.new as Purchase; if (!onMap(n.seed_id)) return;
@@ -1549,7 +1599,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         ctx.save();
         ctx.setTransform(z, 0, 0, z, cv.width / 2 - c.x * z, cv.height / 2 - c.y * z);
         // 2×2 ensembles: show the whole four-tile footprint and draw at the same lifted anchor as the finished building
-        const big = FOOT2.has(placeKind(s.placing)!), ay = big ? gy - 8 : gy, hw = big ? 32 : 16, hh = big ? 16 : 8;
+        const big = s.placing === SITZ || FOOT2.has(placeKind(s.placing)!), ay = big ? gy - 8 : gy, hw = big ? 32 : 16, hh = big ? 16 : 8;
         const diamond = (x: number, y: number) => { const [px, py] = iso(x, y); ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px + 16, py); ctx.lineTo(px, py + 8); ctx.lineTo(px - 16, py); ctx.closePath(); };
         // good spots nearby: a faint green wash so the player sees at a glance where the building may go
         ctx.fillStyle = "rgba(90,190,90,0.16)";
@@ -1557,18 +1607,21 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 320);
         // each covered tile on its own: red marks exactly the tile that blocks the building
         const now0 = clock();
-        for (const [fx, fy] of footprint(s.placing, gh[0], gh[1])) {
+        for (const [fx, fy] of s.placing === SITZ ? sitzTiles(gh[0], gh[1]) : footprint(s.placing, gh[0], gh[1])) {
           const ok = good || footTileFree(fx, fy, s.seeds, now0) && !(fx === gh[0] && fy === gh[1]);
           diamond(fx, fy); ctx.fillStyle = ok && good ? `rgba(90,190,90,${0.3 + 0.15 * pulse})` : ok ? `rgba(230,170,60,${0.3 + 0.15 * pulse})` : `rgba(210,70,60,${0.35 + 0.15 * pulse})`; ctx.fill();
         }
         ctx.beginPath(); ctx.moveTo(gx, ay - hh); ctx.lineTo(gx + hw, ay); ctx.lineTo(gx, ay + hh); ctx.lineTo(gx - hw, ay); ctx.closePath();
         // a bold rim (constant ~2.5 screen px) so the footprint reads even under roofs
         ctx.lineWidth = 2.5 / Math.max(0.5, c.zoom); ctx.strokeStyle = good ? "rgba(30,110,30,0.95)" : "rgba(150,30,25,0.95)"; ctx.stroke();
+        if (s.placing === SITZ) { ctx.globalAlpha = good ? 0.75 : 0.4; drawSitzGhost(ctx, gx, gy); ctx.restore(); }
+        else {
         const kind = placeKind(s.placing)!, gw = GHOST_WIDTH[kind];
         // a thin prop (the fire rack) is painted almost opaque so its buckets and ladder read over the footprint
         ctx.globalAlpha = gw ? (good ? 0.95 : 0.8) : good ? 0.55 + 0.15 * pulse : 0.4;
         drawBuildingSprite(ctx, kind, gx, ay, 0.5, 1, false, undefined, gw);
         ctx.restore();
+        }
       }
       const nowMs = performance.now();
       if (soundRef.current && nowMs - lastScene > 250) {
@@ -1670,13 +1723,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             for (const o of S.seeds) { if (o.id === my.id) continue;
               const zone = visitZone(Math.hypot(q.x - o.x, q.y - o.y), radiusOf((nw - Date.parse(o.created_at)) / 36e5), () => radiusOf(effAge(o, S.seeds, nw)));
               if (visitArrives(visitSeen.current, visitFar.current, o.id, zone)) visitFn.current(o, my); }
-            for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my, wonderLook(structureAt(w.x, w.y, S.seeds, nw))); }
+            for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my, wonderLook(structureView(w.x, w.y, S.seeds, nw))); }
             // a new knight rides home for the first time: bells and a line of villagers to his seat (homecoming.ts, local display)
             if (homecomingRuns(nw)) { const sf = homeSeat.current; if (sf && Math.hypot(q.x - sf[0], q.y - sf[1]) < 1.5) { homecomingArrived(nw); homeSeat.current = null; } }
             else if (knights.current.has(my.id) && !accoladeWant.current) {
               const rad = radiusOf(effAge(my, S.seeds, nw));
               if (ridesIn(homeAway.current, Math.hypot(q.x - my.x, q.y - my.y), rad) && homecomingOwed(knightAt.current.get(my.id), welcomedHome(my.id), worldHour(nw))) homeFn.current(my, tw, me, [q.x, q.y]);
             }
+            ritterApi.current?.tick(q.x, q.y);
             { const near = atCourt(q.x, q.y); if (near !== courtNear.current) { courtNear.current = near; setNearCourt(near); } }
             { const ct = courtTask(my.id); const e = ct ? errandNear(worldHour(nw), nw, q.x, q.y, new Set(errandDone.current.filter((r) => r.task_id === ct.id).map((r) => r.errand))) : null; if (e !== errNear.current) { errNear.current = e; setNearErrand(e); } }
             { const gl = courtGoal.current; if (gl && (gl === "audience" ? courtNear.current : errNear.current === gl)) { courtGoal.current = null; courtArrive.current(gl); } }
@@ -1830,6 +1884,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         const dt = DOG[lang], n = dogNames.get(sid) ?? dt.unnamed, ls = dt.lines(n), [wx, wy] = dogIso(d.x, d.y);
         sayAt(isNight() ? dt.sleepy(n) : ls[Math.floor(Math.random() * ls.length)]!, wx, wy, 5); if (isNight()) tap(); else animalCall("dog"); return true;
       } }
+    { const r = canvasRef.current!.getBoundingClientRect(), c = cam.current, wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
+      const hit = storyAt(storySpots, wx, wy, Math.max(3.2, (coarse ? 24 : 16) / c.zoom), WAY_MARK.lift + (8 + WAY_MARK.h / 2) / c.zoom);
+      if (hit && ritterApi.current?.tap(hit.id, hit.tile)) { tap(); return true; } }
     const p = personAt(e);
     if (p && p.role === "mayor" && p.seed.id !== mine && p.seed.user_id && userId) { setDmPeer(p.seed.user_id); setTavernOpen(true); return true; }
     if (p && guestTap(p)) { tap(); return true; }
@@ -1868,13 +1925,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (!my) return;
       if (Math.hypot(x - my.x, y - my.y) > radiusOf(effAge(my, seeds, clock())) + 3)
         return setMsg(t.nearOnly);
-      if (!buildable(terrain(x, y))) return setMsg(t.noGrow);
-      const { data } = await supabase
+      if (!buildable(terrain(x, y)) || sitzAt(x, y)) return setMsg(t.noGrow);
+      const { data, error } = await supabase
         .from("plantings")
         .insert({ seed_id: my.id, kind: mode, x, y })
         .select()
         .single();
       if (data) setPlantings((p) => [...p, data as Planting]);
+      else if (error?.message?.includes("seat reserved")) setMsg(t.noGrow); // eine eben gebaute Burg (0232)
     }
   };
 
@@ -2002,6 +2060,31 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   const startWalk = () => { if (!my) return; setTab(null); setWho(null); setPlace(null); setPlacing(null); setWalk(true); };
   const wasWalk = useRef(false);
+  // ---- knight story (components/ritter): this file only says where the mayor is and carries out what the story asks for
+  const ritterApi = useRef<RitterApi | null>(null);
+  const storyEvents = useRef<readonly { at: number; text: string }[]>([]);
+  const sendStory = fresh(useServerFn(actInStory));
+  const storySend = useRef((q: ActionRequest) => sendStory({ data: { ...q } }));
+  const storyNow = () => { const S = st.current, me = S.seeds.find((x) => x.id === S.mine); if (!me) return null; const nw = clock(), tw = townOf(me, S.seeds, nw); return { me, nw, tw, mayor: tw.people.find((q) => q.role === "mayor") }; };
+  const story = useRef({
+    /** Tiles by the mayor's seat where a visitor of the story can stand (as the prince's messenger does, render.ts). */
+    square: () => {
+      const s = storyNow(); if (!s) return [];
+      const [hx, hy] = seatTile(s.me), out: [number, number][] = [];
+      for (const [ox, oy] of [[1, 3], [3, 1], [2, 3], [3, 2], [-1, 3], [3, -1], [0, 4], [4, 0], [3, 3], [-2, 3], [4, 2], [2, 4]] as const) {
+        const x = hx + ox, y = hy + oy, k = structureView(x, y, st.current.seeds, s.nw)?.kind;
+        if (!isWater(terrain(x, y)) && (!k || ["path", "street", "avenue", "square"].includes(k))) out.push([x, y]);
+      }
+      return out.length ? out : [[hx, hy + 2]] as [number, number][];
+    },
+    home: () => { const s = storyNow(); if (!s?.mayor) return true; const q = poseOf(s.mayor, s.tw, st.current.seeds, s.nw); return Math.hypot(q.x - s.me.x, q.y - s.me.y) <= radiusOf(effAge(s.me, st.current.seeds, s.nw)) + 6; },
+    hour: () => worldHour(clock()),
+    dayStart: () => worldDayStart(clock()),
+    measurer: () => { const s = storyNow(), has = (...j: string[]) => !!s?.tw.people.some((q) => j.includes(q.job)); return has("sawyer", "crafter") ? "carpenter" as const : has("smith") ? "smith" as const : "elder" as const; },
+    rideTo: (x: number, y: number) => { const s = storyNow(); if (!s?.mayor) return; setTab(null); setWho(null); setPlace(null); setPlacing(null); setMounted(true); placeMayor(s.mayor, x, y, [1, 0]); const [ix, iy] = iso(x, y); cam.current.x = ix; cam.current.y = iy; camFree.current = false; setWalk(true); },
+    guideTo: (x: number, y: number) => { const s = storyNow(); if (s?.mayor && commandMayor(s.mayor, s.tw, st.current.seeds, s.nw, [x, y])) camFree.current = false; },
+    onChronicle: (ev: readonly { at: number; text: string }[]) => { storyEvents.current = ev; },
+  });
   useEffect(() => { setOwnMayor(my?.id ?? null); }, [my?.id]);
   useEffect(() => { setStrollHold(walk); if (wasWalk.current && !walk) { if (my) { const nw = clock(), tw = townOf(my, seeds, nw), me = tw.people.find((q) => q.role === "mayor"); if (me) parkMayor(me, tw, seeds, nw); } target.current = { ...target.current, zoom: Math.min(maxZoom(false), target.current.zoom) }; } wasWalk.current = walk; }, [walk]);
   const findMayor = () => {
@@ -2178,7 +2261,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   /** Address the player's own head by gender and real settlement rank (display only). */
   const addr = (x: string) => addressMayor(x, lang, my?.mayor_gender as "m" | "w" | "d" | null, rankRef.current);
   const rankRef = useRef(0);
-  const itemName = (item: string) => { if (item === STEINGRUBE) return RESOURCE_T[lang].quarry; if (isCivicChain(item)) return CIVIC_T[lang].stages[civicPending.current?.stage ?? civicStagesOf(item)[0]!][0]; if (isCivicStage(item)) return CIVIC_T[lang].stages[item][0]; if (/^title[1-3]$/.test(item)) return titleName(+item.slice(5) - 1); const mk = monumentOf(item); return t.items[item]?.[0] ?? (mk ? t.items[`${mk}1`]![0] : item); };
+  const itemName = (item: string) => { if (item === SITZ) return SITZ_UI[lang].name; if (item === STEINGRUBE) return RESOURCE_T[lang].quarry; if (isCivicChain(item)) return CIVIC_T[lang].stages[civicPending.current?.stage ?? civicStagesOf(item)[0]!][0]; if (isCivicStage(item)) return CIVIC_T[lang].stages[item][0]; if (/^title[1-3]$/.test(item)) return titleName(+item.slice(5) - 1); const mk = monumentOf(item); return t.items[item]?.[0] ?? (mk ? t.items[`${mk}1`]![0] : item); };
   /** List price of a placeable purchase (bought building, monument step or Steingrube), without Kontor material. */
   /** D15: full price of a monument step for this village and what its instalments (`<step>:r<n>`) have already paid. */
   const monPrice = (step: string) => monumentStepPrice(step, my?.bought, my?.realm, clock());
@@ -2186,9 +2269,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const monBegun = (key: string) => purchases.some((p) => p.seed_id === my?.id && (p.item === `${key}1` || p.item === `${key}1:r1`));
   const monPaid = (step: string) => monumentPaid(purchases.filter((p) => p.seed_id === my?.id), step);
   const monRest = (step: string) => Math.max(0, monPrice(step) - monPaid(step).paid);
-  const placePrice = (item: string) => isCivicChain(item) ? 0 : item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
+  const placePrice = (item: string) => isCivicChain(item) || item === SITZ ? 0 : item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
   const fireName = (e: ChronEvent) => e.code === "fire" && e.kind ? " " + FIRE_HIT[lang][e.guarded ? "saved" : "hit"](t.kind[e.kind] ?? (t.kinds as Record<string, string>)[e.kind] ?? e.kind) : "";
-  const chronLine = (e: ChronEvent) => e.code === "knight" ? KNIGHT_HOME[lang].chron(PRINCELY[lang].sir((my as { mayor_gender?: string | null } | undefined)?.mayor_gender === "w"), my?.owner || my?.name || "") : e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) + fireName(e) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
+  const chronLine = (e: ChronEvent) => e.code === "story" ? e.text : e.code === "knight" ? KNIGHT_HOME[lang].chron(PRINCELY[lang].sir((my as { mayor_gender?: string | null } | undefined)?.mayor_gender === "w"), my?.owner || my?.name || "") : e.code === "stage" ? t.chron.stage(t.stages[e.stage] ?? "") : e.code === "built" ? t.chron.built(t.kind[e.kind] ?? e.kind) : e.code === "bought" ? t.chron.built(itemName(e.item)) : e.code === "road" ? t.chron.road(e.other) : e.code === "twin" ? t.chron.twin(e.other) : e.code === "house" ? t.chron.house(t.kind[e.kind] ?? e.kind) : e.code === "family" ? t.chron.family : e.code === "houses" ? t.chron.houses(e.n) : e.code === "families" ? t.chron.families(e.n) : e.code === "wedding" ? t.chron.wedding(e.a, e.b) : e.code === "fire" ? (e.guarded ? t.chron.fireOut : t.chron.fire(e.dead)) + fireName(e) : e.code === "flood" ? t.chron.flood : e.code === "raid" ? (e.caught ? t.chron.caught : t.chron.raid(e.loss)) : e.code === "journeyman" ? t.chron.journeyman(e.name, t.job[e.craft]?.[e.sex === "f" ? 0 : 1] ?? e.craft, e.other) : e.code === "journeymen" ? t.chron.journeymen(e.n) : e.code === "bride" ? t.chron.bride(e.name, e.other, e.away) : e.code === "moved" ? t.chron.moved(e.name, e.other, e.away) : e.code === "letter" ? t.chron.letter(e.other) : e.code === "orphan" ? ORPHAN_FAREWELL[lang][e.choice === "adopt" ? 0 : 1] : t.chron.season(t.seasons[e.season]);
   useEffect(() => {
     if (!owner || !my || seeds.length === 0 || chronDone.current === my.id) return;
     chronDone.current = my.id;
@@ -2199,7 +2282,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!last) return;
     const gap = now - last;
     if (gap < CHRON_BANNER) return;
-    const c = withKnight(chronicle(my, seeds, last, now), knightAt.current.get(my.id));
+    const c = withStory(withKnight(chronicle(my, seeds, last, now), knightAt.current.get(my.id)), storyEvents.current);
     setChron(c);
     if (gap >= CHRON_LETTER) {
       setChronOpen(true);
@@ -2414,7 +2497,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const sd = st.current.seeds, own = sd.find((x) => x.id === mine); if (!own) return;
       const nw = clock(), tw = townOf(own, sd, nw), mp = tw.people.find((q) => q.role === "mayor"); if (!mp) return;
       const mq = poseOf(mp, tw, sd, nw);
-      const w = waysideNear(mq.x, mq.y, nw, readWayMem(userId), (x, y) => freeLand(x, y, sd, nw));
+      // chance encounters stay out of the march: its people have their own scenes
+      const w = waysideNear(mq.x, mq.y, nw, readWayMem(userId), (x, y) => !inMark(x, y) && freeLand(x, y, sd, nw));
       if (w?.id !== wayRef.current?.id || w?.key !== wayRef.current?.key) {
         wayRef.current = w; setWay(w);
         setWayside(w ? { x: w.x, y: w.y, fig: WAYSIDE[w.key].fig, carry: (WAYSIDE[w.key] as { carry?: string }).carry, prop: WAY_PROP[w.key], sd: Math.abs((w.x * 977 + w.y * 131) | 0) } : null);
@@ -2641,7 +2725,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   function openChron() {
     if (!my) return;
     const now = clock();
-    setChron((c) => c ?? { ...withKnight(chronicle(my, seeds, now - 7 * 864e5, now), knightAt.current.get(my.id)), manual: true });
+    setChron((c) => c ?? { ...withStory(withKnight(chronicle(my, seeds, now - 7 * 864e5, now), knightAt.current.get(my.id)), storyEvents.current), manual: true });
     setScribe((x) => (x === undefined ? null : x));
     setChronBanner(false); setChronOpen(true);
     localStorage.setItem(`samenland-chron-read-${my.id}`, String(now)); setChronRead(now);
@@ -2861,7 +2945,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         if (m.includes("previous step open")) return rollback(item.endsWith("2") ? at.needBase : at.needPrevious);
         if (m.includes("rank too low")) return rollback(t.needStage(t.stages[AUSBAU_RANK[item]!] ?? ""));
       }
-      return rollback(m.includes("not enough money") ? t.poor : t.buyFail);
+      return rollback(m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : t.buyFail);
     }
     setPurchases((s) => [...s.filter((x) => x.id !== data.id && x.id !== tmpId), data]);
     const fresh = isAusbau(item) ? await refreshAccounting() : null;
@@ -2881,7 +2965,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [civicRate, setCivicRate] = useState("");
   const [monRate, setMonRate] = useState<Record<string, string>>({});
   const [civicRaise, setCivicRaise] = useState("");
-  const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("place missing") || m.includes("place expired") || m.includes("place taken") ? ct.place : m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
+  const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("place missing") || m.includes("place expired") || m.includes("place taken") || m.includes("seat reserved") ? ct.place : m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
   /** Raise the Kontor limit of the open stage (DB civic_raise_budget books the open days with the old limit first). */
   const civicRaiseBudget = async (stage: CivicStage, budget: number) => {
     if (!my || civicBusy.current) return;
@@ -2926,6 +3010,29 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const chain = civicChainOf(stage);
     if (civicSiteOf(my, chain)) return void civicOpen(stage, budget);
     civicPickSite(chain, { stage, budget });
+  };
+  const sitzFn = fresh(useServerFn(buildMySitz));
+  const sitzErr = (e: string | null) => e === null ? null : (SITZ_UI[lang].err as Record<string, string>)[e] ?? SITZ_UI[lang].err.ground;
+  /** Knight's seat: choose the place; it is free, once per village and cannot be moved, so building asks once more. */
+  const sitzStart = () => { if (!my) return; setWalk(false); setPlacing(SITZ); setTab(null); setMsg(t.place.pick(SITZ_UI[lang].name)); focus(my.x, my.y); };
+  const sitzPick = (x: number, y: number) => {
+    if (!my) return;
+    const local = placeErr(SITZ, false, plantings, x, y, my, seeds, clock());
+    if (local) return setMsg(sitzErr(local));
+    setMsg(null); setSitzAsk([x, y]);
+  };
+  const sitzBuild = async () => {
+    if (!my || !sitzAsk || sitzBusy.current) return;
+    sitzBusy.current = true;
+    const keep = (row: SitzRow) => setSitzRows((s) => (s.some((r) => r.seed_id === row.seed_id) ? s : [...s, row]));
+    try {
+      tap();
+      const res = await sitzFn({ data: { seed: my.id, x: sitzAsk[0], y: sitzAsk[1] } });
+      setSitzAsk(null);
+      if (res.ok) { keep(res.row); setPlacing(null); setMsg(SITZ_UI[lang].done); jingle("fanfare"); focus(res.row.x, res.row.y); return; }
+      if (res.row) { keep(res.row); setPlacing(null); }
+      setMsg(sitzErr(res.error));
+    } catch { setSitzAsk(null); setMsg(SITZ_UI[lang].failed); } finally { sitzBusy.current = false; }
   };
   const civicPlaceAt = async (chain: CivicChain, x: number, y: number) => {
     if (!my || civicBusy.current) return;
@@ -3047,7 +3154,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const { data, error } = await retryOnPending(() => supabase.from("building_moves").insert({ seed_id: my.id, user_id: userId!, item, x, y }).select("id, seed_id, item, x, y, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) {
       const m = error?.message ?? "";
-      return rollback(isSettlementPending(m) ? pendingMsg() : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
+      return rollback(isSettlementPending(m) ? pendingMsg() : m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
     }
     setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]);
     void refreshTreasury();
@@ -3056,7 +3163,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => {
     if (!placing || !coarse) { setGhost(null); return; }
     const own = seeds.find((x) => x.id === mine); if (!own) return;
-    const g = firstFreeSite(placing, own, seeds, clock()) ?? [own.x, own.y];
+    const near = (a: [number, number]) => Math.hypot(a[0] - own.x, a[1] - own.y);
+    const g = placing === SITZ ? [...st.current.spots].sort((a, b) => near(a) - near(b))[0] ?? [own.x, own.y] as [number, number] : firstFreeSite(placing, own, seeds, clock()) ?? [own.x, own.y];
     // close enough to read the building, far enough to see its neighbours
     const z = Math.min(Math.max(target.current.zoom, 2.5), 3.5);
     target.current = { ...target.current, zoom: z }; cam.current.zoom = z;
@@ -3177,6 +3285,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const stockView = stock && <Stock bought={stock.bought} works={stock.works} grown={stock.grown} labels={{ all: UI2[lang].all, works: UI2[lang].works, bought: UI2[lang].bought, grown: UI2[lang].grown, show: UI2[lang].show, none: UI2[lang].noneBought, building: stock.building > 0 ? UI2[lang].building(stock.building) : undefined }} />;
   // FT5 (docs/ft5-nahrung-sichtbar.md): what a purchase does for the food – only where the coupling runs
   const foodNote = (item: string) => (my && zuzugLaeuft(my.realm, zulassungen.length) ? nahrungsnotiz(item, lang, (n) => n.toLocaleString(LOCALE[lang])) : null);
+  // Geldpaket (geldpaket.ts): the point of prosperity, shown from its instant on
+  const kaufNote = (item: string) => (my && geldpaketActive(my.realm, now) && kaufHebtWohlstand(item, myCharter) ? GELDPAKET_T[lang].kauf : null);
   const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
     .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
     .map((it) => {
@@ -3184,7 +3294,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return {
         id: it, name: t.items[it]![0], img: spriteUrl(SPECIAL_KIND[it]!) || undefined, price: t.taler(ITEMS[it]), desc: t.items[it]![1],
         badges: [GUILD[it] ? t.charter.guild : "", WAY_ITEM[it] ? TOWN_CHARACTER[lang].names[WAY_ITEM[it]!] : ""].filter(Boolean),
-        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : "", foodNote(it) ?? ""].filter(Boolean),
+        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : "", foodNote(it) ?? "", kaufNote(it) ?? ""].filter(Boolean),
         material: <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />,
         state: locked ? "locked" as const : gap > 0 ? "short" as const : "ok" as const,
         shortText: gap > 0 ? UI2[lang].missing(t.taler(gap)) : undefined,
@@ -3202,7 +3312,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <div className="space-y-2">
           {bsec("aufstieg") && <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />}
           {bsec("aufstieg") && my.user_id && (() => {
-            const ct = CHEST[lang], lvl = chestLevel(my.id, purchases), cap = chestCap(my.id, purchases), blk = chestBlock(my, purchases, myStage);
+            const ct = CHEST[lang], lvl = chestLevel(my.id, purchases), cap = chestCap(my.id, purchases, slow), blk = chestBlock(my, purchases, myStage);
             const step = CHEST_STEPS[Math.min(lvl - 1, 2)]!, fill = Math.min(1, Math.max(0, cash) / cap);
             return (
               <div className="rounded-md border border-brass/60 bg-brass/10 p-2 text-xs">
@@ -3212,7 +3322,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 {blk === "max" ? <div className="mt-1 font-semibold text-primary">{ct.max}</div>
                   : blk ? <div className="mt-1 text-muted-foreground">{ct.levels[lvl]}: {ct.need(t.stages[[2, 3, 4][lvl - 1] ?? 4] ?? "")}</div>
                   : <>
-                    <div className="mt-1.5 flex items-baseline justify-between gap-2"><span className="font-semibold">{ct.levels[lvl]}</span><span className="shrink-0 text-muted-foreground">{t.taler(CHEST_CAP[step])}</span></div>
+                    <div className="mt-1.5 flex items-baseline justify-between gap-2"><span className="font-semibold">{ct.levels[lvl]}</span><span className="shrink-0 text-muted-foreground">{t.taler(chestSize(CHEST_STEPS.indexOf(step) + 2, slow))}</span></div>
                     <Button size="sm" className="mt-1 h-7 w-full" disabled={cash < CHEST_PRICE[step]} onClick={() => void buy(step)}>{ct.expand} · {t.taler(CHEST_PRICE[step])}</Button>
                   </>}
               </div>
@@ -3252,6 +3362,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       {t.rank.perks[myCharter]!.map((p, k) => <li key={k} className={k + 2 <= r ? "text-primary" : "opacity-70"}>{k + 2 <= r ? "✓" : "·"} <b>{t.rank.ranks[k + 1]}:</b> {p}</li>)}
                     </ul>
                     {step === "rank2" && myCharter === "farm" && foodNote("rank2") && <div className="mt-1">{foodNote("rank2")}</div>}
+                    {blk !== "max" && kaufNote(step) && <div className="mt-1">{kaufNote(step)}</div>}
                     {blk === "max" ? <div className="mt-1 font-semibold text-primary">{t.rank.need.max}</div>
                       : blk ? <div className="mt-1 text-muted-foreground">{t.rank.exam[r]}: {why}</div>
                       : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < RANK_PRICE[step] + kontorOf(step)} onClick={() => void buy(step)}>{t.rank.exam[r]} · {t.taler(RANK_PRICE[step])}</Button></>}
@@ -3272,6 +3383,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                     <ul className="mt-1 space-y-0.5">
                       {TITLE_STEPS.map((st, k) => <li key={st} className={k < n ? "text-primary" : "opacity-70"}>{k < n ? "✓" : "·"} <b>{titleName(k)}</b> · {fmt(TITLE_BONUS[myCharter as CharterPath][k] ?? {})} · {t.office.garb[k]}</li>)}
                     </ul>
+                    {blk !== "max" && kaufNote(step) && <div className="mt-1">{kaufNote(step)}</div>}
                     {blk === "max" ? <div className="mt-1 font-semibold text-primary">{t.office.need.max}</div>
                       : blk ? <div className="mt-1 text-muted-foreground">{titleName(n)}: {why}</div>
                       : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < tPrice + kontorOf(step)} onClick={() => void buy(step)}>{t.office.appoint}: {titleName(n)} · {tPrice === 0 ? FT2_1_TEXT[lang].free : t.taler(tPrice)}</Button></>}
@@ -3313,6 +3425,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 {GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{GEMEINWESEN_T[lang]}</div>}
                 {it === "badestube" && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{BADESTUBE_WINTER_T[lang]}</div>}
                 {foodNote(it) && <div className="text-xs text-wood">{foodNote(it)}</div>}
+                {kaufNote(it) && <div className="text-xs text-wood">{kaufNote(it)}</div>}
                 {!at.has(it) && <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />}
                 <div className="mt-1.5">
                   {at.has(it) ? <span className="text-xs font-semibold text-primary">{t.owned}</span> : (
@@ -3437,6 +3550,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                         <li key={stage} className="rounded border border-ink/15 p-1.5 text-xs">
                           <div className="flex items-center gap-2"><span className="flex-1 font-semibold">{name}</span><span className="text-muted-foreground">{ct.price(t.taler(CIVIC[stage].price))}</span></div>
                           <div>{effect}</div>
+                          {geldpaketActive(my.realm, now) && <div>{GEMEINDEBAU_T[lang]}</div>}
                           <div className="text-muted-foreground">{need.wood} 🪵 · {need.stone} 🪨 · {FOUNTAIN[lang].days(CIVIC[stage].days)}</div>
                           {!row && lock ? <div className="mt-1 text-muted-foreground">🔒 {"after" in lock ? ct.after(ct.stages[lock.after][0]) : t.needStage(t.stages[lock.rank] ?? "")}</div> : !row ? (active ? <div className="mt-1 text-muted-foreground">{ct.busy}</div> : (
                             <div className="mt-1 space-y-1">
@@ -3855,12 +3969,32 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     supportOpen || bugOpen || inviteOpen || quitOpen || delOpen ||
     tavernOpen || rollOpen || bookOpen || questOpen ||
     !!plantAsk || !!postTo || anyOpen || chronOpen;
+  /** Own knighted village on a map with a march: only then the knight story is loaded at all. */
+  const ritterVillage = owner && claimsReady && !!my && my.user_id === userId && knights.current.has(my.id) && !!MARK_NW[realm as Realm];
+  const ritterGender = ((my as { mayor_gender?: string | null } | undefined)?.mayor_gender ?? null) as "m" | "w" | "d" | null, ritterRank = rankRef.current;
+  const ritterAnrede = useMemo(() => ({ name: my?.owner || my?.name || "", dorf: my?.name ?? "", schulze: mayorWord(lang, ritterGender, ritterRank), gender: ritterGender }), [my?.owner, my?.name, lang, ritterGender, ritterRank]);
   const heraldBtn = owner && !!my && my.user_id === userId && claimsReady && !panelOpen && !walk && !herald && heraldDue(my.id);
 
   return (
 
 
     <div data-strolling={walk || undefined} className={`relative h-[100dvh] w-full overflow-hidden bg-background ${ui2 ? "ui2-on " : ""}${walk ? "[&>*:not(canvas):not([data-walk])]:hidden" : ""}`}>
+      {sitzAsk && (
+        <Parchment title={SITZ_UI[lang].name} later={SITZ_UI[lang].no} onLater={() => setSitzAsk(null)}>
+          <div data-testid="sitz-ask" className="space-y-3 text-sm">
+            <p>{SITZ_UI[lang].ask}</p>
+            <p className="text-ink/70">{SITZ_UI[lang].status}</p>
+            <Button type="button" className="w-full" onClick={() => void sitzBuild()}>{SITZ_UI[lang].yes}</Button>
+          </div>
+        </Parchment>
+      )}
+      {ritterVillage && my && (
+        <Suspense fallback={null}>
+          <RitterStory key={my.id} lang={lang} locale={LOCALE[lang]} village={my.id} anrede={ritterAnrede} api={ritterApi} walk={walk} covered={panelOpen || !!wayNode || !!audience || accolading || !!knightFest || (ui2 && !!area)}
+            barH={barH} atCourt={nearCourt} square={story.current.square} home={story.current.home} hour={story.current.hour} dayStart={story.current.dayStart} measurer={story.current.measurer}
+            send={storySend.current} startWalk={startWalk} rideTo={story.current.rideTo} guideTo={story.current.guideTo} onChronicle={story.current.onChronicle} onEvent={() => tap()} sitz={sitzRows.some((r) => r.seed_id === my.id)} onSitz={sitzStart} />
+        </Suspense>
+      )}
       {walk && wayHint && way && !wayNode && (
         <button type="button" data-walk data-testid="way-hint" onClick={wayGo} className="pointer-events-auto absolute inset-x-0 top-[6%] z-40 mx-auto flex w-fit max-w-[88vw] items-center gap-3 rounded-md border-2 border-wood bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
           <span aria-hidden>💬</span><span>{WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
@@ -4064,7 +4198,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             lastTap.current = { t: nowT, x: e.clientX, y: e.clientY };
           }
           if (d && !d.moved) {
-            if (placing) { const [px, py] = tileAt(e); return isCivicChain(placing) ? civicPlaceAt(placing, px, py) : moving ? relocate(placing, px, py) : buy(placing, px, py); }
+            if (placing) { const [px, py] = tileAt(e); return placing === SITZ ? sitzPick(px, py) : isCivicChain(placing) ? civicPlaceAt(placing, px, py) : moving ? relocate(placing, px, py) : buy(placing, px, py); }
             if (walk) {
               // stroll mode: tapping a person or house talks to them; elsewhere the mayor walks there
               if (heraldHit(e)) { openHerald(); return; }
@@ -4106,10 +4240,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               // the village dog barks when clicked
               for (const d of dogSpots.values()) if (Math.hypot(d.x - tx, d.y - ty) < 0.9 && !isNight()) { animalCall("dog", pan); setWho(null); setPlace(null); return; }
               // every animal standing here answers with its own call (cow moos, sheep bleat, hens cluck …)
+              { const r = canvasRef.current!.getBoundingClientRect(), c = cam.current;
+                const seat = sitzHit((e.clientX - r.left - r.width / 2) / c.zoom + c.x, (e.clientY - r.top - r.height / 2) / c.zoom + c.y) ?? sitzAt(tx, ty);
+                if (seat) { tap(pan); setWho(null); setPlace(null); return setMsg(SITZ_UI[lang].of(seeds.find((x) => x.id === seat.seed_id)?.name ?? "?")); } }
               const beasts = tileFacts(tx, ty, seeds, clock(), isPlantedRare(st.current.plantings, tx, ty)).animals;
               // a click on a pasture means the herd, never a house whose roof rises over it
               // …unless a 2×2 ensemble's wide sprite is painted over this pasture
-              { const here = structureAt(tx, ty, seeds, clock());
+              { const here = structureView(tx, ty, seeds, clock());
                 if (here?.kind === "pasture" && here.build === undefined && !ensembleOver(tx, ty, seeds, clock())) { animalCall(beasts.includes("cow") ? "cow" : "sheep", pan); setWho(null); setPlace(null); return; } }
               const beast = beasts[0];
               // send your mayor to a walkable tile of your own village; when he is selected this wins over nearby roofs
@@ -4154,7 +4291,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           {my && at ? (
             <>
               <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums md:gap-2 md:text-sm">
-                {(() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return (
+                {(() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return (
                 <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${Math.max(0, cash)} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
                   <span aria-hidden className="hidden h-5 w-5 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] @[69rem]:grid">
                     {/* stylised Lübeck mark: the double-headed eagle */}
@@ -4226,7 +4363,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             guest={!my} title={my ? my.name : "Samenland"} crest={my ? <CharacterShield seed={my} /> : undefined}
             sub={my ? `${t.stages[myRank] ?? ""} · ${TOWN_CHARACTER[lang].names[wayOf(my)]}` : t.taglineShort}
             progress={my ? rankProg : null} progressLabel={my && t.stages[myRank + 1] ? OUTLOOK[lang].next(t.stages[myRank + 1]!) : ""}
-            chest={my ? (() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
+            chest={my ? (() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
             resources={my ? <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} /> : undefined}
             warn={my && care ? { label: UI2[lang].stalled, onClick: () => { setTab(null); setArea("dorf"); } } : undefined}
             date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
@@ -4403,7 +4540,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
-            residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            residents={residents} cash={cash} cap={chestCap(my.id, purchases, now)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             attrNote={UI2[lang].attrNote} food={foodLage && <FoodCard lang={lang} lage={foodLage} fmt={(n) => n.toLocaleString(LOCALE[lang])} />}
             book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
@@ -4530,10 +4667,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </Parchment>
         );
         return (
-          <Parchment wide image={ART["guide"]} title={econKind === "p6" ? et.notice2.title : et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
-            <p className="text-sm">{econKind === "p6" ? et.notice2.intro : et.notice.intro}</p>
+          <Parchment wide image={ART["guide"]} title={econKind === "geld" ? GELDPAKET_T[lang].notice.title : econKind === "p6" ? et.notice2.title : et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
+            <p className="text-sm">{econKind === "geld" ? GELDPAKET_T[lang].notice.intro : econKind === "p6" ? et.notice2.intro : et.notice.intro}</p>
             <ul className="mt-2 space-y-1.5 text-sm">
-              {(econKind === "p6" ? economyNoticeP6(lang, rm, now) : economyNotice(lang, rm, now)).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
+              {(econKind === "geld" ? geldpaketNotice(lang, rm, now) : econKind === "p6" ? economyNoticeP6(lang, rm, now) : economyNotice(lang, rm, now)).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
             </ul>
             <p className="mt-3 text-sm text-muted-foreground">{et.notice.guide}</p>
           </Parchment>
@@ -4747,7 +4884,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
-                {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler([CHEST_BASE, CHEST_CAP.chest2, CHEST_CAP.chest3, CHEST_CAP.chest4][i]!)}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}
+                {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler(chestSize(i + 1, now))}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}
               </ul>
             </section>
           ))}
@@ -4979,9 +5116,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           return (
             <div ref={placeBox} className="pointer-events-auto w-full space-y-2 rounded-md border-2 border-wood bg-card p-2 text-foreground shadow-[var(--shadow-panel)]">
               <div className="flex items-center gap-2">
-                {spriteUrl(placeKind(placing)!) && <img src={spriteUrl(placeKind(placing)!)} alt="" className="h-10 w-10 shrink-0 object-contain" />}
+                {placeArt(placing) && <img src={placeArt(placing)} alt="" className="h-10 w-10 shrink-0 object-contain" />}
                 <div className="min-w-0 flex-1 text-xs"><div className="truncate font-semibold">{itemName(placing)}</div>
-                  <div className={err ? "text-destructive" : "text-primary"}>{err ? `✕ ${(t.place[err] as string) ?? t.place.ground}` : `✓ ${t.place.drag}`}</div></div>
+                  <div className={err ? "text-destructive" : "text-primary"}>{err ? `✕ ${placing === SITZ ? sitzErr(err) : (t.place[err] as string) ?? t.place.ground}` : `✓ ${t.place.drag}`}</div></div>
                 <div className="grid shrink-0 grid-cols-3 gap-0.5">
                   <span /><Button size="icon" variant="secondary" className="h-9 w-9" aria-label="↑" onClick={() => nudge(-1, -1)}>↑</Button><span />
                   <Button size="icon" variant="secondary" className="h-9 w-9" aria-label="←" onClick={() => nudge(-1, 1)}>←</Button><span />
@@ -4991,15 +5128,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" className="h-11 flex-1" onClick={() => { setPlacing(null); setMsg(null); }}>{t.cancel}</Button>
-                <Button className="h-11 flex-[2]" disabled={!!err || cash < price} onClick={() => isCivicChain(placing) ? civicPlaceAt(placing, ghost[0], ghost[1]) : moving ? relocate(placing, ghost[0], ghost[1]) : buy(placing, ghost[0], ghost[1])}>{moving ? RELOCATE[lang].here : t.place.here}{isCivicChain(placing) ? "" : ` · ${t.taler(price)}`}</Button>
+                <Button className="h-11 flex-[2]" disabled={!!err || cash < price} onClick={() => placing === SITZ ? sitzPick(ghost[0], ghost[1]) : isCivicChain(placing) ? civicPlaceAt(placing, ghost[0], ghost[1]) : moving ? relocate(placing, ghost[0], ghost[1]) : buy(placing, ghost[0], ghost[1])}>{moving ? RELOCATE[lang].here : t.place.here}{placing === SITZ ? ` · ${SITZ_UI[lang].free}` : isCivicChain(placing) ? "" : ` · ${t.taler(price)}`}</Button>
               </div>
             </div>
           );
         })()}
         {placing && !(coarse && ghost) && (
           <div className="pointer-events-auto flex w-full max-w-xs items-center gap-2 rounded-md border-2 border-wood bg-card px-3 py-2 text-foreground shadow-[var(--shadow-panel)]">
-            {spriteUrl(placeKind(placing)!) && <img src={spriteUrl(placeKind(placing)!)} alt="" className="h-10 w-10 object-contain" />}
-            <div className="flex-1 text-xs"><div className="font-semibold">{itemName(placing)}{isCivicChain(placing) ? "" : ` · ${t.taler(moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing))}`}</div>{moving ? RELOCATE[lang].hint : t.place.hint}</div>
+            {placeArt(placing) && <img src={placeArt(placing)} alt="" className="h-10 w-10 object-contain" />}
+            <div className="flex-1 text-xs"><div className="font-semibold">{itemName(placing)}{placing === SITZ ? ` · ${SITZ_UI[lang].free}` : isCivicChain(placing) ? "" : ` · ${t.taler(moving ? moveCost(placing) ?? 0 : placePrice(placing) + kontorOf(placing))}`}</div>{placing === SITZ ? SITZ_UI[lang].hint : moving ? RELOCATE[lang].hint : t.place.hint}</div>
             <Button size="sm" variant="secondary" onClick={() => { setPlacing(null); setMsg(null); }}>{t.cancel}</Button>
           </div>
         )}
@@ -5014,7 +5151,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           const own = seeds.find((s) => s.id === mine);
           if (!own) return null;
           const err = placeErr(placing, moving, plantings, hover[0], hover[1], own, seeds, clock()) as keyof typeof t.place | null;
-          const txt = err ? (t.place[err] as string) ?? t.place.ground : moving ? RELOCATE[lang].hint : t.place.hint;
+          const txt = placing === SITZ ? sitzErr(err) ?? SITZ_UI[lang].hint : err ? (t.place[err] as string) ?? t.place.ground : moving ? RELOCATE[lang].hint : t.place.hint;
           return (
             <div className="pointer-events-none fixed z-50 max-w-[16rem] rounded-md border-2 border-wood bg-card px-2 py-1 text-xs text-foreground shadow-[var(--shadow-panel)]" ref={tipRef} style={{ left: (ptrRef.current ?? ptr)[0] + 18, top: (ptrRef.current ?? ptr)[1] + 18 }}>
               <span className={err ? "text-destructive" : "text-primary"}>{err ? "✕ " : "✓ "}</span>{txt}
@@ -5028,7 +5165,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             const o = seeds.find((s) => s.name === err.slice(5));
             const d = o ? Math.max(1, Math.ceil(MIN_SEED_DISTANCE - Math.hypot(hover[0] - o.x, hover[1] - o.y))) : 1;
             txt = t.seedHint.near(err.slice(5), d);
-          } else if (err) txt = err === "court" ? t.court : err === "hill" ? t.seedHint.hill : t.seedHint.water;
+          } else if (err) txt = err === "mark" ? t.markLand : err === "court" ? t.court : err === "hill" ? t.seedHint.hill : t.seedHint.water;
           const hw = err ? null : wayOf({ x: hover[0], y: hover[1] });
           return (
             <div className="pointer-events-none fixed z-50 rounded-md border-2 border-wood bg-card px-2 py-1 text-xs text-foreground shadow-[var(--shadow-panel)]" ref={tipRef} style={{ left: (ptrRef.current ?? ptr)[0] + 18, top: (ptrRef.current ?? ptr)[1] + 18 }}>
@@ -5186,9 +5323,11 @@ const mapRows = allIn;
 const ladeZuzug = async (realm: string): Promise<Zulassungszeile[]> => (istGekoppelt(realm) ? zulassungenDerKarte({ data: { realm } }) : []);
 /** Placement check of the build preview: a bought building (or its relocation), or the tile of a Gemeindebau chain (G0). */
 function placeErr(item: string, moving: boolean, planted: Parameters<typeof treeGuard>[1], x: number, y: number, own: Seed, seeds: Seed[], now: number): string | null {
+  if (item === SITZ) return canPlaceSitz(x, y, own, seeds, now, planted, sitze());
   if (isCivicChain(item)) { const e = canPlaceCivic(item, x, y, own, seeds, now, planted); return e === "placed" ? "taken" : e; }
   return treeGuard(moving ? canMoveTo : canPlaceSpecial, planted)(item, x, y, own, seeds, now);
 }
+const placeArt = (item: string) => item === SITZ ? sitzArt : spriteUrl(placeKind(item)!);
 /** Map kind of what is being placed (a Gemeindebau chain shows its first stage). */
 const placeKind = (item: string) => SPECIAL_KIND[item] ?? (isCivicChain(item) ? CIVIC_SITE_KIND[item] : undefined);
 /** Mounted with the guestbook: asks for the texts of the entries it lists (only those still missing). */

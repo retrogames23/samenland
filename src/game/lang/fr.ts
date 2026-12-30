@@ -22,6 +22,7 @@ export const fr: Dict = {
   noGrow: "Rien ne pousse ici.",
   hill: "On ne bâtit point dans la montagne.",
   court: "Trop près de la résidence du prince – cherchez une terre plus éloignée.",
+  markLand: "Trop près d'une terre disputée qui doit rester libre – cherchez un endroit plus éloigné.",
   l1Land: (n: string) => n ? `Il resterait à ${n} trop peu de terre pour devenir à terme une ville hanséatique – cherchez un endroit plus éloigné.` : "Il resterait à votre nouveau village trop peu de terre pour devenir à terme une ville hanséatique – cherchez un endroit plus dégagé.",
   foundingStale: "Un village vient d'être fondé tout près – choisissez à nouveau votre emplacement.",
   foundingFail: "L'emplacement n'a pas pu être vérifié pour l'instant – réessayez dans un moment.",

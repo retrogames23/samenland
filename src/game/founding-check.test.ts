@@ -131,7 +131,7 @@ describe("AP3-14 L1: Gründungen", () => {
   it("12 – ein Dorf, das schon unter der Schwelle liegt, spielt unverändert weiter: eine Gründung, die ihm nichts nimmt, ist zulässig; eine, die ihm Land nimmt, nicht", () => {
     const w = eng(16), vor = pot(V, w);
     expect(meetsL1(vor)).toBe(false);
-    const fern = mk("c1", 640, 500, T);
+    const fern = mk("c1", 600, 400, T); // ebenso fern wie zuvor (640,500), aber außerhalb des Schutzabstands der Mark (mark-field.ts)
     expect(canCede(V, fern)).toBe(false);
     kalt(); const v = checkFounding(fern, w, T);
     expect(v.ok).toBe(true);

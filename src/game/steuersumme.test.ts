@@ -1,12 +1,21 @@
 // Tax sum of the chronicle (taxBetween) without working the map out anew for every day: same Marks, same chest, same losses.
 // GOLD was computed with main a5de1ee, before the change, on the reproducible 120-day map of scripts/chronik-120.
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const lists = vi.hoisted(() => ({ seen: [] as unknown[] }));
 vi.mock("./resident-tax", async (orig) => {
   const a = await orig<typeof import("./resident-tax")>();
   return { ...a, residentTax: (...x: Parameters<typeof a.residentTax>) => { lists.seen.push(x[1]); return a.residentTax(...x); } };
 });
+
+// The map of scripts/chronik-120 was drawn before the march existed (mark-field.ts, 2026-12-28): three of its 89 invented
+// villages stand in or beside the field of Altenland. GOLD belongs to exactly that map, so this file computes it without
+// the field – same generator, same villages, same amounts. The rule itself is tested in mark-field.test.ts.
+vi.mock("./mark-field", async (orig) => ({
+  ...(await orig<typeof import("./mark-field")>()),
+  inMark: () => false,
+  nearMark: () => false,
+}));
 
 import { TAG_120, chronikWelt } from "../../scripts/chronik-120/welt";
 import { CAP_ALL_SINCE, chestBook, taxBetween, taxEarned, taxOnDay, treasury, type Purchase } from "./economy";
@@ -16,12 +25,15 @@ import { estateSharesLive } from "./people";
 import { residentTax } from "./resident-tax";
 import { setRealm } from "./time";
 import { links, type Seed } from "./world";
+import { GELDPAKET_TEST } from "./geldpaket";
 
 const DAY = 864e5;
 const GOLD = {"sums":{"0":[617,2633,10342],"20":[4430,14771,35676],"50":[6061,20618,48781],"88":[5385,17504,36037]},"chest":{"0":{"balance":1200,"lost":11597,"lines":151},"50":{"balance":10000,"lost":33654,"lines":258}},"hits":[480,28,151]} as { sums: Record<string, number[]>; chest: Record<string, { balance: number; lost: number; lines: number }>; hits: number[] };
 let ein: EconomyWorld, welt: Seed[];
 const nr = (i: number) => welt[i]!;
-beforeAll(() => { setRealm("europe"); ein = chronikWelt({ bis: TAG_120 }); welt = economyWorldAt(ein, TAG_120); }, 60000);
+// GOLD ends after 2027-01-09: it belongs to the map without the Geldpaket (same villages, same amounts), whose own rule is tested in geldpaket.test.ts.
+afterAll(() => { delete GELDPAKET_TEST["europe"]; delete GELDPAKET_TEST["truhe"]; });
+beforeAll(() => { GELDPAKET_TEST["europe"] = GELDPAKET_TEST["truhe"] = Infinity; setRealm("europe"); ein = chronikWelt({ bis: TAG_120 }); welt = economyWorldAt(ein, TAG_120); }, 60000);
 /** Forget every remembered day, map answer and list (both maps are emptied on a switch). */
 const forget = () => { setRealm("asia"); setRealm("europe"); };
 /** The days of a window one by one, from scratch and each on a list of its own – how it was worked out before. */

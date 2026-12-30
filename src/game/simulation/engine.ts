@@ -5,7 +5,8 @@
  * the cap valid at that moment; same-time order tax → dowry → other credits → debits → raids, as walkChest).
  * Player behaviour comes only from profiles.ts.
  */
-import { ITEMS, MONUMENTS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, CHEST_STAGE, RANK_PRICE, RANK_STAGE, TITLE_PRICE, titlePrice, TITLE_STAGE, START_TALER, canBuy, canBuyWay, GUILD_OF, type Item } from "../economy";
+import { GELDPAKET_TEST } from "../geldpaket";
+import { ITEMS, MONUMENTS, chestSize, CHEST_PRICE, CHEST_STAGE, RANK_PRICE, RANK_STAGE, TITLE_PRICE, titlePrice, TITLE_STAGE, START_TALER, canBuy, canBuyWay, GUILD_OF, type Item } from "../economy";
 import { ITEM_RANK, raids } from "../disasters";
 import { weddingDates } from "../weddings";
 import { QUESTS, QUEST_REWARD, WAY_SMALL, WAY_BIG } from "../quests";
@@ -29,7 +30,7 @@ import { rankMetrics } from "./rank-metrics";
 import { gekoppelterTag } from "../versorgung/zuzug";
 import { anfangsbestand, anfangsbestandFuer, ersterTag, tageseingabe } from "../versorgung/versorgungstag";
 import { leererBestand, type Bestand } from "../versorgung/dorftag";
-import { COAST_AREA_SINCE, coastAreaCfg } from "../world";
+import { COAST_AREA_SINCE, clearStructureCaches, coastAreaCfg } from "../world";
 
 const DAY = 86400000;
 /** Quest index → town rank the quest's milestone needs (assumption: other quest conditions are met by then). */
@@ -95,7 +96,18 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
   return chest;
 }
 
+/** The map's caches hold answers of ONE Geldpaket rule. Whoever changes the rule empties them: a run whose rule differs from the run before,
+ *  and a tool that reads the village after a run with another rule than the run's (kaufwirkung.ts). The game itself never switches. */
+export const regelwechsel = () => { setRealm("asia"); setRealm("europe"); clearStructureCaches(); };
+let regel: number | null = null;
 export function simulate(cfg: SimConfig): SimResult {
+  // the switch of the Geldpaket, for this run only (engine map `europe`, locks asked as `lab`): never, unless asked for — not by the calendar
+  const b = cfg.built, g = b && b !== true ? b.geldpaket : false, ab = g === true ? 0 : typeof g === "number" ? g : Infinity, alt = { ...GELDPAKET_TEST };
+  GELDPAKET_TEST["europe"] = GELDPAKET_TEST["lab"] = GELDPAKET_TEST["truhe"] = ab;
+  if (regel !== ab) { regel = ab; regelwechsel(); }
+  try { return simulateRule(cfg); } finally { for (const k of ["europe", "lab", "truhe"]) { delete GELDPAKET_TEST[k]; if (k in alt) GELDPAKET_TEST[k] = alt[k]!; } }
+}
+function simulateRule(cfg: SimConfig): SimResult {
   // validation only: force one coastal shape rule for this run (world.ts test hook); always restored
   if (!cfg.coastRule) return simulateRun(cfg);
   coastAreaCfg.since = cfg.coastRule === "area" ? 0 : Infinity;
@@ -126,7 +138,8 @@ function simulateRun(cfg: SimConfig): SimResult {
   const all = offerFor(cfg.charter, way), volume = all.reduce((a, o) => a + o.cost, 0);
 
   let balance = START_TALER, chest = 0, rank = 1, hanse: number | null = null, invested = 0;
-  const caps = [CHEST_BASE, CHEST_CAP.chest2, CHEST_CAP.chest3, CHEST_CAP.chest4];
+  const caps = [0, 0, 0, 0], truhen = (at: number) => caps.forEach((_, i) => { caps[i] = chestSize(i + 1, at); });   // the cap of the day: more from the Geldpaket on
+  truhen(c0);
   const ledger: Booking[] = [], daily: DayRow[] = [], bySource: Record<string, number> = { start: START_TALER };
   const bought: SimResult["bought"] = [], owned = new Set<string>(), rankDays: Record<number, number> = { 1: 0 };
   let gross = START_TALER, booked = START_TALER, lost = 0, spent = 0, firstOverflow: number | null = null;
@@ -167,7 +180,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   let saturation: number | null = null, unlockedDone: number | null = null, pop = 0, hh = 0;
 
   for (day = 1; day <= days; day++) {
-    const now = c0 + day * DAY;
+    const now = c0 + day * DAY; truhen(now);
     dayIncome = dayTax = dayBooked = dayLost = daySpent = dayRaid = 0;
     // a trade road is a player decision: none without logins, none after the login stop
     const decides = !cfg.passive && day <= (cfg.loginUntil ?? Infinity);

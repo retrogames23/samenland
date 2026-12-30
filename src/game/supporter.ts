@@ -2,9 +2,10 @@
 // Only the granted reward rows are stored (written by the payment webhook);
 // placement next to the mayor's seat is derived here, so every client agrees.
 // Rewards never touch growth, money, food or any other game mechanic.
-import { LANDMARKS, SEAT_KINDS, landmarkSpots, terrain, buildable, structureAt, pondTiles, type Seed } from "./world";
+import { LANDMARKS, SEAT_KINDS, landmarkSpots, terrain, buildable, pondTiles, type Seed } from "./world";
 import { cacheTick, onRealmSwitch } from "./time";
 import { labVersion } from "./lab-ctl";
+import { structureView } from "./burg-ansicht";
 
 export type RewardKey = "seal" | "vane" | "beegarden" | "lanterns" | "statue" | "linden" | "fountain" | "rosearch" | "dog";
 export type Tier = 3 | 5 | 10;
@@ -68,10 +69,10 @@ let cache: { key: string; seeds: Seed[]; owned: Owned; tick: number; lab: number
 onRealmSwitch(() => { cache = null; }); // another map: other terrain and clock, whatever the villages are
 /** May this decoration stand here, by the ground alone? The first line is exactly the condition under which it is drawn. */
 function groundOk(k: RewardKey, x: number, y: number, seeds: Seed[], now: number, MAP: number, blocked?: Blocked): boolean {
-  const here = structureAt(x, y, seeds, now); if (here && (!DECOR_GROUND.has(here.kind) || here.build !== undefined)) return false;
+  const here = structureView(x, y, seeds, now); if (here && (!DECOR_GROUND.has(here.kind) || here.build !== undefined)) return false;
   if (!buildable(terrain(x, y)) || pondTiles(seeds).has(y * MAP + x) || blocked?.(x, y)) return false;
   // larger pieces need free neighbours too, so they never press into a house or yard
-  return !(WIDE.has(k) && NEIGH.some(([i, j]) => { const n = structureAt(x + i, y + j, seeds, now); return !!n && !OPEN.has(n.kind); }));
+  return !(WIDE.has(k) && NEIGH.some(([i, j]) => { const n = structureView(x + i, y + j, seeds, now); return !!n && !OPEN.has(n.kind); }));
 }
 /**
  * tile index (y*MAP+x) -> decoration, for every village with granted rewards: the one source for drawing, tile info and
@@ -96,7 +97,7 @@ export function decorMap(seeds: Seed[], owned: Owned, now: number, MAP: number, 
   const fits = (k: RewardKey, x: number, y: number, seeds: Seed[], now: number, blocked?: Blocked) => !map.has(y * MAP + x) && groundOk(k, x, y, seeds, now, MAP, blocked)
     && !(WIDE.has(k) && NEIGH.some(([i, j]) => map.has((y + j) * MAP + x + i)));
   // the wider search: this village's own ground or an open meadow, never in the woods or on a neighbour's land
-  const farOk = (owner: string, x: number, y: number, seeds: Seed[], now: number) => { const here = structureAt(x, y, seeds, now); return terrain(x, y) !== "forest" && (!here || here.seed.id === owner); };
+  const farOk = (owner: string, x: number, y: number, seeds: Seed[], now: number) => { const here = structureView(x, y, seeds, now); return terrain(x, y) !== "forest" && (!here || here.seed.id === owner); };
   const farSpot = (k: RewardKey, owner: string, sx: number, sy: number, seeds: Seed[], now: number, blocked?: Blocked) =>
     FAR.find(([dx, dy]) => { const x = sx + dx, y = sy + dy; return !kept.has(y * MAP + x) && farOk(owner, x, y, seeds, now) && fits(k, x, y, seeds, now, blocked); });
   const placed: { k: RewardKey; x: number; y: number; farOf: string | null }[] = [], missing: { k: RewardKey; owner: string; sx: number; sy: number }[] = [];

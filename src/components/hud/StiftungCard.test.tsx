@@ -39,6 +39,11 @@ describe("Stiftungskarte: genau ein Zustand mit Grund, Betrag oder Datum", () =>
     fireEvent.click(v.getByText("Stufe öffnen (Preis 2.000 Mark)"));
     expect(v.onOpen).toHaveBeenCalledWith("spital");
   });
+  it("neue Regel (0234): Preis und Zugang mit den neuen Texten, dazu das Wachstum; ohne sie kein Wort davon", () => {
+    expect(show(ov()).container.textContent).not.toContain("10 % schneller");
+    const v = show(ov({ neu: true, price: 3500 }));
+    expect(v.waage).toContain("Stiftbar, sobald Waagehaus bezahlt ist"); expect(v.spital).toContain("Stufe öffnen (Preis 3.500 Mark)"); expect(v.spital).toContain("7 × letzte Tagessteuer"); expect(v.container.textContent).toContain("um 10 % schneller wachsen");
+  });
   it("Baustellen-Vorrang: «Ruht: erst den Krankensaal bezahlen, noch 3.400 Mark»", () => {
     const v = show(ov({ vorrang: { item: "spital2", rest: 3400 }, spital: bau({ lock: "vorrang" }) }));
     expect(v.spital).toContain("Ruht: erst Kapelle bezahlen, noch 3.400 Mark");

@@ -1,6 +1,6 @@
 /**
  * Validierungsläufe V1–V4 des Masterplans (11.2, Vor-P6-Prüfung) mit dem Modell der gebauten Regeln.
- * CLI: tsx src/game/simulation/validierung.ts <id,…|V1|V2|V3|V4|GELD|ANNAHME|PROFIL|W|HEUTE|GESAMT|HIST15|liste>
+ * CLI: tsx src/game/simulation/validierung.ts <id,…|V1|V2|V3|V4|GELD|ANNAHME|PROFIL|W|HEUTE|GESAMT|GELDPAKET|HIST15|liste>
  *      → eine JSON-Datei je Lauf in $SIM_OUT/<id>.json (Standard /tmp/validierung)
  * Offline-Werkzeug, vom Spiel nie importiert. Die Aufbauten folgen dem Masterplan; was dort nicht steht, ist unten als
  * ANNAHME gekennzeichnet.
@@ -91,7 +91,12 @@ export function scenarios(d15 = true): Scen[] {
   // GESAMT — alle Regeln zusammen, wie sie ab dem 09.01.2027 gelten: HEUTE samt Nahrungskopplung. "bestand" = am 20.11.2026 gegründet, am
   // Stichtag 50 Tage alt, E9 an diesem Tag (Dorftag 51); "neu" = Neugründung mit Schonfrist, Winter und Sommer; "ohne-login" = nie ein Kauf, kein Freibrief,
   // keine Straße; "abwesend" = regelmäßig bis Tag 150, danach nie wieder.
-  const G = (id: string, l: string, c: CharterPath, p: SimConfig["profile"], x: Partial<SimConfig>) => S.push({ id: `GESAMT-${id}`, test: "GESAMT", cfg: { ...H26, location: l, charter: c, profile: { ...p, ausbau: p.civic }, ...x } });
+  const G = (id: string, l: string, c: CharterPath, p: SimConfig["profile"], x: Partial<SimConfig>) => {
+    const cfg: SimConfig = { ...H26, location: l, charter: c, profile: { ...p, ausbau: p.civic }, ...x };
+    S.push({ id: `GESAMT-${id}`, test: "GESAMT", cfg });
+    // GELDPAKET — dieselben Läufe mit dem Geldpaket ab seinem Zeitpunkt (geldpaket.ts), zum Vergleich mit GESAMT
+    S.push({ id: `GELDPAKET-${id}`, test: "GELDPAKET", cfg: { ...cfg, built: { ...(typeof cfg.built === "object" ? cfg.built : {}), geldpaket: Date.UTC(2027, 0, 9) } } });
+  };
   const BESTAND = { start: "2026-11-20T00:00:00Z", zuzug: { ab: 51 } }, BASIS = [["grain", "farm"], ["workshop", "craft"], ["gateway", "trade"]] as const;
   for (const p of [P.regelmaessig, P.gelegenheit, P.vielspieler, P.sparsam]) for (const [l, c] of BASIS) G(`bestand-${l}-${p.key}`, l, c, p, BESTAND);
   for (const [n, start] of [["winter", "2027-01-10T00:00:00Z"], ["sommer", "2027-07-10T00:00:00Z"]] as const) for (const p of [P.regelmaessig, P.gelegenheit]) for (const [l, c] of BASIS) G(`neu-${n}-${l}-${p.key}`, l, c, p, { start, zuzug: {} });

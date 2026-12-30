@@ -3,7 +3,15 @@
  * 120 Tage alte Orte mit Nachbarn und Straßen. Jede Größe gegen eine zweite, unabhängige Lesart derselben Spielquelle. Karte: die reproduzierbare künstliche Karte
  * aus scripts/chronik-120 (keine Spielerdaten). Nichts hier ist verdrahtet.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+// Die ausgewürfelte Karte ist älter als das Feld der Mark (mark-field.ts, 28.12.2026): drei ihrer 89 erfundenen Dörfer stehen
+// darin oder daran. Damit es dieselbe Karte bleibt, wird hier ohne Feld gerechnet; die Regel prüft mark-field.test.ts.
+vi.mock("../mark-field", async (orig) => ({
+  ...(await orig<typeof import("../mark-field")>()),
+  inMark: () => false,
+  nearMark: () => false,
+}));
+
 import { HEUTE, TAG_120, chronikWelt } from "../../../scripts/chronik-120/welt";
 import { townCharacter } from "../character";
 import { floods } from "../disasters";

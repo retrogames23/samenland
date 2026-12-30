@@ -99,7 +99,7 @@ describe("Ankauf rows: money only, never a building", () => {
       now = at + 864e5;
     // a large reward first fills the chest to its cap, then the day's credit finds no room
     const full = [claim(at - 1000, 50000)];
-    const cap = chestCap("c", []);
+    const cap = chestCap("c", [], at);
     expect(treasury(s, [], now, [], full)).toBe(cap);
     expect(treasury(s, [row(at, 29)], now, [], full)).toBe(cap);
   });

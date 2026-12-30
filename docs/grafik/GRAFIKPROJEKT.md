@@ -1,0 +1,146 @@
+# Grafikprojekt: zentrale Übersicht
+
+Stand: 30.12.2026, `main` bei `0e6605e`. Paket 1 ist auf dem Branch `claude/practical-hypatia-i6q9yn` umgesetzt (Abschnitt 5.1). Keine Änderung an Grafiken, Spielmechanik oder Datenbank.
+
+- **Bestand je Datei:** [`asset-bestand.tsv`](asset-bestand.tsv) (735 Bilder unter `src/assets`, erzeugt mit `scripts/grafik/bestand.py`)
+- **Verwendung je Gebäude:** [`../assets-inventar.md`](../assets-inventar.md)
+- **Regeln für neue Bilder:** `src/assets/sprites/AGENTS.md`, `docs/terrain/QUALITAETSREGELN.md`
+
+## 1. Stufen
+
+Jede Arbeit durchläuft die Stufen einzeln, keine wird stillschweigend übersprungen. Ohne Beleg gilt eine Stufe als offen.
+
+recherchiert → geplant → Grafikauftrag vorbereitet → Grafik erstellt → technisch geprüft → integriert → durch ChatGPT reviewed → durch Stephan freigegeben → gemergt → veröffentlicht
+
+Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist noch kein freigegebener PR.
+
+## 2. Laufende Arbeiten
+
+| Arbeit | Belegter Stand | Nächster Schritt | Bei wem |
+|---|---|---|---|
+| [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | Freigabe zum Beginn durch Stephan am 30.12.2026; umgesetzt, lokal geprüft, PR offen; Review offen, nicht freigegeben, nicht gemergt | Review durch ChatGPT | ChatGPT, dann Stephan |
+| Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
+| [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
+| [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
+| [PR #182](https://github.com/retrogames23/samenland/pull/182) iPhone-Benchmark | offen | Entscheidung und Messung am Gerät | Stephan |
+| 15 Schaukästen | 13 Räume vorhanden (siehe 3.5) | Planfassung bis F8 bereitstellen | Stephan |
+| Wasser-Konzepte, Branch `optik/p4b-wasser-konzepte` | Vorarbeit, nicht in `main` | bei Paket 4 sichten | Claude Code |
+
+Der geschlossene [PR #88](https://github.com/retrogames23/samenland/pull/88) (Designrichtlinien Gebäudegrafiken) wurde nicht gemergt.
+
+## 3. Stilistische Befunde
+
+Beurteilt am lokalen Entwicklungsserver mit künstlichen Dörfern ohne gekaufte Gebäude, in vier Jahreszeiten, bei Feuer und Hochwasser. Die Live-Seite und echte Geräte wurden nicht geprüft.
+
+### 3.1 Perspektive
+
+Die Karte ist parallel projiziert, viele Häuser sind mit Fluchtpunkt gemalt. Geschätzt aus Kantensteigungen (`scripts/grafik/fluchtung.py`; `d` = Unterschied der Steigung zwischen unten und oben, 0 = parallel):
+
+- 114 Bilder messbar. 48 haben d ≥ 0,15; ohne Brunnen, Steinbruch, Hafen und Ähnliches, wo die Schätzung nicht trägt, bleiben etwa 40 Gebäude.
+- Am stärksten: `workshop-patrician-2` 0,48; `grain-handwerker` 0,44; `workshop-fachwerk` und `seat3` 0,38; `grain-patrician-3` und `gateway-fachwerk` 0,35; `workshop-steinhaus` und `gateway-handwerker-3` 0,32; `badestube` 0,31. Gasthaus (`inn`) 0,23.
+- Brauchbare Vorbilder, fast parallel: `church`, `cathedral`, `beginenhof`, `townhall`, `grain-cottage`, `grain-farmhouse-2`, `gateway-farmhouse`, `workshop-hut`, `backhaus`.
+- Auch der Kamerawinkel weicht ab: `gateway-steinhaus` und `guildhall` haben Grundkanten mit Steigung über 0,7, `exchange` etwa 0,3, die Karte 0,5. Solche Bilder lassen sich nicht örtlich korrigieren.
+
+### 3.2 Farbe, Licht, Kanten
+
+- Spital 1–3 und Waage: flaches, grelles Orangerot (Sättigung über 0,7 bei einem Median von 0,56). `workshop-cottage-2` und `workshop-farmhouse-2` fast grau.
+- Violette Säume als Rest des Freistellens: 65 von 121 Bildern in `sprites/cohesive` haben über 3 % violette Randpixel, 34 über 10 %. An sechs Bildern mit dem Auge verglichen, die Säume sind sichtbar. Auch die drei freigegebenen Dachkorrekturen sind betroffen (6 bis 10 %).
+- Einige Bilder bringen gemalten Boden oder Hof mit, andere enden hart an der Wand.
+
+### 3.3 Felder und Boden
+
+- Harte Rautenkanten zwischen allen Bodenarten, Felder springen im Zickzack auf Strand und Wasser.
+- Gleiche Streifen in einer Richtung, alle Gärten mit demselben Kohlraster, Zäune und Hürden im festen Abstand, rechtwinklig gestufte Wege. Feldränder und Vorgewende fehlen.
+- `fertile` ist bewusst als geprüfter Bestand behalten, fällt aber als dunkle Fläche auf. Fels wurde nie überarbeitet.
+
+### 3.4 Wasser, Schnee, Feuer, Flut
+
+- **Fluss:** nur kurze helle Sicheln, keine erkennbare Fließrichtung; breite orange Sandstreifen auch im Binnenland; eckige Ufer.
+- **Flut:** eine halbdurchsichtige Raute je Kachel mit sichtbaren Kanten, der Fluss selbst bleibt unverändert; Faschinen liegen als Einzelbündel ohne Verbindung.
+- **Schnee:** Helligkeitsschwelle je Pixel (`season-art.ts`), daher gesprenkelte Dächer und verrauschte Nadelbäume; Boden graugrün, Gärten schneefrei. Die Wundereiche bleibt im Winter sommergrün, weil `WONDER_ART` ohne Jahreszeit gezeichnet wird.
+- **Feuer:** Flammen stehen auf oder hinter dem First, das Haus bleibt sonst unversehrt.
+
+### 3.5 Innenräume
+
+- Vorhanden: Bauernhaus, Hütte, Handwerker und Patrizier je drei Ortscharaktere, Stadthaus einmal. Zu 15 fehlen vermutlich zwei Stadthausfassungen (Schluss aus dem Bestand, durch die Planfassung zu bestätigen).
+- `craft-room-gateway` ist ein schräger Schnitt auf schwarzem, undurchsichtigem Grund und passt nicht zur Reihe. `patrician-room` ist deutlich greller als seine beiden Geschwister.
+
+## 4. Historische Verdachtsfälle
+
+**Nur Sichtbefund. Quellengrad: keiner. Vor jedem Grafikauftrag zu recherchieren.**
+
+- gemauerte Schornsteine auf ländlichen Reetdachhäusern, auch in den Hügel- und Küstenfassungen
+- Blumenkästen und Ziergarten-Eindruck, große verglaste Fenster und Dachgauben auf dem Land
+- Giebel von `workshop-patrician` und Varianten wirken jünger als 1500
+- `gateway-hut`: weiß getüncht mit blauer Tür
+- rot-weiß gestreifte Schranke am Wachhaus, gepflasterter Platz im kleinen Dorf, Messstab des Besuchers
+
+Quellengrade: **A** Fachliteratur der Bezugsregion, vollständig gelesen. **B** Nachbarregion, kein Bestand vor 1550 oder nur teilweise gelesen. **C** späterer Bestand oder von anderem Haustyp übertragen. **Keiner** ohne Beleg.
+
+## 5. Technik und Leistung
+
+| Ladeklasse | Dateien | Übertragung | dekodiert |
+|---|---|---|---|
+| Kern, vor dem Start geladen | 336 (vor Paket 1: 452) | 16,93 MB (25,65 MB) | 184 MB (327 MB) |
+| Schaukästen (`stube/`), seit Paket 1 erst beim Öffnen | 116 | 8,72 MB | 143 MB |
+| übrige nachgeladene (Nacht, Wild) | 154 | 1,39 MB | 114 MB |
+| Einzelimport (Bodentexturen, Logos) | 19 | 4,17 MB | 42 MB |
+| Begegnungsbilder, bei Bedarf | 70 | 10,67 MB | 106 MB |
+| nicht ausgeliefert | 40 | 7,85 MB | – |
+
+„Dekodiert“ ist Breite × Höhe × 4 Byte, also eine Obergrenze und kein gemessener Speicherverbrauch.
+
+- `townhouse-room` (1,79 MB) und `craft-room-gateway` (1,28 MB) sind drei- bis achtmal so schwer wie die übrigen Räume.
+
+### 5.1 Paket 1: Bildaufbau und Ladelast
+
+**Bodenaufbau** (`render.ts` `drawGroundChunks`, `ground-underlay.ts`, `ground-chunks.ts`)
+
+- Vorher: einfarbige grüne Raute, eine halbe Kachel zu tief, dadurch blaue Nähte; Aufbau von oben nach unten.
+- Jetzt liegt unter jeder Lücke eine weiche Unterlage, ein Bildpunkt je Feld im Mittelton der echten Bodentextur zur Jahreszeit. Wasser, Wald und Wiese liegen sofort richtig.
+- Das eine Bodenstück je Bild entsteht zuerst dort, wo gar nichts zu zeigen ist, und von der Bildmitte nach außen. Dieselbe Reihenfolge gilt für die Dorfflächen.
+- Unverändert: höchstens ein Backvorgang je Bild, Speicherbudgets, Jahreszeitenwechsel, fertiges Bild.
+
+**Schaukästen** (`assets.ts`, `Stube.tsx`): nicht mehr vorab geladen. Beim Öffnen kommen der Raum und die sichtbaren Personen, danach die übrigen Haltungen dieser Bewohner. Der Raum öffnet sich in einem Stück, nach 6 Sekunden auch unvollständig.
+
+**Messung** (Entwicklungsserver, Chromium ohne Grafikkarte, je ein Lauf, „mittel“ nachher drei Läufe; nicht auf Geräte übertragbar):
+
+| | vorher | nachher |
+|---|---|---|
+| Bildzeit nach Kamerasprung, Median: nah / mittel / weit | 130 / 127 / 186 ms | 132 / 116 bis 169 / 196 ms |
+| Bilder bis zum fertigen Boden: nah / mittel / weit | 7 / 24 / 48 | 7 / 24 / 48 |
+| Schaukastenbilder beim Kaltstart | 116 | 0 |
+| ein geöffnetes Bauernhaus | – | 27 Bilder, 0,8 MB |
+
+Der Boden wird also nicht schneller fertig, der Weg dahin fällt nur kaum noch auf. Offen: Messung auf Telefon und Tablet; die schweren Räume `townhouse-room` und `craft-room-gateway` neu zu komprimieren ändert freigegebene Bilder und braucht Stephans Freigabe.
+
+## 6. Abhängigkeiten
+
+- **Nachtmasken:** gleiche Maße und Anker wie das Tagbild, gesichert in `night-masks.lock.json`; den Sichtvermerk setzt nur ein Mensch.
+- **Anker:** `crop`, `width`, `base` in `building-sprites.ts`, dazu Möbel- und Figurenanker der Schaukästen.
+- **Rauch:** `VENTS` in `render.ts` muss geprüft werden, wenn ein Schornstein entfällt.
+- **Fingerabdrücke:** Tests zu Spital, Waage und Ladeliste schlagen bei jedem Bildtausch an.
+- **Regeln:** Felder und Häuser tragen Haushalte und Steuern. Das Grafikprojekt ändert nur ihre Darstellung.
+
+## 7. Arbeitspakete (Vorschlag; freigegeben ist bisher nur der Beginn von Paket 1)
+
+| Nr. | Paket | Neue Bilder | Voraussetzung |
+|---|---|---|---|
+| 1 | Bildaufbau und Ladelast: Nähte, Platzhalter in Geländefarbe, Aufbau von der Mitte; Schaukästen erst bei Bedarf laden | nein | keine |
+| 2 | Verbindliche Stil- und Perspektivvorlage, danach Neuzeichnung der auffälligsten Häuser; violette Säume entfernen | ja | Stilentscheidung, Recherche je Haustyp |
+| 3 | Felder und Bodenübergänge: wenige Grundtexturen, Varianten, weiche Ränder | ja, wenige | Paket 1 |
+| 4 | Fluss, Ufer und Flut als zusammenhängende Fläche | vielleicht | Paket 1 |
+| 5 | Schnee und Feuer | ja, wenige | Paket 2 für Dachflächen |
+
+Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. Die Schaukästen folgen, sobald die Planfassung vorliegt.
+
+## 8. Offene Entscheidungen und fehlende Unterlagen
+
+1. Reihenfolge der Pakete 2 bis 5 freigeben.
+2. Violette Säume der drei Dachkorrekturen: Die Vorgabe „außerhalb der Maske bitgleich“ lässt sie stehen. Eigene spätere Korrektur oder Maske erweitern?
+3. Fehlend, weder im Repository noch in Google Drive gefunden: Planfassungen bis F8, historische Recherche, technische Vorlagen der drei Dachkorrekturen.
+
+## 9. Änderungsprotokoll
+
+- 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet.
+- 30.12.2026: Bestandsaufnahme angelegt.

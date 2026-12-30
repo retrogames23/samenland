@@ -67,6 +67,7 @@ describe("cache catalogue: every module cache is reset on a map switch or review
     "stiftungszeit.ts": { spanCache: "folded from purchase rows alone, keyed by the rows array; no terrain, no realm clock" },
     "ft2-3.ts": { fmts: "date formatters keyed by time zone name; the caller names the map, no map state is read" },
     "book-at.ts": { after: "guide chapters per language after the release switch: static texts only, no terrain, no realm clock" },
+    "sitz-ebene.ts": { tiles: "stored castle tiles of the loaded map, filled by the browser tab only (Game.tsx); no derived terrain" },
     "traits.ts": { chosen: "traits a player chose, from the seed row, keyed by person id" },
     // drawing, sprites and sound of the browser tab (never run by a trusted server path; a tab shows one map, and on an
     // admin's map change render.ts and water-look.ts reset their terrain-derived parts through onGeoChange)

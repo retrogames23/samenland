@@ -35,3 +35,10 @@ export function candleFlicker(time: number, seed: number): number {
   const phase = hash(seed, 19, 814) * Math.PI * 2;
   return 0.86 + 0.08 * Math.sin(seconds * 7 + phase) + 0.06 * Math.sin(seconds * 11.3 + phase * 1.7);
 }
+
+/** Abbey windows: chapter house and rooms until bedtime after compline, the church for vespers and again for the night office. */
+export function abbeyLit(part: "house" | "church", hour: number, rise = 7.2, set = 18): boolean {
+  const evening = hour >= Math.max(set + 0.3, 12) && hour < (part === "house" ? 21 : 20.5);
+  if (part === "house") return evening;
+  return evening || (hour >= 2 && hour < 3.5) || (hour >= 5 && hour < rise - 0.2);
+}

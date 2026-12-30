@@ -1,4 +1,5 @@
-import { structureAt, type Kind, type Seed } from "./world";
+import { type Kind, type Seed } from "./world";
+import { structureView } from "./burg-ansicht";
 import type { Job, Person, Town } from "./people";
 import { onRealmSwitch } from "./time";
 
@@ -18,7 +19,7 @@ export function workplacesOf(t: Town, seeds: Seed[], now: number): Map<Kind, Til
     if (!p.work) continue;
     const k = `${p.work[0]},${p.work[1]}`;
     if (seen.has(k)) continue; seen.add(k);
-    const st = structureAt(p.work[0], p.work[1], seeds, now);
+    const st = structureView(p.work[0], p.work[1], seeds, now);
     if (st && st.build === undefined) { if (!places.has(st.kind)) places.set(st.kind, []); places.get(st.kind)!.push(p.work); }
   }
   memo.set(t, places);

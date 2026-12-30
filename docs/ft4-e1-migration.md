@@ -1,6 +1,6 @@
 # FT4 E1 – Migration 0221: Dorftag lesen und buchen
 
-Stand 25.12.2026. **Vorbereitet, nicht eingespielt.** Auftrag Stephan, 25.12.2026. Datei: `drizzle/migrations/0221_ft4_e1_dorftag.sql`, SHA-256 `509538daff41f3ae632e40ac5ebf8127e3e83e457fcb58bbfc7a6e21d7f0c8f1`.
+**Eingespielt am 26.12.2026** mit Begleitmigration 0222 ([Protokoll](lovable-datenbankmigrationen.md)). Nie erneut einspielen, die Datei nie ändern. Text auf dem Stand vom 25.12.2026, vor dem Lauf. Auftrag Stephan, 25.12.2026. Datei: `drizzle/migrations/0221_ft4_e1_dorftag.sql`, SHA-256 `509538daff41f3ae632e40ac5ebf8127e3e83e457fcb58bbfc7a6e21d7f0c8f1`.
 
 ## 1. Wirkung
 
@@ -13,7 +13,7 @@ Zwei neue Funktionen, beide nur für `service_role`. Keine Tabelle, keine Spalte
 
 Gemeinsamer Fingerabdruck (Signatur, Eigenschaften, Quelltext, Rechte): `fc6d57bcf4ef09a0d3ede062789f6f52`. Der Wortlaut ist der aus `docs/sql/ft4-e1/bedarf.sql` in PR #236.
 
-Kein veröffentlichter Code ruft die Funktionen auf. Solange `versorgung_since` NULL liefert, bucht `dorftag_book` nichts.
+Seit `2b1de2c` (26.12.2026) ruft veröffentlichter Code die Funktionen für gekoppelte Karten auf. Solange `versorgung_since` NULL liefert, bucht `dorftag_book` nichts.
 
 ## 2. Zustandsprüfungen
 

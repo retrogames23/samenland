@@ -188,14 +188,14 @@ describe("gekoppelte Simulation", () => {
     const frei = lauf(0, 45), mit = lauf(0, 45, { ab: 1 }), n = mit.zuzug!.map((z) => z.haushalte); expect(frei.zuzug).toBeUndefined();
     expect(mit.daily.at(-1)!.households).toBeLessThan(frei.daily.at(-1)!.households); expect(mit.zuzug!.filter((z) => z.ungedeckt > 0)).toEqual([]); expect(n.every((x, i) => !i || x >= n[i - 1]!)).toBe(true); expect(n.at(-1)).toBeGreaterThan(n[0]!);
   }, 120000);
-  it("Schonfrist: ohne Angabe beginnt die Kopplung an Tag 31 mit einem einmaligen Vorrat; bis dahin wächst das Winterdorf wie ohne Kopplung, danach ohne Mangel", () => {
-    const frei = lauf(0, 60), mit = lauf(0, 60, {}), z = mit.zuzug!; expect(z[0]!.day).toBe(31); expect(z).toHaveLength(30); expect(z.every((x) => x.ungedeckt === 0)).toBe(true);
-    expect(mit.daily.slice(0, 30).map((d) => d.households)).toEqual(frei.daily.slice(0, 30).map((d) => d.households)); expect(mit.daily.at(-1)!.households).toBeGreaterThan(mit.daily[30]!.households);
+  it("Schonfrist: ohne Angabe beginnt die Kopplung an Tag 46 mit einem einmaligen Vorrat; bis dahin wächst das Winterdorf wie ohne Kopplung, danach ohne Mangel", () => {
+    const frei = lauf(0, 75), mit = lauf(0, 75, {}), z = mit.zuzug!; expect(z[0]!.day).toBe(46); expect(z).toHaveLength(30); expect(z.every((x) => x.ungedeckt === 0)).toBe(true);
+    expect(mit.daily.slice(0, 45).map((d) => d.households)).toEqual(frei.daily.slice(0, 45).map((d) => d.households)); expect(mit.daily.at(-1)!.households).toBeGreaterThan(mit.daily[45]!.households);
     for (let i = 1; i < z.length; i++) expect(z[i]!.getreide).toBeLessThan(z[i - 1]!.getreide);   // January: the stock only shrinks, nothing is added later
   }, 60000);
 });
 
 it("nicht verdrahtet: außerhalb von Rechnung, Verzeichnis und Simulation trägt niemand eine Zulassung ein", () => {
   const nutzer = execSync("grep -rlE --include=*.ts --include=*.tsx \"versorgung/zuzug|[.]zuzug|zuzug:\" src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !f.startsWith("src/game/versorgung/") && !f.startsWith("src/game/simulation/"));
-  expect(nutzer.sort()).toEqual(["src/components/Game.tsx", "src/game/economy-world.ts", "src/game/economy.ts", "src/game/households.ts", "src/game/lang/nahrung-lage.ts", "src/game/walz.ts", "src/game/world.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/ft4-e1-lab.pg.test.ts", "src/lib/ft4-e1-migration.pg.test.ts", "src/lib/ft4-e1-schonfrist.pg.test.ts", "src/lib/treasury.server.ts"]);   // geladen nur für gekoppelte Karten (zulassungen.test.ts)
+  expect(nutzer.sort()).toEqual(["src/components/Game.tsx", "src/game/economy-world.ts", "src/game/economy.ts", "src/game/households.ts", "src/game/lang/nahrung-lage.ts", "src/game/stiftung-wachstum.test.ts", "src/game/walz.ts", "src/game/world.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/ft4-e1-lab.pg.test.ts", "src/lib/ft4-e1-migration.pg.test.ts", "src/lib/ft4-e1-schonfrist.pg.test.ts", "src/lib/stiftung-wachstum.pg.test.ts", "src/lib/treasury.server.ts"]);   // geladen nur für gekoppelte Karten (zulassungen.test.ts)
 });

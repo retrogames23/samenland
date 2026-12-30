@@ -1,15 +1,22 @@
 # Automatischer Testlauf (GitHub Actions)
 
-Stand 07.12.2026. Workflow: `.github/workflows/tests.yml`. Er läuft bei jedem Pull Request, bei jedem Push auf `main`
+Stand 30.12.2026. Workflow: `.github/workflows/tests.yml`. Er läuft bei jedem Pull Request, bei jedem Push auf `main`
 und von Hand (`workflow_dispatch`).
 
 ## Was läuft
 
-| Job                   | Inhalt                                                                 |
-| --------------------- | ---------------------------------------------------------------------- |
-| Typecheck und Build   | `npx tsc --noEmit -p .`, `npm run build`                               |
-| Tests (PostgreSQL 16) | die vollständige Suite `npx vitest run`, Datenbanktests eingeschlossen |
-| Tests (PostgreSQL 17) | dasselbe auf PostgreSQL 17                                             |
+| Job | Inhalt |
+| --- | --- |
+| Typecheck und Build | `npx tsc --noEmit -p .`, `npm run build` |
+| Tests ohne Datenbank, 5 Teile | alle Testdateien außer `*.pg.test.ts`, einmal |
+| Datenbanktests (PostgreSQL 16), 2 Teile | alle `*.pg.test.ts` auf PostgreSQL 16 |
+| Datenbanktests (PostgreSQL 17), 2 Teile | dasselbe auf PostgreSQL 17 |
+| Alle Tests | grün nur, wenn jede Testdatei genau einmal je Version ihrer Gruppe lief und alles bestanden ist. **Dieses Ergebnis zählt.** |
+
+Die Teile laufen gleichzeitig auf eigenen Rechnern (seit 30.12.2026). Vorher lief die ganze Suite je Version auf einem Rechner, also auch die
+Tests ohne Datenbank zweimal. `scripts/ci-testaufteilung.cjs` verteilt die Dateien nach den gemessenen Sekunden in `scripts/ci-testdauern.json`.
+Eine neue Testdatei läuft ohne Eintrag mit; veraltete Zahlen machen die Teile nur ungleich lang. Ein Test, der eine Datenbank braucht, muss
+`*.pg.test.ts` heißen: In den Teilen ohne Datenbank fehlt die Adresse, er scheitert dort.
 
 Nicht enthalten: die langen Simulationen (`npm run test:sim`, eigene Konfiguration) und `eslint` (das Repository ist
 in älteren Dateien nicht formatierungssauber).
@@ -24,9 +31,15 @@ Das Ergebnis prüft `scripts/ci-vitest-result.cjs`: Es gibt die Zahlen aus und m
 
 ## Datenbank
 
-- Jeder Testjob startet einen eigenen PostgreSQL-Container (`postgres:16` bzw. `postgres:17`) auf dem Runner, gebunden
+- Jeder Datenbankjob startet einen eigenen PostgreSQL-Container (`postgres:16` bzw. `postgres:17`) auf dem Runner, gebunden
   an `127.0.0.1:5432`, mit denselben Einstellungen wie die lokalen Testserver (`max_connections=200`, `fsync=off`,
   Sortierung `C.UTF-8`). Er endet mit dem Job.
+- Ob der Server bereit ist, prüft der Startschritt über TCP (`psql -h 127.0.0.1` im Container), nicht über den
+  Unix-Socket (seit 29.12.2026). Das Image startet beim Einrichten kurz einen Hilfsserver, der nur auf dem Socket hört
+  und wieder endet. Traf die Prüfung diesen, scheiterte der Job, bevor die Suite anlief (Job 162840565197). Antwortet
+  der Server nach 60 Versuchen nicht, scheitert der Schritt.
+- Der Startschritt legt die drei Grundrollen `anon`, `authenticated` und `service_role` einmal an. Vorher legte sie die erste Testdatei an, und
+  gleichzeitig startende Dateien konnten zusammenstoßen (30.12.2026, `pg_authid_rolname_index`).
 - `BUILD_MAIL_TEST_PG` steht fest im Workflow: `postgres://postgres:ci@127.0.0.1:5432/postgres`. Das Kennwort gilt nur
   für diesen Container und ist kein Geheimnis.
 - Das Schema baut das Testkit aus dem Migrationsjournal (`buildFullSchema`), jede Testdatei in eigenen
@@ -59,8 +72,8 @@ Folge: Ein `it.skip` oder `describe.skip` auf `main` lässt die CI scheitern. Da
 
 ## Laufzeit
 
-Lokal gemessen auf 2 Kernen und 7 GB: 12 bis 16 Minuten je vollständiger Suite, auch wenn beide Versionen
-gleichzeitig laufen. Die Standard-Runner für öffentliche Repositorys haben 4 Kerne. Zeitlimit je Testjob: 45 Minuten.
+Vorher 13 bis 23 Minuten je Lauf. Seit der Aufteilung etwa 4 Minuten, wenn genug Rechner frei sind (erster Lauf 30.12.2026).
+Untergrenze ist die längste Testdatei, zurzeit `realm-isolation.pg.test.ts` mit 2 bis 3,5 Minuten. Zeitlimit je Testjob: 25 Minuten.
 
 ## Grenzen
 
