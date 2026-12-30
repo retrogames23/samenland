@@ -14,7 +14,8 @@ if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("
 const d = BASE ? describe : describe.skip, DB = `b10_${process.pid}_${Date.now()}`, DAY = 864e5;
 const datei = (f: string) => readFileSync(new globalThis.URL(`../../docs/sql/p2-b10/${f}`, import.meta.url), "utf8");
 const tag = (n: number) => new Date(Math.floor(Date.now() / DAY + n) * DAY).toISOString().replace("T", " ").replace(".000Z", "+00");
-const vorlage = (t: string) => datei("migration_vorlage.sql").replaceAll("@T@", t);
+const T_VORLAGE = "2027-01-19 00:00:00+00";
+const vorlage = (t: string) => datei("migration_vorlage.sql").replaceAll(T_VORLAGE, t);
 const err = (p: PromiseLike<unknown>) => Promise.resolve(p).then(() => "ok", (e: Error) => e.message);
 /** P2-B07 (PR #266, docs/p2-b07-rangpruefung.md) ändert dieselbe Funktion an anderer Stelle. */
 const B07: [string, string] = ["  IF mkey IS NOT NULL AND mstep = 1 THEN\n    need_rank := CASE mkey", "  IF mkey IS NOT NULL AND mstep = 1 AND public.monument_paid(NEW.seed_id, NEW.item) = 0 THEN\n    need_rank := CASE mkey"];
@@ -49,9 +50,10 @@ d("P2-B10 Meisterrecht: Preis und Material (vollständiges Schema)", () => {
   const b07 = async (an: boolean) => { const f = (await sql`select pg_get_functiondef('public.purchase_guard()'::regprocedure) f`)[0]!["f"] as string; await sql.unsafe(an ? f.replace(...B07) : f.replace(B07[1], B07[0])); };
   const zurueck = () => alsBesitzer(async (tx) => { await tx`update public.seeds set user_id = null`; }).then(() => sql.unsafe(datei("ruecknahme_vorlage.sql")));
 
-  it("die Vorlage steht nicht im Journal, hat keinen Stichtag und bricht unausgefüllt ab; der Code hat ohne Migration auch keinen", async () => {
-    if (!journalTags().some((t) => t.includes("p2_b10"))) expect(MEISTER_SINCE).toBeNull();
-    const a = await stand(); expect(await err(sql.unsafe(datei("migration_vorlage.sql")))).toMatch(/@T@/); expect(await stand()).toBe(a);
+  it("die Vorlage steht nicht im Journal und nennt genau einmal denselben Stichtag wie der Code: 19.01.2027, 00:00 UTC; nur ein UTC-Tagesbeginn wird angenommen", async () => {
+    expect(journalTags().some((t) => t.includes("p2_b10"))).toBe(false); expect(MEISTER_SINCE).toBe(Date.UTC(2027, 0, 19));
+    expect(datei("migration_vorlage.sql").match(/timestamptz '\d{4}[^']*'/g)).toEqual([`timestamptz '${T_VORLAGE}'`]); expect(Date.parse(T_VORLAGE.replace(" ", "T").replace("+00", "Z"))).toBe(MEISTER_SINCE);
+    const a = await stand();
     expect(await err(sql.unsafe(vorlage("2030-01-01 05:00:00+00")))).toMatch(/kein UTC-Tagesbeginn/); expect(await stand()).toBe(a); expect((await lies()).zustand).toBe("davor");
   }, 60000);
 

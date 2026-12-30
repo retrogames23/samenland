@@ -7,7 +7,7 @@ Stand 30.12.2026, `main` `5d3c4915`. Folgt auf die [Entscheidungsvorlage](entsch
 | Thema | Beschlossen | Offen | Migration | Frühestens |
 | --- | --- | --- | --- | --- |
 | Monumentraten (P2-B07) | Rang nur bei der ersten Rate | Freigabe von Merge und Lauf | ja | nach dem Nahrungslauf |
-| Meister (P2-B10) | **inzwischen ganz entschieden und umgesetzt:** [meister.md](meister.md) | Stichtag | ja, für den Preis | nach P2-B07 |
+| Meister (P2-B10) | **inzwischen ganz entschieden und umgesetzt:** [meister.md](meister.md), Stichtag 19.01.2027 | Freigabe von Merge, Lauf und Veröffentlichung | ja, für den Preis | nach P2-B07 |
 | Gesellen-Walz (FT2-5) | Regel je Rang | Datum 19.01. und Veröffentlichung | nein | 19.01.2027 |
 | Dorfwerte | keine rein dekorativen Kennzahlen | Variante D, Schutzbund | nein | nach öffentlichem Start der Nahrung |
 

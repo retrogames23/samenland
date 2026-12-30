@@ -135,8 +135,9 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Dokumentierter Inhalt:** Wirkung behalten, Preis erhöhen.
 - **Festgelegt von Stephan, 30.12.2026:** Jeder Meister bringt +1 Wohlstand in allen vier Satzungen, ab einem gemeinsamen Stichtag auch für schon gekaufte. Nur dieser Punkt darf den Wohlstand von 100 auf 101 heben. Preis 2.400 Mark, Material unverändert 20 Holz und 13 Stein. Die Texte versprechen beim Meister keine höhere Mitgift.
-- **Gültigkeit:** gilt. Der Stichtag ist offen.
-- **Ebenen:** B ja · I ja, ohne Stichtag ([Umsetzung](meister.md)) · G nein · M nein, Vorlage in `docs/sql/p2-b10` · V nein · A nein · F nein.
+- **Stichtag, bestätigt von Stephan am 30.12.2026:** 19.01.2027, 00:00 UTC (01:00 Uhr in Berlin), für alle Karten.
+- **Gültigkeit:** gilt.
+- **Ebenen:** B ja · I ja, mit Stichtag ([Umsetzung](meister.md), PR #291) · G nein · M nein, Vorlage in `docs/sql/p2-b10` · V nein · A nein · F nein.
 
 ### P2-B11 – Stiftungspreis
 
@@ -280,7 +281,6 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 **Erst beim jeweiligen Paket nötig, heute keine Frage:**
 
 - **B02:** Schwellen 1.080 / 3.270 / 5.490 Wachstumsstunden
-- **B10:** Stichtag des Meisters (Preis und Nutzen sind seit 30.12.2026 entschieden)
 - **B14:** genauer Umfang der Änderung an D11
 - **E6:** Schwellen und Regeln der dritten Mangelstufe
 

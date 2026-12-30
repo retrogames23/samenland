@@ -2,7 +2,8 @@
 -- VORLAGE, nicht im Journal und NICHT eingespielt. Sie wird erst mit Stephans Freigabe zur Migration NNNN_p2_b10_meister.sql (nächste freie
 -- Nummer, späteres `when`), frühestens nach dem Nahrungslauf (0237, 0238) und nach P2-B07 (#266): dessen Vorlage kennt purchase_guard nur in der
 -- Fassung davor und bräche sonst ab. Diese hier kennt beide Fassungen.
--- Vor dem Einreihen @T@ ersetzen (z. B. 2027-01-19 00:00:00+00) und im selben Commit src/game/meister.ts MEISTER_SINCE auf denselben Zeitpunkt setzen.
+-- T = 2027-01-19 00:00 UTC, bestätigt von Stephan am 30.12.2026. Spiegel: src/game/meister.ts MEISTER_SINCE; beide nur zusammen ändern.
+-- PRODUKTIV SPÄTESTENS 2027-01-18 18:00 UTC.
 --
 -- Das Material bleibt bei 20 Holz und 13 Stein: purchase_material rechnet beim Meister vom bisherigen Preis 800. Der Wohlstandspunkt steht nur im
 -- Code (prosperity.ts). Kein Datensatz, kein bestehendes Recht ändert sich; vor T gilt überall der alte Preis.
@@ -11,7 +12,7 @@
 -- EINE Anweisung, kein EXCEPTION-Teil. Diese Datei NICHT teilen, keine Trennmarke einfügen. Test: src/lib/p2-b10.pg.test.ts.
 DO $samenland_p2_b10$
 DECLARE
-  t CONSTANT timestamptz := timestamptz '@T@';   -- der Stichtag, ein UTC-Tagesbeginn. Unausgefüllt bricht die Vorlage hier ab
+  t CONSTANT timestamptz := timestamptz '2027-01-19 00:00:00+00';   -- der Stichtag, ein UTC-Tagesbeginn
   -- Fassungen von purchase_guard: ohne und mit P2-B07 (PR #266)
   ohne CONSTANT text[] := ARRAY['b881509d785080a8fe7fac9a8e130171', '68f9a107b112ed33a20f5afa1571eb1e'];   -- 800 Mark
   mit CONSTANT text[] := ARRAY['662a11b1d9d631ef4ca39d3bb55b7c9f', '45b93753cc3710c3df04e59fe8dcab7b'];    -- 2.400 Mark ab meister_since

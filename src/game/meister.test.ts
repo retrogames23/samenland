@@ -31,10 +31,11 @@ beforeEach(() => { GELDPAKET_TEST["europe"] = G; MEISTER_TEST["europe"] = T; });
 afterEach(() => { for (const m of [GELDPAKET_TEST, MEISTER_TEST]) for (const k of Object.keys(m)) delete m[k]; });
 
 describe("Schalter", () => {
-  it("ist ohne Stephans Freigabe nicht gesetzt; ein Zeitpunkt für alle Karten, ohne Karte nie", () => {
+  it("19.01.2027, 00:00 UTC (bestätigt von Stephan am 30.12.2026), auf jeder Karte; ohne Karte nie", () => {
     delete MEISTER_TEST["europe"];
-    if (MEISTER_SINCE === null) { for (const r of ["europe", "lab", "asia", null, undefined]) expect(meisterActive(r, Date.UTC(2099, 0, 1))).toBe(false); }
-    else { expect(MEISTER_SINCE % DAY).toBe(0); for (const r of ["europe", "lab", "asia"]) expect(meisterSince(r)).toBe(MEISTER_SINCE); expect(meisterSince(null)).toBeNull(); }
+    expect(MEISTER_SINCE).toBe(Date.UTC(2027, 0, 19));
+    for (const r of ["europe", "lab", "asia"]) expect([meisterActive(r, MEISTER_SINCE! - 1), meisterActive(r, MEISTER_SINCE!)]).toEqual([false, true]);
+    expect(meisterSince(null)).toBeNull(); expect(meisterActive(undefined, Date.UTC(2099, 0, 1))).toBe(false);
   });
 });
 

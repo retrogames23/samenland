@@ -22,7 +22,7 @@ Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergre
 `GELDPAKET_SINCE` in `src/game/geldpaket.ts`: **09.01.2027, 00:00 UTC, alle Karten.** Freigegeben von Stephan am 30.12.2026. In der Datenbank tritt er seit dem Migrationslauf von selbst ein. Davor ändert sich nichts, gebuchte Tage nie.
 
 - **Datenbank:** Preis und Zugang der Stiftung (`0234_stiftung_wachstum.sql`) und die Größe der Truhe (`0235_truhe_groesser.sql`, eine Stelle in `village_balance_walk`). Beide nennen denselben Zeitpunkt; Tests vergleichen Datenbank und Code. Einnahmen vor dem Zeitpunkt behalten ihre alte Grenze, frühere Kassenstände ändern sich also nicht. Alles Übrige rechnet der Server in TypeScript.
-- **Alte Tabs** lädt Tor 6 in `client-protocol.ts` neu. FT2-5 rückt dadurch auf Tor 7.
+- **Alte Tabs** lädt Tor 6 in `client-protocol.ts` neu. Tor 7 hat seit dem 30.12.2026 der Meister ([P2-B10](meister.md)), FT2-5 bekommt Tor 8.
 - **Spieler** mit einem Dorf von vor dem Zeitpunkt sehen einmal einen Hinweis; Anleitung und Kauftexte wechseln von selbst.
 - **Anderer Termin:** Datum in `geldpaket.ts`, in der Migration, in beiden Migrationen, in `docs/sql/0234/`, `docs/sql/0235/` und in den Tests zugleich ändern, vor dem Lauf.
 

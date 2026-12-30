@@ -128,15 +128,12 @@ describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt
   it("R6b Geldpaket: Tor 6 lädt am Stichtag auch die Tabs von Release 5 neu, vorher niemanden", () => {
     const T = Date.UTC(2027, 0, 9); expect(GELDPAKET_SINCE).toBe(T); expect(RELEASE_GATES[5]).toEqual([6, T]); expect([releaseOutdated(5, T - 1), releaseOutdated(5, T), releaseOutdated(6, T)]).toEqual([false, true, false]);
   });
-  it("R7 FT2-5: Tor 7 gibt es erst mit dem Stichtag – ohne Datum bleibt der Client Release 6, damit seine Tabs am Stichtag neu laden", () => {
-    if (FT2_5_SINCE === null && MEISTER_SINCE === null) { expect(CLIENT_RELEASE).toBe(6); expect(RELEASE_GATES).toHaveLength(6); }
-    else if (FT2_5_SINCE === null) expect(RELEASE_GATES).toHaveLength(7);
-    else { expect(CLIENT_RELEASE).toBe(7); expect(RELEASE_GATES[6]).toEqual([7, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(6, FT2_5_SINCE - 1), releaseOutdated(6, FT2_5_SINCE)]).toEqual([false, true]); }
+  it("R7 P2-B10: Tor 7 lädt am Stichtag 19.01.2027, 00:00 UTC, die Tabs von Release 6 neu, vorher niemanden", () => {
+    const T = Date.UTC(2027, 0, 19); expect(MEISTER_SINCE).toBe(T); expect(RELEASE_GATES[6]).toEqual([7, T]); expect([releaseOutdated(6, T - 1), releaseOutdated(6, T), releaseOutdated(7, T)]).toEqual([false, true, false]);
   });
-  it("R8 P2-B10: das Tor gibt es erst mit dem Stichtag; bekommen FT2-5 und P2-B10 beide ein Datum, braucht das spätere eine eigene Nummer", () => {
-    const nummern = RELEASE_GATES.map(([k]) => k); expect(nummern).toEqual(nummern.map((_, i) => i + 1));   // lückenlos und keine doppelt
-    const tor = RELEASE_GATES.find(([, t]) => t === MEISTER_SINCE); if (MEISTER_SINCE === null) { expect(tor).toBeUndefined(); return; }
-    expect(MEISTER_SINCE % 864e5).toBe(0); expect(tor).toBeDefined(); expect([releaseOutdated(6, MEISTER_SINCE - 1), releaseOutdated(6, MEISTER_SINCE)]).toEqual([(FT2_5_SINCE ?? Infinity) < MEISTER_SINCE, true]);
+  it("R8 FT2-5: Tor 8 gibt es erst mit dem Stichtag – ohne Datum bleibt der Client Release 7, damit seine Tabs am Stichtag neu laden", () => {
+    if (FT2_5_SINCE === null) { expect(CLIENT_RELEASE).toBe(7); expect(RELEASE_GATES).toHaveLength(7); }
+    else { expect(CLIENT_RELEASE).toBe(8); expect(RELEASE_GATES[7]).toEqual([8, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(7, FT2_5_SINCE - 1), releaseOutdated(7, FT2_5_SINCE)]).toEqual([false, true]); }
   });
   it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
     const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));

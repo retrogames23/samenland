@@ -8,10 +8,11 @@
  * später gebucht werden. Bis dahin gilt für den Meister der Gelehrten der Punkt des Geldpakets (geldpaket.ts), danach dieser hier – nie beide.
  * Preis und Material prüft die Datenbank (meister_since, purchase_guard, purchase_material) mit demselben Zeitpunkt:
  * Vorlage docs/sql/p2-b10/migration_vorlage.sql, nicht im Journal. Beide immer zusammen setzen, nie nach dem Zeitpunkt ändern.
- * NOCH NICHT GESETZT: Datum, Migration und Veröffentlichung brauchen je Stephans Freigabe. Ohne Karte gilt nichts.
+ * Stichtag 19.01.2027, 00:00 UTC, bestätigt von Stephan am 30.12.2026. Merge, Migration und Veröffentlichung brauchen je seine eigene Freigabe;
+ * stehen Migration und Code nicht beide vor dem Stichtag, muss er vorher neu gesetzt werden. Ohne Karte gilt nichts.
  * Keine Abhängigkeit von anderem Spielcode (kein Importkreis).
  */
-export const MEISTER_SINCE: number | null = null;
+export const MEISTER_SINCE: number | null = Date.UTC(2027, 0, 19);
 /** Nur für Tests und Simulation: abweichender Zeitpunkt je Karte (Infinity = nie). Die Produktion trägt hier nichts ein. */
 export const MEISTER_TEST: Record<string, number> = {};
 export const meisterSince = (realm: string | null | undefined): number | null => (realm ? (MEISTER_TEST[realm] ?? MEISTER_SINCE) : null);
