@@ -148,6 +148,8 @@ import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
+import { GEMEINDEBAU_T } from "@/game/lang/gemeindebau";
+import { gemeindebauActive } from "@/game/gemeindebau-wohlstand";
 import { buildingName } from "@/game/building-name";
 import { CivicSiteStatus, KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
@@ -3540,6 +3542,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                         <li key={stage} className="rounded border border-ink/15 p-1.5 text-xs">
                           <div className="flex items-center gap-2"><span className="flex-1 font-semibold">{name}</span><span className="text-muted-foreground">{ct.price(t.taler(CIVIC[stage].price))}</span></div>
                           <div>{effect}</div>
+                          {gemeindebauActive(my.realm, now) && <div>{GEMEINDEBAU_T[lang]}</div>}
                           <div className="text-muted-foreground">{need.wood} 🪵 · {need.stone} 🪨 · {FOUNTAIN[lang].days(CIVIC[stage].days)}</div>
                           {!row && lock ? <div className="mt-1 text-muted-foreground">🔒 {"after" in lock ? ct.after(ct.stages[lock.after][0]) : t.needStage(t.stages[lock.rank] ?? "")}</div> : !row ? (active ? <div className="mt-1 text-muted-foreground">{ct.busy}</div> : (
                             <div className="mt-1 space-y-1">
