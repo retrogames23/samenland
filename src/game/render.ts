@@ -45,7 +45,7 @@ import { roadMotion, screenFacing } from "./motion";
 import { walkersNow, walkProgress, marketOpen, type Walker } from "./wander";
 import { walzOn } from "./walz";
 import { freimarktOpen } from "./freimarkt";
-import { houseLit, candleFlicker, lampStrength } from "./night";
+import { abbeyLit, houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
 const sunNow = () => sunTimes(clock());
 import { setArtTime, seasonalImage, standIns } from "./season-art";
@@ -94,6 +94,16 @@ import ruinU from "@/assets/sprites/wonders/ruin.webp";
 import caravanU from "@/assets/sprites/wonders/caravan.webp";
 import springU from "@/assets/sprites/wonders/spring.webp";
 import { courtPieces, courtPoses, inCourt, courtSite, courtCenter, COURT_LAYOUT, COURT_STRIDE, GUARD_STRIDE, type CourtPiece, type CourtPose, type CourtRole } from "./court";
+import { markBare } from "./mark-map";
+import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece, type StorySpot } from "./mark-paint";
+import wellU from "@/assets/sprites/cohesive/well.webp";
+import abbeyU from "@/assets/sprites/mark/abbey.webp";
+import abbeyNightU from "@/assets/sprites/mark/abbey-night.webp";
+import abbeyChurchNightU from "@/assets/sprites/mark/abbey-church-night.webp";
+import monkU from "@/assets/sprites/mark/monk.webp";
+import monkOldU from "@/assets/sprites/mark/monk-old.webp";
+import layBrotherU from "@/assets/sprites/mark/lay-brother.webp";
+import campfireU from "@/assets/sprites/campfire.webp";
 import castleU from "@/assets/sprites/court/castle.webp";
 import stableU from "@/assets/sprites/court/stable.webp";
 import fountainU from "@/assets/sprites/court/fountain.webp";
@@ -1965,6 +1975,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
   // the wayside encounter waiting by the stroll: on the whole map its figure is not painted, but the speech bubble marks
   // the place and reports it for tapping, as in the close view
   lastWayside.length = 0;
+  for (const f of [...markScene().figures, ...markScene().spots]) if (f.important) { const [fx, fy] = iso(f.x, f.y); drawWayMark(c, fx, fy, cam, z, w, h, dpr, performance.now()); }
   if (waysideNow) { const [wx, wy] = iso(waysideNow.x, waysideNow.y); lastWayside.push({ x: wx, y: wy }); drawWayMark(c, wx, wy, cam, z, w, h, dpr, performance.now()); }
 }
 /**
@@ -2719,7 +2730,7 @@ const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFr
 /** Wild trees, bushes, crags and ore rocks of one tile — the single source for every zoom level. */
 /** No wild nature (trees, crags, boulders) on this tile: estate lawns, and dug carp ponds, which have no structure
  *  of their own (sparePlanted reports null) and so used to get the tile's wild tree drawn into the water. */
-export const natureBlocked = (x: number, y: number, ponds: ReadonlySet<number>) => inCourt(x, y) || ponds.has(y * MAP + x);
+export const natureBlocked = (x: number, y: number, ponds: ReadonlySet<number>) => inCourt(x, y) || markBare(x, y) || ponds.has(y * MAP + x);
 function natureAt(g: C, x: number, y: number, cx: number, cy: number, t: number, free: boolean, turf = true, px = 0) {
   if (natureBlocked(x, y, pondsNow)) return;
   const tr = terrain(x, y);
@@ -2779,6 +2790,7 @@ function groundChunkBake(key: string, ix: number, iy: number, q: number): HTMLCa
   const a = iso(X0 - 0.5, Y0 - 0.5), b = iso(X1 + 0.5, Y0 - 0.5), d = iso(X1 + 0.5, Y1 + 0.5), e = iso(X0 - 0.5, Y1 + 0.5);
   g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(d[0], d[1]); g.lineTo(e[0], e[1]); g.closePath(); g.clip();
   drawGround(g, X0, X1, Y0, Y1, 0, false);
+  if (markTouches(X0, X1, Y0, Y1)) drawMarkGround(g, { iso, texture, hash, winter: !!waySnow(renderNow) });
   g.restore();
   let missing = false;
   for (let s = X0 + Y0; s <= X1 + Y1; s++) for (let x = Math.max(X0, s - Y1); x <= Math.min(X1, s - Y0); x++) {
@@ -3558,6 +3570,93 @@ function drawCourtLabel(c: C, cam: Camera, w: number, h: number, z: number, dpr:
   c.fillStyle = hsl(345, 45, 30); c.fillText(courtName, sx, sy);
   return [sx, sy] as [number, number];
 }
+// ---------------- the march of the knight story (mark-map.ts, mark-paint.ts) ----------------
+/** Drawn story figures and things to look at of the last frame (world px at their feet), for tapping (storyAt). */
+export const storySpots: StorySpot[] = [];
+type StoryLook = { job: string; sex: "m" | "f"; age: number; carry?: Pose["carry"] };
+/** Existing folk sprites stand in for the cast; only the abbey has its own: choir monks in white with a black scapular, lay brothers in brown. */
+const STORY_LOOK: Record<string, StoryLook> = {
+  hinrich: { job: "farmer", sex: "m", age: 48 }, abelke: { job: "carter", sex: "f", age: 44 }, eggert: { job: "carter", sex: "m", age: 36 },
+  mette: { job: "carter", sex: "f", age: 72 }, tideke: { job: "merchant", sex: "m", age: 45 }, stegknecht: { job: "crafter", sex: "m", age: 30 },
+  gesche: { job: "herbalist", sex: "f", age: 70 }, clawes: { job: "carter", sex: "m", age: 25, carry: "bundle" }, ludeke: { job: "merchant", sex: "m", age: 40, carry: "bundle" },
+  hirtenkind: { job: "child", sex: "m", age: 9 }, messer: { job: "crafter", sex: "m", age: 55 }, aeltester: { job: "carter", sex: "m", age: 72 }, arnd: { job: "mason", sex: "m", age: 50 },
+};
+const STORY_MONK: Record<string, string> = { pfoertner: layBrotherU, anselm: layBrotherU, kellner: monkU, abt: monkOldU };
+const storyFolk = new Map<string, Person>();
+function drawStoryFigure(c: C, f: MarkFigure, x: number, y: number, t: number) {
+  const court = f.id === "herold" ? "herald" : f.id === "fuerst" ? "prince" : null, own = court ? (court === "herald" ? heraldU : princeU) : STORY_MONK[f.id];
+  if (own) {
+    const im = huntIm(`storyfig-${f.id}`, own); if (!im) return;
+    const h = court ? courtHeight(court) : 4.4, w = (h * im.naturalWidth) / im.naturalHeight;
+    c.fillStyle = "rgba(25,20,10,0.22)"; c.beginPath(); c.ellipse(x + 0.6, y + 0.1, w * 0.55, 0.6, 0.1, 0, 7); c.fill();
+    c.drawImage(im, x - w / 2, y - h, w, h);
+    return;
+  }
+  const k = STORY_LOOK[f.id]; if (!k) return;
+  let p = storyFolk.get(f.id);
+  if (!p) {
+    const n = 9e6 + storyFolk.size;
+    p = { id: n, seed: null as never, first: "", last: "", sex: k.sex, age: k.age, job: k.job as Person["job"], home: [0, 0], work: null, workIndoor: false, speed: 0.3,
+      looks: { skin: hash(n, 3, 11), hair: hash(n, 4, 11), shirt: hash(n, 5, 11), pants: hash(n, 6, 11), hat: k.age < 60, stick: k.age >= 65 }, haul: null };
+    storyFolk.set(f.id, p);
+  }
+  drawPerson(c, x, y, { p, x: 0, y: 0, visible: true, walking: false, dir: [1, 0.2], phase: 0, act: "work", working: false, talk: null, talkTurn: false, carry: k.carry ?? null, dest: null }, t, false);
+}
+/** Window light of one picture on the light layer: its walls first erase the lights behind them, then its own panes glow. */
+function onLit(c: C, walls: (l: C) => void, panes: ((l: C) => void) | null) {
+  if (!lit) return;
+  lit.c.setTransform(c.getTransform());
+  lit.c.globalCompositeOperation = "destination-out"; walls(lit.c);
+  lit.c.globalCompositeOperation = "source-over"; if (panes) panes(lit.c);
+}
+function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, t: number, sd: number, now: number) {
+  const pic = (key: string, u: string, w: number, dx = 0, dy = 4) => { const im = huntIm(key, u); if (!im) return; const h = (w * im.naturalHeight) / im.naturalWidth; c.drawImage(im, cx + dx - w / 2, cy + dy - h, w, h); };
+  // houses of the march light their own windows, by the same hours and on the same layer as in a village
+  const haus = (kind: Kind, v: number) => {
+    if (!drawBuildingSprite(c, kind, cx, cy, v)) return;
+    const an = hasNightSprite(kind) && houseLit(kind, sd, localHour(), sunNow().rise, sunNow().set);
+    onLit(c, (l) => drawBuildingSprite(l, kind, cx, cy, v), an ? (l) => drawBuildingNight(l, kind, cx, cy, v, candleFlicker(t, sd) * lampStrength(kind)) : null);
+  };
+  if (p.art === "bau") {
+    haus(p.bau.kind, p.bau.v);
+  } else if (p.art === "mauer") {
+    // a low abbey wall, textured like the paving: one arm from the middle of the tile to each neighbour
+    const h = 6.5;
+    for (const [i, j] of p.arme) {
+      const ex = cx + (i - j) * 8, ey = cy + (i + j) * 4;
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.lineTo(ex, ey - h); c.lineTo(cx, cy - h); c.closePath();
+      c.fillStyle = texture(c, "cobble") ?? "#a7977c"; c.fill(); c.fillStyle = j ? "rgba(60,34,18,0.34)" : "rgba(60,34,18,0.2)"; c.fill();
+      c.strokeStyle = "#8d4a32"; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(cx, cy - h); c.lineTo(ex, ey - h); c.stroke(); c.lineCap = "butt";
+    }
+  } else if (p.art === "tor") {
+    haus("gatehouse", 0);
+  } else if (p.art === "klausur") {
+    // the front corner of the painting stands on the front corner of the 4 × 4 block (one tile left, three half tiles down)
+    const im = huntIm("mark-abbey", abbeyU), house = huntIm("mark-abbey-night", abbeyNightU), church = huntIm("mark-abbey-church-night", abbeyChurchNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
+    if (im) {
+      const w = 107, h = (w * im.naturalHeight) / im.naturalWidth, at = [fx - w * 0.498, fy - h, w, h] as const;
+      c.drawImage(seasonalImage(im), ...at);
+      const lh = localHour(), { rise, set } = sunNow(), glow = [house && abbeyLit("house", lh, rise, set) ? house : null, church && abbeyLit("church", lh, rise, set) ? church : null];
+      onLit(c, (l) => l.drawImage(im, ...at), (l) => { glow.forEach((g, n) => { if (!g) return; l.globalAlpha = candleFlicker(t, sd + n); l.drawImage(g, ...at); }); l.globalAlpha = 1; });
+    }
+  } else if (p.art === "obst") drawRareTree(c, cx, cy, p.sorte, 400 + (sd % 100), now, t, sd);
+  else if (p.art === "beet") {
+    const winter = seasonAt(now).winter >= 0.6, along = true;
+    acrePath(c, cx, cy, sd, 5003, p.rand); c.fillStyle = texture(c, "dirt") ?? "#8a6a44"; c.fill(); c.fillStyle = "rgba(60,40,22,0.35)"; c.fill();
+    const sp = agriSprite({ kind: "garden", ripe: false, along, outer: p.rand, winter, hx: sd, hy: 5003, k2: 0.5 }, `mark${sd}${winter}`);
+    if (sp) c.drawImage(sp, cx - AGRI_W / 2, cy - AGRI_UP, AGRI_W, AGRI_H);
+  } else if (p.art === "brunnen") pic("mark-well", wellU, 11);
+  else if (p.art === "turm") { pic("wonder-ruin", ruinU, 46, 0, 8); }
+  else if (p.art === "stein") { if (markScene().steinFrei) prop(c, "stone", cx, cy + 1, 4.6); else { prop(c, "stone", cx, cy + 1, 4.6); for (const [i, d] of [[-4, 1], [3, 2], [0, 3]] as const) drawNature(c, "bush", cx + i, cy + d, 0.62, 0, i > 0); } }
+  else if (p.art === "zeichen") {
+    const z = markScene().zeichen;
+    if (z === "liegt") { c.save(); c.translate(cx, cy + 1); c.rotate(1.35); prop(c, "signpost", 0, 0, 4.4); c.restore(); }
+    else { c.save(); if (z === "gerichtet") { c.translate(cx, cy); c.rotate(0.14); c.translate(-cx, -cy); } prop(c, "signpost", cx, cy + 1, z === "gerichtet" ? 4 : 4.4); c.restore(); }
+  } else if (p.art === "feuer") pic("mark-fire", campfireU, 10);
+  else if (p.art === "pfahl") prop(c, "bridgePile", cx, cy + 2, 1.9);
+  else if (p.art === "torf") pic("wp:peat", wayPeat.url, 12);
+}
+
 const COURT_ART: Record<CourtPiece, string> = { castle: castleU, stable: stableU, fountain: fountainU, pavilion: pavilionU, garden: parterreU };
 const COURT_FIG: Record<CourtRole, string> = { prince: princeU, princess: princessU, herald: heraldU, guard: guardU, gardener: gardenerU, groom: courtGroomU };
 /** Pixel-native water: 4 baked frames of the sprite where only its own water pixels shift brightness in bands that travel downward (falling streams, basin ripples) — no vector overlay. */
@@ -4745,6 +4844,10 @@ export function draw(
     drawRoadRibbon(c, l, seeds, now);
   }
 
+  // the march (mark-paint.ts): its ground lies in the baked chunks; footbridge and the flood of the own story are live
+  const markSeen = markTouches(x0, x1, y0, y1);
+  if (markSeen) { drawMarkFlood(c, iso, t); drawMarkSteg(c, iso, "#8a6a42"); }
+
   pEnd(); pBegin("near.folk");
   // ---- villagers, bucketed by tile for depth sorting ----
   const folk = framePool.folk; folk.clear();
@@ -5027,6 +5130,17 @@ export function draw(
   }
   c.globalAlpha = 1;
 
+  // figures of the own knight story (story/regie.ts): in the march and on the own square, only on this player's screen
+  storySpots.length = 0;
+  for (const f of markScene().figures) {
+    const [fx, fy] = iso(f.x, f.y);
+    if (fx < cs0x - 40 || fx > cs1x + 40 || fy < cs0y - 40 || fy > cs1y + 40) continue;
+    roadProp(fx, fy, 1, (cx) => drawStoryFigure(cx, f, fx, fy, t), true, `story:${f.id}`);
+    storySpots.push({ x: fx, y: fy, id: f.id, tile: [f.x, f.y], important: f.important });
+  }
+  for (const f of markScene().spots) { const [fx, fy] = iso(f.x, f.y); if (fx > cs0x - 40 && fx < cs1x + 40 && fy > cs0y - 40 && fy < cs1y + 40) storySpots.push({ x: fx, y: fy, id: "umgebung", tile: [f.x, f.y], important: f.important }); }
+  for (const f of markScene().spots) if (!f.important) { const [fx, fy] = iso(f.x, f.y); roadProp(fx, fy, 1, (cx) => drawWonderGlimmer(cx, fx, fy + 12, t), true); } // something to look at
+
   lastWayside.length = 0;
   if (waysideNow) {
     const w = waysideNow, [wx, wy] = iso(w.x, w.y);
@@ -5242,6 +5356,7 @@ export function draw(
       if (focused) L.push({ x: cx + 5, y: cy + 1, r: 6 });
     }
     if (!st) { const cp = courtPieces().get(y * MAP + x); if (cp) drawCourtPiece(c, cp, cx, cy, L, t); for (const q of courtFigures(t).get(y * MAP + x) ?? []) drawCourtFigure(c, q, t); }
+    if (markSeen && !st) { const mp = markPieceAt(x, y); if (mp) drawMarkPiece(c, mp, cx, cy, t, x * 31 + y, now); }
     // a wonder under a village: on open ground it still shows, under a house or way only its glimmer does (wonder-look.ts wonderLook)
     const wk = wonderMap().get(y * MAP + x), wp = wk ? wonderPaint(wonderLook(st), wonderReady && !wonderFound.has(`${wk}:${x}:${y}`)) : null;
     if (wk && wp!.sprite) drawWonder(c, wk, cx, cy, L);
@@ -5379,6 +5494,9 @@ export function draw(
   // own steered mayor: a small golden diamond floats above his actual position (not his goal), constant screen size
   // so it stays findable when zoomed out; drawn above roofs and the night mask. The goal is a ground ellipse — never confused.
   if (steer && ownPose) drawMayorDiamond(c, ownPose, cam, z, w, h, dpr, t);
+  // where the own knight story goes on: the same mark over the figure or the place
+  { const ms = markScene();
+    for (const f of [...ms.figures, ...ms.spots]) if (f.important) { const [fx, fy] = iso(f.x, f.y); drawWayMark(c, fx, fy, cam, z, w, h, dpr, performance.now()); } }
   // a wayside encounter waiting by the stroll carries a small speech bubble, so it is noticed and found (wayside.ts)
   if (lastWayside[0]) drawWayMark(c, lastWayside[0].x, lastWayside[0].y, cam, z, w, h, dpr, t);
 
