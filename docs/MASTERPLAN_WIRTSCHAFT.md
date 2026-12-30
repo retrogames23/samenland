@@ -1,7 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
-**Stand:** 26.12.2026  
-**Geprüfter Hauptstand:** `main` · `e280e1b2768715ecabad7e13957e8fc87a732029` (Merge #248)  
+**Stand:** 30.12.2026  
+**Geprüfter Hauptstand:** `main` · `533e5f2e097d90fd91a73c145cc96caa07dbd44c` (Merge #279)  
+**Veröffentlichter Stand:** `e76ca6b3c07e57ee2a055898cff7956105fc3994` (Merge #274), Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -111,16 +112,14 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `184b091` | 22.12.2026 20:15:59 | ebenso | FT3-1, FT3-2, FT3-3 AP1/AP2; ohne Aufruf im Spiel |
 | `d46b40d` | 23.12.2026 01:59:33 | ebenso | FT2-3 |
 | `53a1857` | 23.12.2026 10:30:18 | Angabe Lovable, [FT2-5](ft2-5.md) | FT2-5 ohne Stichtag, Handbuch |
-
 | `2b1de2c` | 26.12.2026 10:30:43 | `published_commit_sha` laut Lovable, Handbuchtexte auf samenland.app geprüft | #221–#225 (Chronik, P2, P3), **FT4 E1 (#230–#247)**, **FT5-1 bis FT5-6 (#239–#244)** |
 | `017856ed` | 27.12.2026 09:18:59 | `published_commit_sha` laut Lovable; der Hintergrundlauf um 09:30 UTC meldet den neuen Wert `rueckstand` | #248–#253, #256; im Spielcode Schonfrist und Hintergrundlauf |
-| `f6a7f72c` | 27.12.2026 17:04:06 | `published_commit_sha` laut Lovable; Hintergrundlauf danach fehlerfrei | #255, #257–#259, #261, #262; öffentliche Kopplung vorbereitet, **nicht aktiviert** |
+| `f6a7f72c` | 27.12.2026 17:04:06 | `published_commit_sha` laut Lovable; Hintergrundlauf danach fehlerfrei | #255, #257–#262; öffentliche Kopplung vorbereitet, **nicht aktiviert** |
+| `e76ca6b3` | 29.12.2026 15:41:04 | `published_commit_sha` laut Lovable, zuletzt gelesen am 30.12.2026, 11:22 UTC | #263–#265, #268–#270, #274: Karte „Nahrung und Zuzug“, Schutz der Mark im Spielcode, Schonfrist 45 Tage; öffentliche Kopplung weiter **nicht aktiviert** |
 
-**Stand von `main` (28.12.2026): `1618568d`,** alle vier CI-Prüfungen grün. Gegenüber dem veröffentlichten Stand neu: #263, #264, #265, #268; keine neue Migration. Nicht veröffentlicht.
+**Stand 30.12.2026:** `main` = `533e5f2e` (Merge #279), **veröffentlicht ist `e76ca6b3`** (Merge #274). Gemergt, aber nicht veröffentlicht: #275, #277, #280 und der Ritterstapel #281, #271, #272, #278, #279.
 
-**Stand 30.12.2026 (ersetzt den Absatz darüber):** `main` = `533e5f2e` (Merge #279). Veröffentlicht ist `e76ca6b3` (Merge #274, 29.12.2026, 15:41:04 UTC; `published_commit_sha`, gelesen am 30.12.2026, 11:22 UTC). Gemergt, aber nicht veröffentlicht: #275, #277, #280 und der Ritterstapel #281, #271, #272, #278, #279.
-
-**Produktionsdatenbank:** Zuletzt liefen 0230, 0231 und 0232 mit Begleitmigration 0233 (30.12.2026, [Protokoll](lovable-datenbankmigrationen.md)); auf `main` steht nichts aus. 0227 und 0228 sind zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)).
+**Produktionsdatenbank:** Zuletzt liefen 0230, 0231 und 0232 mit Begleitmigration 0233 (30.12.2026, [Protokoll](lovable-datenbankmigrationen.md)); auf `main` steht nichts aus. 0227 und 0228 sind zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)). Wo dieses Dokument 0227 oder 0228 nennt, sind diese beiden Dateien gemeint; beim Wiedereinreihen bekommen sie neue Nummern, voraussichtlich 0234 und 0235.
 
 ### 2.2 Pakete
 
@@ -143,7 +142,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT3-3 P2 Buchungszeilen | ja | #224 | – | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | `2b1de2c` | nur `lab`, ab 05.01.2027 | – | offen |
 | FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **ja**, E9 am 29.12.2026 abgenommen |
-| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256 | 0221–0226 | `017856ed` | **nur `lab`**, Stichtag 05.01.2027 00:00 UTC; öffentliche Karten **nein** | noch nicht möglich, ab 06.01.2027 | offen |
+| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256, #257, #274 | 0221–0226; 0227 und 0228 zurückgestellt | `e76ca6b3` | **nur `lab`**, Stichtag 05.01.2027 00:00 UTC; öffentliche Karten **nein** | noch nicht möglich, ab 06.01.2027 | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
 **Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Gekoppelt wird ab dem 05.01.2027 nur die Testkarte `lab`, und dort nur der Zuzug.
@@ -367,12 +366,12 @@ Belege: [P1](ft3-3-p1-buchung.md), [P2](ft3-3-p2-buchungszeilen.md), [P3](ft3-3-
 
 ### 3.5 FT4 E1 – Versorgung und Wachstum koppeln
 
-**Status: UMGESETZT · GEMERGT · MIGRIERT (0221–0226) · VERÖFFENTLICHT (27.12.2026) · STICHTAG NUR FÜR `lab` (05.01.2027, 00:00 UTC) · ÖFFENTLICH NICHT AKTIV · NICHT ABGENOMMEN.**
+**Status: UMGESETZT · GEMERGT · MIGRIERT (0221–0226; 0227 und 0228 zurückgestellt) · VERÖFFENTLICHT (29.12.2026, `e76ca6b3`) · STICHTAG NUR FÜR `lab` (05.01.2027, 00:00 UTC) · ÖFFENTLICH NICHT AKTIV · NICHT ABGENOMMEN.**
 
 - **Umfang (Stephan, 25.12.2026):** E1 und E6 Stufe 1. E6 Stufen 2 und 3, P2-B02, P2-B04, E2 und E7 folgen nach FT4.
 - **Messung:** 3 statt 2.105 Mangeltage in 24 Läufen; alle neun Kriterien gemessen, Kriterium 6 im getesteten Umfang bestanden. [Messbericht](ft4-e1-abnahme.md), keine Gesamtabnahme.
 - **Betrieb:** Zeitplan `supply-sweep` alle 15 Minuten seit 26.12.2026, 11:00 UTC; bis zum Stichtag bucht er nichts. [Testkarte und Freigabeschritte](ft4-e1-lab.md).
-- **Lasttest (27.12.2026, lokal):** 277 Dörfer, 4.414 offene Steuertage. Der 09.01.2027 ist technisch realistisch, mit Nachholen vor dem Stichtag (eigener PR, nicht gemergt) und Takt 5 Minuten. Wartezeit des Zeitplans seit 27.12.2026 auf 15 Sekunden. Offen: Tempo in der Produktion. [Bericht](ft4-e1-lasttest.md).
+- **Lasttest (27.12.2026, lokal):** 277 Dörfer, 4.414 offene Steuertage. Der 09.01.2027 ist technisch realistisch, mit Nachholen vor dem Stichtag (PR #256, veröffentlicht seit 27.12.2026) und Takt 5 Minuten. Wartezeit des Zeitplans seit 27.12.2026 auf 15 Sekunden. Offen: Tempo in der Produktion. [Bericht](ft4-e1-lasttest.md).
 - **Offener Befund (26.12.2026, Modell):** Gekoppelt steht eine Neugründung im Winter rund fünf Monate mit 14 bis 18 Haushalten fast still und wird erst an Tag 160 statt 30 zum Dorf. Ein bestehendes Dorf wurde durch eine Kopplung im Februar nicht gebremst. Vor der öffentlichen Kopplung zu entscheiden.
 
 Verbindliche Anforderungen:
@@ -462,7 +461,7 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 26.12.2026 | Schonfrist im Herbst verlängert: Endet sie nach dem 15. September oder 15. Oktober, dann erst am nächsten Monatsersten. E9-Tabelle unverändert. | Umgesetzt in #253, eingespielt am 27.12.2026 (0225); Neugründungen 2027 rechnerisch 0 von 5.110 Fällen ([Bericht](ft4-e1-schonfrist.md)). Keine E9-Abnahme. |
 | 26.12.2026 | Öffentlicher Stichtag: frühestmöglicher zulässiger Tag, sobald die Nachweise vorliegen. Ersetzt den Zieltermin 08.02.2027 vom selben Tag. | Keine Freigabe. Merge, Migration, Veröffentlichung und Aktivierung bleiben je gesondert freigabepflichtig. |
 | 26.12.2026 | E9 für bestehende Dörfer: exakter Quittungsabgleich ab 18.12.2026, ältere Abweichungen nur Diagnose; alle Dörfer rechnen, bestätigte und nicht aktuell bestätigte getrennt; junge Dörfer als gekennzeichnete Prognose neben dem beobachteten Stand. | Im Werkzeug mit PR #255 umgesetzt ([Bestandsprüfung](ft3-3-e9-bestandspruefung.md)). **E9 bleibt offen.** |
-| 29.12.2026 | Schonfrist 45 Tage, Verlängerung bis 1. November bei Ende nach dem 10. Oktober, November 67 Vorratstage; Nebenwirkungen eingeschlossen. | PR #274, Migration 0228 nicht eingespielt ([Bericht](ft4-e1-schonfrist.md)). |
+| 29.12.2026 | Schonfrist 45 Tage, Verlängerung bis 1. November bei Ende nach dem 10. Oktober, November 67 Vorratstage; Nebenwirkungen eingeschlossen. | PR #274 gemergt und veröffentlicht (29.12.2026, `e76ca6b3`), Migration 0228 nicht eingespielt ([Bericht](ft4-e1-schonfrist.md)). |
 | 29.12.2026 | E9 formal abgenommen für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen. | Frischer Export vor 0227 bleibt Schranke; keine Freigabe von Veröffentlichung oder Migration. |
 | 29.12.2026 | 0227 und 0228 laufen in einem gemeinsamen Lovable-Lauf (ändert den Beschluss vom 28.12.2026). | Ausführung nicht freigegeben ([Ablauf](ft4-e1-oeffentlich.md)). |
 | 29.12.2026 | „Ritter vorziehen“: 0230 bis 0232 laufen vor 0227 und 0228. Stichtag 09.01.2027 und Schranken der Versorgung unverändert. | 0227 und 0228 zurückgestellt (#281, gemergt 30.12.2026), kommen unter neuen Nummern zurück. Ritterlauf am 30.12.2026 erfolgt. Der Lauf der Versorgung ist nicht freigegeben ([Ablauf](versorgung-zurueckgestellt.md)). |
@@ -509,7 +508,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [x] Veröffentlichten Commit festgestellt (`2b1de2c`, 26.12.2026); P2/P3 sind darin enthalten.
 - [ ] Produktionslaufzeit/P5 auf echtem Server messen: mit `lab` ab 06.01.2027.
-- [x] Kante der Schalterlogik geschlossen (#264, 27.12.2026): kein ungekoppelter Tag nach gebuchter Versorgung. Noch nicht veröffentlicht.
+- [x] Kante der Schalterlogik geschlossen (#264, 27.12.2026): kein ungekoppelter Tag nach gebuchter Versorgung. Veröffentlicht am 29.12.2026 (`e76ca6b3`).
 - [x] Nach der Veröffentlichung geprüft: öffentliche Karten NULL, keine Buchung, Integrität ohne Fehler (26.12.2026).
 - [ ] Einen produktiven Versorgungsstichtag nur nach E9-Abnahme, vollständigen Vorprüfungen und eigener Freigabe von Stephan setzen. Zulässige Zeitfenster beachten.
 
@@ -523,8 +522,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Schonfrist von 30 Tagen entschieden (26.12.2026) und umgesetzt; Migration 0225 am 27.12.2026 eingespielt.
 - [x] Rest von 223 von 5.110 E9-Fällen: durch die Verlängerung im Herbst beseitigt (entschieden und umgesetzt am 26.12.2026).
 - [x] E9 für bestehende Dörfer mit dem Export vom 26.12.2026, 21:39 UTC, nachgerechnet. Keine Abnahme.
-- [ ] Frischer Export kurz vor dem Stichtag (eigene Freigabe), dann formale E9-Abnahme; offene Kriterien in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
-- [ ] Öffentlicher Stichtag nach der E9-Abnahme, dann FT4-Abnahme. Vorrangiges Planungsziel (Stephan, 27.12.2026): 09.01.2027, 00:00 UTC; 12.01. nur bei konkretem Hindernis. Keine Freigabe.
+- [ ] Frischer Export kurz vor dem Stichtag, Pflicht vor dem Lauf von 0227 und 0228 (Lesen freigegeben für 06.01.2027, ab 03:00 UTC). Formale E9-Abnahme erfolgt am 29.12.2026; ihre Einschränkungen stehen in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
+- [ ] Öffentlicher Stichtag, dann FT4-Abnahme. Vorrangiges Planungsziel (Stephan, 27.12.2026): 09.01.2027, 00:00 UTC; 12.01. nur bei konkretem Hindernis. Keine Freigabe.
 - [ ] Dauer des Hintergrundlaufs für alle öffentlichen Dörfer samt offener Steuertage vor dem Stichtag klären.
 - [ ] Danach: E6 Stufe 2 (Krankheitsrisiko). Schwellen und Ziel fehlen, Entscheidung Stephan.
 
@@ -564,7 +563,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 ### G6 – FT5 Systemablösung
 
 - [x] Alte Vorratskammer inventarisiert und in kleinen Paketen entfernt (#239–#244); Käufe und gebuchte Vorgänge unverändert.
-- [x] Echte Nahrung sichtbar gemacht (#263, 27.12.2026), noch nicht veröffentlicht.
+- [x] Echte Nahrung sichtbar gemacht (#263), veröffentlicht am 29.12.2026 (`e76ca6b3`).
 - [ ] Balken Nahrung und Gesundheit auf echte Werte umstellen; vorher Entscheidung zu den Zunfträngen, deren Vorteile nur dort stehen ([Befund](zehn-designziele.md), Abschnitt 4). Danach Abnahme durch Stephan.
 
 ---
@@ -690,3 +689,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 29.12.2026 | Beschluss zum gemeinsamen Lauf von 0230, 0231 und 0232 eingetragen (Abschnitt 4). Nicht gemergt, nicht migriert, nicht veröffentlicht. |
 | 30.12.2026 | Beschluss von Stephan zur Karte der Mark eingetragen (Abschnitt 4): gebaute Fassung mit drei Abweichungen verbindlich. Reiner Kartenbeschluss, keine Freigabe von Merge, Migration oder Veröffentlichung; nichts davon erfolgt. |
 | 30.12.2026 | Ritterstapel gemergt (#281, #271, #272, #278, #279), 0230 bis 0232 mit Begleitmigration 0233 eingespielt und nachgeprüft (Freigaben Stephan). Veröffentlichung angehalten, braucht eine neue Freigabe. Keine Wirkung auf die Wirtschaft, 0227 und 0228 nicht eingespielt. |
+| 30.12.2026 | Status in Abschnitt 2, 3.5 und 5 an `e76ca6b3` (veröffentlicht 29.12.2026), E9-Abnahme und zurückgestellte Migrationen angeglichen, ebenso die Seiten zu Mark, Rittern, Rittersitz und öffentlicher Versorgung. Keine Abnahme, keine Regel, kein Parameter geändert. |

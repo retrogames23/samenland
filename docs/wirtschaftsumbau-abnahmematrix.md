@@ -2,6 +2,8 @@
 
 Stand 27.12.2026, Codestand `f6a7f72c`. Auftrag Stephan, 27.12.2026 (Abschlusssprint). Fortgeführt in [Zehn Designziele](zehn-designziele.md) und [Kaufwirkungsmatrix](kaufwirkungsmatrix.md). **Keine Abnahme, keine Regel geändert, nichts aktiviert.** Was nicht nachgewiesen ist, steht als offen.
 
+**Nachtrag 30.12.2026:** E9 ist seit 29.12.2026 abgenommen, `e76ca6b3` mit #263 und #264 veröffentlicht. 0227 und 0228 sind zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)). Neue Migrationen bekommen Nummern nach dem Journal auf `main`, zuletzt vergeben ist 0233. Stellen unten, die davon abweichen, beschreiben den Stand vom 27.12.
+
 ## 1. Ergebnis
 
 - **Nahrung und Wachstum tragen im Modell.** Mit allen Regeln samt Nahrungskopplung erreichen gelegentliche, regelmäßige und viel spielende Schulzen an allen drei Standorten die Hansestadt. In keinem der 30 Läufe gab es einen Mangeltag, einen Rangverlust oder einen Kollaps.

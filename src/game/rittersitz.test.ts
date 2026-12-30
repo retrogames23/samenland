@@ -1,4 +1,5 @@
 // Rittersitz (docs/rittersitz.md): Platzregel, eigene Bildebene, nachweislich ohne Wirkung auf Haushalte, Bauplan und Rang.
+import ts from "typescript";
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { canPlaceCivic } from "./civic-site";
@@ -115,6 +116,63 @@ describe("Platzregel", () => {
   });
 });
 
+/** Von Supabase erzeugt. Nennt jede Tabelle und Funktion, ist aber kein Nutzer, solange dort nur Typen und Aufzählungen stehen (`verstoesse`). */
+const ERZEUGT = "src/integrations/supabase/types.ts";
+/** Kennt der Quelltext den Sitz? Eines seiner Module in beliebigen Anführungszeichen, mit oder ohne Endung, seine Tabelle oder eine seiner Funktionen. */
+const kenntSitz = (text: string) =>
+  /(?:sitz-ebene|burg-ansicht|\/rittersitz)(?:\.[cm]?[jt]sx?)?["'`]|ritter_sitze|sitz_bauen/.test(
+    text,
+  );
+/** Alles, was in den erzeugten Datentypen nicht stehen darf. Liest den Syntaxbaum: Erlaubt ist nur, was hier aufgezählt ist. */
+function verstoesse(text: string): string[] {
+  const datei = ts.createSourceFile("types.ts", text, ts.ScriptTarget.Latest, true);
+  const schlecht: string[] = [];
+  const melde = (grund: string, n: ts.Node) => {
+    schlecht.push(`${grund}: ${n.getText(datei).slice(0, 80)}`);
+  };
+  const { diagnostics = [] } = ts.transpileModule(text, { reportDiagnostics: true });
+  for (const d of diagnostics)
+    schlecht.push(`Syntax: ${ts.flattenDiagnosticMessageText(d.messageText, " ")}`);
+  const bezug = ts.preProcessFile(text, true, true);
+  for (const f of [
+    ...bezug.importedFiles,
+    ...bezug.referencedFiles,
+    ...bezug.typeReferenceDirectives,
+  ])
+    schlecht.push(`Verweis: ${f.fileName}`);
+  /** Nur feste Werte: Objekte, Listen, Texte, Zahlen. */
+  const fest = (n: ts.Node): void => {
+    if (ts.isAsExpression(n) && n.type.getText(datei) === "const") return fest(n.expression);
+    if (ts.isArrayLiteralExpression(n)) return n.elements.forEach(fest);
+    if (ts.isObjectLiteralExpression(n))
+      return n.properties.forEach((p) => {
+        if (!ts.isPropertyAssignment(p) || !(ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)))
+          return melde("kein fester Wert", p);
+        if (/sitz/i.test(p.name.text)) melde("Sitz", p);
+        fest(p.initializer);
+      });
+    if (ts.isStringLiteral(n) && /sitz/i.test(n.text)) return melde("Sitz", n);
+    if (!ts.isStringLiteral(n) && !ts.isNumericLiteral(n)) melde("kein fester Wert", n);
+  };
+  let aufzaehlungen = 0;
+  for (const a of datei.statements) {
+    if (ts.isTypeAliasDeclaration(a) || ts.isInterfaceDeclaration(a)) continue;
+    const [d, ...weitere] = ts.isVariableStatement(a) ? a.declarationList.declarations : [];
+    if (
+      ts.isVariableStatement(a) &&
+      a.declarationList.flags & ts.NodeFlags.Const &&
+      d?.initializer &&
+      !weitere.length &&
+      d.name.getText(datei) === "Constants"
+    ) {
+      aufzaehlungen++;
+      fest(d.initializer);
+    } else melde("Laufzeitcode", a);
+  }
+  if (aufzaehlungen !== 1) schlecht.push(`Constants ${aufzaehlungen}-mal`);
+  return schlecht;
+}
+
 describe("eigene Bildebene", () => {
   it("vier Kacheln, sperrt andere Bauten und Pflanzungen, keine Wildnis darunter", () => {
     const [x, y] = frei.find(
@@ -150,20 +208,13 @@ describe("eigene Bildebene", () => {
     expect(bild()).toEqual(ohne);
   }, 120_000);
   it("kein Rechenweg liest den Sitz: Nur Anzeige, Platzprüfung, Standortsuche und sein eigener Serverweg kennen ihn", () => {
-    // Von Supabase erzeugt, nennt jede Tabelle und Funktion. Kein Nutzer des Sitzes, solange dort nur Typen stehen: unten eigens geprüft.
-    const ERZEUGT = "src/integrations/supabase/types.ts";
     const wer: string[] = [];
     const lauf = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = `${dir}/${e.name}`;
         if (e.isDirectory()) lauf(p);
-        else if (p !== ERZEUGT && /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name))
-          if (
-            /sitz-ebene"|burg-ansicht"|\/rittersitz"|ritter_sitze|sitz_bauen/.test(
-              readFileSync(p, "utf8"),
-            )
-          )
-            wer.push(p);
+        else if (p !== ERZEUGT && /\.[cm]?[jt]sx?$/.test(e.name) && !/\.test\./.test(e.name))
+          if (kenntSitz(readFileSync(p, "utf8"))) wer.push(p);
       }
     };
     lauf("src");
@@ -186,16 +237,70 @@ describe("eigene Bildebene", () => {
       "src/lib/civic-place.server.ts", // Platzsperre für Gemeindebauten
       "src/lib/sitz.server.ts",
     ]);
-    // Die Ausnahme gilt nur für reine Typen: nichts wird geladen, zur Laufzeit gibt es nur die Aufzählungen, und die kennen den Sitz nicht.
-    const erzeugt = readFileSync(ERZEUGT, "utf8");
-    expect(erzeugt).not.toMatch(/\bimport\b|\brequire\b|\bexport\s*[*{]/);
-    const laufzeit = [
-      ...erzeugt.matchAll(
-        /^(?!export type |type )(?:export |declare )*(?:const|let|var|function|async|class|enum|default)\b.*$/gm,
-      ),
-    ];
-    expect(laufzeit.map((m) => m[0])).toEqual(["export const Constants = {"]);
-    expect(erzeugt.slice(laufzeit[0]!.index)).not.toMatch(/ritter_sitze|sitz_/);
+  });
+  it("die Suche erkennt jede Schreibweise", () => {
+    for (const q of [
+      'import { sitze } from "@/game/sitz-ebene";',
+      "import { sitze } from './sitz-ebene';",
+      'import { sitze } from "./sitz-ebene.ts";',
+      "const m = await import(`./burg-ansicht`);",
+      'export * from "../game/rittersitz";',
+      "import './rittersitz.js'",
+      "db.from('ritter_sitze')",
+      "db.rpc(`sitz_bauen`)",
+    ])
+      expect(kenntSitz(q), q).toBe(true);
+    for (const q of [
+      'import { x } from "./sitzung";',
+      'import bild from "@/assets/rittersitz-licht.webp";',
+    ])
+      expect(kenntSitz(q), q).toBe(false);
+  });
+  it("die erzeugten Datentypen sind ausgenommen, weil dort nur Typen und Aufzählungen stehen", () => {
+    expect(verstoesse(readFileSync(ERZEUGT, "utf8"))).toEqual([]);
+  });
+  it("jeder andere Inhalt in den erzeugten Datentypen fällt auf", () => {
+    const gut =
+      'export type Database = { ritter_sitze: { x: number } };\nexport const Constants = { public: { Enums: { app_role: ["admin", "user"] } } } as const;\n';
+    expect(verstoesse(gut)).toEqual([]);
+    // Zeilenumbrüche, Einrückung und Kommentare ändern nichts am Urteil.
+    expect(verstoesse(`/* import x */\n${gut.replace(/ = /g, "\n  =\n  ")}`)).toEqual([]);
+    for (const zusatz of [
+      'import { sitze } from "@/game/sitz-ebene";',
+      'import type { Sitz } from "@/game/rittersitz";',
+      'import "@/game/sitz-ebene"',
+      'export * from "@/game/sitz-ebene";',
+      'export { sitze } from "@/game/sitz-ebene";',
+      'export type A = import("@/game/rittersitz").Sitz;',
+      '/// <reference path="../../game/sitz-ebene.ts" />',
+      'const lies = (db: any) => db.from("ritter_sitze");',
+      "  export   const\n lies = 1;",
+      "let n = 0;",
+      "function f() {}",
+      "export default {};",
+      "enum E { A }",
+      "namespace N { export const a = 1 }",
+      "declare module 'x' {}",
+      'globalThis.sitz = "x";',
+      '(() => fetch("/x"))();',
+      "if (true) { }",
+      "export const Constants = {};",
+      "export type = ;",
+    ])
+      expect(verstoesse(`${zusatz}\n${gut}`), zusatz).not.toEqual([]);
+    for (const inhalt of [
+      '{ a: "ritter_sitze" } as const',
+      "{ sitz_bauen: 1 } as const",
+      "{ a: lies() } as const",
+      "{ ...andere } as const",
+      "{ get a() { return 1; } } as const",
+      "{ [`a${1}`]: 1 } as const",
+      "{ a: Database } as const",
+      "andere",
+    ])
+      expect(verstoesse(`export const Constants = ${inhalt};`), inhalt).not.toEqual([]);
+    expect(verstoesse("export let Constants = {};")).not.toEqual([]);
+    expect(verstoesse("export type A = 1;")).not.toEqual([]); // Aufzählungen fehlen: Form geändert, neu ansehen
   });
 });
 

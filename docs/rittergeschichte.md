@@ -3,7 +3,8 @@
 Auftrag Stephan, 28.12.2026. Grundlagen: „Die strittige Mark“ Fassung 2, Architektur Fassung 3, Festlegungen der Prüfklassen vom 27.12.2026, die
 elf verbindlichen Mark-Koordinaten (`docs/mark-schutz.md`). Der Kern stammt aus dem Prototyp RP5.
 
-Stand: im PR, **nicht gemergt, nicht migriert, nicht veröffentlicht.**
+Stand 30.12.2026: **gemergt (#272) und eingespielt (0231), nicht veröffentlicht.** Die Veröffentlichung ist angehalten und braucht eine neue
+Freigabe. Merges, Lauf und Nachprüfung: `docs/lauf2-0230-0232.md`.
 
 ## Was der Spieler erlebt
 
@@ -71,6 +72,9 @@ Schlüssel werden nie umgedeutet.
 
 ## Einspielen und Veröffentlichen
 
+**Erledigt am 30.12.2026:** Der Lauf ist erfolgt, die Schlussabnahme unten ist bestanden. Offen ist nur die Veröffentlichung. Der Rest dieses
+Abschnitts hält Plan und Begründung fest.
+
 **Gemeinsamer Lauf mit 0230 und 0232 (Beschluss Stephan, 29.12.2026):** 0230 → 0231 → 0232 → Begleitmigration, **vor** 0227 und
 0228 („Ritter vorziehen“, PR #281). Reihenfolge und Voraussetzungen stehen in `docs/lauf2-0230-0232.md`. Der Kopf von 0231 verlangt noch, dass 0227 und
 0230 vorher „erledigt“ sind; es gilt: 0230 im selben Lauf davor, 0227 danach. Veröffentlicht wird erst nach der Schlussabnahme.
@@ -98,7 +102,7 @@ aus. Daraus folgt:
 | 0227 steht noch im Journal auf `main` | Derselbe Lauf führt 0227 mit aus und aktiviert damit den öffentlichen Stichtag. Deshalb wird zuerst #281 gemergt. |
 | Eine andere Migration läuft vorher, 0230 bis 0232 behalten ihr heutiges `when` | Alle drei werden **ohne Fehler übersprungen**. Dann neu planen. |
 | 0231 läuft vor 0230, 0230 behält ein kleineres `when` | 0230 wird ohne Fehler übersprungen. |
-| Die Versorgung wird vor dem 07.01.2027, 00:00 UTC nicht eingespielt | 0227 bricht danach ab und mit ihr jeder weitere Lauf, bis 0227 ein neues Datum hat. |
+| Die Versorgung steht wieder im Journal und wird bis 07.01.2027, 00:00 UTC nicht eingespielt | 0227 bricht danach ab und mit ihr jeder weitere Lauf, bis sie ein neues Datum hat. Solange sie zurückgestellt ist, betrifft das keinen anderen Lauf. |
 
 Migration und Veröffentlichung des Codes sind unabhängig. Ohne Tabelle bleibt die Geschichte unsichtbar (PGRST205/42P01, PGRST202), die Mark ist zu
 sehen. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply; DROP TABLE public.story_state;`. Danach gingen Stände verloren.

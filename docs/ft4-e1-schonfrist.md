@@ -1,6 +1,6 @@
 # FT4 E1 – Schonfrist für Neugründungen
 
-> **Stand 29.12.2026: Korrektur mit ihren Nebenwirkungen beschlossen und E9 auf ihrer Grundlage formal abgenommen (Stephan, 29.12.2026).** PR #274; Veröffentlichung und Migration 0228 brauchen je eine eigene Freigabe. Abschnitt 0 beschreibt sie.
+> **Stand 29.12.2026: Korrektur mit ihren Nebenwirkungen beschlossen und E9 auf ihrer Grundlage formal abgenommen (Stephan, 29.12.2026).** PR #274 ist gemergt und veröffentlicht (29.12.2026, `e76ca6b3`). Migration 0228 ist zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)); ihr Lauf braucht eine eigene Freigabe. Abschnitt 0 beschreibt die Korrektur.
 > Die Abschnitte 1 bis 6 halten die Fassung vom 26.12.2026 fest (30 Tage, Migration 0225), die bis dahin gilt.
 
 ## 0. Korrektur: 45 Tage, Grenze 10. Oktober, 67 Vorratstage im November
@@ -30,7 +30,7 @@ Verlängert werden Gründungen vom 2. bis 16. August und vom 27. August bis 16. 
 
 `REGEL` bleibt 2. Die Vorratstage stehen nur im Code. **`lab`:** Die vorhandenen Dörfer sind älter als 45 Tage; für sie ändert sich nichts.
 
-**Reihenfolge:** Merge, Veröffentlichung, dann Migration. **0228 muss nach 0227 laufen,** denn 0227 verlangt die Fassung aus 0225; im selben Lauf ist das durch die Reihenfolge im Journal gegeben. Ab dem Merge läuft 0228 bei jeder Lovable-Migration mit. Beschluss Stephan, 29.12.2026: gemeinsamer Lauf, Ablauf in [ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md), Abschnitt 3.
+**Reihenfolge:** Merge, Veröffentlichung, dann Migration. **0228 muss nach 0227 laufen,** denn 0227 verlangt die Fassung aus 0225; im selben Lauf ist das durch die Reihenfolge im Journal gegeben. Beide stehen seit dem 30.12.2026 nicht im Journal (PR #281) und laufen erst nach dem Wiedereinreihen mit. Beschluss Stephan, 29.12.2026: gemeinsamer Lauf, Ablauf in [ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md), Abschnitt 3.
 
 ### Ergebnis (Code `159059fb`, Normaljahr, je 365 Versorgungstage)
 

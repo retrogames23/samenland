@@ -1,6 +1,6 @@
 # FT4 E1 – Lasttest des Hintergrundlaufs mit 277 Dörfern
 
-Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur lokal, nur künstliche Dörfer. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung, kein Zugriff auf die Produktion. E9 bleibt offen.
+Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur lokal, nur künstliche Dörfer. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung, kein Zugriff auf die Produktion. Diese Angaben gelten für den Lasttest selbst; der zugehörige PR #256 ist seit 27.12.2026 veröffentlicht, E9 seit 29.12.2026 abgenommen.
 
 ## 1. Ergebnis
 

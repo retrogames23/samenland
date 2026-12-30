@@ -1,7 +1,7 @@
 # Rittersitz
 
-Stand: 29.12.2026. Gebaut nach Stephans Freigabe vom selben Tag („Rittersitz so bauen“). Nicht gemergt, Migration 0232 nicht eingespielt,
-nicht veröffentlicht. Jeder dieser Schritte braucht eine eigene Freigabe.
+Gebaut nach Stephans Freigabe vom 29.12.2026 („Rittersitz so bauen“). Stand 30.12.2026: **gemergt (#278, #279), Migration 0232 eingespielt,
+nicht veröffentlicht.** Die Veröffentlichung ist angehalten und braucht eine neue Freigabe.
 
 ## Was der Spieler bekommt
 
@@ -167,10 +167,10 @@ Zeitpunkten, der Brunnen war in allen 2 244 Fällen genau an seinem Platz zu seh
 ## Reihenfolge der Freigaben
 
 **Beschluss Stephan, 29.12.2026:** 0232 läuft im selben Lovable-Lauf wie 0230 und 0231, in der Folge 0230 → 0231 → 0232 → Begleitmigration,
-und **vor** 0227 und 0228 („Ritter vorziehen“, PR #281). Die Planung ist keine Freigabe. Merge-Folge und Voraussetzungen stehen in `docs/lauf2-0230-0232.md`.
+und **vor** 0227 und 0228 („Ritter vorziehen“, PR #281). **Erledigt am 30.12.2026;** Merges, Lauf und Nachprüfung stehen in `docs/lauf2-0230-0232.md`.
 
-Prüfung von 0232 vorher und nachher: `docs/sql/0232/zustand.sql`. Veröffentlicht wird erst danach (Grund oben: Realtime), #278 und #279
-gemeinsam. Alte Tabs zeigen Burgen erst nach dem Neuladen.
+Prüfung von 0232: `docs/sql/0232/zustand.sql`, nach dem Lauf 13 von 13 `passt`. Die Tabelle steht damit vor der Veröffentlichung bereit (Grund
+oben: Realtime). Offen ist nur die Veröffentlichung, #278 und #279 gemeinsam. Alte Tabs zeigen Burgen erst nach dem Neuladen.
 
 Rücknahme, solange kein Sitz gebaut ist: `docs/sql/0232/ruecknahme_entwurf.sql` (Entwurf außerhalb des Journals).
 
