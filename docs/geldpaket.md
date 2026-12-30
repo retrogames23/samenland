@@ -59,22 +59,38 @@ Die vier kleinen Käufe sind nach rund 7 bis 32 Tagen bezahlt, Spital und Waage 
 
 ### Ganze Entwicklung
 
-30 Läufe mit allen Regeln samt Nahrungskopplung, dieselben wie am 27.12.2026, nur mit dem Geldpaket ab dem 09.01.2027 (Gruppe `GELDPAKET` in `validierung.ts`, [Werte](validierung/gesamtsimulation-geldpaket_2026-12-30.csv), Vergleich: [ohne](validierung/gesamtsimulation_2026-12-27.csv)). Je Zeile Kornland, Hügelland und Küste:
+30 Läufe mit allen Regeln samt Nahrungskopplung, dieselben wie am 27.12.2026, nur mit dem Geldpaket samt dreifacher Truhe ab dem 09.01.2027 (Gruppe `GELDPAKET` in `validierung.ts`, [Werte](validierung/gesamtsimulation-geldpaket_2026-12-30.csv), Vergleich: [ohne](validierung/gesamtsimulation_2026-12-27.csv)). Je Zeile Kornland, Hügelland und Küste:
 
-| Spielweise | Einnahmen, die an der vollen Truhe verfallen: ohne → mit | Hansestadt ohne → mit |
+| Spielweise | Verfall heute → Paket mit alter Truhe → Paket mit dreifacher Truhe | Hansestadt heute → Paket mit dreifacher Truhe |
 | --- | --- | --- |
-| regelmäßig, bestehendes Dorf | 3 bis 4 % → höchstens 0,1 % | Tag 490 bis 560 → 450 bis 520 |
-| Vielspieler, bestehendes Dorf | 5 bis 6 % → höchstens 0,5 % | 440 bis 540 → 420 bis 500 |
-| Gelegenheit, bestehendes Dorf | 36 bis 37 % → 8 bis 11 % | 520 bis 580 → 480 bis 540 |
-| regelmäßig, Neugründung Winter und Sommer | 3 bis 10 % → höchstens 0,3 % | 480 bis 560 → 440 bis 530 |
-| Gelegenheit, Neugründung Winter und Sommer | 32 bis 37 % → 6 bis 13 % | 510 bis 550 → 480 bis 510 |
-| sparsam (stiftet kaum) | 87 bis 88 % → 87 bis 88 % | in 800 Tagen nicht erreicht |
-| ab Tag 150 abwesend | 93 bis 94 % → 93 bis 94 % | 550, 610, 620 → 600, 600, 650 |
-| nie angemeldet | unverändert | nicht erreicht |
+| regelmäßig, bestehendes Dorf | 3 bis 4 % → bis 0,1 % → bis 0,1 % | Tag 490 bis 560 → 450 bis 520 |
+| Vielspieler, bestehendes Dorf | 5 bis 6 % → bis 0,5 % → bis 0,5 % | 440 bis 540 → 420 bis 500 |
+| Gelegenheit, bestehendes Dorf | 36 bis 37 % → 8 bis 11 % → bis 0,1 % | 520 bis 580 → 480 bis 530 |
+| regelmäßig, Neugründung Winter und Sommer | 3 bis 10 % → bis 0,3 % → 0 | 480 bis 560 → 440 bis 530 |
+| Gelegenheit, Neugründung Winter und Sommer | 32 bis 37 % → 6 bis 13 % → 0 | 510 bis 550 → 470 bis 500 |
+| sparsam (stiftet kaum) | 87 bis 88 % → 87 bis 88 % → 49 bis 52 % | in 800 Tagen nicht erreicht |
+| ab Tag 150 abwesend | 93 bis 94 % → 93 bis 94 % → 92 bis 93 % | 550, 610, 620 → 600, 600, 650 |
+| nie angemeldet | 96 bis 97 % → 96 bis 97 % → 92 bis 94 % | nicht erreicht |
+
+**Verfall vor und ab dem Zeitpunkt**, in Mark, taggenau protokolliert. Bestehende Dörfer beginnen im Modell am 20.11.2026, der 09.01.2027 ist ihr Tag 50. Neugründungen beginnen am 10.01. und 10.07.2027 und liegen ganz dahinter.
+
+| Bestehendes Dorf | Kornland vor / ab | Hügelland vor / ab | Küste vor / ab |
+| --- | --- | --- | --- |
+| Gelegenheit | 1.089 / 0 | 851 / 0 | 303 / 0 |
+| regelmäßig | 959 / 0 | 0 / 0 | 0 / 0 |
+| Vielspieler | 5.690 / 0 | 4.897 / 0 | 1.625 / 0 |
+| sparsam | 2.267 / 819.148 | 2.749 / 768.297 | 4.523 / 888.830 |
+| ab Tag 150 abwesend | 959 / 1.374.322 | 0 / 1.371.368 | 0 / 1.694.936 |
+| nie angemeldet | 2.849 / 57.047 | 2.386 / 58.463 | 3.046 / 68.110 |
+
+Alle zwölf Neugründungen (Gelegenheit und regelmäßig) verlieren nichts.
 
 - **Kein Lauf hat einen Tag mit Nahrungsmangel.** Die Nahrung bleibt mit dem schnelleren Wachstum verträglich.
 - **Wer abwesend ist,** verliert nichts. Zwei der drei Dörfer, deren Spieler nach Tag 150 nie wiederkommt, werden aber 30 und 50 Tage später Hansestadt. Wahrscheinliche Ursache: Ihr Geld floss vorher eher in die teurere Stiftung als in Bauten; einzeln geprüft ist das nicht.
-- **Die Truhe läuft bei sparsamen und abwesenden Spielern weiter über.** Das Paket gibt dem Geld einen Zweck, es erzwingt keine Ausgabe.
+- **Wirkung der Truhe allein** (Paket mit alter gegen Paket mit dreifacher Truhe): kein Mangeltag, kein Rang verloren. Die Haushalte liegen an den verglichenen Tagen meist gleich oder höher (bis +34); an Tag 180 liegen zwei bestehende Dörfer der Gelegenheitsspieler um 8 (Kornland) und 10 (Hügelland) niedriger, an Tag 270 wieder höher; bei zwei Sommergründungen im Kornland sind es zeitweise 1 bis 7 weniger. Die bekannte Lücke „ein Bau kostet zeitweise einen Haushalt“ tritt in 9 statt 14 Läufen auf, keine neue Stelle. Gelegenheitsspieler werden in sieben von neun Läufen 10 Tage früher Hansestadt, in einem gleich und in einem (Neugründung Sommer, Kornland) 10 Tage später. Die Ursache dieses einen Falls ist nicht einzeln geprüft. Regelmäßige und Vielspieler erreichen jeden Rang am selben Tag.
+- **Sparsame Spieler** können mehr ansparen und geben rund viermal so viel aus; sie werden 30 Tage früher Handelsstadt.
+- **Nutzen der Truhenausbauten:** Bei Gelegenheitsspielern wird jede Ausbaustufe gebraucht. Regelmäßige und Vielspieler kommen ab der Eisenbeschlagenen Truhe (12.000 Mark) mit höchstens 6.765 Mark am Tagesende aus. Die Schatzkammer (800 Mark) brauchen sie dann nicht mehr, mit der alten Grenze von 4.000 Mark brauchten sie einige; die Stadtkasse (2.000 Mark) war für sie mit dem Paket schon vorher entbehrlich. Beide Käufe wirken weiter, sind aber freiwilliger Vorrat.
+- **Bei sparsamen und abwesenden Spielern läuft die Truhe weiter über.** Laut Stephan (30.12.2026) ist das unerheblich.
 - **Grenzen:** Simulierte Spieler geben fest einen Teil ihres Geldes für Stiftungen aus. Ob echte Spieler das tun, zeigt erst das Spiel.
 
 ## 5. Designziele
@@ -82,7 +98,7 @@ Die vier kleinen Käufe sind nach rund 7 bis 32 Tagen bezahlt, Spital und Waage 
 | Ziel | Beitrag | Grenze |
 | --- | --- | --- |
 | 3 Jede Ausgabe mit Nutzen | vier leere Käufe, Spital, Waage und Stiftung wirken messbar | Bauten können weiter zeitweise einen Hausplatz kosten; eigenes späteres Paket |
-| 7 Geldschwemme | bei aktiven Spielweisen verfällt fast nichts mehr, bei Gelegenheitsspielern rund ein Zehntel statt eines Drittels | nur simuliert; sparsame und abwesende Spieler unverändert |
+| 7 Geldschwemme | bei regelmäßigen, Viel- und Gelegenheitsspielern verfällt ab dem Zeitpunkt im Modell nichts mehr | nur simuliert; bei sparsamen rund die Hälfte, bei abwesenden über neun Zehntel; die Truhe verhindert Verfall, der Zweck des Geldes kommt aus den anderen Regeln |
 | 8 Sinnvolle Entscheidungen | mehr lohnende Käufe in jedem Rang | – |
 | 1, 9 | kein Wert sinkt durch Abwesenheit; nach dem Ende der Stiftungszeit wächst das Dorf wieder normal | – |
 

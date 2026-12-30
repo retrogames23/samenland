@@ -14,7 +14,7 @@ Stand 27.12.2026, gemessen auf `main` `d44fb969` (seit dem 28.12.2026 `1618568d`
 | 4 Wachstum erreichbar | zwei Handelswege für die Hansestadt | ja | ja | ja | Hansestadt an Tag 440 bis 580 | größtes Dorf 408 Bürger, Kleinstadt noch keine | erste Kleinstadt und Handelsstadt live |
 | 5 Standortgerechtigkeit | gleichwertig als Typ | ja | ja | ja | höchstens 100 Tage Abstand bei gleicher Spielweise | keine | Schwelle bestätigen, Vergleich mit echten Dörfern |
 | 6 Geschlossene Ressourcenwirtschaft | ein Bestand je Ressource | Holz, Stein, Geld, Nahrung ja; Handel zwischen Dörfern nein | ja | Holz, Stein, Geld ja; Nahrung nein | Erhaltung täglich geprüft | Integritätsprüfung 26 × 0 | Kopplung live; Handelsregeln |
-| 7 Geldschwemme beseitigt | an der Ursache, nicht durch Verfall; Steuern verdrängen andere Einnahmequellen nicht | Geldpaket (#286) offen | nein | nein | Verfall 3 bis 10 % aktiv, 32 bis 37 % Gelegenheit | aktiv 6 %, nicht aktiv 22 % | Regeln mit Nutzen aktiv, danach Neumessung |
+| 7 Geldschwemme beseitigt | an der Ursache, nicht durch Verfall; Steuern verdrängen andere Einnahmequellen nicht | Geldpaket (#286) offen | nein | nein | Verfall 3 bis 10 % aktiv, 32 bis 37 % Gelegenheit; mit #286 höchstens 0,5 % | aktiv 6 %, nicht aktiv 22 % | Regeln mit Nutzen aktiv, danach Neumessung |
 | 8 Regelmäßig sinnvolle Entscheidungen | ja | teilweise | teilweise | teilweise | als Dorf nach den Grundbauten nur Spital und Waage | wie Modell | lohnender Kauf in jedem Rang |
 | 9 Cozy statt Zwang | ja; Aktivität darf belohnt, Abwesenheit nicht bestraft werden | ja | ja | ja | ab Tag 150 abwesend: Hansestadt 60 bis 90 Tage später | keine | Kopplung live ohne Rückschritt |
 | 10 Alle Spielweisen | Gelegenheit, regelmäßig, viel; nicht zwingend gleich schnell | ja | ja | ja | alle drei erreichen die Hansestadt | nur Summen, keine Spielweise zuordenbar | Verfall bei Gelegenheit senken |
@@ -49,7 +49,7 @@ Messbar, von Stephan zu bestätigen. Zahlen mit * sind Vorschläge und nirgends 
 | Arbeit | Stand |
 | --- | --- |
 | P2-B07 Rang nur bei der ersten Rate | PR #266, bleibt ungemergt, bis die Datenbankregel freigegeben ist; Schritte im [Masterplan](MASTERPLAN_WIRTSCHAFT.md), Abschnitt G5 |
-| Spital und Waage +2 Wohlstand je Stufe | PR #286, nicht aktiv. Gibt den Bauten Nutzen (Ziel 3), senkt aber den Verfall nicht (Ziel 7) |
+| Spital und Waage +2 Wohlstand je Stufe | PR #286, nicht aktiv. Gibt den Bauten Nutzen (Ziel 3); den Verfall (Ziel 7) senken im selben Paket Stiftung und dreifache Truhe (Migration 0235) |
 | **Kein Kauf kostet einen Haushalt** (Grenze null) | späteres, eigenes Paket (Stephan, 30.12.2026). Gemessen: Bauten verdrängen zeitweise 1 bis 4 Haushalte, weil sie einen Hausplatz belegen |
 | **Balken Nahrung und Gesundheit** zeigen echte Werte oder entfallen (Beschluss 09.12.2026: keine rein dekorativen Kennzahlen) | offen, hängt an der Entscheidung zu den Zunfträngen in Abschnitt 4 |
 | P2-B10 Zunftrang 3: Preis erhöhen | Höhe fehlt |
