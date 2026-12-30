@@ -1,6 +1,6 @@
 # Geldpaket: Stiftung, Spital und Waage, vier leere Käufe, größere Truhe
 
-Stand 30.12.2026. **Entscheidungen von Stephan, 30.12.2026.** Umgesetzt mit einem gemeinsamen Zeitpunkt. Nicht gemergt, Migration nicht eingespielt, nicht veröffentlicht, nicht aktiv. Keine Abnahme.
+Stand 30.12.2026. **Entscheidungen von Stephan, 30.12.2026.** Umgesetzt mit einem gemeinsamen Zeitpunkt. Mit PR #286 gemergt (Freigabe Stephan, 30.12.2026). Migrationen 0234 und 0235 nicht eingespielt, nicht veröffentlicht, nicht aktiv; der Zeitpunkt ist nicht freigegeben. Keine Abnahme.
 
 ## 1. Regeln
 
@@ -13,13 +13,13 @@ Stand 30.12.2026. **Entscheidungen von Stephan, 30.12.2026.** Umgesetzt mit eine
 
 Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergrenze und auch für frühere Käufe. Der Wohlstand endet wie bisher bei 100. Kein Preis ändert sich außer dem der neu geöffneten Stiftungsstufen.
 
-**Warum die größere Truhe:** Vorgabe von Stephan, 30.12.2026: Bei Gelegenheitsspielern soll nichts verfallen; bei sparsamen und abwesenden Spielern ist es egal. Wer alle vier Tage spielt, bekommt in der Kleinstadt zuletzt mehr als 10.000 Mark zwischen zwei Besuchen. Selbst wer jedes Mal alles investiert, verlor mit der alten Truhe rund 2 %. Der Faktor 3 ist ein Vorschlag: Mit 1,5, 2 und 2,5 verfiel nach dem Zeitpunkt noch in mindestens einem Lauf Geld.
+**Warum die größere Truhe:** Vorgabe von Stephan, 30.12.2026: Bei Gelegenheitsspielern soll nichts verfallen; bei sparsamen und abwesenden Spielern ist es egal. Wer alle vier Tage spielt, bekommt in der Kleinstadt zuletzt mehr als 10.000 Mark zwischen zwei Besuchen. Selbst wer jedes Mal alles investiert, verlor mit der alten Truhe rund 2 %. **Faktor 3 ist beschlossen (Stephan, 30.12.2026)**, ab dem gemeinsamen Zeitpunkt des Geldpakets. Mit 1,5, 2 und 2,5 verfiel nach dem Zeitpunkt noch in mindestens einem Lauf Geld.
 
 **Bewusst hingenommen (Stephan):** Ein im Herbst gegründetes Dorf hat im ersten Winter fast nichts vom Wachstum der Stiftung, an einzelnen Tagen wohnen ein bis zwei Haushalte weniger dort als ohne. Das steht in acht Sprachen an der Stiftung und in der Anleitung.
 
 ## 2. Ein Zeitpunkt
 
-`GELDPAKET_SINCE` in `src/game/geldpaket.ts`: **09.01.2027, 00:00 UTC, alle Karten.** Das ist mein Vorschlag, gleich mit der Nahrungskopplung; Stephan hat ihn noch nicht bestätigt. Davor ändert sich nichts, gebuchte Tage nie.
+`GELDPAKET_SINCE` in `src/game/geldpaket.ts`: **09.01.2027, 00:00 UTC, alle Karten.** Dieser Termin ist nur ein Vorschlag, gleich mit der Nahrungskopplung, und **nicht freigegeben**; Stephan entscheidet ihn gesondert. Davor ändert sich nichts, gebuchte Tage nie.
 
 - **Datenbank:** Preis und Zugang der Stiftung (`0234_stiftung_wachstum.sql`) und die Größe der Truhe (`0235_truhe_groesser.sql`, eine Stelle in `village_balance_walk`). Beide nennen denselben Zeitpunkt; Tests vergleichen Datenbank und Code. Einnahmen vor dem Zeitpunkt behalten ihre alte Grenze, frühere Kassenstände ändern sich also nicht. Alles Übrige rechnet der Server in TypeScript.
 - **Alte Tabs** lädt Tor 6 in `client-protocol.ts` neu. FT2-5 rückt dadurch auf Tor 7.
@@ -28,7 +28,7 @@ Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergre
 
 ## 3. Reihenfolge, jeder Schritt mit eigener Freigabe
 
-1. Merge, volle CI auf `main`. **Ab hier laufen 0234 und 0235 bei jedem Lovable-Lauf mit.**
+1. Merge, volle CI auf `main`: freigegeben am 30.12.2026. **Ab hier laufen 0234 und 0235 bei jedem Lovable-Lauf mit.**
 2. Migrationslauf: genau 0234, 0235 und eine Begleitmigration `SELECT 1;`. Vorher `docs/sql/0234/zustand.sql` und `docs/sql/0235/zustand.sql` = `davor`, nachher `danach`, Spalte `katalog` gleich; `economy_integrity_check()` 26 × 0.
 3. Veröffentlichung, **nach** der Migration und vor dem Zeitpunkt.
 4. Der Zeitpunkt tritt von selbst ein.
