@@ -1,0 +1,53 @@
+# Versorgung (0227, 0228) zurückgestellt: Ritteraufgaben zuerst
+
+**Beschluss Stephan, 29.12.2026 („Ritter vorziehen“):** Die Rittermigrationen 0230, 0231 und 0232 laufen **vor** 0227 und 0228. Das ändert nur die
+Reihenfolge. Stichtag 09.01.2027, `lab`-Nachweis, frischer Export und alle STOPP-Regeln der Versorgung bleiben, wie sie sind
+([ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md)).
+
+**Vorbereitet, nichts freigegeben.** Jeder Merge, jeder Lauf und jede Veröffentlichung braucht Stephans eigene Freigabe.
+
+## Warum so
+
+Lovable führt alles aus, was im Journal auf `main` aussteht. Solange 0227 und 0228 dort stehen, würde jeder Ritterlauf die öffentliche Versorgung
+mit aktivieren. Deshalb verlassen beide den Migrationsordner und das Journal und warten in `docs/sql/0227-0228/zurueckgestellt/`, Byte für Byte
+unverändert. In der Produktion liefen beide nie (lesend geprüft am 29.12.2026, 22:45 UTC: jüngster Eintrag ID 228 = Datei 0226, 227 Einträge,
+kein Eintrag mit dem Hash von 0227 oder 0228). Die Journal-ID der Produktion liegt um zwei über der Dateinummer.
+
+Der Spielcode ändert sich nicht: Er fragt den Stichtag in der Datenbank ab, und der fehlt den öffentlichen Karten weiterhin.
+
+## Ablauf
+
+| Nr. | Schritt | Spätestens (UTC) |
+| --- | --- | --- |
+| 1 | Diesen PR mergen, danach steht auf `main` nichts aus | – |
+| 2 | Ritterlauf 0230 → 0231 → 0232 → Begleitmigration, Nachprüfung (Ablauf im PR #271, `docs/lauf2-0230-0232.md`) | **05.01.2027, abends** |
+| 3 | Eigener PR: Versorgung wieder einreihen (unten), volle CI, Merge | 06.01. |
+| 4 | `lab`-Nachweis und frischer Export wie geplant | 06.01., ab 01:40 und 03:00 |
+| 5 | Lauf der Versorgung mit Begleitmigration, wie in [ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md), Abschnitt 3 | **07.01., 00:00** |
+
+**Rückfall:** Ist der Ritterlauf am 05.01. abends nicht erledigt, wird er zurückgestellt und Schritt 3 sofort gemacht. Das geht nur, solange keine
+Rittermigration auf `main` liegt; deshalb werden #271, #272 und #278 erst unmittelbar vor ihrem Lauf gemergt.
+
+## Wieder einreihen (Schritt 3)
+
+Auf einem neuen Zweig vom aktuellen `main`, mit der Zeitkennung des jüngsten Eintrags aus dem **Produktionsjournal**:
+
+```sh
+node scripts/versorgung-einreihen.cjs <when des jüngsten Eintrags>
+```
+
+Beide Dateien bekommen die nächsten zwei freien Nummern (voraussichtlich 0234 und 0235) und neue Zeitkennungen; der Inhalt bleibt. Texte und
+Meldungen in den Dateien nennen also weiter 0227 und 0228, ebenso `docs/sql/0227`, `0228` und `0227-0228`. Das Werkzeug bricht ab, wenn auf `main`
+noch etwas aussteht, die Zeitkennung nicht die der Produktion ist eine Datei nicht
+den geprüften Hash hat oder eine der zwei Nummern schon belegt ist. Es ändert alles oder nichts: Scheitert ein Schritt, stellt es den alten Zustand
+wieder her. Wird der Vorgang von außen hart beendet (Stromausfall), hilft das nicht: dann mit `git status` prüfen und die Änderungen verwerfen.
+0234 und 0235 sind nur die Erwartung; maßgeblich ist das Journal auf `main` nach dem Ritterlauf.
+
+Im Lauf ausstehen dürfen dann genau diese beiden. Das Produktionsjournal hat vorher 231 Einträge, nachher 234. Die Spalte `katalog` aus
+`docs/sql/0227-0228/zustand.sql` hat nach dem Ritterlauf einen anderen Wert als am 29.12.; verglichen wird direkt vor und nach dem Lauf.
+
+## Prüfungen
+
+- `versorgung-einreihen.test.ts`: Ablage und Journal passen zusammen; Werkzeug mit jeder Abbruchbedingung; Rückfall auf 0226; Fehler bei
+  beiden Umbenennungen und beim Schreiben des Journals, danach jeweils der alte Zustand.
+- `ft4-e1-oeffentlich.pg.test.ts` und `ft4-e1-schonfrist.pg.test.ts` prüfen beide Dateien unverändert weiter, in der Ablage wie im Journal.

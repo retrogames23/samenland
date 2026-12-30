@@ -28,7 +28,9 @@ Sie bricht ohne jede Änderung ab, wenn
 
 ## 3. Schritte, jeder mit eigener Freigabe
 
-**Stand 29.12.2026:** Der Code (PR #257) ist gemergt, E9 ist abgenommen. Stephan hat den gemeinsamen Lauf von 0227 und 0228 grundsätzlich genehmigt, **nicht seine Ausführung.** Bis dahin startet keine andere Lovable-Migration.
+**Stand 29.12.2026:** Der Code (PR #257) ist gemergt, E9 ist abgenommen. Stephan hat den gemeinsamen Lauf von 0227 und 0228 grundsätzlich genehmigt, **nicht seine Ausführung.** 
+
+> **Reihenfolge geändert (Stephan, 29.12.2026):** Die Ritteraufgaben laufen vorher. 0227 und 0228 sind dafür aus dem Journal genommen und kommen unverändert unter neuen Nummern zurück ([Ablauf](versorgung-zurueckgestellt.md)). Nummern, `when` und Zahl der Journaleinträge unten gelten dann nach dieser Seite; Termine, Hashes und STOPP-Regeln bleiben.
 
 | Nr. | Schritt | Spätestens (UTC) |
 | --- | --- | --- |
