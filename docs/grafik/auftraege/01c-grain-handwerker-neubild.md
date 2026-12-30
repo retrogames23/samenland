@@ -1,6 +1,6 @@
 # Grafikauftrag 01c: Handwerkerhaus der Kornkammer, neues Bild nach Flächenschablone
 
-**Stand 30.12.2026: vorbereitet als dritte Runde des freigegebenen Probebilds.** Ersetzt die [Aufträge 01](01-grain-handwerker.md) und [01b](01b-grain-handwerker-malweise.md). Der Weg ist noch nicht erprobt.
+**Stand 30.12.2026: ausgeführt, zwei Fassungen (3a, 3b) geliefert und geprüft, Auswahl durch Stephan offen, nichts integriert.** Ersetzt die [Aufträge 01](01-grain-handwerker.md) und [01b](01b-grain-handwerker-malweise.md). Der Weg über Flächenschablone und Malvorbild hat funktioniert.
 
 ## Beigelegte Bilder
 
@@ -56,3 +56,17 @@ Runde 2 hat Fassung B in sechs Versuchen nur umgefärbt. Mit `bildpruefung.py` n
 Die neue Schablone selbst misst Grundkanten 0,50 / 0,50, Fluchtung 0,01 und Licht 1,08. Sie entsteht mit `scripts/grafik/flaechenschablone.py`.
 
 Die historischen Vorbehalte aus Auftrag 01 gelten unverändert (Quellengrad keiner).
+
+## Ergebnis der dritten Runde
+
+| `bildpruefung.py` | 3a | 3b | Vorgabe |
+|---|---|---|---|
+| Grundkanten | 0,50 / 0,48 | 0,49 / 0,49 | 0,45 bis 0,55 |
+| Fluchtung | 0,06 | 0,01 | höchstens 0,07 |
+| Farbsaum | 0,0 % | 0,0 % | höchstens 1 % |
+| Sättigung | 0,54 | 0,53 | 0,25 bis 0,60 |
+| Bildhälften links zu rechts | 1,34 | 1,34 | höchstens 1,2, **nicht erfüllt** |
+
+Claude Chat misst an den Lehmfeldern 1,74 und 1,79; das heutige `grain-handwerker` liegt nach demselben Verfahren bei 1,63. In Spielgröße neben heutigen Häusern fügen sich beide Fassungen ein, auch gespiegelt (Montage, nicht im laufenden Spiel).
+
+Nicht bestellt und ohne Quelle: gebundener Reetwulst am First, vorstehende Balkenköpfe am Giebel.
