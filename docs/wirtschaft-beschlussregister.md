@@ -135,25 +135,25 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Dokumentierter Inhalt:** Wirkung behalten, Preis erhöhen.
 - **Gültigkeit:** gilt; der neue Preis wurde nie festgelegt.
-- **Ebenen:** B ja · I nein. `RANK_PRICE.rank3` steht auf 800 Mark.
+- **Ebenen:** B ja · I nein. `RANK_PRICE.rank3` steht auf 800 Mark. **30.12.2026:** Der Meister der Gelehrten bekommt +1 Wohlstand ([Geldpaket](geldpaket.md)); der Preis bleibt offen.
 
 ### P2-B11 – Stiftungspreis
 
 - **Dokumentierter Inhalt:** Sieben Tagessteuern je Stiftungsstufe.
 - **Gültigkeit:** gilt; keine spätere Änderung gefunden. Ersetzt den Wert vier aus dem Paket P4 vom 27.11.2026.
-- **Ebenen:** B ja · I nein. `STIFT_TAX_DAYS = 4`, ebenso in der Datenbankfunktion aus Migration 0165.
+- **Ebenen:** B ja · I nein. `STIFT_TAX_DAYS = 4`, ebenso in der Datenbankfunktion aus Migration 0165. **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234; Zeitpunkt 09.01.2027 vorgeschlagen, nicht aktiv. ([Bericht](stiftung-wachstum.md))
 
 ### P2-B12 – Zugang zur Stiftung
 
 - **Dokumentierter Inhalt:** Stiften ist möglich, sobald die erste Gebäudestufe vollständig bezahlt ist.
 - **Gültigkeit:** gilt.
-- **Ebenen:** B ja · I nein. Auf `main` muss die erste Stufe **fertig gebaut** sein (`stiftOpenLock`, `stift_open`).
+- **Ebenen:** B ja · I nein. Auf `main` muss die erste Stufe **fertig gebaut** sein (`stiftOpenLock`, `stift_open`). **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234; Zeitpunkt 09.01.2027 vorgeschlagen, nicht aktiv. ([Bericht](stiftung-wachstum.md))
 
 ### P2-B13 – Wirkung der Stiftung
 
 - **Dokumentierter Inhalt:** 10 % zusätzliches, additives Wachstum je gestiftetem Gebäude.
 - **Gültigkeit:** gilt.
-- **Ebenen:** B ja · I nein. Stiftungen wirken nur auf Krankheitsrisiko und Kontorpreise (je ×0,85).
+- **Ebenen:** B ja · I nein. Stiftungen wirken nur auf Krankheitsrisiko und Kontorpreise (je ×0,85). **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234; Zeitpunkt 09.01.2027 vorgeschlagen, nicht aktiv. ([Bericht](stiftung-wachstum.md))
 - **Hinweis:** Die bekannten Rechnungen verwenden +5 % und +10 % bei vier Tagessteuern, nicht die beschlossene Kombination aus B11, B12 und B13. Siehe [Stiftungsprüfung](stiftung-designziel-3.md).
 
 ### P2-B14 – Änderung von D11
@@ -201,6 +201,11 @@ Diese Entscheidungen tragen keine B-Nummer. L1 führt sie als Entscheidungen von
 | 5 | wirkungslose Stufen entfernen; entsteht dadurch erzwungener Geldverfall, brauchen sie eine echte Wirkung | teilweise |
 | 6 | tägliche Messung, fester Kaufplan, Grenze null | Prüfmaßstab |
 
+### Gemeindetruhe Faktor 3 – beschlossen am 30.12.2026
+
+- **Inhalt (Stephan):** Ab dem gemeinsamen Stichtag des Geldpakets fasst die Gemeindetruhe das Dreifache: 3.600, 12.000, 30.000 und 75.000 Mark. Ziel: Bei Gelegenheitsspielern verfällt ab diesem Zeitpunkt kein Geld mehr an der vollen Truhe. Ohne B-Nummer.
+- **Ebenen:** B ja · I mit PR #286 (`TRUHE_FAKTOR`, Migration 0235) · nicht eingespielt, nicht veröffentlicht, nicht aktiv. Der Stichtag 09.01.2027 ist nicht freigegeben. ([Geldpaket](geldpaket.md))
+
 ---
 
 ## 3. E1 bis E9 – beschlossen am 15.12.2026
@@ -242,7 +247,7 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 
 - **Dokumentierter Inhalt:** Stufe 1: kein Zuzug und keine Geburten. Stufe 2: höheres Krankheitsrisiko. Stufe 3: begrenzte Abwanderung. Kurze Schwankungen lösen keine Kettenreaktion aus.
 - **Gültigkeit:** gilt mit Einschränkung. 18./19.12.2026 (Ü): keine Eviktion als Mangelfolge. 21.12.2026: keine Vertreibung. 20.12.2026: Beides steht nebeneinander, keine Regel hebt die andere stillschweigend auf.
-- **Ebenen:** B ja · I Stufe 1 mit FT4 E1 (Umfang vom 25.12.2026), Stufen 2 und 3 nein · A nein. Für 2 und 3: Schwellen, Auslöser und Ziel einer Abwanderung sind nicht festgelegt.
+- **Ebenen:** B ja · I Stufe 1 mit FT4 E1 (Umfang vom 25.12.2026), Stufen 2 und 3 nein · A nein. Für 2 und 3: Schwellen, Auslöser und Ziel einer Abwanderung sind nicht festgelegt. **30.12.2026 (Stephan):** Stufe 2 ist ein späteres, eigenes Paket und gehört nicht zum laufenden Abschluss.
 
 ### E7 – Einwohnerbuch
 

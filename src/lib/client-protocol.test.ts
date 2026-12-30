@@ -2,6 +2,7 @@
 //   K  a client from before Paket B is reloaded by the server before the switch can make anything pending; the gate
 //      never fires while the switch is the placeholder; current clients always send their protocol.
 //   R  acceptRatsbuch settles the weddings (with proof) before its money-relevant insert.
+import { GELDPAKET_SINCE } from "@/game/geldpaket";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isRedirect, redirect } from "@tanstack/react-router";
@@ -121,11 +122,14 @@ describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt
     const T = Date.parse("2027-01-09T00:00:00Z");
     expect(OEFFENTLICH_AB).toBe(T); expect(RELEASE_GATES[4]).toEqual([5, T]);
     expect([releaseOutdated(4, T - 1), releaseOutdated(4, T), releaseOutdated(undefined, T)]).toEqual([false, true, true]);
-    for (const at of [T - 1, T]) expect(releaseOutdated(5, at)).toBe(false);
+    for (const at of [T - 1, T]) expect(releaseOutdated(CLIENT_RELEASE, at)).toBe(false);
   });
-  it("R7 FT2-5: Tor 6 gibt es erst mit dem Stichtag – ohne Datum bleibt der Client Release 5, damit seine Tabs am Stichtag neu laden", () => {
-    if (FT2_5_SINCE === null) { expect(CLIENT_RELEASE).toBe(5); expect(RELEASE_GATES).toHaveLength(5); }
-    else { expect(CLIENT_RELEASE).toBe(6); expect(RELEASE_GATES[5]).toEqual([6, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(5, FT2_5_SINCE - 1), releaseOutdated(5, FT2_5_SINCE)]).toEqual([false, true]); }
+  it("R6b Geldpaket: Tor 6 lädt am Stichtag auch die Tabs von Release 5 neu, vorher niemanden", () => {
+    const T = Date.UTC(2027, 0, 9); expect(GELDPAKET_SINCE).toBe(T); expect(RELEASE_GATES[5]).toEqual([6, T]); expect([releaseOutdated(5, T - 1), releaseOutdated(5, T), releaseOutdated(6, T)]).toEqual([false, true, false]);
+  });
+  it("R7 FT2-5: Tor 7 gibt es erst mit dem Stichtag – ohne Datum bleibt der Client Release 6, damit seine Tabs am Stichtag neu laden", () => {
+    if (FT2_5_SINCE === null) { expect(CLIENT_RELEASE).toBe(6); expect(RELEASE_GATES).toHaveLength(6); }
+    else { expect(CLIENT_RELEASE).toBe(7); expect(RELEASE_GATES[6]).toEqual([7, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(6, FT2_5_SINCE - 1), releaseOutdated(6, FT2_5_SINCE)]).toEqual([false, true]); }
   });
   it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
     const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));

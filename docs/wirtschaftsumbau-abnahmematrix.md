@@ -121,7 +121,7 @@ Das größte öffentliche Dorf hatte am 27.12. 408 Bürger und 152 Haushalte. Di
 
 ## 6. Offene Produktentscheidungen
 
-Nichts davon ist umgesetzt.
+Stand der Tabelle: 27.12.2026. **Entschieden von Stephan am 30.12.2026:** Nr. 1 und 2 zusammen als [Geldpaket](geldpaket.md); Nr. 4 und 5 je +1 Wohlstand; Nr. 3, 8 und 9 sind spätere, eigene Pakete. Umgesetzt im PR #286, nicht aktiv. Offen bleiben Nr. 7, 10 (nur der Preis) und 11.
 
 | Nr. | Frage | Auswirkung | Vorschlag |
 | --- | --- | --- | --- |

@@ -43,8 +43,8 @@ Tagessteuer um Risiko × 0,4.
 | Großspeicher `bigstore` (Kornkammer) | 380 · Weiler | 1 Werk | `prosperity.ts` | schwach, billig |
 | Steinmetzhütte `stonemason` (Werkbank) | 380 · Weiler | 1 Werk | `prosperity.ts` | schwach, billig |
 | Fischhalle & Räucherei `smokehouse` (Tor zur Welt) | 380 · Weiler | 1 Werk, Seeweg für den Rang | `seaWays` | sinnvoll |
-| Windmühlenreihe `millrow` (Kornkammer) | 700 · Kleinstadt | zwei Müller, Aufgabenzähler „Kornkrone des Landes“; **keine Rechenwirkung** | `people.ts`, Aufgaben | offen (D10b) |
-| Hammerwerk `hammerworks` (Werkbank) | 700 · Kleinstadt | zwei Schmiede, Aufgabenzähler „Hammer der Berge“; **keine Rechenwirkung** | `people.ts`, Aufgaben | offen (D10b) |
+| Windmühlenreihe `millrow` (Kornkammer) | 700 · Kleinstadt | zwei Müller, Aufgabenzähler „Kornkrone des Landes“; **keine Rechenwirkung**, mit dem [Geldpaket](geldpaket.md) +1 Wohlstand | `people.ts`, Aufgaben | entschieden 30.12.2026 (D10b) |
+| Hammerwerk `hammerworks` (Werkbank) | 700 · Kleinstadt | zwei Schmiede, Aufgabenzähler „Hammer der Berge“; **keine Rechenwirkung**, mit dem [Geldpaket](geldpaket.md) +1 Wohlstand | `people.ts`, Aufgaben | entschieden 30.12.2026 (D10b) |
 | Salzkontor `saltquay` (Tor zur Welt) | 700 · Kleinstadt | Seeweg für den Rang | `seaWays` | sinnvoll (Hansestadt braucht zwei Wege) |
 
 ## Ausbaustufen (Backhaus, Herberge, Kornspeicher, je zwei Stufen, 400–1.100)

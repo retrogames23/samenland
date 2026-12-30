@@ -3,8 +3,8 @@
 Auftrag Stephan, 28.12.2026. Grundlagen: „Die strittige Mark“ Fassung 2, Architektur Fassung 3, Festlegungen der Prüfklassen vom 27.12.2026, die
 elf verbindlichen Mark-Koordinaten (`docs/mark-schutz.md`). Der Kern stammt aus dem Prototyp RP5.
 
-Stand 30.12.2026: **gemergt (#272) und eingespielt (0231), nicht veröffentlicht.** Die Veröffentlichung ist angehalten und braucht eine neue
-Freigabe. Merges, Lauf und Nachprüfung: `docs/lauf2-0230-0232.md`.
+Stand 30.12.2026: **gemergt (#272) und eingespielt (0231) und veröffentlicht** (`35a4477e`, 30.12.2026, 13:53 UTC).
+Im Spiel mit echtem Konto noch nicht geprüft. Merges, Lauf und Nachprüfung: `docs/lauf2-0230-0232.md`.
 
 ## Was der Spieler erlebt
 
@@ -72,7 +72,7 @@ Schlüssel werden nie umgedeutet.
 
 ## Einspielen und Veröffentlichen
 
-**Erledigt am 30.12.2026:** Der Lauf ist erfolgt, die Schlussabnahme unten ist bestanden. Offen ist nur die Veröffentlichung. Der Rest dieses
+**Erledigt am 30.12.2026:** Der Lauf ist erfolgt, die Schlussabnahme unten ist bestanden. Der Code ist seit demselben Tag veröffentlicht. Der Rest dieses
 Abschnitts hält Plan und Begründung fest.
 
 **Gemeinsamer Lauf mit 0230 und 0232 (Beschluss Stephan, 29.12.2026):** 0230 → 0231 → 0232 → Begleitmigration, **vor** 0227 und

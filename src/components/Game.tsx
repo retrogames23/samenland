@@ -148,13 +148,16 @@ import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
+import { GEMEINDEBAU_T } from "@/game/lang/gemeindebau";
+import { GELDPAKET_NOTICE_KEY, geldpaketActive, geldpaketNoticeDue, kaufHebtWohlstand } from "@/game/geldpaket";
+import { GELDPAKET_T } from "@/game/lang/geldpaket";
 import { buildingName } from "@/game/building-name";
 import { CivicSiteStatus, KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
 import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
 import { ECONOMY } from "@/game/lang/economy-guide";
 import { ZUZUG_NOTICE_KEY, zuzugLaeuft, zuzugNoticeDue } from "@/game/zuzug-hinweis";
 import { ZUZUG_NAHRUNG } from "@/game/lang/zuzug-nahrung";
-import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6 } from "@/game/economy-notice";
+import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6, geldpaketNotice } from "@/game/economy-notice";
 import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { FT1_PLUS } from "@/game/lang/versorgung-ft1";
 import { FT2_1_TEXT } from "@/game/lang/ft2-1";
@@ -280,7 +283,7 @@ import sitzArt from "@/assets/sprites/mark/rittersitz.webp";
 import { buildMySitz } from "@/lib/sitz.functions";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
-import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_BASE, CHEST_CAP, CHEST_PRICE, chestLevel, chestCap, chestBlock } from "@/game/economy";
+import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_PRICE, chestLevel, chestCap, chestSize, chestBlock } from "@/game/economy";
 import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
@@ -603,8 +606,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // One-time notice about the Wirtschaftsumbau (economy-notice.ts): shown once per account, receipt only after it was closed.
   const [econNotice, setEconNotice] = useState<"auto" | "again" | null>(null);
   const noticeOpen = useRef(false); noticeOpen.current = econNotice !== null;
-  // which notice is shown: the Dec-1 prices ("d15"), the public start of the new economy ("p6") or newcomers and food ("zuzug")
-  const [econKind, setEconKind] = useState<"d15" | "p6" | "zuzug">("d15");
+  // which notice is shown: the Dec-1 prices ("d15"), the public start of the new economy ("p6") newcomers and food ("zuzug") or the Geldpaket ("geld")
+  const [econKind, setEconKind] = useState<"d15" | "p6" | "zuzug" | "geld">("d15");
   // FT4 E1: bookings on the map of the own village decide whether its rule is shown
   const zuzugZahl = useRef(0); zuzugZahl.current = zulassungen.length;
   // M1: both receipt checks (this notice and the feast parchment below) ask only while the tab is visible — at once
@@ -619,7 +622,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const my = seeds.find((x) => x.id === mine); if (!my) return;
     // one at a time, the older one first: the next check brings the other
     const kind = economyNoticeKind(my.realm, my.created_at, clock());
-    for (const [was, key] of [...(kind ? [[kind, kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY] as const] : []), ...(zuzugNoticeDue(my.realm, my.created_at, zuzugZahl.current) ? [["zuzug", ZUZUG_NOTICE_KEY] as const] : [])]) {
+    for (const [was, key] of [...(kind ? [[kind, kind === "p6" ? ECONOMY_NOTICE_P6_KEY : ECONOMY_NOTICE_KEY] as const] : []), ...(zuzugNoticeDue(my.realm, my.created_at, zuzugZahl.current) ? [["zuzug", ZUZUG_NOTICE_KEY] as const] : []), ...(geldpaketNoticeDue(my.realm, my.created_at, clock()) ? [["geld", GELDPAKET_NOTICE_KEY] as const] : [])]) {
       const k = `samenland:notice:${userId}:${key}`;
       try { if (localStorage.getItem(k)) continue; } catch { /* private mode */ }
       const { data, error } = await supabase.from("feast_reads").select("feast").eq("user_id", userId).eq("feast", key).maybeSingle();
@@ -635,7 +638,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const closeEconNotice = () => {
     if (econNotice === "auto" && userId) {
       // the newer notice names the older rules too (they stand in the guide): closing it settles both receipts
-      for (const key of econKind === "zuzug" ? [ZUZUG_NOTICE_KEY] : econKind === "p6" ? [ECONOMY_NOTICE_P6_KEY, ECONOMY_NOTICE_KEY] : [ECONOMY_NOTICE_KEY]) {
+      for (const key of econKind === "zuzug" ? [ZUZUG_NOTICE_KEY] : econKind === "geld" ? [GELDPAKET_NOTICE_KEY] : econKind === "p6" ? [ECONOMY_NOTICE_P6_KEY, ECONOMY_NOTICE_KEY] : [ECONOMY_NOTICE_KEY]) {
         try { localStorage.setItem(`samenland:notice:${userId}:${key}`, "1"); } catch { /* private mode */ }
         void supabase.from("feast_reads").upsert({ user_id: userId, feast: key }, { onConflict: "user_id,feast", ignoreDuplicates: true }).then(({ error }) => { if (error) console.warn("Notice receipt could not sync", error.code); });
       }
@@ -3280,6 +3283,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const stockView = stock && <Stock bought={stock.bought} works={stock.works} grown={stock.grown} labels={{ all: UI2[lang].all, works: UI2[lang].works, bought: UI2[lang].bought, grown: UI2[lang].grown, show: UI2[lang].show, none: UI2[lang].noneBought, building: stock.building > 0 ? UI2[lang].building(stock.building) : undefined }} />;
   // FT5 (docs/ft5-nahrung-sichtbar.md): what a purchase does for the food – only where the coupling runs
   const foodNote = (item: string) => (my && zuzugLaeuft(my.realm, zulassungen.length) ? nahrungsnotiz(item, lang, (n) => n.toLocaleString(LOCALE[lang])) : null);
+  // Geldpaket (geldpaket.ts): the point of prosperity, shown from its instant on
+  const kaufNote = (item: string) => (my && geldpaketActive(my.realm, now) && kaufHebtWohlstand(item, myCharter) ? GELDPAKET_T[lang].kauf : null);
   const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
     .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
     .map((it) => {
@@ -3287,7 +3292,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return {
         id: it, name: t.items[it]![0], img: spriteUrl(SPECIAL_KIND[it]!) || undefined, price: t.taler(ITEMS[it]), desc: t.items[it]![1],
         badges: [GUILD[it] ? t.charter.guild : "", WAY_ITEM[it] ? TOWN_CHARACTER[lang].names[WAY_ITEM[it]!] : ""].filter(Boolean),
-        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : "", foodNote(it) ?? ""].filter(Boolean),
+        notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : "", foodNote(it) ?? "", kaufNote(it) ?? ""].filter(Boolean),
         material: <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />,
         state: locked ? "locked" as const : gap > 0 ? "short" as const : "ok" as const,
         shortText: gap > 0 ? UI2[lang].missing(t.taler(gap)) : undefined,
@@ -3305,7 +3310,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <div className="space-y-2">
           {bsec("aufstieg") && <Outlook t={t} lang={lang} my={my} seeds={seeds} now={slow} rank={myRank} charter={myCharter} way={wayOf(my)} />}
           {bsec("aufstieg") && my.user_id && (() => {
-            const ct = CHEST[lang], lvl = chestLevel(my.id, purchases), cap = chestCap(my.id, purchases), blk = chestBlock(my, purchases, myStage);
+            const ct = CHEST[lang], lvl = chestLevel(my.id, purchases), cap = chestCap(my.id, purchases, slow), blk = chestBlock(my, purchases, myStage);
             const step = CHEST_STEPS[Math.min(lvl - 1, 2)]!, fill = Math.min(1, Math.max(0, cash) / cap);
             return (
               <div className="rounded-md border border-brass/60 bg-brass/10 p-2 text-xs">
@@ -3315,7 +3320,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 {blk === "max" ? <div className="mt-1 font-semibold text-primary">{ct.max}</div>
                   : blk ? <div className="mt-1 text-muted-foreground">{ct.levels[lvl]}: {ct.need(t.stages[[2, 3, 4][lvl - 1] ?? 4] ?? "")}</div>
                   : <>
-                    <div className="mt-1.5 flex items-baseline justify-between gap-2"><span className="font-semibold">{ct.levels[lvl]}</span><span className="shrink-0 text-muted-foreground">{t.taler(CHEST_CAP[step])}</span></div>
+                    <div className="mt-1.5 flex items-baseline justify-between gap-2"><span className="font-semibold">{ct.levels[lvl]}</span><span className="shrink-0 text-muted-foreground">{t.taler(chestSize(CHEST_STEPS.indexOf(step) + 2, slow))}</span></div>
                     <Button size="sm" className="mt-1 h-7 w-full" disabled={cash < CHEST_PRICE[step]} onClick={() => void buy(step)}>{ct.expand} · {t.taler(CHEST_PRICE[step])}</Button>
                   </>}
               </div>
@@ -3355,6 +3360,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       {t.rank.perks[myCharter]!.map((p, k) => <li key={k} className={k + 2 <= r ? "text-primary" : "opacity-70"}>{k + 2 <= r ? "✓" : "·"} <b>{t.rank.ranks[k + 1]}:</b> {p}</li>)}
                     </ul>
                     {step === "rank2" && myCharter === "farm" && foodNote("rank2") && <div className="mt-1">{foodNote("rank2")}</div>}
+                    {blk !== "max" && kaufNote(step) && <div className="mt-1">{kaufNote(step)}</div>}
                     {blk === "max" ? <div className="mt-1 font-semibold text-primary">{t.rank.need.max}</div>
                       : blk ? <div className="mt-1 text-muted-foreground">{t.rank.exam[r]}: {why}</div>
                       : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < RANK_PRICE[step] + kontorOf(step)} onClick={() => void buy(step)}>{t.rank.exam[r]} · {t.taler(RANK_PRICE[step])}</Button></>}
@@ -3375,6 +3381,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                     <ul className="mt-1 space-y-0.5">
                       {TITLE_STEPS.map((st, k) => <li key={st} className={k < n ? "text-primary" : "opacity-70"}>{k < n ? "✓" : "·"} <b>{titleName(k)}</b> · {fmt(TITLE_BONUS[myCharter as CharterPath][k] ?? {})} · {t.office.garb[k]}</li>)}
                     </ul>
+                    {blk !== "max" && kaufNote(step) && <div className="mt-1">{kaufNote(step)}</div>}
                     {blk === "max" ? <div className="mt-1 font-semibold text-primary">{t.office.need.max}</div>
                       : blk ? <div className="mt-1 text-muted-foreground">{titleName(n)}: {why}</div>
                       : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < tPrice + kontorOf(step)} onClick={() => void buy(step)}>{t.office.appoint}: {titleName(n)} · {tPrice === 0 ? FT2_1_TEXT[lang].free : t.taler(tPrice)}</Button></>}
@@ -3416,6 +3423,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 {GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{GEMEINWESEN_T[lang]}</div>}
                 {it === "badestube" && gemeinwesenActive(my?.realm, now) && <div className="text-xs text-wood">{BADESTUBE_WINTER_T[lang]}</div>}
                 {foodNote(it) && <div className="text-xs text-wood">{foodNote(it)}</div>}
+                {kaufNote(it) && <div className="text-xs text-wood">{kaufNote(it)}</div>}
                 {!at.has(it) && <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />}
                 <div className="mt-1.5">
                   {at.has(it) ? <span className="text-xs font-semibold text-primary">{t.owned}</span> : (
@@ -3540,6 +3548,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                         <li key={stage} className="rounded border border-ink/15 p-1.5 text-xs">
                           <div className="flex items-center gap-2"><span className="flex-1 font-semibold">{name}</span><span className="text-muted-foreground">{ct.price(t.taler(CIVIC[stage].price))}</span></div>
                           <div>{effect}</div>
+                          {geldpaketActive(my.realm, now) && <div>{GEMEINDEBAU_T[lang]}</div>}
                           <div className="text-muted-foreground">{need.wood} 🪵 · {need.stone} 🪨 · {FOUNTAIN[lang].days(CIVIC[stage].days)}</div>
                           {!row && lock ? <div className="mt-1 text-muted-foreground">🔒 {"after" in lock ? ct.after(ct.stages[lock.after][0]) : t.needStage(t.stages[lock.rank] ?? "")}</div> : !row ? (active ? <div className="mt-1 text-muted-foreground">{ct.busy}</div> : (
                             <div className="mt-1 space-y-1">
@@ -4280,7 +4289,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           {my && at ? (
             <>
               <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums md:gap-2 md:text-sm">
-                {(() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return (
+                {(() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return (
                 <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${Math.max(0, cash)} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
                   <span aria-hidden className="hidden h-5 w-5 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] @[69rem]:grid">
                     {/* stylised Lübeck mark: the double-headed eagle */}
@@ -4352,7 +4361,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             guest={!my} title={my ? my.name : "Samenland"} crest={my ? <CharacterShield seed={my} /> : undefined}
             sub={my ? `${t.stages[myRank] ?? ""} · ${TOWN_CHARACTER[lang].names[wayOf(my)]}` : t.taglineShort}
             progress={my ? rankProg : null} progressLabel={my && t.stages[myRank + 1] ? OUTLOOK[lang].next(t.stages[myRank + 1]!) : ""}
-            chest={my ? (() => { const cap = chestCap(my.id, purchases), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
+            chest={my ? (() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
             resources={my ? <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} /> : undefined}
             warn={my && care ? { label: UI2[lang].stalled, onClick: () => { setTab(null); setArea("dorf"); } } : undefined}
             date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
@@ -4529,7 +4538,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
-            residents={residents} cash={cash} cap={chestCap(my.id, purchases)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            residents={residents} cash={cash} cap={chestCap(my.id, purchases, now)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             attrNote={UI2[lang].attrNote} food={foodLage && <FoodCard lang={lang} lage={foodLage} fmt={(n) => n.toLocaleString(LOCALE[lang])} />}
             book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
@@ -4656,10 +4665,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           </Parchment>
         );
         return (
-          <Parchment wide image={ART["guide"]} title={econKind === "p6" ? et.notice2.title : et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
-            <p className="text-sm">{econKind === "p6" ? et.notice2.intro : et.notice.intro}</p>
+          <Parchment wide image={ART["guide"]} title={econKind === "geld" ? GELDPAKET_T[lang].notice.title : econKind === "p6" ? et.notice2.title : et.notice.title} later={et.notice.ok} onLater={closeEconNotice}>
+            <p className="text-sm">{econKind === "geld" ? GELDPAKET_T[lang].notice.intro : econKind === "p6" ? et.notice2.intro : et.notice.intro}</p>
             <ul className="mt-2 space-y-1.5 text-sm">
-              {(econKind === "p6" ? economyNoticeP6(lang, rm, now) : economyNotice(lang, rm, now)).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
+              {(econKind === "geld" ? geldpaketNotice(lang, rm, now) : econKind === "p6" ? economyNoticeP6(lang, rm, now) : economyNotice(lang, rm, now)).map(([b, d]) => <li key={b}><b className="text-ink">{b}:</b> {d}</li>)}
             </ul>
             <p className="mt-3 text-sm text-muted-foreground">{et.notice.guide}</p>
           </Parchment>
@@ -4873,7 +4882,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <section key={h} id={`guide-ch-${ci}`} className="mt-4 scroll-mt-2">
               <h3 className="font-display text-lg text-ink">{h}</h3>
               <ul className="mt-1 space-y-1.5 text-sm">
-                {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler([CHEST_BASE, CHEST_CAP.chest2, CHEST_CAP.chest3, CHEST_CAP.chest4][i]!)}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}
+                {(ci === 5 ? [...items, [CHEST[lang].title, `${CHEST[lang].intro} ${CHEST[lang].levels.map((l, i) => `${l}: ${t.taler(chestSize(i + 1, now))}`).join(" · ")}. ${CHEST[lang].notify}.`] as [string, string]] : items).map(([b, d], i) => <li key={i}>{b && <b className="text-ink">{b}: </b>}{d}</li>)}
               </ul>
             </section>
           ))}
