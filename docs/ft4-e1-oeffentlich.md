@@ -30,7 +30,7 @@ Sie bricht ohne jede Änderung ab, wenn
 
 **Stand 29.12.2026:** Der Code (PR #257) ist gemergt und veröffentlicht, E9 ist abgenommen. Stephan hat den gemeinsamen Lauf von 0227 und 0228 grundsätzlich genehmigt, **nicht seine Ausführung.** 
 
-> **Reihenfolge geändert (Stephan, 29.12.2026):** Die Ritteraufgaben liefen vorher (30.12.2026). 0227 und 0228 sind dafür aus dem Journal genommen und kommen unverändert unter neuen Nummern zurück, als 0234 und 0235, nach dem Lauf des [Geldpakets](geldpaket.md) als 0236 und 0237 ([Ablauf](versorgung-zurueckgestellt.md)). Diese Seite nennt sie weiter 0227 und 0228. Termine, Hashes und STOPP-Regeln bleiben. Vor Schritt 4 müssen beide wieder eingereiht sein.
+> **Reihenfolge geändert (Stephan, 29.12.2026):** Die Ritteraufgaben liefen vorher (30.12.2026). 0227 und 0228 sind dafür aus dem Journal genommen und kommen unverändert unter neuen Nummern zurück, als 0234 und 0235, nach dem Lauf des [Geldpakets](geldpaket.md) als 0237 und 0238 ([Ablauf](versorgung-zurueckgestellt.md)). Diese Seite nennt sie weiter 0227 und 0228. Termine, Hashes und STOPP-Regeln bleiben. Vor Schritt 4 müssen beide wieder eingereiht sein.
 
 | Nr. | Schritt | Spätestens (UTC) |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Prüfung um Schritt 4: `docs/sql/0227-0228/zustand.sql` vorher `davor`, nachher 
 | Begleitmigration, nächste Nummer, Inhalt exakt `SELECT 1;` | `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` | vergibt Lovable |
 
 - **Code zuerst, dann die Migration.** Ohne den Code buchte der Abgleich ab dem Stichtag ungekoppelte Tage, und das ließe sich nicht nachrüsten. Der neue Code allein ändert nichts: Öffentliche Karten haben noch keinen Stichtag, und das `lab`-Dorf ist am 05.01. 69 Tage alt.
-- **Ausstehen dürfen genau 0227 und 0228,** sonst STOPP. Journal vorher: 231 Einträge, nachher 234 (nach dem Lauf des Geldpakets 233 und 236).
+- **Ausstehen dürfen genau 0227 und 0228,** sonst STOPP. Journal vorher: 231 Einträge, nachher 234 (nach dem Lauf des Geldpakets 234 und 237).
 - **STOPP ohne Lauf:** gerechneter Mangel am 09.01. im frischen Export · eine Zeile `ok = false` im `lab`-Nachweis · `zustand` nicht `davor` oder `frueh` nicht 0 · abweichender Hash · nach dem 07.01., 00:00 UTC.
 - **Scheitert eine der beiden,** wird laut Lovable-Support der ganze Lauf zurückgerollt. Danach zuerst Journal und Zustand lesen.
 - Lesend geprüft in der Produktion am 29.12.2026, 14:13 UTC: `davor`, `frueh` 0, Rechte `service_role`, Katalog `e80f5cb334859688a681ccc2278cb4a6`; 14:08 UTC: 0 Zeilen in `versorgung_tage`, 0 Starts vor Tag 45.

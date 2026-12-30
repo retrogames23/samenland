@@ -1,4 +1,4 @@
-# Geldpaket: Stiftung, Spital und Waage, vier leere Käufe
+# Geldpaket: Stiftung, Spital und Waage, vier leere Käufe, größere Truhe
 
 Stand 30.12.2026. **Entscheidungen von Stephan, 30.12.2026.** Umgesetzt mit einem gemeinsamen Zeitpunkt. Nicht gemergt, Migration nicht eingespielt, nicht veröffentlicht, nicht aktiv. Keine Abnahme.
 
@@ -9,8 +9,11 @@ Stand 30.12.2026. **Entscheidungen von Stephan, 30.12.2026.** Umgesetzt mit eine
 | Stiftung ([Bericht](stiftung-wachstum.md), P2-B11 bis B14) | 4 Tagessteuern; Bau muss stehen; −15 % Krankheit oder Kontorpreis | 7 Tagessteuern; Bau muss bezahlt sein; dazu 10 % schnelleres Wachstum je gestiftetem Bau |
 | Spital und Waage ([Bericht](gemeindebau-wohlstand.md)) | fast keine Wirkung auf die Steuer | +2 Wohlstand je fertiger Baustufe |
 | Geselle in Bauernmark und Gelehrtenstadt (250), Meister in der Gelehrtenstadt (800), Windmühlenreihe und Hammerwerk (je 700) | keine Rechenwirkung | je +1 Wohlstand |
+| Gemeindetruhe | fasst je Ausbaustufe 1.200, 4.000, 10.000 und 25.000 Mark | das 2,5-fache: 3.000, 10.000, 25.000 und 62.500 Mark, auch bei schon gekauften Truhen; Ausbaupreise unverändert |
 
 Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergrenze und auch für frühere Käufe. Der Wohlstand endet wie bisher bei 100. Kein Preis ändert sich außer dem der neu geöffneten Stiftungsstufen.
+
+**Warum die größere Truhe:** Vorgabe von Stephan, 30.12.2026: Bei Gelegenheitsspielern soll nichts verfallen; bei sparsamen und abwesenden Spielern ist es egal. Wer alle vier Tage spielt, bekommt in der Kleinstadt zuletzt mehr als 10.000 Mark zwischen zwei Besuchen. Selbst wer jedes Mal alles investiert, verlor mit der alten Truhe rund 2 %. Der Faktor 2,5 ist mein Vorschlag: 1,5 und 2 reichten nicht für alle Läufe.
 
 **Bewusst hingenommen (Stephan):** Ein im Herbst gegründetes Dorf hat im ersten Winter fast nichts vom Wachstum der Stiftung, an einzelnen Tagen wohnen ein bis zwei Haushalte weniger dort als ohne. Das steht in acht Sprachen an der Stiftung und in der Anleitung.
 
@@ -18,23 +21,23 @@ Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergre
 
 `GELDPAKET_SINCE` in `src/game/geldpaket.ts`: **09.01.2027, 00:00 UTC, alle Karten.** Das ist mein Vorschlag, gleich mit der Nahrungskopplung; Stephan hat ihn noch nicht bestätigt. Davor ändert sich nichts, gebuchte Tage nie.
 
-- **Datenbank:** nur Preis und Zugang der Stiftung. Migration `0234_stiftung_wachstum.sql` setzt denselben Zeitpunkt; ein Test vergleicht beide. Alles Übrige rechnet der Server in TypeScript.
+- **Datenbank:** Preis und Zugang der Stiftung (`0234_stiftung_wachstum.sql`) und die Größe der Truhe (`0235_truhe_groesser.sql`, eine Stelle in `village_balance_walk`). Beide nennen denselben Zeitpunkt; Tests vergleichen Datenbank und Code. Einnahmen vor dem Zeitpunkt behalten ihre alte Grenze, frühere Kassenstände ändern sich also nicht. Alles Übrige rechnet der Server in TypeScript.
 - **Alte Tabs** lädt Tor 6 in `client-protocol.ts` neu. FT2-5 rückt dadurch auf Tor 7.
 - **Spieler** mit einem Dorf von vor dem Zeitpunkt sehen einmal einen Hinweis; Anleitung und Kauftexte wechseln von selbst.
-- **Anderer Termin:** Datum in `geldpaket.ts`, in der Migration, in `docs/sql/0234/` und in den Tests zugleich ändern, vor dem Lauf.
+- **Anderer Termin:** Datum in `geldpaket.ts`, in der Migration, in beiden Migrationen, in `docs/sql/0234/`, `docs/sql/0235/` und in den Tests zugleich ändern, vor dem Lauf.
 
 ## 3. Reihenfolge, jeder Schritt mit eigener Freigabe
 
-1. Merge, volle CI auf `main`. **Ab hier läuft 0234 bei jedem Lovable-Lauf mit.**
-2. Migrationslauf: genau 0234 und eine Begleitmigration `SELECT 1;`. Vorher `docs/sql/0234/zustand.sql` = `davor`, nachher `danach`, Spalte `katalog` gleich; `economy_integrity_check()` 26 × 0.
+1. Merge, volle CI auf `main`. **Ab hier laufen 0234 und 0235 bei jedem Lovable-Lauf mit.**
+2. Migrationslauf: genau 0234, 0235 und eine Begleitmigration `SELECT 1;`. Vorher `docs/sql/0234/zustand.sql` und `docs/sql/0235/zustand.sql` = `davor`, nachher `danach`, Spalte `katalog` gleich; `economy_integrity_check()` 26 × 0.
 3. Veröffentlichung, **nach** der Migration und vor dem Zeitpunkt.
 4. Der Zeitpunkt tritt von selbst ein.
 
-**Späteste Zeit für Schritt 2:** 08.01.2027, 18:00 UTC, sonst bricht die Migration ohne Änderung ab. **Praktisch muss sie vor dem 06.01. laufen:** Die zurückgestellte Versorgung (0227, 0228) lässt sich nur einreihen, wenn auf `main` nichts aussteht. Danach bekommt sie die Nummern 0236 und 0237.
+**Späteste Zeit für Schritt 2:** 08.01.2027, 18:00 UTC, sonst bricht die Migration ohne Änderung ab. **Praktisch muss sie vor dem 06.01. laufen:** Die zurückgestellte Versorgung (0227, 0228) lässt sich nur einreihen, wenn auf `main` nichts aussteht. Danach bekommt sie die Nummern 0237 und 0238.
 
-**Code ohne Migration:** Das Wachstum käme, der Preis bliebe bei 4 Tagessteuern. Deshalb nie ohne Schritt 2 über den Zeitpunkt laufen lassen.
+**Code ohne Migration:** Das Wachstum käme, der Preis bliebe bei 4 Tagessteuern, und das Spiel zeigte mehr Geld an, als die Datenbank anerkennt. Deshalb nie ohne Schritt 2 über den Zeitpunkt laufen lassen.
 
-**Rücknahme** nur vor dem Zeitpunkt: `docs/sql/0234/ruecknahme.sql` als eigene Migration und `GELDPAKET_SINCE = null`.
+**Rücknahme** nur vor dem Zeitpunkt: `docs/sql/0235/ruecknahme.sql` und `docs/sql/0234/ruecknahme.sql` als eigene Migration und `GELDPAKET_SINCE = null`.
 
 ## 4. Messung
 
