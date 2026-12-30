@@ -15,7 +15,7 @@ def check(f):
     res["Maße"] = (f"{w}x{h}", max(w, h) == 480 and margin <= 1)
     e = (A > 40) & ~nd.binary_erosion(m, iterations=3)
     v = 100 * (e & (r - g > 18) & (b - g > 18)).sum() / max(1, e.sum()); res["Saum %"] = (f"{v:.1f}", v <= FRINGE)
-    q = measure(f) or [(np.nan,) * 3] * 2; s = [x[0] for x in q if not np.isnan(x[0])]; d = [abs(x[0] - x[1]) for x in q if not np.isnan(x[0])]
+    q = measure(f, .85) or [(np.nan,) * 3] * 2; s = [x[0] for x in q if not np.isnan(x[0])]; d = [abs(x[0] - x[1]) for x in q if not np.isnan(x[0])]
     res["Grundkante"] = ("/".join("%.2f" % x for x in s) or "?", all(SLOPE[0] <= x <= SLOPE[1] for x in s) if s else None)
     res["Fluchtung"] = ("%.2f" % max(d) if d else "?", max(d) <= CONVERGE if d else None)
     fx = np.median(np.where(A[ys.max()] > 40)[0]) / w; res["Vorderecke"] = (f"{fx:.2f}", FRONT[0] <= fx <= FRONT[1])

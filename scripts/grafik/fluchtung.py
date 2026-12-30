@@ -2,7 +2,7 @@
 Parallel projection keeps the slope constant (d = 0); d >= 0.15 is clearly visible. An estimate from line segments: unreliable for pictures
 with few straight edges (fountains, quarry, harbour, mills). Usage: python3 scripts/grafik/fluchtung.py src/assets/sprites/cohesive/*.webp"""
 import sys,os,cv2,numpy as np
-def measure(f):
+def measure(f,steep=.95):
     """((slope bottom, slope top, support) of the left edges, the same of the right edges); nan where not measurable."""
     im=cv2.imread(f,cv2.IMREAD_UNCHANGED); a=im[...,3]; bg=np.full(im.shape[:2]+(3,),110,np.uint8); m=(a>128)[...,None]
     g=cv2.cvtColor(np.where(m,im[...,:3],bg).astype(np.uint8),cv2.COLOR_BGR2GRAY)
@@ -12,7 +12,7 @@ def measure(f):
     k=(ln>22)&(np.abs(dx)>4); L,dx,dy,ln=L[k],dx[k],dy[k],ln[k]; s=dy/dx; y=(L[:,1]+L[:,3])/2/W
     res=[]
     for sign in(1,-1):
-        q=(s*sign>.0)&(s*sign<.95); 
+        q=(s*sign>.0)&(s*sign<steep); 
         S,Y,w=s[q]*sign,y[q],ln[q]
         if len(S)<8 or np.ptp(Y)<.2: res.append((np.nan,np.nan,0)); continue
         # RANSAC slope = a+b*y

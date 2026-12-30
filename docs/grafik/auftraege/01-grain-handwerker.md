@@ -1,6 +1,6 @@
 # Grafikauftrag 01: Handwerkerhaus der Kornkammer (Probebild)
 
-**Stand 30.12.2026: durch Stephan freigegeben, als plausible Rekonstruktion ohne Beleg. Übergabe an Claude Chat als ZIP vorbereitet; Bild noch nicht geliefert.** Ersetzt später `src/assets/sprites/cohesive/grain-handwerker.webp`. Grundlage: [Stilvorlage](../STILVORLAGE.md).
+**Stand 30.12.2026: durch Stephan freigegeben, als plausible Rekonstruktion ohne Beleg. Drei Fassungen geliefert, Perspektive erfüllt, Malweise nicht; keine integriert. Weiter mit [Auftrag 01b](01b-grain-handwerker-malweise.md).** Ersetzt später `src/assets/sprites/cohesive/grain-handwerker.webp`. Grundlage: [Stilvorlage](../STILVORLAGE.md).
 
 ## Mitgeben
 
