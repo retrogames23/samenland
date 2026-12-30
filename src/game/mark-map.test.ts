@@ -7,6 +7,7 @@ import {
   BRUCH,
   KAMP,
   MARK_BAUTEN,
+  MAUER,
   markLocal,
   OBST,
   PFAEHLE,
@@ -97,6 +98,16 @@ describe("Brookmark: räumliche Beziehungen aus Fassung 2", () => {
     const zu = wege((x) => x === MARK_ORTE.tor[0] + 1);
     for (const o of ["kreuzgang", "abtshaus", "wirtschaftshof", "kapitelsaal"] as const)
       expect(zu(o), o).toBeUndefined();
+  });
+});
+
+// Ein zweites Mal ausgeschrieben, wie die elf Ecken in mark-field.test.ts: Wer eine Zahl ändert, braucht einen neuen Beschluss.
+describe("Kartenfassung, Beschluss Stephan 30.12.2026", () => {
+  it("die drei angenommenen Abweichungen vom früheren Entwurf stehen so", () => {
+    expect(MAUER).toEqual({ x0: 52, y0: 4, x1: 65, y1: 16, tor: 11 });
+    expect(BRUCH).toEqual([6, 34, 66, 49]);
+    expect(MARK_BAUTEN).toContainEqual({ kind: "hut", x: 13, y: 25, v: 1 });
+    expect(MARK_ORTE.mette).toEqual([14, 26]);
   });
 });
 

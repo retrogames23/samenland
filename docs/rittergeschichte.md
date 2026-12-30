@@ -148,19 +148,31 @@ Abstände in Kacheln von der Nordwestecke des Felds (Ost, Süd).
 aber zu einem Hauptort. Die übrigen Punkte sind nur der Standplatz an ihrem Hauptort. `gleise` liegt am Holzweg näher beim Bruch als beim Waldrand und
 ist nach seinem Inhalt zugeordnet. Reden mehrere Leute am selben Punkt, stehen sie auf Nachbarkacheln; das rechnet das Fenster aus.
 
-### Was feststeht und was Entwurf ist
+### Was feststeht
 
 | Stand | Was |
 |---|---|
 | **Verbindlich**, Beschluss Stephan 28.12.2026 | die elf Felder in `mark-field.ts` (`docs/mark-schutz.md`): Lage, Größe, keine Drehung, keine Spiegelung |
 | **Verbindlich**, Fassung 2 | die zwölf Orte und ihre räumlichen Beziehungen (`mark-map.test.ts`) |
-| **Entwurf, nicht freigegeben** | alle Zahlen des Grundrisses in `mark-map.ts`: Bach, altes Bett, Steg, Damm, Bruch, Wege, Häuser, Mauer, Turm, Stein |
-| **Entwurf, nur Platzierung** | alle zwanzig Punkte in `orte.ts` |
+| **Verbindlich**, Beschluss Stephan 30.12.2026 | der Grundriss in `mark-map.ts`: Bach, altes Bett, Steg, Damm, Bruch, Wege, Häuser, Mauer, Turm, Stein |
+| Teil derselben Kartenfassung | die zwanzig Standplätze in `orte.ts`; reine Platzierung, keine weiteren Hauptorte |
 
-Vom Zahlenentwurf der Fassung 2 weicht der Grundriss an drei Stellen ab: Das Kloster liegt drei Kacheln weiter westlich und reicht nach Norden und
-Süden je eine Kachel weiter, das Bruch endet zwei Kacheln früher im Süden, und Mettes Haus steht zwei Kacheln westlich der angegebenen Fläche von
-Oldenhorst. Keine Abweichung verletzt eine der verbindlichen Beziehungen; sie sind mit dem übrigen Grundriss freizugeben oder zu ändern.
-Kein Spielstand speichert eine Koordinate; eine Änderung braucht keine Migration und keine neue Regelfassung.
+#### Beschluss Stephan, 30.12.2026: Kartenfassung angenommen
+
+Vom Zahlenentwurf der Fassung 2 weicht der gebaute Grundriss an genau drei Stellen ab. **Alle drei sind angenommen.** Die Kartenfassung in
+`mark-map.ts` ist verbindlich: keine Rückkehr zu den alten Koordinaten, keine weiteren konzeptionellen Änderungen.
+
+| Stelle | Früherer Entwurf (Fassung 2) | **Verbindlich** | Angenommene Abweichung |
+|---|---|---|---|
+| Kloster Sankt Marien (Mauer) | 55–68, 5–15 (14 × 11) | **52–65, 4–16** (14 × 13) | drei Kacheln weiter westlich, im Norden und Süden je eine Kachel größer |
+| Bruch und Moor | 6–66, 34–51 | **6–66, 34–49** | endet im Süden zwei Kacheln früher |
+| Mettes Haus | in Oldenhorst, 15–23, 19–25 | **13, 25** (Gespräch 14, 26) | zwei Kacheln westlich der Fläche von Oldenhorst |
+
+Zahlen in Kacheln von der Nordwestecke des Felds (Ost, Süd), auf allen elf Karten gleich; die Ecken stehen in `docs/mark-schutz.md` und bleiben
+unverändert. Der frühere Entwurf ist nur noch Herkunftsnachweis. `mark-map.test.ts` hält die drei Lagen fest. Der Beschluss ändert weder Code
+noch Migration 0231 und ist keine Freigabe von Merge, Migration oder Veröffentlichung.
+
+Kein Spielstand speichert eine Koordinate; technisch brauchte eine Änderung keine Migration, sie braucht aber einen neuen Beschluss von Stephan.
 
 ## Der Rittersitz ist nicht Teil dieses PR
 
