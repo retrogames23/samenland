@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 from fluchtung import measure
-SLOPE, CONVERGE, FRINGE, LIGHT, SATURATION, FRONT = (.45, .55), .07, 1.0, (1.0, 1.2), (.25, .60), (.25, .75)
+SLOPE, CONVERGE, FRINGE, LIGHT, SATURATION, FRONT = (.45, .55), .07, 1.0, (1.0, 1.4), (.25, .60), (.25, .75)
 def check(f):
     a = np.asarray(Image.open(f).convert("RGBA")).astype(float); A = a[..., 3]; h, w = A.shape; r, g, b = a[..., 0], a[..., 1], a[..., 2]
     m = A > 200; res = {}

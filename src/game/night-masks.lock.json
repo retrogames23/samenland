@@ -416,12 +416,12 @@
   "note": "2026-11-10: Gruppe F: im echten Spiel-Renderpfad geprüft, unverändert"
  },
  "handwerker": {
-  "day": "1c1f9d1568dadf3c",
-  "night": "9101c9c43a178605",
+  "day": "d65d71628708b1c9",
+  "night": "705cd28be8a369a8",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-09: nach Pilotverfahren neu belichtet, visuell abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-30: neues Tagbild und neue Maske (Grafikauftrag 01c), Sichtabnahme offen"
  },
  "harbor": {
   "day": "20a92edd2e483370",

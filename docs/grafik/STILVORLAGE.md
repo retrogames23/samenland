@@ -12,7 +12,7 @@ Die Vorlage gilt für neue und ersetzte Gebäudebilder der Karte. Spital und Waa
 
 | Nr. | Frage | Entschieden | Warum |
 |---|---|---|---|
-| S1 | Wie stark darf das Licht von links kommen? Das Spiel spiegelt 59 % der Häuser zur Straße, ihr gemaltes Licht kommt dann von rechts. | Weiches Licht von oben, linke Wand höchstens 1,2-mal so hell wie die rechte | Die Spiegelung fällt dann kaum auf. Zwei Bilder je Haus würden die Ladelast der Häuser verdoppeln. |
+| S1 | Wie stark darf das Licht von links kommen? Das Spiel spiegelt 59 % der Häuser zur Straße, ihr gemaltes Licht kommt dann von rechts. | Weiches Licht von oben, linke Bildhälfte höchstens 1,4-mal so hell wie die rechte, gemessen mit `bildpruefung.py` (Beschluss Stephan 30.12.2026, zuvor 1,2) | Die Spiegelung fällt dann kaum auf. Zwei Bilder je Haus würden die Ladelast der Häuser verdoppeln. |
 | S2 | Wie groß sind Türen im Verhältnis zu Menschen? | Haustür 5,5, Tor 8 Welteinheiten; Figur 5 | Heute ist die Figur an manchen Bauernhäusern größer als Tür oder Tor. |
 | S3 | Wie hoch dürfen Stadthäuser sein? | Zwei Vollgeschosse und Giebel, Giebelhaus höchstens drei | Heute bis zu vier Geschosse, dadurch wirken sie wie Türme neben den Dorfhäusern. Historisch noch zu belegen. |
 | S4 | Soll das Stadthaus je Ortscharakter eigene Bilder bekommen? | Ja | Es ist das häufigste einzelne Bild und sieht heute in allen drei Orten gleich aus. |
@@ -39,7 +39,7 @@ Zur Eingangsseite: Laut `faceFlip` (`world.ts`) zeigt ein ungespiegeltes Haus se
 
 ### 2.2 Licht und Schatten
 
-- Tageslicht von oben, leicht von links. Rechte Wand etwas dunkler, nie schwarz. Prüfwert links zu rechts: 1,0 bis 1,2.
+- Tageslicht von oben, leicht von links. Rechte Wand etwas dunkler, nie schwarz. Prüfwert links zu rechts: 1,0 bis 1,4.
 - Kein Schlagschatten auf dem Boden, den setzt das Spiel. Schatten unter Traufe und Vordach gehören ins Bild.
 - Am Tag kein leuchtendes Fenster, keine Fackel, kein offenes Feuer. Nachtlicht liegt in der eigenen Maske. Heute verletzen das unter anderem `workshop-hut`, `townhouse`, `townhouse2`, `workshop-handwerker-2`.
 
@@ -92,7 +92,7 @@ Norddeutschland um 1500. Vor jedem Grafikauftrag steht je Bauteil der Quellengra
 
 ## 4. Vorbilder im Bestand
 
-Kein Bild erfüllt alle Regeln. Von 54 geprüften Wohnhäusern und Speichern liegen beim Licht 4, bei der Fluchtung 16 und bei der Grundkante 3 von 53 messbaren im Rahmen, beim Farbsaum 15.
+Kein Bild erfüllt alle Regeln. Von 54 geprüften Wohnhäusern und Speichern liegen beim Licht 4 (nach der früheren Grenze 1,2), bei der Fluchtung 16 und bei der Grundkante 3 von 53 messbaren im Rahmen, beim Farbsaum 15.
 
 | Vorbild für | Bild | Einschränkung |
 |---|---|---|
@@ -119,7 +119,7 @@ Häufigkeit aus neun berechneten Dörfern (je drei pro Ortscharakter, 330 Tage a
 | Schritt | Bilder | Grund | Was fehlt |
 |---|---|---|---|
 | 0 | keine neuen: violette Säume an den Häusern entfernen, die bleiben; Eingangsseite im Spiel prüfen | Fehler ohne Neuzeichnung | Freigabe, da freigegebene Bilder betroffen |
-| 1 | Probebild `grain-handwerker` | Fluchtung 0,44 | [Auftrag 01](auftraege/01-grain-handwerker.md) liegt vor, Freigabe zum Abschicken fehlt |
+| 1 | Probebild `grain-handwerker` | Fluchtung 0,44 | Fassung 3a aus [Auftrag 01c](auftraege/01c-grain-handwerker-neubild.md) auf dem Arbeitszweig integriert, Abnahme offen |
 | 2 | Handwerkerhaus, übrige 8 | Fluchtung bis 0,32; an der Küste falscher Haustyp | S5 |
 | 3 | Stadthaus, 2 je Ort | überall dasselbe Bild, Schornsteinaufsätze, Gauben, Blumenkästen | S3, S4, Recherche; kleine Änderung am Register |
 | 4 | Häuschen: `workshop-cottage`, `-2`, `-3`, `gateway-cottage`, `-2`, `grain-cottage` | häufigster Typ; Ziergärten, Eingangsseite, Schieflage | Recherche |

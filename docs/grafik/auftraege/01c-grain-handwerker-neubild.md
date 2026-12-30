@@ -1,6 +1,6 @@
 # Grafikauftrag 01c: Handwerkerhaus der Kornkammer, neues Bild nach Flächenschablone
 
-**Stand 30.12.2026: ausgeführt, zwei Fassungen (3a, 3b) geliefert und geprüft, Auswahl durch Stephan offen, nichts integriert.** Ersetzt die [Aufträge 01](01-grain-handwerker.md) und [01b](01b-grain-handwerker-malweise.md). Der Weg über Flächenschablone und Malvorbild hat funktioniert.
+**Stand 30.12.2026: ausgeführt, zwei Fassungen (3a, 3b) geliefert und geprüft, 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Review, Merge und Veröffentlichung offen.** Ersetzt die [Aufträge 01](01-grain-handwerker.md) und [01b](01b-grain-handwerker-malweise.md). Der Weg über Flächenschablone und Malvorbild hat funktioniert.
 
 ## Beigelegte Bilder
 
@@ -65,8 +65,17 @@ Die historischen Vorbehalte aus Auftrag 01 gelten unverändert (Quellengrad kein
 | Fluchtung | 0,06 | 0,01 | höchstens 0,07 |
 | Farbsaum | 0,0 % | 0,0 % | höchstens 1 % |
 | Sättigung | 0,54 | 0,53 | 0,25 bis 0,60 |
-| Bildhälften links zu rechts | 1,34 | 1,34 | höchstens 1,2, **nicht erfüllt** |
+| Bildhälften links zu rechts | 1,34 | 1,34 | bei Lieferung höchstens 1,2, nicht erfüllt; seit 30.12.2026 höchstens 1,4, erfüllt |
 
 Claude Chat misst an den Lehmfeldern 1,74 und 1,79; das heutige `grain-handwerker` liegt nach demselben Verfahren bei 1,63. In Spielgröße neben heutigen Häusern fügen sich beide Fassungen ein, auch gespiegelt (Montage, nicht im laufenden Spiel).
 
 Nicht bestellt und ohne Quelle: gebundener Reetwulst am First, vorstehende Balkenköpfe am Giebel.
+
+## Einbau von 3a
+
+- Bild: Grund entfernt, auf 480 × 424 verkleinert, WebP 66 KB (vorher 75 KB). Am Gemälde selbst nichts geändert.
+- Breite 25 statt 21, nur für dieses Bild (`PAINTING_WIDTH` in `building-sprites.ts`). Der Maßstab folgt der Giebelbreite der Schablone; die Tür misst damit rund 5,2 Einheiten, die Figur 5.
+- Türposition für den Festschmuck neu gemessen (`door-green.ts`).
+- Neue Nachtmaske: matter Schein in der offenen Werkstattluke, da es kein Glas gibt. Eintrag im Prüfverzeichnis `open`, die Sichtabnahme macht Stephan.
+- Das bisherige Bild mit Maske liegt unter `cohesive/legacy/grain-handwerker*-2026-12-30.webp`.
+- Im laufenden Spiel mit Testdaten angesehen: Tag, gespiegelt, Schnee, Nacht mit erzwungenem Licht. Nicht auf Telefon oder Tablet geprüft.

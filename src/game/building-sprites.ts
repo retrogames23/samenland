@@ -277,7 +277,7 @@ const sprites: Partial<Record<Kind, Sprite>> = {
   townhouse2: { url: townhouse2, night: townhouse2Light, crop: [0, 0, 291, 480], width: 17, base: 4 },
   fachwerk: { url: fachwerk, night: fachwerkLight, crop: [0, 0, 480, 413], width: 23, base: 4 },
   steinhaus: { url: steinhaus, night: steinhausLight, crop: [0, 0, 334, 480], width: 19, base: 4 },
-  handwerker: { url: handwerker, night: handwerkerLight, crop: [0, 0, 480, 445], width: 21, base: 4 },
+  handwerker: { url: handwerker, night: handwerkerLight, crop: [0, 0, 480, 424], width: 21, base: 4 },
   patrician: { url: patrician, night: patricianLight, crop: [0, 0, 340, 480], width: 23, base: 4 },
   villa: { url: villa, night: villaLight, crop: [0, 0, 480, 406], width: 26, base: 4 },
   tenement: { url: tenement, night: tenementLight, crop: [0, 0, 480, 461], width: 26, base: 4 },
@@ -409,10 +409,14 @@ const HOME_SIZE: ReadonlySet<string> = new Set(["hut", "farmhouse", "cottage", "
 /** Homes are drawn larger so doors and yards read true beside villagers (realistic scale). */
 const HOME_GROW = 1.15;
 const scaleOf = (kind: Kind, variant: number) => HOME_SIZE.has(kind) ? HOME_GROW * (0.96 + variant * 0.08) : 0.97 + variant * 0.06;
+/** Own world width of single paintings whose doors would otherwise not suit the villagers (docs/grafik/STILVORLAGE.md, S2);
+ *  every other painting keeps the width of its kind. Keys as in paintingKey. */
+const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 25 };
+const widthOf = (sprite: Sprite, kind: Kind, style: HouseStyle | undefined, variant: number) => (PAINTING_WIDTH[paintingKey(kind, style, variant)] ?? sprite.width) * scaleOf(kind, variant);
 export function spriteBox(kind: Kind, variant: number, style?: HouseStyle): { w: number; h: number; base: number } | null {
   style = draftStyle(kind, style, variant);
   const sprite = spriteOf(kind, style); if (!sprite) return null;
-  const [, , sw, sh] = styledOf(kind, style, variant)?.crop ?? sprite.crop, w = sprite.width * scaleOf(kind, variant);
+  const [, , sw, sh] = styledOf(kind, style, variant)?.crop ?? sprite.crop, w = widthOf(sprite, kind, style, variant);
   return { w, h: w * sh / sw, base: sprite.base };
 }
 /** Paintings that already carry painted ground (yard, paving, garden, stacks) — every other building gets a soft contact
@@ -469,7 +473,7 @@ export function drawBuildingSprite(c: CanvasRenderingContext2D, kind: Kind, x: n
   if (image === st?.image && st.mirror) flip = !flip;
   if (!image.complete || !image.naturalWidth) return true; // still loading: draw nothing, never the old vector art
   const [, , sw, sh] = image === st?.image ? st.crop : sprite.crop;
-  const width = widthOverride ?? sprite.width * scaleOf(kind, variant);
+  const width = widthOverride ?? widthOf(sprite, kind, style, variant);
   const height = width * sh / sw;
   // fast path (most houses): unmirrored, finished, no moving parts — one drawImage, no save()/restore()
   if (reveal >= 1 && !flip && kind !== "mill" && kind !== "watermill" && kind !== "campfire") {
@@ -522,7 +526,7 @@ export function roofLine(kind: Kind, x: number, y: number, variant: number, flip
   if (!ready(image)) return null;
   if (image === st?.image && st.mirror) flip = !flip;
   const [, , sw, sh] = image === st?.image ? st.crop : sprite.crop;
-  const width = sprite.width * scaleOf(kind, variant), height = width * sh / sw, left = x - width / 2, top = y + sprite.base - height;
+  const width = widthOf(sprite, kind, style, variant), height = width * sh / sw, left = x - width / 2, top = y + sprite.base - height;
   const prof = profileOf(image); if (!prof) return null;
   const at = (u: number): [number, number] => {
     const col = Math.min(PROF_W - 1, Math.max(0, Math.floor((flip ? 1 - u : u) * PROF_W)));
@@ -539,7 +543,7 @@ export function paintingFrame(kind: Kind, x: number, y: number, variant: number,
   style = draftStyle(kind, style, variant);
   const sprite = spriteOf(kind, style), st = styledOf(kind, style, variant);
   if (!sprite || !ready(st ? st.image : sprite.image)) return null;
-  const [, , sw, sh] = st?.crop ?? sprite.crop, width = sprite.width * scaleOf(kind, variant), scale = width / sw;
+  const [, , sw, sh] = st?.crop ?? sprite.crop, width = widthOf(sprite, kind, style, variant), scale = width / sw;
   return { key: paintingKey(kind, style, variant), left: x - width / 2, top: y + sprite.base - sh * scale, scale, flip: st?.mirror ? !flip : flip };
 }
 
