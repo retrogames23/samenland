@@ -2709,6 +2709,8 @@ export type Database = {
         Args: { _seed: string }
         Returns: Record<string, unknown>
       }
+      stift_neu: { Args: { _seed: string }; Returns: boolean }
+      stift_neu_since: { Args: { _realm: string }; Returns: string }
       stift_open: {
         Args: { _bau: string; _client: number; _seed: string }
         Returns: Json
