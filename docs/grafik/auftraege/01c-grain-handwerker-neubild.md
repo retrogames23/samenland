@@ -1,0 +1,58 @@
+# Grafikauftrag 01c: Handwerkerhaus der Kornkammer, neues Bild nach Flächenschablone
+
+**Stand 30.12.2026: vorbereitet als dritte Runde des freigegebenen Probebilds.** Ersetzt die [Aufträge 01](01-grain-handwerker.md) und [01b](01b-grain-handwerker-malweise.md). Der Weg ist noch nicht erprobt.
+
+## Beigelegte Bilder
+
+1. `1-Schablone.png`: glatte Farbflächen ohne Umrisslinien. Gibt Blickwinkel, Maße, Türhöhe und Helligkeit der Wände vor.
+2. `2-Malweise-Gesamteindruck.jpg`: ein heutiges Haus aus dem Spiel. Gibt die Malweise vor, nicht den Bau.
+3. `3-Malweise-Material.jpg`: Ausschnitte für Reet, Eiche, Lehm und Holzlager. Unschärfe und Farbsaum am Rand nicht übernehmen.
+
+Fassung B und die Bilder aus Runde 2 nicht beilegen. In einem neuen Chat alle drei Bilder in dieser Reihenfolge hochladen.
+
+## Text für das Bildmodell
+
+> Male ein neues Bild: ein kleines ländliches Handwerkerhaus in Norddeutschland um 1500, als fein gemaltes Gebäude für ein Aufbauspiel. Es soll aussehen, als hätte es dieselbe Hand gemalt wie das Haus in Bild 2.
+>
+> **Bild 1 ist nur ein Bauplan aus Farbflächen.** Übernimm daraus Blickwinkel, Parallelprojektion, Maße und die Lage aller Teile. Die glatten Flächen selbst dürfen im fertigen Bild nicht mehr zu sehen sein: Jede Fläche wird vollständig mit gemaltem Material gefüllt.
+>
+> **Die Teile in Bild 1:** steiles Reetdach mit weichem, leicht überhängendem Rand. Links die Giebelwand aus Eichenfachwerk mit Lehmfeldern, darin eine Werkstattluke mit hochgeklapptem Holzladen und rechts daneben eine schlichte Brettertür, die bis zum Boden reicht. Rechts die lange Wand mit einer kleinen geschlossenen Holzluke. Daran ein niedriger Anbau mit Bretterdach, nach rechts vorn offen, gefüllt mit gestapelten Holzscheiten. Unten ein niedriger Sockel aus Feldsteinen.
+>
+> **Malweise wie Bild 2 und 3:** warm, plastisch, fein. Das Reet besteht aus vielen feinen, dichten Halmen, die vom First zur Traufe laufen, ohne stufige Lagen und ohne breite Pinselflecken. Kanten entstehen nur dort, wo helle und dunkle Farbe aufeinandertreffen. Keine Umrisslinien, keine Tuschelinien, kein Comic.
+>
+> **Licht und Farbe wie Bild 1:** Beide Wände sind fast gleich hell, die rechte nur wenig dunkler. Weiches Tageslicht von oben, sanfte Schatten unter Dach und Laden, kein schräger Schattenwurf auf den Wänden. Reet im Mittel `#986f45`, Eiche `#8a5e38`, Lehm links `#d9bd8a`, Lehm rechts `#c6ab7c`.
+>
+> **Aus Bild 2 nicht übernehmen:** Schornstein, Schild, Glasfenster, Fässer, Bank, Verkaufstresen, gekreuzte Hölzer am First.
+>
+> **Ebenfalls nicht zeichnen:** Rauchloch, Schrift, Pflanzen, Menschen, Tiere, Boden, Schatten auf dem Boden, Hintergrund.
+>
+> **Ausgabe:** ein einzelnes Haus vollständig im Bild, mit etwas Rand, auf einfarbigem mittlerem Grau `#808080` ohne Verlauf.
+
+## Ablauf
+
+1. Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen.
+2. Sind Konturen, Licht und Tür erfüllt: noch zwei Fassungen, je ein neuer Chat.
+3. Sind sie nicht erfüllt: ein zweiter Versuch in einem neuen Chat. Danach aufhören und beide Bilder mit Messwerten zurückgeben.
+
+Nicht nachbearbeiten.
+
+## Vor der Rückgabe prüfen
+
+- Steigung an Boden, Traufe und First 0,45 bis 0,55, Unterschied höchstens 0,07
+- Keine dunklen Konturen, auch nicht an Dachrand, Balken und Steinen
+- Lehmfelder links höchstens 1,2-mal so hell wie rechts
+- Reet feinhalmig, ohne stufige Lagen, im Mittel nahe `#986f45`
+- Türhöhe wie in Bild 1: Oberkante auf Höhe der Oberkante der Werkstattluke
+- Kein Schornstein, Schild, Glas oder loses Beiwerk
+
+## Rückgabe
+
+`handwerkerhaus-kornkammer-3a.png` und weitere Fassungen in voller Größe, dazu die Originaldateien und die Messwerte.
+
+## Grund für die dritte Runde
+
+Runde 2 hat Fassung B in sechs Versuchen nur umgefärbt. Mit `bildpruefung.py` nachgemessen: Grundkanten 0,49 bis 0,52 und Fluchtung höchstens 0,06 bestehen, Bildhälften links zu rechts 1,41 bis 1,42 (Vorgabe höchstens 1,2) nicht. Tür, Konturen und stufiges Reet sind geblieben. Ursache ist vermutlich der Text aus 01b, der zuerst verlangt, alles aus Bild 1 zu erhalten.
+
+Die neue Schablone selbst misst Grundkanten 0,50 / 0,50, Fluchtung 0,01 und Licht 1,08. Sie entsteht mit `scripts/grafik/flaechenschablone.py`.
+
+Die historischen Vorbehalte aus Auftrag 01 gelten unverändert (Quellengrad keiner).

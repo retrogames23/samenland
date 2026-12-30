@@ -1,6 +1,6 @@
 # Grafikauftrag 01b: Handwerkerhaus der Kornkammer, Malweise anpassen
 
-**Stand 30.12.2026: vorbereitet als zweite Runde des freigegebenen Probebilds.** Ersetzt [Auftrag 01](01-grain-handwerker.md) nur in der Malweise und der Türhöhe.
+**Stand 30.12.2026: ausgeführt, drei Fassungen geliefert, nur umgefärbt, keine integriert. Weiter mit [Auftrag 01c](01c-grain-handwerker-neubild.md).** Ersetzt [Auftrag 01](01-grain-handwerker.md) nur in der Malweise und der Türhöhe.
 
 ## Beigelegte Bilder
 

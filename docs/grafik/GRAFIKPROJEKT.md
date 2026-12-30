@@ -20,7 +20,7 @@ Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist no
 |---|---|---|---|
 | [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | gemergt am 30.12.2026 (`6d7cc1aa`), CI grün, Merge durch Stephan freigegeben; Review durch ChatGPT nicht erfolgt; nicht veröffentlicht; nicht am Gerät geprüft | Prüfung am Telefon, Entscheidung zur Veröffentlichung | Stephan |
 | Paket 2: [Stil- und Perspektivvorlage](STILVORLAGE.md) | durch Stephan am 30.12.2026 freigegeben (S1 bis S6); auf dem Branch, nicht gemergt | mit dem nächsten PR nach `main` | Claude Code |
-| Probebild `grain-handwerker`: [Auftrag 01](auftraege/01-grain-handwerker.md) | Grafikauftrag durch Stephan freigegeben, als plausible Rekonstruktion (Quellengrad keiner, Recherche offen); erste Runde erstellt und technisch geprüft: Perspektive erfüllt, Licht, Farbe, Konturen und Türhöhe nicht; nichts integriert | zweite Runde nach [Auftrag 01b](auftraege/01b-grain-handwerker-malweise.md) | Stephan / Claude Chat |
+| Probebild `grain-handwerker`: [Auftrag 01](auftraege/01-grain-handwerker.md) | Grafikauftrag durch Stephan freigegeben, als plausible Rekonstruktion (Quellengrad keiner, Recherche offen); erste Runde erstellt und technisch geprüft: Perspektive erfüllt, Licht, Farbe, Konturen und Türhöhe nicht; zweite Runde (01b) erstellt und technisch geprüft: Farbe besser, Licht, Konturen und Türhöhe weiter nicht erfüllt; nichts integriert | dritte Runde nach [Auftrag 01c](auftraege/01c-grain-handwerker-neubild.md) | Stephan / Claude Chat |
 | Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
 | [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
 | [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
@@ -145,6 +145,7 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 9. Änderungsprotokoll
 
+- 30.12.2026: Runde 2 des Probebilds geprüft, nicht übernommen; Auftrag 01c mit Flächenschablone ohne Umrisslinien vorbereitet.
 - 30.12.2026: Drei Fassungen des Probebilds geprüft, nicht übernommen; Auftrag 01b für die Malweise vorbereitet.
 - 30.12.2026: Stilvorlage durch Stephan freigegeben; Grafikauftrag 01 (Probebild) vorbereitet und durch Stephan freigegeben.
 - 30.12.2026: Paket 2 begonnen: Entwurf der Stil- und Perspektivvorlage mit Schablone und Prüfskript.
