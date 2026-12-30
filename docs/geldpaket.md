@@ -38,7 +38,25 @@ Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergre
 
 ## 4. Messung
 
-MESSUNG
+### Einzelne Käufe
+
+Dasselbe Dorf mit und ohne diesen einen Kauf, Mittel aus 180 Tagen, regelmäßige Spielweise, sechs Verbindungen von Standort und Satzung ([Werte](validierung/kaufwirkung-geldpaket_2026-12-30.csv)). Mehr Steuer je Tag in Mark:
+
+| Kauf | Preis | gekauft Tag 75 | Tag 200 | Tag 400 |
+| --- | --- | --- | --- | --- |
+| Geselle, Bauernmark und Gelehrte | 250 | 11 bis 15 | 24 | 27 bis 35 |
+| Meister, Gelehrte | 800 | – | – | 32 bis 34 |
+| Windmühlenreihe | 700 | – | 25 bis 29 | 40 bis 65 |
+| Hammerwerk | 700 | – | 22 | 33 |
+| Spital 1 / Waage 1 | 10.000 / 12.000 | 24 bis 28 / 23 bis 26 | 43 bis 51 / 41 bis 48 | 55 bis 80 / 50 bis 69 |
+| Spital 2 / Waage 2 | je 18.000 | – | 45 bis 55 / 42 bis 51 | 50 bis 71 / 61 bis 65 |
+| Spital 3 | 22.000 | – | – | 61 bis 65 |
+
+Die vier kleinen Käufe sind nach rund 7 bis 32 Tagen bezahlt, Spital und Waage nach vier Monaten bis knapp anderthalb Jahren. Kein Kauf ändert die Haushalte. Ohne das Geldpaket bringen Spital und Waage höchstens 2 Mark am Tag. Der Geselle des Handwerks und die Meister der übrigen Satzungen bekommen nichts Neues.
+
+### Ganze Entwicklung
+
+GESAMT
 
 ## 5. Designziele
 

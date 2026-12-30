@@ -145,7 +145,7 @@ Der Nutzen eines Kaufs hängt am Dorf, kaum an der Spielweise.
 
 ## 5. Gemessene Varianten
 
-Wegwerfkopien, nichts übernommen. Zusätzliche Steuer in Mark je Tag.
+Wegwerfkopien. **Entschieden am 30.12.2026:** je +1 Wohlstand, umgesetzt mit Spital und Waage im [Geldpaket](geldpaket.md), dort auch die Nachmessung; nicht aktiv. Zusätzliche Steuer in Mark je Tag.
 
 | Kauf | Variante | Dorf | Kleinstadt | Handelsstadt |
 | --- | --- | --- | --- | --- |
@@ -154,7 +154,8 @@ Wegwerfkopien, nichts übernommen. Zusätzliche Steuer in Mark je Tag.
 | Windmühlenreihe (700) | +1 Wohlstand über der Obergrenze | – | 30 | 45 |
 | Hammerwerk (700) | dasselbe | – | 19 | 24 |
 | beide | zwei Bürgerwerke | – | 0 | – |
-| Spital und Waage | +2 Wohlstand je Stufe, beschlossen, [PR #267](https://github.com/retrogames23/samenland/pull/267) | 16 bis 28 | 36 bis 49 | 50 bis 92 |
+| Meister der Gelehrten (800) | +1 Wohlstand über der Obergrenze | – | – | 32 bis 34 |
+| Spital und Waage | +2 Wohlstand je Stufe, beschlossen, [Geldpaket](geldpaket.md) | 16 bis 28 | 36 bis 49 | 50 bis 92 |
 
 ## 6. Hausplatz: Ursache
 
