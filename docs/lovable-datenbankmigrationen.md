@@ -420,6 +420,31 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 - Lovable konnte `zustand.sql` nicht unverändert ausführen (kein Leserecht seiner Rolle auf `versorgung_tage`) und nahm eine Arbeitskopie ohne die Spalte `frueh`; diese las es getrennt: 0. Die Werte oben stammen aus der eigenen Abfrage.
 - Keine Veröffentlichung, keine Aktivierung, kein Stichtag, keine Testbuchung im Lauf.
 
+**30.12.2026 – 0230, 0231 und 0232 mit Begleitmigration 0233 (Ritterlauf)**
+
+- Fachlich, alle drei unverändert gegenüber der geprüften Fassung: `0230_mark_schutz.sql`, `0231_story_state.sql`, `0232_ritter_sitze.sql`, über PR #271,
+  #272 und #278 nach `main` (Stand des Laufs `de04a49`, volle CI grün). Freigabe Stephan 30.12.2026.
+- 0227 und 0228 standen nicht mehr im Journal (PR #281) und liefen nicht mit. Die Nummern 0227 bis 0229 sind im Journal nicht belegt.
+- Begleitend: `0233_apply_0230_0231_0232_ritterlauf.sql`, Inhalt exakt `SELECT 1;` (Lovable-Commit `75ce0a3`).
+- Lauf zwischen 11:24:04 und 11:24:18 UTC, im ersten Anlauf.
+
+| ID | Datei | Hash | `when` |
+|---|---|---|---|
+| 229 | 0230 | `3e05682a05e13ea2267b0dcd1dd07e890ab9f960b12643d9144d71977204867d` | 1798543560000 |
+| 230 | 0231 | `9206af21573ccfd92fddf5bfaaba627d34c8e0647b0338be88d457a8eb0ddd3f` | 1798543620000 |
+| 231 | 0232 | `de9ecc290329b4a620c36c5439734671bd66e8e8e2e6d84e3458c23da3cb92ae` | 1798543680000 |
+| 232 | 0233 | `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` | 1798629849378 |
+
+- Vorher: 227 Einträge, letzte ID 228; ausstehend genau die drei; `voraussetzungen.sql` 7 von 7 `ok`; `abgleich.sql` keine Zeile. Nachher: 231 Einträge,
+  nichts ausstehend, Zeilen bis ID 228 unverändert.
+- Nachprüfung (Bericht Lovable): `zustand.sql` zu 0230 5 von 5, zu 0231 7 von 7, zu 0232 13 von 13 `passt`; `abgleich.sql` weiter keine Zeile.
+- Zusätzlich eigene Leseabfrage um 11:25:34 UTC: Journal, Rümpfe, Ausführungsrechte, Tabellenrechte, Zeilenschutz, sieben Trigger und Realtime
+  bestätigt; `story_state` und `ritter_sitze` leer; `versorgung_since` und `versorgung_book` unverändert. `economy_integrity_check()` lief nicht.
+- Lovable ergänzte `src/integrations/supabase/types.ts` um beide Tabellen und vier Funktionen. **Merken:** Nach einem Lauf mit neuen Tabellen kann ein Test,
+  der den Quelltext durchsucht, an dieser erzeugten Datei scheitern. Deshalb die CI auf dem Commit des Laufs abwarten.
+- Für den nächsten Lauf: `when` muss später liegen als 1798629849378. Das gilt auch für die zurückgestellte Versorgung (0227, 0228).
+- Keine Veröffentlichung durch den Lauf. Ablauf: `docs/lauf2-0230-0232.md`.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |

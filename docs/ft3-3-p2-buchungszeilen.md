@@ -3,7 +3,9 @@
 Stand 24.12.2026. Freigabe Stephan, 24.12.2026: Umsetzung und eigener PR, kein Merge. Grundlage: P1 (`docs/ft3-3-p1-buchung.md`),
 AP2 (`docs/ft3-3-ap2-versorgungstag.md`).
 
-**P2 bucht nichts und ist nirgends eingebaut.** Kein Aufruf von `versorgung_book`, keine Migration, kein Stichtag, keine Wirkung im
+**Stand 30.12.2026:** gemergt (#224), mit P3 in den Kassenabgleich eingebaut und veröffentlicht seit 26.12.2026 (`2b1de2c`). Stichtag nur für `lab` (05.01.2027, 00:00 UTC).
+
+**Stand 24.12.2026: P2 bucht nichts und ist nirgends eingebaut.** Kein Aufruf von `versorgung_book`, keine Migration, kein Stichtag, keine Wirkung im
 Spiel. `versorgung_since` ist auf jeder Karte NULL. Ungedeckter Bedarf ist ein Mess- und Buchungswert.
 
 ## 1. Neue Funktionen

@@ -18,7 +18,7 @@ Stand 24.12.2026 · Codestand `main` `44ba49c` (danach nur Dokumentation) · Tei
 | abgelöst / erledigt | keine Vorgabe mehr für neue Arbeit |
 
 **Ebenen:** B beschlossen · I implementiert · G gemergt · M migriert · V veröffentlicht · A aktiv · F fachlich abgenommen. „–“ heißt nicht nötig, „nein“ heißt auf `main` nicht gefunden.
-Eine Umsetzung beweist keine Produktfreigabe; ein fehlender Eintrag im Repository beweist nicht, dass es keinen Beschluss gab. **Fachlich abgenommen ist keiner dieser Beschlüsse.**
+Eine Umsetzung beweist keine Produktfreigabe; ein fehlender Eintrag im Repository beweist nicht, dass es keinen Beschluss gab. **Fachlich abgenommen ist nur E9** (29.12.2026, mit Einschränkungen).
 
 ### Quellen
 
@@ -211,7 +211,7 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 
 - **Dokumentierter Inhalt:** Familien ziehen nur zu, wenn vier Bedingungen zugleich erfüllt sind: Kurve B, Versorgungskapazität, regelkonformes freies Haus, kein Nahrungsengpass. Der Engpass ist ein definierter Versorgungszustand, kein Tagesbestand.
 - **Gültigkeit:** gilt, präzisiert durch die neun Kriterien vom 21.12.2026 ([FT4 E1](ft4-e1-vorgaben.md)).
-- **Ebenen:** B ja · I nein. Kurve B und Tragfähigkeit begrenzen seit AP3 nur das Bauland.
+- **Ebenen:** B ja · I/G ja (FT4 E1, #230–#238, #245–#248) · M 0221–0226 · V `2b1de2c`, zuletzt `e76ca6b3` · A **nein**, `lab` ab 05.01.2027, öffentlich kein Stichtag · F nein.
 
 ### E2 – Häuser als physische Grenze
 
@@ -223,26 +223,26 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 
 - **Dokumentierter Inhalt:** Je Dorf echte Bestände für Getreide, Mehl, Brot, Fisch, Wild und Käse. Mahlzeiten und Versorgungstage sind nur abgeleitet.
 - **Gültigkeit:** gilt, präzisiert. C6 (20.12.2026): Getreide, Mehl und Käse sind lagerfähig; Brot, Fisch und Wild verderben am Tagesende. C7: Getreide über der Grenze verdirbt. 22.12.2026: eigene Tabelle `versorgung_tage`.
-- **Ebenen:** B ja · I/G ja (PR #198, #205, #224, #225) · M 0215/0216, 0219/0220 · V Rechenkern `184b091`, Buchungspfad nicht belegt · A **nein** · F nein.
+- **Ebenen:** B ja · I/G ja (PR #198, #205, #224, #225) · M 0215/0216, 0219/0220 · V Rechenkern `184b091`, Buchungspfad `2b1de2c` · A **nein**, `lab` ab 05.01.2027 · F nein.
 
 ### E4 – Nährwerte
 
 - **Dokumentierter Inhalt:** Brei ist eine halbe, Brot eine volle Mahlzeit. Ein Dorf ohne Mühle und Backhaus darf nicht allein deshalb verhungern.
 - **Weitere Belege:** C4 („Brot liefert eine volle Mahlzeit, Brei eine halbe“).
 - **Gültigkeit:** gilt, präzisiert. C9: Fisch, Wild und Käse je eine Mahlzeit, Mehl ohne Bäcker eine halbe.
-- **Ebenen:** B ja · I/G ja (`parameter.ts`, PR #198, #199) · M – · V `184b091`, ohne Aufruf · A nein · F nein.
+- **Ebenen:** B ja · I/G ja (`parameter.ts`, PR #198, #199) · M – · V `184b091`, im Kassenabgleich seit `2b1de2c` · A nein, `lab` ab 05.01.2027 · F nein.
 
 ### E5 – Vorrang der Nahrung
 
 - **Dokumentierter Inhalt:** Arbeitskräfte decken zuerst den Nahrungsbedarf mit Winterreserve, begrenzt durch die Felder; dann Fischerei und Jagd, dann übrige Berufe.
 - **Gültigkeit:** gilt, präzisiert. C10: Müller, Bäcker und Käser folgen direkt auf Bauern, Fischer und Jäger. 21.12.2026: Es zählen die tatsächlich besetzten Berufe; Winterreserve 20 %.
-- **Ebenen:** B ja · I/G ja (Rechenkern PR #198, Roster PR #202) · M – · V `184b091`, ohne Aufruf · A nein · F nein.
+- **Ebenen:** B ja · I/G ja (Rechenkern PR #198, Roster PR #202) · M – · V `184b091`, im Kassenabgleich seit `2b1de2c` · A nein, `lab` ab 05.01.2027 · F nein.
 
 ### E6 – Abgestufter Mangel
 
 - **Dokumentierter Inhalt:** Stufe 1: kein Zuzug und keine Geburten. Stufe 2: höheres Krankheitsrisiko. Stufe 3: begrenzte Abwanderung. Kurze Schwankungen lösen keine Kettenreaktion aus.
 - **Gültigkeit:** gilt mit Einschränkung. 18./19.12.2026 (Ü): keine Eviktion als Mangelfolge. 21.12.2026: keine Vertreibung. 20.12.2026: Beides steht nebeneinander, keine Regel hebt die andere stillschweigend auf.
-- **Ebenen:** B ja · I nein. Schwellen, Auslöser und Ziel einer Abwanderung sind nicht festgelegt.
+- **Ebenen:** B ja · I Stufe 1 mit FT4 E1 (Umfang vom 25.12.2026), Stufen 2 und 3 nein · A nein. Für 2 und 3: Schwellen, Auslöser und Ziel einer Abwanderung sind nicht festgelegt.
 
 ### E7 – Einwohnerbuch
 
@@ -254,16 +254,16 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 
 - **Dokumentierter Inhalt:** Alle dauerhaft im Dorf Lebenden einschließlich Gesinde. Schulze und Begegnungsgäste nicht pauschal; für Waisen braucht es eine eigene Regel.
 - **Gültigkeit:** gilt, präzisiert. C11: Der Schulze zählt nicht. C3: Ein anwesender Gast verbraucht eine Mahlzeit je Tag. 21.12.2026: Waisen essen ab dem Aufnahmetag, Abwesende nichts.
-- **Ebenen:** B ja · I/G ja (`versorgungstag.ts`, PR #203) · M – · V `184b091`, ohne Aufruf · A nein · F nein.
+- **Ebenen:** B ja · I/G ja (`versorgungstag.ts`, PR #203) · M – · V `184b091`, im Kassenabgleich seit `2b1de2c` · A nein, `lab` ab 05.01.2027 · F nein.
 
 ### E9 – Anfangsbestand
 
 - **Dokumentierter Inhalt (15.12.):** Einmalig berechneter Anfangsbestand am Stichtag, keine Mitgift.
 - **Originalwortlaut der Ausgestaltung (AP2, 21.12.):** „Der einmalige Anfangsbestand liegt ausschließlich in Getreide.“ Verbrauchstage Januar bis Dezember: 88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112.
-- **Beschluss Stephan, 29.12.2026:** November 67 statt 66 Tage; 45 Tage Schonfrist, Verlängerung bis 1. November bei Ende nach dem 10. Oktober ([Bericht](ft4-e1-schonfrist.md)). Wirksam mit Veröffentlichung und Migration 0228.
+- **Beschluss Stephan, 29.12.2026:** November 67 statt 66 Tage; 45 Tage Schonfrist, Verlängerung bis 1. November bei Ende nach dem 10. Oktober ([Bericht](ft4-e1-schonfrist.md)). Veröffentlicht am 29.12.2026 (`e76ca6b3`); wirksam erst mit Migration 0228, die zurückgestellt ist.
 - **Formale Abnahme durch Stephan, 29.12.2026,** für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen und Pflicht zum frischen Export vor 0227 ([Wortlaut der Grenzen](ft3-3-e9-bestandspruefung.md)).
 - **Gültigkeit:** gilt, präzisiert. 21.12.2026: Bemessung A unverändert für Neu- und Bestandsdörfer, kein geschützter Vorrat. 24.12.2026: Abnahmekriterien; der Beschluss vom 21.12. bleibt. Die Simulation in PR #226 ist kein Anlass, ihn zu öffnen.
-- **Ebenen:** B ja · I/G ja (`versorgungstag.ts`, PR #203, #224) · M Prüfung in 0215 · V Buchungspfad nicht belegt · A nein · **F ja, 29.12.2026.**
+- **Ebenen:** B ja · I/G ja (`versorgungstag.ts`, PR #203, #224) · M Prüfung in 0215 · V Buchungspfad `2b1de2c`, heutige Werte `e76ca6b3` · A nein, `lab` ab 05.01.2027 · **F ja, 29.12.2026.**
 
 ---
 

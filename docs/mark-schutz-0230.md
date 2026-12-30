@@ -1,7 +1,8 @@
 # Migration 0230: Datenbanksperre für die Mark
 
-Vorbereitet am 28.12.2026, **nicht eingespielt**. Ergänzt den Spielcode aus `docs/mark-schutz.md`. Merge und
-Lauf nur auf Freigabe von Stephan, vor 0227 und 0228; Ausführung über Lovable nach `docs/lovable-datenbankmigrationen.md`.
+**Eingespielt am 30.12.2026** (PR #271, Lauf mit 0231, 0232 und Begleitmigration 0233), nachgeprüft: `zustand.sql` 5 von 5 `passt`,
+`abgleich.sql` keine Zeile. Nie erneut einspielen, die Datei nie ändern. Ergänzt den Spielcode aus `docs/mark-schutz.md`. Protokoll:
+`docs/lovable-datenbankmigrationen.md`, Abschnitt 5.
 
 ## Warum
 
@@ -77,8 +78,7 @@ andere Migration aus, liefe sie mit. Deshalb sind 0227 und 0228 vorher aus dem J
 Die Nummern 0227 bis 0229 bleiben im Journal eine Lücke; Drizzle ordnet nur nach `when`.
 
 **Gemeinsamer Lauf mit 0231 und 0232 (Beschluss Stephan, 29.12.2026):** Reihenfolge und Voraussetzungen stehen in
-`docs/lauf2-0230-0232.md`. Der lesende Abgleich (`abgleich.sql`) bleibt vor dem Merge Pflicht und braucht eine eigene Freigabe. Die Abnahme von
-0230 entfällt nicht: Nach dem Lauf zeigt `zustand.sql` alle fünf Zeilen mit `passt`, `abgleich.sql` keine Zeile.
+`docs/lauf2-0230-0232.md`. Der Lauf ist am 30.12.2026 erfolgt.
 
 ## Prüfungen
 
