@@ -1,0 +1,736 @@
+pfad	breite	hoehe	bytes	ladeklasse	saettigung	helligkeit	violetter_saum_prozent	fluchtung_d
+encounters/ablass.webp	768	480	112120	bei Begegnung	0.41	99		
+encounters/accolade-f.webp	768	480	134534	bei Begegnung	0.48	128		
+encounters/accolade.webp	768	480	127890	bei Begegnung	0.50	123		
+encounters/backtag.webp	768	480	114456	bei Begegnung	0.51	116		
+encounters/bees.webp	768	480	123922	bei Begegnung	0.49	138		
+encounters/besthaupt.webp	768	480	115284	bei Begegnung	0.55	91		
+encounters/bier.webp	768	480	154742	bei Begegnung	0.49	106		
+encounters/boundary.webp	768	480	171888	bei Begegnung	0.47	144		
+encounters/brot.webp	768	480	134924	bei Begegnung	0.51	93		
+encounters/charter.webp	768	480	101540	bei Begegnung	0.53	127		
+encounters/cow.webp	768	480	148108	bei Begegnung	0.57	126		
+encounters/fair.webp	768	480	127812	bei Begegnung	0.53	131		
+encounters/feast-christmas.webp	768	480	101708	bei Begegnung	0.39	80		
+encounters/feast-easter.webp	768	480	106098	bei Begegnung	0.52	100		
+encounters/feast-midsummer.webp	768	480	107920	bei Begegnung	0.43	104		
+encounters/fire.webp	768	480	170132	bei Begegnung	0.47	97		
+encounters/flood.webp	768	480	162730	bei Begegnung	0.39	136		
+encounters/flur.webp	768	480	122370	bei Begegnung	0.52	128		
+encounters/frevel.webp	768	480	128680	bei Begegnung	0.52	98		
+encounters/funken.webp	768	480	113540	bei Begegnung	0.55	105		
+encounters/gast.webp	1024	640	943162	bei Begegnung	0.51	91		
+encounters/guide.webp	768	480	122860	bei Begegnung	0.49	123		
+encounters/hansetag.webp	768	480	138128	bei Begegnung	0.47	104		
+encounters/harvest.webp	768	480	135590	bei Begegnung	0.50	136		
+encounters/healer.webp	768	480	122844	bei Begegnung	0.51	131		
+encounters/hutewald.webp	768	480	138122	bei Begegnung	0.61	113		
+encounters/journeyman.webp	768	480	125068	bei Begegnung	0.52	131		
+encounters/kaper.webp	1024	640	910284	bei Begegnung	0.43	119		
+encounters/lichtstube.webp	768	480	101462	bei Begegnung	0.61	81		
+encounters/maypole.webp	768	480	145486	bei Begegnung	0.47	141		
+encounters/merchant.webp	768	480	138764	bei Begegnung	0.52	123		
+encounters/miete.webp	768	480	136336	bei Begegnung	0.48	114		
+encounters/minstrel.webp	768	480	111302	bei Begegnung	0.54	124		
+encounters/monk.webp	768	480	149050	bei Begegnung	0.47	132		
+encounters/newcomers.webp	768	480	122646	bei Begegnung	0.47	132		
+encounters/nursery.webp	768	480	127344	bei Begegnung	0.50	119		
+encounters/orphan.webp	768	480	149338	bei Begegnung	0.51	134		
+encounters/painter.webp	768	480	134356	bei Begegnung	0.54	117		
+encounters/pfingsten.webp	768	480	124748	bei Begegnung	0.52	112		
+encounters/pilgrims.webp	768	480	138208	bei Begegnung	0.47	132		
+encounters/plaggen.webp	768	480	126618	bei Begegnung	0.46	100		
+encounters/quest.webp	768	480	127798	bei Begegnung	0.59	110		
+encounters/road.webp	768	480	122738	bei Begegnung	0.49	141		
+encounters/roadopen.webp	768	480	125382	bei Begegnung	0.47	132		
+encounters/robber.webp	768	480	136698	bei Begegnung	0.52	95		
+encounters/rotte.webp	768	480	150260	bei Begegnung	0.58	105		
+encounters/ruin.webp	768	480	168780	bei Begegnung	0.47	125		
+encounters/scharwerk.webp	768	480	121228	bei Begegnung	0.47	107		
+encounters/schelte.webp	768	480	104434	bei Begegnung	0.53	114		
+encounters/schwarm.webp	768	480	120352	bei Begegnung	0.45	114		
+encounters/seuche.webp	768	480	131074	bei Begegnung	0.45	114		
+encounters/steg.webp	768	480	112726	bei Begegnung	0.46	120		
+encounters/stoerer.webp	768	480	114652	bei Begegnung	0.45	66		
+encounters/storm.webp	768	480	132702	bei Begegnung	0.48	135		
+encounters/strand.webp	768	480	129202	bei Begegnung	0.30	125		
+encounters/sund.webp	768	480	108542	bei Begegnung	0.40	100		
+encounters/surveyor.webp	768	480	134918	bei Begegnung	0.46	140		
+encounters/tinker.webp	768	480	123436	bei Begegnung	0.53	120		
+encounters/tithe.webp	768	480	107312	bei Begegnung	0.46	128		
+encounters/topping.webp	768	480	149850	bei Begegnung	0.46	135		
+encounters/torschluss.webp	768	480	129408	bei Begegnung	0.49	85		
+encounters/wache.webp	768	480	149074	bei Begegnung	0.50	109		
+encounters/wedding.webp	768	480	121754	bei Begegnung	0.51	121		
+encounters/well.webp	768	480	156314	bei Begegnung	0.48	138		
+encounters/werber.webp	768	480	111896	bei Begegnung	0.32	116		
+encounters/weser.webp	768	480	114614	bei Begegnung	0.41	116		
+encounters/widow.webp	768	480	126068	bei Begegnung	0.51	128		
+encounters/wolf.webp	768	480	155354	bei Begegnung	0.55	120		
+encounters/wolfspur.webp	768	480	124290	bei Begegnung	0.39	124		
+encounters/zaun.webp	768	480	132374	bei Begegnung	0.51	106		
+goods-icons.webp	640	384	79870	Einzelimport	0.52	115	0.0	
+logo-icon.png	816	816	481919	Einzelimport	0.77	134	0.0	
+logo-keimling.png	371	360	138316	Einzelimport	0.64	123	0.0	
+logo-siegel.png	752	723	777498	Einzelimport	0.61	135	0.0	
+sprites/birch.webp	222	360	53946	nicht ausgeliefert	0.61	123	0.0	
+sprites/boar-root.webp	240	150	11820	nachgeladen	0.53	56	0.0	
+sprites/boar-walk.webp	1024	150	56816	nachgeladen	0.36	63	0.6	
+sprites/boat.webp	480	342	49870	Kern (vorab)	0.48	99	15.7	
+sprites/boulder.webp	360	223	24860	nicht ausgeliefert	0.45	104	0.0	
+sprites/bush.webp	360	334	54688	nicht ausgeliefert	0.68	79	0.0	
+sprites/campfire.webp	480	346	53686	Kern (vorab)	0.57	59	0.0	
+sprites/cart-away.webp	246	533	35130	Kern (vorab)	0.54	119	8.5	
+sprites/cart-back.webp	240	229	16402	Kern (vorab)	0.47	109	0.0	
+sprites/cart-front.webp	234	463	37468	Kern (vorab)	0.56	104	5.1	
+sprites/cart.webp	260	170	17936	Kern (vorab)	0.45	66	0.0	
+sprites/church.webp	298	360	28986	nicht ausgeliefert	0.26	90	0.0	
+sprites/coal-rock.webp	360	239	22472	Kern (vorab)	0.29	55	0.0	
+sprites/cohesive/backhaus.webp	480	389	67104	Kern (vorab)	0.55	92	18.5	0.03
+sprites/cohesive/badestube.webp	480	376	62916	Kern (vorab)	0.42	76	17.0	0.31
+sprites/cohesive/bakery.webp	480	422	72172	Kern (vorab)	0.60	88	3.2	0.14
+sprites/cohesive/beginenhof.webp	480	374	62626	Kern (vorab)	0.52	89	9.3	0.03
+sprites/cohesive/belfry.webp	195	480	32756	Kern (vorab)	0.53	94	2.6	0.05
+sprites/cohesive/bigstore.webp	459	480	83506	Kern (vorab)	0.60	82	0.3	0.27
+sprites/cohesive/birch.webp	318	480	75552	Kern (vorab)	0.68	107	0.0	
+sprites/cohesive/boulder.webp	480	347	60124	Kern (vorab)	0.46	106	0.0	
+sprites/cohesive/bush.webp	480	384	86676	Kern (vorab)	0.67	89	0.0	
+sprites/cohesive/cathedral.webp	480	474	74330	Kern (vorab)	0.60	89	25.6	0.02
+sprites/cohesive/chapel.webp	474	480	75756	Kern (vorab)	0.49	94	6.9	
+sprites/cohesive/church.png	1024	1024	1532654	nicht ausgeliefert	0.31	95	0.0	
+sprites/cohesive/church.webp	428	480	59162	Kern (vorab)	0.31	96	0.0	0.01
+sprites/cohesive/dairy.webp	480	391	67524	Kern (vorab)	0.62	107	0.0	0.11
+sprites/cohesive/exchange.webp	472	480	91588	Kern (vorab)	0.53	114	4.2	0.08
+sprites/cohesive/fir.webp	245	480	54454	Kern (vorab)	0.41	102	0.0	
+sprites/cohesive/firehouse.webp	446	480	80024	Kern (vorab)	0.60	90	10.5	0.05
+sprites/cohesive/fishery.webp	480	391	84136	Kern (vorab)	0.44	95	4.7	0.07
+sprites/cohesive/gatehouse.webp	295	480	53970	Kern (vorab)	0.71	89	2.4	0.06
+sprites/cohesive/gateway-barn.webp	480	334	67340	Kern (vorab)	0.50	87	0.1	0.16
+sprites/cohesive/gateway-cottage-2.webp	480	401	65706	Kern (vorab)	0.54	90	5.9	0.15
+sprites/cohesive/gateway-cottage-3.webp	480	395	62730	Kern (vorab)	0.48	85	15.6	0.03
+sprites/cohesive/gateway-cottage.webp	480	419	82792	Kern (vorab)	0.45	120	9.1	0.11
+sprites/cohesive/gateway-fachwerk.webp	339	480	67602	Kern (vorab)	0.50	88	15.0	0.35
+sprites/cohesive/gateway-farmhouse-2.webp	480	341	66000	Kern (vorab)	0.41	93	8.6	
+sprites/cohesive/gateway-farmhouse-3.webp	480	367	72580	Kern (vorab)	0.45	91	17.9	0.12
+sprites/cohesive/gateway-farmhouse.webp	480	331	49264	Kern (vorab)	0.60	112	2.9	0.03
+sprites/cohesive/gateway-handwerker-2.webp	291	480	51386	Kern (vorab)	0.63	89	2.2	0.25
+sprites/cohesive/gateway-handwerker-3.webp	288	480	50222	Kern (vorab)	0.63	86	3.0	0.32
+sprites/cohesive/gateway-handwerker.webp	285	480	54972	Kern (vorab)	0.63	92	5.9	0.16
+sprites/cohesive/gateway-hut.webp	448	480	65228	Kern (vorab)	0.39	143	20.5	0.05
+sprites/cohesive/gateway-patrician-2.webp	264	480	62022	Kern (vorab)	0.60	87	0.0	0.27
+sprites/cohesive/gateway-patrician-3.webp	271	480	60010	Kern (vorab)	0.59	79	0.0	0.18
+sprites/cohesive/gateway-patrician.webp	271	480	66768	Kern (vorab)	0.59	87	14.9	0.22
+sprites/cohesive/gateway-steinhaus.webp	338	480	68280	Kern (vorab)	0.58	89	18.6	0.04
+sprites/cohesive/gateway-villa.webp	480	410	76152	Kern (vorab)	0.62	101	9.5	0.26
+sprites/cohesive/grain-barn.webp	475	480	82378	Kern (vorab)	0.58	97	4.3	0.29
+sprites/cohesive/grain-cottage-2.webp	480	356	57556	Kern (vorab)	0.59	99	6.0	0.06
+sprites/cohesive/grain-cottage-3.webp	480	397	61704	Kern (vorab)	0.47	105	10.4	0.22
+sprites/cohesive/grain-cottage.webp	480	385	69374	Kern (vorab)	0.62	123	36.2	0.01
+sprites/cohesive/grain-fachwerk.webp	480	413	85144	Kern (vorab)	0.68	92	34.6	0.27
+sprites/cohesive/grain-farmhouse-2.webp	480	348	62450	Kern (vorab)	0.57	94	8.2	0.02
+sprites/cohesive/grain-farmhouse-3.webp	468	480	76794	Kern (vorab)	0.63	94	6.4	0.06
+sprites/cohesive/grain-farmhouse.webp	480	326	60868	Kern (vorab)	0.57	106	11.4	0.13
+sprites/cohesive/grain-handwerker-2.webp	480	410	72780	Kern (vorab)	0.63	91	0.0	0.28
+sprites/cohesive/grain-handwerker-3.webp	480	441	69876	Kern (vorab)	0.56	94	0.0	0.23
+sprites/cohesive/grain-handwerker.webp	480	445	74676	Kern (vorab)	0.59	91	6.3	0.44
+sprites/cohesive/grain-hut.webp	480	392	67098	Kern (vorab)	0.64	119	37.2	0.07
+sprites/cohesive/grain-patrician-2.webp	346	480	65724	Kern (vorab)	0.65	83	0.0	0.15
+sprites/cohesive/grain-patrician-3.webp	344	480	60722	Kern (vorab)	0.58	79	0.0	0.35
+sprites/cohesive/grain-patrician.webp	340	480	58306	Kern (vorab)	0.64	86	0.0	0.07
+sprites/cohesive/grain-steinhaus.webp	334	480	64900	Kern (vorab)	0.62	91	1.0	0.07
+sprites/cohesive/grain-villa.webp	480	406	70774	Kern (vorab)	0.60	98	1.7	0.20
+sprites/cohesive/granary.webp	408	480	76726	Kern (vorab)	0.51	102	0.3	0.06
+sprites/cohesive/guardhouse.webp	429	480	71872	Kern (vorab)	0.58	99	13.4	0.02
+sprites/cohesive/guildhall.webp	339	480	72826	Kern (vorab)	0.69	88	0.8	0.10
+sprites/cohesive/guildtower.webp	293	480	49516	Kern (vorab)	0.31	103	0.5	0.18
+sprites/cohesive/hammerworks.webp	414	480	69536	Kern (vorab)	0.42	63	3.5	0.09
+sprites/cohesive/harbor.webp	480	427	91452	Kern (vorab)	0.56	76	7.9	0.31
+sprites/cohesive/harvesthall.webp	480	419	70522	Kern (vorab)	0.61	99	0.2	0.25
+sprites/cohesive/herberge.webp	470	480	84200	Kern (vorab)	0.51	88	17.4	0.04
+sprites/cohesive/herbhut.webp	480	463	94450	Kern (vorab)	0.63	86	9.9	0.25
+sprites/cohesive/infirmary.webp	442	480	78424	Kern (vorab)	0.60	94	9.4	0.06
+sprites/cohesive/inn.webp	480	427	73550	Kern (vorab)	0.50	80	2.0	0.23
+sprites/cohesive/legacy/beginenhof-night-2026-11-08.webp	480	374	256	nachgeladen	0.59	182	0.0	
+sprites/cohesive/legacy/fence-2026-11-08.webp	480	256	39692	nicht ausgeliefert	0.36	76	0.0	
+sprites/cohesive/legacy/gateway-handwerker-2-2026-11-08.webp	279	480	49632	nicht ausgeliefert	0.61	87	0.0	
+sprites/cohesive/legacy/gateway-handwerker-2-night-2026-11-08.webp	279	480	856	nachgeladen	0.57	199	0.0	
+sprites/cohesive/legacy/gateway-handwerker-2026-11-08.webp	280	480	56184	nicht ausgeliefert	0.60	92	10.4	
+sprites/cohesive/legacy/gateway-handwerker-3-2026-11-08.webp	281	480	49136	nicht ausgeliefert	0.60	84	0.0	
+sprites/cohesive/legacy/gateway-handwerker-3-night-2026-11-08.webp	281	480	2514	nachgeladen	0.57	199	0.0	
+sprites/cohesive/legacy/gateway-handwerker-night-2026-11-08.webp	280	480	13274	nachgeladen	0.57	202	0.0	
+sprites/cohesive/legacy/manufactory.webp	480	479	89968	nicht ausgeliefert	0.55	91	12.0	
+sprites/cohesive/legacy/mill-night-2026-11-08.webp	477	779	3088	nachgeladen	0.69	185	0.0	
+sprites/cohesive/legacy/night/manufactory.webp	480	479	19482	nachgeladen	0.78	155	0.0	
+sprites/cohesive/legacy/night/station.webp	418	480	15276	nachgeladen	0.90	129	0.0	
+sprites/cohesive/legacy/night/steamworks.webp	480	480	11230	nachgeladen	0.92	158	0.0	
+sprites/cohesive/legacy/station.webp	418	480	81994	nicht ausgeliefert	0.60	90	14.7	
+sprites/cohesive/legacy/steamworks.webp	480	480	96664	nicht ausgeliefert	0.46	90	2.9	
+sprites/cohesive/legacy/watermill-2026-11-08.webp	480	460	87758	nicht ausgeliefert	0.49	68	16.4	
+sprites/cohesive/legacy/watermill-night-2026-11-08.webp	480	460	6470	nachgeladen	0.83	193	0.0	
+sprites/cohesive/legacy/workshop-handwerker-2-2026-11-08.webp	442	480	74936	nicht ausgeliefert	0.52	84	0.0	
+sprites/cohesive/legacy/workshop-handwerker-2-night-2026-11-08.webp	442	480	750	nachgeladen	0.57	199	0.0	
+sprites/cohesive/legacy/workshop-handwerker-2026-11-08.webp	445	480	72200	nicht ausgeliefert	0.38	87	26.2	
+sprites/cohesive/legacy/workshop-handwerker-3-2026-11-08.webp	444	480	75352	nicht ausgeliefert	0.52	86	0.0	
+sprites/cohesive/legacy/workshop-handwerker-3-night-2026-11-08.webp	444	480	1342	nachgeladen	0.57	199	0.0	
+sprites/cohesive/legacy/workshop-handwerker-night-2026-11-08.webp	445	480	9760	nachgeladen	0.57	202	0.0	
+sprites/cohesive/library.webp	429	480	84164	Kern (vorab)	0.62	85	3.5	0.09
+sprites/cohesive/lighthouse.webp	352	480	55868	Kern (vorab)	0.54	91	0.0	0.29
+sprites/cohesive/lodge.webp	480	400	76230	Kern (vorab)	0.65	90	2.6	0.07
+sprites/cohesive/manufactory.webp	480	480	275084	Kern (vorab)	0.58	95	18.8	0.16
+sprites/cohesive/markethall.webp	480	429	82380	Kern (vorab)	0.61	82	5.3	0.00
+sprites/cohesive/marktbrunnen-1.webp	396	480	45074	Kern (vorab)	0.38	94	0.0	0.19
+sprites/cohesive/marktbrunnen-2.webp	396	480	57576	Kern (vorab)	0.39	95	0.0	0.24
+sprites/cohesive/marktbrunnen-3.webp	396	480	70010	Kern (vorab)	0.36	99	0.0	0.64
+sprites/cohesive/mill.webp	477	779	115376	Kern (vorab)	0.47	93	5.8	0.26
+sprites/cohesive/millrow.webp	480	377	77628	Kern (vorab)	0.49	102	0.4	0.11
+sprites/cohesive/night/backhaus.webp	480	389	1708	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/badestube.webp	480	376	540	nachgeladen	0.60	198	0.0	
+sprites/cohesive/night/bakery.webp	480	422	1192	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/beginenhof.webp	480	374	2074	nachgeladen	0.72	162	0.0	
+sprites/cohesive/night/belfry.webp	195	480	396	nachgeladen	0.72	163	0.0	
+sprites/cohesive/night/bigstore.webp	459	480	852	nachgeladen	0.60	198	0.0	
+sprites/cohesive/night/cathedral.webp	480	474	27272	nachgeladen	0.94	140	0.0	
+sprites/cohesive/night/chapel.webp	474	480	924	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/church.webp	428	480	2272	nachgeladen	0.73	160	0.0	
+sprites/cohesive/night/dairy.webp	480	391	1228	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/exchange.webp	472	480	43864	nachgeladen	0.80	180	0.0	
+sprites/cohesive/night/firehouse.webp	446	480	50	nachgeladen	0.00	0		
+sprites/cohesive/night/fishery.webp	480	391	588	nachgeladen	0.59	200	0.0	
+sprites/cohesive/night/gatehouse.webp	295	480	570	nachgeladen	0.64	195	0.0	
+sprites/cohesive/night/gateway-barn.webp	480	334	46	nachgeladen	0.00	0		
+sprites/cohesive/night/gateway-cottage-2.webp	480	401	428	nachgeladen	0.59	202	0.0	
+sprites/cohesive/night/gateway-cottage-3.webp	480	395	242	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/gateway-cottage.webp	480	419	5526	nachgeladen	0.85	155	0.0	
+sprites/cohesive/night/gateway-fachwerk.webp	339	480	22464	nachgeladen	0.76	173	0.0	
+sprites/cohesive/night/gateway-farmhouse-2.webp	480	341	292	nachgeladen	0.53	211	0.0	
+sprites/cohesive/night/gateway-farmhouse-3.webp	480	367	332	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/gateway-farmhouse.webp	480	331	3970	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/gateway-handwerker-2.webp	291	480	7358	nachgeladen	0.74	159	0.0	
+sprites/cohesive/night/gateway-handwerker-3.webp	288	480	1584	nachgeladen	0.59	200	0.0	
+sprites/cohesive/night/gateway-handwerker.webp	285	480	13218	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/gateway-hut.webp	448	480	2250	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/gateway-patrician-2.webp	264	480	13486	nachgeladen	0.74	159	0.0	
+sprites/cohesive/night/gateway-patrician-3.webp	271	480	13278	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/gateway-patrician.webp	271	480	44706	nachgeladen	0.80	161	0.0	
+sprites/cohesive/night/gateway-steinhaus.webp	338	480	10720	nachgeladen	0.73	160	0.0	
+sprites/cohesive/night/gateway-villa.webp	480	410	7316	nachgeladen	0.74	159	0.0	
+sprites/cohesive/night/grain-barn.webp	475	480	522	nachgeladen	0.00	0		
+sprites/cohesive/night/grain-cottage-2.webp	480	356	544	nachgeladen	0.57	199	0.0	
+sprites/cohesive/night/grain-cottage-3.webp	480	397	756	nachgeladen	0.57	199	0.0	
+sprites/cohesive/night/grain-cottage.webp	480	385	638	nachgeladen	0.59	200	0.0	
+sprites/cohesive/night/grain-fachwerk.webp	480	413	1280	nachgeladen	0.59	200	0.0	
+sprites/cohesive/night/grain-farmhouse-2.webp	480	348	3312	nachgeladen	0.73	160	0.0	
+sprites/cohesive/night/grain-farmhouse-3.webp	468	480	1340	nachgeladen	0.57	199	0.0	
+sprites/cohesive/night/grain-farmhouse.webp	480	326	17180	nachgeladen	0.95	70	0.0	
+sprites/cohesive/night/grain-handwerker-2.webp	480	410	616	nachgeladen	0.59	200	0.0	
+sprites/cohesive/night/grain-handwerker-3.webp	480	441	2898	nachgeladen	0.74	157	0.0	
+sprites/cohesive/night/grain-handwerker.webp	480	445	1444	nachgeladen	0.75	156	0.0	
+sprites/cohesive/night/grain-hut.webp	480	392	338	nachgeladen	0.53	211	0.0	
+sprites/cohesive/night/grain-patrician-2.webp	346	480	8468	nachgeladen	0.74	159	0.0	
+sprites/cohesive/night/grain-patrician-3.webp	344	480	8086	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/grain-patrician.webp	340	480	1804	nachgeladen	0.59	201	0.0	
+sprites/cohesive/night/grain-steinhaus.webp	334	480	10272	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/grain-villa.webp	480	406	5886	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/granary.webp	408	480	484	nachgeladen	0.00	0	0.0	
+sprites/cohesive/night/guardhouse.webp	429	480	2668	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/guildhall.webp	339	480	3198	nachgeladen	0.73	161	0.0	
+sprites/cohesive/night/guildtower.webp	293	480	672	nachgeladen	0.72	162	0.0	
+sprites/cohesive/night/hammerworks.webp	414	480	4944	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/harbor.webp	480	427	1896	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/harvesthall.webp	480	419	2368	nachgeladen	0.63	196	0.0	
+sprites/cohesive/night/herberge.webp	470	480	9900	nachgeladen	0.74	158	0.0	
+sprites/cohesive/night/herbhut.webp	480	463	440	nachgeladen	0.60	198	0.0	
+sprites/cohesive/night/infirmary.webp	442	480	5918	nachgeladen	0.74	157	0.0	
+sprites/cohesive/night/inn.webp	480	427	7442	nachgeladen	0.69	185	0.0	
+sprites/cohesive/night/library.webp	429	480	2872	nachgeladen	0.72	162	0.0	
+sprites/cohesive/night/lighthouse.webp	352	480	5800	nachgeladen	0.83	140	0.0	
+sprites/cohesive/night/lodge.webp	480	400	1004	nachgeladen	0.60	200	0.0	
+sprites/cohesive/night/manufactory.webp	480	480	27502	nachgeladen	0.88	122	0.0	
+sprites/cohesive/night/markethall.webp	480	429	6322	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/mill.webp	477	779	1634	nachgeladen	0.74	157	0.0	
+sprites/cohesive/night/millrow.webp	480	377	1186	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/opera.webp	463	480	6836	nachgeladen	0.73	159	0.0	
+sprites/cohesive/night/orangery.webp	480	468	5206	nachgeladen	0.94	125	0.0	
+sprites/cohesive/night/saltquay.webp	472	480	7912	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/sawmill.webp	480	382	462	nachgeladen	0.64	195		
+sprites/cohesive/night/school.webp	474	480	2526	nachgeladen	0.74	157	0.0	
+sprites/cohesive/night/seat1.webp	480	439	404	nachgeladen	0.72	163	0.0	
+sprites/cohesive/night/seat2.webp	480	446	2362	nachgeladen	0.72	162	0.0	
+sprites/cohesive/night/seat3.webp	372	480	3246	nachgeladen	0.73	160	0.0	
+sprites/cohesive/night/smithy.webp	480	379	5022	nachgeladen	0.69	185	0.0	
+sprites/cohesive/night/smokehouse.webp	480	418	2982	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/spital1.webp	480	265	1310	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/spital2.webp	480	277	1992	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/spital3.webp	480	277	1992	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/station.webp	416	480	5342	nachgeladen	0.73	142	0.0	
+sprites/cohesive/night/steamworks.webp	480	480	22716	nachgeladen	0.87	122	0.0	
+sprites/cohesive/night/stonemason.webp	480	456	4710	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/tenement.webp	480	461	12010	nachgeladen	0.80	166	0.0	
+sprites/cohesive/night/theater.webp	466	480	19374	nachgeladen	0.89	143	0.0	
+sprites/cohesive/night/townhall.webp	423	480	4096	nachgeladen	0.72	161	0.0	
+sprites/cohesive/night/townhouse.webp	252	480	9392	nachgeladen	0.76	146	0.0	
+sprites/cohesive/night/townhouse2.webp	291	480	8656	nachgeladen	0.70	173	0.0	
+sprites/cohesive/night/university.webp	480	454	17276	nachgeladen	0.67	185	0.0	
+sprites/cohesive/night/waage1.webp	480	361	854	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/waage2.webp	480	361	854	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/warehouse.webp	480	343	3848	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/watermill.webp	480	478	3184	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/woodcamp.webp	480	427	1166	nachgeladen	0.60	199	0.0	
+sprites/cohesive/night/workshop-barn.webp	480	440	48	nachgeladen	0.00	0		
+sprites/cohesive/night/workshop-cottage-2.webp	480	454	436	nachgeladen	0.59	201	0.0	
+sprites/cohesive/night/workshop-cottage-3.webp	480	431	1006	nachgeladen	0.57	199	0.0	
+sprites/cohesive/night/workshop-cottage.webp	480	419	6140	nachgeladen	0.84	164	0.0	
+sprites/cohesive/night/workshop-fachwerk.webp	344	480	13130	nachgeladen	0.81	164	0.0	
+sprites/cohesive/night/workshop-farmhouse-2.webp	480	428	1976	nachgeladen	0.57	199	0.0	
+sprites/cohesive/night/workshop-farmhouse-3.webp	480	323	732	nachgeladen	0.59	200	0.0	
+sprites/cohesive/night/workshop-farmhouse.webp	480	369	6234	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/workshop-handwerker-2.webp	480	470	976	nachgeladen	0.59	201	0.0	
+sprites/cohesive/night/workshop-handwerker-3.webp	444	480	3334	nachgeladen	0.75	156	0.0	
+sprites/cohesive/night/workshop-handwerker.webp	444	480	4982	nachgeladen	0.75	156	0.0	
+sprites/cohesive/night/workshop-hut.webp	453	480	1926	nachgeladen	0.57	202	0.0	
+sprites/cohesive/night/workshop-patrician-2.webp	275	480	1968	nachgeladen	0.54	202	0.0	
+sprites/cohesive/night/workshop-patrician-3.webp	269	480	2298	nachgeladen	0.54	202	0.0	
+sprites/cohesive/night/workshop-patrician.webp	272	480	33210	nachgeladen	0.87	136	0.0	
+sprites/cohesive/night/workshop-steinhaus.webp	343	480	1910	nachgeladen	0.59	200	0.0	
+sprites/cohesive/night/workshop-villa.webp	480	406	6034	nachgeladen	0.73	160	0.0	
+sprites/cohesive/night/workshop.webp	480	433	1076	nachgeladen	0.60	199	0.0	
+sprites/cohesive/oak.webp	480	474	115178	Kern (vorab)	0.67	88	0.0	
+sprites/cohesive/opera.png	1024	1024	1773135	nicht ausgeliefert	0.46	118	0.0	
+sprites/cohesive/opera.webp	463	480	92524	Kern (vorab)	0.54	97	0.0	0.15
+sprites/cohesive/orangery.webp	480	468	84770	Kern (vorab)	0.52	96	13.7	0.11
+sprites/cohesive/quarry.webp	480	397	150938	Kern (vorab)	0.33	111	0.0	0.29
+sprites/cohesive/saltquay.webp	472	480	80024	Kern (vorab)	0.63	73	0.3	0.43
+sprites/cohesive/sawmill.webp	480	382	69586	Kern (vorab)	0.56	98	0.0	0.08
+sprites/cohesive/school.webp	474	480	82444	Kern (vorab)	0.56	94	5.8	0.09
+sprites/cohesive/seat1.webp	480	439	70766	Kern (vorab)	0.50	99	6.1	0.08
+sprites/cohesive/seat2.webp	480	446	91270	Kern (vorab)	0.61	83	5.7	0.15
+sprites/cohesive/seat3.webp	372	480	66926	Kern (vorab)	0.68	83	6.0	0.38
+sprites/cohesive/smithy.webp	480	379	74836	Kern (vorab)	0.48	91	1.2	0.01
+sprites/cohesive/smokehouse.webp	480	418	82114	Kern (vorab)	0.61	88	0.1	0.08
+sprites/cohesive/spital1.webp	480	265	103414	Kern (vorab)	0.77	96	0.0	0.05
+sprites/cohesive/spital2.webp	480	277	123106	Kern (vorab)	0.77	95	0.0	0.06
+sprites/cohesive/spital3.webp	480	277	141066	Kern (vorab)	0.77	95	0.0	0.07
+sprites/cohesive/station.webp	416	480	249888	Kern (vorab)	0.66	91	16.9	0.12
+sprites/cohesive/steamworks.webp	480	480	278496	Kern (vorab)	0.50	94	11.7	0.09
+sprites/cohesive/stonemason.webp	480	456	81418	Kern (vorab)	0.35	81	0.5	0.01
+sprites/cohesive/tenement.webp	480	461	84334	Kern (vorab)	0.66	103	0.0	0.05
+sprites/cohesive/theater.webp	466	480	82140	Kern (vorab)	0.64	83	11.6	0.06
+sprites/cohesive/townhall.webp	423	480	87630	Kern (vorab)	0.53	70	9.5	0.03
+sprites/cohesive/townhouse.webp	252	480	43700	Kern (vorab)	0.55	83	0.0	0.02
+sprites/cohesive/townhouse2.webp	291	480	47476	Kern (vorab)	0.57	83	0.0	0.12
+sprites/cohesive/university.webp	480	454	81466	Kern (vorab)	0.54	120	2.2	0.15
+sprites/cohesive/waage1.webp	480	361	150558	Kern (vorab)	0.72	90	0.0	0.03
+sprites/cohesive/waage2.webp	480	361	159358	Kern (vorab)	0.71	88	0.0	0.03
+sprites/cohesive/warehouse.webp	480	343	65098	Kern (vorab)	0.59	83	4.4	0.07
+sprites/cohesive/watermill.webp	480	478	82414	Kern (vorab)	0.49	67	6.3	0.07
+sprites/cohesive/well.png	1024	1024	1514583	nicht ausgeliefert	0.48	84	0.0	
+sprites/cohesive/well.webp	349	480	58810	Kern (vorab)	0.49	84	0.0	0.02
+sprites/cohesive/woodcamp.webp	480	427	92332	Kern (vorab)	0.66	87	1.3	0.22
+sprites/cohesive/workshop-barn.webp	480	440	89822	Kern (vorab)	0.58	106	0.2	0.16
+sprites/cohesive/workshop-cottage-2.webp	480	454	70056	Kern (vorab)	0.23	88	12.8	0.05
+sprites/cohesive/workshop-cottage-3.webp	480	431	73338	Kern (vorab)	0.37	71	13.2	0.09
+sprites/cohesive/workshop-cottage.webp	480	419	81616	Kern (vorab)	0.45	85	14.3	0.11
+sprites/cohesive/workshop-fachwerk.webp	344	480	65044	Kern (vorab)	0.35	86	25.7	0.38
+sprites/cohesive/workshop-farmhouse-2.webp	480	428	69958	Kern (vorab)	0.26	85	14.7	0.17
+sprites/cohesive/workshop-farmhouse-3.webp	480	323	52688	Kern (vorab)	0.32	85	9.2	0.02
+sprites/cohesive/workshop-farmhouse.webp	480	369	67826	Kern (vorab)	0.35	110	17.3	0.10
+sprites/cohesive/workshop-handwerker-2.webp	480	470	82548	Kern (vorab)	0.56	82	11.3	0.13
+sprites/cohesive/workshop-handwerker-3.webp	444	480	77298	Kern (vorab)	0.55	85	17.1	0.09
+sprites/cohesive/workshop-handwerker.webp	444	480	71954	Kern (vorab)	0.33	98	28.6	0.15
+sprites/cohesive/workshop-hut.webp	453	480	58648	Kern (vorab)	0.31	88	24.6	0.04
+sprites/cohesive/workshop-patrician-2.webp	275	480	53788	Kern (vorab)	0.51	92	0.0	0.48
+sprites/cohesive/workshop-patrician-3.webp	269	480	58588	Kern (vorab)	0.37	112	0.0	0.23
+sprites/cohesive/workshop-patrician.webp	272	480	62578	Kern (vorab)	0.34	118	8.7	0.19
+sprites/cohesive/workshop-steinhaus.webp	343	480	63328	Kern (vorab)	0.35	94	29.9	0.32
+sprites/cohesive/workshop-villa.webp	480	406	70110	Kern (vorab)	0.44	109	24.7	0.25
+sprites/cohesive/workshop.webp	480	433	79446	Kern (vorab)	0.63	91	0.1	0.09
+sprites/coop.webp	413	480	71464	Kern (vorab)	0.54	107	0.5	
+sprites/court/castle.webp	480	358	67834	Kern (vorab)	0.62	94	0.1	
+sprites/court/fountain.webp	240	219	22094	Kern (vorab)	0.47	111	0.0	
+sprites/court/gardener.webp	80	160	8034	Kern (vorab)	0.54	95	3.3	
+sprites/court/groom.webp	82	160	7266	Kern (vorab)	0.57	90	0.0	
+sprites/court/guard.webp	49	160	5458	Kern (vorab)	0.40	75	9.3	
+sprites/court/herald.webp	65	160	7646	Kern (vorab)	0.59	84	0.0	
+sprites/court/mayor-f-kneel.webp	282	360	36854	Kern (vorab)	0.56	106	0.0	
+sprites/court/mayor-kneel.webp	236	360	23600	Kern (vorab)	0.63	55	0.0	
+sprites/court/parterre.webp	480	235	39406	nicht ausgeliefert	0.66	84	0.0	
+sprites/court/pavilion.webp	320	480	63686	Kern (vorab)	0.62	94	1.0	
+sprites/court/prince-stand.webp	109	320	12274	Kern (vorab)	0.77	36	2.0	
+sprites/court/prince.webp	73	160	7194	Kern (vorab)	0.75	49	8.3	
+sprites/court/princess.webp	80	160	6888	Kern (vorab)	0.61	59	0.0	
+sprites/court/rosegarden.webp	1280	687	260974	Kern (vorab)	0.67	107	0.0	
+sprites/court/stable.webp	480	440	86002	Kern (vorab)	0.56	98	1.2	
+sprites/cow-walk.webp	1296	200	72334	Kern (vorab)	0.60	116	4.6	
+sprites/cow.webp	480	395	44640	Kern (vorab)	0.65	124	0.2	
+sprites/crag.webp	480	258	44940	Kern (vorab)	0.37	96	0.1	
+sprites/crop-row.webp	360	171	18132	Kern (vorab)	0.61	72	0.0	
+sprites/crow.webp	394	110	14044	Kern (vorab)	0.07	42	0.0	
+sprites/deer-graze.webp	540	150	26046	nachgeladen	0.70	101	0.0	
+sprites/deer-walk.webp	648	150	36120	nachgeladen	0.66	99	0.4	
+sprites/doorgreen/bunch-1.webp	121	160	9276	nachgeladen	0.45	80	0.0	
+sprites/doorgreen/bunch-2.webp	138	160	10124	nachgeladen	0.45	75	0.0	
+sprites/doorgreen/lintel.webp	256	76	10978	nachgeladen	0.46	81	0.0	
+sprites/doorgreen/maien-1.webp	109	256	15448	nachgeladen	0.48	128	0.0	
+sprites/doorgreen/maien-2.webp	116	256	15080	nachgeladen	0.49	126	0.0	
+sprites/exchange.webp	480	467	74564	nicht ausgeliefert	0.46	108	0.0	
+sprites/fence.webp	480	236	111234	Kern (vorab)	0.47	89	0.1	
+sprites/fir.webp	169	360	29458	nicht ausgeliefert	0.47	50	0.0	
+sprites/fire-rack.webp	390	480	51406	Kern (vorab)	0.56	84	32.3	
+sprites/flame.webp	228	480	26120	Kern (vorab)	0.88	140	0.0	
+sprites/flower-tuft.webp	344	480	72058	Kern (vorab)	0.55	117	3.7	
+sprites/folk/anvil.webp	123	160	9726	Kern (vorab)	0.36	82	0.0	
+sprites/folk/banner-cloth.webp	150	320	8162	Kern (vorab)	0.13	179	0.0	
+sprites/folk/banner-pole.webp	150	320	8954	Kern (vorab)	0.33	77	0.0	
+sprites/folk/beret.webp	89	72	4186	Kern (vorab)	0.64	95	0.0	
+sprites/folk/blocks.webp	240	185	16798	Kern (vorab)	0.12	108	0.0	
+sprites/folk/bread-basket.webp	161	160	13882	Kern (vorab)	0.70	109	0.0	
+sprites/folk/bride.webp	86	240	9290	Kern (vorab)	0.74	68	0.0	
+sprites/folk/bridge-pile.webp	59	400	10844	Kern (vorab)	0.43	58	1.7	
+sprites/folk/builder-f-work.webp	1035	220	90838	Kern (vorab)	0.55	84	0.0	
+sprites/folk/builder-f.webp	63	160	6464	Kern (vorab)	0.38	120	0.0	
+sprites/folk/builder-walk4.webp	560	240	39110	Kern (vorab)	0.42	119	0.0	
+sprites/folk/builder-work.webp	938	220	77622	Kern (vorab)	0.61	79	0.0	
+sprites/folk/builder.webp	68	160	7504	Kern (vorab)	0.38	120	0.0	
+sprites/folk/chain.webp	73	96	4512	Kern (vorab)	0.83	104	0.0	
+sprites/folk/child-walk.webp	402	110	23422	Kern (vorab)	0.57	92	0.0	
+sprites/folk/child.webp	34	110	3036	Kern (vorab)	0.57	87	0.0	
+sprites/folk/collar.webp	120	80	4764	Kern (vorab)	0.65	40	14.1	
+sprites/folk/cooper.webp	260	240	20746	Kern (vorab)	0.61	90	0.1	
+sprites/folk/elder-f.webp	70	150	6602	Kern (vorab)	0.47	91	0.0	
+sprites/folk/elder-walk4.webp	576	240	36438	Kern (vorab)	0.38	71	0.0	
+sprites/folk/elder.webp	69	150	7262	Kern (vorab)	0.35	71	0.0	
+sprites/folk/farmer-f-mow.webp	1158	200	67638	Kern (vorab)	0.52	119	0.0	
+sprites/folk/farmer-f.webp	85	160	6968	Kern (vorab)	0.51	118	0.0	
+sprites/folk/farmer-mow.webp	1182	200	53072	Kern (vorab)	0.51	115	0.0	
+sprites/folk/farmer-walk4.webp	556	240	35452	Kern (vorab)	0.50	123	0.0	
+sprites/folk/farmer.webp	62	160	6812	Kern (vorab)	0.56	115	0.0	
+sprites/folk/fascine.webp	240	129	9602	Kern (vorab)	0.54	79	0.4	
+sprites/folk/fish-basket.webp	206	160	18462	Kern (vorab)	0.56	96	0.0	
+sprites/folk/fisher-cast.webp	2124	220	51136	Kern (vorab)	0.53	86	0.0	
+sprites/folk/fisher-f-cast.webp	2670	220	55496	Kern (vorab)	0.50	105	0.0	
+sprites/folk/flood-drift.webp	120	78	6220	Kern (vorab)	0.55	118	0.0	
+sprites/folk/flour-sacks.webp	155	160	12480	Kern (vorab)	0.49	132	0.0	
+sprites/folk/foot-f.webp	96	85	3626	Kern (vorab)	0.45	76	0.0	
+sprites/folk/gather-f-work.webp	1252	220	55416	Kern (vorab)	0.58	86	0.0	
+sprites/folk/gather-work.webp	909	220	55816	Kern (vorab)	0.59	76	0.0	
+sprites/folk/girl-walk.webp	402	110	22276	Kern (vorab)	0.34	135	0.0	
+sprites/folk/girl.webp	37	110	3636	Kern (vorab)	0.34	132	0.0	
+sprites/folk/groom-walk4.webp	636	240	30280	Kern (vorab)	0.29	48	0.0	
+sprites/folk/groom.webp	100	240	10028	Kern (vorab)	0.31	43	0.0	
+sprites/folk/guest-lute.webp	41	110	3012	Kern (vorab)	0.71	128	0.0	
+sprites/folk/guest-paintbox.webp	47	80	3752	Kern (vorab)	0.69	109	0.0	
+sprites/folk/guest-rod.webp	6	220	1740	Kern (vorab)	0.50	132	0.3	
+sprites/folk/gugel.webp	120	120	4986	Kern (vorab)	0.35	95	2.0	
+sprites/folk/horn-lantern.webp	96	287	9636	Kern (vorab)	0.67	106	4.3	
+sprites/folk/hunter-carry.webp	768	220	48202	nachgeladen	0.69	86	5.7	
+sprites/folk/hunter-walk.webp	768	220	42956	nachgeladen	0.68	79	4.4	
+sprites/folk/hunter.webp	768	220	46108	nachgeladen	0.64	84	0.0	
+sprites/folk/ice-trough.webp	260	217	13622	Kern (vorab)	0.37	122	0.1	
+sprites/folk/laundry.webp	260	222	15060	Kern (vorab)	0.35	139	0.1	
+sprites/folk/legs-dark.webp	888	160	38122	Kern (vorab)	0.23	40	2.1	
+sprites/folk/legs-grey.webp	888	160	42694	Kern (vorab)	0.19	97	0.5	
+sprites/folk/legs-linen.webp	888	160	46556	Kern (vorab)	0.23	147	0.4	
+sprites/folk/legs-m.webp	888	160	33402	Kern (vorab)	0.44	70	0.0	
+sprites/folk/legs-red.webp	888	160	31354	Kern (vorab)	0.49	56	0.0	
+sprites/folk/legs-stand.webp	888	160	19682	Kern (vorab)	0.64	63	0.6	
+sprites/folk/load-bale.webp	160	129	7192	Kern (vorab)	0.88	50	0.0	
+sprites/folk/load-barrel.webp	160	141	9752	Kern (vorab)	0.58	76	1.6	
+sprites/folk/load-bucket.webp	132	160	10214	Kern (vorab)	0.63	80	0.1	
+sprites/folk/load-crate.webp	155	160	9450	Kern (vorab)	0.56	64	0.3	
+sprites/folk/load-sack.webp	120	160	8564	Kern (vorab)	0.55	99	0.2	
+sprites/folk/logs.webp	260	198	19090	Kern (vorab)	0.55	87	0.0	
+sprites/folk/loom.webp	239	260	21142	Kern (vorab)	0.55	93	0.0	
+sprites/folk/man-rig.webp	312	240	27614	Kern (vorab)	0.55	85	0.0	
+sprites/folk/man-stand8.webp	160	240	19428	Kern (vorab)	0.54	96	0.0	
+sprites/folk/man-walk.webp	473	160	39750	Kern (vorab)	0.46	78	0.0	
+sprites/folk/man-walk4.webp	584	240	33646	Kern (vorab)	0.57	73	0.0	
+sprites/folk/man-walk8.webp	1280	240	209996	Kern (vorab)	0.53	95	0.0	
+sprites/folk/man.webp	72	160	7394	Kern (vorab)	0.53	75	0.0	
+sprites/folk/mason-f-work.webp	746	220	130758	Kern (vorab)	0.42	110	0.0	
+sprites/folk/mason-f.webp	76	160	7000	Kern (vorab)	0.41	84	0.0	
+sprites/folk/mason-walk4.webp	552	240	40126	Kern (vorab)	0.50	89	0.0	
+sprites/folk/mason-work.webp	793	220	78352	Kern (vorab)	0.40	101	0.0	
+sprites/folk/mason.webp	80	160	7196	Kern (vorab)	0.46	91	0.0	
+sprites/folk/mayor-mid-walk4.webp	624	240	31090	Kern (vorab)	0.59	53	0.0	
+sprites/folk/mayor-old-walk4.webp	560	240	28866	Kern (vorab)	0.60	54	0.0	
+sprites/folk/mayor-walk4.webp	584	240	34062	Kern (vorab)	0.63	63	0.0	
+sprites/folk/mayor-young-walk4.webp	600	240	29402	Kern (vorab)	0.45	54	0.0	
+sprites/folk/porter-f.webp	79	160	7950	Kern (vorab)	0.22	105	0.0	
+sprites/folk/porter-stand.webp	103	240	10992	Kern (vorab)	0.36	160	0.0	
+sprites/folk/porter-walk4.webp	568	240	38046	Kern (vorab)	0.33	159	0.0	
+sprites/folk/porter.webp	72	160	7558	Kern (vorab)	0.30	159	0.0	
+sprites/folk/priest.webp	57	160	4646	Kern (vorab)	0.21	33	0.0	
+sprites/folk/robber-walk4.webp	632	240	30928	Kern (vorab)	0.62	54	0.0	
+sprites/folk/robber.webp	80	160	6172	Kern (vorab)	0.60	51	0.0	
+sprites/folk/scaffold.webp	420	494	87564	Kern (vorab)	0.40	95	0.0	
+sprites/folk/sheaf.webp	231	260	25888	Kern (vorab)	0.77	115	0.1	
+sprites/folk/signpost.webp	109	240	11034	Kern (vorab)	0.46	95	0.0	
+sprites/folk/smith-hammer.webp	1098	220	127700	Kern (vorab)	0.57	79	0.0	
+sprites/folk/sparks.webp	131	160	12518	Kern (vorab)	0.49	182	0.0	
+sprites/folk/staff.webp	11	200	1354	Kern (vorab)	0.43	51	0.3	
+sprites/folk/stake.webp	88	240	6204	Kern (vorab)	0.59	87	1.2	
+sprites/folk/star-crown.webp	103	96	6002	Kern (vorab)	0.66	147	0.1	
+sprites/folk/star-star.webp	84	256	6184	Kern (vorab)	0.67	141	0.3	
+sprites/folk/stone.webp	104	200	12838	Kern (vorab)	0.40	92	0.0	
+sprites/folk/straw-wrap.webp	149	260	13362	Kern (vorab)	0.55	102	0.0	
+sprites/folk/talk-f-work-mature.webp	949	220	52458	Kern (vorab)	0.51	114	0.0	
+sprites/folk/talk-f-work-mid.webp	949	220	51596	Kern (vorab)	0.50	100	0.0	
+sprites/folk/talk-f-work-old.webp	949	220	52570	Kern (vorab)	0.50	105	0.0	
+sprites/folk/talk-f-work.webp	949	220	51898	Kern (vorab)	0.38	103	0.0	
+sprites/folk/talk-work-mid.webp	974	220	53432	Kern (vorab)	0.66	49	0.0	
+sprites/folk/talk-work-old.webp	974	220	54042	Kern (vorab)	0.59	54	0.0	
+sprites/folk/talk-work-young.webp	974	220	52612	Kern (vorab)	0.47	49	0.0	
+sprites/folk/talk-work.webp	974	220	57070	Kern (vorab)	0.61	56	0.0	
+sprites/folk/toddler-walk.webp	264	110	16596	Kern (vorab)	0.42	134	0.0	
+sprites/folk/toddler.webp	34	110	3316	Kern (vorab)	0.36	153	0.0	
+sprites/folk/tree-cherry-bloom.webp	228	240	29174	Kern (vorab)	0.27	142	0.0	
+sprites/folk/tree-cherry.webp	223	240	23692	Kern (vorab)	0.50	91	0.2	
+sprites/folk/tree-fruit-bare.webp	221	240	27574	Kern (vorab)	0.46	86	1.3	
+sprites/folk/tree-quince.webp	221	240	24570	Kern (vorab)	0.45	91	0.2	
+sprites/folk/trough-ice.webp	260	216	17184	Kern (vorab)	0.37	114	0.0	
+sprites/folk/trough-water.webp	260	216	15032	Kern (vorab)	0.36	85	0.0	
+sprites/folk/watchman-walk4.webp	508	240	31098	Kern (vorab)	0.49	79	0.0	
+sprites/folk/watchman.webp	61	160	6830	Kern (vorab)	0.44	74	3.9	
+sprites/folk/wattle.webp	260	227	17778	Kern (vorab)	0.62	112	0.0	
+sprites/folk/wealthy-f.webp	73	160	7136	Kern (vorab)	0.56	67	0.6	
+sprites/folk/wealthy-walk4.webp	604	240	34430	Kern (vorab)	0.63	45	0.0	
+sprites/folk/wealthy.webp	74	160	7300	Kern (vorab)	0.59	42	3.5	
+sprites/folk/woman.webp	71	160	13276	Kern (vorab)	0.37	113	0.0	
+sprites/folk/woodcutter-f-work.webp	969	220	53054	Kern (vorab)	0.59	86	0.0	
+sprites/folk/woodcutter-f.webp	101	160	8506	Kern (vorab)	0.44	118	0.0	
+sprites/folk/woodcutter-walk4.webp	552	240	36056	Kern (vorab)	0.36	123	0.0	
+sprites/folk/woodcutter-work.webp	1221	220	54336	Kern (vorab)	0.68	78	0.0	
+sprites/folk/woodcutter.webp	68	160	7470	Kern (vorab)	0.32	124	0.0	
+sprites/folk/woodpile.webp	260	259	20292	Kern (vorab)	0.63	101	0.1	
+sprites/folk/youth-f.webp	39	140	4034	Kern (vorab)	0.20	138	6.3	
+sprites/folk/youth-walk4.webp	520	240	30456	Kern (vorab)	0.58	84	0.0	
+sprites/folk/youth.webp	42	140	4358	Kern (vorab)	0.58	74	4.4	
+sprites/garden-beans.webp	117	240	14866	Kern (vorab)	0.49	94	5.5	
+sprites/garden-cabbage.webp	240	229	17346	Kern (vorab)	0.47	113	2.3	
+sprites/garden-leek.webp	151	240	13962	Kern (vorab)	0.44	92	7.3	
+sprites/goat-walk4.webp	1180	271	87804	Kern (vorab)	0.41	101	0.0	
+sprites/goose-walk4.webp	2560	348	68644	Kern (vorab)	0.25	173	0.0	
+sprites/gull.webp	400	110	12926	Kern (vorab)	0.05	154	0.0	
+sprites/harbor.webp	480	415	69172	nicht ausgeliefert	0.37	77	0.0	
+sprites/hay.webp	360	308	38792	Kern (vorab)	0.61	96	0.0	
+sprites/hen.webp	411	120	25388	Kern (vorab)	0.70	96	0.0	
+sprites/herbhut.webp	480	463	83386	nicht ausgeliefert	0.57	100	0.3	
+sprites/horse-tethered.webp	480	479	53104	Kern (vorab)	0.55	59	2.5	
+sprites/legacy/pond.webp	480	282	46780	nicht ausgeliefert	0.62	82	0.3	
+sprites/lodge.webp	480	407	70658	nicht ausgeliefert	0.57	89	0.0	
+sprites/mark/abbey-church-night.webp	720	677	1114	nachgeladen	0.57	202	0.0	
+sprites/mark/abbey-night.webp	720	677	2060	nachgeladen	0.57	202	0.0	
+sprites/mark/abbey.webp	720	677	155946	Kern (vorab)	0.57	90	0.0	
+sprites/mark/lay-brother.webp	57	160	10658	Kern (vorab)	0.52	71	0.0	
+sprites/mark/monk-old.webp	57	160	10874	Kern (vorab)	0.18	126	0.0	
+sprites/mark/monk.webp	57	160	10868	Kern (vorab)	0.18	125	0.0	
+sprites/mark/rittersitz-night.webp	252	299	2376	nachgeladen	0.63	200	0.0	
+sprites/mark/rittersitz.webp	252	299	34944	Kern (vorab)	0.65	101	0.2	
+sprites/market.webp	360	242	37052	Kern (vorab)	0.52	98	0.0	
+sprites/maypole.webp	110	480	20084	Kern (vorab)	0.36	143	0.2	
+sprites/mill-body.webp	477	779	98292	nicht ausgeliefert	0.45	85	0.0	
+sprites/mill-sails.webp	384	384	50756	Kern (vorab)	0.38	97	0.0	
+sprites/mill.webp	239	360	39926	nicht ausgeliefert	0.38	87	0.0	
+sprites/night/church.webp	298	360	6182	nachgeladen	0.57	217	0.0	
+sprites/night/exchange.webp	480	467	20756	nachgeladen	0.57	202	0.0	
+sprites/night/harbor.webp	480	415	2474	nachgeladen	0.68	155	0.0	
+sprites/night/herbhut.webp	480	463	128234	nachgeladen	0.53	214	0.0	
+sprites/night/lodge.webp	480	407	91152	nachgeladen	0.55	211	0.0	
+sprites/night/mill.webp	477	779	3664	nachgeladen	0.67	168	0.0	
+sprites/night/opera.webp	480	464	15502	nachgeladen	0.57	202	0.0	
+sprites/night/sawmill.webp	360	268	4972	nachgeladen	0.57	216	0.0	
+sprites/night/steamworks.webp	480	474	17110	nachgeladen	0.62	204	0.0	
+sprites/night/tenement.webp	480	471	11308	nachgeladen	0.53	229	0.0	
+sprites/night/townhouse.webp	178	360	6348	nachgeladen	0.57	216	0.0	
+sprites/night/townhouse2.webp	240	480	6034	nachgeladen	0.53	229	0.0	
+sprites/night/university.webp	480	456	22602	nachgeladen	0.57	202	0.0	
+sprites/night/warehouse.webp	480	344	2002	nachgeladen	0.54	166	0.0	
+sprites/night/watermill.webp	480	464	5076	nachgeladen	0.57	217	0.0	
+sprites/night/woodcamp.webp	480	462	4422	nachgeladen	0.82	95	0.0	
+sprites/oak.webp	355	360	70430	nicht ausgeliefert	0.53	85	0.0	
+sprites/opera.webp	480	464	66634	nicht ausgeliefert	0.40	128	0.0	
+sprites/ore-rock.webp	360	240	27626	Kern (vorab)	0.69	75	0.0	
+sprites/ox-walk-back.webp	524	160	29552	Kern (vorab)	0.64	74	0.0	
+sprites/ox-walk.webp	760	140	38728	Kern (vorab)	0.46	82	0.0	
+sprites/pasture-clover.webp	480	252	36536	Kern (vorab)	0.36	113	0.3	
+sprites/pasture-tussock.webp	445	480	93786	Kern (vorab)	0.56	104	0.0	
+sprites/pig-root.webp	254	150	12996	Kern (vorab)	0.24	156	0.0	
+sprites/pig-walk.webp	1140	150	57820	Kern (vorab)	0.22	123	0.0	
+sprites/pond-winter.webp	480	239	41138	Kern (vorab)	0.09	168	0.0	
+sprites/pond.webp	480	239	33798	Kern (vorab)	0.50	72	0.0	
+sprites/rider-back.webp	392	160	30378	Kern (vorab)	0.65	65	0.0	
+sprites/rider-f-back.webp	392	160	36074	Kern (vorab)	0.69	63	0.0	
+sprites/rider-f.webp	520	160	42364	Kern (vorab)	0.63	69	0.0	
+sprites/rider.webp	520	160	37562	Kern (vorab)	0.62	63	0.0	
+sprites/sawmill.webp	360	268	34856	nicht ausgeliefert	0.43	76	0.0	
+sprites/sheep-graze.webp	400	368	38828	Kern (vorab)	0.30	155	0.0	
+sprites/sheep-sleep.webp	606	392	63388	Kern (vorab)	0.36	148	0.0	
+sprites/sheep-stand.webp	400	372	40030	Kern (vorab)	0.33	147	0.0	
+sprites/sheep-walk.webp	924	180	62386	Kern (vorab)	0.35	141	0.0	
+sprites/stall.webp	480	480	78564	Kern (vorab)	0.69	97	0.0	
+sprites/steamworks.webp	480	474	62022	nicht ausgeliefert	0.44	76	0.0	
+sprites/stube/craft-room-gateway.webp	1536	1024	1278392	Kern (vorab)	0.41	38		
+sprites/stube/craft-room-workshop.webp	1536	1024	268098	Kern (vorab)	0.52	91		
+sprites/stube/craft-room.webp	1536	1024	225146	Kern (vorab)	0.50	95		
+sprites/stube/eat-boy-b.webp	344	480	15678	Kern (vorab)	0.40	145	0.0	
+sprites/stube/eat-boy-base.webp	344	480	9382	Kern (vorab)	0.44	119	0.0	
+sprites/stube/eat-boy-top.webp	344	480	17854	Kern (vorab)	0.39	146	0.0	
+sprites/stube/eat-boy.webp	344	480	23852	Kern (vorab)	0.41	134	0.0	
+sprites/stube/eat-girl-b.webp	265	480	18924	Kern (vorab)	0.56	114	0.0	
+sprites/stube/eat-girl-base.webp	265	480	13672	Kern (vorab)	0.63	82	0.5	
+sprites/stube/eat-girl-top.webp	265	480	21882	Kern (vorab)	0.55	114	0.1	
+sprites/stube/eat-girl.webp	265	480	31614	Kern (vorab)	0.59	97	0.5	
+sprites/stube/eat-man-b.webp	278	480	20242	Kern (vorab)	0.62	89	0.0	
+sprites/stube/eat-man-base.webp	278	480	9754	Kern (vorab)	0.58	72	0.0	
+sprites/stube/eat-man-top.webp	278	480	20246	Kern (vorab)	0.59	89	0.0	
+sprites/stube/eat-man.webp	278	480	25742	Kern (vorab)	0.59	84	0.0	
+sprites/stube/eat-woman-b.webp	256	480	18044	Kern (vorab)	0.55	123	0.0	
+sprites/stube/eat-woman-base.webp	256	480	11456	Kern (vorab)	0.61	97	0.0	
+sprites/stube/eat-woman-top.webp	256	480	18610	Kern (vorab)	0.54	119	0.0	
+sprites/stube/eat-woman.webp	256	480	27518	Kern (vorab)	0.58	106	0.0	
+sprites/stube/elder-woman-b.webp	396	480	23674	Kern (vorab)	0.61	84	0.0	
+sprites/stube/elder-woman-base.webp	396	480	23566	Kern (vorab)	0.72	72	0.5	
+sprites/stube/elder-woman-top.webp	396	480	27638	Kern (vorab)	0.59	83	0.2	
+sprites/stube/elder-woman.webp	396	480	46522	Kern (vorab)	0.65	76	0.6	
+sprites/stube/farmhouse-room-gateway.webp	1536	1024	322664	Kern (vorab)	0.54	85		
+sprites/stube/farmhouse-room-workshop.webp	1536	1024	289010	Kern (vorab)	0.47	98		
+sprites/stube/farmhouse-room.webp	1536	1024	230280	Kern (vorab)	0.46	84		
+sprites/stube/hut-room-gateway.webp	1536	1024	327392	Kern (vorab)	0.48	106		
+sprites/stube/hut-room-workshop.webp	1536	1024	278806	Kern (vorab)	0.57	85		
+sprites/stube/hut-room.webp	1536	1024	236160	Kern (vorab)	0.51	86		
+sprites/stube/pat-eat-boy-b.webp	286	480	20768	Kern (vorab)	0.50	61	0.1	
+sprites/stube/pat-eat-boy-base.webp	286	480	10512	Kern (vorab)	0.51	39	0.3	
+sprites/stube/pat-eat-boy-top.webp	286	480	21308	Kern (vorab)	0.49	57	0.1	
+sprites/stube/pat-eat-boy.webp	286	480	29660	Kern (vorab)	0.50	53	0.4	
+sprites/stube/pat-eat-girl-b.webp	262	480	22880	Kern (vorab)	0.61	69	0.1	
+sprites/stube/pat-eat-girl-base.webp	262	480	15726	Kern (vorab)	0.57	49	0.4	
+sprites/stube/pat-eat-girl-top.webp	262	480	24656	Kern (vorab)	0.59	69	0.2	
+sprites/stube/pat-eat-girl.webp	262	480	38078	Kern (vorab)	0.58	60	0.3	
+sprites/stube/pat-eat-man-b.webp	280	480	22340	Kern (vorab)	0.44	51	0.2	
+sprites/stube/pat-eat-man-base.webp	280	480	11806	Kern (vorab)	0.42	45	0.2	
+sprites/stube/pat-eat-man-top.webp	280	480	23652	Kern (vorab)	0.43	55	0.2	
+sprites/stube/pat-eat-man.webp	280	480	32958	Kern (vorab)	0.43	52	0.4	
+sprites/stube/pat-eat-woman-b.webp	253	480	20104	Kern (vorab)	0.73	85	0.0	
+sprites/stube/pat-eat-woman-base.webp	253	480	13420	Kern (vorab)	0.86	43	0.0	
+sprites/stube/pat-eat-woman-top.webp	253	480	22254	Kern (vorab)	0.70	87	0.0	
+sprites/stube/pat-eat-woman.webp	253	480	34172	Kern (vorab)	0.77	67	0.0	
+sprites/stube/pat-elder-man-b.webp	339	480	22108	Kern (vorab)	0.61	51	0.1	
+sprites/stube/pat-elder-man-base.webp	339	480	14746	Kern (vorab)	0.53	39	0.1	
+sprites/stube/pat-elder-man-top.webp	339	480	22990	Kern (vorab)	0.56	54	0.1	
+sprites/stube/pat-elder-man.webp	339	480	35438	Kern (vorab)	0.55	48	0.1	
+sprites/stube/pat-elder-woman-b.webp	353	480	27264	Kern (vorab)	0.60	85	0.1	
+sprites/stube/pat-elder-woman-base.webp	353	480	18706	Kern (vorab)	0.61	33	0.0	
+sprites/stube/pat-elder-woman-top.webp	353	480	29226	Kern (vorab)	0.57	85	0.0	
+sprites/stube/pat-elder-woman.webp	353	480	45756	Kern (vorab)	0.59	63	0.1	
+sprites/stube/pat-warm-boy-b.webp	329	480	21154	Kern (vorab)	0.57	52	0.0	
+sprites/stube/pat-warm-boy-base.webp	329	480	12688	Kern (vorab)	0.48	35	0.2	
+sprites/stube/pat-warm-boy-top.webp	329	480	22296	Kern (vorab)	0.52	54	0.0	
+sprites/stube/pat-warm-boy.webp	329	480	32634	Kern (vorab)	0.50	49	0.2	
+sprites/stube/pat-warm-girl-b.webp	340	480	22954	Kern (vorab)	0.67	65	0.3	
+sprites/stube/pat-warm-girl-base.webp	340	480	19624	Kern (vorab)	0.64	41	0.1	
+sprites/stube/pat-warm-girl-top.webp	340	480	26586	Kern (vorab)	0.64	65	0.0	
+sprites/stube/pat-warm-girl.webp	340	480	43458	Kern (vorab)	0.64	53	0.0	
+sprites/stube/pat-warm-man-b.webp	339	480	19848	Kern (vorab)	0.37	44	0.2	
+sprites/stube/pat-warm-man-base.webp	339	480	16026	Kern (vorab)	0.24	28	0.0	
+sprites/stube/pat-warm-man-top.webp	339	480	24014	Kern (vorab)	0.37	47	0.0	
+sprites/stube/pat-warm-man.webp	339	480	37824	Kern (vorab)	0.32	39	0.0	
+sprites/stube/pat-warm-woman-b.webp	386	480	23210	Kern (vorab)	0.84	68	0.0	
+sprites/stube/pat-warm-woman-base.webp	386	480	19570	Kern (vorab)	0.94	25	0.1	
+sprites/stube/pat-warm-woman-top.webp	386	480	26602	Kern (vorab)	0.82	68	0.0	
+sprites/stube/pat-warm-woman.webp	386	480	44058	Kern (vorab)	0.89	45	0.1	
+sprites/stube/pat-write-man-b.webp	290	480	23714	Kern (vorab)	0.39	53	0.3	
+sprites/stube/pat-write-man-base.webp	290	480	11352	Kern (vorab)	0.30	39	0.5	
+sprites/stube/pat-write-man-top.webp	290	480	22260	Kern (vorab)	0.38	49	0.3	
+sprites/stube/pat-write-man.webp	290	480	32144	Kern (vorab)	0.35	46	0.7	
+sprites/stube/pat-write-woman-b.webp	277	480	24406	Kern (vorab)	0.69	85	0.0	
+sprites/stube/pat-write-woman-base.webp	277	480	15178	Kern (vorab)	0.84	43	0.2	
+sprites/stube/pat-write-woman-top.webp	277	480	23980	Kern (vorab)	0.67	84	0.1	
+sprites/stube/pat-write-woman.webp	277	480	37254	Kern (vorab)	0.75	66	0.2	
+sprites/stube/patrician-room-gateway.webp	1024	1536	285950	Kern (vorab)	0.55	75		
+sprites/stube/patrician-room-workshop.webp	1024	1536	275026	Kern (vorab)	0.42	98		
+sprites/stube/patrician-room.webp	1024	1536	429266	Kern (vorab)	0.67	101		
+sprites/stube/seat.png	816	816	848455	nicht ausgeliefert	0.54	94	28.4	
+sprites/stube/seat.webp	240	236	14130	Kern (vorab)	0.54	94	0.0	
+sprites/stube/sleep-child.webp	480	259	44346	Kern (vorab)	0.53	115	0.9	
+sprites/stube/sleeper.webp	480	180	22012	Kern (vorab)	0.41	151	0.0	
+sprites/stube/stir-b.webp	262	480	19346	Kern (vorab)	0.25	147	0.0	
+sprites/stube/stir-base.webp	262	480	6564	Kern (vorab)	0.20	113	0.0	
+sprites/stube/stir-man-b.webp	249	480	23596	Kern (vorab)	0.53	137	0.0	
+sprites/stube/stir-man-base.webp	249	480	9330	Kern (vorab)	0.54	122	0.0	
+sprites/stube/stir-man-top.webp	249	480	24084	Kern (vorab)	0.52	135	0.0	
+sprites/stube/stir-man.webp	249	480	30962	Kern (vorab)	0.53	131	0.0	
+sprites/stube/stir-top.webp	262	480	18258	Kern (vorab)	0.26	141	0.0	
+sprites/stube/stir.webp	262	480	22620	Kern (vorab)	0.24	132	0.0	
+sprites/stube/townhouse-room.webp	1024	1536	1786214	Kern (vorab)	0.48	89		
+sprites/stube/warm-boy-b.webp	326	480	25868	Kern (vorab)	0.69	97	0.0	
+sprites/stube/warm-boy-base.webp	326	480	17512	Kern (vorab)	0.69	77	0.3	
+sprites/stube/warm-boy-top.webp	326	480	25990	Kern (vorab)	0.67	97	0.0	
+sprites/stube/warm-boy.webp	326	480	40310	Kern (vorab)	0.67	90	0.1	
+sprites/stube/warm-elder-b.webp	338	480	20658	Kern (vorab)	0.68	84	0.0	
+sprites/stube/warm-elder-base.webp	338	480	13570	Kern (vorab)	0.67	71	0.0	
+sprites/stube/warm-elder-top.webp	338	480	20746	Kern (vorab)	0.66	86	0.0	
+sprites/stube/warm-elder.webp	338	480	30436	Kern (vorab)	0.66	80	0.0	
+sprites/stube/warm-girl-b.webp	345	480	26832	Kern (vorab)	0.73	109	0.0	
+sprites/stube/warm-girl-base.webp	345	480	19990	Kern (vorab)	0.76	74	0.0	
+sprites/stube/warm-girl-top.webp	345	480	28354	Kern (vorab)	0.70	101	0.0	
+sprites/stube/warm-girl.webp	345	480	45144	Kern (vorab)	0.73	88	0.0	
+sprites/stube/warm-man-b.webp	337	480	25866	Kern (vorab)	0.67	84	0.0	
+sprites/stube/warm-man-base.webp	337	480	17740	Kern (vorab)	0.68	66	0.1	
+sprites/stube/warm-man-top.webp	337	480	26702	Kern (vorab)	0.65	86	0.0	
+sprites/stube/warm-man.webp	337	480	41906	Kern (vorab)	0.66	79	0.1	
+sprites/stube/warm-woman-b.webp	359	480	26424	Kern (vorab)	0.75	107	0.0	
+sprites/stube/warm-woman-base.webp	359	480	19938	Kern (vorab)	0.80	74	0.1	
+sprites/stube/warm-woman-top.webp	359	480	28292	Kern (vorab)	0.73	103	0.0	
+sprites/stube/warm-woman.webp	359	480	44902	Kern (vorab)	0.76	89	0.0	
+sprites/stube/write-man-b.webp	278	478	25300	Kern (vorab)	0.63	85	0.0	
+sprites/stube/write-man-base.webp	278	478	13182	Kern (vorab)	0.59	72	0.0	
+sprites/stube/write-man-top.webp	278	478	25248	Kern (vorab)	0.59	87	0.0	
+sprites/stube/write-man.webp	278	478	33216	Kern (vorab)	0.59	84	0.0	
+sprites/support/beegarden.webp	480	379	70742	Kern (vorab)	0.60	89	4.6	
+sprites/support/dog-sit.webp	197	240	17762	Kern (vorab)	0.55	130	0.0	
+sprites/support/dog-sleep.webp	240	200	24588	Kern (vorab)	0.73	123	1.1	
+sprites/support/dog-trot.webp	480	90	26572	Kern (vorab)	0.46	151	0.0	
+sprites/support/fountain.webp	349	480	44242	Kern (vorab)	0.41	124	0.2	
+sprites/support/lantern.webp	137	480	16674	Kern (vorab)	0.52	62	0.0	
+sprites/support/linden.webp	473	480	90574	Kern (vorab)	0.67	108	0.3	
+sprites/support/rosearch.webp	370	480	86072	Kern (vorab)	0.65	94	14.1	
+sprites/support/statue.webp	176	480	25024	Kern (vorab)	0.60	126	0.1	
+sprites/support/vane.webp	200	480	24358	Kern (vorab)	0.33	85	0.0	
+sprites/tenement.webp	480	471	79820	nicht ausgeliefert	0.52	87	0.0	
+sprites/townhouse.webp	178	360	23772	nicht ausgeliefert	0.38	81	0.0	
+sprites/townhouse2.webp	240	480	39722	nicht ausgeliefert	0.56	77	0.0	
+sprites/university.webp	480	456	68174	nicht ausgeliefert	0.49	106	0.0	
+sprites/wagon-back.webp	452	400	48674	Kern (vorab)	0.55	119	0.0	
+sprites/wagon.webp	744	400	63954	Kern (vorab)	0.53	110	0.0	
+sprites/wanderer.webp	110	233	13324	Kern (vorab)	0.40	73	0.0	
+sprites/warehouse.webp	480	344	57282	nicht ausgeliefert	0.52	86	0.0	
+sprites/water-wheel.webp	480	480	80972	Kern (vorab)	0.55	62	0.1	
+sprites/watermill.webp	480	464	72636	nicht ausgeliefert	0.42	60	0.0	
+sprites/well.webp	258	360	33754	nicht ausgeliefert	0.49	77	0.0	
+sprites/wheat-row.webp	360	201	37520	Kern (vorab)	0.78	120	0.0	
+sprites/wonders/caravan.webp	480	401	62630	Kern (vorab)	0.57	101	0.0	
+sprites/wonders/cave.webp	480	373	48576	Kern (vorab)	0.67	86	1.1	
+sprites/wonders/oak.webp	480	443	77946	Kern (vorab)	0.59	85	2.3	
+sprites/wonders/ruin.webp	396	480	72050	Kern (vorab)	0.61	95	1.1	
+sprites/wonders/spring.webp	480	409	83348	Kern (vorab)	0.66	111	0.4	
+sprites/wonders/wreck.webp	479	480	70578	Kern (vorab)	0.66	103	0.0	
+sprites/woodcamp.webp	480	462	81732	nicht ausgeliefert	0.59	105	0.0	
+terrain/cobble.jpg	816	816	165391	Einzelimport	0.23	98		
+terrain/crops.jpg	816	816	187417	Einzelimport	0.68	72		
+terrain/dirt.jpg	816	816	132554	Einzelimport	0.64	85		
+terrain/fertile.jpg	816	816	212262	Einzelimport	0.70	57		
+terrain/fertile_acker.jpg	816	816	249407	Einzelimport	0.46	62		
+terrain/fertile_garten.jpg	816	816	204727	Einzelimport	0.53	42		
+terrain/forest.jpg	816	816	254409	Einzelimport	0.62	57		
+terrain/grass.jpg	816	816	267308	Einzelimport	0.58	92		
+terrain/meadow.jpg	816	816	269117	Einzelimport	0.68	116		
+terrain/planks.jpg	512	512	59388	Einzelimport	0.38	84		
+terrain/rock.jpg	816	816	202975	Einzelimport	0.35	84		
+terrain/row-furrow.webp	1024	128	9170	Kern (vorab)	0.57	66	0.0	
+terrain/row-green.webp	1024	128	21056	Kern (vorab)	0.52	107	0.0	
+terrain/row-ripe.webp	1024	128	31158	Kern (vorab)	0.64	144	0.0	
+terrain/row-stubble.webp	1024	128	30468	Kern (vorab)	0.48	144		
+terrain/sand.jpg	816	816	151441	Einzelimport	0.58	153		
+terrain/water.jpg	816	816	112504	Einzelimport	0.47	66		
+terrain/wheat.jpg	816	816	219706	Einzelimport	0.79	130		
+wax-seal.webp	144	160	7032	Einzelimport	0.84	49	0.0	
