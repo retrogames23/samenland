@@ -16,14 +16,18 @@ export const sitzTiles = (x: number, y: number): Tile[] => [
 
 let rows: readonly SitzRow[] = [];
 let tiles = new Map<number, SitzRow>();
+let stand = 0;
 export function setSitze(next: readonly SitzRow[]) {
   if (next === rows) return;
   rows = next;
+  stand++;
   tiles = new Map(
     next.flatMap((r) => sitzTiles(r.x, r.y).map(([x, y]) => [y * MAP + x, r] as const)),
   );
 }
 export const sitze = () => rows;
+/** Zählt jede neue Liste, damit Zwischenspeicher der Anzeige sie bemerken (burg-ansicht.ts, people.ts). */
+export const sitzStand = () => stand;
 /** Der Sitz, zu dem diese Kachel gehört. */
 export const sitzAt = (x: number, y: number): SitzRow | undefined =>
   tiles.size ? tiles.get(y * MAP + x) : undefined;

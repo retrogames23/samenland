@@ -1448,6 +1448,8 @@ function pathSince(x: number, y: number, s: Seed): number {
   if (rg < NO_RING) t = Math.min(t, Math.max(RING_FROM[rg]!, reachSince(RING_REACH[rg]!)));
   return t === Infinity ? t : Math.max(t, reachSince(d - 0.5));
 }
+/** Does the village `s` itself ever lead a lane or street over this tile up to growth hour `until`? Pure; for the map only (burg-ansicht.ts). */
+export const onVillageLane = (x: number, y: number, s: Seed, until: number) => pathSince(x, y, s) <= until;
 /** Growth hour from which the village radius is at least `d` (a hair late rather than early). */
 const reachSince = (d: number) => (d <= 1.6 ? 0 : birthAt(d) + 1e-6);
 /**

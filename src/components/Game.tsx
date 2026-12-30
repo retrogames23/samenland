@@ -212,7 +212,6 @@ import {
   specialDone,
   monumentProgress,
   MONUMENT_KEYS, MONUMENT_DEFS, monumentSteps, monumentOf,
-  structureAt,
   radiusOf,
   ageHours,
   effAge,
@@ -274,6 +273,7 @@ import { FoodCard } from "@/components/ui2/FoodCard";
 import { nahrungsnotiz } from "@/game/lang/nahrung-lage";
 import { keepSame } from "@/lib/same-content";
 import { canPlaceSitz, SITZ, SITZ_REACH } from "@/game/rittersitz";
+import { structureView } from "@/game/burg-ansicht";
 import { mitBurgen, setSitze, sitzAt, sitze, sitzTiles, type SitzRow } from "@/game/sitz-ebene";
 import { SITZ_UI } from "@/game/lang/sitz";
 import sitzArt from "@/assets/sprites/mark/rittersitz.webp";
@@ -1720,7 +1720,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             for (const o of S.seeds) { if (o.id === my.id) continue;
               const zone = visitZone(Math.hypot(q.x - o.x, q.y - o.y), radiusOf((nw - Date.parse(o.created_at)) / 36e5), () => radiusOf(effAge(o, S.seeds, nw)));
               if (visitArrives(visitSeen.current, visitFar.current, o.id, zone)) visitFn.current(o, my); }
-            for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my, wonderLook(structureAt(w.x, w.y, S.seeds, nw))); }
+            for (const w of wonders()) if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH) { wonderSeen.current.add(w.key); wonderFn.current(w.key, w.kind, my, wonderLook(structureView(w.x, w.y, S.seeds, nw))); }
             // a new knight rides home for the first time: bells and a line of villagers to his seat (homecoming.ts, local display)
             if (homecomingRuns(nw)) { const sf = homeSeat.current; if (sf && Math.hypot(q.x - sf[0], q.y - sf[1]) < 1.5) { homecomingArrived(nw); homeSeat.current = null; } }
             else if (knights.current.has(my.id) && !accoladeWant.current) {
@@ -2069,7 +2069,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const s = storyNow(); if (!s) return [];
       const [hx, hy] = seatTile(s.me), out: [number, number][] = [];
       for (const [ox, oy] of [[1, 3], [3, 1], [2, 3], [3, 2], [-1, 3], [3, -1], [0, 4], [4, 0], [3, 3], [-2, 3], [4, 2], [2, 4]] as const) {
-        const x = hx + ox, y = hy + oy, k = structureAt(x, y, st.current.seeds, s.nw)?.kind;
+        const x = hx + ox, y = hy + oy, k = structureView(x, y, st.current.seeds, s.nw)?.kind;
         if (!isWater(terrain(x, y)) && (!k || ["path", "street", "avenue", "square"].includes(k))) out.push([x, y]);
       }
       return out.length ? out : [[hx, hy + 2]] as [number, number][];
@@ -4235,7 +4235,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               const beasts = tileFacts(tx, ty, seeds, clock(), isPlantedRare(st.current.plantings, tx, ty)).animals;
               // a click on a pasture means the herd, never a house whose roof rises over it
               // …unless a 2×2 ensemble's wide sprite is painted over this pasture
-              { const here = structureAt(tx, ty, seeds, clock());
+              { const here = structureView(tx, ty, seeds, clock());
                 if (here?.kind === "pasture" && here.build === undefined && !ensembleOver(tx, ty, seeds, clock())) { animalCall(beasts.includes("cow") ? "cow" : "sheep", pan); setWho(null); setPlace(null); return; } }
               const beast = beasts[0];
               // send your mayor to a walkable tile of your own village; when he is selected this wins over nearby roofs

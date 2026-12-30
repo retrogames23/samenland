@@ -9,6 +9,7 @@ import { dowryEarned } from "./weddings";
 import { fires, floods, floodFront, raids, raidLoss, canBurn, type Fire } from "./disasters";
 import { MAP } from "./world";
 import { townOf, citizensOf } from "./people";
+import { tileView } from "./burg-ansicht";
 import { bridesOf, movesOf, letterArrives } from "./wander";
 import { journeymenTo } from "./walz";
 import { seasonAt, type Season } from "./season";
@@ -181,6 +182,8 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
   }
   for (const o of orphanStays(s.decisions ?? [])) if (o.until > from && o.until <= to) ev.push({ at: o.until, code: "orphan", choice: o.choice });
   ev.sort((a, b) => a.at - b.at);
+  // the camera flies to where a house really stands on the map (burg-ansicht.ts)
+  for (const e of ev) if ("x" in e && e.x != null && e.y != null) [e.x, e.y] = tileView([e.x, e.y], seeds, to);
   return { from, to, events: ev };
 }
 /** The building a fire struck: the first burnable structure of this village on its tiles just before it broke out (display only). */

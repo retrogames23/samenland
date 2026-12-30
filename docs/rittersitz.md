@@ -52,7 +52,7 @@ freie Plätze. Eines der 180 Dörfer (`us-west`) hat keinen einzigen, ein weiter
 | Datenbankschutz     | Fehlte. Kauf, Umsetzung und Pflanzung auf einer Burg verhinderte nur der Browser; ein alter oder veränderter Client kam durch. |
 | Prüfung und Buchung | Nicht atomar. Zwischen `canPlaceSitz` und `sitz_bauen` konnten Kauf, Straße, Gründung oder Pflanzung den Platz belegen.        |
 | Gemeindebau         | Ein Platzzertifikat gilt 15 Minuten; eine in dieser Zeit gebaute Burg hielt die Einlösung nicht auf.                           |
-| Dauerhafter Schutz  | Lageschicht in PR #279, siehe „Schutz auf Lebenszeit“.                                                                         |
+| Dauerhafter Schutz  | Nicht gegeben; gelöst durch die Lageschicht, siehe „Schutz auf Lebenszeit“.                                                    |
 
 ### Lösung (in Migration 0232, Schutz 0230 bleibt unverändert)
 
@@ -76,7 +76,7 @@ freie Plätze. Eines der 180 Dörfer (`us-west`) hat keinen einzigen, ein weiter
 | `civic_open`, `civic_place` (Zertifikat)   | Der Server prüft beim Ausstellen, `sitz_guard` beim Einlösen                      |
 | Kauf ohne Koordinaten                      | Trifft wegen der 11 Kacheln Abstand nie eine Burg; Steingrube: nächster Abschnitt |
 | `ritter_sitze`                             | Keine Rolle darf direkt schreiben, auch `service_role` nicht; nur `sitz_bauen`    |
-| `seeds` (Gründung), `first_roads` (Straße) | Unverändert, siehe „Schutz auf Lebenszeit“                                        |
+| `seeds` (Gründung), `first_roads` (Straße) | Unverändert. Die Karte verlegt Häuser und Straßen, siehe „Schutz auf Lebenszeit“  |
 
 Alte Clients: Der Server lehnt ab, nichts wird abgebucht. Beim Kauf und Umsetzen zeigen sie ihre allgemeine Fehlermeldung, beim Baumpflanzen
 nichts. Neue Clients sagen, dass hier schon etwas steht. Nicht abgedeckt ist, wie bei jedem Trigger, wer als Eigentümer Trigger abschaltet.
@@ -104,12 +104,65 @@ Kacheln auszulassen, ändert an einem schon gefundenen Platz also nichts, gleich
 
 Nachweis: `src/game/burg-standort.test.ts` und der Test „Steingrube ohne Platz“ in `src/lib/sitz.pg.test.ts`.
 
-## Schutz auf Lebenszeit: entschieden
+## Schutz auf Lebenszeit: Lageschicht (eigener PR nach #278)
 
-**Beschluss Stephan, 29.12.2026:** Für gewachsene Häuser und Straßen gilt die Lageschicht aus PR #279. Sie dürfen rechnerisch auf den
-Burgkacheln liegen, die Karte zeigt sie daneben. Die Burg bringt keinem Dorf einen Wachstumsnachteil. Für Kauf- und Platzierungsbauten
-bleibt die harte Sperre dieses PRs. Ohne #279 wird ein später gewachsenes Haus unter der Burg nur nicht gezeichnet; beide PRs gehören
-deshalb gemeinsam veröffentlicht.
+**Beschluss Stephan, 29.12.2026** (Antwort „ja“ auf die folgenden Regeln):
+
+1. Ab dem Bau einer Burg zeigt die Karte auf ihren vier Kacheln nie Haus, Bauplatz, Dorfweg, Zwillingsbau oder verdrängtes Wahrzeichen,
+   egal aus welchem Dorf: auch nicht aus später gegründeten Dörfern oder spätem Wachstum.
+2. Neue Handelsstraßen führen auf der Karte um sie herum. Bestehende Straßen und Häuser bleiben.
+3. **Mit Burg wächst kein Dorf schlechter als ohne.** Ein betroffenes Haus steht an anderer Stelle. Ist kein Platz frei, zählen seine
+   Wohnungen weiter, nur das Bild fehlt. Eine Burg führt nie zur Ablehnung einer Gründung und macht nie eine Straße unmöglich.
+4. Die Burg bringt weiterhin keinen Vorteil. Wohnungen zählen nie doppelt.
+
+**Bestätigt von Stephan, 29.12.2026 (verbindlich, nicht erneut zur Entscheidung stellen):** Für gewachsene Häuser und Straßen bleibt es bei
+der Lageschicht.
+
+- Gewachsene Häuser und Straßen **dürfen rechnerisch auf Burgkacheln liegen**.
+- Die Lageschicht stellt sie außerhalb der Burgfläche dar.
+- Einwohner, Haushalte, Wachstum, Steuern, Rang und Wege-Berechnungen bleiben unverändert.
+- Die Burg darf keinen Wachstumsnachteil verursachen.
+- Die vier Burgkacheln sind **darstellerisch dauerhaft reserviert, aber nicht rückwirkend in allen Simulationsdaten technisch frei**.
+- Die harte Sperre für neue Kauf- und Platzierungsbauten bleibt: Sie belegen die Burgfläche weder rechnerisch noch sichtbar. Dazu gehören
+  die Standortsuche von Steingrube und Karpfenteich (Abschnitt davor) und `sitz_guard`.
+
+**Umsetzung** (`src/game/burg-ansicht.ts`): Die Berechnung des Wachstums bleibt unverändert und kennt keine Burg; nur
+die Standortsuche von Steingrube und Karpfenteich lässt ihre Kacheln aus (voriger Abschnitt), sie braucht die Lageschicht also nicht. `structureAt` und `links` liefern mit
+und ohne Burg dasselbe, also auch Haushalte, Bauplan, Gründungsprüfung, Steuer, Versorgung, Rang und Straßenbauzeit. Erst die Karte verlegt:
+
+- Ein Haus unter der Burg steht auf der nächsten freien oder als Acker, Weide oder Garten genutzten Kachel, die kein Dorf verplant hat
+  (2 bis 14 Kacheln neben der Burg). Es bleibt dort stehen; seine Bewohner wohnen, arbeiten und laufen dort, Antippen zeigt das Haus.
+- Eine Straße läuft lückenlos um die Burg, mit denselben Enden. Reisezeiten und Bauzeit hängen am alten Verlauf.
+- Felder, Gärten, Dorfwege und Feldschmuck unter der Burg werden nur nicht gezeichnet. Leute umgehen die Burg.
+- Der Browser sperrt Ersatzplatz und Umleitung für andere Bauten und Setzlinge.
+
+Das weicht von Lösung B der ersten Fassung ab (Bauplatz gilt als verloren, das Dorf baut den nächsten seiner Liste): Dort hätte die
+Berechnung sich geändert, und Regel 3 wäre nur annähernd erfüllbar gewesen. So folgt sie aus dem Aufbau, und Wohnplatz- und Straßenlogik
+bleiben unangetastet.
+
+**Datenbank:** keine Änderung und keine weitere Migration. Häuser, Bauplätze und Straßenverläufe sind nirgends gespeichert, also kann sie auch
+kein direkter Zugriff auf die Burg legen. Alles, was eine Kachel speichert, sperrt `sitz_guard` aus 0232. Weil keine Gründung von einer Burg
+abhängt, muss auch der Gründungsschutz (0205) sie nicht kennen.
+
+**Nachweis** (`src/game/burg-ansicht.test.ts`): drei erzeugte Dorfpaare auf `europe`, das zweite Dorf jeweils nach der Burg gegründet, mit
+Versorgungsbauten (gut 2 000 Einwohner je Dorf). Eine Burg steht dort, wo später bewohnte Häuser hinkommen, eine auf der späteren Straße.
+An fünf Tagen bis zum 1 100. Tag sind Haushalte, Bewohner, Posten, Steuer, Rang und Straßen mit und ohne Burg gleich, ebenso die
+Gründungsprüfung. Jedes verdrängte Haus fand einen Platz und zog in drei Jahren nie um.
+
+### Prüfung vom 29.12.2026: Zwillingsbauten, Wahrzeichen, Dorfwege
+
+Keiner der drei Fälle ist gespeichert; die Lage errechnen Browser und Server aus Dörfern, Straßen und Käufen. Die Simulation liest die Burg
+nirgends, alle Korrekturen liegen in der Darstellung.
+
+| Fall                                                               | Berechnung                             | Befund auf der Karte                                                                                                                                                                                                                                              | Stand                                                                                                             |
+| ------------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Brunnen, Plätze und Marktstände an der Mitte einer Zwillingsstraße | `twinSites`                            | **Fehler:** Der Brunnen zog allein bis zu 6 Kacheln von der Straße weg, einzelne Plätze und Pflasterkacheln blieben am alten Verlauf liegen.                                                                                                                      | Behoben: Das Tor zieht als Ganzes an die Umleitung. Ein Haus dort bleibt stehen, dann entfällt ein Platz im Bild. |
+| Gemeinsamer Zwillingsbau (Torhaus, Markthalle, Kirche)             | `twinSites`, 2 Kacheln neben der Mitte | Unter der Burg stand er richtig daneben. **Lücke:** Eine Umleitung kannte seinen Platz nicht und konnte durch ihn führen.                                                                                                                                         | Behoben: Umleitungen meiden feste Bauplätze, auch Kaufbauten und verdrängte Wahrzeichen.                          |
+| Wahrzeichen                                                        | `landmarkSpots`, `landmarkRefuges`     | Weiter als 11 Kacheln vom Dorfplatz liegt fast nur das Sägewerk (388 von 400 erzeugten Dörfern, sonst Manufaktur, Bahnhof, Dampfwerk). Der Bau selbst stand richtig neben der Burg. **Fehler:** Die Einweihungsfeier und die Lastwege der Säger führten zur Burg. | Behoben, ebenso für die Löschkette vor einem verlegten Haus.                                                      |
+| Dorfwege                                                           | `pathAt`                               | Kein Fehler: Auf der Burg ist kein Weg zu sehen, ringsum bleibt jeder, niemand läuft über sie. Ein Weg, der auf sie zuläuft, endet an ihr.                                                                                                                        | Unverändert                                                                                                       |
+
+Nachweis: `src/game/burg-darstellung.test.ts`. Zusätzlich einmalig gemessen: 561 Lagen einer Burg über einer Zwillingsmitte zu je bis zu vier
+Zeitpunkten, der Brunnen war in allen 2 244 Fällen genau an seinem Platz zu sehen.
 
 ## Reihenfolge der Freigaben
 
@@ -130,6 +183,9 @@ Rücknahme, solange kein Sitz gebaut ist: `docs/sql/0232/ruecknahme_entwurf.sql`
 
 **Technische Restmängel**
 
+- Die Datenbank kennt den Ersatzplatz eines Hauses nicht. Kauft ein alter Client genau dort, weicht das Haus auf den nächsten Platz aus.
+- Ein Dorfweg, der auf die Burg zuläuft, endet an ihr; nur Handelsstraßen bekommen eine gezeichnete Umleitung.
+- Alte Clients zeigen bis zum Neuladen Häuser und Straßen am alten Platz.
 - Kaufbauten und Umsetzungen prüft die Datenbank weiterhin nicht auf Häuser, Wege oder Wasser, nur auf Mark, Burg und Entfernung. Das bestand
   schon vorher und betrifft die Burg nicht.
 - Verschwindet eine Burg mit ihrem Dorf, sind ihre Kacheln wieder frei. Eine ohne Platz gekaufte Steingrube, die ihr ausgewichen war,

@@ -41,6 +41,8 @@ Für jede Arbeit an der Wirtschaft (FT2 bis FT5 und alles Spätere) gilt `docs/W
 - World, trade and population caches include seed positions and creation timestamps, so replacing equal-sized seed sets cannot reuse stale geometry or progression.
 - Construction sites are derived, not stored: a building's site phase is the buildTime() window before its birth age (Structure.build); builders/woodcutters/masons are assigned in people.ts from that — keeps every client identical.
 
+- Rittersitz, castle tiles (binding decision Stephan 2026-12-29, docs/rittersitz.md "Schutz auf Lebenszeit"): grown houses and roads may lie on the four castle tiles in the calculation; the display layer burg-ansicht.ts shows them outside. Inhabitants, households, growth, tax, rank and road calculations stay exactly as without a castle, and a castle never slows any village's growth. The tiles are reserved in the picture for good, not retroactively free in all simulation data. Bought and placed buildings must never occupy them, neither in the calculation nor on the map (sitz_guard, canPlace…, Seed.burgen for Steingrube and carp pond). Details: src/game/AGENTS.md.
+
 - Dorfsegen: blessings table with a 24h DB trigger cooldown; blessing timestamps are merged into Seed.blessed client-side and effAge adds the bonus purely — keeps growth deterministic across clients.
 - Signposts sit on derived road tiles (signTile in world.ts); only the message is stored.
 - Bought buildings are placed by specialSites(seed) in world.ts from purchase rows merged into Seed.bought; newcomers (Person.arrive) derive from bornAt() — both pure, so all clients agree.
