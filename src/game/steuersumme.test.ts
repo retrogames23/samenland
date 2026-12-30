@@ -32,8 +32,8 @@ const GOLD = {"sums":{"0":[617,2633,10342],"20":[4430,14771,35676],"50":[6061,20
 let ein: EconomyWorld, welt: Seed[];
 const nr = (i: number) => welt[i]!;
 // GOLD ends after 2027-01-09: it belongs to the map without the Geldpaket (same villages, same amounts), whose own rule is tested in geldpaket.test.ts.
-afterAll(() => { delete GELDPAKET_TEST["europe"]; });
-beforeAll(() => { GELDPAKET_TEST["europe"] = Infinity; setRealm("europe"); ein = chronikWelt({ bis: TAG_120 }); welt = economyWorldAt(ein, TAG_120); }, 60000);
+afterAll(() => { delete GELDPAKET_TEST["europe"]; delete GELDPAKET_TEST["truhe"]; });
+beforeAll(() => { GELDPAKET_TEST["europe"] = GELDPAKET_TEST["truhe"] = Infinity; setRealm("europe"); ein = chronikWelt({ bis: TAG_120 }); welt = economyWorldAt(ein, TAG_120); }, 60000);
 /** Forget every remembered day, map answer and list (both maps are emptied on a switch). */
 const forget = () => { setRealm("asia"); setRealm("europe"); };
 /** The days of a window one by one, from scratch and each on a list of its own – how it was worked out before. */

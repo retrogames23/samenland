@@ -44,7 +44,7 @@ const stiftText = (lang: Lang, realm: string | null | undefined, now: number): P
 /** Geldpaket (geldpaket.ts): Spital and Waage, and the purchases that had no effect before. */
 const geldpaketPairs = (lang: Lang): Pair[] => [GELDPAKET_T[lang].works, GELDPAKET_T[lang].buys].map(([a, b]) => [a, b]);
 /** Body of the one-time notice of the Geldpaket: what changed at its instant. */
-export const geldpaketNotice = (lang: Lang, realm: string | null | undefined, now: number): Pair[] => [stiftText(lang, realm, now), ...geldpaketPairs(lang)];
+export const geldpaketNotice = (lang: Lang, realm: string | null | undefined, now: number): Pair[] => [stiftText(lang, realm, now), ...geldpaketPairs(lang), [...GELDPAKET_T[lang].truhe]];
 /** Guide chapter: the always-true sections, then what is active on this map. */
 export function economyChapter(lang: Lang, realm: string | null | undefined, now: number): [string, Pair[]] {
   const t = ECONOMY[lang], a = economyActive(realm, now);

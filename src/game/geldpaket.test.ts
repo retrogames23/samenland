@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { economyChapter, geldpaketNotice } from "./economy-notice";
 import { GELDPAKET_NOTICE_KEY, GELDPAKET_SINCE, GELDPAKET_TEST, geldpaketNoticeDue, geldpaketSince, kaufHebtWohlstand } from "./geldpaket";
 import { householdsOf } from "./households";
+import { chestSize } from "./economy";
 import { DICT, LANGS } from "./i18n";
 import { GELDPAKET_T } from "./lang/geldpaket";
 import { STIFT_T } from "./lang/stiftung";
@@ -47,7 +48,7 @@ describe("Zeitpunkt, Texte und Hinweis", () => {
       const t = DICT[l], g = GELDPAKET_T[l], k = g.buys[1].toLowerCase(); for (const n of [t.items["millrow"]![0], t.items["hammerworks"]![0], t.rank.ranks[1]!, t.rank.ranks[2]!, t.charter.paths["farm"]![0], t.charter.paths["culture"]![0]]) expect(k, `${l}: ${n}`).toContain(n.replace(/^Freie /, "").toLowerCase());
       expect(g.kauf).toMatch(/1|نقطة واحدة/); expect(g.works[1]).toMatch(/2|نقطتين/); expect(g.notice.intro).toContain("9");
       const buch = (at: number) => economyChapter(l, "europe", at)[1].map((p) => p[1]); expect(buch(T - 1)).not.toContain(g.buys[1]); expect(buch(T)).toEqual(expect.arrayContaining([g.works[1], g.buys[1]]));
-      const h = geldpaketNotice(l, "europe", T); expect(h).toHaveLength(3); expect(h[0]![1]).toContain(STIFT_T[l].neu.winter);
+      const h = geldpaketNotice(l, "europe", T); expect(h).toHaveLength(4); expect(h[3]![1].replace(/(\d)[.,\s](?=\d{3})/g, "$1").match(/\d+/g)!.map(Number).filter((n) => n > 99)).toEqual([1, 2, 3, 4].map((s) => chestSize(s, T))); expect(h[0]![1]).toContain(STIFT_T[l].neu.winter);
     }
   });
 });

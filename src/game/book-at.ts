@@ -1,5 +1,8 @@
 import type { Lang } from "./i18n";
+import { CHEST_BASE, CHEST_CAP } from "./economy";
+import { truheFaktor } from "./geldpaket";
 import { BOOK, type Book } from "./lang/book";
+import { BOOK_EXTRA } from "./lang/book-extra";
 import { BOOK_AP3_WOHNRAUM } from "./lang/book-ap3";
 import { PLAN_DEMAND_SINCE } from "./world";
 import { ft21Active } from "./ft2-1";
@@ -15,8 +18,14 @@ import { ZUZUG_NAHRUNG } from "./lang/zuzug-nahrung";
 const DE_TITLE = "Wohnraum, Zuzug & Wegzug";
 const after = new Map<Lang, Book["chapters"]>();
 export function bookChapters(lang: Lang, now: number, since = PLAN_DEMAND_SINCE, realm?: string | null, zuzug = false): Book["chapters"] {
-  const base = apChapters(lang, now, since), ft21 = ft21Active(realm, now) ? withFt21(lang, base) : base;
+  const base = withTruhe(lang, now, apChapters(lang, now, since)), ft21 = ft21Active(realm, now) ? withFt21(lang, base) : base;
   return zuzug ? withZuzug(lang, ft21) : ft21;
+}
+/** Geldpaket: the paragraph „Gemeindetruhe“ names the four sizes that hold at `now` (geldpaket.ts truheFaktor), in the number style of its language. */
+function withTruhe(lang: Lang, now: number, chapters: Book["chapters"]): Book["chapters"] {
+  const f = truheFaktor(now), title = BOOK_EXTRA[lang][1][0]![0], sizes = [CHEST_BASE, ...Object.values(CHEST_CAP)] as number[];
+  const neu = (text: string) => text.replace(/\d+(?:([.,\s\u00a0\u202f])\d{3})*/g, (z, sep: string | undefined) => { const n = Number(z.replace(/\D/g, "")); return sizes.includes(n) ? String(n * f).replace(/\B(?=(\d{3})+$)/g, sep ?? "") : z; });
+  return f === 1 ? chapters : chapters.map(([h, items]) => [h, h === BOOK_EXTRA[lang][0] ? items.map(([b, d]): [string, string] => [b, b === title ? neu(d) : d]) : items]);
 }
 /** FT4 E1: where food decides about newcomers (zuzug-hinweis.ts zuzugLaeuft) one more section follows „Wohnraum, Zuzug & Wegzug“. */
 function withZuzug(lang: Lang, chapters: Book["chapters"]): Book["chapters"] {

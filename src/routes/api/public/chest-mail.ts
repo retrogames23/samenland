@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/public/chest-mail")({
 
         let sent = 0;
         for (const s of seeds) {
-          const cap = chestCap(s.id, buys ?? []);
+          const cap = chestCap(s.id, buys ?? [], now);
           // Paket B (O2): only a proven-complete chest goes into a letter; while the wedding settlement is outstanding the
           // village is skipped and gets its letter on a later run (never a lower-bound amount presented as the chest)
           const { data: chk, error } = await db.rpc("village_balance_checked", { _seed: s.id });

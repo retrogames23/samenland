@@ -1625,6 +1625,13 @@
       "when": 1798639364271,
       "tag": "0234_stiftung_wachstum",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798644118014,
+      "tag": "0235_truhe_groesser",
+      "breakpoints": true
     }
   ]
 }
