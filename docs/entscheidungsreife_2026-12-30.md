@@ -23,7 +23,7 @@ Stand 30.12.2026, `main` `5d3c4915`. Folgt auf die [Entscheidungsvorlage](entsch
 
 ## 2. Meister, P2-B10
 
-- **Ergebnis:** Heute bringt er in Handel, Handwerk und Bauernmark nichts. Mit +1 Wohlstand rund 19 bis 35 Mark am Tag. 2.400 Mark sind dann nach 68 bis 128 Tagen zurück, im Kornland länger, wenn das Ansparen andere Bauten verschiebt. Alles Weitere, auch die Grenzen und offenen Fragen: [Messung](meister-wohlstand.md).
+- **Ergebnis, abschließend geprüft:** [Entscheidungsvorlage P2-B10](entscheidungsvorlage_p2-b10_2026-12-30.md). Sie ersetzt die früheren Zahlen zu diesem Punkt. Verfahren und Werte: [Messung](meister-wohlstand.md).
 - **Keine Migration vorbereitet**, wie beauftragt.
 
 ## 3. Gesellen-Walz, FT2-5

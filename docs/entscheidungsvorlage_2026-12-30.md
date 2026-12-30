@@ -67,6 +67,8 @@ Soll P2-B07 nach der Nahrungskopplung eingespielt werden, weiter liegen bleiben 
 
 ## 2. P2-B10: Preis des Meisters (Zunftrang 3)
 
+> Abschließend geprüft; es gilt die [eigene Entscheidungsvorlage](entscheidungsvorlage_p2-b10_2026-12-30.md).
+
 ### Ausgangslage
 
 - **Beschlossen:** „Wirkung behalten, Preis erhöhen.“ Die Höhe wurde nie festgelegt.
