@@ -1,6 +1,8 @@
 # FT4 E1 – Zuzug an die Versorgung koppeln
 
-Stand 25.12.2026. Erster Umsetzungsschritt zu den [verbindlichen Vorgaben](ft4-e1-vorgaben.md) und Beschluss E1. **Nicht verdrahtet:** kein Schalter, keine Migration,
+**Stand 30.12.2026:** verdrahtet und veröffentlicht. Wirkt nur auf Karten mit Stichtag: `lab` ab 05.01.2027, öffentliche Karten haben keinen ([Hintergrundlauf](ft4-e1-hintergrundlauf.md), [öffentliche Karten](ft4-e1-oeffentlich.md)).
+
+Text vom 25.12.2026. Erster Umsetzungsschritt zu den [verbindlichen Vorgaben](ft4-e1-vorgaben.md) und Beschluss E1. **Damals nicht verdrahtet:** kein Schalter, keine Migration,
 keine Spielwirkung. E9, Parameter und Rechenkern sind unverändert.
 
 ## Regel (`src/game/versorgung/zuzug.ts`)

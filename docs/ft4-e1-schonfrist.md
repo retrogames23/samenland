@@ -99,7 +99,7 @@ Kriterium (Stephan, 24.12.2026): kein Mangel im Normaljahr ohne Wachstum, in all
 | --- | --- | --- | --- |
 | alle Gründungstage | 1.239 | 223 | **0 von 5.110** |
 
-**Das Kriterium für Neugründungen ist damit für 2027 rechnerisch erfüllt. E9 insgesamt ist es nicht:** Bestehende Dörfer und die übrigen Kriterien sind offen, siehe [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
+**Das Kriterium für Neugründungen ist damit für 2027 rechnerisch erfüllt. E9 insgesamt war es am 26.12.2026 nicht:** Bestehende Dörfer und die übrigen Kriterien waren offen; die Abnahme folgte am 29.12.2026, siehe [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
 
 **Gegenprobe im laufenden, gekoppelten Spiel** (300 Tage mit Käufen, Gästen und Wachstum, 14 Dörfer je Gründungstag):
 

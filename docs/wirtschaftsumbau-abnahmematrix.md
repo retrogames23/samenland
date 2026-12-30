@@ -111,10 +111,10 @@ A folgt dem Muster der Universität (D15) und trägt in jedem Rang; die Kosten k
 | FT2-3 | Nachprüfung ab 04.01., 08:00 UTC; Samstagslohn ab 09.01. | Produktionsnachweis |
 | FT2-4 | erster Kauf von Speicher 3 | Produktionsnachweis, erst ab Kleinstadt |
 | FT2-5 | Stichtag, Telefonprotokoll | Entscheidung |
-| FT3 | Schalterkante: PR #264. E9, `lab`-Nachweis | Merge, Produktionsnachweis, Abnahme |
+| FT3 | `lab`-Nachweis (Schalterkante #264 veröffentlicht, E9 abgenommen) | Produktionsnachweis, Abnahme |
 | FT4 | öffentliche Kopplung ab 09.01., danach Prüfung | Freigaben, Produktionsnachweis |
-| FT5 | echte Nahrung sichtbar: PR #263. Geselle der Bauernmark | Merge, Entscheidung |
-| Geldkreislauf | Abschnitt 6; Stiftung #254 (Migration vor dem Merge neu nummerieren, 0226 ist vergeben) | Entscheidungen |
+| FT5 | Geselle der Bauernmark (echte Nahrung sichtbar: #263, veröffentlicht) | Entscheidung |
+| Geldkreislauf | Abschnitt 6; Stiftung #254 (Migration vor dem Merge neu nummerieren, zuletzt vergeben ist 0233) | Entscheidungen |
 | P2-B07 | Rangprüfung nur bei der ersten Rate. In allen Läufen ging nie ein Rang verloren, die Regel hätte dort nichts geändert. Änderung: eine Bedingung in `monument_deposit_price` (Rang nur prüfen, wenn die Rate die erste ist). Nummer erst nach 0227 und dessen Begleitmigration vergeben | Migration nach 0227 |
 
 Das größte öffentliche Dorf hatte am 27.12. 408 Bürger und 152 Haushalte. Die Kleinstadt beginnt bei 500 und 220.
@@ -145,9 +145,9 @@ Die Frage zum Küstendorf ohne Nachbarn (Masterplan 3.7) ist durch Designziel 4 
 | --- | --- |
 | 04.01.2027, 08:00 UTC | FT2-3 Ortstag, Samstagslohn ab 09.01. (eigene Freigabe) |
 | 05.01.2027 | erster gekoppelter Dorftag in `lab` (freigegeben, nur lesend) |
-| 06.01.2027 | letzter Export und E9-Schlussrechnung, danach E9-Abnahme durch Stephan |
-| nach der E9-Abnahme, bis 07.01., 00:00 UTC | Migration 0227, danach Takt auf 5 Minuten, je eigene Freigabe |
-| 09.01.2027 | erste öffentliche Versorgungstage |
+| 06.01.2027 | `lab`-Nachweis, frischer Export und Rechnung als Schranke vor dem Lauf (E9 ist seit 29.12.2026 abgenommen) |
+| nach bestandener Schranke, bis 07.01., 00:00 UTC | Migrationen 0227 und 0228 (zurückgestellt, vorher wieder einreihen), danach Takt auf 5 Minuten, je eigene Freigabe |
+| 09.01.2027, nur nach Freigabe des Laufs | erste öffentliche Versorgungstage |
 | mit der ersten Kleinstadt | FT2-1-Titel, FT2-4, Monumente, spätes Spiel |
 | nach dem ersten fertigen Gemeindebau | Stiftungen |
 

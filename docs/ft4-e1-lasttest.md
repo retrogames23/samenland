@@ -99,6 +99,8 @@ Die 83 bis 244 ms enthalten mehr als den Netzweg. Sie zeigen aber, dass der Fall
 
 ## 7. Zeitplan zum 09.01.2027
 
+**Stand der Planung vom 27.12.2026.** Erledigt sind seitdem 0225, #256, #257, die Veröffentlichung und die E9-Abnahme (29.12.2026). Was noch aussteht, steht in [ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md), Abschnitt 3.
+
 Alle Zeiten UTC. Jeder Schritt braucht seine eigene Freigabe.
 
 | Bis | Schritt |

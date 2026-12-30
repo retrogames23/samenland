@@ -2,7 +2,7 @@
 
 Stand 27.12.2026, gemessen auf `main` `d44fb969` (seit dem 28.12.2026 `1618568d`, Spielcode unverändert), im Spiel `f6a7f72c`. Auftrag Stephan, 27.12.2026. **Kein Ziel ist abgenommen.** Wortlaut der Ziele: [Designgrundsätze](WIRTSCHAFT_DESIGNGRUNDSAETZE.md). Messwerte: [Abnahmematrix](wirtschaftsumbau-abnahmematrix.md), Käufe im Einzelnen: [Kaufwirkungsmatrix](kaufwirkungsmatrix.md).
 
-„Aktiv“ heißt: auf öffentlichen Karten wirksam. „Kopplung“ ist die Verbindung von Nahrung und Zuzug (FT4 E1): gemergt, eingespielt bis 0226, veröffentlicht, aktiv nur auf `lab` ab 05.01.2027. Für öffentliche Karten fehlen die zurückgestellte Migration 0227 und damit der Stichtag; E9 ist seit 29.12.2026 abgenommen. Veröffentlicht ist seit 29.12.2026 `e76ca6b3`; die Messwerte unten gelten für den genannten Codestand.
+„Aktiv“ heißt: auf öffentlichen Karten wirksam. „Kopplung“ ist die Verbindung von Nahrung und Zuzug (FT4 E1): gemergt, eingespielt bis 0226, veröffentlicht, noch nirgends aktiv; `lab` wird es am 05.01.2027. Für öffentliche Karten fehlen die zurückgestellte Migration 0227 und damit der Stichtag; E9 ist seit 29.12.2026 abgenommen. Veröffentlicht ist seit 29.12.2026 `e76ca6b3`; die Messwerte unten gelten für den genannten Codestand.
 
 ## 1. Übersicht
 
