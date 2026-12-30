@@ -1,5 +1,5 @@
 -- P2-B07 (beschlossen 10.12.2026, bestätigt 14.12. und 27.12.2026; docs/p2-b07-rangpruefung.md): Der Rang für die erste Stufe eines Monuments
--- wird nur bei der ersten Rate geprüft. VORLAGE, nicht im Journal und NICHT eingespielt. Sie wird erst nach 0227 und dessen Begleitmigration und
+-- wird nur bei der ersten Rate geprüft. VORLAGE, nicht im Journal und NICHT eingespielt. Sie wird erst nach dem Nahrungslauf (0237, 0238, früher 0227, 0228) und
 -- nur mit Stephans Freigabe zur Migration NNNN_p2_b07_rangpruefung.sql (nächste freie Nummer, späteres `when`).
 -- EINE Anweisung (ein DO-Block). Zwei Stellen: die Ratenprüfung und der Kauf der Stufenzeile nach begonnener Ratenzahlung. Ohne Raten gekaufte
 -- erste Stufen prüfen den Rang wie bisher. Kein Preis, kein Datensatz, kein Recht ändert sich.

@@ -31,9 +31,12 @@ d("P2-B07 Rangprüfung nur bei der ersten Rate (vollständiges Schema)", () => {
     const erste = /^[a-z]+1$/.test(item); return (await tx`insert into public.purchases (seed_id, user_id, item, cost, x, y) values (${v.id}, ${v.owner}, ${item}, ${cost}, ${erste ? v.x + 2 : null}, ${erste ? v.y : null}) returning cost`)[0]!["cost"]; });
   const stand = async () => (await sql`select string_agg(md5(pg_get_functiondef(p.oid) || coalesce(p.proacl::text, '')), ',' order by p.oid) s, count(*) filter (where false) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind <> 'a'`)[0]!["s"] as string;
 
+  const zustand = async () => (await sql.unsafe(datei("zustand.sql"))).map((r) => r["zustand"]);
+
   it("davor: Nach einem Rangverlust lässt sich die begonnene erste Stufe nicht weiter bezahlen; Vorlage ändert genau zwei Funktionen, zweiter Lauf ohne Wirkung, Rücknahme auf den Stand davor", async () => {
     const v = await dorf(4); expect(await err(kauf(v, "cathedral1:r1", 1000))).toBe("ok"); await rang(v, 3); expect(await err(kauf(v, "cathedral1:r2", 1000))).toMatch(/rank too low/);
-    const a = await stand(); await sql.unsafe(datei("migration_vorlage.sql")); const b = await stand(); expect(b.split(",").filter((x, i) => x !== a.split(",")[i])).toHaveLength(2);
+    expect(await zustand()).toEqual(["davor", "davor"]);
+    const a = await stand(); await sql.unsafe(datei("migration_vorlage.sql")); const b = await stand(); expect(await zustand()).toEqual(["danach", "danach"]); expect(b.split(",").filter((x, i) => x !== a.split(",")[i])).toHaveLength(2);
     await sql.unsafe(datei("migration_vorlage.sql")); expect(await stand()).toBe(b); expect(await err(kauf(v, "cathedral1:r2", 1000))).toBe("ok");
     await sql.unsafe(datei("ruecknahme_vorlage.sql")); expect(await stand()).toBe(a); await sql.unsafe(datei("migration_vorlage.sql")); expect(await stand()).toBe(b);
   }, 120000);
@@ -46,6 +49,6 @@ d("P2-B07 Rangprüfung nur bei der ersten Rate (vollständiges Schema)", () => {
   }, 120000);
   it("weicht eine Funktion ab, ändert die Vorlage nichts", async () => {
     await sql.unsafe(datei("ruecknahme_vorlage.sql")); const def = (await sql`select pg_get_functiondef('public.monument_deposit_price(uuid, text, integer)'::regprocedure) d`)[0]!["d"] as string;
-    await sql.unsafe(def.replace("'unknown item'", "'unknown  item'")); const a = await stand(); expect(await err(sql.unsafe(datei("migration_vorlage.sql")))).toMatch(/weicht ab/); expect(await stand()).toBe(a); await sql.unsafe(def);
+    await sql.unsafe(def.replace("'unknown item'", "'unknown  item'")); const a = await stand(); expect(await err(sql.unsafe(datei("migration_vorlage.sql")))).toMatch(/weicht ab/); expect(await stand()).toBe(a); expect(await zustand()).toEqual(["abweichend", "davor"]); await sql.unsafe(def);
   }, 60000);
 });
