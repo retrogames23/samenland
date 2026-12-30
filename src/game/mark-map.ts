@@ -5,8 +5,8 @@
  *
  * Verbindlich sind die räumlichen Beziehungen aus Fassung 2 (mark-map.test.ts): Bach zwischen den Dörfern, nur Furt und
  * Steg führen hinüber, Stein, alte Pfähle und Turm liegen auf einer Geraden, das Bruch trägt nur auf dem Damm. Die
- * einzelnen Zahlen sind ein Entwurf nach Fassung 2, noch nicht freigegeben, und dürfen sich ändern; gespeichert wird
- * keine. Abgleich aller Orte: docs/rittergeschichte.md.
+ * Zahlen dieser Fassung sind seit dem Beschluss von Stephan vom 30.12.2026 ebenso verbindlich, samt der drei angenommenen
+ * Abweichungen von Fassung 2 (Kloster, Bruch, Mettes Haus). Abgleich aller Orte: docs/rittergeschichte.md.
  */
 import { MARK_H, MARK_W, inMark, markCorner } from "./mark-field";
 import { MARK_ORTE, type MarkOrt } from "./story/orte";
