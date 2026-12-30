@@ -1,6 +1,6 @@
 # Grafikprojekt: zentrale Übersicht
 
-Stand: 30.12.2026, `main` bei `0e6605e`. Paket 1 ist auf dem Branch `claude/practical-hypatia-i6q9yn` umgesetzt (Abschnitt 5.1). Keine Änderung an Grafiken, Spielmechanik oder Datenbank.
+Stand: 30.12.2026, `main` bei `0e6605e`. Paket 1 ist gemergt, nicht veröffentlicht (Abschnitt 5.1). Keine Änderung an Grafiken, Spielmechanik oder Datenbank.
 
 - **Bestand je Datei:** [`asset-bestand.tsv`](asset-bestand.tsv) (735 Bilder unter `src/assets`, erzeugt mit `scripts/grafik/bestand.py`)
 - **Verwendung je Gebäude:** [`../assets-inventar.md`](../assets-inventar.md)
@@ -18,7 +18,7 @@ Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist no
 
 | Arbeit | Belegter Stand | Nächster Schritt | Bei wem |
 |---|---|---|---|
-| [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | Freigabe zum Beginn durch Stephan am 30.12.2026; umgesetzt, lokal geprüft, PR offen; Review offen, nicht freigegeben, nicht gemergt | Review durch ChatGPT | ChatGPT, dann Stephan |
+| [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | gemergt am 30.12.2026 (`6d7cc1aa`), CI grün, Merge durch Stephan freigegeben; Review durch ChatGPT nicht erfolgt; nicht veröffentlicht; nicht am Gerät geprüft | Prüfung am Telefon, Entscheidung zur Veröffentlichung | Stephan |
 | Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
 | [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
 | [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
@@ -142,5 +142,5 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 9. Änderungsprotokoll
 
-- 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet.
+- 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet und nach grüner CI gemergt (`6d7cc1aa`), ohne Review durch ChatGPT.
 - 30.12.2026: Bestandsaufnahme angelegt.
