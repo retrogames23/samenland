@@ -30,7 +30,7 @@ import { rankMetrics } from "./rank-metrics";
 import { gekoppelterTag } from "../versorgung/zuzug";
 import { anfangsbestand, anfangsbestandFuer, ersterTag, tageseingabe } from "../versorgung/versorgungstag";
 import { leererBestand, type Bestand } from "../versorgung/dorftag";
-import { COAST_AREA_SINCE, coastAreaCfg } from "../world";
+import { COAST_AREA_SINCE, clearStructureCaches, coastAreaCfg } from "../world";
 
 const DAY = 86400000;
 /** Quest index → town rank the quest's milestone needs (assumption: other quest conditions are met by then). */
@@ -99,8 +99,9 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
 export function simulate(cfg: SimConfig): SimResult {
   // the switch of the Geldpaket, for this run only (engine map `europe`, locks asked as `lab`): never, unless asked for — not by the calendar
   const b = cfg.built, g = b && b !== true ? b.geldpaket : false, ab = g === true ? 0 : typeof g === "number" ? g : Infinity, alt = { ...GELDPAKET_TEST };
-  GELDPAKET_TEST["europe"] = GELDPAKET_TEST["lab"] = ab;
-  try { return simulateRule(cfg); } finally { for (const k of ["europe", "lab"]) { delete GELDPAKET_TEST[k]; if (k in alt) GELDPAKET_TEST[k] = alt[k]!; } }
+  const leeren = () => { setRealm("asia"); setRealm("europe"); clearStructureCaches(); };   // the map's caches hold answers of the other rule; the game never switches
+  GELDPAKET_TEST["europe"] = GELDPAKET_TEST["lab"] = ab; leeren();
+  try { return simulateRule(cfg); } finally { leeren(); for (const k of ["europe", "lab"]) { delete GELDPAKET_TEST[k]; if (k in alt) GELDPAKET_TEST[k] = alt[k]!; } }
 }
 function simulateRule(cfg: SimConfig): SimResult {
   // validation only: force one coastal shape rule for this run (world.ts test hook); always restored

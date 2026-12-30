@@ -9,9 +9,11 @@ import { STIFT_T } from "./lang/stiftung";
 import { PROSPER_WORKS, civicWealth, prosperityAt } from "./prosperity";
 import { residentTax } from "./resident-tax";
 import { sickChance } from "./sickness";
-import { inRealm } from "./time";
+import { simulate } from "./simulation/engine";
+import { LOCATIONS, PROFILES } from "./simulation/profiles";
+import { inRealm, setRealm } from "./time";
 import { OEFFENTLICH_AB } from "./versorgung/kopplung";
-import type { CharterPath, Seed } from "./world";
+import { clearStructureCaches, type CharterPath, type Seed } from "./world";
 
 const DAY = 864e5, T = GELDPAKET_SINCE!, G = T - 300 * DAY, PFADE: CharterPath[] = ["farm", "craft", "trade", "culture"];
 const dorf = (items: string[], path?: CharterPath, realm = "europe"): Seed => ({ id: "gp", name: "G", owner: "o", user_id: "u", hue: 0, x: 500, y: 260, realm, created_at: new Date(G).toISOString(),
@@ -49,4 +51,13 @@ describe("Zeitpunkt, Texte und Hinweis", () => {
       const h = geldpaketNotice(l, "europe", T); expect(h).toHaveLength(3); expect(h[0]![1]).toContain(STIFT_T[l].neu.winter);
     }
   });
+});
+
+describe("Simulation mit und ohne Geldpaket", () => {
+  it("ein Lauf hinterlässt keine Werte der anderen Regel: danach rechnet dasselbe Dorf warm wie frisch", () => {
+    const cfg = { profile: PROFILES.regelmaessig!, charter: "farm" as const, location: "grain", days: 60, start: new Date(T + DAY).toISOString(), neighbourDistance: 40, built: true as const, heute: true as const };
+    const r = simulate(cfg), at = T + 61 * DAY, frisch = (): Seed => ({ id: "00000000-sim-regelmaessig-farm-grain", name: "Sim", owner: "sim", hue: 0, x: LOCATIONS["grain"]!.at[0], y: LOCATIONS["grain"]!.at[1], realm: "europe", user_id: "sim", created_at: cfg.start, charter: { path: "farm", at: T + 2 * DAY }, bought: [...r.finalBought!, { item: "rank2", at: T + 2 * DAY }] });
+    const lies = () => { const s = frisch(); return inRealm("europe", () => residentTax(s, [s], at)); }, warm = lies(); setRealm("asia"); setRealm("europe"); clearStructureCaches(); expect(lies()).toEqual(warm);
+    expect(GELDPAKET_TEST).toEqual({}); expect(simulate({ ...cfg, built: { geldpaket: false } }).ledger).toEqual(r.ledger);
+  }, 60000);
 });
