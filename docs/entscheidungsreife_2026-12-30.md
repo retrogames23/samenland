@@ -1,13 +1,13 @@
 # Vier offene Themen: entscheidungsreif
 
-Stand 30.12.2026, `main` `5d3c4915`. Folgt auf die [Entscheidungsvorlage](entscheidungsvorlage_2026-12-30.md). **Hier ist nichts beschlossen.** Empfehlungen sind Empfehlungen. Beschlussregister und Masterplan sind auf diesem Zweig unverändert.
+Stand 30.12.2026, `main` `5d3c4915`. Folgt auf die [Entscheidungsvorlage](entscheidungsvorlage_2026-12-30.md). **Hier ist nichts beschlossen.** Empfehlungen sind Empfehlungen. Nachträglich entschieden: der Meister (P2-B10).
 
 **Vorrang:** Nahrungskopplung und PR #290. Bis zu deren Lauf wird keine andere Migration eingereiht.
 
 | Thema | Beschlossen | Offen | Migration | Frühestens |
 | --- | --- | --- | --- | --- |
 | Monumentraten (P2-B07) | Rang nur bei der ersten Rate | Freigabe von Merge und Lauf | ja | nach dem Nahrungslauf |
-| Meister (P2-B10) | Preis steigt, Wirkung bleibt | Nutzen und Höhe | ja, für den Preis | nach P2-B07 |
+| Meister (P2-B10) | **inzwischen ganz entschieden und umgesetzt:** [meister.md](meister.md) | Stichtag | ja, für den Preis | nach P2-B07 |
 | Gesellen-Walz (FT2-5) | Regel je Rang | Datum 19.01. und Veröffentlichung | nein | 19.01.2027 |
 | Dorfwerte | keine rein dekorativen Kennzahlen | Variante D, Schutzbund | nein | nach öffentlichem Start der Nahrung |
 
