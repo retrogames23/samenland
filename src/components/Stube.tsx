@@ -123,6 +123,7 @@ import seatUrl from "@/assets/sprites/stube/seat.webp";
 import { stubeFigureKey, stubeOf, SWADDLE_AGE, STUBE_SLOTS, PATRICIAN_SLOTS, BODY_ANCHORS, FURNITURE, anchorBottom, anchorX, furnitureY, type StubePlace, type StubeLayoutKey, type Furniture, type BodyAnchor } from "@/game/stube";
 import { clock } from "@/game/time";
 import { viewNight as nightLevel } from "@/game/sun";
+import { parseStubeDev, devPlaces, DEV_LIGHTS } from "@/game/stube-dev";
 import { STUBE } from "@/game/lang/stube";
 import type { Lang } from "@/game/i18n";
 import type { Person } from "@/game/people";
@@ -185,6 +186,8 @@ const GESTURE = { eat: [1.1, 0.28, 1.6], stir: [0.9, 0.55, 0.9], warm: [3.2, 0.4
 const imgs = new Map<string, HTMLImageElement>();
 /** Dev-only anchor overlay: ?anchors in the URL (green = furniture, red = body contact, deviation in px). */
 const DEBUG_ANCHORS = import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).has("anchors");
+/** Dev-only full-occupancy check aid (stube-dev.ts): ?fill=…&round=…&kind=…&way=…&light=…; always null in production builds. */
+const STUBE_DEV = import.meta.env.DEV && typeof location !== "undefined" ? parseStubeDev(location.search) : null;
 /** Painted figures with their own stool (eat-boy, elder-woman) carry a "feet" anchor in BODY_ANCHORS, so no stool is added. */
 const img = (u: string) => { let i = imgs.get(u); if (!i) { i = new Image(); i.src = u; imgs.set(u, i); } return i; };
 
@@ -241,12 +244,15 @@ const COAST_CRAFT: Layout = { w: 1536, h: 1024, seat: coastCraftFigOf, slots: ST
 const layoutOf = (k: StubeKind, way?: string) => (k === "patrician" && way !== "workshop" && way !== "gateway" ? PAT : k === "patrician" || k === "townhouse" || k === "townhouse2" ? TALL : k === "handwerker" && way === "gateway" ? COAST_CRAFT : WIDE);
 
 /** Farmhouse diorama: the painted room with exactly those residents the derived routine keeps at home. */
-export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang, onClose }: { seed: Seed; seeds: Seed[]; residents: Person[]; family: string; lang: Lang; onClose: () => void; kind?: StubeKind }) {
+export function Stube({ kind: kind0 = "farmhouse", seed, seeds, residents, family, lang, onClose }: { seed: Seed; seeds: Seed[]; residents: Person[]; family: string; lang: Lang; onClose: () => void; kind?: StubeKind }) {
   const T = STUBE[lang];
   const ref = useRef<HTMLCanvasElement>(null);
-  const L0 = layoutOf(kind, townCharacter(seed).main), W = L0.w, H = L0.h;
-  const [places, setPlaces] = useState<StubePlace[]>(() => stubeOf(residents, seed, seeds, clock(), L0.slots));
-  useEffect(() => { const id = setInterval(() => setPlaces(stubeOf(residents, seed, seeds, clock(), L0.slots)), 2000); return () => clearInterval(id); }, [residents, seed, seeds, L0]);
+  const kind = STUBE_DEV?.kind && STUBE_KINDS.has(STUBE_DEV.kind) ? (STUBE_DEV.kind as StubeKind) : kind0;
+  const way = STUBE_DEV?.way ?? townCharacter(seed).main;
+  const L0 = layoutOf(kind, way), W = L0.w, H = L0.h;
+  const placesNow = () => (STUBE_DEV?.fill ? devPlaces(L0.slots, STUBE_DEV.fill, STUBE_DEV.round, STUBE_DEV.spots) : stubeOf(residents, seed, seeds, clock(), L0.slots));
+  const [places, setPlaces] = useState<StubePlace[]>(placesNow);
+  useEffect(() => { const id = setInterval(() => setPlaces(placesNow()), 2000); return () => clearInterval(id); }, [residents, seed, seeds, L0]);
   // never in lockstep: housemates have neighbouring ids, so each figure gets a hashed tempo and a golden-ratio phase offset in the room
   const figs = useMemo(() => places.map((pl, i): Fig | null => { const f = L0.seat(pl); if (!f) return null; const u = (Math.imul(pl.p.id | 0, 2654435761) >>> 0) / 4294967296; return { ...f, ph: f.ph + u * 9 + i * 2.618, rate: 0.82 + ((u * 7.31) % 1) * 0.36 }; }).filter((f): f is Fig => !!f).sort((a, b) => a.y - b.y), [places, L0]);
   useEffect(() => {
@@ -254,7 +260,7 @@ export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang
     const g = cv.getContext("2d"); if (!g) return;
     let raf = 0;
     const draw = () => {
-      const t = performance.now() / 1000, room = img(ROOMS[kind][townCharacter(seed).main]);
+      const t = performance.now() / 1000, room = img(ROOMS[kind][way]);
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
       if (room.complete && room.naturalWidth) g.drawImage(room, 0, 0, W, H);
       for (const f of figs) {
@@ -297,7 +303,7 @@ export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang
         g.font = "20px monospace"; g.fillText(`${Math.round(Math.hypot(bx - x, by - fy))} px`, x + 12, fy - 8);
       }
       // dusk and night: the room darkens, the hearth keeps glowing
-      const n = nightLevel(clock());
+      const n = STUBE_DEV?.light ? DEV_LIGHTS[STUBE_DEV.light] : nightLevel(clock());
       if (n > 0.01) { g.fillStyle = `rgba(18,20,42,${0.6 * n})`; g.fillRect(0, 0, W, H); }
       const fl = 0.85 + 0.1 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1);
       g.globalCompositeOperation = "lighter";
@@ -312,7 +318,7 @@ export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang
     for (const u of [seatUrl, ...Object.values(FIGURES), roomUrl, hutRoomUrl, manUrl, womanUrl, sleepUrl, stirUrl, elderUrl, elderWomanUrl, boyUrl, girlUrl, sleepChildUrl, ...Object.values(LAYERS).flat()]) img(u);
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [figs, kind, seed, L0, W, H]);
+  }, [figs, kind, way, seed, L0, W, H]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const home = places.filter((p) => p.spot !== "out"), away = places.filter((p) => p.spot === "out");
   return (
