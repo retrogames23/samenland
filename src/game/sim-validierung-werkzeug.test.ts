@@ -9,6 +9,8 @@ import { roadsFor, townRank } from "./rank";
 import { setRealm } from "./time";
 import { MONUMENT_PRICES_NEW, monumentStepPrice } from "./monument-price";
 import { FT2_1_SINCE, isTitleItem } from "./ft2-1";
+import { GELDPAKET_SINCE, GELDPAKET_TEST } from "./geldpaket";
+import type { BuiltOptions } from "./simulation/built";
 import { simulate } from "./simulation/engine";
 import { PROFILES, LOCATIONS } from "./simulation/profiles";
 import { NEIGHBOUR_DISTANCE, PASSIVE_SOURCE, START, canonical, configHash, customScenario, d15Plan, deriveV2Stop, existingResult, runScenario, scenarios, type Scen } from "./simulation/validierung";
@@ -64,9 +66,11 @@ describe("simulation set-ups work copy-on-write (seedGuard stays on)", () => {
   it("the run reports what a fresh computation gives: households, citizens, rank and trade ways", () => {
     setRealm("europe");
     clearStructureCaches();
+    GELDPAKET_TEST["europe"] = Infinity;                                        // the run plays without the Geldpaket, so does the fresh computation
     const seeds = fresh(r), now = c0 + DAYS * DAY, h = householdsOf(seeds[0]!, seeds, now), end = r.track!.at(-1)!;
     expect({ homes: r.households, citizens: r.population }).toEqual({ homes: h.length, citizens: h.reduce((n, q) => n + q.size, 0) });
     expect({ day: end.day, rank: end.rank, ways: end.ways }).toEqual({ day: DAYS, rank: townRank(seeds[0]!, seeds, now), ways: roadsFor(seeds[0]!, seeds, now) });
+    delete GELDPAKET_TEST["europe"];
   });
   it("a second run in the same process gives the same result, byte for byte", () => expect(JSON.stringify(simulate(cfg))).toBe(JSON.stringify(r)));
   it("the rank track ends on the last simulated day and carries the metrics for every rank", () => {
@@ -186,7 +190,7 @@ describe("scenario list and run identity", () => {
     expect(new Set(S.map((s) => s.id)).size).toBe(S.length);
     for (const s of S.filter((q) => !q.historic)) {
       expect(s.cfg.neighbourDistance, s.id).toBeGreaterThanOrEqual(NEIGHBOUR_DISTANCE);
-      if (s.test === "GESAMT") expect(["2026-11-20T00:00:00Z", "2027-01-10T00:00:00Z", "2027-07-10T00:00:00Z"], s.id).toContain(s.cfg.start); else expect(s.cfg.start, s.id).toBe(s.test === "HEUTE" ? "2026-12-26T00:00:00Z" : START);
+      if (s.test === "GESAMT" || s.test === "GELDPAKET") expect(["2026-11-20T00:00:00Z", "2027-01-10T00:00:00Z", "2027-07-10T00:00:00Z"], s.id).toContain(s.cfg.start); else expect(s.cfg.start, s.id).toBe(s.test === "HEUTE" ? "2026-12-26T00:00:00Z" : START);
       expect(s.cfg.monumentPlan?.instalments, s.id).toBe(true);
     }
     for (const t of ["V2", "ANNAHME", "PROFIL"]) expect(S.filter((s) => s.test === t).length, t).toBeGreaterThan(0);
@@ -199,8 +203,11 @@ describe("scenario list and run identity", () => {
     expect(customScenario(`J:x:${Buffer.from(JSON.stringify({ charter: "farm", location: "grain" })).toString("base64")}`).cfg.neighbourDistance).toBe(NEIGHBOUR_DISTANCE);
   });
   it("HEUTE plays the rules in force since 21.12.2026: free titles without material, one market sale per login day, no retired Herberge step; the older groups do not", () => {
-    const H = S.filter((s) => s.test === "HEUTE"); expect(H.length).toBe(21); for (const s of S) expect(!!s.cfg.heute, s.id).toBe(s.test === "HEUTE" || s.test === "GESAMT");
+    const H = S.filter((s) => s.test === "HEUTE"); expect(H.length).toBe(21); for (const s of S) expect(!!s.cfg.heute, s.id).toBe(["HEUTE", "GESAMT", "GELDPAKET"].includes(s.test));
     const G = S.filter((s) => s.test === "GESAMT"); expect(G).toHaveLength(30); for (const s of G) expect(s.cfg, s.id).toHaveProperty("zuzug");   // GESAMT: dieselben Regeln, immer mit Nahrungskopplung
+    // GELDPAKET: die Läufe von GESAMT, nur mit dem Geldpaket ab seinem Zeitpunkt
+    const P = S.filter((s) => s.test === "GELDPAKET"); expect(P.map((s) => s.id.replace("GELDPAKET", "GESAMT"))).toEqual(G.map((s) => s.id));
+    P.forEach((s, i) => { const { geldpaket, ...built } = s.cfg.built as BuiltOptions, g = G[i]!.cfg; expect(geldpaket).toBe(GELDPAKET_SINCE); expect({ ...s.cfg, built }).toEqual({ ...g, built: typeof g.built === "object" ? g.built : {} }); });
     for (const s of H) expect(Date.parse(s.cfg.start!), s.id).toBeGreaterThanOrEqual(FT2_1_SINCE!);
     const cfg = { ...H.find((s) => s.id === "HEUTE-grain-regelmaessig")!.cfg, days: 120 }, r = simulate(cfg), titel = r.bought.filter((b) => isTitleItem(b.item));
     expect(titel.length).toBeGreaterThan(0); expect(titel.every((b) => b.cost === 0)).toBe(true);
