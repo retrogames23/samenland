@@ -24,15 +24,22 @@ import { saisonAn } from "../versorgung/eingabe";
 import { parameterSatz } from "../versorgung/parameter";
 import { TAG_MS, anfangsbestand, tagesmitte, tageseingabe } from "../versorgung/versorgungstag";
 import { dauerhaft } from "../versorgung/zuzug";
-import type { CharterPath, Seed } from "../world";
+import { GELDPAKET_TEST } from "../geldpaket";
+import { clearStructureCaches, type CharterPath, type Seed } from "../world";
 
 const DAY = 864e5;
 export type Kaufzeile = { item: string; preis: number; steuerTag: number; steuerSumme: number; buerger: number; haushalte: number; wenigsteHaushalte: number; /** Prozentpunkte weniger Kranke, Mittel */ gesuender: number;
   wohlstand: number; holzJeTag: number; steinJeTag: number; holzlager: number; steinlager: number; /** Prozent billiger */ kontor: number; materialHolz: number; materialStein: number;
   /** knappster Vorrat im zweiten Jahr in Tagen des Bedarfs, Unterschied; ungedeckte Tage, Unterschied (negativ = weniger Mangel) */ vorratTage: number; mangelTage: number };
 
-/** `tag`: Tag des Kaufs; die Käufe bis dahin sind die eines regelmäßig spielenden Dorfs. */
-export function kaufwirkung(location: string, charter: CharterPath, tag: number, dauer = 180, schritt = 10, spielweise: keyof typeof PROFILES = "regelmaessig"): { zeilen: Kaufzeile[]; steuer: number; haushalte: number; buerger: number } {
+/** `geldpaket`: mit den Regeln des Geldpakets gemessen. `tag`: Tag des Kaufs; die Käufe bis dahin sind die eines regelmäßig spielenden Dorfs. */
+export function kaufwirkung(location: string, charter: CharterPath, tag: number, dauer = 180, schritt = 10, spielweise: keyof typeof PROFILES = "regelmaessig", geldpaket = false): { zeilen: Kaufzeile[]; steuer: number; haushalte: number; buerger: number } {
+  // the rule holds for the whole measurement; the purchases before it are those of a village without it. The caches never carry over.
+  const alt = GELDPAKET_TEST["europe"], leeren = () => { setRealm("asia"); setRealm("europe"); clearStructureCaches(); };
+  GELDPAKET_TEST["europe"] = geldpaket ? 0 : Infinity; leeren();
+  try { return messen(location, charter, tag, dauer, schritt, spielweise); } finally { if (alt === undefined) delete GELDPAKET_TEST["europe"]; else GELDPAKET_TEST["europe"] = alt; leeren(); }
+}
+function messen(location: string, charter: CharterPath, tag: number, dauer: number, schritt: number, spielweise: keyof typeof PROFILES): { zeilen: Kaufzeile[]; steuer: number; haushalte: number; buerger: number } {
   const start = Date.UTC(2026, 11, 26), profile = { ...PROFILES[spielweise]!, ausbau: PROFILES[spielweise]!.civic };
   const r = simulate({ profile, charter, location, days: tag, start: new Date(start).toISOString(), neighbourDistance: NEIGHBOUR_DISTANCE, built: true, heute: true, monumentPlan: d15Plan() });
   setRealm("europe");
