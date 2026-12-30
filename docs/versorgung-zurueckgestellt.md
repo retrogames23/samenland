@@ -22,7 +22,7 @@ Der Spielcode ändert sich nicht: Er fragt den Stichtag in der Datenbank ab, und
 | --- | --- | --- |
 | 1 | #281 mergen, danach steht auf `main` nichts aus | **erledigt** 30.12.2026 |
 | 2 | Ritterlauf 0230 → 0231 → 0232 → Begleitmigration, Nachprüfung (`docs/lauf2-0230-0232.md`) | **erledigt** 30.12.2026 |
-| 2a | Falls freigegeben: Lauf des [Geldpakets](geldpaket.md) (0234 und 0235 mit Begleitmigration), **vor** Schritt 3 | 05.01. |
+| 2a | Lauf des [Geldpakets](geldpaket.md) (0234 und 0235 mit Begleitmigration 0236) | **erledigt** 30.12.2026 |
 | 3 | Eigener PR: Versorgung wieder einreihen (unten), volle CI, Merge | 06.01. |
 | 4 | `lab`-Nachweis und frischer Export wie geplant | 06.01., ab 01:40 und 03:00 |
 | 5 | Lauf der Versorgung mit Begleitmigration, wie in [ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md), Abschnitt 3 | **07.01., 00:00** |
@@ -37,7 +37,7 @@ Auf einem neuen Zweig vom aktuellen `main`, mit der Zeitkennung des jüngsten Ei
 node scripts/versorgung-einreihen.cjs <when des jüngsten Eintrags>
 ```
 
-Nach dem Ritterlauf ist das 1798629849378 (0233), nach dem Lauf des Geldpakets die seiner Begleitmigration; vor dem Einreihen neu lesen.
+Nach dem Ritterlauf ist das 1798629849378 (0233), nach dem Lauf des Geldpakets **1798654647999** (0236); vor dem Einreihen neu lesen.
 
 Beide Dateien bekommen die nächsten zwei freien Nummern (0234 und 0235; nach dem Lauf des Geldpakets 0237 und 0238) und neue Zeitkennungen; der Inhalt bleibt. Texte und
 Meldungen in den Dateien nennen also weiter 0227 und 0228, ebenso `docs/sql/0227`, `0228` und `0227-0228`. Das Werkzeug bricht ab, wenn auf `main`
