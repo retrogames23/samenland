@@ -1,8 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
 **Stand:** 30.12.2026  
-**Geprüfter Hauptstand:** `main` · `35a4477ea5279c2790f500728d5c32d0bf2db12a` (Merge #283)  
-**Veröffentlichter Stand:** `35a4477ea5279c2790f500728d5c32d0bf2db12a` (Merge #283), Einzelheiten in 2.1  
+**Geprüfter Hauptstand:** `main` · `3660853898bcfba9c45cd70c14c2eb0d185d5bc4` (Migrationslauf 0234 bis 0236)  
+**Veröffentlichter Stand:** `3660853898bcfba9c45cd70c14c2eb0d185d5bc4`, Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (für den geplanten, nicht freigegebenen öffentlichen Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -117,12 +117,15 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `f6a7f72c` | 27.12.2026 17:04:06 | `published_commit_sha` laut Lovable; Hintergrundlauf danach fehlerfrei | #255, #257–#262; öffentliche Kopplung vorbereitet, **nicht aktiviert** |
 | `e76ca6b3` | 29.12.2026 15:41:04 | `published_commit_sha` laut Lovable, zuletzt gelesen am 30.12.2026, 11:22 UTC | #263–#265, #268–#270, #274: Karte „Nahrung und Zuzug“, Schutz der Mark im Spielcode, Schonfrist 45 Tage; öffentliche Kopplung weiter **nicht aktiviert** |
 | `35a4477e` | 30.12.2026 13:53 | `published_commit_sha` im Abschlussbericht der Veröffentlichung durch Lovable; davor um 13:53:25 UTC noch `e76ca6b3` | #275, #277, #280, #281, #271, #272, #278, #279, #283 und die Direktänderung `94c1d73b`: Rittergeschichte, Mark, Rittersitz, Grund für fehlende Straße, Gründungshinweis, E-Mail-Paket 0.20.0; öffentliche Kopplung weiter **nicht aktiviert** |
+| `36608538` | 30.12.2026, vor 18:46 | `published_commit_sha` der abgeschlossenen Veröffentlichung (Lovable) | #286 (Geldpaket, wirkt ab 09.01.2027), #287 (CI) und der Migrationslauf 0234 bis 0236 |
 
-**Stand 30.12.2026:** `main` = `35a4477e` (Merge #283), **veröffentlicht ist derselbe Stand** (Freigabe Stephan). CI dort vollständig grün: Typecheck und Build, Main Guard, je 4.734 von 4.734 Tests auf PostgreSQL 16 und 17. Manuelle Nachtests im Spiel und ein echter Mailversand mit dem neuen E-Mail-Paket stehen aus.
+**Stand 30.12.2026, 18:46 UTC:** `main` = `36608538` (Lauf 0234 bis 0236), **veröffentlicht ist derselbe Stand** (Freigabe Stephan). CI dort vollständig grün, Main Guard ebenso: 3.921 Tests ohne Datenbank, je 857 Datenbanktests auf PostgreSQL 16 und 17.
+
+Davor: **Stand 30.12.2026:** `main` = `35a4477e` (Merge #283), **veröffentlicht ist derselbe Stand** (Freigabe Stephan). CI dort vollständig grün: Typecheck und Build, Main Guard, je 4.734 von 4.734 Tests auf PostgreSQL 16 und 17. Manuelle Nachtests im Spiel und ein echter Mailversand mit dem neuen E-Mail-Paket stehen aus.
 
 **`94c1d73b` (30.12.2026, 12:51:08 UTC)** kam ohne PR direkt über Lovable auf `main`: Hinweistext bei einer Gründung an der Mark (`Game.tsx`), `@lovable.dev/email-js` 0.8.0 → 0.20.0. Keine Migration, keine Wirkung auf die Wirtschaft. Der Main Guard meldete ihn deshalb als Fehler. Veröffentlicht mit `35a4477e`.
 
-**Produktionsdatenbank:** Zuletzt liefen 0230, 0231 und 0232 mit Begleitmigration 0233 (30.12.2026, [Protokoll](lovable-datenbankmigrationen.md)); auf `main` stehen seit dem Merge von PR #286 genau 0234 und 0235 aus ([Geldpaket](geldpaket.md)); sie laufen bei jedem Lovable-Migrationslauf mit und sind nicht freigegeben. 0227 und 0228 sind zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)). Wo dieses Dokument 0227 oder 0228 nennt, sind diese beiden Dateien gemeint; beim Wiedereinreihen bekommen sie neue Nummern, voraussichtlich 0234 und 0235.
+**Produktionsdatenbank:** Zuletzt liefen 0234 und 0235 mit Begleitmigration 0236 (30.12.2026, [Protokoll](lovable-datenbankmigrationen.md)); auf `main` steht nichts aus. 0227 und 0228 sind zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)). Wo dieses Dokument 0227 oder 0228 nennt, sind diese beiden Dateien gemeint; beim Wiedereinreihen bekommen sie neue Nummern, voraussichtlich 0234 und 0235.
 
 ### 2.2 Pakete
 
@@ -203,8 +206,8 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 |---|---|---|---|
 | Entschieden | ja | ja, 10.12.2026 | ja, 10.12.2026; **aufgehoben am 24.12.2026** |
 | Implementiert, gemergt | ja (PR #73) | implementiert, mit PR #286 gemergt am 30.12.2026 (vorher #254) | nein |
-| Migriert | 0165; öffentlicher Start 0182 | nein (0234 vorbereitet) | nein |
-| Veröffentlicht | in jedem Stand aus 2.1 enthalten | nein | nein |
+| Migriert | 0165; öffentlicher Start 0182 | ja, 0234 am 30.12.2026; wirkt ab 09.01.2027 | nein |
+| Veröffentlicht | in jedem Stand aus 2.1 enthalten | ja, 30.12.2026 (`36608538`) | nein |
 | Aktiv | seit 04.12.2026 auf allen öffentlichen Karten | nein | nein |
 | Wirkung | nur simuliert | nur simuliert ([Nachweise](stiftung-wachstum.md)) | – |
 | Abgenommen | nicht dokumentiert | nein | nein |
@@ -482,7 +485,7 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 29.12.2026 | Drei Klarstellungen der Designgrundsätze: freiwillige Dorfaufgabe widerspricht Ziel 1 nicht; Aktivität darf belohnt, Abwesenheit nicht bestraft werden (Ziele 1, 9, 10); Steuern verdrängen andere Einnahmequellen nicht (Ziel 7), ohne Prozentgrenze. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. Keine Änderung an Code, Regeln oder Parametern. |
 | 29.12.2026 | 0230, 0231 und 0232 laufen in einem gemeinsamen Lovable-Lauf: 0230 → 0231 → 0232 → Begleitmigration, vor 0227 und 0228 („Ritter vorziehen“). | Am 30.12.2026 ausgeführt und nachgeprüft, Begleitmigration 0233. Code veröffentlicht am selben Tag ([Ablauf](lauf2-0230-0232.md)). |
 | 29.12.2026 | Rittersitz: Für gewachsene Häuser und Straßen gilt die Lageschicht. Sie dürfen rechnerisch auf Burgkacheln liegen und werden außerhalb der Burgfläche dargestellt. Einwohner, Haushalte, Wachstum, Steuern, Rang und Wege-Berechnungen bleiben unverändert; die Burg darf keinen Wachstumsnachteil verursachen. Die vier Kacheln sind darstellerisch dauerhaft reserviert, aber nicht rückwirkend in allen Simulationsdaten technisch frei. Harte Sperre für neue Kauf- und Platzierungsbauten bleibt, rechnerisch und sichtbar. | Verbindlich, nicht erneut zur Entscheidung stellen. Umgesetzt in PR #278 und #279, gemergt am 30.12.2026; Migration 0232 eingespielt und Code veröffentlicht am 30.12.2026 ([Regeln](rittersitz.md)). |
-| 30.12.2026 | Geldpaket: Stiftung mit Wachstum (#254) und Spital und Waage mit +2 Wohlstand je Stufe (#267) kommen zusammen. Die Winterfolge für im Herbst gegründete Dörfer ist angenommen und wird im Stiftungstext genannt. | Umgesetzt in PR #286 ([Geldpaket](geldpaket.md)). Merge freigegeben am 30.12.2026. Zeitpunkt 09.01.2027 ist nicht freigegeben. Keine Migration, nicht veröffentlicht, nicht aktiv. |
+| 30.12.2026 | Geldpaket: Stiftung mit Wachstum (#254) und Spital und Waage mit +2 Wohlstand je Stufe (#267) kommen zusammen. Die Winterfolge für im Herbst gegründete Dörfer ist angenommen und wird im Stiftungstext genannt. | Umgesetzt in PR #286 ([Geldpaket](geldpaket.md)). Gemergt, Zeitpunkt 09.01.2027 freigegeben, Migrationen eingespielt, Code veröffentlicht (30.12.2026). Noch nicht aktiv. |
 | 30.12.2026 | Geselle in Bauernmark und Gelehrtenstadt, Meister in der Gelehrtenstadt, Windmühlenreihe und Hammerwerk bringen je +1 Wohlstand über der Obergrenze der Bürgerwerke. Erledigt D10b für die beiden Bauten. | Umgesetzt in PR #286, sonst wie oben. |
 | 30.12.2026 | Bei Gelegenheitsspielern soll nichts an der vollen Truhe verfallen; bei sparsamen und abwesenden Spielern ist es egal. | Umgesetzt mit der folgenden Entscheidung. |
 | 30.12.2026 | **Die Gemeindetruhe fasst ab dem gemeinsamen Zeitpunkt des Geldpakets das Dreifache:** 3.600, 12.000, 30.000 und 75.000 Mark. Ziel: Bei Gelegenheitsspielern verfällt ab dann nichts mehr an der vollen Truhe. | Umgesetzt in PR #286 (Migration 0235), sonst wie oben. |
@@ -564,7 +567,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Prio 3: Late-Game-Investitionen/Verwendung analysieren, ohne die Hansestadt-Phase mit dem bisherigen Umbau zu vermischen.
 - [ ] P6: Gemeindebauten und Stiftungen gelten öffentlich seit 04.12.2026. Nachkontrolle nachholen, Nutzen im Spiel prüfen, Stiftungen siehe G0.
 - [ ] D10b: Windmühlenreihe und Hammerwerk: entschieden am 30.12.2026 (je +1 Wohlstand), umgesetzt im PR #286, nicht aktiv ([Geldpaket](geldpaket.md)).
-- [ ] Geldpaket (PR #286, gemergt am 30.12.2026): Zeitpunkt entscheiden, Migrationen 0234 und 0235 **vor** dem Einreihen der Versorgung einspielen, veröffentlichen; jeder Schritt mit eigener Freigabe.
+- [ ] Geldpaket (PR #286, gemergt; 0234 und 0235 eingespielt und Code veröffentlicht am 30.12.2026): ab dem 09.01.2027 Wirkung mit echten Daten messen, danach Abnahme durch Stephan.
 - [x] Verfall und Investitionen mit den heutigen Regeln neu simuliert (26.12.2026, PR #250).
 - [x] Mit echten Daten verglichen (27.12.2026): 77 % der Käufe aktiver Dörfer gehen in Spital und Waage, die fast nichts bringen ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md), Abschnitt 3 und 4).
 - [ ] Produktentscheidungen aus der Abnahmematrix, Abschnitt 6 (Stephan).
@@ -715,3 +718,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 30.12.2026 | Vier Entscheidungen von Stephan eingetragen (Abschnitt 4): Geldpaket, vier leere Käufe, 09.01.2027 für die öffentliche Nahrung, drei spätere Pakete. PR #286 vereint #254 und #267. Keine Abnahme, keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung. Gesamtsimulation mit dem Geldpaket: 30 Läufe, kein Nahrungsmangel, Verfall bei regelmäßigem Spiel höchstens 0,3 % statt 3 bis 10 % ([Werte](geldpaket.md)). |
 | 30.12.2026 | Geldpaket (PR #286) um die dreifache Truhe ergänzt (Migration 0235) und 30 Läufe wiederholt: Bei Gelegenheit, regelmäßigem Spiel und Vielspielern verfällt ab dem Zeitpunkt nichts mehr, kein Mangeltag, kein Rangverlust ([Werte](geldpaket.md)). Nur simuliert. Keine Abnahme, keine Freigabe von Termin, Merge, Migration oder Veröffentlichung. |
 | 30.12.2026 | Faktor 3 der Gemeindetruhe als Beschluss von Stephan eingetragen (Abschnitt 4 und [Beschlussregister](wirtschaft-beschlussregister.md)), Merge von PR #286 freigegeben. Damit stehen 0234 und 0235 aus. Zeitpunkt, Migration, Veröffentlichung und Aktivierung nicht freigegeben. Keine Abnahme. |
+| 30.12.2026 | PR #286 gemergt (`d8f99598`). Stephan gibt den Zeitpunkt 09.01.2027 für das Geldpaket und den Migrationslauf frei. 0234 und 0235 mit Begleitmigration 0236 eingespielt und nachgeprüft (`36608538`). Derselbe Stand ist mit Freigabe von Stephan veröffentlicht (Angabe Lovable). Noch nicht aktiv, keine Abnahme. |
