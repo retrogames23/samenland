@@ -81,11 +81,14 @@ jobs:
             -p 127.0.0.1:5432:5432 \
             postgres:${{ matrix.postgres }} \
             -c max_connections=200 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          # Over TCP on purpose: while it sets itself up, the image runs a temporary server that listens on the Unix
+          # socket only and is stopped again. A check over the socket can meet that one and end the loop too early.
+          pg() { docker exec -e PGPASSWORD=ci ci-postgres psql -h 127.0.0.1 -U postgres -Atc "$1"; }
           for i in $(seq 1 60); do
-            if docker exec ci-postgres psql -U postgres -Atc "select 1" >/dev/null 2>&1; then break; fi
+            if pg "select 1" >/dev/null 2>&1; then break; fi
             sleep 1
           done
-          docker exec ci-postgres psql -U postgres -Atc "select version()"
+          pg "select version()"
 
       - name: Sicherung – die Testadresse zeigt auf den Container dieses Laufs
         run: |

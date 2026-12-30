@@ -1611,6 +1611,13 @@
       "when": 1798543680000,
       "tag": "0232_ritter_sitze",
       "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1798629849378,
+      "tag": "0233_apply_0230_0231_0232_ritterlauf",
+      "breakpoints": true
     }
   ]
 }
