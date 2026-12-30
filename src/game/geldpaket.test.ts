@@ -1,7 +1,8 @@
 // Geldpaket (Entscheidungen Stephan 30.12.2026, docs/geldpaket.md): ein Zeitpunkt; vier Käufe ohne bisherige Rechenwirkung bringen je +1 Wohlstand.
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { economyChapter, geldpaketNotice } from "./economy-notice";
-import { GELDPAKET_NOTICE_KEY, GELDPAKET_SINCE, GELDPAKET_TEST, geldpaketNoticeDue, geldpaketSince, kaufHebtWohlstand } from "./geldpaket";
+import { GELDPAKET_NOTICE_KEY, GELDPAKET_SINCE, GELDPAKET_TEST, geldpaketNoticeDue, geldpaketSince, kaufHebtWohlstand, TRUHE_FAKTOR } from "./geldpaket";
 import { householdsOf } from "./households";
 import { chestSize } from "./economy";
 import { DICT, LANGS } from "./i18n";
@@ -60,4 +61,13 @@ describe("Simulation mit und ohne Geldpaket", () => {
     const lies = () => { const s = frisch(); return inRealm("europe", () => residentTax(s, [s], at)); }, warm = (regelwechsel(), lies()); simulate({ ...cfg, built: { geldpaket: true } }); regelwechsel(); expect(lies()).toEqual(warm);
     expect(GELDPAKET_TEST).toEqual({}); expect(simulate({ ...cfg, built: { geldpaket: false } }).ledger).toEqual(r.ledger);
   }, 60000);
+  it("eine Truhengröße überall: Code, Migration 0235, Rücknahme, Zustandsprüfung, Doku und alle acht Sprachen nennen denselben Faktor und dieselben vier Grenzen", () => {
+    const lies = (f: string) => readFileSync(f, "utf8"), M = lies("drizzle/migrations/0235_truhe_groesser.sql"), R = lies("docs/sql/0235/ruecknahme.sql"), Z = lies("docs/sql/0235/zustand.sql");
+    const grenzen = [1200, 4000, 10000, 25000].map((c) => c * TRUHE_FAKTOR), stelle = `* CASE WHEN e.t >= timestamptz '${new Date(T).toISOString().slice(0, 10)} 00:00:00+00' THEN ${TRUHE_FAKTOR} ELSE 1 END;`;
+    expect([1, 2, 3, 4].map((s) => chestSize(s, T))).toEqual(grenzen); expect(grenzen).toEqual([3600, 12000, 30000, 75000]);
+    for (const f of [M, R]) { expect(f.split("* CASE WHEN e.t").length - 1).toBe(1); expect(f).toContain(stelle); }
+    const de = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, "."); expect(M).toContain(`(${grenzen.map(de).join(" / ")} Mark`); expect(lies("docs/geldpaket.md")).toContain(`${grenzen.slice(0, 3).map(de).join(", ")} und ${de(grenzen[3]!)} Mark`);
+    for (const l of LANGS) expect([...GELDPAKET_T[l].truhe[1].replace(/(?<=\d)[.,\s\u00a0\u202f](?=\d{3})/g, "").matchAll(/\d{4,}/g)].map((m) => Number(m[0])), l).toEqual(grenzen);
+    const neu = /IF md5\(a\) = '(\w{32})'/.exec(M)![1]!, alt = /IF md5\(a\) IS DISTINCT FROM '(\w{32})'/.exec(M)![1]!; expect(Z).toContain(`WHEN '${alt}' THEN 'davor' WHEN '${neu}' THEN 'danach'`); expect(R).toContain(`IF md5(a) = '${alt}'`); expect(R).toContain(`IF md5(a) IS DISTINCT FROM '${neu}'`);
+  });
 });
