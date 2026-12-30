@@ -569,123 +569,123 @@ sprites/sheep-stand.webp	400	372	40030	Kern (vorab)	0.33	147	0.0
 sprites/sheep-walk.webp	924	180	62386	Kern (vorab)	0.35	141	0.0	
 sprites/stall.webp	480	480	78564	Kern (vorab)	0.69	97	0.0	
 sprites/steamworks.webp	480	474	62022	nicht ausgeliefert	0.44	76	0.0	
-sprites/stube/craft-room-gateway.webp	1536	1024	1278392	Kern (vorab)	0.41	38		
-sprites/stube/craft-room-workshop.webp	1536	1024	268098	Kern (vorab)	0.52	91		
-sprites/stube/craft-room.webp	1536	1024	225146	Kern (vorab)	0.50	95		
-sprites/stube/eat-boy-b.webp	344	480	15678	Kern (vorab)	0.40	145	0.0	
-sprites/stube/eat-boy-base.webp	344	480	9382	Kern (vorab)	0.44	119	0.0	
-sprites/stube/eat-boy-top.webp	344	480	17854	Kern (vorab)	0.39	146	0.0	
-sprites/stube/eat-boy.webp	344	480	23852	Kern (vorab)	0.41	134	0.0	
-sprites/stube/eat-girl-b.webp	265	480	18924	Kern (vorab)	0.56	114	0.0	
-sprites/stube/eat-girl-base.webp	265	480	13672	Kern (vorab)	0.63	82	0.5	
-sprites/stube/eat-girl-top.webp	265	480	21882	Kern (vorab)	0.55	114	0.1	
-sprites/stube/eat-girl.webp	265	480	31614	Kern (vorab)	0.59	97	0.5	
-sprites/stube/eat-man-b.webp	278	480	20242	Kern (vorab)	0.62	89	0.0	
-sprites/stube/eat-man-base.webp	278	480	9754	Kern (vorab)	0.58	72	0.0	
-sprites/stube/eat-man-top.webp	278	480	20246	Kern (vorab)	0.59	89	0.0	
-sprites/stube/eat-man.webp	278	480	25742	Kern (vorab)	0.59	84	0.0	
-sprites/stube/eat-woman-b.webp	256	480	18044	Kern (vorab)	0.55	123	0.0	
-sprites/stube/eat-woman-base.webp	256	480	11456	Kern (vorab)	0.61	97	0.0	
-sprites/stube/eat-woman-top.webp	256	480	18610	Kern (vorab)	0.54	119	0.0	
-sprites/stube/eat-woman.webp	256	480	27518	Kern (vorab)	0.58	106	0.0	
-sprites/stube/elder-woman-b.webp	396	480	23674	Kern (vorab)	0.61	84	0.0	
-sprites/stube/elder-woman-base.webp	396	480	23566	Kern (vorab)	0.72	72	0.5	
-sprites/stube/elder-woman-top.webp	396	480	27638	Kern (vorab)	0.59	83	0.2	
-sprites/stube/elder-woman.webp	396	480	46522	Kern (vorab)	0.65	76	0.6	
-sprites/stube/farmhouse-room-gateway.webp	1536	1024	322664	Kern (vorab)	0.54	85		
-sprites/stube/farmhouse-room-workshop.webp	1536	1024	289010	Kern (vorab)	0.47	98		
-sprites/stube/farmhouse-room.webp	1536	1024	230280	Kern (vorab)	0.46	84		
-sprites/stube/hut-room-gateway.webp	1536	1024	327392	Kern (vorab)	0.48	106		
-sprites/stube/hut-room-workshop.webp	1536	1024	278806	Kern (vorab)	0.57	85		
-sprites/stube/hut-room.webp	1536	1024	236160	Kern (vorab)	0.51	86		
-sprites/stube/pat-eat-boy-b.webp	286	480	20768	Kern (vorab)	0.50	61	0.1	
-sprites/stube/pat-eat-boy-base.webp	286	480	10512	Kern (vorab)	0.51	39	0.3	
-sprites/stube/pat-eat-boy-top.webp	286	480	21308	Kern (vorab)	0.49	57	0.1	
-sprites/stube/pat-eat-boy.webp	286	480	29660	Kern (vorab)	0.50	53	0.4	
-sprites/stube/pat-eat-girl-b.webp	262	480	22880	Kern (vorab)	0.61	69	0.1	
-sprites/stube/pat-eat-girl-base.webp	262	480	15726	Kern (vorab)	0.57	49	0.4	
-sprites/stube/pat-eat-girl-top.webp	262	480	24656	Kern (vorab)	0.59	69	0.2	
-sprites/stube/pat-eat-girl.webp	262	480	38078	Kern (vorab)	0.58	60	0.3	
-sprites/stube/pat-eat-man-b.webp	280	480	22340	Kern (vorab)	0.44	51	0.2	
-sprites/stube/pat-eat-man-base.webp	280	480	11806	Kern (vorab)	0.42	45	0.2	
-sprites/stube/pat-eat-man-top.webp	280	480	23652	Kern (vorab)	0.43	55	0.2	
-sprites/stube/pat-eat-man.webp	280	480	32958	Kern (vorab)	0.43	52	0.4	
-sprites/stube/pat-eat-woman-b.webp	253	480	20104	Kern (vorab)	0.73	85	0.0	
-sprites/stube/pat-eat-woman-base.webp	253	480	13420	Kern (vorab)	0.86	43	0.0	
-sprites/stube/pat-eat-woman-top.webp	253	480	22254	Kern (vorab)	0.70	87	0.0	
-sprites/stube/pat-eat-woman.webp	253	480	34172	Kern (vorab)	0.77	67	0.0	
-sprites/stube/pat-elder-man-b.webp	339	480	22108	Kern (vorab)	0.61	51	0.1	
-sprites/stube/pat-elder-man-base.webp	339	480	14746	Kern (vorab)	0.53	39	0.1	
-sprites/stube/pat-elder-man-top.webp	339	480	22990	Kern (vorab)	0.56	54	0.1	
-sprites/stube/pat-elder-man.webp	339	480	35438	Kern (vorab)	0.55	48	0.1	
-sprites/stube/pat-elder-woman-b.webp	353	480	27264	Kern (vorab)	0.60	85	0.1	
-sprites/stube/pat-elder-woman-base.webp	353	480	18706	Kern (vorab)	0.61	33	0.0	
-sprites/stube/pat-elder-woman-top.webp	353	480	29226	Kern (vorab)	0.57	85	0.0	
-sprites/stube/pat-elder-woman.webp	353	480	45756	Kern (vorab)	0.59	63	0.1	
-sprites/stube/pat-warm-boy-b.webp	329	480	21154	Kern (vorab)	0.57	52	0.0	
-sprites/stube/pat-warm-boy-base.webp	329	480	12688	Kern (vorab)	0.48	35	0.2	
-sprites/stube/pat-warm-boy-top.webp	329	480	22296	Kern (vorab)	0.52	54	0.0	
-sprites/stube/pat-warm-boy.webp	329	480	32634	Kern (vorab)	0.50	49	0.2	
-sprites/stube/pat-warm-girl-b.webp	340	480	22954	Kern (vorab)	0.67	65	0.3	
-sprites/stube/pat-warm-girl-base.webp	340	480	19624	Kern (vorab)	0.64	41	0.1	
-sprites/stube/pat-warm-girl-top.webp	340	480	26586	Kern (vorab)	0.64	65	0.0	
-sprites/stube/pat-warm-girl.webp	340	480	43458	Kern (vorab)	0.64	53	0.0	
-sprites/stube/pat-warm-man-b.webp	339	480	19848	Kern (vorab)	0.37	44	0.2	
-sprites/stube/pat-warm-man-base.webp	339	480	16026	Kern (vorab)	0.24	28	0.0	
-sprites/stube/pat-warm-man-top.webp	339	480	24014	Kern (vorab)	0.37	47	0.0	
-sprites/stube/pat-warm-man.webp	339	480	37824	Kern (vorab)	0.32	39	0.0	
-sprites/stube/pat-warm-woman-b.webp	386	480	23210	Kern (vorab)	0.84	68	0.0	
-sprites/stube/pat-warm-woman-base.webp	386	480	19570	Kern (vorab)	0.94	25	0.1	
-sprites/stube/pat-warm-woman-top.webp	386	480	26602	Kern (vorab)	0.82	68	0.0	
-sprites/stube/pat-warm-woman.webp	386	480	44058	Kern (vorab)	0.89	45	0.1	
-sprites/stube/pat-write-man-b.webp	290	480	23714	Kern (vorab)	0.39	53	0.3	
-sprites/stube/pat-write-man-base.webp	290	480	11352	Kern (vorab)	0.30	39	0.5	
-sprites/stube/pat-write-man-top.webp	290	480	22260	Kern (vorab)	0.38	49	0.3	
-sprites/stube/pat-write-man.webp	290	480	32144	Kern (vorab)	0.35	46	0.7	
-sprites/stube/pat-write-woman-b.webp	277	480	24406	Kern (vorab)	0.69	85	0.0	
-sprites/stube/pat-write-woman-base.webp	277	480	15178	Kern (vorab)	0.84	43	0.2	
-sprites/stube/pat-write-woman-top.webp	277	480	23980	Kern (vorab)	0.67	84	0.1	
-sprites/stube/pat-write-woman.webp	277	480	37254	Kern (vorab)	0.75	66	0.2	
-sprites/stube/patrician-room-gateway.webp	1024	1536	285950	Kern (vorab)	0.55	75		
-sprites/stube/patrician-room-workshop.webp	1024	1536	275026	Kern (vorab)	0.42	98		
-sprites/stube/patrician-room.webp	1024	1536	429266	Kern (vorab)	0.67	101		
+sprites/stube/craft-room-gateway.webp	1536	1024	1278392	nachgeladen	0.41	38		
+sprites/stube/craft-room-workshop.webp	1536	1024	268098	nachgeladen	0.52	91		
+sprites/stube/craft-room.webp	1536	1024	225146	nachgeladen	0.50	95		
+sprites/stube/eat-boy-b.webp	344	480	15678	nachgeladen	0.40	145	0.0	
+sprites/stube/eat-boy-base.webp	344	480	9382	nachgeladen	0.44	119	0.0	
+sprites/stube/eat-boy-top.webp	344	480	17854	nachgeladen	0.39	146	0.0	
+sprites/stube/eat-boy.webp	344	480	23852	nachgeladen	0.41	134	0.0	
+sprites/stube/eat-girl-b.webp	265	480	18924	nachgeladen	0.56	114	0.0	
+sprites/stube/eat-girl-base.webp	265	480	13672	nachgeladen	0.63	82	0.5	
+sprites/stube/eat-girl-top.webp	265	480	21882	nachgeladen	0.55	114	0.1	
+sprites/stube/eat-girl.webp	265	480	31614	nachgeladen	0.59	97	0.5	
+sprites/stube/eat-man-b.webp	278	480	20242	nachgeladen	0.62	89	0.0	
+sprites/stube/eat-man-base.webp	278	480	9754	nachgeladen	0.58	72	0.0	
+sprites/stube/eat-man-top.webp	278	480	20246	nachgeladen	0.59	89	0.0	
+sprites/stube/eat-man.webp	278	480	25742	nachgeladen	0.59	84	0.0	
+sprites/stube/eat-woman-b.webp	256	480	18044	nachgeladen	0.55	123	0.0	
+sprites/stube/eat-woman-base.webp	256	480	11456	nachgeladen	0.61	97	0.0	
+sprites/stube/eat-woman-top.webp	256	480	18610	nachgeladen	0.54	119	0.0	
+sprites/stube/eat-woman.webp	256	480	27518	nachgeladen	0.58	106	0.0	
+sprites/stube/elder-woman-b.webp	396	480	23674	nachgeladen	0.61	84	0.0	
+sprites/stube/elder-woman-base.webp	396	480	23566	nachgeladen	0.72	72	0.5	
+sprites/stube/elder-woman-top.webp	396	480	27638	nachgeladen	0.59	83	0.2	
+sprites/stube/elder-woman.webp	396	480	46522	nachgeladen	0.65	76	0.6	
+sprites/stube/farmhouse-room-gateway.webp	1536	1024	322664	nachgeladen	0.54	85		
+sprites/stube/farmhouse-room-workshop.webp	1536	1024	289010	nachgeladen	0.47	98		
+sprites/stube/farmhouse-room.webp	1536	1024	230280	nachgeladen	0.46	84		
+sprites/stube/hut-room-gateway.webp	1536	1024	327392	nachgeladen	0.48	106		
+sprites/stube/hut-room-workshop.webp	1536	1024	278806	nachgeladen	0.57	85		
+sprites/stube/hut-room.webp	1536	1024	236160	nachgeladen	0.51	86		
+sprites/stube/pat-eat-boy-b.webp	286	480	20768	nachgeladen	0.50	61	0.1	
+sprites/stube/pat-eat-boy-base.webp	286	480	10512	nachgeladen	0.51	39	0.3	
+sprites/stube/pat-eat-boy-top.webp	286	480	21308	nachgeladen	0.49	57	0.1	
+sprites/stube/pat-eat-boy.webp	286	480	29660	nachgeladen	0.50	53	0.4	
+sprites/stube/pat-eat-girl-b.webp	262	480	22880	nachgeladen	0.61	69	0.1	
+sprites/stube/pat-eat-girl-base.webp	262	480	15726	nachgeladen	0.57	49	0.4	
+sprites/stube/pat-eat-girl-top.webp	262	480	24656	nachgeladen	0.59	69	0.2	
+sprites/stube/pat-eat-girl.webp	262	480	38078	nachgeladen	0.58	60	0.3	
+sprites/stube/pat-eat-man-b.webp	280	480	22340	nachgeladen	0.44	51	0.2	
+sprites/stube/pat-eat-man-base.webp	280	480	11806	nachgeladen	0.42	45	0.2	
+sprites/stube/pat-eat-man-top.webp	280	480	23652	nachgeladen	0.43	55	0.2	
+sprites/stube/pat-eat-man.webp	280	480	32958	nachgeladen	0.43	52	0.4	
+sprites/stube/pat-eat-woman-b.webp	253	480	20104	nachgeladen	0.73	85	0.0	
+sprites/stube/pat-eat-woman-base.webp	253	480	13420	nachgeladen	0.86	43	0.0	
+sprites/stube/pat-eat-woman-top.webp	253	480	22254	nachgeladen	0.70	87	0.0	
+sprites/stube/pat-eat-woman.webp	253	480	34172	nachgeladen	0.77	67	0.0	
+sprites/stube/pat-elder-man-b.webp	339	480	22108	nachgeladen	0.61	51	0.1	
+sprites/stube/pat-elder-man-base.webp	339	480	14746	nachgeladen	0.53	39	0.1	
+sprites/stube/pat-elder-man-top.webp	339	480	22990	nachgeladen	0.56	54	0.1	
+sprites/stube/pat-elder-man.webp	339	480	35438	nachgeladen	0.55	48	0.1	
+sprites/stube/pat-elder-woman-b.webp	353	480	27264	nachgeladen	0.60	85	0.1	
+sprites/stube/pat-elder-woman-base.webp	353	480	18706	nachgeladen	0.61	33	0.0	
+sprites/stube/pat-elder-woman-top.webp	353	480	29226	nachgeladen	0.57	85	0.0	
+sprites/stube/pat-elder-woman.webp	353	480	45756	nachgeladen	0.59	63	0.1	
+sprites/stube/pat-warm-boy-b.webp	329	480	21154	nachgeladen	0.57	52	0.0	
+sprites/stube/pat-warm-boy-base.webp	329	480	12688	nachgeladen	0.48	35	0.2	
+sprites/stube/pat-warm-boy-top.webp	329	480	22296	nachgeladen	0.52	54	0.0	
+sprites/stube/pat-warm-boy.webp	329	480	32634	nachgeladen	0.50	49	0.2	
+sprites/stube/pat-warm-girl-b.webp	340	480	22954	nachgeladen	0.67	65	0.3	
+sprites/stube/pat-warm-girl-base.webp	340	480	19624	nachgeladen	0.64	41	0.1	
+sprites/stube/pat-warm-girl-top.webp	340	480	26586	nachgeladen	0.64	65	0.0	
+sprites/stube/pat-warm-girl.webp	340	480	43458	nachgeladen	0.64	53	0.0	
+sprites/stube/pat-warm-man-b.webp	339	480	19848	nachgeladen	0.37	44	0.2	
+sprites/stube/pat-warm-man-base.webp	339	480	16026	nachgeladen	0.24	28	0.0	
+sprites/stube/pat-warm-man-top.webp	339	480	24014	nachgeladen	0.37	47	0.0	
+sprites/stube/pat-warm-man.webp	339	480	37824	nachgeladen	0.32	39	0.0	
+sprites/stube/pat-warm-woman-b.webp	386	480	23210	nachgeladen	0.84	68	0.0	
+sprites/stube/pat-warm-woman-base.webp	386	480	19570	nachgeladen	0.94	25	0.1	
+sprites/stube/pat-warm-woman-top.webp	386	480	26602	nachgeladen	0.82	68	0.0	
+sprites/stube/pat-warm-woman.webp	386	480	44058	nachgeladen	0.89	45	0.1	
+sprites/stube/pat-write-man-b.webp	290	480	23714	nachgeladen	0.39	53	0.3	
+sprites/stube/pat-write-man-base.webp	290	480	11352	nachgeladen	0.30	39	0.5	
+sprites/stube/pat-write-man-top.webp	290	480	22260	nachgeladen	0.38	49	0.3	
+sprites/stube/pat-write-man.webp	290	480	32144	nachgeladen	0.35	46	0.7	
+sprites/stube/pat-write-woman-b.webp	277	480	24406	nachgeladen	0.69	85	0.0	
+sprites/stube/pat-write-woman-base.webp	277	480	15178	nachgeladen	0.84	43	0.2	
+sprites/stube/pat-write-woman-top.webp	277	480	23980	nachgeladen	0.67	84	0.1	
+sprites/stube/pat-write-woman.webp	277	480	37254	nachgeladen	0.75	66	0.2	
+sprites/stube/patrician-room-gateway.webp	1024	1536	285950	nachgeladen	0.55	75		
+sprites/stube/patrician-room-workshop.webp	1024	1536	275026	nachgeladen	0.42	98		
+sprites/stube/patrician-room.webp	1024	1536	429266	nachgeladen	0.67	101		
 sprites/stube/seat.png	816	816	848455	nicht ausgeliefert	0.54	94	28.4	
-sprites/stube/seat.webp	240	236	14130	Kern (vorab)	0.54	94	0.0	
-sprites/stube/sleep-child.webp	480	259	44346	Kern (vorab)	0.53	115	0.9	
-sprites/stube/sleeper.webp	480	180	22012	Kern (vorab)	0.41	151	0.0	
-sprites/stube/stir-b.webp	262	480	19346	Kern (vorab)	0.25	147	0.0	
-sprites/stube/stir-base.webp	262	480	6564	Kern (vorab)	0.20	113	0.0	
-sprites/stube/stir-man-b.webp	249	480	23596	Kern (vorab)	0.53	137	0.0	
-sprites/stube/stir-man-base.webp	249	480	9330	Kern (vorab)	0.54	122	0.0	
-sprites/stube/stir-man-top.webp	249	480	24084	Kern (vorab)	0.52	135	0.0	
-sprites/stube/stir-man.webp	249	480	30962	Kern (vorab)	0.53	131	0.0	
-sprites/stube/stir-top.webp	262	480	18258	Kern (vorab)	0.26	141	0.0	
-sprites/stube/stir.webp	262	480	22620	Kern (vorab)	0.24	132	0.0	
-sprites/stube/townhouse-room.webp	1024	1536	1786214	Kern (vorab)	0.48	89		
-sprites/stube/warm-boy-b.webp	326	480	25868	Kern (vorab)	0.69	97	0.0	
-sprites/stube/warm-boy-base.webp	326	480	17512	Kern (vorab)	0.69	77	0.3	
-sprites/stube/warm-boy-top.webp	326	480	25990	Kern (vorab)	0.67	97	0.0	
-sprites/stube/warm-boy.webp	326	480	40310	Kern (vorab)	0.67	90	0.1	
-sprites/stube/warm-elder-b.webp	338	480	20658	Kern (vorab)	0.68	84	0.0	
-sprites/stube/warm-elder-base.webp	338	480	13570	Kern (vorab)	0.67	71	0.0	
-sprites/stube/warm-elder-top.webp	338	480	20746	Kern (vorab)	0.66	86	0.0	
-sprites/stube/warm-elder.webp	338	480	30436	Kern (vorab)	0.66	80	0.0	
-sprites/stube/warm-girl-b.webp	345	480	26832	Kern (vorab)	0.73	109	0.0	
-sprites/stube/warm-girl-base.webp	345	480	19990	Kern (vorab)	0.76	74	0.0	
-sprites/stube/warm-girl-top.webp	345	480	28354	Kern (vorab)	0.70	101	0.0	
-sprites/stube/warm-girl.webp	345	480	45144	Kern (vorab)	0.73	88	0.0	
-sprites/stube/warm-man-b.webp	337	480	25866	Kern (vorab)	0.67	84	0.0	
-sprites/stube/warm-man-base.webp	337	480	17740	Kern (vorab)	0.68	66	0.1	
-sprites/stube/warm-man-top.webp	337	480	26702	Kern (vorab)	0.65	86	0.0	
-sprites/stube/warm-man.webp	337	480	41906	Kern (vorab)	0.66	79	0.1	
-sprites/stube/warm-woman-b.webp	359	480	26424	Kern (vorab)	0.75	107	0.0	
-sprites/stube/warm-woman-base.webp	359	480	19938	Kern (vorab)	0.80	74	0.1	
-sprites/stube/warm-woman-top.webp	359	480	28292	Kern (vorab)	0.73	103	0.0	
-sprites/stube/warm-woman.webp	359	480	44902	Kern (vorab)	0.76	89	0.0	
-sprites/stube/write-man-b.webp	278	478	25300	Kern (vorab)	0.63	85	0.0	
-sprites/stube/write-man-base.webp	278	478	13182	Kern (vorab)	0.59	72	0.0	
-sprites/stube/write-man-top.webp	278	478	25248	Kern (vorab)	0.59	87	0.0	
-sprites/stube/write-man.webp	278	478	33216	Kern (vorab)	0.59	84	0.0	
+sprites/stube/seat.webp	240	236	14130	nachgeladen	0.54	94	0.0	
+sprites/stube/sleep-child.webp	480	259	44346	nachgeladen	0.53	115	0.9	
+sprites/stube/sleeper.webp	480	180	22012	nachgeladen	0.41	151	0.0	
+sprites/stube/stir-b.webp	262	480	19346	nachgeladen	0.25	147	0.0	
+sprites/stube/stir-base.webp	262	480	6564	nachgeladen	0.20	113	0.0	
+sprites/stube/stir-man-b.webp	249	480	23596	nachgeladen	0.53	137	0.0	
+sprites/stube/stir-man-base.webp	249	480	9330	nachgeladen	0.54	122	0.0	
+sprites/stube/stir-man-top.webp	249	480	24084	nachgeladen	0.52	135	0.0	
+sprites/stube/stir-man.webp	249	480	30962	nachgeladen	0.53	131	0.0	
+sprites/stube/stir-top.webp	262	480	18258	nachgeladen	0.26	141	0.0	
+sprites/stube/stir.webp	262	480	22620	nachgeladen	0.24	132	0.0	
+sprites/stube/townhouse-room.webp	1024	1536	1786214	nachgeladen	0.48	89		
+sprites/stube/warm-boy-b.webp	326	480	25868	nachgeladen	0.69	97	0.0	
+sprites/stube/warm-boy-base.webp	326	480	17512	nachgeladen	0.69	77	0.3	
+sprites/stube/warm-boy-top.webp	326	480	25990	nachgeladen	0.67	97	0.0	
+sprites/stube/warm-boy.webp	326	480	40310	nachgeladen	0.67	90	0.1	
+sprites/stube/warm-elder-b.webp	338	480	20658	nachgeladen	0.68	84	0.0	
+sprites/stube/warm-elder-base.webp	338	480	13570	nachgeladen	0.67	71	0.0	
+sprites/stube/warm-elder-top.webp	338	480	20746	nachgeladen	0.66	86	0.0	
+sprites/stube/warm-elder.webp	338	480	30436	nachgeladen	0.66	80	0.0	
+sprites/stube/warm-girl-b.webp	345	480	26832	nachgeladen	0.73	109	0.0	
+sprites/stube/warm-girl-base.webp	345	480	19990	nachgeladen	0.76	74	0.0	
+sprites/stube/warm-girl-top.webp	345	480	28354	nachgeladen	0.70	101	0.0	
+sprites/stube/warm-girl.webp	345	480	45144	nachgeladen	0.73	88	0.0	
+sprites/stube/warm-man-b.webp	337	480	25866	nachgeladen	0.67	84	0.0	
+sprites/stube/warm-man-base.webp	337	480	17740	nachgeladen	0.68	66	0.1	
+sprites/stube/warm-man-top.webp	337	480	26702	nachgeladen	0.65	86	0.0	
+sprites/stube/warm-man.webp	337	480	41906	nachgeladen	0.66	79	0.1	
+sprites/stube/warm-woman-b.webp	359	480	26424	nachgeladen	0.75	107	0.0	
+sprites/stube/warm-woman-base.webp	359	480	19938	nachgeladen	0.80	74	0.1	
+sprites/stube/warm-woman-top.webp	359	480	28292	nachgeladen	0.73	103	0.0	
+sprites/stube/warm-woman.webp	359	480	44902	nachgeladen	0.76	89	0.0	
+sprites/stube/write-man-b.webp	278	478	25300	nachgeladen	0.63	85	0.0	
+sprites/stube/write-man-base.webp	278	478	13182	nachgeladen	0.59	72	0.0	
+sprites/stube/write-man-top.webp	278	478	25248	nachgeladen	0.59	87	0.0	
+sprites/stube/write-man.webp	278	478	33216	nachgeladen	0.59	84	0.0	
 sprites/support/beegarden.webp	480	379	70742	Kern (vorab)	0.60	89	4.6	
 sprites/support/dog-sit.webp	197	240	17762	Kern (vorab)	0.55	130	0.0	
 sprites/support/dog-sleep.webp	240	200	24588	Kern (vorab)	0.73	123	1.1	

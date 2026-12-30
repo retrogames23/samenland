@@ -11,7 +11,7 @@ excluded = set()
 for m in re.findall(r'"!@/assets/([^"]+)"', src):
     a = re.match(r"(.*)\{(.*)\}(.*)", m)
     excluded |= {a[1] + x + a[3] for x in a[2].split(",")} if a else {m}
-late = re.compile(r"/night/|/doorgreen/|deer|boar|hunter|-night")
+late = re.compile(r"/night/|/stube/|/doorgreen/|deer|boar|hunter|-night")
 d = {}
 if len(sys.argv) > 1:
     for l in open(sys.argv[1]):

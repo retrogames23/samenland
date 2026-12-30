@@ -1,6 +1,6 @@
 # Grafikprojekt: zentrale Übersicht
 
-Stand: 30.12.2026, `main` bei `0e6605e`. Bestandsaufnahme ohne Änderung an Grafiken, Spielcode oder Datenbank.
+Stand: 30.12.2026, `main` bei `0e6605e`. Paket 1 ist auf dem Branch `claude/practical-hypatia-i6q9yn` umgesetzt (Abschnitt 5.1). Keine Änderung an Grafiken, Spielmechanik oder Datenbank.
 
 - **Bestand je Datei:** [`asset-bestand.tsv`](asset-bestand.tsv) (735 Bilder unter `src/assets`, erzeugt mit `scripts/grafik/bestand.py`)
 - **Verwendung je Gebäude:** [`../assets-inventar.md`](../assets-inventar.md)
@@ -18,6 +18,7 @@ Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist no
 
 | Arbeit | Belegter Stand | Nächster Schritt | Bei wem |
 |---|---|---|---|
+| Paket 1: Bildaufbau und Ladelast | Freigabe zum Beginn durch Stephan am 30.12.2026; auf dem Branch umgesetzt und lokal geprüft; kein PR, kein Review, nicht gemergt | PR öffnen, Review durch ChatGPT | Stephan |
 | Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
 | [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
 | [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
@@ -80,18 +81,38 @@ Quellengrade: **A** Fachliteratur der Bezugsregion, vollständig gelesen. **B** 
 
 | Ladeklasse | Dateien | Übertragung | dekodiert |
 |---|---|---|---|
-| Kern, vor dem Start geladen | 452 | 25,65 MB | 327 MB |
-| davon Schaukästen (`stube/`) | 117 | 8,78 MB | 143 MB |
-| nachgeladen (Nacht, Wild) | 154 | 1,39 MB | 114 MB |
+| Kern, vor dem Start geladen | 336 (vor Paket 1: 452) | 16,93 MB (25,65 MB) | 184 MB (327 MB) |
+| Schaukästen (`stube/`), seit Paket 1 erst beim Öffnen | 116 | 8,72 MB | 143 MB |
+| übrige nachgeladene (Nacht, Wild) | 154 | 1,39 MB | 114 MB |
 | Einzelimport (Bodentexturen, Logos) | 19 | 4,17 MB | 42 MB |
 | Begegnungsbilder, bei Bedarf | 70 | 10,67 MB | 106 MB |
 | nicht ausgeliefert | 40 | 7,85 MB | – |
 
 „Dekodiert“ ist Breite × Höhe × 4 Byte, also eine Obergrenze und kein gemessener Speicherverbrauch.
 
-- Ein Drittel des Kerns sind Schaukästen, die erst beim Öffnen eines Hauses gebraucht werden.
 - `townhouse-room` (1,79 MB) und `craft-room-gateway` (1,28 MB) sind drei- bis achtmal so schwer wie die übrigen Räume.
-- **Bildaufbau beim Verschieben und Zoomen** (`render.ts`, `drawGroundChunks`): Bis ein Bodenstück fertig ist, erscheint eine einfarbige grüne Raute. Sie sitzt eine halbe Kachel zu tief, dadurch bleiben blaue Nähte in der Hintergrundfarbe. Die Stücke entstehen von oben nach unten statt von der Bildmitte aus, höchstens eines je Bild.
+
+### 5.1 Paket 1: Bildaufbau und Ladelast
+
+**Bodenaufbau** (`render.ts` `drawGroundChunks`, `ground-underlay.ts`, `ground-chunks.ts`)
+
+- Vorher: einfarbige grüne Raute, eine halbe Kachel zu tief, dadurch blaue Nähte; Aufbau von oben nach unten.
+- Jetzt liegt unter jeder Lücke eine weiche Unterlage, ein Bildpunkt je Feld im Mittelton der echten Bodentextur zur Jahreszeit. Wasser, Wald und Wiese liegen sofort richtig.
+- Das eine Bodenstück je Bild entsteht zuerst dort, wo gar nichts zu zeigen ist, und von der Bildmitte nach außen. Dieselbe Reihenfolge gilt für die Dorfflächen.
+- Unverändert: höchstens ein Backvorgang je Bild, Speicherbudgets, Jahreszeitenwechsel, fertiges Bild.
+
+**Schaukästen** (`assets.ts`, `Stube.tsx`): nicht mehr vorab geladen. Beim Öffnen kommen der Raum und die sichtbaren Personen, danach die übrigen Haltungen dieser Bewohner. Der Raum öffnet sich in einem Stück, nach 6 Sekunden auch unvollständig.
+
+**Messung** (Entwicklungsserver, Chromium ohne Grafikkarte, je ein Lauf, „mittel“ nachher drei Läufe; nicht auf Geräte übertragbar):
+
+| | vorher | nachher |
+|---|---|---|
+| Bildzeit nach Kamerasprung, Median: nah / mittel / weit | 130 / 127 / 186 ms | 132 / 116 bis 169 / 196 ms |
+| Bilder bis zum fertigen Boden: nah / mittel / weit | 7 / 24 / 48 | 7 / 24 / 48 |
+| Schaukastenbilder beim Kaltstart | 116 | 0 |
+| ein geöffnetes Bauernhaus | – | 27 Bilder, 0,8 MB |
+
+Der Boden wird also nicht schneller fertig, der Weg dahin fällt nur kaum noch auf. Offen: Messung auf Telefon und Tablet; die schweren Räume `townhouse-room` und `craft-room-gateway` neu zu komprimieren ändert freigegebene Bilder und braucht Stephans Freigabe.
 
 ## 6. Abhängigkeiten
 
@@ -101,7 +122,7 @@ Quellengrade: **A** Fachliteratur der Bezugsregion, vollständig gelesen. **B** 
 - **Fingerabdrücke:** Tests zu Spital, Waage und Ladeliste schlagen bei jedem Bildtausch an.
 - **Regeln:** Felder und Häuser tragen Haushalte und Steuern. Das Grafikprojekt ändert nur ihre Darstellung.
 
-## 7. Arbeitspakete (Vorschlag, durch Stephan nicht freigegeben)
+## 7. Arbeitspakete (Vorschlag; freigegeben ist bisher nur der Beginn von Paket 1)
 
 | Nr. | Paket | Neue Bilder | Voraussetzung |
 |---|---|---|---|
@@ -115,10 +136,11 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 8. Offene Entscheidungen und fehlende Unterlagen
 
-1. Reihenfolge der Pakete freigeben.
+1. Reihenfolge der Pakete 2 bis 5 freigeben.
 2. Violette Säume der drei Dachkorrekturen: Die Vorgabe „außerhalb der Maske bitgleich“ lässt sie stehen. Eigene spätere Korrektur oder Maske erweitern?
 3. Fehlend, weder im Repository noch in Google Drive gefunden: Planfassungen bis F8, historische Recherche, technische Vorlagen der drei Dachkorrekturen.
 
 ## 9. Änderungsprotokoll
 
+- 30.12.2026: Paket 1 auf dem Branch umgesetzt.
 - 30.12.2026: Bestandsaufnahme angelegt.
