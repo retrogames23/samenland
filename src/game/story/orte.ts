@@ -1,7 +1,8 @@
 /**
  * Wo Figuren stehen und etwas zu untersuchen ist. Das sind nicht die zwölf Hauptorte aus Fassung 2, sondern Punkte an
  * ihnen; die Zuordnung steht in docs/rittergeschichte.md. Zwanzig liegen in der Mark, als Abstand von der Nordwestecke des
- * freigegebenen Felds (mark-field.ts); zwei liegen außerhalb. Alle Zahlen sind Entwurf. Hier steht nur Geometrie: Server
+ * freigegebenen Felds (mark-field.ts); zwei liegen außerhalb. Sie gehören zur am 30.12.2026
+ * beschlossenen Kartenfassung. Hier steht nur Geometrie: Server
  * und Regeln kennen keine Orte, und eine Zahl zu ändern ändert keinen Fortschritt.
  */
 export const AUSSEN = ["dorf", "hof"] as const;
