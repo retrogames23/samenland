@@ -38,6 +38,8 @@ Das Ergebnis prüft `scripts/ci-vitest-result.cjs`: Es gibt die Zahlen aus und m
   Unix-Socket (seit 29.12.2026). Das Image startet beim Einrichten kurz einen Hilfsserver, der nur auf dem Socket hört
   und wieder endet. Traf die Prüfung diesen, scheiterte der Job, bevor die Suite anlief (Job 162840565197). Antwortet
   der Server nach 60 Versuchen nicht, scheitert der Schritt.
+- Der Startschritt legt die drei Grundrollen `anon`, `authenticated` und `service_role` einmal an. Vorher legte sie die erste Testdatei an, und
+  gleichzeitig startende Dateien konnten zusammenstoßen (30.12.2026, `pg_authid_rolname_index`).
 - `BUILD_MAIL_TEST_PG` steht fest im Workflow: `postgres://postgres:ci@127.0.0.1:5432/postgres`. Das Kennwort gilt nur
   für diesen Container und ist kein Geheimnis.
 - Das Schema baut das Testkit aus dem Migrationsjournal (`buildFullSchema`), jede Testdatei in eigenen
@@ -70,7 +72,8 @@ Folge: Ein `it.skip` oder `describe.skip` auf `main` lässt die CI scheitern. Da
 
 ## Laufzeit
 
-Vorher 13 bis 23 Minuten je Lauf. LAUFZEIT Zeitlimit je Testjob: 25 Minuten.
+Vorher 13 bis 23 Minuten je Lauf. Seit der Aufteilung etwa 4 Minuten, wenn genug Rechner frei sind (erster Lauf 30.12.2026).
+Untergrenze ist die längste Testdatei, zurzeit `realm-isolation.pg.test.ts` mit 2 bis 3,5 Minuten. Zeitlimit je Testjob: 25 Minuten.
 
 ## Grenzen
 

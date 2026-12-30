@@ -104,6 +104,9 @@ jobs:
             sleep 1
           done
           pg "select version()"
+          # The roles of the platform belong to the whole server. Every test file creates them if they are missing; several files that
+          # start at once could collide there. So they exist before the first one, with the attributes of full-schema.testkit.ts.
+          pg "create role anon nologin"; pg "create role authenticated nologin"; pg "create role service_role nologin bypassrls"
 
       - name: Sicherung – die Testadresse zeigt auf den Container dieses Laufs
         if: matrix.gruppe == 'datenbank'
