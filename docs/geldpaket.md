@@ -1,6 +1,6 @@
 # Geldpaket: Stiftung, Spital und Waage, vier leere Käufe, größere Truhe
 
-Stand 30.12.2026. **Entscheidungen von Stephan, 30.12.2026.** Umgesetzt mit einem gemeinsamen Zeitpunkt. Mit PR #286 gemergt (Freigabe Stephan, 30.12.2026). Migrationen 0234 und 0235 nicht eingespielt, nicht veröffentlicht, nicht aktiv; der Zeitpunkt ist nicht freigegeben. Keine Abnahme.
+Stand 30.12.2026. **Entscheidungen von Stephan, 30.12.2026.** Umgesetzt mit einem gemeinsamen Zeitpunkt. Mit PR #286 gemergt (Freigabe Stephan, 30.12.2026). Migrationen 0234 und 0235 am 30.12.2026 eingespielt und nachgeprüft ([Protokoll](lovable-datenbankmigrationen.md)). Zeitpunkt 09.01.2027 freigegeben (Stephan, 30.12.2026). **Der Code ist noch nicht veröffentlicht und braucht dafür eine eigene Freigabe, vor dem Zeitpunkt.** Nicht aktiv, keine Abnahme.
 
 ## 1. Regeln
 
@@ -19,7 +19,7 @@ Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergre
 
 ## 2. Ein Zeitpunkt
 
-`GELDPAKET_SINCE` in `src/game/geldpaket.ts`: **09.01.2027, 00:00 UTC, alle Karten.** Dieser Termin ist nur ein Vorschlag, gleich mit der Nahrungskopplung, und **nicht freigegeben**; Stephan entscheidet ihn gesondert. Davor ändert sich nichts, gebuchte Tage nie.
+`GELDPAKET_SINCE` in `src/game/geldpaket.ts`: **09.01.2027, 00:00 UTC, alle Karten.** Freigegeben von Stephan am 30.12.2026. In der Datenbank tritt er seit dem Migrationslauf von selbst ein. Davor ändert sich nichts, gebuchte Tage nie.
 
 - **Datenbank:** Preis und Zugang der Stiftung (`0234_stiftung_wachstum.sql`) und die Größe der Truhe (`0235_truhe_groesser.sql`, eine Stelle in `village_balance_walk`). Beide nennen denselben Zeitpunkt; Tests vergleichen Datenbank und Code. Einnahmen vor dem Zeitpunkt behalten ihre alte Grenze, frühere Kassenstände ändern sich also nicht. Alles Übrige rechnet der Server in TypeScript.
 - **Alte Tabs** lädt Tor 6 in `client-protocol.ts` neu. FT2-5 rückt dadurch auf Tor 7.
@@ -28,8 +28,8 @@ Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergre
 
 ## 3. Reihenfolge, jeder Schritt mit eigener Freigabe
 
-1. Merge, volle CI auf `main`: freigegeben am 30.12.2026. **Ab hier laufen 0234 und 0235 bei jedem Lovable-Lauf mit.**
-2. Migrationslauf: genau 0234, 0235 und eine Begleitmigration `SELECT 1;`. Vorher `docs/sql/0234/zustand.sql` und `docs/sql/0235/zustand.sql` = `davor`, nachher `danach`, Spalte `katalog` gleich; `economy_integrity_check()` 26 × 0.
+1. Merge, volle CI auf `main`: freigegeben am 30.12.2026. **Erledigt** (`d8f99598`).
+2. **Erledigt am 30.12.2026.** Migrationslauf: genau 0234, 0235 und eine Begleitmigration `SELECT 1;`. Vorher `docs/sql/0234/zustand.sql` und `docs/sql/0235/zustand.sql` = `davor`, nachher `danach`, Spalte `katalog` gleich; `economy_integrity_check()` 26 × 0.
 3. Veröffentlichung, **nach** der Migration und vor dem Zeitpunkt.
 4. Der Zeitpunkt tritt von selbst ein.
 

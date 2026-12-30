@@ -445,10 +445,31 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 - Für den nächsten Lauf: `when` muss später liegen als 1798629849378. Das gilt auch für die zurückgestellte Versorgung (0227, 0228).
 - Keine Veröffentlichung durch den Lauf. Code danach mit eigener Freigabe veröffentlicht: `35a4477e`, 30.12.2026, 13:53 UTC (Angabe Lovable). Ablauf: `docs/lauf2-0230-0232.md`.
 
+**30.12.2026 – 0234 und 0235 mit Begleitmigration 0236 (Geldpaket)**
+
+- Fachlich, beide unverändert gegenüber der geprüften Fassung: `0234_stiftung_wachstum.sql`, `0235_truhe_groesser.sql`, über PR #286 nach `main`
+  (Stand des Laufs `d8f99598`, volle CI grün). Freigabe Stephan 30.12.2026.
+- Begleitend: `0236_apply_0234_0235_geldpaket.sql`, Inhalt exakt `SELECT 1;` (Lovable-Commit `36608538`).
+- Lauf zwischen 18:17:23 und 18:17:30 UTC, im ersten Anlauf.
+
+| ID | Datei | Hash | `when` |
+|---|---|---|---|
+| 233 | 0234 | `fb51d3ab724d977f33476a0e9fbf5650312820824ea646deca40aed94fcffc8c` | 1798639364271 |
+| 234 | 0235 | `2653ee1ae12ed1750e6c77e8a16eebdb9e6c8b2a9edf721fbec2807b9b90d119` | 1798646137347 |
+| 235 | 0236 | `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` | 1798654647999 |
+
+- Vorher 231 Einträge, letzte ID 232; ausstehend genau die zwei. Nachher 234 Einträge, nichts ausstehend, Zeilen bis ID 232 unverändert.
+- `docs/sql/0234/zustand.sql` und `docs/sql/0235/zustand.sql`: vorher `davor`, nachher `danach`, Spalte `katalog` gleich (`168f1d6c…`).
+- Zusätzlich eigene Leseabfragen vor (18:16:09 UTC) und nach dem Lauf (18:19:01 UTC): Journal, Rümpfe, Rechte und Katalog bestätigt;
+  `versorgung_since` weiter nur `lab`; `economy_integrity_check()` 26 × 0.
+- Zeitpunkt 09.01.2027, 00:00 UTC, wirkt in der Datenbank von selbst. Rücknahme nur davor. Keine Veröffentlichung durch den Lauf.
+- Für den nächsten Lauf: `when` muss später liegen als 1798654647999.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
+| 0234, 0235 (+ 0236) | ausgeführt und nachkontrolliert, 30.12.2026; Zeitpunkt 09.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code nicht veröffentlicht | Lauf oben; Lovable-Commit `36608538`; IDs 233–235; `docs/geldpaket.md` |
 | 0223 (+ 0224) | ausgeführt und nachkontrolliert, 26.12.2026; Stichtag nur für `lab`, 05.01.2027, Wirkung danach noch zu prüfen | Lauf oben; Lovable-Commit `9715bc4`; 0223 = ID 225, 0224 = ID 226; `docs/ft4-e1-lab.md` |
 | 0221 (+ 0222) | ausgeführt und nachkontrolliert, 26.12.2026; keine Karte gekoppelt, Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `db3e87d`; 0221 = ID 223, 0222 = ID 224; `docs/ft4-e1-migration.md` |
 | 0219 (+ 0220) | ausgeführt und nachkontrolliert, 24.12.2026; Code nicht veröffentlicht, Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `44ba49c`; 0219 = ID 221, 0220 = ID 222 |
@@ -468,7 +489,7 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf (26.12.2026): Produktion bei ID 226 (0224), 225 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf (30.12.2026): Produktion bei ID 235 (0236), 234 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag

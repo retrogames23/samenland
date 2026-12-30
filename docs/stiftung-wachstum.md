@@ -1,6 +1,6 @@
 # Stiftung mit Wachstum (P2-B11 bis B14)
 
-Stand 26.12.2026. Auftrag Stephan, 26.12.2026: 10 % Wachstumsbonus als eigener PR, mit drei Nachweisen vor dem Merge. **Seit 30.12.2026 Teil des [Geldpakets](geldpaket.md) mit dessen Zeitpunkt (Vorschlag 09.01.2027); Migration 0234 (früher 0226 auf dem Zweig) ist vorbereitet, nicht eingespielt.** Keine Abnahme.
+Stand 26.12.2026. Auftrag Stephan, 26.12.2026: 10 % Wachstumsbonus als eigener PR, mit drei Nachweisen vor dem Merge. **Seit 30.12.2026 Teil des [Geldpakets](geldpaket.md) mit dessen Zeitpunkt (09.01.2027, freigegeben); Migration 0234 (früher 0226 auf dem Zweig) ist am 30.12.2026 eingespielt.** Keine Abnahme.
 
 ## 1. Regel
 

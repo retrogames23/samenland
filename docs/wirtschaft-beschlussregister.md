@@ -141,19 +141,19 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Dokumentierter Inhalt:** Sieben Tagessteuern je Stiftungsstufe.
 - **Gültigkeit:** gilt; keine spätere Änderung gefunden. Ersetzt den Wert vier aus dem Paket P4 vom 27.11.2026.
-- **Ebenen:** B ja · I nein. `STIFT_TAX_DAYS = 4`, ebenso in der Datenbankfunktion aus Migration 0165. **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234; Zeitpunkt 09.01.2027 vorgeschlagen, nicht aktiv. ([Bericht](stiftung-wachstum.md))
+- **Ebenen:** B ja · I nein. `STIFT_TAX_DAYS = 4`, ebenso in der Datenbankfunktion aus Migration 0165. **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234 eingespielt am 30.12.2026; Zeitpunkt 09.01.2027 freigegeben, nicht aktiv. ([Bericht](stiftung-wachstum.md))
 
 ### P2-B12 – Zugang zur Stiftung
 
 - **Dokumentierter Inhalt:** Stiften ist möglich, sobald die erste Gebäudestufe vollständig bezahlt ist.
 - **Gültigkeit:** gilt.
-- **Ebenen:** B ja · I nein. Auf `main` muss die erste Stufe **fertig gebaut** sein (`stiftOpenLock`, `stift_open`). **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234; Zeitpunkt 09.01.2027 vorgeschlagen, nicht aktiv. ([Bericht](stiftung-wachstum.md))
+- **Ebenen:** B ja · I nein. Auf `main` muss die erste Stufe **fertig gebaut** sein (`stiftOpenLock`, `stift_open`). **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234 eingespielt am 30.12.2026; Zeitpunkt 09.01.2027 freigegeben, nicht aktiv. ([Bericht](stiftung-wachstum.md))
 
 ### P2-B13 – Wirkung der Stiftung
 
 - **Dokumentierter Inhalt:** 10 % zusätzliches, additives Wachstum je gestiftetem Gebäude.
 - **Gültigkeit:** gilt.
-- **Ebenen:** B ja · I nein. Stiftungen wirken nur auf Krankheitsrisiko und Kontorpreise (je ×0,85). **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234; Zeitpunkt 09.01.2027 vorgeschlagen, nicht aktiv. ([Bericht](stiftung-wachstum.md))
+- **Ebenen:** B ja · I nein. Stiftungen wirken nur auf Krankheitsrisiko und Kontorpreise (je ×0,85). **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234 eingespielt am 30.12.2026; Zeitpunkt 09.01.2027 freigegeben, nicht aktiv. ([Bericht](stiftung-wachstum.md))
 - **Hinweis:** Die bekannten Rechnungen verwenden +5 % und +10 % bei vier Tagessteuern, nicht die beschlossene Kombination aus B11, B12 und B13. Siehe [Stiftungsprüfung](stiftung-designziel-3.md).
 
 ### P2-B14 – Änderung von D11
@@ -204,7 +204,7 @@ Diese Entscheidungen tragen keine B-Nummer. L1 führt sie als Entscheidungen von
 ### Gemeindetruhe Faktor 3 – beschlossen am 30.12.2026
 
 - **Inhalt (Stephan):** Ab dem gemeinsamen Stichtag des Geldpakets fasst die Gemeindetruhe das Dreifache: 3.600, 12.000, 30.000 und 75.000 Mark. Ziel: Bei Gelegenheitsspielern verfällt ab diesem Zeitpunkt kein Geld mehr an der vollen Truhe. Ohne B-Nummer.
-- **Ebenen:** B ja · I mit PR #286 (`TRUHE_FAKTOR`, Migration 0235) · nicht eingespielt, nicht veröffentlicht, nicht aktiv. Der Stichtag 09.01.2027 ist nicht freigegeben. ([Geldpaket](geldpaket.md))
+- **Ebenen:** B ja · I mit PR #286 (`TRUHE_FAKTOR`, Migration 0235) · eingespielt am 30.12.2026 · nicht veröffentlicht, nicht aktiv. Stichtag 09.01.2027, freigegeben von Stephan am 30.12.2026. ([Geldpaket](geldpaket.md))
 
 ---
 
