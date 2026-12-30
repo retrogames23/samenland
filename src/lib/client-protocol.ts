@@ -18,6 +18,7 @@ import { FT2_1_SINCE } from "@/game/ft2-1";
 import { FT2_4_SINCE } from "@/game/ft2-4";
 import { FT2_3_FIRST } from "@/game/ft2-3";
 import { FT2_5_SINCE } from "@/game/ft2-5";
+import { MEISTER_SINCE } from "@/game/meister";
 import { OEFFENTLICH_AB } from "@/game/versorgung/kopplung";
 
 /** 2 = understands "wedding settlement pending" (Paket B). Raise together with a server change old clients cannot handle. */
@@ -51,6 +52,8 @@ export const RELOAD_TARGET = { to: "/", reloadDocument: true } as const;
  *   6  Geldpaket           from GELDPAKET_SINCE (same instant as row 5, but its own release: tabs of release 5 lack the rules)
  *   7  FT2-5               from FT2_5_SINCE; the row exists only once the instant is set: a build without it must go on calling itself
  *                           release 6, otherwise its tabs would never reload when the date comes
+ *   7  P2-B10 Meister      from MEISTER_SINCE; the same rule. FT2-5 and P2-B10 are both without an instant: whichever is dated FIRST keeps 7, the
+ *                           other becomes 8 when it is dated (client-protocol.test.ts R8 fails while both carry the same number)
  * The current client sends the highest number, so it is never outdated (no reload loop).
  */
 export const RELEASE_GATES: readonly (readonly [release: number, since: number | null])[] = [
@@ -61,6 +64,7 @@ export const RELEASE_GATES: readonly (readonly [release: number, since: number |
   [5, OEFFENTLICH_AB],
   [6, GELDPAKET_SINCE],
   ...(FT2_5_SINCE === null ? [] : [[7, FT2_5_SINCE] as const]),
+  ...(MEISTER_SINCE === null ? [] : [[7, MEISTER_SINCE] as const]),
 ];
 export const CLIENT_RELEASE = RELEASE_GATES[RELEASE_GATES.length - 1]![0];
 export const releaseOutdated = (rel: number | undefined, now: number): boolean =>

@@ -1,6 +1,6 @@
 # P2-B10: Was +1 Wohlstand für den Meister bringt
 
-Stand 30.12.2026, `main` `5d3c4915`. **Messung, kein Beschluss.** Die kurze Fassung zum Entscheiden: [Entscheidungsvorlage P2-B10](entscheidungsvorlage_p2-b10_2026-12-30.md). Preis, Nutzen und Datenbank sind unverändert; es gibt keine Migration dazu.
+Stand 30.12.2026, `main` `5d3c4915`. **Messung. Entschieden hat Stephan am 30.12.2026: Der Punkt zählt über 100 hinaus, Preis 2.400 Mark. Regel und Umsetzung: [meister.md](meister.md).** „Heute“ meint hier den Stand davor. Die kurze Fassung zum Entscheiden war die [Entscheidungsvorlage P2-B10](entscheidungsvorlage_p2-b10_2026-12-30.md).
 
 Frage: Lohnt sich der Meister (Zunftrang 3) in Handel, Handwerk und Bauernmark, wenn er dort wie bei den Gelehrten 1 Punkt Wohlstand bringt, und trägt das einen Preis von 2.400 Mark?
 

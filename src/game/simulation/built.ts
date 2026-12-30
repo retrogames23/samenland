@@ -43,9 +43,11 @@ export type BuiltOptions = {
   extras?: boolean;
   /** Geldpaket (geldpaket.ts): from the founding on (true), from an instant (number), or never (default). */
   geldpaket?: boolean | number;
+  /** P2-B10 Meister (meister.ts): from the founding on (true), from an instant (number), or never (default). */
+  meister?: boolean | number;
 };
 export const BUILT_DEFAULTS: Required<BuiltOptions> = {
-  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true, geldpaket: false,
+  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true, geldpaket: false, meister: false,
 };
 
 /** What the model needs from the engine: the chest and the village. */

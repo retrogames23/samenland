@@ -5,6 +5,7 @@ import { onRealmSwitch } from "./time";
 import type { TownWay } from "./character";
 import { giftBalance, type Gift } from "./gifts";
 import { FOOD_CRAFTS } from "./food-crafts";
+import { MEISTER_PREIS_ALT, meisterPreis } from "./meister";
 import { civicWealth, estateAssessment, sickLoss, sickTaxRate, prosperityAt } from "./prosperity";
 import { householdsOf } from "./households";
 import { residentTax } from "./resident-tax";
@@ -376,8 +377,11 @@ export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: n
 
 // ---------------- guild ranks (Lehrling · Geselle · Meister) ----------------
 /** Rank steps bought as purchases; prices, ages and requirements mirror the database purchase guard. */
-export const RANK_PRICE = { rank2: 250, rank3: 800 } as const;
+export const RANK_PRICE = { rank2: 250, rank3: MEISTER_PREIS_ALT } as const;
 export type RankStep = keyof typeof RANK_PRICE;
+/** Price of an exam on `realm` at `at` (DB purchase_guard): the Meister costs more from meisterSince(realm) (P2-B10, meister.ts). RANK_PRICE keeps the
+ *  earlier price, which stays the base of the material (resources.ts INVESTMENT_PRICE). */
+export const rankPrice = (step: RankStep, realm: string | null | undefined, at: number): number => (step === "rank3" ? meisterPreis(realm, at) : RANK_PRICE[step]);
 /** Settlement rank (townRank) before each exam: Dorf for journeymen, Handelsstadt for masters — mirrors DB need_rank. */
 export const RANK_STAGE = { rank2: 2, rank3: 4 } as const;
 export const RANK_ROADS = 2;

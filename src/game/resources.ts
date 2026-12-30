@@ -46,6 +46,7 @@ export const MATERIAL_ITEMS: readonly string[] = [
 /**
  * A1 (migration 0145): monument steps, guild ranks and titles use material at the half rate — wood price/40, stone
  * price/60 from 500 Mark (DB purchase_material: round half up). Chests stay material-free on purpose.
+ * The Meister (rank3) keeps the material of its earlier price, 20 wood and 13 stone, whatever it costs (P2-B10, meister.ts).
  */
 export const INVESTMENT_PRICE: Readonly<Record<string, number>> = {
   ...MONUMENT_PRICE,

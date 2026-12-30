@@ -1,5 +1,7 @@
 # Entscheidungsvorlage P2-B10: Nutzen und Preis des Meisters
 
+> **Entschieden am 30.12.2026:** Variante D, 2.400 Mark, Material unverändert, auch für schon gekaufte Meister. Umsetzung: [meister.md](meister.md). Der Text darunter ist der Stand vor der Entscheidung.
+
 Stand 30.12.2026, `main` `5d3c4915`. **Nichts ist beschlossen oder umgesetzt.** Zahlen und Verfahren: [Messung](meister-wohlstand.md).
 
 ## Ergebnis der Prüfung

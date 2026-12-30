@@ -106,4 +106,4 @@ Alle zwölf Neugründungen (Gelegenheit und regelmäßig) verlieren nichts.
 
 ## 6. Nicht enthalten
 
-Stephan, 30.12.2026: „Kein Kauf kostet Haushalte“, „Nahrung wirkt auf Krankheit“ (E6 Stufe 2) und Handel zwischen Dörfern sind spätere, eigene Pakete. Der Preis des Meisters (P2-B10) bleibt offen und unverändert.
+Stephan, 30.12.2026: „Kein Kauf kostet Haushalte“, „Nahrung wirkt auf Krankheit“ (E6 Stufe 2) und Handel zwischen Dörfern sind spätere, eigene Pakete. Der Preis des Meisters (P2-B10) ist inzwischen eigens entschieden: [meister.md](meister.md).
