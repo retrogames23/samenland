@@ -1,6 +1,6 @@
 # FT4 E1 – Öffentliche Karten: Kopplung und Stichtag
 
-Stand 30.12.2026. Auftrag Stephan, 27.12.2026. **Der Code ist gemergt und veröffentlicht, E9 am 29.12.2026 abgenommen. Die Migrationen 0227 und 0228 sind zurückgestellt und nicht eingespielt; Lauf und Aktivierung sind nicht freigegeben.**
+Stand 30.12.2026. Auftrag Stephan, 27.12.2026. **Der Code ist gemergt und veröffentlicht, E9 am 29.12.2026 abgenommen. Die Migrationen 0227 und 0228 sind als 0237 und 0238 eingereiht und nicht eingespielt; Lauf und Aktivierung sind nicht freigegeben.**
 
 **Vorrangiges Planungsziel: Samstag, 09.01.2027, 00:00 UTC (01:00 Uhr deutscher Zeit).** Ausweichoption 12.01.2027, nur bei einem konkreten Hindernis.
 
@@ -30,7 +30,7 @@ Sie bricht ohne jede Änderung ab, wenn
 
 **Stand 29.12.2026:** Der Code (PR #257) ist gemergt und veröffentlicht, E9 ist abgenommen. Stephan hat den gemeinsamen Lauf von 0227 und 0228 grundsätzlich genehmigt, **nicht seine Ausführung.** 
 
-> **Reihenfolge geändert (Stephan, 29.12.2026):** Die Ritteraufgaben liefen vorher (30.12.2026). 0227 und 0228 sind dafür aus dem Journal genommen und kommen unverändert unter neuen Nummern zurück, als 0234 und 0235, nach dem Lauf des [Geldpakets](geldpaket.md) als 0237 und 0238 ([Ablauf](versorgung-zurueckgestellt.md)). Diese Seite nennt sie weiter 0227 und 0228. Termine, Hashes und STOPP-Regeln bleiben. Vor Schritt 4 müssen beide wieder eingereiht sein.
+> **Reihenfolge geändert (Stephan, 29.12.2026):** Die Ritteraufgaben liefen vorher (30.12.2026). 0227 und 0228 sind dafür aus dem Journal genommen und stehen unverändert unter neuen Nummern wieder darin, nach dem Lauf des [Geldpakets](geldpaket.md) als 0237 und 0238 ([Ablauf](versorgung-zurueckgestellt.md)). Diese Seite nennt sie weiter 0227 und 0228. Termine, Hashes und STOPP-Regeln bleiben.
 
 | Nr. | Schritt | Spätestens (UTC) |
 | --- | --- | --- |

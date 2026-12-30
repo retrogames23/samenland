@@ -4,8 +4,8 @@
 Reihenfolge. Stichtag 09.01.2027, `lab`-Nachweis, frischer Export und alle STOPP-Regeln der Versorgung bleiben, wie sie sind
 ([ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md)).
 
-**Stand 30.12.2026:** #281 ist gemergt, der Ritterlauf eingespielt und nachgeprüft (Schritte 1 und 2). 0227 und 0228 sind weiter zurückgestellt und
-nicht eingespielt. **Schritte 3 bis 5 stehen aus;** Merge und Lauf der Versorgung brauchen je Stephans eigene Freigabe, die beiden lesenden Prüfungen in Schritt 4 sind freigegeben.
+**Stand 30.12.2026:** #281 ist gemergt, der Ritterlauf eingespielt und nachgeprüft (Schritte 1 und 2). 0227 und 0228 sind seither mit unverändertem
+Inhalt als **0237 und 0238** wieder eingereiht (Schritt 3) und nicht eingespielt. **Sobald sie auf `main` stehen, führt jeder Lovable-Migrationslauf sie aus und aktiviert die öffentlichen Karten.** Schritte 4 und 5 stehen aus; Merge und Lauf der Versorgung brauchen je Stephans eigene Freigabe, die beiden lesenden Prüfungen in Schritt 4 sind freigegeben.
 
 ## Warum so
 
@@ -23,7 +23,7 @@ Der Spielcode ändert sich nicht: Er fragt den Stichtag in der Datenbank ab, und
 | 1 | #281 mergen, danach steht auf `main` nichts aus | **erledigt** 30.12.2026 |
 | 2 | Ritterlauf 0230 → 0231 → 0232 → Begleitmigration, Nachprüfung (`docs/lauf2-0230-0232.md`) | **erledigt** 30.12.2026 |
 | 2a | Lauf des [Geldpakets](geldpaket.md) (0234 und 0235 mit Begleitmigration 0236) | **erledigt** 30.12.2026 |
-| 3 | Eigener PR: Versorgung wieder einreihen (unten), volle CI, Merge | 06.01. |
+| 3 | Eigener PR: Versorgung als 0237 und 0238 eingereiht (unten), volle CI. **Merge erst nach bestandenem Schritt 4** | 06.01. |
 | 4 | `lab`-Nachweis und frischer Export wie geplant | 06.01., ab 01:40 und 03:00 |
 | 5 | Lauf der Versorgung mit Begleitmigration, wie in [ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md), Abschnitt 3 | **07.01., 00:00** |
 
@@ -48,6 +48,16 @@ Die Nummern sind nur die Erwartung; maßgeblich ist das Journal auf `main` nach 
 
 Im Lauf ausstehen dürfen dann genau diese beiden. Das Produktionsjournal hat vorher 231 Einträge, nachher 234; nach dem Lauf des Geldpakets 234 und 237. Die Spalte `katalog` aus
 `docs/sql/0227-0228/zustand.sql` hat nach dem Ritterlauf einen anderen Wert als am 29.12.; verglichen wird direkt vor und nach dem Lauf.
+
+## Eingereiht am 30.12.2026
+
+| Neu | Früher | SHA-256, unverändert | `when` |
+| --- | --- | --- | --- |
+| `0237_ft4_e1_oeffentlicher_stichtag` | 0227 | `e40fd7298fd2dfec8a0197a14ecab24f99d397105e3880fb809aa21852ec3f35` | 1798662574499 |
+| `0238_ft4_e1_schonfrist_45` | 0228 | `31b6a034fb1c61aa11328471a8b9824f9ad563425f915a0ea0532afaec8f9155` | 1798662574500 |
+
+- **Vor dem Merge und vor dem Lauf** den jüngsten Eintrag im Produktionsjournal neu lesen: Er muss 1798654647999 (0236) sein. Lief inzwischen eine andere Migration, gilt diese Einreihung nicht mehr; dann neu einreihen.
+- **Scheitert Schritt 4 oder wird der 07.01., 00:00 UTC, verpasst, wird dieser PR nicht gemergt.** Mit altem Datum würde 0237 abbrechen und jeden weiteren Lauf aufhalten.
 
 ## Prüfungen
 
