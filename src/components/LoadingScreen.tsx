@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { coreProgress, startCoreLoad } from "@/game/assets";
 import { ART } from "@/game/decisions";
 import { splashDone, markSplashDone } from "@/game/splash";
+import { pImgRole, pMark } from "@/game/perf-probe";
+
+// diagnostics only (?perf=1&bench=1): the pictures this loader asks for are marked as its own, and the moments the
+// loading screen starts and ends are noted — no-ops otherwise
+const coreLoad = () => { pImgRole("preload"); try { startCoreLoad(); } finally { pImgRole(null); } };
 
 /** Parchment loading screen on the first page load until core sprites are in memory (max 8 s). */
 export function LoadingScreen({ title, lines, onDone }: { title: string; lines: string[]; onDone?: () => void }) {
@@ -14,8 +19,8 @@ export function LoadingScreen({ title, lines, onDone }: { title: string; lines: 
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
-    if (splashDone()) { setFade(true); setGone(true); startCoreLoad(); done.current?.(); return; }
-    startCoreLoad();
+    if (splashDone()) { pMark("splash.skipped"); setFade(true); setGone(true); coreLoad(); done.current?.(); return; }
+    pMark("splash.shown"); coreLoad();
     const t0 = performance.now();
     let raf = 0;
     const tick = () => {
@@ -23,14 +28,14 @@ export function LoadingScreen({ title, lines, onDone }: { title: string; lines: 
       const f = total ? loaded / total : 1;
       setP(f);
       if (f >= 1 || performance.now() - t0 > 8000) {
-        markSplashDone(); setFade(true);
-        setTimeout(() => { setGone(true); done.current?.(); }, 600);
+        markSplashDone(); setFade(true); pMark("splash.fade", { loaded, total });
+        setTimeout(() => { pMark("splash.gone"); setGone(true); done.current?.(); }, 600);
         return;
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    const hard = setTimeout(() => { cancelAnimationFrame(raf); markSplashDone(); setFade(true); setTimeout(() => { setGone(true); done.current?.(); }, 600); }, 6000);
+    const hard = setTimeout(() => { cancelAnimationFrame(raf); markSplashDone(); setFade(true); pMark("splash.fade", { timeout: true, ...coreProgress() }); setTimeout(() => { pMark("splash.gone"); setGone(true); done.current?.(); }, 600); }, 6000);
     const iv = setInterval(() => setLine((l) => l + 1), 1800);
     return () => { cancelAnimationFrame(raf); clearTimeout(hard); clearInterval(iv); };
   }, []);
