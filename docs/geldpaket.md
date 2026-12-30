@@ -56,14 +56,30 @@ Die vier kleinen Käufe sind nach rund 7 bis 32 Tagen bezahlt, Spital und Waage 
 
 ### Ganze Entwicklung
 
-GESAMT
+30 Läufe mit allen Regeln samt Nahrungskopplung, dieselben wie am 27.12.2026, nur mit dem Geldpaket ab dem 09.01.2027 (Gruppe `GELDPAKET` in `validierung.ts`, [Werte](validierung/gesamtsimulation-geldpaket_2026-12-30.csv), Vergleich: [ohne](validierung/gesamtsimulation_2026-12-27.csv)). Je Zeile Kornland, Hügelland und Küste:
+
+| Spielweise | Einnahmen, die an der vollen Truhe verfallen: ohne → mit | Hansestadt ohne → mit |
+| --- | --- | --- |
+| regelmäßig, bestehendes Dorf | 3 bis 4 % → höchstens 0,1 % | Tag 490 bis 560 → 450 bis 520 |
+| Vielspieler, bestehendes Dorf | 5 bis 6 % → höchstens 0,5 % | 440 bis 540 → 420 bis 500 |
+| Gelegenheit, bestehendes Dorf | 36 bis 37 % → 8 bis 11 % | 520 bis 580 → 480 bis 540 |
+| regelmäßig, Neugründung Winter und Sommer | 3 bis 10 % → höchstens 0,3 % | 480 bis 560 → 440 bis 530 |
+| Gelegenheit, Neugründung Winter und Sommer | 32 bis 37 % → 6 bis 13 % | 510 bis 550 → 480 bis 510 |
+| sparsam (stiftet kaum) | 87 bis 88 % → 87 bis 88 % | in 800 Tagen nicht erreicht |
+| ab Tag 150 abwesend | 93 bis 94 % → 93 bis 94 % | 550, 610, 620 → 600, 600, 650 |
+| nie angemeldet | unverändert | nicht erreicht |
+
+- **Kein Lauf hat einen Tag mit Nahrungsmangel.** Die Nahrung bleibt mit dem schnelleren Wachstum verträglich.
+- **Wer abwesend ist,** verliert nichts. Zwei der drei Dörfer, deren Spieler nach Tag 150 nie wiederkommt, werden aber 30 und 50 Tage später Hansestadt. Wahrscheinliche Ursache: Ihr Geld floss vorher eher in die teurere Stiftung als in Bauten; einzeln geprüft ist das nicht.
+- **Die Truhe läuft bei sparsamen und abwesenden Spielern weiter über.** Das Paket gibt dem Geld einen Zweck, es erzwingt keine Ausgabe.
+- **Grenzen:** Simulierte Spieler geben fest einen Teil ihres Geldes für Stiftungen aus. Ob echte Spieler das tun, zeigt erst das Spiel.
 
 ## 5. Designziele
 
 | Ziel | Beitrag | Grenze |
 | --- | --- | --- |
 | 3 Jede Ausgabe mit Nutzen | vier leere Käufe, Spital, Waage und Stiftung wirken messbar | Bauten können weiter zeitweise einen Hausplatz kosten; eigenes späteres Paket |
-| 7 Geldschwemme | siehe Messung | Wohlstand erhöht auch die Einnahmen |
+| 7 Geldschwemme | bei aktiven Spielweisen verfällt fast nichts mehr, bei Gelegenheitsspielern rund ein Zehntel statt eines Drittels | nur simuliert; sparsame und abwesende Spieler unverändert |
 | 8 Sinnvolle Entscheidungen | mehr lohnende Käufe in jedem Rang | – |
 | 1, 9 | kein Wert sinkt durch Abwesenheit; nach dem Ende der Stiftungszeit wächst das Dorf wieder normal | – |
 

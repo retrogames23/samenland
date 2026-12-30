@@ -9,11 +9,10 @@ import { STIFT_T } from "./lang/stiftung";
 import { PROSPER_WORKS, civicWealth, prosperityAt } from "./prosperity";
 import { residentTax } from "./resident-tax";
 import { sickChance } from "./sickness";
-import { simulate } from "./simulation/engine";
+import { regelwechsel, simulate } from "./simulation/engine";
 import { LOCATIONS, PROFILES } from "./simulation/profiles";
-import { inRealm, setRealm } from "./time";
-import { OEFFENTLICH_AB } from "./versorgung/kopplung";
-import { clearStructureCaches, type CharterPath, type Seed } from "./world";
+import { inRealm } from "./time";
+import type { CharterPath, Seed } from "./world";
 
 const DAY = 864e5, T = GELDPAKET_SINCE!, G = T - 300 * DAY, PFADE: CharterPath[] = ["farm", "craft", "trade", "culture"];
 const dorf = (items: string[], path?: CharterPath, realm = "europe"): Seed => ({ id: "gp", name: "G", owner: "o", user_id: "u", hue: 0, x: 500, y: 260, realm, created_at: new Date(G).toISOString(),
@@ -38,7 +37,7 @@ describe("Käufe ohne bisherige Rechenwirkung", () => {
 });
 
 describe("Zeitpunkt, Texte und Hinweis", () => {
-  it("UTC-Tagesbeginn, gleich mit der öffentlichen Nahrungskopplung; ohne Karte nie", () => { expect(T % DAY).toBe(0); expect(T).toBe(OEFFENTLICH_AB); expect(geldpaketSince("lab")).toBe(T); expect(geldpaketSince(null)).toBeNull(); });
+  it("09.01.2027, 00:00 UTC, auf jeder Karte; ohne Karte nie", () => { expect(T % DAY).toBe(0); expect(T).toBe(Date.UTC(2027, 0, 9)); expect(geldpaketSince("lab")).toBe(T); expect(geldpaketSince(null)).toBeNull(); });
   it("Hinweis einmal für Dörfer von vor dem Zeitpunkt", () => {
     const alt = new Date(T - DAY).toISOString(), neu = new Date(T).toISOString(); expect([geldpaketNoticeDue("europe", alt, T - 1), geldpaketNoticeDue("europe", alt, T), geldpaketNoticeDue("europe", neu, T + DAY), geldpaketNoticeDue(null, alt, T)]).toEqual([false, true, false, false]); expect(GELDPAKET_NOTICE_KEY.length).toBeLessThanOrEqual(40);
   });
@@ -54,10 +53,10 @@ describe("Zeitpunkt, Texte und Hinweis", () => {
 });
 
 describe("Simulation mit und ohne Geldpaket", () => {
-  it("ein Lauf hinterlässt keine Werte der anderen Regel: danach rechnet dasselbe Dorf warm wie frisch", () => {
+  it("nach einem Lauf ohne die Regel und regelwechsel() rechnet dasselbe Dorf wie frisch; ohne Angabe spielt ein Lauf ohne Geldpaket", () => {
     const cfg = { profile: PROFILES.regelmaessig!, charter: "farm" as const, location: "grain", days: 60, start: new Date(T + DAY).toISOString(), neighbourDistance: 40, built: true as const, heute: true as const };
     const r = simulate(cfg), at = T + 61 * DAY, frisch = (): Seed => ({ id: "00000000-sim-regelmaessig-farm-grain", name: "Sim", owner: "sim", hue: 0, x: LOCATIONS["grain"]!.at[0], y: LOCATIONS["grain"]!.at[1], realm: "europe", user_id: "sim", created_at: cfg.start, charter: { path: "farm", at: T + 2 * DAY }, bought: [...r.finalBought!, { item: "rank2", at: T + 2 * DAY }] });
-    const lies = () => { const s = frisch(); return inRealm("europe", () => residentTax(s, [s], at)); }, warm = lies(); setRealm("asia"); setRealm("europe"); clearStructureCaches(); expect(lies()).toEqual(warm);
+    const lies = () => { const s = frisch(); return inRealm("europe", () => residentTax(s, [s], at)); }, warm = (regelwechsel(), lies()); simulate({ ...cfg, built: { geldpaket: true } }); regelwechsel(); expect(lies()).toEqual(warm);
     expect(GELDPAKET_TEST).toEqual({}); expect(simulate({ ...cfg, built: { geldpaket: false } }).ledger).toEqual(r.ledger);
   }, 60000);
 });

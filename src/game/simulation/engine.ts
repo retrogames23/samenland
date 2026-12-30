@@ -96,12 +96,16 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
   return chest;
 }
 
+/** The map's caches hold answers of ONE Geldpaket rule. Whoever changes the rule empties them: a run whose rule differs from the run before,
+ *  and a tool that reads the village after a run with another rule than the run's (kaufwirkung.ts). The game itself never switches. */
+export const regelwechsel = () => { setRealm("asia"); setRealm("europe"); clearStructureCaches(); };
+let regel: number | null = null;
 export function simulate(cfg: SimConfig): SimResult {
   // the switch of the Geldpaket, for this run only (engine map `europe`, locks asked as `lab`): never, unless asked for — not by the calendar
   const b = cfg.built, g = b && b !== true ? b.geldpaket : false, ab = g === true ? 0 : typeof g === "number" ? g : Infinity, alt = { ...GELDPAKET_TEST };
-  const leeren = () => { setRealm("asia"); setRealm("europe"); clearStructureCaches(); };   // the map's caches hold answers of the other rule; the game never switches
-  GELDPAKET_TEST["europe"] = GELDPAKET_TEST["lab"] = ab; leeren();
-  try { return simulateRule(cfg); } finally { leeren(); for (const k of ["europe", "lab"]) { delete GELDPAKET_TEST[k]; if (k in alt) GELDPAKET_TEST[k] = alt[k]!; } }
+  GELDPAKET_TEST["europe"] = GELDPAKET_TEST["lab"] = ab;
+  if (regel !== ab) { regel = ab; regelwechsel(); }
+  try { return simulateRule(cfg); } finally { for (const k of ["europe", "lab"]) { delete GELDPAKET_TEST[k]; if (k in alt) GELDPAKET_TEST[k] = alt[k]!; } }
 }
 function simulateRule(cfg: SimConfig): SimResult {
   // validation only: force one coastal shape rule for this run (world.ts test hook); always restored
