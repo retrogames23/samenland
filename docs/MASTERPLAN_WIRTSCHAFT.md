@@ -682,4 +682,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 29.12.2026 | Klarstellungen von Stephan zu den Designzielen 1, 7, 9 und 10 übernommen, auch im Grundlagendokument und in den [Zehn Designzielen](zehn-designziele.md). Status, Messwerte, Prioritäten und Abnahmen unverändert. |
 | 29.12.2026 | **„Ritter vorziehen“** (Beschluss Stephan): 0227 und 0228 aus dem Journal genommen ([Ablauf](versorgung-zurueckgestellt.md)). Nichts gemergt, keine Migration, keine Veröffentlichung. |
 | 29.12.2026 | **Status nachgezogen**, keine neue Fassung: Korrektur der Schonfrist, formale E9-Abnahme und gemeinsamer Migrationslauf (Beschlüsse Stephan). Nichts veröffentlicht, keine Migration. |
-| 30.12.2026 | Beschluss von Stephan zur Karte der Mark eingetragen (Abschnitt 4). Nichts gemergt, keine Migration, keine Veröffentlichung. |
+| 30.12.2026 | Beschluss von Stephan zur Karte der Mark eingetragen (Abschnitt 4): gebaute Fassung mit drei Abweichungen verbindlich. Reiner Kartenbeschluss, keine Freigabe von Merge, Migration oder Veröffentlichung; nichts davon erfolgt. |
