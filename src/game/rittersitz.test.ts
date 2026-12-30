@@ -181,6 +181,7 @@ describe("eigene Bildebene", () => {
       "src/game/saplings.ts", // Platzsperre für Setzlinge
       "src/game/supporter.ts", // Schmuck der Unterstützer
       "src/game/tile-info.ts", // Kachelauskunft
+      "src/integrations/supabase/types.ts", // von Lovable erzeugte Datentypen, kein Rechenweg
       "src/lib/civic-place.server.ts", // Platzsperre für Gemeindebauten
       "src/lib/sitz.server.ts",
     ]);
