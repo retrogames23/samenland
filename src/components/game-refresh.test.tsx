@@ -15,6 +15,8 @@ import { DICT } from "@/game/i18n";
 import { ECONOMY } from "@/game/lang/economy-guide";
 import { UI2 } from "@/game/lang/ui2";
 import { ZUZUG_NAHRUNG } from "@/game/lang/zuzug-nahrung";
+import { GELDPAKET_T } from "@/game/lang/geldpaket";
+import { GELDPAKET_NOTICE_KEY, GELDPAKET_TEST } from "@/game/geldpaket";
 import { writeUi2 } from "@/components/ui2/flag";
 
 const ME = "village-me",
@@ -339,6 +341,13 @@ describe("Ausgangslage in der echten Komponente", () => {
       fireEvent.click(knopf()); await pass(200_000); expect(screen.queryByText(titel)).toBeNull();
       expect(localStorage.getItem(`samenland:notice:${USER}:notice:zuzug-nahrung-2027-01`)).toBe("1");
     } finally { zuzug.mockReset(); zuzug.mockResolvedValue([]); }
+  });
+  it("Geldpaket: der Hinweis kommt ab dem Zeitpunkt, einmal je Konto, mit Stiftung, Bauten und Käufen; vorher nicht", async () => {
+    const titel = GELDPAKET_T.en.notice.title, vor = (key: string) => localStorage.setItem(`samenland:notice:${USER}:${key}`, "1"); vor("notice:wirtschaft-2026-12-p6"); vor("notice:wirtschaft-2026-12");
+    try {
+      GELDPAKET_TEST["europe"] = Infinity; await start(); await pass(200_000); expect(screen.queryByText(titel)).toBeNull(); GELDPAKET_TEST["europe"] = NOW; await pass(200_000); expect(screen.getByText(titel)).toBeTruthy(); expect(screen.getByText(GELDPAKET_T.en.buys[1], { exact: false })).toBeTruthy();
+      fireEvent.click(screen.getAllByRole("button", { name: ECONOMY.en.notice.ok }).at(-1)!); await pass(200_000); expect(screen.queryByText(titel)).toBeNull(); expect(localStorage.getItem(`samenland:notice:${USER}:${GELDPAKET_NOTICE_KEY}`)).toBe("1");
+    } finally { delete GELDPAKET_TEST["europe"]; }
   });
   it("FT4 E1: scheitert die Abfrage der Zulassungen, lädt die Karte trotzdem (ein zweiter Versuch, dann ohne) und die Kasse gleicht ab", async () => {
     zuzug.mockRejectedValue(new Error("Zuzug: Stände nicht lesbar"));

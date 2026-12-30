@@ -202,8 +202,8 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 | Ebene | Heutige Stiftungsregel (4 Tagessteuern, ×0,85) | Beschlossene Änderung P2-B11 bis B14 | Stiftungspause P2-B15 (aufgehoben) |
 |---|---|---|---|
 | Entschieden | ja | ja, 10.12.2026 | ja, 10.12.2026; **aufgehoben am 24.12.2026** |
-| Implementiert, gemergt | ja (PR #73) | implementiert im PR #254, nicht gemergt, Schalter auf „nie“ | nein |
-| Migriert | 0165; öffentlicher Start 0182 | nein (0226 vorbereitet) | nein |
+| Implementiert, gemergt | ja (PR #73) | implementiert, seit 30.12.2026 im PR #286 (vorher #254), nicht gemergt | nein |
+| Migriert | 0165; öffentlicher Start 0182 | nein (0234 vorbereitet) | nein |
 | Veröffentlicht | in jedem Stand aus 2.1 enthalten | nein | nein |
 | Aktiv | seit 04.12.2026 auf allen öffentlichen Karten | nein | nein |
 | Wirkung | nur simuliert | nur simuliert ([Nachweise](stiftung-wachstum.md)) | – |
@@ -482,6 +482,10 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 29.12.2026 | Drei Klarstellungen der Designgrundsätze: freiwillige Dorfaufgabe widerspricht Ziel 1 nicht; Aktivität darf belohnt, Abwesenheit nicht bestraft werden (Ziele 1, 9, 10); Steuern verdrängen andere Einnahmequellen nicht (Ziel 7), ohne Prozentgrenze. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. Keine Änderung an Code, Regeln oder Parametern. |
 | 29.12.2026 | 0230, 0231 und 0232 laufen in einem gemeinsamen Lovable-Lauf: 0230 → 0231 → 0232 → Begleitmigration, vor 0227 und 0228 („Ritter vorziehen“). | Am 30.12.2026 ausgeführt und nachgeprüft, Begleitmigration 0233. Code veröffentlicht am selben Tag ([Ablauf](lauf2-0230-0232.md)). |
 | 29.12.2026 | Rittersitz: Für gewachsene Häuser und Straßen gilt die Lageschicht. Sie dürfen rechnerisch auf Burgkacheln liegen und werden außerhalb der Burgfläche dargestellt. Einwohner, Haushalte, Wachstum, Steuern, Rang und Wege-Berechnungen bleiben unverändert; die Burg darf keinen Wachstumsnachteil verursachen. Die vier Kacheln sind darstellerisch dauerhaft reserviert, aber nicht rückwirkend in allen Simulationsdaten technisch frei. Harte Sperre für neue Kauf- und Platzierungsbauten bleibt, rechnerisch und sichtbar. | Verbindlich, nicht erneut zur Entscheidung stellen. Umgesetzt in PR #278 und #279, gemergt am 30.12.2026; Migration 0232 eingespielt und Code veröffentlicht am 30.12.2026 ([Regeln](rittersitz.md)). |
+| 30.12.2026 | Geldpaket: Stiftung mit Wachstum (#254) und Spital und Waage mit +2 Wohlstand je Stufe (#267) kommen zusammen. Die Winterfolge für im Herbst gegründete Dörfer ist angenommen und wird im Stiftungstext genannt. | Umgesetzt in PR #286 ([Geldpaket](geldpaket.md)). Zeitpunkt 09.01.2027 ist ein Vorschlag, nicht bestätigt. Kein Merge, keine Migration, nicht aktiv. |
+| 30.12.2026 | Geselle in Bauernmark und Gelehrtenstadt, Meister in der Gelehrtenstadt, Windmühlenreihe und Hammerwerk bringen je +1 Wohlstand über der Obergrenze der Bürgerwerke. Erledigt D10b für die beiden Bauten. | Umgesetzt in PR #286, sonst wie oben. |
+| 30.12.2026 | Öffentliche Nahrungskopplung zum 09.01.2027, 00:00 UTC. | Der Lauf bleibt an den `lab`-Nachweis und den frischen Export vom 06.01. gebunden und braucht eine eigene Freigabe ([Ablauf](ft4-e1-oeffentlich.md)). |
+| 30.12.2026 | „Kein Kauf kostet Haushalte“, E6 Stufe 2 (Nahrung wirkt auf Krankheit) und Handel zwischen Dörfern sind spätere, eigene Pakete. | Bleiben offen. Die Designziele 2, 3 und 6 gelten im Abschlussbericht deshalb nur als teilweise erfüllt. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
@@ -496,7 +500,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [ ] Jede neue Regel gegen alle zehn Designziele prüfen.
 - [x] Stiftungen und Designziel 3: Maßstab geklärt (Stephan, 24.12.2026). Es zählt die Eigenwirkung; die Verzögerung durch Opportunitätskosten ist kein Konflikt.
-- [ ] **Offene Bewertungsfrage:** Ist der Nutzen der Stiftung groß genug und für Spieler spürbar? [Untersuchungsauftrag](stiftung-designziel-3.md): Eigenwirkung heute und mit der beschlossenen Variante streng isoliert (26.12.2026). Heute praktisch null, mit 10 % Wachstum rund 5 % mehr Steuer und nie ein Nachteil. Umgesetzt im PR #254, nicht aktiv; Nachweise an der umgesetzten Regel: [Bericht](stiftung-wachstum.md).
+- [ ] **Offene Bewertungsfrage:** Ist der Nutzen der Stiftung groß genug und für Spieler spürbar? [Untersuchungsauftrag](stiftung-designziel-3.md): Eigenwirkung heute und mit der beschlossenen Variante streng isoliert (26.12.2026). Heute praktisch null, mit 10 % Wachstum rund 5 % mehr Steuer und nie ein Nachteil. Umgesetzt im PR #286 (vorher #254), nicht aktiv; Nachweise an der umgesetzten Regel: [Bericht](stiftung-wachstum.md).
 - [x] Stiftungspause (P2-B15): von Stephan am 24.12.2026 aufgehoben, wird nicht mehr umgesetzt.
 - [ ] Keine Aktivierung der Versorgung auf öffentlichen Karten, solange vorgesehene Freigaben fehlen. E9-P4 ist seit 29.12.2026 abgenommen, die übrigen fehlen (2.2). Ausnahme nur `lab` (26.12.2026).
 - [ ] Für jede Ausgabe positiven Nutzen und unschädliche Eigenwirkung nachweisen; Opportunitätskosten getrennt ausweisen.
@@ -557,7 +561,8 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Prio 2: frühe Investitionen mit echtem, verständlichem Nutzen und unterschiedlichen Profilen schaffen.
 - [ ] Prio 3: Late-Game-Investitionen/Verwendung analysieren, ohne die Hansestadt-Phase mit dem bisherigen Umbau zu vermischen.
 - [ ] P6: Gemeindebauten und Stiftungen gelten öffentlich seit 04.12.2026. Nachkontrolle nachholen, Nutzen im Spiel prüfen, Stiftungen siehe G0.
-- [ ] D10b: Windmühlenreihe und Hammerwerk haben derzeit Arbeiter/Aufgabenzähler, aber keine Rechenwirkung. Wirkung bleibt offene Produktentscheidung.
+- [ ] D10b: Windmühlenreihe und Hammerwerk: entschieden am 30.12.2026 (je +1 Wohlstand), umgesetzt im PR #286, nicht aktiv ([Geldpaket](geldpaket.md)).
+- [ ] Geldpaket (PR #286): Zeitpunkt bestätigen, mergen, Migration 0234 **vor** dem Einreihen der Versorgung einspielen, veröffentlichen; jeder Schritt mit eigener Freigabe.
 - [x] Verfall und Investitionen mit den heutigen Regeln neu simuliert (26.12.2026, PR #250).
 - [x] Mit echten Daten verglichen (27.12.2026): 77 % der Käufe aktiver Dörfer gehen in Spital und Waage, die fast nichts bringen ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md), Abschnitt 3 und 4).
 - [ ] Produktentscheidungen aus der Abnahmematrix, Abschnitt 6 (Stephan).
@@ -571,7 +576,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
   4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
   5. Migration einspielen und nachprüfen.
   6. Veröffentlichen und die Oberfläche prüfen.
-- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Zunftrang 3, Preis offen), P2-B11 bis B14 (Stiftung).
+- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Zunftrang 3, Preis offen). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
 
 ### G6 – FT5 Systemablösung
 
@@ -705,3 +710,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 30.12.2026 | Status in Abschnitt 2, 3.5 und 5 an `e76ca6b3` (veröffentlicht 29.12.2026), E9-Abnahme und zurückgestellte Migrationen angeglichen, ebenso die Seiten zu Mark, Rittern, Rittersitz und öffentlicher Versorgung. Keine Abnahme, keine Regel, kein Parameter geändert. |
 | 30.12.2026 | FT4 E1 (2.2, 3.5) und E9 (3.4, G0, G1) nach Karten getrennt: `lab` 05.01.2027 eingespielt; öffentlich kein Stichtag, 09.01.2027 nur geplant; ausstehende Freigaben aufgeführt. `94c1d73b` als Stand von `main` eingetragen. Verwandte Seiten und `AGENTS.md` angeglichen. Keine neue Voraussetzung, keine Freigabe, keine Abnahme. |
 | 30.12.2026 | Veröffentlichung von `35a4477e` eingetragen (Freigabe Stephan), mit Rittergeschichte und Rittersitz. Keine Migration, keine Aktivierung, keine Abnahme; Regeln der Wirtschaft unverändert. |
+| 30.12.2026 | Vier Entscheidungen von Stephan eingetragen (Abschnitt 4): Geldpaket, vier leere Käufe, 09.01.2027 für die öffentliche Nahrung, drei spätere Pakete. PR #286 vereint #254 und #267. Keine Abnahme, keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung. |

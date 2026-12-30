@@ -1,6 +1,6 @@
 # Stiftung mit Wachstum (P2-B11 bis B14)
 
-Stand 26.12.2026. Auftrag Stephan, 26.12.2026: 10 % Wachstumsbonus als eigener PR, mit drei Nachweisen vor dem Merge. **Der Code ist gebaut, aber für keine Karte eingeschaltet. Migration 0234 ist vorbereitet, nicht eingespielt.** Keine Abnahme.
+Stand 26.12.2026. Auftrag Stephan, 26.12.2026: 10 % Wachstumsbonus als eigener PR, mit drei Nachweisen vor dem Merge. **Seit 30.12.2026 Teil des [Geldpakets](geldpaket.md) mit dessen Zeitpunkt (Vorschlag 09.01.2027); Migration 0234 (früher 0226 auf dem Zweig) ist vorbereitet, nicht eingespielt.** Keine Abnahme.
 
 ## 1. Regel
 
@@ -13,7 +13,7 @@ Stand 26.12.2026. Auftrag Stephan, 26.12.2026: 10 % Wachstumsbonus als eigener P
 
 **Wo der Bonus wirkt:** Jede Stunde, in der ein Bau gestiftet ist, zählt als 1,1 Dorfstunden, wie der Wachstumsbonus der Begegnungen. Beschlossen sind die 10 %; diese Stelle ist die Umsetzung (`stiftGrowthHours` in `stiftungszeit.ts`, gelesen von `effAge`).
 
-**Schalter:** ein Zeitpunkt je Karte, gleich in Code (`STIFT_NEU_SINCE`) und Datenbank (`stift_neu_since`). Beide stehen auf „nie“. Stunden vor dem Zeitpunkt zählen nicht, deshalb ändert sich kein gebuchter Steuertag und keine frühere Einwohnerzahl. Ab dann zählt auch die Restzeit laufender Stiftungen; geöffnete Stufen behalten ihren Preis.
+**Schalter:** ein Zeitpunkt für alle Karten, gleich in Code (`GELDPAKET_SINCE`) und Datenbank (`stift_neu_since`). Stunden vor dem Zeitpunkt zählen nicht, deshalb ändert sich kein gebuchter Steuertag und keine frühere Einwohnerzahl. Ab dann zählt auch die Restzeit laufender Stiftungen; geöffnete Stufen behalten ihren Preis.
 
 **Folge von B12, zur Kenntnis:** Wer schon nach der Bezahlung stiftet, bekommt auch die bisherigen 15 % (Krankheit, Kontor), bevor der Bau steht, bei der Waage frühestens 14, beim Spital 21 Tage vor der Fertigstellung. Das folgt daraus, dass die Stiftungszeit unverändert mit dem Abschluss beginnt.
 
@@ -45,7 +45,7 @@ Werkzeug `scripts/stiftung`: Simulation mit der neuen Regel, danach **dieselben 
 - Kein Mangeltag in allen zehn Fällen. In der Datenbank lässt sich ein gestiftetes Dorf 80 Tage lückenlos buchen, Einwohner und Steuer passen zusammen.
 - Bei Gründung im Dezember, März und Juni bleibt ein Vorsprung von 1 bis 33 Haushalten.
 - **Bei Gründung am 28. September** begrenzt im ersten Winter vor allem die Nahrung den Zuzug. Dieselben Käufe mit sechs verschiedenen Dorfkennungen: kein Mangel, am Ende zwischen 2 Haushalten weniger und 3 mehr, an 3 bis 70 von 216 Tagen ein bis zwei weniger. Vermutliche Ursache, nicht einzeln nachgewiesen: Das etwas früher gewachsene Dorf verbraucht seinen Vorrat früher.
-- **Das strenge Kriterium K1 („an keinem Tag unter der Kontrolle“) ist damit gekoppelt im ersten Winter nicht erfüllt**, ungekoppelt schon. Der Spieler zahlt dort für einen Bonus, der kaum wirkt. Ob das hinnehmbar ist, entscheidet Stephan.
+- **Das strenge Kriterium K1 („an keinem Tag unter der Kontrolle“) ist damit gekoppelt im ersten Winter nicht erfüllt**, ungekoppelt schon. Der Spieler zahlt dort für einen Bonus, der kaum wirkt. **Stephan hat das am 30.12.2026 hingenommen;** der Stiftungstext nennt es.
 
 **Freie Läufe** (Geld fehlt an anderer Stelle), Bürger am Ende bei nie stiften / heutiger Regel / neuer Regel:
 
@@ -66,10 +66,7 @@ Nach 250 Tagen liegt das stiftende Dorf mit der neuen Regel meist vorn oder glei
 
 ## 3. Datenbank
 
-Migration `0234_stiftung_wachstum.sql`: zwei neue Funktionen (`stift_neu_since`, `stift_neu`), zwei geänderte Stellen in `stift_open`, drei in `stift_overview`. Keine Tabelle, keine Zeile, kein Stichtag; beim Einspielen ändert sich nichts. Zustandsprüfung und Rücknahme in `docs/sql/0234/`.
-Setzt 0225 (PR #253) im Journal voraus. **Ab dem Merge läuft 0234 bei jeder anderen Lovable-Migration mit.**
-
-**Reihenfolge, jeder Schritt mit eigener Freigabe:** Merge nach #253 → Migration → Veröffentlichung → Aktivierung (eigener PR: derselbe Zeitpunkt in der Zukunft in Code und Datenbank, dazu ein Hinweis an die Spieler und das Neuladen alter Tabs, `client-protocol.ts`).
+Migration `0234_stiftung_wachstum.sql`: zwei neue Funktionen (`stift_neu_since` mit dem Zeitpunkt, `stift_neu`), zwei geänderte Stellen in `stift_open`, drei in `stift_overview`. Keine Tabelle, keine Zeile. Vor dem Zeitpunkt ändert sich nichts. Zustandsprüfung und Rücknahme in `docs/sql/0234/`. Reihenfolge und Fristen: [Geldpaket](geldpaket.md), Abschnitt 3.
 
 ## 4. Tests und Wiederholen
 

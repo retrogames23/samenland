@@ -1,6 +1,6 @@
 # Spital und Waage: +2 Wohlstand je Baustufe
 
-Stand 27.12.2026. **Produktentscheidung Stephan, 27.12.2026.** Umgesetzt, **Schalter aus** (`GEMEINDEBAU_SINCE = null`): kein Stichtag, keine Migration, nicht veröffentlicht, nicht aktiv.
+Stand 27.12.2026. **Produktentscheidung Stephan, 27.12.2026.** Seit 30.12.2026 Teil des [Geldpakets](geldpaket.md) mit dessen Zeitpunkt. Nicht veröffentlicht, nicht aktiv; für diesen Teil ist keine Migration nötig.
 
 ## Regel
 
@@ -23,7 +23,7 @@ Zusätzliche Steuer in Mark je Tag durch diese eine Stufe, Mittel über 180 Tage
 | Waage 1 | 12.000 | 27 / 22 / 16 | 44 / 36 / 40 | 50 / 59 / 92 | 94 / 112 / 76 |
 | Waage 2 | 18.000 | – | 40 / 41 / 41 | 55 / 64 / 75 | 95 / 82 / 70 |
 
-Haushalte und Bürger änderten sich in keiner der Messungen. „–“ heißt: in diesem Rang noch nicht baubar oder an der Stelle noch nicht im Angebot des Laufs. Messung: `kaufwirkung.ts` mit eingeschaltetem Schalter, ohne Nahrungskopplung.
+Haushalte und Bürger änderten sich in keiner der Messungen. „–“ heißt: in diesem Rang noch nicht baubar oder an der Stelle noch nicht im Angebot des Laufs. Messung vom 27.12.2026: `kaufwirkung.ts` mit eingeschalteter Regel, ohne Nahrungskopplung.
 
 ### Ganze Entwicklung
 
@@ -50,10 +50,8 @@ Bestandsdorf mit Nahrungskopplung bis zur Hansestadt, Regel ab dem 20.01.2027, s
 | Aussehen | mehr Handwerker- und Patrizierhäuser, wie bei jedem anderen Zuwachs an Wohlstand |
 | Stiftung | **wird etwas teurer:** Ihr Preis hängt an der Tagessteuer. Er steigt im selben Verhältnis wie die Einnahmen |
 
-## Vor dem Stichtag
+## Ablauf
 
-1. Freigabe von Merge, Stichtag (UTC-Tagesbeginn) und Veröffentlichung durch Stephan.
-2. Im selben Commit `GEMEINDEBAU_SINCE` setzen und ein eigenes Tor in `client-protocol.ts` eintragen, damit alte Tabs neu laden. Ein Test verlangt das.
-3. Der Kauftext in acht Sprachen erscheint ab dem Stichtag von selbst.
+Zeitpunkt, Reihenfolge und Freigaben: [Geldpaket](geldpaket.md). Der Kauftext in acht Sprachen erscheint ab dem Zeitpunkt von selbst.
 
 Code: `src/game/gemeindebau-wohlstand.ts`, `prosperity.ts`; Test: `gemeindebau-wohlstand.test.ts`.

@@ -1,0 +1,52 @@
+// Geldpaket (Entscheidungen Stephan 30.12.2026, docs/geldpaket.md): ein Zeitpunkt; vier Käufe ohne bisherige Rechenwirkung bringen je +1 Wohlstand.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { economyChapter, geldpaketNotice } from "./economy-notice";
+import { GELDPAKET_NOTICE_KEY, GELDPAKET_SINCE, GELDPAKET_TEST, geldpaketNoticeDue, geldpaketSince, kaufHebtWohlstand } from "./geldpaket";
+import { householdsOf } from "./households";
+import { DICT, LANGS } from "./i18n";
+import { GELDPAKET_T } from "./lang/geldpaket";
+import { STIFT_T } from "./lang/stiftung";
+import { PROSPER_WORKS, civicWealth, prosperityAt } from "./prosperity";
+import { residentTax } from "./resident-tax";
+import { sickChance } from "./sickness";
+import { inRealm } from "./time";
+import { OEFFENTLICH_AB } from "./versorgung/kopplung";
+import type { CharterPath, Seed } from "./world";
+
+const DAY = 864e5, T = GELDPAKET_SINCE!, G = T - 300 * DAY, PFADE: CharterPath[] = ["farm", "craft", "trade", "culture"];
+const dorf = (items: string[], path?: CharterPath, realm = "europe"): Seed => ({ id: "gp", name: "G", owner: "o", user_id: "u", hue: 0, x: 500, y: 260, realm, created_at: new Date(G).toISOString(),
+  ...(path ? { charter: { path, at: G + DAY } } : {}), bought: items.map((item) => ({ item, at: G + 20 * DAY })) }) as Seed;
+beforeEach(() => { delete GELDPAKET_TEST["europe"]; }); afterEach(() => { for (const k of Object.keys(GELDPAKET_TEST)) delete GELDPAKET_TEST[k]; });
+const plus = (item: string, path?: CharterPath, basis: string[] = [], t = T) => prosperityAt(dorf([...basis, item], path), t, 400) - prosperityAt(dorf(basis, path), t, 400);
+
+describe("Käufe ohne bisherige Rechenwirkung", () => {
+  it("genau die entschiedenen: Geselle in Bauernmark und Gelehrtenstadt, Meister in der Gelehrtenstadt, Windmühlenreihe, Hammerwerk", () => {
+    const hebt = PFADE.flatMap((p) => ["rank2", "rank3"].filter((i) => kaufHebtWohlstand(i, p)).map((i) => `${p} ${i}`)); expect(hebt).toEqual(["farm rank2", "culture rank2", "culture rank3"]);
+    for (const i of ["millrow", "hammerworks"]) for (const p of [...PFADE, undefined]) expect(kaufHebtWohlstand(i, p)).toBe(true); for (const i of ["saltquay", "bigstore", "rank2", "title1", "spital1"]) expect(kaufHebtWohlstand(i, undefined)).toBe(false);
+  });
+  it("je genau +1, auch über der Obergrenze der Bürgerwerke, erst ab dem Zeitpunkt; andere Satzungen bekommen nichts", () => {
+    const voll = Object.keys(PROSPER_WORKS);
+    for (const b of [[], voll]) for (const [i, p] of [["rank2", "farm"], ["rank2", "culture"], ["rank3", "culture"], ["millrow", "farm"], ["hammerworks", "craft"]] as const) { expect(plus(i, p, b), `${i} ${p}`).toBeCloseTo(1, 9); expect(plus(i, p, b, T - 1)).toBe(0); }
+    expect([plus("rank2", "trade"), plus("rank2", "craft"), plus("rank3", "farm"), plus("rank3", "trade"), plus("rank2")]).toEqual([0, 0, 0, 0, 0]);
+  });
+  it("hebt nur die Steuer; Haushalte, Bürger, Krankheit und Mitgift bleiben gleich", () => {
+    const s = dorf([...Object.keys(PROSPER_WORKS), "rank2", "rank3", "millrow"], "culture"), lies = () => inRealm("europe", () => ({ h: householdsOf({ ...s }, [s], T).length, k: sickChance(s, T), m: civicWealth(s, T), t: residentTax({ ...s }, [s], T) }));
+    const an = lies(); GELDPAKET_TEST["europe"] = Infinity; const aus = lies(); expect({ ...an, t: an.t.population }).toEqual({ ...aus, t: aus.t.population }); expect(an.t.income).toBeGreaterThan(aus.t.income);
+  });
+});
+
+describe("Zeitpunkt, Texte und Hinweis", () => {
+  it("UTC-Tagesbeginn, gleich mit der öffentlichen Nahrungskopplung; ohne Karte nie", () => { expect(T % DAY).toBe(0); expect(T).toBe(OEFFENTLICH_AB); expect(geldpaketSince("lab")).toBe(T); expect(geldpaketSince(null)).toBeNull(); });
+  it("Hinweis einmal für Dörfer von vor dem Zeitpunkt", () => {
+    const alt = new Date(T - DAY).toISOString(), neu = new Date(T).toISOString(); expect([geldpaketNoticeDue("europe", alt, T - 1), geldpaketNoticeDue("europe", alt, T), geldpaketNoticeDue("europe", neu, T + DAY), geldpaketNoticeDue(null, alt, T)]).toEqual([false, true, false, false]); expect(GELDPAKET_NOTICE_KEY.length).toBeLessThanOrEqual(40);
+  });
+  it("acht Sprachen, eigenständig, mit den Namen aus dem Spiel; die Anleitung wechselt am Zeitpunkt", () => {
+    expect(new Set(LANGS.flatMap((l) => [GELDPAKET_T[l].kauf, GELDPAKET_T[l].works[1], GELDPAKET_T[l].buys[1], GELDPAKET_T[l].notice.intro])).size).toBe(32);
+    for (const l of LANGS) {
+      const t = DICT[l], g = GELDPAKET_T[l], k = g.buys[1].toLowerCase(); for (const n of [t.items["millrow"]![0], t.items["hammerworks"]![0], t.rank.ranks[1]!, t.rank.ranks[2]!, t.charter.paths["farm"]![0], t.charter.paths["culture"]![0]]) expect(k, `${l}: ${n}`).toContain(n.replace(/^Freie /, "").toLowerCase());
+      expect(g.kauf).toMatch(/1|نقطة واحدة/); expect(g.works[1]).toMatch(/2|نقطتين/); expect(g.notice.intro).toContain("9");
+      const buch = (at: number) => economyChapter(l, "europe", at)[1].map((p) => p[1]); expect(buch(T - 1)).not.toContain(g.buys[1]); expect(buch(T)).toEqual(expect.arrayContaining([g.works[1], g.buys[1]]));
+      const h = geldpaketNotice(l, "europe", T); expect(h).toHaveLength(3); expect(h[0]![1]).toContain(STIFT_T[l].neu.winter);
+    }
+  });
+});
