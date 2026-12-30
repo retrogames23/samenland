@@ -127,22 +127,23 @@ Drei Listen, die verschiedene Fragen beantworten:
 - **Zweiundzwanzig Schlüssel** stehen in `story/orte.ts`: die beiden Orte außerhalb und zwanzig Punkte, an denen Figuren stehen oder etwas zu
   untersuchen ist. Das sind keine zusätzlichen Hauptorte.
 
-Abstände in Kacheln von der Nordwestecke des Felds (Ost, Süd).
+Abstände in Kacheln von der Nordwestecke des Felds (Ost, Süd). **Verbindlich ist die gebaute Fassung.** Die letzte Spalte ist nur
+Herkunftsnachweis: der historische Zahlenentwurf der Fassung 2. Wo beide abweichen, stehen die alten Werte allein im Beschluss vom 30.12.2026 weiter unten.
 
-| Nr. | Ort nach Fassung 2 | In den sechs? | Lage laut Fassung 2 | Gebaut (`mark-map.ts`) | Gesprächs- und Untersuchungspunkte (`orte.ts`) |
+| Nr. | Ort nach Fassung 2 | In den sechs? | **Verbindlich gebaut** (`mark-map.ts`) | Gesprächs- und Untersuchungspunkte (`orte.ts`) | Historischer Entwurf, nicht maßgeblich |
 |---|---|---|---|---|---|
-| 1 | Eigenes Dorf | dazu | außerhalb | vorhandenes Dorf | `dorf` |
-| 2 | Oldenhorst | ja | 15–23, 19–25 | fünf Häuser zwischen 13–23, 19–25; Brunnen 20,23 | `oldenhorst` 19,22 · `eggert` 22,26 · `mette` 14,26 |
-| 3 | Wendhagen | nein | 43–51, 19–25 | fünf Häuser zwischen 44–50, 20–25 | `wendhagen` 47,22 |
-| 4 | Kloster Sankt Marien | nein | 55–68, 5–15 | Mauer 52–65, 4–16; Torhaus über der Öffnung 52,11; Klausur (Kirche, Kreuzgang, Kapitelsaal) 58–61, 7–10; Beete 58–59, 14–15 | `tor` 51,11 · `wirtschaftshof` 55,13 · `kreuzgang` 59,12 · `kapitelsaal` 62,8 · `abtshaus` 62,14 |
-| 5 | Furt am Grenzbach | ja | 29,22; Pfähle 5 östlich | Steg 28–31, 22–23; Pfähle 35,21 und 35,23 | `furt` 27,22 · `altbett` 36,22 · `kamp` 32,31 |
-| 6 | Bruch und Moor | nein | 6–66, 34–51 | 6–66, 34–49; Damm von 11,32 bis 35,45 | `moorrand` 11,32 |
-| 7 | Wartturm | ja | 35,44 | 35,44; Kuppe 33–37, 43–47 | `turm` 35,46 |
-| 8 | Gesches Kate | beim Turm | 12,34 | 12,34 | `kate` 13,35 |
-| 9 | Gespaltener Stein | ja | 35,8 | 35,8 | `stein` 34,8 |
-| 10 | Weggabelung | ja | 5,22 | Wege kreuzen bei 5,22; Zeichen 6,21 | `gabelung` 5,22 |
-| 11 | Waldrand | ja | 16,9 | Holzweg über 16,9; Feuerstelle 21,14 | `waldrand` 16,9 · `feuerstelle` 20,13 · `gleise` 12,29 |
-| 12 | Fürstenhof | dazu | außerhalb | vorhandener Hof | `hof` |
+| 1 | Eigenes Dorf | dazu | vorhandenes Dorf | `dorf` | außerhalb |
+| 2 | Oldenhorst | ja | fünf Häuser zwischen 13–23, 19–25, darunter Mettes Haus 13,25; Brunnen 20,23 | `oldenhorst` 19,22 · `eggert` 22,26 · `mette` 14,26 | abweichend (Mettes Haus), siehe Beschluss |
+| 3 | Wendhagen | nein | fünf Häuser zwischen 44–50, 20–25 | `wendhagen` 47,22 | 43–51, 19–25 |
+| 4 | Kloster Sankt Marien | nein | Mauer 52–65, 4–16; Torhaus über der Öffnung 52,11; Klausur (Kirche, Kreuzgang, Kapitelsaal) 58–61, 7–10; Beete 58–59, 14–15 | `tor` 51,11 · `wirtschaftshof` 55,13 · `kreuzgang` 59,12 · `kapitelsaal` 62,8 · `abtshaus` 62,14 | abweichend, siehe Beschluss |
+| 5 | Furt am Grenzbach | ja | Steg 28–31, 22–23; Pfähle 35,21 und 35,23 | `furt` 27,22 · `altbett` 36,22 · `kamp` 32,31 | 29,22; Pfähle 5 östlich |
+| 6 | Bruch und Moor | nein | 6–66, 34–49; Damm von 11,32 bis 35,45 | `moorrand` 11,32 | abweichend, siehe Beschluss |
+| 7 | Wartturm | ja | 35,44; Kuppe 33–37, 43–47 | `turm` 35,46 | 35,44 |
+| 8 | Gesches Kate | beim Turm | 12,34 | `kate` 13,35 | 12,34 |
+| 9 | Gespaltener Stein | ja | 35,8 | `stein` 34,8 | 35,8 |
+| 10 | Weggabelung | ja | Wege kreuzen bei 5,22; Zeichen 6,21 | `gabelung` 5,22 | 5,22 |
+| 11 | Waldrand | ja | Holzweg über 16,9; Feuerstelle 21,14 | `waldrand` 16,9 · `feuerstelle` 20,13 · `gleise` 12,29 | 16,9 |
+| 12 | Fürstenhof | dazu | vorhandener Hof | `hof` | außerhalb |
 
 `eggert`, `mette`, die fünf Punkte im Kloster und `altbett`, `kamp`, `feuerstelle`, `gleise` sind Unterorte: Man sieht dort etwas Eigenes, sie gehören
 aber zu einem Hauptort. Die übrigen Punkte sind nur der Standplatz an ihrem Hauptort. `gleise` liegt am Holzweg näher beim Bruch als beim Waldrand und
@@ -162,15 +163,15 @@ ist nach seinem Inhalt zugeordnet. Reden mehrere Leute am selben Punkt, stehen s
 Vom Zahlenentwurf der Fassung 2 weicht der gebaute Grundriss an genau drei Stellen ab. **Alle drei sind angenommen.** Die Kartenfassung in
 `mark-map.ts` ist verbindlich: keine Rückkehr zu den alten Koordinaten, keine weiteren konzeptionellen Änderungen.
 
-| Stelle | Früherer Entwurf (Fassung 2) | **Verbindlich** | Angenommene Abweichung |
+| Stelle | Historischer Entwurf (Fassung 2), **ungültig** | **Verbindlich gebaut** | Angenommene Abweichung |
 |---|---|---|---|
 | Kloster Sankt Marien (Mauer) | 55–68, 5–15 (14 × 11) | **52–65, 4–16** (14 × 13) | drei Kacheln weiter westlich, im Norden und Süden je eine Kachel größer |
 | Bruch und Moor | 6–66, 34–51 | **6–66, 34–49** | endet im Süden zwei Kacheln früher |
-| Mettes Haus | in Oldenhorst, 15–23, 19–25 | **13, 25** (Gespräch 14, 26) | zwei Kacheln westlich der Fläche von Oldenhorst |
+| Mettes Haus | innerhalb der Fläche von Oldenhorst, 15–23, 19–25 | **13, 25** (Gespräch 14, 26) | zwei Kacheln westlich der Fläche von Oldenhorst |
 
 Zahlen in Kacheln von der Nordwestecke des Felds (Ost, Süd), auf allen elf Karten gleich; die Ecken stehen in `docs/mark-schutz.md` und bleiben
-unverändert. Der frühere Entwurf ist nur noch Herkunftsnachweis. `mark-map.test.ts` hält die drei Lagen fest. Der Beschluss ändert weder Code
-noch Migration 0231 und ist keine Freigabe von Merge, Migration oder Veröffentlichung.
+unverändert. Der frühere Entwurf ist nur noch Herkunftsnachweis. `mark-map.test.ts` hält die drei Lagen fest. Der Beschluss ändert keine
+Koordinate, keine Spielregel und keine Migration und ist keine Freigabe von Merge, Migration oder Veröffentlichung.
 
 Kein Spielstand speichert eine Koordinate; technisch brauchte eine Änderung keine Migration, sie braucht aber einen neuen Beschluss von Stephan.
 

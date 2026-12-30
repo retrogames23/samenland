@@ -686,4 +686,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 29.12.2026 | **Status nachgezogen**, keine neue Fassung: Korrektur der Schonfrist, formale E9-Abnahme und gemeinsamer Migrationslauf (Beschlüsse Stephan). Nichts veröffentlicht, keine Migration. |
 | 29.12.2026 | Beschluss von Stephan zum Rittersitz eingetragen (Abschnitt 4): gewachsene Häuser und Straßen über die Lageschicht, harte Sperre für Kauf- und Platzierungsbauten. Keine Wirkung auf die Wirtschaft, kein Merge, keine Migration, keine Veröffentlichung. |
 | 29.12.2026 | Beschluss zum gemeinsamen Lauf von 0230, 0231 und 0232 eingetragen (Abschnitt 4). Nicht gemergt, nicht migriert, nicht veröffentlicht. |
-| 30.12.2026 | Beschluss von Stephan zur Karte der Mark eingetragen (Abschnitt 4). Nichts gemergt, keine Migration, keine Veröffentlichung. |
+| 30.12.2026 | Beschluss von Stephan zur Karte der Mark eingetragen (Abschnitt 4): gebaute Fassung mit drei Abweichungen verbindlich. Reiner Kartenbeschluss, keine Freigabe von Merge, Migration oder Veröffentlichung; nichts davon erfolgt. |
