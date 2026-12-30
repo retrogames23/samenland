@@ -95,6 +95,9 @@ import caravanU from "@/assets/sprites/wonders/caravan.webp";
 import springU from "@/assets/sprites/wonders/spring.webp";
 import { courtPieces, courtPoses, inCourt, courtSite, courtCenter, COURT_LAYOUT, COURT_STRIDE, GUARD_STRIDE, type CourtPiece, type CourtPose, type CourtRole } from "./court";
 import { markBare } from "./mark-map";
+import { sitzAt, sitze, type SitzRow } from "./sitz-ebene";
+import sitzU from "@/assets/sprites/mark/rittersitz.webp";
+import sitzNightU from "@/assets/sprites/mark/rittersitz-night.webp";
 import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece, type StorySpot } from "./mark-paint";
 import wellU from "@/assets/sprites/cohesive/well.webp";
 import abbeyU from "@/assets/sprites/mark/abbey.webp";
@@ -1933,6 +1936,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
     const cs0 = courtSite();
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const cp = courtPieces().get((cs0.y + j) * MAP + cs0.x + i); if (cp) { const [cx, cy] = iso(cs0.x + i, cs0.y + j); drawCourtPiece(c, cp, cx, cy, []); } }
   }
+  for (const r of sitze()) { const [cx, cy] = iso(r.x, r.y); if (cx > vx0 - SITZ_W && cx < vx1 + SITZ_W && cy > vy0 - SITZ_W && cy < vy1 + SITZ_W * 2) drawSitz(c, r, cx, cy, 0); }
   c.setTransform(1, 0, 0, 1, 0, 0);
   // same dusk/night grade as the close view, so zooming out never jumps to daylight
   const night = skyTint(c, w, h);
@@ -2426,10 +2430,13 @@ let groundRefused = false;
 // everywhere else they are baked into ground chunks — same placement either way, so zoom never changes the scene.
 let maskKey = "", mask: { x: number; y: number; r2: number }[] = [];
 let maskSeeds: Seed[] | null = null;
+let maskSitze: readonly SitzRow[] = sitze();
 function syncMask(seeds: Seed[]) {
-  if (seeds === maskSeeds) return; maskSeeds = seeds;
+  const burg = sitze() !== maskSitze; // a new Rittersitz: the baked ground still shows wild trees under it
+  if (seeds === maskSeeds && !burg) return; maskSeeds = seeds; maskSitze = sitze();
+  if (burg) clearOut();
   const k = seeds.map((s) => s.id + s.x + "," + s.y).join("|");
-  if (k !== maskKey) { maskKey = k; mask = seeds.map((s) => { const r = reachOf(s, radiusOf(30000)) + 4; return { x: s.x, y: s.y, r2: r * r }; }); clearBaked(chunkCache); } // start of a frame: nothing of it is painted yet
+  if (k !== maskKey || burg) { maskKey = k; mask = seeds.map((s) => { const r = reachOf(s, radiusOf(30000)) + 4; return { x: s.x, y: s.y, r2: r * r }; }); clearBaked(chunkCache); } // start of a frame: nothing of it is painted yet
 }
 // per-tile memo of the mask test (0 = unknown, 1 = no, 2 = yes); reset whenever the mask changes
 let nearMemo = new Uint8Array(0), nearMemoKey = "";
@@ -2730,7 +2737,7 @@ const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFr
 /** Wild trees, bushes, crags and ore rocks of one tile — the single source for every zoom level. */
 /** No wild nature (trees, crags, boulders) on this tile: estate lawns, and dug carp ponds, which have no structure
  *  of their own (sparePlanted reports null) and so used to get the tile's wild tree drawn into the water. */
-export const natureBlocked = (x: number, y: number, ponds: ReadonlySet<number>) => inCourt(x, y) || markBare(x, y) || ponds.has(y * MAP + x);
+export const natureBlocked = (x: number, y: number, ponds: ReadonlySet<number>) => inCourt(x, y) || markBare(x, y) || !!sitzAt(x, y) || ponds.has(y * MAP + x);
 function natureAt(g: C, x: number, y: number, cx: number, cy: number, t: number, free: boolean, turf = true, px = 0) {
   if (natureBlocked(x, y, pondsNow)) return;
   const tr = terrain(x, y);
@@ -3682,6 +3689,33 @@ function fountainFrames(im: HTMLImageElement) {
   }
   return (fountainFr = out);
 }
+/** Rittersitz: one painting over 2 × 2 tiles, windows lit by the hours of an inn (dusk to about a quarter to one), front tile at (cx,cy). Width against 5.4px figures: half the prince's castle. */
+const SITZ_W = 56;
+function sitzBox(cx: number, cy: number) {
+  const im = huntIm("rittersitz", sitzU), h = im ? (SITZ_W * im.naturalHeight) / im.naturalWidth : SITZ_W;
+  return { im, at: [cx - SITZ_W * 0.56, cy + TH / 2 + 2 - h, SITZ_W, h] as const };
+}
+function drawSitz(c: C, r: SitzRow, cx: number, cy: number, t: number, night = false) {
+  const { im, at } = sitzBox(cx, cy);
+  if (!im) return;
+  c.drawImage(seasonalImage(im), ...at);
+  if (!night) return;
+  const glow = huntIm("rittersitz-night", sitzNightU), { rise, set } = sunNow(), sd = r.x * 31 + r.y;
+  const on = glow && houseLit("inn", sd, localHour(), rise, set) ? glow : null;
+  onLit(c, (l) => l.drawImage(im, ...at), on && ((l) => { l.globalAlpha = candleFlicker(t, sd); l.drawImage(on, ...at); l.globalAlpha = 1; }));
+}
+/** The seat whose painting lies under this world point (tap); the four ground tiles count without the picture too. */
+export function sitzHit(wx: number, wy: number): SitzRow | null {
+  for (const r of sitze()) {
+    const [cx, cy] = iso(r.x, r.y), [x, y, w, h] = sitzBox(cx, cy).at;
+    if (Math.abs(wx - cx) > TW * 2 || Math.abs(wy - cy) > SITZ_W * 2) continue;
+    // the roofline falls from the keep on the left to the corner tower on the right
+    if (wx > x + 1 && wx < x + w - 1 && wy < y + h - 3 && wy > y + h * (wx < x + w * 0.42 ? 0.12 : 0.42)) return r;
+  }
+  return null;
+}
+/** Placement preview: the painting alone. */
+export function drawSitzGhost(c: C, cx: number, cy: number) { const { im, at } = sitzBox(cx, cy); if (im) c.drawImage(im, ...at); }
 function drawCourtPiece(c: C, k: CourtPiece, cx: number, cy: number, L: Light[], t = 0) {
   const n = COURT_LAYOUT[k][2], im = huntIm(`court-${k}`, COURT_ART[k]);
   if (k === "garden") { // flat rose parterre, anchored on its back tile, spans the whole footprint
@@ -4560,6 +4594,8 @@ export function isPlantedRare(p: Map<string, Planting>, x: number, y: number) {
 let pondsNow: Set<number> = new Set();
 function sparePlanted(x: number, y: number, st: Structure | null): Structure | null {
   if (pondsNow.has(y * MAP + x)) return null;
+  // under a Rittersitz only a way stays visible; the field or house keeps counting, it is only not drawn (rittersitz.ts)
+  if (sitzAt(x, y)) return st && KEEP_KINDS.has(st.kind) ? st : null;
   // beds right behind a long house are not drawn: the house stood in them with its back (display only)
   if (st?.kind === "garden" && gardenUnderFlank(x, y, renderSeeds, renderNow)) return null;
   if (!st || KEEP_KINDS.has(st.kind)) return st;
@@ -5249,6 +5285,7 @@ export function draw(
     if (!detail) {
       if (st?.build !== undefined) drawSite(c, st, cx, cy, t, false);
       else if (st && !FLAT.has(st.kind)) { drawBuildingSprite(c, st.kind, cx, FOOT2.has(st.kind) ? cy - TH / 2 : cy, st.v); if (st.next) drawBuildingSprite(c, st.next.kind, cx, cy, st.v, st.next.p); }
+      { const r = sitzAt(x, y); if (r && r.x === x && r.y === y) drawSitz(c, r, cx, cy, t, true); }
       continue; // forests and crags are baked into the ground chunks
     }
     if (!st && !fountains?.has(y * MAP + x) && (sharp || nearTown(x, y)) && !(outDone.has(((y / CH) | 0) * 4096 + ((x / CH) | 0)) && outskirt(x, y))) natureAt(c, x, y, cx, cy, t, treeFree(x, y, seeds, now), false, z); // turf already lies in the flat pass
@@ -5356,6 +5393,7 @@ export function draw(
       if (focused) L.push({ x: cx + 5, y: cy + 1, r: 6 });
     }
     if (!st) { const cp = courtPieces().get(y * MAP + x); if (cp) drawCourtPiece(c, cp, cx, cy, L, t); for (const q of courtFigures(t).get(y * MAP + x) ?? []) drawCourtFigure(c, q, t); }
+    { const r = sitzAt(x, y); if (r && r.x === x && r.y === y) { drawSitz(c, r, cx, cy, t, true); const [bx, by, bw, bh] = sitzBox(cx, cy).at; occ.push(ti, bx + 2, by + bh * 0.3, bx + bw - 2, by + bh - 2); } }
     if (markSeen && !st) { const mp = markPieceAt(x, y); if (mp) drawMarkPiece(c, mp, cx, cy, t, x * 31 + y, now); }
     // a wonder under a village: on open ground it still shows, under a house or way only its glimmer does (wonder-look.ts wonderLook)
     const wk = wonderMap().get(y * MAP + x), wp = wk ? wonderPaint(wonderLook(st), wonderReady && !wonderFound.has(`${wk}:${x}:${y}`)) : null;

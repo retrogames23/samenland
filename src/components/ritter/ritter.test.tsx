@@ -28,7 +28,7 @@ const zeile = (r: StoryRow) => ({
   applied_actions: r.applied,
   events: r.events.map((e) => ({ key: e.key, at: new Date(e.at).toISOString() })),
   task_started_at: r.taskStartedAt && new Date(r.taskStartedAt).toISOString(),
-  done_at: null,
+  done_at: r.done ? new Date(1e12).toISOString() : null,
 });
 const stand = (
   step: string,
@@ -54,6 +54,7 @@ function zeige(
     gender?: "m" | "w" | "d";
     stoer?: (q: ActionRequest) => Promise<StoryResult> | null;
     dayStart?: number;
+    sitz?: boolean;
   } = {},
 ) {
   const row = o.row ?? null;
@@ -72,6 +73,7 @@ function zeige(
   const rideTo = vi.fn();
   const guideTo = vi.fn();
   const chronik = vi.fn();
+  const onSitz = vi.fn();
   const anrede = {
     name: "Marten Vos",
     dorf: "Birkenau",
@@ -103,10 +105,12 @@ function zeige(
       guideTo={guideTo}
       onChronicle={chronik}
       onEvent={() => {}}
+      sitz={o.sitz ?? false}
+      onSitz={onSitz}
     />
   );
   const r = render(ui(true));
-  return { ...r, ui, send, api, rideTo, guideTo, chronik };
+  return { ...r, ui, send, api, rideTo, guideTo, chronik, onSitz };
 }
 /** Zum Dorfplatz gehen und den Besuch ansprechen. */
 async function sprich(api: { current: Api | null }) {
@@ -253,5 +257,24 @@ describe("Rittergeschichte im Spiel", () => {
       expect(screen.getByTestId("ritter-talk").textContent).toContain(soll);
       cleanup();
     }
+  });
+  it("Rittersitz: erst nach dem Ende der Geschichte, einmal, mit offenem Wort über Kosten und Wirkung", async () => {
+    const oeffne = async () =>
+      fireEvent.click(await screen.findByRole("button", { name: "Rittergeschichte" }));
+    zeige({ row: stand("r24_brief", {}, { rev: 73 }) });
+    await oeffne();
+    expect(screen.queryByTestId("ritter-sitz")).toBeNull();
+    cleanup();
+    const x = zeige({ row: stand("end", {}, { rev: 74, done: true }) });
+    await oeffne();
+    expect(screen.getByTestId("ritter-sitz").textContent).toContain("Vorteile bringt sie keine");
+    fireEvent.click(screen.getByRole("button", { name: /Rittersitz bauen/ }));
+    expect(x.onSitz).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("ritter-sitz")).toBeNull(); // das Tagebuch macht der Karte Platz
+    cleanup();
+    zeige({ row: stand("end", {}, { rev: 74, done: true }), sitz: true });
+    await oeffne();
+    expect(screen.getByTestId("ritter-sitz").textContent).toContain("steht");
+    expect(screen.queryByRole("button", { name: /Rittersitz bauen/ })).toBeNull();
   });
 });

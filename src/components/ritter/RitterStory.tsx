@@ -6,6 +6,7 @@ import { Parchment } from "@/components/hud/Parchment";
 import { Button } from "@/components/ui/button";
 import type { Lang } from "@/game/i18n";
 import { RITTER_UI } from "@/game/lang/ritter";
+import { SITZ_UI } from "@/game/lang/sitz";
 import { markLocal, markPlace, markSolid } from "@/game/mark-map";
 import { NEUTRAL, setMarkScene, type MarkFigure, type MarkScene } from "@/game/mark-paint";
 import { inDerMark, MARK_ORTE, type MarkOrt } from "@/game/story/orte";
@@ -51,6 +52,10 @@ export type RitterProps = {
   guideTo: (x: number, y: number) => void;
   onChronicle: (events: readonly { at: number; text: string }[]) => void;
   onEvent: () => void;
+  /** Steht der Rittersitz dieses Dorfs schon? */
+  sitz: boolean;
+  /** Platz für den Rittersitz wählen; angeboten erst nach dem Ende der Geschichte. */
+  onSitz: () => void;
 };
 
 const taskOf = (step: string) => RULE.steps[step]?.task ?? null;
@@ -491,6 +496,20 @@ function Journal({
               >
                 {u.guide}
               </Button>
+            )}
+          </div>
+        )}
+        {done && (
+          <div className="mt-3 flex flex-col gap-2" data-testid="ritter-sitz">
+            {p.sitz ? (
+              <p className="text-sm">🏰 {SITZ_UI[p.lang].stands}</p>
+            ) : (
+              <>
+                <Button type="button" onClick={act(p.onSitz)}>
+                  🏰 {SITZ_UI[p.lang].build}
+                </Button>
+                <p className="text-xs text-ink/70">{SITZ_UI[p.lang].status}</p>
+              </>
             )}
           </div>
         )}

@@ -175,13 +175,9 @@ Koordinate, keine Spielregel und keine Migration und ist keine Freigabe von Merg
 
 Kein Spielstand speichert eine Koordinate; technisch brauchte eine Änderung keine Migration, sie braucht aber einen neuen Beschluss von Stephan.
 
-## Der Rittersitz ist nicht Teil dieses PR
+## Der Rittersitz
 
-- Aufgabe 24 erteilt das Baurecht und schließt die Geschichte ab (`done_at`). Gebaut wird hier nichts, und es gibt keine Bau- oder
-  Platzierungsmechanik.
-- Der Bau ist ein eigenes Arbeitspaket. Zielbild: ein Bau von 2 × 2 Kacheln, ein Prestigeobjekt, für alle Spieler sichtbar.
-- Der Sitz bringt keine Vorteile bei Wirtschaft, Wachstum oder Rang und auch keine anderen passiven Spielvorteile.
-- Der Spieler soll den Standort selbst wählen. Der zulässige Baubereich und die technische Umsetzung sind **noch nicht freigegeben**.
+- Aufgabe 24 erteilt das Baurecht und schließt die Geschichte ab (`done_at`). Der Bau selbst ist ein eigenes Arbeitspaket: `docs/rittersitz.md`.
 - Die Antwort aus Aufgabe 22 (`sitz_lage`: am Dorf, am Feld, an der Straße) ist ein erzählerischer Wunsch und **keine Bauplatzfreigabe**. Dasselbe gilt
   für `wappen`: Es ist eine Angabe der Geschichte, kein Bauteil.
 

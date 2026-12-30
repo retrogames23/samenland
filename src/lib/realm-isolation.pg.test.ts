@@ -26,6 +26,7 @@ const { economyWorldAt } = await import("@/game/economy-world");
 const { bookEncounter } = await import("./encounter.server");
 const { bookMarket } = await import("./market.server");
 const { certifyCivicPlace } = await import("./civic-place.server");
+const { buildSitz } = await import("./sitz.server");
 const { certifyFounding } = await import("./founding.server");
 const { certifySite } = await import("./resources.server");
 const { sweepWeddings } = await import("./wedding-sweep.server");
@@ -71,12 +72,14 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
     const encounter = await bookEncounter(v.id, v.realm, v.owner, "beggar", "give");
     const nothilfe = await bookNothilfe(v.id, v.realm, v.owner, "f", T0);
     const place = await certifyCivicPlace(v.id, v.realm, v.owner, "spital", v.x + 4, v.y + 3);
+    // Rittersitz: the verdict on the own square needs the village of its own map; nothing is booked for a refused place
+    const sitz = await buildSitz(v.owner, v.id, v.x + 4, v.y + 3);
     // AP3-14 (L1): founding certificate for a spot beside the village (the id is new on every call: only the verdict counts)
     const founding = await certifyFounding(v.realm, v.owner, v.x + 45, v.y);
     const spend = await settleBeforeSpendById(v.id, T0);
     // (booked rows carry their own id and database time: only what was decided is compared)
     const decided = (r: { ok: boolean; code?: string; row?: { reward?: number; event?: string; choice?: string; cost?: number } }) => (r.ok ? { ok: true, reward: r.row?.reward, event: r.row?.event, cost: r.row?.cost } : r);
-    return { daily: treasury.daily, population: treasury.population, receipts: treasury.receipts, rank, site, market: decided(market), encounter: decided(encounter), nothilfe: nothilfe.ok ? { ok: true } : nothilfe, place, spend: spend?.reason ?? null, founding: founding.ok ? "ok" : founding.error };
+    return { daily: treasury.daily, population: treasury.population, receipts: treasury.receipts, rank, site, market: decided(market), encounter: decided(encounter), nothilfe: nothilfe.ok ? { ok: true } : nothilfe, place, sitz, spend: spend?.reason ?? null, founding: founding.ok ? "ok" : founding.error };
   };
 
   beforeAll(async () => {
@@ -106,6 +109,9 @@ d("realm isolation on the trusted server (complete schema, real PostgreSQL)", ()
           await tx`insert into public.first_roads (seed_id, target_id, user_id, created_at) values (${vs[a]!.id}, ${vs[b]!.id}, ${vs[a]!.owner}, ${iso(h.created + day * D)})`;
         for (const [item, day] of [["herbs", 0.01], ["fisher", 2], ["hunter", 3], ["granary", 10], ["library", 26]] as const)
           await tx`insert into public.purchases (seed_id, user_id, item, cost, created_at) values (${h.id}, ${h.owner}, ${item}, 0, ${iso(h.created + day * D)})`;
+        // knighted, story finished: the Rittersitz may be built, so buildSitz judges the tile
+        await tx`insert into public.knighthoods (seed_id) values (${h.id})`;
+        await tx`insert into public.story_state (seed_id, story, access, story_version, step, facts, events, rev, applied_actions, started_at, updated_at, done_at) values (${h.id}, 'ritter', 'knight', 1, 'end', '{}', '[]', 74, array[gen_random_uuid()], now(), now(), now())`;
       });
     }
     // A village whose fire calendar has a ruin under repair at T0. Fires are a pure calendar of village id and founding
