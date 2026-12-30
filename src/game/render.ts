@@ -49,7 +49,8 @@ import { abbeyLit, houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
 const sunNow = () => sunTimes(clock());
 import { setArtTime, seasonalImage, standIns } from "./season-art";
-import { chunkKey, pickChunk, nextShown, freeOldest } from "./ground-chunks";
+import { chunkKey, nearerBake, pickChunk, type BakeWish, nextShown, freeOldest } from "./ground-chunks";
+import { meanTone, underlayPixels, type Rgb } from "./ground-underlay";
 import { flatQ } from "./field-rows";
 import { FLOW_BLOCK, STREAKS, flowBlock, flowBlockIfReady, flowBuild, flowCacheSize, flowPatch, streakAt, zoomKeep } from "./river-flow";
 import { SEA_FAR, coastDist, crescent, isSea, onshore, seaBlock, seaBlockIfReady, seaPrepare, sheenDir, sheenIndex, surfFront, surfOffsetD, swellPhase, waterBuild, waterCacheStats, waterConcept, waterFrameGap, waterQuality, waterQualityLevel, type SeaBlock } from "./water-look";
@@ -3379,13 +3380,56 @@ function groundOnScreen(ix: number, iy: number): boolean {
   const X0 = ix * CH, Y0 = iy * CH, X1 = X0 + CH - 1, Y1 = Y0 + CH - 1;
   return !(iso(X1, Y0)[0] + TW < v.vx0 || iso(X0, Y1)[0] - TW > v.vx1 || iso(X1, Y1)[1] + TH < v.vy0 || iso(X0, Y0)[1] - TH - PAD_TOP > v.vy1);
 }
+/** Stand-ins for ground blocks without a picture (ground-underlay.ts), per block; emptied with the season and the map. */
+const underlays = new Map<number, HTMLCanvasElement>();
+let underlaySeason = "";
+const underlayTones = new Map<string, Rgb>();
+const WATER_TONE: Rgb = [54, 101, 103], DEEP_TONE: Rgb = [50, 93, 96]; // the painted water, measured (waterBase tints its texture)
+function underlayTone(x: number, y: number): Rgb {
+  const tr = terrain(x, y); if (tr === "water") return WATER_TONE; if (tr === "deep") return DEEP_TONE;
+  let c = underlayTones.get(tr);
+  if (!c) { const sm = texSample(TEX_OF[tr]!); if (!sm) return [122, 138, 80]; c = meanTone(sm.d); if (tr === "hill") c = [c[0] * 0.82 + 38.5, c[1] * 0.82 + 34, c[2] * 0.82 + 21.6]; underlayTones.set(tr, c); } // hill: drawGround's upland tint
+  return c;
+}
+/** Under blocks that have no picture yet. Drawn before the baked blocks and one tile larger than the gap, so the finished
+ *  neighbours cover the rim and the frame's background never shows through as a seam. */
+function underlayGround(c: C, holes: readonly [number, number][]) {
+  const sk = seasonKey(renderNow), ready = allTexturesReady(), W = CH + 2;
+  if (underlaySeason !== sk || underlays.size > 600) { underlays.clear(); underlayTones.clear(); underlaySeason = sk; }
+  c.save(); c.imageSmoothingEnabled = true;
+  for (const [ix, iy] of holes) {
+    const key = iy * 4096 + ix, X0 = ix * CH, Y0 = iy * CH;
+    let cv = underlays.get(key);
+    if (!cv) {
+      cv = document.createElement("canvas"); cv.width = cv.height = W;
+      const g = cv.getContext("2d"); if (!g) continue;
+      g.putImageData(new ImageData(underlayPixels(X0, Y0, CH, MAP, underlayTone), W, W), 0, 0);
+      if (ready) underlays.set(key, cv); // textures still loading: only this frame
+    }
+    const [ox, oy] = iso(X0 - 1.5, Y0 - 1.5); // one picture pixel = one tile
+    c.save(); c.transform(TW / 2, TH / 2, -TW / 2, TH / 2, ox, oy); c.drawImage(cv, 0, 0); c.restore();
+  }
+  c.restore();
+}
 function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, z: number, vx0: number, vx1: number, vy0: number, vy1: number, far = false): number {
   const q = z > 1.6 ? 2 : z > 0.6 ? 1 : 0.5, sk = seasonKey(renderNow) + (labEdge() ? `|e${labEdge()!.core},${labEdge()!.grain}${labEdge()!.v2 ? "v2" : ""}` : "") + (waterConcept() !== "main" ? `|w${waterConcept()}` : "");
-  let baked = 0, drawn = 0, missing = 0, vis = 0;
+  let drawn = 0, missing = 0, vis = 0;
   groundFrame++;
   groundHoles.clear();
   const cx0 = Math.floor(x0 / CH), cx1 = Math.floor(x1 / CH), cy0 = Math.floor(y0 / CH), cy1 = Math.floor(y1 / CH);
   groundView.cx0 = cx0; groundView.cx1 = cx1; groundView.cy0 = cy0; groundView.cy1 = cy1; groundView.vx0 = vx0; groundView.vx1 = vx1; groundView.vy0 = vy0; groundView.vy1 = vy1;
+  // The one bake of this frame goes to the block nearest the middle of the view, blocks without any picture first.
+  const mx = (vx0 + vx1) / 2, my = (vy0 + vy1) / 2, may = frameBakes < 1, holes: [number, number][] = [];
+  let next: BakeWish | null = null;
+  for (let iy = cy0; iy <= cy1; iy++) for (let ix = cx0; ix <= cx1; ix++) {
+    if (chunkHas(chunkKey(ix, iy, q, sk)) || !groundOnScreen(ix, iy)) continue;
+    const hole = !pickChunk(chunkHas, ix, iy, q, sk, shownSk);
+    if (hole && !far) holes.push([ix, iy]); // far: the overview bitmap already lies underneath
+    if (!may) continue;
+    const [px, py] = iso(ix * CH + (CH - 1) / 2, iy * CH + (CH - 1) / 2);
+    next = nearerBake(next, { ix, iy, hole, dist: Math.hypot(px - mx, py - my) });
+  }
+  if (holes.length) underlayGround(c, holes);
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
     const iy = s - ix;
     if (!groundOnScreen(ix, iy)) continue;
@@ -3394,7 +3438,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
     let fresh: BakedChunk | null = null, tried = false;
     vis++;
     if (!chunkCache.has(cur)) {
-      if (baked < 1 && frameBakes < 1) { baked++; frameBakes++; tried = true; fresh = groundChunk(ix, iy, q, sk) as BakedChunk | null; } // spread baking over frames
+      if (next && next.ix === ix && next.iy === iy) { frameBakes++; tried = true; fresh = groundChunk(ix, iy, q, sk) as BakedChunk | null; } // spread baking over frames
       if (!chunkCache.has(cur)) missing++;
     } else if (shownSk !== sk) { const n = chunkCache.get(cur)!; chunkCache.delete(cur); chunkCache.set(cur, n); n.used = groundFrame; } // keep new bakes alive until the swap
     // P2b: while a new season key bakes, the last complete key stays on screen (no placeholder, no piecewise swap)
@@ -3413,8 +3457,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
     }
     if (far) continue; // overview bitmap already underneath
     if (groundStat) groundStat.placeholders++;
-    groundHoles.add(iy * 4096 + ix); // placeholder only: no river current may be drawn over it
-    const [a, b] = iso(X0 + CH / 2, Y0 + CH / 2); c.fillStyle = "#7a8a50"; c.beginPath(); c.moveTo(a, b - CH * TH / 2); c.lineTo(a + CH * TW / 2, b); c.lineTo(a, b + CH * TH / 2); c.lineTo(a - CH * TW / 2, b); c.fill();
+    groundHoles.add(iy * 4096 + ix); // only the underlay shows here: no river current may be drawn over it
   }
   shownSk = nextShown(shownSk, sk, missing, vis, SWAP_HOLD_CAP);
   const held = evictToBudget(chunkCache, groundBudget(), (e) => e.used === groundFrame, groundEvicted);
@@ -3426,7 +3469,7 @@ function drawGroundChunks(c: C, x0: number, x1: number, y0: number, y1: number, 
 const WONDER_ART: Record<WonderKind, [string, number]> = { wreck: [wreckU, 36], cave: [caveU, 54], oak: [oakU, 74], ruin: [ruinU, 70], caravan: [caravanU, 24], spring: [springU, 46] };
 let wonderM: Map<number, WonderKind> | null = null;
 // realm switch: drop map-specific caches so no wonder or ground from the previous island lingers
-onGeoChange(() => { wonderM = null; overview = null; clearBaked(chunkCache); clearOut(); geomCache.clear(); clearFlat(); });
+onGeoChange(() => { wonderM = null; overview = null; clearBaked(chunkCache); underlays.clear(); clearOut(); geomCache.clear(); clearFlat(); });
 const wonderMap = () => wonderM ??= new Map(wonders().map((w) => [w.y * MAP + w.x, w.kind]));
 let wonderFound = new Set<string>();
 // ---------------- supporter decorations (src/game/supporter.ts): purely cosmetic ----------------
@@ -4518,17 +4561,19 @@ function drawFlatChunks(c: C, x0: number, x1: number, y0: number, y1: number, z:
     need += b; admitted.add(key);
   }
   let bakes = 0, staleAdmitted = 0, vBaked = 0;
+  // visKeys runs from the middle of the view outwards: the first one in need gets this frame's bake
+  const isStale = (e: FlatChunk) => e.dirty || e.q !== q || e.sk !== sk || (!e.full && t - e.baked > 2000); // art still loading: bake anyway, but refresh that chunk every 2 s until it is complete
+  const next = frameBakes < 1 ? visKeys.find((k) => { const e = flatCache.get(k); return admitted.has(k) && (!e || isStale(e)); }) : undefined;
   for (let s = cx0 + cy0; s <= cx1 + cy1; s++) for (let ix = Math.max(cx0, s - cy1); ix <= Math.min(cx1, s - cy0); ix++) {
     const iy = s - ix, key = iy * 4096 + ix, adm = admitted.has(key);
     let e = flatCache.get(key);
     if (!e) { if (!adm) continue; e = newFlat(); flatCache.set(key, e); }
     else { flatCache.delete(key); flatCache.set(key, e); }
-    // art still loading: bake anyway, but refresh that chunk every 2 s until it is complete
-    const stale = e.dirty || e.q !== q || e.sk !== sk || (!e.full && t - e.baked > 2000);
+    const stale = isStale(e);
     if (stale && adm) staleAdmitted++;
     if (stale && adm && perfOn()) pCount(e.baked <= -1e9 ? "flat.staleNew" : e.dirty ? "flat.staleDirty" : e.q !== q ? "flat.staleQ" : e.sk !== sk ? "flat.staleSeason" : "flat.staleArt");
     if (perfOn()) { pCount("flat.chunksVisible"); if (stale && adm) pCount("flat.chunksStale"); if (e.dirty) pCount("flat.chunksDirty"); }
-    if (stale && adm && bakes < 1 && frameBakes < 1) { bakes++; frameBakes++; pCount("flat.bakeCount"); { const si0 = standIns(); bakeFlat(e, ix, iy, q, seeds, now, t, z); e.full = ready && !agriMiss && standIns() === si0; } e.q = q; e.sk = sk; e.baked = t; e.dirty = false; staleAdmitted--; }
+    if (key === next && bakes < 1) { bakes++; frameBakes++; pCount("flat.bakeCount"); { const si0 = standIns(); bakeFlat(e, ix, iy, q, seeds, now, t, z); e.full = ready && !agriMiss && standIns() === si0; } e.q = q; e.sk = sk; e.baked = t; e.dirty = false; staleAdmitted--; }
     if (e.empty && e.q === q) { flatSet.add(key); vBaked++; continue; }
     // soft fallback: while a re-bake is pending, keep showing the previous bake scaled (never live-draw the whole chunk)
     if (e.pic && e.sk === sk) { pCount("flat.chunksBlit"); c.drawImage(bakedSource(e.pic)!, e.pic.ox, e.pic.oy, e.pic.w / e.q, e.pic.h / e.q); flatSet.add(key); if (e.q === q) vBaked++; }
