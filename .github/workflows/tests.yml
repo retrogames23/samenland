@@ -1,4 +1,6 @@
 # Runs the whole test suite — the PostgreSQL tests included — on every pull request and on every push to main.
+# The suite is split over parallel jobs (scripts/ci-testaufteilung.cjs): the database tests run on PostgreSQL 16 and 17, all other
+# tests, which use no database, once. The last job proves that every test file ran.
 # Notes: docs/ci-tests.md.
 #
 # Safety: the database is a throw-away PostgreSQL container on the runner itself, reachable only on 127.0.0.1. The
@@ -38,17 +40,27 @@ jobs:
         run: npm run build
 
   tests:
-    name: Tests (PostgreSQL ${{ matrix.postgres }})
+    name: ${{ matrix.postgres == 'ohne' && 'Tests ohne Datenbank' || format('Datenbanktests (PostgreSQL {0})', matrix.postgres) }} – Teil ${{ matrix.teil }}/${{ matrix.teile }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        postgres: ["16", "17"]
+        include:
+          - { gruppe: logik, postgres: ohne, teil: 1, teile: 5 }
+          - { gruppe: logik, postgres: ohne, teil: 2, teile: 5 }
+          - { gruppe: logik, postgres: ohne, teil: 3, teile: 5 }
+          - { gruppe: logik, postgres: ohne, teil: 4, teile: 5 }
+          - { gruppe: logik, postgres: ohne, teil: 5, teile: 5 }
+          - { gruppe: datenbank, postgres: "16", teil: 1, teile: 2 }
+          - { gruppe: datenbank, postgres: "16", teil: 2, teile: 2 }
+          - { gruppe: datenbank, postgres: "17", teil: 1, teile: 2 }
+          - { gruppe: datenbank, postgres: "17", teil: 2, teile: 2 }
     env:
       # The one database the tests may use: the container started below. Never replace this by a repository secret or
       # by the address of a shared database — the tests create and drop databases and roles on this server.
-      BUILD_MAIL_TEST_PG: postgres://postgres:ci@127.0.0.1:5432/postgres
+      # Empty in the jobs without a database: a database test that ends up there fails (REQUIRE_PG) instead of being skipped.
+      BUILD_MAIL_TEST_PG: ${{ matrix.gruppe == 'datenbank' && 'postgres://postgres:ci@127.0.0.1:5432/postgres' || '' }}
       # Missing database tests must fail, not be skipped.
       REQUIRE_PG: "1"
       # No test needs the hosted backend. Point every client at a closed local port, so a test that forgets its mock
@@ -69,11 +81,14 @@ jobs:
       # two asset checks of the suite run Python scripts (scripts/check-walk-sheets.py, scripts/check-field-rows.py);
       # the versions are those the suite was run with locally
       - uses: actions/setup-python@v5
+        if: matrix.gruppe == 'logik'
         with:
           python-version: "3.13"
-      - run: python3 -m pip install pillow==12.3.0 numpy==2.5.3 scipy==1.18.1
+      - if: matrix.gruppe == 'logik'
+        run: python3 -m pip install pillow==12.3.0 numpy==2.5.3 scipy==1.18.1
 
       - name: PostgreSQL ${{ matrix.postgres }} starten (Wegwerf-Container, nur 127.0.0.1)
+        if: matrix.gruppe == 'datenbank'
         run: |
           docker run -d --name ci-postgres \
             -e POSTGRES_PASSWORD=ci \
@@ -91,6 +106,7 @@ jobs:
           pg "select version()"
 
       - name: Sicherung – die Testadresse zeigt auf den Container dieses Laufs
+        if: matrix.gruppe == 'datenbank'
         run: |
           node -e '
             const u = new URL(process.env.BUILD_MAIL_TEST_PG);
@@ -99,13 +115,42 @@ jobs:
           test "$(docker exec ci-postgres psql -U postgres -Atc "select count(*) from pg_database where not datistemplate and datname <> 'postgres'")" = "0"
           test "$(docker exec ci-postgres psql -U postgres -Atc "show server_version_num" | cut -c1-2)" = "${{ matrix.postgres }}"
 
-      - name: Vollständige Testsuite
-        run: npx vitest run --reporter=default --reporter=github-actions --reporter=json --outputFile.json=vitest-result.json
+      - name: Tests dieses Teils
+        run: |
+          node scripts/ci-testaufteilung.cjs dateien ${{ matrix.gruppe }} ${{ matrix.teil }} ${{ matrix.teile }} > testdateien.txt
+          xargs -x -n 1000 npx vitest run --reporter=default --reporter=github-actions --reporter=json --outputFile.json=vitest-result.json < testdateien.txt
 
       - name: Ergebnis prüfen – kein Test fehlgeschlagen oder übersprungen
         if: always()
-        run: node scripts/ci-vitest-result.cjs vitest-result.json "PostgreSQL ${{ matrix.postgres }}"
+        run: node scripts/ci-vitest-result.cjs vitest-result.json "${{ matrix.gruppe }} (PostgreSQL ${{ matrix.postgres }}) Teil ${{ matrix.teil }}"
+
+      - name: Ergebnis für die Vollständigkeitsprüfung ablegen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ergebnis-${{ matrix.gruppe }}-${{ matrix.postgres }}-${{ matrix.teil }}
+          path: vitest-result.json
+          retention-days: 7
 
       - name: Serverprotokoll bei Fehler
-        if: failure()
+        if: failure() && matrix.gruppe == 'datenbank'
         run: docker logs --tail 200 ci-postgres
+
+  # The one result to look at: green only if every test file ran exactly once per version of its group and everything passed.
+  gesamt:
+    name: Alle Tests
+    needs: [build, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ergebnis-*
+          path: ergebnisse
+      - name: Jede Testdatei gelaufen, alles bestanden
+        run: node scripts/ci-testaufteilung.cjs pruefen ergebnisse
+      - name: Alle Teile und der Build sind grün
+        if: always()
+        run: test "${{ needs.build.result }}" = "success" && test "${{ needs.tests.result }}" = "success"
