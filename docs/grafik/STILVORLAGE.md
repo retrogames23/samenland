@@ -1,6 +1,6 @@
 # Stil- und Perspektivvorlage für Gebäude (Paket 2)
 
-**Stand 30.12.2026: Entwurf, durch Stephan noch nicht freigegeben.** Bis zur Freigabe entsteht daraus kein Grafikauftrag. Mit diesem Dokument wurde kein Bild erzeugt oder geändert.
+**Stand 30.12.2026: durch Stephan freigegeben, mit den Vorschlägen S1 bis S6.** Die Freigabe gilt der Vorlage. Einzelne Bilder, die Korrektur vorhandener Bilder (Schritt 0) und jeder Merge brauchen weiterhin eine eigene Freigabe.
 
 - Schablone für Bildaufträge: [`perspektivschablone.svg`](perspektivschablone.svg) (Strichzeichnung, erzeugt mit `scripts/grafik/schablone.py`)
 - Prüfung gelieferter Bilder: `python3 scripts/grafik/bildpruefung.py bild.webp`
@@ -8,9 +8,9 @@
 
 Die Vorlage gilt für neue und ersetzte Gebäudebilder der Karte. Spital und Waage behalten ihre eigenen freigegebenen Festlegungen. Innenräume, Felder und Landschaft sind nicht Teil dieses Entwurfs.
 
-## 1. Entscheidungen für Stephan
+## 1. Entscheidungen (alle Vorschläge am 30.12.2026 angenommen)
 
-| Nr. | Frage | Vorschlag | Warum |
+| Nr. | Frage | Entschieden | Warum |
 |---|---|---|---|
 | S1 | Wie stark darf das Licht von links kommen? Das Spiel spiegelt 59 % der Häuser zur Straße, ihr gemaltes Licht kommt dann von rechts. | Weiches Licht von oben, linke Wand höchstens 1,2-mal so hell wie die rechte | Die Spiegelung fällt dann kaum auf. Zwei Bilder je Haus würden die Ladelast der Häuser verdoppeln. |
 | S2 | Wie groß sind Türen im Verhältnis zu Menschen? | Haustür 5,5, Tor 8 Welteinheiten; Figur 5 | Heute ist die Figur an manchen Bauernhäusern größer als Tür oder Tor. |
@@ -21,7 +21,7 @@ Die Vorlage gilt für neue und ersetzte Gebäudebilder der Karte. Spital und Waa
 
 ## 2. Regeln
 
-Verbindlich erst nach Freigabe. „Prüfwert“ ist das, was `bildpruefung.py` misst. Die Messung ist ein Hinweis und ersetzt nicht den Blick auf das Bild.
+„Prüfwert“ ist das, was `bildpruefung.py` misst. Die Messung ist ein Hinweis und ersetzt nicht den Blick auf das Bild.
 
 ### 2.1 Kamera und Perspektive
 
@@ -87,7 +87,7 @@ Norddeutschland um 1500. Vor jedem Grafikauftrag steht je Bauteil der Quellengra
 
 1. **An Claude Chat:** Schablone, Vorbilder, Haustyp mit Quellengraden, Maße, Ausschlussliste. Je Auftrag ein Haus.
 2. **Zurück:** verlustfreies PNG mit durchsichtigem Grund, längste Kante mindestens 960 Bildpunkte, unbeschnitten.
-3. **Technik (Claude Code):** Prüfung nach 2, Zuschnitt, WebP mit 480 Bildpunkten längster Kante, Eintrag im Register, neue Nachtmaske, Rauchpunkt in `VENTS`, Vergleich im Spiel neben den Nachbarhäusern, auch gespiegelt, im Winter und bei Nacht.
+3. **Technik (Claude Code):** Prüfung nach 2, Zuschnitt, WebP mit 480 Bildpunkten längster Kante, Eintrag im Register, neue Nachtmaske, Türmaß in `door-green.ts` (Festschmuck), Rauchpunkt in `VENTS`, Vergleich im Spiel neben den Nachbarhäusern, auch gespiegelt, im Winter und bei Nacht.
 4. **Abnahme:** Review durch ChatGPT, Freigabe durch Stephan. Den Sichtvermerk der Nachtmaske setzt ein Mensch.
 
 ## 4. Vorbilder im Bestand
@@ -119,7 +119,7 @@ Häufigkeit aus neun berechneten Dörfern (je drei pro Ortscharakter, 330 Tage a
 | Schritt | Bilder | Grund | Was fehlt |
 |---|---|---|---|
 | 0 | keine neuen: violette Säume an den Häusern entfernen, die bleiben; Eingangsseite im Spiel prüfen | Fehler ohne Neuzeichnung | Freigabe, da freigegebene Bilder betroffen |
-| 1 | Probebild `grain-handwerker` | Fluchtung 0,44 | Freigabe der Vorlage, Quellengrade |
+| 1 | Probebild `grain-handwerker` | Fluchtung 0,44 | [Auftrag 01](auftraege/01-grain-handwerker.md) liegt vor, Freigabe zum Abschicken fehlt |
 | 2 | Handwerkerhaus, übrige 8 | Fluchtung bis 0,32; an der Küste falscher Haustyp | S5 |
 | 3 | Stadthaus, 2 je Ort | überall dasselbe Bild, Schornsteinaufsätze, Gauben, Blumenkästen | S3, S4, Recherche; kleine Änderung am Register |
 | 4 | Häuschen: `workshop-cottage`, `-2`, `-3`, `gateway-cottage`, `-2`, `grain-cottage` | häufigster Typ; Ziergärten, Eingangsseite, Schieflage | Recherche |
@@ -129,7 +129,7 @@ Häufigkeit aus neun berechneten Dörfern (je drei pro Ortscharakter, 330 Tage a
 
 Vorerst bleiben: `grain-farmhouse-2`, `-3`, `grain-cottage-2`, `-3`, `gateway-farmhouse-2`, `gateway-cottage-3`, `grain-hut`, `gateway-hut`, `workshop-hut`, Kirchen, Rathaus, Beginenhof, Spital, Waage. Bei `grain-cottage-3` fällt nach der Dachkorrektur noch eine sichtbare Fluchtung auf (0,22); die freigegebene Korrektur bleibt davon unberührt.
 
-## 6. Grenzen dieses Entwurfs
+## 6. Grenzen
 
 - Die Messwerte sind Schätzungen aus Bildkanten und Helligkeiten. Anbauten, Zäune und runde Formen verfälschen sie.
 - Die historischen Aussagen sind Verdachtsfälle ohne Quellengrad. Recherche und Planfassungen liegen nicht vor.

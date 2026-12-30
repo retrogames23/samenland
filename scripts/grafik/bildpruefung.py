@@ -1,4 +1,4 @@
-"""Checks building pictures against the measurable rules of docs/grafik/STILVORLAGE.md (draft). Reads only, changes nothing.
+"""Checks building pictures against the measurable rules of docs/grafik/STILVORLAGE.md. Reads only, changes nothing.
 Usage: python3 scripts/grafik/bildpruefung.py picture.webp ...   (needs numpy, Pillow, scipy, OpenCV)
 Every value is a hint for the eye, not an approval; "?" means the picture has too few straight edges to measure."""
 import os, sys

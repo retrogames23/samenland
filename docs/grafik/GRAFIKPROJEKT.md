@@ -19,7 +19,8 @@ Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist no
 | Arbeit | Belegter Stand | Nächster Schritt | Bei wem |
 |---|---|---|---|
 | [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | gemergt am 30.12.2026 (`6d7cc1aa`), CI grün, Merge durch Stephan freigegeben; Review durch ChatGPT nicht erfolgt; nicht veröffentlicht; nicht am Gerät geprüft | Prüfung am Telefon, Entscheidung zur Veröffentlichung | Stephan |
-| Paket 2: [Stil- und Perspektivvorlage](STILVORLAGE.md) | Entwurf vom 30.12.2026 auf dem Branch, nicht freigegeben; keine Bilder erzeugt | sechs Entscheidungen S1 bis S6, danach Probebild | Stephan |
+| Paket 2: [Stil- und Perspektivvorlage](STILVORLAGE.md) | durch Stephan am 30.12.2026 freigegeben (S1 bis S6); auf dem Branch, nicht gemergt | mit dem nächsten PR nach `main` | Claude Code |
+| Probebild `grain-handwerker`: [Auftrag 01](auftraege/01-grain-handwerker.md) | Grafikauftrag vorbereitet; Recherche offen (kein Beleg gefunden, Quellengrad keiner); nicht abgeschickt | freigeben und an Claude Chat geben | Stephan |
 | Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
 | [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
 | [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
@@ -124,7 +125,7 @@ Der Boden wird also nicht schneller fertig, der Weg dahin fällt nur kaum noch a
 - **Fingerabdrücke:** Tests zu Spital, Waage und Ladeliste schlagen bei jedem Bildtausch an.
 - **Regeln:** Felder und Häuser tragen Haushalte und Steuern. Das Grafikprojekt ändert nur ihre Darstellung.
 
-## 7. Arbeitspakete (Vorschlag; freigegeben sind bisher Paket 1 und der Entwurf zu Paket 2)
+## 7. Arbeitspakete (Vorschlag; freigegeben sind bisher Paket 1 und die Vorlage zu Paket 2)
 
 | Nr. | Paket | Neue Bilder | Voraussetzung |
 |---|---|---|---|
@@ -138,12 +139,13 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 8. Offene Entscheidungen und fehlende Unterlagen
 
-1. Reihenfolge der Pakete 3 bis 5 freigeben. Für Paket 2: S1 bis S6 in der [Vorlage](STILVORLAGE.md).
+1. Reihenfolge der Pakete 3 bis 5 freigeben.
 2. Violette Säume der drei Dachkorrekturen: Die Vorgabe „außerhalb der Maske bitgleich“ lässt sie stehen. Eigene spätere Korrektur oder Maske erweitern?
 3. Fehlend, weder im Repository noch in Google Drive gefunden: Planfassungen bis F8, historische Recherche, technische Vorlagen der drei Dachkorrekturen.
 
 ## 9. Änderungsprotokoll
 
+- 30.12.2026: Stilvorlage durch Stephan freigegeben; Grafikauftrag 01 (Probebild) vorbereitet.
 - 30.12.2026: Paket 2 begonnen: Entwurf der Stil- und Perspektivvorlage mit Schablone und Prüfskript.
 - 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet und nach grüner CI gemergt (`6d7cc1aa`), ohne Review durch ChatGPT.
 - 30.12.2026: Bestandsaufnahme angelegt.
