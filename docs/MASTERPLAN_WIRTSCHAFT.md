@@ -201,11 +201,11 @@ Migration 0172–0174 und 0176–0178, Vorher- und Nachher-Prüfung je 6 von 6, 
 | Ebene | Heutige Stiftungsregel (4 Tagessteuern, ×0,85) | Beschlossene Änderung P2-B11 bis B14 | Stiftungspause P2-B15 (aufgehoben) |
 |---|---|---|---|
 | Entschieden | ja | ja, 10.12.2026 | ja, 10.12.2026; **aufgehoben am 24.12.2026** |
-| Implementiert, gemergt | ja (PR #73) | nein | nein |
-| Migriert | 0165; öffentlicher Start 0182 | nein | nein |
+| Implementiert, gemergt | ja (PR #73) | implementiert im PR #254, nicht gemergt, Schalter auf „nie“ | nein |
+| Migriert | 0165; öffentlicher Start 0182 | nein (0226 vorbereitet) | nein |
 | Veröffentlicht | in jedem Stand aus 2.1 enthalten | nein | nein |
 | Aktiv | seit 04.12.2026 auf allen öffentlichen Karten | nein | nein |
-| Wirkung | nur simuliert | nicht gerechnet | – |
+| Wirkung | nur simuliert | nur simuliert ([Nachweise](stiftung-wachstum.md)) | – |
 | Abgenommen | nicht dokumentiert | nein | nein |
 
 Belege: [P6](p6-aktivierung.md), [Stiftungen](p4-stiftungen.md), [Entscheidungsvorlage 09.12.2026](validierung/entscheidungsvorlage_2026-12-09.md), Abschnitt 5.
@@ -495,7 +495,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 
 - [ ] Jede neue Regel gegen alle zehn Designziele prüfen.
 - [x] Stiftungen und Designziel 3: Maßstab geklärt (Stephan, 24.12.2026). Es zählt die Eigenwirkung; die Verzögerung durch Opportunitätskosten ist kein Konflikt.
-- [ ] **Offene Bewertungsfrage:** Ist der Nutzen der Stiftung groß genug und für Spieler spürbar? [Untersuchungsauftrag](stiftung-designziel-3.md): Eigenwirkung heute und mit der beschlossenen Variante streng isoliert (26.12.2026). Heute praktisch null, mit 10 % Wachstum rund 5 % mehr Steuer und nie ein Nachteil. Offen: Stelle des Wachstumsbonus festlegen und Umsetzung freigeben (Stephan).
+- [ ] **Offene Bewertungsfrage:** Ist der Nutzen der Stiftung groß genug und für Spieler spürbar? [Untersuchungsauftrag](stiftung-designziel-3.md): Eigenwirkung heute und mit der beschlossenen Variante streng isoliert (26.12.2026). Heute praktisch null, mit 10 % Wachstum rund 5 % mehr Steuer und nie ein Nachteil. Umgesetzt im PR #254, nicht aktiv; Nachweise an der umgesetzten Regel: [Bericht](stiftung-wachstum.md).
 - [x] Stiftungspause (P2-B15): von Stephan am 24.12.2026 aufgehoben, wird nicht mehr umgesetzt.
 - [ ] Keine Aktivierung der Versorgung auf öffentlichen Karten, solange vorgesehene Freigaben fehlen. E9-P4 ist seit 29.12.2026 abgenommen, die übrigen fehlen (2.2). Ausnahme nur `lab` (26.12.2026).
 - [ ] Für jede Ausgabe positiven Nutzen und unschädliche Eigenwirkung nachweisen; Opportunitätskosten getrennt ausweisen.

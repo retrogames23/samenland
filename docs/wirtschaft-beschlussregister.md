@@ -141,19 +141,19 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Dokumentierter Inhalt:** Sieben Tagessteuern je Stiftungsstufe.
 - **Gültigkeit:** gilt; keine spätere Änderung gefunden. Ersetzt den Wert vier aus dem Paket P4 vom 27.11.2026.
-- **Ebenen:** B ja · I nein. `STIFT_TAX_DAYS = 4`, ebenso in der Datenbankfunktion aus Migration 0165.
+- **Ebenen:** B ja · I nein. `STIFT_TAX_DAYS = 4`, ebenso in der Datenbankfunktion aus Migration 0165. **26.12.2026:** umgesetzt im PR #254, für keine Karte eingeschaltet ([Bericht](stiftung-wachstum.md)).
 
 ### P2-B12 – Zugang zur Stiftung
 
 - **Dokumentierter Inhalt:** Stiften ist möglich, sobald die erste Gebäudestufe vollständig bezahlt ist.
 - **Gültigkeit:** gilt.
-- **Ebenen:** B ja · I nein. Auf `main` muss die erste Stufe **fertig gebaut** sein (`stiftOpenLock`, `stift_open`).
+- **Ebenen:** B ja · I nein. Auf `main` muss die erste Stufe **fertig gebaut** sein (`stiftOpenLock`, `stift_open`). **26.12.2026:** umgesetzt im PR #254, für keine Karte eingeschaltet ([Bericht](stiftung-wachstum.md)).
 
 ### P2-B13 – Wirkung der Stiftung
 
 - **Dokumentierter Inhalt:** 10 % zusätzliches, additives Wachstum je gestiftetem Gebäude.
 - **Gültigkeit:** gilt.
-- **Ebenen:** B ja · I nein. Stiftungen wirken nur auf Krankheitsrisiko und Kontorpreise (je ×0,85).
+- **Ebenen:** B ja · I nein. Stiftungen wirken nur auf Krankheitsrisiko und Kontorpreise (je ×0,85). **26.12.2026:** umgesetzt im PR #254, für keine Karte eingeschaltet ([Bericht](stiftung-wachstum.md)).
 - **Hinweis:** Die bekannten Rechnungen verwenden +5 % und +10 % bei vier Tagessteuern, nicht die beschlossene Kombination aus B11, B12 und B13. Siehe [Stiftungsprüfung](stiftung-designziel-3.md).
 
 ### P2-B14 – Änderung von D11
