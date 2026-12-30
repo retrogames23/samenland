@@ -130,6 +130,11 @@ function verstoesse(text: string): string[] {
   const melde = (grund: string, n: ts.Node) => {
     schlecht.push(`${grund}: ${n.getText(datei).slice(0, 80)}`);
   };
+  // Syntaxfehler des gelesenen Baums selbst. TypeScript führt das Feld nicht in seinen öffentlichen Typen; fehlt es einmal, fällt das hier auf.
+  const { parseDiagnostics } = datei as unknown as { parseDiagnostics?: readonly ts.Diagnostic[] };
+  if (!parseDiagnostics) schlecht.push("Syntaxbaum: parseDiagnostics fehlt");
+  for (const d of parseDiagnostics ?? [])
+    schlecht.push(`Syntaxbaum: ${ts.flattenDiagnosticMessageText(d.messageText, " ")}`);
   const { diagnostics = [] } = ts.transpileModule(text, { reportDiagnostics: true });
   for (const d of diagnostics)
     schlecht.push(`Syntax: ${ts.flattenDiagnosticMessageText(d.messageText, " ")}`);
@@ -258,6 +263,18 @@ describe("eigene Bildebene", () => {
   });
   it("die erzeugten Datentypen sind ausgenommen, weil dort nur Typen und Aufzählungen stehen", () => {
     expect(verstoesse(readFileSync(ERZEUGT, "utf8"))).toEqual([]);
+  });
+  it("ein Syntaxfehler in den erzeugten Datentypen fällt schon am Syntaxbaum auf", () => {
+    const rest = "export const Constants = {} as const;\n";
+    const amBaum = (text: string) => verstoesse(text).filter((v) => v.startsWith("Syntaxbaum: "));
+    expect(amBaum(`export type A = { x: string };\n${rest}`)).toEqual([]);
+    // Nur Typen und Constants: Außer dem Syntaxfehler ist hier nichts unzulässig.
+    for (const kaputt of [
+      "export type A = { x: };",
+      "export type A = { x: string;",
+      "export type = string;",
+    ])
+      expect(amBaum(`${rest}${kaputt}`), kaputt).not.toEqual([]);
   });
   it("jeder andere Inhalt in den erzeugten Datentypen fällt auf", () => {
     const gut =
