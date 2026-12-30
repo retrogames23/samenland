@@ -1,5 +1,7 @@
 # FT3-3 – Prüfplan Bestandsdörfer vor der Aktivierung (E9 an der realen Bestandsverteilung)
 
+> **Stand 30.12.2026: E9 ist seit 29.12.2026 formal abgenommen,** für den 09.01.2027, 00:00 UTC, mit Einschränkungen (Abschnitt „Formale E9-Abnahme“). Offen bleibt die Schranke: Rechnung mit einem frischen Export vor dem Lauf von 0227. Alles darunter hält den Weg dorthin mit dem jeweiligen Datum fest.
+
 Stand 24.12.2026 (FT3-3 P4, mit Stephans Klarstellung vom selben Tag). **Werkzeug und Abfragen sind fertig. E9 ist formal nicht abgenommen:** Der
 maßgebliche Lauf mit einem frischen Export steht aus, und die Datenqualität ist nicht geklärt. Stufe 1 und Stufe 2 brauchen je eine eigene
 Freigabe von Stephan. **Neuer Diagnoselauf vom 26.12.2026 unten.** **Für bestehende Dörfer gibt es derzeit keinen gültigen Nachweis:** Die frühere Aussage „rechnerisch erfüllt“ ist zurückgenommen
@@ -28,7 +30,7 @@ Vor der Aktivierung ist zu prüfen, ob das für die **realen** Dörfer gilt: kle
 | Maßgebliche Zeit | **nur** die zulässigen Aktivierungszeiträume: 1. Dezember bis 28. Februar (Schaltjahr: 29.) und 1. Juni bis einschließlich 21. September | **alle zwölf** Gründungsmonate, unabhängig von den Aktivierungszeiträumen |
 | Daten | Export der wirklichen Dörfer | Simulation wachsender Dörfer |
 | Kriterium | kein Mangel allein durch die Startausstattung an einem zulässigen Tag | im Normaljahr kein Mangel ohne Wachstum, in allen zwölf Gründungsmonaten |
-| Stand | **offen**: kein gültiger Nachweis, das Ergebnis hängt vom Stichtag ab | **nicht erfüllt: 36 von 168 Fällen E9-relevant bei Gründung am 4. des Monats im Jahr 2027**; an anderen Gründungstagen und in anderen Kalenderjahren 34 bis 45 |
+| Stand 24.12.2026 | **offen**: kein gültiger Nachweis, das Ergebnis hängt vom Stichtag ab | **nicht erfüllt: 36 von 168 Fällen E9-relevant bei Gründung am 4. des Monats im Jahr 2027**; an anderen Gründungstagen und in anderen Kalenderjahren 34 bis 45 |
 | Nachweis | dieses Dokument, `scripts/e9-bestand` | `docs/ft3-3-e9-neugruendungen.md`, Abschnitt „Eigenständiger Nachweis“ |
 
 Die beiden Nachweise ersetzen einander nicht.
@@ -213,7 +215,7 @@ Entscheidung Stephan, 26.12.2026, 23:54 Uhr. Umgesetzt im Werkzeug mit PR #255.
 2. **Nicht aktuell bestätigte Dörfer:** Alle Dörfer bleiben in der Rechnung. Wer seit dem 18.12. keine Quittung hat, ist als „nicht aktuell bestätigt“ gekennzeichnet. **Eine fehlende Quittung gilt weder als Mangelfreiheit noch als Mangel.** Ergebnisse stehen für bestätigte, nicht bestätigte und alle Dörfer getrennt.
 3. **Junge Dörfer:** gerechnet mit dem errechneten Stand am Ende der Schonfrist, gekennzeichnet als Prognose. Der beobachtete Stand wird nie überschrieben und steht daneben.
 
-E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
+E9 blieb damit bis zur ausdrücklichen Abnahme durch Stephan (29.12.2026) offen.
 
 **Grenze:** Die Rohdaten waren beim Umbau schon gelöscht. Die Spalte „Prognose“ oben ist mit derselben Formel gerechnet, die geänderte Fassung des Werkzeugs selbst ist aber nur an künstlichen Dörfern gelaufen. Ihr erster Lauf mit wirklichen Dörfern ist der nächste Export.
 
@@ -226,7 +228,7 @@ E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
 | Zulässiges Fenster | bis 28.02.2027, danach erst ab 01.06. |
 | Startausstattung | 27.12. bis 31.01. und 02. bis 28.02. kein gerechneter Mangel. Der 01.02. fällt aus: ein nicht bestätigtes Dorf |
 | `lab` | Stichtag 05.01.; erste vollständige Nachprüfung ab 06.01. |
-| Code und Migrationen | öffentliche Karten in `kopplung.ts`, Merge, Veröffentlichung, 0225, Stichtagsmigration: alle offen, je eigene Freigabe |
+| Code und Migrationen (Stand 26.12.2026; heute: [Ablauf](ft4-e1-oeffentlich.md)) | öffentliche Karten in `kopplung.ts`, Merge, Veröffentlichung, 0225, Stichtagsmigration: alle offen, je eigene Freigabe |
 | Vorlauf | mindestens 48 Stunden zwischen Stichtagsmigration und Stichtag, wie bei 0223 |
 
 - **09.01.** verlangt, dass am 06.01. `lab` geprüft, der frische Export ausgewertet, E9 abgenommen und alles eingespielt wird. Es gibt keine Reserve.
@@ -262,7 +264,7 @@ E9 bleibt bis zur ausdrücklichen Abnahme durch Stephan offen.
 
 ### Stand aller Kriterien
 
-**Neuer Lauf am 29.12.2026** mit der vorbereiteten Korrektur der Schonfrist (Export 11:42 UTC, 281 Dörfer, Code `159059fb`): kein gerechneter Mangel vom 05.01. bis 28.02.2027, 0 von 1.400 Quittungen seit dem 18.12. abweichend, 151 Dörfer bestätigt, 130 nicht, 158 Prognosen. Neugründungen: [Schonfrist, Abschnitt 0](ft4-e1-schonfrist.md). Die Tabelle unten hält den Stand vom 27.12. fest.
+**Neuer Lauf am 29.12.2026** mit der vorbereiteten Korrektur der Schonfrist (Export 11:42 UTC, 281 Dörfer, Code `159059fb`): kein gerechneter Mangel vom 05.01. bis 28.02.2027, 0 von 1.400 Quittungen seit dem 18.12. abweichend, 151 Dörfer bestätigt, 130 nicht, 158 Prognosen. Neugründungen: [Schonfrist, Abschnitt 0](ft4-e1-schonfrist.md). Die Tabelle unten hält den Stand vom 27.12. fest; A1 ist seit dem 29.12.2026 erteilt, B5 bleibt als Schranke offen.
 
 Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet nie „bestanden“.
 
@@ -294,7 +296,9 @@ Das Werkzeug stellt sie mit `kriterien <Ordner der Läufe>` zusammen und meldet 
   an Testdaten Zeile für Zeile mit dem, was der Server lädt. Dass ein bestimmter Export vollständig ist, belegt das nicht. Der Bericht des Werkzeugs nennt diese Grenze.
 - Ob alle Karten mit Dörfern übergeben wurden, prüft das Werkzeug nicht.
 
-## Offene Voraussetzungen der formalen E9-Abnahme
+## Voraussetzungen der formalen E9-Abnahme (Stand vor dem 29.12.2026)
+
+Die Abnahme ist am 29.12.2026 erfolgt. Von dieser Liste gilt nur Nr. 3 in Verbindung mit Nr. 6 weiter: der frische Export als Schranke vor dem Lauf.
 
 | Nr. | Voraussetzung | Wer |
 | --- | --- | --- |

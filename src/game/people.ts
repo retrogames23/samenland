@@ -9,6 +9,9 @@ import { weddingDates, weddingJoy } from "./weddings";
 import { hasTrait } from "./traits";
 import { pathHeading } from "./motion";
 import { courtSolid } from "./court";
+import { markSolid } from "./mark-map";
+import { sitzAt, sitze, sitzStand } from "./sitz-ebene";
+import { linksView, structureView, tileOrigin, tileView } from "./burg-ansicht";
 import { HOME_SIZES, townTiles, zugelassen, occupiedHomes } from "./households";
 import { newcomerNames } from "./moving-family";
 import { dwellingKey, dwellingTile } from "./density";
@@ -173,7 +176,7 @@ export function setPaintedSolid(tiles: Iterable<number> | null) {
 }
 export function townOf(s: Seed, seeds: Seed[], now: number): Town {
   // labVersion: every control-desk event (wedding, fire, flood, raid) rebuilds the town at once, e.g. the bucket chain
-  const key = `${s.id}|${cacheTick(now)}|${labVersion()}|${seedsKey(seeds)}`;
+  const key = `${s.id}|${cacheTick(now)}|${labVersion()}|${sitzStand()}|${seedsKey(seeds)}`;
   const hit = towns.get(key);
   if (hit) return hit;
   for (const k of towns.keys()) if (k.startsWith(s.id + "|")) towns.delete(k);
@@ -181,7 +184,7 @@ export function townOf(s: Seed, seeds: Seed[], now: number): Town {
   towns.set(key, t);
   // estates after memoizing: the real rank (needed for the gated shares) reads this very town
   const sh = estateSharesLive(s, seeds, now);
-  if (sh) for (const p of t.people) p.estate = estateOf(sh, p.home[0], p.home[1]);
+  if (sh) for (const p of t.people) { const h = tileOrigin(p.home[0], p.home[1], seeds, now); p.estate = estateOf(sh, h[0], h[1]); }
   return t;
 }
 
@@ -407,10 +410,10 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   }
   const ina = inauguration(s, seeds, now);
   if (ina) {
-    const fr = front(ina.tile) ?? ina.tile; let n = 0;
+    const at = tileView(ina.tile, seeds, now), fr = front(at) ?? at; let n = 0; // where the map shows the building (burg-ansicht.ts)
     for (const q of people) {
       if (q.proc || q.sick || q.carer != null || q.arrive || hash(q.id, 31, 720) >= share(0.88)) continue;
-      q.fete = { at: ina.at, spot: fan(fr, n++, 0.5, widen(0.88)), face: ina.tile, lag: hash(q.id, 34, 720) * 240 };
+      q.fete = { at: ina.at, spot: fan(fr, n++, 0.5, widen(0.88)), face: at, lag: hash(q.id, 34, 720) * 240 };
     }
   }
   // ---- encounter scenes: what the parchment tells is also seen on the square ----
@@ -432,7 +435,7 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   // a cow never stands on ploughland, in a garden or on a fire: open meadow first, else woodland pasture (Waldweide) at the forest edge
   const cowOpen = (x: number, y: number, wood: boolean) => {
     const t = terrain(x, y); if (!buildable(t) || (t === "forest") !== wood || onFire(x, y)) return false;
-    const st = structureAt(x, y, seeds, now); return !st || st.kind === "pasture" || st.kind === "square" || st.kind === "market";
+    const st = structureView(x, y, seeds, now); return !st || st.kind === "pasture" || st.kind === "square" || st.kind === "market";
   };
   // null when no free tile is near: the cow is left out rather than placed on a fire
   const cowSpot = (c: Tile, k: number): Tile | null => {
@@ -540,12 +543,12 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
     if (now < f.at || now >= f.end) continue;
     // to the house that burns, not to the spot the calendar drew; nobody runs when none does
     const house = burningHouse(s, seeds, f, now); if (!house) continue;
-    const [fx, fy] = house;
+    const [fx, fy] = tileView(house, seeds, now);
     let n = 0;
     for (const q of people) {
       if (q.proc || q.sick || q.arrive || q.age < 16 || q.age > 64) continue;
       const crew = q.job === "firewarden" || q.job === "watchman";
-      if (!crew && (n >= 10 || hash(q.id, f.at % 9973, 1410) > 0.4 || Math.hypot(q.home[0] - fx, q.home[1] - fy) > 8)) continue;
+      if (!crew && (n >= 10 || hash(q.id, f.at % 9973, 1410) > 0.4 || Math.hypot(q.home[0] - house[0], q.home[1] - house[1]) > 8)) continue;
       n++;
       let spot: Tile = [fx + 2, fy];
       for (let i = 0; i < 8; i++) { const a = hash(q.id, i, 1411) * Math.PI * 2, d = 1.8 + hash(q.id, i, 1412) * 0.9, x = fx + Math.cos(a) * d, y = fy + Math.sin(a) * d; if (open(Math.round(x), Math.round(y))) { spot = [x, y]; break; } }
@@ -648,6 +651,9 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   const sk = s.x * 7 + s.y * 13;
   const stars = feast === "epiphany" ? pickStarSingers(people.filter((q) => q.job === "child" && !q.guest), sk) : [];
   const starDoors = stars.length ? starRound([...new Map(people.filter((q) => q.job !== "mayor").map((q) => [Math.round(q.home[0]) * 4096 + Math.round(q.home[1]), [Math.round(q.home[0]), Math.round(q.home[1]) + 0.55] as Tile])).values()], sk) : [];
+  // a house or workplace under a Rittersitz stands elsewhere on the map (burg-ansicht.ts): its people live and work there.
+  // Last of all: names, weddings and ages above are drawn from the tile of the calculation, the same with and without it.
+  if (sitze().length) for (const q of people) { q.home = tileView(q.home, seeds, now); if (q.work) q.work = tileView(q.work, seeds, now); if (q.haul) q.haul = { ...q.haul, from: tileView(q.haul.from, seeds, now), to: tileView(q.haul.to, seeds, now) }; }
   return { seed: s, people, well, meet, meets, plays, school, play, x0, y0, x1, y1, routes: new Map(), now, freeC: new Map(), costC: new Map(), doors: new Map(), weddings, church, maypole, cows, fireRack, feast, bonfire, pigs, steg, stars, starDoors };
 }
 
@@ -1006,10 +1012,10 @@ function free(t: Town, x: number, y: number, seeds: Seed[]): boolean {
   const k = x * 4096 + y;
   const hit = t.freeC.get(k);
   if (hit !== undefined) return hit;
-  const st = structureAt(x, y, seeds, t.now);
+  const st = structureView(x, y, seeds, t.now);
   // the carp pond of a dry-land fishery is painted on a neighbour tile of the hut and is neither structure nor water
   // terrain: without this the mayor and the villagers walked across it
-  const ok = !courtSolid(x, y) && !pondTiles(seeds).has(y * MAP + x) && !paintedSolid.has(y * MAP + x) && (st ? WALK.has(st.kind) || (FLAT.has(st.kind) && st.kind !== "hay") : buildable(terrain(x, y)));
+  const ok = !courtSolid(x, y) && !markSolid(x, y) && !sitzAt(x, y) && !pondTiles(seeds).has(y * MAP + x) && !paintedSolid.has(y * MAP + x) && (st ? WALK.has(st.kind) || (FLAT.has(st.kind) && st.kind !== "hay") : buildable(terrain(x, y)));
   t.freeC.set(k, ok);
   return ok;
 }
@@ -1040,7 +1046,7 @@ function doorOf(t: Town, tl: Tile, seeds: Seed[]): Tile {
   for (const [dx, dy, pr] of [[0, 1, 0], [1, 0, 0.1], [-1, 0, 0.2], [0, -1, 0.3], [1, 1, 1], [-1, 1, 1.1], [1, -1, 1.2], [-1, -1, 1.3]] as const) {
     const nx = tx + dx, ny = ty + dy;
     if (!free(t, nx, ny, seeds)) continue;
-    const st = structureAt(nx, ny, seeds, t.now);
+    const st = structureView(nx, ny, seeds, t.now);
     const sc = pr + (st && WALK.has(st.kind) ? 0 : 0.5);
     if (sc < bs) { bs = sc; best = [nx, ny]; }
   }
@@ -1061,7 +1067,7 @@ function route(t: Town, a: Tile, b: Tile, seeds: Seed[]): Tile[] {
     if ((x === b[0] && y === b[1]) || (x === a[0] && y === a[1])) return 1;
     const k = x * 4096 + y;
     const hit = t.costC.get(k); if (hit !== undefined) return hit;
-    const st = structureAt(x, y, seeds, t.now);
+    const st = structureView(x, y, seeds, t.now);
     const v = !free(t, x, y, seeds) ? (buildable(terrain(x, y)) ? 40 : Infinity) : st && WALK.has(st.kind) ? 1 : 2.4;
     t.costC.set(k, v);
     return v; // 40 = through a building only as a last resort (hidden there: courtyard / back door)
@@ -1115,7 +1121,7 @@ export function feastRoute(t: Town, goal: Tile, side: number, seeds: Seed[]): Ti
   const [mx, my] = t.meet, ang = side * Math.PI * 2, ux = Math.cos(ang), uy = Math.sin(ang);
   let best: Tile | null = null, bs = -Infinity;
   for (let x = t.x0; x <= t.x1; x++) for (let y = t.y0; y <= t.y1; y++) {
-    const st = structureAt(x, y, seeds, t.now);
+    const st = structureView(x, y, seeds, t.now);
     if (!st || !WALK.has(st.kind) || !free(t, x, y, seeds)) continue;
     const s = (x - mx) * ux + (y - my) * uy + Math.hypot(x - mx, y - my) * 0.3;
     if (s > bs) { bs = s; best = [x, y]; }
@@ -1443,7 +1449,7 @@ export function mayorRoute(t: Town, a: Tile, b: Tile, seeds: Seed[]): Tile[] {
       if (nx < x0 || nx > x1 || ny < y0 || ny > y1 || !ok(nx, ny)) continue;
       // diagonal steps between free tiles are allowed: dense villages place houses corner to corner,
       // and a strict corner rule walled the mayor into a handful of tiles
-      const st = structureAt(nx, ny, seeds, t.now);
+      const st = structureView(nx, ny, seeds, t.now);
       // roads are the network; open grass is a detour, and a mayor spares his farmers' acres
       const c = (st && WALK.has(st.kind) ? 1 : st && FARMLAND.has(st.kind) ? 7 : 3.5) * (dx && dy ? Math.SQRT2 : 1);
       const ni = idx(nx, ny), nd = dist[i]! + c;
@@ -1528,7 +1534,7 @@ let spanMemo = new WeakMap<Seed[], [Tile, Tile][]>();
 function bridgeSpans(seeds: Seed[]): [Tile, Tile][] {
   const hit = spanMemo.get(seeds); if (hit) return hit;
   const out: [Tile, Tile][] = [];
-  for (const l of links(seeds)) {
+  for (const l of linksView(seeds)) {
     const n = l.tiles.length;
     for (let i = 0; i < n; i++) {
       if (!l.water[i]) continue;
@@ -1570,7 +1576,7 @@ export function driveMayor(p: Person, t: Town, seeds: Seed[], now: number, dx: n
   const len = Math.hypot(dx, dy);
   if (!len) { drive.moving = false; return; }
   // knights gallop faster still on roads and streets
-  const onRoad = mounted && (() => { const k = structureAt(Math.round(drive.x), Math.round(drive.y), seeds, now)?.kind; return k === "street" || k === "road" || k === "path" || k === "square" || k === "bridge"; })();
+  const onRoad = mounted && (() => { const k = structureView(Math.round(drive.x), Math.round(drive.y), seeds, now)?.kind; return k === "street" || k === "road" || k === "path" || k === "square" || k === "bridge"; })();
   const v = DRIVE_SPEED * (mounted ? KNIGHT_SPEED * (onRoad ? KNIGHT_ROAD : 1) : 1);
   const s = (v * Math.min(dt, 0.1)) / len, nx = drive.x + dx * s, ny = drive.y + dy * s;
   const walk = (x: number, y: number) => x >= 1 && y >= 1 && x < MAP - 1 && y < MAP - 1 && freeAt(t, x, y, seeds) && onDeck(t, x, y, seeds);

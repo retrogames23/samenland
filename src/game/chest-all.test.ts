@@ -38,7 +38,7 @@ describe("chest cap for every income", () => {
   it("quest/market-type rewards respect the cap after the cutover", () => {
     const s = seed(CHEST_SINCE), now = CAP_ALL_SINCE + 5 * 864e5;
     const big = [claim(CAP_ALL_SINCE + 864e5, 5000)];
-    expect(treasury(s, [], now, [], big)).toBeLessThanOrEqual(chestCap("c", []));
+    expect(treasury(s, [], now, [], big)).toBeLessThanOrEqual(chestCap("c", [], now));
   });
   it("balances before the cutover are computed exactly as before", () => {
     const s = seed(CHEST_SINCE), now = CAP_ALL_SINCE - 864e5, big = [claim(CHEST_SINCE + 864e5, 5000)];

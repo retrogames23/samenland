@@ -186,7 +186,13 @@ const imgs = new Map<string, HTMLImageElement>();
 /** Dev-only anchor overlay: ?anchors in the URL (green = furniture, red = body contact, deviation in px). */
 const DEBUG_ANCHORS = import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).has("anchors");
 /** Painted figures with their own stool (eat-boy, elder-woman) carry a "feet" anchor in BODY_ANCHORS, so no stool is added. */
+/** Fetched when a house is opened (assets.ts leaves this folder out of the preload), then kept for the next look inside. */
 const img = (u: string) => { let i = imgs.get(u); if (!i) { i = new Image(); i.src = u; imgs.set(u, i); } return i; };
+/** Nothing more to wait for: painted, or failed (then the scene opens without this picture). */
+const settled = (u: string) => img(u).complete;
+const urlsOf = (f: Fig) => [f.url, ...(LAYERS[f.url] ?? [])];
+/** Every picture these residents can need in this house, whatever they do later. */
+const laterUrls = (lay: Layout, places: StubePlace[]) => [...new Set(places.flatMap(({ p }) => (["bed", "table", "hearth", "fire", "desk"] as const).flatMap((spot) => { const f = lay.seat({ p, spot, slot: 0 }); return f ? urlsOf(f) : []; })))];
 
 /** Every place is a furniture anchor (FURNITURE) and every figure a body anchor (BODY_ANCHORS); y is derived, never estimated. */
 function place(lay: StubeLayoutKey, pl: StubePlace, key: string, url: string, h: number, flip: boolean, anim: Fig["anim"], ph: number): Fig | null {
@@ -244,6 +250,9 @@ const layoutOf = (k: StubeKind, way?: string) => (k === "patrician" && way !== "
 export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang, onClose }: { seed: Seed; seeds: Seed[]; residents: Person[]; family: string; lang: Lang; onClose: () => void; kind?: StubeKind }) {
   const T = STUBE[lang];
   const ref = useRef<HTMLCanvasElement>(null);
+  const shown = useRef(false), [open, setOpen] = useState(false);
+  // a picture that failed last time (no network) is fetched again with the next look inside
+  useState(() => { for (const [u, i] of imgs) if (i.complete && !i.naturalWidth) imgs.delete(u); });
   const L0 = layoutOf(kind, townCharacter(seed).main), W = L0.w, H = L0.h;
   const [places, setPlaces] = useState<StubePlace[]>(() => stubeOf(residents, seed, seeds, clock(), L0.slots));
   useEffect(() => { const id = setInterval(() => setPlaces(stubeOf(residents, seed, seeds, clock(), L0.slots)), 2000); return () => clearInterval(id); }, [residents, seed, seeds, L0]);
@@ -252,9 +261,19 @@ export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
     const g = cv.getContext("2d"); if (!g) return;
+    const roomSrc = ROOMS[kind][townCharacter(seed).main];
+    const first = [roomSrc, seatUrl, ...figs.flatMap((f) => (f ? urlsOf(f) : []))]; // fetched at once
     let raf = 0;
+    const patience = performance.now() + 6000; // after that the room opens with whoever is there
+    for (const u of first) img(u);
     const draw = () => {
-      const t = performance.now() / 1000, room = img(ROOMS[kind][townCharacter(seed).main]);
+      // the first look opens in one piece, never room first and people popping in after it
+      if (!shown.current) {
+        if (!first.every(settled) && !(settled(roomSrc) && performance.now() > patience)) { raf = requestAnimationFrame(draw); return; }
+        shown.current = true; setOpen(true);
+        for (const u of laterUrls(L0, places)) img(u);
+      }
+      const t = performance.now() / 1000, room = img(roomSrc);
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
       if (room.complete && room.naturalWidth) g.drawImage(room, 0, 0, W, H);
       for (const f of figs) {
@@ -273,7 +292,7 @@ export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang
         }
         g.save(); g.translate(px, py);
         if (f.flip) g.scale(-1, 1);
-        const tr = t * (f.rate ?? 1), s = Math.sin(tr * 0.8 + f.ph), L = LAYERS[f.url];
+        const tr = t * (f.rate ?? 1), s = Math.sin(tr * 0.8 + f.ph), L = LAYERS[f.url]?.every((u) => img(u).naturalWidth) ? LAYERS[f.url] : undefined; // a layer missing: the whole figure, still
         if (f.anim === "sleep" || !L) { g.scale(1, 1 + 0.025 * s); g.drawImage(im, -w / 2, -hh, w, hh); } // breathing under the blanket
         else {
           const [hA, mv, hB] = GESTURE[f.anim], k = poseMix(tr + f.ph, hA, mv, hB);
@@ -309,7 +328,6 @@ export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang
       g.globalCompositeOperation = "source-over";
       raf = requestAnimationFrame(draw);
     };
-    for (const u of [seatUrl, ...Object.values(FIGURES), roomUrl, hutRoomUrl, manUrl, womanUrl, sleepUrl, stirUrl, elderUrl, elderWomanUrl, boyUrl, girlUrl, sleepChildUrl, ...Object.values(LAYERS).flat()]) img(u);
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
   }, [figs, kind, seed, L0, W, H]);
@@ -325,13 +343,13 @@ export function Stube({ kind = "farmhouse", seed, seeds, residents, family, lang
         {L0.floors ? (
           <div ref={(el) => { if (el && !el.dataset["s"]) { el.dataset["s"] = "1"; requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }); } }} className="relative max-h-[calc(100dvh-8.5rem)] overflow-y-auto overflow-x-hidden overscroll-contain">
             <div className="relative">
-              <canvas ref={ref} width={W} height={H} className="block aspect-[2/3] w-full" dir="ltr" />
+              <canvas ref={ref} width={W} height={H} aria-busy={!open} className={`block aspect-[2/3] w-full ${open ? "" : "animate-pulse bg-muted"}`} dir="ltr" />
               {L0.floors.map(([k, at]) => (
                 <span key={k} className="pointer-events-none absolute start-2 rounded bg-card/80 px-1.5 font-['Caveat'] text-base leading-tight text-foreground" style={{ top: at * 100 + "%" }}>{T.floors[k]}</span>
               ))}
             </div>
           </div>
-        ) : <canvas ref={ref} width={W} height={H} className="block aspect-[3/2] max-h-[70dvh] w-full object-contain" dir="ltr" />}
+        ) : <canvas ref={ref} width={W} height={H} aria-busy={!open} className={`block aspect-[3/2] max-h-[70dvh] w-full object-contain ${open ? "" : "animate-pulse bg-muted"}`} dir="ltr" />}
         <div className="space-y-0.5 px-3 py-2 text-xs text-muted-foreground">
           {residents.length === 0 ? <div>{T.nobodyLives}</div> : home.length === 0 ? <div>{T.empty}</div> : null}
           {away.length > 0 && <div><span className="font-semibold">{T.out}:</span> {away.map((a) => a.p.first).join(", ")}</div>}

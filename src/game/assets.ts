@@ -1,5 +1,6 @@
 /** Core sprite preloading with progress, used by the first-visit loading screen.
- * Night windows and hunting sheets are left out: they stream in afterwards.
+ * Night windows and hunting sheets are left out: they stream in afterwards. The rooms and figures of the opened houses
+ * (sprites/stube/) are left out too: components/Stube.tsx fetches what a house shows when a player looks inside.
  *
  * The pattern takes every picture under sprites/ and terrain/ — whatever it matches is built into the page and, unless
  * LATE, downloaded on every cold visit. Pictures no module imports are therefore named in the exclusions below: they
@@ -18,7 +19,7 @@ const all = import.meta.glob<string>([
   // no longer wired to any drawing code
   "!@/assets/sprites/mill-body.webp", "!@/assets/sprites/court/parterre.webp",
 ], { eager: true, import: "default" });
-const LATE = /\/night\/|\/doorgreen\/|deer|boar|hunter|-night/;
+const LATE = /\/night\/|\/doorgreen\/|\/stube\/|deer|boar|hunter|-night/;
 /** Source paths of every picture the pattern builds (preloaded or late) — for assets.test.ts. */
 export const BUNDLED_SPRITES: readonly string[] = Object.keys(all);
 export const CORE_URLS = Object.entries(all).filter(([p]) => !LATE.test(p)).map(([, u]) => u);

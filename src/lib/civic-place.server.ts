@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CivicChain, CivicPlaceError } from "@/game/civic-site";
 import { economyWorldAt } from "@/game/economy-world";
+import { sitzeDerKarte } from "./sitz.server";
 import { fetchPaged, loadEconomyInput, PAGE } from "./treasury.server";
 
 /**
@@ -25,14 +26,18 @@ export async function certifyCivicPlace(id: string, realm: string, userId: strin
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = supabaseAdmin as any;
   const planted = ids.length ? await fetchPaged<Tree>("Plantings", (c) => { let q = db.from("plantings").select("id,x,y").in("seed_id", ids); if (c) q = q.gt("id", c.id); return q.order("id").limit(PAGE); }) : [];
+  const seats = await sitzeDerKarte(realm);
   const { inRealm, asRealm } = await import("@/game/time");
   const { canPlaceCivic } = await import("@/game/civic-site");
+  const { sitzTiles } = await import("@/game/sitz-ebene");
+  // a Rittersitz blocks its four tiles like planted trees do
+  const blocked = [...planted, ...seats.flatMap((r) => sitzTiles(r.x, r.y).map(([a, b]) => ({ x: a, y: b })))];
   const now = Date.now();
   // realm isolation (time.ts inRealm): one synchronous piece under the village's map; the wonder list and every other
   // terrain cache is forgotten whenever the map state switches (world.ts voidWorld)
   const judged = inRealm(asRealm(realm), () => {
     const seeds = economyWorldAt(input, now), seed = seeds.find((s) => s.id === id);
-    return seed ? { error: canPlaceCivic(chain, x, y, seed, seeds, now, planted) } : null;
+    return seed ? { error: canPlaceCivic(chain, x, y, seed, seeds, now, blocked) } : null;
   });
   if (!judged) throw new Error("Missing village");
   const { error } = judged;

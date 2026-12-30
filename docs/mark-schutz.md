@@ -34,18 +34,21 @@ Stichtag, kein gespeicherter Zustand.
 
 Die Gründung ist damit auch gegen einen veränderten Client gesichert (Gründungszertifikat, Migration 0205), Gemeindebauten
 über ihr Platzzertifikat (0180). Käufe, Umsetzungen und Pflanzungen schreibt der Client selbst in die Datenbank. Dafür
-braucht es zusätzlich eine Datenbanksperre: eigene Migration in einem eigenen PR, hier nicht enthalten.
+braucht es zusätzlich die Datenbanksperre aus Migration 0230 (`docs/mark-schutz-0230.md`). Sie ist seit dem 30.12.2026
+eingespielt.
+
+**Stand:** Der Spielcode (#270) ist seit dem 29.12.2026 veröffentlicht (`e76ca6b3`), Spielcode und Datenbanksperre wirken also beide.
 
 ## Bestand
 
 Kein bestehendes Dorf, Gebäude, keine Straße und keine Pflanzung liegt im Feld oder näher, als die Regel erlaubt
 (Export vom 27.12.2026, 23:14 UTC, 278 Dörfer). Belegte Kacheln heute sowie in einem und drei Jahren, 426 Straßen, 1.007
-Dorfpaare und 220.953 zulässige Bauplätze sind mit und ohne Regel gleich. Vor der Veröffentlichung wird das mit einem
-frischen lesenden Abgleich wiederholt; bei einer Abweichung wird angehalten und Stephan gefragt.
+Dorfpaare und 220.953 zulässige Bauplätze sind mit und ohne Regel gleich. Unmittelbar vor dem Lauf von 0230 am 30.12.2026
+fand der lesende Abgleich der Datenbank unter 3.002 gespeicherten Plätzen wieder keinen im Feld, danach ebenso.
 
 Neue Dörfer verlieren je Karte 3 bis 7 Prozent der bisher freien Gründungsplätze.
 
-## Abgleich vor der Veröffentlichung
+## Abgleich bei künftigen Änderungen am Feldschutz
 
 Nur lesend und nur auf Freigabe. Bei einer Abweichung anhalten und Stephan fragen; nichts verschieben oder löschen.
 

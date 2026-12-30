@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
+import { FRIST_45, imJournal, mitVersorgungslauf, STICHTAG, versorgungsSql } from "./versorgung-lauf.testkit";
 import { economyWorldAt } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
 import { inRealm } from "@/game/time";
@@ -19,22 +20,24 @@ vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg
 const { loadEconomyInput, calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
 const { hintergrundlauf, rechneDorftag, schreibeFort } = await import("./fortschreibung.server");
 
-const STUFEN = [{ nr: "0225", MIG: "0225_ft4_e1_schonfrist", VOR: "0224_apply_0223_ft4_e1_lab_stichtag", tage: 30 }, { nr: "0228", MIG: "0228_ft4_e1_schonfrist_45", VOR: "0227_ft4_e1_oeffentlicher_stichtag", tage: 45 }] as const, TAG = 864e5, iso = (t: number) => new Date(t).toISOString();
+const STUFEN = [{ nr: "0225", MIG: "0225_ft4_e1_schonfrist", VOR: "0224_apply_0223_ft4_e1_lab_stichtag", vorher: [], tage: 30 }, { nr: "0228", MIG: FRIST_45, VOR: "0226_apply_0225_ft4_e1_schonfrist", vorher: [STICHTAG], tage: 45 }] as const, TAG = 864e5, iso = (t: number) => new Date(t).toISOString();
+/** 0225 from the journal, 0227 and 0228 also while they are set aside (docs/versorgung-zurueckgestellt.md) */
+const migrationOderAblage = (t: string) => (t === STICHTAG || t === FRIST_45 ? versorgungsSql(t) : migration(t));
 const skript = (n: string) => readFileSync(new globalThis.URL(`../../docs/sql/${n}.sql`, import.meta.url), "utf8");
 const err = async (p: PromiseLike<unknown>) => { try { await p; return "kein Fehler"; } catch (e) { return (e as Error).message; } };
 type Z = Record<string, unknown>;
 
 it("je eine Anweisung, 0225 nach 0224 und 0228 nach 0227; Code und Datenbank nennen dieselbe Frist und dieselben Grenztage", () => {
   const tags = journalTags(), code = (t: string) => t.replace(/--.*$/gm, "");
-  for (const { nr, MIG, VOR } of STUFEN) { expect(tags.indexOf(MIG)).toBeGreaterThan(tags.indexOf(VOR));
-    for (const t of [migration(MIG), skript(`${nr}/ruecknahme`)]) { expect(code(t).match(/^DO \$/gm)).toHaveLength(1); expect(t).not.toContain("statement-breakpoint"); expect(code(t)).not.toMatch(/\b(COMMIT|ROLLBACK|CASCADE|TRUNCATE|DROP|ALTER|INSERT|UPDATE|DELETE)\b/); } }
-  const M = migration(STUFEN[1].MIG); expect(SCHONFRIST_TAGE).toBe(45); expect(schonfristCfg.tage).toBe(45); expect(M).toContain(`gruendung + interval '${SCHONFRIST_TAGE * 24} hours'`);
+  for (const { nr, MIG, VOR, vorher } of STUFEN) { const tag = MIG === FRIST_45 ? imJournal(MIG) : MIG; if (tag) for (const v of [VOR, ...vorher.map(imJournal)]) expect(tags.indexOf(tag)).toBeGreaterThan(tags.indexOf(v!));
+    for (const t of [migrationOderAblage(MIG), skript(`${nr}/ruecknahme`)]) { expect(code(t).match(/^DO \$/gm)).toHaveLength(1); expect(t).not.toContain("statement-breakpoint"); expect(code(t)).not.toMatch(/\b(COMMIT|ROLLBACK|CASCADE|TRUNCATE|DROP|ALTER|INSERT|UPDATE|DELETE)\b/); } }
+  const M = migrationOderAblage(FRIST_45); expect(SCHONFRIST_TAGE).toBe(45); expect(schonfristCfg.tage).toBe(45); expect(M).toContain(`gruendung + interval '${SCHONFRIST_TAGE * 24} hours'`);
   expect(M).toContain(`WHEN 9 THEN ${SCHONFRIST_GRENZTAG[8]} WHEN 10 THEN ${SCHONFRIST_GRENZTAG[9]} ELSE 31 END`); expect(Object.keys(SCHONFRIST_GRENZTAG)).toEqual(["8", "9"]);
 });
 
-for (const { nr, MIG, VOR, tage } of STUFEN) d(`Migration ${nr} (vollständiges Schema bis ${VOR.slice(0, 4)}, echtes PostgreSQL)`, () => {
-  const M = migration(MIG), RUECK = skript(`${nr}/ruecknahme`), DB = `schonfrist${nr}_${process.pid}_${Date.now()}`, notiz: string[] = []; let q: postgres.Sql;
-  beforeAll(async () => { q = postgres(await buildFullSchema(BASE!, DB, VOR), { max: 1, onnotice: (m) => notiz.push(String(m["message"])) }); }, 300000);
+for (const { nr, MIG, VOR, vorher, tage } of STUFEN) d(`Migration ${nr} (vollständiges Schema bis ${VOR.slice(0, 4)}, echtes PostgreSQL)`, () => {
+  const M = migrationOderAblage(MIG), RUECK = skript(`${nr}/ruecknahme`), DB = `schonfrist${nr}_${process.pid}_${Date.now()}`, notiz: string[] = []; let q: postgres.Sql;
+  beforeAll(async () => { q = postgres(await buildFullSchema(BASE!, DB, VOR), { max: 1, onnotice: (m) => notiz.push(String(m["message"])) }); for (const t of vorher) await q.unsafe(migrationOderAblage(t)); }, 300000);
   afterAll(async () => { await q?.end(); await dropDatabase(BASE!, DB); });
   const zustand = async () => ((await q.unsafe(skript(`${nr}/zustand`))) as unknown as Z[][]).flat().find((r) => "zustand" in r)!;
   const probe = async (vorher: string, was: string) => { await q.unsafe("begin"); try { await q.unsafe(vorher); return await err(q.unsafe(was)); } finally { await q.unsafe("rollback"); } };
@@ -63,8 +66,8 @@ d("Gemeinsamer Lauf von 0227 und 0228 (Beschluss Stephan, 29.12.2026; vollständ
   beforeAll(async () => { q = postgres(await buildFullSchema(BASE!, DB, "0226_apply_0225_ft4_e1_schonfrist"), { max: 1, onnotice: () => {} }); }, 300000);
   afterAll(async () => { await q?.end(); await dropDatabase(BASE!, DB); });
   const zustand = async () => ((await q.unsafe(skript("0227-0228/zustand"))) as unknown as Z[][]).flat().find((r) => "zustand" in r)!;
-  const lauf = (tags: string[], vorher = "select 1") => err(q.begin(async (tx) => { await tx.unsafe(vorher); for (const t of tags) await tx.unsafe(migration(t)); }));
-  const [A, B] = ["0227_ft4_e1_oeffentlicher_stichtag", "0228_ft4_e1_schonfrist_45"] as const;
+  const lauf = (tags: string[], vorher = "select 1") => err(q.begin(async (tx) => { await tx.unsafe(vorher); for (const t of tags) await tx.unsafe(migrationOderAblage(t)); }));
+  const [A, B] = [STICHTAG, FRIST_45] as const;
   it("nur in der Folge 0227, 0228; scheitert 0228, bleibt auch 0227 aus; die gemeinsame Prüfung erkennt davor, danach und halbe Läufe", async () => {
     const rechte = { rechte_0227: "service_role", rechte_0228: "service_role", frueh: "0" }, v = await zustand(); expect(v).toMatchObject({ zustand: "davor", ...rechte });
     expect(await lauf([B, A])).toContain("0227: versorgung_book ist nicht die Fassung aus 0225"); expect(await zustand()).toMatchObject({ zustand: "davor", katalog: v["katalog"] });
@@ -78,7 +81,7 @@ d("Gemeinsamer Lauf von 0227 und 0228 (Beschluss Stephan, 29.12.2026; vollständ
 d("Schonfrist im Betrieb (vollständiges Schema, echtes PostgreSQL)", () => {
   const DB = `schonfristb_${process.pid}_${Date.now()}`, since = planDemandCfg.since, T = Date.now() - 6 * TAG; let sql: postgres.Sql; const dorf: Record<number, { id: string; created: number }> = {};
   beforeAll(async () => {
-    planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches(); KOPPLUNG_TEST.add("europe"); sql = postgres(await buildFullSchema(BASE!, DB), { max: 8, onnotice: () => {} }); pg.sql = sql;
+    planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches(); KOPPLUNG_TEST.add("europe"); sql = postgres(await mitVersorgungslauf(await buildFullSchema(BASE!, DB)), { max: 8, onnotice: () => {} }); pg.sql = sql;
     await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'europe' THEN timestamptz '${iso(T)}' END $$`);
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.tax_cutover (singleton, at) values (true, now() - interval '60 days') on conflict (singleton) do update set at = excluded.at`;
       // on the reference date 54, 42, 14 and not yet founded
@@ -128,7 +131,7 @@ d("Herbst: Verlängerung bis zum nächsten Monatsersten (vollständiges Schema, 
     ["2026-09-17T00:00:00.000Z", 46, 11, 67], ["2026-10-16T12:00:00.000Z", 46, 11, 67], ["2026-10-17T00:00:00.000Z", 46, 12, 112],
   ] as const;
   beforeAll(async () => {
-    planDemandCfg.since = Date.UTC(2026, 0, 1); clearPlanCaches(); KOPPLUNG_TEST.add("europe"); sql = postgres(await buildFullSchema(BASE!, DB), { max: 4, onnotice: () => {} }); pg.sql = sql;
+    planDemandCfg.since = Date.UTC(2026, 0, 1); clearPlanCaches(); KOPPLUNG_TEST.add("europe"); sql = postgres(await mitVersorgungslauf(await buildFullSchema(BASE!, DB)), { max: 4, onnotice: () => {} }); pg.sql = sql;
     await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'europe' THEN timestamptz '${iso(T)}' END $$`);
     await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.tax_cutover (singleton, at) values (true, ${iso(T)}) on conflict (singleton) do update set at = excluded.at`;
       for (const [i, [g]] of TAFEL.entries()) { await tx`insert into public.seeds (id, user_id, owner, name, x, y, realm, created_at) values (${id(i)}, ${id(100 + i)}, 'Test', ${"Dorf " + i}, ${300 + (i % 7) * 60}, ${200 + Math.floor(i / 7) * 60}, 'europe', ${g})`;

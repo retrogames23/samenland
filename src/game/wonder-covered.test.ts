@@ -103,11 +103,11 @@ describe("the discovery does not depend on the tile", () => {
   it("Game.tsx: found by distance alone; the tile is read once, at that moment, and handed to the note", () => {
     const g = src("../components/Game.tsx"), line = g.split("\n").find((l) => l.includes("for (const w of wonders())"))!;
     expect(line).toContain("if (wonderReady.current && !wonderSeen.current.has(w.key) && Math.hypot(q.x - w.x, q.y - w.y) <= WONDER_REACH)");
-    expect(line).toContain("wonderFn.current(w.key, w.kind, my, wonderLook(structureAt(w.x, w.y, S.seeds, nw)))");
+    expect(line).toContain("wonderFn.current(w.key, w.kind, my, wonderLook(structureView(w.x, w.y, S.seeds, nw)))");
     // the note is written after the database answered: it uses the look it was handed, never a second reading
     const fn = g.slice(g.indexOf("wonderFn.current = (key, kind, my, look) => {"), g.indexOf("const [seenGifts, setSeenGifts]"));
     expect(fn).toContain("const name = wonderName(t.wonder, kind, look);");
-    expect(fn).not.toMatch(/structureAt|wonderLook\(/);
+    expect(fn).not.toMatch(/structureAt|structureView|wonderLook\(/);
   });
   it("a real village over a wonder: the tile is occupied, the wonder is still within reach of a mayor standing there", () => {
     setRealm("europe"); clearStructureCaches();

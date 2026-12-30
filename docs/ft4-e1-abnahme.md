@@ -100,7 +100,7 @@ Tag kann deshalb schon heute schlechter ausfallen als vorausgesehen. In den Läu
 - Die Läufe der regelmäßigen Spielweise im Normaljahr entstanden vor dem Zuzugsstopp. Sie hatten keinen Mangeltag, der Stopp hätte dort nie gegriffen.
 - An einzelnen Tagen ziehen deutlich mehr als die sonst höchstens 7 Haushalte zu: in 10 der ersten 20 Läufe einmal 16 bis 25 bei rund 530 bis 560 Haushalten, in je einem Missjahr-Lauf einmal 9 und einmal 38.
   Einen Sprung bei rund 540 zeigt auch das Dorf ohne Kopplung. Der Takt folgt den Wachstumsstunden des jeweiligen Tages; Nachholen ist das nicht. Die beiden anderen Sprünge sind nicht einzeln untersucht.
-- E9 ist damit nicht abgenommen.
+- Diese Messung ist keine E9-Abnahme; die erfolgte getrennt am 29.12.2026 ([Umfang](ft3-3-e9-bestandspruefung.md)).
 
 ## 6. Umfang von FT4
 

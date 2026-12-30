@@ -4,7 +4,9 @@ Stand 24.12.2026, PR #226. **Reine Vorlage: Nichts ist ausgewählt oder umgesetz
 Grundlage: `docs/ft3-3-e9-neugruendungen.md` (Kriterium und die 36 von 168 Fällen bei Gründung am 4. des Monats im Jahr 2027).
 „Die 36 Fälle“ meint hier immer diesen Messlauf, kein allgemeines Ergebnis.
 
-**Status:** Alle Lücken gelten vorerst als Messbefunde ohne Folgen im Spiel. Das ist keine Abnahme. **E9 ist weiterhin nicht formal abgenommen** (Abschnitt 7).
+**Nachtrag 30.12.2026:** Die Vorlage ist erledigt. Stephan hat mit der Schonfrist entschieden ([Bericht](ft4-e1-schonfrist.md)) und E9 am 29.12.2026 formal abgenommen ([Umfang](ft3-3-e9-bestandspruefung.md)). Der Text unten bleibt auf dem Stand vom 24.12.
+
+**Status 24.12.2026:** Alle Lücken gelten vorerst als Messbefunde ohne Folgen im Spiel. Das ist keine Abnahme. **E9 ist zu diesem Zeitpunkt nicht formal abgenommen** (Abschnitt 7).
 
 **Fortsetzung:** Simulation 1 aus Abschnitt 6 (taggenaue und dorfgenaue Bemessung mit Wachstum) ist durchgeführt: `docs/ft3-3-e9-bemessung.md`. Ergebnis: mit heutigem Wachstum kein belastbarer Vorteil.
 
@@ -309,7 +311,7 @@ FT3-3 allein kann das dauerhafte Defizit C mit seinen heutigen Mitteln nicht bes
 | 7 | Gründungstage mit eigenem ersten Dorftag je Datum statt je Monat | 1a, 1b |
 | 8 | Wirkliche Gründungen nach Tag, sobald ein freigegebener Export vorliegt | alle |
 
-## 7. Warum E9 noch nicht formal abgenommen werden kann
+## 7. Warum E9 am 24.12.2026 noch nicht formal abgenommen werden konnte
 
 1. **Das Kriterium für Neugründungen ist nicht erfüllt.** Im Messlauf (Gründung am 4. des Monats im Jahr 2027) haben 36 von 168 Gründungen auch ohne Wachstum Mangel, in der täglichen Auflösung 1.239 von 5.110. Die Behandlung als Messbefund ist keine Annahme.
 2. **Für bestehende Dörfer gibt es keinen gültigen Nachweis.** Die bisherige Rechnung begann den ersten Versorgungstag falsch und ließ das Schaltjahr 2028 aus (berichtigt am 24.12.2026). Der maßgebliche Lauf mit frischem Export und festem Stichtag steht aus.

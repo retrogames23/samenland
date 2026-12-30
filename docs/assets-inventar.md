@@ -4,6 +4,9 @@
 „Gemeindebauten und Steingrube: Stand 09.12.2026“. Die übrigen Angaben dieses Inventars stehen weiter auf dem Stand
 30.11./01.12.2026 und sind dabei nicht neu geprüft worden.
 
+**Nachtrag 29.12.2026:** Rittersitz (`docs/rittersitz.md`): Tagesbild `mark/rittersitz.webp` 252×299, Lichtmaske
+`mark/rittersitz-night.webp` gleicher Größe, beide aus `scripts/rittersitz-bild.py`. Sichtprüfung durch einen Menschen: offen.
+
 Stand: 30.11.2026. Geprüft sind Registrierung und Dateien (`src/game/building-sprites.ts`, `src/game/render.ts`,
 `src/game/night-masks.lock.json`, `src/assets/sprites/cohesive/`): Es gibt für jedes baubare Gebäude ein eingebundenes
 Tagesbild; Zuschnitt = Bildgröße; Nachtmaske gleich groß wie das Tagesbild und gleich benannt; jede Maske hat einen
