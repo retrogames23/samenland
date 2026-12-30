@@ -1,7 +1,7 @@
 # Rittersitz
 
 Gebaut nach Stephans Freigabe vom 29.12.2026 („Rittersitz so bauen“). Stand 30.12.2026: **gemergt (#278, #279), Migration 0232 eingespielt,
-nicht veröffentlicht.** Die Veröffentlichung ist angehalten und braucht eine neue Freigabe.
+veröffentlicht** (`35a4477e`, 30.12.2026, 13:53 UTC).
 
 ## Was der Spieler bekommt
 
@@ -170,7 +170,7 @@ Zeitpunkten, der Brunnen war in allen 2 244 Fällen genau an seinem Platz zu seh
 und **vor** 0227 und 0228 („Ritter vorziehen“, PR #281). **Erledigt am 30.12.2026;** Merges, Lauf und Nachprüfung stehen in `docs/lauf2-0230-0232.md`.
 
 Prüfung von 0232: `docs/sql/0232/zustand.sql`, nach dem Lauf 13 von 13 `passt`. Die Tabelle steht damit vor der Veröffentlichung bereit (Grund
-oben: Realtime). Offen ist nur die Veröffentlichung, #278 und #279 gemeinsam. Alte Tabs zeigen Burgen erst nach dem Neuladen.
+oben: Realtime). Veröffentlicht am 30.12.2026, #278 und #279 gemeinsam. Alte Tabs zeigen Burgen erst nach dem Neuladen.
 
 Rücknahme, solange kein Sitz gebaut ist: `docs/sql/0232/ruecknahme_entwurf.sql` (Entwurf außerhalb des Journals).
 
@@ -195,5 +195,5 @@ Rücknahme, solange kein Sitz gebaut ist: `docs/sql/0232/ruecknahme_entwurf.sql`
 
 **Offene Prüfungen**
 
-- Zusammenspiel mit echter Anmeldung, echter Datenbank und Realtime: erst nach der Veröffentlichung möglich.
+- Zusammenspiel mit echter Anmeldung, echter Datenbank und Realtime: seit der Veröffentlichung möglich, noch nicht geprüft.
 - Sichtprüfung von Tag, Nacht und Winter durch einen Menschen. `wappen` und `sitz_lage` bleiben reine Angaben der Geschichte.

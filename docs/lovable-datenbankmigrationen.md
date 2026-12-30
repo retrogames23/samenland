@@ -443,7 +443,7 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 - Lovable ergänzte `src/integrations/supabase/types.ts` um beide Tabellen und vier Funktionen. **Merken:** Nach einem Lauf mit neuen Tabellen kann ein Test,
   der den Quelltext durchsucht, an dieser erzeugten Datei scheitern. Deshalb die CI auf dem Commit des Laufs abwarten.
 - Für den nächsten Lauf: `when` muss später liegen als 1798629849378. Das gilt auch für die zurückgestellte Versorgung (0227, 0228).
-- Keine Veröffentlichung durch den Lauf. Ablauf: `docs/lauf2-0230-0232.md`.
+- Keine Veröffentlichung durch den Lauf. Code danach mit eigener Freigabe veröffentlicht: `35a4477e`, 30.12.2026, 13:53 UTC (Angabe Lovable). Ablauf: `docs/lauf2-0230-0232.md`.
 
 ### Was belegt ist und was nur vorhanden ist
 
