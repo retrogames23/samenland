@@ -1408,6 +1408,39 @@ export type Database = {
           },
         ]
       }
+      ritter_sitze: {
+        Row: {
+          created_at: string
+          realm: string
+          seed_id: string
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          realm: string
+          seed_id: string
+          x: number
+          y: number
+        }
+        Update: {
+          created_at?: string
+          realm?: string
+          seed_id?: string
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ritter_sitze_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: true
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       road_archive: {
         Row: {
           done_at: string
@@ -1577,6 +1610,63 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "stift_stages_seed_id_fkey"
+            columns: ["seed_id"]
+            isOneToOne: false
+            referencedRelation: "seeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_state: {
+        Row: {
+          access: string
+          applied_actions: string[]
+          done_at: string | null
+          events: NonNullable<Json>
+          facts: NonNullable<Json>
+          rev: number
+          seed_id: string
+          started_at: string
+          step: string
+          story: string
+          story_version: number
+          task_started_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access: string
+          applied_actions: string[]
+          done_at?: string | null
+          events: NonNullable<Json>
+          facts: NonNullable<Json>
+          rev: number
+          seed_id: string
+          started_at: string
+          step: string
+          story: string
+          story_version: number
+          task_started_at?: string | null
+          updated_at: string
+        }
+        Update: {
+          access?: string
+          applied_actions?: string[]
+          done_at?: string | null
+          events?: NonNullable<Json>
+          facts?: NonNullable<Json>
+          rev?: number
+          seed_id?: string
+          started_at?: string
+          step?: string
+          story?: string
+          story_version?: number
+          task_started_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_state_seed_id_fkey"
             columns: ["seed_id"]
             isOneToOne: false
             referencedRelation: "seeds"
@@ -2457,6 +2547,10 @@ export type Database = {
         }
         Returns: number
       }
+      mark_blocked: {
+        Args: { _realm: string; _x: number; _y: number }
+        Returns: boolean
+      }
       monument_base_price: { Args: { _item: string }; Returns: number }
       monument_deposit_price: {
         Args: { _amount: number; _item: string; _seed: string }
@@ -2574,6 +2668,21 @@ export type Database = {
         Args: { _body: string; _from: string; _to: string }
         Returns: string
       }
+      sitz_bauen: {
+        Args: {
+          _at: string
+          _seed: string
+          _sig: string
+          _user: string
+          _x: number
+          _y: number
+        }
+        Returns: Json
+      }
+      sitz_belegt: {
+        Args: { _realm: string; _x: number; _y: number }
+        Returns: boolean
+      }
       stift_close: {
         Args: { _bau: string; _client: number; _max: number; _seed: string }
         Returns: Json
@@ -2622,6 +2731,22 @@ export type Database = {
         Returns: string
       }
       stift_vorrang: { Args: { _seed: string }; Returns: string }
+      story_apply: {
+        Args: {
+          _access: string
+          _action: string
+          _basis?: Json
+          _first: string
+          _pace: string
+          _rev: number
+          _seed: string
+          _story: string
+          _t: Json
+          _user: string
+          _version: number
+        }
+        Returns: Json
+      }
       survey_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       survey_submit: {
         Args: { _answers: Json; _lang: string; _status: string; _wish: string }
