@@ -462,14 +462,15 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 - `docs/sql/0234/zustand.sql` und `docs/sql/0235/zustand.sql`: vorher `davor`, nachher `danach`, Spalte `katalog` gleich (`168f1d6c…`).
 - Zusätzlich eigene Leseabfragen vor (18:16:09 UTC) und nach dem Lauf (18:19:01 UTC): Journal, Rümpfe, Rechte und Katalog bestätigt;
   `versorgung_since` weiter nur `lab`; `economy_integrity_check()` 26 × 0.
-- Zeitpunkt 09.01.2027, 00:00 UTC, wirkt in der Datenbank von selbst. Rücknahme nur davor. Keine Veröffentlichung durch den Lauf.
+- Zeitpunkt 09.01.2027, 00:00 UTC, wirkt in der Datenbank von selbst. Rücknahme nur davor. Keine Veröffentlichung durch den Lauf; Code danach mit
+  eigener Freigabe veröffentlicht (`36608538`, 30.12.2026, Angabe Lovable).
 - Für den nächsten Lauf: `when` muss später liegen als 1798654647999.
 
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
-| 0234, 0235 (+ 0236) | ausgeführt und nachkontrolliert, 30.12.2026; Zeitpunkt 09.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code nicht veröffentlicht | Lauf oben; Lovable-Commit `36608538`; IDs 233–235; `docs/geldpaket.md` |
+| 0234, 0235 (+ 0236) | ausgeführt und nachkontrolliert, 30.12.2026; Zeitpunkt 09.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code veröffentlicht am selben Tag | Lauf oben; Lovable-Commit `36608538`; IDs 233–235; `docs/geldpaket.md` |
 | 0223 (+ 0224) | ausgeführt und nachkontrolliert, 26.12.2026; Stichtag nur für `lab`, 05.01.2027, Wirkung danach noch zu prüfen | Lauf oben; Lovable-Commit `9715bc4`; 0223 = ID 225, 0224 = ID 226; `docs/ft4-e1-lab.md` |
 | 0221 (+ 0222) | ausgeführt und nachkontrolliert, 26.12.2026; keine Karte gekoppelt, Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `db3e87d`; 0221 = ID 223, 0222 = ID 224; `docs/ft4-e1-migration.md` |
 | 0219 (+ 0220) | ausgeführt und nachkontrolliert, 24.12.2026; Code nicht veröffentlicht, Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `44ba49c`; 0219 = ID 221, 0220 = ID 222 |
