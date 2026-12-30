@@ -1,4 +1,4 @@
--- Migration 0235: Die Gemeindetruhe fasst ab dem Geldpaket das 2,5-fache (3.000 / 10.000 / 25.000 / 62.500 Mark; docs/geldpaket.md).
+-- Migration 0235: Die Gemeindetruhe fasst ab dem Geldpaket das Dreifache (3.600 / 12.000 / 30.000 / 75.000 Mark; docs/geldpaket.md).
 -- Vorgabe Stephan 30.12.2026: Bei Gelegenheitsspielern soll nichts an der vollen Truhe verfallen. EINE Anweisung (ein DO-Block). Vorbereitet,
 -- NICHT eingespielt, bis Stephan es ausdrücklich freigibt. Läuft zusammen mit 0234.
 --
@@ -14,7 +14,7 @@ DO $samenland_0235_truhe$
 DECLARE
   von CONSTANT text := $s$      cap := CASE WHEN c4 <= e.t THEN 25000 WHEN c3 <= e.t THEN 10000 WHEN c2 <= e.t THEN 4000 ELSE 1200 END;$s$;
   nach CONSTANT text := $s$      cap := CASE WHEN c4 <= e.t THEN 25000 WHEN c3 <= e.t THEN 10000 WHEN c2 <= e.t THEN 4000 ELSE 1200 END
-        * CASE WHEN e.t >= timestamptz '2027-01-09 00:00:00+00' THEN 5 ELSE 2 END / 2;   -- 0235: ab dem Geldpaket fasst die Truhe das 2,5-fache (geldpaket.ts truheFaktor)$s$;
+        * CASE WHEN e.t >= timestamptz '2027-01-09 00:00:00+00' THEN 3 ELSE 1 END;   -- 0235: ab dem Geldpaket fasst die Truhe das Dreifache (geldpaket.ts truheFaktor)$s$;
   t CONSTANT timestamptz := timestamptz '2027-01-09 00:00:00+00';
   pfad CONSTANT text := current_setting('search_path');
   a text; eigen text; katalog text; zeilen numeric;
@@ -25,7 +25,7 @@ BEGIN
 
   -- 1) Ausgangszustand
   SELECT p.prosrc INTO a FROM pg_proc p WHERE p.oid = to_regprocedure('public.village_balance_walk(uuid, timestamptz, timestamptz)');
-  IF md5(a) = 'cb3ca7a631a1d4d299c4b6e8c1287f19' THEN
+  IF md5(a) = '712c338de335a6308e584deaa7c5eb3f' THEN
     PERFORM set_config('search_path', pfad, true);
     RAISE NOTICE '0235: bereits eingespielt – nichts getan';
     RETURN;
@@ -51,7 +51,7 @@ BEGIN
   EXECUTE format('CREATE OR REPLACE FUNCTION public.village_balance_walk(_seed uuid, _since timestamptz, _at timestamptz) RETURNS integer LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO %L AS %L', 'public', a);
 
   -- 3) Nachprüfung: genau diese Fassung, Eigenschaften und Rechte gleich, alles Übrige in public unverändert, keine Zeile geschrieben
-  IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = to_regprocedure('public.village_balance_walk(uuid, timestamptz, timestamptz)')) IS DISTINCT FROM 'cb3ca7a631a1d4d299c4b6e8c1287f19' THEN RAISE EXCEPTION '0235: Funktion nicht wie vorgesehen. Nichts geändert'; END IF;
+  IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = to_regprocedure('public.village_balance_walk(uuid, timestamptz, timestamptz)')) IS DISTINCT FROM '712c338de335a6308e584deaa7c5eb3f' THEN RAISE EXCEPTION '0235: Funktion nicht wie vorgesehen. Nichts geändert'; END IF;
   IF eigen IS DISTINCT FROM (SELECT concat_ws('|', p.oid, p.proowner, p.prolang, p.prosecdef, p.provolatile, p.prorettype::regtype, p.proconfig, coalesce(p.proacl::text, '-'), pg_get_function_identity_arguments(p.oid), obj_description(p.oid, 'pg_proc')) FROM pg_proc p WHERE p.oid = to_regprocedure('public.village_balance_walk(uuid, timestamptz, timestamptz)')) THEN RAISE EXCEPTION '0235: Eigenschaften oder Rechte verändert. Nichts geändert'; END IF;
   IF katalog IS DISTINCT FROM (SELECT md5(string_agg(q.z, E'\n' ORDER BY q.z COLLATE "C")) FROM (
       SELECT 'funktion ' || p.oid::regprocedure || ' ' || p.proowner || ' ' || md5(CASE WHEN p.prokind = 'a' THEN '' ELSE pg_get_functiondef(p.oid) END) || ' ' || coalesce(p.proacl::text, '-') AS z FROM pg_proc p

@@ -25,7 +25,7 @@ export function bookChapters(lang: Lang, now: number, since = PLAN_DEMAND_SINCE,
 function withTruhe(lang: Lang, now: number, chapters: Book["chapters"]): Book["chapters"] {
   const f = truheFaktor(now), title = BOOK_EXTRA[lang][1][0]![0], sizes = [CHEST_BASE, ...Object.values(CHEST_CAP)] as number[];
   const neu = (text: string) => text.replace(/\d+(?:([.,\s\u00a0\u202f])\d{3})*/g, (z, sep: string | undefined) => { const n = Number(z.replace(/\D/g, "")); return sizes.includes(n) ? String(n * f).replace(/\B(?=(\d{3})+$)/g, sep ?? "") : z; });
-  return f === 1 ? chapters : chapters.map(([h, items]) => [h, h === BOOK_EXTRA[lang][0] ? items.map(([b, d]): [string, string] => [b, b === title ? neu(d) : d]) : items]);
+  return f === 1 ? chapters : chapters.map(([h, items]) => [h, h === BOOK_EXTRA[lang][0] ? items.map((it): [string, string] => it[0] === title ? [title, neu(it[1])] : it) : items]);
 }
 /** FT4 E1: where food decides about newcomers (zuzug-hinweis.ts zuzugLaeuft) one more section follows „Wohnraum, Zuzug & Wegzug“. */
 function withZuzug(lang: Lang, chapters: Book["chapters"]): Book["chapters"] {

@@ -3,7 +3,7 @@
 DO $samenland_0235_ruecknahme$
 DECLARE
   von CONSTANT text := $s$      cap := CASE WHEN c4 <= e.t THEN 25000 WHEN c3 <= e.t THEN 10000 WHEN c2 <= e.t THEN 4000 ELSE 1200 END
-        * CASE WHEN e.t >= timestamptz '2027-01-09 00:00:00+00' THEN 5 ELSE 2 END / 2;   -- 0235: ab dem Geldpaket fasst die Truhe das 2,5-fache (geldpaket.ts truheFaktor)$s$;
+        * CASE WHEN e.t >= timestamptz '2027-01-09 00:00:00+00' THEN 3 ELSE 1 END;   -- 0235: ab dem Geldpaket fasst die Truhe das Dreifache (geldpaket.ts truheFaktor)$s$;
   nach CONSTANT text := $s$      cap := CASE WHEN c4 <= e.t THEN 25000 WHEN c3 <= e.t THEN 10000 WHEN c2 <= e.t THEN 4000 ELSE 1200 END;$s$;
   t CONSTANT timestamptz := timestamptz '2027-01-09 00:00:00+00';
   pfad CONSTANT text := current_setting('search_path');
@@ -20,7 +20,7 @@ BEGIN
     RAISE NOTICE 'Rücknahme 0235: nicht eingespielt – nichts getan';
     RETURN;
   END IF;
-  IF md5(a) IS DISTINCT FROM 'cb3ca7a631a1d4d299c4b6e8c1287f19' THEN RAISE EXCEPTION 'Rücknahme 0235: village_balance_walk fehlt oder weicht ab (%). Nichts geändert', md5(a); END IF;
+  IF md5(a) IS DISTINCT FROM '712c338de335a6308e584deaa7c5eb3f' THEN RAISE EXCEPTION 'Rücknahme 0235: village_balance_walk fehlt oder weicht ab (%). Nichts geändert', md5(a); END IF;
   IF clock_timestamp() >= t AND EXISTS (SELECT 1 FROM public.seeds WHERE user_id IS NOT NULL) THEN
     RAISE EXCEPTION 'Rücknahme 0235: Die größere Truhe gilt schon, Kassenstände würden sinken. Nichts geändert'; END IF;
   eigen := (SELECT concat_ws('|', p.oid, p.proowner, p.prolang, p.prosecdef, p.provolatile, p.prorettype::regtype, p.proconfig, coalesce(p.proacl::text, '-'), pg_get_function_identity_arguments(p.oid), obj_description(p.oid, 'pg_proc')) FROM pg_proc p WHERE p.oid = to_regprocedure('public.village_balance_walk(uuid, timestamptz, timestamptz)'));

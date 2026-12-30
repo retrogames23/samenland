@@ -9,11 +9,11 @@ Stand 30.12.2026. **Entscheidungen von Stephan, 30.12.2026.** Umgesetzt mit eine
 | Stiftung ([Bericht](stiftung-wachstum.md), P2-B11 bis B14) | 4 Tagessteuern; Bau muss stehen; −15 % Krankheit oder Kontorpreis | 7 Tagessteuern; Bau muss bezahlt sein; dazu 10 % schnelleres Wachstum je gestiftetem Bau |
 | Spital und Waage ([Bericht](gemeindebau-wohlstand.md)) | fast keine Wirkung auf die Steuer | +2 Wohlstand je fertiger Baustufe |
 | Geselle in Bauernmark und Gelehrtenstadt (250), Meister in der Gelehrtenstadt (800), Windmühlenreihe und Hammerwerk (je 700) | keine Rechenwirkung | je +1 Wohlstand |
-| Gemeindetruhe | fasst je Ausbaustufe 1.200, 4.000, 10.000 und 25.000 Mark | das 2,5-fache: 3.000, 10.000, 25.000 und 62.500 Mark, auch bei schon gekauften Truhen; Ausbaupreise unverändert |
+| Gemeindetruhe | fasst je Ausbaustufe 1.200, 4.000, 10.000 und 25.000 Mark | das Dreifache: 3.600, 12.000, 30.000 und 75.000 Mark, auch bei schon gekauften Truhen; Ausbaupreise unverändert |
 
 Beide Wohlstandsregeln gelten zusätzlich zu den Bürgerwerken und ihrer Obergrenze und auch für frühere Käufe. Der Wohlstand endet wie bisher bei 100. Kein Preis ändert sich außer dem der neu geöffneten Stiftungsstufen.
 
-**Warum die größere Truhe:** Vorgabe von Stephan, 30.12.2026: Bei Gelegenheitsspielern soll nichts verfallen; bei sparsamen und abwesenden Spielern ist es egal. Wer alle vier Tage spielt, bekommt in der Kleinstadt zuletzt mehr als 10.000 Mark zwischen zwei Besuchen. Selbst wer jedes Mal alles investiert, verlor mit der alten Truhe rund 2 %. Der Faktor 2,5 ist mein Vorschlag: 1,5 und 2 reichten nicht für alle Läufe.
+**Warum die größere Truhe:** Vorgabe von Stephan, 30.12.2026: Bei Gelegenheitsspielern soll nichts verfallen; bei sparsamen und abwesenden Spielern ist es egal. Wer alle vier Tage spielt, bekommt in der Kleinstadt zuletzt mehr als 10.000 Mark zwischen zwei Besuchen. Selbst wer jedes Mal alles investiert, verlor mit der alten Truhe rund 2 %. Der Faktor 3 ist ein Vorschlag: Mit 1,5, 2 und 2,5 verfiel nach dem Zeitpunkt noch in mindestens einem Lauf Geld.
 
 **Bewusst hingenommen (Stephan):** Ein im Herbst gegründetes Dorf hat im ersten Winter fast nichts vom Wachstum der Stiftung, an einzelnen Tagen wohnen ein bis zwei Haushalte weniger dort als ohne. Das steht in acht Sprachen an der Stiftung und in der Anleitung.
 

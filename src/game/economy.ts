@@ -188,7 +188,7 @@ type Owned = { seed_id: string; item: string; created_at: string };
 /** Chest level 1..4 owned at time `at`. */
 export const chestLevel = (seedId: string, purchases: Owned[], at = Infinity) =>
   1 + CHEST_STEPS.filter((k) => purchases.some((p) => p.seed_id === seedId && p.item === k && Date.parse(p.created_at) <= at)).length;
-/** Room of a chest of level 1..4 at the instant `at`: from the Geldpaket on 2.5 times as much (geldpaket.ts). */
+/** Room of a chest of level 1..4 at the instant `at`: from the Geldpaket on three times as much (geldpaket.ts). */
 export const chestSize = (level: number, at: number) => (level <= 1 ? CHEST_BASE : CHEST_CAP[CHEST_STEPS[level - 2]!]) * truheFaktor(at);
 /** The cap for an income at `at` – always name the instant: past income keeps the cap of its day. */
 export const chestCap = (seedId: string, purchases: Owned[], at: number) => chestSize(chestLevel(seedId, purchases, at), at);

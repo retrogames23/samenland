@@ -23,9 +23,9 @@ describe("village chest", () => {
     expect(chestBlock(s, c3, 3)).toBe("rank");
     expect(chestBlock(s, c3, 4)).toBe(null);
   });
-  it("an untended village founded after the rule never holds more than the wooden chest from taxes: 1200, from the Geldpaket on 3000", () => {
+  it("an untended village founded after the rule never holds more than the wooden chest from taxes: 1200, from the Geldpaket on 3600", () => {
     const s = seed(CHEST_SINCE);
-    for (const [now, cap] of [[V, 1200], [CHEST_SINCE + 365 * 864e5, 3000]] as const) {
+    for (const [now, cap] of [[V, 1200], [CHEST_SINCE + 365 * 864e5, 3600]] as const) {
       expect(treasury(s, [], now)).toBeLessThanOrEqual(cap + 400);
       expect(cappedTax(s, [], now)).toBe(cap - 160 + raidLoss(s, now));
     }

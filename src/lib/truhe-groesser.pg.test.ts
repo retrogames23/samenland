@@ -33,7 +33,7 @@ d("Migration 0235", () => {
     const recht = await sql`select r.rolname r from pg_roles r where r.rolname in ('anon', 'authenticated') and has_function_privilege(r.oid, 'public.village_balance_walk(uuid, timestamptz, timestamptz)', 'EXECUTE')`; expect(recht).toHaveLength(0);
   });
 
-  it("Datenbank und Code buchen gleich: vor dem Zeitpunkt die alte Grenze, ab ihm das 2,5-fache, in jeder Truhenstufe; frühere Kassenstände bleiben", async () => {
+  it("Datenbank und Code buchen gleich: vor dem Zeitpunkt die alte Grenze, ab ihm das Dreifache, in jeder Truhenstufe; frühere Kassenstände bleiben", async () => {
     const C = Date.UTC(2026, 11, 1), stufen = ["chest2", "chest3", "chest4"], preis = [250, 800, 2000]; let n = 0;
     for (const stufe of [0, 1, 2, 3]) {
       const v = `00000000-0000-0000-0000-000000f5a0${(++n).toString(16).padStart(2, "0")}`, u = v.replace("f5a", "f5b");

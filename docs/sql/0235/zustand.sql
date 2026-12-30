@@ -3,7 +3,7 @@
 -- fünf Funktionen von 0234 und 0235; gleicher Wert wie in docs/sql/0234/zustand.sql).
 BEGIN TRANSACTION READ ONLY;
 SET LOCAL search_path TO public;
-SELECT CASE x.w WHEN 'bf1c4332f8a48d0220786f9aa0e54426' THEN 'davor' WHEN 'cb3ca7a631a1d4d299c4b6e8c1287f19' THEN 'danach' ELSE 'abweichend' END AS zustand, x.w AS village_balance_walk,
+SELECT CASE x.w WHEN 'bf1c4332f8a48d0220786f9aa0e54426' THEN 'davor' WHEN '712c338de335a6308e584deaa7c5eb3f' THEN 'danach' ELSE 'abweichend' END AS zustand, x.w AS village_balance_walk,
   (SELECT md5(string_agg(q.z, E'\n' ORDER BY q.z COLLATE "C")) FROM (
       SELECT 'funktion ' || p.oid::regprocedure || ' ' || p.proowner || ' ' || md5(CASE WHEN p.prokind = 'a' THEN '' ELSE pg_get_functiondef(p.oid) END) || ' ' || coalesce(p.proacl::text, '-') AS z FROM pg_proc p
        WHERE p.pronamespace = 'public'::regnamespace AND p.proname NOT IN ('stift_open', 'stift_overview', 'stift_neu_since', 'stift_neu', 'village_balance_walk')

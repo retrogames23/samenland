@@ -3,7 +3,7 @@
  *  1. Stiftung mit Wachstum (stiftungszeit.ts): 7 Tagessteuern, stiftbar ab voller Bezahlung, je gestiftetem Bau 10 % schneller.
  *  2. Spital und Waage: +2 Wohlstand je fertiger Baustufe (gemeindebau-wohlstand.ts).
  *  3. Käufe ohne bisherige Rechenwirkung: je +1 Wohlstand (unten).
- *  4. Die Gemeindetruhe fasst das 2,5-fache (economy.ts chestCap), damit bei Gelegenheitsspielern nichts verfällt.
+ *  4. Die Gemeindetruhe fasst das Dreifache (economy.ts chestCap), damit bei Gelegenheitsspielern nichts verfällt.
  * Die Datenbank kennt Preis und Zugang der Stiftung (stift_neu_since, Migration 0234) und die Truhe (village_balance_walk, Migration 0235) mit demselben Zeitpunkt. Alle immer
  * zusammen ändern und nie nach dem Zeitpunkt. Geprüft wird gegen den Zeitpunkt der Rechnung: gebuchte Tage davor bleiben, wie sie sind.
  * Ohne Karte gilt nichts. Alte Tabs lädt das Tor 6 in client-protocol.ts neu. Keine Abhängigkeit von anderem Spielcode (kein Importkreis).
@@ -26,7 +26,7 @@ export const kaufWohlstand = (realm: string | null | undefined, at: number, own:
 
 /** Fassungsvermögen der Truhe: Faktor für eine Einnahme zum Zeitpunkt `at`. Gleich auf allen Karten; Tests und Simulation: GELDPAKET_TEST["truhe"].
  *  Spiegel: village_balance_walk (Migration 0235). Einnahmen vor dem Zeitpunkt behalten die alte Grenze. */
-export const TRUHE_FAKTOR = 2.5;
+export const TRUHE_FAKTOR = 3;
 export const truheFaktor = (at: number): number => { const t = GELDPAKET_TEST["truhe"] ?? GELDPAKET_SINCE; return t !== null && at >= t ? TRUHE_FAKTOR : 1; };
 
 /** Einmaliger Hinweis für Dörfer, die es vor dem Zeitpunkt schon gab. Schlüssel in feast_reads (höchstens 40 Zeichen) und localStorage. */

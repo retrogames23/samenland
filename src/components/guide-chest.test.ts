@@ -28,7 +28,7 @@ describe("the chest in the handbook", () => {
   });
   it("the capacities are 1200, 4000, 10000 and 25000; the third level still costs 800", () => {
     expect(caps).toEqual([1200, 4000, 10000, 25000]); expect(caps).toEqual([CHEST_BASE, ...Object.values(CHEST_CAP)]);
-    expect(capsAt(T)).toEqual(caps.map((c) => c * TRUHE_FAKTOR)); expect(capsAt(T)).toEqual([3000, 10000, 25000, 62500]);
+    expect(capsAt(T)).toEqual(caps.map((c) => c * TRUHE_FAKTOR)); expect(capsAt(T)).toEqual([3600, 12000, 30000, 75000]);
     expect(CHEST_PRICE).toEqual({ chest2: 250, chest3: 800, chest4: 2000 });
   });
   it.each(LANGS)("%s: each level is named with what it really holds", (lang) => {
