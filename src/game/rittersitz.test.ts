@@ -150,12 +150,14 @@ describe("eigene Bildebene", () => {
     expect(bild()).toEqual(ohne);
   }, 120_000);
   it("kein Rechenweg liest den Sitz: Nur Anzeige, Platzprüfung, Standortsuche und sein eigener Serverweg kennen ihn", () => {
+    // Von Supabase erzeugt, nennt jede Tabelle und Funktion. Kein Nutzer des Sitzes, solange dort nur Typen stehen: unten eigens geprüft.
+    const ERZEUGT = "src/integrations/supabase/types.ts";
     const wer: string[] = [];
     const lauf = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = `${dir}/${e.name}`;
         if (e.isDirectory()) lauf(p);
-        else if (/\.tsx?$/.test(e.name) && !/\.test\./.test(e.name))
+        else if (p !== ERZEUGT && /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name))
           if (
             /sitz-ebene"|burg-ansicht"|\/rittersitz"|ritter_sitze|sitz_bauen/.test(
               readFileSync(p, "utf8"),
@@ -181,10 +183,19 @@ describe("eigene Bildebene", () => {
       "src/game/saplings.ts", // Platzsperre für Setzlinge
       "src/game/supporter.ts", // Schmuck der Unterstützer
       "src/game/tile-info.ts", // Kachelauskunft
-      "src/integrations/supabase/types.ts", // von Lovable erzeugte Datentypen, kein Rechenweg
       "src/lib/civic-place.server.ts", // Platzsperre für Gemeindebauten
       "src/lib/sitz.server.ts",
     ]);
+    // Die Ausnahme gilt nur für reine Typen: nichts wird geladen, zur Laufzeit gibt es nur die Aufzählungen, und die kennen den Sitz nicht.
+    const erzeugt = readFileSync(ERZEUGT, "utf8");
+    expect(erzeugt).not.toMatch(/\bimport\b|\brequire\b|\bexport\s*[*{]/);
+    const laufzeit = [
+      ...erzeugt.matchAll(
+        /^(?!export type |type )(?:export |declare )*(?:const|let|var|function|async|class|enum|default)\b.*$/gm,
+      ),
+    ];
+    expect(laufzeit.map((m) => m[0])).toEqual(["export const Constants = {"]);
+    expect(erzeugt.slice(laufzeit[0]!.index)).not.toMatch(/ritter_sitze|sitz_/);
   });
 });
 
