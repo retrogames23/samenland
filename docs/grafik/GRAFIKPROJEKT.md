@@ -18,7 +18,7 @@ Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist no
 
 | Arbeit | Belegter Stand | Nächster Schritt | Bei wem |
 |---|---|---|---|
-| Paket 1: Bildaufbau und Ladelast | Freigabe zum Beginn durch Stephan am 30.12.2026; auf dem Branch umgesetzt und lokal geprüft; kein PR, kein Review, nicht gemergt | PR öffnen, Review durch ChatGPT | Stephan |
+| [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | Freigabe zum Beginn durch Stephan am 30.12.2026; umgesetzt, lokal geprüft, PR offen; Review offen, nicht freigegeben, nicht gemergt | Review durch ChatGPT | ChatGPT, dann Stephan |
 | Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
 | [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
 | [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
@@ -142,5 +142,5 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 9. Änderungsprotokoll
 
-- 30.12.2026: Paket 1 auf dem Branch umgesetzt.
+- 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet.
 - 30.12.2026: Bestandsaufnahme angelegt.
