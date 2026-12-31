@@ -851,9 +851,9 @@
   "day": "03424d11ad43d8e4",
   "night": "b7c39aa420d2694b",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: 2026-12-31: neues Bild (Auftrag 07b), Nachtlicht durch die Fugen der Luken und unter der Tür"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: 2026-12-31: Größe und Nachtlicht durch Stephan im Spielbild abgenommen (Auftrag 07b)"
  },
  "workshop-cottage-3": {
   "day": "fadf657deb0ea33e",
