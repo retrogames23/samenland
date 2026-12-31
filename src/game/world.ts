@@ -1,6 +1,7 @@
 import { pSA } from "./perf-probe";
 import { inMark, nearMark } from "./mark-field";
 import { kurveB } from "./growth-curve";
+import { platztauschSince } from "./platztausch";
 import { dwellingSlots } from "./density";
 import { FOOD_CRAFTS } from "./food-crafts";
 import { streetFront, type StreetFront } from "./street-layout";
@@ -110,7 +111,7 @@ function voidWorld() {
   sinceStore.clear(); sinceMemo = new WeakMap(); siteMemo = new WeakMap(); midMemo = new WeakMap(); twLazy = new WeakMap();
   ringQuick = new WeakMap(); shoreMemo.clear(); pondCache.clear(); slotAges = null;
   planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); planFromMemo = new WeakMap(); planLast = new WeakMap();
-  planLostMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap();
+  planLostMemo = new WeakMap(); planTauschMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap();
   if (chainMemo) { chainMemo = new WeakMap(); memoRealm = realmGen(); }
   resetCourt(); resetWonders(); resetCharacters();
   for (const f of geoHooks) f();
@@ -982,13 +983,16 @@ export const PLAN_DEMAND_SINCE = Date.UTC(2026, 11, 21);
 export const planDemandCfg: { since: number; buffer: number; inner: "open" | "garden"; demand: "kurveB" | "tragf"; capMode: "plus" | "hart" } = { since: PLAN_DEMAND_SINCE, buffer: 0, inner: "open", demand: "tragf", capMode: "hart" };
 /** A lot of the plan: `kind` is what stands on it once built — drawn once, when the lot becomes buildable, and kept for good
  *  (no new draw at a stage change). `cross` = growth hour a later road runs over the tile (the lot is built only if the
- *  village needed it before that hour; a standing house is never taken by a road). */
-type PlanLot = { prov: number; before: number[]; n: number; kind: Kind | null; cross: number };
-type PlanTab = { horizon: number; lots: Map<number, PlanLot>; old: Map<number, Kind | null>; oldHomes: number[] };
+ *  village needed it before that hour; a standing house is never taken by a road). `frei` = growth hour from which the ground
+ *  has a road and lies within reach, whatever its own turn (planTausch). */
+type PlanLot = { prov: number; frei: number; before: number[]; n: number; kind: Kind | null; cross: number };
+type PlanTab = { horizon: number; lots: Map<number, PlanLot>; old: Map<number, Kind | null>; oldHomes: number[];
+  /** tiles that carry a house moved there (planTausch) */ neu?: { tiles: ReadonlySet<number>; sig: string } };
 /** AP3-10 (E1/E3, O2): places of the table that are no dwelling of this village (any more), each from a growth hour on —
  *  `lots` by place in the building order, `old` by tile (what the table took for standing at the cutover). `groups`: the
  *  dwellings they would have held, by hour of the loss, for the count in lotBuilt. See planLostOf. */
-type PlanLost = { lots: Map<number, number>; old: Map<number, number>; groups: { age: number; ns: number[]; cum: number[][] }[]; sig: string };
+type PlanLost = { lots: Map<number, number>; old: Map<number, number>; groups: { age: number; ns: number[]; cum: number[][] }[]; sig: string;
+  /** the places a building took (points 2 and 3 of planLostOf), by tile, with the instant */ bau?: Map<number, number> };
 export type Plan = { from: number; buffer: number; cap: number; capT: number[]; hart: boolean; sig: string; tab: PlanTab; age: number; s: Seed; seeds: Seed[]; lost: PlanLost };
 /** Tragfähigkeit des Ortes (households.ts foodCapacity; dort registriert, um einen Importkreis zu vermeiden). Sie hängt im
  *  heutigen Code nicht von der Aufteilung in Häuser und Felder ab (Einzugsgebiet π·r² überwiegt die Feldfläche immer). */
@@ -1012,7 +1016,7 @@ const planTabs = new Map<string, PlanTab>();
  *  of no use to the next request, and the structure caches would keep the village list (and through it every plan) alive.
  *  The same as clearPlanCaches; only memory and speed depend on it, never a result. */
 export function releasePlanCaches() { clearPlanCaches(); }
-export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); keptCache.clear(); planFromMemo = new WeakMap(); planLostMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap(); clearStructureCaches(); }
+export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); keptCache.clear(); planFromMemo = new WeakMap(); planLostMemo = new WeakMap(); planTauschMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap(); clearStructureCaches(); }
 /** The demand plan of a village at `age`, or null where the old rule holds (rule off, or the village has not passed its cutover). */
 let planLast = new WeakMap<Seed, { seeds: Seed[]; age: number; cfg: string; pl: Plan | null }>();
 let planCfgMemo = { since: NaN, buffer: NaN, inner: "", demand: "", capMode: "", sig: "" };
@@ -1040,8 +1044,10 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
     if (planTabs.size > 400) planTabs.clear();
     planTabs.set(key, tab);
   }
+  const tausch = planTausch(s, seeds, tab, from, nb, age);
+  tab = tausch.tab;
   const lost = planLostOf(s, seeds, tab, from, nb);
-  const sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${capT.length}|${hart ? 1 : 0}|${yl?.sig ?? ""}|${lost.sig}`;
+  const sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${capT.length}|${hart ? 1 : 0}|${yl?.sig ?? ""}|${lost.sig}${tausch.sig}`;
   return { from, buffer, cap, capT, hart, sig, tab, age, s, seeds, lost };
 }
 /** Capacity the village had at the moment it reached each of the SLOT_RADII it has passed (fixed once passed). */
@@ -1335,7 +1341,8 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
   // elsewhere; each effAge at a new instant walks every road of the village) — the same result, far fewer effAge calls
   const ageAt = (t: number) => Math.max(base, effAge(s, seeds, t));
   const put = (k: number, age: number) => { const o = at.get(k); if (o === undefined || age < o) at.set(k, age); };
-  const note = (k: number, t: number) => { if (tab.lots.has(k) || tab.old.has(k)) put(k, ageAt(t)); };
+  const bau = new Map<number, number>();
+  const note = (k: number, t: number) => { if (!tab.lots.has(k) && !tab.old.has(k)) return; put(k, ageAt(t)); if (!(t >= (bau.get(k) ?? Infinity))) bau.set(k, t); };
   if (from > 0) for (const k of cutoverGone(s, seeds, tab)) if (tab.lots.has(k) || tab.old.has(k)) put(k, from);
   for (const n of nb.list.length ? [s, ...nb.list] : [s]) {
     if (!n.bought?.length && !n.civic?.length) continue;
@@ -1380,9 +1387,83 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
       if (!(e.kind && !PLAN_OPEN.has(e.kind) && lotBuilt(pl, e, A))) at.set(k, A);
     }
   }
-  const L = mkLost(tab, at, units);
+  const L: PlanLost = { ...mkLost(tab, at, units), bau };
   planLostMemo.set(tab, { seeds, L });
   return L;
+}
+/**
+ * Platztausch (platztausch.ts, docs/hausplatz-kaeufe.md): the table of the plan at growth hour `age`, with every home lot that a
+ * building took from the cut-over on moved to the nearest open lot beside a road. The lot keeps its place in the building order,
+ * its kind and its hour, so the count of dwellings is the one the village would have had without the building. The buildings are
+ * taken one after the other by their instant, and only those that stand by `age`: a later one never changes the table before it.
+ * A lot is moved only while nothing is built on it, and only to ground that is free then (no building, not lost to a neighbour)
+ * and that has a road by the hour the lot was due. Without such ground the place is lost as before (planLostOf).
+ */
+const NO_TAUSCH = "";
+let planTauschMemo = new WeakMap<PlanTab, { seeds: Seed[]; since: number; ev: { k: number; t: number; age: number }[]; done: Map<number, { tab: PlanTab; sig: string }> }>();
+function planTausch(s: Seed, seeds: Seed[], base: PlanTab, from: number, nb: PlanNb, age: number): { tab: PlanTab; sig: string } {
+  const since = platztauschSince(s.realm);
+  if (since === null) return { tab: base, sig: NO_TAUSCH };
+  let memo = planTauschMemo.get(base);
+  if (!memo || memo.seeds !== seeds || memo.since !== since) {
+    const ev = [...planLostOf(s, seeds, base, from, nb).bau!].filter(([k, t]) => t >= since && !(base.old.has(k) && base.old.get(k) != null && !PLAN_OPEN.has(base.old.get(k)!)))
+      .map(([k, t]) => ({ k, t, age: Math.max(from, 0, effAge(s, seeds, t)) })).sort((a, b) => a.t - b.t || a.k - b.k);
+    planTauschMemo.set(base, memo = { seeds, since, ev, done: new Map() });
+  }
+  const ev = memo.ev; let n = 0; while (n < ev.length && ev[n]!.age <= age) n++;
+  if (!n) return { tab: base, sig: NO_TAUSCH };
+  const hit = memo.done.get(n); if (hit) return hit;
+  // go on from the longest beginning already worked out
+  let i = 0, cur = { tab: base, sig: NO_TAUSCH };
+  for (const [m, c] of memo.done) if (m < n && m > i) { i = m; cur = c; }
+  const spots = landmarkSpots(s);
+  for (; i < n; i++) {
+    const { k, t, age: A } = ev[i]!, e = cur.tab.lots.get(k);
+    if (!e || !e.kind || !PLAN_HOMES.has(e.kind)) continue;
+    const L = planLostOf(s, seeds, cur.tab, from, nb), g = L.lots.get(e.n);
+    if (g !== undefined && g < A) continue; // lost before for another reason
+    if (e.prov <= A) { // due already: is a house standing (or rising) there?
+      const cap = planDemandCfg.demand === "tragf" && planCapHook ? planCapHook(s, t, radiusOf(A)) : Infinity;
+      const pl: Plan = { from, buffer: planDemandCfg.buffer, cap, capT: planCapHook && cap !== Infinity ? planCapPast(s, seeds, A, t) : [], hart: planDemandCfg.capMode === "hart", sig: "", tab: cur.tab, age: A, s, seeds, lost: L };
+      if (lotBuilt(pl, e, A - 1e-9)) continue;
+    }
+    const x = k % MAP, y = (k / MAP) | 0, rA = radiusOf(A);
+    let weit = Math.max(townDist(x, y, s), rA + 0.5);
+    // a landmark whose place a building holds stands on a refuge tile (refugesNow): that tile is not free either
+    const weicht = refugesNow(s, seeds, t, { home: (q) => PLAN_HOMES.has(base.old.get(q)!), neu: cur.tab.neu });
+    const lots = new Map(cur.tab.lots), old = new Map(cur.tab.old), tiles = new Set(cur.tab.neu?.tiles); let sig = "", move = e;
+    lots.delete(k);
+    // the nearest open lot; if none has a road in time, the ground of a house whose turn comes later, and that house moves on in
+    // the same way (its turn is later each time, so this ends)
+    for (;;) {
+      let best = -1, bd = Infinity;
+      const look = (f: number, gone: number | undefined) => {
+        const fx = f % MAP, fy = (f / MAP) | 0, d = (fx - x) ** 2 + (fy - y) ** 2;
+        if (d > bd || (d === bd && f > best) || (gone !== undefined && gone <= A) || spots.has(`${fx - s.x},${fy - s.y}`) || townDist(fx, fy, s) > weit || s.burgen?.includes(f) || weicht?.has(f) || nb.twin.has(f) || inMark(fx, fy) || onRoadCourse(fx, fy, seeds, t)) return;
+        bd = d; best = f;
+      };
+      const amWeg = (f: number) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && pathAt((f % MAP) + a, ((f / MAP) | 0) + b, s, A, rA)) return true; return false; };
+      const open = (kind: Kind | null) => !kind || PLAN_OPEN.has(kind);
+      for (const [f, l] of lots) if (l.frei <= move.prov && l.cross === Infinity && open(l.kind)) look(f, L.lots.get(l.n));
+      for (const [f, kind] of old) if (open(kind) && amWeg(f) && !nb.list.some((q) => beyondLine(s, q, f % MAP, (f / MAP) | 0, townDist(f % MAP, (f / MAP) | 0, s)))) look(f, L.old.get(f));
+      if (best >= 0) { old.delete(best); lots.set(best, move); tiles.add(best); sig += `${k}>${best};`; break; }
+      for (const [f, l] of lots) if (l.frei <= move.prov && l.prov > move.prov && l.prov > A && l.cross === Infinity && PLAN_HOMES.has(l.kind!)) look(f, L.lots.get(l.n));
+      if (best < 0) {
+        // no ground with a road in time: the open lot that gets its road first, and the house is built then
+        weit = Infinity;
+        const spaet = [...lots].filter(([, l]) => l.cross === Infinity && open(l.kind) && l.frei > move.prov && l.frei < Infinity).sort((a, b) => a[1].frei - b[1].frei || a[0] - b[0]);
+        for (let q = 0; q < spaet.length && best < 0; q++) look(spaet[q]![0], L.lots.get(spaet[q]![1].n));
+        if (best >= 0) { lots.set(best, { ...move, prov: lots.get(best)!.frei }); tiles.add(best); sig += `${k}>${best}~;`; }
+        else lots.set(k, move); // no ground at all: this place is lost, as before
+        break;
+      }
+      const next = lots.get(best)!; lots.set(best, move); tiles.add(best); sig += `${k}>${best}+`; move = next;
+    }
+    if (sig) { const all = `${cur.sig || "|t"}${sig}`; cur = { tab: { ...cur.tab, lots, old, neu: { tiles, sig: all } }, sig: all }; }
+  }
+  if (memo.done.size >= 4) memo.done.delete(memo.done.keys().next().value!);
+  memo.done.set(n, cur);
+  return cur;
 }
 /** Is the old home on tile `k` (standing at the cutover by the table) lost to the plan by `age`? */
 const oldGone = (pl: Plan, k: number, age: number) => { const g = pl.lost.old.get(k); return g !== undefined && g <= age; };
@@ -1478,7 +1559,7 @@ const PLAN_WAYS: ReadonlySet<Kind> = new Set<Kind>(["path", "street", "avenue", 
 /** The table of a village's lots (see above). `from` = growth hours at the cutover (-1: founded after it). Pure. */
 function planTable(s: Seed, from: number, openFrom: number | null, horizon: number, yields?: (k: number, x: number, y: number, d: number, prov: number) => boolean): PlanTab {
   const R = Math.ceil(reachOf(s, horizon) + 1), cx = Math.round(s.x), cy = Math.round(s.y), spots = landmarkSpots(s), way = townCharacter(s).main;
-  const old = new Map<number, Kind | null>(), list: { k: number; prov: number; home: number[]; kind: Kind | null; cross: number }[] = [];
+  const old = new Map<number, Kind | null>(), list: { k: number; prov: number; frei: number; home: number[]; kind: Kind | null; cross: number }[] = [];
   const ERA_R = [0, ...SLOT_RADII], units = (kind: Kind | null) => ERA_R.map((R) => (kind && PLAN_HOMES.has(kind) ? dwellingSlots(way, kind, R) : 0)), NONE = ERA_R.map(() => 0);
   let oldHomes = NONE.slice();
   // Two passes. A road that later runs over a lot ends before it if a house stands there, so such a tile gives its
@@ -1513,6 +1594,7 @@ function planTable(s: Seed, from: number, openFrom: number | null, horizon: numb
     if (nearT === Infinity) continue;
     // a lot that was due before the road reached it is settled after the opening, as under roadSettle
     const settled = birth <= nearT && ROAD_OPENINGS.includes(nearT);
+    const frei = Math.max(settled ? nearT + HOUSE_BUILD + settleShare(x, y) * roadSettle(nearT) : nearT, reachSince(d - 0.5), from > 0 ? from : 0);
     const prov = Math.max(settled ? nearT + HOUSE_BUILD + settleShare(x, y) * roadSettle(nearT) : Math.max(birth, nearT), reachSince(d - 0.5), from > 0 ? from : 0);
     const cross = pathSince(x, y, s);
     if (cross <= prov) continue; // a path before it could be a lot
@@ -1520,14 +1602,14 @@ function planTable(s: Seed, from: number, openFrom: number | null, horizon: numb
     const kind = forSeed(x, y, s, prov, radiusOf(prov), d, true);
     if (kind && PLAN_WAYS.has(kind)) continue;
     // a lot a later road runs over adds no dwelling to the count: it is a house only if it was needed before the road came
-    list.push({ k, prov, kind, cross, home: cross === Infinity ? units(kind) : NONE });
+    list.push({ k, prov, frei, kind, cross, home: cross === Infinity ? units(kind) : NONE });
   }
     if (pass === 0) { for (const [k, kind] of old) if (kind && !PLAN_OPEN.has(kind)) noRoad.add(k); for (const e of list) if (e.cross !== Infinity && e.kind && !PLAN_OPEN.has(e.kind)) noRoad.add(e.k); }
   }
   list.sort((a, b) => a.prov - b.prov || a.k - b.k);
   const lots = new Map<number, PlanLot>();
   let before = NONE.slice();
-  list.forEach((e, n) => { lots.set(e.k, { prov: e.prov, before, n, kind: e.kind, cross: e.cross }); before = before.map((v, i) => v + e.home[i]!); });
+  list.forEach((e, n) => { lots.set(e.k, { prov: e.prov, frei: e.frei, before, n, kind: e.kind, cross: e.cross }); before = before.map((v, i) => v + e.home[i]!); });
   return { horizon, lots, old, oldHomes };
 }
 /** Ring stretches (between spokes) that no building stands on: taken out of `paths` before the loose ends are cut. */
@@ -1676,7 +1758,7 @@ function forSeed(x: number, y: number, s: Seed, age: number, r: number, d: numbe
   // new draw at a stage change takes its place (planKind: fixed when the lot became buildable, or at the cutover)
   const fixed = pl ? planKind(pl, y * MAP + x, age) : undefined;
   if (fixed != null && !PLAN_OPEN.has(fixed)) {
-    if (out) { const b0 = tileBirth(d) * (0.75 + 0.5 * hash(x, y, 3)); if (age < b0 && age >= b0 - HOUSE_BUILD) { out.p = 1 - (b0 - age) / HOUSE_BUILD; out.at = b0; } out.held = true; }
+    if (out) { const b0 = pl!.tab.lots.has(y * MAP + x) ? 0 : tileBirth(d) * (0.75 + 0.5 * hash(x, y, 3)); if (age < b0 && age >= b0 - HOUSE_BUILD) { out.p = 1 - (b0 - age) / HOUSE_BUILD; out.at = b0; } out.held = true; }
     return fixed;
   }
   // Later landmarks replace earlier ones at the same site.
@@ -2838,11 +2920,11 @@ function refugesOf(s: Seed, seeds: Seed[], now: number): ReadonlyMap<number, rea
   if (!refugeOn || (!pl && !s.bought?.length && !s.civic?.length)) return null;
   const tick = cacheTick(now), memo = rfMemo.get(s);
   if (memo && memo.seeds === seeds && memo.tick === tick) return memo.res;
-  const res = refugesNow(s, seeds, now, pl);
+  const res = refugesNow(s, seeds, now, pl && { home: (k) => planHolds(pl, k, pl.from + 1e-9), neu: pl.tab.neu });
   rfMemo.set(s, { seeds, tick, res });
   return res;
 }
-function refugesNow(s: Seed, seeds: Seed[], now: number, pl: Plan | null = null): ReadonlyMap<number, readonly number[]> | null {
+function refugesNow(s: Seed, seeds: Seed[], now: number, pl: { home: (k: number) => boolean; neu?: { tiles: ReadonlySet<number>; sig: string } | undefined } | null = null): ReadonlyMap<number, readonly number[]> | null {
   const sites = specialSites(s), spots = landmarkSpots(s);
   let all = spotList.get(spots);
   if (!all) {
@@ -2852,9 +2934,9 @@ function refugesNow(s: Seed, seeds: Seed[], now: number, pl: Plan | null = null)
   }
   // demand plan: a house that stood on a landmark's place at the cutover stays, and the landmark takes a refuge like one
   // whose place a bought building holds
-  const blocked = all.filter(([dx, dy]) => siteHolds(s, sites.get((s.y + dy) * MAP + s.x + dx), now) || (pl !== null && planHolds(pl, (s.y + dy) * MAP + s.x + dx, pl.from + 1e-9)));
+  const blocked = all.filter(([dx, dy]) => siteHolds(s, sites.get((s.y + dy) * MAP + s.x + dx), now) || (pl !== null && pl.home((s.y + dy) * MAP + s.x + dx)));
   if (!blocked.length) return null;
-  const ck = `${s.id}:${s.x}:${s.y}:${blocked.map((b) => `${b[0]},${b[1]}`).join(";")}:${[...sites.keys()].join(",")}:${seedsKey(seeds)}`;
+  const ck = `${s.id}:${s.x}:${s.y}:${blocked.map((b) => `${b[0]},${b[1]}`).join(";")}:${[...sites.keys()].join(",")}:${seedsKey(seeds)}${pl?.neu?.sig ?? ""}`;
   const hit = lmRefugeMemo.get(ck); if (hit !== undefined) return hit;
   const out = new Map<number, readonly number[]>();
   for (const [dx, dy, list] of blocked.sort((a, b) => a[2][0]! - b[2][0]!)) {
@@ -2862,7 +2944,7 @@ function refugesNow(s: Seed, seeds: Seed[], now: number, pl: Plan | null = null)
     let best = -1, bs = Infinity;
     for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) {
       const ox = dx + i, oy = dy + j, x = s.x + ox, y = s.y + oy, key = `${ox},${oy}`, t = y * MAP + x;
-      if ((!i && !j) || spots.has(key) || CORE_SPOTS.has(key) || Math.hypot(ox, oy) < 1.6 || out.has(t) || sites.has(t)) continue;
+      if ((!i && !j) || spots.has(key) || CORE_SPOTS.has(key) || Math.hypot(ox, oy) < 1.6 || out.has(t) || sites.has(t) || pl?.neu?.tiles.has(t)) continue; // neu: a house moved there (planTausch)
       if (x < 0 || y < 0 || x >= MAP || y >= MAP || !buildable(terrain(x, y))) continue;
       if (strict) { let wet = false; for (let b = -1; b <= 1 && !wet; b++) for (let a = -1; a <= 1; a++) if (isWater(terrain(x + a, y + b))) { wet = true; break; } if (wet) continue; }
       // never where a house stands or will stand, nor on a village path (now or later) or a trade road
