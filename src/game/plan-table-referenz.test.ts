@@ -36,7 +36,9 @@ for (const [realm, soll] of Object.entries(REFERENZ))
       for (const s of seeds) {
         const { tab } = villagePlan(s, seeds, effAge(s, seeds, at), at)!;
         lots += tab.lots.size; held += tab.old.size;
-        out.push(JSON.stringify([[...tab.lots], [...tab.old], tab.oldHomes, tab.horizon]));
+        // frei and reich only serve the Platztausch (off); everything the plan itself reads must equal main's tables
+        const lose = [...tab.lots].map(([k, { frei: _f, reich: _r, ...l }]) => [k, l]);
+        out.push(JSON.stringify([lose, [...tab.old], tab.oldHomes, tab.horizon]));
       }
     expect([lots, held, createHash("md5").update(out.join()).digest("hex")]).toEqual(soll);
   }, 60_000);

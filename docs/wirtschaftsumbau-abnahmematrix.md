@@ -112,7 +112,7 @@ A folgt dem Muster der Universität (D15) und trägt in jedem Rang; die Kosten k
 | FT2-4 | erster Kauf von Speicher 3 | Produktionsnachweis, erst ab Kleinstadt |
 | FT2-5 | Stichtag, Telefonprotokoll | Entscheidung |
 | FT3 | `lab`-Nachweis (Schalterkante #264 veröffentlicht, E9 abgenommen) | Produktionsnachweis, Abnahme |
-| FT4 | öffentliche Kopplung ab 09.01., danach Prüfung | Freigaben, Produktionsnachweis |
+| FT4 | öffentliche Kopplung verschoben (31.12.2026), kein Termin | Freigaben, Produktionsnachweis |
 | FT5 | Geselle der Bauernmark (echte Nahrung sichtbar: #263, veröffentlicht) | Entscheidung |
 | Geldkreislauf | Abschnitt 6; Stiftung #254 (Migration vor dem Merge neu nummerieren, zuletzt vergeben ist 0233) | Entscheidungen |
 | P2-B07 | Rangprüfung nur bei der ersten Rate. In allen Läufen ging nie ein Rang verloren, die Regel hätte dort nichts geändert. Änderung: eine Bedingung in `monument_deposit_price` (Rang nur prüfen, wenn die Rate die erste ist). Nummer erst nach 0227 und dessen Begleitmigration vergeben | Migration nach 0227 |
@@ -147,7 +147,7 @@ Die Frage zum Küstendorf ohne Nachbarn (Masterplan 3.7) ist durch Designziel 4 
 | 05.01.2027 | erster gekoppelter Dorftag in `lab` (freigegeben, nur lesend) |
 | 06.01.2027 | `lab`-Nachweis, frischer Export und Rechnung als Schranke vor dem Lauf (E9 ist seit 29.12.2026 abgenommen) |
 | nach bestandener Schranke, bis 07.01., 00:00 UTC | Migrationen 0227 und 0228 (zurückgestellt, vorher wieder einreihen), danach Takt auf 5 Minuten, je eigene Freigabe |
-| 09.01.2027, nur nach Freigabe des Laufs | erste öffentliche Versorgungstage |
+| offen, der 09.01.2027 entfällt | erste öffentliche Versorgungstage |
 | mit der ersten Kleinstadt | FT2-1-Titel, FT2-4, Monumente, spätes Spiel |
 | nach dem ersten fertigen Gemeindebau | Stiftungen |
 

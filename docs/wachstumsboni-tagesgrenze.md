@@ -49,19 +49,11 @@ Stand 31.12.2026. **Befund, keine Änderung.** Die Boni bleiben, wie sie sind. D
 
 Eine Feinabstimmung der Boni hilft nicht: Schon der kleinste Bonus (+5 % für 72 Stunden) löst es aus.
 
-## Zu entscheiden
+## Entscheidung
 
-Vor der öffentlichen Kopplung, geplant für den 09.01.2027 (PR #290):
+**Stephan, 31.12.2026:** Die öffentliche Kopplung wird verschoben, der 09.01.2027 entfällt. Für die bezahlten Wachstumsboni werden andere Wirkungen untersucht. Käufe werden nicht gesperrt, die Tagesgrenze wird nicht aufgeweicht.
 
-| Weg | Folge |
-| --- | --- |
-| **A** Bezahlte Boni bekommen auf gekoppelten Karten eine andere Wirkung als Wachstum | dauerhafte Lösung wie beim Zwillingsbau; neue Produktregel je Bonus und für die Stiftung, eigene Messung. Bis zum 09.01. kaum zu schaffen |
-| **B** Bezahlte Wachstumsboni auf gekoppelten Karten vorerst nicht anbieten | schnell und eindeutig, überbrückt bis A. Spieler verlieren vorübergehend Kaufmöglichkeiten; laufende Boni und Stiftungen brauchen eine eigene Antwort |
-| **C** Kopplung verschieben, bis A fertig ist | die Grenze gilt von Anfang an, der 09.01. entfällt |
-
-**Empfehlung: A als Ziel, bis dahin C.** So wird die Grenze nie verletzt und den Spielern nichts weggenommen. B lohnt sich nur, wenn der 09.01. unbedingt gehalten werden soll.
-
-Koppeln und nichts tun hieße, die Grenze nach dieser Messung spätestens ab Oktober 2027 zu verletzen. Das hat Stephan ausgeschlossen.
+**Nachtrag vom selben Tag:** Auch gewöhnliche Käufe verletzen die Grenze, wenn sie ein Wohnhaus verdrängen. Die Boni zu ersetzen genügt deshalb nicht. Alternativen, Zielarchitektur und Weg zur Aktivierung: [Wachstumsboni: Alternativen](wachstumsboni-alternativen.md).
 
 ## Grenzen der Messung
 

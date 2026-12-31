@@ -157,13 +157,13 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT3-3 P2 Buchungszeilen | ja | #224 | – | `2b1de2c` | **noch nicht**, `lab` ab 05.01.2027 | – | offen |
 | FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | `2b1de2c` | **noch nicht**, `lab` ab 05.01.2027 | – | offen |
 | FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **ja**, E9 am 29.12.2026 abgenommen |
-| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256, #257, #274 | 0221–0226; 0227 und 0228 zurückgestellt | `e76ca6b3` | Öffentliche Karten: **noch nicht aktiv**, kein Stichtag gesetzt. `lab`: Stichtag 05.01.2027, 00:00 UTC, eingespielt (0223); ab diesem Zeitpunkt wird `lab` gekoppelt. Öffentlich geplant 09.01.2027, 00:00 UTC, nicht freigegeben | `lab`: ab 06.01.2027 prüfbar. Öffentliche Karten: erst nach der Aktivierung | FT4 offen; E9 ja (Zeile darüber) |
+| FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256, #257, #274 | 0221–0226; 0227 und 0228 zurückgestellt | `e76ca6b3` | Öffentliche Karten: **noch nicht aktiv**, kein Stichtag gesetzt. `lab`: Stichtag 05.01.2027, 00:00 UTC, eingespielt (0223); ab diesem Zeitpunkt wird `lab` gekoppelt. Öffentlich verschoben (31.12.2026), kein Termin | `lab`: ab 06.01.2027 prüfbar. Öffentliche Karten: erst nach der Aktivierung | FT4 offen; E9 ja (Zeile darüber) |
 | Dorffragen: feste Preise und Wirkungen | ja (31.12.2026) | #302 | 0237/0238 | `fcb7998e` | **noch nicht**, ab 03.01.2027 | erst danach prüfbar | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
 **Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Ab dem 05.01.2027 rechnet nur die Testkarte `lab` gekoppelt, und dort nur der Zuzug.
 
-**FT4 E1, öffentliche Karten:** Der Code ist veröffentlicht und E9 für den 09.01.2027 abgenommen; beides ist keine Aktivierung. Es stehen aus (Einzelheiten: [Ablauf](ft4-e1-oeffentlich.md), Abschnitt 3):
+**FT4 E1, öffentliche Karten: verschoben (Stephan, 31.12.2026), der 09.01.2027 entfällt, kein neuer Termin** ([Gründe und Weg](wachstumsboni-alternativen.md)). Die Liste darunter hält den früheren Plan fest. Der Code ist veröffentlicht und E9 für den 09.01.2027 abgenommen; beides ist keine Aktivierung. Es stehen aus (Einzelheiten: [Ablauf](ft4-e1-oeffentlich.md), Abschnitt 3):
 
 | Offen | Freigabe |
 |---|---|
@@ -500,7 +500,8 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 30.12.2026 | Geselle in Bauernmark und Gelehrtenstadt, Meister in der Gelehrtenstadt, Windmühlenreihe und Hammerwerk bringen je +1 Wohlstand über der Obergrenze der Bürgerwerke. Erledigt D10b für die beiden Bauten. | Umgesetzt in PR #286, sonst wie oben. |
 | 30.12.2026 | Bei Gelegenheitsspielern soll nichts an der vollen Truhe verfallen; bei sparsamen und abwesenden Spielern ist es egal. | Umgesetzt mit der folgenden Entscheidung. |
 | 30.12.2026 | **Die Gemeindetruhe fasst ab dem gemeinsamen Zeitpunkt des Geldpakets das Dreifache:** 3.600, 12.000, 30.000 und 75.000 Mark. Ziel: Bei Gelegenheitsspielern verfällt ab dann nichts mehr an der vollen Truhe. | Umgesetzt in PR #286 (Migration 0235), sonst wie oben. |
-| 30.12.2026 | Öffentliche Nahrungskopplung zum 09.01.2027, 00:00 UTC. | Der Lauf bleibt an den `lab`-Nachweis und den frischen Export vom 06.01. gebunden und braucht eine eigene Freigabe ([Ablauf](ft4-e1-oeffentlich.md)). |
+| 31.12.2026 | **Öffentliche Nahrungskopplung verschoben,** der 09.01.2027 entfällt. Tagesgrenze null ohne Ausnahme, keine Kaufsperre als Ersatz, kein rückwirkender Verlust bezahlter Wirkungen. | Untersuchung liegt vor, Regeln und Termin offen ([Bericht](wachstumsboni-alternativen.md)). |
+| 30.12.2026 | **Überholt am 31.12.2026.** Öffentliche Nahrungskopplung zum 09.01.2027, 00:00 UTC. | Der Lauf bleibt an den `lab`-Nachweis und den frischen Export vom 06.01. gebunden und braucht eine eigene Freigabe ([Ablauf](ft4-e1-oeffentlich.md)). |
 | 30.12.2026 | „Kein Kauf kostet Haushalte“, E6 Stufe 2 (Nahrung wirkt auf Krankheit) und Handel zwischen Dörfern sind spätere, eigene Pakete. | Bleiben offen. Die Designziele 2, 3 und 6 gelten im Abschlussbericht deshalb nur als teilweise erfüllt. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
 
@@ -531,7 +532,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Fehlende Simulationen zu Feldern, Startbevölkerung und Gebäuden mit echter Bauzeit/Kosten ausführen, sofern sie für eine Variante erforderlich sind.
 - [ ] Keine Variante auswählen oder umsetzen, bevor Stephan entschieden hat.
 - [x] Stufe 1 und 2 neu gelesen und ausgewertet (26.12.2026, Diagnose).
-- [ ] Öffentlichen Stichtag freigeben. Planungsziel ist der 09.01.2027, 00:00 UTC; kurz davor frischer Export (Lesen am 06.01.2027 freigegeben).
+- [ ] Neuen öffentlichen Stichtag festlegen, wenn Ersatzwirkungen und Rechenweg entschieden, gebaut und gemessen sind ([Weg](wachstumsboni-alternativen.md)); kurz davor frischer Export und neue E9-Abnahme.
 - [x] Datenqualität entschieden (26. und 27.12.2026): exakter Abgleich ab dem 18.12.2026; Dörfer ohne neuere Quittung rechnen mit und gelten als gekennzeichnete Einschränkung. Keine stillschweigende Lockerung.
 - [ ] E9-Kriterien mit frischem Export erneut rechnen und dokumentieren: Schranke vor dem Lauf von 0227 und 0228, auch nach der Abnahme.
 - [x] Neugründungsfälle behoben: Schonfrist 45 Tage, November 67 Vorratstage (29.12.2026, PR #274).
@@ -556,7 +557,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Rest von 223 von 5.110 E9-Fällen: durch die Verlängerung im Herbst beseitigt (entschieden und umgesetzt am 26.12.2026).
 - [x] E9 für bestehende Dörfer mit dem Export vom 26.12.2026, 21:39 UTC, nachgerechnet. Keine Abnahme.
 - [ ] Frischer Export kurz vor dem Stichtag, Pflicht vor dem Lauf von 0227 und 0228 (Lesen freigegeben für 06.01.2027, ab 03:00 UTC). Formale E9-Abnahme erfolgt am 29.12.2026; ihre Einschränkungen stehen in der [Bestandsprüfung](ft3-3-e9-bestandspruefung.md).
-- [ ] Öffentlicher Stichtag, dann FT4-Abnahme. Vorrangiges Planungsziel (Stephan, 27.12.2026): 09.01.2027, 00:00 UTC; 12.01. nur bei konkretem Hindernis. Keine Freigabe.
+- [ ] Öffentlicher Stichtag, dann FT4-Abnahme. Der 09.01.2027 entfällt (Stephan, 31.12.2026). Kein neuer Termin, keine Freigabe.
 - [ ] Dauer des Hintergrundlaufs für alle öffentlichen Dörfer samt offener Steuertage vor dem Stichtag klären.
 - [ ] Danach: E6 Stufe 2 (Krankheitsrisiko). Schwellen und Ziel fehlen, Entscheidung Stephan.
 
@@ -736,3 +737,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Dorffragen: PR #302 gemergt (`df27cf09`), 0237 mit Begleitmigration 0238 eingespielt und nachgeprüft (`fcb7998e`), beides mit Freigabe von Stephan; danach von Stephan veröffentlicht. Abschnitte 2.1, 2.2, 4 und G5 nachgezogen, ebenso die Veröffentlichungen `89b1f1d3` und `202f9c6f`. Noch nicht aktiv, keine Abnahme. |
 | 31.12.2026 | Veröffentlichungen `80465f54` (#304, #305) und `afe565d1` (#306) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 31.12.2026 | Beschluss von Stephan: Jeder neue, fertige Zwillingsbau bringt beiden Dörfern +1 Wohlstand statt Wachstum, auch über 100 hinaus und zusätzlich zum Meister; P2-B10 und Designziel 2 ergänzt ([Regel](zwilling-wohlstand-pruefung.md)). In PR #293 umgesetzt, abgeschaltet, kein Stichtag, nicht gemergt, nicht migriert, nicht veröffentlicht. Offen: bezahlte Wachstumsboni gegen die Tagesgrenze null ([Befund](wachstumsboni-tagesgrenze.md)). |
+| 31.12.2026 | Beschluss von Stephan: Öffentliche Nahrungskopplung verschoben. Messung ergänzt: Auch gewöhnliche Käufe verletzen mit Kopplung die Tagesgrenze, wenn sie ein Wohnhaus verdrängen; der Platztausch behebt es nicht. Ersatzwirkungen, Zielarchitektur und Weg vorgeschlagen ([Bericht](wachstumsboni-alternativen.md)). PR #290 als überholt gekennzeichnet. Keine Regel geändert, keine Freigabe. |

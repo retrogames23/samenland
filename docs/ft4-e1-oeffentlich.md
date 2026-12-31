@@ -1,5 +1,7 @@
 # FT4 E1 – Öffentliche Karten: Kopplung und Stichtag
 
+> **Verschoben (Stephan, 31.12.2026): Der 09.01.2027 entfällt, es gibt keinen neuen Termin.** Datum, Fristen und Nummern unten gelten nicht mehr. Der PR #290 darf nicht gemergt werden: Seine Nummern sind belegt, seine Zeitkennungen veraltet. Gründe und Weg zur Aktivierung: [Wachstumsboni: Alternativen](wachstumsboni-alternativen.md).
+
 Stand 30.12.2026. Auftrag Stephan, 27.12.2026. **Der Code ist gemergt und veröffentlicht, E9 am 29.12.2026 abgenommen. Die Migrationen 0227 und 0228 sind zurückgestellt und nicht eingespielt; Lauf und Aktivierung sind nicht freigegeben.**
 
 **Vorrangiges Planungsziel: Samstag, 09.01.2027, 00:00 UTC (01:00 Uhr deutscher Zeit).** Ausweichoption 12.01.2027, nur bei einem konkreten Hindernis.
