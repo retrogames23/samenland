@@ -243,25 +243,25 @@
   "day": "2402cbc13b7ff409",
   "night": "fffcc155a410befb",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 04: neues Bild und neue Nachtmaske, Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-handwerker-2": {
   "day": "d2e7de3f3063d56f",
   "night": "8bce873109009b8d",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 04: neues Bild und neue Nachtmaske, Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-handwerker-3": {
   "day": "8155565022655a1c",
   "night": "3120605fd4e65355",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 04: neues Bild und neue Nachtmaske, Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-hut": {
   "day": "5a3991b4a2c1a1b8",
