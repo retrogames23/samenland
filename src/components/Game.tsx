@@ -2021,7 +2021,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // M2: the sync follows the village's OWN money rows (count and sum per source), not the map-wide lists — another
   // village's purchase, gift or answer and a reload with the same rows leave the signature as it is
   const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);
-  const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [treasurySig]);
+  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent } = useTreasurySync(my, userId, [treasurySig]);
   useEffect(() => {
     // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
     if (!accounting || !my || accounting.seed !== my.id) return;
@@ -2166,7 +2166,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return setMsg(r?.code === "pending" ? pendingMsg() : r?.code === "poor" ? t.poor : `${t.enc.fail} (${r?.code ?? fault ?? "server"})`);
     }
     const data = r.row;
-    setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
+    setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data])); spent(data.cost);
     // Begegnungspaket, Dorffragen: a resource answer was booked into the store by the database
     if (resOf({ event, choice, cost: data.cost, at: Date.parse(data.created_at) }, my.realm)) void refreshResources();
     if (event === "nursery" && choice !== "pass") { startSapling(); } else setMsg(t.enc.done);
@@ -2184,7 +2184,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!await prepareSpend()) return;
     const { data, error } = await retryOnPending(() => supabase.from("twin_works").insert({ seed_id: my.id, partner_id: o.id, user_id: userId, work }).select("id, seed_id, partner_id, work, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("not enough money") ? t.twin.poor : t.twin.fail); }
-    setWorks((w) => [...w, data]); tap();
+    setWorks((w) => [...w, data]); spent(data.cost); tap();
   });
   const myStats = my ? townStats(my, seeds, clock()) : null;
   const switchLang = (l: Lang) => {
@@ -2897,7 +2897,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!await prepareSpend()) return;
     const { data, error } = await retryOnPending(() => supabase.from("gifts").insert({ from_seed: my.id, to_seed: to.id, user_id: userId, kind, note }).select("id, from_seed, to_seed, kind, amount, note, created_at").single(), dbPending, syncSettlement);
     if (error || !data) return setMsg(dbPending({ error }) ? pendingMsg() : t.gifts.fail);
-    setGifts((q) => (q.some((x) => x.id === data.id) ? q : [...q, data as Gift]));
+    setGifts((q) => (q.some((x) => x.id === data.id) ? q : [...q, data as Gift])); spent(data.amount);
     setMsg(kind === "thanks" ? t.gifts.thanked(to.name) : t.gifts.sent(to.name));
   });
   const saveSign = async (to: Seed) => {
@@ -2947,10 +2947,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return rollback(m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : t.buyFail);
     }
     setPurchases((s) => [...s.filter((x) => x.id !== data.id && x.id !== tmpId), data]);
-    const fresh = isAusbau(item) ? await refreshAccounting() : null;
+    const left = spent(data.cost);
     if (item === STEINGRUBE) { jingle("coins"); setMsg(RESOURCE_T[lang].paid); } else if (isFreimarkt(item)) { jingle("fanfare"); setMsg(FREIMARKT[lang].paidMsg); } else if (isAusbau(item)) {
       const at = AUSBAU[lang], base = AUSBAU_BASES.find((b) => AUSBAU_STEPS[b].includes(item)) ?? "backhaus";
-      const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - data.cost);
+      const balance = left ?? Math.max(0, cash - data.cost);
       jingle("coins"); setMsg(at.paidMsg(at.names[base], at.steps[item]![0], ausbauStepText(item, lang, my.realm, clock()) ?? "", t.taler(data.cost), t.taler(balance)));
     } else if (vorhabenOf(item)) { jingle("coins"); setMsg(VORHABEN_T[lang].paid(VORHABEN_T[lang].items[vorhabenOf(item)!].title)); } else if (isFountain(item)) { jingle("fanfare"); setMsg(FOUNTAIN[lang].paidMsg(FOUNTAIN[lang].steps[FOUNTAIN_STEPS.indexOf(item)]!)); } else if (/^chest[2-4]$/.test(item)) { jingle("coins"); setMsg(`${CHEST[lang].title}: ${CHEST[lang].levels[+item.slice(5) - 1]}`); } else if (/^title[1-3]$/.test(item)) { jingle("stage"); bell(0); setMsg(t.office.fest); } else if (item === "rank2" || item === "rank3") { jingle("fanfare"); bell(0); setMsg(t.rank.sealed(t.rank.ranks[item === "rank2" ? 1 : 2]!)); } else { const mk = monumentOf(item); jingle(mk ? "fanfare" : "coins"); setMsg(mk ? `${t.monuments[mk]!.title} · ${t.monument.step(+item.slice(mk.length), monumentSteps(mk).length)}` : t.bought(t.items[item]![0])); }
   });
@@ -3070,7 +3070,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const n = purchases.filter((p) => p.seed_id === my.id && isCivicInstalment(stage, p.item)).length + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: civicDeposit(stage, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
       if (error || !data) return civicErr(error?.message ?? "");
-      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
+      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]); spent(data.cost);
       setCivicRate(""); jingle("coins"); await refreshCivic();
     } finally { civicBusy.current = false; }
   });
@@ -3086,7 +3086,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const n = monPaid(step).n + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: monumentDeposit(step, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
       if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("rank too low") ? t.needStage(t.stages[needRankOf(step)] ?? "") : m.includes("not enough money") ? t.poor : t.buyFail); }
-      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
+      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]); spent(data.cost);
       setMonRate((r) => ({ ...r, [step]: "" })); jingle("coins");
     } finally { civicBusy.current = false; }
   });
@@ -3109,14 +3109,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     // a pending answer stored nothing; the same deposit number makes a repeated request book once
     const { data, error } = await retryOnPending(() => stiftDeposit(bau, n, amount), dbPending, syncSettlement);
     if (error || !data) { stiftErr(error?.message ?? ""); return false; }
-    setPurchases((s) => [...s.filter((x) => x.id !== data.row.id), data.row]);
+    setPurchases((s) => [...s.filter((x) => x.id !== data.row.id), data.row]); spent(data.row.cost);
     return true;
   });
   const stiftCloseNow = (bau: StiftBau, max: number) => stiftDo(async () => {
     if (!await prepareSpend()) return false;
     const { data, error } = await retryOnPending(() => stiftClose(bau, max), dbPending, syncSettlement);
     if (error || !data) { stiftErr(error?.message ?? ""); return false; }
-    setPurchases((s) => [...s.filter((x) => !data.rows.some((r) => r.id === x.id)), ...data.rows]);
+    setPurchases((s) => [...s.filter((x) => !data.rows.some((r) => r.id === x.id)), ...data.rows]); spent(data.rows.reduce((a, r) => a + r.cost, 0));
     setMsg(STIFT_T[lang].done(Math.ceil((Date.parse(data.until) - Date.parse(data.done)) / 864e5)));
     return true;
   });
@@ -3133,8 +3133,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (!r) return setMsg(t.buyFail);
       if (!r.ok) return setMsg(r.code === "pending" ? pendingMsg() : r.code === "poor" ? t.poor : r.code === "already" ? nt.already : r.code === "noRuin" ? nt.noRuin : r.code === "rank" ? t.needStage(t.stages[NOTHILFE_RANK] ?? "") : t.buyFail);
       setPurchases((s) => [...s.filter((x) => x.id !== r.row.id), r.row]);
-      const fresh = await refreshAccounting();
-      const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - r.row.cost);
+      const balance = spent(r.row.cost) ?? Math.max(0, cash - r.row.cost);
       jingle("coins"); setMsg(nt.ok(r.row.cost, Math.max(1, Math.ceil(r.left / 3.6e6)), t.taler(balance)));
     } finally { aidBusy.current = false; }
   });
@@ -3155,7 +3154,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const m = error?.message ?? "";
       return rollback(isSettlementPending(m) ? pendingMsg() : m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
     }
-    setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]);
+    setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]); spent(data.cost);
     void refreshTreasury();
     jingle("coins"); setMsg(RELOCATE[lang].done(t.items[item]![0]));
   });
