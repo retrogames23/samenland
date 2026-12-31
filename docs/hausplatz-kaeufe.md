@@ -1,6 +1,8 @@
 # Warum Bauten Haushalte kosten – Ursache und Lösungsvorschlag
 
-Stand 31.12.2026. Abschnitte 1 bis 3 gemessen auf `70ef8659`, Abschnitt 6 auf `main` `5ad06f71` mit dieser Änderung. Auftrag Stephan, 30./31.12.2026 (Designziel 3). **Stand der Umsetzung: Stephan hat Lösung B am 31.12.2026 zur Umsetzung freigegeben, ohne Stichtag und ohne Merge (Abschnitt 6). Im Spiel ist nichts geändert.** Beschlossen ist die Grenze null und der Ausgleich durch zusätzliche Siedlungsfläche ([Beschlussregister](wirtschaft-beschlussregister.md)).
+Stand 31.12.2026. Abschnitte 1 bis 3 gemessen auf `70ef8659`, Abschnitt 6 mit dem Skript `scripts/platztausch/messung.ts` auf dem Stand dieses PRs.
+
+**Stand der Entscheidung:** Beschlossen ist die Grenze null und der Ausgleich durch zusätzliche Siedlungsfläche ([Beschlussregister](wirtschaft-beschlussregister.md)): Kein Kauf darf an irgendeinem Tag gegenüber demselben Dorf ohne diesen Kauf einen Haushalt kosten. Der Platztausch (Lösung B) ist **keine freigegebene Produktregel**. Er wurde zur unabhängigen Prüfung in einem eigenen PR bereitgestellt (#293) und ist abgeschaltet. Stichtag, Merge und Veröffentlichung sind nicht freigegeben. Im Spiel ist nichts geändert.
 
 ## 1. Ergebnis
 
@@ -32,7 +34,7 @@ Dasselbe Dorf mit und ohne einen Bau, jeden Tag verglichen. Kornland, Hügelland
 | Freiheit beim Bauen | bleibt | bleibt | sinkt: an Tag 5 blieben für vier Felder nur 6 bis 13 Plätze, für ein Feld 71 bis 89 |
 | Beschluss „zusätzliche Siedlungsfläche“ | nein | **ja** | nein |
 
-**Gewählt: B.** Die Zahl 167 von 168 stammt vom ersten Prototyp ([Werte](validierung/hausplatz_2026-12-31.csv), dort „heute“ und „platztausch“); das Ergebnis der Umsetzung steht in Abschnitt 6.
+**Zur Prüfung gebaut: B.** Die Zahl 167 von 168 stammt vom ersten Prototyp ([Werte](validierung/hausplatz_2026-12-31.csv), ohne Skript im Repository). Das Ergebnis der heutigen Fassung steht in Abschnitt 6.
 
 ## 4. Bestehende Dörfer
 
@@ -46,67 +48,102 @@ Belegt ein gekaufter oder umgesetzter Bau, ein Gemeindebau, ein Zwillingsbau ode
 
 1. auf das nächste offene Feld am Weg (Garten oder freies Land), das rechtzeitig erschlossen ist;
 2. sonst auf den Platz eines Hauses, das später an der Reihe ist, und dieses zieht seinerseits weiter;
-3. sonst auf das Feld, das als Nächstes einen Weg bekommt. Dann kommt das Haus entsprechend später.
+3. sonst auf das Feld in Reichweite, das als Nächstes einen Weg bekommt. Das Haus steht rechtzeitig und wartet dort auf den Weg;
+4. nur wenn es auch das nicht gibt, kommt das Haus später. In keinem gemessenen Fall fehlte deshalb ein Haushalt.
 
-Der Hausplatz behält Reihenfolge und Hausart. Stehende Häuser bewegen sich nicht. Ausgeschlossen sind Felder von Burg, Mark und Handelsstraßen, Felder jenseits der Grenze zum Nachbardorf und Ausweichplätze verdrängter Wahrzeichen (Mühle, Molkerei).
+Der Hausplatz behält seine Stelle in der Baureihenfolge, seine Hausart, die Größe seiner Familien sowie Brände und Hochwasser seines ersten Platzes. Stehende Häuser bewegen sich nicht. Ausgeschlossen sind Felder von Burg, Mark und Handelsstraßen, Felder jenseits der Grenze zum Nachbardorf und Ausweichplätze verdrängter Wahrzeichen (Mühle, Molkerei).
 
 ## 6. Umsetzung und Messung
 
-**Abgeschaltet** (`PLATZTAUSCH_SINCE = null`): `src/game/platztausch.ts`, `src/game/platztausch.test.ts`, Funktion `planTausch` in `src/game/world.ts`. Ohne Stichtag rechnet jedes Dorf wie bisher.
+**Abgeschaltet** (`PLATZTAUSCH_SINCE = null`): `src/game/platztausch.ts`, `planTausch` in `src/game/world.ts`. Ohne Stichtag rechnet jedes Dorf wie bisher.
 
-### Junge Dörfer, Kauf der Universität (4 Felder) an Tag 1, 3, 5 und 10
+**Nachrechnen** (rund 4 Minuten auf 4 Kernen, nur Modelldörfer):
 
-Je 464 Käufe in drei Lagen, 60 Tage verglichen mit demselben Dorf ohne diesen Kauf ([Werte](validierung/platztausch_2026-12-31.csv)).
+```bash
+npx tsx scripts/platztausch/messung.ts --pruefe
+```
 
-| | Heute | Mit Platztausch |
+Jede Ergebnisdatei trägt die Prüfsumme des Skripts samt Kaufliste; ein Test schlägt an, wenn beide nicht mehr zusammenpassen. Jeder Fall wird mit und ohne Platztausch gerechnet.
+
+### 6.1 Käufe in jungen Dörfern
+
+464 Käufe der Universität (4 Felder) an Tag 1, 3, 5 und 10 in drei Lagen, jeder der 60 folgenden Tage ([je Kauf](validierung/platztausch-kaeufe.csv), [je Tag mit Abweichung](validierung/platztausch-tage.csv)).
+
+| | Heute | Geprüfte Fassung `3583ef55` | Jetzt |
+| --- | --- | --- | --- |
+| Käufe, nach denen eine Wohnung fehlt | 225 | 3 | **0** |
+| Käufe, nach denen ein bewohnter Haushalt fehlt | 229 | 12 | **0** |
+| größter Verlust, längste Dauer | 4 Wohnungen, 53 Tage | 1 Wohnung, 2 Tage | **keiner** |
+
+Mit Platztausch hat das Dorf nach jedem Kauf an jedem Tag genau so viele Haushalte wie ohne ihn, auch nie mehr. Gerechnet sind dort 463 Käufe: Ein Feld (Kornland, Tag 10, Abstand 4/−2) ist nicht mehr zu haben, weil schon ein umgezogenes Haus darauf steht.
+
+**Ursachen, jeweils durch den Gegenlauf mit genau dieser Änderung belegt:**
+
+| Fälle | Ursache | Lösung |
 | --- | --- | --- |
-| Käufe, nach denen eine Wohnung fehlt | 225 | **3** |
-| größter Verlust | 4 Wohnungen | 1 Wohnung |
-| längste Dauer | 53 Tage | 2 Tage |
+| 3 Restfälle (Hügelland Tag 1, −2/0; Kornland Tag 3 und 5, −5/−1) | Kein freies Feld hatte rechtzeitig einen Weg. Das Haus wartete auf den Weg | Es steht rechtzeitig auf dem Feld in Reichweite, das als Nächstes einen Weg bekommt. Keine Sperrung von Bauplätzen |
+| 8 der 9 Fälle mit weniger Bewohnten | Der Bau verdrängt die Backstube (−2/2). An ihrem Ausweichplatz rückte sie in der Reihenfolge der Haushalte nach vorn und zählte schon als bewohnt, während sie noch gebaut wurde. 4 dieser Fälle gibt es auch heute | Sie behält ihre Stelle in der Reihenfolge |
+| 1 der 9 Fälle (Kornland Tag 10, −6/−4) | Das umgezogene Haus stand in einem Brand, der seinen ersten Platz nicht getroffen hätte | Es teilt Brände und Hochwasser mit seinem ersten Platz |
 
-**Die drei Restfälle.** Die beschlossene Grenze ist null. Sie wird hier nicht erreicht:
+Weder Reisende noch Zuzug waren die Ursache: „verreist“ ist an allen diesen Tagen gleich.
 
-| Lage | Kauf | Abstand zum Brunnen | es fehlt | an Tag nach dem Kauf |
+### 6.2 Ganzes Dorf
+
+4 Läufe mit allen Bauten an zufälligen Plätzen, je 10 Zeitpunkte bis Tag 295 ([Werte](validierung/platztausch-dorf.csv)). „Unberührt“ ist dasselbe Dorf, dessen Bauten weit außerhalb stehen.
+
+**Haushalte:** mit Platztausch an allen 40 Punkten gleich viele wie unberührt, heute bis zu 5 weniger.
+
+**Der Messpunkt mit 2 Haushalten mehr (Küste, Tag 200) war ein Fehler der Messung.** Im Vergleichsdorf überlappten sich zwei Bauten außerhalb. Das Spiel setzte deshalb das Theater ab Tag 136 selbst in den Ort, auf ein Haus mit 2 Haushalten. Das Skript setzt die Bauten jetzt mit Abstand und bricht ab, wenn einer im Ort steht.
+
+**Steuer:**
+
+| Steuer mit Platztausch | niedriger | gleich | höher | Spanne |
 | --- | --- | --- | --- | --- |
-| Hügelland | Tag 1 | 2,0 Felder | 1 Haushalt von rund 5 | 6 |
-| Kornland | Tag 3 | 5,1 Felder | 1 Haushalt von rund 10 | 5 und 6 |
-| Kornland | Tag 5 | 5,1 Felder | 1 Haushalt von rund 14 | 3 und 4 |
+| gegen heute, geprüfte Fassung | 14 | 6 | 20 | −2,1 % bis +10 % |
+| gegen heute, jetzt | 10 | 8 | 22 | −2,1 % bis +8 % |
+| gegen unberührt, geprüfte Fassung (falsches Vergleichsdorf) | 25 | 6 | 9 | −1,7 % bis +1,7 % |
+| gegen unberührt, jetzt | 31 | 7 | 2 | −1,8 % bis +0,3 % |
 
-Dort gibt es noch kein freies Feld am Weg. In einem so kleinen Dorf ist ein Haushalt viel. Vermeiden ließe sich der Rest nach heutigem Wissen nur mit gesperrten Plätzen in den ersten Tagen. Ob er annehmbar ist, **entscheidet Stephan erst nach der unabhängigen Prüfung**.
+Das Skript zerlegt jede Differenz Haushalt für Haushalt. Die Teile ergeben zusammen immer die ganze Differenz. Summen über alle 40 Punkte, in Mark:
 
-In 9 weiteren Fällen fehlt an einzelnen Tagen ein **bewohnter** Haushalt, obwohl keine Wohnung fehlt (heute: 4 Fälle). Vermutlich brennt oder wandert ein Haus auf einem anderen Feld zu einer anderen Zeit. Das ist nicht belegt.
+| Teil | gegen heute | gegen unberührt |
+| --- | --- | --- |
+| andere Haushalte bewohnt | −8 | +1 |
+| Stand der Familie (wird aus dem Feld gewürfelt) | 0 | **−167** |
+| Gesinde (Scheune neben dem Hof) | 0 | −34 |
+| Anteile der Stände im ganzen Dorf | −11 | −17 |
+| Familiengröße, Hausart | 0 | 0 |
+| Rest: Krankheit, Handel, Rundung | +8 | −3 |
+| **Summe** | **−11** | **−220** |
 
-### Ganzes Dorf, alle Bauten an zufälligen Plätzen
+- **Gegen heute** wohnen andere Haushalte im Dorf: Fehlt heute ein Haus, füllt der Plan später mit anderen Häusern auf, deren Größe und Stand anders sind. An einzelnen Punkten macht das bis zu 30 Mark in beide Richtungen aus; in der Summe hebt es sich fast auf.
+- **Gegen unberührt** ist der Stand der größte Teil. Das Spiel würfelt ihn fest aus dem Feld des Hauses. Ein umgezogenes Haus steht auf einem anderen Feld und kann reicher oder ärmer sein.
+- **An Tag 250** ist gleich oft eine Familie verreist, aber eine andere. Daher der kleine Posten „andere Haushalte“.
+- **Berufe sind keine Ursache:** Die Steuer liest sie nicht.
+- **Nicht belegt:** warum der Stand in diesen Läufen überwiegend sinkt. Vier Läufe reichen nicht, um Zufall von einer festen Richtung zu trennen. Die Posten „Anteile“ und „Rest“ sind nicht weiter zerlegt.
 
-4 Läufe, je 10 Zeitpunkte bis Tag 295 ([Werte](validierung/platztausch-dorf_2026-12-31.csv)). „Unberührt“ ist dasselbe Dorf, dessen Bauten weit außerhalb stehen.
+Die Steuerregel ist unverändert. Nähme ein umgezogenes Haus auch seinen Stand mit, fiele der größte Posten weg. Das ist nicht gebaut.
 
-- **Haushalte:** mit Tausch nie weniger als unberührt, heute bis zu 5 weniger. An einem Zeitpunkt (Küste, Tag 200) waren es 2 **mehr** als unberührt. Die Ursache ist nicht untersucht.
-- **Steuer schwankt in beide Richtungen, die Ursache ist nicht belegt:**
+### 6.3 Versorgungstage und Schonfrist
 
-| Steuer mit Tausch | niedriger | gleich | höher | Spanne |
-| --- | --- | --- | --- | --- |
-| gegen heute | 14 von 40 | 6 | 20 | −2,1 % bis +10 % |
-| gegen unberührt | 25 von 40 | 6 | 9 | −1,7 % bis +1,7 % |
+14 Käufe auf Hausplätzen in einem gekoppelten Modelldorf: 45 Tage Schonfrist, Anfangsbestand, danach 100 gerechnete Tage mit Ernte, Bedarf und Zuzug. Gründung im Januar und im September; im Herbst begrenzt die Nahrung den Zuzug an rund 75 Tagen ([Werte](validierung/platztausch-versorgung.csv)).
 
-Ein Dorf kann also an einzelnen Tagen **weniger Steuern** einnehmen als heute, obwohl kein Haushalt fehlt. Vermutung: Häuser stehen anders verteilt, dadurch ändern sich Stand und Beruf einzelner Bewohner. Die +10 % sind ein Haushalt mehr in einem Dorf mit 14.
+- **Mit Platztausch an keinem Tag ein Haushalt Unterschied.** Heute fehlt in 7 der 14 Fälle zeitweise einer, höchstens 6.
+- **Dabei fand sich ein weiterer Fehler:** Das umgezogene Haus bekam eine Familie anderer Größe. Dadurch änderte sich der Bedarf, und im Herbst fehlte an 4 Tagen ein Haushalt. Es behält jetzt seine Familiengröße. Steht der Bau weit außerhalb, gibt es keine Abweichung.
+- **Felder:** Bau und umgezogenes Haus kosten zusammen bis zu 6 Felder, heute bis zu 12. In diesen Fällen änderte das keinen Haushalt.
 
-- **Rechenzeit:** kein messbarer Unterschied (rund 0,5 Sekunden für 10 Zeitpunkte).
+### 6.4 Zwillingsbauten
 
-### Tests
+- **Künftiger Hausplatz:** Der Platztausch verhindert den Verlust. Geprüft sind drei Dorfpaare, an denen heute ein Haus fehlt.
+- **Stehendes Haus: nicht gelöst.** Der gemeinsame Bau hat einen festen Platz an der Straße, den kein Spieler wählt. Steht dort schon ein Haus, verschwindet es, heute wie mit Platztausch. Das widerspricht der Grenze null.
 
-14 eigene: Schalter, Käufe in drei Lagen, unveränderte Vergangenheit, Unabhängigkeit von der Reihenfolge der Abfragen, kein stehendes Haus verschwindet, Umsetzen, Spital, naher Nachbar (älter und jünger), verdrängte Wahrzeichen. Sie lassen in den ersten 6 Tagen nach dem Kauf ausdrücklich ein fehlendes Haus zu, also genau die Restfälle.
+## 7. Offen
 
-## 7. Offene Prüfpunkte
-
-**Vor einem Stichtag zu klären:**
-
-1. **Zwillingsbauten:** Der Tausch gilt nach der Regel auch für sie. Es gibt dafür weder Test noch Messung.
-2. **Echte Dörfer:** Alle Werte stammen aus Modelldörfern. Wie viele echte Dörfer betroffen wären und wie sich ihre Steuer ändert, ist unbekannt. Eine Prüfung mit Produktionsdaten braucht eine eigene Lesefreigabe.
-3. **Versorgungstage und Schonfrist:** Geprüft ist nur ein vorgegebener Deckel für den Zuzug (gleiche Haushaltszahl in 4 Läufen). Das Zusammenspiel mit wirklich gerechneten Versorgungstagen und der Schonfrist ist nicht geprüft. Umgezogene Häuser stehen auf Feldern und Gärten; ob das die Ernte und damit den Zuzug ändert, ist offen.
-
-**Außerdem:**
-
-- Bei der Messung standen die Bauten an zufälligen erlaubten Plätzen. Spieler bauen anders.
-- Die Messskripte liegen nicht im Repository, nur ihre Ergebnisse.
-- Mit einem Stichtag braucht es ein Tor in `client-protocol.ts`, damit alte Tabs nicht andere Häuser zeigen als der Server.
-- Stichtag, Merge und Veröffentlichung brauchen je Stephans Freigabe.
+1. **Zwillingsbau auf einem stehenden Haus** kostet dieses Haus. Eine Lösung müsste ein stehendes Haus versetzen oder den Bau verlegen. Das ist eine Produktentscheidung.
+2. **Echte Dörfer:** Alle Werte stammen aus Modelldörfern. Eine Prüfung mit Produktionsdaten braucht eine eigene Lesefreigabe.
+3. **Versorgung bei sehr knapper Nahrung:** Ein Bau nimmt weiterhin Felder weg. Ob das in einem anderen Dorf einen Haushalt kostet, ist nicht ausgeschlossen, nur in 14 Fällen nicht eingetreten. An der Küste gab es an Tag 60 keinen passenden Hausplatz und damit keinen Fall.
+4. **Steuer:** die überwiegende Richtung nach unten gegen das unberührte Dorf (Abschnitt 6.2).
+5. **Häuser ohne Weg:** In den Restfällen steht ein Haus für einige Zeit ohne Weg. Wie das auf der Karte aussieht, ist nicht geprüft.
+6. **Plätze:** Gemessen wurde an zufälligen erlaubten Plätzen. Spieler bauen anders.
+7. **Alte Tabs:** Mit einem Stichtag braucht es ein Tor in `client-protocol.ts`, damit sie nicht andere Häuser zeigen als der Server.
+8. Stichtag, Merge und Veröffentlichung sind nicht freigegeben.
