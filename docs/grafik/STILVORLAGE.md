@@ -16,7 +16,7 @@ Die Vorlage gilt für neue und ersetzte Gebäudebilder der Karte. Spital und Waa
 | S2 | Wie groß sind Türen im Verhältnis zu Menschen? | Haustür 5,5, Tor 8 Welteinheiten; Figur 5 | Heute ist die Figur an manchen Bauernhäusern größer als Tür oder Tor. |
 | S3 | Wie hoch dürfen Stadthäuser sein? | Zwei Vollgeschosse und Giebel, Giebelhaus höchstens drei | Heute bis zu vier Geschosse, dadurch wirken sie wie Türme neben den Dorfhäusern. Historisch noch zu belegen. |
 | S4 | Soll das Stadthaus je Ortscharakter eigene Bilder bekommen? | Ja | Es ist das häufigste einzelne Bild und sieht heute in allen drei Orten gleich aus. |
-| S5 | Handwerkerhaus in Hafenorten: heute ein schmales Backsteinhaus mit Treppengiebel. Festgelegt ist ein ländliches, reetgedecktes Handwerkerhaus mit Holzlager. | Nach der Festlegung neu zeichnen, auch an der Küste | Sonst trägt ein ländlicher Haustyp ein städtisches Bild. |
+| S5 | Handwerkerhaus in Hafenorten: heute ein schmales Backsteinhaus mit Treppengiebel. Festgelegt ist ein ländliches, reetgedecktes Handwerkerhaus mit Holzlager. | Nach der Festlegung neu zeichnen, auch an der Küste | Sonst trägt ein ländlicher Haustyp ein städtisches Bild. In den Hügeln Bruchstein und Schiefer statt Reet (Beschluss Stephan 31.12.2026). |
 | S6 | Womit beginnen? | Ein einzelnes Probebild: `grain-handwerker` | Stärkste Fluchtung unter den Dorfhäusern, Haustyp bereits festgelegt, zwei Geschwisterbilder zum Vergleich |
 
 ## 2. Regeln

@@ -45,18 +45,19 @@ export function Gipfelbuch({ found, total, text, loading }: { found: { id: strin
 }
 
 /** Welt › Fürstenhof: the open decree and the ones already fulfilled, in the game's own wording. */
-export function Hof({ open, done, total, text }: { open: { step: number; text: string; reward: string; hint?: string | undefined } | null; done: { step: number; text: string; reward: string }[]; total: number; text: { now: string; none: string; past: string; count: (a: number, b: number) => string; fulfilled: string } }) {
+export function Hof({ open, done, total, text }: { open: { step: number; text: string; reward: string; hint?: string | undefined; lore?: string | null } | null; done: { step: number; text: string; reward: string; lore?: string | null }[]; total: number; text: { now: string; none: string; past: string; count: (a: number, b: number) => string; fulfilled: string; lore: string } }) {
+  const note = (lore?: string | null) => lore ? <div data-testid="edict-lore" className="u-mut" style={{ marginTop: 6, fontWeight: 400 }}><b>{text.lore}:</b> {lore}</div> : null;
   return (
     <>
       <Card title={text.now} action={<span className="u-pill">{text.count(open ? open.step : done.length, total)}</span>}>
-        {open ? (<><div style={{ fontWeight: 700 }}>{open.text}</div>{open.hint && <div data-testid="visit-reach" className="u-mut" style={{ marginTop: 4 }}>{open.hint}</div>}<div className="u-row" style={{ marginTop: 8 }}><span className="u-pill">{open.reward}</span></div></>) : <div className="u-mut">{text.none}</div>}
+        {open ? (<><div style={{ fontWeight: 700 }}>{open.text}</div>{open.hint && <div data-testid="visit-reach" className="u-mut" style={{ marginTop: 4 }}>{open.hint}</div>}{note(open.lore)}<div className="u-row" style={{ marginTop: 8 }}><span className="u-pill">{open.reward}</span></div></>) : <div className="u-mut">{text.none}</div>}
         <div style={{ marginTop: 10 }}><Bar value={done.length} max={total} tone="blue" /></div>
       </Card>
       {done.length > 0 && (
         <Card title={`${text.past} · ${done.length}`}>
           {done.map((d) => (
             <div key={d.step} className="u-row" style={{ minHeight: 44, borderTop: "1px solid #eaddc2", alignItems: "flex-start", padding: "8px 0" }}>
-              <b className="u-mut" style={{ width: 28, flex: "none" }}>{d.step}.</b><span style={{ flex: 1, minWidth: 0 }}>{d.text}</span><span className="u-pill"><Check size={13} aria-hidden />{text.fulfilled}</span>
+              <b className="u-mut" style={{ width: 28, flex: "none" }}>{d.step}.</b><div style={{ flex: 1, minWidth: 0 }}>{d.text}{note(d.lore)}</div><span className="u-pill"><Check size={13} aria-hidden />{text.fulfilled}</span>
             </div>
           ))}
         </Card>

@@ -240,28 +240,28 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "gateway-handwerker": {
-  "day": "4b94b14c93d50c64",
-  "night": "672f353ae69ce0f9",
+  "day": "2402cbc13b7ff409",
+  "night": "fffcc155a410befb",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe C visuell abgenommen"
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-handwerker-2": {
-  "day": "a5bee090ce9e07eb",
-  "night": "141704b2afa088d0",
+  "day": "d2e7de3f3063d56f",
+  "night": "8bce873109009b8d",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-handwerker-3": {
-  "day": "1de4505a2aafeeb3",
-  "night": "9abda481826d1521",
+  "day": "8155565022655a1c",
+  "night": "3120605fd4e65355",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-hut": {
   "day": "5a3991b4a2c1a1b8",
@@ -896,28 +896,28 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "workshop-handwerker": {
-  "day": "1b9dc914448990b7",
-  "night": "7123f88a9d62cb36",
+  "day": "e7c1beeea483aec8",
+  "night": "db9421b14c79dde1",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe C visuell abgenommen"
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-handwerker-2": {
-  "day": "c487e8dcbbed59b5",
-  "night": "c078655432ef718d",
+  "day": "4a11ba474504ed2c",
+  "night": "65d950493066fdf7",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-handwerker-3": {
-  "day": "c7070c2979e9c59e",
-  "night": "19e065bdc7c9858b",
+  "day": "0eb15f7e5a606b25",
+  "night": "54e0d0ba83694d2f",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-hut": {
   "day": "ab2bfedd3976e868",
