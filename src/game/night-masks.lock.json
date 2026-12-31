@@ -344,20 +344,20 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "grain-handwerker-2": {
-  "day": "a92c8ee256c4d0d1",
-  "night": "f4cfe106d0534025",
+  "day": "951712a896b88f20",
+  "night": "adb497bd46c0ea0c",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: 2026-12-31: neues Tagbild, neuer Schein in der Oeffnung; Sichtabnahme durch Stephan offen"
  },
  "grain-handwerker-3": {
-  "day": "232b82768b275396",
-  "night": "1fa06569ad3dbc75",
+  "day": "d56f8b61042fd937",
+  "night": "64c5c3e02eb6fef6",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: 2026-12-31: neues Tagbild, neuer Schein in der Oeffnung; Sichtabnahme durch Stephan offen"
  },
  "grain-patrician-2": {
   "day": "7cdb248de401eea5",

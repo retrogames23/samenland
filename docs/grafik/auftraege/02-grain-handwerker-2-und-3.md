@@ -1,6 +1,6 @@
 # Grafikauftrag 02: die zwei übrigen Handwerkerhäuser der Kornkammer
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; Auswahl durch Stephan offen.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 2a und traufe-a durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Abnahme von Größe und Nachtlicht offen.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -100,6 +100,15 @@ Claude Chat meldet Tor und Tür als zu niedrig und dunkle Konturen, sonst alles 
 | Sättigung | 0,56 | 0,56 | 0,52 | 0,53 | 0,25 bis 0,60 |
 | Tor oder Tür bei Breite der Schablone (Messung Claude Chat) | 6,5 | 6,7 | 4,7 | 4,7 | Tor 8, Tür 5,5 |
 
-Vorschlag von Claude Code, nicht entschieden: 2a und traufe-a ohne weitere Runde übernehmen und etwas größer zeichnen, Haus 2 mit 27, Haus 3 mit rund 26 Einheiten. Errechnet: Tür von Haus 3 rund 5,2 wie beim abgenommenen Haus 1, Tor von Haus 2 rund 7,1 bei einer Figur von 5. Das Tor bliebe unter dem Richtwert 8 der Stilvorlage. Die Konturen entsprechen denen von Haus 1.
+Entschieden durch Stephan am 31.12.2026: 2a und traufe-a ohne weitere Runde übernommen und etwas größer gezeichnet, Haus 2 mit 27, Haus 3 mit rund 26 Einheiten. Errechnet: Tür von Haus 3 rund 5,2 wie beim abgenommenen Haus 1, Tor von Haus 2 rund 7,1 bei einer Figur von 5. Das Tor bleibt damit unter dem Richtwert 8 der Stilvorlage; die Regel selbst gilt weiter. Die Konturen entsprechen denen von Haus 1.
 
 Nicht bestellt und ohne Quelle: Kopfstreben an den Pfosten, vorstehende Balkenköpfe, Eisenbeschläge.
+
+## Einbau
+
+- `grain-handwerker-2.webp` (2a, 480 × 424, 66 KB, vorher 73 KB) und `grain-handwerker-3.webp` (traufe-a, 480 × 453, 70 KB, wie vorher). Grund entfernt, auch zwischen den Radspeichen; am Gemälde nichts geändert.
+- Breiten 23,5 und 22,5 im Register, im Spiel mal 1,15 (`PAINTING_WIDTH`), nur für diese zwei Bilder.
+- Türpositionen für den Festschmuck neu gemessen. Neue Nachtmasken: matter Schein im offenen Tor und in der offenen Luke; Sichtabnahme durch Stephan offen (Status `open`).
+- Die bisherigen Bilder und Masken liegen unter `cohesive/legacy/`.
+- Im laufenden Spiel mit Testdaten angesehen: Tag und Nacht normal und gespiegelt; Schnee mit Weihnachtskranz, Pfingstbirken, Feuer und Spiegelung bei Hochwasser je Haus in einer Ausrichtung. Erzwungen waren Nachtlicht, Feuer, Hochwasser und das ungespiegelte Haus 2.
+- Nicht angesehen: Telefon und Tablet, echte Überflutung mit Wasserfläche, normale Nachtsteuerung.
