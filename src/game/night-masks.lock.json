@@ -235,9 +235,9 @@
   "day": "d1e472d8ac95c03e",
   "night": "fd1cd48a59c9a5cb",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 06b, 2d: wartet auf Stephans Abnahme"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 06b, 2d: von Stephan am 31.12.2026 abgenommen"
  },
  "gateway-handwerker": {
   "day": "2402cbc13b7ff409",
