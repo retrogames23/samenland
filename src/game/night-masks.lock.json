@@ -347,17 +347,17 @@
   "day": "951712a896b88f20",
   "night": "adb497bd46c0ea0c",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: 2026-12-31: neues Tagbild, neuer Schein in der Oeffnung; Sichtabnahme durch Stephan offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: 2026-12-31: neues Tagbild, Schein in der Oeffnung; von Stephan anhand der Spielaufnahme abgenommen"
  },
  "grain-handwerker-3": {
   "day": "d56f8b61042fd937",
   "night": "64c5c3e02eb6fef6",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: 2026-12-31: neues Tagbild, neuer Schein in der Oeffnung; Sichtabnahme durch Stephan offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: 2026-12-31: neues Tagbild, Schein in der Oeffnung; von Stephan anhand der Spielaufnahme abgenommen"
  },
  "grain-patrician-2": {
   "day": "7cdb248de401eea5",

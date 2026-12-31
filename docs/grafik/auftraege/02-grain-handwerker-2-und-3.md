@@ -1,6 +1,6 @@
 # Grafikauftrag 02: die zwei übrigen Handwerkerhäuser der Kornkammer
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 2a und traufe-a durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Abnahme von Größe und Nachtlicht offen.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 2a und traufe-a durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Größe und Nachtlicht abgenommen. Review, Merge und Veröffentlichung offen.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -108,7 +108,7 @@ Nicht bestellt und ohne Quelle: Kopfstreben an den Pfosten, vorstehende Balkenk�
 
 - `grain-handwerker-2.webp` (2a, 480 × 424, 66 KB, vorher 73 KB) und `grain-handwerker-3.webp` (traufe-a, 480 × 453, 70 KB, wie vorher). Grund entfernt, auch zwischen den Radspeichen; am Gemälde nichts geändert.
 - Breiten 23,5 und 22,5 im Register, im Spiel mal 1,15 (`PAINTING_WIDTH`), nur für diese zwei Bilder.
-- Türpositionen für den Festschmuck neu gemessen. Neue Nachtmasken: matter Schein im offenen Tor und in der offenen Luke; Sichtabnahme durch Stephan offen (Status `open`).
+- Türpositionen für den Festschmuck neu gemessen. Neue Nachtmasken: matter Schein im offenen Tor und in der offenen Luke; Sichtabnahme durch Stephan am 31.12.2026 anhand der Spielaufnahmen, Größe ebenfalls abgenommen.
 - Die bisherigen Bilder und Masken liegen unter `cohesive/legacy/`.
 - Im laufenden Spiel mit Testdaten angesehen: Tag und Nacht normal und gespiegelt; Schnee mit Weihnachtskranz, Pfingstbirken, Feuer und Spiegelung bei Hochwasser je Haus in einer Ausrichtung. Erzwungen waren Nachtlicht, Feuer, Hochwasser und das ungespiegelte Haus 2.
 - Nicht angesehen: Telefon und Tablet, echte Überflutung mit Wasserfläche, normale Nachtsteuerung.
