@@ -193,6 +193,7 @@ import { paymentsEnvOrNull } from "@/lib/stripe";
 import { PRINCELY } from "@/game/lang/princely";
 import { FIRE_HIT } from "@/game/lang/fire-name";
 import { edictLore, LORE_HEAD } from "@/game/lang/edict-lore";
+import { nameLore, placeLore } from "@/game/lang/local-lore";
 import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS, DECREE_STANDING_TEXT } from "@/game/lang/edicts";
 import { VISIT_REACH, visitCounts, visitList, visitZone, visitArrives } from "@/game/visit-reach";
 import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
@@ -5211,6 +5212,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                     {carer && <div>{t.person.sickBy("")}{kl(carer)}</div>}
                     {sickOne && <div>{t.person.caresFor("")}{kl(sickOne)}</div>}
                     <div className="font-['Caveat'] text-base leading-tight">{t.person.thoughts[th]}</div>
+                    {nameLore(lang, who.last) && <div data-testid="name-lore" className="italic text-muted-foreground">{nameLore(lang, who.last)}</div>}
                   </div>
                 );
               })()}
@@ -5267,6 +5269,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               ) : (
                 <div className="mt-1 space-y-1 text-sm">
                   {t.purpose[ins.kind] && <div>{t.purpose[ins.kind]}</div>}
+                  {(() => { const lore = placeLore(lang, ins.kind, ins.seed); return lore && <div data-testid="place-lore" className="text-xs italic text-muted-foreground">{lore}</div>; })()}
                   {ins.residents.some(p => p.estate) && <div className="text-xs text-muted-foreground">{PROSPERITY[lang].household(ins.residents.reduce((sum, p) => sum + (p.estate && !p.sick ? ESTATE_TAX[p.estate] : 0), 0))}</div>}
                   {ins.residents.length > 0 && <div className="text-xs"><div className="font-semibold">{t.residents}</div>{list(ins.residents)}</div>}
                   {(() => { const pk = paintedKind(ins, seeds, clock()); return STUBE_KINDS.has(pk) && <Button type="button" size="sm" variant="outline" className="mt-1" onClick={() => { setStube({ ...ins, kind: pk }); setPlace(null); }}><Search className="me-1 h-4 w-4" />{STUBE[lang].look}</Button>; })()}
