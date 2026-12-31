@@ -5,6 +5,7 @@ import { coalescedRefresh } from "@/lib/treasury-refresh";
 import { CLIENT_PROTOCOL, CLIENT_RELEASE } from "@/lib/client-protocol";
 import { fresh } from "@/lib/fresh-auth";
 import { useVisiblePoll } from "@/components/hooks/useVisiblePoll";
+import { pageVisible } from "@/lib/page-visibility";
 import type { Seed } from "@/game/world";
 
 export type Accounting = Awaited<ReturnType<typeof settleTreasury>>;
@@ -30,6 +31,11 @@ export const TREASURY_EVERY_MS = 60_000;
  * later). It only ever lowers the last confirmed balance; the next answer replaces it. An answer whose sync began before
  * the payment may not know it: the payment is taken off that answer too and one more sync follows, so the old, higher
  * balance never comes back. If that answer did know it, the chest shows too little until the follow-up — never too much.
+ *
+ * `early(id)`: the map load knows the own village as soon as the list of villages is there, seconds before the map is
+ * drawn and the first sync is due. It asks the server then, in a visible tab only; the first sync of that village takes
+ * this answer instead of asking again. Nothing for a village that is already shown (its syncs run as always), and an
+ * answer nobody took within a minute is dropped.
  */
 export function useTreasurySync(
   my: Seed | undefined,
@@ -52,6 +58,15 @@ export function useTreasurySync(
   };
   const showRef = useRef(show);
   showRef.current = show;
+  // prettier-ignore
+  const ask = (id: string) => treasuryFn({ data: { seed: id, client: CLIENT_PROTOCOL, rel: CLIENT_RELEASE } });
+  const earlyRef = useRef<{ id: string; at: number; answer: Promise<Accounting> } | null>(null);
+  const early = (id: string) => {
+    if (!pageVisible() || seedRef.current === id || earlyRef.current?.id === id) return;
+    const answer = ask(id);
+    answer.catch(() => undefined); // the sync that takes it handles the error
+    earlyRef.current = { id, at: Date.now(), answer };
+  };
   // one server call per refresh; a backlog beyond the server batch is booked by later refreshes
   const runRef = useRef<(() => Promise<Accounting | null>) | null>(null);
   runRef.current ??= coalescedRefresh(async () => {
@@ -62,7 +77,11 @@ export function useTreasurySync(
       before = paid();
     running.current++;
     try {
-      const result = await treasuryFn({ data: { seed: id, client: CLIENT_PROTOCOL, rel: CLIENT_RELEASE } });
+      const e = earlyRef.current;
+      earlyRef.current = null;
+      const result = await (e?.id === id && Date.now() - e.at < TREASURY_EVERY_MS
+        ? e.answer
+        : ask(id));
       const late = paid() - before;
       if (seedRef.current === id)
         showRef.current(
@@ -111,5 +130,5 @@ export function useTreasurySync(
       void refreshTreasury();
     },
   });
-  return { accounting, setAccounting, refreshAccounting, refreshTreasury, spent };
+  return { accounting, setAccounting, refreshAccounting, refreshTreasury, spent, early };
 }
