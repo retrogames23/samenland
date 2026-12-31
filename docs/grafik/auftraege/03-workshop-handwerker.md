@@ -1,6 +1,6 @@
 # Grafikauftrag 03: drei Handwerkerhäuser der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1a, 2b und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht noch nicht abgenommen, nicht gemergt.** Betrifft `workshop-handwerker`, `workshop-handwerker-2` und `workshop-handwerker-3` (Werkbank der Hügel). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1a, 2b und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht durch Stephan am 31.12.2026 abgenommen, nicht gemergt.** Betrifft `workshop-handwerker`, `workshop-handwerker-2` und `workshop-handwerker-3` (Werkbank der Hügel). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -153,7 +153,7 @@ Entschieden durch Stephan am 31.12.2026: 1a mit 25, 2b mit 26, 3b mit rund 24 Ei
 - `workshop-handwerker.webp` (1a, 480 × 442, 59 KB, vorher 72 KB), `-2` (2b, 480 × 444, 60 KB, vorher 83 KB), `-3` (3b, 480 × 453, 63 KB, vorher 77 KB). Grund entfernt, am Gemälde nichts geändert.
 - Breiten 21,7, 22,6 und 21 im Register, im Spiel mal 1,15.
 - Türpositionen für den Festschmuck und Dachflächen für den Schnee neu gezogen.
-- Neue Nachtmasken: matter Schein im offenen Tor und in den offenen Luken. Sichtabnahme durch Stephan offen (`night-masks.lock.json`: open).
+- Neue Nachtmasken: matter Schein im offenen Tor und in den offenen Luken. Durch Stephan am Spielbild abgenommen (31.12.2026).
 - Die bisherigen Bilder und Masken liegen unter `cohesive/legacy/`.
 - Im laufenden Spiel mit Testdaten angesehen: Tag, Schnee mit Weihnachtsschmuck, Nacht, je Haus normal oder gespiegelt. Für die Ansicht wurden Häuschen und Fachwerkhäuser als Handwerkerhäuser gezeichnet und das Nachtlicht erzwungen.
 - Nicht angesehen: Pfingstbirken, Feuer und Hochwasser an diesen drei Häusern, Telefon und Tablet.

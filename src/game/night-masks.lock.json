@@ -899,25 +899,25 @@
   "day": "e7c1beeea483aec8",
   "night": "db9421b14c79dde1",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 03: neues Bild und neue Nachtmaske, Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-handwerker-2": {
   "day": "4a11ba474504ed2c",
   "night": "65d950493066fdf7",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 03: neues Bild und neue Nachtmaske, Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-handwerker-3": {
   "day": "0eb15f7e5a606b25",
   "night": "54e0d0ba83694d2f",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 03: neues Bild und neue Nachtmaske, Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-hut": {
   "day": "ab2bfedd3976e868",
