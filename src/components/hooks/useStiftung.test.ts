@@ -27,7 +27,7 @@ describe("stiftAttempt: nach jeder Stiftungsaktion wird die Karte neu gelesen", 
 // lost unnoticed: every Stiftung action runs through stiftAttempt, and the re-read books the open days first.
 describe("Verdrahtung in Game.tsx: jede Stiftungsaktion läuft über stiftAttempt", () => {
   const src = readFileSync(new URL("../Game.tsx", import.meta.url), "utf8");
-  const stiftDo = /const stiftDo = async \(run: \(\) => Promise<boolean>\) => \{([\s\S]*?)\n  \};/.exec(src)?.[1] ?? "";
+  const stiftDo = /const stiftDo = booking\(async \(run: \(\) => Promise<boolean>\) => \{([\s\S]*?)\n  \}\);/.exec(src)?.[1] ?? "";
   it("stiftDo ruft stiftAttempt; neu gelesen wird außerhalb der Erfolgsbedingung, erst Ressourcen, dann Stiftungsübersicht", () => {
     expect(stiftDo).toContain("await stiftAttempt(run,");
     const refresh = /stiftAttempt\(run, [^,]+, async \(\) => \{([^}]*)\}\)/.exec(stiftDo)?.[1] ?? "";

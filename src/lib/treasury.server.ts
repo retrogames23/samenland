@@ -114,7 +114,9 @@ async function loadEconomyRows(realm: string, opts: { moves?: boolean }, withArc
   const byId = (label: string, base: () => Q) => fetchPaged<{ id: string }>(label, (c) => { let q = base(); if (c) q = q.gt("id", c.id); return q.order("id").limit(PAGE); });
   const raw = await chrono("Seeds", () => db.from("seeds").select("*").eq("realm", realm)) as unknown as Seed[];
   const ids = raw.map(s => s.id);
-  const [purchases, blessings, charters, encounters, roads, votes, works, gifts] = await Promise.all([
+  // Everything that only needs the village ids is asked at once: a purchase waits for this read (twice with a rank certificate), and
+  // each further read in a row costs the player one more trip to the database (treasury-rounds.test.ts).
+  const [purchases, blessings, charters, encounters, roads, votes, works, gifts, moves, civic, zuzug] = await Promise.all([
     chrono("Purchases", () => db.from("purchases").select("id,seed_id,item,created_at,x,y").in("seed_id", ids)),
     byId("Blessings", () => db.from("blessings").select("id,seed_id,created_at").in("seed_id", ids)),
     byId("Charters", () => db.from("charters").select("id,seed_id,path,created_at").in("seed_id", ids)),
@@ -123,11 +125,11 @@ async function loadEconomyRows(realm: string, opts: { moves?: boolean }, withArc
     byId("Twin votes", () => db.from("twin_votes").select("id,seed_id,partner_id,pact,created_at").in("seed_id", ids)),
     byId("Twin works", () => db.from("twin_works").select("id,seed_id,partner_id,work,cost,created_at").in("seed_id", ids)),
     byId("Gifts", () => db.from("gifts").select("id,from_seed,to_seed,kind,created_at").in("to_seed", ids)),
+    opts.moves ? chrono("Moves", () => db.from("building_moves").select("id,seed_id,item,x,y,cost,created_at").in("seed_id", ids)) : undefined,
+    loadCivicSites(realm),
+    // FT4 E1: only a coupled map reads admissions (game/versorgung/kopplung.ts); if that fails, nothing is computed for it
+    istGekoppelt(realm) ? import("./fortschreibung.server").then((m) => m.ladeZuzug(realm)) : {},
   ]);
-  const moves = opts.moves ? await chrono("Moves", () => db.from("building_moves").select("id,seed_id,item,x,y,cost,created_at").in("seed_id", ids)) : undefined;
-  const civic = await loadCivicSites(realm);
-  // FT4 E1: only a coupled map reads admissions (game/versorgung/kopplung.ts, only lab); if that fails, nothing is computed for it
-  const zuzug = istGekoppelt(realm) ? await (await import("./fortschreibung.server")).ladeZuzug(realm) : {};
   // a Steingrube bought without a tile (altered or old client) finds its place itself, never on a castle: only then are the castles read
   // (from the instant of the Platztausch on the joint building of two villages looks for its place as well: zwillingsplatz.ts)
   const offen = platztauschSince(realm) !== null || (purchases as unknown as { item: string; x: number | null; y: number | null }[]).some((p) => p.item === "steingrube" && (p.x == null || p.y == null));
@@ -627,14 +629,16 @@ async function calculateTreasuryOnce(id: string, realm: string, o: { ende?: numb
   // FT4 E1 (docs/ft4-e1-hintergrundlauf.md): on a coupled map the tax of a supply day is booked only together with that day
   // (schreibeFort below). The loop here then ends before the first supply day; on every other map nothing changes.
   const fort = istGekoppelt(realm) ? await import("./fortschreibung.server") : null;
-  const stichtag = fort ? await (await import("./versorgung.server")).versorgungStichtag(asRealm(realm)) : null;
+  const first = Math.max(1, Math.ceil((Date.parse(cut.data.at)-created)/DAY));
+  const [stichtag, recorded] = await Promise.all([
+    fort ? import("./versorgung.server").then((m) => m.versorgungStichtag(asRealm(realm))) : null,
+    bookedDays(id, first),
+  ]);
   // A village with booked supply days never goes back to uncoupled days, whatever the switch says (switched off, moved): its tax
   // waits with its supply and follows without a gap once the switch stands as before (docs/ft3-3-p3-kassenabgleich.md, section 5).
   const gebucht = input.gebuchtBis?.[id];
   if (gebucht !== undefined && stichtag === null) console.error("Versorgung: Schalter aus trotz gebuchter Tage, nichts gebucht", realm);
   const days = gebucht !== undefined ? Math.min(all, gebucht) : stichtag === null ? all : Math.min(all, (await import("@/game/versorgung/versorgungstag")).ersterTag(target, stichtag) - 1);
-  const first = cut.data ? Math.max(1, Math.ceil((Date.parse(cut.data.at)-created)/DAY)) : days+1;
-  const recorded = await bookedDays(id, first);
   const pending: number[] = [];
   for (let d=first; d<=days && pending.length<BATCH; d++) if (!recorded.has(d)) pending.push(d);
   const rows = inRealm(asRealm(realm), () => pending.map(d => {
@@ -655,15 +659,18 @@ async function calculateTreasuryOnce(id: string, realm: string, o: { ende?: numb
   });
   // Kasse und Vollständigkeit in einem Aufruf: `pending` tells the client that the wedding settlement (or the resource
   // booking that waits for it) is still outstanding — never a lack of money.
-  const { balance, settled: weddingsSettled } = await checkedBalance(id);
-  const { data:confirmed, error:confirmationError } = await supabaseAdmin.rpc("village_receipt_total", {_seed:id});
+  // The three closing reads follow every booking above and do not depend on each other: asked at once.
+  const [{ balance, settled: weddingsSettled }, { data:confirmed, error:confirmationError }, rec] = await Promise.all([
+    checkedBalance(id),
+    supabaseAdmin.rpc("village_receipt_total", {_seed:id}),
+    // every stored receipt from the cutover on (paged by day), so the client never re-assesses a booked day
+    fetchPaged<{ day: number; income: number }>("Tax receipts", (c) => supabaseAdmin.from("tax_receipts").select("day, income").eq("seed_id", id).gte("day", c ? c.day + 1 : first).order("day").limit(PAGE)),
+  ]);
   if (confirmationError) throw new Error("Receipt verification failed");
   const completed = Number(confirmed ?? 0);
   // Coupled: days still to come leave the sync open like a tax backlog. A failed day does not: the chest is right as far as
   // it is booked, only later income is missing, and an error of the food supply must never lock an owner out of his chest.
   const settled = taxed && fortschritt?.status !== "weiter";
-  // every stored receipt from the cutover on (paged by day), so the client never re-assesses a booked day
-  const rec = await fetchPaged<{ day: number; income: number }>("Tax receipts", (c) => supabaseAdmin.from("tax_receipts").select("day, income").eq("seed_id", id).gte("day", c ? c.day + 1 : first).order("day").limit(PAGE));
   const receipts: Record<number, number> = {};
   for (const r of rec) receipts[r.day] = r.income;
   const outstanding = !weddingsSettled || resources === "pending";
