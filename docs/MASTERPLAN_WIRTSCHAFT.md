@@ -1,8 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
 **Stand:** 31.12.2026  
-**Geprüfter Hauptstand:** `main` · `afe565d13c312736d5df5829f7a75e9aaf778901` (Merge #306)  
-**Veröffentlichter Stand:** `afe565d13c312736d5df5829f7a75e9aaf778901`, Einzelheiten in 2.1  
+**Geprüfter Hauptstand:** `main` · `4490342950c5e0feca135a92f34d67b6c3a07fb7` (Merge #314)  
+**Veröffentlichter Stand:** `4490342950c5e0feca135a92f34d67b6c3a07fb7`, Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (für den geplanten, nicht freigegebenen öffentlichen Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -123,8 +123,11 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `fcb7998e` | 31.12.2026, zwischen 16:47 und 17:04 | `published_commit_sha` laut Lovable, gelesen 17:04 UTC | #302 (Dorffragen, wirkt ab 03.01.2027), #303 (Häuschen der Küste) und der Migrationslauf 0237 und 0238 |
 | `80465f54` | 31.12.2026, zwischen 17:27 und 17:50 | `published_commit_sha` laut Lovable, gelesen 17:50 UTC | #304 (nur Dokumente), #305 (Sicherheitsupdates: Vite, `seroval` und weitere Pakete); keine Wirtschaftsregel |
 | `afe565d1` | 31.12.2026, zwischen 18:18 und 18:43 | `published_commit_sha` laut Lovable, gelesen 18:51 UTC; Korrektur um 18:43 UTC im Spiel gesehen | #306 (Truhenbuch: Startwert vom 12.11. aus den gebuchten Steuerbelegen); nur Anzeige, keine Wirtschaftsregel |
+| `44903429` | 31.12.2026, zwischen 22:34 und 22:37 | `published_commit_sha` laut Lovable, gelesen 23:44 UTC; um 22:34 UTC lieferte samenland.app noch die Fassung davor, ab 22:37 UTC die neue | #307 (Bauernhäuser der Küste), #308 (nur Dokumente), #309 bis #313 und #315 (Buchungshinweis, Truhe sofort mit neuem Preis, „Anmelden“ nur ohne Anmeldung, „…“ statt 0, früherer Kassenabgleich, schnellerer Siedlungsplan), #314 (Häuschen der Hügel). Stephan hat an diesem Abend mehrmals veröffentlicht; die Zwischenstände sind nur durch die Messungen im Spiel belegt, nicht mit Commit und Uhrzeit. Keine Wirtschaftsregel, keine Migration |
 
-**Stand 31.12.2026, 18:51 UTC:** `main` = `afe565d1`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Roggenfeld) im Spiel geprüft: bestehende Anmeldung, Dorf, Truhenbuch gleich Truhe, ein Kauf (Freimarkt, 150 Mark) richtig gebucht. Andere Dörfer und eine frische Anmeldung sind nicht geprüft.
+**Stand 31.12.2026, 23:44 UTC:** `main` = `44903429`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Altenland) im Spiel geprüft: Laden, Truhe gleich Truhenbuch, Häuser und Wege im sichtbaren Ausschnitt unverändert. Andere Dörfer sind nicht geprüft.
+
+Davor: **Stand 31.12.2026, 18:51 UTC:** `main` = `afe565d1`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Roggenfeld) im Spiel geprüft: bestehende Anmeldung, Dorf, Truhenbuch gleich Truhe, ein Kauf (Freimarkt, 150 Mark) richtig gebucht. Andere Dörfer und eine frische Anmeldung sind nicht geprüft.
 
 Davor: **Stand 31.12.2026, 17:04 UTC:** `main` = `fcb7998e`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün.
 
@@ -734,3 +737,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Dorffragen: Beschluss über feste Preise eingetragen (Abschnitt 4) und offene Aufgabe in G5. Code und Migration 0237 liegen im PR, Start 03.01.2027, 00:00 UTC, auf allen Karten. Keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung. |
 | 31.12.2026 | Dorffragen: PR #302 gemergt (`df27cf09`), 0237 mit Begleitmigration 0238 eingespielt und nachgeprüft (`fcb7998e`), beides mit Freigabe von Stephan; danach von Stephan veröffentlicht. Abschnitte 2.1, 2.2, 4 und G5 nachgezogen, ebenso die Veröffentlichungen `89b1f1d3` und `202f9c6f`. Noch nicht aktiv, keine Abnahme. |
 | 31.12.2026 | Veröffentlichungen `80465f54` (#304, #305) und `afe565d1` (#306) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
+| 31.12.2026 | Veröffentlichung `44903429` (#307 bis #315) in 2.1 nachgetragen, durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |

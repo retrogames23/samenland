@@ -2,7 +2,7 @@ import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { loadWithRetry } from "@/lib/retry-load";
-import { treasurySignature } from "@/lib/treasury-signature";
+import { NOTHING_LATE, SyncTrigger, treasurySignature } from "@/lib/treasury-signature";
 import { MapRefresher, wireWake } from "@/lib/map-refresh";
 import { superviseChannel } from "@/lib/realtime-supervisor";
 import { tradeShown } from "@/game/trade-shown";
@@ -708,6 +708,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [labOpen, setLabOpen] = useState(false);
   // supporter decorations: only granted rows are stored, placement is derived (src/game/supporter.ts)
   const [support, setSupport] = useState<Map<string, Set<string>>>(new Map());
+  const [late, setLate] = useState(NOTHING_LATE); // which map's late money rows have arrived (SyncTrigger)
   const [mapGen, setMapGen] = useState(0); // bumps when a map's villages are loaded, so per-map reads follow realm switches
   const loadSupport = useCallback(async () => {
     const env = paymentsEnvOrNull(); if (!env) return;
@@ -743,7 +744,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => {
     const ids = mapIds.current; if (!ids.length) { setMoves([]); return; }
     let dead = false;
-    void mapRows(ids, (c) => supabase.from("building_moves").select("id, seed_id, item, x, y, cost, created_at").in("seed_id", c)).then((rows) => { if (!dead) setMoves(rows as MoveRow[]); });
+    void mapRows(ids, (c) => supabase.from("building_moves").select("id, seed_id, item, x, y, cost, created_at").in("seed_id", c)).then((rows) => { if (!dead) { setMoves(rows as MoveRow[]); setLate((l) => ({ ...l, m: realmRef.current })); } });
     return () => { dead = true; };
   }, [mapGen]);
   // Gemeindebau tiles of the loaded map; before migration 0180 the table is missing and the map simply has none
@@ -1293,7 +1294,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       Promise.all([
         mapRows(ids, (c) => supabase.from("gifts").select("id, from_seed, to_seed, kind, amount, note, created_at").in("to_seed", c)),
         mapRows(ids, (c) => supabase.from("gifts").select("id, from_seed, to_seed, kind, amount, note, created_at").in("from_seed", c)),
-      ]).then(([x, y]) => { const m = new Map([...x, ...y].map((g) => [g.id, g])); if (live()) setGifts((o) => mergeRows([...m.values()] as Gift[], o, (g) => keep(g.from_seed, g.to_seed))); });
+      ]).then(([x, y]) => { const m = new Map([...x, ...y].map((g) => [g.id, g])); if (live()) { setGifts((o) => mergeRows([...m.values()] as Gift[], o, (g) => keep(g.from_seed, g.to_seed))); setLate((l) => ({ ...l, g: r })); } });
       // letters touching this map (last 60 days) and only their bodies (RLS: sender/recipient)
       setLetters([]); setBodies({});
       { const since = new Date(Date.now() - 60 * 864e5).toISOString();
@@ -1329,7 +1330,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         syncWonders(meId);
         wonderReady.current = true; setWonderReady(true); setWondersLoaded(true);
         setClaims([...(q.data ?? []), ...visitClaims(vv.data ?? []), ...wonderClaims(wonderRows.current), ...(m.data ?? []).map((x) => ({ id: x.id, seed_id: x.seed_id, quest: `market:${x.day}`, reward: x.reward, created_at: x.created_at }) as QuestClaim), ...referralClaims(rf.data ?? []), ...princelyClaims(princelyRows.current)]);
-        setClaimsReady(true);
+        setClaimsReady(true); setLate((l) => ({ ...l, c: r }));
         // tell the inviter once when a friend has answered the call
         const mine = ss.find((s) => uid && s.user_id === uid);
         const got = (rf.data ?? []).filter((x) => mine && x.referrer_seed === mine.id);
@@ -2024,7 +2025,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // M2: the sync follows the village's OWN money rows (count and sum per source), not the map-wide lists — another
   // village's purchase, gift or answer and a reload with the same rows leave the signature as it is
   const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);
-  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent, early } = useTreasurySync(my, userId, [treasurySig]);
+  const syncTrigger = useRef(new SyncTrigger());
+  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent, early } = useTreasurySync(my, userId, [syncTrigger.current.key(my?.id, my?.realm, treasurySig, late)]);
   earlyRef.current = early;
   useEffect(() => {
     // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
