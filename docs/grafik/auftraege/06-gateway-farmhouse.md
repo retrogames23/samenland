@@ -1,6 +1,6 @@
 # Grafikauftrag 06: zwei Bauernhäuser der Küste
 
-**Stand 31.12.2026: vorbereitet, Freigabe durch Stephan offen. Noch keine Bilder erzeugt.** Betrifft `gateway-farmhouse` und `gateway-farmhouse-3` (Tor zur Welt). `gateway-farmhouse-2` bleibt.
+**Stand 31.12.2026: durch Stephan freigegeben. Noch keine Bilder erzeugt.** Betrifft `gateway-farmhouse` und `gateway-farmhouse-3` (Tor zur Welt). `gateway-farmhouse-2` bleibt.
 
 ## Ziel
 
@@ -18,12 +18,12 @@ Das Bauernhaus ist nach der Zählung in der [Stilvorlage](../STILVORLAGE.md) (Ab
 
 **Warum `gateway-farmhouse-2` bleibt:** Es ist in der Stilvorlage Vorbild für Reet und Eiche. Sein Tor ist ebenfalls zu niedrig (5,3 statt 8), Zaun und Saum gehören zu Schritt 0.
 
-## Von Stephan zu entscheiden
+## Entschieden durch Stephan am 31.12.2026
 
-1. **Zwei Häuser neu, `gateway-farmhouse-2` bleibt**, wie in der Stilvorlage vorgesehen. Vorschlag: ja. `gateway-farmhouse-3` passt im Material schon; neu würde es wegen Hof und Türmaßen.
-2. **Kein Hof mehr im Bild.** Vorschlag: ja. Heuhaufen und Karren stehen heute an jedem dritten Bauernhaus gleich da.
-3. **Lehm an der Stallwand von Haus 1**, Backstein nur vorn. Vorschlag: ja. Das unterscheidet die Häuser und passt zu dem Hinweis unten, dass Gefache ursprünglich mit Lehm gefüllt waren.
-4. **Kein Schornstein**, wie bei den anderen neuen Häusern. Vorschlag: ja.
+1. **Zwei Häuser neu, `gateway-farmhouse-2` bleibt**, wie in der Stilvorlage vorgesehen. `gateway-farmhouse-3` passt im Material schon; neu wird es wegen Hof und Türmaßen.
+2. **Kein Hof mehr im Bild.** Heuhaufen und Karren stehen heute an jedem dritten Bauernhaus gleich da.
+3. **Lehm an der Stallwand von Haus 1**, Backstein nur vorn. Das unterscheidet die Häuser und passt zu dem Hinweis unten, dass Gefache ursprünglich mit Lehm gefüllt waren.
+4. **Kein Schornstein**, wie bei den anderen neuen Häusern.
 
 ## Reihenfolge
 
