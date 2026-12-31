@@ -28,7 +28,7 @@ Keine Datenbankänderung: Die Steuer rechnet der Server in TypeScript.
 
 - **`zwilling-wohlstand.test.ts`:** null bis drei Bauten bei Grundwert 40, 98,5, 99,5 und 100 · Punkt erst ab Fertigstellung, für beide Dörfer, einzeln je Bau · alter Bau behält Wachstum ohne Punkt · Partner gelöscht · ohne Stichtag kein Punkt · alles Übrige zusammen höchstens 100 in jeder Satzung · kein Haus zahlt weniger · Steuer, Stand und Anzeige mit demselben Wert · Haushalte und frühere Steuertage gleich. Ein Suchlauf stellt sicher, dass keine Stelle im Spiel den Wert ohne die Punkte liest.
 - **`zwillingsbau.test.ts`:** kein Wachstum durch neue Bauten; ohne Kopplung an 121 Tagen in drei Dorfpaaren dieselben Wohnungen und Haushalte wie ohne den Bau, bei höherer Steuer.
-- **Mit Nahrungskopplung:** Die Messung mit dem echten Code läuft noch.
+- **Mit Nahrungskopplung:** 36 Dorfläufe über je 60 Tage, drei Lagen, Gründung im Januar und im September ([Werte](validierung/zwilling-wohlstand-null-grenze.csv)). An keinem der 2.160 Dorftage weniger Haushalte als ohne den Bau, kein Mangel, 68 bis 526 Mark mehr Steuer je Dorf, im Mittel 250. Dazu bucht `zwilling-versorgung.pg.test.ts` echte Tage in PostgreSQL und vergleicht jeden Tag streng mit dem Dorf ohne Bau.
 
 ### Zusammen mit dem Meister
 

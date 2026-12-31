@@ -97,7 +97,7 @@ Dateien: [`migration_vorlage.sql`](sql/zwillingsbau/migration_vorlage.sql), [`zu
 | Gründungswege | Admin mit und ohne Zertifikat, Dienstrolle und Eigentümer der Tabelle im ganzen Fenster, Gründung und Zahlung gleichzeitig |
 | Versorgung | `zwilling-versorgung.pg.test.ts`, siehe unten |
 | Lesen in Seiten | 2.053 Plätze, davon 1.024 in einer Spalte; genau eine volle Seite; ein Dorf verschwindet zwischen zwei Seiten |
-| Bonus | beginnt mit der Fertigstellung; eine Hälfte allein oder ohne Platz bringt nichts; am Stichtag fertige Bauten behalten ihn |
+| Wirkung | +1 Wohlstand für beide Dörfer ab der Fertigstellung, kein Wachstum; eine Hälfte allein oder ohne Platz bringt nichts; am Stichtag fertige Bauten behalten ihr Wachstum und bekommen keinen Punkt |
 
 **Messung** (Node, `npx tsx scripts/platztausch/messung.ts`), verglichen mit derselben Welt und derselben Wirkung, in der der Platz weit draußen liegt:
 
@@ -110,12 +110,12 @@ Die Gründungen sind eine Stichprobe: jeder neunte zulässige Ort. Die Käufe, D
 
 ### Versorgungstage mit Zwillingsbau
 
-**Datenbanktest** (`src/lib/zwilling-versorgung.pg.test.ts`): Zwei gekoppelte Dörfer, 400 und 90 Tage alt. Beide Hälften werden wirklich bezahlt, danach bucht der echte Hintergrundlauf Versorgungs- und Steuertage in PostgreSQL. Verglichen wird mit derselben Welt ohne Bau und mit derselben Welt, in der der Bau weit draußen steht (gleicher Wachstumsbonus, kein Feld weg).
+**Datenbanktest** (`src/lib/zwilling-versorgung.pg.test.ts`): Zwei gekoppelte Dörfer, 400 und 90 Tage alt. Beide Hälften werden wirklich bezahlt, danach bucht der echte Hintergrundlauf Versorgungs- und Steuertage in PostgreSQL. Verglichen wird mit derselben Welt ohne Bau und mit derselben Welt, in der der Bau weit draußen steht (gleiche Wirkung, kein Feld weg).
 
 | Abschnitt | Ergebnis |
 | --- | --- |
 | Platz vergeben, eine Hälfte bezahlt | gebuchte Tage gleich denen ohne Bau |
-| Bau fertig | Haushalte, Esser und Steuer gleich denen mit Bau weit draußen, kein Mangel |
+| Bau fertig | Haushalte, Esser und Steuer gleich denen mit Bau weit draußen, kein Mangel. Haushalte und Bewohner an jedem Tag gleich denen **ohne** Bau, Steuer nie niedriger und in der Summe höher |
 
 **Messung** ([Werte](validierung/platztausch-zwilling-versorgung.csv)): 18 Dorfpaare in drei Lagen, mit Gründung im Januar und im September, je 60 gerechnete Tage nach der Zahlung, also 36 Dorfläufe.
 
@@ -124,7 +124,7 @@ Die Gründungen sind eine Stichprobe: jeder neunte zulässige Ort. Die Käufe, D
 
 **Zufällige Dörfer:** Aus der Kennung eines Dorfs würfelt das Spiel Straßen und Felder. Eine einmalige Stichprobe (Skript nicht abgelegt) verglich deshalb 2.032 Paare mit zufälligen Kennungen, 90 Tage alt, in einer Lage, an 36.576 Dorftagen, ohne Versorgungsrechnung: **nie ein Unterschied bei den Wohnungen.** Bei den Feldern kann neben dem Bau eines dazukommen oder zu einem Zaun werden; der Unterschied lag zwischen einem Feld mehr und zwei weniger. Aufgefallen ist das, weil der erste CI-Lauf mit zufälligen Kennungen an der zu engen Feldgrenze des Tests scheiterte. Der Test benutzt jetzt feste Kennungen.
 
-**Gegen dasselbe Dorf ohne den Bau:** Die Messung mit dem echten Code läuft noch.
+**Gegen dasselbe Dorf ohne den Bau:** In denselben 36 Dorfläufen haben beide Dörfer an jedem der 60 Tage gleich viele Haushalte, bei 68 bis 526 Mark mehr Steuer, im Mittel 250 ([Werte](validierung/zwilling-wohlstand-null-grenze.csv)). Mit dem früheren Wachstumsbonus waren es 6 Rückstandstage in 5 Läufen (Abschnitt 6).
 
 **Beim Prüfen gefunden und behoben:**
 
@@ -242,7 +242,7 @@ Als Prototyp gerechnet in denselben 36 Läufen über 60 Tage ([Werte](validierun
 
 ### Derselbe Rückstand bei anderen gekauften Wachstumsboni
 
-**Ja, er tritt auch bei Erntefest und Stiftung auf,** aus derselben Ursache: [wachstumsboni-tagesgrenze.md](wachstumsboni-tagesgrenze.md).
+**Ja, er tritt bei allen gemessenen bezahlten Boni auf,** auch bei Erntefest und Stiftung, aus derselben Ursache: [wachstumsboni-tagesgrenze.md](wachstumsboni-tagesgrenze.md).
 
 ## 7. Offen und Grenzen
 

@@ -159,7 +159,7 @@ Dass die Suche der Straße folgt, ist eine technische Festlegung, kein Beschluss
 - Die Abstände unter 40 Feldern gibt es bei neuen Dörfern nicht. Sie sind gerechnet, weil dort Häuser an der Straße stehen.
 - In allen 180 Fällen fand sich ein Platz. Dass keiner da ist, prüft ein eigener Test.
 - Ein neuer Bau bringt seit der Entscheidung vom 31.12.2026 Wohlstand statt Wachstum ([Regel](zwilling-wohlstand-pruefung.md)).
-- **Tagesgrenze (Entscheidung Stephan, 31.12.2026):** Die Grenze null gilt an jedem einzelnen Tag und gegen das Dorf ohne den Kauf, also auch ohne seinen Bonus; spätere Aufholung erfüllt sie nicht. In Dörfern mit Nahrungskopplung hält der Zwillingsbau sie noch nicht ein, die Regel ist offen ([Beschreibung](zwillingsbau-absicherung.md), Abschnitt 6).
+- **Tagesgrenze (Entscheidung Stephan, 31.12.2026):** Die Grenze null gilt an jedem einzelnen Tag und gegen das Dorf ohne den Kauf, also auch ohne seinen Bonus; spätere Aufholung erfüllt sie nicht. Der Zwillingsbau hält sie seit der neuen Wirkung auch in den gemessenen Dörfern mit Nahrungskopplung ein ([Beschreibung](zwillingsbau-absicherung.md), Abschnitt 5).
 
 **Einzeln geprüft** (`src/game/zwillingsbau.test.ts`): fünf Dorfpaare, bei denen heute ein Haus verschwindet. Das Haus bleibt samt Familien, Alter und Beruf der Bewohner; auch kein anderes Haus weicht. Dazu: kein Platz, Vergabe vor der ersten Hälfte, Beginn des Bonus, Gründungen, Zusammenspiel mit Kaufbau und Burg.
 

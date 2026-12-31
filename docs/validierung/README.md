@@ -8,6 +8,8 @@
 | `v2-krankheit_2026-12-09.csv` | **gültig** – Krankheitsrisiko je Tag vor und nach dem Login-Stopp, vier Läufe, mit dem Wert des Vergleichslaufs ohne Stopp |
 | `stiftung-designziel-3_2026-12-24.csv`, `.patch` | **gültig** – 48 Läufe und Prüfschalter zu `docs/stiftung-designziel-3.md`; der Patch gehört nur in eine Wegwerfkopie |
 | `zwilling-wohlstand-101.csv`, `zwilling-bauarten.csv`, `zwilling-101.patch` | **gültig** – Wohlstand über 100 und die drei Bauarten zu `docs/zwilling-wohlstand-pruefung.md`; der Patch gehört nur in eine Wegwerfkopie, nach `zwilling-wirkungen.patch` |
+| `zwilling-wohlstand-null-grenze.csv` | **gültig** – Zwillingsbau mit der beschlossenen Wirkung gegen das Dorf ohne Bau zu `docs/zwilling-wohlstand-pruefung.md` |
+| `wachstumsboni-tagesgrenze.csv`, `wachstumsboni-tagesgrenze-ursache.csv` | **gültig** – alle bezahlten Wachstumsboni gegen das Dorf ohne Kauf zu `docs/wachstumsboni-tagesgrenze.md` |
 | `wachstumsboni-ursache.csv` | **gültig** – Ursache des Rückstands bei Erntefest und Stiftung zu `docs/wachstumsboni-tagesgrenze.md` |
 | `kaufwirkungsmatrix_2026-12-27.csv` | **gültig** – 74 Käufe, vier Entwicklungsstufen, drei Standorte, drei Spielweisen zu `docs/kaufwirkungsmatrix.md` |
 | `gesamtsimulation-geldpaket_2026-12-30.csv`, `kaufwirkung-geldpaket_2026-12-30.csv` | **gültig** – dieselben 30 Läufe und einzelne Käufe mit dem [Geldpaket](../geldpaket.md), noch nicht aktiv |
