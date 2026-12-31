@@ -1,6 +1,6 @@
 # Grafikauftrag 06: zwei Bauernhäuser der Küste
 
-**Stand 31.12.2026: durch Stephan freigegeben. Noch keine Bilder erzeugt.** Betrifft `gateway-farmhouse` und `gateway-farmhouse-3` (Tor zur Welt). `gateway-farmhouse-2` bleibt.
+**Stand 31.12.2026: durch Stephan freigegeben. Bilder geliefert: Haus 1 gelungen, Haus 2 nicht (Tor zu niedrig), siehe [Auftrag 06b](06b-gateway-farmhouse-3.md).** Betrifft `gateway-farmhouse` und `gateway-farmhouse-3` (Tor zur Welt). `gateway-farmhouse-2` bleibt.
 
 ## Ziel
 
