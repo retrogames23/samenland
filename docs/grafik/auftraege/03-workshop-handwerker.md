@@ -20,7 +20,7 @@ Dieselbe Hand wie in der Kornkammer, aber sofort als Hügeldorf erkennbar: Bruch
 ## Zu entscheiden durch Stephan
 
 1. **Schiefer statt Reet.** Die Stilvorlage nennt das Handwerkerhaus reetgedeckt, der Ortscharakter der Hügel verlangt Bruchstein und Schiefer. Der Auftrag folgt dem Ortscharakter; ländlich bleibt das Haus durch Größe, Bretter und Bruchstein. Belegt ist Schiefer dort bisher nur für die Stadt (unten).
-2. **Schmiede ohne Schornstein und Rauchloch.** Heute hat sie einen Schornstein; ein Beleg für ein Dorf um 1500 fehlt. Der Rauch des Spiels tritt dann wie in der Kornkammer am Dach aus.
+2. **Schmiede ohne Schornstein und Rauchloch.** Heute hat sie einen Schornstein; ein Beleg für ein Dorf um 1500 fehlt. Im Spiel ändert sich dadurch nichts: Handwerkerhäuser zeichnen keinen Rauch.
 
 ## Reihenfolge
 
@@ -126,4 +126,4 @@ Gegenhinweis: Allgemeine Darstellungen nennen Stroh als vorherrschende Deckung a
 
 Die Schablonen `03-flaechenschablone-haus-1.png` bis `-3.png` entstehen mit `scripts/grafik/flaechenschablone_03.py` (`schmiede`, `traufhaus`, `fachwerk`). Breite im Spiel nach der Schablone: 25,0, 22,6 und 24,2 Einheiten.
 
-Beim Einbau durch Claude Code: Breite je Bild, Türposition für den Festschmuck, **Dachfläche für den Schnee neu ziehen** (`roof-areas.ts`), Rauchpunkt prüfen, neue Nachtmasken, alte Bilder nach `cohesive/legacy/`, Ansicht im Spiel bei Tag, gespiegelt, Schnee, Nacht, Feuer und Festschmuck.
+Beim Einbau durch Claude Code: Breite je Bild, Türposition für den Festschmuck, **Dachfläche für den Schnee neu ziehen** (`roof-areas.ts`), neue Nachtmasken, alte Bilder nach `cohesive/legacy/`, Ansicht im Spiel bei Tag, gespiegelt, Schnee, Nacht, Feuer und Festschmuck.
