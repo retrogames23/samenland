@@ -1,3 +1,5 @@
+import { GELDPAKET_SINCE } from "../geldpaket";
+import { BOOK_EXTRA } from "./book-extra";
 import { describe, it, expect } from "vitest";
 import { BOOK } from "./book";
 import { BOOK_AP3_WOHNRAUM } from "./book-ap3";
@@ -55,7 +57,7 @@ describe("AP3-14 D2: Abschnitt „Wohnraum, Zuzug & Wegzug“ (ab dem Stichtag i
         const neu = bookChapters(l, now), alt = BOOK[l].chapters;
         expect(neu.length, l).toBe(alt.length);
         expect(neu[c]![1][s], l).toEqual([...BOOK_AP3_WOHNRAUM[l]]);
-        neu.forEach(([h, items], i) => { expect(h).toBe(alt[i]![0]); items.forEach((it, j) => { if (i !== c || j !== s) expect(it).toBe(alt[i]![1][j]); }); });
+        neu.forEach(([h, items], i) => { expect(h).toBe(alt[i]![0]); items.forEach((it, j) => { if (now >= GELDPAKET_SINCE! && it[0] === BOOK_EXTRA[l][1][0]![0] && h === BOOK_EXTRA[l][0]) { expect(it[1]).not.toBe(alt[i]![1][j]![1]); return; } /* größere Truhe: guide-chest.test.ts */ if (i !== c || j !== s) expect(it).toBe(alt[i]![1][j]); }); });
       }
       expect(BOOK[l].chapters[c]![1][s], l).toBe(section(l, "Wohnraum, Zuzug & Wegzug"));   // BOOK selbst bleibt unverändert
     }

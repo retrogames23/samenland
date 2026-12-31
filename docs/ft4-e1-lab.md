@@ -2,6 +2,8 @@
 
 Stand 26.12.2026. Auftrag Stephan, 26.12.2026. **Gemergt (PR #247), veröffentlicht, Migration 0223 eingespielt, Zeitplan eingerichtet. Der Stichtag 05.01.2027, 00:00 UTC steht noch bevor; bis dahin ändert sich in `lab` nichts.** Abschnitt 4 beschreibt die Schritte, wie sie geplant waren: 1 bis 4 sind am 26.12.2026 erledigt, offen sind 5 und 6.
 
+**Nachtrag 30.12.2026:** E9 ist seit 29.12.2026 abgenommen. Seit `f6a7f72c` (27.12.2026) stehen auch die öffentlichen Karten in `kopplung.ts`, ohne Stichtag und deshalb ohne Wirkung. Die Abschnitte unten beschreiben den Stand vom 26.12.
+
 ## 1. Inhalt
 
 | Teil | Änderung |
@@ -77,8 +79,8 @@ Freigabe Stephan, 26.12.2026. Eingerichtet über Lovables Zeitplanverwaltung, wi
 
 **Vor der Einrichtung geprüft** (Code auf `9715bc4` und lokaler Durchlauf des echten Endpoints gegen das vollständige Schema):
 
-1. **Vor dem Stichtag keine Buchung.** Der Lauf liest je gekoppelter Karte nur den Schalter und endet dort: genau ein Datenbankzugriff je Aufruf, der Bestand blieb gleich. **Ändert sich mit dem [Lasttest](ft4-e1-lasttest.md)-PR** (noch nicht gemergt): Dann holt der Lauf vor dem Stichtag offene Steuertage nach, aber keine Versorgung.
-2. **Nur Karten mit erreichtem Stichtag, die zugleich in `kopplung.ts` stehen**, heute also nur `lab`. Ein Stichtag allein genügt nicht.
+1. **Vor dem Stichtag keine Buchung.** Der Lauf liest je gekoppelter Karte nur den Schalter und endet dort: genau ein Datenbankzugriff je Aufruf, der Bestand blieb gleich. **Geändert mit dem [Lasttest](ft4-e1-lasttest.md)-PR #256** (veröffentlicht am 27.12.2026): Seitdem holt der Lauf vor dem Stichtag offene Steuertage nach, aber keine Versorgung.
+2. **Nur Karten mit erreichtem Stichtag, die zugleich in `kopplung.ts` stehen**, ab dem 05.01.2027 also nur `lab`. Ein Stichtag allein genügt nicht.
 3. **Wiederholbar und parallel sicher.** Vier gleichzeitige Aufrufe nach dem Stichtag buchten jeden Tag einmal, weitere änderten nichts. Dorfsperre, Abgleich des letzten Tages und Primärschlüssel je Dorf und Tag.
 4. **Geschützt.** Nur POST; ohne, mit falschem oder falsch geformtem Schlüssel 401 vor jedem Datenbankzugriff, Vergleich in konstanter Zeit.
 

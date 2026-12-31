@@ -2,6 +2,7 @@
  * P4 Stiftungszeit (D11, additive) — the dependency-free core of stiftung.ts, so sickness.ts can read it without an
  * import cycle (resources.ts → world.ts → … → sickness.ts). Rules and wording: see stiftung.ts.
  */
+import { geldpaketActive, geldpaketSince } from "./geldpaket";
 import type { Seed } from "./world";
 import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "./economy-since";
 
@@ -41,6 +42,21 @@ export const STIFT_SINCE = ECONOMY_PUBLIC_SINCE;
 export const STIFT_SINCE_LAB = Date.UTC(2026, 10, 28);
 export const stiftSince = (realm: string | null | undefined) => (realm === "lab" ? STIFT_SINCE_LAB : realm ? STIFT_SINCE : ECONOMY_NEVER);
 
+/**
+ * New rule of the Stiftungen (Beschlüsse P2-B11 bis B14 vom 10.12.2026, 10 % bestätigt von Stephan am 26.12.2026; docs/stiftung-wachstum.md):
+ *  - a stage costs STIFT_TAX_DAYS_NEU daily taxes instead of STIFT_TAX_DAYS,
+ *  - a Bau can be endowed once its stage 1 is fully PAID (before: once it stands),
+ *  - every endowed Bau lets the village grow STIFT_GROWTH faster (stiftGrowthHours; two Bauten add up).
+ * Everything else stays: Stiftungszeit, 28-day store, pause, Vorrang, material, sickness and Kontor factor.
+ *
+ * Switch: the instant of the Geldpaket (geldpaket.ts), the same in the database (stift_neu_since, migration 0234). Hours before it never count,
+ * so no booked tax day and no past population changes.
+ */
+export const stiftNeuSince = geldpaketSince;
+export const stiftNeu = geldpaketActive;
+export const STIFT_TAX_DAYS_NEU = 7;
+export const STIFT_GROWTH = 0.1;
+
 /** Row names (DB purchase_guard, migration 0165). */
 export const stiftMarker = (bau: StiftBau, n: number) => `stift:${bau}:${n}`;
 export const stiftDeposit = (bau: StiftBau, n: number, m: number) => `stift:${bau}:${n}:r${m}`;
@@ -51,8 +67,8 @@ export const isStiftMarker = (item: string) => MARKER_RE.test(item);
 export const isStiftDeposit = (bau: StiftBau, n: number, item: string) =>
   STIFT_ROW.test(item) && item.startsWith(`stift:${bau}:${n}:r`);
 
-/** Price of a stage opened now (DB stift_open): STIFT_TAX_DAYS × last booked daily tax. */
-export const stiftPrice = (lastTax: number) => STIFT_TAX_DAYS * Math.max(0, Math.round(lastTax));
+/** Price of a stage opened now (DB stift_open): STIFT_TAX_DAYS (new rule: STIFT_TAX_DAYS_NEU) × last booked daily tax. */
+export const stiftPrice = (lastTax: number, neu = false) => (neu ? STIFT_TAX_DAYS_NEU : STIFT_TAX_DAYS) * Math.max(0, Math.round(lastTax));
 
 /** New end of the Stiftungszeit when a stage is closed at `at` (2.1): the 14 days start at the running end, else now. */
 export const stiftExtend = (at: number, until: number | null) =>
@@ -105,6 +121,16 @@ export function stiftEndowed(s: Pick<Seed, "bought">, bau: StiftBau, at: number)
 export function stiftRest(s: Pick<Seed, "bought">, bau: StiftBau, at: number): number {
   const until = stiftUntil(s, bau, at);
   return until === null ? 0 : Math.max(0, until - at);
+}
+/**
+ * New rule: village hours gained by `now` (world.ts effAge, exactly like the boons of the encounters): STIFT_GROWTH of every hour a Bau was endowed
+ * since the switch, each Bau for itself. A gap between two Stiftungen gives nothing, a stage in store only moves the end.
+ */
+export function stiftGrowthHours(s: Pick<Seed, "bought" | "realm">, now: number): number {
+  const since = stiftNeuSince(s.realm); if (since === null || now <= since) return 0;
+  let ms = 0;
+  for (const b of STIFT_BAUTEN) { let end = since; for (const x of stiftSpans(s, b)) { const from = Math.max(x.at, end), to = Math.min(now, x.until); if (to > from) ms += to - from; end = Math.max(end, x.until); } }
+  return ms / 3.6e6 * STIFT_GROWTH;
 }
 /** Whole days shown for a rest: rounded up (2.1 "die Anzeige rundet die Resttage auf"). */
 export const stiftRestDays = (ms: number) => Math.max(0, Math.ceil(ms / DAY - 1e-9));

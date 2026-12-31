@@ -1,6 +1,6 @@
 # FT4 E1 – Texte zu Zuzug und Nahrung
 
-Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur Anzeige: keine Regel, kein Wert, keine Migration. Nicht gemergt. Baut auf dem PR der öffentlichen Karten (#257) auf.
+Stand 27.12.2026. Auftrag Stephan, 27.12.2026. Nur Anzeige: keine Regel, kein Wert, keine Migration. Gemergt mit PR #259 und veröffentlicht am 27.12.2026 (`f6a7f72c`). Baut auf dem PR der öffentlichen Karten (#257) auf.
 
 ## Anleitung, neuer Absatz nach „Wohnraum, Zuzug & Wegzug“
 

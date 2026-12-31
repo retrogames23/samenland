@@ -22,6 +22,8 @@
  * The store never exceeds STIFT_MAX_DAYS. Every close row carries its own end, booked once and never changed (DB
  * stift_stages.until_at); stiftSpans recomputes the same ends from the marker rows alone, and for a past instant the
  * end booked by then decides — a later close never changes an earlier day.
+ *
+ * New rule from stiftNeuSince(realm) on (the Geldpaket, geldpaket.ts): price, access and growth, see stiftungszeit.ts.
  */
 import type { Seed } from "./world";
 import type { TownWay } from "./character";
@@ -36,6 +38,7 @@ import {
   STIFT_OPEN_REST_MS,
   STIFT_PAUSE_MS,
   stiftEndowed,
+  stiftNeu,
   stiftPrice,
   stiftRest,
   stiftSince,
@@ -133,7 +136,9 @@ export function stiftOpenLock(a: {
   now: number;
 }): StiftOpenLock | null {
   if (a.now < stiftSince(a.realm)) return { why: "inactive" };
-  if (!civicDone(a.seed, `${a.bau}1`, a.now)) return { why: "bau" };
+  // new rule (stiftNeu): fully paid is enough, the Bau need not stand yet
+  const neu = stiftNeu(a.realm, a.now);
+  if (!civicDone(a.seed, `${a.bau}1`, a.now) && !(neu && a.civic.some((c) => c.item === `${a.bau}1` && c.funded_at))) return { why: "bau" };
   const v = stiftVorrang(a.civic);
   if (v) return { why: "vorrang", item: v.item, rest: Math.max(0, v.price - a.civicPaid) };
   const mine = a.rows.filter((r) => r.bau === a.bau);
@@ -143,6 +148,6 @@ export function stiftOpenLock(a: {
   const rest = stiftRest(a.seed, a.bau, a.now);
   if (rest > STIFT_OPEN_REST_MS)
     return { why: "full", rest, from: a.now + (rest - STIFT_OPEN_REST_MS) };
-  if (a.lastTax == null || stiftPrice(a.lastTax) < 1) return { why: "tax" };
+  if (a.lastTax == null || stiftPrice(a.lastTax, neu) < 1) return { why: "tax" };
   return null;
 }

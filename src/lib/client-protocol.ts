@@ -11,6 +11,7 @@
  * Current clients send `client: CLIENT_PROTOCOL` with these calls. While the switch is the placeholder 2100-01-04,
  * the gate never fires.
  */
+import { GELDPAKET_SINCE } from "@/game/geldpaket";
 import { weddingSwitchSince } from "@/game/weddings";
 import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { FT2_1_SINCE } from "@/game/ft2-1";
@@ -47,8 +48,9 @@ export const RELOAD_TARGET = { to: "/", reloadDocument: true } as const;
  *   3  FT2-4 + FT5b-0      from FT2_4_SINCE (null until its activation migration; the purchase text of Speicher 3)
  *   4  FT2-3               from FT2_3_FIRST (the first map midnight of its day, Asia; the new code knows every map's own)
  *   5  FT4 E1              from OEFFENTLICH_AB (public maps coupled to the food supply; an older tab would not read the admissions)
- *   6  FT2-5               from FT2_5_SINCE; the row exists only once the instant is set: a build without it must go on calling itself
- *                           release 5, otherwise its tabs would never reload when the date comes
+ *   6  Geldpaket           from GELDPAKET_SINCE (same instant as row 5, but its own release: tabs of release 5 lack the rules)
+ *   7  FT2-5               from FT2_5_SINCE; the row exists only once the instant is set: a build without it must go on calling itself
+ *                           release 6, otherwise its tabs would never reload when the date comes
  * The current client sends the highest number, so it is never outdated (no reload loop).
  */
 export const RELEASE_GATES: readonly (readonly [release: number, since: number | null])[] = [
@@ -57,7 +59,8 @@ export const RELEASE_GATES: readonly (readonly [release: number, since: number |
   [3, FT2_4_SINCE],
   [4, FT2_3_FIRST],
   [5, OEFFENTLICH_AB],
-  ...(FT2_5_SINCE === null ? [] : [[6, FT2_5_SINCE] as const]),
+  [6, GELDPAKET_SINCE],
+  ...(FT2_5_SINCE === null ? [] : [[7, FT2_5_SINCE] as const]),
 ];
 export const CLIENT_RELEASE = RELEASE_GATES[RELEASE_GATES.length - 1]![0];
 export const releaseOutdated = (rel: number | undefined, now: number): boolean =>

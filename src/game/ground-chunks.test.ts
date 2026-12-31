@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bakedBytes, bakedOf, clearBaked, evictToBudget, type Baked } from "./baked-image";
-import { chunkKey, freeOldest, nextShown, pickChunk } from "./ground-chunks";
+import { chunkKey, freeOldest, nearerBake, nextShown, pickChunk, type BakeWish } from "./ground-chunks";
 
 const MB = 1024 * 1024;
 /** Canvas size of one ground chunk per quality (render.ts: 16 x 16 tiles, bounding box of the diamond). */
@@ -409,7 +409,8 @@ describe("render.ts wiring of the ground-chunk cache", () => {
   });
   it("emergency path: keeps this and the previous pass, counts through the same hook as the budget, and a refused attempt is no bake", () => {
     expect(code).toContain("freeOldest(chunkCache, 40, (_e, k) => { const [ix, iy] = k.split(\",\", 2).map(Number); return groundOnScreen(ix!, iy!); }, groundEvicted);");
-    expect(code.split("groundOnScreen(").length - 1).toBe(3); // definition, the pass itself, the emergency path: one test for both
+    expect(code.split("groundOnScreen(").length - 1).toBe(4); // definition, the choice of the bake, the pass itself, the emergency path: one test for all
+    expect(code).toContain("if (next && next.ix === ix && next.iy === iy) { frameBakes++;"); // one bake per frame, the chosen block
     expect(code).toContain("if (!groundOnScreen(ix, iy)) continue;");
     expect(code).toContain("(e) => e.used === groundFrame, groundEvicted);");
     expect(code).not.toContain("chunkCache.keys().next()"); // no removal that ignores what the frame needs
@@ -421,5 +422,21 @@ describe("render.ts wiring of the ground-chunk cache", () => {
   it("frees the canvases when the village list or the map changes", () => {
     expect(code.split("clearBaked(chunkCache)").length - 1).toBe(2);
     expect(code).toMatch(/onGeoChange\(\(\) => \{[^}]*clearBaked\(chunkCache\)/);
+  });
+});
+
+describe("order of the ground bakes", () => {
+  const w = (ix: number, hole: boolean, dist: number): BakeWish => ({ ix, iy: 0, hole, dist });
+  const pick = (l: BakeWish[]) => l.reduce<BakeWish | null>(nearerBake, null)?.ix;
+  it("bakes the block nearest the middle of the view first", () => {
+    expect(pick([w(1, true, 300), w(2, true, 20), w(3, true, 90)])).toBe(2);
+  });
+  it("fills a gap before it refines a block that already shows a stand-in", () => {
+    expect(pick([w(1, false, 0), w(2, true, 500)])).toBe(2);
+    expect(pick([w(2, true, 500), w(1, false, 0)])).toBe(2);
+  });
+  it("keeps the same order for a still camera and has nothing to do without a wish", () => {
+    expect(pick([w(1, true, 50), w(2, true, 50)])).toBe(1);
+    expect(pick([])).toBeUndefined();
   });
 });

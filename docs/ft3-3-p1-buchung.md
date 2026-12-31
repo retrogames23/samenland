@@ -2,6 +2,8 @@
 
 Stand 22.12.2026. Auftrag und Beschlüsse: Stephan, 22.12.2026.
 
+**Stand 30.12.2026:** P2 und P3 sind veröffentlicht. Stichtag nur für `lab` (05.01.2027, 00:00 UTC); öffentliche Karten haben keinen. Der Absatz darunter gilt für den 22.12.2026.
+
 **P1 ist seit dem 22.12.2026 in der Produktion als Buchungsgrundlage vorhanden. Die Versorgung ist weiterhin nicht
 aktiviert:** `versorgung_since` liefert für jede Karte NULL, es ist kein Tag gebucht, und kein Spielpfad ruft die Funktionen
 auf. **P2 und alle folgenden Arbeitspakete brauchen je eine eigene Freigabe von Stephan**, ebenso ein Stichtag.

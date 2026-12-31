@@ -1,3 +1,5 @@
+import { sitzAt } from "./sitz-ebene";
+import { verlegtAuf } from "./burg-ansicht";
 import { canPlaceSpecial, specialSites, monumentOf, monumentDone, specialDone, SPECIAL_KIND, MAP, FOOT2, FOOT2_BACK, type Seed } from "./world";
 
 const H = 3600000, DAY = 24 * H;
@@ -51,13 +53,15 @@ export function canMoveTo(item: string, x: number, y: number, s: Seed, seeds: Se
 
 type Check = (item: string, x: number, y: number, s: Seed, seeds: Seed[], now: number) => string | null;
 type Planted = { x: number; y: number }[] | Map<string, unknown>;
-/** A planted tree (cherry, quince, …) occupies its tile: no bought building may be placed or moved onto it (or onto a 2×2 back tile). */
+/** A planted tree (cherry, quince, …) and a Rittersitz (sitz-ebene.ts, browser only) occupy their tiles: no bought building may be placed or moved onto it (or onto a 2×2 back tile). */
 export function treeGuard(check: Check, planted: Planted): Check {
   const has = (x: number, y: number) => planted instanceof Map ? planted.has(`${x},${y}`) : planted.some((p) => p.x === x && p.y === y);
   return (item, x, y, s, seeds, now) => {
     const kind = SPECIAL_KIND[item];
     const tiles: [number, number][] = [[x, y], ...(kind && FOOT2.has(kind) ? FOOT2_BACK.map(([i, j]) => [x + i, y + j] as [number, number]) : [])];
-    if (tiles.some(([a, b]) => has(a, b))) return "taken";
+    if (tiles.some(([a, b]) => has(a, b) || sitzAt(a, b))) return "taken";
+    // a house or road that gave way to a Rittersitz stands here on the map (browser only, like the seat itself)
+    for (const [a, b] of tiles) { const v = verlegtAuf(a, b, seeds, now); if (v) return v; }
     return check(item, x, y, s, seeds, now);
   };
 }

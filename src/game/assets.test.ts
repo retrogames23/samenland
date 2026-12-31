@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BUNDLED_SPRITES } from "./assets";
+import { BUNDLED_SPRITES, CORE_URLS } from "./assets";
 
 /** Every file under a directory, as repository paths. */
 const walk = (dir: string): string[] =>
@@ -9,7 +9,7 @@ const walk = (dir: string): string[] =>
     const p = join(dir, f);
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
-const LATE = /\/night\/|deer|boar|hunter|-night/; // as in assets.ts
+const LATE = /\/night\/|\/stube\/|deer|boar|hunter|-night/; // as in assets.ts
 /** Pictures the pattern in assets.ts can match: .webp and .png under sprites/ and terrain/. */
 const onDisk = [...walk("src/assets/sprites"), ...walk("src/assets/terrain")]
   .filter((p) => /\.(webp|png)$/.test(p))
@@ -59,7 +59,7 @@ describe("sprite preloading takes only pictures the game uses (K3)", () => {
   });
 
   it("the excluded pictures are exactly the unused ones and they stay in the repository", () => {
-    expect(excluded.length).toBe(40);
+    expect(excluded.length).toBe(43);
     expect(excluded.filter((p) => p.endsWith(".png")).sort()).toEqual([
       "src/assets/sprites/cohesive/church.png",
       "src/assets/sprites/cohesive/opera.png",
@@ -68,8 +68,14 @@ describe("sprite preloading takes only pictures the game uses (K3)", () => {
     ]);
     for (const png of excluded.filter((p) => p.endsWith(".png")))
       expect(imported.has(png.replace(/\.png$/, ".webp")), png).toBe(true); // the WebP of the same name is the one in use
-    expect(excluded.filter((p) => p.includes("/legacy/")).length).toBe(12);
+    expect(excluded.filter((p) => p.includes("/legacy/")).length).toBe(15);
     for (const p of excluded) expect(statSync(p).size, p).toBeGreaterThan(0);
+  });
+
+  it("rooms and figures of the opened houses are built, but fetched only when a player looks inside", () => {
+    expect(BUNDLED_SPRITES.filter((p) => p.includes("/stube/")).length).toBe(116); // the source seat.png is excluded
+    expect(CORE_URLS.filter((u) => u.includes("/stube/"))).toEqual([]);
+    expect(CORE_URLS.length).toBeGreaterThan(300);
   });
 
   it("no .png is left in the preload", () => {

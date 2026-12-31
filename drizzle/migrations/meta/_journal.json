@@ -1604,6 +1604,41 @@
       "when": 1798543620000,
       "tag": "0231_story_state",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798543680000,
+      "tag": "0232_ritter_sitze",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1798629849378,
+      "tag": "0233_apply_0230_0231_0232_ritterlauf",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1798639364271,
+      "tag": "0234_stiftung_wachstum",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798646137347,
+      "tag": "0235_truhe_groesser",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1798654647999,
+      "tag": "0236_apply_0234_0235_geldpaket",
+      "breakpoints": true
     }
   ]
 }

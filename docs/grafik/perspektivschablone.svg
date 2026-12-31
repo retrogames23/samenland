@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 960 680" font-family="sans-serif" font-size="14" fill="#222">
+<rect y="-40" width="960" height="680" fill="#f6f1e4"/>
+<polygon points="315.0,276.0 603.0,420.0 315.0,564.0 27.0,420.0" fill="#dfe4c4" stroke="#7b8a4a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<polygon points="99.0,441.6 271.8,528.0 271.8,366.0 185.4,106.8 99.0,279.6" fill="#d9c49c" stroke="#3b2c1c" stroke-width="1.5"/>
+<polygon points="271.8,528.0 531.0,398.4 531.0,236.4 271.8,366.0" fill="#c2ad86" stroke="#3b2c1c" stroke-width="1.5"/>
+<polygon points="271.8,366.0 531.0,236.4 444.6,-22.8 185.4,106.8" fill="#98703f" stroke="#3b2c1c" stroke-width="1.5"/>
+<line x1="257.4" y1="322.8" x2="516.6" y2="193.2" stroke="#6d4d29" stroke-width="1"/>
+<line x1="243.0" y1="279.6" x2="502.2" y2="150.0" stroke="#6d4d29" stroke-width="1"/>
+<line x1="228.6" y1="236.4" x2="487.8" y2="106.8" stroke="#6d4d29" stroke-width="1"/>
+<line x1="214.2" y1="193.2" x2="473.4" y2="63.6" stroke="#6d4d29" stroke-width="1"/>
+<line x1="199.8" y1="150.0" x2="459.0" y2="20.4" stroke="#6d4d29" stroke-width="1"/>
+<line x1="99.0" y1="387.6" x2="271.8" y2="474.0" stroke="#8f7a55" stroke-width="1"/>
+<line x1="271.8" y1="474.0" x2="531.0" y2="344.4" stroke="#7f6c4a" stroke-width="1"/>
+<line x1="99.0" y1="333.6" x2="271.8" y2="420.0" stroke="#8f7a55" stroke-width="1"/>
+<line x1="271.8" y1="420.0" x2="531.0" y2="290.4" stroke="#7f6c4a" stroke-width="1"/>
+<polygon points="127.8,456.0 243.0,513.6 243.0,369.6 127.8,312.0" fill="#6a4a2c" stroke="#3b2c1c" stroke-width="1.5"/>
+<polygon points="395.6,466.1 430.2,448.8 430.2,349.8 395.6,367.1" fill="#6a4a2c" stroke="#3b2c1c" stroke-width="1.5"/>
+<line x1="150.8" y1="473.3" x2="150.8" y2="383.3" stroke="#8a2be2" stroke-width="6"/>
+<text x="141" y="491" text-anchor="end">Figur 5 Einheiten</text>
+<text x="640" y="60" text-anchor="start">Eine Kachel (gestrichelt): 32 × 16 Einheiten.</text>
+<text x="640" y="86" text-anchor="start">Alle Kanten einer Richtung laufen parallel.</text>
+<text x="640" y="112" text-anchor="start">Waagerechte Kanten fallen oder steigen mit 1:2,</text>
+<text x="640" y="138" text-anchor="start">am First genauso wie am Boden.</text>
+<text x="640" y="164" text-anchor="start">Senkrechte bleiben senkrecht und gleich lang.</text>
+<text x="640" y="190" text-anchor="start"></text>
+<text x="640" y="216" text-anchor="start">Eingang oder Giebel: linke vordere Wand.</text>
+<text x="640" y="242" text-anchor="start">Tor 8, Haustür 5,5 Einheiten hoch.</text>
+<text x="640" y="268" text-anchor="start">Traufe hier 9, First 21 Einheiten.</text>
+<text x="640" y="294" text-anchor="start"></text>
+<text x="640" y="320" text-anchor="start">Licht: von oben, leicht von links.</text>
+<text x="640" y="346" text-anchor="start">Linke Wand höchstens 1,4-mal so hell wie rechte.</text>
+<line x1="660.0" y1="470.0" x2="860.0" y2="470.0" stroke="#3b2c1c" stroke-width="2"/>
+<line x1="860.0" y1="470.0" x2="860.0" y2="370.0" stroke="#3b2c1c" stroke-width="2"/>
+<line x1="660.0" y1="470.0" x2="860.0" y2="370.0" stroke="#3b2c1c" stroke-width="2"/>
+<text x="750" y="492" text-anchor="start">2</text>
+<text x="870" y="425" text-anchor="start">1</text>
+<text x="20" y="625" text-anchor="start">Konstruktionszeichnung, kein Bild für das Spiel. Maße in Welteinheiten, 1 Einheit = 18 Bildpunkte.</text>
+</svg>

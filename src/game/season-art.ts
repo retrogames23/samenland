@@ -2,6 +2,7 @@ import { seasonAt, seasonKey, snowCoverAt, snowCoverGen, type SeasonWeights } fr
 import { biomeKey, biomeLook } from "./biome";
 import { realmGen } from "./time";
 import { labVersion } from "./lab-ctl";
+import { roofMask, roofPolygons, type RoofPolygon } from "./roof-areas";
 
 export type ArtRole = "building" | "leaf" | "fir" | "ground" | "field" | "water" | "flower" | "track";
 type Look = ReturnType<typeof biomeLook>;
@@ -24,7 +25,7 @@ const artOf = (image: HTMLImageElement) => {
   if (!a) { a = { entries: new Map(), want: new Map(), shown: new Map() }; cache.set(image, a); }
   return a;
 };
-type Job = { image: HTMLImageElement; key: string; role: ArtRole; w: SeasonWeights; sc: number; look: Look; cv: HTMLCanvasElement; g: CanvasRenderingContext2D; data: ImageData; y: number };
+type Job = { image: HTMLImageElement; key: string; role: ArtRole; w: SeasonWeights; sc: number; look: Look; cv: HTMLCanvasElement; g: CanvasRenderingContext2D; data: ImageData; y: number; roof: Uint8Array | null };
 const jobs = new Map<HTMLImageElement, Map<string, Job>>();
 const queue: Job[] = [];
 let provisional = false, stand = 0;
@@ -54,8 +55,13 @@ export const artSeason = (): { readonly w: Readonly<SeasonWeights>; readonly sc:
 
 export const setArtTime = (time: number) => { now = time; spent = 0; frameSeason = null; pump(); };
 
-/** Recolours rows y0..y1 in place. Arithmetic is the former synchronous loop verbatim (pixel-identical). */
-export function recolorRows(d: Uint8ClampedArray, width: number, height: number, y0: number, y1: number, role: ArtRole, w: SeasonWeights, sc: number, look: Look) {
+const roofs = new WeakMap<HTMLImageElement, readonly RoofPolygon[]>();
+/** Tells where snow lies on a building picture; `name` is its file name as in roof-areas.ts. Call it when the picture is created. */
+export const setRoof = (image: HTMLImageElement, name: string | undefined) => { const p = name === undefined ? null : roofPolygons(name); if (p) roofs.set(image, p); };
+
+/** Recolours rows y0..y1 in place. `roof` (0…255 per pixel) says where snow lies on a building; pictures without one (rocks,
+ *  the water wheel) are snowed from above and fade out downwards — never with a hard line across the picture. */
+export function recolorRows(d: Uint8ClampedArray, width: number, height: number, y0: number, y1: number, role: ArtRole, w: SeasonWeights, sc: number, look: Look, roof: Uint8Array | null = null) {
   for (let y=y0;y<y1;y++) for (let x=0;x<width;x++) {
     const k=(y*width+x)*4; if (!d[k+3]) continue;
     let r=d[k], green=d[k+1], b=d[k+2];
@@ -82,7 +88,8 @@ export function recolorRows(d: Uint8ClampedArray, width: number, height: number,
       if (role==="ground"||role==="flower"||role==="field") { snow=sc*0.8; if (sc<0.5) { const f=w.winter*(1-sc*2)*0.35; r=r*(1-f)+lum*0.95*f+f*14; green=green*(1-f)+lum*0.9*f; b=b*(1-f)+lum*0.85*f; } }
       else if (role==="track") { snow=sc*0.12; const wet=1-w.winter*0.22; r*=wet; green*=wet; b*=wet*1.02; }
       else if (role==="leaf"||role==="fir") snow=sc*(lum>55?0.65:0.15);
-      else if (y<height*0.65 && lum>65 && r>b*0.8) snow=sc*0.78;
+      else if (roof) snow=sc*0.78*(roof[y*width+x]??0)/255*(lum<65 ? 0.6+0.4*lum/65 : 1); // dark joints and shadows stay a little darker
+      else if (lum>65 && r>b*0.8) snow=sc*0.78*Math.min(1,Math.max(0,(0.8-y/height)/0.3));
       r=r*(1-snow)+231*snow; green=green*(1-snow)+239*snow; b=b*(1-snow)+242*snow;
       if (role==="flower" && w.spring>0 && foliage && ((x*197+y*29)%359)<3) { const f=w.spring; r=r*(1-f)+242*f; green=green*(1-f)+205*f; b=b*(1-f)+221*f; }
     }
@@ -96,7 +103,7 @@ function step(job: Job): HTMLCanvasElement | null {
   while (job.y < cv.height) {
     if (spent >= ART_BUDGET_MS) return null;
     const t0 = clockMs(), y1 = Math.min(cv.height, job.y + SLICE_ROWS);
-    recolorRows(data.data, cv.width, cv.height, job.y, y1, job.role, job.w, job.sc, job.look);
+    recolorRows(data.data, cv.width, cv.height, job.y, y1, job.role, job.w, job.sc, job.look, job.roof);
     job.y = y1; spent += clockMs() - t0;
   }
   job.g.putImageData(data, 0, 0);
@@ -151,8 +158,10 @@ export function seasonalImage(image: HTMLImageElement, role: ArtRole = "building
     const cv = document.createElement("canvas"); cv.width = image.naturalWidth; cv.height = image.naturalHeight;
     const g = cv.getContext("2d"); if (!g) return image;
     const t0 = clockMs(); g.drawImage(image,0,0);
-    const data = g.getImageData(0,0,cv.width,cv.height); spent += clockMs() - t0;
-    job = { image, key, role, w, sc, look, cv, g, data, y: 0 };
+    const data = g.getImageData(0,0,cv.width,cv.height);
+    const area = role === "building" && sc > 0 ? roofs.get(image) : undefined, roof = area ? roofMask(area, cv.width, cv.height) : null;
+    spent += clockMs() - t0;
+    job = { image, key, role, w, sc, look, cv, g, data, y: 0, roof };
     if (!pend) { pend = new Map(); jobs.set(image, pend); }
     pend.set(key, job); queue.push(job);
   }

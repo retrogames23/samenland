@@ -344,20 +344,20 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "grain-handwerker-2": {
-  "day": "a92c8ee256c4d0d1",
-  "night": "f4cfe106d0534025",
+  "day": "951712a896b88f20",
+  "night": "adb497bd46c0ea0c",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: 2026-12-31: neues Tagbild, Schein in der Oeffnung; von Stephan anhand der Spielaufnahme abgenommen"
  },
  "grain-handwerker-3": {
-  "day": "232b82768b275396",
-  "night": "1fa06569ad3dbc75",
+  "day": "d56f8b61042fd937",
+  "night": "64c5c3e02eb6fef6",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "note": "2026-12-31: 2026-12-31: neues Tagbild, Schein in der Oeffnung; von Stephan anhand der Spielaufnahme abgenommen"
  },
  "grain-patrician-2": {
   "day": "7cdb248de401eea5",
@@ -416,12 +416,12 @@
   "note": "2026-11-10: Gruppe F: im echten Spiel-Renderpfad geprüft, unverändert"
  },
  "handwerker": {
-  "day": "1c1f9d1568dadf3c",
-  "night": "9101c9c43a178605",
+  "day": "d65d71628708b1c9",
+  "night": "705cd28be8a369a8",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: nach Pilotverfahren neu belichtet, visuell abgenommen"
+  "note": "2026-12-31: neues Tagbild 3a, Schein in der offenen Werkstattluke; von Stephan anhand der Spielaufnahme abgenommen"
  },
  "harbor": {
   "day": "20a92edd2e483370",

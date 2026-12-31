@@ -1,7 +1,8 @@
 import { streetHouse } from "./street-layout";
-import { structureAt, FLAT, FOOT2, type Kind, type Seed, type Structure } from "./world";
+import { FLAT, FOOT2, type Kind, type Seed, type Structure } from "./world";
 import { townOf, type Person } from "./people";
 import { rebuildAt, isRepair } from "./disasters";
+import { structureView, tileOrigin } from "./burg-ansicht";
 
 const LOW: ReadonlySet<string> = new Set(["coop", "hut", "well", "hay", "fence", "campfire", "stall", "garden", "field", "market", "pasture", "herbhut"]);
 
@@ -19,7 +20,7 @@ const INSPECT_OFFSETS: readonly (readonly [number, number])[] = [
 /** True when a 2×2 ensemble's wide sprite is painted over this tile (so a tap means the building, not the ground). */
 export function ensembleOver(x: number, y: number, seeds: Seed[], now: number): boolean {
   for (const [dx, dy] of INSPECT_OFFSETS) {
-    const st = structureAt(x + dx, y + dy, seeds, now);
+    const st = structureView(x + dx, y + dy, seeds, now);
     if (st && FOOT2.has(st.kind) && st.build === undefined) return true;
   }
   return false;
@@ -35,7 +36,7 @@ export type Inspect = {
 export function inspectAt(x: number, y: number, seeds: Seed[], now: number): Inspect | null {
   for (const [dx, dy] of INSPECT_OFFSETS) {
     let tx = x + dx, ty = y + dy;
-    let st = structureAt(tx, ty, seeds, now);
+    let st = structureView(tx, ty, seeds, now);
     // the paved back tiles of a 2×2 ensemble belong to the building on its front tile
     const owner = st?.kind === "square" ? ensembleFront(tx, ty, st, seeds, now) : null;
     if (owner) { tx = owner[0]; ty = owner[1]; st = owner[2]; }
@@ -51,7 +52,7 @@ export function inspectAt(x: number, y: number, seeds: Seed[], now: number): Ins
     const people = townOf(st.seed, seeds, now).people;
     const near = (t: [number, number] | null, r: number) => !!t && Math.abs(t[0] - tx) <= r && Math.abs(t[1] - ty) <= r;
     const build = st.build === undefined ? null : st.build;
-    const ruin = isRepair(st) && !st.fire ? rebuildAt(st.seed, tx, ty, now) : null;
+    const ruin = isRepair(st) && !st.fire ? rebuildAt(st.seed, ...tileOrigin(tx, ty, seeds, now), now) : null;
     return {
       x: tx, y: ty, kind: st.kind, seed: st.seed, build, doneAt: ruin ? now + ruin.left : (st.doneAt ?? null), rebuild: ruin?.kind ?? null,
       residents: build === null ? people.filter((p) => p.home[0] === tx && p.home[1] === ty) : [],
@@ -64,7 +65,7 @@ export function inspectAt(x: number, y: number, seeds: Seed[], now: number): Ins
 /** Front tile of the 2×2 ensemble whose paved back tile this is (same village), else null. */
 function ensembleFront(x: number, y: number, sq: Structure, seeds: Seed[], now: number): [number, number, Structure] | null {
   for (const [i, j] of [[1, 0], [0, 1], [1, 1]] as const) {
-    const f = structureAt(x + i, y + j, seeds, now);
+    const f = structureView(x + i, y + j, seeds, now);
     if (f && FOOT2.has(f.kind) && f.seed.id === sq.seed.id) return [x + i, y + j, f];
   }
   return null;
@@ -74,7 +75,7 @@ function ensembleFront(x: number, y: number, sq: Structure, seeds: Seed[], now: 
 /** Same street set as render.ts PATHLIKE (keep equal). */
 const STREETISH: ReadonlySet<string> = new Set(["path", "street", "square", "well", "market", "road", "bridge", "avenue"]);
 export function paintedKind(ins: Inspect, seeds: Seed[], now: number): Kind {
-  const st = structureAt(ins.x, ins.y, seeds, now);
+  const st = structureView(ins.x, ins.y, seeds, now);
   if (!st) return ins.kind;
-  return streetHouse(st, ins.x, ins.y, (rx, ry) => { const k = structureAt(rx, ry, seeds, now)?.kind; return !!k && STREETISH.has(k); }).kind;
+  return streetHouse(st, ins.x, ins.y, (rx, ry) => { const k = structureView(rx, ry, seeds, now)?.kind; return !!k && STREETISH.has(k); }).kind;
 }

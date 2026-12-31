@@ -160,11 +160,11 @@ describe("D15 Wirkungen von Dom, Klostergarten und Universität (ab Stichtag, nu
       expect(prosperityAt(s, T, 2500)).toBe(prosperityAt(ref, T, 2500));
     }
   });
-  it("D5: Marktbrunnen 3 zählt für die Haushalte als Viertel Versorgungsbau, erst fertig gebaut und nicht in der Versorgungsstufe; D10b bleibt offen – Windmühlenreihe und Hammerwerk ohne Bürgerwerk", () => {
+  it("D5: Marktbrunnen 3 zählt für die Haushalte als Viertel Versorgungsbau, erst fertig gebaut und nicht in der Versorgungsstufe; D10b – Windmühlenreihe und Hammerwerk sind kein Bürgerwerk (ihr +1 Wohlstand kommt erst mit dem Geldpaket)", () => {
     expect(FOUNTAIN_FOOD).toBe(0.25);
     const few: [string, number][] = [["herbs", T - 900 * DAY], ["hunter", T - 900 * DAY]];
     for (const it of ["millrow", "hammerworks", "saltquay"]) for (const realm of ["lab", NONE])
-      expect(prosperityAt(town([...few, [it, T - 100 * DAY]], realm), T, 800)).toBe(prosperityAt(town(few, realm), T, 800));
+      expect(prosperityAt(town([...few, [it, T - 100 * DAY]], realm), T, 800) - prosperityAt(town(few, realm), T, 800), `${it} ${realm}`).toBeCloseTo(realm === "lab" && it !== "saltquay" ? 1 : 0, 9);
     const land = 8 + 0.25 * 2000, none = town(BASE);
     const fountain = (at: number, realm: string | null = "lab") => town([...BASE, ["fountain1", at], ["fountain2", at + 1], ["fountain3", at + 2]], realm);
     expect(fountainDone(fountain(T - 200 * DAY), T)).toBe(3);

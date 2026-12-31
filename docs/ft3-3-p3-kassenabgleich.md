@@ -3,7 +3,9 @@
 Stand 24.12.2026. Freigabe Stephan, 24.12.2026: Umsetzung und eigener PR, kein Merge, keine Einspielung. Grundlage: P1
 (`docs/ft3-3-p1-buchung.md`), P2 (`docs/ft3-3-p2-buchungszeilen.md`).
 
-**Die Versorgung bleibt aus:** `versorgung_since` ist auf jeder Karte NULL. Migration 0219 ist seit dem 24.12.2026 eingespielt, der Code nicht
+**Stand 30.12.2026:** gemergt (#225) und veröffentlicht seit 26.12.2026 (`2b1de2c`). `lab` hat seit Migration 0223 den Stichtag 05.01.2027, 00:00 UTC; die elf öffentlichen Karten haben keinen.
+
+**Stand 24.12.2026, die Versorgung bleibt aus:** `versorgung_since` ist auf jeder Karte NULL. Migration 0219 ist seit dem 24.12.2026 eingespielt, der Code nicht
 veröffentlicht. P3 hat keine Wirkung auf Wachstum, Gesundheit oder andere Spielwerte.
 
 ## 1. Migration 0219: `versorgungsstand(_seed uuid)`

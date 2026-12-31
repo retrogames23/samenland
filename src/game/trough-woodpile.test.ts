@@ -50,6 +50,6 @@ describe("firewood stack keeps off ways, squares and the well", () => {
   });
   it("the drawing asks the tile behind (x − 1) before it paints the stack", () => {
     const src = readFileSync("src/game/render.ts", "utf8");
-    expect(src).toContain(`hash(x, y, 81) < 0.7 && woodpileFits(structureAt(x - 1, y, renderSeeds, renderNow)?.kind)`);
+    expect(src).toContain(`hash(x, y, 81) < 0.7 && woodpileFits(structureView(x - 1, y, renderSeeds, renderNow)?.kind)`);
   });
 });

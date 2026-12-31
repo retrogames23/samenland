@@ -14,6 +14,7 @@ import { bauhuetteDone } from "./vorhaben";
 import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, onRealmSwitch, type Realm } from "./time";
 import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
+import { stiftGrowthHours } from "./stiftungszeit";
 import { tileHits, canBurn } from "./disasters";
 import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook } from "./prosperity";
 import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
@@ -21,7 +22,7 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[] };
+export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[]; /** tiles of the Rittersitze near by (sitz-ebene.ts mitBurgen), sorted; only for villages that own something which finds its own place: an unplaced Steingrube or a fishery's carp pond */ burgen?: readonly number[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
 /** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
  *  (DB road_archive, migration 0189) counts only before `until`. */
@@ -1448,8 +1449,21 @@ function pathSince(x: number, y: number, s: Seed): number {
   if (rg < NO_RING) t = Math.min(t, Math.max(RING_FROM[rg]!, reachSince(RING_REACH[rg]!)));
   return t === Infinity ? t : Math.max(t, reachSince(d - 0.5));
 }
+/** Does the village `s` itself ever lead a lane or street over this tile up to growth hour `until`? Pure; for the map only (burg-ansicht.ts). */
+export const onVillageLane = (x: number, y: number, s: Seed, until: number) => pathSince(x, y, s) <= until;
 /** Growth hour from which the village radius is at least `d` (a hair late rather than early). */
 const reachSince = (d: number) => (d <= 1.6 ? 0 : birthAt(d) + 1e-6);
+/**
+ * Does this tile belong to the planned settlement of `s` up to growth hour `until`: founding core, place of a landmark, a
+ * village road, or ground beside one, where the lots lie (planTable)? Wider than the lot table on purpose: it never misses
+ * a lot, needs no table and no neighbours. Tiles outside are only ever field, garden or pasture. Pure.
+ */
+export function inSettlementPlan(x: number, y: number, s: Seed, until: number): boolean {
+  const dx = x - s.x, dy = y - s.y;
+  if ((!dx && !dy) || CORE[`${dx},${dy}`] || landmarkSpots(s).has(`${dx},${dy}`) || townDist(x, y, s) < 0.8) return true;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (pathSince(x + i, y + j, s) <= until) return true;
+  return false;
+}
 /** Is this tile a lot the old rule builds on at `age` (born, on a road, settled)? The same tests as in forSeed. */
 function lotStands(x: number, y: number, s: Seed, age: number, r: number, d: number, open: number | null): boolean {
   if (d > r + 0.5 || !buildable(terrain(x, y)) || pathAt(x, y, s, age, r)) return false;
@@ -2078,25 +2092,26 @@ const siteRows = (s: Seed): unknown[] => {
   for (const m of s.moves ?? []) r.push(m.item, m.at, m.x, m.y);
   r.push(null);
   for (const c of s.civic ?? []) r.push(c.chain, c.at, c.x, c.y);
+  r.push(s.burgen?.join() ?? null);
   return r;
 };
 function sameRows(r: unknown[], s: Seed): boolean {
   const B = s.bought ?? NO_BOUGHT, M = s.moves, C = s.civic;
-  if (r.length !== 4 * (B.length + (M?.length ?? 0) + (C?.length ?? 0)) + 2) return false;
+  if (r.length !== 4 * (B.length + (M?.length ?? 0) + (C?.length ?? 0)) + 3) return false;
   let i = 0;
   for (const b of B) if (r[i++] !== b.item || r[i++] !== b.at || r[i++] !== b.x || r[i++] !== b.y) return false;
   i++;
   if (M) for (const m of M) if (r[i++] !== m.item || r[i++] !== m.at || r[i++] !== m.x || r[i++] !== m.y) return false;
   i++;
   if (C) for (const c of C) if (r[i++] !== c.chain || r[i++] !== c.at || r[i++] !== c.x || r[i++] !== c.y) return false;
-  return true;
+  return r[i] === (s.burgen?.join() ?? null);
 }
 const NO_BOUGHT: NonNullable<Seed["bought"]> = [];
 export function specialSites(s: Seed): Map<number, Site> {
   const quick = s.bought ? siteQuick.get(s.bought) : undefined;
   if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && sameRows(quick.rows, s)) return quick.m;
   const items = (s.bought ?? []).filter((b) => SPECIAL_KIND[b.item]);
-  const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}|${(s.civic ?? []).map((c) => `${c.chain}${c.at}@${c.x},${c.y}`).join(",")}`;
+  const key = `${s.id}:${s.x}:${s.y}:${items.map((b) => `${b.item}${b.at}@${b.x ?? ""},${b.y ?? ""}`).join(",")}|${(s.moves ?? []).map((m) => `${m.item}${m.at}@${m.x},${m.y}`).join(",")}|${(s.civic ?? []).map((c) => `${c.chain}${c.at}@${c.x},${c.y}`).join(",")}${s.burgen ? `|b${s.burgen.join()}` : ""}`;
   const hit = siteCache.get(key); if (hit) { if (s.bought) { lockSeed(s); siteQuick.set(s.bought, { id: s.id, x: s.x, y: s.y, rows: siteRows(s), m: hit }); } return hit; }
   const out = new Map<number, Site>();
   // relocations (Umsetzen): original sites are placed exactly as before (no auto spot ever shifts), moves overlay them afterwards
@@ -2160,14 +2175,16 @@ export function specialSites(s: Seed): Map<number, Site> {
 }
 /** Spot for a Steingrube bought without a position (migration 0143, lab only): the nearest buildable tile just outside
  *  the village's largest possible reach at purchase time (effAgeBound of the village alone + QUARRY_MARGIN), so it
- *  stands on land that was free then and displaces neither a bought building (`taken`) nor a grown house. Pure. */
+ *  stands on land that was free then and displaces neither a bought building (`taken`) nor a grown house. Pure.
+ *  Never a tile of a Rittersitz (Seed.burgen), whichever was there first: a castle is never built on a site of this list
+ *  (canPlaceSitz), so leaving its tiles out never moves a Steingrube that already stands. */
 export const QUARRY_MARGIN = 2;
 function oldQuarrySpot(s: Seed, at: number, taken: Map<number, Site>): number {
   const inner = radiusOf(effAgeBound(s, soloSeeds(s), at)) + 0.5 + QUARRY_MARGIN;
   let best = -1, bs = Infinity;
   for (let dy = -Math.ceil(inner + 8); dy <= inner + 8; dy++) for (let dx = -Math.ceil(inner + 8); dx <= inner + 8; dx++) {
     const x = s.x + dx, y = s.y + dy, k = y * MAP + x, d = townDist(x, y, s);
-    if (d < inner || d > inner + 8 || taken.has(k)) continue;
+    if (d < inner || d > inner + 8 || taken.has(k) || s.burgen?.includes(k)) continue;
     if (!buildable(terrain(x, y)) || terrain(x, y) === "forest" || pathAt(x, y, s, 20000, 10)) continue;
     const sc = d + hash(x, y, 778) * 0.5;
     if (sc < bs) { bs = sc; best = k; }
@@ -2192,6 +2209,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
   tup(s.civicRoads?.map((c) => (c.until === undefined ? String(c.at) : `${c.at}-${c.until}`))),
   tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
+  ...(s.burgen ? [`b${s.burgen.join()}`] : []),   // likewise: every other key stays as it was
   ...(s.zuzug ? [`z${tup(s.zuzug.map((z) => `${z.at}@${z.n}@${z.bau}`))}`] : []),   // only coupled villages: every other key stays as it was
 ].join(":")).join(";");
 
@@ -2730,7 +2748,7 @@ function roadAt(x: number, y: number, seeds: Seed[], now: number) {
 }
 
 /** On the course of a trade road decided by `now` (built or still to come)? Only for placing bought buildings. */
-function onRoadCourse(x: number, y: number, seeds: Seed[], now: number): boolean {
+export function onRoadCourse(x: number, y: number, seeds: Seed[], now: number): boolean {
   links(seeds);
   const r = roadIdx.get(y * MAP + x);
   return !!r && now >= r.link.since;
@@ -2981,14 +2999,14 @@ export function linksOfSeed(seeds: Seed[], id: string): Link[] {
 }
 /** Cheap prefilter-only bound on effAge for gridOf; reads only the seed's own rows and its own links (no effAgeBase,
  *  no twinSiteAt, no twinSince). Proof sketch (each step is ≥ the real term):
- *  - careCeiling(v) ≤ v; base is computed exactly (age + bless + boons + farm);
+ *  - careCeiling(v) ≤ v; base is computed exactly (age + bless + boons + Stiftungen + farm);
  *  - trade extra = base·softTrade(..) ≤ max(0,base)·max(TRADE_CAP, max OPERA_CEIL_MAX) (tradeCapOf is capped by OPERA_CEIL_MAX);
  *  - mentorHours ≤ min(age, MENTOR_SPAN)·MENTOR_RATE;
  *  - twinHours per link ≤ (TWIN_BONUS + max pact + WORK_BONUS)·H + blessHours(s), with H the hours since the earliest of
  *    the younger founding and every vote/work row of the pair (twinSince, pact `at` and work done are never earlier). */
 export function effAgeBound(s: Seed, seeds: Seed[], now: number) {
   const age = ageHours(s, now), bless = blessHours(s, now);
-  let base = age + bless + boonHours(s.decisions ?? [], now, s.realm);
+  let base = age + bless + boonHours(s.decisions ?? [], now, s.realm) + stiftGrowthHours(s, now);
   if (s.charter?.path === "farm" && now > s.charter.at) base += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const ceil = Math.max(TRADE_CAP, ...OPERA_CEIL_MAX);
   let h = base + Math.max(0, base) * ceil + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
@@ -3034,7 +3052,7 @@ function effAgeBase(s: Seed, seeds: Seed[], now: number) {
   return v;
 }
 function effAgeBaseRaw(s: Seed, seeds: Seed[], now: number) {
-  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm);
+  let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm) + stiftGrowthHours(s, now);
   if (s.charter?.path === "farm" && now > s.charter.at) h += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const base = h;
   for (const l of links(seeds)) {
@@ -3668,7 +3686,7 @@ export function pondTiles(seeds: Seed[]): Set<number> {
     const x = k % MAP, y = Math.floor(k / MAP);
     if (waterBeside(x, y)) continue;
     // tiles of buildings that stand there now (not ones moved away since)
-    const p = pondSpot(x, y, (t) => { const o = sites.get(t); return !!o && o.until == null; }); if (p) out.add(p[1] * MAP + p[0]);
+    const p = pondSpot(x, y, (t) => { const o = sites.get(t); return (!!o && o.until == null) || !!s.burgen?.includes(t); }); if (p) out.add(p[1] * MAP + p[0]);
   } }
   if (pondCache.size > 20) pondCache.clear();
   pondCache.set(key, out);
