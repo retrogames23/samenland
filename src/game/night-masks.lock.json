@@ -216,12 +216,12 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "gateway-farmhouse": {
-  "day": "43aa449ab5ba14d4",
-  "night": "b40388ba68b6c6f5",
+  "day": "ee5c140c9bd389df",
+  "night": "e22c0e2d3dafd2d9",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 06, 1a: von Stephan am 31.12.2026 abgenommen"
  },
  "gateway-farmhouse-2": {
   "day": "7b8142ed61cf9310",
@@ -232,12 +232,12 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "gateway-farmhouse-3": {
-  "day": "3bbf6fdffb4d77c9",
-  "night": "b96169cfdd411554",
+  "day": "d1e472d8ac95c03e",
+  "night": "fd1cd48a59c9a5cb",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 06b, 2d: von Stephan am 31.12.2026 abgenommen"
  },
  "gateway-handwerker": {
   "day": "2402cbc13b7ff409",
