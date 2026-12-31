@@ -149,6 +149,7 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 9. Änderungsprotokoll
 
+- 31.12.2026: Alle neun neuen Handwerkerhäuser in nachgestellter Telefon- (iPhone 13) und Tabletgröße (iPad Mini) im Browser angesehen, Tag und Nacht; dazu Pfingstbirken und Feuer in Rechnergröße. Kein Fehler gefunden. Hochwasser nur mit erzwungener Kennung an den Häusern (Wellenlinien), nicht mit echter Wasserfläche gesehen. Nicht geprüft: echte Geräte und Bildrate.
 - 31.12.2026: Auftrag 04: Größe und Nachtlicht durch Stephan abgenommen, PR 300 gemergt (`91b46b65`), nicht veröffentlicht.
 - 31.12.2026: Auftrag 04: 1a, 2b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert.
 - 31.12.2026: Auftrag 04 für die drei Handwerkerhäuser der Küste vorbereitet und durch Stephan freigegeben, drei Flächenschablonen.
