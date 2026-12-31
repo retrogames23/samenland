@@ -8,7 +8,8 @@ export function TopBar(p: {
   guest: boolean; title: string; sub: string; progress: number | null; progressLabel: string;
   chest?: { cash: string; cap: string; full: boolean; title: string } | undefined; resources?: ReactNode | undefined;
   crest?: ReactNode | undefined; warn?: { label: string; onClick: () => void } | undefined; extra?: ReactNode | undefined; date: [string, string];
-  onIdentity: () => void; identityLabel: string; onSignIn: () => void; signIn: string;
+  onIdentity: () => void; identityLabel: string; /** absent for a signed-in player: he may have no village on this map */
+  onSignIn?: (() => void) | undefined; signIn: string;
   onHelp: () => void; help: string; onSettings: () => void; settings: string; settingsOpen: boolean;
 }) {
   return (
@@ -21,7 +22,7 @@ export function TopBar(p: {
             <span className="u-mut u-idsub">{p.sub}</span>
           </span>
         </button>
-        {p.guest && <button type="button" className="u-btn" data-kind="primary" onClick={p.onSignIn}><LogIn size={16} aria-hidden />{p.signIn}</button>}
+        {p.guest && p.onSignIn && <button type="button" className="u-btn" data-kind="primary" onClick={p.onSignIn}><LogIn size={16} aria-hidden />{p.signIn}</button>}
         {p.progress != null && (
           <div className="u-prog" title={p.progressLabel}>
             <div className="u-mut u-proglabel">{p.progressLabel}</div>
