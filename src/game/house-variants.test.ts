@@ -33,7 +33,7 @@ describe("house variants", () => {
     expect(width(1, "gateway", "cottage")).toBeCloseTo(19.8, 6);
     expect(width(2, "gateway", "cottage")).toBeCloseTo(21.5, 6); // the painting that stays keeps the width of the kind
     expect(width(0, "workshop", "cottage")).toBeCloseTo(18.9, 6);
-    expect(width(1, "workshop", "cottage")).toBeCloseTo(21.5, 6); // not repainted yet
+    expect(width(1, "workshop", "cottage")).toBeCloseTo(19, 6);
     expect(width(2, "workshop", "cottage")).toBeCloseTo(19.7, 6);
     expect(width(0, "gateway", "farmhouse")).toBeCloseTo(23, 6);
     expect(width(1, "gateway", "farmhouse")).toBeCloseTo(22, 6);

@@ -1,6 +1,6 @@
 # Grafikauftrag 07b: Häuschen der Hügel mit Kammer
 
-**Stand 31.12.2026: durch Stephan freigegeben. Noch keine Bilder erzeugt.** Nachtrag zu [Auftrag 07](07-workshop-cottage.md), nur Haus 2 (`workshop-cottage-2`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
+**Stand 31.12.2026: durch Stephan freigegeben. 2c nicht bestanden (gewölbter First), 2d bestanden; 2d als Vorschlag auf dem Arbeitszweig eingesetzt, Auswahl, Größe und Nachtlicht durch Stephan noch offen.** Nachtrag zu [Auftrag 07](07-workshop-cottage.md), nur Haus 2 (`workshop-cottage-2`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
 
 ## Warum noch einmal
 
@@ -48,3 +48,20 @@ Neuer Chat, Gemini-Modell Neon, beide Bilder in dieser Reihenfolge hochladen: `1
 ## Technik
 
 Schablone `07b-flaechenschablone.png` aus `scripts/grafik/flaechenschablone_07.py` (`traufkate-b`), Tafel `07-materialtafel-haus-2.jpg`. Breite unverändert.
+
+## Ergebnis
+
+Gemini Neon. Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Tür nach Claude Chat, umgerechnet auf die gezeichnete Breite:
+
+| | 2c | 2d | Vorgabe |
+|---|---|---|---|
+| Grundkanten | 0,50 / 0,51 | 0,51 / 0,50 | 0,45 bis 0,55 |
+| Fluchtung | 0,01 | 0,03 | höchstens 0,07 |
+| Links zu rechts | **1,42** | **1,40, ganz knapp darüber** | höchstens 1,4 |
+| Farbsaum | 0,0 % | 0,0 % | höchstens 1 % |
+| First ohne Kappen | **nein** | ja | ja |
+| Tür bei Registerbreite 19,5 | 6,4 | 6,2 | 5,5 |
+
+- **Breite 19 statt 19,5** für 2d: Die Tür wird damit rund 6,0 hoch und kommt den Türen von 1b und 3a (5,7 und 5,6) näher.
+- **Wiederholungen** in Mauer und Dach, von Claude Chat gemeldet: in voller Größe sichtbar, im Spielbild nicht aufgefallen.
+- Im Spiel angesehen: Tag, gespiegelt, Schnee mit Festschmuck, Nacht. Die Luke der Kammer bleibt nachts dunkel.

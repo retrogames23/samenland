@@ -1,6 +1,6 @@
 # Grafikauftrag 07: drei Häuschen der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erzeugt und technisch geprüft; 1b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Größe und Nachtlicht durch Stephan abgenommen. Haus 2 nicht bestanden (Tür zu niedrig), siehe [Auftrag 07b](07b-workshop-cottage-2.md).** Betrifft `workshop-cottage`, `workshop-cottage-2` und `workshop-cottage-3` (Werkbank der Hügel).
+**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erzeugt und technisch geprüft; 1b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Größe und Nachtlicht durch Stephan abgenommen. Haus 2 erst im Nachtrag bestanden, siehe [Auftrag 07b](07b-workshop-cottage-2.md).** Betrifft `workshop-cottage`, `workshop-cottage-2` und `workshop-cottage-3` (Werkbank der Hügel).
 
 ## Ziel
 
