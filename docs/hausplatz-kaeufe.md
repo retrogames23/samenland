@@ -169,11 +169,12 @@ Dass der Platz schon mit der ersten Hälfte vergeben ist und die Suche der Stra�
 
 ## 7. Offen
 
-1. **Zwillingsbau:**
+1. **Zwillingsbau:** Lösungsvorschlag für Zahlung, festen Platz und Übergang: [Bericht](zwillingsbau-absicherung.md), nicht umgesetzt. Vorher darf kein Stichtag gesetzt werden.
+   - **Browser und Steuerberechnung können verschiedene Plätze errechnen,** wenn ein Gebäude umgesetzt wurde (am 31.12.2026 nachgewiesen).
    - **Der Server lehnt eine Zahlung ohne Platz nicht ab.** Nur das Spiel im Browser tut es. Wer sie umgeht, zahlt für einen Bau, der nicht steht, und bekommt trotzdem den Wachstumsbonus. Eine Sperre in der Datenbank bräuchte eine Migration.
    - **Zahlung vor dem Stichtag, Fertigstellung danach:** Findet sich dann kein Platz, ist bezahlt, aber nicht gebaut.
    - **Zahlt der Partner nie,** bleibt der Platz trotzdem vergeben.
-   - **Der Platz wird berechnet, nicht gespeichert.** Wird ein drittes Dorf gelöscht, kann er sich nachträglich ändern. Steht am neuen Platz inzwischen ein Haus, zeigt die Karte es dann an anderer Stelle. Dieser Fall ist nicht geprüft; ein fester Platz bräuchte eine Migration.
+   - **Der Platz wird berechnet, nicht gespeichert.** Wird ein drittes Dorf gelöscht, kann er sich nachträglich ändern. Steht am neuen Platz inzwischen ein Haus, zeigt die Karte es dann an anderer Stelle. Der Sprung ist im Modell nachgewiesen; ein fester Platz braucht eine Migration.
    - **Gepflanzte Bäume** kennt die Rechnung nicht, wie bisher.
    - **Brunnen und Plätze an der Straßenmitte** liegen auf der Straße selbst und sind nicht Teil dieser Entscheidung. Bei 105 Dorfpaaren mit mindestens 40 Feldern Abstand stand dort nie ein Haus; in engeren Modellfällen schon.
    - **Das Aussehen** des verlegten Baus auf der Karte ist nicht geprüft.
