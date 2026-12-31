@@ -1,6 +1,6 @@
 # Grafikauftrag 05: zwei Häuschen der Küste
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. 1a und 2b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht durch Stephan abgenommen. Nicht gemergt, nicht veröffentlicht.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. 1a und 2b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht durch Stephan abgenommen. Am 31.12.2026 gemergt (PR 303, ohne ChatGPT-Review auf Entscheidung von Stephan). Nicht veröffentlicht.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
 
 ## Ziel
 
