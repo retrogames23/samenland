@@ -1,6 +1,6 @@
 # Grafikprojekt: zentrale Übersicht
 
-Stand: 30.12.2026, `main` bei `0e6605e`. Paket 1 ist auf dem Branch `claude/practical-hypatia-i6q9yn` umgesetzt (Abschnitt 5.1). Keine Änderung an Grafiken, Spielmechanik oder Datenbank.
+Stand: 30.12.2026, `main` bei `0e6605e`. Paket 1 ist gemergt, nicht veröffentlicht (Abschnitt 5.1). Keine Änderung an Grafiken, Spielmechanik oder Datenbank.
 
 - **Bestand je Datei:** [`asset-bestand.tsv`](asset-bestand.tsv) (735 Bilder unter `src/assets`, erzeugt mit `scripts/grafik/bestand.py`)
 - **Verwendung je Gebäude:** [`../assets-inventar.md`](../assets-inventar.md)
@@ -18,7 +18,9 @@ Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist no
 
 | Arbeit | Belegter Stand | Nächster Schritt | Bei wem |
 |---|---|---|---|
-| [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | Freigabe zum Beginn durch Stephan am 30.12.2026; umgesetzt, lokal geprüft, PR offen; Review offen, nicht freigegeben, nicht gemergt | Review durch ChatGPT | ChatGPT, dann Stephan |
+| [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | gemergt am 30.12.2026 (`6d7cc1aa`), CI grün, Merge durch Stephan freigegeben; Review durch ChatGPT nicht erfolgt; nicht veröffentlicht; nicht am Gerät geprüft | Prüfung am Telefon, Entscheidung zur Veröffentlichung | Stephan |
+| Paket 2: [Stil- und Perspektivvorlage](STILVORLAGE.md) | durch Stephan am 30.12.2026 freigegeben (S1 bis S6); auf dem Branch, nicht gemergt | mit dem nächsten PR nach `main` | Claude Code |
+| Probebild `grain-handwerker`: [Auftrag 01](auftraege/01-grain-handwerker.md) | Grafikauftrag durch Stephan freigegeben, als plausible Rekonstruktion (Quellengrad keiner, Recherche offen); erste Runde erstellt und technisch geprüft: Perspektive erfüllt, Licht, Farbe, Konturen und Türhöhe nicht; zweite Runde (01b) erstellt und technisch geprüft: Farbe besser, Licht, Konturen und Türhöhe weiter nicht erfüllt; dritte Runde ([01c](auftraege/01c-grain-handwerker-neubild.md)) erstellt und technisch geprüft: 3a durch Stephan ausgewählt, Lichtgrenze auf 1,4 gesetzt; 3a auf dem Arbeitszweig integriert, Größe und Nachtlicht durch Stephan abgenommen; durch ChatGPT reviewed ([PR 292](https://github.com/retrogames23/samenland/pull/292)), Befunde eingearbeitet; nicht gemergt, nicht veröffentlicht | Merge-Freigabe durch Stephan | Stephan / Claude Chat |
 | Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
 | [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
 | [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
@@ -38,8 +40,9 @@ Die Karte ist parallel projiziert, viele Häuser sind mit Fluchtpunkt gemalt. Ge
 
 - 114 Bilder messbar. 48 haben d ≥ 0,15; ohne Brunnen, Steinbruch, Hafen und Ähnliches, wo die Schätzung nicht trägt, bleiben etwa 40 Gebäude.
 - Am stärksten: `workshop-patrician-2` 0,48; `grain-handwerker` 0,44; `workshop-fachwerk` und `seat3` 0,38; `grain-patrician-3` und `gateway-fachwerk` 0,35; `workshop-steinhaus` und `gateway-handwerker-3` 0,32; `badestube` 0,31. Gasthaus (`inn`) 0,23.
-- Brauchbare Vorbilder, fast parallel: `church`, `cathedral`, `beginenhof`, `townhall`, `grain-cottage`, `grain-farmhouse-2`, `gateway-farmhouse`, `workshop-hut`, `backhaus`.
-- Auch der Kamerawinkel weicht ab: `gateway-steinhaus` und `guildhall` haben Grundkanten mit Steigung über 0,7, `exchange` etwa 0,3, die Karte 0,5. Solche Bilder lassen sich nicht örtlich korrigieren.
+- Brauchbare Vorbilder, fast parallel: `church`, `cathedral`, `beginenhof`, `townhall`, `grain-farmhouse-2`, `gateway-farmhouse`, `workshop-hut`, `backhaus`.
+- Auch der Kamerawinkel weicht ab: `gateway-steinhaus` und `guildhall` haben Grundkanten mit Steigung über 0,7, `exchange` etwa 0,3, die Karte 0,5. Solche Bilder lassen sich nicht örtlich korrigieren. `grain-cottage` ist parallel, aber zur Karte gedreht (0,28).
+- Das Spiel spiegelt 59 % der Häuser zur Straße, ihr gemaltes Licht kommt dann von rechts (Vorlage, S1).
 
 ### 3.2 Farbe, Licht, Kanten
 
@@ -122,7 +125,7 @@ Der Boden wird also nicht schneller fertig, der Weg dahin fällt nur kaum noch a
 - **Fingerabdrücke:** Tests zu Spital, Waage und Ladeliste schlagen bei jedem Bildtausch an.
 - **Regeln:** Felder und Häuser tragen Haushalte und Steuern. Das Grafikprojekt ändert nur ihre Darstellung.
 
-## 7. Arbeitspakete (Vorschlag; freigegeben ist bisher nur der Beginn von Paket 1)
+## 7. Arbeitspakete (Vorschlag; freigegeben sind bisher Paket 1 und die Vorlage zu Paket 2)
 
 | Nr. | Paket | Neue Bilder | Voraussetzung |
 |---|---|---|---|
@@ -136,11 +139,19 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 8. Offene Entscheidungen und fehlende Unterlagen
 
-1. Reihenfolge der Pakete 2 bis 5 freigeben.
+1. Reihenfolge der Pakete 3 bis 5 freigeben.
 2. Violette Säume der drei Dachkorrekturen: Die Vorgabe „außerhalb der Maske bitgleich“ lässt sie stehen. Eigene spätere Korrektur oder Maske erweitern?
 3. Fehlend, weder im Repository noch in Google Drive gefunden: Planfassungen bis F8, historische Recherche, technische Vorlagen der drei Dachkorrekturen.
 
 ## 9. Änderungsprotokoll
 
-- 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet.
+- 31.12.2026: Review durch ChatGPT: Lichtgrenze in der Perspektivschablone auf 1,4 nachgezogen, Test für die Einzelbreite, Festschmuck, Feuer und Spiegelung im Spiel angesehen.
+- 31.12.2026: Größe und Nachtlicht von 3a durch Stephan abgenommen, Pull Request freigegeben.
+- 30.12.2026: Beschluss Stephan: Fassung 3a, Lichtgrenze 1,4. 3a auf dem Arbeitszweig integriert.
+- 30.12.2026: Runde 3 des Probebilds geprüft; Malweise, Perspektive und Tür erfüllt, Licht nicht. Auswahl offen.
+- 30.12.2026: Runde 2 des Probebilds geprüft, nicht übernommen; Auftrag 01c mit Flächenschablone ohne Umrisslinien vorbereitet.
+- 30.12.2026: Drei Fassungen des Probebilds geprüft, nicht übernommen; Auftrag 01b für die Malweise vorbereitet.
+- 30.12.2026: Stilvorlage durch Stephan freigegeben; Grafikauftrag 01 (Probebild) vorbereitet und durch Stephan freigegeben.
+- 30.12.2026: Paket 2 begonnen: Entwurf der Stil- und Perspektivvorlage mit Schablone und Prüfskript.
+- 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet und nach grüner CI gemergt (`6d7cc1aa`), ohne Review durch ChatGPT.
 - 30.12.2026: Bestandsaufnahme angelegt.
