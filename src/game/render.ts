@@ -48,7 +48,7 @@ import { freimarktOpen } from "./freimarkt";
 import { abbeyLit, houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
 const sunNow = () => sunTimes(clock());
-import { setArtTime, seasonalImage, standIns } from "./season-art";
+import { setArtTime, seasonalImage, setRoof, standIns } from "./season-art";
 import { chunkKey, nearerBake, pickChunk, type BakeWish, nextShown, freeOldest } from "./ground-chunks";
 import { meanTone, underlayPixels, type Rgb } from "./ground-underlay";
 import { flatQ } from "./field-rows";
@@ -577,7 +577,7 @@ export function robberAt(s: Seed, now: number): [number, number, boolean] | null
   return [s.x + Math.cos(b) * d, s.y + Math.sin(b) * d, ph >= 0.5];
 }
 const huntIms: Record<string, HTMLImageElement> = {};
-const huntIm = (k: string, u: string) => { if (typeof Image === "undefined") return null; let i = huntIms[k]; if (!i) { i = new Image(); i.src = u; huntIms[k] = i; } return i.complete && i.naturalWidth ? i : null; };
+const huntIm = (k: string, u: string, roof?: string) => { if (typeof Image === "undefined") return null; let i = huntIms[k]; if (!i) { i = new Image(); i.src = u; huntIms[k] = i; setRoof(i, roof); } return i.complete && i.naturalWidth ? i : null; };
 /** Draw frame f (0-3) of a 4-frame sheet, feet at (X,Y), facing right unless flip. */
 const bodyShift = new WeakMap<HTMLImageElement, number[]>();
 /** Horizontal offset (fraction of frame width) that puts each walk frame's body on one axis.
@@ -3684,7 +3684,7 @@ function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, t: number, sd
     haus("gatehouse", 0);
   } else if (p.art === "klausur") {
     // the front corner of the painting stands on the front corner of the 4 × 4 block (one tile left, three half tiles down)
-    const im = huntIm("mark-abbey", abbeyU), house = huntIm("mark-abbey-night", abbeyNightU), church = huntIm("mark-abbey-church-night", abbeyChurchNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
+    const im = huntIm("mark-abbey", abbeyU, "abbey"), house = huntIm("mark-abbey-night", abbeyNightU), church = huntIm("mark-abbey-church-night", abbeyChurchNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
     if (im) {
       const w = 107, h = (w * im.naturalHeight) / im.naturalWidth, at = [fx - w * 0.498, fy - h, w, h] as const;
       c.drawImage(seasonalImage(im), ...at);
@@ -3737,7 +3737,7 @@ function fountainFrames(im: HTMLImageElement) {
 /** Rittersitz: one painting over 2 × 2 tiles, windows lit by the hours of an inn (dusk to about a quarter to one), front tile at (cx,cy). Width against 5.4px figures: half the prince's castle. */
 const SITZ_W = 56;
 function sitzBox(cx: number, cy: number) {
-  const im = huntIm("rittersitz", sitzU), h = im ? (SITZ_W * im.naturalHeight) / im.naturalWidth : SITZ_W;
+  const im = huntIm("rittersitz", sitzU, "rittersitz"), h = im ? (SITZ_W * im.naturalHeight) / im.naturalWidth : SITZ_W;
   return { im, at: [cx - SITZ_W * 0.56, cy + TH / 2 + 2 - h, SITZ_W, h] as const };
 }
 function drawSitz(c: C, r: SitzRow, cx: number, cy: number, t: number, night = false) {
