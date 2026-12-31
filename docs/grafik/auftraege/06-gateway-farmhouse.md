@@ -105,6 +105,10 @@ Plausible Rekonstruktion, Recherche offen. Zwei weitere Suchen am 31.12.2026, **
 | Haus ohne Schornstein | keiner für 1500 | wie [Auftrag 05](05-gateway-cottage.md) |
 | Walm, Bretter im Giebel, Haustür in der langen Wand, Lage der Luken | keiner | Annahme |
 
+## Einbau Haus 1
+
+Eingebaut ist die Fassung 1a als `gateway-farmhouse`, 480 × 452, Breite 23 (gezeichnet 26,5 Einheiten), Tor am Giebel als Türposition, neue Dachfläche für den Schnee. Nachts fällt schwaches Licht durch die Fugen der beiden Luken und einen schmalen Spalt im Tor. Das alte Bild und seine Nachtmaske liegen als `gateway-farmhouse[-night]-2026-12-31.webp` in `cohesive/legacy/`.
+
 ## Technik
 
 Die Schablonen `06-flaechenschablone-haus-1.png` und `-2.png` entstehen mit `scripts/grafik/flaechenschablone_06.py` (`walmhaus`, `langhaus`). Breite im Spiel nach der Schablone: 26,5 und 26,2 Einheiten (heute 25,3). Tor und Haustür sind 10 % höher gezeichnet als die Regel (8,8 statt 8 und 6,05 statt 5,5), weil sie sonst zu niedrig zurückkommen.

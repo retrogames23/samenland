@@ -216,12 +216,12 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "gateway-farmhouse": {
-  "day": "43aa449ab5ba14d4",
-  "night": "b40388ba68b6c6f5",
+  "day": "ee5c140c9bd389df",
+  "night": "e22c0e2d3dafd2d9",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: Auftrag 06, 1a: wartet auf Stephans Abnahme"
  },
  "gateway-farmhouse-2": {
   "day": "7b8142ed61cf9310",

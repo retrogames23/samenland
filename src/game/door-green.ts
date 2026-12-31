@@ -42,7 +42,7 @@ export const DOORS: Record<string, readonly Door[]> = {
   "gateway-patrician": [[175, 205, 370, 430, -0.15]],
   "gateway-hut": [[105, 150, 278, 392, 0.4]],
   "gateway-handwerker": [[60, 150, 238, 393, 0.5]],
-  "gateway-farmhouse": [[118, 148, 190, 252, 0.3]],
+  "gateway-farmhouse": [[80, 143, 261, 411, 0.5]],
   "gateway-steinhaus": [[60, 108, 315, 407, 0.4]],
   "gateway-villa": [[103, 148, 268, 318, 0.4]],
   "grain-farmhouse-2": [[42, 112, 222, 312, 0.35]],

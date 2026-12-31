@@ -370,7 +370,7 @@ const styled: Record<HouseStyle, Record<StyleSlot, Styled>> = {
     hut: { day: hutHill, night: hutHillLight, crop: [0, 0, 453, 480] }, handwerker: { day: craftHill, night: craftHillLight, crop: [0, 0, 480, 442] }, farmhouse: { day: farmHill, night: farmHillLight, crop: [0, 0, 480, 369] }, barn: { day: barnHill, night: barnHillLight, crop: [0, 0, 480, 440] },
     steinhaus: { day: steinHill, night: steinHillLight, crop: [0, 0, 343, 480] }, villa: { day: villaHill, night: villaHillLight, crop: [0, 0, 480, 406] } },
   gateway: { cottage: { day: cottageCoast, night: cottageCoastLight, crop: [0, 0, 480, 450] }, fachwerk: { day: fachwerkCoast, night: fachwerkCoastLight, crop: [0, 0, 339, 480] }, patrician: { day: patricianCoast, night: patricianCoastLight, crop: [0, 0, 271, 480] },
-    hut: { day: hutCoast, night: hutCoastLight, crop: [0, 0, 448, 480] }, handwerker: { day: craftCoast, night: craftCoastLight, crop: [0, 0, 480, 433] }, farmhouse: { day: farmCoast, night: farmCoastLight, crop: [0, 0, 480, 331] }, barn: { day: barnCoast, night: barnCoastLight, crop: [0, 0, 480, 334] },
+    hut: { day: hutCoast, night: hutCoastLight, crop: [0, 0, 448, 480] }, handwerker: { day: craftCoast, night: craftCoastLight, crop: [0, 0, 480, 433] }, farmhouse: { day: farmCoast, night: farmCoastLight, crop: [0, 0, 480, 452] }, barn: { day: barnCoast, night: barnCoastLight, crop: [0, 0, 480, 334] },
     steinhaus: { day: steinCoast, night: steinCoastLight, crop: [0, 0, 338, 480] }, villa: { day: villaCoast, night: villaCoastLight, crop: [0, 0, 480, 410] } },
 };
 const styledBase = (kind: Kind, style?: HouseStyle) => { const k = style ? STYLE_OF[kind] : undefined; return k && style ? styled[style][k] : undefined; };
@@ -412,7 +412,7 @@ const HOME_GROW = 1.15;
 const scaleOf = (kind: Kind, variant: number) => HOME_SIZE.has(kind) ? HOME_GROW * (0.96 + variant * 0.08) : 0.97 + variant * 0.06;
 /** Own world width of single paintings whose doors would otherwise not suit the villagers (docs/grafik/STILVORLAGE.md, S2);
  *  every other painting keeps the width of its kind. Keys as in paintingKey. */
-const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 25, "grain-handwerker-2": 23.5, "grain-handwerker-3": 22.5, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 22.1, "gateway-handwerker-2": 23.5, "gateway-handwerker-3": 25, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8 };
+const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 25, "grain-handwerker-2": 23.5, "grain-handwerker-3": 22.5, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 22.1, "gateway-handwerker-2": 23.5, "gateway-handwerker-3": 25, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8, "gateway-farmhouse": 23 };
 const widthOf = (sprite: Sprite, kind: Kind, style: HouseStyle | undefined, variant: number) => (PAINTING_WIDTH[paintingKey(kind, style, variant)] ?? sprite.width) * scaleOf(kind, variant);
 export function spriteBox(kind: Kind, variant: number, style?: HouseStyle): { w: number; h: number; base: number } | null {
   style = draftStyle(kind, style, variant);

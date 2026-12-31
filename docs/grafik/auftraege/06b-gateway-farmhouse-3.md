@@ -1,6 +1,6 @@
 # Grafikauftrag 06b: Bauernhaus längs zur Straße, dritter Versuch
 
-**Stand 31.12.2026: vorbereitet, Freigabe durch Stephan offen.** Nachtrag zu [Auftrag 06](06-gateway-farmhouse.md), nur Haus 2 (`gateway-farmhouse-3`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
+**Stand 31.12.2026: durch Stephan freigegeben.** Nachtrag zu [Auftrag 06](06-gateway-farmhouse.md), nur Haus 2 (`gateway-farmhouse-3`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
 
 ## Warum noch einmal
 
