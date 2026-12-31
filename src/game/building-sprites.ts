@@ -1,4 +1,5 @@
-import { seasonalImage } from "./season-art";
+import { buildingPicture } from "./assets";
+import { seasonalImage, setRoof } from "./season-art";
 import { FIRE, FLAME_FRAMES, FLAME_H, FLAME_W, fireLevel, flamePhase, flameStrip, glowSprite, noise1, soft, swing, type FireKind } from "./fire";
 import waterWheelUrl from "@/assets/sprites/water-wheel.webp";
 import campfire from "@/assets/sprites/campfire.webp";
@@ -396,7 +397,7 @@ export const variantPaintingCount = (kind: VariantKind, style: "grain" | HouseSt
 const load = (url: string) => {
   const im = new Image(); im.decoding = "async"; let tries = 0;
   im.onerror = () => { if (++tries > 3) return; setTimeout(() => { im.src = `${url}${url.includes("?") ? "&" : "?"}r=${tries}`; }, 4000 * tries); };
-  im.src = url; return im;
+  im.src = url; setRoof(im, buildingPicture(url)); return im;
 };
 const ready = (im?: HTMLImageElement) => !!(im?.complete && im.naturalWidth);
 

@@ -23,6 +23,9 @@ const LATE = /\/night\/|\/doorgreen\/|\/stube\/|deer|boar|hunter|-night/;
 /** Source paths of every picture the pattern builds (preloaded or late) — for assets.test.ts. */
 export const BUNDLED_SPRITES: readonly string[] = Object.keys(all);
 export const CORE_URLS = Object.entries(all).filter(([p]) => !LATE.test(p)).map(([, u]) => u);
+/** File name without folder and ending of a building's day painting, by its URL (the production build hashes the names in it). */
+const buildingNames = new Map(Object.entries(all).flatMap(([p, u]) => { const m = /\/sprites\/(?:cohesive\/)?([^/]+)\.webp$/.exec(p); return m ? [[u, m[1]!] as const] : []; }));
+export const buildingPicture = (url: string) => buildingNames.get(url);
 
 let loaded = 0, started = false;
 export function startCoreLoad() {
