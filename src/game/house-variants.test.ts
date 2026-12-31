@@ -14,14 +14,15 @@ describe("house variants", () => {
     for (let i = 0; i < 200; i++) seen.add(variantSlot(i / 200));
     expect([...seen].sort()).toEqual([0, 1, 2]);
   });
-  it("only the new craftsman's house of the plains has its own width; its siblings keep the width of the kind", () => {
+  it("only the repainted craftsman's houses of the plains have their own widths; the others keep the width of the kind", () => {
     // the drawn width without the ±4 % per tile: HOME_GROW 1.15
     const width = (slot: number, style?: "workshop" | "gateway") => {
       const v = Array.from({ length: 200 }, (_, i) => i / 200).find((x) => variantSlot(x) === slot)!;
       return spriteBox("handwerker", v, style)!.w / (1.15 * (0.96 + v * 0.08));
     };
     expect(width(0)).toBeCloseTo(25, 6);
-    for (const slot of [1, 2]) expect(width(slot), `grain ${slot}`).toBeCloseTo(21, 6);
+    expect(width(1)).toBeCloseTo(23.5, 6);
+    expect(width(2)).toBeCloseTo(22.5, 6);
     for (const style of ["workshop", "gateway"] as const)
       for (const slot of [0, 1, 2]) expect(width(slot, style), `${style} ${slot}`).toBeCloseTo(21, 6);
   });

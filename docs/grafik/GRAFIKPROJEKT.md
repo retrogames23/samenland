@@ -19,8 +19,10 @@ Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist no
 | Arbeit | Belegter Stand | Nächster Schritt | Bei wem |
 |---|---|---|---|
 | [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | gemergt am 30.12.2026 (`6d7cc1aa`), CI grün, Merge durch Stephan freigegeben; Review durch ChatGPT nicht erfolgt; nicht veröffentlicht; nicht am Gerät geprüft | Prüfung am Telefon, Entscheidung zur Veröffentlichung | Stephan |
-| Paket 2: [Stil- und Perspektivvorlage](STILVORLAGE.md) | durch Stephan am 30.12.2026 freigegeben (S1 bis S6); auf dem Branch, nicht gemergt | mit dem nächsten PR nach `main` | Claude Code |
-| Probebild `grain-handwerker`: [Auftrag 01](auftraege/01-grain-handwerker.md) | Grafikauftrag durch Stephan freigegeben, als plausible Rekonstruktion (Quellengrad keiner, Recherche offen); erste Runde erstellt und technisch geprüft: Perspektive erfüllt, Licht, Farbe, Konturen und Türhöhe nicht; zweite Runde (01b) erstellt und technisch geprüft: Farbe besser, Licht, Konturen und Türhöhe weiter nicht erfüllt; dritte Runde ([01c](auftraege/01c-grain-handwerker-neubild.md)) erstellt und technisch geprüft: 3a durch Stephan ausgewählt, Lichtgrenze auf 1,4 gesetzt; 3a auf dem Arbeitszweig integriert, Größe und Nachtlicht durch Stephan abgenommen; durch ChatGPT reviewed ([PR 292](https://github.com/retrogames23/samenland/pull/292)), Befunde eingearbeitet; nicht gemergt, nicht veröffentlicht | Merge-Freigabe durch Stephan | Stephan / Claude Chat |
+| Paket 2: [Stil- und Perspektivvorlage](STILVORLAGE.md) | durch Stephan am 30.12.2026 freigegeben (S1 bis S6); gemergt 31.12.2026 mit [PR 292](https://github.com/retrogames23/samenland/pull/292) | – | – |
+| Probebild `grain-handwerker`: [Auftrag 01](auftraege/01-grain-handwerker.md) | Grafikauftrag durch Stephan freigegeben, als plausible Rekonstruktion (Quellengrad keiner, Recherche offen); erste Runde erstellt und technisch geprüft: Perspektive erfüllt, Licht, Farbe, Konturen und Türhöhe nicht; zweite Runde (01b) erstellt und technisch geprüft: Farbe besser, Licht, Konturen und Türhöhe weiter nicht erfüllt; dritte Runde ([01c](auftraege/01c-grain-handwerker-neubild.md)) erstellt und technisch geprüft: 3a durch Stephan ausgewählt, Lichtgrenze auf 1,4 gesetzt; 3a auf dem Arbeitszweig integriert, Größe und Nachtlicht durch Stephan abgenommen; durch ChatGPT reviewed ([PR 292](https://github.com/retrogames23/samenland/pull/292)), Befunde eingearbeitet; gemergt 31.12.2026 (`5ad06f71`), nicht veröffentlicht | Entscheidung über Veröffentlichung, Ansicht auf Telefon und Tablet | Stephan / Claude Chat |
+| `grain-handwerker-2` und `-3`: [Auftrag 02](auftraege/02-grain-handwerker-2-und-3.md) | Grafikauftrag vorbereitet und am 31.12.2026 durch Stephan freigegeben, als plausible Rekonstruktion (Quellengrad keiner, Recherche offen); je zwei Fassungen erstellt und technisch geprüft: Perspektive, Licht und Farbe erfüllt, Tor und Tür niedriger als die Schablone; 2a und traufe-a durch Stephan ausgewählt und integriert, Größe und Nachtlicht durch Stephan abgenommen; Review durch ChatGPT nicht erfolgt (Verzicht durch Stephan); gemergt 31.12.2026 mit [PR 294](https://github.com/retrogames23/samenland/pull/294) (`ec7bcff7`), nicht veröffentlicht | Entscheidung über Veröffentlichung, Ansicht auf Telefon und Tablet | Stephan |
+| Schnee nur auf Dachflächen (`src/game/roof-areas.ts`) | durch Stephan am 31.12.2026 beauftragt; Dachflächen für 120 Bilder von Hand festgelegt und einzeln eingeschneit angesehen; integriert auf dem Arbeitszweig, im Spiel am Testdorf geprüft; keine Grafik geändert | Ansicht durch Stephan, Merge-Entscheidung | Stephan |
 | Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
 | [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
 | [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
@@ -60,7 +62,7 @@ Die Karte ist parallel projiziert, viele Häuser sind mit Fluchtpunkt gemalt. Ge
 
 - **Fluss:** nur kurze helle Sicheln, keine erkennbare Fließrichtung; breite orange Sandstreifen auch im Binnenland; eckige Ufer.
 - **Flut:** eine halbdurchsichtige Raute je Kachel mit sichtbaren Kanten, der Fluss selbst bleibt unverändert; Faschinen liegen als Einzelbündel ohne Verbindung.
-- **Schnee:** Helligkeitsschwelle je Pixel (`season-art.ts`), daher gesprenkelte Dächer und verrauschte Nadelbäume; Boden graugrün, Gärten schneefrei. Die Wundereiche bleibt im Winter sommergrün, weil `WONDER_ART` ohne Jahreszeit gezeichnet wird.
+- **Schnee:** Dächer mit waagerechter Schneekante, weißen Wänden und Sprenkeln – Korrektur auf dem Arbeitszweig (Abschnitt 2). Offen: verrauschte Nadelbäume; einzeln stehende Holzschuppen ohne Schnee; Boden graugrün, Gärten schneefrei. Die Wundereiche bleibt im Winter sommergrün, weil `WONDER_ART` ohne Jahreszeit gezeichnet wird.
 - **Feuer:** Flammen stehen auf oder hinter dem First, das Haus bleibt sonst unversehrt.
 
 ### 3.5 Innenräume
@@ -145,6 +147,10 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 9. Änderungsprotokoll
 
+- 31.12.2026: PR 294 nach Freigabe durch Stephan ohne Review gemergt (`ec7bcff7`), nicht veröffentlicht.
+- 31.12.2026: Vier Bilder zu Auftrag 02 geprüft, 2a und traufe-a durch Stephan ausgewählt, auf dem Arbeitszweig integriert, Größe und Nachtlicht abgenommen.
+- 31.12.2026: Auftrag 02 für die zwei übrigen Handwerkerhäuser der Kornkammer vorbereitet und durch Stephan freigegeben, zwei Flächenschablonen.
+- 31.12.2026: PR 292 nach Freigabe durch Stephan gemergt (`5ad06f71`), nicht veröffentlicht.
 - 31.12.2026: Review durch ChatGPT: Lichtgrenze in der Perspektivschablone auf 1,4 nachgezogen, Test für die Einzelbreite, Festschmuck, Feuer und Spiegelung im Spiel angesehen.
 - 31.12.2026: Größe und Nachtlicht von 3a durch Stephan abgenommen, Pull Request freigegeben.
 - 30.12.2026: Beschluss Stephan: Fassung 3a, Lichtgrenze 1,4. 3a auf dem Arbeitszweig integriert.
