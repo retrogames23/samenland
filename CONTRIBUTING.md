@@ -14,11 +14,14 @@ Thank you for helping a small town grow!
 ## Workflow
 
 ```sh
-npm install
+bun install
 npm run dev
+npx tsc --noEmit
 npm test
-npm run lint
 ```
+
+- Every pull request runs type check, build and all tests in CI, including the database tests on PostgreSQL 16 and 17 ([docs/ci-tests.md](docs/ci-tests.md)). Locally the database tests are skipped unless `BUILD_MAIL_TEST_PG` points to a throw-away PostgreSQL.
+- `npm run lint` is not part of CI. It reports tens of thousands of existing formatting findings; do not reformat files you are not changing.
 
 - Keep pull requests focused; describe what changes for players.
 - Add or update a test when you change a game rule (prices, limits, timing).

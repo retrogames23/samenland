@@ -1,6 +1,7 @@
 # Dorffragen: feste Preise und Wirkungen
 
-Stand: 31.12.2026. **Entwurf im PR.** Die Werte sind von Stephan beschlossen (31.12.2026). Offen: Merge, Migration und Veröffentlichung.
+Stand: 31.12.2026. Die Werte sind von Stephan beschlossen (31.12.2026). **Gemergt, eingespielt und veröffentlicht, noch nicht aktiv.** Wirkung im
+Spiel und Abnahme offen.
 
 Bewohner bringen etwa einmal in der Woche eine Frage vor den Schulzen (`commons.ts`, 27 Fragen). Bisher hatten die meisten Antworten
 keine Folge. Ab dem Stichtag hat fast jede eine: Wachstum für einige Tage, Holz oder Stein, oder Mark.
@@ -8,7 +9,7 @@ keine Folge. Ab dem Stichtag hat fast jede eine: Wachstum für einige Tage, Holz
 ## Startdatum
 
 **03.01.2027, 00:00 UTC, auf allen Karten zugleich**, auch auf `lab`. Stephan wollte am 31.12.2026 einen viel früheren Start als die zuerst
-vorgeschlagenen 16. und 19.01. und keinen eigenen Probelauf; den Tag hat die Bugfix-Instanz gewählt. Mit dem Merge ist er bestätigt.
+vorgeschlagenen 16. und 19.01. und keinen eigenen Probelauf; den Tag hat die Bugfix-Instanz gewählt. Mit der Freigabe des Merges hat Stephan ihn bestätigt.
 
 Der Zeitpunkt steht an vier Stellen, die gemeinsam zu ändern sind: `DORFFRAGEN_SINCE` in `src/game/dorffragen.ts`, `dorffragen_since` und die
 Konstante `start` in der Migration 0237, die Frist in `docs/sql/0237/zustand.sql`. Der Test M2 vergleicht Code und Migration.
@@ -113,13 +114,13 @@ Zwei Reihen (31.12.2026), die zweite mit 24 Läufen zu den Fragen der Stadt:
 - Alte Tabs lädt Tor 7 am Stichtag neu. Es liegt zeitlich vor den Toren 4 bis 6; Tabs mit älterem Stand laden
   also schon am 03.01.2027 neu. FT2-5 bekommt damit Tor 8.
 
-## Ablauf nach der Freigabe
+## Ablauf
 
-1. CI grün abwarten.
-2. Merge. **Der Merge gibt die Migration frei**, denn Lovable führt jeden offenen Journal-Eintrag aus.
-3. `docs/sql/0237/zustand.sql` vor dem Lauf (`davor`) und danach (`danach`, `fremde_rechte` 0).
-4. Code veröffentlichen, vor dem Stichtag. Reihenfolge: erst Migration, dann Code.
-5. Nach dem Stichtag eine Frage im Spiel beantworten und Preis, Wirkung und Chronik ansehen.
+1. **Erledigt 31.12.2026:** PR #302 gemergt (`df27cf09`), CI grün, Freigabe Stephan.
+2. **Erledigt 31.12.2026, 16:46 UTC:** Migration 0237 mit Begleitmigration 0238 eingespielt, Vorher und Nachher geprüft
+   ([Protokoll](lovable-datenbankmigrationen.md)).
+3. **Erledigt 31.12.2026:** Code veröffentlicht (`fcb7998e`), durch Stephan.
+4. **Offen, ab 03.01.2027, 00:00 UTC:** eine Frage im Spiel beantworten und Preis, Wirkung und Chronik ansehen. Danach Abnahme durch Stephan.
 
 Rücknahme nur vor dem Stichtag: `docs/sql/0237/ruecknahme.sql` zusammen mit dem früheren Code.
-PR #290 nutzt auf seinem Zweig ebenfalls die Nummern 0237 und 0238. Wer später gemergt wird, nummeriert neu.
+PR #290 nutzt auf seinem Zweig ebenfalls die Nummern 0237 und 0238 und muss vor dem Merge neu nummerieren.
