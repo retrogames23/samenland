@@ -42,7 +42,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { supabase } from "@/integrations/supabase/client";
 import { wonders, wonderClaims, firstFinder, daysSince, ownSites, WONDER_REACH, type WonderFind } from "@/game/wonders";
 import { wonderLook, wonderName, type WonderLook } from "@/game/wonder-look";
-import { draw, drawSitzGhost, sitzHit, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
+import { draw, drawSitzGhost, sitzHit, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastApples, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
 /** Stroll position kept across reloads (browser only, never stored on the server). */
 /** Knight story: its rules, scenes and texts are loaded only for the owner of a knighted village (story/, ritter/). */
 const RitterStory = lazy(() => import("@/components/ritter/RitterStory"));
@@ -193,6 +193,8 @@ import { paymentsEnvOrNull } from "@/lib/stripe";
 import { PRINCELY } from "@/game/lang/princely";
 import { FIRE_HIT } from "@/game/lang/fire-name";
 import { edictLore, LORE_HEAD } from "@/game/lang/edict-lore";
+import { APPLE_H, appleTreeOn } from "@/game/apple-tree";
+import { nameLore, placeLore } from "@/game/lang/local-lore";
 import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS, DECREE_STANDING_TEXT } from "@/game/lang/edicts";
 import { VISIT_REACH, visitCounts, visitList, visitZone, visitArrives } from "@/game/visit-reach";
 import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
@@ -4222,6 +4224,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 const wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
                 const tr = lastTraders.find((f) => Math.hypot(f.x - wx, f.y - 3 - wy) < Math.max(4, 16 / c.zoom));
                 if (tr) { tap(pan); setWho(null); setPlace(null); if (tr.stall && tr.free) return setMsg(FREIMARKT[lang].stall(tr.to)); if (tr.stall) return setMsg(t.market.stall(tr.from, tr.good ? t.trade.goods[tr.good] ?? tr.good : "–", tr.to)); if (tr.walker) { const w = tr.walker; return setMsg(t.walker(w.kind, w.name, w.kind === "bridal" ? w.sex : t.job[w.craft]?.[w.sex === "f" ? 0 : 1] ?? w.craft, tr.from, tr.to)); } return setMsg(t.trade.trader(tr.cart, tr.good ? t.trade.goods[tr.good] ?? tr.good : "–", tr.from, tr.to)); } }
+              // the crown of an apple tree stands over the tile behind it: a tap on it means its garden
+              if (who?.role !== "mayor") {
+                const r = canvasRef.current!.getBoundingClientRect(), c = cam.current;
+                const wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
+                const tree = [...lastApples].reverse().find((a) => Math.hypot(a.x - wx, a.y - APPLE_H * 0.6 - wy) < APPLE_H * 0.4);
+                const garden = tree && inspectAt(tree.tx, tree.ty, seeds, clock());
+                if (garden?.kind === "garden") { tap(pan); setWho(null); return setPlace(garden); }
+              }
               const [tx, ty] = tileAt(e);
               { const g = twinGateAt(tx, ty, seeds, clock());
                 if (g) { tap(pan); setWho(null); setPlace(null); const p = pactOf(g.a, g.b, seeds, clock());
@@ -5211,6 +5221,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                     {carer && <div>{t.person.sickBy("")}{kl(carer)}</div>}
                     {sickOne && <div>{t.person.caresFor("")}{kl(sickOne)}</div>}
                     <div className="font-['Caveat'] text-base leading-tight">{t.person.thoughts[th]}</div>
+                    {nameLore(lang, who.last) && <div data-testid="name-lore" className="italic text-muted-foreground">{nameLore(lang, who.last)}</div>}
                   </div>
                 );
               })()}
@@ -5267,6 +5278,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               ) : (
                 <div className="mt-1 space-y-1 text-sm">
                   {t.purpose[ins.kind] && <div>{t.purpose[ins.kind]}</div>}
+                  {(() => { const lore = placeLore(lang, ins.kind, ins.seed, !!appleTreeOn(ins.x, ins.y, seeds, clock())); return lore && <div data-testid="place-lore" className="text-xs italic text-muted-foreground">{lore}</div>; })()}
                   {ins.residents.some(p => p.estate) && <div className="text-xs text-muted-foreground">{PROSPERITY[lang].household(ins.residents.reduce((sum, p) => sum + (p.estate && !p.sick ? ESTATE_TAX[p.estate] : 0), 0))}</div>}
                   {ins.residents.length > 0 && <div className="text-xs"><div className="font-semibold">{t.residents}</div>{list(ins.residents)}</div>}
                   {(() => { const pk = paintedKind(ins, seeds, clock()); return STUBE_KINDS.has(pk) && <Button type="button" size="sm" variant="outline" className="mt-1" onClick={() => { setStube({ ...ins, kind: pk }); setPlace(null); }}><Search className="me-1 h-4 w-4" />{STUBE[lang].look}</Button>; })()}
