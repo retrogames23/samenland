@@ -1,6 +1,6 @@
 # Grafikauftrag 05: zwei Häuschen der Küste
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. 1a und 2b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Sichtabnahme offen, nicht gemergt, nicht veröffentlicht.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. 1a und 2b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht durch Stephan abgenommen. Nicht gemergt, nicht veröffentlicht.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
 
 ## Ziel
 
@@ -142,5 +142,5 @@ Ausgewählt durch Stephan am 31.12.2026: 1a und 2b.
 - Alte Bilder und Nachtmasken in `cohesive/legacy/` mit `2026-12-31`.
 - `gateway-cottage` bringt keinen gemalten Garten mehr mit und bekommt deshalb wie die anderen Häuser einen Bodenschatten.
 - Türgrün und Schneeflächen neu gemessen. Eingang jetzt links zur Straße.
-- Nachtlicht nur durch die Ritzen der geschlossenen Luken und schwach unter der Tür, Sichtabnahme offen.
+- Nachtlicht nur durch die Ritzen der geschlossenen Luken und schwach unter der Tür, am 31.12.2026 durch Stephan abgenommen.
 - Im Spiel gesehen (Testdorf, Desktop): Sommertag, Schnee mit Weihnachtsgrün, Nacht. Für diese Häuser nicht gesehen: Pfingsten, Brand, Hochwasser, Telefon und Tablet.

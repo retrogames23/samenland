@@ -187,17 +187,17 @@
   "day": "6cf92563da9164b2",
   "night": "3ac6034a83409692",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 05: neues Bild und neue Nachtmaske, Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 05: Größe und Nachtlicht durch Stephan abgenommen"
  },
  "gateway-cottage-2": {
   "day": "e7f0ba7db1f6c721",
   "night": "2d7f7aedcdc8193b",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 05: neues Bild und neue Nachtmaske, Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 05: Größe und Nachtlicht durch Stephan abgenommen"
  },
  "gateway-cottage-3": {
   "day": "14a798fabe4a6d6f",
