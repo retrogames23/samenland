@@ -1,6 +1,6 @@
 # Grafikauftrag 02: die zwei übrigen Handwerkerhäuser der Kornkammer
 
-**Stand 31.12.2026: vorbereitet, Freigabe durch Stephan offen.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, Bilder ausstehend.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
