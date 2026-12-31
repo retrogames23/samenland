@@ -1,6 +1,6 @@
 # Grafikauftrag 04: drei Handwerkerhäuser der Küste
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1a, 2b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht durch Stephan am 31.12.2026 abgenommen, nicht gemergt.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1a, 2b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht durch Stephan am 31.12.2026 abgenommen; gemergt mit PR 300 (`91b46b65`), nicht veröffentlicht.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
