@@ -1,4 +1,4 @@
-# Skript 0448d2b1907ac7e5 · Spielcode f4fdc3911702d5b9 · npx tsx scripts/platztausch/messung.ts
+# Skript be9d22b08750f043 · Spielcode 6d1b2e5a0d024e26 · npx tsx scripts/platztausch/messung.ts
 lage;dx;dy;abstand;altersunterschied;tage_nach_zusammenwachsen;feld_der_alten_regel;platz_dx;platz_dy;tage_mit_abweichung_tausch;kleinste_diff_wohnungen_tausch;groesste_diff_wohnungen_tausch;kleinste_diff_bewohnt_tausch;groesste_diff_bewohnt_tausch
 grain;12;-6;13;20;1;garden;0;0;0;0;0;0;0
 grain;12;-6;13;20;20;garden;0;0;0;0;0;0;0

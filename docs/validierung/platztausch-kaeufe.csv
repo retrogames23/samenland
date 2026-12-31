@@ -1,4 +1,4 @@
-# Skript 0448d2b1907ac7e5 · Spielcode f4fdc3911702d5b9 · npx tsx scripts/platztausch/messung.ts
+# Skript be9d22b08750f043 · Spielcode 6d1b2e5a0d024e26 · npx tsx scripts/platztausch/messung.ts
 regel;lage;kauftag;dx;dy;feld;wohnungen_am_kauftag;tage_wohnungen_weniger;kleinste_diff_wohnungen;tage_bewohnt_weniger;kleinste_diff_bewohnt;groesste_diff_bewohnt
 heute;grain;1;-4;-2;frei;8;0;0;0;0;0
 heute;grain;1;-3;2;frei;8;0;0;0;0;0

@@ -140,16 +140,16 @@ Die Steuerregel ist unverändert. Nähme ein umgezogenes Haus auch seinen Stand 
 
 **Jetzt** (`src/game/zwillingsplatz.ts`, derselbe abgeschaltete Schalter wie der Platztausch):
 
-1. Der Platz wird bestimmt, sobald die erste Hälfte bezahlt ist, und ist von da an vergeben. Kein Haus, Kaufbau, Wahrzeichen und keine Burg kommt mehr darauf.
+1. Der Platz wird unmittelbar vor der ersten Zahlung gesucht, zusammen mit ihr gespeichert und ist von da an vergeben („Sperre zuerst“, [Beschreibung](zwillingsbau-absicherung.md)).
 2. Zuerst zählt der bisherige Platz. Ist er nicht geeignet, folgt der nächste entlang der gemeinsamen Straße, auf beiden Seiten.
-3. Geeignet ist nur Bauland neben einem trockenen Stück der Straße, auf dem nichts steht außer Acker, Weide oder Garten. Ausgeschlossen sind Straßen, Bauten samt Abstand, Teiche, Burgen, Naturwunder, der Dorfplatz und die Mark, Plätze von Wahrzeichen und jedes Haus eines Dorfplans.
+3. Geeignet ist nur Bauland neben einem trockenen Stück der Straße, auf dem nichts steht außer Acker, Weide oder Garten, und das keinem Dorf eine künftige Wohnung nimmt oder verzögert.
 4. Ein künftiger Hausplatz darunter zieht um wie bei jedem Kauf (Abschnitt 5).
-5. Gibt es keinen Platz, bietet das Spiel die Zahlung nicht an und sagt es. Der Bau steht dann nirgends.
+5. Gibt es keinen Platz, nimmt das Spiel keine Zahlung an.
 6. Ein Bau, der am Stichtag schon steht, bleibt, wo er ist.
 
-Dass der Platz schon mit der ersten Hälfte vergeben ist und die Suche der Straße folgt, sind technische Festlegungen, keine Beschlüsse.
+Dass die Suche der Straße folgt, ist eine technische Festlegung, kein Beschluss.
 
-**Messung** ([Werte](validierung/platztausch-zwilling.csv)): 180 Fälle in drei Lagen und zehn Abständen, je 14 Zeitpunkte über 100 Tage, beide Dörfer. Verglichen wird mit derselben Welt samt Wachstumsbonus, in der für den Bau kein Platz frei ist.
+**Messung** ([Werte](validierung/platztausch-zwilling.csv)): 180 Fälle in drei Lagen und zehn Abständen, je 14 Zeitpunkte über 100 Tage, beide Dörfer. Verglichen wird mit derselben Welt samt Wachstumsbonus, in der der Platz des Baus weit draußen liegt.
 
 | | Fälle | an der alten Stelle steht ein Haus | Bau steht jetzt woanders | Abweichungen bei Wohnungen oder bewohnten Haushalten |
 | --- | --- | --- | --- | --- |
@@ -160,7 +160,7 @@ Dass der Platz schon mit der ersten Hälfte vergeben ist und die Suche der Stra�
 - In allen 180 Fällen fand sich ein Platz. Dass keiner da ist, prüft ein eigener Test.
 - Der Wachstumsbonus des Baus ist unverändert.
 
-**Einzeln geprüft** (`src/game/zwillingsbau.test.ts`): fünf Dorfpaare, bei denen heute ein Haus verschwindet. Das Haus bleibt samt Familien, Alter und Beruf der Bewohner; auch kein anderes Haus weicht. Dazu: kein Platz, Vergabe ab der ersten Hälfte, Stichtag während der Bauzeit, Zusammenspiel mit Kaufbau und Burg.
+**Einzeln geprüft** (`src/game/zwillingsbau.test.ts`): fünf Dorfpaare, bei denen heute ein Haus verschwindet. Das Haus bleibt samt Familien, Alter und Beruf der Bewohner; auch kein anderes Haus weicht. Dazu: kein Platz, Vergabe vor der ersten Hälfte, Beginn des Bonus, Gründungen, Zusammenspiel mit Kaufbau und Burg.
 
 **Beim Prüfen gefunden und behoben:**
 
@@ -169,15 +169,8 @@ Dass der Platz schon mit der ersten Hälfte vergeben ist und die Suche der Stra�
 
 ## 7. Offen
 
-1. **Zwillingsbau:** Lösungsvorschlag für Zahlung, festen Platz und Übergang: [Bericht](zwillingsbau-absicherung.md), nicht umgesetzt. Vorher darf kein Stichtag gesetzt werden.
-   - **Browser und Steuerberechnung können verschiedene Plätze errechnen,** wenn ein Gebäude umgesetzt wurde (am 31.12.2026 nachgewiesen).
-   - **Der Server lehnt eine Zahlung ohne Platz nicht ab.** Nur das Spiel im Browser tut es. Wer sie umgeht, zahlt für einen Bau, der nicht steht, und bekommt trotzdem den Wachstumsbonus. Eine Sperre in der Datenbank bräuchte eine Migration.
-   - **Zahlung vor dem Stichtag, Fertigstellung danach:** Findet sich dann kein Platz, ist bezahlt, aber nicht gebaut.
-   - **Zahlt der Partner nie,** bleibt der Platz trotzdem vergeben.
-   - **Der Platz wird berechnet, nicht gespeichert.** Wird ein drittes Dorf gelöscht, kann er sich nachträglich ändern. Steht am neuen Platz inzwischen ein Haus, zeigt die Karte es dann an anderer Stelle. Der Sprung ist im Modell nachgewiesen; ein fester Platz braucht eine Migration.
-   - **Gepflanzte Bäume** kennt die Rechnung nicht, wie bisher.
+1. **Zwillingsbau:** Zahlung, fester Platz und Übergang sind umgesetzt, aber abgeschaltet; die Migration ist nicht gelaufen. Grenzen: [Beschreibung](zwillingsbau-absicherung.md), Abschnitt 6.
    - **Brunnen und Plätze an der Straßenmitte** liegen auf der Straße selbst und sind nicht Teil dieser Entscheidung. Bei 105 Dorfpaaren mit mindestens 40 Feldern Abstand stand dort nie ein Haus; in engeren Modellfällen schon.
-   - **Das Aussehen** des verlegten Baus auf der Karte ist nicht geprüft.
 2. **Echte Dörfer:** Alle Werte stammen aus Modelldörfern. Eine Prüfung mit Produktionsdaten braucht eine eigene Lesefreigabe.
 3. **Versorgung bei sehr knapper Nahrung:** Ein Bau nimmt weiterhin Felder weg. Ob das in einem anderen Dorf einen Haushalt kostet, ist nicht ausgeschlossen, nur in 14 Fällen nicht eingetreten. An der Küste gab es an Tag 60 keinen passenden Hausplatz und damit keinen Fall.
 4. **Steuer:** die überwiegende Richtung nach unten gegen das unberührte Dorf (Abschnitt 6.2).

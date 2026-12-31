@@ -1,4 +1,4 @@
-# Skript 0448d2b1907ac7e5 · Spielcode f4fdc3911702d5b9 · npx tsx scripts/platztausch/messung.ts
+# Skript be9d22b08750f043 · Spielcode 6d1b2e5a0d024e26 · npx tsx scripts/platztausch/messung.ts
 regel;lage;kauftag;dx;dy;tag_nach_kauf;wohnungen_ohne;wohnungen_mit;unbewohnbar_ohne;unbewohnbar_mit;verreist_ohne;verreist_mit;bewohnt_ohne;bewohnt_mit;brand_ohne;brand_mit;hochwasser_ohne;hochwasser_mit;neubau_ohne;neubau_mit
 heute;grain;1;-3;0;1;8;7;0;0;0;0;8;7;;;;;;
 heute;grain;1;-3;0;2;8;7;0;0;0;0;8;7;;;;;;

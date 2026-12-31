@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildable, canPlaceSpecial, clearPlanCaches, effAge, links, moeglicheWege, onRoadCourse, planStoodAt, structureAt, terrain, townDist, twinSince, twinSites, villagePlan, MAP, WORK_BUILD, type Seed } from "./world";
+import { buildable, canPlaceSpecial, clearPlanCaches, effAge, links, moeglicheWege, onRoadCourse, planStoodAt, seedsKey, structureAt, terrain, townDist, twinSince, twinSites, villagePlan, MAP, WORK_BUILD, type Seed } from "./world";
 import { HOME_SIZES, belegtePlaetze, occupiedHomes, townTiles } from "./households";
 import { rosterOf } from "./people";
 import { setRealm } from "./time";
+import { taxBetween } from "./economy";
 import { PLATZTAUSCH_TEST } from "./platztausch";
 import { canPlaceSitz } from "./rittersitz";
 import { mitZwillingen, platzSperrtGruendung, werkSteht, zwillingsbauAuf, zwillingsbauZahlbar, zwillingsbauten, zwillingsplatzFuer } from "./zwillingsplatz";
@@ -109,6 +110,10 @@ describe("Zwillingsbau: ein stehendes Haus weicht nie (Entscheidung Stephan, 31.
         expect(effAge(nur[i]!, nur, fertig + 10 * D), "eine Hälfte allein").toBe(effAge(leer[i]!, leer, fertig + 10 * D));
       }
       expect(werkSteht(links(w)[0]!, w, null)).toBe(fertig);
+      // jeder Zwischenspeicher, der Dörfer nach Inhalt wiedererkennt, unterscheidet die Welt mit und ohne Platz (economy.ts netKey, seedsKey)
+      const ohne = paar("grain", 26, -6, 20, erste, zweite), t = fertig + 40 * D, frisch = (x: Seed[]) => { vergiss(); return taxBetween(x[0]!, fertig, t, x); };
+      const a = frisch(w), b = frisch(ohne); expect(a).not.toBe(b);
+      vergiss(); expect([taxBetween(w[0]!, fertig, t, w), taxBetween(ohne[0]!, fertig, t, ohne)]).toEqual([a, b]); expect(seedsKey(w)).not.toBe(seedsKey(ohne));
     });
   }, 60_000);
 

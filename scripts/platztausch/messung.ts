@@ -16,7 +16,10 @@
 //
 // zwilling: Zwillingsdörfer in zehn Abständen (sieben davon enger als der Mindestabstand von 40 Feldern, weil dort Häuser an der
 //         Straße stehen), Gemeinschaftsbau 1, 20 oder 60 Tage nach dem Zusammenwachsen; verglichen mit derselben Welt samt Wachstumsbonus,
-//         in der für den Bau kein Platz frei ist, er also nirgends steht.
+//         in der der Platz des Baus weit draußen liegt.
+//
+// gruendung: neue Dörfer rund um einen vergebenen Platz, 90 Tage lang, alle drei Dörfer gegen dieselbe Welt mit dem Platz weit draußen;
+//         `gesperrt` = 1: diese Gründung lehnt der Server ab (platzSperrtGruendung).
 //
 // Jede Ergebnisdatei nennt die Prüfsumme dieses Skripts samt Kaufliste und die des Spielcodes (src/game und src/game/versorgung ohne Tests).
 import { spawn } from "node:child_process";
