@@ -2021,7 +2021,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // M2: the sync follows the village's OWN money rows (count and sum per source), not the map-wide lists — another
   // village's purchase, gift or answer and a reload with the same rows leave the signature as it is
   const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);
-  const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [treasurySig]);
+  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent } = useTreasurySync(my, userId, [treasurySig]);
   useEffect(() => {
     // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
     if (!accounting || !my || accounting.seed !== my.id) return;
@@ -2166,7 +2166,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return setMsg(r?.code === "pending" ? pendingMsg() : r?.code === "poor" ? t.poor : `${t.enc.fail} (${r?.code ?? fault ?? "server"})`);
     }
     const data = r.row;
-    setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
+    setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data])); spent(data.cost);
     // Begegnungspaket, Dorffragen: a resource answer was booked into the store by the database
     if (resOf({ event, choice, cost: data.cost, at: Date.parse(data.created_at) }, my.realm)) void refreshResources();
     if (event === "nursery" && choice !== "pass") { startSapling(); } else setMsg(t.enc.done);
@@ -2184,7 +2184,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!await prepareSpend()) return;
     const { data, error } = await retryOnPending(() => supabase.from("twin_works").insert({ seed_id: my.id, partner_id: o.id, user_id: userId, work }).select("id, seed_id, partner_id, work, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("not enough money") ? t.twin.poor : t.twin.fail); }
-    setWorks((w) => [...w, data]); tap();
+    setWorks((w) => [...w, data]); spent(data.cost); tap();
   });
   const myStats = my ? townStats(my, seeds, clock()) : null;
   const switchLang = (l: Lang) => {
@@ -2799,13 +2799,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const rankHint = need && parts.length ? t.nextRank(t.stages[myRank + 1] ?? "", parts) : "";
     return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, rankHint, rankBars, rankProg, care };
   }, [my, seeds, purchases, slow, accounting, t]);
+  // no confirmed answer yet (just loaded, a failed sync): the chest is unknown. `cash` stays 0 so nothing can be bought, but no
+  // display may call that an empty chest or money that is missing
+  const chestKnown = !!my && confirmedBalance(accounting, my.id) != null;
+  const cashText = chestKnown ? Math.max(0, cash).toLocaleString(LOCALE[lang]) : "…";
   // Truhenbuch: recounted from rows this tab already holds, and only while the book is open (no request of its own)
   const [bookOpen, setBookOpen] = useState(false);
   const chestLedger = useMemo(() => (bookOpen && my && accounting?.seed === my.id && accounting.receipts ? chestBook(my, purchases, clock(), gifts, claims, CAP_ALL_SINCE, seeds, accounting.receipts) : null), [bookOpen, my, accounting, purchases, gifts, claims, seeds]);
   // "come back later": purse too thin for anything new while builders still work — say so once per session
   const [waitShut, setWaitShut] = useState(false);
   const waitDone = (() => {
-    if (!owner || !my || !at) return null;
+    if (!owner || !my || !at || !chestKnown) return null;
     const cheapest = Math.min(...(Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, my ? wayOf(my) : undefined) && !at.has(it) && (ITEM_RANK[it] ?? 0) <= myStage).map((it) => ITEMS[it]));
     if (cash >= cheapest) return null;
     const ends = [...specialSites(my).values()].map((s) => specialDone(my, seeds, s.at, s.kind)).filter((e) => e > slow);
@@ -2897,7 +2901,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!await prepareSpend()) return;
     const { data, error } = await retryOnPending(() => supabase.from("gifts").insert({ from_seed: my.id, to_seed: to.id, user_id: userId, kind, note }).select("id, from_seed, to_seed, kind, amount, note, created_at").single(), dbPending, syncSettlement);
     if (error || !data) return setMsg(dbPending({ error }) ? pendingMsg() : t.gifts.fail);
-    setGifts((q) => (q.some((x) => x.id === data.id) ? q : [...q, data as Gift]));
+    setGifts((q) => (q.some((x) => x.id === data.id) ? q : [...q, data as Gift])); spent(data.amount);
     setMsg(kind === "thanks" ? t.gifts.thanked(to.name) : t.gifts.sent(to.name));
   });
   const saveSign = async (to: Seed) => {
@@ -2947,10 +2951,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return rollback(m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : t.buyFail);
     }
     setPurchases((s) => [...s.filter((x) => x.id !== data.id && x.id !== tmpId), data]);
-    const fresh = isAusbau(item) ? await refreshAccounting() : null;
+    const left = spent(data.cost);
     if (item === STEINGRUBE) { jingle("coins"); setMsg(RESOURCE_T[lang].paid); } else if (isFreimarkt(item)) { jingle("fanfare"); setMsg(FREIMARKT[lang].paidMsg); } else if (isAusbau(item)) {
       const at = AUSBAU[lang], base = AUSBAU_BASES.find((b) => AUSBAU_STEPS[b].includes(item)) ?? "backhaus";
-      const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - data.cost);
+      const balance = left ?? Math.max(0, cash - data.cost);
       jingle("coins"); setMsg(at.paidMsg(at.names[base], at.steps[item]![0], ausbauStepText(item, lang, my.realm, clock()) ?? "", t.taler(data.cost), t.taler(balance)));
     } else if (vorhabenOf(item)) { jingle("coins"); setMsg(VORHABEN_T[lang].paid(VORHABEN_T[lang].items[vorhabenOf(item)!].title)); } else if (isFountain(item)) { jingle("fanfare"); setMsg(FOUNTAIN[lang].paidMsg(FOUNTAIN[lang].steps[FOUNTAIN_STEPS.indexOf(item)]!)); } else if (/^chest[2-4]$/.test(item)) { jingle("coins"); setMsg(`${CHEST[lang].title}: ${CHEST[lang].levels[+item.slice(5) - 1]}`); } else if (/^title[1-3]$/.test(item)) { jingle("stage"); bell(0); setMsg(t.office.fest); } else if (item === "rank2" || item === "rank3") { jingle("fanfare"); bell(0); setMsg(t.rank.sealed(t.rank.ranks[item === "rank2" ? 1 : 2]!)); } else { const mk = monumentOf(item); jingle(mk ? "fanfare" : "coins"); setMsg(mk ? `${t.monuments[mk]!.title} · ${t.monument.step(+item.slice(mk.length), monumentSteps(mk).length)}` : t.bought(t.items[item]![0])); }
   });
@@ -3070,7 +3074,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const n = purchases.filter((p) => p.seed_id === my.id && isCivicInstalment(stage, p.item)).length + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: civicDeposit(stage, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
       if (error || !data) return civicErr(error?.message ?? "");
-      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
+      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]); spent(data.cost);
       setCivicRate(""); jingle("coins"); await refreshCivic();
     } finally { civicBusy.current = false; }
   });
@@ -3086,7 +3090,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const n = monPaid(step).n + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: monumentDeposit(step, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
       if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("rank too low") ? t.needStage(t.stages[needRankOf(step)] ?? "") : m.includes("not enough money") ? t.poor : t.buyFail); }
-      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
+      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]); spent(data.cost);
       setMonRate((r) => ({ ...r, [step]: "" })); jingle("coins");
     } finally { civicBusy.current = false; }
   });
@@ -3109,14 +3113,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     // a pending answer stored nothing; the same deposit number makes a repeated request book once
     const { data, error } = await retryOnPending(() => stiftDeposit(bau, n, amount), dbPending, syncSettlement);
     if (error || !data) { stiftErr(error?.message ?? ""); return false; }
-    setPurchases((s) => [...s.filter((x) => x.id !== data.row.id), data.row]);
+    setPurchases((s) => [...s.filter((x) => x.id !== data.row.id), data.row]); spent(data.row.cost);
     return true;
   });
   const stiftCloseNow = (bau: StiftBau, max: number) => stiftDo(async () => {
     if (!await prepareSpend()) return false;
     const { data, error } = await retryOnPending(() => stiftClose(bau, max), dbPending, syncSettlement);
     if (error || !data) { stiftErr(error?.message ?? ""); return false; }
-    setPurchases((s) => [...s.filter((x) => !data.rows.some((r) => r.id === x.id)), ...data.rows]);
+    setPurchases((s) => [...s.filter((x) => !data.rows.some((r) => r.id === x.id)), ...data.rows]); spent(data.rows.reduce((a, r) => a + r.cost, 0));
     setMsg(STIFT_T[lang].done(Math.ceil((Date.parse(data.until) - Date.parse(data.done)) / 864e5)));
     return true;
   });
@@ -3133,8 +3137,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (!r) return setMsg(t.buyFail);
       if (!r.ok) return setMsg(r.code === "pending" ? pendingMsg() : r.code === "poor" ? t.poor : r.code === "already" ? nt.already : r.code === "noRuin" ? nt.noRuin : r.code === "rank" ? t.needStage(t.stages[NOTHILFE_RANK] ?? "") : t.buyFail);
       setPurchases((s) => [...s.filter((x) => x.id !== r.row.id), r.row]);
-      const fresh = await refreshAccounting();
-      const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - r.row.cost);
+      const balance = spent(r.row.cost) ?? Math.max(0, cash - r.row.cost);
       jingle("coins"); setMsg(nt.ok(r.row.cost, Math.max(1, Math.ceil(r.left / 3.6e6)), t.taler(balance)));
     } finally { aidBusy.current = false; }
   });
@@ -3155,7 +3158,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const m = error?.message ?? "";
       return rollback(isSettlementPending(m) ? pendingMsg() : m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
     }
-    setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]);
+    setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]); spent(data.cost);
     void refreshTreasury();
     jingle("coins"); setMsg(RELOCATE[lang].done(t.items[item]![0]));
   });
@@ -3296,7 +3299,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : "", foodNote(it) ?? "", kaufNote(it) ?? ""].filter(Boolean),
         material: <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />,
         state: locked ? "locked" as const : gap > 0 ? "short" as const : "ok" as const,
-        shortText: gap > 0 ? UI2[lang].missing(t.taler(gap)) : undefined,
+        shortText: gap > 0 ? (chestKnown ? UI2[lang].missing(t.taler(gap)) : "…") : undefined,
         lockText: locked ? t.needStage(t.stages[rank] ?? "") : undefined, group: locked ? t.needStage(t.stages[rank] ?? "") : undefined,
         onBuild: () => { if (!SPECIAL_KIND[it]) { void buy(it); return; } setPlacing(it); setTab(null); setMsg(t.place.pick(t.items[it]![0])); focus(my.x, my.y); },
       };
@@ -3315,7 +3318,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             const step = CHEST_STEPS[Math.min(lvl - 1, 2)]!, fill = Math.min(1, Math.max(0, cash) / cap);
             return (
               <div className="rounded-md border border-brass/60 bg-brass/10 p-2 text-xs">
-                <div className="flex items-center justify-between font-semibold"><span>🧰 {ct.title} · {ct.levels[lvl - 1]}</span><span>{Math.max(0, cash)} / {cap}</span></div>
+                <div className="flex items-center justify-between font-semibold"><span>🧰 {ct.title} · {ct.levels[lvl - 1]}</span><span>{cashText} / {cap}</span></div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/10"><div className={`h-full ${fill >= 1 ? "bg-destructive" : "bg-brass"}`} style={{ width: `${fill * 100}%` }} /></div>
                 <div className="mt-1 text-muted-foreground">{fill >= 1 ? ct.full : ct.intro}</div>
                 {blk === "max" ? <div className="mt-1 font-semibold text-primary">{ct.max}</div>
@@ -3931,7 +3934,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               {owner && my && nbs.some((o) => o.id === s.id) && (() => { const used = sentToday(my.id, gifts, now), hurt = tileHits(s, now).size > 0; return (<>
                 <Button size="sm" variant="secondary" className="ml-2 mb-1" disabled={used || cash < GIFT_TALER} onClick={() => sendGift(s, "gift")}>{t.gifts.give(GIFT_TALER)}</Button>
                 {hurt && <Button size="sm" className="ml-2 mb-1" disabled={used || cash < AID_TALER} onClick={() => sendGift(s, "aid")}>{t.gifts.aid(AID_TALER)}</Button>}
-                {(used || cash < GIFT_TALER) && <span className="mb-1 ml-2 block text-[11px] italic text-muted-foreground">{used ? t.gifts.once : t.gifts.poor}</span>}
+                {(used || (chestKnown && cash < GIFT_TALER)) && <span className="mb-1 ml-2 block text-[11px] italic text-muted-foreground">{used ? t.gifts.once : t.gifts.poor}</span>}
               </>); })()}
 </>); }} />;
       })()}
@@ -4300,7 +4303,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <>
               <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums md:gap-2 md:text-sm">
                 {(() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return (
-                <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${Math.max(0, cash)} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
+                <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${cashText} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
                   <span aria-hidden className="hidden h-5 w-5 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] @[69rem]:grid">
                     {/* stylised Lübeck mark: the double-headed eagle */}
                     <svg viewBox="0 0 20 20" className="h-[78%] w-[78%]" fill="currentColor">
@@ -4309,7 +4312,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       <path d="M8 6.2h4l.6 2.4 5.6-1.8-1.2 2.6 1 .4-2.2 1.6.6.6-3.2.8-.8 2.4 1.6 2.6h-1.6L10 15.8l-1.4 2H7l1.6-2.6-.8-2.4-3.2-.8.6-.6-2.2-1.6 1-.4-1.2-2.6 5.6 1.8z" />
                     </svg>
                   </span>
-                  {Math.max(0, cash).toLocaleString(LOCALE[lang])}<span className="font-normal text-muted-foreground"><span className="@[69rem]:hidden"> {t.talerShort}</span><span className="hidden @[69rem]:inline">/</span><span className="hidden @[69rem]:inline"> {t.taler(cap)}</span></span>
+                  {cashText}<span className="font-normal text-muted-foreground"><span className="@[69rem]:hidden"> {t.talerShort}</span><span className="hidden @[69rem]:inline">/</span><span className="hidden @[69rem]:inline"> {t.taler(cap)}</span></span>
                 </span>); })()}
                 <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} />
                 <span className="hidden whitespace-nowrap text-xs font-normal text-primary @[55rem]:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
@@ -4371,12 +4374,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             guest={!my} title={my ? my.name : "Samenland"} crest={my ? <CharacterShield seed={my} /> : undefined}
             sub={my ? `${t.stages[myRank] ?? ""} · ${TOWN_CHARACTER[lang].names[wayOf(my)]}` : t.taglineShort}
             progress={my ? rankProg : null} progressLabel={my && t.stages[myRank + 1] ? OUTLOOK[lang].next(t.stages[myRank + 1]!) : ""}
-            chest={my ? (() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
+            chest={my ? (() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return { cash: cashText, cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
             resources={my ? <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} /> : undefined}
             warn={my && care ? { label: UI2[lang].stalled, onClick: () => { setTab(null); setArea("dorf"); } } : undefined}
             date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
             onIdentity={() => { setTab(null); setArea(area === "dorf" ? null : "dorf"); }} identityLabel={UI2[lang].openDorf}
-            onSignIn={() => setAuthOpen(true)} signIn={t.signIn}
+            onSignIn={userId ? undefined : () => setAuthOpen(true)} signIn={t.signIn}
             extra={my && weddingJoy(my, now) ? <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} /> : undefined}
             onHelp={() => setGuideOpen(true)} help={t.guide.menu}
             onSettings={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} settings={t.hud.settings} settingsOpen={settings}
@@ -4548,7 +4551,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
-            residents={residents} cash={cash} cap={chestCap(my.id, purchases, now)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            residents={residents} cash={chestKnown ? cash : null} cap={chestCap(my.id, purchases, now)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             attrNote={UI2[lang].attrNote} food={foodLage && <FoodCard lang={lang} lage={foodLage} fmt={(n) => n.toLocaleString(LOCALE[lang])} />}
             book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}

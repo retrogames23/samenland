@@ -25,43 +25,91 @@ export const TREASURY_EVERY_MS = 60_000;
  * last one is a minute old; the sync books whatever became due in between, each day for its own instant. A sync in
  * flight when the tab is hidden runs to its end and its answer is taken. `refreshAccounting` / `refreshTreasury`
  * called by a player's action (prepareSpend) never wait for visibility.
+ *
+ * `spent(cost)`: a payment the server has just booked leaves the shown chest at once instead of with the next sync (seconds
+ * later). It only ever lowers the last confirmed balance; the next answer replaces it. An answer whose sync began before
+ * the payment may not know it: the payment is taken off that answer too and one more sync follows, so the old, higher
+ * balance never comes back. If that answer did know it, the chest shows too little until the follow-up — never too much.
  */
-export function useTreasurySync(my: Seed | undefined, userId: string | null | undefined, deps: unknown[]) {
+export function useTreasurySync(
+  my: Seed | undefined,
+  userId: string | null | undefined,
+  deps: unknown[],
+) {
   const treasuryFn = fresh(useServerFn(settleTreasury));
-  const [accounting, setAccounting] = useState<Accounting | null>(null);
+  const [accounting, setShown] = useState<Accounting | null>(null);
   const seedRef = useRef<string | null>(null);
   seedRef.current = my?.id ?? null;
   const argsRef = useRef({ my, userId });
   argsRef.current = { my, userId };
+  // payments booked in this tab, per village (running total), and the balance shown now
+  const paidRef = useRef(new Map<string, number>());
+  const shownRef = useRef<Accounting | null>(null);
+  const running = useRef(0);
+  const show = (a: Accounting | null) => {
+    shownRef.current = a;
+    setShown(a);
+  };
+  const showRef = useRef(show);
+  showRef.current = show;
   // one server call per refresh; a backlog beyond the server batch is booked by later refreshes
   const runRef = useRef<(() => Promise<Accounting | null>) | null>(null);
   runRef.current ??= coalescedRefresh(async () => {
     const { my, userId } = argsRef.current;
     if (!my || !userId || my.user_id !== userId) return null;
-    const id = my.id;
+    const id = my.id,
+      paid = () => paidRef.current.get(id) ?? 0,
+      before = paid();
+    running.current++;
     try {
       const result = await treasuryFn({ data: { seed: id, client: CLIENT_PROTOCOL, rel: CLIENT_RELEASE } });
-      if (seedRef.current === id) setAccounting(result);
+      const late = paid() - before;
+      if (seedRef.current === id)
+        showRef.current(
+          late > 0 ? { ...result, balance: Math.max(0, result.balance - late) } : result,
+        );
       return result;
     } catch {
       // a failed sync makes the last answer unknown: it must not keep counting as confirmed
-      if (seedRef.current === id) setAccounting(null);
+      if (seedRef.current === id) showRef.current(null);
       return null;
+    } finally {
+      running.current--;
     }
   });
   const refreshAccounting = () => runRef.current!();
   const refreshTreasury = async () => (await refreshAccounting())?.settled ?? false;
+  /** Changes the shown answer (a reward the server has just booked, Game.tsx claim). */
+  const setAccounting = (change: (a: Accounting | null) => Accounting | null) =>
+    show(change(shownRef.current));
+  /** Takes a payment the server has booked off the shown chest; returns the new balance, null when none is confirmed. */
+  const spent = (cost: number): number | null => {
+    const id = seedRef.current,
+      a = shownRef.current;
+    if (!id) return null;
+    const known = a?.seed === id ? a : null;
+    if (!(cost > 0)) return known?.balance ?? null;
+    // noted even while the chest is unknown: the answer under way may still be from before the payment
+    paidRef.current.set(id, (paidRef.current.get(id) ?? 0) + cost);
+    if (running.current > 0) void refreshAccounting();
+    if (!known) return null;
+    const balance = Math.max(0, known.balance - cost);
+    show({ ...known, balance });
+    return balance;
+  };
   const own = !!my && !!userId && my.user_id === userId;
   // no own village (any more): the last answer belongs to nobody
   useEffect(() => {
-    if (!own) setAccounting(null);
+    if (!own) showRef.current(null);
   }, [own]);
   // Refresh from authoritative rows, never from pointer/camera changes — and only while the tab is visible.
   useVisiblePoll({
     enabled: own,
     key: [my?.id, my?.user_id, userId, ...deps],
     every: TREASURY_EVERY_MS,
-    onDue: () => { void refreshTreasury(); },
+    onDue: () => {
+      void refreshTreasury();
+    },
   });
-  return { accounting, setAccounting, refreshAccounting, refreshTreasury };
+  return { accounting, setAccounting, refreshAccounting, refreshTreasury, spent };
 }
