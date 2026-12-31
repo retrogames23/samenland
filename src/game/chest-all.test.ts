@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { walkChest, treasury, chestCap, CAP_ALL_SINCE, CHEST_SINCE, TAX_FOOD, type Purchase } from "./economy";
+import { walkChest, treasury, chestBook, taxOnDay, chestCap, CAP_ALL_SINCE, CHEST_SINCE, TAX_FOOD, type Purchase } from "./economy";
 import { FOOD_CRAFTS, countFoodCrafts } from "./food-crafts";
 import { wedGapHours } from "./weddings";
 import { CARE_FOOD } from "./world";
@@ -35,6 +35,13 @@ describe("chest cap for every income", () => {
   });
   const seed = (created: number) => ({ id: "c", name: "T", owner: "o", hue: 0, x: 306, y: 420, created_at: new Date(created).toISOString(), user_id: "u", bought: [] }) as unknown as Seed;
   const claim = (at: number, reward: number) => ({ id: `q${at}`, seed_id: "c", quest: "x", reward, created_at: new Date(at).toISOString() });
+  it("the balance carried into the walk counts stored receipts, not a new assessment (as the database does)", () => {
+    const s = seed(CAP_ALL_SINCE - 10 * 864e5 - 1), at = CAP_ALL_SINCE + 1, d = 5;
+    const guess = chestBook(s, [], at, [], [], undefined, [s]).start, own = taxOnDay(s, d);
+    expect(chestBook(s, [], at, [], [], undefined, [s], { [d]: own + 49 }).start).toBe(guess + 49);
+    expect(chestBook(s, [], at, [], [], undefined, [s], { [d]: 0 }).start).toBe(guess - own);
+    expect(treasury(s, [], at, [], [], undefined, [s], { [d]: own + 49 })).toBe(chestBook(s, [], at, [], [], undefined, [s], { [d]: own + 49 }).balance);
+  });
   it("quest/market-type rewards respect the cap after the cutover", () => {
     const s = seed(CHEST_SINCE), now = CAP_ALL_SINCE + 5 * 864e5;
     const big = [claim(CAP_ALL_SINCE + 864e5, 5000)];
