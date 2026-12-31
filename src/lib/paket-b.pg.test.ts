@@ -380,7 +380,8 @@ d("Paket B – O1/O2, Pending und Ressourcenabrechnung (vollständiges Schema, e
     // (0163: the client RPCs are the versioned _v2 paths; their old signatures delegate to them or refuse)
     // (0165 P4: stift_close books the open days first and refuses on pending, see stiftung.pg.test.ts H-G6)
     // encounter_resources (Begegnungspaket, 0184) books open days before it reads stock and cap and raises on pending
-    expect(tryCallers).toEqual(["civic_raise_budget_v2", "encounter_resources", "purchase_material", "resource_overview_v2", "resource_refresh_at", "stift_close"]);
+    // dorffragen_resources (Dorffragen, 0237) does the same: open days first, raises on pending
+    expect(tryCallers).toEqual(["civic_raise_budget_v2", "dorffragen_resources", "encounter_resources", "purchase_material", "resource_overview_v2", "resource_refresh_at", "stift_close"]);
   });
   it("B12 the wedding answer (encounter_guard, server only) follows the same rule: booked live wedding, pending without proof, money after it", async () => {
     // the live wedding booked one hour ago, but by a call without the proof (as a server before Paket B): not verifiable
