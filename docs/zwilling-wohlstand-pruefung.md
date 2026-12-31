@@ -28,7 +28,7 @@ Keine Datenbankänderung: Die Steuer rechnet der Server in TypeScript.
 
 - **`zwilling-wohlstand.test.ts`:** null bis drei Bauten bei Grundwert 40, 98,5, 99,5 und 100 · Punkt erst ab Fertigstellung, für beide Dörfer, einzeln je Bau · alter Bau behält Wachstum ohne Punkt · Partner gelöscht · ohne Stichtag kein Punkt · alles Übrige zusammen höchstens 100 in jeder Satzung · kein Haus zahlt weniger · Steuer, Stand und Anzeige mit demselben Wert · Haushalte und frühere Steuertage gleich. Ein Suchlauf stellt sicher, dass keine Stelle im Spiel den Wert ohne die Punkte liest.
 - **`zwillingsbau.test.ts`:** kein Wachstum durch neue Bauten; ohne Kopplung an 121 Tagen in drei Dorfpaaren dieselben Wohnungen und Haushalte wie ohne den Bau, bei höherer Steuer.
-- **Mit Nahrungskopplung:** NGTEXT
+- **Mit Nahrungskopplung:** Die Messung mit dem echten Code läuft noch.
 
 ### Zusammen mit dem Meister
 

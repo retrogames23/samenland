@@ -124,7 +124,7 @@ Die Gründungen sind eine Stichprobe: jeder neunte zulässige Ort. Die Käufe, D
 
 **Zufällige Dörfer:** Aus der Kennung eines Dorfs würfelt das Spiel Straßen und Felder. Eine einmalige Stichprobe (Skript nicht abgelegt) verglich deshalb 2.032 Paare mit zufälligen Kennungen, 90 Tage alt, in einer Lage, an 36.576 Dorftagen, ohne Versorgungsrechnung: **nie ein Unterschied bei den Wohnungen.** Bei den Feldern kann neben dem Bau eines dazukommen oder zu einem Zaun werden; der Unterschied lag zwischen einem Feld mehr und zwei weniger. Aufgefallen ist das, weil der erste CI-Lauf mit zufälligen Kennungen an der zu engen Feldgrenze des Tests scheiterte. Der Test benutzt jetzt feste Kennungen.
 
-**Gegen dasselbe Dorf ohne den Bau:** NGTEXT
+**Gegen dasselbe Dorf ohne den Bau:** Die Messung mit dem echten Code läuft noch.
 
 **Beim Prüfen gefunden und behoben:**
 
