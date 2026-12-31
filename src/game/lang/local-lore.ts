@@ -7,21 +7,13 @@ import { hash, type Kind } from "../world";
  * what could not be confirmed: docs/heimatwissen.md. Change both together. A village keeps its entry for good: the pick
  * depends on its place and the list length, so adding an entry deals them out anew.
  */
-export type LoreTopic = "apple" | "herb" | "bell";
+export type LoreTopic = "herb" | "bell";
 type Entries = Record<LoreTopic, readonly string[]>;
-const TOPIC: Partial<Record<Kind, LoreTopic>> = { garden: "apple", herbhut: "herb", orangery: "herb", church: "bell", chapel: "bell" };
-const SALT: Record<LoreTopic, number> = { apple: 1500, herb: 1501, bell: 1502 };
+const TOPIC: Partial<Record<Kind, LoreTopic>> = { herbhut: "herb", orangery: "herb", church: "bell", chapel: "bell" };
+const SALT: Record<LoreTopic, number> = { herb: 1501, bell: 1502 };
 
 export const LOCAL_LORE: Record<Lang, Entries> = {
   de: {
-    apple: [
-      "Am Zaun steht ein Borsdorfer Apfelbaum. Zisterziensermönche sollen die Sorte schon im 12. Jahrhundert verbreitet haben.",
-      "Am Zaun steht ein Gozmaringa-Apfel. Der Name ist alt: Er steht in der Güterordnung Karls des Großen, um 800.",
-      "Am Zaun steht ein Geroldinga-Apfel. Süße und saure Äpfel wünschte sich schon Karl der Große auf seinen Gütern, um 800.",
-      "Am Zaun steht ein Crevedella-Apfel. Um 800 unterschied man auf den Königsgütern Äpfel, die sich lange halten, von solchen, die man bald essen muss.",
-      "Am Zaun steht ein Spirauca-Apfel. Der Name stammt aus einer Güterordnung von etwa 800. Was er bedeutet, weiß niemand sicher.",
-      "Am Zaun steht ein wilder Holzapfel. Die Früchte sind klein, hart und sehr sauer.",
-    ],
     herb: [
       "Hier wächst Salbei. „Warum sollte ein Mensch sterben, der Salbei im Garten hat?“, fragt ein Lehrgedicht aus dem Umkreis der Ärzteschule von Salerno.",
       "Hier wächst Beifuß. Ans Bein gebunden oder in den Schuh gelegt, sollte er Wanderer vor Müdigkeit schützen.",
@@ -41,14 +33,6 @@ export const LOCAL_LORE: Record<Lang, Entries> = {
     ],
   },
   en: {
-    apple: [
-      "A Borsdorf apple tree stands by the fence. Cistercian monks are said to have spread the variety as early as the 12th century.",
-      "A Gozmaringa apple stands by the fence. The name is old: it appears in Charlemagne's estate rules, around 800.",
-      "A Geroldinga apple stands by the fence. Charlemagne already wanted sweet and sour apples on his estates, around 800.",
-      "A Crevedella apple stands by the fence. Around 800 the royal estates told apples that keep well from those to be eaten soon.",
-      "A Spirauca apple stands by the fence. The name comes from estate rules of about 800. Nobody knows for sure what it means.",
-      "A wild crab apple stands by the fence. Its fruits are small, hard and very sour.",
-    ],
     herb: [
       "Sage grows here. “Why should a man die who has sage in his garden?” asks a teaching poem from the circle of the medical school of Salerno.",
       "Mugwort grows here. Tied to the leg or laid in the shoe, it was meant to keep travellers from tiring.",
@@ -68,14 +52,6 @@ export const LOCAL_LORE: Record<Lang, Entries> = {
     ],
   },
   fr: {
-    apple: [
-      "Un pommier Borsdorf se dresse près de la clôture. Des moines cisterciens auraient répandu cette variété dès le XIIe siècle.",
-      "Un pommier Gozmaringa se dresse près de la clôture. Le nom est ancien : il figure dans le règlement des domaines de Charlemagne, vers 800.",
-      "Un pommier Geroldinga se dresse près de la clôture. Vers 800, Charlemagne voulait déjà des pommes douces et des pommes acides sur ses domaines.",
-      "Un pommier Crevedella se dresse près de la clôture. Vers 800, les domaines royaux distinguaient les pommes de garde de celles à manger bientôt.",
-      "Un pommier Spirauca se dresse près de la clôture. Le nom vient d'un règlement de domaines d'environ 800. Personne n'en connaît le sens avec certitude.",
-      "Un pommier sauvage se dresse près de la clôture. Ses fruits sont petits, durs et très acides.",
-    ],
     herb: [
       "Ici pousse la sauge. « Pourquoi mourrait-il, l'homme qui a de la sauge au jardin ? », demande un poème didactique issu du milieu de l'école de médecine de Salerne.",
       "Ici pousse l'armoise. Attachée à la jambe ou glissée dans la chaussure, elle devait protéger les voyageurs de la fatigue.",
@@ -95,14 +71,6 @@ export const LOCAL_LORE: Record<Lang, Entries> = {
     ],
   },
   es: {
-    apple: [
-      "Junto a la cerca hay un manzano Borsdorf. Se dice que los monjes cistercienses difundieron esta variedad ya en el siglo XII.",
-      "Junto a la cerca hay un manzano Gozmaringa. El nombre es antiguo: figura en la ordenanza de las fincas de Carlomagno, hacia el año 800.",
-      "Junto a la cerca hay un manzano Geroldinga. Hacia el año 800, Carlomagno ya quería manzanas dulces y ácidas en sus fincas.",
-      "Junto a la cerca hay un manzano Crevedella. Hacia el año 800, en las fincas reales se distinguían las manzanas que se conservan mucho de las que hay que comer pronto.",
-      "Junto a la cerca hay un manzano Spirauca. El nombre procede de una ordenanza de fincas de hacia el año 800. Nadie sabe con certeza qué significa.",
-      "Junto a la cerca hay un manzano silvestre. Sus frutos son pequeños, duros y muy ácidos.",
-    ],
     herb: [
       "Aquí crece salvia. «¿Por qué ha de morir el hombre que tiene salvia en el huerto?», pregunta un poema didáctico del entorno de la escuela médica de Salerno.",
       "Aquí crece artemisa. Atada a la pierna o metida en el zapato, debía proteger del cansancio a los caminantes.",
@@ -122,14 +90,6 @@ export const LOCAL_LORE: Record<Lang, Entries> = {
     ],
   },
   ar: {
-    apple: [
-      "عند السياج شجرة تفاح من صنف بورسدورف. يُقال إن الرهبان السسترسيين نشروا هذا الصنف منذ القرن الثاني عشر.",
-      "عند السياج شجرة تفاح من صنف غوزمارينغا (Gozmaringa). الاسم قديم: ورد في لائحة ضياع شارلمان نحو عام 800.",
-      "عند السياج شجرة تفاح من صنف غيرولدينغا (Geroldinga). أراد شارلمان في ضياعه تفاحًا حلوًا وحامضًا منذ نحو عام 800.",
-      "عند السياج شجرة تفاح من صنف كريفيديلا (Crevedella). نحو عام 800 ميّزت الضياع الملكية بين تفاح يُحفظ طويلًا وتفاح يجب أكله سريعًا.",
-      "عند السياج شجرة تفاح من صنف سبيراوكا (Spirauca). الاسم من لائحة ضياع تعود إلى نحو عام 800، ولا أحد يعرف معناه على وجه اليقين.",
-      "عند السياج شجرة تفاح بري. ثمارها صغيرة وقاسية وشديدة الحموضة.",
-    ],
     herb: [
       "تنمو هنا الميرمية. «لماذا يموت إنسان تنمو الميرمية في حديقته؟» تسأل قصيدة تعليمية من محيط مدرسة ساليرنو الطبية.",
       "ينمو هنا حبق الراعي. كان يُربط بالساق أو يوضع في الحذاء ليقي المسافرين من التعب.",
@@ -149,14 +109,6 @@ export const LOCAL_LORE: Record<Lang, Entries> = {
     ],
   },
   hi: {
-    apple: [
-      "बाड़ के पास बोर्सडॉर्फ सेब का पेड़ है। कहते हैं, सिस्टर्सियन भिक्षुओं ने यह किस्म 12वीं सदी में ही फैलाई थी।",
-      "बाड़ के पास गोत्समारिंगा (Gozmaringa) सेब का पेड़ है। नाम पुराना है: यह लगभग 800 के शारलेमेन के जागीर-नियमों में मिलता है।",
-      "बाड़ के पास गेरोल्डिंगा (Geroldinga) सेब का पेड़ है। लगभग 800 में ही शारलेमेन अपनी जागीरों पर मीठे और खट्टे सेब चाहते थे।",
-      "बाड़ के पास क्रेवेडेला (Crevedella) सेब का पेड़ है। लगभग 800 में शाही जागीरों पर देर तक टिकने वाले और जल्दी खाने वाले सेब अलग-अलग गिने जाते थे।",
-      "बाड़ के पास स्पिराउका (Spirauca) सेब का पेड़ है। यह नाम लगभग 800 के जागीर-नियमों से है। इसका अर्थ कोई पक्का नहीं जानता।",
-      "बाड़ के पास जंगली सेब का पेड़ है। इसके फल छोटे, सख्त और बहुत खट्टे होते हैं।",
-    ],
     herb: [
       "यहाँ सेज उगता है। “जिसके बगीचे में सेज हो, वह मनुष्य क्यों मरे?” सालेर्नो के चिकित्सा विद्यालय के परिवेश की एक शिक्षा-कविता पूछती है।",
       "यहाँ नागदौना उगता है। पैर में बाँधकर या जूते में रखकर, माना जाता था कि यह यात्रियों को थकान से बचाता है।",
@@ -176,14 +128,6 @@ export const LOCAL_LORE: Record<Lang, Entries> = {
     ],
   },
   zh: {
-    apple: [
-      "篱笆边有一棵博斯多夫苹果树。据说早在12世纪，熙笃会修士就把这个品种传播开来。",
-      "篱笆边有一棵戈兹马林加（Gozmaringa）苹果树。这个名字很古老：它出现在约800年查理大帝的庄园条例里。",
-      "篱笆边有一棵格罗尔丁加（Geroldinga）苹果树。约800年，查理大帝就希望自己的庄园里有甜苹果和酸苹果。",
-      "篱笆边有一棵克雷韦德拉（Crevedella）苹果树。约800年，王室庄园已经把耐储存的苹果和要尽快吃掉的苹果分开。",
-      "篱笆边有一棵斯皮劳卡（Spirauca）苹果树。这个名字来自约800年的庄园条例，含义没有人能确定。",
-      "篱笆边有一棵野苹果树。果子又小又硬，非常酸。",
-    ],
     herb: [
       "这里长着鼠尾草。“园中有鼠尾草的人，怎么会死呢？”萨莱诺医学院一带流传的一首教谕诗这样问。",
       "这里长着北艾。人们把它绑在腿上或放进鞋里，据说能让赶路的人不觉疲倦。",
@@ -203,14 +147,6 @@ export const LOCAL_LORE: Record<Lang, Entries> = {
     ],
   },
   ja: {
-    apple: [
-      "垣根のそばにボルスドルフ種のりんごの木があります。12世紀にはもうシトー会の修道士が広めていたといわれます。",
-      "垣根のそばにゴツマリンガ（Gozmaringa）のりんごの木があります。古い名前で、800年ごろのカール大帝の荘園令に出てきます。",
-      "垣根のそばにゲロルディンガ（Geroldinga）のりんごの木があります。800年ごろ、カール大帝は自分の荘園に甘いりんごと酸っぱいりんごを求めました。",
-      "垣根のそばにクレヴェデラ（Crevedella）のりんごの木があります。800年ごろの王の荘園では、長持ちするりんごと早く食べるりんごを区別していました。",
-      "垣根のそばにスピラウカ（Spirauca）のりんごの木があります。名前は800年ごろの荘園令のもの。意味は誰にもはっきりとはわかりません。",
-      "垣根のそばに野生りんごの木があります。実は小さく、固く、とても酸っぱいです。",
-    ],
     herb: [
       "ここにはセージが育っています。「庭にセージのある人がなぜ死ぬのか」と、サレルノ医学校の周辺で生まれた教訓詩は問いかけます。",
       "ここにはオウシュウヨモギが育っています。脚に結んだり靴に入れたりすると、旅人が疲れないとされました。",
@@ -313,7 +249,7 @@ export const NAME_LORE: Record<Lang, readonly string[]> = {
 };
 
 export const loreTopic = (kind: Kind): LoreTopic | null => TOPIC[kind] ?? null;
-/** The village's own apple, herb or bell: the same for every player and for good. */
+/** The village's own herb or bell: the same for every player and for good. */
 export function placeLore(lang: Lang, kind: Kind, town: { x: number; y: number }): string | null {
   const topic = loreTopic(kind); if (!topic) return null;
   const list = LOCAL_LORE[lang][topic];

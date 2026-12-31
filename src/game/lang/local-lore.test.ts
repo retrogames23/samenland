@@ -4,7 +4,7 @@ import { SURNAMES } from "../names";
 import type { Lang } from "../i18n";
 
 const LANGS = ["de", "en", "fr", "es", "ar", "hi", "zh", "ja"] as Lang[];
-const TOPICS = ["apple", "herb", "bell"] as LoreTopic[];
+const TOPICS = ["herb", "bell"] as LoreTopic[];
 const years = (x: string) => (x.match(/(?<!\d)(?:[89]\d\d|1\d{3})(?!\d)/g) ?? []).map(Number).sort();
 const latin = (x: string) => x.match(/O rex glorie Christe veni cum pace|Ave Maria gracia plena|Maria ik hete/g) ?? [];
 
@@ -29,11 +29,13 @@ describe("history in the building and villager cards", () => {
   });
   it("gives a village one entry for good, and every entry to some village", () => {
     const at = { x: 412, y: 233 };
-    expect(placeLore("de", "garden", at)).toBe(placeLore("de", "garden", { ...at }));
+    expect(placeLore("de", "herbhut", at)).toBe(placeLore("de", "herbhut", { ...at }));
     expect(LOCAL_LORE.en.bell.indexOf(placeLore("en", "church", at)!)).toBe(LOCAL_LORE.de.bell.indexOf(placeLore("de", "church", at)!));
     expect(placeLore("de", "chapel", at)).toBe(placeLore("de", "church", at));
     expect(placeLore("de", "inn", at)).toBeNull();
-    for (const [kind, k] of [["garden", "apple"], ["herbhut", "herb"], ["church", "bell"]] as const) {
+    // no apple tree is painted on the map, so the vegetable garden says nothing about one
+    expect(placeLore("de", "garden", at)).toBeNull();
+    for (const [kind, k] of [["herbhut", "herb"], ["church", "bell"]] as const) {
       const seen = new Set(Array.from({ length: 400 }, (_, i) => placeLore("de", kind, { x: 37 + (i * 53) % 900, y: 41 + (i * 97) % 900 })));
       expect(seen.size).toBe(LOCAL_LORE.de[k].length);
     }
