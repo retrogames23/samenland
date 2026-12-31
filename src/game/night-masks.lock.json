@@ -219,9 +219,9 @@
   "day": "ee5c140c9bd389df",
   "night": "e22c0e2d3dafd2d9",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: Auftrag 06, 1a: wartet auf Stephans Abnahme"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: Auftrag 06, 1a: von Stephan am 31.12.2026 abgenommen"
  },
  "gateway-farmhouse-2": {
   "day": "7b8142ed61cf9310",
