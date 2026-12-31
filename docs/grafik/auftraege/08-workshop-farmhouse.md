@@ -1,6 +1,6 @@
 # Grafikauftrag 08: drei Bauernhäuser der Hügel
 
-**Stand 31.12.2026: vorbereitet, noch nicht durch Stephan freigegeben. Noch keine Bilder erzeugt.** Betrifft `workshop-farmhouse`, `workshop-farmhouse-2` und `workshop-farmhouse-3` (Werkbank der Hügel).
+**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `workshop-farmhouse`, `workshop-farmhouse-2` und `workshop-farmhouse-3` (Werkbank der Hügel).
 
 ## Ziel
 
@@ -15,7 +15,7 @@ Das Bauernhaus ist nach der Zählung in der [Stilvorlage](../STILVORLAGE.md) (Ab
 
 **Was gegenüber heute entfällt:** gemauerte Schornsteine, Glasfenster, Fensterläden mit Blumenkästen, Hofmauer mit Gartentor, Gemüsebeet, Bank, Laterne, Fässer, Holzschuppen, Außentreppe, blauer Schiefer und violette Säume. Türen und Tore wachsen auf das Maß der Stilvorlage; die Haustür von `workshop-farmhouse-3` misst heute 2,6 statt 5,5 Einheiten.
 
-## Vorschläge, von Stephan zu entscheiden
+## Entschieden durch Stephan am 31.12.2026
 
 1. **Alle drei Häuser neu**, wie in der Stilvorlage vorgesehen.
 2. **Schieferdach auch auf dem Bauernhaus**, damit es zu den übrigen Häusern der Hügel passt. Belegt ist das für ein Dorf um 1500 nicht (unten).
