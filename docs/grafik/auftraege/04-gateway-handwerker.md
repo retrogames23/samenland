@@ -1,6 +1,6 @@
 # Grafikauftrag 04: drei Handwerkerhäuser der Küste
 
-**Stand 31.12.2026: durch Stephan freigegeben, kein Bild erzeugt.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. Auswahl durch Stephan offen, nichts integriert.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -129,3 +129,24 @@ Plausible Rekonstruktion, Recherche offen. Quellengrad je Bauteil:
 Die Schablonen `04-flaechenschablone-haus-1.png` bis `-3.png` entstehen mit `scripts/grafik/flaechenschablone_04.py` (`bootsbauer`, `traufhaus`, `fachwerk`). Breite im Spiel nach der Schablone: 25,4, 23,3 und 24,6 Einheiten.
 
 Beim Einbau durch Claude Code: Breite je Bild, Türposition für den Festschmuck, Dachfläche für den Schnee neu ziehen (`roof-areas.ts`), neue Nachtmasken, alte Bilder nach `cohesive/legacy/`, Ansicht im Spiel bei Tag, gespiegelt, Schnee, Nacht, Feuer und Festschmuck.
+
+## Ergebnis der ersten Runde
+
+Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Tor und Tür nach Claude Chat, bei Breite der Schablone:
+
+| | 1a | 1b | 2a | 2b | 3a | 3b | Vorgabe |
+|---|---|---|---|---|---|---|---|
+| Grundkanten | 0,52 / 0,49 | 0,50 / 0,50 | 0,51 / 0,53 | 0,50 / 0,51 | 0,50 / 0,50 | 0,51 / 0,50 | 0,45 bis 0,55 |
+| Fluchtung | 0,03 | 0,01 | 0,01 | 0,02 | 0,03 | 0,02 | höchstens 0,07 |
+| Bildhälften links zu rechts | 0,98 | 1,02 | **1,42** | **1,42** | 1,19 | 1,18 | höchstens 1,4 |
+| Farbsaum | 0,0 % | 0,0 % | 0,0 % | 0,0 % | 0,0 % | 0,0 % | höchstens 1 % |
+| Sättigung | 0,57 | 0,58 | 0,54 | 0,53 | 0,58 | 0,58 | 0,25 bis 0,60 |
+| Tor oder Tür | 8,1 | 6,6 | 4,5 | 4,5 | 4,5 | 4,5 | Tor 8, Tür 5,5 |
+
+- **Material und Aufbau:** Backstein, Bretter und Reet gelungen, alle Teile an ihrem Platz.
+- **Konturen:** dunkle Ränder um Balken, Bretter und Bohlen wie beim abgenommenen Malvorbild.
+- **Licht:** Claude Chat misst die Traufhäuser mit eigenem Verfahren bei 1,20 und 1,22, unsere Prüfung liegt mit 1,42 knapp über der Grenze. Die rechte Wand ist überall dunkler als bestellt.
+- **Übernommenes Dach:** Nach Claude Chat hat Gemini bei Haus 1 und 3 das Dach des Malvorbilds fast unverändert übernommen, bei Haus 3 auch die Tür.
+- **Türhöhe:** Haus 3 ist in den Maßen Haus 1 der Kornkammer. In dessen Größe gezeichnet (28,7 Einheiten) wird die Tür rechnerisch 5,2 bis 5,3 hoch, wie beim abgenommenen Vorbild. Das Traufhaus kommt mit 27 Einheiten auf 5,2.
+
+Vorschlag Claude Code: 1a mit 25,4, 2b mit 27, 3a mit 28,7 Einheiten, ohne weitere Runde. Vorschlag Claude Chat: nur 1a nehmen, Haus 2 und 3 neu malen lassen, mit Materialausschnitten statt eines ganzen Hauses als Malvorbild (nicht erprobt).
