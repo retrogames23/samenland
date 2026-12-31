@@ -6,7 +6,7 @@
 //   G  Schutz des Platzes: Käufe, 2×2, Umsetzungen, Bäume, Gemeindebauten, Burgen, Gründungen, jede Rolle
 //   E  dieselbe Welt für Steuer, Rang, Versorgung und Browser
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildFullSchema, dropDatabase, journalTags } from "./full-schema.testkit";
@@ -18,7 +18,7 @@ const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, b
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { payTwinWork, zwillingsplaetzeDerKarte, zwillingsSig, ZWILLING_TRIES } = await import("./zwilling.server");
 const { certifyFounding } = await import("./founding.server");
-const { loadEconomyInput } = await import("./treasury.server");
+const { loadEconomyInput, PAGE } = await import("./treasury.server");
 const { economyWorldAt } = await import("@/game/economy-world");
 const { inRealm } = await import("@/game/time");
 const { PLATZTAUSCH_SINCE, PLATZTAUSCH_TEST } = await import("@/game/platztausch");
@@ -101,7 +101,7 @@ d("Zwillingsbau, Sperre zuerst (vollständiges Schema, echtes PostgreSQL)", () =
     const probe = (f: (tx: Tx) => Promise<unknown>) => err(sql.begin(async (tx) => { await f(tx); throw new Error("zurück"); }));
     const teile = async (tx: Tx) => (await tx.unsafe(readFileSync("docs/sql/zwillingsbau/zustand.sql", "utf8"))).map((r) => (r as Record<string, unknown>)["ist"]);
     expect(await probe(async (tx) => { await tx.unsafe(WEG); await tx.unsafe(VORLAGE); })).toMatch(/invalid input syntax.*__STICHTAG__/);
-    await probe(async (tx) => { expect(await teile(tx)).toEqual(["14", "0", "0", "0", String(SEIT.getTime() / 1000)]); await tx.unsafe(WEG); expect(await teile(tx)).toEqual(["0", "0", "0", "0", "(fehlt)"]); });
+    await probe(async (tx) => { expect(await teile(tx)).toEqual(["16", "0", "0", "0", String(SEIT.getTime() / 1000)]); await tx.unsafe(WEG); expect(await teile(tx)).toEqual(["0", "0", "0", "0", "(fehlt)"]); });
     expect(await probe(async (tx) => { await tx.unsafe(mitStichtag(SEIT)); await tx.unsafe(WEG); await tx.unsafe(mitStichtag(SEIT)); await tx.unsafe(mitStichtag(SEIT)); })).toBe("zurück");
     const [a, b] = [await dorf(900, 900, { realm: "asia" }), await dorf(960, 900, { realm: "asia" })];
     // eine einzige Hälfte, auch eine sehr alte oder eine ohne Partner: Abbruch, und nichts davon steht danach da
@@ -122,7 +122,8 @@ d("Zwillingsbau, Sperre zuerst (vollständiges Schema, echtes PostgreSQL)", () =
     for (const [aendern, soll] of [
       ["drop trigger twin_site_required on public.twin_works", /unerwartetem Stand/], ["alter table public.plantings disable trigger twin_site_guard", /unerwartetem Stand/],
       ["alter table public.twin_sites add column z integer", /unerwartetem Stand/], ["alter function public.twin_site_since(text) rename to twin_alt", /unerwartetem Stand/],
-      [`${WEG}; drop trigger twin_work_guard on public.twin_works`, /Voraussetzung fehlt/],
+      ["alter table public.seeds disable trigger twin_site_founding", /unerwartetem Stand/],
+      [`${WEG}; drop trigger twin_work_guard on public.twin_works`, /Voraussetzung fehlt/], [`${WEG}; alter table public.seeds disable trigger seeds_founding_cert`, /Voraussetzung fehlt/],
     ] as const) expect(await probe(async (tx) => { await tx.unsafe(aendern); await tx.unsafe(mitStichtag(SEIT)); }), aendern).toMatch(soll);
     expect(await probe((tx) => tx.unsafe(mitStichtag(new Date(SEIT.getTime() + D)))), "anderer Stichtag").toMatch(/unerwartetem Stand/);
   }, 60_000);
@@ -288,6 +289,71 @@ d("Zwillingsbau, Sperre zuerst (vollständiges Schema, echtes PostgreSQL)", () =
     expect(await payTwinWork(a.user, a.id, b.id, "hall")).toMatchObject({ ok: true });
     await raeume(a, b, { id: neu.id, user: uid, x: 0, y: 0, realm: "europe" });
   }, 180_000);
+
+  it("G  alle Gründungswege: im Code gründet nur der Spieler im Browser, in der Datenbank gründet keine Funktion", async () => {
+    const treffer: string[] = [];
+    for (const f of readdirSync("src", { recursive: true, encoding: "utf8" })) {
+      if (!/\.tsx?$/.test(f) || /\.test\.|testkit|\.bench\./.test(f)) continue;
+      const t = readFileSync(`src/${f}`, "utf8"); for (const m of t.matchAll(/from\(\s*["'`]seeds["'`]\s*(?:as \w+\s*)?\)([\s\S]{0,40}?)\.(insert|upsert)\(/g)) if (!/\.\w+\(/.test(m[1]!)) treffer.push(`${f}:${m[2]}`);
+    }
+    expect(treffer).toEqual(["components/Game.tsx:insert"]);
+    expect((await sql`select proname from pg_proc where pronamespace = 'public'::regnamespace and prosrc ~* '(insert\\s+into|copy)\\s+("?public"?\\s*\\.\\s*)?"?seeds"?\\M'`).map((q) => q["proname"])).toEqual([]);
+  });
+
+  it("G  Gründung durch Admin, Server und SQL-Editor: Admins brauchen dasselbe Zertifikat, ohne Zertifikat ist das ganze Fenster um den Platz gesperrt", async () => {
+    expect([...new Set(VORLAGE.match(/abs\(t\.[xy] - NEW\.[xy]\) <= (\d+)/g))], "dasselbe Fenster wie platzSperrtGruendung").toEqual([`abs(t.x - NEW.x) <= ${2 * W.PLAN_NEAR}`, `abs(t.y - NEW.y) <= ${2 * W.PLAN_NEAR}`]);
+    const [a, b] = await paar(500, 340), r = await payTwinWork(a.user, a.id, b.id, "hall"); if (!r.ok) throw new Error(r.error);
+    const { x, y } = r.site, chef = await dorf(100, 900, { realm: "asia" }); await fixture((tx) => tx`insert into public.user_roles (user_id, role) values (${chef.user}, 'admin')`);
+    const neu = (tx: Tx, o: { x: number; y: number; user?: string | null; realm?: string; id?: string }) => tx`insert into public.seeds (id, name, owner, x, y, hue, realm, user_id, created_at) values (${o.id ?? randomUUID()}, 'Neu', 'O', ${o.x}, ${o.y}, 1, ${o.realm ?? "europe"}, ${o.user ?? null}, '2026-01-01')`;
+    // Admin im Spiel: ein zweites Dorf darf er haben, das Zertifikat aber nicht umgehen; auf dem Platz bekommt er keines
+    expect(await als("authenticated", chef.user, (tx) => neu(tx, { x, y, user: chef.user }))).toBe("founding certificate missing");
+    expect(await certifyFounding("europe", chef.user, x, y)).toMatchObject({ ok: false });
+    const frei = await certifyFounding("europe", chef.user, 700, 340); if (!frei.ok) throw new Error(frei.error);
+    expect(await als("authenticated", chef.user, (tx) => neu(tx, { x, y, user: chef.user, id: frei.id })), "Zertifikat für einen anderen Ort").toBe("founding certificate mismatch");
+    expect(await als("authenticated", chef.user, (tx) => neu(tx, { x: 700, y: 340, user: chef.user, id: frei.id })), "geprüfter Ort").toBe("ok");
+    // Wege ohne Zertifikat: Dienstrolle, Eigentümer der Tabelle
+    for (const role of ["service_role", "postgres"]) {
+      for (const [i, j] of [[0, 0], [1, 0], [40, -40], [300, 0], [0, 300]] as const) expect(await als(role, "", (tx) => neu(tx, { x: x + i, y: y + j })), `${role} ${i},${j}`).toBe("founding near reserved site");
+      expect(await als(role, "", (tx) => neu(tx, { x: x + 301, y })), role).toBe("ok");
+      expect(await als(role, "", (tx) => neu(tx, { x, y, realm: "asia" })), `${role}, andere Karte`).toBe("ok");
+      expect(await als(role, "", (tx) => tx`update public.seeds set x = ${x}, y = ${y} where id = ${chef.id}`), `${role}, versetzen`).toMatch(/economy input/);
+    }
+    expect(await als("authenticated", chef.user, async (tx) => { const q = await tx`update public.seeds set x = ${x} where id = ${chef.id} returning id`; if (!q.length) throw new Error("keine Zeile"); })).toBe("keine Zeile");
+    expect(await err(sql.begin("isolation level repeatable read", (tx) => neu(tx, { x, y })))).toMatch(/needs read committed/);
+    await fixture((tx) => tx`delete from public.user_roles where user_id = ${chef.user}`); await raeume(a, b, chef);
+  }, 180_000);
+
+  it("K  Gründung ohne Zertifikat und Zahlung zugleich: Wer später kommt, wartet und sieht den anderen", async () => {
+    let [a, b] = await paar(500, 340); const id = randomUUID(), q = await anfrage(a, b), n = await stand();
+    const gruende = (tx: Tx) => tx`insert into public.seeds (id, name, owner, x, y, hue, realm) values (${id}, 'Neu', 'O', ${q.x}, ${q.y + 60}, 1, 'europe')`;
+    let weiter!: () => void, da!: () => void; let halt = new Promise<void>((ok) => (weiter = ok)), drin = new Promise<void>((ok) => (da = ok));
+    const gruendung = sql.begin(async (tx) => { await gruende(tx); da(); await halt; });
+    await drin; const zahlt = rpc(a, b, q); await wartet(); weiter(); await gruendung;
+    expect((await zahlt).code).toBe("stale"); expect(await stand()).toEqual(n); await raeume(a, b, { id, user: "", x: 0, y: 0, realm: "europe" });
+    [a, b] = await paar(500, 340); const q2 = await anfrage(a, b); halt = new Promise<void>((ok) => (weiter = ok)); drin = new Promise<void>((ok) => (da = ok));
+    const zahlung = sql.begin(async (tx) => { const z = await rpc(a, b, q2, { c: tx }); da(); await halt; return z; });
+    await drin; const spaeter = err(sql.begin((tx) => gruende(tx))); await wartet(); weiter(); expect((await zahlung).code).toBe("ok");
+    expect(await spaeter).toBe("founding near reserved site"); await raeume(a, b);
+  }, 120_000);
+
+  it("E  Seiten: mehr als eine volle Seite in derselben Spalte, jeder Platz genau einmal; ein Dorf, das beim Lesen verschwindet, lässt keinen aus", async () => {
+    const soll: string[] = [], paarId = (n: number) => [`00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`, `ffffffff-0000-4000-8000-${n.toString(16).padStart(12, "0")}`] as const;
+    const fuelle = async (spalten: [number, number][]) => { let k = 0; await fixture(async (tx) => { const z = spalten.flatMap(([x, zahl]) => Array.from({ length: zahl }, (_, y) => { const [p, q] = paarId(k++); return { a_seed: p, b_seed: q, realm: "asia", work: "hall", x, y, created_at: "2026-12-01T00:00:00Z" }; })); soll.push(...z.map((v) => `${v.x},${v.y}`)); for (let i = 0; i < z.length; i += 1000) await tx`insert into public.twin_sites ${tx(z.slice(i, i + 1000))}`; }); return k; };
+    const leer = () => fixture((tx) => tx`delete from public.twin_sites where realm = 'asia'`); PLATZTAUSCH_TEST["asia"] = SEIT.getTime();
+    try {
+      // 1024 Plätze in Spalte 7 (Seite: 1000), davor und danach weitere; zusammen 2.048 + 5: auch die zweite Seite ist voll und beginnt mitten in einer Spalte
+      expect(PAGE).toBe(1000); expect(await fuelle([[6, 3], [7, 1024], [8, 1024], [9, 2]])).toBe(2053);
+      let fragen = 0; pg.before = async (o) => { if (o.name === "twin_sites" && ++fragen > 5) return "Endlosschleife"; return undefined; };
+      expect((await zwillingsplaetzeDerKarte("asia")).map((q) => `${q.x},${q.y}`)).toEqual(soll); expect(fragen).toBe(3);
+      // genau eine volle Seite, alles in einer Spalte: eine zweite, leere Frage, dann Schluss
+      await leer(); soll.length = 0; await fuelle([[7, 1000]]); fragen = 0;
+      expect((await zwillingsplaetzeDerKarte("asia")).map((q) => `${q.x},${q.y}`)).toEqual(soll); expect(fragen).toBe(2);
+      // zwischen zwei Seiten geht ein schon gelesener Platz: Keiner der übrigen wird übersprungen
+      await leer(); soll.length = 0; await fuelle([[7, 1024]]); fragen = 0;
+      pg.before = async (o) => { if (o.name === "twin_sites" && ++fragen === 2) await fixture((tx) => tx`delete from public.twin_sites where realm = 'asia' and y < 10`); return undefined; };
+      expect((await zwillingsplaetzeDerKarte("asia")).map((q) => `${q.x},${q.y}`)).toEqual(soll);
+    } finally { pg.before = null; delete PLATZTAUSCH_TEST["asia"]; await leer(); }
+  }, 60_000);
 
   it("E  Steuer, Rang und Versorgung lesen denselben Platz wie der Browser; ein unlesbarer Platz lässt nichts rechnen", async () => {
     const [a, b] = await paar(500, 340), r = await payTwinWork(a.user, a.id, b.id, "hall"); if (!r.ok) throw new Error(r.error); expect(await payTwinWork(b.user, b.id, a.id, "hall")).toMatchObject({ ok: true });

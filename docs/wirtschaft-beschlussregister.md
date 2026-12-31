@@ -77,6 +77,7 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 - **Zwillingsbau (Stephan, 31.12.2026):** Ein bereits stehendes Haus darf einem Zwillingsbau niemals weichen. Der Bau bekommt einen anderen geeigneten Platz; gibt es keinen, wird er nicht gebaut. B ja · I in PR #293, abgeschaltet · V nein · F nein.
 - **Zwillingsbau, Sperre zuerst (Stephan, 31.12.2026):** Vor der ersten Zahlung stehen ein geeigneter Bauplatz und seine verbindliche Reservierung fest; ohne Platz keine Zahlung. Keine Frist, keine Rückzahlung, keine Änderung der Kassenfunktion. Ersetzt die am selben Tag getroffene Entscheidung, eine Hälfte ohne Platz vorzumerken und zu erstatten ([Beschreibung](zwillingsbau-absicherung.md)). B ja · I in PR #293, abgeschaltet · Migration nur als Vorlage · V nein · F nein.
 - **Zwillingsbau, Wachstumsbonus (Stephan, 31.12.2026):** Er beginnt erst, wenn der Bau tatsächlich steht. Laufende Boni fertiger Bauten bleiben unverändert. B ja · I in PR #293, abgeschaltet · V nein · F nein.
+- **Zwillingsbau, Wachstumsbonus bei knapper Nahrung (OFFEN, 31.12.2026):** An einzelnen Tagen hat ein Dorf dadurch 1 bis 3 Haushalte weniger als ganz ohne Bau, der Zuzug kommt einen Tag später ([Messung](zwillingsbau-absicherung.md), Abschnitt 5). Ob das unter die Grenze null fällt, entscheidet Stephan. B nein.
 
 ### P2-B02 – Familiengrößen
 

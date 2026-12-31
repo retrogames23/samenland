@@ -1,7 +1,7 @@
 /** Platztausch: die einzeln geprüften Fälle der Messung (scripts/platztausch/messung.ts), Grenze null an jedem Tag. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { kaufLauf, skriptSumme, versorgungsLauf } from "../../scripts/platztausch/messung";
+import { kaufLauf, skriptSumme, versorgungsLauf, zwillingsVersorgung } from "../../scripts/platztausch/messung";
 
 describe("Platztausch: Regressionsfälle der unabhängigen Prüfung (PR #293), jeder der 60 Tage, Grenze null", () => {
   // [Lage, Kauftag, dx, dy]: Die Fassung 3583ef55 verlor in den ersten drei Fällen für 1 bis 2 Tage eine Wohnung, in den neun weiteren einen bewohnten Haushalt.
@@ -27,6 +27,15 @@ describe("Platztausch: Versorgungstage und Schonfrist", () => {
   }, 180_000);
 });
 
+describe("Zwillingsbau: Versorgungstage beider Dörfer", () => {
+  // Küste, 26 Felder Abstand: Hier stand in der Reihenfolge des Servers ein Haus neben der Straßenmitte. Der Platz muss im selben Stand gesucht werden, in dem gerechnet wird.
+  it("ein verdrängtes Feld kostet in 14 Tagen keinen Haushalt (spätere Tage und die offene Frage zum Wachstumsbonus: docs/zwillingsbau-absicherung.md, Abschnitt 5)", () => {
+    const l = zwillingsVersorgung("gateway", "2027-09-20", 0, 14).map((z) => z.split(";")); expect(l.map((z) => z[4]).sort()).toEqual(["gruender", "partner"]);
+    expect(l.some((z) => Number(z[7]) < 0), "ein Feld ist weg").toBe(true);
+    for (const z of l) expect([z[6], z[10], z[11], z[12], z[15]], z.join(";")).toEqual(["14", "0", "0", "0", "0"]);
+  }, 180_000);
+});
+
 it("die abgelegten Messwerte stammen von genau diesem Messskript", () => {
-  for (const f of ["kaeufe", "tage", "dorf", "versorgung", "zwilling", "gruendung"]) expect(readFileSync(new URL(`../../docs/validierung/platztausch-${f}.csv`, import.meta.url), "utf8").split("\n")[0]).toContain(`Skript ${skriptSumme()} `);
+  for (const f of ["kaeufe", "tage", "dorf", "versorgung", "zwilling", "gruendung", "zwilling-versorgung"]) expect(readFileSync(new URL(`../../docs/validierung/platztausch-${f}.csv`, import.meta.url), "utf8").split("\n")[0]).toContain(`Skript ${skriptSumme()} `);
 });

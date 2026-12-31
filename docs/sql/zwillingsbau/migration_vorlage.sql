@@ -13,6 +13,9 @@
 --   twin_site_required  Trigger auf twin_works, für JEDE Rolle: ohne vergebenen Platz keine Zahlung (`twin site missing`). Gilt sofort, auch
 --                       vor dem Stichtag: So entsteht zwischen Einspielen und Stichtag keine Hälfte ohne Platz.
 --   twin_site_guard     Trigger auf purchases, building_moves, plantings, civic_sites und ritter_sitze, für JEDE Rolle: `site reserved`.
+--   twin_site_founding  Trigger auf seeds, für jede Gründung OHNE Zertifikat (service_role, SQL-Editor, Datenbankfunktion): im Umkreis von 300
+--                       Feldern um einen vergebenen Platz abgelehnt (`founding near reserved site`). Clients, auch Admins, gründen nur mit
+--                       Zertifikat (seeds_founding_cert, 0205); dort hat der Server den Platz schon geprüft.
 -- Keine bestehende Funktion, Zeile und kein bestehendes Recht wird geändert. Die Kasse (village_balance_walk) bleibt unberührt.
 -- Zustände: nichts vorhanden -> angelegt; genau dieser Stand -> nichts getan, Hinweis; alles andere -> Abbruch ohne Änderung.
 DO $samenland_zwilling$
@@ -51,6 +54,22 @@ BEGIN
   END IF;
   RETURN NEW;
 END $c$;
+  gruendung CONSTANT text := $e$
+BEGIN
+  -- Genau die Bedingung, unter der seeds_founding_cert (0205, läuft vorher) ein Zertifikat eingelöst hat: Client-Anfragen, auch die von Admins
+  IF coalesce(auth.role(), '') IN ('authenticated', 'anon') OR coalesce(current_setting('role', true), '') IN ('authenticated', 'anon') THEN RETURN NEW; END IF;
+  IF NEW.realm IS NULL THEN RETURN NEW; END IF; -- steht auf keiner Karte
+  IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+    RAISE EXCEPTION 'site check needs read committed' USING ERRCODE = '40001';
+  END IF;
+  -- wie eine geprüfte Gründung: ausschließlich, damit twin_work_pay sie abwartet und dann in seiner Unterschrift sieht
+  PERFORM pg_advisory_xact_lock(public.founding_lock_key(NEW.realm));
+  -- Ob ein Dorf hier eine Wohnung kostet, kann nur der Server rechnen (checkFounding). Ohne seine Prüfung gilt das ganze Fenster als gesperrt
+  IF EXISTS (SELECT 1 FROM public.twin_sites t WHERE t.realm = NEW.realm AND abs(t.x - NEW.x) <= 300 AND abs(t.y - NEW.y) <= 300) THEN
+    RAISE EXCEPTION 'founding near reserved site';
+  END IF;
+  RETURN NEW;
+END $e$;
   rumpf CONSTANT text := $f$
 DECLARE
   a record; b record; karte text; lo uuid; hi uuid;
@@ -120,18 +139,19 @@ BEGIN
     IF to_regclass('public.' || t) IS NULL THEN RAISE EXCEPTION 'Zwillingsbau: Voraussetzung fehlt (Tabelle %). Nichts geändert', t; END IF;
   END LOOP;
   FOREACH t IN ARRAY ARRAY['founding_lock_key(text)', 'founding_world_sig(text, integer, integer)', 'mark_blocked(text, integer, integer)', 'sitz_belegt(text, integer, integer)',
-      'economy_input_immutable()', 'economy_input_no_truncate()', 'economy_input_delete_guard()', 'wedding_money_check(uuid, integer)'] LOOP
+      'economy_input_immutable()', 'economy_input_no_truncate()', 'economy_input_delete_guard()', 'wedding_money_check(uuid, integer)', 'seed_founding_cert()'] LOOP
     IF to_regprocedure('public.' || t) IS NULL THEN RAISE EXCEPTION 'Zwillingsbau: Voraussetzung fehlt (Funktion %). Nichts geändert', t; END IF;
   END LOOP;
   IF (SELECT string_agg(g.tgname, ',' ORDER BY g.tgname) FROM pg_trigger g WHERE g.tgrelid = 'public.twin_works'::regclass AND NOT g.tgisinternal AND g.tgenabled = 'O'
         AND g.tgname IN ('a_tax_spend_lock', 'founding_world_touch', 'twin_work_guard')) IS DISTINCT FROM 'a_tax_spend_lock,founding_world_touch,twin_work_guard'
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger g WHERE g.tgrelid = 'public.seeds'::regclass AND g.tgname = 'seeds_founding_cert' AND g.tgenabled = 'O')
      OR NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
-    RAISE EXCEPTION 'Zwillingsbau: Voraussetzung fehlt (Wächter von twin_works oder Publikation). Nichts geändert';
+    RAISE EXCEPTION 'Zwillingsbau: Voraussetzung fehlt (Wächter von twin_works oder seeds, oder Publikation). Nichts geändert';
   END IF;
 
-  -- Schon eingespielt? Genau die Tabelle, vier Funktionen und neun Trigger: nichts tun. Irgendetwas davon in anderer Form: Abbruch.
+  -- Schon eingespielt? Genau die Tabelle, fünf Funktionen und zehn Trigger: nichts tun. Irgendetwas davon in anderer Form: Abbruch.
   SELECT (to_regclass('public.twin_sites') IS NOT NULL)::integer
-       + (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('twin_site_since', 'twin_site_required', 'twin_site_guard', 'twin_work_pay'))
+       + (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('twin_site_since', 'twin_site_required', 'twin_site_guard', 'twin_site_founding', 'twin_work_pay'))
        + (SELECT count(*) FROM pg_trigger g WHERE NOT g.tgisinternal AND (g.tgname LIKE 'twin\_site%')) INTO vorhanden;
   IF vorhanden > 0 THEN
     SELECT ((SELECT string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod), '|' ORDER BY a.attnum) FROM pg_attribute a
@@ -139,13 +159,15 @@ BEGIN
          + (SELECT count(*) FROM pg_proc p WHERE (p.oid = to_regprocedure('public.twin_site_since(text)') AND p.prosrc = seit)
               OR (p.oid = to_regprocedure('public.twin_site_required()') AND p.prosrc = pflicht AND p.prosecdef)
               OR (p.oid = to_regprocedure('public.twin_site_guard()') AND p.prosrc = waechter AND p.prosecdef)
+              OR (p.oid = to_regprocedure('public.twin_site_founding()') AND p.prosrc = gruendung AND p.prosecdef)
               OR (p.oid = to_regprocedure(sig) AND p.prosrc = rumpf AND p.prosecdef))
          + (SELECT count(*) FROM pg_trigger g WHERE NOT g.tgisinternal AND g.tgenabled = 'O' AND (
                 (g.tgname = 'twin_site_required' AND g.tgtype = 7 AND g.tgrelid = 'public.twin_works'::regclass AND g.tgfoid = to_regprocedure('public.twin_site_required()'))
+             OR (g.tgname = 'twin_site_founding' AND g.tgtype = 7 AND g.tgrelid = 'public.seeds'::regclass AND g.tgfoid = to_regprocedure('public.twin_site_founding()'))
              OR (g.tgname = 'twin_site_guard' AND g.tgtype = 23 AND g.tgfoid = to_regprocedure('public.twin_site_guard()')
                    AND g.tgrelid IN (SELECT to_regclass('public.' || q) FROM unnest(tabellen) q))
              OR (g.tgname IN ('twin_sites_immutable', 'twin_sites_no_truncate', 'twin_sites_delete_guard') AND g.tgrelid = to_regclass('public.twin_sites')))) INTO passend;
-    IF vorhanden = 14 AND passend = 14 THEN
+    IF vorhanden = 16 AND passend = 16 THEN
       RAISE NOTICE 'Zwillingsbau: bereits eingespielt – nichts getan';
       RETURN;
     END IF;
@@ -184,11 +206,13 @@ BEGIN
   EXECUTE format('CREATE FUNCTION public.twin_site_since(_realm text) RETURNS timestamptz LANGUAGE sql STABLE SET search_path = '''' AS %L', seit);
   EXECUTE format('CREATE FUNCTION public.twin_site_required() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '''' AS %L', pflicht);
   EXECUTE format('CREATE FUNCTION public.twin_site_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '''' AS %L', waechter);
+  EXECUTE format('CREATE FUNCTION public.twin_site_founding() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '''' AS %L', gruendung);
   EXECUTE format('CREATE FUNCTION public.twin_work_pay(_user uuid, _seed uuid, _partner uuid, _work text, _x integer, _y integer, _box integer[], _sig text, _at timestamptz)
     RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '''' SET lock_timeout = ''5s'' AS %L', rumpf);
   REVOKE ALL ON FUNCTION public.twin_site_since(text) FROM PUBLIC, anon, authenticated, service_role;
   REVOKE ALL ON FUNCTION public.twin_site_required() FROM PUBLIC, anon, authenticated, service_role;
   REVOKE ALL ON FUNCTION public.twin_site_guard() FROM PUBLIC, anon, authenticated, service_role;
+  REVOKE ALL ON FUNCTION public.twin_site_founding() FROM PUBLIC, anon, authenticated, service_role;
   EXECUTE 'REVOKE ALL ON FUNCTION ' || sig || ' FROM PUBLIC, anon, authenticated';
   EXECUTE 'GRANT EXECUTE ON FUNCTION ' || sig || ' TO service_role';
 
@@ -198,6 +222,7 @@ BEGIN
   CREATE CONSTRAINT TRIGGER twin_sites_delete_guard AFTER DELETE ON public.twin_sites DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION public.economy_input_delete_guard('pair', 'a_seed', 'b_seed');
   CREATE TRIGGER twin_site_required BEFORE INSERT ON public.twin_works FOR EACH ROW EXECUTE FUNCTION public.twin_site_required();
+  CREATE TRIGGER twin_site_founding BEFORE INSERT ON public.seeds FOR EACH ROW EXECUTE FUNCTION public.twin_site_founding();
   FOREACH t IN ARRAY tabellen LOOP
     EXECUTE format('CREATE TRIGGER twin_site_guard BEFORE INSERT OR UPDATE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.twin_site_guard()', t);
   END LOOP;

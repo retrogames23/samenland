@@ -6,7 +6,7 @@ import { setRealm } from "./time";
 import { taxBetween } from "./economy";
 import { PLATZTAUSCH_TEST } from "./platztausch";
 import { canPlaceSitz } from "./rittersitz";
-import { mitZwillingen, platzSperrtGruendung, werkSteht, zwillingsbauAuf, zwillingsbauZahlbar, zwillingsbauten, zwillingsplatzFuer } from "./zwillingsplatz";
+import { allePlaetze, hinterPlatz, mitZwillingen, platzSperrtGruendung, werkSteht, zwillingsbauAuf, zwillingsbauZahlbar, zwillingsbauten, zwillingsplatzFuer, type ZwillingsplatzRow } from "./zwillingsplatz";
 import { checkFounding } from "./founding-check";
 import { gruendungsLauf } from "../../scripts/platztausch/messung";
 import { LOCATIONS } from "./simulation/profiles";
@@ -223,4 +223,17 @@ describe("Zwillingsbau: ein stehendes Haus weicht nie (Entscheidung Stephan, 31.
     expect(l.filter((z) => z[5] === "0").length).toBeGreaterThan(3);
     for (const z of l) if (z[5] === "0") expect(z.slice(6), z.join(";")).toEqual(["0", "0", "0", "0", "0"]);
   }, 120_000);
+});
+
+describe("Vergebene Plätze in Seiten lesen (Server und Browser)", () => {
+  const zeile = (x: number, y: number): ZwillingsplatzRow => ({ a_seed: `a${x}.${y}`, b_seed: "b", work: "hall", x, y, created_at: iso(T0) });
+  it.each([["alle in einer Spalte", [[7, 25]]], ["genau eine volle Seite", [[7, 10]]], ["über Spalten hinweg", [[1, 3], [2, 17], [3, 10], [9, 1]]], ["keine", []]] as [string, [number, number][]][])("%s: jede Zeile genau einmal", async (_n, spalten) => {
+    const alle = spalten.flatMap(([x, n]) => Array.from({ length: n }, (_, y) => zeile(x, y))); let fragen = 0;
+    const l = await allePlaetze(async (n) => { if (++fragen > 9) throw new Error("Endlosschleife"); return alle.filter((r) => !n || r.x > n.x || (r.x === n.x && r.y > n.y)).slice(0, 10); }, 10);
+    expect(l).toEqual(alle); expect(fragen).toBe(Math.floor(alle.length / 10) + 1);
+  });
+  it("fehlt die Tabelle, gibt es keine; eine Quelle, die nicht weiterkommt, ist ein Fehler statt einer Endlosschleife", async () => {
+    expect(await allePlaetze(async () => null, 10)).toEqual([]); expect(hinterPlatz({ x: 7, y: 999 })).toBe("x.gt.7,and(x.eq.7,y.gt.999)");
+    await expect(allePlaetze(async () => [zeile(7, 0), zeile(7, 1)], 2)).rejects.toThrow("did not advance");
+  });
 });

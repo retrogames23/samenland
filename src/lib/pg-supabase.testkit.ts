@@ -71,6 +71,9 @@ export function pgSupabase(pg: { sql: postgres.Sql; before?: PgBefore | null }, 
       or(f: string) {
         // the keyset cursor of treasury.server.ts afterChrono: (created_at, id) strictly after the last row read
         const m = /^created_at\.gt\."(.*)",and\(created_at\.eq\."(.*)",id\.gt\."(.*)"\)$/.exec(f);
+        // the cursor (x, y) of the reserved twin sites (zwilling.server.ts): strictly after the last row read
+        const xy = /^x\.gt\.(\d+),and\(x\.eq\.(\d+),y\.gt\.(\d+)\)$/.exec(f);
+        if (xy) { where.push(`(x > ${p(Number(xy[1]))}::numeric or (x = ${p(Number(xy[2]))}::numeric and y > ${p(Number(xy[3]))}::numeric))`); return q; }
         if (!m) throw new Error("unexpected or filter " + f);
         const t = p(m[1]), id = p(m[3]);
         where.push(`(created_at > ${t}::timestamptz or (created_at = ${t}::timestamptz and id::text > ${id}))`);

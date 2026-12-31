@@ -2,7 +2,7 @@
 //
 //   npx tsx scripts/platztausch/messung.ts            rechnet alles und schreibt die Ergebnisse nach docs/validierung/
 //   npx tsx scripts/platztausch/messung.ts --pruefe   rechnet alles neu und vergleicht mit den abgelegten Ergebnissen (Ende 1 bei Abweichung)
-//   npx tsx scripts/platztausch/messung.ts teil <kaeufe|dorf|versorgung|zwilling|gruendung> <Lage> <Tag|Satz>   ein einzelner Lauf, Ausgabe auf der Konsole
+//   npx tsx scripts/platztausch/messung.ts teil <kaeufe|dorf|versorgung|zwilling|gruendung|zwversorgung> <Lage> <Tag|Satz>   ein einzelner Lauf, Ausgabe auf der Konsole
 //
 // kaeufe: Universität (4 Felder) an Tag 1, 3, 5, 10 auf bis zu 60 der erlaubten Plätze, drei Lagen; jeder Kauf 60 Tage lang mit
 //         demselben Dorf ohne diesen Kauf verglichen, einmal ohne und einmal mit Platztausch (464 Käufe).
@@ -20,6 +20,8 @@
 //
 // gruendung: neue Dörfer rund um einen vergebenen Platz, 90 Tage lang, alle drei Dörfer gegen dieselbe Welt mit dem Platz weit draußen;
 //         `gesperrt` = 1: diese Gründung lehnt der Server ab (platzSperrtGruendung).
+//
+// zwversorgung: der gemeinsame Bau in zwei gekoppelten Dörfern, 60 wirklich gerechnete Versorgungstage nach der Zahlung.
 //
 // Jede Ergebnisdatei nennt die Prüfsumme dieses Skripts samt Kaufliste und die des Spielcodes (src/game und src/game/versorgung ohne Tests).
 import { spawn } from "node:child_process";
@@ -254,6 +256,44 @@ export function gruendungsLauf(ort: Lage, jede = 9, nur?: (dx: number, dy: numbe
   return out;
 }
 
+const KOPF_ZWVERSORGUNG = "gruendung;lage;dx;dy;dorf;zahlung_dorftag;tage;felder_differenz;tage_feld_weniger;tage_nahrungsgrenze;tage_haushalte_weniger;groesster_rueckstand;tage_weniger_als_ohne_bau;groesster_rueckstand_ohne_bau;haushaltstage_gegen_ohne_bau;ungedeckt_mit;ungedeckt_fern;getreide_differenz_ende";
+const ZW_VERSORGT = [[26, -6], [22, 13], [40, 0]] as const;
+/**
+ * Der gemeinsame Bau in gekoppelten Dörfern mit wirklich gerechneten Versorgungstagen: Schonfrist und Anfangsbestand wie im Spiel, Zahlung am zehnten
+ * Versorgungstag (oder sobald die Dörfer Zwillinge sind), danach 60 Tage. Beide Dörfer sind gekoppelt, die Welt steht in der Reihenfolge des Servers,
+ * und der Platz wird in genau dem Stand gesucht, den die Tage bis dahin ergeben haben. Je Dorf gegen dieselbe Welt mit dem Bau weit draußen (gleicher
+ * Wachstumsbonus, kein Feld weg) und gegen dieselbe Welt ohne Zahlung.
+ */
+export function zwillingsVersorgung(ort: Lage, gruendung: string, abstand: number, tage = 60): string[] {
+  const [x, y] = LOCATIONS[ort]!.at, [dx, dy] = ZW_VERSORGT[abstand]!, t0 = Date.parse(`${gruendung}T00:00:00Z`), out: string[] = []; tausch(true);
+  const dorf = (id: string, a: number, b: number, partner: string, bau: number | null, e: object = {}) => ({ id, name: id, owner: id, user_id: id, x: a, y: b, hue: 0, realm: "europe", created_at: ISO(t0), charter: { path: "farm", at: t0 + D }, bought: ZW_KAEUFE(t0), ...(bau ? { works: [{ partner, work: "hall", cost: 300, at: bau }] } : {}), ...e });
+  const paar = (bau: number | null) => inGruendungsfolge([dorf("zw-s", x, y, "zw-n", bau, { roads: [{ target: "zw-n", at: t0 + D }] }), dorf("zw-n", x + dx, y + dy, "zw-s", bau)] as unknown as Seed[]);
+  const leer = paar(null), l = W.links(leer)[0], ts = l ? W.twinSince(l, leer) : null, start = ersterTag(leer[0]!, t0 - 60 * D); if (!l || !ts) { tausch(false); return out; }
+  const at = Math.max(ts, t0 + (start + 9) * D) + 0.3 * D, zahltag = Math.ceil((at - t0) / D);
+  type Stand = { zuzug: Seed["zuzug"]; bisher: number | null; bestand: ReturnType<typeof anfangsbestandFuer>["bestand"] }; type Tag = { n: number; f: number; u: number; g: string; b: number };
+  const mit = (w: Seed[], st: Stand[]) => w.map((s, i) => (st[i]!.zuzug ? { ...s, zuzug: st[i]!.zuzug! } : s));
+  const kette = (w0: () => Seed[], von: number, bis: number, st: Stand[]): { st: Stand[]; z: Tag[][] } => {
+    const z: Tag[][] = [[], []];
+    for (let d = von; d < bis; d++) {
+      const w = mit(w0(), st);
+      st = st.map((v, i) => {
+        const q = gekoppelterTag({ dorf: w[i]!, welt: w, tag: d, bestand: v.bestand, bisher: v.bisher }), n = townTiles(q.dorf, w.map((s, j) => (j === i ? q.dorf : s)), t0 + d * D).byKind;
+        z[i]!.push({ n: q.zuzug.haushalte, f: (["field", "garden", "pasture"] as W.Kind[]).reduce((a, r) => a + (n.get(r)?.length ?? 0), 0), u: q.ergebnis.ungedeckt, g: q.zuzug.grenze, b: q.ergebnis.bestand.getreide });
+        return { zuzug: q.dorf.zuzug, bestand: q.ergebnis.bestand, bisher: q.zuzug.haushalte };
+      });
+    }
+    return { st, z };
+  };
+  const vor = kette(() => paar(null), start, zahltag, leer.map((s) => ({ zuzug: undefined, bisher: null, bestand: anfangsbestandFuer({ dorf: s, welt: leer, stichtag: t0 - 60 * D }).bestand }))).st;
+  const jetzt = mit(paar(null), vor), k = zwillingsplatzFuer(W.links(jetzt)[0]!, jetzt, at); if (k === null) { out.push([gruendung, ort, dx, dy, "kein Platz", zahltag, ...Array(12).fill("")].join(";")); tausch(false); return out; }
+  const danach = (w0: () => Seed[]) => kette(w0, zahltag, zahltag + tage, vor).z, echt = danach(() => vergeben(paar(at), k, at)), fern = danach(() => vergeben(paar(at), 0, at)), ohne = danach(() => paar(null));
+  leer.forEach((s, i) => {
+    const e = echt[i]!, g = fern[i]!, o = ohne[i]!, n = e.map((v, j) => v.n - g[j]!.n), f = e.map((v, j) => v.f - g[j]!.f), summe = (a: Tag[]) => a.reduce((q, v) => q + v.u, 0);
+    out.push([gruendung, ort, dx, dy, s.id === "zw-s" ? "gruender" : "partner", zahltag, e.length, Math.min(...f), f.filter((v) => v < 0).length, e.filter((v) => v.g === "nahrung").length, n.filter((v) => v < 0).length, Math.min(0, ...n), e.filter((v, j) => v.n < o[j]!.n).length, Math.min(0, ...e.map((v, j) => v.n - o[j]!.n)), e.reduce((q, v, j) => q + v.n - o[j]!.n, 0), summe(e), summe(g), e.at(-1)!.b - g.at(-1)!.b].join(";"));
+  });
+  tausch(false); return out;
+}
+
 const sha = (texte: (string | Buffer)[]) => { const h = createHash("sha256"); for (const t of texte) h.update(t); return h.digest("hex").slice(0, 16); };
 /** Prüfsumme dieses Skripts und seiner Kaufliste. */
 export const skriptSumme = () => sha(["messung.ts", "kaeufe.json"].map((f) => readFileSync(resolve(HIER, f))));
@@ -269,13 +309,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if ("Bun" in globalThis) throw new Error("Bitte mit Node rechnen: npx tsx scripts/platztausch/messung.ts");
   const [a, b, c, d, e] = process.argv.slice(2);
   if (a === "teil") {
-    if (b === "kaeufe") process.stdout.write(JSON.stringify(kaufLauf(c as Lage, Number(d)))); else if (b === "gruendung") process.stdout.write(JSON.stringify({ gruendung: gruendungsLauf(c as Lage) })); else if (b === "zwilling") process.stdout.write(JSON.stringify({ zwilling: zwillingsLauf(c as Lage) })); else if (b === "versorgung") process.stdout.write(JSON.stringify({ versorgung: versorgungsLauf(c as Lage, Number(d), e) })); else process.stdout.write(JSON.stringify({ dorf: dorfLauf(c as Lage, Number(d)) }));
+    if (b === "kaeufe") process.stdout.write(JSON.stringify(kaufLauf(c as Lage, Number(d)))); else if (b === "gruendung") process.stdout.write(JSON.stringify({ gruendung: gruendungsLauf(c as Lage) })); else if (b === "zwversorgung") process.stdout.write(JSON.stringify({ zwversorgung: zwillingsVersorgung(c as Lage, d!, Number(e)) })); else if (b === "zwilling") process.stdout.write(JSON.stringify({ zwilling: zwillingsLauf(c as Lage) })); else if (b === "versorgung") process.stdout.write(JSON.stringify({ versorgung: versorgungsLauf(c as Lage, Number(d), e) })); else process.stdout.write(JSON.stringify({ dorf: dorfLauf(c as Lage, Number(d)) }));
   } else {
-    const jobs = [...DORFLAEUFE.map(([o, n]) => ["dorf", o, n] as const), ...LAGEN.flatMap((o) => ([[5, "2027-01-20"], [60, "2027-01-20"], [60, "2027-09-20"]] as const).map(([t, g]) => ["versorgung", o, t, g] as const)), ...LAGEN.map((o) => ["zwilling", o] as const), ...LAGEN.map((o) => ["gruendung", o] as const), ...LAGEN.flatMap((o) => KAUFTAGE.map((t) => ["kaeufe", o, t] as const))], erg: Record<string, string[]>[] = [];
+    const jobs = [...DORFLAEUFE.map(([o, n]) => ["dorf", o, n] as const), ...LAGEN.flatMap((o) => ([[5, "2027-01-20"], [60, "2027-01-20"], [60, "2027-09-20"]] as const).map(([t, g]) => ["versorgung", o, t, g] as const)), ...LAGEN.map((o) => ["zwilling", o] as const), ...LAGEN.map((o) => ["gruendung", o] as const), ...LAGEN.flatMap((o) => ["2027-01-20", "2027-09-20"].flatMap((g) => ZW_VERSORGT.map((_, i) => ["zwversorgung", o, g, i] as const))), ...LAGEN.flatMap((o) => KAUFTAGE.map((t) => ["kaeufe", o, t] as const))], erg: Record<string, string[]>[] = [];
     let n = 0; const einer = async () => { while (n < jobs.length) { const j = n++; erg[j] = JSON.parse(await kind(jobs[j]!.map(String))); } };
     await Promise.all(Array.from({ length: Number(process.env["SIM_JOBS"] ?? cpus().length) }, einer));
     const kopf = `# Skript ${skriptSumme()} · Spielcode ${codeSumme()} · npx tsx scripts/platztausch/messung.ts`, alle = (k: string) => erg.flatMap((e) => e[k] ?? []);
-    const dateien: [string, string, string[]][] = [["platztausch-kaeufe.csv", KOPF_KAEUFE, alle("kaeufe")], ["platztausch-tage.csv", KOPF_TAGE, alle("tage")], ["platztausch-dorf.csv", KOPF_DORF, alle("dorf")], ["platztausch-versorgung.csv", KOPF_VERSORGUNG, alle("versorgung")], ["platztausch-zwilling.csv", KOPF_ZWILLING, alle("zwilling")], ["platztausch-gruendung.csv", KOPF_GRUENDUNG, alle("gruendung")]]; let gut = true;
+    const dateien: [string, string, string[]][] = [["platztausch-kaeufe.csv", KOPF_KAEUFE, alle("kaeufe")], ["platztausch-tage.csv", KOPF_TAGE, alle("tage")], ["platztausch-dorf.csv", KOPF_DORF, alle("dorf")], ["platztausch-versorgung.csv", KOPF_VERSORGUNG, alle("versorgung")], ["platztausch-zwilling.csv", KOPF_ZWILLING, alle("zwilling")], ["platztausch-gruendung.csv", KOPF_GRUENDUNG, alle("gruendung")], ["platztausch-zwilling-versorgung.csv", KOPF_ZWVERSORGUNG, alle("zwversorgung")]]; let gut = true;
     for (const [f, k, z] of dateien) {
       const pfad = resolve(process.env["AUSGABE"] ?? resolve(WURZEL, "docs/validierung"), f), neu = `${kopf}\n${k}\n${z.join("\n")}\n`;
       if (a === "--pruefe") { const alt = readFileSync(pfad, "utf8"), ohne = (q: string) => q.slice(q.indexOf("\n")), gleich = ohne(alt) === ohne(neu); gut &&= gleich; console.log(`${f}: ${gleich ? "gleich" : "ABWEICHUNG"} (${z.length} Zeilen), Kopf ${alt.split("\n")[0] === kopf ? "gleich" : "anders"}`); }

@@ -19,6 +19,23 @@ import { effAge, hausImPlan, istKernfeld, landmarkRefuges, landmarkSpots, links,
 
 /** Eine Zeile aus twin_sites: `a_seed` ist die kleinere der beiden Dorf-Ids. Unveränderlich, sie geht nur mit einem der beiden Dörfer. */
 export type ZwillingsplatzRow = { a_seed: string; b_seed: string; work: string; x: number; y: number; created_at: string };
+/** Was `or` von PostgREST für „genau hinter dieser Zeile“ braucht, in der Ordnung (x, y). */
+export const hinterPlatz = (r: { x: number; y: number }) => `x.gt.${r.x},and(x.eq.${r.x},y.gt.${r.y})`;
+/**
+ * Liest alle Plätze einer Karte in Seiten, für Server und Browser gleich. Der Cursor (x, y) ist je Karte eindeutig (UNIQUE (realm, x, y)): Jede
+ * Seite beginnt genau hinter der letzten Zeile, auch wenn eine ganze Seite in derselben Spalte liegt oder beim Lesen ein Dorf verschwindet.
+ * `seite` liefert höchstens `groesse` Zeilen hinter `nach`, geordnet nach x, dann y; null = es gibt die Tabelle noch nicht.
+ */
+export async function allePlaetze(seite: (nach: ZwillingsplatzRow | null) => Promise<ZwillingsplatzRow[] | null>, groesse: number): Promise<ZwillingsplatzRow[]> {
+  const out: ZwillingsplatzRow[] = [];
+  for (let nach: ZwillingsplatzRow | null = null; ; ) {
+    const rows: ZwillingsplatzRow[] | null = await seite(nach); if (!rows) return [];
+    out.push(...rows); if (rows.length < groesse) return out;
+    const letzte: ZwillingsplatzRow = rows[rows.length - 1]!;
+    if (nach && (letzte.x < nach.x || (letzte.x === nach.x && letzte.y <= nach.y))) throw new Error("Twin sites: page did not advance");
+    nach = letzte;
+  }
+}
 /** Ein gemeinsamer Bau mit vergebenem Platz. `link`: null, solange die Straße in dieser Welt fehlt; `ab`: vergeben seit; `fertig`: steht ab
  *  (Infinity: noch nicht beide Hälften bezahlt). `seed`: das nähere der beiden Dörfer. */
 export type Zwillingsbau = { a: string; b: string; link: Link | null; kind: Kind; seed: Seed; k: number; ab: number; fertig: number };
@@ -169,10 +186,11 @@ export function zwillingsbauZahlbar(a: Seed, b: Seed, seeds: Seed[], now: number
  * - wenn er auf einem Kernfeld oder Wahrzeichenplatz des neuen Dorfs läge (dort wohnt jemand vom ersten Tag an),
  * - wenn eine Straße, die das neue Dorf bauen kann, über ihn führte, oder
  * - wenn das neue Dorf oder ein Nachbar seinetwegen auch nur eine Wohnung weniger oder später bekäme als ohne ihn.
+ * Geprüft werden Plätze bis 2 × PLAN_NEAR: Ein Nachbar kann je PLAN_NEAR von beiden entfernt liegen (dasselbe Fenster wie die Unterschrift).
  * Überall sonst zieht der Hausplatz um (planTausch), ohne dass eine Wohnung fehlt. `seeds`: die Welt ohne das neue Dorf.
  */
 export function platzSperrtGruendung(cand: Seed, seeds: Seed[]): boolean {
-  const plaetze = zwillingsbauten(seeds).map((b) => [b.k % MAP, Math.floor(b.k / MAP)] as const).filter(([x, y]) => Math.abs(x - cand.x) <= PLAN_NEAR && Math.abs(y - cand.y) <= PLAN_NEAR);
+  const plaetze = zwillingsbauten(seeds).map((b) => [b.k % MAP, Math.floor(b.k / MAP)] as const).filter(([x, y]) => Math.abs(x - cand.x) <= 2 * PLAN_NEAR && Math.abs(y - cand.y) <= 2 * PLAN_NEAR);
   if (!plaetze.length) return false;
   const spots = landmarkSpots(cand), alleDoerfer = [...seeds, cand], now = Date.parse(cand.created_at);
   if (plaetze.some(([x, y]) => istKernfeld(x - cand.x, y - cand.y) || spots.has(`${x - cand.x},${y - cand.y}`) || townDist(x, y, cand) < 1.6)) return true;

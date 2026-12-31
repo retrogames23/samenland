@@ -14,9 +14,11 @@ BEGIN
     EXECUTE format('DROP TRIGGER twin_site_guard ON public.%I', t);
   END LOOP;
   DROP TRIGGER twin_site_required ON public.twin_works;
+  DROP TRIGGER twin_site_founding ON public.seeds;
   DROP FUNCTION public.twin_work_pay(uuid, uuid, uuid, text, integer, integer, integer[], text, timestamptz);
   DROP FUNCTION public.twin_site_required();
   DROP FUNCTION public.twin_site_guard();
+  DROP FUNCTION public.twin_site_founding();
   DROP FUNCTION public.twin_site_since(text);
   DROP TABLE public.twin_sites;
 END

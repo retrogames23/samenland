@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { economyWorldAt } from "@/game/economy-world";
 import type { WorkKind } from "@/game/world";
-import type { Umfang, ZwillingsplatzRow } from "@/game/zwillingsplatz";
+import { allePlaetze, hinterPlatz, type Umfang, type ZwillingsplatzRow } from "@/game/zwillingsplatz";
 import { platztauschSince } from "@/game/platztausch";
 import { foundingWorldSig, latestInput } from "./founding-sig";
 import { isSettlementPending } from "./settlement-pending";
@@ -14,19 +14,15 @@ import { fetchPaged, loadEconomyInput, PAGE } from "./treasury.server";
 export async function zwillingsplaetzeDerKarte(realm: string): Promise<ZwillingsplatzRow[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = supabaseAdmin as any;
-  const since = platztauschSince(realm), out: ZwillingsplatzRow[] = [];
-  // Seiten nach Spalten der Karte: Eine volle Seite endet vor der letzten Spalte, die nächste beginnt dort
-  for (let ab: number | null = null; ; ) {
+  const since = platztauschSince(realm);
+  return allePlaetze(async (nach) => {
     let q = db.from("twin_sites").select("a_seed,b_seed,work,x,y,created_at").eq("realm", realm);
-    if (ab !== null) q = q.gte("x", ab);
+    if (nach) q = q.or(hinterPlatz(nach));
     const { data, error } = await q.order("x").order("y").limit(PAGE);
-    if ((error?.code === "42P01" || error?.code === "PGRST205") && (since === null || Date.now() < since)) return [];
+    if ((error?.code === "42P01" || error?.code === "PGRST205") && (since === null || Date.now() < since)) return null;
     if (error || !data) throw new Error("Twin sites unreadable");
-    const rows = data as ZwillingsplatzRow[];
-    if (rows.length < PAGE) { out.push(...rows); return out; }
-    const letzte = rows[rows.length - 1]!.x; ab = letzte;
-    out.push(...rows.filter((r) => r.x < letzte));
-  }
+    return data as ZwillingsplatzRow[];
+  }, PAGE);
 }
 
 export type WerkZeile = { id: string; seed_id: string; partner_id: string | null; work: string; cost: number; created_at: string };

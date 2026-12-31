@@ -172,7 +172,7 @@ Dass die Suche der Straße folgt, ist eine technische Festlegung, kein Beschluss
 1. **Zwillingsbau:** Zahlung, fester Platz und Übergang sind umgesetzt, aber abgeschaltet; die Migration ist nicht gelaufen. Grenzen: [Beschreibung](zwillingsbau-absicherung.md), Abschnitt 6.
    - **Brunnen und Plätze an der Straßenmitte** liegen auf der Straße selbst und sind nicht Teil dieser Entscheidung. Bei 105 Dorfpaaren mit mindestens 40 Feldern Abstand stand dort nie ein Haus; in engeren Modellfällen schon.
 2. **Echte Dörfer:** Alle Werte stammen aus Modelldörfern. Eine Prüfung mit Produktionsdaten braucht eine eigene Lesefreigabe.
-3. **Versorgung bei sehr knapper Nahrung:** Ein Bau nimmt weiterhin Felder weg. Ob das in einem anderen Dorf einen Haushalt kostet, ist nicht ausgeschlossen, nur in 14 Fällen nicht eingetreten. An der Küste gab es an Tag 60 keinen passenden Hausplatz und damit keinen Fall.
+3. **Versorgung bei sehr knapper Nahrung:** Ein Bau nimmt weiterhin Felder weg. Für Zwillingsbauten sind eigene Versorgungstage gerechnet ([Beschreibung](zwillingsbau-absicherung.md), Abschnitt 5). Ob das in einem anderen Dorf einen Haushalt kostet, ist nicht ausgeschlossen, nur in 14 Fällen nicht eingetreten. An der Küste gab es an Tag 60 keinen passenden Hausplatz und damit keinen Fall.
 4. **Steuer:** die überwiegende Richtung nach unten gegen das unberührte Dorf (Abschnitt 6.2).
 5. **Häuser ohne Weg:** In den Restfällen steht ein Haus für einige Zeit ohne Weg. Wie das auf der Karte aussieht, ist nicht geprüft.
 6. **Plätze:** Gemessen wurde an zufälligen erlaubten Plätzen. Spieler bauen anders.

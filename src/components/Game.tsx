@@ -280,7 +280,7 @@ import { nahrungsnotiz } from "@/game/lang/nahrung-lage";
 import { keepSame } from "@/lib/same-content";
 import { canPlaceSitz, SITZ, SITZ_REACH } from "@/game/rittersitz";
 import { structureView } from "@/game/burg-ansicht";
-import { mitZwillingen, strasseVon, werkSteht, zwillingsbauZahlbar, type ZwillingsplatzRow } from "@/game/zwillingsplatz";
+import { allePlaetze, hinterPlatz, mitZwillingen, strasseVon, werkSteht, zwillingsbauZahlbar, type ZwillingsplatzRow } from "@/game/zwillingsplatz";
 import { payMyTwinWork } from "@/lib/zwilling.functions";
 import { ZWILLINGSBAU_FRUEH, ZWILLINGSBAU_GRUENDUNG, ZWILLINGSBAU_KEIN_PLATZ } from "@/game/lang/zwillingsbau";
 import { platztauschSince } from "@/game/platztausch";
@@ -5371,18 +5371,19 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
 // The data API returns at most 1000 rows per request — page through growing tables so no claim is ever missed.
 const mapRows = allIn;
-/** FT4 E1: booked admissions of a coupled map; every other map asks nothing. */
 /** Reserved places of joint buildings (DB twin_sites): nothing is asked before the Platztausch has an instant. Before that instant a
  *  missing table means none; from it on a failed read fails the load, so no map ever shows a village without its paid places. */
 const ladeZwillingsplaetze = async (realm: string): Promise<ZwillingsplatzRow[]> => {
   const since = platztauschSince(realm); if (since === null) return [];
-  type Q = { from: (t: string) => { select: (c: string) => { eq: (c: string, v: string) => { order: (c: string) => { order: (c: string) => { range: (a: number, b: number) => Promise<{ data: ZwillingsplatzRow[] | null; error: unknown }> } } } } } };
-  for (let out: ZwillingsplatzRow[] = [], from = 0; ; from += 1000) {
-    const { data, error } = await (supabase as unknown as Q).from("twin_sites").select("a_seed, b_seed, work, x, y, created_at").eq("realm", realm).order("a_seed").order("b_seed").range(from, from + 999);
-    if (error || !data) { if (Date.now() < since) return []; throw new Error("twin sites unreadable"); }
-    out = [...out, ...data]; if (data.length < 1000) return out;
-  }
+  type Q = { eq: (c: string, v: string) => Q; or: (f: string) => Q; order: (c: string) => Q; limit: (n: number) => Promise<{ data: ZwillingsplatzRow[] | null; error: unknown }> };
+  return allePlaetze(async (nach) => {
+    const q = (supabase as unknown as { from: (t: string) => { select: (c: string) => Q } }).from("twin_sites").select("a_seed, b_seed, work, x, y, created_at").eq("realm", realm);
+    const { data, error } = await (nach ? q.or(hinterPlatz(nach)) : q).order("x").order("y").limit(1000);
+    if (error || !data) { if (Date.now() < since) return null; throw new Error("twin sites unreadable"); }
+    return data;
+  }, 1000);
 };
+/** FT4 E1: booked admissions of a coupled map; every other map asks nothing. */
 const ladeZuzug = async (realm: string): Promise<Zulassungszeile[]> => (istGekoppelt(realm) ? zulassungenDerKarte({ data: { realm } }) : []);
 /** Placement check of the build preview: a bought building (or its relocation), or the tile of a Gemeindebau chain (G0). */
 function placeErr(item: string, moving: boolean, planted: Parameters<typeof treeGuard>[1], x: number, y: number, own: Seed, seeds: Seed[], now: number): string | null {
