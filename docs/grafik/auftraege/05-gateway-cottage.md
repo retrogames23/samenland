@@ -1,6 +1,6 @@
 # Grafikauftrag 05: zwei Häuschen der Küste
 
-**Stand 31.12.2026: durch Stephan freigegeben. Noch keine Bilder erzeugt.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. Auswahl durch Stephan offen, nichts integriert.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
 
 ## Ziel
 
@@ -112,3 +112,24 @@ Zwei Suchen am 31.12.2026 fanden keine Quelle zu Katen an der Ostseeküste um 15
 Die Schablonen `05-flaechenschablone-haus-1.png` und `-2.png` entstehen mit `scripts/grafik/flaechenschablone_05.py` (`fischerkate`, `kate`). Breite im Spiel nach der Schablone: 23,6 und 22,7 Einheiten (heute 24,7). Türen sind 10 % höher gezeichnet als die Regel (6,05 statt 5,5), weil sie sonst zu niedrig zurückkommen. Die Tafel `05-materialtafel.jpg` besteht aus Ausschnitten der abgenommenen Bilder 1a und 2b aus Auftrag 04, alle im selben Maßstab.
 
 Beim Einbau durch Claude Code: Breite je Bild, Türposition, Dachfläche für den Schnee, neue Nachtmasken, alte Bilder nach `cohesive/legacy/`. Die heutigen Bilder zeigen ihre Tür rechts, die neuen links zur Straße. Der Eintrag im Register (Eingangsseite) wird dabei geprüft.
+
+## Ergebnis der ersten Runde
+
+Erzeugt mit Gemini Neon (Auftrag 04: Carbon). Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Türhöhe nach Claude Chat, bei Breite der Schablone:
+
+| | 1a | 1b | 2a | 2b | Vorgabe |
+|---|---|---|---|---|---|
+| Grundkanten | 0,50 / 0,50 | 0,49 / 0,50 | 0,50 | 0,50 / 0,48 | 0,45 bis 0,55 |
+| Fluchtung | 0,01 | 0,01 | 0,02 | 0,02 | höchstens 0,07 |
+| Bildhälften links zu rechts | 1,37 | 1,34 | 1,20 | 1,20 | höchstens 1,4 |
+| Farbsaum | 0,0 % | 0,0 % | 0,0 % | 0,0 % | höchstens 1 % |
+| Sättigung | 0,55 | 0,56 | 0,53 | 0,53 | 0,25 bis 0,60 |
+| Tür | 5,6 | 5,6 | 5,6 | 5,7 | 5,5 |
+
+- **Materialtafel:** funktioniert. Aufbau und Maße folgen der Schablone, kein Rechteck der Tafel im Bild, erstmals richtige Türhöhe. Ob ein Teil davon am Modell liegt, ist offen.
+- **Dunkle Linien** um Bretter, Balken und Luken bei allen vier, dünner als in Auftrag 04.
+- **Rechte Wand** dunkler als bestellt, wie auf der Tafel.
+- **Halmbüschel** der Tafel auf allen Dächern wiederholt.
+- Für die nächste Tafel: Holz mit weichen Fugen, Reet ohne auffällige Stelle, hellere rechte Backsteinwand.
+
+Vorschlag Claude Chat und Claude Code: 1a und 2b, in den Breiten der Schablone (23,6 und 22,7 Einheiten), ohne weitere Runde.
