@@ -125,7 +125,7 @@ Davor: **Stand 30.12.2026:** `main` = `35a4477e` (Merge #283), **veröffentlicht
 
 **`94c1d73b` (30.12.2026, 12:51:08 UTC)** kam ohne PR direkt über Lovable auf `main`: Hinweistext bei einer Gründung an der Mark (`Game.tsx`), `@lovable.dev/email-js` 0.8.0 → 0.20.0. Keine Migration, keine Wirkung auf die Wirtschaft. Der Main Guard meldete ihn deshalb als Fehler. Veröffentlicht mit `35a4477e`.
 
-**Produktionsdatenbank:** Zuletzt liefen 0234 und 0235 mit Begleitmigration 0236 (30.12.2026, [Protokoll](lovable-datenbankmigrationen.md)); auf `main` steht nichts aus. 0227 und 0228 sind zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)). Wo dieses Dokument 0227 oder 0228 nennt, sind diese beiden Dateien gemeint; beim Wiedereinreihen bekommen sie neue Nummern, voraussichtlich 0234 und 0235.
+**Produktionsdatenbank:** Zuletzt liefen 0234 und 0235 mit Begleitmigration 0236 (30.12.2026, [Protokoll](lovable-datenbankmigrationen.md)); auf `main` stehen genau 0237 und 0238 aus: die früheren 0227 und 0228, Inhalt unverändert, nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)). **Jeder Lovable-Migrationslauf führt sie aus und aktiviert die öffentlichen Karten.** Wo dieses Dokument 0227 oder 0228 nennt, sind diese beiden Dateien gemeint.
 
 ### 2.2 Pakete
 
@@ -157,7 +157,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 
 | Offen | Freigabe |
 |---|---|
-| 0227 und 0228 wieder einreihen (eigener PR) und diesen mergen | nicht erteilt |
+| PR mit 0237 und 0238 (früher 0227 und 0228) mergen, erst nach bestandenem Nachweis und Export | Vorbereitung erteilt, Merge nicht |
 | `lab`-Nachweis (06.01.2027, ab 01:40 UTC) und frischer Export (ab 03:00 UTC); scheitert einer, kein Lauf | Lesen erteilt |
 | Gemeinsamer Lauf mit Begleitmigration bis 07.01.2027, 00:00 UTC. **Das ist die Aktivierung** | nicht erteilt |
 | Takt des Zeitplans auf 5 Minuten | nicht erteilt |
@@ -719,3 +719,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 30.12.2026 | Geldpaket (PR #286) um die dreifache Truhe ergänzt (Migration 0235) und 30 Läufe wiederholt: Bei Gelegenheit, regelmäßigem Spiel und Vielspielern verfällt ab dem Zeitpunkt nichts mehr, kein Mangeltag, kein Rangverlust ([Werte](geldpaket.md)). Nur simuliert. Keine Abnahme, keine Freigabe von Termin, Merge, Migration oder Veröffentlichung. |
 | 30.12.2026 | Faktor 3 der Gemeindetruhe als Beschluss von Stephan eingetragen (Abschnitt 4 und [Beschlussregister](wirtschaft-beschlussregister.md)), Merge von PR #286 freigegeben. Damit stehen 0234 und 0235 aus. Zeitpunkt, Migration, Veröffentlichung und Aktivierung nicht freigegeben. Keine Abnahme. |
 | 30.12.2026 | PR #286 gemergt (`d8f99598`). Stephan gibt den Zeitpunkt 09.01.2027 für das Geldpaket und den Migrationslauf frei. 0234 und 0235 mit Begleitmigration 0236 eingespielt und nachgeprüft (`36608538`). Derselbe Stand ist mit Freigabe von Stephan veröffentlicht (Angabe Lovable). Noch nicht aktiv, keine Abnahme. |
+| 30.12.2026 | 0227 und 0228 mit unverändertem Inhalt als 0237 und 0238 eingereiht (PR vorbereitet, Auftrag Stephan). Merge, Lauf und Aktivierung nicht freigegeben. |

@@ -1639,6 +1639,20 @@
       "when": 1798654647999,
       "tag": "0236_apply_0234_0235_geldpaket",
       "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1798662574499,
+      "tag": "0237_ft4_e1_oeffentlicher_stichtag",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1798662574500,
+      "tag": "0238_ft4_e1_schonfrist_45",
+      "breakpoints": true
     }
   ]
 }
