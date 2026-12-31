@@ -1,14 +1,16 @@
 """Writes the three outline-free colour templates of picture order 07 (docs/grafik/auftraege/07-workshop-cottage.md): flat areas without lines or text,
 in the projection and light of the earlier templates, rubble stone and slate for the small dwellings of the hill villages. Constructions for picture orders, not game assets.
 steinkate: gable to the street with the door, stone walls, boarded gable triangle. traufkate: long side to the street, stone walls, low boarded side room at the gable.
+traufkate-b (order 07b): the same house, its door reaches the eaves without a lintel, because the painted lintel slid down and pressed the door.
 walmkate: gable to the street under a half hip, low stone base, timber framing with clay panels above it.
 Doors are drawn 10 % higher than the rule of STILVORLAGE.md 2.4, because painted ones often came out too low.
-Usage: python3 scripts/grafik/flaechenschablone_07.py steinkate|traufkate|walmkate OUT.png   (needs Pillow); prints the width of the house in world units"""
+Usage: python3 scripts/grafik/flaechenschablone_07.py steinkate|traufkate|traufkate-b|walmkate OUT.png   (needs Pillow); prints the width of the house in world units"""
 import sys
 from PIL import Image, ImageChops, ImageDraw
 SS, K = 3, 60.0                                  # supersampling, picture pixels per world unit
 W, H, OX, OY = 2000, 1700, 1000.0, 1160.0
 which, out = sys.argv[1:3]
+HIGH = which == "traufkate-b"; which = which.removesuffix("-b")
 SWAP, HIP = which == "traufkate", which == "walmkate"   # SWAP: ridge along the other axis, the long wall is the left one
 im = Image.new("RGB", (W * SS, H * SS), "#808080"); d = ImageDraw.Draw(im)
 # g runs along the gable wall, l along the long wall (0 = middle of the tile, positive = towards the viewer), both in tiles; z in world units
@@ -41,7 +43,8 @@ if HIP:
     gable(A + .07, A + .15, 3.9, 6.0, GC["door"]); long_(.055, .135, 3.9, 6.0, LC["door"])                               # shut hatches
 elif SWAP:
     area([(A, C, E), (B, C, E), (M, C, R)], GC["board"]); gable(A, B, E - .3, E + .3, GC["oak"])
-    long_(-.13, -.01, 0, DOOR, LC["door"]); long_(-.155, .015, DOOR, DOOR + .55, LC["oak"])                              # door with an oak lintel
+    long_(-.13, -.01, 0, E if HIGH else DOOR, LC["door"])                                                                 # door, with an oak lintel in the first version
+    if not HIGH: long_(-.155, .015, DOOR, DOOR + .55, LC["oak"])
     for t in (-.29, .15): long_(t - .04, t + .04, 2.9, 5.2, LC["door"])                                                  # two small shut hatches
 else:
     area([(A, C, E), (B, C, E), (M, C, R)], GC["board"]); gable(A, B, E - .3, E + .3, GC["oak"])

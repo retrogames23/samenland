@@ -1,6 +1,6 @@
 # Grafikauftrag 07: drei Häuschen der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `workshop-cottage`, `workshop-cottage-2` und `workshop-cottage-3` (Werkbank der Hügel).
+**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erzeugt und technisch geprüft; Auswahl durch Stephan offen. Haus 2 nicht bestanden (Tür zu niedrig), siehe [Auftrag 07b](07b-workshop-cottage-2.md).** Betrifft `workshop-cottage`, `workshop-cottage-2` und `workshop-cottage-3` (Werkbank der Hügel).
 
 ## Ziel
 
@@ -127,6 +127,22 @@ Gegenhinweis: Allgemeine Darstellungen nennen Stroh als vorherrschende Deckung a
 
 ## Technik
 
-Die Schablonen `07-flaechenschablone-haus-1.png` bis `-3.png` entstehen mit `scripts/grafik/flaechenschablone_07.py` (`steinkate`, `traufkate`, `walmkate`). Die Materialtafeln `07-materialtafel-haus-1.jpg` bis `-3.jpg` sind Ausschnitte der abgenommenen Handwerkerhäuser 1a und 2b aus Auftrag 03, mit aufgehellten Fugen und hellerem Bruchstein für die rechte Wand; Lehm und Holz stammen von der Tafel aus Auftrag 06. Der Schiefer liegt je Tafel in der Richtung der großen Dachfläche. Breite im Spiel nach der Schablone, als Wert im Register: 18,9, 19,5 und 19,7.
+Die Schablonen `07-flaechenschablone-haus-1.png` bis `-3.png` entstehen mit `scripts/grafik/flaechenschablone_07.py` (`steinkate`, `traufkate`, `walmkate`). Die Materialtafeln `07-materialtafel-haus-1.jpg` bis `-3.jpg` sind Ausschnitte der abgenommenen Handwerkerhäuser 1a und 2b aus Auftrag 03, mit aufgehellten Fugen und hellerem Bruchstein für die rechte Wand; Lehm und Holz stammen von der Tafel aus Auftrag 06. Der Schiefer liegt je Tafel in der Richtung der großen Dachfläche. Breite im Spiel nach der Schablone, als Wert im Register: 18,9, 19,5 und 19,7. Das Spiel zeichnet Wohnhäuser 1,15-mal so breit (`HOME_GROW`), also 21,7, 22,4 und 22,6 Einheiten.
 
 Beim Einbau durch Claude Code: Breite je Bild, Türposition für den Festschmuck, Dachfläche für den Schnee neu ziehen (`roof-areas.ts`), neue Nachtmasken, alte Bilder nach `cohesive/legacy/`, `GROUNDED` prüfen, Ansicht im Spiel bei Tag, gespiegelt, Schnee und Nacht.
+
+## Ergebnis der ersten Runde
+
+Gemini Neon. Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Türhöhe nach Claude Chat, umgerechnet auf die im Spiel gezeichnete Breite:
+
+| | 1a | 1b | 2a | 2b | 3a | 3b | Vorgabe |
+|---|---|---|---|---|---|---|---|
+| Grundkanten | 0,50 / 0,51 | 0,51 / 0,52 | 0,50 / 0,51 | 0,50 / 0,53 | 0,50 / 0,50 | 0,52 / 0,50 | 0,45 bis 0,55 |
+| Fluchtung | 0,01 | 0,01 | 0,04 | 0,03 | 0,00 | 0,03 | höchstens 0,07 |
+| Links zu rechts | 1,37 | 1,32 | **1,41** | 1,39 | 1,34 | 1,31 | höchstens 1,4 |
+| Farbsaum | 0,0 % | 0,0 % | 0,0 % | 0,0 % | 0,0 % | 0,0 % | höchstens 1 % |
+| Tür | 5,6 | 5,7 | **4,7** | **4,6** | 5,6 | 5,6 | 5,5 |
+
+- **Breite:** Die Frage von Claude Chat ist geklärt. Die Breiten im Auftrag sind Registerwerte, gezeichnet wird 1,15-mal so breit. Die Türen von Haus 1 und 3 sind damit richtig hoch.
+- **Materialtafel:** Schiefer und Bruchstein gelungen, kein Rechteck im Bild.
+- **Empfehlung von Claude Chat und Claude Code:** 1b (flacher First, keine Beschläge) und 3a (keine Eisenbänder), Haus 2 mit Auftrag 07b noch einmal.
