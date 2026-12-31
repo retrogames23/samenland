@@ -474,6 +474,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
+  const earlyRef = useRef<(seed: string) => void>(() => {}); // useTreasurySync early(), for the map load
   /** the player's own village, wherever it stands — one account plants exactly one seed */
   const [home, setHome] = useState<Seed | null>(null);
   const [lang, setLang] = useState<Lang>("de");
@@ -1261,6 +1262,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const a = await allRows(() => supabase.from("seeds").select("*").eq("realm", r), "chrono");
       perfMark("seeds-end");
       if (!live()) return;
+      // the chest needs only the village's id: ask now, not after the whole map is read and drawn
+      { const me = uid ? a.data.find((x) => x.user_id === uid) : undefined; if (me) earlyRef.current(me.id); }
       const ids = a.data.map((x) => x.id);
       mapIds.current = ids;
       setMapGen((n) => n + 1);
@@ -2021,7 +2024,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // M2: the sync follows the village's OWN money rows (count and sum per source), not the map-wide lists — another
   // village's purchase, gift or answer and a reload with the same rows leave the signature as it is
   const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);
-  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent } = useTreasurySync(my, userId, [treasurySig]);
+  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent, early } = useTreasurySync(my, userId, [treasurySig]);
+  earlyRef.current = early;
   useEffect(() => {
     // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
     if (!accounting || !my || accounting.seed !== my.id) return;
