@@ -419,9 +419,9 @@
   "day": "d65d71628708b1c9",
   "night": "705cd28be8a369a8",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-30: neues Tagbild und neue Maske (Grafikauftrag 01c), Sichtabnahme offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: neues Tagbild 3a, Schein in der offenen Werkstattluke; von Stephan anhand der Spielaufnahme abgenommen"
  },
  "harbor": {
   "day": "20a92edd2e483370",

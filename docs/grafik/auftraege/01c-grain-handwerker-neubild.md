@@ -76,6 +76,6 @@ Nicht bestellt und ohne Quelle: gebundener Reetwulst am First, vorstehende Balke
 - Bild: Grund entfernt, auf 480 × 424 verkleinert, WebP 66 KB (vorher 75 KB). Am Gemälde selbst nichts geändert.
 - Breite 25 statt 21, nur für dieses Bild (`PAINTING_WIDTH` in `building-sprites.ts`). Der Maßstab folgt der Giebelbreite der Schablone; die Tür misst damit rund 5,2 Einheiten, die Figur 5.
 - Türposition für den Festschmuck neu gemessen (`door-green.ts`).
-- Neue Nachtmaske: matter Schein in der offenen Werkstattluke, da es kein Glas gibt. Eintrag im Prüfverzeichnis `open`, die Sichtabnahme macht Stephan.
+- Neue Nachtmaske: matter Schein in der offenen Werkstattluke, da es kein Glas gibt. Sichtabnahme durch Stephan am 31.12.2026 anhand der Spielaufnahme, Größe ebenfalls abgenommen.
 - Das bisherige Bild mit Maske liegt unter `cohesive/legacy/grain-handwerker*-2026-12-30.webp`.
 - Im laufenden Spiel mit Testdaten angesehen: Tag, gespiegelt, Schnee, Nacht mit erzwungenem Licht. Nicht auf Telefon oder Tablet geprüft.
