@@ -132,11 +132,13 @@ async function loadEconomyRows(realm: string, opts: { moves?: boolean }, withArc
   // (from the instant of the Platztausch on the joint building of two villages looks for its place as well: zwillingsplatz.ts)
   const offen = platztauschSince(realm) !== null || (purchases as unknown as { item: string; x: number | null; y: number | null }[]).some((p) => p.item === "steingrube" && (p.x == null || p.y == null));
   const sitze = offen ? await (await import("./sitz.server")).sitzeDerKarte(realm) : [];
+  // the reserved places of joint buildings: only once the Platztausch has an instant (zwillingsplatz.ts)
+  const zwillinge = platztauschSince(realm) !== null ? await (await import("./zwilling.server")).zwillingsplaetzeDerKarte(realm) : [];
   // read AFTER first_roads: a deletion between the two reads then shows in both (the road gone, its archive row there)
   // or is caught by the revision; never a road that is missing from both
   const own = new Set(ids);
   const roadArchive = withArchive ? (await loadRoadArchive()).filter((r) => own.has(r.seed_id)) : [];
-  return { seeds: raw, purchases, blessings, charters, encounters, roads, votes, works, gifts, ...(moves ? { moves } : {}), ...(civic.length ? { civic } : {}), ...(sitze.length ? { sitze } : {}),
+  return { seeds: raw, purchases, blessings, charters, encounters, roads, votes, works, gifts, ...(moves ? { moves } : {}), ...(civic.length ? { civic } : {}), ...(sitze.length ? { sitze } : {}), ...(zwillinge.length ? { zwillinge } : {}),
     ...(roadArchive.length ? { roadArchive } : {}), ...zuzug } as unknown as EconomyWorld;
 }
 

@@ -2,7 +2,7 @@
 //
 //   npx tsx scripts/platztausch/messung.ts            rechnet alles und schreibt die Ergebnisse nach docs/validierung/
 //   npx tsx scripts/platztausch/messung.ts --pruefe   rechnet alles neu und vergleicht mit den abgelegten Ergebnissen (Ende 1 bei Abweichung)
-//   npx tsx scripts/platztausch/messung.ts teil <kaeufe|dorf|versorgung|zwilling> <Lage> <Tag|Satz>   ein einzelner Lauf, Ausgabe auf der Konsole
+//   npx tsx scripts/platztausch/messung.ts teil <kaeufe|dorf|versorgung|zwilling|gruendung> <Lage> <Tag|Satz>   ein einzelner Lauf, Ausgabe auf der Konsole
 //
 // kaeufe: Universität (4 Felder) an Tag 1, 3, 5, 10 auf bis zu 60 der erlaubten Plätze, drei Lagen; jeder Kauf 60 Tage lang mit
 //         demselben Dorf ohne diesen Kauf verglichen, einmal ohne und einmal mit Platztausch (464 Käufe).
@@ -33,7 +33,7 @@ import { goodSpots } from "../../src/game/placement";
 import { LOCATIONS } from "../../src/game/simulation/profiles";
 import { setRealm } from "../../src/game/time";
 import { PLATZTAUSCH_TEST } from "../../src/game/platztausch";
-import { zwillingsbauten } from "../../src/game/zwillingsplatz";
+import { mitZwillingen, platzSperrtGruendung, zwillingsplatzFuer } from "../../src/game/zwillingsplatz";
 import { anfangsbestandFuer, ersterTag, inGruendungsfolge } from "../../src/game/versorgung/versorgungstag";
 import { gekoppelterTag } from "../../src/game/versorgung/zuzug";
 
@@ -201,30 +201,53 @@ function versorgt(ort: Lage, tag: number, gruendung: string, plaetze: number, ta
 
 const ZW_ABSTAENDE = [[12, -6], [19, 9], [15, 0], [26, -6], [0, 17], [-14, 11], [22, 13], [40, 0], [-30, 28], [8, 41]] as const, ZW_TAGE = [0.1, 1, 1.9, 2.1, 3, 5, 8, 12, 17, 23, 30, 45, 70, 100];
 const KOPF_ZWILLING = "lage;dx;dy;abstand;altersunterschied;tage_nach_zusammenwachsen;feld_der_alten_regel;platz_dx;platz_dy;tage_mit_abweichung_tausch;kleinste_diff_wohnungen_tausch;groesste_diff_wohnungen_tausch;kleinste_diff_bewohnt_tausch;groesste_diff_bewohnt_tausch";
+const ISO = (t: number) => new Date(t).toISOString();
+const ZW_KAEUFE = (t0: number) => ["hunter", "fisher", "herbs", "granary", "backhaus", "granary2", "backhaus2", "smokehouse"].map((item, i) => ({ item, at: t0 + (i + 1) * 0.5 * D }));
+/** Ein vergebener Platz (twin_sites). Die Vergleichswelt bekommt denselben Bau auf Kachel 0 weit draußen: gleiches Wachstum, kein Feld weg. */
+const vergeben = (w: Seed[], k: number, at: number) => mitZwillingen(w, [{ a_seed: "zw-n", b_seed: "zw-s", work: "hall", x: k % W.MAP, y: Math.floor(k / W.MAP), created_at: ISO(at) }]);
 /** Der gemeinsame Bau zweier Zwillingsdörfer (zwillingsplatz.ts), mit Platztausch, je Zeitpunkt und Dorf gegen dieselbe Welt ohne ihn. */
 export function zwillingsLauf(ort: Lage): string[] {
-  const [x, y] = LOCATIONS[ort]!.at, fern = LOCATIONS[ort === "grain" ? "workshop" : "grain"]!.at, out: string[] = [], iso = (t: number) => new Date(t).toISOString();
-  const kauf = (t0: number) => ["hunter", "fisher", "herbs", "granary", "backhaus", "granary2", "backhaus2", "smokehouse"].map((item, i) => ({ item, at: t0 + (i + 1) * 0.5 * D }));
-  const paar = (dx: number, dy: number, alter: number, bau: number | null, zu: boolean): Seed[] => {
-    const dorf = (id: string, a: number, b: number, t0: number, partner: string, e: object) => ({ id, name: id, owner: id, user_id: id, x: a, y: b, hue: 0, realm: "europe", created_at: iso(t0), charter: { path: "farm", at: t0 + D }, bought: kauf(t0), ...(bau ? { works: [{ partner, work: "hall", cost: 300, at: bau }] } : {}), ...e });
-    // alle Felder um beide Dörfer als Burgfelder eines fernen Dorfs: der Bau findet keinen Platz, sonst ändert sich nichts
-    const burgen: number[] = []; if (zu) for (let j = 0; j < 130; j++) for (let i = 0; i < 130; i++) burgen.push((Math.min(y, y + dy) - 40 + j) * W.MAP + Math.min(x, x + dx) - 40 + i);
-    return [dorf("zw-s", x, y, T0, "zw-n", { roads: [{ target: "zw-n", at: T0 + D }] }), dorf("zw-n", x + dx, y + dy, T0 - alter * D, "zw-s", {}), { id: "fern", name: "f", owner: "f", x: fern[0], y: fern[1], hue: 0, realm: "europe", created_at: iso(T0 - 300 * D), ...(zu ? { burgen } : {}) }] as unknown as Seed[];
+  const [x, y] = LOCATIONS[ort]!.at, fern = LOCATIONS[ort === "grain" ? "workshop" : "grain"]!.at, out: string[] = [];
+  const paar = (dx: number, dy: number, alter: number, bau: number | null): Seed[] => {
+    const dorf = (id: string, a: number, b: number, t0: number, partner: string, e: object) => ({ id, name: id, owner: id, user_id: id, x: a, y: b, hue: 0, realm: "europe", created_at: ISO(t0), charter: { path: "farm", at: t0 + D }, bought: ZW_KAEUFE(t0), ...(bau ? { works: [{ partner, work: "hall", cost: 300, at: bau }] } : {}), ...e });
+    return [dorf("zw-s", x, y, T0, "zw-n", { roads: [{ target: "zw-n", at: T0 + D }] }), dorf("zw-n", x + dx, y + dy, T0 - alter * D, "zw-s", {}), { id: "fern", name: "f", owner: "f", x: fern[0], y: fern[1], hue: 0, realm: "europe", created_at: ISO(T0 - 300 * D) }] as unknown as Seed[];
   };
   const zahl = (w: Seed[], ab: number) => ZW_TAGE.flatMap((d) => [0, 1].map((i) => { const t = ab + d * D, n = townTiles(w[i]!, w, t).byKind; return [belegtePlaetze(w[i]!, w, t, n, Infinity)!, occupiedHomes(w[i]!, w, t, n).length] as const; }));
-  {
-    for (const [dx, dy] of ZW_ABSTAENDE) for (const alter of [20, 150]) {
-      tausch(false); const leer = paar(dx, dy, alter, null, false), l = W.links(leer)[0], ts = l ? W.twinSince(l, leer) : null; if (!l || !ts) continue;
-      const m = Math.floor(l.tiles.length / 2), [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!, ux = l.tiles[m]![0] + (-Math.sign(by - ay) * 2 || 2), uy = l.tiles[m]![1] + Math.sign(bx - ax) * 2;
-      for (const nach of [1, 20, 60]) {
-        const at = ts + nach * D; tausch(false); const feld = W.structureAt(ux, uy, leer, at)?.kind ?? (W.buildable(W.terrain(ux, uy)) ? "frei" : "kein Bauland");
-        tausch(true); const ohne = paar(dx, dy, alter, at, true), mit = paar(dx, dy, alter, at, false), k = zwillingsbauten(mit)[0]!.k; if (zwillingsbauten(ohne)[0]!.k !== null) throw new Error("Vergleichswelt: der Bau hat einen Platz");
-        const o = zahl(ohne, at), n = zahl(mit, at), diff = (q: typeof o, f: 0 | 1) => q.map((v, i) => v[f] - o[i]![f]), nw = diff(n, 0), nb = diff(n, 1);
-        out.push([ort, dx, dy, Math.round(Math.hypot(dx, dy)), alter, nach, feld, k === null ? "" : (k % W.MAP) - ux, k === null ? "" : Math.floor(k / W.MAP) - uy, nw.filter((v, i) => v || nb[i]).length, Math.min(...nw), Math.max(...nw), Math.min(...nb), Math.max(...nb)].join(";"));
-      }
+  for (const [dx, dy] of ZW_ABSTAENDE) for (const alter of [20, 150]) {
+    tausch(false); const leer = paar(dx, dy, alter, null), l = W.links(leer)[0], ts = l ? W.twinSince(l, leer) : null; if (!l || !ts) continue;
+    const m = Math.floor(l.tiles.length / 2), [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!, ux = l.tiles[m]![0] + (-Math.sign(by - ay) * 2 || 2), uy = l.tiles[m]![1] + Math.sign(bx - ax) * 2;
+    for (const nach of [1, 20, 60]) {
+      const at = ts + nach * D; tausch(false); const feld = W.structureAt(ux, uy, leer, at)?.kind ?? (W.buildable(W.terrain(ux, uy)) ? "frei" : "kein Bauland");
+      tausch(true); const k = zwillingsplatzFuer(l, leer, at), kopf = [ort, dx, dy, Math.round(Math.hypot(dx, dy)), alter, nach, feld];
+      if (k === null) { out.push([...kopf, "", "", ...Array(7).fill("")].join(";").replace(/;$/, "")); continue; } // kein Platz: keine Zahlung, kein Bau
+      const o = zahl(vergeben(paar(dx, dy, alter, at), 0, at), at), n = zahl(vergeben(paar(dx, dy, alter, at), k, at), at), diff = (q: typeof o, f: 0 | 1) => q.map((v, i) => v[f] - o[i]![f]), nw = diff(n, 0), nb = diff(n, 1);
+      out.push([...kopf, (k % W.MAP) - ux, Math.floor(k / W.MAP) - uy, nw.filter((v, i) => v || nb[i]).length, Math.min(...nw), Math.max(...nw), Math.min(...nb), Math.max(...nb)].join(";"));
     }
-    tausch(false);
   }
+  tausch(false);
+  return out;
+}
+const KOPF_GRUENDUNG = "lage;partner_dx;partner_dy;neu_dx;neu_dy;gesperrt;abweichungen;min_wohnungen;max_wohnungen;min_bewohnt;max_bewohnt";
+const GR_ABSTAENDE = [[80, 0], [0, 85], [-80, 20], [95, 30]] as const, GR_TAGE = [0.2, 1, 2, 3, 5, 10, 30, 90];
+/** Gründungen rund um einen vergebenen Platz (neu_dx/neu_dy: Lage des neuen Dorfs vom Platz aus), alle drei Dörfer gegen dieselbe Welt mit dem
+ *  Bau weit draußen. Gesperrte Gründungen (platzSperrtGruendung) lehnt der Server ab; sie werden nur gezählt. */
+export function gruendungsLauf(ort: Lage, jede = 9, nur?: (dx: number, dy: number, ox: number, oy: number) => boolean): string[] {
+  const [x, y] = LOCATIONS[ort]!.at, out: string[] = []; let j = 0; tausch(true);
+  const at = T0 + D, t0 = at + 5 * D, dorf = (id: string, a: number, b: number, t: number, e: object = {}) => ({ id, name: id, owner: id, user_id: id, x: a, y: b, hue: 0, realm: "europe", created_at: ISO(t), charter: { path: "farm", at: t + D }, bought: ZW_KAEUFE(t), ...e }) as unknown as Seed;
+  for (const [dx, dy] of GR_ABSTAENDE) {
+    if (!W.buildable(W.terrain(x + dx, y + dy))) continue;
+    const w = [dorf("zw-s", x, y, T0 - 900 * D, { roads: [{ target: "zw-n", at: T0 - 890 * D }] }), dorf("zw-n", x + dx, y + dy, T0 - 899 * D)], l = W.links(w)[0], k = l ? zwillingsplatzFuer(l, w, at) : null; if (k === null) continue;
+    const welt = vergeben(w, k, at);
+    for (let ox = -12; ox <= 12; ox++) for (let oy = -12; oy <= 12; oy++) {
+      const c = dorf("neu", (k % W.MAP) + ox, Math.floor(k / W.MAP) + oy, t0); if (W.canPlant(c.x, c.y, w) !== null) continue;
+      if (nur ? !nur(dx, dy, ox, oy) : ++j % jede) continue;
+      if (platzSperrtGruendung(c, welt)) { out.push([ort, dx, dy, ox, oy, 1, "", "", "", "", ""].join(";")); continue; }
+      const zahl = (v: Seed[]) => GR_TAGE.flatMap((d) => v.map((s) => { const t = t0 + d * D, n = townTiles(s, v, t).byKind; return [belegtePlaetze(s, v, t, n, Infinity)!, occupiedHomes(s, v, t, n).length] as const; }));
+      const o = zahl(vergeben([...w, c], 0, at)), n = zahl(vergeben([...w, c], k, at)), nw = n.map((v, i) => v[0] - o[i]![0]), nb = n.map((v, i) => v[1] - o[i]![1]);
+      out.push([ort, dx, dy, ox, oy, 0, nw.filter((v, i) => v || nb[i]).length, Math.min(...nw), Math.max(...nw), Math.min(...nb), Math.max(...nb)].join(";"));
+    }
+  }
+  tausch(false);
   return out;
 }
 
@@ -243,13 +266,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if ("Bun" in globalThis) throw new Error("Bitte mit Node rechnen: npx tsx scripts/platztausch/messung.ts");
   const [a, b, c, d, e] = process.argv.slice(2);
   if (a === "teil") {
-    if (b === "kaeufe") process.stdout.write(JSON.stringify(kaufLauf(c as Lage, Number(d)))); else if (b === "zwilling") process.stdout.write(JSON.stringify({ zwilling: zwillingsLauf(c as Lage) })); else if (b === "versorgung") process.stdout.write(JSON.stringify({ versorgung: versorgungsLauf(c as Lage, Number(d), e) })); else process.stdout.write(JSON.stringify({ dorf: dorfLauf(c as Lage, Number(d)) }));
+    if (b === "kaeufe") process.stdout.write(JSON.stringify(kaufLauf(c as Lage, Number(d)))); else if (b === "gruendung") process.stdout.write(JSON.stringify({ gruendung: gruendungsLauf(c as Lage) })); else if (b === "zwilling") process.stdout.write(JSON.stringify({ zwilling: zwillingsLauf(c as Lage) })); else if (b === "versorgung") process.stdout.write(JSON.stringify({ versorgung: versorgungsLauf(c as Lage, Number(d), e) })); else process.stdout.write(JSON.stringify({ dorf: dorfLauf(c as Lage, Number(d)) }));
   } else {
-    const jobs = [...DORFLAEUFE.map(([o, n]) => ["dorf", o, n] as const), ...LAGEN.flatMap((o) => ([[5, "2027-01-20"], [60, "2027-01-20"], [60, "2027-09-20"]] as const).map(([t, g]) => ["versorgung", o, t, g] as const)), ...LAGEN.map((o) => ["zwilling", o] as const), ...LAGEN.flatMap((o) => KAUFTAGE.map((t) => ["kaeufe", o, t] as const))], erg: Record<string, string[]>[] = [];
+    const jobs = [...DORFLAEUFE.map(([o, n]) => ["dorf", o, n] as const), ...LAGEN.flatMap((o) => ([[5, "2027-01-20"], [60, "2027-01-20"], [60, "2027-09-20"]] as const).map(([t, g]) => ["versorgung", o, t, g] as const)), ...LAGEN.map((o) => ["zwilling", o] as const), ...LAGEN.map((o) => ["gruendung", o] as const), ...LAGEN.flatMap((o) => KAUFTAGE.map((t) => ["kaeufe", o, t] as const))], erg: Record<string, string[]>[] = [];
     let n = 0; const einer = async () => { while (n < jobs.length) { const j = n++; erg[j] = JSON.parse(await kind(jobs[j]!.map(String))); } };
     await Promise.all(Array.from({ length: Number(process.env["SIM_JOBS"] ?? cpus().length) }, einer));
     const kopf = `# Skript ${skriptSumme()} · Spielcode ${codeSumme()} · npx tsx scripts/platztausch/messung.ts`, alle = (k: string) => erg.flatMap((e) => e[k] ?? []);
-    const dateien: [string, string, string[]][] = [["platztausch-kaeufe.csv", KOPF_KAEUFE, alle("kaeufe")], ["platztausch-tage.csv", KOPF_TAGE, alle("tage")], ["platztausch-dorf.csv", KOPF_DORF, alle("dorf")], ["platztausch-versorgung.csv", KOPF_VERSORGUNG, alle("versorgung")], ["platztausch-zwilling.csv", KOPF_ZWILLING, alle("zwilling")]]; let gut = true;
+    const dateien: [string, string, string[]][] = [["platztausch-kaeufe.csv", KOPF_KAEUFE, alle("kaeufe")], ["platztausch-tage.csv", KOPF_TAGE, alle("tage")], ["platztausch-dorf.csv", KOPF_DORF, alle("dorf")], ["platztausch-versorgung.csv", KOPF_VERSORGUNG, alle("versorgung")], ["platztausch-zwilling.csv", KOPF_ZWILLING, alle("zwilling")], ["platztausch-gruendung.csv", KOPF_GRUENDUNG, alle("gruendung")]]; let gut = true;
     for (const [f, k, z] of dateien) {
       const pfad = resolve(process.env["AUSGABE"] ?? resolve(WURZEL, "docs/validierung"), f), neu = `${kopf}\n${k}\n${z.join("\n")}\n`;
       if (a === "--pruefe") { const alt = readFileSync(pfad, "utf8"), ohne = (q: string) => q.slice(q.indexOf("\n")), gleich = ohne(alt) === ohne(neu); gut &&= gleich; console.log(`${f}: ${gleich ? "gleich" : "ABWEICHUNG"} (${z.length} Zeilen), Kopf ${alt.split("\n")[0] === kopf ? "gleich" : "anders"}`); }

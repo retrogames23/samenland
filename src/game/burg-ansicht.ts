@@ -131,7 +131,7 @@ function festeBauten(seeds: Seed[]): Set<number> {
     const w = werkPlatz(l);
     if (w) out.add(key(...w));
   }
-  for (const b of zwillingsbauten(seeds)) if (b.k !== null) out.add(b.k);
+  for (const b of zwillingsbauten(seeds)) out.add(b.k);
   return out;
 }
 /** 2 = fester Bauplatz, 1 = Siedlungsplanung irgendeines Dorfs, 0 = von niemandem verplant. */

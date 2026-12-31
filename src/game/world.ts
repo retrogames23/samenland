@@ -2,7 +2,7 @@ import { pSA } from "./perf-probe";
 import { inMark, nearMark } from "./mark-field";
 import { kurveB } from "./growth-curve";
 import { platztauschSince } from "./platztausch";
-import { neueRegel, vergissZwillingsplaetze, zwillingsbauAuf, zwillingsbauten } from "./zwillingsplatz";
+import { neueRegel, vergissZwillingsplaetze, werkSteht, zwillingsbauAuf, zwillingsbauten } from "./zwillingsplatz";
 import { dwellingSlots } from "./density";
 import { FOOD_CRAFTS } from "./food-crafts";
 import { streetFront, type StreetFront } from "./street-layout";
@@ -24,7 +24,7 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[]; /** tiles of the Rittersitze near by (sitz-ebene.ts mitBurgen), sorted; only for villages that own something which finds its own place: an unplaced Steingrube or a fishery's carp pond */ burgen?: readonly number[] };
+export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[]; /** tiles of the Rittersitze near by (sitz-ebene.ts mitBurgen), sorted; only for villages that own something which finds its own place: an unplaced Steingrube or a fishery's carp pond */ burgen?: readonly number[]; /** reserved places of joint buildings with a twin town (DB twin_sites, zwillingsplatz.ts mitZwillingen); only from the instant of the Platztausch on */ zwilling?: readonly { partner: string; work: WorkKind; x: number; y: number; at: number }[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
 /** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
  *  (DB road_archive, migration 0189) counts only before `until`. */
@@ -1370,8 +1370,8 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
       }
     }
   }
-  // a joint building under the rule of zwillingsplatz.ts holds its tile from the first half paid on, whichever two villages build it
-  for (const b of zwillingsbauten(seeds)) if (b.k !== null) note(b.k, b.ab);
+  // a joint building under the rule of zwillingsplatz.ts holds its stored tile from the instant it was reserved (just before the first half was paid), whichever two villages build it
+  for (const b of zwillingsbauten(seeds)) note(b.k, b.ab);
   // O2: villages founded after the plan of `s` began, in the order of their founding
   const later = nb.list.filter((n) => !planPrior(n, s)).sort((p, q) => Date.parse(p.created_at) - Date.parse(q.created_at) || (p.id < q.id ? -1 : 1));
   for (const n of later) {
@@ -2330,6 +2330,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
   ...(s.burgen ? [`b${s.burgen.join()}`] : []),   // likewise: every other key stays as it was
   ...(s.zuzug ? [`z${tup(s.zuzug.map((z) => `${z.at}@${z.n}@${z.bau}`))}`] : []),   // only coupled villages: every other key stays as it was
+  ...(s.zwilling ? [`w${tup(s.zwilling.map((z) => `${z.partner}@${z.work}@${z.x}.${z.y}@${z.at}`))}`] : []),   // likewise
 ].join(":")).join(";");
 
 /** Growth hour at which the building on this tile is finished (0 for the founding core). */
@@ -2872,6 +2873,20 @@ export function onRoadCourse(x: number, y: number, seeds: Seed[], now: number): 
   const r = roadIdx.get(y * MAP + x);
   return !!r && now >= r.link.since;
 }
+/** Every tile in `[x0, y0, x1, y1]` a trade road between two villages of the list could ever run over, decided or not (the course
+ *  depends on the two places alone). `nur`: only the roads of this village. For places that are given away for good (zwillingsplatz.ts). */
+export function moeglicheWege(seeds: Seed[], [x0, y0, x1, y1]: readonly [number, number, number, number], nur?: string): Set<number> {
+  syncGeo(); const out = new Set<number>(), P = 24; // the margin of buildLink: no course leaves it
+  for (const [i, j] of nearPairs(seeds)) {
+    const a = seeds[i]!, b = seeds[j]!; if (nur !== undefined && a.id !== nur && b.id !== nur) continue;
+    if (Math.max(a.x, b.x) + P < x0 || Math.min(a.x, b.x) - P > x1 || Math.max(a.y, b.y) + P < y0 || Math.min(a.y, b.y) - P > y1) continue;
+    const d = Math.hypot(a.x - b.x, a.y - b.y); if (d > TRADE_DIST) continue;
+    for (const [x, y] of cachedLink(a, b, d)?.tiles ?? []) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) out.add(y * MAP + x);
+  }
+  return out;
+}
+/** Does this offset from the village centre belong to its founding core (huts, fire, first gardens) or a landmark? */
+export const istKernfeld = (dx: number, dy: number) => CORE_SPOTS.has(`${dx},${dy}`);
 export const onRoadCourseForTest = onRoadCourse;
 
 /** Test hook for historical tile occupancy. */
@@ -2973,7 +2988,7 @@ function refugesNow(s: Seed, seeds: Seed[], now: number, pl: { home: (k: number)
   // whose place a bought building holds
   const blocked = all.filter(([dx, dy]) => siteHolds(s, sites.get((s.y + dy) * MAP + s.x + dx), now) || (pl !== null && pl.home((s.y + dy) * MAP + s.x + dx)));
   if (!blocked.length) return null;
-  const zwilling = zwillingsbauten(seeds).flatMap((b) => (b.k !== null && now >= b.ab ? [b.k] : [])); // tiles held for a joint building
+  const zwilling = zwillingsbauten(seeds).flatMap((b) => (now >= b.ab ? [b.k] : [])); // tiles held for a joint building
   const ck = `${s.id}:${s.x}:${s.y}:${blocked.map((b) => `${b[0]},${b[1]}`).join(";")}:${[...sites.keys()].join(",")}:${seedsKey(seeds)}${pl?.neu?.sig ?? ""}${zwilling.length ? `|z${zwilling.join()}` : ""}`;
   const hit = lmRefugeMemo.get(ck); if (hit !== undefined) return hit;
   const out = new Map<number, readonly number[]>();
@@ -3488,8 +3503,8 @@ function twinHours(s: Seed, seeds: Seed[], now: number) {
     h += TWIN_BONUS * (now - ts) / 3.6e6;
     const p = pactOf(s, o, seeds, now);
     if (p) h += PACT_GROWTH[p.kind] * (now - p.at) / 3.6e6;
-    const w = workOf(s, o, now);
-    if (w.done !== null && now > w.done) h += WORK_BONUS * (now - w.done) / 3.6e6;
+    const done = werkSteht(l, seeds, workOf(s, o, now).done);
+    if (done !== null && now > done) h += WORK_BONUS * (now - done) / 3.6e6;
     for (const b of s.blessed ?? []) {
       if (b < ts || b > now || !festivalDay(l, b)) continue;
       if ((o.blessed ?? []).some((x) => utcDay(x) === utcDay(b)) || !o.user_id) h += Math.min(now - b, BLESS_MS) / 3.6e6 * BLESS_BONUS;
@@ -3531,7 +3546,7 @@ export function twinSites(seeds: Seed[], now: number) {
       put(m, WORK_KIND[w.work], px || 2, py);
     }
   }
-  for (const b of zwillingsbauten(seeds)) if (b.k !== null && now >= b.fertig && twinSiteAt(b.link, seeds, now)) map.set(b.k, { kind: b.kind, seed: b.seed });
+  for (const b of zwillingsbauten(seeds)) if (now >= b.fertig && b.link && twinSiteAt(b.link, seeds, now)) map.set(b.k, { kind: b.kind, seed: b.seed });
   siteMemo.set(seeds, { key, map });
   return map;
 }
@@ -3583,14 +3598,14 @@ export function twinSiteGet(ck: number, seeds: Seed[], now: number) {
         put(m, WORK_KIND[w.work], px || 2, py);
       }
     }
-    for (const b of zwillingsbauten(seeds)) if (b.k !== null && t >= b.fertig && Math.floor((b.k % MAP) / TW_CELL) === cx && Math.floor(Math.floor(b.k / MAP) / TW_CELL) === cy && twinSiteAt(b.link, seeds, t)) map.set(b.k, { kind: b.kind, seed: b.seed });
+    for (const b of zwillingsbauten(seeds)) if (t >= b.fertig && b.link && Math.floor((b.k % MAP) / TW_CELL) === cx && Math.floor(Math.floor(b.k / MAP) / TW_CELL) === cy && twinSiteAt(b.link, seeds, t)) map.set(b.k, { kind: b.kind, seed: b.seed });
     slot.cells.set(cell, map);
   }
   return map.get(ck);
 }
 /** Twin pair whose gate stands on (or next to) this tile, or whose joint building stands on it. */
 export function twinGateAt(x: number, y: number, seeds: Seed[], now: number) {
-  const bau = zwillingsbauAuf(y * MAP + x, seeds, now); if (bau && now >= bau.fertig && isTwin(bau.link, seeds, now)) return bau.link;
+  const bau = zwillingsbauAuf(y * MAP + x, seeds, now); if (bau?.link && now >= bau.fertig && isTwin(bau.link, seeds, now)) return bau.link;
   return links(seeds).find((l) => {
     if (!isTwin(l, seeds, now)) return false;
     const t = l.tiles[Math.floor(l.tiles.length / 2)]; return !!t && Math.hypot(t[0] - x, t[1] - y) <= 2;
@@ -3697,7 +3712,7 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   // the fisher belongs at the water: a carp pond only where the village cannot place the hut on any shore spot
   if (kind === "fishery" && !waterBeside(x, y) && shoreSpotFor(item, s, seeds, now)) return "shore";
   // the carp pond must not cover a standing building (it would be hidden yet still block the way)
-  if (kind === "fishery" && !waterBeside(x, y)) { const p = pondSpot(x, y); if (p) { const b = structureAt(p[0], p[1], seeds, now); if (b && !agri(b.kind)) return "taken"; } }
+  if (kind === "fishery" && !waterBeside(x, y)) { const p = pondSpot(x, y); if (p) { const b = structureAt(p[0], p[1], seeds, now); if ((b && !agri(b.kind)) || zwillingsbauAuf(p[1] * MAP + p[0], seeds, now)) return "taken"; } }
   // away from water the fisher digs a carp pond beside his hut, so it needs one free neighbour tile
   if (kind === "fishery" && !waterBeside(x, y) && !pondSpot(x, y)) return "shore";
   return null;
