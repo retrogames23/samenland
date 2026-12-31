@@ -4375,7 +4375,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             warn={my && care ? { label: UI2[lang].stalled, onClick: () => { setTab(null); setArea("dorf"); } } : undefined}
             date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
             onIdentity={() => { setTab(null); setArea(area === "dorf" ? null : "dorf"); }} identityLabel={UI2[lang].openDorf}
-            onSignIn={() => setAuthOpen(true)} signIn={t.signIn}
+            onSignIn={userId ? undefined : () => setAuthOpen(true)} signIn={t.signIn}
             extra={my && weddingJoy(my, now) ? <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} /> : undefined}
             onHelp={() => setGuideOpen(true)} help={t.guide.menu}
             onSettings={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} settings={t.hud.settings} settingsOpen={settings}
