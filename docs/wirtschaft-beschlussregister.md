@@ -79,8 +79,8 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 - **Zwillingsbau, Wachstumsbonus (Stephan, 31.12.2026):** Er beginnt erst, wenn der Bau tatsächlich steht. Laufende Boni fertiger Bauten bleiben unverändert. B ja · I in PR #293, abgeschaltet · V nein · F nein.
 - **Null-Grenze als Tagesgrenze (Stephan, 31.12.2026):** Ein Kauf darf an keinem einzelnen Spieltag dazu führen, dass das Dorf weniger Haushalte hat als dasselbe Dorf ohne diesen Kauf. Das gilt auch für vorübergehende Rückstände durch den Wachstumsbonus des Zwillingsbaus; spätere Aufholung erfüllt die Grenze nicht. B ja · I **nein** für Dörfer mit Nahrungskopplung · V nein · F nein.
 - **Zwillingsbau, Weg zur Tagesgrenze (Stephan, 31.12.2026):** Keine Ausnahme von E1 oder der Nahrungsversorgung (Alternative B) und kein Bau ohne messbaren Gegenwert (Alternative A). B ja.
-- **Zwillingsbau, Wirkung statt Wachstum (OFFEN, 31.12.2026):** Drei Varianten gerechnet, Empfehlung +1 Wohlstand: [Beschreibung](zwillingsbau-absicherung.md), Abschnitt 6. B nein.
-- **Andere gekaufte Wachstumsboni bei Nahrungskopplung (OFFEN, 31.12.2026):** Erntefest und Stiftung verletzen im Modell dieselbe Tagesgrenze null (ebenda). Vor der öffentlichen Kopplung zu entscheiden. B nein.
+- **Zwillingsbau, Wirkung statt Wachstum (Richtung bestätigt von Stephan, 31.12.2026; Regel OFFEN):** +1 Wohlstand je fertigem neuen Bau für beide Dörfer; schon fertige Bauten behalten ihre Wirkung und bekommen keinen Punkt. Zu entscheiden: ob der Punkt über 100 hinaus zählt. Das würde P2-B10 („nur der Meister“) ergänzen ([Prüfung](zwilling-wohlstand-pruefung.md)). Regel B nein · I nein.
+- **Andere gekaufte Wachstumsboni bei Nahrungskopplung (OFFEN, 31.12.2026):** Erntefest und Stiftung verletzen im Modell dieselbe Tagesgrenze null, Ursache ist der kleinere Vorrat ([Befund](wachstumsboni-tagesgrenze.md)). Keine Ausnahme von der Grenze (Stephan). Vor der öffentlichen Kopplung zu entscheiden. B nein.
 
 ### P2-B02 – Familiengrößen
 

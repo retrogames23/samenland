@@ -238,18 +238,11 @@ Als Prototyp gerechnet in denselben 36 Läufen über 60 Tage ([Werte](validierun
 2. Ein Dorf mit mehreren Zwillingsorten: je Bau ein Punkt, höchstens bis 100? Bei 100 Punkten hätte ein weiterer Bau keinen Nutzen und dürfte nicht verkauft werden.
 3. Bauten, die am Stichtag schon stehen, behalten nach Beschluss ihren Wachstumsbonus. Sie bekämen den Punkt nicht zusätzlich.
 
+**Stand danach:** Stephan hat die Richtung bestätigt (31.12.2026), die Regel noch nicht. Antworten auf diese Fragen: [zwilling-wohlstand-pruefung.md](zwilling-wohlstand-pruefung.md).
+
 ### Derselbe Rückstand bei anderen gekauften Wachstumsboni
 
-**Ja, er tritt auch dort auf.** Dieselben 36 Dorfläufe, statt des Zwillingsbaus ein anderer Bonus. Nichts daran wurde geändert:
-
-| Bonus | Läufe mit Rückstand | Tage | größter Rückstand |
-| --- | --- | --- | --- |
-| Erntefest, 20 Mark, +5 % für 72 Stunden | 3 von 36 | 3 | 1 Haushalt |
-| Stiftung, +10 % für 14 Tage | 3 von 36 | 4 | 1 Haushalt |
-
-- In einem Lauf brachte das Erntefest über 60 Tage sogar einen Haushaltstag und 4 Mark weniger als nichts zu tun.
-- **Die Tagesgrenze null ist damit für jeden gekauften Wachstumsbonus in Dörfern mit Nahrungskopplung verletzt oder gefährdet.** Heute gilt die Kopplung auf keiner öffentlichen Karte. Vor ihrer Aktivierung braucht es dazu eine eigene Entscheidung.
-- Nicht gemessen: Straßen, Bündnisse und die übrigen Begegnungen.
+**Ja, er tritt auch bei Erntefest und Stiftung auf,** aus derselben Ursache: [wachstumsboni-tagesgrenze.md](wachstumsboni-tagesgrenze.md).
 
 ## 7. Offen und Grenzen
 

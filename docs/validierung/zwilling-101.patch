@@ -1,0 +1,244 @@
+--- a/src/game/prosperity.ts
++++ b/src/game/prosperity.ts
+@@ -76,7 +76,8 @@
+ }
+ /** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. */
+ export function sharesFromProsperity(p: number) {
+-  const x = Math.max(0, Math.min(100, p)) / 100;
++  if ((globalThis as any).WX) p = (globalThis as any).WX;
++  const x = Math.max(0, p) / 100;
+   const skilled = 0.55 * x, wealthy = 0.25 * x * x;
+   return { ordinary: 1 - skilled - wealthy, skilled, wealthy };
+ }
+--- /dev/null
++++ b/scripts/platztausch/werk.ts
+@@ -0,0 +1,83 @@
++/**
++ * Offline-Werkzeug zu PR #293 (docs/zwillingsbau-absicherung.md, Abschnitt 6): Hält der Zwillingsbau die Tagesgrenze null gegen dasselbe Dorfpaar
++ * OHNE den Bau? Rechnet 60 Versorgungstage nach der Zahlung in den Fällen von platztausch-zwilling-versorgung.csv und stellt gegenüber:
++ *   heute  das Dorf mit Bau nach den geltenden Regeln
++ *   A      Zuzug und Versorgung rechnen, als gäbe es den Bau nicht (der Bonus bringt keinen früheren Zuzug)
++ *   B      wie heute, aber nie weniger Haushalte als das mitgerechnete Vergleichsdorf (Untergrenze)
++ * A und B sind Entwürfe zur Entscheidung, KEINE Spielregeln; nichts im Spiel benutzt diese Datei.
++ *
++ *   npx tsx scripts/platztausch/null-grenze.ts <grain|workshop|gateway> <0|1|2> <2027-01-20|2027-09-20> [--ursache]
++ * Je Dorf eine Zeile (KOPF). --ursache tauscht an jedem Rückstandstag Vorrat und Dorfstand der beiden Welten einzeln aus.
++ */
++import { belegtePlaetze, householdsOf, townTiles } from "../../src/game/households";
++import { PLATZTAUSCH_TEST } from "../../src/game/platztausch";
++import { residentTax } from "../../src/game/resident-tax";
++import { LOCATIONS } from "../../src/game/simulation/profiles";
++import { setRealm } from "../../src/game/time";
++import { dorftag, type Bestand } from "../../src/game/versorgung/dorftag";
++import { parameterSatz } from "../../src/game/versorgung/parameter";
++import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe } from "../../src/game/versorgung/versorgungstag";
++import { gekoppelterTag, mitZulassung, zuzugstag } from "../../src/game/versorgung/zuzug";
++import * as W from "../../src/game/world";
++import { mitZwillingen, zwillingsplatzFuer } from "../../src/game/zwillingsplatz";
++
++type Seed = W.Seed;
++type Stand = { zuzug: Seed["zuzug"]; bisher: number | null; bestand: Bestand };
++const D = 864e5, TAGE = 60, P = parameterSatz(), ISO = (t: number) => new Date(t).toISOString();
++const KOPF = "gruendung;lage;dx;dy;dorf;rueckstandstage_heute;rueckstandstage_a;rueckstandstage_b;untergrenze_griff_tage;mangeltage_b;haushaltstage_mehr_heute;haushaltstage_mehr_a;haushaltstage_mehr_b;steuer_ohne;steuer_mehr_heute;steuer_mehr_a;steuer_mehr_b";
++const [ort, index, gruendung, ursache] = process.argv.slice(2) as [string, string, string, string?];
++if (!LOCATIONS[ort] || !["0", "1", "2"].includes(index) || !/^\d{4}-\d\d-\d\d$/.test(gruendung ?? "")) { console.error("Aufruf: null-grenze.ts <Lage> <0|1|2> <Gründungstag> [--ursache]"); process.exit(2); }
++
++setRealm("europe"); PLATZTAUSCH_TEST["europe"] = Date.UTC(2026, 11, 1);
++const [dx, dy] = ([[26, -6], [22, 13], [40, 0]] as const)[Number(index)]!, [x, y] = LOCATIONS[ort]!.at, t0 = Date.parse(`${gruendung}T00:00:00Z`);
++const KAEUFE = ["hunter", "fisher", "herbs", "granary", "backhaus", "granary2", "backhaus2", "smokehouse"].map((item, i) => ({ item, at: t0 + (i + 1) * 0.5 * D }));
++const dorf = (id: string, a: number, b: number, partner: string, bau: number | null, e: object = {}) => ({ id, name: id, owner: id, user_id: id, x: a, y: b, hue: 0, realm: "europe", created_at: ISO(t0), charter: { path: "farm", at: t0 + D }, bought: KAEUFE, ...(bau ? { works: [{ partner, work: (process.env.WERK ?? "hall") as "hall", cost: 300, at: bau }] } : {}), ...e });
++const paar = (bau: number | null) => inGruendungsfolge([dorf("zw-s", x, y, "zw-n", bau, { roads: [{ target: "zw-n", at: t0 + D }] }), dorf("zw-n", x + dx, y + dy, "zw-s", bau)] as unknown as Seed[]);
++const mit = (w: Seed[], st: Stand[]) => w.map((s, i) => (st[i]!.zuzug ? { ...s, zuzug: st[i]!.zuzug! } : s));
++const plaetze = (s: Seed, w: Seed[], t: number, hoechstens?: number) => belegtePlaetze(s, w, t, townTiles(s, w, t).byKind, hoechstens)!;
++
++/** Ein Versorgungstag beider Dörfer. `unten`: Variante B, die Haushalte des Vergleichsdorfs als Untergrenze. */
++function tag(w0: Seed[], st: Stand[], d: number, unten?: { n: number[]; griff: number[]; mangel: number[] }): Stand[] {
++  const w = mit(w0, st), t = t0 + d * D;
++  return st.map((v, i) => {
++    const q = gekoppelterTag({ dorf: w[i]!, welt: w, tag: d, bestand: v.bestand, bisher: v.bisher }); let neu = q.dorf, r = q.ergebnis, n = q.zuzug.haushalte;
++    if (unten && n < unten.n[i]!) {
++      unten.griff[i]!++; n = unten.n[i]!;
++      for (let bau = q.zuzug.bau; ; bau++) { // das kleinste Bauziel mit genug Wohnungen
++        if (bau > q.zuzug.bau + 20) throw new Error("Variante B: keine Wohnung für die Untergrenze");
++        neu = mitZulassung(w[i]!, { tag: d, haushalte: n, bau }); const w2 = w.map((s, j) => (j === i ? neu : s));
++        if (plaetze(neu, w2, t, Infinity) >= n) { r = dorftag(tageseingabe({ dorf: neu, welt: w2, tag: d, bestand: v.bestand }).eingabe, P); break; }
++      }
++    }
++    if (unten && r.ungedeckt > 0) unten.mangel[i]!++;
++    return { zuzug: neu.zuzug, bestand: r.bestand, bisher: n };
++  });
++}
++
++const leer = paar(null), l = W.links(leer)[0]!, zwillinge = W.twinSince(l, leer)!, start = ersterTag(leer[0]!, t0 - 60 * D);
++const at = Math.max(zwillinge, t0 + (start + 9) * D) + 0.3 * D, zahltag = Math.ceil((at - t0) / D);
++let vor: Stand[] = leer.map((s) => ({ zuzug: undefined, bisher: null, bestand: anfangsbestandFuer({ dorf: s, welt: leer, stichtag: t0 - 60 * D }).bestand }));
++for (let d = start; d < zahltag; d++) vor = tag(leer, vor, d);
++const jetzt = mit(leer, vor), k = zwillingsplatzFuer(W.links(jetzt)[0]!, jetzt, at); if (k === null) throw new Error("kein Platz");
++const gebaut = mitZwillingen(paar(at), [{ a_seed: "zw-n", b_seed: "zw-s", work: (process.env.WERK ?? "hall") as "hall", x: k % W.MAP, y: Math.floor(k / W.MAP), created_at: ISO(at) }]);
++
++
++import { createHash } from "node:crypto";
++(globalThis as any).WP = Number(process.env.WP ?? 0);
++export const mk = (f: (s: Seed) => object) => leer.map((s) => ({ ...s, ...f(s) })) as Seed[];
++const WELTEN: Record<string, Seed[]> = { ohne: leer, c0: gebaut,
++};
++const st: Record<string, Stand[]> = Object.fromEntries(Object.keys(WELTEN).map((k) => [k, vor]));
++const z: Record<string, { r: number; min: number; mehr: number; st: number; sts: number; tage: string[]; h: string }[]> = Object.fromEntries(Object.keys(WELTEN).map((k) => [k, leer.map(() => ({ r: 0, min: 0, mehr: 0, st: 0, sts: 0, tage: [], h: "" }))]));
++let mangel = 0;
++for (let d = zahltag; d < zahltag + TAGE; d++) {
++  const t = t0 + d * D; let o: { n: number; h: number; steuer: number }[] = [];
++  for (const [k, w0] of Object.entries(WELTEN)) {
++    st[k] = tag(w0, st[k]!, d); const w = mit(w0, st[k]!);
++    const v = w.map((s) => { const x = residentTax(s, w, t); return { n: plaetze(s, w, t), h: householdsOf(s, w, t).length, steuer: x.income }; });
++    if (k === "ohne") o = v;
++    v.forEach((a, i) => { const q = z[k]![i]!, b = o[i]!; q.st += a.steuer - b.steuer; q.sts += a.steuer; q.mehr += a.h - b.h; q.min = Math.min(q.min, a.h - b.h, a.n - b.n); if (a.h < b.h || a.n < b.n) { q.r++; q.tage.push(`${d}:${a.h}/${b.h}:${st[k]![i]!.bestand.getreide - st["ohne"]![i]!.bestand.getreide}`); } q.h = createHash("sha1").update(q.h + JSON.stringify([a.n, a.h, st[k]![i]!.bestand])).digest("hex").slice(0, 10); });
++  }
++}
++void mangel;
++for (const k of Object.keys(WELTEN)) leer.forEach((s, i) => { const q = z[k]![i]!; console.log([gruendung, ort, dx, dy, s.id, k, q.r, q.min, q.mehr, q.st, q.sts, q.h, q.tage.join(" ")].join(";")); });
+--- /dev/null
++++ b/scripts/platztausch/ueber.ts
+@@ -0,0 +1,13 @@
++import { householdsOf } from "../../src/game/households"; import { estateOf, sharesFromProsperity, ESTATE_TAX } from "../../src/game/prosperity"; import { simulate, regelwechsel } from "../../src/game/simulation/engine"; import { LOCATIONS, PROFILES } from "../../src/game/simulation/profiles"; import { NEIGHBOUR_DISTANCE, d15Plan } from "../../src/game/simulation/validierung";
++import { residentTax } from "../../src/game/resident-tax"; import { sickLoss, prosperityAt } from "../../src/game/prosperity"; import { sickChance } from "../../src/game/sickness"; import { raidLoss } from "../../src/game/disasters"; import { GELDPAKET_TEST } from "../../src/game/geldpaket"; import type { Seed } from "../../src/game/world";
++const [ort, sp] = process.argv.slice(2) as [string, "regelmaessig"], G = globalThis as any, DAY = 864e5, start = Date.UTC(2026, 11, 26), tage = Number(process.argv[4] ?? 660), satz = ({ grain: "farm", workshop: "craft", gateway: "trade" } as any)[ort], P = { ...PROFILES[sp]!, ausbau: PROFILES[sp]!.civic };
++GELDPAKET_TEST["europe"] = 0; GELDPAKET_TEST["truhe"] = 0;
++const lauf = (bh: number) => { G.BH = bh; const r = simulate({ profile: P, charter: satz, location: ort, days: tage, start: new Date(start).toISOString(), neighbourDistance: NEIGHBOUR_DISTANCE, built: { geldpaket: true }, heute: true, monumentPlan: d15Plan() }) as any; regelwechsel(); return r; };
++const r = lauf(0), [x, y] = LOCATIONS[ort]!.at;
++const nb = (id: string, dx: number) => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(start - 60 * DAY).toISOString() }) as Seed, nbs = [nb("nb1", NEIGHBOUR_DISTANCE), nb("nb2", -NEIGHBOUR_DISTANCE)], wege = [[14, "nb1"], [45, "nb2"]] as const;
++const s = { id: `00000000-sim-${P.key}-${satz}-${ort}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(start).toISOString(), charter: { path: satz, at: start + DAY }, bought: r.finalBought, roads: wege.map(([d, t]) => ({ target: t, at: start + d * DAY })), civicRoads: wege.map(([d]) => ({ at: start + d * DAY })) } as unknown as Seed, w = [s, ...nbs];
++
++void sickLoss; void prosperityAt; void sickChance; void raidLoss; void lauf;
++for (const d of [400, 500, 600, 650]) { const t = start + d * DAY; G.WX = 0; const e = prosperityAt(s, t, residentTax(s, w, t).population); const r0: number[] = []; let schlechter = 0; const hh = householdsOf(s, w, t);
++  for (const x of [100, 101, 102, 103, 105, 110]) { G.WX = x; r0.push(residentTax(s, w, t).income); G.WX = 0; const A = sharesFromProsperity(x - 1), B = sharesFromProsperity(x); for (const h of hh) if (ESTATE_TAX[estateOf(B, ...h.home)] < ESTATE_TAX[estateOf(A, ...h.home)]) schlechter++; }
++  console.log(["X", ort, sp, d, "echt", e.toFixed(1), "einw", hh.reduce((q, h) => q + h.size, 0), "steuer100", r0[0], "101", r0[1]! - r0[0]!, "102", r0[2]! - r0[1]!, "103", r0[3]! - r0[2]!, "105", r0[4]! - r0[0]!, "110", r0[5]! - r0[0]!, "schlechter", schlechter].join(";")); }
+--- /dev/null
++++ b/scripts/platztausch/tausch.ts
+@@ -0,0 +1,84 @@
++/**
++ * Offline-Werkzeug zu PR #293 (docs/zwillingsbau-absicherung.md, Abschnitt 6): Hält der Zwillingsbau die Tagesgrenze null gegen dasselbe Dorfpaar
++ * OHNE den Bau? Rechnet 60 Versorgungstage nach der Zahlung in den Fällen von platztausch-zwilling-versorgung.csv und stellt gegenüber:
++ *   heute  das Dorf mit Bau nach den geltenden Regeln
++ *   A      Zuzug und Versorgung rechnen, als gäbe es den Bau nicht (der Bonus bringt keinen früheren Zuzug)
++ *   B      wie heute, aber nie weniger Haushalte als das mitgerechnete Vergleichsdorf (Untergrenze)
++ * A und B sind Entwürfe zur Entscheidung, KEINE Spielregeln; nichts im Spiel benutzt diese Datei.
++ *
++ *   npx tsx scripts/platztausch/null-grenze.ts <grain|workshop|gateway> <0|1|2> <2027-01-20|2027-09-20> [--ursache]
++ * Je Dorf eine Zeile (KOPF). --ursache tauscht an jedem Rückstandstag Vorrat und Dorfstand der beiden Welten einzeln aus.
++ */
++import { belegtePlaetze, householdsOf, townTiles } from "../../src/game/households";
++import { PLATZTAUSCH_TEST } from "../../src/game/platztausch";
++import { residentTax } from "../../src/game/resident-tax";
++import { LOCATIONS } from "../../src/game/simulation/profiles";
++import { setRealm } from "../../src/game/time";
++import { dorftag, type Bestand } from "../../src/game/versorgung/dorftag";
++import { parameterSatz } from "../../src/game/versorgung/parameter";
++import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe } from "../../src/game/versorgung/versorgungstag";
++import { gekoppelterTag, mitZulassung, zuzugstag } from "../../src/game/versorgung/zuzug";
++import * as W from "../../src/game/world";
++import { mitZwillingen, zwillingsplatzFuer } from "../../src/game/zwillingsplatz";
++
++type Seed = W.Seed;
++type Stand = { zuzug: Seed["zuzug"]; bisher: number | null; bestand: Bestand };
++const D = 864e5, TAGE = 60, P = parameterSatz(), ISO = (t: number) => new Date(t).toISOString();
++const KOPF = "gruendung;lage;dx;dy;dorf;rueckstandstage_heute;rueckstandstage_a;rueckstandstage_b;untergrenze_griff_tage;mangeltage_b;haushaltstage_mehr_heute;haushaltstage_mehr_a;haushaltstage_mehr_b;steuer_ohne;steuer_mehr_heute;steuer_mehr_a;steuer_mehr_b";
++const [ort, index, gruendung, ursache] = process.argv.slice(2) as [string, string, string, string?];
++if (!LOCATIONS[ort] || !["0", "1", "2"].includes(index) || !/^\d{4}-\d\d-\d\d$/.test(gruendung ?? "")) { console.error("Aufruf: null-grenze.ts <Lage> <0|1|2> <Gründungstag> [--ursache]"); process.exit(2); }
++
++setRealm("europe"); PLATZTAUSCH_TEST["europe"] = Date.UTC(2026, 11, 1);
++const [dx, dy] = ([[26, -6], [22, 13], [40, 0]] as const)[Number(index)]!, [x, y] = LOCATIONS[ort]!.at, t0 = Date.parse(`${gruendung}T00:00:00Z`);
++const KAEUFE = ["hunter", "fisher", "herbs", "granary", "backhaus", "granary2", "backhaus2", "smokehouse"].map((item, i) => ({ item, at: t0 + (i + 1) * 0.5 * D }));
++const dorf = (id: string, a: number, b: number, partner: string, bau: number | null, e: object = {}) => ({ id, name: id, owner: id, user_id: id, x: a, y: b, hue: 0, realm: "europe", created_at: ISO(t0), charter: { path: "farm", at: t0 + D }, bought: KAEUFE, ...(bau ? { works: [{ partner, work: "hall", cost: 300, at: bau }] } : {}), ...e });
++const paar = (bau: number | null) => inGruendungsfolge([dorf("zw-s", x, y, "zw-n", bau, { roads: [{ target: "zw-n", at: t0 + D }] }), dorf("zw-n", x + dx, y + dy, "zw-s", bau)] as unknown as Seed[]);
++const mit = (w: Seed[], st: Stand[]) => w.map((s, i) => (st[i]!.zuzug ? { ...s, zuzug: st[i]!.zuzug! } : s));
++const plaetze = (s: Seed, w: Seed[], t: number, hoechstens?: number) => belegtePlaetze(s, w, t, townTiles(s, w, t).byKind, hoechstens)!;
++
++/** Ein Versorgungstag beider Dörfer. `unten`: Variante B, die Haushalte des Vergleichsdorfs als Untergrenze. */
++function tag(w0: Seed[], st: Stand[], d: number, unten?: { n: number[]; griff: number[]; mangel: number[] }): Stand[] {
++  const w = mit(w0, st), t = t0 + d * D;
++  return st.map((v, i) => {
++    const q = gekoppelterTag({ dorf: w[i]!, welt: w, tag: d, bestand: v.bestand, bisher: v.bisher }); let neu = q.dorf, r = q.ergebnis, n = q.zuzug.haushalte;
++    if (unten && n < unten.n[i]!) {
++      unten.griff[i]!++; n = unten.n[i]!;
++      for (let bau = q.zuzug.bau; ; bau++) { // das kleinste Bauziel mit genug Wohnungen
++        if (bau > q.zuzug.bau + 20) throw new Error("Variante B: keine Wohnung für die Untergrenze");
++        neu = mitZulassung(w[i]!, { tag: d, haushalte: n, bau }); const w2 = w.map((s, j) => (j === i ? neu : s));
++        if (plaetze(neu, w2, t, Infinity) >= n) { r = dorftag(tageseingabe({ dorf: neu, welt: w2, tag: d, bestand: v.bestand }).eingabe, P); break; }
++      }
++    }
++    if (unten && r.ungedeckt > 0) unten.mangel[i]!++;
++    return { zuzug: neu.zuzug, bestand: r.bestand, bisher: n };
++  });
++}
++
++const leer = paar(null), l = W.links(leer)[0]!, zwillinge = W.twinSince(l, leer)!, start = ersterTag(leer[0]!, t0 - 60 * D);
++const at = Math.max(zwillinge, t0 + (start + 9) * D) + 0.3 * D, zahltag = Math.ceil((at - t0) / D);
++let vor: Stand[] = leer.map((s) => ({ zuzug: undefined, bisher: null, bestand: anfangsbestandFuer({ dorf: s, welt: leer, stichtag: t0 - 60 * D }).bestand }));
++for (let d = start; d < zahltag; d++) vor = tag(leer, vor, d);
++const jetzt = mit(leer, vor), k = zwillingsplatzFuer(W.links(jetzt)[0]!, jetzt, at); if (k === null) throw new Error("kein Platz");
++const gebaut = mitZwillingen(paar(at), [{ a_seed: "zw-n", b_seed: "zw-s", work: "hall", x: k % W.MAP, y: Math.floor(k / W.MAP), created_at: ISO(at) }]);
++
++
++import { createHash } from "node:crypto";
++(globalThis as any).WP = Number(process.env.WP ?? 0);
++const mk = (f: (s: Seed) => object) => leer.map((s) => ({ ...s, ...f(s) })) as Seed[];
++const WELTEN: Record<string, Seed[]> = { ohne: leer,
++  begegnung: mk(() => ({ decisions: [{ event: "harvest", choice: "feast", at, cost: 20 }] })),
++  stiftung: mk((s) => ({ bought: [...s.bought!, { item: "stift:spital:1", at }] })) };
++const st: Record<string, Stand[]> = Object.fromEntries(Object.keys(WELTEN).map((k) => [k, vor]));
++const z: Record<string, { r: number; min: number; mehr: number; st: number; sts: number; tage: string[]; h: string }[]> = Object.fromEntries(Object.keys(WELTEN).map((k) => [k, leer.map(() => ({ r: 0, min: 0, mehr: 0, st: 0, sts: 0, tage: [], h: "" }))]));
++let mangel = 0;
++for (let d = zahltag; d < zahltag + TAGE; d++) {
++  const t = t0 + d * D; const vorher = { ...st }; let o: { n: number; h: number; steuer: number }[] = [];
++  for (const [k, w0] of Object.entries(WELTEN)) {
++    st[k] = tag(w0, st[k]!, d); const w = mit(w0, st[k]!);
++    const v = w.map((s) => { const x = residentTax(s, w, t); return { n: plaetze(s, w, t), h: householdsOf(s, w, t).length, steuer: x.income }; });
++    if (k === "ohne") o = v;
++    v.forEach((a, i) => { const q = z[k]![i]!, b = o[i]!; q.st += a.steuer - b.steuer; q.sts += a.steuer; q.mehr += a.h - b.h; q.min = Math.min(q.min, a.h - b.h, a.n - b.n); if (a.h < b.h || a.n < b.n) { const V: any = { mit: { w: mit(WELTEN[k]!, vorher[k]!), s: vorher[k]![i]! }, ohne: { w: mit(leer, vorher["ohne"]!), s: vorher["ohne"]![i]! } }; const e = (p: string, q: string) => { const u = zuzugstag({ dorf: V[p].w[i]!, welt: V[p].w, tag: d, bestand: V[q].s.bestand, bisher: V[q].s.bisher }); return `${u.haushalte}(${u.grenze},max${u.kurve})`; }; console.log("T", gruendung, ort, dx, leer[i]!.id, k, d, "morgens", V.mit.s.bisher, V.ohne.s.bisher, "getreide", V.mit.s.bestand.getreide - V.ohne.s.bestand.getreide, "mit/mit", e("mit", "mit"), "mit/ohneVorrat", e("mit", "ohne"), "ohne/mitVorrat", e("ohne", "mit"), "ohne/ohne", e("ohne", "ohne")); q.r++; q.tage.push(`${d}:${a.h}/${b.h}:${st[k]![i]!.bestand.getreide - st["ohne"]![i]!.bestand.getreide}`); } q.h = createHash("sha1").update(q.h + JSON.stringify([a.n, a.h, st[k]![i]!.bestand])).digest("hex").slice(0, 10); });
++  }
++}
++void mangel;
++for (const k of Object.keys(WELTEN)) leer.forEach((s, i) => { const q = z[k]![i]!; console.log([gruendung, ort, dx, dy, s.id, k, q.r, q.min, q.mehr, q.st, q.sts, q.h, q.tage.join(" ")].join(";")); });
+--- /dev/null
++++ b/scripts/platztausch/weit.ts
+@@ -0,0 +1,14 @@
++import { householdsOf } from "../../src/game/households"; import { estateOf, sharesFromProsperity, ESTATE_TAX } from "../../src/game/prosperity"; import { simulate, regelwechsel } from "../../src/game/simulation/engine"; import { LOCATIONS, PROFILES } from "../../src/game/simulation/profiles"; import { NEIGHBOUR_DISTANCE, d15Plan } from "../../src/game/simulation/validierung";
++import { residentTax } from "../../src/game/resident-tax"; import { sickLoss, prosperityAt } from "../../src/game/prosperity"; import { sickChance } from "../../src/game/sickness"; import { raidLoss } from "../../src/game/disasters"; import { GELDPAKET_TEST } from "../../src/game/geldpaket"; import type { Seed } from "../../src/game/world";
++const [ort, sp] = process.argv.slice(2) as [string, "regelmaessig"], G = globalThis as any, DAY = 864e5, start = Date.UTC(2026, 11, 26), tage = Number(process.argv[4] ?? 660), satz = ({ grain: "farm", workshop: "craft", gateway: "trade" } as any)[ort], P = { ...PROFILES[sp]!, ausbau: PROFILES[sp]!.civic };
++GELDPAKET_TEST["europe"] = 0; GELDPAKET_TEST["truhe"] = 0;
++const lauf = (bh: number) => { G.BH = bh; const r = simulate({ profile: P, charter: satz, location: ort, days: tage, start: new Date(start).toISOString(), neighbourDistance: NEIGHBOUR_DISTANCE, built: { geldpaket: true }, heute: true, monumentPlan: d15Plan() }) as any; regelwechsel(); return r; };
++const r = lauf(0), [x, y] = LOCATIONS[ort]!.at;
++const nb = (id: string, dx: number) => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(start - 60 * DAY).toISOString() }) as Seed, nbs = [nb("nb1", NEIGHBOUR_DISTANCE), nb("nb2", -NEIGHBOUR_DISTANCE)], wege = [[14, "nb1"], [45, "nb2"]] as const;
++const s = { id: `00000000-sim-${P.key}-${satz}-${ort}`, name: "Sim", owner: "sim", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(start).toISOString(), charter: { path: satz, at: start + DAY }, bought: r.finalBought, roads: wege.map(([d, t]) => ({ target: t, at: start + d * DAY })), civicRoads: wege.map(([d]) => ({ at: start + d * DAY })) } as unknown as Seed, w = [s, ...nbs];
++
++void sickLoss; void prosperityAt; void sickChance; void raidLoss; void lauf; void householdsOf; void estateOf; void sharesFromProsperity; void ESTATE_TAX; void residentTax;
++import * as W from "../../src/game/world";
++const own = r.finalBought;
++{ const e = (d: number) => W.effAge(s, w, start + d * DAY); console.log("RADIUS", ort, [60, 100, 150, 200, 300, 400, 650].map((d) => d + ":" + W.radiusOf(e(d)).toFixed(1)).join(" ")); }
++for (const D0 of [40, 45, 50, 55, 60, 65, 70, 80]) { const m = (id: string, a: number, o: string) => ({ ...s, id, name: id, x: a, roads: [{ target: o, at: start + 14 * DAY }], civicRoads: [{ at: start + 14 * DAY }], bought: own }) as unknown as Seed; const v = [m("tw-a", x, "tw-b"), m("tw-b", x + D0, "tw-a")], l = W.links(v)[0], t = l ? W.twinSince(l, v) : null; console.log("ABSTAND", ort, D0, l ? "" : "kein Weg", t ? ((t - start) / DAY).toFixed(0) : null); }
+--- /dev/null
++++ b/scripts/platztausch/mehrere.ts
+@@ -0,0 +1,17 @@
++// Drei Doerfer in einer Reihe, Abstand 40: zaehlen zwei neue Bauten des mittleren getrennt, wechselt der Stand nie zurueck, was bleibt ohne Partner?
++import { PLATZTAUSCH_TEST } from "../../src/game/platztausch";
++import { mitZwillingen, zwillingsbauten, neueRegel } from "../../src/game/zwillingsplatz";
++import * as W from "../../src/game/world"; import { setRealm } from "../../src/game/time"; import { LOCATIONS } from "../../src/game/simulation/profiles";
++setRealm("europe"); const D = 864e5, t0 = Date.UTC(2027, 0, 20), [x, y] = LOCATIONS["grain"]!.at; PLATZTAUSCH_TEST["europe"] = t0 + 250 * D;
++const zahl = [["m", "l", 230], ["l", "m", 231], ["m", "r", 300], ["r", "m", 310], ["m", "o", 300], ["o", "m", 320]] as const; // l: vor dem Stichtag fertig, r und o: neu
++const dorf = (id: string, X: number, Y: number) => ({ id, name: id, owner: id, user_id: id, x: X, y: Y, hue: 0, realm: "europe", created_at: new Date(t0).toISOString(),
++  roads: ["m", "l", "r", "o"].filter((o) => o !== id && (id === "m" || o === "m")).map((o) => ({ target: o, at: t0 + 5 * D })), works: zahl.filter((z) => z[0] === id).map((z) => ({ partner: z[1], work: "hall", cost: 300, at: t0 + z[2] * D })) }) as unknown as W.Seed;
++const roh = [dorf("m", x, y), dorf("l", x - 40, y), dorf("r", x + 40, y), dorf("o", x, y - 40)];
++const reihen = [{ a_seed: "m", b_seed: "r", work: "hall", x: x + 20, y: y + 3, created_at: new Date(t0 + 300 * D).toISOString() }, { a_seed: "m", b_seed: "o", work: "hall", x: x + 3, y: y - 20, created_at: new Date(t0 + 300 * D - 1).toISOString() }];
++const pr = (w: W.Seed[]) => (id: string, t: number) => zwillingsbauten(w).filter((b) => (b.a === id || b.b === id) && b.fertig <= t).length;
++const w = mitZwillingen(roh, reihen as never) as W.Seed[], p = pr(w);
++console.log("Wege", W.links(w).map((l) => `${l.a.id}-${l.b.id} neu=${neueRegel(l)}`).join(" "));
++console.log("Punkte m/l/r/o", [290, 311, 312, 313, 321, 322, 323, 700, 1500].map((d) => `${d}:${["m", "l", "r", "o"].map((i) => p(i, t0 + d * D)).join("/")}`).join("  "));
++let fall = 0, v = 0; for (let d = 0; d < 1500; d++) { const n = p("m", t0 + d * D); if (n < v) fall++; v = n; } console.log("Rueckgaenge in 1500 Tagen", fall);
++const ohne = roh.filter((s) => s.id !== "r").map((s) => ({ ...s, works: s.works?.map((q) => (q.partner === "r" ? { ...q, partner: null } : q)) })) as unknown as W.Seed[];
++console.log("Partner r geloescht: Punkte m", pr(mitZwillingen(ohne, [reihen[1]] as never) as W.Seed[])("m", t0 + 700 * D));
+--- /dev/null
++++ b/scripts/platztausch/kante.ts
+@@ -0,0 +1,3 @@
++// Haeuserweise: zahlt beim Schritt p-1 -> p je ein Haus weniger? Der Stand haengt nur vom Schwellenwert der Kachel ab.
++import { estateOf, sharesFromProsperity, ESTATE_TAX } from "../../src/game/prosperity";
++for (const p of [100.5, 101, 101.5, 102, 103, 104, 105, 106]) { const A = sharesFromProsperity(p - 1), B = sharesFromProsperity(p); let mehr = 0, weniger = 0; for (let x = 0; x < 600; x++) for (let y = 0; y < 600; y++) { const d = ESTATE_TAX[estateOf(B, x, y)] - ESTATE_TAX[estateOf(A, x, y)]; if (d > 0) mehr++; if (d < 0) weniger++; } console.log(p, "Haeuser mehr", mehr, "weniger", weniger, "von 360000; Anteile", B.skilled.toFixed(4), B.wealthy.toFixed(4)); }
