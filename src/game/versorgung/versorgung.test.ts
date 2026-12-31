@@ -442,7 +442,7 @@ describe("Quelltext des Rechenkerns", () => {
       // FT4 E1: die Simulation koppelt den Zuzug, offline; world.ts und households.ts nennen zuzug.ts nur im Kommentar
       "src/game/simulation/engine.ts", "src/game/simulation/kaufwirkung.ts", "src/game/simulation/types.ts", "src/game/world.ts", "src/game/households.ts",
       // FT4 E1: nur für Karten in versorgung/kopplung.ts (zulassungen.test.ts prüft Liste und Wege)
-      "src/components/Game.tsx", "src/game/economy-world.ts", "src/lib/fortschreibung.server.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/ft4-e1-lab.pg.test.ts", "src/lib/ft4-e1-schonfrist.pg.test.ts", "src/lib/schonfrist.testkit.ts", "src/lib/stiftung-wachstum.pg.test.ts", "src/lib/treasury.server.ts", "src/lib/zuzug.functions.ts", "src/routes/api/public/supply-sweep.ts",
+      "src/components/Game.tsx", "src/game/economy-world.ts", "src/lib/fortschreibung.server.ts", "src/lib/ft4-e1-fortschreibung.pg.test.ts", "src/lib/ft4-e1-lab.pg.test.ts", /* PR #293: Versorgungstage mit Zwillingsbau, Test */ "src/lib/zwilling-versorgung.pg.test.ts", "src/lib/ft4-e1-schonfrist.pg.test.ts", "src/lib/schonfrist.testkit.ts", "src/lib/stiftung-wachstum.pg.test.ts", "src/lib/treasury.server.ts", "src/lib/zuzug.functions.ts", "src/routes/api/public/supply-sweep.ts",
       // FT4 E1 öffentlich: Tor 5 der Clients liest den Stichtag; Tests des ungekoppelten Wegs
       "src/lib/client-protocol.ts", "src/lib/client-protocol.test.ts", "src/lib/ft4-e1-oeffentlich.pg.test.ts", "src/lib/hochzeit-archiv-0193.pg.test.ts", "src/lib/kopplung.testkit.ts", "src/lib/strassenarchiv-0189.pg.test.ts",
       // FT4 E1: Texte zu Zuzug und Nahrung – nur Anzeige (Liste der Karten, Stichtag)
