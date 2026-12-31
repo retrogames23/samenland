@@ -1,6 +1,6 @@
 # Grafikauftrag 08: drei Bauernhäuser der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `workshop-farmhouse`, `workshop-farmhouse-2` und `workshop-farmhouse-3` (Werkbank der Hügel).
+**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erzeugt und nachgeprüft: 1a und 1b bestanden, 3a und 3b mit flachen Schieferplatten auf First und Graten, Haus 2 nicht bestanden (Haustür zu niedrig), siehe [Auftrag 08b](08b-workshop-farmhouse-2.md). Auswahl durch Stephan offen.** Betrifft `workshop-farmhouse`, `workshop-farmhouse-2` und `workshop-farmhouse-3` (Werkbank der Hügel).
 
 ## Ziel
 

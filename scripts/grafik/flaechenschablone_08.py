@@ -1,14 +1,16 @@
 """Writes the three outline-free colour templates of picture order 08 (docs/grafik/auftraege/08-workshop-farmhouse.md): flat areas without lines or text,
 in the projection and light of the earlier templates, rubble stone and slate for the farmhouses of the hill villages. Constructions for picture orders, not game assets.
 torhaus: gable to the street with the big gate, stone walls, boarded gable. querhaus: long side to the street, stone dwelling with the door on the left, boarded barn
-with the big gate on the right. walmhof: gable with the gate under a half hip, low stone base, timber framing with clay panels above it.
+with the big gate on the right. querhaus-b (order 08b): the same house, its door stands between two oak posts, because the door without posts came back as a low hole in the masonry.
+walmhof: gable with the gate under a half hip, low stone base, timber framing with clay panels above it.
 Gate and door are drawn 10 % higher than the rule of STILVORLAGE.md 2.4 and reach a beam or the eaves, because painted ones often came out too low.
-Usage: python3 scripts/grafik/flaechenschablone_08.py torhaus|querhaus|walmhof OUT.png   (needs Pillow); prints the width of the house in world units"""
+Usage: python3 scripts/grafik/flaechenschablone_08.py torhaus|querhaus|querhaus-b|walmhof OUT.png   (needs Pillow); prints the width of the house in world units"""
 import sys
 from PIL import Image, ImageChops, ImageDraw
 SS, K = 3, 55.0                                  # supersampling, picture pixels per world unit
 W, H, OX, OY = 2000, 1700, 1000.0, 1160.0
 which, out = sys.argv[1:3]
+POSTS = which == "querhaus-b"; which = which.removesuffix("-b")
 SWAP, HIP = which == "querhaus", which == "walmhof"    # SWAP: ridge along the other axis, the long wall is the left one
 im = Image.new("RGB", (W * SS, H * SS), "#808080"); d = ImageDraw.Draw(im)
 # g runs along the gable wall, l along the long wall (0 = middle of the tile, positive = towards the viewer), both in tiles; z in world units
@@ -37,6 +39,7 @@ if SWAP:
     long_(S, C, 0, E, LC["board"]); long_(S, C, 0, .6, LC["oak"])
     long_(-C, S, DOOR, E, LC["board"]); long_(-C, S, DOOR, DOOR + .6, LC["oak"])                                         # beam over the stone wall, boards up to the eaves
     for t in (S, C - T): long_(t - T, t + T, 0, E, LC["oak"])
+    if POSTS: long_(D - .06 - 2 * T, D + .06 + 2 * T, 0, DOOR, LC["oak"])
     long_(D - .06, D + .06, 0, DOOR, LC["door"]); G = (S + C - T) / 2; w = (C - T - S) / 2 - T
     for t in (-.34, .04): long_(t - .04, t + .04, 2.4, 4.7, LC["door"])                                                 # shut hatches
     long_(G - w, G + w, 0, E, LC["door"]); long_(*leaves(G))                                                         # gate of two leaves up to the eaves
