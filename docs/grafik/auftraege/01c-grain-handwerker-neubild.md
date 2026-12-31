@@ -78,4 +78,4 @@ Nicht bestellt und ohne Quelle: gebundener Reetwulst am First, vorstehende Balke
 - Türposition für den Festschmuck neu gemessen (`door-green.ts`).
 - Neue Nachtmaske: matter Schein in der offenen Werkstattluke, da es kein Glas gibt. Sichtabnahme durch Stephan am 31.12.2026 anhand der Spielaufnahme, Größe ebenfalls abgenommen.
 - Das bisherige Bild mit Maske liegt unter `cohesive/legacy/grain-handwerker*-2026-12-30.webp`.
-- Im laufenden Spiel mit Testdaten angesehen: Tag, gespiegelt, Schnee, Nacht mit erzwungenem Licht. Nicht auf Telefon oder Tablet geprüft.
+- Im laufenden Spiel mit Testdaten angesehen: Tag, gespiegelt, Schnee, Nacht mit erzwungenem Licht. Nach dem Review auch Festkranz, Pfingstbirken, Feuer und die Spiegelung bei Hochwasser, jeweils für dieses Haus erzwungen; eine echte Überflutung mit Wasserfläche und die normale Nachtsteuerung an diesem Haus wurden nicht angesehen. Nicht auf Telefon oder Tablet geprüft.

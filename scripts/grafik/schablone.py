@@ -39,7 +39,7 @@ o += handwerker() if H else body + [door(-.2, .2, 8, "l"), door(.02, -.1, 5.5, "
 fx, fy = P(-.38 if H else -.1, .52 if H else .47); o += [line((fx, fy), (fx, fy - 5 * K), "#8a2be2", 6), text((20, fy + 40), "Figur 5 Einheiten") if H else text((fx - 10, fy + 18), "Figur 5 Einheiten", "end")]
 x = 640
 for i, s in enumerate(["Eine Kachel (gestrichelt): 32 × 16 Einheiten.", "Alle Kanten einer Richtung laufen parallel.", "Waagerechte Kanten fallen oder steigen mit 1:2,", "am First genauso wie am Boden.", "Senkrechte bleiben senkrecht und gleich lang.",
-                       "", "Eingang oder Giebel: linke vordere Wand.", *(["Haustür 5,5, Werkstattluke bis 5,5 Einheiten.", "Traufe 7,5, First 15; rechts Holzlager."] if H else ["Tor 8, Haustür 5,5 Einheiten hoch.", "Traufe hier 9, First 21 Einheiten."]), "", "Licht: von oben, leicht von links.", "Linke Wand höchstens 1,2-mal so hell wie rechte."]):
+                       "", "Eingang oder Giebel: linke vordere Wand.", *(["Haustür 5,5, Werkstattluke bis 5,5 Einheiten.", "Traufe 7,5, First 15; rechts Holzlager."] if H else ["Tor 8, Haustür 5,5 Einheiten hoch.", "Traufe hier 9, First 21 Einheiten."]), "", "Licht: von oben, leicht von links.", "Linke Wand höchstens 1,4-mal so hell wie rechte."]):
     o.append(text((x, 60 + i * 26), s))
 # slope triangle
 o += [line((660, 470), (860, 470), w=2), line((860, 470), (860, 370), w=2), line((660, 470), (860, 370), w=2), text((750, 492), "2"), text((870, 425), "1")]
