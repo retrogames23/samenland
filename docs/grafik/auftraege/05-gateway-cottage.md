@@ -1,6 +1,6 @@
 # Grafikauftrag 05: zwei Häuschen der Küste
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. Auswahl durch Stephan offen, nichts integriert.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. 1a und 2b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Sichtabnahme offen, nicht gemergt, nicht veröffentlicht.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
 
 ## Ziel
 
@@ -133,3 +133,14 @@ Erzeugt mit Gemini Neon (Auftrag 04: Carbon). Nachgemessen mit `bildpruefung.py`
 - Für die nächste Tafel: Holz mit weichen Fugen, Reet ohne auffällige Stelle, hellere rechte Backsteinwand.
 
 Vorschlag Claude Chat und Claude Code: 1a und 2b, in den Breiten der Schablone (23,6 und 22,7 Einheiten), ohne weitere Runde.
+
+## Integration
+
+Ausgewählt durch Stephan am 31.12.2026: 1a und 2b.
+
+- `gateway-cottage` (1a, Registerbreite 20,5) und `gateway-cottage-2` (2b, 19,8). `gateway-cottage-3` unverändert.
+- Alte Bilder und Nachtmasken in `cohesive/legacy/` mit `2026-12-31`.
+- `gateway-cottage` bringt keinen gemalten Garten mehr mit und bekommt deshalb wie die anderen Häuser einen Bodenschatten.
+- Türgrün und Schneeflächen neu gemessen. Eingang jetzt links zur Straße.
+- Nachtlicht nur durch die Ritzen der geschlossenen Luken und schwach unter der Tür, Sichtabnahme offen.
+- Im Spiel gesehen (Testdorf, Desktop): Sommertag, Schnee mit Weihnachtsgrün, Nacht. Für diese Häuser nicht gesehen: Pfingsten, Brand, Hochwasser, Telefon und Tablet.
