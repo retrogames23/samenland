@@ -1,6 +1,6 @@
 # Grafikauftrag 01c: Handwerkerhaus der Kornkammer, neues Bild nach Flächenschablone
 
-**Stand 30.12.2026: ausgeführt, zwei Fassungen (3a, 3b) geliefert und geprüft, 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Review, Merge und Veröffentlichung offen.** Ersetzt die [Aufträge 01](01-grain-handwerker.md) und [01b](01b-grain-handwerker-malweise.md). Der Weg über Flächenschablone und Malvorbild hat funktioniert.
+**Stand 30.12.2026: ausgeführt, zwei Fassungen (3a, 3b) geliefert und geprüft, 3a durch Stephan ausgewählt und integriert, reviewed und gemergt. Veröffentlichung offen.** Ersetzt die [Aufträge 01](01-grain-handwerker.md) und [01b](01b-grain-handwerker-malweise.md). Der Weg über Flächenschablone und Malvorbild hat funktioniert.
 
 ## Beigelegte Bilder
 
