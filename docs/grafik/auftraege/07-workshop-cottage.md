@@ -1,6 +1,6 @@
 # Grafikauftrag 07: drei Häuschen der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erzeugt und technisch geprüft; Auswahl durch Stephan offen. Haus 2 nicht bestanden (Tür zu niedrig), siehe [Auftrag 07b](07b-workshop-cottage-2.md).** Betrifft `workshop-cottage`, `workshop-cottage-2` und `workshop-cottage-3` (Werkbank der Hügel).
+**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erzeugt und technisch geprüft; 1b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Größe und Nachtlicht noch nicht abgenommen. Haus 2 nicht bestanden (Tür zu niedrig), siehe [Auftrag 07b](07b-workshop-cottage-2.md).** Betrifft `workshop-cottage`, `workshop-cottage-2` und `workshop-cottage-3` (Werkbank der Hügel).
 
 ## Ziel
 
@@ -146,3 +146,7 @@ Gemini Neon. Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Tü
 - **Breite:** Die Frage von Claude Chat ist geklärt. Die Breiten im Auftrag sind Registerwerte, gezeichnet wird 1,15-mal so breit. Die Türen von Haus 1 und 3 sind damit richtig hoch.
 - **Materialtafel:** Schiefer und Bruchstein gelungen, kein Rechteck im Bild.
 - **Empfehlung von Claude Chat und Claude Code:** 1b (flacher First, keine Beschläge) und 3a (keine Eisenbänder), Haus 2 mit Auftrag 07b noch einmal.
+
+## Einbau
+
+1b und 3a unverändert gemalt, nur freigestellt. Der Schiefer ist fast so grau wie der Hintergrund; bei 3a ist die Kante am Walm deshalb von Hand nachgezogen, sonst fehlte dort ein Stück Dach. Beide Bilder haben keinen gemalten Boden, `workshop-cottage` steht nicht mehr in `GROUNDED`. Nachtlicht durch die Fugen der Luken und unter der Tür. Im Spiel angesehen: Tag, gespiegelt, Schnee mit Festschmuck, Nacht. Nicht angesehen: Feuer, Hochwasser, Pfingstbirken, Telefon und Tablet.

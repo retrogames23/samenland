@@ -1,6 +1,6 @@
 # Grafikauftrag 07b: Häuschen der Hügel mit Kammer
 
-**Stand 31.12.2026: vorbereitet, noch nicht durch Stephan freigegeben.** Nachtrag zu [Auftrag 07](07-workshop-cottage.md), nur Haus 2 (`workshop-cottage-2`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
+**Stand 31.12.2026: durch Stephan freigegeben. Noch keine Bilder erzeugt.** Nachtrag zu [Auftrag 07](07-workshop-cottage.md), nur Haus 2 (`workshop-cottage-2`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
 
 ## Warum noch einmal
 
