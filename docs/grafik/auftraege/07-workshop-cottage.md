@@ -1,6 +1,6 @@
 # Grafikauftrag 07: drei Häuschen der Hügel
 
-**Stand 31.12.2026: vorbereitet, noch nicht durch Stephan freigegeben. Noch keine Bilder erzeugt.** Betrifft `workshop-cottage`, `workshop-cottage-2` und `workshop-cottage-3` (Werkbank der Hügel).
+**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `workshop-cottage`, `workshop-cottage-2` und `workshop-cottage-3` (Werkbank der Hügel).
 
 ## Ziel
 
@@ -16,7 +16,7 @@ Das Häuschen ist nach der Zählung in der [Stilvorlage](../STILVORLAGE.md) (Abs
 
 **Was gegenüber heute entfällt:** gemauerte Schornsteine, Glasfenster, grüne Läden, Dachgaube, Laterne, Blumen und Ranken, Ziergarten mit Zaun, Bank, Fass, Holzstapel und Schuppen, blauer Schiefer und violette Säume. Bei `workshop-cottage` und `workshop-cottage-2` liegt der Eingang außerdem auf der rechten Seite, laut Code also von der Straße weg.
 
-## Vorschläge, von Stephan zu entscheiden
+## Entschieden durch Stephan am 31.12.2026
 
 1. **Alle drei Häuser neu**, wie in der Stilvorlage vorgesehen.
 2. **Schieferdach auch auf dem Häuschen**, wie bei den Handwerkerhäusern. Belegt ist das für ein Dorf um 1500 nicht (unten).
