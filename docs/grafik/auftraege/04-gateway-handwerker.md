@@ -1,6 +1,6 @@
 # Grafikauftrag 04: drei Handwerkerhäuser der Küste
 
-**Stand 31.12.2026: Grafikauftrag vorbereitet, noch nicht durch Stephan freigegeben, kein Bild erzeugt.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, kein Bild erzeugt.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -19,10 +19,10 @@ Aus drei schmalen Stadthäusern werden drei Dorfhäuser. Dieselbe Hand wie in Ko
 
 **Türmaße:** Regel sind 5,5 (Tür) und 8 (Tor) bei einer Figur von 5. Weil Türen in den Aufträgen 02 und 03 oft zu niedrig zurückkamen, zeichnen die Schablonen sie 10 % höher (6,05 und 8,8).
 
-## Zu entscheiden durch Stephan
+## Entschieden durch Stephan am 31.12.2026
 
-1. **Backstein am Dorfhaus.** Das Reetdach und der ländliche Haustyp sind festgelegt (Stilvorlage S5), Backstein ist das Material des Ortscharakters. Für ein kleines Dorfhaus um 1500 ist er nicht belegt, Lehmfelder wären vorsichtiger. Mit Lehm sähe die Küste aber aus wie die Kornkammer. Vorschlag: Backstein.
-2. **Haus 2 ganz aus Backstein.** Das ist die kühnere Fassung, Fachwerk mit Backsteinfeldern die zurückhaltendere. Vorschlag: ganz Backstein, damit sich die drei Häuser klar unterscheiden.
+1. **Backstein am Dorfhaus.** Das Reetdach und der ländliche Haustyp stehen fest (Stilvorlage S5), Backstein ist das Material des Ortscharakters. Für ein kleines Dorfhaus um 1500 ist er nicht belegt. Mit Lehmfeldern sähe die Küste aus wie die Kornkammer.
+2. **Haus 2 ganz aus Backstein**, damit sich die drei Häuser klar unterscheiden.
 
 ## Reihenfolge
 
