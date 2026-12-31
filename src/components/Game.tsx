@@ -94,7 +94,7 @@ import { IslandRegister, type RegisterRow } from "@/components/hud/IslandRegiste
 type MoveRow = { id: string; seed_id: string; item: string; x: number; y: number; cost: number; created_at: string };
 type LetterRow = { id: string; from_seed: string; to_seed: string; created_at: string };
 import { chronicle, chronicleEvents, FEST_GAP, CHRON_LETTER, CHRON_BANNER, type Chronicle, type ChronEvent } from "@/game/chronicle";
-import { scribeGreeting } from "@/lib/chronicle.functions";
+import { scribeGreeting } from "@/game/lang/scribe";
 import { deleteAccount } from "@/lib/account.functions";
 import { certifyMyRank, callNothilfe } from "@/lib/treasury.functions";
 import { certifyMyFounding } from "@/lib/founding.functions";
@@ -2250,8 +2250,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   useEffect(() => { if (splashDone()) openGuide(); }, []);
   const [chronBanner, setChronBanner] = useState(false);
-  const [scribe, setScribe] = useState<string | null | undefined>(undefined);
-  const askScribe = useServerFn(scribeGreeting);
   const chronDone = useRef<string | null>(null);
   const myCharterPath = (s: typeof my) => s?.charter?.path;
   const titleOfPath = (s: typeof my, k: number) => { const path = myCharterPath(s); const male = path ? t.office.names[path]?.[k] : undefined; return male && path ? titleForm(lang, s?.mayor_gender as "m" | "w" | "d" | null, path, k, male) : male; };
@@ -2282,11 +2280,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (gap < CHRON_BANNER) return;
     const c = withStory(withKnight(chronicle(my, seeds, last, now), knightAt.current.get(my.id)), storyEvents.current);
     setChron(c);
-    if (gap >= CHRON_LETTER) {
-      setChronOpen(true);
-      const facts = [...c.events.filter((e) => e.code !== "season").slice(-8).map(chronLine), t.chron.pop(c.popFrom, c.popTo), t.chron.taler(c.taler)];
-      askScribe({ data: { lang, town: my.name, days: Math.floor(gap / 864e5), facts } }).then((r) => setScribe(r.text)).catch(() => setScribe(null));
-    } else { setChronBanner(true); setScribe(null); }
+    if (gap >= CHRON_LETTER) setChronOpen(true);
+    else setChronBanner(true);
   }, [owner, my?.id, seeds.length]);
   // Live celebrations: while the player watches, newly derived milestones open an illustrated parchment.
   const [fest, setFest] = useState<ChronEvent[]>([]);
@@ -2724,7 +2719,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!my) return;
     const now = clock();
     setChron((c) => c ?? { ...withStory(withKnight(chronicle(my, seeds, now - 7 * 864e5, now), knightAt.current.get(my.id)), storyEvents.current), manual: true });
-    setScribe((x) => (x === undefined ? null : x));
     setChronBanner(false); setChronOpen(true);
     localStorage.setItem(`samenland-chron-read-${my.id}`, String(now)); setChronRead(now);
   }
@@ -2737,7 +2731,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const chronOf = useRef<string | null>(null);
   useEffect(() => {
     const prev = chronOf.current; chronOf.current = my?.id ?? null;
-    if (prev && prev !== my?.id) { setChron(null); setChronOpen(false); setChronBanner(false); setScribe(undefined); }
+    if (prev && prev !== my?.id) { setChron(null); setChronOpen(false); setChronBanner(false); }
   }, [my?.id]);
   const chronNews = useMemo(() => {
     if (!owner || !my || chronRead == null || seeds.length === 0) return false;
@@ -5043,7 +5037,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <Dock value={chron.manual ? dock({ dorf: "chronik" }) : null}><Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
           {!chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.away(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.recent(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
-          {!chron.manual && <p className="mt-3 text-center font-display text-xl leading-snug text-ink">{scribe === undefined ? <span className="animate-pulse text-ink/60">{t.chron.writing}</span> : scribe ?? addr(t.chron.greet)}</p>}
+          {!chron.manual && <p className="mt-3 text-center font-display text-xl leading-snug text-ink">{addr(scribeGreeting(lang, chron) ?? t.chron.greet)}</p>}
           <div className="mt-4 flex justify-center gap-4 font-display text-lg text-ink">
             <span>{t.chron.pop(chron.popFrom, chron.popTo)}</span><span>{t.chron.taler(chron.taler)}</span>
           </div>
