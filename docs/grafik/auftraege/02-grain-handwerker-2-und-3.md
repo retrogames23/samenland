@@ -1,6 +1,6 @@
 # Grafikauftrag 02: die zwei übrigen Handwerkerhäuser der Kornkammer
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 2a und traufe-a durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Größe und Nachtlicht abgenommen. Review, Merge und Veröffentlichung offen.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 2a und traufe-a durch Stephan ausgewählt und integriert, Größe und Nachtlicht abgenommen. Gemergt ohne Review durch ChatGPT (Verzicht durch Stephan). Veröffentlichung offen.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
