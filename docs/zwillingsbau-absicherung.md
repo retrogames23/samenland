@@ -91,6 +91,8 @@ Die Gründungen sind eine Stichprobe: jeder neunte zulässige Ort. Die Käufe, D
 
 Zwei Zwischenspeicher (Steuer je Umgebung, Gesellen-Walz) unterschieden Welten mit und ohne Platz nicht. Beide kennen ihn jetzt; für die Steuer hält ein Test es fest.
 
+Der erste CI-Lauf zeigte zudem: Der Browser hätte die neue Tabelle auch ohne Stichtag abonniert, also bevor es sie gibt, und hätte bei jeder Vergabe die ganze Karte neu gelesen. Er abonniert sie jetzt erst mit einem Stichtag und liest nur die Zahlungen des Paars (`game-refresh.test.tsx`).
+
 ## 6. Offen und Grenzen
 
 1. **Nichts davon lief in der Produktion.** Alle Datenbankprüfungen laufen auf einem Wegwerf-PostgreSQL mit vollem Schema.

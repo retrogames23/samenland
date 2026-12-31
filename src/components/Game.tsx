@@ -1375,9 +1375,20 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const onMap = (...xs: (string | null | undefined)[]) => onIds(mapIds.current, ...xs);
     // events arriving while a map loads are held, then judged against the new map's ids
     const held = (fn: (p: any) => void) => (p: any) => rtGate.current.run(() => fn(p)); // eslint-disable-line @typescript-eslint/no-explicit-any
+    // Reserved places of joint buildings: only once the Platztausch has an instant. The table comes with its migration, and one
+    // subscription to a missing table would disturb the whole channel. The partner's payment has no event of its own and is read with it.
+    const mitZwillingskanal = (c: ReturnType<typeof supabase.channel>) => platztauschSince(realmRef.current) === null ? c
+      : c.on("postgres_changes", { event: "INSERT", schema: "public", table: "twin_sites" }, held((p) => {
+        const n = p.new as ZwillingsplatzRow; if (!onMap(n.a_seed, n.b_seed)) return;
+        setTwinSiteRows((s) => (s.some((x) => x.a_seed === n.a_seed && x.b_seed === n.b_seed) ? s : [...s, n]));
+        const e = rtGate.current.epochNow;
+        supabase.from("twin_works").select("id, seed_id, partner_id, work, cost, created_at").in("seed_id", [n.a_seed, n.b_seed]).then(({ data }) => {
+          if (data && rtGate.current.isCurrent(e)) setWorks((w) => [...w, ...(data as typeof w).filter((r) => !w.some((x) => x.id === r.id))]);
+        });
+      }));
     // M3: the channel is built by a function so it can be built again. realtime-js 2.118.0 ends a channel for good on
     // CLOSED and replays nothing after a reconnect — lib/realtime-supervisor.ts rebuilds it and asks for a re-read.
-    const openWorldChannel = (onStatus: (status: string, err?: unknown) => void) => supabase
+    const openWorldChannel = (onStatus: (status: string, err?: unknown) => void) => mitZwillingskanal(supabase
       .channel(`world-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "seeds" }, held((p) => {
         const n = p.new as Seed; if ((n as { realm?: string }).realm !== realmRef.current) return;
@@ -1415,10 +1426,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         const n = p.new as SitzRow; if (!onMap(n.seed_id)) return;
         setSitzRows((s) => (s.some((x) => x.seed_id === n.seed_id) ? s : [...s, n]));
       }))
-      // a reserved place comes with the partner's payment, which has no event of its own: re-read both together
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "twin_sites" }, held((p) => {
-        const n = p.new as ZwillingsplatzRow; if (onMap(n.a_seed, n.b_seed)) void refreshPop.current();
-      }))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "purchases" }, held((p) => {
         const n = p.new as Purchase; if (!onMap(n.seed_id)) return;
         setPurchases((s) => (s.some((x) => x.id === n.id) ? s : [...s, n]));
@@ -1450,8 +1457,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       }))
       .on("postgres_changes", { event: "*", schema: "public", table: "signposts" }, held((p) => {
         setSigns((s) => applySign(s, p, mapIds.current));
-      }))
-      .subscribe(onStatus);
+      }))).subscribe(onStatus);
     const world = superviseChannel({
       open: openWorldChannel,
       close: (c) => supabase.removeChannel(c),
