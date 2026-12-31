@@ -78,7 +78,9 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 - **Zwillingsbau, Sperre zuerst (Stephan, 31.12.2026):** Vor der ersten Zahlung stehen ein geeigneter Bauplatz und seine verbindliche Reservierung fest; ohne Platz keine Zahlung. Keine Frist, keine Rückzahlung, keine Änderung der Kassenfunktion. Ersetzt die am selben Tag getroffene Entscheidung, eine Hälfte ohne Platz vorzumerken und zu erstatten ([Beschreibung](zwillingsbau-absicherung.md)). B ja · I in PR #293, abgeschaltet · Migration nur als Vorlage · V nein · F nein.
 - **Zwillingsbau, Wachstumsbonus (Stephan, 31.12.2026):** Er beginnt erst, wenn der Bau tatsächlich steht. Laufende Boni fertiger Bauten bleiben unverändert. B ja · I in PR #293, abgeschaltet · V nein · F nein.
 - **Null-Grenze als Tagesgrenze (Stephan, 31.12.2026):** Ein Kauf darf an keinem einzelnen Spieltag dazu führen, dass das Dorf weniger Haushalte hat als dasselbe Dorf ohne diesen Kauf. Das gilt auch für vorübergehende Rückstände durch den Wachstumsbonus des Zwillingsbaus; spätere Aufholung erfüllt die Grenze nicht. B ja · I **nein** für Dörfer mit Nahrungskopplung · V nein · F nein.
-- **Zwillingsbau, Weg zur Tagesgrenze (OFFEN, 31.12.2026):** Ohne Änderung einer beschlossenen Regel nicht erreichbar. Alternativen A bis C mit Messwerten: [Beschreibung](zwillingsbau-absicherung.md), Abschnitt 6. B nein.
+- **Zwillingsbau, Weg zur Tagesgrenze (Stephan, 31.12.2026):** Keine Ausnahme von E1 oder der Nahrungsversorgung (Alternative B) und kein Bau ohne messbaren Gegenwert (Alternative A). B ja.
+- **Zwillingsbau, Wirkung statt Wachstum (OFFEN, 31.12.2026):** Drei Varianten gerechnet, Empfehlung +1 Wohlstand: [Beschreibung](zwillingsbau-absicherung.md), Abschnitt 6. B nein.
+- **Andere gekaufte Wachstumsboni bei Nahrungskopplung (OFFEN, 31.12.2026):** Erntefest und Stiftung verletzen im Modell dieselbe Tagesgrenze null (ebenda). Vor der öffentlichen Kopplung zu entscheiden. B nein.
 
 ### P2-B02 – Familiengrößen
 

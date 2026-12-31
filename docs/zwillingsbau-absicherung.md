@@ -180,7 +180,7 @@ Der Bau hat genau eine Wirkung: 5 % mehr Wachstumsstunden (`WORK_BONUS`). Über 
 
 Von den drei Forderungen „der Bonus bringt früher Familien“, „E1 gilt ohne Ausnahme“ und „nie ein Haushalt weniger“ sind also nur zwei zugleich zu erfüllen. Ein besseres Suchverfahren allein behebt nur einen der fünf Fälle und würde die Zuzugsregel aller Dörfer ändern.
 
-### Alternativen (nicht umgesetzt, Entscheidung offen)
+### Alternativen zum Wachstumsbonus (nicht umgesetzt)
 
 Als Prototyp gerechnet in denselben 36 Läufen über 60 Tage ([Werte](validierung/zwilling-null-grenze.csv)), Werkzeug [`null-grenze.ts`](../scripts/platztausch/null-grenze.ts):
 
@@ -197,9 +197,59 @@ Als Prototyp gerechnet in denselben 36 Läufen über 60 Tage ([Werte](validierun
   - **Technik:** Das Vergleichsdorf braucht einen eigenen gespeicherten Vorrat und Haushaltsstand (Datenbankänderung, als Vorlage) und etwa die doppelte Rechenzeit für Dörfer mit fertigem Bau. Bei mehreren Zwillingsbauten braucht es ein Vergleichsdorf je Bau.
 - **C: Der Bau bekommt statt Wachstum eine andere Wirkung,** die weder Haushalte noch Nahrung berührt. Dann gibt es keinen Rückstand durch den Bonus und keine Ausnahme von E1. Welche Wirkung und wie stark, wäre eine neue Produktentscheidung; gemessen ist nichts.
 
-**Empfehlung:** B, wenn der Bau weiter Wachstum bringen soll, sonst C. A nicht.
+**Entscheidung von Stephan (31.12.2026):** A und B scheiden aus. Keine Ausnahme von E1, kein Bau ohne messbaren Gegenwert. C wird untersucht; umgesetzt wird erst nach seiner Entscheidung.
 
-**Nicht nur der Zwillingsbau:** Jeder gekaufte Wachstumsbonus geht durch dieselbe Zuzugsentscheidung, etwa Stiftungen, bezahlte Begegnungen und Straßen. Dort ist derselbe Rückstand zu erwarten, gemessen ist er nicht.
+### Alternative C: andere Wirkung statt Wachstum (Vorschläge, nichts entschieden)
+
+**Trägt C überhaupt?** Ja, in allen gemessenen Fällen. In einer Wegwerfkopie wurde nur der Wachstumsbonus auf null gesetzt ([Werte](validierung/zwilling-wirkungen.csv), [Patch](validierung/zwilling-wirkungen.patch)):
+
+- **Mit Nahrungskopplung,** 36 Dorfläufe über 60 Tage: Haushalte und alle Vorräte an jedem Tag gleich denen ohne Bau.
+- **Ohne Kopplung,** 36 Dorfläufe über 150 Tage: Wohnungen und Haushalte an jedem Tag gleich.
+- Der Bau steht dabei wirklich und nimmt Felder weg. Es macht nichts aus, weil Bauern fehlen, nicht Felder: In vier nachgerechneten Paaren waren von 309 bis 1.090 Feldern je Dorf 237 bis 950 entbehrlich. Ein Beweis für jedes denkbare Dorf ist das nicht; bei einem Dorf, das jedes Feld bestellt, könnte ein Feld zählen.
+
+**Nutzen je Tag in Mark.** Modell mit Gründung am 26.12.2026, drei Lagen, Spielweisen „Regelmäßig“ und „Gelegenheit“, Geldpaket aktiv, ohne Nahrungskopplung. Jedes Dorf zahlt 300 Mark, jedes bekommt die Wirkung.
+
+| Zeitraum (Tage) | Tagessteuer | C1: +1 Wohlstand | C2: +1 Holz, +0,5 Stein am Tag | C3: +5 Mark je Marktverkauf |
+| --- | --- | --- | --- | --- |
+| 20–60, Weiler | 252–342 | 0,8–2,3 | nicht gerechnet | täglich 5, jeden vierten Tag 1,25 |
+| 60–100, Dorf | 492–646 | 1,8–4,8 | 0–4,6 | ebenso |
+| 100–200, Kleinstadt | 1.233–1.576 | 5,3–12,8 | 0–4,9 | ebenso |
+| 200–400, Klein- bis Handelsstadt | 2.698–3.170 | 15–31 | 0,8–5,9 | ebenso |
+| 400–650, Handels- bis Hansestadt | 4.703–5.472 | 21–38 | 1,8–6,3 | ebenso |
+| **300 Mark zurück, Bau an Tag 60** | | **50–64 Tage** | 64–191 Tage | 60 Tage oder 240 Tage |
+
+| | C1 Wohlstand | C2 Baustoffe | C3 Markt |
+| --- | --- | --- | --- |
+| Vorhandene Mechanik | Wohlstandspunkte wie bei Spital, Waage und Windmühlenreihe | Tagesmenge wie Spital 3 | Lohn des Marktverkaufs |
+| Haushalte, Zuzug, Nahrung | unberührt: 36 Läufe mit und ohne Punkt haben gleiche Haushalte und Vorräte | rechnet nicht mit Haushalten oder Nahrung | ebenso |
+| Dorfgröße | wächst mit dem Dorf | gleich groß, spät fast nur Ankauf | gleich groß, spät belanglos |
+| Schwäche | jenseits von 100 Punkten wirkungslos; sehr günstig neben anderen Käufen mit +1 (250 bis 2.400 Mark) | im Hügelland bis Tag 200 kaum Nutzen, weil das Lager reicht | wer selten spielt, hat wenig davon |
+| Datenbank | keine zusätzliche Änderung, die Steuer rechnet der Server in TypeScript | `resource_rate` und Spiegel | `market_guard` |
+| Aufwand und Tests | klein: Wohlstandsrechnung, Texte, Tagestest | mittel: dazu Abgleich Code und Datenbank, gebuchte Tage | mittel: dazu Zeitgrenzen, Ortstag, alte Clients |
+
+- **C1 bei jungen gekoppelten Dörfern** (36 Läufe): in 60 Tagen 76 bis 539 Mark mehr je Dorf, im Mittel 256. Der heutige Wachstumsbonus bringt dort im Mittel 91.
+- **Verworfen:** Krankheit ×0,9 bringt 0,2 bis 1,8 Mark am Tag, 5 % Kontorrabatt höchstens 1,4, Schutz vor Räubern höchstens 1,9 und nur bis zur Bürgerwache. Mehr Lager bringt nur etwas, wenn es voll ist. Schnelleres Bauen und weniger Brände ändern Häuser oder Versorgungsbauten und damit Haushalte.
+
+**Empfehlung: C1, +1 Wohlstand je fertigem Zwillingsbau für beide Dörfer.** Echter Gegenwert in jedem Entwicklungsstand, auch für seltene Spieler, kleinste Änderung.
+
+**Mitzuentscheiden:**
+
+1. Gilt das für alle drei Bauten (Torhaus 200, Glockenturm 250, Markthaus 300 Mark)? Heute haben alle dieselbe Wirkung.
+2. Ein Dorf mit mehreren Zwillingsorten: je Bau ein Punkt, höchstens bis 100? Bei 100 Punkten hätte ein weiterer Bau keinen Nutzen und dürfte nicht verkauft werden.
+3. Bauten, die am Stichtag schon stehen, behalten nach Beschluss ihren Wachstumsbonus. Sie bekämen den Punkt nicht zusätzlich.
+
+### Derselbe Rückstand bei anderen gekauften Wachstumsboni
+
+**Ja, er tritt auch dort auf.** Dieselben 36 Dorfläufe, statt des Zwillingsbaus ein anderer Bonus. Nichts daran wurde geändert:
+
+| Bonus | Läufe mit Rückstand | Tage | größter Rückstand |
+| --- | --- | --- | --- |
+| Erntefest, 20 Mark, +5 % für 72 Stunden | 3 von 36 | 3 | 1 Haushalt |
+| Stiftung, +10 % für 14 Tage | 3 von 36 | 4 | 1 Haushalt |
+
+- In einem Lauf brachte das Erntefest über 60 Tage sogar einen Haushaltstag und 4 Mark weniger als nichts zu tun.
+- **Die Tagesgrenze null ist damit für jeden gekauften Wachstumsbonus in Dörfern mit Nahrungskopplung verletzt oder gefährdet.** Heute gilt die Kopplung auf keiner öffentlichen Karte. Vor ihrer Aktivierung braucht es dazu eine eigene Entscheidung.
+- Nicht gemessen: Straßen, Bündnisse und die übrigen Begegnungen.
 
 ## 7. Offen und Grenzen
 
