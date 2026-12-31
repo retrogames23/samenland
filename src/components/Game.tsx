@@ -105,6 +105,8 @@ import { SETTLEMENT_T } from "@/game/lang/settlement";
 import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
 import { fresh } from "@/lib/fresh-auth";
 import { callFault, type CallFault } from "@/lib/server-call";
+import { useBooking } from "@/components/hooks/useBooking";
+import { BookingNote } from "@/components/hud/BookingNote";
 import { useTreasurySync } from "@/components/hooks/useTreasurySync";
 import { useVisiblePoll } from "@/components/hooks/useVisiblePoll";
 import { confirmedBalance, paysFromChest } from "@/lib/treasury-confirmed";
@@ -2061,6 +2063,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (confirmedBalance(r, my?.id) != null) return true;
     setMsg(r?.pending ? pendingMsg() : t.buyFail); return false;
   };
+  // every paid action runs inside `booking`: BookingNote shows from the click on that the server is still at work
+  const { busy: isBooking, booking } = useBooking();
   const startWalk = () => { if (!my) return; setTab(null); setWho(null); setPlace(null); setPlacing(null); setWalk(true); };
   const wasWalk = useRef(false);
   // ---- knight story (components/ritter): this file only says where the mayor is and carries out what the story asks for
@@ -2175,13 +2179,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (error || !data) return setMsg(t.twin.fail);
     setVotes((v) => [...v, data]); bell(0); setPactOpen(false);
   };
-  const payWork = async (o: Seed, work: WorkKind) => {
+  const payWork = booking(async (o: Seed, work: WorkKind) => {
     if (!my || !userId) return;
     if (!await prepareSpend()) return;
     const { data, error } = await retryOnPending(() => supabase.from("twin_works").insert({ seed_id: my.id, partner_id: o.id, user_id: userId, work }).select("id, seed_id, partner_id, work, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("not enough money") ? t.twin.poor : t.twin.fail); }
     setWorks((w) => [...w, data]); tap();
-  };
+  });
   const myStats = my ? townStats(my, seeds, clock()) : null;
   const switchLang = (l: Lang) => {
     setLang(l);
@@ -2887,7 +2891,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setBlessings((s) => [...s, data]);
     setMsg(t.blessed(my.name));
   };
-  const sendGift = async (to: Seed, kind: GiftKind, note = 0) => {
+  const sendGift = booking(async (to: Seed, kind: GiftKind, note: number = 0) => {
     if (!my || !userId) return;
     tap();
     if (!await prepareSpend()) return;
@@ -2895,7 +2899,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (error || !data) return setMsg(dbPending({ error }) ? pendingMsg() : t.gifts.fail);
     setGifts((q) => (q.some((x) => x.id === data.id) ? q : [...q, data as Gift]));
     setMsg(kind === "thanks" ? t.gifts.thanked(to.name) : t.gifts.sent(to.name));
-  };
+  });
   const saveSign = async (to: Seed) => {
     if (!my) return;
     const cur = signs.find((x) => x.seed_id === my.id && x.target_id === to.id);
@@ -2907,7 +2911,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setSigns((s) => [...s.filter((x) => x.id !== data.id), data as Signpost]);
     setMsg(t.signSaved);
   };
-  const buy = async (item: string, x?: number, y?: number) => {
+  const buy = booking(async (item: string, x?: number, y?: number) => {
     if (!my) return;
     if (x != null && y != null) {
       const err = treeGuard(canPlaceSpecial, plantings)(item, x, y, my, seeds, clock());
@@ -2949,7 +2953,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - data.cost);
       jingle("coins"); setMsg(at.paidMsg(at.names[base], at.steps[item]![0], ausbauStepText(item, lang, my.realm, clock()) ?? "", t.taler(data.cost), t.taler(balance)));
     } else if (vorhabenOf(item)) { jingle("coins"); setMsg(VORHABEN_T[lang].paid(VORHABEN_T[lang].items[vorhabenOf(item)!].title)); } else if (isFountain(item)) { jingle("fanfare"); setMsg(FOUNTAIN[lang].paidMsg(FOUNTAIN[lang].steps[FOUNTAIN_STEPS.indexOf(item)]!)); } else if (/^chest[2-4]$/.test(item)) { jingle("coins"); setMsg(`${CHEST[lang].title}: ${CHEST[lang].levels[+item.slice(5) - 1]}`); } else if (/^title[1-3]$/.test(item)) { jingle("stage"); bell(0); setMsg(t.office.fest); } else if (item === "rank2" || item === "rank3") { jingle("fanfare"); bell(0); setMsg(t.rank.sealed(t.rank.ranks[item === "rank2" ? 1 : 2]!)); } else { const mk = monumentOf(item); jingle(mk ? "fanfare" : "coins"); setMsg(mk ? `${t.monuments[mk]!.title} · ${t.monument.step(+item.slice(mk.length), monumentSteps(mk).length)}` : t.bought(t.items[item]![0])); }
-  };
+  });
   /** Gemeindebauten (P2, civic.ts): open a stage with a Kontor budget, then pay it in instalments; the database
    *  checks rank, site, budget, order and money and books the daily material pull itself. */
   const civicBusy = useRef(false);
@@ -2962,7 +2966,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [civicRaise, setCivicRaise] = useState("");
   const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("place missing") || m.includes("place expired") || m.includes("place taken") || m.includes("seat reserved") ? ct.place : m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
   /** Raise the Kontor limit of the open stage (DB civic_raise_budget books the open days with the old limit first). */
-  const civicRaiseBudget = async (stage: CivicStage, budget: number) => {
+  const civicRaiseBudget = booking(async (stage: CivicStage, budget: number) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
     try {
@@ -2972,8 +2976,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (error) return civicErr(error.message ?? "");
       setCivicRaise(""); jingle("coins"); await refreshResources(); await refreshCivic();
     } finally { civicBusy.current = false; }
-  };
-  const civicOpen = async (stage: CivicStage, budget: number) => {
+  });
+  const civicOpen = booking(async (stage: CivicStage, budget: number) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
     try {
@@ -2984,7 +2988,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (error) return civicErr(error.message ?? "");
       jingle("coins"); await refreshCivic();
     } finally { civicBusy.current = false; }
-  };
+  });
   /** G0: a chain stands on a tile the player chooses. Opening a stage of a chain without a tile first asks for it on
    *  the map; the server certifies the tile (civic-place.server.ts) and civic_open / civic_place redeem the certificate. */
   const civicPlaceFn = fresh(useServerFn(certifyMyCivicPlace));
@@ -3029,7 +3033,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       setMsg(sitzErr(res.error));
     } catch { setSitzAsk(null); setMsg(SITZ_UI[lang].failed); } finally { sitzBusy.current = false; }
   };
-  const civicPlaceAt = async (chain: CivicChain, x: number, y: number) => {
+  const civicPlaceAt = booking(async (chain: CivicChain, x: number, y: number) => {
     if (!my || civicBusy.current) return;
     const local = placeErr(chain, false, plantings, x, y, my, seeds, clock());
     if (local) return setMsg((t.place as unknown as Record<string, string>)[local] ?? t.place.ground);
@@ -3056,8 +3060,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       }
       setMsg(null); jingle("coins"); await refreshCivic(); await refreshCivicSites();
     } finally { civicBusy.current = false; }
-  };
-  const civicPay = async (stage: CivicStage, amount: number) => {
+  });
+  const civicPay = booking(async (stage: CivicStage, amount: number) => {
     if (!my || civicBusy.current || amount < 1) return;
     civicBusy.current = true;
     try {
@@ -3069,9 +3073,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
       setCivicRate(""); jingle("coins"); await refreshCivic();
     } finally { civicBusy.current = false; }
-  };
+  });
   /** D15: one instalment towards a monument step — a deliberate click, any amount up to the rest (DB monument_deposit_price). */
-  const monPay = async (step: string, amount: number) => {
+  const monPay = booking(async (step: string, amount: number) => {
     if (!my || civicBusy.current || amount < 1) return;
     civicBusy.current = true;
     try {
@@ -3085,15 +3089,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
       setMonRate((r) => ({ ...r, [step]: "" })); jingle("coins");
     } finally { civicBusy.current = false; }
-  };
+  });
   /** Stiftungen (P4): every payment is this deliberate click — the database books nothing on its own (stift_deposit, stift_close). */
   const stiftErr = (m: string) => setMsg(isSettlementPending(m) ? pendingMsg() : stiftErrorText(STIFT_T[lang], m));
-  const stiftDo = async (run: () => Promise<boolean>) => {
+  const stiftDo = booking(async (run: () => Promise<boolean>) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
     // read the card again after a refusal too (stiftAttempt): resources first — that books the open days — then the overview
     try { tap(); await stiftAttempt(run, () => jingle("coins"), async () => { await refreshResources(); await refreshCivic(); await refreshStiftung(); }); } finally { civicBusy.current = false; }
-  };
+  });
   const stiftOpenNow = (bau: StiftBau) => stiftDo(async () => {
     if (!await prepareSpend()) return false;
     const { error } = await stiftOpen(bau);
@@ -3118,7 +3122,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   });
   /** Zimmerleute-Nothilfe: the server recomputes the ruin and books it; nothing is trusted from the client. */
   const aidBusy = useRef(false);
-  const callAid = async (kind: "f" | "w", at: number) => {
+  const callAid = booking(async (kind: "f" | "w", at: number) => {
     if (!my || aidBusy.current) return;
     aidBusy.current = true; tap();
     try {
@@ -3133,9 +3137,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - r.row.cost);
       jingle("coins"); setMsg(nt.ok(r.row.cost, Math.max(1, Math.ceil(r.left / 3.6e6)), t.taler(balance)));
     } finally { aidBusy.current = false; }
-  };
+  });
   /** Umsetzen: pay the carters, then the building is rebuilt on the chosen spot (the old one is cleared at once). */
-  const relocate = async (item: string, x: number, y: number) => {
+  const relocate = booking(async (item: string, x: number, y: number) => {
     if (!my) return;
     const err = treeGuard(canMoveTo, plantings)(item, x, y, my, seeds, clock());
     if (err) return setMsg(t.place[err as "far" | "ground" | "taken" | "shore" | "road" | "ring"]);
@@ -3154,7 +3158,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]);
     void refreshTreasury();
     jingle("coins"); setMsg(RELOCATE[lang].done(t.items[item]![0]));
-  };
+  });
   useEffect(() => {
     if (!placing || !coarse) { setGhost(null); return; }
     const own = seeds.find((x) => x.id === mine); if (!own) return;
@@ -5179,7 +5183,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             </div>
           );
         })()}
-        {msg && (
+        {isBooking && <BookingNote text={SETTLEMENT_T[lang].booking} overWindow={!!tab} />}
+        {msg && !isBooking && (
           <div role="status" className={`pointer-events-auto flex w-full items-start gap-2 rounded-md border-2 border-wood bg-card py-2 ps-3 pe-1.5 text-foreground shadow-[var(--shadow-panel)] md:w-auto ${tab ? "max-md:fixed max-md:inset-x-2 max-md:z-40 max-md:w-auto" : ""}`} style={tab ? { bottom: "calc(var(--dock-bottom, 0px) + 4.5rem)" } : undefined}>
             <span className="min-w-0 flex-1">{msg}</span>
             <button type="button" aria-label={t.hud.close} onClick={() => setMsg(null)} className="hit relative grid h-6 w-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
