@@ -1,0 +1,40 @@
+diff --git a/src/game/world.ts b/src/game/world.ts
+index 77a8e9dc..7aac1586 100644
+--- a/src/game/world.ts
++++ b/src/game/world.ts
+@@ -1017,6 +1017,27 @@ export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear();
+ let planLast = new WeakMap<Seed, { seeds: Seed[]; age: number; cfg: string; pl: Plan | null }>();
+ let planCfgMemo = { since: NaN, buffer: NaN, inner: "", demand: "", capMode: "", sig: "" };
+ function planCfgSig() { const c = planDemandCfg, m = planCfgMemo; if (m.since !== c.since || m.buffer !== c.buffer || m.inner !== c.inner || m.demand !== c.demand || m.capMode !== c.capMode) planCfgMemo = { ...c, sig: `${c.since}|${c.buffer}|${c.inner}|${c.demand}|${c.capMode}` }; return planCfgMemo.sig; }
++const tauschMemo = new WeakMap<PlanTab, Map<string, PlanTab>>();
++export const tauschZahl = { n: 0, ohne: 0 };
++function tausch(s: Seed, tab: PlanTab, nb: PlanNb): PlanTab {
++  const key = JSON.stringify([s.bought, s.moves, s.civic, nb.list.map((n) => [n.id, n.bought?.length, n.moves?.length, n.civic?.length])]);
++  let m = tauschMemo.get(tab); if (!m) { m = new Map(); tauschMemo.set(tab, m); } const hit = m.get(key); if (hit) return hit;
++  const sites = [...specialSites(s)].filter(([, v]) => !v.auto).sort((a, b) => a[1].at - b[1].at || a[0] - b[0]);
++  const fremd = new Set<number>(); for (const n of nb.list) for (const k of specialSites(n).keys()) fremd.add(k);
++  const lots = new Map(tab.lots), zu = new Set<number>();
++  for (let i = 0; i < sites.length;) {
++    const at = sites[i]![1].at, gr: number[] = []; while (i < sites.length && sites[i]![1].at === at) gr.push(sites[i++]![0]);
++    for (const k of gr) zu.add(k);
++    for (const k of gr) {
++      const e = lots.get(k); if (!e || !e.kind || !PLAN_HOMES.has(e.kind)) continue;
++      let best = -1, bd = Infinity; const x = k % MAP, y = (k / MAP) | 0;
++      for (const [f, l] of lots) { if (l.prov > e.prov || l.cross !== Infinity || (l.kind && !PLAN_OPEN.has(l.kind)) || zu.has(f) || fremd.has(f)) continue; const d = (f % MAP - x) ** 2 + (((f / MAP) | 0) - y) ** 2; if (d < bd || (d === bd && f < best)) { bd = d; best = f; } }
++      if (best < 0) { tauschZahl.ohne++; continue; } tauschZahl.n++;
++      const o = lots.get(best)!; lots.set(best, e); lots.set(k, o);
++    }
++  }
++  const t = { ...tab, lots }; m.set(key, t); return t;
++}
+ export function villagePlan(s: Seed, seeds: Seed[], age: number, now: number): Plan | null {
+   if (planDemandCfg.since >= PLAN_DEMAND_OFF) return null;
+   const hit = planLast.get(s), cfg = planCfgSig();
+@@ -1040,6 +1061,7 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan
+     if (planTabs.size > 400) planTabs.clear();
+     planTabs.set(key, tab);
+   }
++  tab = tausch(s, tab, nb);
+   const lost = planLostOf(s, seeds, tab, from, nb);
+   const sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${capT.length}|${hart ? 1 : 0}|${yl?.sig ?? ""}|${lost.sig}`;
+   return { from, buffer, cap, capT, hart, sig, tab, age, s, seeds, lost };

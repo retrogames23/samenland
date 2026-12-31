@@ -160,3 +160,5 @@ Wegwerfkopien. **Entschieden am 30.12.2026:** je +1 Wohlstand, umgesetzt mit Spi
 ## 6. Hausplatz: Ursache
 
 Ein gekaufter Bau kann den Platz eines Wohnhauses belegen. Solange die Zahl der Häuser das Wachstum begrenzt und nicht die Versorgung, fehlt dann ein Haushalt oder zwei. Nachgemessen an der Feuerordnung im Kornland: 1 bis 2 Haushalte weniger, rund 50 Tage lang, danach ausgeglichen. Der Ausgleich muss im Dorfplan ansetzen und ändert die Haushaltsrechnung, auf der auch die E9-Prüfung und die Kopplung beruhen.
+
+**Nachtrag 31.12.2026:** Ursache genauer untersucht, mit Lösungsvorschlag: [Warum Bauten Haushalte kosten](hausplatz-kaeufe.md).
