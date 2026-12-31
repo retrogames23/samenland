@@ -204,6 +204,79 @@ describe("spent: a booked payment leaves the shown chest at once", () => {
   });
 });
 
+describe("early: the map load asks before the village is drawn", () => {
+  type P = { my: Seed | undefined };
+  const load = () =>
+    renderHook(({ my }: P) => useTreasurySync(my, "user-1", []), {
+      initialProps: { my: undefined } as P,
+    });
+  const chest = (r: { current: { accounting: unknown } }) =>
+    confirmedBalance(r.current.accounting as never, "village-a");
+
+  it("one question for both: the first sync takes the early answer", async () => {
+    settle.mockResolvedValue(answer());
+    const { result, rerender } = load();
+    act(() => result.current.early("village-a"));
+    expect(settle).toHaveBeenCalledTimes(1);
+    expect(chest(result)).toBeNull();
+    rerender({ my });
+    await waitFor(() => expect(chest(result)).toBe(120));
+    expect(settle).toHaveBeenCalledTimes(1);
+    // taken once: the next sync asks again
+    settle.mockResolvedValue(answer({ balance: 130 }));
+    await act(async () => void (await result.current.refreshAccounting()));
+    expect(chest(result)).toBe(130);
+  });
+
+  it("a failed early question leaves the chest unknown, and the next sync asks again", async () => {
+    settle.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(answer());
+    const { result, rerender } = load();
+    act(() => result.current.early("village-a"));
+    rerender({ my });
+    await act(async () => {});
+    expect(chest(result)).toBeNull();
+    await act(async () => void (await result.current.refreshAccounting()));
+    expect(chest(result)).toBe(120);
+  });
+
+  it("another village's or an old answer is not taken", async () => {
+    settle.mockResolvedValue(answer());
+    const other = load();
+    act(() => other.result.current.early("village-b"));
+    other.rerender({ my });
+    await waitFor(() => expect(settle).toHaveBeenCalledTimes(2));
+    settle.mockClear();
+    const old = load();
+    act(() => old.result.current.early("village-a"));
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+    old.rerender({ my });
+    await waitFor(() => expect(settle).toHaveBeenCalledTimes(2));
+    now.mockRestore();
+  });
+
+  it("nothing for a village already shown, nothing in a hidden tab", async () => {
+    settle.mockResolvedValue(answer());
+    const { result, rerender } = load();
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => result.current.early("village-a"));
+    expect(settle).not.toHaveBeenCalled();
+    hidden.mockRestore();
+    rerender({ my });
+    await waitFor(() => expect(chest(result)).toBe(120));
+    settle.mockClear();
+    act(() => result.current.early("village-a"));
+    expect(settle).not.toHaveBeenCalled();
+  });
+
+  it("Game.tsx asks as soon as the list of villages is there, before the rest of the map", () => {
+    const src = readFileSync(new globalThis.URL("../Game.tsx", import.meta.url), "utf8");
+    const at = (s: string) => (expect(src, s).toContain(s), src.indexOf(s));
+    expect(at("earlyRef.current(me.id)")).toBeGreaterThan(at('perfMark("seeds-end")'));
+    expect(at("earlyRef.current(me.id)")).toBeLessThan(at("const [[b, bl, sg, pu, chq, frq]"));
+    expect(src).toContain("earlyRef.current = early;");
+  });
+});
+
 // Game.tsx is mounted by no component test: every place that stores a paid row must also take its price off the chest.
 describe("wiring in Game.tsx", () => {
   it("every confirmed payment calls spent, and no purchase waits for a second sync before its message", () => {
