@@ -32,7 +32,7 @@ import flowerTuftUrl from "@/assets/sprites/flower-tuft.webp";
 import pastureCloverUrl from "@/assets/sprites/pasture-clover.webp";
 import gardenCabbageUrl from "@/assets/sprites/garden-cabbage.webp";
 import gardenLeekUrl from "@/assets/sprites/garden-leek.webp";
-import gardenBeansUrl from "@/assets/sprites/garden-beans.webp";
+import gardenPeasUrl from "@/assets/sprites/garden-peas.webp";
 import pastureTussockUrl from "@/assets/sprites/pasture-tussock.webp";
 import maypoleUrl from "@/assets/sprites/maypole.webp";
 import fireRackUrl from "@/assets/sprites/fire-rack.webp";
@@ -133,6 +133,7 @@ import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perf
 import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, clearBaked, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
 import { isCivicKind, isPlacedSite, placedBehind, gardenUnderFlank } from "./world";
+import { APPLE_H, appleTreeOn } from "./apple-tree";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
 
 export const TW = 32, TH = 16;
@@ -736,6 +737,11 @@ function drawStructure(c: C, s: Structure, cx: number, cy: number, x: number, y:
 function seasonalTrace(c: C, s: Structure, cx: number, cy: number, x: number, y: number, t: number, L: Light[]) {
   const sd = x * 1000 + y, now = renderNow, k = s.kind;
   if (k === "field") { const n = sheafDays(acreOf(x, y, s.seed).id, now) ? sheavesOn(sd, now) || 1 : 0; for (let i = 0; i < n; i++) prop(c, "sheaf", cx + (hash(x, y, 90 + i) - 0.5) * 12, cy + (hash(x, y, 95 + i) - 0.5) * 5, 3.2); return; }
+  const apple = k === "garden" ? appleTreeOn(x, y, renderSeeds, now) : null;
+  if (apple) {
+    drawRareTree(c, cx + apple[0], cy + apple[1], "apple", 500, now, t, sd, APPLE_H);
+    lastApples.push({ x: cx + apple[0], y: cy + apple[1], tx: x, ty: y });
+  }
   if (k === "garden" && springWork(now) && hash(x, y, 82) < 0.5) { prop(c, "wattle", cx + 5, cy + 3, 8); return; }
   if (k === "well") { const look = troughLook(now); prop(c, look === "snow" ? "iceTrough" : look === "ice" ? "troughIce" : "troughWater", cx + 6, cy + 3, 5); return; }
   if (isHomeKind(k)) {
@@ -1353,6 +1359,8 @@ const WAY_PROPS: Record<string, { u: string; w: number; dx: number; dy: number }
 };
 export const setWayside = (w: typeof waysideNow) => { waysideNow = w; };
 export const lastWayside: { x: number; y: number }[] = [];
+/** Apple trees painted in this frame (foot in world pixels, garden tile): a tap on the crown opens the garden. */
+export const lastApples: { x: number; y: number; tx: number; ty: number }[] = [];
 export const lastTraders: { x: number; y: number; from: string; to: string; good: TradeGood | null; cart: boolean; walker?: Walker; stall?: boolean; free?: boolean }[] = [];
 export const lastPeople: { x: number; y: number; q: Pose }[] = [];
 // slot pool behind lastPeople: entries are reused across frames instead of allocating one per villager per frame
@@ -2545,8 +2553,8 @@ function acrePath(c: C, cx: number, cy: number, hx: number, hy: number, outer: b
   return q;
 }
 type AgriSpec = { kind: "field" | "garden" | "pasture"; ripe: boolean; look?: Look | undefined; along: boolean; outer: boolean[]; winter: boolean; hx: number; hy: number; k2: number; strips?: boolean };
-/** Furrows, plants, wattle, bean poles, tufts and troughs — everything except the textured base fill. */
-let gCabbage: HTMLImageElement | null = null, gLeek: HTMLImageElement | null = null, gBeans: HTMLImageElement | null = null;
+/** Furrows, plants, wattle, pea sticks, tufts and troughs — everything except the textured base fill. */
+let gCabbage: HTMLImageElement | null = null, gLeek: HTMLImageElement | null = null, gPeas: HTMLImageElement | null = null;
 let pastureClover: HTMLImageElement | null = null, pastureTussock: HTMLImageElement | null = null;
 function agriDetail(c: C, cx: number, cy: number, a: AgriSpec) {
   const pp = P(cx, cy), { hx: x, hy: y, ripe, along, outer } = a;
@@ -2609,10 +2617,10 @@ function agriDetail(c: C, cx: number, cy: number, a: AgriSpec) {
       c.strokeStyle = "#7a5a36"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(A[0], A[1] - 0.45); c.lineTo(Bq[0], Bq[1] - 0.45); c.stroke();
       c.strokeStyle = "rgba(200,165,110,0.6)"; c.lineWidth = 0.22; c.beginPath(); c.moveTo(A[0], A[1] - 0.7); c.lineTo(Bq[0], Bq[1] - 0.7); c.stroke();
     }
-    if (hash(x, y, 670) > 0.62 && !a.winter && gBeans) {
-      const [bx, by] = pp((hash(x, y, 671) - 0.5) * 0.4, (hash(x, y, 672) - 0.5) * 0.4), w = 3.4, hgt = w * gBeans.height / gBeans.width;
+    if (hash(x, y, 670) > 0.62 && !a.winter && gPeas) {
+      const [bx, by] = pp((hash(x, y, 671) - 0.5) * 0.4, (hash(x, y, 672) - 0.5) * 0.4), w = 3.7, hgt = w * gPeas.height / gPeas.width;
       c.fillStyle = "rgba(25,18,10,0.22)"; c.beginPath(); c.ellipse(bx + 1.2, by + 0.3, 2.2, 0.6, 0, 0, 7); c.fill();
-      c.drawImage(gBeans, bx - w / 2, by - hgt * 0.97, w, hgt);
+      c.drawImage(gPeas, bx - w / 2, by - hgt * 0.97, w, hgt);
     }
   } else {
     const row = fieldRowImage(ripe), grows = a.look === undefined || a.look === "green" || a.look === "ripe";
@@ -2672,13 +2680,13 @@ const agriSprites = new Map<string, HTMLCanvasElement>();
 /** Set when an agri detail sprite could not be built yet (art loading): the flat chunk being baked is then not complete. */
 let agriMiss = false;
 function agriSprite(a: AgriSpec, key: string): HTMLCanvasElement | null {
-  gCabbage = huntIm("gCab", gardenCabbageUrl); gLeek = huntIm("gLeek", gardenLeekUrl); gBeans = huntIm("gBeans", gardenBeansUrl);
+  gCabbage = huntIm("gCab", gardenCabbageUrl); gLeek = huntIm("gLeek", gardenLeekUrl); gPeas = huntIm("gPeas", gardenPeasUrl);
   pastureClover = huntIm("pClover", pastureCloverUrl); pastureTussock = huntIm("pTussock", pastureTussockUrl);
   let cv = agriSprites.get(key);
   if (cv) return cv;
   // plant art not loaded yet: draw nothing cached (the fill is still shown) and retry next frame
   if (a.kind !== "pasture" && !a.winter && !a.strips && !fieldRowImage(a.kind === "field" && a.ripe)) { agriMiss = true; return null; }
-  if (a.kind === "garden" && !a.winter && !(gCabbage && gLeek && gBeans)) { agriMiss = true; return null; }
+  if (a.kind === "garden" && !a.winter && !(gCabbage && gLeek && gPeas)) { agriMiss = true; return null; }
   if (a.kind === "pasture" && !(pastureClover && pastureTussock)) { agriMiss = true; return null; }
   cv = document.createElement("canvas"); cv.width = AGRI_W * AGRI_S; cv.height = AGRI_H * AGRI_S;
   const g = cv.getContext("2d")!; g.setTransform(AGRI_S, 0, 0, AGRI_S, 0, 0);
@@ -4405,21 +4413,23 @@ function drawCow(c: C, x: number, y: number, now: number, sd: number, i: number)
   c.restore();
 }
 
-/** Rare orchard trees from the nurseryman: grow from staked sapling to full crown over ~3 weeks and follow the shared seasons. */
-function drawRareTree(c: C, x: number, y: number, kind: "cherry" | "quince", ageH: number, now: number, t: number, sd: number) {
+/** Rare orchard trees from the nurseryman, and the apple trees of the gardens (apple-tree.ts, always full-grown): grow from staked sapling to full crown over ~3 weeks and follow the shared seasons. */
+function drawRareTree(c: C, x: number, y: number, kind: "cherry" | "quince" | "apple", ageH: number, now: number, t: number, sd: number, full = 15) {
   const g = Math.min(1, 0.35 + Math.max(0, ageH) / 500), w = seasonAt(now);
-  const leaf = folkImage(kind === "cherry" ? "treeCherry" : "treeQuince"), bare = folkImage("treeFruitBare"), bloom = folkImage("treeCherryBloom");
+  const leaf = folkImage(kind === "cherry" ? "treeCherry" : kind === "apple" ? "treeApple" : "treeQuince"), bare = folkImage("treeFruitBare"), bloom = folkImage(kind === "apple" ? "treeAppleBloom" : "treeCherryBloom");
   if (!leaf || !bare) return;
-  const h = 15 * g, sway = Math.sin(t / 1400 + sd) * 0.012 * g, flip = hash(sd, 3, 61) < 0.5;
+  const h = full * g, sway = Math.sin(t / 1400 + sd) * 0.012 * g, flip = hash(sd, 3, 61) < 0.5;
   c.save();
   c.fillStyle = "rgba(40,50,25,0.22)"; c.beginPath(); c.ellipse(x, y + 0.4, 5.5 * g, 2.2 * g, 0, 0, 7); c.fill();
   c.translate(x, y + 0.6); if (flip) c.scale(-1, 1); c.transform(1, 0, sway, 1, 0, 0);
-  const put = (im: HTMLImageElement | HTMLCanvasElement, a: number) => { if (a <= 0.02) return; c.globalAlpha = Math.min(1, a); const ww = (h * im.width) / im.height; c.drawImage(im, -ww / 2, -h, ww, h); };
-  const bl = kind === "cherry" && bloom ? w.spring : 0;
+  const put = (im: HTMLImageElement | HTMLCanvasElement, a: number, k = 1, low = 0) => { if (a <= 0.02) return; c.globalAlpha = Math.min(1, a); const hh = h * k, ww = (hh * im.width) / im.height; c.drawImage(im, -ww / 2, h * low - hh, ww, hh); };
+  // the two apple paintings share one frame, 3 % taller than the bare tree under them, with 1 % below its foot
+  const [k, low] = kind === "apple" ? [1.03, 0.01] : [1, 0];
+  const bl = kind !== "quince" && bloom ? w.spring : 0;
   put(bare, 1);
   // autumn: same cached leaf recolour as wild trees (gold/rust), crown thins as leaves fall
-  put(seasonalImage(leaf, "leaf"), (1 - w.winter) * (1 - bl) * (1 - w.autumn * 0.25));
-  if (bloom) put(bloom, bl * (1 - w.winter));
+  put(seasonalImage(leaf, "leaf"), (1 - w.winter) * (1 - bl) * (1 - w.autumn * 0.25), k, low);
+  if (bloom) put(bloom, bl * (1 - w.winter), k, low);
   c.restore();
 }
 
@@ -4808,7 +4818,7 @@ export function draw(
   now: number, hover: [number, number] | null, ghostOk: boolean | null,
 ) {
   renderNow = now; renderSeeds = seeds; syncMask(seeds); setArtTime(now); setNatureTime(now); setPlanted(plantings); pondsNow = pondTiles(seeds);
-  lastPeople.length = 0; lastTraders.length = 0; lastSources.length = 0;
+  lastPeople.length = 0; lastTraders.length = 0; lastSources.length = 0; lastApples.length = 0;
   signpostMap(seeds);
   if (cam.zoom < OVERVIEW_BELOW) { pBegin("overview"); try { return drawOverview(c, w, h, dpr, cam, seeds, now); } finally { pEnd(); } }
   pBegin("near.setup");
