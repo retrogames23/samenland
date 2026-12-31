@@ -538,8 +538,10 @@ export function landShape(s: ShapeSeed) {
 }
 /** Town-space distance: tiles landward count as closer, so a harbour town reaches k× deeper inland. */
 export function townDist(x: number, y: number, s: ShapeSeed): number {
-  const { ux, uy, k } = landShape(s);
-  const dx = x - s.x, dy = y - s.y;
+  return shapeDist(x - s.x, y - s.y, landShape(s));
+}
+/** townDist with the shape at hand: for loops over many tiles, which look the shape up once. */
+function shapeDist(dx: number, dy: number, { ux, uy, k }: { ux: number; uy: number; k: number }): number {
   if (k === 1) return Math.hypot(dx, dy);
   let p = dx * ux + dy * uy; const q = -dx * uy + dy * ux;
   if (p > 0) p /= k;
@@ -1131,7 +1133,7 @@ function planOwnOld(n: Seed, seeds: Seed[], horizon: number): PlanTab["old"] | n
   const key = `${n.id}|${n.x}|${n.y}|${landShape(n).k}|${geoGen}|${from}`;
   let own = planOwnTabs.get(key);
   if (!own || own.horizon < horizon) {
-    const tab = planTable(n, from, from > 0 ? roadOpening(n, seeds, from) : null, Math.ceil(horizon / 8) * 8);
+    const tab = planTable(n, from, from > 0 ? roadOpening(n, seeds, from) : null, Math.ceil(horizon / 8) * 8, undefined, true);
     own = { horizon: tab.horizon, old: tab.old };
     if (planOwnTabs.size > 400) planOwnTabs.clear();
     planOwnTabs.set(key, own);
@@ -1154,7 +1156,7 @@ export function tieWins(a: Seed, b: Seed, x: number, y: number): boolean {
   return ha !== hb ? ha < hb : a.id < b.id;
 }
 /** Is the tile on the far side of the middle line between `s` and `n` (nearer to `n`, or as far and lost by tieWins)? */
-const beyondLine = (s: Seed, n: Seed, x: number, y: number, d: number) => { const dn = townDist(x, y, n); return dn < d || (dn === d && !tieWins(s, n, x, y)); };
+const beyondLine = (s: Seed, n: Seed, x: number, y: number, d: number, dn = townDist(x, y, n)) => dn < d || (dn === d && !tieWins(s, n, x, y));
 /** AP3-10 (O2): the tiles on which the older village `a` had a building of its plan standing at the moment village `b`
  *  was founded, on the side of `b` or on the line. Only these stay with `a` beyond the middle line; a lot that was laid out
  *  but not built has no such claim. Both villages read this same list. null: none (or `b` was there at the cutover — what
@@ -1194,7 +1196,7 @@ function planYield(s: Seed, seeds: Seed[], nb: PlanNb): PlanYield | undefined {
   if (nb.yl !== undefined) return nb.yl ?? undefined;
   const info = nb.list.map((n) => {
     const nFrom = planFrom(n, seeds), prior = planPrior(n, s);
-    return { n, prior, old: nFrom > 0 && nFrom !== Infinity ? planOwnOld(n, seeds, radiusOf(nFrom) + 1)! : null, held: prior ? heldAtFounding(n, s, seeds) : null };
+    return { n, prior, shape: landShape(n), old: nFrom > 0 && nFrom !== Infinity ? planOwnOld(n, seeds, radiusOf(nFrom) + 1)! : null, held: prior ? heldAtFounding(n, s, seeds) : null };
   });
   // a lot laid out after the road to a neighbour was decided is not put on a tile its twin-town site may take; a lot laid out
   // before stays — if the site takes its tile later, its dwellings are lost to the plan from then on (planLostOf)
@@ -1205,7 +1207,7 @@ function planYield(s: Seed, seeds: Seed[], nb: PlanNb): PlanYield | undefined {
     for (const q of info) {
       if (q.old?.has(k)) { const kd = q.old.get(k); if (kd && !PLAN_OPEN.has(kd)) return true; }
       if (!q.prior) continue;
-      if (beyondLine(s, q.n, x, y, d)) return true;
+      if (beyondLine(s, q.n, x, y, d, shapeDist(x - q.n.x, y - q.n.y, q.shape))) return true;
       if (q.held?.set.has(k)) return true;
     }
     return false;
@@ -1446,13 +1448,14 @@ function pathSince(x: number, y: number, s: Seed): number {
   const c = noteOf(x, y, s, d), sp = (c - 1) % (NO_SPOKE + 1), rg = ((c - 1) / (NO_SPOKE + 1)) | 0;
   let t = Infinity;
   if (sp < NO_SPOKE) t = SPOKE_FROM[sp]!;
-  if (rg < NO_RING) t = Math.min(t, Math.max(RING_FROM[rg]!, reachSince(RING_REACH[rg]!)));
+  if (rg < NO_RING) t = Math.min(t, Math.max(RING_FROM[rg]!, RING_REACHED[rg]!));
   return t === Infinity ? t : Math.max(t, reachSince(d - 0.5));
 }
 /** Does the village `s` itself ever lead a lane or street over this tile up to growth hour `until`? Pure; for the map only (burg-ansicht.ts). */
 export const onVillageLane = (x: number, y: number, s: Seed, until: number) => pathSince(x, y, s) <= until;
 /** Growth hour from which the village radius is at least `d` (a hair late rather than early). */
 const reachSince = (d: number) => (d <= 1.6 ? 0 : birthAt(d) + 1e-6);
+const RING_REACHED = RING_REACH.map(reachSince);
 /**
  * Does this tile belong to the planned settlement of `s` up to growth hour `until`: founding core, place of a landmark, a
  * village road, or ground beside one, where the lots lie (planTable)? Wider than the lot table on purpose: it never misses
@@ -1476,7 +1479,7 @@ function lotStands(x: number, y: number, s: Seed, age: number, r: number, d: num
 }
 const PLAN_WAYS: ReadonlySet<Kind> = new Set<Kind>(["path", "street", "avenue", "square", "harbor"]);
 /** The table of a village's lots (see above). `from` = growth hours at the cutover (-1: founded after it). Pure. */
-function planTable(s: Seed, from: number, openFrom: number | null, horizon: number, yields?: (k: number, x: number, y: number, d: number, prov: number) => boolean): PlanTab {
+function planTable(s: Seed, from: number, openFrom: number | null, horizon: number, yields?: (k: number, x: number, y: number, d: number, prov: number) => boolean, oldOnly = false): PlanTab {
   const R = Math.ceil(reachOf(s, horizon) + 1), cx = Math.round(s.x), cy = Math.round(s.y), spots = landmarkSpots(s), way = townCharacter(s).main;
   const old = new Map<number, Kind | null>(), list: { k: number; prov: number; home: number[]; kind: Kind | null; cross: number }[] = [];
   const ERA_R = [0, ...SLOT_RADII], units = (kind: Kind | null) => ERA_R.map((R) => (kind && PLAN_HOMES.has(kind) ? dwellingSlots(way, kind, R) : 0)), NONE = ERA_R.map(() => 0);
@@ -1484,7 +1487,12 @@ function planTable(s: Seed, from: number, openFrom: number | null, horizon: numb
   // Two passes. A road that later runs over a lot ends before it if a house stands there, so such a tile gives its
   // neighbours no road: the second pass leaves it out as a road for them (a lot on a road that is not there has no access).
   const noRoad = new Set<number>();
-  for (let pass = 0; pass < 2; pass++) { list.length = 0; old.clear(); oldHomes = NONE.slice();
+  // Every tile asks for the roads of its eight neighbours, in both passes: what depends only on the tile is worked out
+  // once per table. Local to this call, so nothing outlives the map state it was computed under.
+  const W = 2 * R + 3, since = new Float64Array(W * W).fill(-1), reach = new Float64Array(W * W);
+  const roadAt = (x: number, y: number) => { const i = (y - cy + R + 1) * W + x - cx + R + 1; return since[i]! >= 0 ? since[i]! : (since[i] = pathSince(x, y, s)); };
+  const reachAt = (x: number, y: number, d: number) => { const i = (y - cy + R + 1) * W + x - cx + R + 1; return reach[i]! || (reach[i] = reachSince(d - 0.5)); };
+  const open: { k: number; x: number; y: number; d: number; birth: number; prov: number; gone: boolean; kind: Kind | null }[] = [];
   const rFrom = from > 0 ? radiusOf(from) : 0;
   for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
     if (x < 0 || y < 0 || x >= MAP || y >= MAP || !buildable(terrain(x, y))) continue;
@@ -1508,16 +1516,24 @@ function planTable(s: Seed, from: number, openFrom: number | null, horizon: numb
       if (lm) continue;
     }
     if (site) continue; // a landmark's place is kept free for it
+    open.push({ k, x, y, d, birth, prov: -1, gone: false, kind: null });
+  }
+  if (oldOnly) return { horizon, lots: new Map(), old, oldHomes }; // planOwnOld reads nothing else
+  for (let pass = 0; pass < 2; pass++) { list.length = 0;
+  for (const o of open) {
+    const { k, x, y, d, birth } = o;
     let nearT = Infinity;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && !noRoad.has((y + j) * MAP + x + i)) { const t = pathSince(x + i, y + j, s); if (t < nearT) nearT = t; }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && !noRoad.has((y + j) * MAP + x + i)) { const t = roadAt(x + i, y + j); if (t < nearT) nearT = t; }
     if (nearT === Infinity) continue;
     // a lot that was due before the road reached it is settled after the opening, as under roadSettle
     const settled = birth <= nearT && ROAD_OPENINGS.includes(nearT);
-    const prov = Math.max(settled ? nearT + HOUSE_BUILD + settleShare(x, y) * roadSettle(nearT) : Math.max(birth, nearT), reachSince(d - 0.5), from > 0 ? from : 0);
-    const cross = pathSince(x, y, s);
+    const prov = Math.max(settled ? nearT + HOUSE_BUILD + settleShare(x, y) * roadSettle(nearT) : Math.max(birth, nearT), reachAt(x, y, d), from > 0 ? from : 0);
+    const cross = roadAt(x, y);
     if (cross <= prov) continue; // a path before it could be a lot
-    if (yields?.(k, x, y, d, prov)) continue; // the neighbouring village's land
-    const kind = forSeed(x, y, s, prov, radiusOf(prov), d, true);
+    // the second pass mostly asks for the same hour again
+    if (o.prov !== prov) { o.prov = prov; o.gone = !!yields?.(k, x, y, d, prov); o.kind = o.gone ? null : forSeed(x, y, s, prov, radiusOf(prov), d, true); }
+    if (o.gone) continue; // the neighbouring village's land
+    const kind = o.kind;
     if (kind && PLAN_WAYS.has(kind)) continue;
     // a lot a later road runs over adds no dwelling to the count: it is a house only if it was needed before the road came
     list.push({ k, prov, kind, cross, home: cross === Infinity ? units(kind) : NONE });
