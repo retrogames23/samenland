@@ -40,6 +40,10 @@ Neuer Chat, dasselbe Modell wie bisher (Neon), beide Bilder in dieser Reihenfolg
 - Reet ohne Flecken, die sich wiederholen
 - Alle übrigen Punkte der Liste in Auftrag 06 für Haus 2
 
+## Einbau
+
+Eingebaut ist die Fassung 2d als `gateway-farmhouse-3`, 480 × 453, Breite 22,8 (gezeichnet 26,2 Einheiten). Mit Stephans Zustimmung ist nur die rechte Wand mit dem Tor um 16 % aufgehellt, Dach und linke Wand sind unverändert. Der schmale Streifen Backstein über dem Tor bleibt, die Schablone hatte ihn selbst. Türschmuck hängt an der Haustür. Das alte Bild und seine Nachtmaske liegen in `cohesive/legacy/`.
+
 ## Rückgabe
 
 `bauernhaus-kueste-2c.png` und `-2d.png` in voller Größe, dazu Originaldateien und Messwerte.

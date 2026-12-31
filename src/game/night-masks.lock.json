@@ -232,12 +232,12 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "gateway-farmhouse-3": {
-  "day": "3bbf6fdffb4d77c9",
-  "night": "b96169cfdd411554",
+  "day": "d1e472d8ac95c03e",
+  "night": "fd1cd48a59c9a5cb",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: Auftrag 06b, 2d: wartet auf Stephans Abnahme"
  },
  "gateway-handwerker": {
   "day": "2402cbc13b7ff409",

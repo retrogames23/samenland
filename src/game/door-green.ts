@@ -59,7 +59,7 @@ export const DOORS: Record<string, readonly Door[]> = {
   "gateway-patrician-2": [[160, 205, 380, 462, -0.15]],
   "grain-farmhouse-3": [[220, 267, 335, 447, -0.25]],
   "workshop-farmhouse-3": [[130, 155, 193, 243, 0.3]],
-  "gateway-farmhouse-3": [[327, 400, 225, 315, -0.3]],
+  "gateway-farmhouse-3": [[149, 179, 294, 385, 0.5]],
   "grain-cottage-3": [[83, 130, 205, 305, 0.35]],
   "workshop-cottage-3": [[175, 217, 306, 392, 0.3]],
   "gateway-cottage-3": [[190, 235, 248, 332, 0.35]],
