@@ -1,6 +1,6 @@
 # Warum Bauten Haushalte kosten – Ursache und Lösungsvorschlag
 
-Stand 31.12.2026, Zweigstand `70ef8659`. Auftrag Stephan, 30./31.12.2026 (Designziel 3). **Nur Untersuchung: keine Regel geändert, nichts freigegeben.** Beschlossen ist die Grenze null und der Ausgleich durch zusätzliche Siedlungsfläche ([Beschlussregister](wirtschaft-beschlussregister.md)).
+Stand 31.12.2026, Zweigstand `70ef8659`. Auftrag Stephan, 30./31.12.2026 (Designziel 3). **Stand der Umsetzung: Stephan hat Lösung B am 31.12.2026 zur Umsetzung freigegeben, ohne Stichtag und ohne Merge (Abschnitt 6). Im Spiel ist nichts geändert.** Beschlossen ist die Grenze null und der Ausgleich durch zusätzliche Siedlungsfläche ([Beschlussregister](wirtschaft-beschlussregister.md)).
 
 ## 1. Ergebnis
 
@@ -32,22 +32,39 @@ Dasselbe Dorf mit und ohne einen Bau, jeden Tag verglichen. Kornland, Hügelland
 | Freiheit beim Bauen | bleibt | bleibt | sinkt: an Tag 5 blieben für vier Felder nur 6 bis 13 Plätze, für ein Feld 71 bis 89 |
 | Beschluss „zusätzliche Siedlungsfläche“ | nein | **ja** | nein |
 
-**Empfehlung: B.** Mit Prototyp gemessen ([Änderungssatz](vorbereitung/hausplatz-tausch.patch), [Werte](validierung/hausplatz_2026-12-31.csv)):
-
-- 168 Fälle, Tag 5 bis 50, davon 124 auf einem Hausplatz. In einem fehlte noch ein Haushalt für 5 Tage, im Hügelland mit Kauf an Tag 5. Dort gab es noch kein freies Ersatzfeld. **Dieser Fall muss vor einer Abnahme gelöst sein.**
-- Das Dorf wächst nicht über den Plan hinaus. Es bekommt nur zurück, was der Bau ihm genommen hätte.
-- Einzelne Unterschiede von 1 bis 2 Haushalten bleiben, obwohl keine Wohnung fehlt. Vermutete Ursache: Ein Haus auf einem anderen Feld brennt oder wandert zu einer anderen Zeit. Das ist noch zu belegen.
+**Gewählt: B.** Die Zahl 167 von 168 stammt vom ersten Prototyp; das Ergebnis der Umsetzung steht in Abschnitt 6.
 
 ## 4. Bestehende Dörfer
 
-Vorschlag: ein Stichtag, und der Tausch gilt nur für Bauten **danach**. So bleibt jede vergangene Steuer und jedes stehende Haus unverändert. Frühere Verluste gleichen sich wie heute von selbst aus.
+Der Tausch gilt nur für Bauten **ab einem Stichtag**, den Stephan noch nicht festgelegt hat. So bleibt jede vergangene Steuer und jedes stehende Haus unverändert. Frühere Verluste gleichen sich wie heute von selbst aus.
 
-Voraussichtlich ist keine Migration nötig, weil Haushalte und Steuer nur auf dem Server in TypeScript gerechnet werden.
+Eine Migration ist nicht nötig, weil Haushalte und Steuer nur auf dem Server in TypeScript gerechnet werden.
 
-## 5. Noch nicht geprüft
+## 5. Regel
 
-- Umsetzen, Spital und Waage, Bauten eines Nachbardorfs, Zwillingsstädte
-- Zusammenspiel mit der Nahrungskopplung und der Schonfrist
-- Rechenzeit in großen Dörfern, Lage der Wege
-- Echte Dörfer: Wie viele heute betroffen sind, ist unbekannt
-- Der Prototyp hat keinen Stichtag und keine eigenen Tests; er ist nicht zum Merge gedacht
+Belegt ein gekaufter oder umgesetzter Bau, ein Gemeindebau, ein Zwillingsbau oder ein Bau des Nachbardorfs einen künftigen Hausplatz, zieht dieser um:
+
+1. auf das nächste offene Feld am Weg (Garten oder freies Land), das rechtzeitig erschlossen ist;
+2. sonst auf den Platz eines Hauses, das später an der Reihe ist, und dieses zieht seinerseits weiter;
+3. sonst auf das Feld, das als Nächstes einen Weg bekommt. Dann kommt das Haus entsprechend später.
+
+Der Hausplatz behält Reihenfolge und Hausart. Stehende Häuser bewegen sich nicht. Ausgeschlossen sind Felder von Burg, Mark und Handelsstraßen, Felder jenseits der Grenze zum Nachbardorf und Ausweichplätze verdrängter Wahrzeichen (Mühle, Molkerei).
+
+## 6. Umsetzung und Messung
+
+Fertig als [Änderungssatz](vorbereitung/hausplatz-tausch.patch), **abgeschaltet** (`PLATZTAUSCH_SINCE = null`), nicht im Code dieses Zweigs. Neu sind `src/game/platztausch.ts`, `src/game/platztausch.test.ts` und die Funktion `planTausch` in `src/game/world.ts`.
+
+- **Junge Dörfer, Tag 1 bis 10:** 464 Käufe der Universität (4 Felder), 372 davon auf einem Hausplatz. In 3 Fällen fehlte **ein Haushalt für höchstens 2 Tage**, sonst nie eine Wohnung. In diesen Fällen gibt es im Dorf noch keinen freien Boden am Weg.
+- **Offen gegenüber der Grenze null:** Diese 3 Fälle sind keine exakte Null. Exakt null wäre nur mit gesperrten Plätzen in den ersten Tagen erreichbar. Das entscheidet Stephan.
+- **Ganzes Dorf, alle Bauten an zufälligen Plätzen,** 4 Läufe, je 10 Zeitpunkte bis Tag 295: mit Tausch nie weniger Haushalte als im Dorf ohne belegte Hausplätze, heute bis zu 5 weniger. An einem Zeitpunkt (Küste, Tag 200) waren es 2 mehr; die Ursache ist nicht untersucht.
+- **Steuer:** gegenüber heute zwischen −2,1 % und +10 % (Tag 10, ein Haushalt mehr). Die leichten Rückgänge treten auf, obwohl kein Haushalt fehlt: Häuser stehen anders verteilt, vermutlich ändern sich dadurch Stand und Beruf einzelner Bewohner. Nicht belegt.
+- **Rechenzeit:** kein messbarer Unterschied (rund 0,6 bis 0,9 Sekunden für 10 Zeitpunkte, mit und ohne).
+- **Eigene Tests:** 14, darunter Umsetzen, Spital, naher Nachbar, verdrängte Wahrzeichen, unveränderte Vergangenheit und Unabhängigkeit von der Reihenfolge der Abfragen.
+- **Nahrungskopplung:** mit gedeckeltem Zuzug gleiche Haushaltszahl wie im unberührten Dorf (4 Läufe). Das Zusammenspiel mit echten Versorgungstagen und der Schonfrist ist nicht geprüft.
+
+## 7. Vor einem Stichtag offen
+
+- Zwillingsbauten sind umgesetzt, aber nicht eigens getestet.
+- Echte Dörfer: Wie viele heute betroffen sind, ist unbekannt.
+- Mit dem Stichtag braucht es ein Tor in `client-protocol.ts`, damit alte Tabs nicht andere Häuser zeigen als der Server.
+- Stichtag, Merge und Veröffentlichung brauchen je Stephans Freigabe.
