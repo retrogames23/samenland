@@ -1,6 +1,6 @@
 # Grafikauftrag 03: drei Handwerkerhäuser der Hügel
 
-**Stand 31.12.2026: vorbereitet, noch nicht durch Stephan freigegeben. Kein Bild erzeugt.** Betrifft `workshop-handwerker`, `workshop-handwerker-2` und `workshop-handwerker-3` (Werkbank der Hügel). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben. Noch kein Bild erzeugt.** Betrifft `workshop-handwerker`, `workshop-handwerker-2` und `workshop-handwerker-3` (Werkbank der Hügel). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -17,7 +17,7 @@ Dieselbe Hand wie in der Kornkammer, aber sofort als Hügeldorf erkennbar: Bruch
 
 **Türmaße:** Regel sind 5,5 (Tür) und 8 (Tor) bei einer Figur von 5. In Auftrag 02 kamen Tor und Tür 15 bis 20 % zu niedrig zurück. Die Schablonen zeichnen sie deshalb bewusst 10 % höher (6,05 und 8,8).
 
-## Zu entscheiden durch Stephan
+## Entschieden durch Stephan am 31.12.2026
 
 1. **Schiefer statt Reet.** Die Stilvorlage nennt das Handwerkerhaus reetgedeckt, der Ortscharakter der Hügel verlangt Bruchstein und Schiefer. Der Auftrag folgt dem Ortscharakter; ländlich bleibt das Haus durch Größe, Bretter und Bruchstein. Belegt ist Schiefer dort bisher nur für die Stadt (unten).
 2. **Schmiede ohne Schornstein und Rauchloch.** Heute hat sie einen Schornstein; ein Beleg für ein Dorf um 1500 fehlt. Im Spiel ändert sich dadurch nichts: Handwerkerhäuser zeichnen keinen Rauch.
