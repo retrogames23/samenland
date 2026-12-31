@@ -52,7 +52,7 @@ export function inspectAt(x: number, y: number, seeds: Seed[], now: number): Ins
     const people = townOf(st.seed, seeds, now).people;
     const near = (t: [number, number] | null, r: number) => !!t && Math.abs(t[0] - tx) <= r && Math.abs(t[1] - ty) <= r;
     const build = st.build === undefined ? null : st.build;
-    const ruin = isRepair(st) && !st.fire ? rebuildAt(st.seed, ...tileOrigin(tx, ty, seeds, now), now) : null;
+    const ruin = isRepair(st) && !st.fire ? rebuildAt(st.seed, ...tileOrigin(tx, ty, seeds, now), now, seeds) : null;
     return {
       x: tx, y: ty, kind: st.kind, seed: st.seed, build, doneAt: ruin ? now + ruin.left : (st.doneAt ?? null), rebuild: ruin?.kind ?? null,
       residents: build === null ? people.filter((p) => p.home[0] === tx && p.home[1] === ty) : [],

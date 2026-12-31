@@ -6,7 +6,7 @@ import { effAge, stageOf, landmarkSpots, specialDone, specialTile, SPECIAL_KIND,
 import { townRank, seatKindForRank } from "./rank";
 import { taxBetween } from "./economy";
 import { dowryEarned } from "./weddings";
-import { fires, floods, floodFront, raids, raidLoss, canBurn, type Fire } from "./disasters";
+import { fires, floods, floodFront, raids, raidLoss, betroffen, canBurn, type Fire } from "./disasters";
 import { MAP } from "./world";
 import { townOf, citizensOf } from "./people";
 import { tileView } from "./burg-ansicht";
@@ -188,7 +188,7 @@ export function chronicleEvents(s: Seed, seeds: Seed[], from: number, to: number
 }
 /** The building a fire struck: the first burnable structure of this village on its tiles just before it broke out (display only). */
 export function fireHouse(s: Seed, seeds: Seed[], f: Fire): { kind: Kind; x: number; y: number } | undefined {
-  for (const t of f.tiles) {
+  for (const q of f.tiles) for (const t of betroffen(s, seeds, q, f.at - 1)) {
     const x = t % MAP, y = Math.floor(t / MAP), st = structureAt(x, y, seeds, f.at - 1);
     if (st && st.seed.id === s.id && st.build == null && canBurn(st.homeKind ?? st.kind)) return { kind: st.kind, x, y };
   }

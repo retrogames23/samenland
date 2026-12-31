@@ -53,6 +53,6 @@ export function tileFacts(x: number, y: number, seeds: Seed[], now: number, plan
   else if (t === "fertile") fx.push("fertile");
   if (!isWater(t) && riverDistAt(x, y) >= 0 && riverDistAt(x, y) < 1.5) fx.push("shore");
   if (resourceAt(x, y) === "stone") fx.push("stone");
-  const rebuild = st && sd && isRepair(st) && !st.fire ? rebuildAt(sd, ...tileOrigin(x, y, seeds, now), now) : null;
+  const rebuild = st && sd && isRepair(st) && !st.fire ? rebuildAt(sd, ...tileOrigin(x, y, seeds, now), now, seeds) : null;
   return { terrain: t, kind, seed: sd?.name ?? null, animals: [...animals], effects: fx, rebuild };
 }

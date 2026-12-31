@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { canPlaceSpecial, clearPlanCaches, planStoodAt, radiusOf, reachOf, structureAt, villagePlan, effAge, townDist, MAP, type Seed } from "./world";
-import { HOME_SIZES } from "./households";
+import { canPlaceSpecial, clearPlanCaches, planStoodAt, radiusOf, reachOf, structureAt, villagePlan, effAge, townDist, links, twinSince, MAP, WORK_BUILD, type Seed } from "./world";
+import { HOME_SIZES, belegtePlaetze, townTiles } from "./households";
 import { PLATZTAUSCH_SINCE, PLATZTAUSCH_TEST, platztauschSince } from "./platztausch";
 import { LOCATIONS } from "./simulation/profiles";
 
@@ -34,7 +34,7 @@ function plaetze(item: string, w: Seed[], t: number): [number, number][] {
 const jeder = <T,>(l: T[], n: number) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n);
 /** Zahl der Häuser je Tag nach dem Kauf. */
 const reihe = (w: Seed[], ab: number, tage: number[]) => tage.map((d) => haeuser(w, ab + d * D - 1000).size);
-const TAGE = [1, 3, 6, 10, 15, 22, 30, 45, 60];
+const TAGE = [1, 2, 3, 4, 5, 6, 8, 10, 15, 22, 30, 45, 60];
 
 beforeAll(() => { clearPlanCaches(); });
 afterAll(() => { delete PLATZTAUSCH_TEST["europe"]; clearPlanCaches(); });
@@ -49,7 +49,7 @@ describe("Platztausch: Schalter", () => {
   });
 });
 
-describe("Platztausch: kein Bau kostet dauerhaft ein Haus", () => {
+describe("Platztausch: kein Bau kostet ein Haus, an keinem Tag", () => {
   for (const ort of ["grain", "workshop", "gateway"] as Ort[]) for (const tag of [5, 30]) it(`${ort}, Universität an Tag ${tag}`, () => {
     const at = T0 + tag * D, leer = welt(ort, []), orte = jeder(plaetze("university1", leer, at), 10), basis = mit(null, () => reihe(leer, at, TAGE));
     let ohneVerlust = 0;
@@ -58,8 +58,8 @@ describe("Platztausch: kein Bau kostet dauerhaft ein Haus", () => {
       const w = () => welt(ort, [{ item: "university1", at, x, y }]);
       const a = mit(null, () => reihe(w(), at, TAGE)), b = mit(T0, () => reihe(w(), at, TAGE));
       if (a.some((n, i) => n < basis[i]!)) ohneVerlust++;
-      // höchstens ein Haus für kurze Zeit (kein freier Boden am Weg), nie mehr Häuser als ohne den Bau
-      b.forEach((n, i) => { expect(n, `${x - leer[0]!.x},${y - leer[0]!.y} Tag +${TAGE[i]}`).toBeGreaterThanOrEqual(basis[i]! - (TAGE[i]! <= 6 ? 1 : 0)); expect(n).toBeLessThanOrEqual(basis[i]!); });
+      // Grenze null: an keinem Tag ein Haus weniger, und nie mehr als ohne den Bau
+      expect(b, `${x - leer[0]!.x},${y - leer[0]!.y}`).toEqual(basis);
     }
     if (ort === "workshop" && tag === 5) expect(ohneVerlust, "ohne Tausch gibt es Verluste").toBeGreaterThan(0);
   }, 120_000);
@@ -103,7 +103,7 @@ describe("Platztausch: weitere Wege, auf denen ein Platz belegt wird", () => {
     for (const [dx, dy] of jeder(h, 6)) {
       const w = () => welt("grain", [{ item: "backhaus", at: at - D, x: gx + 13, y: gy }], { moves: [{ item: "backhaus", at, x: gx + dx, y: gy + dy }] } as Partial<Seed>);
       if (mit(null, () => reihe(w(), at, TAGE)).some((n, i) => n < basis[i]!)) verlust++;
-      mit(T0, () => reihe(w(), at, TAGE)).forEach((n, i) => { if (TAGE[i]! > 6) expect(n).toBeGreaterThanOrEqual(basis[i]!); });
+      mit(T0, () => reihe(w(), at, TAGE)).forEach((n, i) => expect(n, `Tag +${TAGE[i]}`).toBeGreaterThanOrEqual(basis[i]!));
     }
     expect(verlust).toBeGreaterThan(0);
   });
@@ -112,7 +112,7 @@ describe("Platztausch: weitere Wege, auf denen ein Platz belegt wird", () => {
     for (const [dx, dy] of jeder(h, 6)) {
       const w = () => welt("grain", [], { civic: [{ chain: "spital", x: gx + dx, y: gy + dy, at, stage: 1, from: at, until: at + 5 * D }] } as unknown as Partial<Seed>);
       expect(mit(T0, () => structureAt(gx + dx, gy + dy, w(), at + 20 * D)?.kind)).toBe("spital1");
-      mit(T0, () => reihe(w(), at, TAGE)).forEach((n, i) => { if (TAGE[i]! > 6) expect(n).toBeGreaterThanOrEqual(basis[i]!); });
+      mit(T0, () => reihe(w(), at, TAGE)).forEach((n, i) => expect(n, `Tag +${TAGE[i]}`).toBeGreaterThanOrEqual(basis[i]!));
     }
   });
   it("ein naher Nachbar: kein Feld gehört zwei Dorfplänen", () => {
@@ -135,4 +135,31 @@ describe("Platztausch: weitere Wege, auf denen ein Platz belegt wird", () => {
       for (const k of p.tab.neu?.tiles ?? []) { const e = p.tab.lots.get(k); if (!e || !planStoodAt(p, k % MAP, (k / MAP) | 0, p.age)) continue; const st = structureAt(k % MAP, (k / MAP) | 0, v, t); if (st) expect(HOME_SIZES[st.kind], `${st.kind} auf dem Hausplatz ${k}`).toBeDefined(); }
     });
   }, 60_000);
+});
+
+describe("Platztausch: Zwillingsbau", () => {
+  /** Zwei Zwillingsdörfer; der gemeinsame Bau liegt auf einem Hausplatz des älteren. `essen`: ab wann es Nahrungsbauten kauft und wächst. */
+  const zwilling = (ort: Ort, dx: number, dy: number, alter: number, essen: number, bau: number | null): Seed[] => {
+    const [x, y] = LOCATIONS[ort]!.at, kauf = (t0: number) => ["hunter", "fisher", "herbs", "granary", "backhaus", "granary2", "backhaus2", "smokehouse"].map((item, i) => ({ item, at: essen ? Math.max(t0 + (i + 1) * 0.5 * D, T0 + essen * D + i * D) : t0 + (i + 1) * 0.5 * D }));
+    const dorf = (id: string, x1: number, y1: number, t0: number, partner: string, e: object) => ({ id, name: id, owner: id, user_id: id, x: x1, y: y1, hue: 0, realm: "europe", created_at: iso(t0), charter: { path: "farm", at: t0 + D }, bought: kauf(t0), ...(bau ? { works: [{ partner, work: "hall", cost: 1, at: bau }] } : {}), ...e }) as unknown as Seed;
+    return [dorf("zw-s", x, y, T0, "zw-n", { roads: [{ target: "zw-n", at: T0 + D }] }), dorf("zw-n", x + dx, y + dy, T0 - alter * D, "zw-s", {})];
+  };
+  const wohnungen = (w: Seed[], t: number) => belegtePlaetze(w[1]!, w, t, townTiles(w[1]!, w, t).byKind, Infinity)!;
+  const feld = (w: Seed[]) => { const l = links(w)[0]!, m = Math.floor(l.tiles.length / 2), [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!; return { ts: twinSince(l, w)!, x: l.tiles[m]![0] + (-Math.sign(by - ay) * 2 || 2), y: l.tiles[m]![1] + Math.sign(bx - ax) * 2 }; };
+  const NACH = [0.1, 5, 10, 20, 30, 40, 50, 60, 80, 110];
+  for (const [ort, dx, dy, alter] of [["workshop", 12, -6, 60], ["workshop", 19, 9, 60], ["gateway", 26, -6, 60]] as const) it(`auf einem künftigen Hausplatz kostet er kein Haus: ${ort} ${dx},${dy}`, () => {
+    const leer = zwilling(ort, dx, dy, alter, 40, null), f = feld(leer), kauf = f.ts + D, fertig = kauf + WORK_BUILD;
+    expect(HOME_SIZES[structureAt(f.x, f.y, leer, fertig - 1000)?.kind ?? "field"], "noch kein Haus").toBeUndefined();
+    const reiheZ = (since: number | null, bau: number | null) => mit(since, () => { const w = zwilling(ort, dx, dy, alter, 40, bau); return NACH.map((d) => wohnungen(w, fertig + d * D)); });
+    const ohne = reiheZ(null, null), heute = reiheZ(null, kauf), tausch = reiheZ(T0, kauf);
+    expect(heute.some((n, i) => n < ohne[i]!), "heute fehlt eines").toBe(true);
+    tausch.forEach((n, i) => expect(n, `Tag +${NACH[i]}`).toBeGreaterThanOrEqual(ohne[i]!));
+  }, 60_000);
+  it("OFFEN, nicht abgenommen: auf einem schon stehenden Haus kostet er dieses Haus, heute und mit Platztausch gleich", () => {
+    // hält den Befund fest, damit er nicht verloren geht; eine Lösung ändert diese Erwartung ausdrücklich (docs/hausplatz-kaeufe.md, Abschnitt 7)
+    const leer = zwilling("grain", 15, 0, 20, 0, null), f = feld(leer), kauf = f.ts + D, t = kauf + WORK_BUILD;
+    expect(HOME_SIZES[structureAt(f.x, f.y, leer, t - 1000)!.kind]).toBeDefined();
+    const n = (since: number | null, bau: number | null) => mit(since, () => wohnungen(zwilling("grain", 15, 0, 20, 0, bau), t + 0.1 * D));
+    expect([n(null, kauf), n(T0, kauf)]).toEqual([n(null, null) - 1, n(null, null) - 1]);
+  });
 });

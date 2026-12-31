@@ -5,7 +5,7 @@ import { gemeinwesenCapacity } from "./gemeinwesen";
 import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
 import { fountainDone } from "./civic-fountain";
 import { ft1FoodUnits } from "./versorgung-ft1";
-import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
+import { familienfeld, isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -217,8 +217,8 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   homes.sort((a, b) => { const p = keys.get(a.home)!, q = keys.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; });
   // FT4 E1: the supply only ever closes the end of the sequence; the households of the cutover below are never cut
   const cap = Math.min(foodCapacity(s, byKind, now, r), hoechstens), way = townCharacter(s).main, barns = new Set((byKind.get("barn") ?? []).map(t => t.join(",")));
-  const family = (home: HomeTile, kind: Kind, unit: number): Household => {
-    const range = HOME_SIZES[kind], size = (range ? range[0] + Math.floor(hash(home[0], home[1], 400 + unit * 40) * (range[1] - range[0] + 1)) : 0) + (unit === 0 && kind === "farmhouse" && hasYardBarn(home, barns) ? YARD_HAND : 0);
+  const feld = familienfeld(s, seeds, now), family = (home: HomeTile, kind: Kind, unit: number): Household => {
+    const range = HOME_SIZES[kind], f = feld(home), size = (range ? range[0] + Math.floor(hash(f[0]!, f[1]!, 400 + unit * 40) * (range[1] - range[0] + 1)) : 0) + (unit === 0 && kind === "farmhouse" && hasYardBarn(home, barns) ? YARD_HAND : 0);
     return unit ? { home, kind, size, unit } : { home, kind, size };
   };
   // AP3-3c: a house of this village that is being built or rebuilt (after a fire or flood) keeps its place in the sequence:

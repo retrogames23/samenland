@@ -30,7 +30,7 @@ import { nightLevel } from "./sun";
 import { fieldLook, farmTask } from "./rotation";
 // Villagers: a pure, deterministic function of the seed, its buildings and the clock.
 // Nothing is stored — every client computes the same people at the same spot.
-import { geoKey, MAP, hash, structureAt, setEstateHook, soloSeeds, links, acreOf, effAge, radiusOf, reachOf, terrain, buildable, isWater, bornAt, speedOf, seedsKey, FLAT, tradePartners, LANDMARKS, SEAT_KINDS, landmarkSpots, SPECIAL_KIND, MONUMENT_DEFS, monumentOf, monumentDone, exchangeMerchants, operaMerchants, specialDone, specialTile, stepsPaid, cathedralDone, universityDone, DOM_NURSES, pondTiles, type TradeGood, type Seed, type Kind } from "./world";
+import { familienfeld, geoKey, MAP, hash, structureAt, setEstateHook, soloSeeds, links, acreOf, effAge, radiusOf, reachOf, terrain, buildable, isWater, bornAt, speedOf, seedsKey, FLAT, tradePartners, LANDMARKS, SEAT_KINDS, landmarkSpots, SPECIAL_KIND, MONUMENT_DEFS, monumentOf, monumentDone, exchangeMerchants, operaMerchants, specialDone, specialTile, stepsPaid, cathedralDone, universityDone, DOM_NURSES, pondTiles, type TradeGood, type Seed, type Kind } from "./world";
 
 export type Sex = "f" | "m";
 export type Job =
@@ -258,9 +258,10 @@ export function rosterOf(s: Seed, seeds: Seed[], now: number, tiles = townTiles(
   const begine = (at: Tile) => hofs.some((b) => Math.abs(at[0] - b[0]) + Math.abs(at[1] - b[1]) <= 3);
   const people: RosterPerson[] = [];
   const yrs = (now - Date.parse(s.created_at)) / 3.15576e10;
+  const feld = familienfeld(s, seeds, now);
   for (const { home, size, unit = 0 } of households) {
     const key = dwellingKey(home[0], home[1], unit);
-    const hh = (i: number) => hash(home[0], home[1], 400 + i + unit * 40);
+    const f = feld(home), hh = (i: number) => hash(f[0]!, f[1]!, 400 + i + unit * 40);
     // household founders cluster young (median ~30), older heads are the exception
     const pa = 22 + Math.floor(hh(2) ** 1.8 * 30);
     for (let m = 0; m < size; m++) {
@@ -344,9 +345,10 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   const anvilOut = (w: Tile) => { const k = `${w[0]},${w[1]}`; if (anvils.has(k)) return false; anvils.add(k); return true; };
   const taken = new Set<string>();
   let next = 0;
+  const feld = familienfeld(s, seeds, now);
   for (const { home, size, unit = 0 } of households) {
     const key = dwellingKey(home[0], home[1], unit);
-    const hh = (i: number) => hash(home[0], home[1], 400 + i + unit * 40);
+    const f = feld(home), hh = (i: number) => hash(f[0]!, f[1]!, 400 + i + unit * 40);
     const last = (unit === 0 ? newcomers.get(`${home[0]},${home[1]}`) : undefined) ?? pick(S, hh(1));
     const since = age - bornAt(home[0], home[1], s, seeds);
     let arrive: Person["arrive"] = null;
