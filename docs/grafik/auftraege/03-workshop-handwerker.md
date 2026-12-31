@@ -1,6 +1,6 @@
 # Grafikauftrag 03: drei Handwerkerhäuser der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben. Noch kein Bild erzeugt.** Betrifft `workshop-handwerker`, `workshop-handwerker-2` und `workshop-handwerker-3` (Werkbank der Hügel). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. Auswahl durch Stephan offen, nichts integriert.** Betrifft `workshop-handwerker`, `workshop-handwerker-2` und `workshop-handwerker-3` (Werkbank der Hügel). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -127,3 +127,23 @@ Gegenhinweis: Allgemeine Darstellungen nennen Stroh als vorherrschende Deckung a
 Die Schablonen `03-flaechenschablone-haus-1.png` bis `-3.png` entstehen mit `scripts/grafik/flaechenschablone_03.py` (`schmiede`, `traufhaus`, `fachwerk`). Breite im Spiel nach der Schablone: 25,0, 22,6 und 24,2 Einheiten.
 
 Beim Einbau durch Claude Code: Breite je Bild, Türposition für den Festschmuck, **Dachfläche für den Schnee neu ziehen** (`roof-areas.ts`), neue Nachtmasken, alte Bilder nach `cohesive/legacy/`, Ansicht im Spiel bei Tag, gespiegelt, Schnee, Nacht, Feuer und Festschmuck.
+
+## Ergebnis der ersten Runde
+
+Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Tor und Tür nach Claude Chat, bei Breite der Schablone:
+
+| | 1a | 1b | 2a | 2b | 3a | 3b | Vorgabe |
+|---|---|---|---|---|---|---|---|
+| Grundkanten | 0,51 | 0,50 / 0,50 | 0,49 / 0,52 | 0,52 / 0,52 | 0,50 / 0,48 | 0,49 / 0,51 | 0,45 bis 0,55 |
+| Fluchtung | 0,03 | 0,02 | 0,04 | 0,03 | 0,02 | 0,02 | höchstens 0,07 |
+| Bildhälften links zu rechts | 1,17 | 1,18 | 1,35 | 1,32 | **1,40, knapp darüber** | 1,34 | höchstens 1,4 |
+| Farbsaum | 0,0 % | 0,0 % | 0,0 % | 0,0 % | 0,0 % | 0,0 % | höchstens 1 % |
+| Sättigung | 0,27 | **0,24** | 0,29 | 0,30 | 0,34 | 0,34 | 0,25 bis 0,60 |
+| Tor oder Tür | 8,5 | 7,7 | 4,5 | 4,5 | 4,4 | 5,5 | Tor 8, Tür 5,5 |
+
+- **Material:** Bruchstein und Schiefer gelungen, Aufbau aller Häuser richtig.
+- **Konturen:** dunkle Ränder um Steine und Platten in voller Größe, wie beim abgenommenen Malvorbild; in der Vergleichsmontage in Spielgröße fallen sie kaum auf.
+- **Traufhaus:** Mit 26 statt 22,6 Einheiten wird die Tür rechnerisch 5,2 hoch, so breit wie das abgenommene Traufhaus der Kornkammer und mit derselben Türhöhe.
+- **Nicht bestellt:** gewölbte Firstkappen, Eisenbeschläge, leichter Dachschatten im Giebel; bei 2b und 3b Eichenbrett an der hinteren Dachkante; bei 3b Schrägstrebe und etwas Grün am Sockel; bei 1a ein schmaler Bodenstreifen im offenen Tor, der ins Grau ausläuft.
+
+Vorschlag: 1a mit 25, 2b mit 26, 3b mit 24,2 Einheiten.
