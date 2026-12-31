@@ -1,6 +1,6 @@
 # Grafikauftrag 05: zwei Häuschen der Küste
 
-**Stand 31.12.2026: vorbereitet, Freigabe durch Stephan offen. Noch keine Bilder erzeugt.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
+**Stand 31.12.2026: durch Stephan freigegeben. Noch keine Bilder erzeugt.** Betrifft `gateway-cottage` und `gateway-cottage-2` (Tor zur Welt). `gateway-cottage-3` bleibt.
 
 ## Ziel
 
@@ -18,12 +18,12 @@ Das Häuschen ist nach der Zählung in der [Stilvorlage](../STILVORLAGE.md) (Abs
 
 **Warum `gateway-cottage-3` bleibt:** kein Schornstein, kein Glas, ruhiger Backstein, gealtertes Reet. Es ist in der Stilvorlage Vorbild für Backstein und Reet. Violetter Saum und Eingangsseite gehören zu Schritt 0 der Stilvorlage.
 
-## Von Stephan zu entscheiden
+## Entschieden durch Stephan am 31.12.2026
 
-1. **Nur zwei Häuser neu, `gateway-cottage-3` bleibt.** Vorschlag: ja.
-2. **Kein weißer Putz mehr an der Küste.** Vorschlag: ja, alle Häuschen dort aus Backstein. Damit wird die Küste einheitlicher, aber auch dunkler.
-3. **Kein Schornstein am Häuschen**, wie bei den Handwerkerhäusern. Vorschlag: ja. Am Häuschen zeichnet das Spiel heute keinen Rauch, dort ändert sich also nichts.
-4. **Abgewalmter Giebel und Netz an Haus 1**, damit es nicht wie das Giebelhaus der Handwerker aussieht. Vorschlag: ja, als Annahme ohne Beleg.
+1. **Nur zwei Häuser neu, `gateway-cottage-3` bleibt.**
+2. **Kein weißer Putz mehr an den Häuschen der Küste**, alle aus Backstein. Damit wird die Küste einheitlicher, aber auch dunkler.
+3. **Kein Schornstein an diesen Häuschen**, wie bei den Handwerkerhäusern. Am Häuschen zeichnet das Spiel heute keinen Rauch, dort ändert sich also nichts.
+4. **Abgewalmter Giebel und Netz an Haus 1**, damit es nicht wie das Giebelhaus der Handwerker aussieht. Annahme ohne Beleg.
 
 ## Reihenfolge
 
