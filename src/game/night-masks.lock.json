@@ -896,28 +896,28 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "workshop-handwerker": {
-  "day": "1b9dc914448990b7",
-  "night": "7123f88a9d62cb36",
+  "day": "e7c1beeea483aec8",
+  "night": "db9421b14c79dde1",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-09: Gruppe C visuell abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: Auftrag 03: neues Bild und neue Nachtmaske, Sichtabnahme offen"
  },
  "workshop-handwerker-2": {
-  "day": "c487e8dcbbed59b5",
-  "night": "c078655432ef718d",
+  "day": "4a11ba474504ed2c",
+  "night": "65d950493066fdf7",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: Auftrag 03: neues Bild und neue Nachtmaske, Sichtabnahme offen"
  },
  "workshop-handwerker-3": {
-  "day": "c7070c2979e9c59e",
-  "night": "19e065bdc7c9858b",
+  "day": "0eb15f7e5a606b25",
+  "night": "54e0d0ba83694d2f",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: Auftrag 03: neues Bild und neue Nachtmaske, Sichtabnahme offen"
  },
  "workshop-hut": {
   "day": "ab2bfedd3976e868",

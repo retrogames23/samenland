@@ -7,8 +7,12 @@
  * A passing test is never a visual approval; only a person sets approved/rework/unlit. */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { nightPairs } from "../src/game/building-sprites";
+import { plugin } from "bun";
 import { sha } from "../src/game/night-audit";
+
+// assets.ts collects its pictures with import.meta.glob, which only Vite knows; the list of paintings does not need it
+plugin({ name: "no-glob", setup(b) { b.onLoad({ filter: /src\/game\/assets\.ts$/ }, () => ({ contents: "export const buildingPicture = () => undefined;", loader: "ts" })); } });
+const { nightPairs } = await import("../src/game/building-sprites");
 
 const DECISION = ["open", "approved", "rework", "unlit"];
 const [key, decision, note] = process.argv.slice(2);
