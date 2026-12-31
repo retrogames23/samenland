@@ -1,6 +1,6 @@
 # Grafikauftrag 03: drei Handwerkerhäuser der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1a, 2b und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht durch Stephan am 31.12.2026 abgenommen, gemergt mit PR 297 (`dec02fa0`), nicht veröffentlicht.** Betrifft `workshop-handwerker`, `workshop-handwerker-2` und `workshop-handwerker-3` (Werkbank der Hügel). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1a, 2b und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht durch Stephan am 31.12.2026 abgenommen, gemergt mit PR 297 (`dec02fa0`), veröffentlicht am 31.12.2026 (Stand `62d9f005`, Angabe Lovable).** Betrifft `workshop-handwerker`, `workshop-handwerker-2` und `workshop-handwerker-3` (Werkbank der Hügel). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 

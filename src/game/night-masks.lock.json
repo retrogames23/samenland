@@ -184,20 +184,20 @@
   "note": "2026-11-08: visuell geprüft: Scheune ohne Fenster"
  },
  "gateway-cottage": {
-  "day": "575d52c3e9ef885e",
-  "night": "43993b6ab38453a0",
+  "day": "6cf92563da9164b2",
+  "night": "3ac6034a83409692",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 05: Größe und Nachtlicht durch Stephan abgenommen"
  },
  "gateway-cottage-2": {
-  "day": "8af1b02bee9135a2",
-  "night": "3290c33c64ad4a7a",
+  "day": "e7f0ba7db1f6c721",
+  "night": "2d7f7aedcdc8193b",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 05: Größe und Nachtlicht durch Stephan abgenommen"
  },
  "gateway-cottage-3": {
   "day": "14a798fabe4a6d6f",
