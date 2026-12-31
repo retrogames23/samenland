@@ -28,5 +28,5 @@ describe("Platztausch: Versorgungstage und Schonfrist", () => {
 });
 
 it("die abgelegten Messwerte stammen von genau diesem Messskript", () => {
-  for (const f of ["kaeufe", "tage", "dorf", "versorgung"]) expect(readFileSync(new URL(`../../docs/validierung/platztausch-${f}.csv`, import.meta.url), "utf8").split("\n")[0]).toContain(`Skript ${skriptSumme()} `);
+  for (const f of ["kaeufe", "tage", "dorf", "versorgung", "zwilling"]) expect(readFileSync(new URL(`../../docs/validierung/platztausch-${f}.csv`, import.meta.url), "utf8").split("\n")[0]).toContain(`Skript ${skriptSumme()} `);
 });

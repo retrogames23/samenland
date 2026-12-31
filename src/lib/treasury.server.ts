@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CivicSiteRow } from "@/game/civic-site";
 import { archivedRoad, economyWorldAt, type EconomyWorld, type RoadArchiveRow } from "@/game/economy-world";
 import { residentTax } from "@/game/resident-tax";
+import { platztauschSince } from "@/game/platztausch";
 import { istGekoppelt } from "@/game/versorgung/kopplung";
 import type { Seed } from "@/game/world";
 import { inRealm, asRealm, type Realm } from "@/game/time";
@@ -128,7 +129,8 @@ async function loadEconomyRows(realm: string, opts: { moves?: boolean }, withArc
   // FT4 E1: only a coupled map reads admissions (game/versorgung/kopplung.ts, only lab); if that fails, nothing is computed for it
   const zuzug = istGekoppelt(realm) ? await (await import("./fortschreibung.server")).ladeZuzug(realm) : {};
   // a Steingrube bought without a tile (altered or old client) finds its place itself, never on a castle: only then are the castles read
-  const offen = (purchases as unknown as { item: string; x: number | null; y: number | null }[]).some((p) => p.item === "steingrube" && (p.x == null || p.y == null));
+  // (from the instant of the Platztausch on the joint building of two villages looks for its place as well: zwillingsplatz.ts)
+  const offen = platztauschSince(realm) !== null || (purchases as unknown as { item: string; x: number | null; y: number | null }[]).some((p) => p.item === "steingrube" && (p.x == null || p.y == null));
   const sitze = offen ? await (await import("./sitz.server")).sitzeDerKarte(realm) : [];
   // read AFTER first_roads: a deletion between the two reads then shows in both (the road gone, its archive row there)
   // or is caught by the revision; never a road that is missing from both

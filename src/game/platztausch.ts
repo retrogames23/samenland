@@ -5,6 +5,7 @@
  * hätte, zieht dieser Hausplatz auf das nächste offene Feld am Weg um (Garten oder freies Land) und behält seine Stelle in der Baureihenfolge, seine
  * Hausart, seinen Zeitpunkt, die Größe seiner Familien und die Brände und Hochwasser seines ersten Platzes. Fehlt ein Feld mit Weg, nimmt er eines in
  * Reichweite, das seinen Weg später bekommt. Kein stehendes Haus bewegt sich, und das Dorf bekommt nie mehr Wohnungen als ohne das Gebäude.
+ * Der gemeinsame Zwillingsbau weicht einem stehenden Haus aus (Produktentscheidung Stephan, 31.12.2026): zwillingsplatz.ts, derselbe Schalter.
  * Er gilt nur für Plätze, die ab dem Stichtag belegt werden; frühere bleiben, wie sie sind (world.ts planTausch).
  * NICHT GESETZT: Stichtag, Merge und Veröffentlichung brauchen je Stephans Freigabe. Ohne Karte gilt nichts.
  * Mit dem Stichtag braucht es ein eigenes Tor in client-protocol.ts, sonst zeigen alte Tabs andere Häuser als der Server.

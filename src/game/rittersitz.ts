@@ -23,6 +23,7 @@ import {
   terrain,
   type Seed,
 } from "./world";
+import { zwillingsbauAuf } from "./zwillingsplatz";
 
 /** Kennung in der Platzvorschau des Spiels; kein Kaufartikel und keine Kartenart. */
 export const SITZ = "rittersitz";
@@ -73,7 +74,7 @@ export function canPlaceSitz(
   for (const [a, b] of all) {
     if (onRoadCourse(a, b, seeds, now)) return "road";
     const st = structureAt(a, b, seeds, now);
-    if (st && !OPEN.has(st.kind)) return "taken";
+    if ((st && !OPEN.has(st.kind)) || zwillingsbauAuf(b * MAP + a, seeds, now)) return "taken";
   }
   for (const v of seeds) {
     if (Math.abs(v.x - x) > PLAN_NEAR || Math.abs(v.y - y) > PLAN_NEAR) continue;

@@ -1,4 +1,4 @@
-# Skript 3c3a81f621959160 · Spielcode 558daaf060e5f70c · npx tsx scripts/platztausch/messung.ts
+# Skript 0448d2b1907ac7e5 · Spielcode f4fdc3911702d5b9 · npx tsx scripts/platztausch/messung.ts
 gruendung;lage;kauftag;dx;dy;dorftag;haushalte_heute_ohne;haushalte_heute_mit;haushalte_tausch_ohne;haushalte_tausch_mit;felder_heute_ohne;felder_heute_mit;felder_tausch_ohne;felder_tausch_mit;ungedeckt_heute_ohne;ungedeckt_heute_mit;ungedeckt_tausch_ohne;ungedeckt_tausch_mit;grenze_heute_ohne;grenze_heute_mit;grenze_tausch_ohne;grenze_tausch_mit
 2027-01-20;grain;5;-5;0;46;89;89;89;89;298;298;297;297;0;0;0;0;kurve;kurve;kurve;kurve
 2027-01-20;grain;5;-5;0;47;91;91;91;91;303;303;302;302;0;0;0;0;kurve;kurve;kurve;kurve

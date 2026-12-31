@@ -73,7 +73,8 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Inhalt:** Kein Kauf darf durch seine eigene Wirkung an irgendeinem Tag einen Haushalt kosten, verglichen mit demselben Dorf ohne ihn. Die Abnahmegrenze ist null; ausgeglichen werden gekaufte und gesperrte Felder durch zusätzliche Siedlungsfläche, nicht Ruinen.
 - **Quelle:** Stephan, 09. und 10.12.2026, im Chat zum Wachstumsumbau; hier am 27.12.2026 nachgetragen.
-- **Ebenen:** B ja · I nein, gemessen in der [Kaufwirkungsmatrix](kaufwirkungsmatrix.md), Abschnitt 6. Der [Platztausch](hausplatz-kaeufe.md) liegt abgeschaltet zur unabhängigen Prüfung vor (PR #293, 31.12.2026) und ist keine freigegebene Regel. Offen ist der Zwillingsbau auf einem stehenden Haus.
+- **Ebenen:** B ja · I nein, gemessen in der [Kaufwirkungsmatrix](kaufwirkungsmatrix.md), Abschnitt 6. Der [Platztausch](hausplatz-kaeufe.md) liegt abgeschaltet zur unabhängigen Prüfung vor (PR #293, 31.12.2026) und ist keine freigegebene Regel.
+- **Zwillingsbau (Stephan, 31.12.2026):** Ein bereits stehendes Haus darf einem Zwillingsbau niemals weichen. Der Bau bekommt einen anderen geeigneten Platz; gibt es keinen, wird er nicht gebaut. B ja · I in PR #293, abgeschaltet · V nein · F nein.
 
 ### P2-B02 – Familiengrößen
 

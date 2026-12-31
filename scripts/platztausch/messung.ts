@@ -2,7 +2,7 @@
 //
 //   npx tsx scripts/platztausch/messung.ts            rechnet alles und schreibt die Ergebnisse nach docs/validierung/
 //   npx tsx scripts/platztausch/messung.ts --pruefe   rechnet alles neu und vergleicht mit den abgelegten Ergebnissen (Ende 1 bei Abweichung)
-//   npx tsx scripts/platztausch/messung.ts teil <kaeufe|dorf|versorgung> <Lage> <Tag|Satz>   ein einzelner Lauf, Ausgabe auf der Konsole
+//   npx tsx scripts/platztausch/messung.ts teil <kaeufe|dorf|versorgung|zwilling> <Lage> <Tag|Satz>   ein einzelner Lauf, Ausgabe auf der Konsole
 //
 // kaeufe: Universität (4 Felder) an Tag 1, 3, 5, 10 auf bis zu 60 der erlaubten Plätze, drei Lagen; jeder Kauf 60 Tage lang mit
 //         demselben Dorf ohne diesen Kauf verglichen, einmal ohne und einmal mit Platztausch (464 Käufe).
@@ -13,6 +13,10 @@
 // Gelände (478 statt 464 Käufe). Das Skript bricht unter Bun ab.
 //
 // versorgung: Käufe auf Hausplätzen in einem gekoppelten Dorf, Schonfrist und 100 wirklich gerechnete Versorgungstage.
+//
+// zwilling: Zwillingsdörfer in zehn Abständen (sieben davon enger als der Mindestabstand von 40 Feldern, weil dort Häuser an der
+//         Straße stehen), Gemeinschaftsbau 1, 20 oder 60 Tage nach dem Zusammenwachsen; verglichen mit derselben Welt samt Wachstumsbonus,
+//         in der für den Bau kein Platz frei ist, er also nirgends steht.
 //
 // Jede Ergebnisdatei nennt die Prüfsumme dieses Skripts samt Kaufliste und die des Spielcodes (src/game und src/game/versorgung ohne Tests).
 import { spawn } from "node:child_process";
@@ -27,8 +31,9 @@ import { residentTax, taxSharesAt } from "../../src/game/resident-tax";
 import { ESTATE_TAX, estateOf } from "../../src/game/prosperity";
 import { goodSpots } from "../../src/game/placement";
 import { LOCATIONS } from "../../src/game/simulation/profiles";
-import { inRealm } from "../../src/game/time";
+import { setRealm } from "../../src/game/time";
 import { PLATZTAUSCH_TEST } from "../../src/game/platztausch";
+import { zwillingsbauten } from "../../src/game/zwillingsplatz";
 import { anfangsbestandFuer, ersterTag, inGruendungsfolge } from "../../src/game/versorgung/versorgungstag";
 import { gekoppelterTag } from "../../src/game/versorgung/zuzug";
 
@@ -49,7 +54,9 @@ function welt(ort: Lage, bought: Kauf[]): Seed[] {
     roads: [{ target: "nb1", at: T0 + 14 * D }, { target: "nb2", at: T0 + 45 * D }], civicRoads: [{ at: T0 + 14 * D }, { at: T0 + 45 * D }] }, nb("nb1", 40), nb("nb2", -40)] as unknown as Seed[];
 }
 const kaeufe = (ort: Lage): Kauf[] => DORF[ort].kaeufe.map(([item, tag]) => ({ item, at: T0 + tag * D }));
-const tausch = (an: boolean) => { if (an) PLATZTAUSCH_TEST["europe"] = T0 - 60 * D; else delete PLATZTAUSCH_TEST["europe"]; W.clearPlanCaches(); };
+/** Schaltet die Regel um und vergisst über den Kartenwechsel jeden Zwischenspeicher des Spiels. Im Spiel steht der Stichtag fest; nur hier laufen beide
+ *  Regeln in einem Prozess, und nicht jeder Speicher kennt den Schalter (leaveMemo in households.ts: welche Familie gerade verreist ist). */
+const tausch = (an: boolean) => { if (an) PLATZTAUSCH_TEST["europe"] = T0 - 60 * D; else delete PLATZTAUSCH_TEST["europe"]; W.clearPlanCaches(); setRealm("asia"); setRealm("europe"); };
 
 /** Was an einem Tag gezählt wird. Bewohnt = Wohnungen − unbewohnbar − verreist. */
 export type Stand = { wohnungen: number; unbewohnbar: number; verreist: number; bewohnt: number; brand: string; wasser: string; neubau: string };
@@ -78,7 +85,7 @@ function vorher(ort: Lage, jetzt: number) {
 }
 export function kaufLauf(ort: Lage, tag: number, nur?: (dx: number, dy: number) => boolean): { kaeufe: string[]; tage: string[] } {
   const [x, y] = LOCATIONS[ort]!.at, jetzt = T0 + tag * D, out = { kaeufe: [] as string[], tage: [] as string[] };
-  inRealm("europe", () => {
+  {
     const { own, orteBei } = vorher(ort, jetzt);
     const erlaubt = [false, true].map((an) => new Set(orteBei(an, BAU, own, jetzt).map(String))), beide = [...new Set([...erlaubt[0]!, ...erlaubt[1]!])].map((q) => q.split(",").map(Number) as [number, number]);
     const wahl = beide.map((p) => [W.hash(p[0], p[1], 31), p] as const).sort((a, b) => a[0] - b[0] || a[1][0] - b[1][0] || a[1][1] - b[1][1]).slice(0, PLAETZE).map((q) => q[1]).filter((p) => !nur || nur(p[0] - x, p[1] - y));
@@ -95,7 +102,7 @@ export function kaufLauf(ort: Lage, tag: number, nur?: (dx: number, dy: number) 
       }
     }
     tausch(false);
-  });
+  }
   return out;
 }
 
@@ -134,7 +141,7 @@ const TEILE = ["belegung", "groesse_feld", "stand_feld", "gesinde", "hausart", "
 const KOPF_DORF = `lage;satz;tag;${["unberuehrt", "heute", "tausch"].flatMap((n) => ["wohnungen", "unbewohnbar", "verreist", "bewohnt", "einwohner", "steuer"].map((f) => `${f}_${n}`)).join(";")};${["tausch_gegen_heute", "tausch_gegen_unberuehrt"].flatMap((n) => ["steuer", ...TEILE].map((f) => `${n}_${f}`)).join(";")}`;
 export function dorfLauf(ort: Lage, satz: number): string[] {
   const [x, y] = LOCATIONS[ort]!.at, out: string[] = [];
-  inRealm("europe", () => {
+  {
     tausch(true); let own: Kauf[] = [], i = satz * 100;
     for (const b of kaeufe(ort).sort((a, z) => a.at - z.at)) {
       i++; if (!W.SPECIAL_KIND[b.item]) { own = [...own, b]; continue; }
@@ -152,7 +159,7 @@ export function dorfLauf(ort: Lage, satz: number): string[] {
       const f = (q: ReturnType<typeof zeilen>) => [q.st.wohnungen, q.st.unbewohnbar, q.st.verreist, q.st.bewohnt, q.einwohner, q.steuer], g = (a: ReturnType<typeof zeilen>) => { const o = zerlege(a, m[j]!); return [m[j]!.steuer - a.steuer, ...TEILE.map((k) => o[k])]; };
       out.push([ort, satz, d, ...f(u[j]!), ...f(h[j]!), ...f(m[j]!), ...g(h[j]!), ...g(u[j]!)].join(";"));
     });
-  });
+  }
   return out;
 }
 
@@ -169,7 +176,7 @@ export function versorgungsLauf(ort: Lage, tag: number, gruendung = "2027-01-20"
 }
 function versorgt(ort: Lage, tag: number, gruendung: string, plaetze: number, tage: number): string[] {
   const [x, y] = LOCATIONS[ort]!.at, out: string[] = [], at = T0 + tag * D;
-  inRealm("europe", () => {
+  {
     const kette = (b: Kauf[], an: boolean) => {
       tausch(an); let dorf = welt(ort, b)[0]!, bisher: number | null = null; const nb = welt(ort, b).slice(1), start = ersterTag(dorf, T0 - 60 * D), w0 = inGruendungsfolge([dorf, ...nb]);
       let bestand = anfangsbestandFuer({ dorf, welt: w0, stichtag: T0 - 60 * D }).bestand; const l: { n: number; f: number; u: number; g: string }[] = [];
@@ -188,7 +195,36 @@ function versorgt(ort: Lage, tag: number, gruendung: string, plaetze: number, ta
       ohneH.l.forEach((o, i) => { const f = (k: "n" | "f" | "u" | "g") => [o[k], h.l[i]![k], ohneT.l[i]![k], m.l[i]![k]]; out.push([gruendung, ort, tag, p[0] - x, p[1] - y, ohneH.start + i, ...f("n"), ...f("f"), ...f("u"), ...f("g")].join(";")); });
     }
     tausch(false);
-  });
+  }
+  return out;
+}
+
+const ZW_ABSTAENDE = [[12, -6], [19, 9], [15, 0], [26, -6], [0, 17], [-14, 11], [22, 13], [40, 0], [-30, 28], [8, 41]] as const, ZW_TAGE = [0.1, 1, 1.9, 2.1, 3, 5, 8, 12, 17, 23, 30, 45, 70, 100];
+const KOPF_ZWILLING = "lage;dx;dy;abstand;altersunterschied;tage_nach_zusammenwachsen;feld_der_alten_regel;platz_dx;platz_dy;tage_mit_abweichung_tausch;kleinste_diff_wohnungen_tausch;groesste_diff_wohnungen_tausch;kleinste_diff_bewohnt_tausch;groesste_diff_bewohnt_tausch";
+/** Der gemeinsame Bau zweier Zwillingsdörfer (zwillingsplatz.ts), mit Platztausch, je Zeitpunkt und Dorf gegen dieselbe Welt ohne ihn. */
+export function zwillingsLauf(ort: Lage): string[] {
+  const [x, y] = LOCATIONS[ort]!.at, fern = LOCATIONS[ort === "grain" ? "workshop" : "grain"]!.at, out: string[] = [], iso = (t: number) => new Date(t).toISOString();
+  const kauf = (t0: number) => ["hunter", "fisher", "herbs", "granary", "backhaus", "granary2", "backhaus2", "smokehouse"].map((item, i) => ({ item, at: t0 + (i + 1) * 0.5 * D }));
+  const paar = (dx: number, dy: number, alter: number, bau: number | null, zu: boolean): Seed[] => {
+    const dorf = (id: string, a: number, b: number, t0: number, partner: string, e: object) => ({ id, name: id, owner: id, user_id: id, x: a, y: b, hue: 0, realm: "europe", created_at: iso(t0), charter: { path: "farm", at: t0 + D }, bought: kauf(t0), ...(bau ? { works: [{ partner, work: "hall", cost: 300, at: bau }] } : {}), ...e });
+    // alle Felder um beide Dörfer als Burgfelder eines fernen Dorfs: der Bau findet keinen Platz, sonst ändert sich nichts
+    const burgen: number[] = []; if (zu) for (let j = 0; j < 130; j++) for (let i = 0; i < 130; i++) burgen.push((Math.min(y, y + dy) - 40 + j) * W.MAP + Math.min(x, x + dx) - 40 + i);
+    return [dorf("zw-s", x, y, T0, "zw-n", { roads: [{ target: "zw-n", at: T0 + D }] }), dorf("zw-n", x + dx, y + dy, T0 - alter * D, "zw-s", {}), { id: "fern", name: "f", owner: "f", x: fern[0], y: fern[1], hue: 0, realm: "europe", created_at: iso(T0 - 300 * D), ...(zu ? { burgen } : {}) }] as unknown as Seed[];
+  };
+  const zahl = (w: Seed[], ab: number) => ZW_TAGE.flatMap((d) => [0, 1].map((i) => { const t = ab + d * D, n = townTiles(w[i]!, w, t).byKind; return [belegtePlaetze(w[i]!, w, t, n, Infinity)!, occupiedHomes(w[i]!, w, t, n).length] as const; }));
+  {
+    for (const [dx, dy] of ZW_ABSTAENDE) for (const alter of [20, 150]) {
+      tausch(false); const leer = paar(dx, dy, alter, null, false), l = W.links(leer)[0], ts = l ? W.twinSince(l, leer) : null; if (!l || !ts) continue;
+      const m = Math.floor(l.tiles.length / 2), [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!, ux = l.tiles[m]![0] + (-Math.sign(by - ay) * 2 || 2), uy = l.tiles[m]![1] + Math.sign(bx - ax) * 2;
+      for (const nach of [1, 20, 60]) {
+        const at = ts + nach * D; tausch(false); const feld = W.structureAt(ux, uy, leer, at)?.kind ?? (W.buildable(W.terrain(ux, uy)) ? "frei" : "kein Bauland");
+        tausch(true); const ohne = paar(dx, dy, alter, at, true), mit = paar(dx, dy, alter, at, false), k = zwillingsbauten(mit)[0]!.k; if (zwillingsbauten(ohne)[0]!.k !== null) throw new Error("Vergleichswelt: der Bau hat einen Platz");
+        const o = zahl(ohne, at), n = zahl(mit, at), diff = (q: typeof o, f: 0 | 1) => q.map((v, i) => v[f] - o[i]![f]), nw = diff(n, 0), nb = diff(n, 1);
+        out.push([ort, dx, dy, Math.round(Math.hypot(dx, dy)), alter, nach, feld, k === null ? "" : (k % W.MAP) - ux, k === null ? "" : Math.floor(k / W.MAP) - uy, nw.filter((v, i) => v || nb[i]).length, Math.min(...nw), Math.max(...nw), Math.min(...nb), Math.max(...nb)].join(";"));
+      }
+    }
+    tausch(false);
+  }
   return out;
 }
 
@@ -207,13 +243,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if ("Bun" in globalThis) throw new Error("Bitte mit Node rechnen: npx tsx scripts/platztausch/messung.ts");
   const [a, b, c, d, e] = process.argv.slice(2);
   if (a === "teil") {
-    if (b === "kaeufe") process.stdout.write(JSON.stringify(kaufLauf(c as Lage, Number(d)))); else if (b === "versorgung") process.stdout.write(JSON.stringify({ versorgung: versorgungsLauf(c as Lage, Number(d), e) })); else process.stdout.write(JSON.stringify({ dorf: dorfLauf(c as Lage, Number(d)) }));
+    if (b === "kaeufe") process.stdout.write(JSON.stringify(kaufLauf(c as Lage, Number(d)))); else if (b === "zwilling") process.stdout.write(JSON.stringify({ zwilling: zwillingsLauf(c as Lage) })); else if (b === "versorgung") process.stdout.write(JSON.stringify({ versorgung: versorgungsLauf(c as Lage, Number(d), e) })); else process.stdout.write(JSON.stringify({ dorf: dorfLauf(c as Lage, Number(d)) }));
   } else {
-    const jobs = [...DORFLAEUFE.map(([o, n]) => ["dorf", o, n] as const), ...LAGEN.flatMap((o) => ([[5, "2027-01-20"], [60, "2027-01-20"], [60, "2027-09-20"]] as const).map(([t, g]) => ["versorgung", o, t, g] as const)), ...LAGEN.flatMap((o) => KAUFTAGE.map((t) => ["kaeufe", o, t] as const))], erg: Record<string, string[]>[] = [];
+    const jobs = [...DORFLAEUFE.map(([o, n]) => ["dorf", o, n] as const), ...LAGEN.flatMap((o) => ([[5, "2027-01-20"], [60, "2027-01-20"], [60, "2027-09-20"]] as const).map(([t, g]) => ["versorgung", o, t, g] as const)), ...LAGEN.map((o) => ["zwilling", o] as const), ...LAGEN.flatMap((o) => KAUFTAGE.map((t) => ["kaeufe", o, t] as const))], erg: Record<string, string[]>[] = [];
     let n = 0; const einer = async () => { while (n < jobs.length) { const j = n++; erg[j] = JSON.parse(await kind(jobs[j]!.map(String))); } };
     await Promise.all(Array.from({ length: Number(process.env["SIM_JOBS"] ?? cpus().length) }, einer));
     const kopf = `# Skript ${skriptSumme()} · Spielcode ${codeSumme()} · npx tsx scripts/platztausch/messung.ts`, alle = (k: string) => erg.flatMap((e) => e[k] ?? []);
-    const dateien: [string, string, string[]][] = [["platztausch-kaeufe.csv", KOPF_KAEUFE, alle("kaeufe")], ["platztausch-tage.csv", KOPF_TAGE, alle("tage")], ["platztausch-dorf.csv", KOPF_DORF, alle("dorf")], ["platztausch-versorgung.csv", KOPF_VERSORGUNG, alle("versorgung")]]; let gut = true;
+    const dateien: [string, string, string[]][] = [["platztausch-kaeufe.csv", KOPF_KAEUFE, alle("kaeufe")], ["platztausch-tage.csv", KOPF_TAGE, alle("tage")], ["platztausch-dorf.csv", KOPF_DORF, alle("dorf")], ["platztausch-versorgung.csv", KOPF_VERSORGUNG, alle("versorgung")], ["platztausch-zwilling.csv", KOPF_ZWILLING, alle("zwilling")]]; let gut = true;
     for (const [f, k, z] of dateien) {
       const pfad = resolve(process.env["AUSGABE"] ?? resolve(WURZEL, "docs/validierung"), f), neu = `${kopf}\n${k}\n${z.join("\n")}\n`;
       if (a === "--pruefe") { const alt = readFileSync(pfad, "utf8"), ohne = (q: string) => q.slice(q.indexOf("\n")), gleich = ohne(alt) === ohne(neu); gut &&= gleich; console.log(`${f}: ${gleich ? "gleich" : "ABWEICHUNG"} (${z.length} Zeilen), Kopf ${alt.split("\n")[0] === kopf ? "gleich" : "anders"}`); }

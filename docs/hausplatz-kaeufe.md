@@ -2,7 +2,7 @@
 
 Stand 31.12.2026. Abschnitte 1 bis 3 gemessen auf `70ef8659`, Abschnitt 6 mit dem Skript `scripts/platztausch/messung.ts` auf dem Stand dieses PRs.
 
-**Stand der Entscheidung:** Beschlossen ist die Grenze null und der Ausgleich durch zusätzliche Siedlungsfläche ([Beschlussregister](wirtschaft-beschlussregister.md)): Kein Kauf darf an irgendeinem Tag gegenüber demselben Dorf ohne diesen Kauf einen Haushalt kosten. Der Platztausch (Lösung B) ist **keine freigegebene Produktregel**. Er wurde zur unabhängigen Prüfung in einem eigenen PR bereitgestellt (#293) und ist abgeschaltet. Stichtag, Merge und Veröffentlichung sind nicht freigegeben. Im Spiel ist nichts geändert.
+**Stand der Entscheidung:** Beschlossen ist die Grenze null und der Ausgleich durch zusätzliche Siedlungsfläche ([Beschlussregister](wirtschaft-beschlussregister.md)): Kein Kauf darf an irgendeinem Tag gegenüber demselben Dorf ohne diesen Kauf einen Haushalt kosten. Der Platztausch (Lösung B) ist **keine freigegebene Produktregel**. Er wurde zur unabhängigen Prüfung in einem eigenen PR bereitgestellt (#293) und ist abgeschaltet. Beschlossen ist außerdem (Stephan, 31.12.2026): Ein Zwillingsbau darf nie ein stehendes Haus verdrängen (Abschnitt 6.4). Stichtag, Merge und Veröffentlichung sind nicht freigegeben. Im Spiel ist nichts geändert.
 
 ## 1. Ergebnis
 
@@ -51,13 +51,13 @@ Belegt ein gekaufter oder umgesetzter Bau, ein Gemeindebau, ein Zwillingsbau ode
 3. sonst auf das Feld in Reichweite, das als Nächstes einen Weg bekommt. Das Haus steht rechtzeitig und wartet dort auf den Weg;
 4. nur wenn es auch das nicht gibt, kommt das Haus später. In keinem gemessenen Fall fehlte deshalb ein Haushalt.
 
-Der Hausplatz behält seine Stelle in der Baureihenfolge, seine Hausart, die Größe seiner Familien sowie Brände und Hochwasser seines ersten Platzes. Stehende Häuser bewegen sich nicht. Ausgeschlossen sind Felder von Burg, Mark und Handelsstraßen, Felder jenseits der Grenze zum Nachbardorf und Ausweichplätze verdrängter Wahrzeichen (Mühle, Molkerei).
+Der Hausplatz behält seine Stelle in der Baureihenfolge, seine Hausart, die Größe seiner Familien sowie Brände und Hochwasser seines ersten Platzes. Stehende Häuser bewegen sich nicht. Ausgeschlossen sind Felder von Mark und Handelsstraßen, Felder jenseits der Grenze zum Nachbardorf und Ausweichplätze verdrängter Wahrzeichen (Mühle, Molkerei).
 
 ## 6. Umsetzung und Messung
 
 **Abgeschaltet** (`PLATZTAUSCH_SINCE = null`): `src/game/platztausch.ts`, `planTausch` in `src/game/world.ts`. Ohne Stichtag rechnet jedes Dorf wie bisher.
 
-**Nachrechnen** (rund 4 Minuten auf 4 Kernen, nur Modelldörfer):
+**Nachrechnen** (rund 9 Minuten auf 4 Kernen, nur Modelldörfer):
 
 ```bash
 npx tsx scripts/platztausch/messung.ts --pruefe
@@ -108,17 +108,17 @@ Das Skript zerlegt jede Differenz Haushalt für Haushalt. Die Teile ergeben zusa
 
 | Teil | gegen heute | gegen unberührt |
 | --- | --- | --- |
-| andere Haushalte bewohnt | −8 | +1 |
+| andere Haushalte bewohnt | −9 | 0 |
 | Stand der Familie (wird aus dem Feld gewürfelt) | 0 | **−167** |
 | Gesinde (Scheune neben dem Hof) | 0 | −34 |
-| Anteile der Stände im ganzen Dorf | −11 | −17 |
+| Anteile der Stände im ganzen Dorf | +1 | −5 |
 | Familiengröße, Hausart | 0 | 0 |
 | Rest: Krankheit, Handel, Rundung | +8 | −3 |
-| **Summe** | **−11** | **−220** |
+| **Summe** | **0** | **−209** |
 
-- **Gegen heute** wohnen andere Haushalte im Dorf: Fehlt heute ein Haus, füllt der Plan später mit anderen Häusern auf, deren Größe und Stand anders sind. An einzelnen Punkten macht das bis zu 30 Mark in beide Richtungen aus; in der Summe hebt es sich fast auf.
+- **Gegen heute** wohnen andere Haushalte im Dorf: Fehlt heute ein Haus, füllt der Plan später mit anderen Häusern auf, deren Größe und Stand anders sind. An einzelnen Punkten macht das bis zu 28 Mark in beide Richtungen aus; in der Summe hebt es sich auf.
 - **Gegen unberührt** ist der Stand der größte Teil. Das Spiel würfelt ihn fest aus dem Feld des Hauses. Ein umgezogenes Haus steht auf einem anderen Feld und kann reicher oder ärmer sein.
-- **An Tag 250** ist gleich oft eine Familie verreist, aber eine andere. Daher der kleine Posten „andere Haushalte“.
+- **Berichtigt:** Die vorige Fassung nannte −11 und −220 Mark und an Tag 250 eine andere verreiste Familie. Das war ein Fehler des Messskripts (Abschnitt 6.4). Es sind dieselben Familien.
 - **Berufe sind keine Ursache:** Die Steuer liest sie nicht.
 - **Nicht belegt:** warum der Stand in diesen Läufen überwiegend sinkt. Vier Läufe reichen nicht, um Zufall von einer festen Richtung zu trennen. Die Posten „Anteile“ und „Rest“ sind nicht weiter zerlegt.
 
@@ -134,12 +134,49 @@ Die Steuerregel ist unverändert. Nähme ein umgezogenes Haus auch seinen Stand 
 
 ### 6.4 Zwillingsbauten
 
-- **Künftiger Hausplatz:** Der Platztausch verhindert den Verlust. Geprüft sind drei Dorfpaare, an denen heute ein Haus fehlt.
-- **Stehendes Haus: nicht gelöst.** Der gemeinsame Bau hat einen festen Platz an der Straße, den kein Spieler wählt. Steht dort schon ein Haus, verschwindet es, heute wie mit Platztausch. Das widerspricht der Grenze null.
+**Produktentscheidung von Stephan, 31.12.2026:** Bei einem Zwillingsbau darf ein bereits stehendes Haus niemals weichen. Der Bau bekommt stattdessen einen anderen geeigneten Platz. Gibt es keinen, wird er nicht gebaut.
+
+**Bisher** hatte der gemeinsame Bau einen festen Platz: zwei Felder neben der Mitte der gemeinsamen Straße, ohne jede Prüfung. Was dort stand, verschwand.
+
+**Jetzt** (`src/game/zwillingsplatz.ts`, derselbe abgeschaltete Schalter wie der Platztausch):
+
+1. Der Platz wird bestimmt, sobald die erste Hälfte bezahlt ist, und ist von da an vergeben. Kein Haus, Kaufbau, Wahrzeichen und keine Burg kommt mehr darauf.
+2. Zuerst zählt der bisherige Platz. Ist er nicht geeignet, folgt der nächste entlang der gemeinsamen Straße, auf beiden Seiten.
+3. Geeignet ist nur Bauland neben einem trockenen Stück der Straße, auf dem nichts steht außer Acker, Weide oder Garten. Ausgeschlossen sind Straßen, Bauten samt Abstand, Teiche, Burgen, Naturwunder, der Dorfplatz und die Mark, Plätze von Wahrzeichen und jedes Haus eines Dorfplans.
+4. Ein künftiger Hausplatz darunter zieht um wie bei jedem Kauf (Abschnitt 5).
+5. Gibt es keinen Platz, bietet das Spiel die Zahlung nicht an und sagt es. Der Bau steht dann nirgends.
+6. Ein Bau, der am Stichtag schon steht, bleibt, wo er ist.
+
+Dass der Platz schon mit der ersten Hälfte vergeben ist und die Suche der Straße folgt, sind technische Festlegungen, keine Beschlüsse.
+
+**Messung** ([Werte](validierung/platztausch-zwilling.csv)): 180 Fälle in drei Lagen und zehn Abständen, je 14 Zeitpunkte über 100 Tage, beide Dörfer. Verglichen wird mit derselben Welt samt Wachstumsbonus, in der für den Bau kein Platz frei ist.
+
+| | Fälle | an der alten Stelle steht ein Haus | Bau steht jetzt woanders | Abweichungen bei Wohnungen oder bewohnten Haushalten |
+| --- | --- | --- | --- | --- |
+| Abstand ab 40 Feldern (im Spiel vorgeschrieben) | 54 | 0 | 12 | **0** |
+| Abstand 13 bis 27 Felder (nur Modell) | 126 | 36 | 60 | **0** |
+
+- Die Abstände unter 40 Feldern gibt es bei neuen Dörfern nicht. Sie sind gerechnet, weil dort Häuser an der Straße stehen.
+- In allen 180 Fällen fand sich ein Platz. Dass keiner da ist, prüft ein eigener Test.
+- Der Wachstumsbonus des Baus ist unverändert.
+
+**Einzeln geprüft** (`src/game/zwillingsbau.test.ts`): fünf Dorfpaare, bei denen heute ein Haus verschwindet. Das Haus bleibt samt Familien, Alter und Beruf der Bewohner; auch kein anderes Haus weicht. Dazu: kein Platz, Vergabe ab der ersten Hälfte, Stichtag während der Bauzeit, Zusammenspiel mit Kaufbau und Burg.
+
+**Beim Prüfen gefunden und behoben:**
+
+- **Burg:** Ein umziehender Hausplatz mied Burgfelder. Eine später gebaute Burg hätte ihn damit nachträglich verschoben. Burgen ändern die Rechnung jetzt nicht mehr, wie beschlossen.
+- **Messskript:** Es schaltete die Regel im selben Prozess um, und ein Zwischenspeicher (welche Familie verreist ist) behielt den alten Stand. Jetzt wird beim Umschalten alles vergessen. Im Spiel wechselt der Schalter nie in einem Prozess.
 
 ## 7. Offen
 
-1. **Zwillingsbau auf einem stehenden Haus** kostet dieses Haus. Eine Lösung müsste ein stehendes Haus versetzen oder den Bau verlegen. Das ist eine Produktentscheidung.
+1. **Zwillingsbau:**
+   - **Der Server lehnt eine Zahlung ohne Platz nicht ab.** Nur das Spiel im Browser tut es. Wer sie umgeht, zahlt für einen Bau, der nicht steht, und bekommt trotzdem den Wachstumsbonus. Eine Sperre in der Datenbank bräuchte eine Migration.
+   - **Zahlung vor dem Stichtag, Fertigstellung danach:** Findet sich dann kein Platz, ist bezahlt, aber nicht gebaut.
+   - **Zahlt der Partner nie,** bleibt der Platz trotzdem vergeben.
+   - **Der Platz wird berechnet, nicht gespeichert.** Wird ein drittes Dorf gelöscht, kann er sich nachträglich ändern. Steht am neuen Platz inzwischen ein Haus, zeigt die Karte es dann an anderer Stelle. Dieser Fall ist nicht geprüft; ein fester Platz bräuchte eine Migration.
+   - **Gepflanzte Bäume** kennt die Rechnung nicht, wie bisher.
+   - **Brunnen und Plätze an der Straßenmitte** liegen auf der Straße selbst und sind nicht Teil dieser Entscheidung. Bei 105 Dorfpaaren mit mindestens 40 Feldern Abstand stand dort nie ein Haus; in engeren Modellfällen schon.
+   - **Das Aussehen** des verlegten Baus auf der Karte ist nicht geprüft.
 2. **Echte Dörfer:** Alle Werte stammen aus Modelldörfern. Eine Prüfung mit Produktionsdaten braucht eine eigene Lesefreigabe.
 3. **Versorgung bei sehr knapper Nahrung:** Ein Bau nimmt weiterhin Felder weg. Ob das in einem anderen Dorf einen Haushalt kostet, ist nicht ausgeschlossen, nur in 14 Fällen nicht eingetreten. An der Küste gab es an Tag 60 keinen passenden Hausplatz und damit keinen Fall.
 4. **Steuer:** die überwiegende Richtung nach unten gegen das unberührte Dorf (Abschnitt 6.2).

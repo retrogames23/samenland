@@ -277,6 +277,8 @@ import { nahrungsnotiz } from "@/game/lang/nahrung-lage";
 import { keepSame } from "@/lib/same-content";
 import { canPlaceSitz, SITZ, SITZ_REACH } from "@/game/rittersitz";
 import { structureView } from "@/game/burg-ansicht";
+import { zwillingsbauMoeglich } from "@/game/zwillingsplatz";
+import { ZWILLINGSBAU_KEIN_PLATZ } from "@/game/lang/zwillingsbau";
 import { mitBurgen, setSitze, sitzAt, sitze, sitzTiles, type SitzRow } from "@/game/sitz-ebene";
 import { SITZ_UI } from "@/game/lang/sitz";
 import sitzArt from "@/assets/sprites/mark/rittersitz.webp";
@@ -2175,6 +2177,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const payWork = async (o: Seed, work: WorkKind) => {
     if (!my || !userId) return;
     if (!await prepareSpend()) return;
+    // no money for a building that cannot stand anywhere: no house ever gives way for it (zwillingsplatz.ts)
+    if (!zwillingsbauMoeglich(my, o, seeds, clock())) return setMsg(ZWILLINGSBAU_KEIN_PLATZ[lang]);
     const { data, error } = await retryOnPending(() => supabase.from("twin_works").insert({ seed_id: my.id, partner_id: o.id, user_id: userId, work }).select("id, seed_id, partner_id, work, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("not enough money") ? t.twin.poor : t.twin.fail); }
     setWorks((w) => [...w, data]); tap();
@@ -3885,7 +3889,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   {p && (
                     <div className="space-y-1">
                       <div className="text-foreground">{t.twin.workTitle}</div>
-                      {w.done !== null ? <div>{now >= w.done ? t.twin.built(t.twin.works[w.work!]!) : t.twin.building}</div>
+                      {!zwillingsbauMoeglich(my, o, seeds, now) ? <div>{ZWILLINGSBAU_KEIN_PLATZ[lang]}</div>
+                        : w.done !== null ? <div>{now >= w.done ? t.twin.built(t.twin.works[w.work!]!) : t.twin.building}</div>
                         : w.mine ? <div>{t.twin.paid}</div>
                         : <>
                             <div>{t.twin.workIntro}</div>

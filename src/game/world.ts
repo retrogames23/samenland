@@ -2,6 +2,7 @@ import { pSA } from "./perf-probe";
 import { inMark, nearMark } from "./mark-field";
 import { kurveB } from "./growth-curve";
 import { platztauschSince } from "./platztausch";
+import { neueRegel, vergissZwillingsplaetze, zwillingsbauAuf, zwillingsbauten } from "./zwillingsplatz";
 import { dwellingSlots } from "./density";
 import { FOOD_CRAFTS } from "./food-crafts";
 import { streetFront, type StreetFront } from "./street-layout";
@@ -1016,7 +1017,7 @@ const planTabs = new Map<string, PlanTab>();
  *  of no use to the next request, and the structure caches would keep the village list (and through it every plan) alive.
  *  The same as clearPlanCaches; only memory and speed depend on it, never a result. */
 export function releasePlanCaches() { clearPlanCaches(); }
-export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); keptCache.clear(); planFromMemo = new WeakMap(); planLostMemo = new WeakMap(); planTauschMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap(); clearStructureCaches(); }
+export function clearPlanCaches() { planLast = new WeakMap(); planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); keptCache.clear(); planFromMemo = new WeakMap(); planLostMemo = new WeakMap(); planTauschMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap(); vergissZwillingsplaetze(); clearStructureCaches(); }
 /** The demand plan of a village at `age`, or null where the old rule holds (rule off, or the village has not passed its cutover). */
 let planLast = new WeakMap<Seed, { seeds: Seed[]; age: number; cfg: string; pl: Plan | null }>();
 let planCfgMemo = { since: NaN, buffer: NaN, inner: "", demand: "", capMode: "", sig: "" };
@@ -1363,12 +1364,14 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
       const first = (ws: { partner: string | null; at: number }[] | undefined, id: string) => { let v = Infinity; for (const w of ws ?? []) if (w.partner === id && w.at < v) v = w.at; return v; };
       const wa = first(l.a.works, l.b.id), wb0 = first(l.b.works, l.a.id), wb = wb0 === Infinity && wa !== Infinity && !l.b.user_id ? wa : wb0;
       const mid = l.tiles[m], pa = l.tiles[m - 1], pb = l.tiles[m + 1];
-      if (wa !== Infinity && wb !== Infinity && mid && pa && pb && !l.water[m]) {
+      if (wa !== Infinity && wb !== Infinity && mid && pa && pb && !l.water[m] && !neueRegel(l)) {
         const px = -Math.sign(pb[1] - pa[1]) * 2, py = Math.sign(pb[0] - pa[0]) * 2, x = mid[0] + (px || 2), y = mid[1] + py;
         if (buildable(terrain(x, y))) note(y * MAP + x, Math.max(t, Math.max(wa, wb) + WORK_BUILD));
       }
     }
   }
+  // a joint building under the rule of zwillingsplatz.ts holds its tile from the first half paid on, whichever two villages build it
+  for (const b of zwillingsbauten(seeds)) if (b.k !== null) note(b.k, b.ab);
   // O2: villages founded after the plan of `s` began, in the order of their founding
   const later = nb.list.filter((n) => !planPrior(n, s)).sort((p, q) => Date.parse(p.created_at) - Date.parse(q.created_at) || (p.id < q.id ? -1 : 1));
   for (const n of later) {
@@ -1432,13 +1435,15 @@ function planTausch(s: Seed, seeds: Seed[], base: PlanTab, from: number, nb: Pla
     const weicht = refugesNow(s, seeds, t, { home: (q) => PLAN_HOMES.has(base.old.get(q)!), neu: cur.tab.neu });
     const lots = new Map(cur.tab.lots), old = new Map(cur.tab.old), tiles = new Set(cur.tab.neu?.tiles), her = new Map(cur.tab.neu?.her); let sig = "", move = e, von = her.get(k) ?? k;
     lots.delete(k); her.delete(k);
+    // castle tiles (Seed.burgen) are NOT left out: a castle never changes where a village's houses stand in the calculation, burg-ansicht.ts
+    // draws them beside it — and a castle built later would otherwise move a lot in the past
     // the nearest open lot; if none has a road in time, the ground of a house whose turn comes later, and that house moves on in
     // the same way (its turn is later each time, so this ends)
     for (;;) {
       let best = -1, bd = Infinity;
       const look = (f: number, gone: number | undefined) => {
         const fx = f % MAP, fy = (f / MAP) | 0, d = (fx - x) ** 2 + (fy - y) ** 2;
-        if (d > bd || (d === bd && f > best) || (gone !== undefined && gone <= A) || spots.has(`${fx - s.x},${fy - s.y}`) || s.burgen?.includes(f) || weicht?.has(f) || nb.twin.has(f) || inMark(fx, fy) || onRoadCourse(fx, fy, seeds, t)) return;
+        if (d > bd || (d === bd && f > best) || (gone !== undefined && gone <= A) || spots.has(`${fx - s.x},${fy - s.y}`) || weicht?.has(f) || nb.twin.has(f) || inMark(fx, fy) || onRoadCourse(fx, fy, seeds, t)) return;
         bd = d; best = f;
       };
       const amWeg = (f: number) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && pathAt((f % MAP) + a, ((f / MAP) | 0) + b, s, A, rA)) return true; return false; };
@@ -2968,7 +2973,8 @@ function refugesNow(s: Seed, seeds: Seed[], now: number, pl: { home: (k: number)
   // whose place a bought building holds
   const blocked = all.filter(([dx, dy]) => siteHolds(s, sites.get((s.y + dy) * MAP + s.x + dx), now) || (pl !== null && pl.home((s.y + dy) * MAP + s.x + dx)));
   if (!blocked.length) return null;
-  const ck = `${s.id}:${s.x}:${s.y}:${blocked.map((b) => `${b[0]},${b[1]}`).join(";")}:${[...sites.keys()].join(",")}:${seedsKey(seeds)}${pl?.neu?.sig ?? ""}`;
+  const zwilling = zwillingsbauten(seeds).flatMap((b) => (b.k !== null && now >= b.ab ? [b.k] : [])); // tiles held for a joint building
+  const ck = `${s.id}:${s.x}:${s.y}:${blocked.map((b) => `${b[0]},${b[1]}`).join(";")}:${[...sites.keys()].join(",")}:${seedsKey(seeds)}${pl?.neu?.sig ?? ""}${zwilling.length ? `|z${zwilling.join()}` : ""}`;
   const hit = lmRefugeMemo.get(ck); if (hit !== undefined) return hit;
   const out = new Map<number, readonly number[]>();
   for (const [dx, dy, list] of blocked.sort((a, b) => a[2][0]! - b[2][0]!)) {
@@ -2976,7 +2982,7 @@ function refugesNow(s: Seed, seeds: Seed[], now: number, pl: { home: (k: number)
     let best = -1, bs = Infinity;
     for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) {
       const ox = dx + i, oy = dy + j, x = s.x + ox, y = s.y + oy, key = `${ox},${oy}`, t = y * MAP + x;
-      if ((!i && !j) || spots.has(key) || CORE_SPOTS.has(key) || Math.hypot(ox, oy) < 1.6 || out.has(t) || sites.has(t) || pl?.neu?.tiles.has(t)) continue; // neu: a house moved there (planTausch)
+      if ((!i && !j) || spots.has(key) || CORE_SPOTS.has(key) || Math.hypot(ox, oy) < 1.6 || out.has(t) || sites.has(t) || pl?.neu?.tiles.has(t) || zwilling.includes(t)) continue; // neu: a house moved there (planTausch)
       if (x < 0 || y < 0 || x >= MAP || y >= MAP || !buildable(terrain(x, y))) continue;
       if (strict) { let wet = false; for (let b = -1; b <= 1 && !wet; b++) for (let a = -1; a <= 1; a++) if (isWater(terrain(x + a, y + b))) { wet = true; break; } if (wet) continue; }
       // never where a house stands or will stand, nor on a village path (now or later) or a trade road
@@ -3367,7 +3373,7 @@ export type WorkKind = "bridge" | "hall" | "tower";
 export const TWIN_WORKS: Record<WorkKind, number> = { bridge: 200, hall: 300, tower: 250 };
 export const TWIN_BONUS = 0.1, PACT_WAIT = 7 * 864e5, WORK_BUILD = 48 * 3.6e6, WORK_BONUS = 0.05;
 export const PACT_GROWTH: Record<PactKind, number> = { trade: 0.1, shield: 0, culture: 0.05 };
-const WORK_KIND: Record<WorkKind, Kind> = { bridge: "gatehouse", hall: "markethall", tower: "church" };
+export const WORK_KIND: Record<WorkKind, Kind> = { bridge: "gatehouse", hall: "markethall", tower: "church" };
 const pairHash = (l: Link) => hash(l.a.x + l.b.x, l.a.y + l.b.y, 21);
 
 /** twinSince results per world content (realm list + seedsKey, the same full key as links()), so new Seed[] instances
@@ -3519,12 +3525,13 @@ export function twinSites(seeds: Seed[], now: number) {
     put(m, "well"); put(m - 1, "square"); put(m + 1, "square");
     if (marketHours(now)) { put(m - 2, "market"); put(m + 2, "market"); }
     const w = workOf(l.a, l.b, now);
-    if (w.work && w.done !== null && now >= w.done) {
+    if (w.work && w.done !== null && now >= w.done && !neueRegel(l)) {
       const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!;
       const px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
       put(m, WORK_KIND[w.work], px || 2, py);
     }
   }
+  for (const b of zwillingsbauten(seeds)) if (b.k !== null && now >= b.fertig && twinSiteAt(b.link, seeds, now)) map.set(b.k, { kind: b.kind, seed: b.seed });
   siteMemo.set(seeds, { key, map });
   return map;
 }
@@ -3570,18 +3577,20 @@ export function twinSiteGet(ck: number, seeds: Seed[], now: number) {
       put(m, "well"); put(m - 1, "square"); put(m + 1, "square");
       if (marketHours(t)) { put(m - 2, "market"); put(m + 2, "market"); }
       const w = workOf(l.a, l.b, t);
-      if (w.work && w.done !== null && t >= w.done) {
+      if (w.work && w.done !== null && t >= w.done && !neueRegel(l)) {
         const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!;
         const px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
         put(m, WORK_KIND[w.work], px || 2, py);
       }
     }
+    for (const b of zwillingsbauten(seeds)) if (b.k !== null && t >= b.fertig && Math.floor((b.k % MAP) / TW_CELL) === cx && Math.floor(Math.floor(b.k / MAP) / TW_CELL) === cy && twinSiteAt(b.link, seeds, t)) map.set(b.k, { kind: b.kind, seed: b.seed });
     slot.cells.set(cell, map);
   }
   return map.get(ck);
 }
-/** Twin pair whose gate stands on (or next to) this tile. */
+/** Twin pair whose gate stands on (or next to) this tile, or whose joint building stands on it. */
 export function twinGateAt(x: number, y: number, seeds: Seed[], now: number) {
+  const bau = zwillingsbauAuf(y * MAP + x, seeds, now); if (bau && now >= bau.fertig && isTwin(bau.link, seeds, now)) return bau.link;
   return links(seeds).find((l) => {
     if (!isTwin(l, seeds, now)) return false;
     const t = l.tiles[Math.floor(l.tiles.length / 2)]; return !!t && Math.hypot(t[0] - x, t[1] - y) <= 2;
@@ -3634,6 +3643,20 @@ function siteKept(s: Seed, x: number, y: number, now: number): boolean {
   const e = specialSites(s).get(y * MAP + x);
   return !!e && !(e.mv && e.until != null && e.until <= now);
 }
+/** Is anything but field, meadow or garden on the tile, or is it held for a joint building (zwillingsplatz.ts)? */
+export function stehtEtwas(x: number, y: number, seeds: Seed[], now: number): boolean {
+  const st = structureAt(x, y, seeds, now);
+  return (!!st && st.kind !== "field" && st.kind !== "pasture" && st.kind !== "garden") || !!zwillingsbauAuf(y * MAP + x, seeds, now);
+}
+/** The ground and neighbour rules every bought 1×1 building keeps (canPlaceSpecial), towards all villages: buildable, outside the
+ *  march, no trade road, no bought site, no 2×2 ensemble beside it. For the joint building of two villages (zwillingsplatz.ts). */
+export const siteFree = (x: number, y: number, seeds: Seed[], now: number) =>
+  buildable(terrain(x, y)) && !inMark(x, y) && !onRoadCourse(x, y, seeds, now) && !seeds.some((s) => siteKept(s, x, y, now)) && !bigClash("markethall", x, y, seeds) && !seeds.some((s) => ringLocked(s, y * MAP + x, now));
+/** Does the demand plan of `s` have a building standing on tile `k` at `now`? */
+export function hausImPlan(s: Seed, seeds: Seed[], k: number, now: number): boolean {
+  const age = effAge(s, seeds, now), pl = villagePlan(s, seeds, age, now);
+  return !!pl && planHolds(pl, k, age);
+}
 export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, seeds: Seed[], now: number): string | null {
   // a Gemeindebau chain (G0: "spital" | "waage") is placed like a plain 1×1 bought building; its further rules: civic-site.ts
   const kind = SPECIAL_KIND[item] ?? (item === "spital" || item === "waage" ? CIVIC_SITE_KIND[item] : undefined); if (!kind) return "ground";
@@ -3648,9 +3671,8 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   if (!buildable(tt) || inMark(x, y)) return "ground";
   // the whole course of a decided trade road stays free, also the part not yet built: a building put there would cut it
   if (onRoadCourse(x, y, seeds, now)) return "road";
-  const st = structureAt(x, y, seeds, now);
+  if (stehtEtwas(x, y, seeds, now)) return "taken";
   const agri = (k?: Kind) => k === "field" || k === "pasture" || k === "garden";
-  if (st && !agri(st.kind)) return "taken";
   // the first site of a building that was moved away keeps its tile in the village's site list: a building bought onto
   // it would not stand there but be put on a spot of the game's choosing — so the tile counts as taken
   if (siteKept(s, x, y, now)) return "taken";
@@ -3659,8 +3681,7 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
     const xx = x + i, yy = y + j, t2 = terrain(xx, yy);
     if (!buildable(t2) || inMark(xx, yy)) return "ground";
     if (onRoadCourse(xx, yy, seeds, now)) return "road";
-    const b = structureAt(xx, yy, seeds, now);
-    if (b && !agri(b.kind)) return "taken";
+    if (stehtEtwas(xx, yy, seeds, now)) return "taken";
   }
   // 2×2 ensembles paint beyond their diamond: keep one free ring between them and any other bought building
   if (bigClash(kind, x, y, seeds)) return "taken";
@@ -3668,7 +3689,7 @@ export function canPlaceSpecial(item: string, x: number, y: number, s: Seed, see
   // so a house or road there looks built over (it paints nothing in front, so the front ring stays usable)
   if (FOOT2.has(kind)) for (const [i, j] of FOOT2_RING_BACK) {
     const xx = x + i, yy = y + j;
-    if (onRoadCourse(xx, yy, seeds, now)) return "ring";
+    if (onRoadCourse(xx, yy, seeds, now) || zwillingsbauAuf(yy * MAP + xx, seeds, now)) return "ring";
     const b = structureAt(xx, yy, seeds, now);
     // the ensemble's own old site (a relocation) and other bought sites are bigClash's business
     if (b && !agri(b.kind) && b.kind !== kind && b.kind !== "square") return "ring";
