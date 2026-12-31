@@ -1,6 +1,6 @@
 # Grafikauftrag 04: drei Handwerkerhäuser der Küste
 
-**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft. Auswahl durch Stephan offen, nichts integriert.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1a, 2b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht noch nicht abgenommen, nicht gemergt.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt). Malvorbild ist das fertige Haus 1 der Kornkammer ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -150,3 +150,15 @@ Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Tor und Tür nac
 - **Türhöhe:** Haus 3 ist in den Maßen Haus 1 der Kornkammer. In dessen Größe gezeichnet (28,7 Einheiten) wird die Tür rechnerisch 5,2 bis 5,3 hoch, wie beim abgenommenen Vorbild. Das Traufhaus kommt mit 27 Einheiten auf 5,2.
 
 Vorschlag Claude Code: 1a mit 25,4, 2b mit 27, 3a mit 28,7 Einheiten, ohne weitere Runde. Vorschlag Claude Chat: nur 1a nehmen, Haus 2 und 3 neu malen lassen, mit Materialausschnitten statt eines ganzen Hauses als Malvorbild (nicht erprobt).
+
+Entschieden durch Stephan am 31.12.2026: 1a, 2b und 3a in den von Claude Code vorgeschlagenen Größen, ohne weitere Runde.
+
+## Einbau
+
+- `gateway-handwerker.webp` (1a, 480 × 433, 70 KB, vorher 55 KB), `-2` (2b, 480 × 449, 71 KB, vorher 51 KB), `-3` (3a, 480 × 424, 73 KB, vorher 50 KB). Grund entfernt, am Gemälde nichts geändert.
+- Breiten 22,1, 23,5 und 25 im Register, im Spiel mal 1,15.
+- Türpositionen für den Festschmuck und Dachflächen für den Schnee neu gezogen.
+- Neue Nachtmasken: matter Schein im offenen Tor und in den offenen Luken. Sichtabnahme durch Stephan offen (`night-masks.lock.json`: open).
+- Die bisherigen Bilder und Masken liegen unter `cohesive/legacy/`.
+- Im laufenden Spiel mit Testdaten angesehen: Tag, Schnee mit Weihnachtsschmuck, Nacht, normal und gespiegelt. Für die Ansicht wurden Häuschen und Fachwerkhäuser als Handwerkerhäuser gezeichnet und das Nachtlicht erzwungen.
+- Nicht angesehen: Pfingstbirken, Feuer und Hochwasser an diesen drei Häusern, Telefon und Tablet.
