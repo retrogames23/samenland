@@ -3,6 +3,7 @@
 Auftrag Stephan, 31.12.2026: echtes historisches Wissen, nebenbei und zurückhaltend. **Verbindlich: nichts, das es um 1500 nicht gab.**
 Texte: `src/game/lang/local-lore.ts` (acht Sprachen). Reine Anzeige, keine Regel liest sie, nichts wird gespeichert.
 
+- Gemüsegarten: der Apfelbaum des Dorfes, nur bei Gärten, in denen einer gemalt ist (siehe unten).
 - Kräuterhütte und Klostergarten: sein Kraut. Kirche und Kapelle: seine Glocke.
   Jedes Dorf hat dauerhaft je einen Eintrag (aus seiner Lage). Ein neuer Eintrag in einer Liste verteilt alle neu.
 - Bewohner: Herkunft des Nachnamens, nur bei den belegten Namen.
@@ -29,14 +30,21 @@ Fachliteratur wurde nicht eingesehen. Die Übersetzungen hat kein Muttersprachle
 
 **Bewusst weggelassen**, weil nicht oder widersprüchlich belegt: Dreyer, Vos, Lütke, Vogt, Schulze, Kramer.
 
-## Apfelsorten: recherchiert, nicht eingebaut
+## Apfelbäume und Erbsen
 
-Stephan, 31.12.2026: Eine Beschreibung erscheint nur dort, wo auch ein Apfelbaum steht. Das Spiel zeichnet bisher keinen (nur Kirsch- und
-Birnbäume vom reisenden Baumschuler). Belegt sind für später:
+Stephan, 31.12.2026: Eine Beschreibung erscheint nur dort, wo auch ein Apfelbaum steht. Bild und Karte fragen deshalb dieselbe Funktion
+(`src/game/apple-tree.ts`, `appleTreeOn`): am hinteren Zaun mancher Gemüsegärten, nie hinter einem Haus, nie vor einem gekauften Gebäude.
+Reine Anzeige, nichts wird gespeichert. Ein Baum verschwindet, sobald vor ihm ein Haus gebaut wird. Bilder: Gemini, Auftrag vom 31.12.2026;
+den Winterbaum teilt er sich mit Kirsche und Birne.
 
-- Borsdorfer: Zisterzienser um 1100, 1170 oder 1175, je nach Quelle (de.wikipedia.org, Borsdorfer Apfel).
-- Gozmaringa, Geroldinga, Crevedella, Spirauca: Capitulare de villis, etwa 771 bis 812 (zobodat.at VZBG 5, sourcebooks.web.fordham.edu).
-  Deutung unsicher; ob die Namen um 1500 noch gebräuchlich waren, ist nicht belegt.
-- Holzapfel: Wildart (de.wikipedia.org, Kulturapfel).
-- Zu jung oder unsicher: Gravensteiner (1669), Finkenwerder Herbstprinz (um 1860), Roter Eiserapfel und Schleswiger Erdbeerapfel („um 1500“ nur
-  in Händlerlisten, sonst 16. Jh.). Eine sicher vor 1500 belegte norddeutsche Sorte wurde nicht gefunden.
+| Sorte | Stand | Beleg |
+|---|---|---|
+| Borsdorfer | Zisterzienser um 1100, 1170 oder 1175, je nach Quelle; darum „sollen“ | de.wikipedia.org, Borsdorfer Apfel |
+| Gozmaringa, Geroldinga, Crevedella, Spirauca; süß, sauer, haltbar, bald zu essen | bestätigt (Capitulare de villis, etwa 771 bis 812); Deutung unsicher, Gebrauch um 1500 nicht belegt | zobodat.at VZBG 5, sourcebooks.web.fordham.edu |
+| Holzapfel | Wildart bestätigt; klein, hart, sauer: Allgemeinwissen | de.wikipedia.org, Kulturapfel |
+
+Zu jung oder unsicher und weggelassen: Gravensteiner (1669), Finkenwerder Herbstprinz (um 1860), Roter Eiserapfel und Schleswiger Erdbeerapfel
+(„um 1500“ nur in Händlerlisten, sonst 16. Jh.). Eine sicher vor 1500 belegte norddeutsche Sorte wurde nicht gefunden.
+
+Die Stangenbohnen in den Gemüsegärten sind durch Erbsen am Reisig ersetzt: Gartenbohnen kamen erst im 16. Jahrhundert aus Amerika und sind für
+Deutschland ab 1534 nachgewiesen (bmluk.gv.at, Gartenbohne). Dass Erbsen um 1500 in Norddeutschland wuchsen, ist Allgemeinwissen.
