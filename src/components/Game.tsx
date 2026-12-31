@@ -2202,12 +2202,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const baumfelder = useMemo(() => new Set(plantings.map((p) => p.y * MAP + p.x)), [plantings]);
   const twinPayFn = fresh(useServerFn(payMyTwinWork));
   const twinPayBusy = useRef(false);
-  const payWork = async (o: Seed, work: WorkKind) => {
+  const payWorkOnce = async (o: Seed, work: WorkKind) => {
     if (!my || !userId || twinPayBusy.current) return;
     twinPayBusy.current = true;
-    try { await payWorkNow(o, work); } finally { twinPayBusy.current = false; }
+    try { await payWork(o, work); } finally { twinPayBusy.current = false; }
   };
-  const payWorkNow = booking(async (o: Seed, work: WorkKind) => {
+  const payWork = booking(async (o: Seed, work: WorkKind) => {
     if (!my || !userId) return;
     if (!await prepareSpend()) return;
     const since = platztauschSince(my.realm);
@@ -2221,7 +2221,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (!r.ok) return setMsg(r.error === "pending" ? pendingMsg() : r.error === "poor" ? t.twin.poor : r.error === "noplace" ? ZWILLINGSBAU_KEIN_PLATZ[lang] : r.error === "early" ? ZWILLINGSBAU_FRUEH[lang](new Date(since).toLocaleDateString(lang)) : t.twin.fail);
       const { row, site } = r;
       setTwinSiteRows((s) => (s.some((q) => q.a_seed === site.a_seed && q.b_seed === site.b_seed) ? s : [...s, site]));
-      setWorks((w) => (w.some((q) => q.id === row.id) ? w : [...w, row])); tap();
+      setWorks((w) => (w.some((q) => q.id === row.id) ? w : [...w, row])); if (!works.some((q) => q.id === row.id)) spent(row.cost); tap();
       return;
     }
     const { data, error } = await retryOnPending(() => supabase.from("twin_works").insert({ seed_id: my.id, partner_id: o.id, user_id: userId, work }).select("id, seed_id, partner_id, work, cost, created_at").single(), dbPending, syncSettlement);
@@ -3935,7 +3935,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                         : <>
                             <div>{t.twin.workIntro}</div>
                             {(Object.keys(TWIN_WORKS) as WorkKind[]).filter((k) => !w.work || w.work === k).map((k) => (
-                              <Button key={k} size="sm" variant="secondary" className="mr-1" disabled={!owner || cash < TWIN_WORKS[k]} onClick={() => payWork(o, k)}>{t.twin.works[k]} · {t.twin.pay(TWIN_WORKS[k])}</Button>
+                              <Button key={k} size="sm" variant="secondary" className="mr-1" disabled={!owner || cash < TWIN_WORKS[k]} onClick={() => payWorkOnce(o, k)}>{t.twin.works[k]} · {t.twin.pay(TWIN_WORKS[k])}</Button>
                             ))}
                           </>}
                     </div>
