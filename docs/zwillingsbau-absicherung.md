@@ -124,12 +124,7 @@ Die Gründungen sind eine Stichprobe: jeder neunte zulässige Ort. Die Käufe, D
 
 **Zufällige Dörfer:** Aus der Kennung eines Dorfs würfelt das Spiel Straßen und Felder. Eine einmalige Stichprobe (Skript nicht abgelegt) verglich deshalb 2.032 Paare mit zufälligen Kennungen, 90 Tage alt, in einer Lage, an 36.576 Dorftagen, ohne Versorgungsrechnung: **nie ein Unterschied bei den Wohnungen.** Bei den Feldern kann neben dem Bau eines dazukommen oder zu einem Zaun werden; der Unterschied lag zwischen einem Feld mehr und zwei weniger. Aufgefallen ist das, weil der erste CI-Lauf mit zufälligen Kennungen an der zu engen Feldgrenze des Tests scheiterte. Der Test benutzt jetzt feste Kennungen.
 
-**Offene Produktfrage: der Wachstumsbonus bei knapper Nahrung.** In 5 der 36 Läufe hat das Dorf an insgesamt 6 von 2.160 Tagen weniger Haushalte als **ganz ohne** den Bau: viermal einen, einmal (Werkstattlage) drei.
-
-- Alle Fälle liegen in Dörfern mit Gründung im September, deren Zuzug an diesen Tagen von der Nahrung begrenzt ist.
-- Die Ursache ist nicht der Platz: Steht der Bau weit draußen, ist der Rückstand derselbe. Der Bonus lässt das Dorf etwas schneller altern, dadurch fällt die Nahrungsprognose einzelner Tage anders aus.
-- Kein eingezogener Haushalt geht verloren. Der Zuzug kommt einen Tag später und ist dann aufgeholt. Über die 60 Tage hat kein Dorf in der Summe weniger Haushaltstage als ohne Bau.
-- **Wörtlich genommen verletzt das die Grenze null** („an irgendeinem Tag“, keine Toleranz für zeitweise Rückstände). Es ist hier nicht behoben und nicht umgedeutet. Der Bonus besteht schon heute und gehört nicht zu diesem Umbau. Ob andere Wachstumsboni dasselbe bewirken, ist nicht gemessen. Entscheiden muss Stephan.
+**Gegen dasselbe Dorf ohne den Bau** (also auch ohne Wachstumsbonus) hält das gekoppelte Dorf die Grenze null noch **nicht** ein: 6 von 2.160 Tagen in 5 der 36 Läufe. Ursache und Alternativen: Abschnitt 6.
 
 **Beim Prüfen gefunden und behoben:**
 
@@ -143,7 +138,70 @@ Der erste CI-Lauf zeigte zudem: Der Browser hätte die neue Tabelle auch ohne St
 
 Welche CI-Läufe auf dem geprüften Kopf tatsächlich liefen und mit welchem Ergebnis, steht in der Beschreibung von PR #293; hier würde jede Eintragung den Kopf wieder ändern.
 
-## 6. Offen und Grenzen
+## 6. Die Tagesgrenze null und der Wachstumsbonus
+
+### Entscheidung von Stephan (31.12.2026)
+
+**Die Null-Grenze ist eine verbindliche Tagesgrenze.** Ein Kauf darf an keinem einzelnen Spieltag dazu führen, dass das Dorf weniger Haushalte hat als dasselbe Dorf ohne diesen Kauf. Das gilt auch für Rückstände durch den Wachstumsbonus des Zwillingsbaus.
+
+- **Spätere Aufholung erfüllt sie nicht,** auch nicht am nächsten Tag und auch nicht, wenn die Summe der Haushaltstage positiv ist.
+- Verglichen wird mit dem Dorf **ohne den Kauf**, nicht mit einem Dorf, das denselben Bonus hat.
+
+### Stand
+
+| Dorf | Grenze null gegen „ohne Bau“ |
+| --- | --- |
+| ohne Nahrungskopplung | in allen gemessenen Fällen eingehalten: 36 Dorfläufe über je 150 Tage (einmalige Messung, Skript nicht abgelegt); ein Test prüft 3 Dorfpaare an jedem von 121 Tagen |
+| **mit Nahrungskopplung** | **nicht eingehalten**, 6 Tage in 5 von 36 Läufen. Noch keine Regel, siehe unten |
+
+**Solange das offen ist, darf der Schalter keinen Stichtag bekommen.**
+
+### Ursache
+
+Der Bau hat genau eine Wirkung: 5 % mehr Wachstumsstunden (`WORK_BONUS`). Über den Zuzug entscheidet danach E1: Eine Familie kommt nur, wenn der heutige Vorrat und die heutigen Felder zwei Jahre reichen, 20 % Reserve eingerechnet (`versorgt` in `zuzug.ts`). An jedem Rückstandstag wurden Vorrat und Dorfstand der beiden Welten einzeln ausgetauscht:
+
+| Lauf (Gründung 20.09.2027) | Dorftag | mit / ohne Bau | Vorrat mit / ohne Bau | Was den Unterschied macht |
+| --- | --- | --- | --- | --- |
+| Getreidelage, Abstand 26, Partner | 107 | 134 / 135 | 37.400,95 / 37.403,95 | Vorrat |
+| Getreidelage, Abstand 26, Gründer | 118 | 156 / 157 | 37.224,99 / 37.253,44 | Vorrat |
+| Getreidelage, Abstand 40, Partner | 239 | 239 / 240 | 4.165,39 / 4.171,39 | Vorrat |
+| Küste, Abstand 26, Partner | 99, 113 | 149 / 150, 151 / 152 | 43.204,24 / 43.224,29, 38.249,24 / 38.265,89 | Vorrat |
+| Werkstattlage, Abstand 40, Partner | 234 | 208 / 211 | gleich | Suchverfahren |
+
+1. **Vorrat.** Der Bonus bringt Familien früher. Sie essen früher mit, der Vorrat ist etwas kleiner. Stößt das Dorf später an die Nahrungsgrenze, geht die Vorschau für die nächste Familie einen Tag später auf. In den drei nachgerechneten Fällen fehlt der Vorschau nur ein kleiner Teil der Reserve; ohne sie ginge die Rechnung auf.
+2. **Suchverfahren.** Reicht die Nahrung nicht für die höchste erlaubte Zahl, sucht `zuzugstag` die größte mögliche durch Halbieren. Das setzt voraus, dass weniger Haushalte immer leichter zu ernähren sind. Das stimmt nicht ganz, weil jede Familie auch Arbeitskräfte bringt. Mit Bau war die höchste Zahl 212 und ging nicht auf; das Halbieren endete bei 208, obwohl 211 aufgegangen wäre. Ohne Bau war 211 die höchste Zahl und wurde direkt geprüft.
+
+### Warum es keine Lösung ohne Regeländerung gibt
+
+- Kommt auch nur eine Familie durch den Bonus früher, isst sie früher. Danach ist der Vorrat kleiner als im Vergleichsdorf.
+- E1 entscheidet nach diesem Vorrat und lässt das Dorf so weit wachsen, bis die Rechnung gerade noch aufgeht. An dieser Schwelle kann jeder noch so kleine Unterschied eine Familie kosten.
+- Ausgleichen ließe er sich nur mit Nahrung aus dem Nichts. Das verbietet E1, Kriterium 5.
+- Vorhersagen, wann er schadet, geht nicht: Spätere Käufe und Straßen verschieben die Schwelle.
+
+Von den drei Forderungen „der Bonus bringt früher Familien“, „E1 gilt ohne Ausnahme“ und „nie ein Haushalt weniger“ sind also nur zwei zugleich zu erfüllen. Ein besseres Suchverfahren allein behebt nur einen der fünf Fälle und würde die Zuzugsregel aller Dörfer ändern.
+
+### Alternativen (nicht umgesetzt, Entscheidung offen)
+
+Als Prototyp gerechnet in denselben 36 Läufen über 60 Tage ([Werte](validierung/zwilling-null-grenze.csv)), Werkzeug [`null-grenze.ts`](../scripts/platztausch/null-grenze.ts):
+
+| | heute | A: Bonus ohne früheren Zuzug | B: Vergleichsdorf als Untergrenze |
+| --- | --- | --- | --- |
+| Rückstandstage | 6 | **0** | **0** |
+| zusätzliche Haushaltstage je Dorf | 0 bis 64 | 0 | 0 bis 64 |
+| zusätzliche Steuer je Dorf in 60 Tagen (Mark) | −1 bis 235, im Mittel 91 | **0** | 0 bis 235, im Mittel 92 |
+| Mangeltage | 0 | 0 | 0 |
+
+- **A: Zuzug und Versorgung rechnen, als gäbe es den Bau nicht.** Die Grenze gilt für diese Rechnung von selbst, weil sie dieselbe ist. Der Bau kostet 300 Mark und bringt dann aber nichts Messbares mehr. Das widerspricht dem Grundsatz „Jede Ausgabe braucht einen Gegenwert“ und nimmt dem Bonus seinen Zweck.
+- **B: Das Dorf ohne Bau wird mitgerechnet; liegt das echte Dorf darunter, ziehen die fehlenden Familien am selben Tag zu.** Der Bonus bleibt vollständig. Die Untergrenze griff an 6 Tagen. Preis dafür:
+  - **Ausnahme von E1:** Diese Familien kommen, obwohl die eigene Vorschau des Dorfs nicht ganz aufgeht. Damit die Grenze immer hält, müsste sie auch an einem Mangeltag gelten; das hat Stephan am 25.12.2026 ausgeschlossen. In der Messung kam so ein Tag nicht vor.
+  - **Technik:** Das Vergleichsdorf braucht einen eigenen gespeicherten Vorrat und Haushaltsstand (Datenbankänderung, als Vorlage) und etwa die doppelte Rechenzeit für Dörfer mit fertigem Bau. Bei mehreren Zwillingsbauten braucht es ein Vergleichsdorf je Bau.
+- **C: Der Bau bekommt statt Wachstum eine andere Wirkung,** die weder Haushalte noch Nahrung berührt. Dann gibt es keinen Rückstand durch den Bonus und keine Ausnahme von E1. Welche Wirkung und wie stark, wäre eine neue Produktentscheidung; gemessen ist nichts.
+
+**Empfehlung:** B, wenn der Bau weiter Wachstum bringen soll, sonst C. A nicht.
+
+**Nicht nur der Zwillingsbau:** Jeder gekaufte Wachstumsbonus geht durch dieselbe Zuzugsentscheidung, etwa Stiftungen, bezahlte Begegnungen und Straßen. Dort ist derselbe Rückstand zu erwarten, gemessen ist er nicht.
+
+## 7. Offen und Grenzen
 
 1. **Nichts davon lief in der Produktion.** Alle Datenbankprüfungen laufen auf einem Wegwerf-PostgreSQL mit vollem Schema.
 2. **Modelldörfer:** Echte Dörfer sind nicht geprüft, dafür braucht es eine eigene Lesefreigabe.
@@ -153,6 +211,6 @@ Welche CI-Läufe auf dem geprüften Kopf tatsächlich liefen und mit welchem Erg
 6. **Dorfstraßen** (nicht Handelsstraßen) können an dem Feld unterbrochen sein wie bei jedem Kaufbau.
 7. **Bedienung und Bild** im Browser sind nicht geprüft: Fenster, Meldungen und Aussehen des verlegten Baus.
 8. **Uhrenabweichung:** Geht die Uhr des Servers vor, können Käufe nahe einem eben vergebenen Platz für diese Spanne (höchstens 30 Sekunden) scheitern. Gebucht wird dann nichts.
-9. **Wachstumsbonus bei knapper Nahrung:** An einzelnen Tagen weniger Haushalte als ohne Bau, siehe Abschnitt 5. Offene Produktfrage.
+9. **Tagesgrenze null im gekoppelten Dorf:** nicht eingehalten, Regel offen (Abschnitt 6). Einen strengen Test für gekoppelte Dörfer gibt es deshalb noch nicht; er wäre heute rot.
 10. **Versorgung:** Gerechnet sind Modelldörfer, 60 Tage nach der Zahlung. Längere Zeiträume und andere Abstände sind nicht geprüft.
 11. **Typen:** `src/integrations/supabase/types.ts` kennt die neue Tabelle erst nach dem Migrationslauf.

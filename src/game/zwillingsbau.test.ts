@@ -196,6 +196,19 @@ describe("Zwillingsbau: ein stehendes Haus weicht nie (Entscheidung Stephan, 31.
     });
   }, 120_000);
 
+  // Tagesgrenze null (Entscheidung Stephan, 31.12.2026): verglichen wird mit demselben Dorfpaar OHNE den Bau, also auch ohne seinen Wachstumsbonus, an
+  // jedem einzelnen Tag; spätere Aufholung zählt nicht. Gilt hier OHNE Nahrungskopplung. Gekoppelt hält das Spiel sie noch nicht ein; die Regel dafür
+  // ist offen (docs/zwillingsbau-absicherung.md, Abschnitt 6).
+  it.each([["grain", 26, -6], ["workshop", 22, 13], ["gateway", 40, 0]] as const)("ungekoppelt an keinem von 120 Tagen weniger Haushalte als ohne den Bau: %s %i,%i", (ort, dx, dy) => {
+    mit(T0, () => {
+      const ohne = paar(ort, dx, dy, 0, null), at = angestammt(ohne).ts + D, w = vergeben(paar(ort, dx, dy, 0, at), suche(ohne, at)!, at); let mehr = 0;
+      for (let d = 0; d <= 120; d++) for (const i of [0, 1]) {
+        const t = at + d * D, stand = (q: Seed[]) => { const n = townTiles(q[i]!, q, t).byKind; return { wohnungen: belegtePlaetze(q[i]!, q, t, n, Infinity)!, haushalte: occupiedHomes(q[i]!, q, t, n).length }; }, a = stand(w), b = stand(ohne);
+        expect(a.wohnungen, `Dorf ${i}, Tag +${d}`).toBeGreaterThanOrEqual(b.wohnungen); expect(a.haushalte, `Dorf ${i}, Tag +${d}`).toBeGreaterThanOrEqual(b.haushalte); mehr += a.haushalte - b.haushalte;
+      }
+      expect(mehr, "der Bonus wirkt").toBeGreaterThan(0);
+    });
+  }, 120_000);
   it("eine später gebaute Burg ändert weder den Platz des Zwillingsbaus noch ein umgezogenes oder stehendes Haus", () => {
     const leer = paar("grain", 26, -6, 20, null), kauf = angestammt(leer).ts + D;
     mit(T0, () => {

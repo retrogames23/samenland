@@ -29,7 +29,7 @@ describe("Platztausch: Versorgungstage und Schonfrist", () => {
 
 describe("Zwillingsbau: Versorgungstage beider Dörfer", () => {
   // Küste, 26 Felder Abstand: Hier stand in der Reihenfolge des Servers ein Haus neben der Straßenmitte. Der Platz muss im selben Stand gesucht werden, in dem gerechnet wird.
-  it("ein verdrängtes Feld kostet in 14 Tagen keinen Haushalt (spätere Tage und die offene Frage zum Wachstumsbonus: docs/zwillingsbau-absicherung.md, Abschnitt 5)", () => {
+  it("ein verdrängtes Feld kostet in 14 Tagen keinen Haushalt (spätere Tage und die offene Regel zum Wachstumsbonus: docs/zwillingsbau-absicherung.md, Abschnitt 6)", () => {
     const l = zwillingsVersorgung("gateway", "2027-09-20", 0, 14).map((z) => z.split(";")); expect(l.map((z) => z[4]).sort()).toEqual(["gruender", "partner"]);
     expect(l.some((z) => Number(z[7]) < 0), "ein Feld ist weg").toBe(true);
     for (const z of l) expect([z[6], z[10], z[11], z[12], z[15]], z.join(";")).toEqual(["14", "0", "0", "0", "0"]);
