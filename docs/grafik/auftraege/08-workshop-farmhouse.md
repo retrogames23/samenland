@@ -1,6 +1,6 @@
 # Grafikauftrag 08: drei Bauernhäuser der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erzeugt und nachgeprüft: 1a und 1b bestanden, 3a und 3b mit flachen Schieferplatten auf First und Graten, Haus 2 nicht bestanden (Haustür zu niedrig), siehe [Auftrag 08b](08b-workshop-farmhouse-2.md). Auswahl durch Stephan offen.** Betrifft `workshop-farmhouse`, `workshop-farmhouse-2` und `workshop-farmhouse-3` (Werkbank der Hügel).
+**Stand 31.12.2026: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erzeugt und nachgeprüft: 1a und 1b bestanden, 3a und 3b mit flachen Schieferplatten auf First und Graten, Haus 2 nicht bestanden (Haustür zu niedrig), siehe [Auftrag 08b](08b-workshop-farmhouse-2.md). 1a und 3a am 31.12.2026 durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Abnahme von Größe und Nachtlicht offen.** Betrifft `workshop-farmhouse`, `workshop-farmhouse-2` und `workshop-farmhouse-3` (Werkbank der Hügel).
 
 ## Ziel
 
@@ -128,5 +128,7 @@ Plausible Rekonstruktion, Recherche offen. Zwei weitere Suchen am 31.12.2026 (Ba
 Die Schablonen `08-flaechenschablone-haus-1.png` bis `-3.png` entstehen mit `scripts/grafik/flaechenschablone_08.py` (`torhaus`, `querhaus`, `walmhof`). Tor und Haustür sind 10 % höher gezeichnet als die Regel (8,8 statt 8 und 6,05 statt 5,5), beim Langhaus reicht das Tor bis zur Traufe (9,2). Nach der Erfahrung aus [Auftrag 07b](07b-workshop-cottage-2.md) endet jede Öffnung an einem Balken oder am Dachrand, damit sie nicht zu niedrig zurückkommt.
 
 Die Materialtafeln sind unverändert die aus Auftrag 07: `07-materialtafel-haus-1.jpg` bis `-3.jpg`, weil Dachrichtung und Material je Haus übereinstimmen. Breite im Spiel nach der Schablone, als Wert im Register: 22,8, 22,2 und 22,8.
+
+Eingebaut: 1a als `workshop-farmhouse` (480 × 456) und 3a als `workshop-farmhouse-3` (480 × 452), beide Breite 22,8. Nachts fällt schwaches Licht durch die Fugen der Luken und des Tors. Die alten Bilder und Nachtmasken liegen in `cohesive/legacy/`.
 
 Beim Einbau durch Claude Code: Breite je Bild, Türposition für den Festschmuck, Dachfläche für den Schnee neu ziehen (`roof-areas.ts`), neue Nachtmasken, alte Bilder nach `cohesive/legacy/`, `workshop-farmhouse` aus `GROUNDED` nehmen, Ansicht im Spiel bei Tag, gespiegelt, Schnee und Nacht.

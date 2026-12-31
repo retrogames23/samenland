@@ -1,6 +1,6 @@
 # Grafikauftrag 08b: Langhaus der Hügel
 
-**Stand 31.12.2026: vorbereitet, noch nicht durch Stephan freigegeben. Noch keine Bilder erzeugt.** Nachtrag zu [Auftrag 08](08-workshop-farmhouse.md), nur Haus 2 (`workshop-farmhouse-2`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
+**Stand 31.12.2026: durch Stephan freigegeben. Noch keine Bilder erzeugt.** Nachtrag zu [Auftrag 08](08-workshop-farmhouse.md), nur Haus 2 (`workshop-farmhouse-2`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
 
 ## Warum noch einmal
 

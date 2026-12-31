@@ -872,12 +872,12 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "workshop-farmhouse": {
-  "day": "9fb15dcc80febe2f",
-  "night": "442d3ec8f8456caa",
+  "day": "3580bee044263e17",
+  "night": "761ee2e6fdb555a5",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: neues Bild (Auftrag 08), Nachtlicht durch die Fugen der Luken und des Tors"
  },
  "workshop-farmhouse-2": {
   "day": "98958a168d686eb4",
@@ -888,12 +888,12 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "workshop-farmhouse-3": {
-  "day": "1a611d762acfe1ac",
-  "night": "7276b1b5d315d404",
+  "day": "79fa0eac51b56154",
+  "night": "395f53f2e1fb4039",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2026-12-31: neues Bild (Auftrag 08), Nachtlicht durch die Fugen der Luken und des Tors"
  },
  "workshop-handwerker": {
   "day": "e7c1beeea483aec8",
