@@ -843,9 +843,9 @@
   "day": "de479b4b63282aa6",
   "night": "0216bc61a6b81ac2",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: 2026-12-31: neues Bild (Auftrag 07), Nachtlicht durch die Fugen der Luken und unter der Tür"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: 2026-12-31: Größe und Nachtlicht durch Stephan im Spielbild abgenommen (Auftrag 07)"
  },
  "workshop-cottage-2": {
   "day": "fb71b7b23127448d",
@@ -859,9 +859,9 @@
   "day": "fadf657deb0ea33e",
   "night": "4b92a74c4f4c7cd3",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: 2026-12-31: neues Bild (Auftrag 07), Nachtlicht durch die Fugen der Luken und unter der Tür"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2026-12-31: 2026-12-31: Größe und Nachtlicht durch Stephan im Spielbild abgenommen (Auftrag 07)"
  },
  "workshop-fachwerk": {
   "day": "fc2de0f989ed22f3",
