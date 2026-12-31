@@ -9,7 +9,7 @@ export function DorfPanel(p: {
   lang: Lang; name: string; stages: string[]; rank: number; rankHint: string;
   bars: { label: string; have: number; want: number }[]; stalled?: { title: string; lines: string[]; action: { label: string; onClick: () => void } } | undefined;
   attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string }; attrNote: string;
-  residents: number; cash: number; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
+  residents: number; /** null: not known yet (no confirmed answer of the server) */ cash: number | null; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
   tabs: { k: string; label: string }[]; /** opens the chest book (Truhenbuch) */ book?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined; /** real food of the village (FoodCard); absent = the map is not coupled */ food?: ReactNode | undefined;
   tab: "lage" | "bauten"; onTab: (t: never) => void; stock: ReactNode;
   closeLabel: string; onClose: () => void; swipe?: Parameters<typeof Panel>[0]["swipe"];
@@ -49,10 +49,10 @@ export function DorfPanel(p: {
           <div style={{ marginTop: 8 }}><KV label={u.residents}>{p.fmt(p.residents)}</KV></div>
         </Card>
         <Card title={u.economy} action={p.book && <Btn kind="ghost" onClick={p.book.onClick}>{p.book.label}</Btn>}>
-          <div className="u-row" style={{ justifyContent: "space-between", marginBottom: 4 }}><span>{u.chest}</span><b>{p.fmt(Math.max(0, p.cash))} / {p.money(p.cap)}</b></div>
-          <Bar value={Math.max(0, p.cash)} max={p.cap} tone={p.cash >= p.cap ? "rust" : "green"} />
+          <div className="u-row" style={{ justifyContent: "space-between", marginBottom: 4 }}><span>{u.chest}</span><b>{p.cash === null ? "…" : p.fmt(Math.max(0, p.cash))} / {p.money(p.cap)}</b></div>
+          <Bar value={Math.max(0, p.cash ?? 0)} max={p.cap} tone={(p.cash ?? 0) >= p.cap ? "rust" : "green"} />
           <div style={{ marginTop: 8 }}>
-            <KV label={u.room}>{u.chestRoom(p.money(Math.max(0, p.cap - Math.max(0, p.cash))))}</KV>
+            <KV label={u.room}>{p.cash === null ? "…" : u.chestRoom(p.money(Math.max(0, p.cap - Math.max(0, p.cash))))}</KV>
             <KV label={u.tax}>{u.perDay(p.fmt(p.daily))}</KV>
           </div>
           {p.resources && <div style={{ marginTop: 8 }}>{p.resources}</div>}
