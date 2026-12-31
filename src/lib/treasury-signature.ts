@@ -88,3 +88,41 @@ export function treasurySignature(village: string | null | undefined, rows: Trea
     ),
   ].join("|");
 }
+
+/** Gifts, relocations and rewards arrive after the village is on screen: per source the map whose rows have arrived. */
+export type LateLoaded = { g: string | null; m: string | null; c: string | null };
+export const NOTHING_LATE: LateLoaded = { g: null, m: null, c: null };
+
+/**
+ * The signature as a trigger for the sync, without the first arrival of those rows: they were booked before the page was
+ * opened, so the first sync — the server reads every row itself — already counts them. Without this every map load
+ * syncs twice. After its first arrival a source triggers with every change like the others, also when the same map is
+ * read again and brings a gift that came in between.
+ *
+ * A row booked in the moment between the first sync and the arrival of its list is taken for an old one: the display
+ * then follows with the next minute tick (see above: a change nobody sees never costs more than that).
+ */
+export class SyncTrigger {
+  private village: string | null = null;
+  private readonly first = new Map<string, string>();
+
+  key(village: string | null | undefined, map: string | null | undefined, signature: string, loaded: LateLoaded): string {
+    if (this.village !== (village ?? null)) this.first.clear();
+    this.village = village ?? null;
+    if (!village || !signature) return "";
+    const arrived: Record<string, string | null> = loaded;
+    return signature
+      .split("|")
+      .map((part) => {
+        const source = part[0]!;
+        if (!(source in arrived)) return part;
+        if (!this.first.has(source)) {
+          // an own row before its list has arrived is a new booking (or the list never came): it triggers
+          if (arrived[source] !== map) return part === `${source}0:0` ? `${source}-` : part;
+          this.first.set(source, part);
+        }
+        return this.first.get(source) === part ? `${source}-` : part;
+      })
+      .join("|");
+  }
+}
