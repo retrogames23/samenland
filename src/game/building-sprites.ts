@@ -369,7 +369,7 @@ const styled: Record<HouseStyle, Record<StyleSlot, Styled>> = {
   workshop: { cottage: { day: cottageHill, night: cottageHillLight, crop: [0, 0, 480, 419] }, fachwerk: { day: fachwerkHill, night: fachwerkHillLight, crop: [0, 0, 344, 480] }, patrician: { day: patricianHill, night: patricianHillLight, crop: [0, 0, 272, 480] },
     hut: { day: hutHill, night: hutHillLight, crop: [0, 0, 453, 480] }, handwerker: { day: craftHill, night: craftHillLight, crop: [0, 0, 480, 442] }, farmhouse: { day: farmHill, night: farmHillLight, crop: [0, 0, 480, 369] }, barn: { day: barnHill, night: barnHillLight, crop: [0, 0, 480, 440] },
     steinhaus: { day: steinHill, night: steinHillLight, crop: [0, 0, 343, 480] }, villa: { day: villaHill, night: villaHillLight, crop: [0, 0, 480, 406] } },
-  gateway: { cottage: { day: cottageCoast, night: cottageCoastLight, crop: [0, 0, 480, 419] }, fachwerk: { day: fachwerkCoast, night: fachwerkCoastLight, crop: [0, 0, 339, 480] }, patrician: { day: patricianCoast, night: patricianCoastLight, crop: [0, 0, 271, 480] },
+  gateway: { cottage: { day: cottageCoast, night: cottageCoastLight, crop: [0, 0, 480, 450] }, fachwerk: { day: fachwerkCoast, night: fachwerkCoastLight, crop: [0, 0, 339, 480] }, patrician: { day: patricianCoast, night: patricianCoastLight, crop: [0, 0, 271, 480] },
     hut: { day: hutCoast, night: hutCoastLight, crop: [0, 0, 448, 480] }, handwerker: { day: craftCoast, night: craftCoastLight, crop: [0, 0, 480, 433] }, farmhouse: { day: farmCoast, night: farmCoastLight, crop: [0, 0, 480, 331] }, barn: { day: barnCoast, night: barnCoastLight, crop: [0, 0, 480, 334] },
     steinhaus: { day: steinCoast, night: steinCoastLight, crop: [0, 0, 338, 480] }, villa: { day: villaCoast, night: villaCoastLight, crop: [0, 0, 480, 410] } },
 };
@@ -381,7 +381,7 @@ export const VARIANT_COUNT = 3;
 type VariantKind = (typeof VARIANT_KINDS)[number];
 const variants: Record<VariantKind, Record<"grain" | HouseStyle, Styled[]>> = {
   farmhouse: { grain: [{ day: grainFarmhouse2, night: grainFarmhouse2Light, crop: [0, 0, 480, 348] }, { day: grainFarmhouse3, night: grainFarmhouse3Light, crop: [0, 0, 468, 480] }], workshop: [{ day: workshopFarmhouse2, night: workshopFarmhouse2Light, crop: [0, 0, 480, 428] }, { day: workshopFarmhouse3, night: workshopFarmhouse3Light, crop: [0, 0, 480, 323] }], gateway: [{ day: gatewayFarmhouse2, night: gatewayFarmhouse2Light, crop: [0, 0, 480, 341] }, { day: gatewayFarmhouse3, night: gatewayFarmhouse3Light, crop: [0, 0, 480, 367] }] },
-  cottage: { grain: [{ day: grainCottage2, night: grainCottage2Light, crop: [0, 0, 480, 356] }, { day: grainCottage3, night: grainCottage3Light, crop: [0, 0, 480, 397] }], workshop: [{ day: workshopCottage2, night: workshopCottage2Light, crop: [0, 0, 480, 454] }, { day: workshopCottage3, night: workshopCottage3Light, crop: [0, 0, 480, 431] }], gateway: [{ day: gatewayCottage2, night: gatewayCottage2Light, crop: [0, 0, 480, 401] }, { day: gatewayCottage3, night: gatewayCottage3Light, crop: [0, 0, 480, 395], mirror: true }] },
+  cottage: { grain: [{ day: grainCottage2, night: grainCottage2Light, crop: [0, 0, 480, 356] }, { day: grainCottage3, night: grainCottage3Light, crop: [0, 0, 480, 397] }], workshop: [{ day: workshopCottage2, night: workshopCottage2Light, crop: [0, 0, 480, 454] }, { day: workshopCottage3, night: workshopCottage3Light, crop: [0, 0, 480, 431] }], gateway: [{ day: gatewayCottage2, night: gatewayCottage2Light, crop: [0, 0, 480, 469] }, { day: gatewayCottage3, night: gatewayCottage3Light, crop: [0, 0, 480, 395], mirror: true }] },
   handwerker: { grain: [{ day: grainHandwerker2, night: grainHandwerker2Light, crop: [0, 0, 480, 424] }, { day: grainHandwerker3, night: grainHandwerker3Light, crop: [0, 0, 480, 453] }], workshop: [{ day: workshopHandwerker2, night: workshopHandwerker2Light, crop: [0, 0, 480, 444] }, { day: workshopHandwerker3, night: workshopHandwerker3Light, crop: [0, 0, 480, 453] }], gateway: [{ day: gatewayHandwerker2, night: gatewayHandwerker2Light, crop: [0, 0, 480, 449] }, { day: gatewayHandwerker3, night: gatewayHandwerker3Light, crop: [0, 0, 480, 424] }] },
   patrician: { grain: [{ day: grainPatrician2, night: grainPatrician2Light, crop: [0, 0, 346, 480] }, { day: grainPatrician3, night: grainPatrician3Light, crop: [0, 0, 344, 480] }], workshop: [{ day: workshopPatrician2, night: workshopPatrician2Light, crop: [0, 0, 275, 480] }, { day: workshopPatrician3, night: workshopPatrician3Light, crop: [0, 0, 269, 480] }], gateway: [{ day: gatewayPatrician2, night: gatewayPatrician2Light, crop: [0, 0, 264, 480] }, { day: gatewayPatrician3, night: gatewayPatrician3Light, crop: [0, 0, 271, 480] }] },
 };
@@ -412,7 +412,7 @@ const HOME_GROW = 1.15;
 const scaleOf = (kind: Kind, variant: number) => HOME_SIZE.has(kind) ? HOME_GROW * (0.96 + variant * 0.08) : 0.97 + variant * 0.06;
 /** Own world width of single paintings whose doors would otherwise not suit the villagers (docs/grafik/STILVORLAGE.md, S2);
  *  every other painting keeps the width of its kind. Keys as in paintingKey. */
-const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 25, "grain-handwerker-2": 23.5, "grain-handwerker-3": 22.5, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 22.1, "gateway-handwerker-2": 23.5, "gateway-handwerker-3": 25 };
+const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 25, "grain-handwerker-2": 23.5, "grain-handwerker-3": 22.5, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 22.1, "gateway-handwerker-2": 23.5, "gateway-handwerker-3": 25, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8 };
 const widthOf = (sprite: Sprite, kind: Kind, style: HouseStyle | undefined, variant: number) => (PAINTING_WIDTH[paintingKey(kind, style, variant)] ?? sprite.width) * scaleOf(kind, variant);
 export function spriteBox(kind: Kind, variant: number, style?: HouseStyle): { w: number; h: number; base: number } | null {
   style = draftStyle(kind, style, variant);
@@ -425,7 +425,7 @@ export function spriteBox(kind: Kind, variant: number, style?: HouseStyle): { w:
 const GROUNDED = new Set(["quarry", "campfire", "chapel", "barn", "villa", "tenement", "sawmill", "beginenhof", "orangery", "stonemason", "saltquay", "herbhut", "woodcamp",
   "infirmary", "firehouse", "guardhouse", "school", "university", "exchange", "lighthouse", "hay", "well", "market", "steinhaus",
   "workshop-cottage", "workshop-farmhouse", "workshop-villa", "workshop-steinhaus",
-  "gateway-cottage", "gateway-villa", "gateway-steinhaus", "gateway-farmhouse-3"]);
+  "gateway-villa", "gateway-steinhaus", "gateway-farmhouse-3"]);
 const paintingKey = (kind: Kind, style: HouseStyle | undefined, variant: number) => {
   const slot = (variants as Partial<Record<Kind, unknown>>)[kind] ? variantSlot(variant) : 0;
   if (slot > 0) return `${style ?? "grain"}-${kind}-${slot + 1}`;
