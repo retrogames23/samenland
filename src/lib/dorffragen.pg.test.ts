@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
-import { DORFFRAGEN, DORFFRAGEN_LAB_SINCE, DORFFRAGEN_SINCE } from "@/game/dorffragen";
+import { DORFFRAGEN, DORFFRAGEN_SINCE } from "@/game/dorffragen";
 import { ENCOUNTERS } from "@/game/encounters";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
@@ -59,8 +59,8 @@ d("Migration 0237", () => {
     await sql.unsafe(migration(TAG)); danach = await abdruck();
     await sql.unsafe(migration(TAG)); zweimal = await abdruck();
     expect(await zustand()).toMatchObject({ zustand: "danach", fremde_rechte: "0" });
-    // the rollback leads back exactly; it needs the lab instant ahead, so once that has passed it must refuse
-    if (Date.now() < DORFFRAGEN_LAB_SINCE) { await sql.unsafe(skript("ruecknahme")); zurueck = await abdruck(); expect((await zustand())["zustand"]).toBe("davor"); await sql.unsafe(migration(TAG)); }
+    // the rollback leads back exactly; it needs the instant ahead, so once that has passed it must refuse
+    if (Date.now() < DORFFRAGEN_SINCE) { await sql.unsafe(skript("ruecknahme")); zurueck = await abdruck(); expect((await zustand())["zustand"]).toBe("davor"); await sql.unsafe(migration(TAG)); }
     else { await expect(sql.unsafe(skript("ruecknahme"))).rejects.toThrow(/Stichtag ist erreicht/); zurueck = davor; }
   }, 240000);
   afterAll(async () => { await sql?.end(); await dropDatabase(BASE!, DB); });
@@ -76,7 +76,7 @@ d("Migration 0237", () => {
   });
   it("M2 Stichtage, Preise, Gaben und Boni gleich wie in dorffragen.ts", async () => {
     const [t] = await sql`select public.dorffragen_since('lab') l, public.dorffragen_since('europe') e, public.dorffragen_since('asia-2') a, public.dorffragen_since(null) n, public.dorffragen_since('') o`;
-    expect([t!["l"], t!["e"], t!["a"]].map((x) => (x as Date).getTime())).toEqual([DORFFRAGEN_LAB_SINCE, DORFFRAGEN_SINCE, DORFFRAGEN_SINCE]);
+    expect([t!["l"], t!["e"], t!["a"]].map((x) => (x as Date).getTime())).toEqual([DORFFRAGEN_SINCE, DORFFRAGEN_SINCE, DORFFRAGEN_SINCE]);
     expect([t!["n"], t!["o"]]).toEqual([null, null]);
     const boon = new Map((await sql`select event || ':' || choice k, growth::float8 g, hours h, frage from public.boon_effects`).map((r) => [r["k"], r]));
     for (const [e, cs] of Object.entries(ENCOUNTERS)) for (const c of Object.keys(cs)) {

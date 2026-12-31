@@ -1,6 +1,6 @@
 // Dorffragen (dorffragen.ts ↔ migration 0237): the rules every row keeps, the instant, nothing acts backwards, the texts.
 import { describe, expect, it } from "vitest";
-import { DORFFRAGEN, DORFFRAGEN_LAB_SINCE as LAB, DORFFRAGEN_SINCE as PUB, dorffragenSince } from "./dorffragen";
+import { DORFFRAGEN, DORFFRAGEN_SINCE as PUB, dorffragenSince } from "./dorffragen";
 import { COMMONS_KEYS, activeBoons, answerAt, boonHours, boonOf, choiceOf, choicesOf, resOf, resourcePauseUntil, type Decision } from "./encounters";
 import { DORFFRAGEN_T } from "./lang/dorffragen";
 import { economyChapter } from "./economy-notice";
@@ -27,9 +27,9 @@ describe("Dorffragen", () => {
   it("every question has an answer that is never closed: no price and no growth", () => {
     for (const k of COMMONS_KEYS) expect(rows.some((r) => r.e === k && r.cost <= 0 && !r.fx), k).toBe(true);
   });
-  it("begins on the lab map first; never without a map; until then every question is as before", () => {
-    expect([LAB % 864e5, PUB % 864e5, LAB < PUB]).toEqual([0, 0, true]);
-    expect([dorffragenSince("lab"), dorffragenSince("europe-5"), dorffragenSince(null), dorffragenSince("")]).toEqual([LAB, PUB, null, null]);
+  it("begins on every map at once; never without a map; until then every question is as before", () => {
+    expect(PUB % 864e5).toBe(0);
+    expect([dorffragenSince("lab"), dorffragenSince("europe-5"), dorffragenSince(null), dorffragenSince("")]).toEqual([PUB, PUB, null, null]);
     for (const r of rows) {
       const old = choiceOf(r.e, r.c)!, fx = old.fx as { h?: number; growth?: number };
       const before = { cost: old.cost, fx: fx.growth ? { h: fx.h, growth: fx.growth } : null, res: null };

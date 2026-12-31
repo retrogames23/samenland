@@ -1,13 +1,13 @@
 -- 0237 Dorffragen: Preis und Wirkung der 27 Fragen aus dem Dorf (docs/dorffragen.md, Prüfpaket docs/sql/0237).
 -- Spiegel: src/game/dorffragen.ts. Test: src/lib/dorffragen.pg.test.ts.
--- Ab dorffragen_since(realm) – lab 16.01.2027, jede öffentliche Karte 19.01.2027, je 00:00 UTC, ohne Karte nie – gelten feste
+-- Ab dorffragen_since(realm) – jede Karte 03.01.2027, 00:00 UTC, ohne Karte nie – gelten feste
 -- Preise und Einnahmen, 30 weitere Wachstumsantworten und Holz oder Stein als Gabe. Vorher bleibt alles, wie es ist, und nichts wirkt
 -- rückwirkend: Eine gespeicherte Antwort zählt nur, wenn sie ab dem Stichtag ihrer Karte entstanden ist.
 -- Unverändert: die 14 bestehenden Boni, die Grenze von sechs, der Rhythmus der Fragen, das Begegnungspaket, alle Besucher.
 -- Eine Anweisung. Zustand davor -> anwenden, genau eingespielt -> nichts tun, alles andere -> Abbruch.
 DO $samenland_0237$
 DECLARE
-  lab constant timestamptz := timestamptz '2027-01-16 00:00:00+00';
+  start constant timestamptz := timestamptz '2027-01-03 00:00:00+00';
   g regprocedure := to_regprocedure('public.encounter_guard()'); a regprocedure := to_regprocedure('public.active_boons(uuid,timestamptz)');
   neu integer; d text; i integer;
   alt text[] := ARRAY[
@@ -36,12 +36,12 @@ BEGIN
      AND (SELECT count(*) FROM public.boon_effects) = 44 THEN RETURN; END IF;   -- schon eingespielt
   IF neu <> 0 OR (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = g) <> '751f145a358aec8ce8ce4ffc1580a9ef' OR (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = a) <> '0fa4a3c380e7e9ebd5b5eb0fed345df9'
      OR (SELECT count(*) FROM public.boon_effects) <> 14 THEN RAISE EXCEPTION '0237: unerwarteter Zustand (Wächter, active_boons oder boon_effects weichen ab) – nichts geändert'; END IF;
-  -- Code und Migration müssen beide vor dem ersten Stichtag da sein; eine Datenbank ohne Dorf mit Besitzer hat nichts, das rückwirkend werden könnte
-  IF now() > lab - interval '6 hours' AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.user_id IS NOT NULL) THEN
-    RAISE EXCEPTION '0237: der erste Stichtag % liegt weniger als 6 Stunden voraus (jetzt %) – neuen Stichtag festlegen', lab, now(); END IF;
+  -- Code und Migration müssen beide vor dem Stichtag da sein; eine Datenbank ohne Dorf mit Besitzer hat nichts, das rückwirkend werden könnte
+  IF now() > start - interval '6 hours' AND EXISTS (SELECT 1 FROM public.seeds s WHERE s.user_id IS NOT NULL) THEN
+    RAISE EXCEPTION '0237: der Stichtag % liegt weniger als 6 Stunden voraus (jetzt %) – neuen Stichtag festlegen', start, now(); END IF;
 
   CREATE FUNCTION public.dorffragen_since(_realm text) RETURNS timestamptz LANGUAGE sql IMMUTABLE SET search_path TO 'public'
-  AS $f$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2027-01-16 00:00:00+00' WHEN _realm <> '' THEN timestamptz '2027-01-19 00:00:00+00' END $f$;
+  AS $f$ SELECT CASE WHEN _realm <> '' THEN timestamptz '2027-01-03 00:00:00+00' END $f$;
 
   -- Preis (negativ: bringt Mark), Holz, Stein je Antwort; keine Zeile: keine Dorffrage
   CREATE FUNCTION public.dorffragen_answer(_event text, _choice text) RETURNS TABLE (cost integer, wood integer, stone integer) LANGUAGE sql IMMUTABLE SET search_path TO 'public'

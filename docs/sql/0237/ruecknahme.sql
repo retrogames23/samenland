@@ -1,11 +1,11 @@
 -- Rücknahme der Migration 0237 (Dorffragen). NUR nach ausdrücklicher Freigabe durch Stephan, zusammen mit dem Code ohne Dorffragen, und
--- nur VOR dem ersten Stichtag (16.01.2027 00:00 UTC). Danach bricht sie ab: gegebene Antworten haben dann schon gewirkt.
+-- nur VOR dem Stichtag (03.01.2027 00:00 UTC). Danach bricht sie ab: gegebene Antworten haben dann schon gewirkt.
 DO $ruecknahme$
 DECLARE g regprocedure := to_regprocedure('public.encounter_guard()'); d text; a integer; e integer;
 BEGIN
   PERFORM set_config('lock_timeout', '5s', true);
   IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = g) IS DISTINCT FROM 'bb7e54da10302f88ea0f473e9722b699' THEN RAISE EXCEPTION 'Rücknahme 0237: nicht genau eingespielt – nichts geändert'; END IF;
-  IF now() >= public.dorffragen_since('lab') THEN RAISE EXCEPTION 'Rücknahme 0237: der erste Stichtag ist erreicht – nichts geändert'; END IF;
+  IF now() >= public.dorffragen_since('europe') THEN RAISE EXCEPTION 'Rücknahme 0237: der Stichtag ist erreicht – nichts geändert'; END IF;
   d := pg_get_functiondef(g);
   d := replace(d, 'boon boolean; req record; pack boolean; df boolean; fa record;', 'boon boolean; req record; pack boolean;');
   d := replace(d, 'AND (b.min_cost = 0 OR pack) AND (NOT b.frage OR df));', 'AND (b.min_cost = 0 OR pack));');

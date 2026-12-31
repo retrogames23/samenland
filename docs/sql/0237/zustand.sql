@@ -6,7 +6,7 @@ SELECT CASE
     WHEN q.waechter = '751f145a358aec8ce8ce4ffc1580a9ef' AND q.boni = '0fa4a3c380e7e9ebd5b5eb0fed345df9' AND q.neu = 0 AND q.wirkungen = 14 THEN 'davor'
     WHEN q.waechter = 'bb7e54da10302f88ea0f473e9722b699' AND q.boni = 'd896ab7fb6bdf1fb92f822a88e49812b' AND q.neu = 3 AND q.wirkungen = 44 THEN 'danach'
     ELSE 'abweichend' END AS zustand, q.*,
-  now() < timestamptz '2027-01-15 18:00:00+00' AS frist_eingehalten,
+  now() < timestamptz '2027-01-02 18:00:00+00' AS frist_eingehalten,
   (SELECT count(*) FROM public.encounters) AS antworten,
   (SELECT md5(coalesce(string_agg(e.id::text || e.event || e.choice || e.cost::text || e.created_at::text, ',' ORDER BY e.id), '')) FROM public.encounters e) AS antworten_pruefsumme,
   now() AS jetzt

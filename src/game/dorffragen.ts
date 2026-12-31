@@ -8,10 +8,10 @@
  * Rules every row keeps (dorffragen.test.ts): each question has an answer that is never closed (no price, no growth — six
  * boons may run), and an answer that costs Mark gives more than every answer that costs nothing.
  */
-export const DORFFRAGEN_LAB_SINCE = Date.UTC(2027, 0, 16);
-export const DORFFRAGEN_SINCE = Date.UTC(2027, 0, 19);
+/** One start for every map, lab included (Stephan, 2026-12-31: early, no separate trial). */
+export const DORFFRAGEN_SINCE = Date.UTC(2027, 0, 3);
 /** Start on this map; null without a map (never). */
-export const dorffragenSince = (realm: string | null | undefined): number | null => (realm === "lab" ? DORFFRAGEN_LAB_SINCE : realm ? DORFFRAGEN_SINCE : null);
+export const dorffragenSince = (realm: string | null | undefined): number | null => (realm ? DORFFRAGEN_SINCE : null);
 export const dorffragenActive = (realm: string | null | undefined, at: number): boolean => { const t = dorffragenSince(realm); return t !== null && at >= t; };
 
 export type FrageAnswer = { cost: number; fx?: { h: number; growth: number }; res?: { wood: number; stone: number } };
