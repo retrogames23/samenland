@@ -89,7 +89,7 @@ d("Zwillingsbau und Versorgungstag (vollständiges Schema, echtes PostgreSQL)", 
     for (let i = 0; i < 40 && (await hintergrundlauf()).offen; i++);
     const pruefung = await sql`select pruefung, anzahl::int a from public.versorgung_pruefung() where art = 'fehler' and anzahl > 0`; expect(pruefung).toHaveLength(0);
     const ohneBau: EconomyWorld = { ...roh, zwillinge: [], works: [] }, weitWeg: EconomyWorld = { ...roh, zwillinge: roh.zwillinge!.map((z) => ({ ...z, x: 5, y: 5 })) };
-    let weniger = 0;
+    let weniger = 0, mehrSteuer = 0;
     for (const v of [a, b]) {
       const echt = rechne(roh, v.id), ohne = rechne(ohneBau, v.id), fern = rechne(weitWeg, v.id);
       expect(echt.map(phase).filter((p, i, l) => p !== l[i - 1])).toEqual(["vor", "halb", "fertig"]); expect(echt.filter((t) => phase(t) === "halb").length).toBeGreaterThanOrEqual(3); expect(echt.filter((t) => phase(t) === "fertig").length).toBeGreaterThanOrEqual(3);
@@ -101,7 +101,9 @@ d("Zwillingsbau und Versorgungstag (vollständiges Schema, echtes PostgreSQL)", 
         const wo = `Tag ${t.tag} (${phase(t)})`;
         // 2. vor der Fertigstellung ändern Platz und bezahlte Hälfte nichts: weder Versorgung noch Haushalte noch Steuer
         if (phase(t) !== "fertig") { expect(t, wo).toEqual(ohne[i]); return; }
-        // 3. danach gegen dieselbe Welt samt Wachstumsbonus, in der der Bau weit draußen steht: dieselben Haushalte, Esser und Steuern, kein Mangel
+        // Tagesgrenze null (Entscheidung Stephan, 31.12.2026), streng und mit Nahrungskopplung: an jedem Tag dieselben Haushalte und Bewohner wie OHNE den Bau, nie weniger Steuer
+        expect([t.steuer.households, t.steuer.population], wo).toEqual([ohne[i]!.steuer.households, ohne[i]!.steuer.population]); expect(t.steuer.income, wo).toBeGreaterThanOrEqual(ohne[i]!.steuer.income); mehrSteuer += t.steuer.income - ohne[i]!.steuer.income;
+        // 3. danach gegen dieselbe Welt mit derselben Wirkung, in der der Bau weit draußen steht: dieselben Haushalte, Esser und Steuern, kein Mangel
         expect(t.steuer, wo).toEqual(fern[i]!.steuer); for (const k of ["esser", "gaeste", "bedarf", "ungedeckt"]) expect(t.versorgung[k], `${wo} ${k}`).toBe(fern[i]!.versorgung[k]);
         // der Bau steht auf höchstens einem Feld des Dorfs, und daneben kann je nach Dorf ein Garten zum Zaun oder ein Zierfeld zum Acker werden
         // (gemessen an 2032 zufälligen Paaren: Unterschied −1 bis 2 Felder, nie ein Haushalt); mehr als dieser Ertrag fehlt nie im Vorrat
@@ -110,6 +112,6 @@ d("Zwillingsbau und Versorgungstag (vollständiges Schema, echtes PostgreSQL)", 
       });
       expect(echt.every((t) => t.versorgung["ungedeckt"] === 0)).toBe(true);
     }
-    expect(weniger, "der Bau verdrängt wirklich ein Feld").toBeGreaterThan(0);
+    expect(weniger, "der Bau verdrängt wirklich ein Feld").toBeGreaterThan(0); expect(mehrSteuer, "der Wohlstandspunkt bringt gebuchte Steuer").toBeGreaterThan(0);
   }, 180_000);
 });

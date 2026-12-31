@@ -814,7 +814,7 @@ export function estateSharesLive(s: Seed, seeds: Seed[], now: number) {
   if (!citizenHook || inShares) return null;
   const sk = seedsKey(seeds), k = `${s.id}|${cacheTick(now)}`;
   let sh = sharesOfContent(sk).get(k);
-  if (!sh) { inShares = true; try { sh = sharesAt(s, now, citizenHook!(s, seeds, now)).shares; } finally { inShares = false; } if (sharesSize > 4000) clearShares(); sharesOfContent(sk).set(k, sh); sharesSize++; }
+  if (!sh) { inShares = true; try { sh = sharesAt(s, seeds, now, citizenHook!(s, seeds, now)).shares; } finally { inShares = false; } if (sharesSize > 4000) clearShares(); sharesOfContent(sk).set(k, sh); sharesSize++; }
   return sh;
 }
 setEstateHook(estateSharesLive);

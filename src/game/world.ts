@@ -2,7 +2,7 @@ import { pSA } from "./perf-probe";
 import { inMark, nearMark } from "./mark-field";
 import { kurveB } from "./growth-curve";
 import { platztauschSince } from "./platztausch";
-import { neueRegel, vergissZwillingsplaetze, werkSteht, zwillingsbauAuf, zwillingsbauten } from "./zwillingsplatz";
+import { neueRegel, vergissZwillingsplaetze, zwillingsbauAuf, zwillingsbauten, zwillingsPunkte } from "./zwillingsplatz";
 import { dwellingSlots } from "./density";
 import { FOOD_CRAFTS } from "./food-crafts";
 import { streetFront, type StreetFront } from "./street-layout";
@@ -18,7 +18,7 @@ import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
 import { stiftGrowthHours } from "./stiftungszeit";
 import { tileHits, canBurn } from "./disasters";
-import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook } from "./prosperity";
+import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook, setZwillingsHook } from "./prosperity";
 import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 // Pure, deterministic world + town growth logic (shared by every player).
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
@@ -3503,7 +3503,8 @@ function twinHours(s: Seed, seeds: Seed[], now: number) {
     h += TWIN_BONUS * (now - ts) / 3.6e6;
     const p = pactOf(s, o, seeds, now);
     if (p) h += PACT_GROWTH[p.kind] * (now - p.at) / 3.6e6;
-    const done = werkSteht(l, seeds, workOf(s, o, now).done);
+    // a joint building under the new rule brings a point of prosperity instead of growth (zwillingsplatz.ts zwillingsPunkte); one that stood before keeps its bonus
+    const done = neueRegel(l) ? null : workOf(s, o, now).done;
     if (done !== null && now > done) h += WORK_BONUS * (now - done) / 3.6e6;
     for (const b of s.blessed ?? []) {
       if (b < ts || b > now || !festivalDay(l, b)) continue;
@@ -3877,6 +3878,7 @@ export const charterReady = (createdAt: string, now: number) => (now - Date.pars
 export const charterFits = (c: Character, p: CharterPath) => CHARTER_FIT[c] === p;
 setMonumentHook((s, at, key) => monumentProgress(s, at, key as MonumentKey) >= 1);
 setUniversityHook((s, at) => universityDone(s, at));
+setZwillingsHook((s, seeds, at) => zwillingsPunkte(s, seeds, at));
 /** Test-only read access to two internal functions (twin regression tests compare against the pre-P.8d reference). Never call from game code. */
 export const __twinTestHooks = { effAgeBase, twinHours };
 // registered last: voidWorld touches every cache declared above (realm isolation, time.ts onRealmSwitch)

@@ -61,6 +61,11 @@ export const PROSPER_MONUMENTS = [...Object.keys(PRESTIGE_BONUS), "harvest3", "g
 export const MATURE_MS = 6 * 3.6e6;
 const MATURE_AFTER_DONE = new Set(["university4"]);
 const WORKS_FULL = 20, CIT_HALF = 1500;
+/** Punkte der fertigen neuen Zwillingsbauten (zwillingsplatz.ts zwillingsPunkte), angemeldet von world.ts. */
+let zwillingsbauten: ((s: Seed, seeds: Seed[], at: number) => number) | null = null;
+export const setZwillingsHook = (f: typeof zwillingsbauten) => { zwillingsbauten = f; };
+/** Alles, was den Wohlstand hebt, AUSSER den Zwillingsbauten; endet bei 100. Den Wohlstand des Dorfs gibt wohlstandAt – nur ihn lesen
+ *  Steuer, Stände, Häuser und Anzeige (zwilling-wohlstand.test.ts hält die Aufrufer fest). */
 export function prosperityAt(s: Seed, at: number, citizens: number): number {
   const own = new Set((s.bought ?? []).filter((b) => b.at <= at).map((b) => b.item));
   let w = 0; for (const [item, n] of Object.entries(PROSPER_WORKS)) if (own.has(item)) w += n;
@@ -74,15 +79,19 @@ export function prosperityAt(s: Seed, at: number, citizens: number): number {
   const path = s.charter && s.charter.at <= at ? s.charter.path : undefined;
   return Math.min(100, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own) + kaufWohlstand(s.realm, at, own, path));
 }
-/** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. */
+/** Der Wohlstand des Dorfs. Produktentscheidung Stephan, 31.12.2026 (docs/zwilling-wohlstand-pruefung.md): Jeder neue, fertige Zwillingsbau bringt
+ *  beiden Dörfern einen Punkt, auch über 100 hinaus und ohne gemeinsame Obergrenze mit dem Meister (P2-B10). Alles andere endet vorher bei 100. */
+export const wohlstandAt = (s: Seed, seeds: Seed[], at: number, citizens: number): number => prosperityAt(s, at, citizens) + (zwillingsbauten?.(s, seeds, at) ?? 0);
+/** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. No ceiling here: what may pass
+ *  100 is decided in prosperityAt and wohlstandAt. Above about 118 nobody is ordinary any more and only the wealthy still grow. */
 export function sharesFromProsperity(p: number) {
-  const x = Math.max(0, Math.min(100, p)) / 100;
-  const skilled = 0.55 * x, wealthy = 0.25 * x * x;
-  return { ordinary: 1 - skilled - wealthy, skilled, wealthy };
+  const x = Math.max(0, p) / 100;
+  const wealthy = Math.min(1, 0.25 * x * x), skilled = Math.min(0.55 * x, 1 - wealthy);
+  return { ordinary: Math.max(0, 1 - skilled - wealthy), skilled, wealthy };
 }
 /** One source for shares at `at`: used by resident tax, villagers (people.ts), house paint (world.ts) and the HUD. */
-export function sharesAt(s: Seed, at: number, citizens: number) {
-  const wealth = prosperityAt(s, at, citizens);
+export function sharesAt(s: Seed, seeds: Seed[], at: number, citizens: number) {
+  const wealth = wohlstandAt(s, seeds, at, citizens);
   return { wealth, citizens, shares: sharesFromProsperity(wealth) };
 }
 /** Fixed household roll by home tile. Own integer hash, mirrored by PostgreSQL if individual assessments are queried later. */

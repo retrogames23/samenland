@@ -149,7 +149,7 @@ Die Steuerregel ist unverändert. Nähme ein umgezogenes Haus auch seinen Stand 
 
 Dass die Suche der Straße folgt, ist eine technische Festlegung, kein Beschluss.
 
-**Messung** ([Werte](validierung/platztausch-zwilling.csv)): 180 Fälle in drei Lagen und zehn Abständen, je 14 Zeitpunkte über 100 Tage, beide Dörfer. Verglichen wird mit derselben Welt samt Wachstumsbonus, in der der Platz des Baus weit draußen liegt.
+**Messung** ([Werte](validierung/platztausch-zwilling.csv)): 180 Fälle in drei Lagen und zehn Abständen, je 14 Zeitpunkte über 100 Tage, beide Dörfer. Verglichen wird mit derselben Welt und derselben Wirkung, in der der Platz des Baus weit draußen liegt.
 
 | | Fälle | an der alten Stelle steht ein Haus | Bau steht jetzt woanders | Abweichungen bei Wohnungen oder bewohnten Haushalten |
 | --- | --- | --- | --- | --- |
@@ -158,7 +158,7 @@ Dass die Suche der Straße folgt, ist eine technische Festlegung, kein Beschluss
 
 - Die Abstände unter 40 Feldern gibt es bei neuen Dörfern nicht. Sie sind gerechnet, weil dort Häuser an der Straße stehen.
 - In allen 180 Fällen fand sich ein Platz. Dass keiner da ist, prüft ein eigener Test.
-- Der Wachstumsbonus des Baus ist unverändert.
+- Ein neuer Bau bringt seit der Entscheidung vom 31.12.2026 Wohlstand statt Wachstum ([Regel](zwilling-wohlstand-pruefung.md)).
 - **Tagesgrenze (Entscheidung Stephan, 31.12.2026):** Die Grenze null gilt an jedem einzelnen Tag und gegen das Dorf ohne den Kauf, also auch ohne seinen Bonus; spätere Aufholung erfüllt sie nicht. In Dörfern mit Nahrungskopplung hält der Zwillingsbau sie noch nicht ein, die Regel ist offen ([Beschreibung](zwillingsbau-absicherung.md), Abschnitt 6).
 
 **Einzeln geprüft** (`src/game/zwillingsbau.test.ts`): fünf Dorfpaare, bei denen heute ein Haus verschwindet. Das Haus bleibt samt Familien, Alter und Beruf der Bewohner; auch kein anderes Haus weicht. Dazu: kein Platz, Vergabe vor der ersten Hälfte, Beginn des Bonus, Gründungen, Zusammenspiel mit Kaufbau und Burg.

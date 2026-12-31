@@ -33,3 +33,15 @@ export const ZWILLINGSBAU_GRUENDUNG: Record<Lang, string> = {
   zh: "两个村庄已在此预留共同建筑用地。请在几格之外建村。",
   ja: "ここには二つの村が共同建築の土地を確保しています。数マス離れた場所に村を開いてください。",
 };
+/** Wirkung eines neuen gemeinsamen Baus (zwillingsplatz.ts zwillingsPunkte), gezeigt erst ab dem Stichtag; davor gilt t.twin.workIntro.
+ *  `intro` über den Kaufknöpfen, `punkt` hinter dem fertigen Bau. In allen acht Sprachen inhaltlich gleich. */
+export const ZWILLINGSBAU_WIRKUNG: Record<Lang, { intro: string; punkt: string }> = {
+  de: { punkt: "+1 Wohlstand", intro: "Jede Stadt zahlt die Hälfte. Gebaut wird, sobald beide Anteile bezahlt sind. Der fertige Bau hebt den Wohlstand beider Städte um 1 Punkt, auch über 100 hinaus. Mehr Fachleute und Wohlhabende zahlen mehr Steuer." },
+  en: { punkt: "+1 prosperity", intro: "Each town pays half. Building starts once both shares are paid. The finished building raises the prosperity of both towns by 1 point, even beyond 100. More skilled and wealthy residents pay more tax." },
+  fr: { punkt: "+1 prospérité", intro: "Chaque cité verse la moitié des frais. L'édification commence dès que les deux parts sont acquittées. L'ouvrage achevé élève la prospérité des deux cités de 1 point, même au-delà de 100. Plus d'artisans qualifiés et de riches paient plus d'impôt." },
+  es: { punkt: "+1 prosperidad", intro: "Cada villa sufragará la mitad. La obra comenzará en cuanto ambas partes abonen su cuota. La obra terminada eleva la prosperidad de ambas villas en 1 punto, incluso por encima de 100. Más vecinos cualificados y acomodados pagan más impuestos." },
+  ar: { punkt: "+1 ازدهار", intro: "تسهم كل بلدة بنصف النفقة. وينطلق البناء فور وفاء البلدتين بحصتيهما. ويرفع البناء المكتمل ازدهار البلدتين نقطة واحدة، حتى فوق 100. كثرة أهل الحِرف والأثرياء تزيد الضرائب." },
+  hi: { punkt: "+1 समृद्धि", intro: "दोनों नगर आधी-आधी लागत देते हैं। दोनों हिस्से मिलते ही निर्माण शुरू होता है। पूरा बना भवन दोनों नगरों की समृद्धि को 1 अंक बढ़ाता है, 100 से ऊपर भी। अधिक कुशल और धनी निवासी अधिक कर देते हैं।" },
+  zh: { punkt: "繁荣+1", intro: "两镇各出一半费用，双方缴清后即可动工。建成后两镇的繁荣各提高1点，超过100也有效。熟练与富裕的居民越多，税收越多。" },
+  ja: { punkt: "繁栄+1", intro: "それぞれの町が半額ずつ負担し、両方の支払いが済むと着工します。完成すると、100を超えても両方の町の繁栄が1ポイント高まります。熟練者や裕福な住民が増え、税収が増えます。" },
+};

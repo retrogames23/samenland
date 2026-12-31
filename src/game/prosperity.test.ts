@@ -94,7 +94,7 @@ describe("Wohlstand: one continuous value", () => {
     let last = -1; for (const c of [0, 50, 120, 500, 1100, 2200, 5000]) { const p = prosperityAt(base, t0, c); expect(p).toBeGreaterThan(last); last = p; }
   });
   it("a school helps but is no switch: a big town has wealthy citizens without it", () => {
-    const no = sharesAt(town(works), t0, 2200), yes = sharesAt(town([...works, "school"]), t0, 2200);
+    const no = sharesAt(town(works), [], t0, 2200), yes = sharesAt(town([...works, "school"]), [], t0, 2200);
     expect(no.shares.wealthy).toBeGreaterThan(0.05); expect(yes.wealth).toBeGreaterThan(no.wealth);
   });
   it("purchases count only from purchase time", () => {

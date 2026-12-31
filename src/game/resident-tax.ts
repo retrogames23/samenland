@@ -14,7 +14,7 @@ export function assessHomesWith(homes: Household[], sh: TaxShares) {
 }
 /** Shares valid at `at` from Wohlstand (real citizens + civic works bought by then). */
 export function taxSharesAt(s: Seed, seeds: Seed[], at: number, knownCitizens?: number) {
-  return sharesAt(s, at, knownCitizens ?? householdsOf(s, seeds, at).reduce((n, h) => n + h.size, 0));
+  return sharesAt(s, seeds, at, knownCitizens ?? householdsOf(s, seeds, at).reduce((n, h) => n + h.size, 0));
 }
 
 /** Tax follows occupied families. Visitors and the mayor's separately spawned avatar are not taxpayers. */

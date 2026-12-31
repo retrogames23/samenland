@@ -282,9 +282,9 @@ import { nahrungsnotiz } from "@/game/lang/nahrung-lage";
 import { keepSame } from "@/lib/same-content";
 import { canPlaceSitz, SITZ, SITZ_REACH } from "@/game/rittersitz";
 import { structureView } from "@/game/burg-ansicht";
-import { allePlaetze, hinterPlatz, mitZwillingen, strasseVon, werkSteht, zwillingsbauZahlbar, type ZwillingsplatzRow } from "@/game/zwillingsplatz";
+import { allePlaetze, hinterPlatz, mitZwillingen, neueRegel, strasseVon, werkSteht, zwillingsbauZahlbar, type ZwillingsplatzRow } from "@/game/zwillingsplatz";
 import { payMyTwinWork } from "@/lib/zwilling.functions";
-import { ZWILLINGSBAU_FRUEH, ZWILLINGSBAU_GRUENDUNG, ZWILLINGSBAU_KEIN_PLATZ } from "@/game/lang/zwillingsbau";
+import { ZWILLINGSBAU_FRUEH, ZWILLINGSBAU_GRUENDUNG, ZWILLINGSBAU_KEIN_PLATZ, ZWILLINGSBAU_WIRKUNG } from "@/game/lang/zwillingsbau";
 import { platztauschSince } from "@/game/platztausch";
 import { mitBurgen, setSitze, sitzAt, sitze, sitzTiles, type SitzRow } from "@/game/sitz-ebene";
 import { SITZ_UI } from "@/game/lang/sitz";
@@ -3932,12 +3932,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   {p && (
                     <div className="space-y-1">
                       <div className="text-foreground">{t.twin.workTitle}</div>
-                      {w.done !== null ? <div>{steht !== null && now >= steht ? t.twin.built(t.twin.works[w.work!]!) : t.twin.building}</div>
+                      {w.done !== null ? <div>{steht !== null && now >= steht ? `${t.twin.built(t.twin.works[w.work!]!)}${strasse && neueRegel(strasse) ? ` · ${ZWILLINGSBAU_WIRKUNG[lang].punkt}` : ""}` : t.twin.building}</div>
                         : zahlbar === "voll" ? <div>{ZWILLINGSBAU_KEIN_PLATZ[lang]}</div>
                         : zahlbar === "frueh" ? <div>{ZWILLINGSBAU_FRUEH[lang](new Date(platztauschSince(my.realm)!).toLocaleDateString(lang))}</div>
                         : w.mine ? <div>{t.twin.paid}</div>
                         : <>
-                            <div>{t.twin.workIntro}</div>
+                            <div>{(platztauschSince(my.realm) ?? Infinity) <= now ? ZWILLINGSBAU_WIRKUNG[lang].intro : t.twin.workIntro}</div>
                             {(Object.keys(TWIN_WORKS) as WorkKind[]).filter((k) => !w.work || w.work === k).map((k) => (
                               <Button key={k} size="sm" variant="secondary" className="mr-1" disabled={!owner || cash < TWIN_WORKS[k]} onClick={() => payWorkOnce(o, k)}>{t.twin.works[k]} · {t.twin.pay(TWIN_WORKS[k])}</Button>
                             ))}
@@ -4368,7 +4368,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   const Icon = k === "food" ? Wheat : k === "health" ? Heart : Coins;
                   return (
                     <span key={k} className="flex flex-col items-center gap-0.5">
-                      <span className="relative h-4 w-1.5 overflow-hidden rounded bg-muted"><span className={`absolute inset-x-0 bottom-0 rounded bg-primary`} style={{ height: `${at[k]}%` }} /></span>
+                      <span className="relative h-4 w-1.5 overflow-hidden rounded bg-muted"><span className={`absolute inset-x-0 bottom-0 rounded bg-primary`} style={{ height: `${Math.min(100, at[k])}%` }} /></span>
                       <Icon aria-hidden className="h-2.5 w-2.5 text-muted-foreground" />
                     </span>
                   );
@@ -4381,7 +4381,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 {(["food", "health", "wealth"] as const).map((k) => (
                   <span key={k} className="block w-24 text-xs">
                     <span className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></span>
-                    <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></span>
+                    <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${Math.min(100, at[k])}%` }} /></span>
                   </span>
                 ))}
                 </button>

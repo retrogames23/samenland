@@ -1,0 +1,214 @@
+diff --git a/src/game/lang/meister.ts b/src/game/lang/meister.ts
+index 06b9a25f..291d7dec 100644
+--- a/src/game/lang/meister.ts
++++ b/src/game/lang/meister.ts
+@@ -12,49 +12,49 @@ export const MEISTER_T: Record<Lang, { punkt: string; kauf: string; guide: Pair;
+   de: {
+     punkt: "+1 Wohlstand",
+     kauf: "Hebt den Wohlstand um 1 Punkt, auch über 100 hinaus. Mehr Fachleute und Wohlhabende zahlen mehr Steuer.",
+-    guide: ["Meister der Zunft", "Der Meister hebt den Wohlstand in jeder Satzung um 1 Punkt, auch wenn du ihn schon früher gekauft hast. Dieser Punkt zählt als einziger über 100 hinaus, dein Wohlstand kann damit 101 erreichen. Mehr Fachleute und Wohlhabende zahlen mehr Steuer. Das Meisterrecht kostet 2.400 Mark, dazu 20 Holz und 13 Stein."],
++    guide: ["Meister der Zunft", "Der Meister hebt den Wohlstand in jeder Satzung um 1 Punkt, auch wenn du ihn schon früher gekauft hast. Dieser Punkt zählt auch über 100 hinaus. Mehr Fachleute und Wohlhabende zahlen mehr Steuer. Das Meisterrecht kostet 2.400 Mark, dazu 20 Holz und 13 Stein."],
+     buys: ["Gesellen, Windmühlenreihe und Hammerwerk", "Je 1 Punkt Wohlstand bringen: der Geselle in der Freien Bauern- & Waldmark und in der Gelehrten- & Kulturstadt, die Windmühlenreihe und das Hammerwerk der Zünfte. Das gilt auch für frühere Käufe."],
+   },
+   en: {
+     punkt: "+1 prosperity",
+     kauf: "Raises prosperity by 1 point, even beyond 100. More skilled and wealthy residents pay more tax.",
+-    guide: ["Master of the guild", "The Master raises prosperity by 1 point under every charter, even if you bought the rank earlier. This is the only point that counts beyond 100, so your prosperity can reach 101. More skilled and wealthy residents pay more tax. The Master's right costs 2,400 mark, plus 20 wood and 13 stone."],
++    guide: ["Master of the guild", "The Master raises prosperity by 1 point under every charter, even if you bought the rank earlier. This point counts even beyond 100. More skilled and wealthy residents pay more tax. The Master's right costs 2,400 mark, plus 20 wood and 13 stone."],
+     buys: ["Journeymen, row of windmills and hammer works", "1 point of prosperity each comes from: the rank of Journeyman in Free farmland and in a Town of learning, the Row of windmills and the Guild hammer works. Earlier purchases count too."],
+   },
+   fr: {
+     punkt: "+1 prospérité",
+     kauf: "Élève la prospérité de 1 point, même au-delà de 100. Plus d'artisans qualifiés et de riches paient plus d'impôt.",
+-    guide: ["Maître de la guilde", "Le Maître élève la prospérité de 1 point avec chaque charte, même si tu as acheté ce rang plus tôt. C'est le seul point qui compte au-delà de 100 : ta prospérité peut ainsi atteindre 101. Plus d'artisans qualifiés et de riches paient plus d'impôt. Le Droit de maîtrise coûte 2 400 marcs, plus 20 bois et 13 pierre."],
++    guide: ["Maître de la guilde", "Le Maître élève la prospérité de 1 point avec chaque charte, même si tu as acheté ce rang plus tôt. Ce point compte même au-delà de 100. Plus d'artisans qualifiés et de riches paient plus d'impôt. Le Droit de maîtrise coûte 2 400 marcs, plus 20 bois et 13 pierre."],
+     buys: ["Compagnons, rangée de moulins et martinet", "Apportent chacun 1 point de prospérité : le rang de Compagnon en Plaine nourricière et en Cité du savoir, la Rangée de moulins et le Martinet des corporations. Les achats antérieurs comptent aussi."],
+   },
+   es: {
+     punkt: "+1 prosperidad",
+     kauf: "Eleva la prosperidad en 1 punto, incluso por encima de 100. Más vecinos cualificados y acomodados pagan más impuestos.",
+-    guide: ["Maestro del gremio", "El Maestro eleva la prosperidad en 1 punto con cualquier fuero, aunque hayas comprado el rango antes. Es el único punto que cuenta por encima de 100, así que tu prosperidad puede llegar a 101. Más vecinos cualificados y acomodados pagan más impuestos. El Derecho de maestría cuesta 2.400 marcos, más 20 de madera y 13 de piedra."],
++    guide: ["Maestro del gremio", "El Maestro eleva la prosperidad en 1 punto con cualquier fuero, aunque hayas comprado el rango antes. Este punto cuenta incluso por encima de 100. Más vecinos cualificados y acomodados pagan más impuestos. El Derecho de maestría cuesta 2.400 marcos, más 20 de madera y 13 de piedra."],
+     buys: ["Oficiales, hilera de molinos y martinete", "Aportan 1 punto de prosperidad cada uno: el rango de Oficial en Comarca labradora y en Villa del saber, la Hilera de molinos y el Martinete gremial. Las compras anteriores también cuentan."],
+   },
+   ar: {
+     punkt: "+1 ازدهار",
+     kauf: "يرفع الازدهار نقطة واحدة، حتى فوق 100. كثرة أهل الحِرف والأثرياء تزيد الضرائب.",
+-    guide: ["معلّم النقابة", "يرفع المعلّم الازدهار نقطة واحدة في كل ميثاق، حتى إن كنت قد اشتريت الرتبة من قبل. وهي النقطة الوحيدة التي تُحتسب فوق 100، فقد يبلغ ازدهار بلدتك 101. كثرة أهل الحِرف والأثرياء تزيد الضرائب. يكلّف حق المعلّمية 2400 مارك، إضافةً إلى 20 خشبًا و13 حجرًا."],
++    guide: ["معلّم النقابة", "يرفع المعلّم الازدهار نقطة واحدة في كل ميثاق، حتى إن كنت قد اشتريت الرتبة من قبل. وتُحتسب هذه النقطة حتى فوق 100. كثرة أهل الحِرف والأثرياء تزيد الضرائب. يكلّف حق المعلّمية 2400 مارك، إضافةً إلى 20 خشبًا و13 حجرًا."],
+     buys: ["الصنّاع وصف الطواحين ومطرقة الطوائف", "نقطة ازدهار واحدة من كلٍّ مما يأتي: رتبة صانع في «أرض فلاحية حرة» وفي «بلدة العلم والمعرفة»، وصف الطواحين، ومطرقة الطوائف. وتُحتسب المشتريات السابقة أيضًا."],
+   },
+   hi: {
+     punkt: "+1 समृद्धि",
+     kauf: "समृद्धि को 1 अंक बढ़ाता है, 100 से ऊपर भी। अधिक कुशल और धनी निवासी अधिक कर देते हैं।",
+-    guide: ["संघ का उस्ताद", "उस्ताद हर अधिकार-पत्र में समृद्धि को 1 अंक बढ़ाता है, भले ही तुमने यह पद पहले ख़रीदा हो। केवल यही अंक 100 से ऊपर गिना जाता है, इसलिए तुम्हारी समृद्धि 101 तक पहुँच सकती है। अधिक कुशल और धनी निवासी अधिक कर देते हैं। उस्ताद का अधिकार 2,400 Mark का है, साथ में 20 लकड़ी और 13 पत्थर।"],
++    guide: ["संघ का उस्ताद", "उस्ताद हर अधिकार-पत्र में समृद्धि को 1 अंक बढ़ाता है, भले ही तुमने यह पद पहले ख़रीदा हो। यह अंक 100 से ऊपर भी गिना जाता है। अधिक कुशल और धनी निवासी अधिक कर देते हैं। उस्ताद का अधिकार 2,400 Mark का है, साथ में 20 लकड़ी और 13 पत्थर।"],
+     buys: ["कारीगर, पवनचक्कियों की कतार और हथौड़ा-कारखाना", "इनमें से हर एक समृद्धि का 1 अंक देता है: कृषि-भूमि और विद्या नगरी में कारीगर का पद, पवनचक्कियों की कतार और श्रेणी का हथौड़ा-कारखाना। पहले की ख़रीद भी गिनी जाती है।"],
+   },
+   zh: {
+     punkt: "繁荣+1",
+     kauf: "使繁荣提高1点，超过100也有效。熟练与富裕的居民越多，税收越多。",
+-    guide: ["行会师傅", "无论哪种宪章，师傅都使繁荣提高1点，以前购买的也算在内。只有这1点能超过100，因此你的繁荣最高可达101。熟练与富裕的居民越多，税收越多。师傅资格需要2,400马克，另加20木材和13石料。"],
++    guide: ["行会师傅", "无论哪种宪章，师傅都使繁荣提高1点，以前购买的也算在内。这1点超过100也有效。熟练与富裕的居民越多，税收越多。师傅资格需要2,400马克，另加20木材和13石料。"],
+     buys: ["帮工、风车长列与锻锤坊", "以下各项各带来1点繁荣：自由农庄和学识之镇的帮工等级、风车长列和行会锻锤坊。以前的购买也算在内。"],
+   },
+   ja: {
+     punkt: "繁栄+1",
+     kauf: "100を超えても、繁栄を1ポイント高めます。熟練者や裕福な住民が増え、税収が増えます。",
+-    guide: ["ギルドの親方", "親方はどの憲章でも繁栄を1ポイント高めます。以前に得た位も数えます。100を超えて数えられるのはこの1ポイントだけで、繁栄は最高101になります。熟練者や裕福な住民が増え、税収が増えます。親方の権利は2,400マルクで、ほかに木材20と石材13が必要です。"],
++    guide: ["ギルドの親方", "親方はどの憲章でも繁栄を1ポイント高めます。以前に得た位も数えます。この1ポイントは100を超えても数えられます。熟練者や裕福な住民が増え、税収が増えます。親方の権利は2,400マルクで、ほかに木材20と石材13が必要です。"],
+     buys: ["職人・風車の並び・鍛造場", "次のそれぞれが繁栄を1ポイント高めます：「自由な農村」と「学びの町」の職人の位、風車の並び、ギルドの鍛造場。以前の購入も数えます。"],
+   },
+ };
+diff --git a/src/game/meister-zwilling.test.ts b/src/game/meister-zwilling.test.ts
+new file mode 100644
+index 00000000..05ea150e
+--- /dev/null
++++ b/src/game/meister-zwilling.test.ts
+@@ -0,0 +1,55 @@
++/** P2-B10 ergänzt (Produktentscheidung Stephan, 31.12.2026): Meister und neue Zwillingsbauten werden addiert, ohne gemeinsame Obergrenze von 101. */
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import { GELDPAKET_TEST } from "./geldpaket";
++import { GEMEINDEBAU_STUFEN } from "./gemeindebau-wohlstand";
++import { MEISTER_TEST } from "./meister";
++import { PLATZTAUSCH_TEST } from "./platztausch";
++import { PROSPER_WORKS, prosperityAt, wohlstandAt } from "./prosperity";
++import { residentTax } from "./resident-tax";
++import { LOCATIONS } from "./simulation/profiles";
++import { setRealm } from "./time";
++import { clearPlanCaches, type Seed } from "./world";
++import { mitZwillingen } from "./zwillingsplatz";
++
++const D = 864e5, T0 = Date.UTC(2027, 0, 20), SEIT = T0 + 250 * D, [X, Y] = LOCATIONS["grain"]!.at, iso = (t: number) => new Date(t).toISOString();
++const vergiss = () => { clearPlanCaches(); setRealm("asia"); setRealm("europe"); };
++beforeAll(() => { PLATZTAUSCH_TEST["europe"] = SEIT; GELDPAKET_TEST["europe"] = T0; MEISTER_TEST["europe"] = T0 + 350 * D; vergiss(); });
++afterAll(() => { delete PLATZTAUSCH_TEST["europe"]; delete GELDPAKET_TEST["europe"]; delete MEISTER_TEST["europe"]; vergiss(); });
++
++/** Ein Dorf „m“ mit vier Partnern im kleinsten erlaubten Abstand. „l“: Bau vor dem Stichtag fertig (alte Regel); r, o, u: neue Bauten. */
++const ORT: Record<string, [number, number]> = { m: [0, 0], l: [-40, 0], r: [40, 0], o: [0, -40], u: [0, 40] };
++const TAGE: Record<string, [number, number]> = { l: [230, 231], r: [300, 310], o: [300, 320], u: [330, 330] };
++const PLATZ: Record<string, [number, number]> = { r: [20, 3], o: [3, -20], u: [3, 20] };
++const WERKE = [...Object.keys(PROSPER_WORKS), "granary2", "smokehouse"];
++type Art = { bauten?: string[]; bought?: { item: string; at: number }[]; ohne?: string[] };
++function welt({ bauten = ["l", "r", "o", "u"], bought = WERKE.map((item, i) => ({ item, at: T0 + (i + 1) * 0.5 * D })), ohne = [] }: Art = {}): Seed[] {
++  const da = Object.keys(ORT).filter((id) => !ohne.includes(id));
++  const roh = da.map((id) => ({
++    id, name: id, owner: id, user_id: id, x: X + ORT[id]![0], y: Y + ORT[id]![1], hue: 0, realm: "europe", created_at: iso(T0), charter: { path: "farm", at: T0 + D }, bought,
++    roads: (id === "m" ? da.filter((o) => o !== "m") : ["m"]).map((o) => ({ target: o, at: T0 + 5 * D })),
++    // ein gelöschter Partner hinterlässt die Zahlung mit partner_id NULL und keinen Platz
++    works: bauten.flatMap((p) => (id === "m" ? [{ partner: ohne.includes(p) ? null : p, work: "hall", cost: 300, at: T0 + TAGE[p]![0] * D }] : id === p ? [{ partner: "m", work: "hall", cost: 300, at: T0 + TAGE[p]![1] * D }] : [])),
++  })) as unknown as Seed[];
++  return mitZwillingen(roh, bauten.filter((p) => PLATZ[p] && !ohne.includes(p)).map((p) => { const [a, b] = ["m", p].sort() as [string, string]; return { a_seed: a, b_seed: b, work: "hall", x: X + PLATZ[p]![0], y: Y + PLATZ[p]![1], created_at: iso(T0 + TAGE[p]![0] * D) }; }));
++}
++const von = (w: Seed[], id: string) => w.find((s) => s.id === id)!;
++
++describe("Meister und Zwillingsbauten", () => {
++  const t = T0 + 400 * D, PFADE = ["farm", "craft", "trade", "culture"] as const, FAELLE = [[0, []], [1, ["r"]], [2, ["r", "o"]], [3, ["l", "r", "o", "u"]]] as const;
++  const fall = (bauten: readonly string[], meister: boolean, path: (typeof PFADE)[number], alles = true) => {
++    const bought = [...WERKE, ...(alles ? GEMEINDEBAU_STUFEN : []), "rank2", ...(meister ? ["rank3"] : [])].map((item) => ({ item, at: T0 + D })), w = welt({ bauten: [...bauten], bought }).map((s) => ({ ...s, charter: { path, at: T0 + D } })) as Seed[]; return { w, s: von(w, "m") };
++  };
++  it("jeder Meister und jeder neue Bau bringt genau einen Punkt, in jeder Satzung und auch bei 100; vier Punkte ergeben 104", () => {
++    for (const path of PFADE) for (const c of [300, 3000, 1e9]) {
++      const n = fall([], false, path), grund = wohlstandAt(n.s, n.w, t, c); if (c === 1e9) expect(grund).toBe(100);
++      for (const [z, bauten] of FAELLE) for (const m of [false, true]) { const { w, s } = fall(bauten, m, path); expect(wohlstandAt(s, w, t, c), `${path} ${c} ${z} ${m}`).toBeCloseTo(grund + z + (m ? 1 : 0), 9); expect(prosperityAt(s, t, c)).toBeLessThanOrEqual(m ? 101 : 100); }
++    }
++  }, 60_000);
++  it("vor dem Zeitpunkt des Meisters zählen nur die Zwillingspunkte über 100 hinaus", () => {
++    for (const path of PFADE) { const { w, s } = fall(["r", "o"], true, path); expect([wohlstandAt(s, w, T0 + 349 * D, 1e9), wohlstandAt(s, w, T0 + 350 * D, 1e9)]).toEqual([102, 103]); }
++  }, 60_000);
++  it("jeder Schritt hebt die Steuer, die Haushalte bleiben gleich", () => {
++    const x = ([[[], false], [["r"], false], [["r"], true], [["r", "o"], true], [["r", "o", "u"], true]] as const).map(([b, m]) => { const { w, s } = fall(b, m, "farm", false); return residentTax(s, w, t); });
++    for (let i = 1; i < x.length; i++) { expect(x[i]!.households).toBe(x[0]!.households); expect(x[i]!.income).toBeGreaterThan(x[i - 1]!.income); }
++  }, 60_000);
++});
+diff --git a/src/game/meister.test.ts b/src/game/meister.test.ts
+index 27640881..d969f88e 100644
+--- a/src/game/meister.test.ts
++++ b/src/game/meister.test.ts
+@@ -1,4 +1,4 @@
+-// P2-B10 (Beschluss Stephan 30.12.2026, docs/meister.md): Der Meister bringt in allen vier Satzungen +1 Wohlstand, als einziger über 100 hinaus,
++// P2-B10 (Beschluss Stephan 30.12.2026, docs/meister.md): Der Meister bringt in allen vier Satzungen +1 Wohlstand, über 100 hinaus (ergänzt 31.12.2026: neue Zwillingsbauten auch, meister-zwilling.test.ts),
+ // auch rückwirkend für früher gekaufte Meister; ab demselben Zeitpunkt kostet er 2.400 Mark bei unverändertem Material.
+ import { afterEach, beforeEach, describe, expect, it } from "vitest";
+ import { economyChapter, geldpaketNotice } from "./economy-notice";
+@@ -10,7 +10,7 @@ import { DICT, LANGS } from "./i18n";
+ import { BOOK } from "./lang/book";
+ import { GELDPAKET_T } from "./lang/geldpaket";
+ import { MEISTER_T } from "./lang/meister";
+-import { MEISTER_PREIS, MEISTER_SINCE, MEISTER_TEST, meisterActive, meisterPunkt, meisterSince, WOHLSTAND_MAX } from "./meister";
++import { MEISTER_PREIS, MEISTER_SINCE, MEISTER_TEST, meisterActive, meisterPunkt, meisterSince } from "./meister";
+ import { ESTATE_TAX, PROSPER_WORKS, civicWealth, estateOf, prosperityAt, sharesAt, sharesFromProsperity } from "./prosperity";
+ import { rosterOf } from "./people";
+ import { residentTax } from "./resident-tax";
+@@ -57,7 +57,6 @@ describe("Wohlstand", () => {
+       }
+       for (const n of [1e5, 1e9]) { expect(ohne(n)).toBe(100); expect(mit(n)).toBe(101); }
+     }
+-    expect(WOHLSTAND_MAX).toBe(101);
+   });
+   it("nur der Meister kann 101 erreichen: alles andere zusammen endet bei 100, vor und nach dem Zeitpunkt; vor ihm endet auch der Meister bei 100", () => {
+     for (const p of PFADE) for (const t of [T - 1, T, T + 400 * DAY]) {
+@@ -96,8 +95,8 @@ describe("Steuer", () => {
+     const a = sharesFromProsperity(100), b = sharesFromProsperity(101); let vor = 0, nach = 0;
+     for (let i = 0; i < 4000; i++) { const h = [i % 80, Math.floor(i / 80)] as const, x = ESTATE_TAX[estateOf(a, ...h)], y = ESTATE_TAX[estateOf(b, ...h)]; expect(y).toBeGreaterThanOrEqual(x); vor += x; nach += y; }
+     expect(nach).toBeGreaterThan(vor); expect(b.ordinary + b.skilled + b.wealthy).toBeCloseTo(1, 12); expect(b.ordinary).toBeGreaterThan(0);
+-    expect([a.skilled, a.wealthy]).toEqual([0.55, 0.25]); expect(sharesFromProsperity(105)).toEqual(b); expect(sharesFromProsperity(-5)).toEqual(sharesFromProsperity(0));
+-    expect(sharesAt(dorf([...ALLES, MEISTER], "farm"), T, 1e9).shares.wealthy).toBeCloseTo(0.25 * 1.01 ** 2, 12);
++    expect([a.skilled, a.wealthy]).toEqual([0.55, 0.25]); expect(sharesFromProsperity(-5)).toEqual(sharesFromProsperity(0));
++    expect(sharesAt(dorf([...ALLES, MEISTER], "farm"), [], T, 1e9).shares.wealthy).toBeCloseTo(0.25 * 1.01 ** 2, 12);
+   });
+   it("Haushalte, Einwohner, Berufe, Krankheit und Mitgift bleiben gleich", () => {
+     for (const p of PFADE) {
+@@ -126,12 +125,12 @@ describe("Texte in acht Sprachen", () => {
+       for (const s of Object.values(MEISTER_T[l]).flat()) expect(s, l).not.toMatch(MITGIFT);
+     }
+   });
+-  it("vor dem Zeitpunkt steht nichts von der neuen Regel; ab ihm ein eigener Absatz mit 1, 100, 101, 2.400, 20 und 13, und das Geldpaket nennt den Meister nicht mehr", () => {
++  it("vor dem Zeitpunkt steht nichts von der neuen Regel; ab ihm ein eigener Absatz mit 1, 100, 2.400, 20 und 13, und das Geldpaket nennt den Meister nicht mehr", () => {
+     expect(new Set(LANGS.flatMap((l) => [MEISTER_T[l].kauf, MEISTER_T[l].guide[1], MEISTER_T[l].buys[1]])).size).toBe(24);
+     for (const l of LANGS) {
+       const m = MEISTER_T[l], r = (DICT[l] as unknown as P).rank.ranks, buch = (t: number) => economyChapter(l, "europe", t)[1].map((x) => x[1]);
+       expect(m.punkt).toMatch(/1/); expect(m.kauf).toMatch(/100/); expect(m.kauf).toMatch(/1(?!0)|نقطة واحدة/);
+-      const zahlen = m.guide[1].replace(/(\d)[.,\s](?=\d{3})/g, "$1").match(/\d+/g)!.map(Number); for (const z of [100, 101, 2400, 20, 13]) expect(zahlen, `${l} ${z}`).toContain(z);
++      const zahlen = m.guide[1].replace(/(\d)[.,\s](?=\d{3})/g, "$1").match(/\d+/g)!.map(Number); for (const z of [100, 2400, 20, 13]) expect(zahlen, `${l} ${z}`).toContain(z);
+       expect(m.guide[1].toLowerCase()).toContain(r[2]!.toLowerCase()); expect(m.buys[1].toLowerCase()).toContain(r[1]!.toLowerCase()); expect(m.buys[1].toLowerCase()).not.toContain(r[2]!.toLowerCase());
+       expect(buch(T - 1)).toContain(GELDPAKET_T[l].buys[1]); for (const x of [m.guide[1], m.buys[1]]) { expect(buch(T - 1)).not.toContain(x); expect(buch(T)).toContain(x); } expect(buch(T)).not.toContain(GELDPAKET_T[l].buys[1]);
+       expect(geldpaketNotice(l, "europe", T - 1)).toHaveLength(4); expect(geldpaketNotice(l, "europe", T).map((x) => x[1])).toContain(m.guide[1]);
+diff --git a/src/game/meister.ts b/src/game/meister.ts
+index d452866b..2d109b9b 100644
+--- a/src/game/meister.ts
++++ b/src/game/meister.ts
+@@ -1,7 +1,8 @@
+ /**
+  * P2-B10 Meister (Zunftrang 3, Kaufzeile `rank3`; Beschluss Stephan 30.12.2026, docs/meister.md):
+  *  1. Jeder Meister bringt +1 Wohlstand, in allen vier Satzungen und auch für früher gekaufte Meister.
+- *  2. Dieser Punkt – und nur er – zählt über die Obergrenze 100 hinaus: höchstens 101 (prosperity.ts prosperityAt).
++ *  2. Dieser Punkt zählt über die Obergrenze 100 hinaus. Ergänzt am 31.12.2026: Neue Zwillingsbauten tun das auch, je einer; beides wird addiert,
++ *     ohne gemeinsame Obergrenze (prosperity.ts prosperityAt und wohlstandAt). Alles andere endet weiter bei 100.
+  *  3. Er kostet 2.400 Mark statt 800; das Material bleibt bei 20 Holz und 13 Stein (resources.ts INVESTMENT_PRICE).
+  *
+  * EIN Zeitpunkt für alle Karten, geprüft gegen den Zeitpunkt der Rechnung: Steuertage davor bleiben nach der alten Regel, auch wenn sie erst
+@@ -20,8 +21,8 @@ export const meisterActive = (realm: string | null | undefined, at: number): boo
+ 
+ export const MEISTER = "rank3";
+ export const MEISTER_WOHLSTAND = 1;
+-/** Obergrenze aller übrigen Wohlstandswirkungen zusammen, und der höchste Wert mit Meister. */
+-export const WOHLSTAND_GRENZE = 100, WOHLSTAND_MAX = WOHLSTAND_GRENZE + MEISTER_WOHLSTAND;
++/** Obergrenze aller Wohlstandswirkungen zusammen außer Meister und neuen Zwillingsbauten. */
++export const WOHLSTAND_GRENZE = 100;
+ /** Der Punkt des Meisters; `own` = die bis `at` gekauften Einträge des Dorfs, jeder höchstens einmal. Ohne Satzung gibt es keinen Zunftrang. */
+ export const meisterPunkt = (realm: string | null | undefined, at: number, own: ReadonlySet<string>, path: string | null | undefined): number =>
+   path && own.has(MEISTER) && meisterActive(realm, at) ? MEISTER_WOHLSTAND : 0;
+diff --git a/src/game/prosperity.ts b/src/game/prosperity.ts
+index d19d80eb..878c74d8 100644
+--- a/src/game/prosperity.ts
++++ b/src/game/prosperity.ts
+@@ -78,7 +78,7 @@ export function prosperityAt(s: Seed, at: number, citizens: number): number {
+   const uni = monumentEffects(s.realm, at) && own.has("university1") ? UNIVERSITY_PROSPER[Math.min(4, universitySteps?.(s, at) ?? 0)]! : 0;
+   // Geldpaket (geldpaket.ts): Spital und Waage +2 je fertiger Stufe, vier Käufe ohne bisherige Wirkung je +1
+   const path = s.charter && s.charter.at <= at ? s.charter.path : undefined;
+-  // P2-B10 (meister.ts): alles Übrige endet wie bisher bei 100; nur der Punkt des Meisters kommt darüber hinaus dazu (höchstens 101)
++  // P2-B10 (meister.ts): alles Übrige endet wie bisher bei 100; nur der Punkt des Meisters kommt darüber hinaus dazu (und in wohlstandAt die der neuen Zwillingsbauten)
+   return Math.min(WOHLSTAND_GRENZE, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own) + kaufWohlstand(s.realm, at, own, path, meisterActive(s.realm, at)))
+     + meisterPunkt(s.realm, at, own, path);
+ }

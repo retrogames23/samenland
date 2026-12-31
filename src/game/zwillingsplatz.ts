@@ -15,7 +15,7 @@ import { platztauschSince } from "./platztausch";
 import { inCourt } from "./court";
 import { onRealmSwitch } from "./time";
 import { wonders } from "./wonders";
-import { effAge, hausImPlan, istKernfeld, landmarkRefuges, landmarkSpots, links, moeglicheWege, pondTiles, seedsKey, siteFree, stehtEtwas, townDist, villagePlan, MAP, PLAN_HOMES, PLAN_NEAR, WORK_BUILD, WORK_KIND, type Kind, type Link, type Seed, type WorkKind } from "./world";
+import { effAge, hausImPlan, istKernfeld, landmarkRefuges, landmarkSpots, links, moeglicheWege, pondTiles, seedsKey, siteFree, stehtEtwas, townDist, twinSiteAt, villagePlan, MAP, PLAN_HOMES, PLAN_NEAR, WORK_BUILD, WORK_KIND, type Kind, type Link, type Seed, type WorkKind } from "./world";
 
 /** Eine Zeile aus twin_sites: `a_seed` ist die kleinere der beiden Dorf-Ids. Unveränderlich, sie geht nur mit einem der beiden Dörfer. */
 export type ZwillingsplatzRow = { a_seed: string; b_seed: string; work: string; x: number; y: number; created_at: string };
@@ -98,12 +98,18 @@ export const zwillingsbauten = (seeds: Seed[]): readonly Zwillingsbau[] => alle(
 export function zwillingsbauAuf(k: number, seeds: Seed[], now: number): Zwillingsbau | undefined { const b = alle(seeds).at.get(k); return b && now >= b.ab ? b : undefined; }
 /** Der gemeinsame Bau dieser beiden Dörfer; undefined, solange kein Platz vergeben ist. */
 export const zwillingsbauVon = (a: { id: string }, b: { id: string }, seeds: Seed[]) => alle(seeds).list.find((z) => (z.a === a.id && z.b === b.id) || (z.a === b.id && z.b === a.id));
-/** Ab wann der gemeinsame Bau dieser Straße steht und wirkt; null: gar nicht. `alt`: das Ende nach der alten Regel (workOf). Karte, Fenster und
- *  Wachstum (twinHours) lesen dieselbe Antwort: Der Bonus beginnt nie vor dem Bau und nie ohne Platz; nach alter Regel fertige bleiben unverändert. */
+/** Ab wann der gemeinsame Bau dieser Straße steht; null: gar nicht. `alt`: das Ende nach der alten Regel (workOf), das für schon fertige Bauten
+ *  unverändert gilt. Für das Fenster; seine Wirkung steht in zwillingsPunkte (neu) und twinHours (alt). */
 export function werkSteht(l: Link, seeds: Seed[], alt: number | null): number | null {
   if (!neueRegel(l)) return alt;
   const b = zwillingsbauVon(l.a, l.b, seeds); return b && b.fertig < Infinity ? b.fertig : null;
 }
+/** Wohlstandspunkte eines Dorfs aus seinen gemeinsamen Bauten (Produktentscheidung Stephan, 31.12.2026): einer je neuem Bau, ab dem Augenblick, in
+ *  dem er steht, für beide Dörfer. Ein Bau, der am Stichtag schon stand, hat keinen vergebenen Platz: kein Punkt, dafür behält er sein Wachstum
+ *  (twinHours). Nie beides. Dieselbe Bedingung wie auf der Karte (twinSites). Über 100 hinaus: prosperity.ts wohlstandAt. */
+export const ZWILLING_WOHLSTAND = 1;
+export const zwillingsPunkte = (s: { id: string }, seeds: Seed[], at: number): number =>
+  ZWILLING_WOHLSTAND * alle(seeds).list.filter((b) => (b.a === s.id || b.b === s.id) && at >= b.fertig && b.link !== null && neueRegel(b.link) && twinSiteAt(b.link, seeds, at)).length;
 
 /** Darf der Bau in dieser Welt auf die Kachel? Die Regeln eines gekauften 1×1-Baus, dazu Plätze, die jemand anderem gehören.
  *  (Naturwunder wie nearWonder in civic-site.ts; von hier aus nicht zu laden, weil world.ts diese Datei braucht.) */

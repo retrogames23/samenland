@@ -9,7 +9,7 @@ Stand 31.12.2026, umgesetzt in PR #293. **Nicht aktiv:** Der Schalter ist aus (`
 3. **Keine Frist, keine Rückzahlung, keine Änderung der zentralen Kassenfunktion.** Das ersetzt die Entscheidung vom selben Tag, eine Hälfte ohne Platz vorzumerken und nach einer Frist zu erstatten.
 4. Die Sperre gilt im Server und in der Datenbank, auch gegen direkte Schreibzugriffe und alte Clients.
 5. Die Migration prüft vor jeder Änderung, ob es bezahlte Hälften gibt, und bricht dann vollständig ab.
-6. **Der Wachstumsbonus beginnt mit der Fertigstellung.** Boni fertiger Bauten bleiben.
+6. **Die Wirkung beginnt mit der Fertigstellung.** Ein neuer Bau bringt beiden Dörfern +1 Wohlstand statt 5 % Wachstum, auch über 100 hinaus ([Regel](zwilling-wohlstand-pruefung.md)). Schon fertige Bauten behalten ihr Wachstum und bekommen keinen Punkt.
 7. Unverändert: Ein stehendes Haus weicht nie.
 
 **Datenbefund** (rein lesend, nur Summen, 31.12.2026): Es wurde noch nie eine Hälfte bezahlt. Es gab 286 Dörfer mit Besitzer und 157 Paare mit gegenseitiger Straße.
@@ -99,7 +99,7 @@ Dateien: [`migration_vorlage.sql`](sql/zwillingsbau/migration_vorlage.sql), [`zu
 | Lesen in Seiten | 2.053 Plätze, davon 1.024 in einer Spalte; genau eine volle Seite; ein Dorf verschwindet zwischen zwei Seiten |
 | Bonus | beginnt mit der Fertigstellung; eine Hälfte allein oder ohne Platz bringt nichts; am Stichtag fertige Bauten behalten ihn |
 
-**Messung** (Node, `npx tsx scripts/platztausch/messung.ts`), verglichen mit derselben Welt samt Wachstumsbonus, in der der Platz weit draußen liegt:
+**Messung** (Node, `npx tsx scripts/platztausch/messung.ts`), verglichen mit derselben Welt und derselben Wirkung, in der der Platz weit draußen liegt:
 
 | | Fälle | Abweichungen bei Wohnungen oder bewohnten Haushalten |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ Die Gründungen sind eine Stichprobe: jeder neunte zulässige Ort. Die Käufe, D
 
 **Zufällige Dörfer:** Aus der Kennung eines Dorfs würfelt das Spiel Straßen und Felder. Eine einmalige Stichprobe (Skript nicht abgelegt) verglich deshalb 2.032 Paare mit zufälligen Kennungen, 90 Tage alt, in einer Lage, an 36.576 Dorftagen, ohne Versorgungsrechnung: **nie ein Unterschied bei den Wohnungen.** Bei den Feldern kann neben dem Bau eines dazukommen oder zu einem Zaun werden; der Unterschied lag zwischen einem Feld mehr und zwei weniger. Aufgefallen ist das, weil der erste CI-Lauf mit zufälligen Kennungen an der zu engen Feldgrenze des Tests scheiterte. Der Test benutzt jetzt feste Kennungen.
 
-**Gegen dasselbe Dorf ohne den Bau** (also auch ohne Wachstumsbonus) hält das gekoppelte Dorf die Grenze null noch **nicht** ein: 6 von 2.160 Tagen in 5 der 36 Läufe. Ursache und Alternativen: Abschnitt 6.
+**Gegen dasselbe Dorf ohne den Bau:** NGTEXT
 
 **Beim Prüfen gefunden und behoben:**
 
@@ -147,14 +147,14 @@ Welche CI-Läufe auf dem geprüften Kopf tatsächlich liefen und mit welchem Erg
 - **Spätere Aufholung erfüllt sie nicht,** auch nicht am nächsten Tag und auch nicht, wenn die Summe der Haushaltstage positiv ist.
 - Verglichen wird mit dem Dorf **ohne den Kauf**, nicht mit einem Dorf, das denselben Bonus hat.
 
-### Stand
+### Stand mit dem früheren Wachstumsbonus
 
 | Dorf | Grenze null gegen „ohne Bau“ |
 | --- | --- |
 | ohne Nahrungskopplung | in allen gemessenen Fällen eingehalten: 36 Dorfläufe über je 150 Tage (einmalige Messung, Skript nicht abgelegt); ein Test prüft 3 Dorfpaare an jedem von 121 Tagen |
-| **mit Nahrungskopplung** | **nicht eingehalten**, 6 Tage in 5 von 36 Läufen. Noch keine Regel, siehe unten |
+| **mit Nahrungskopplung** | **nicht eingehalten**, 6 Tage in 5 von 36 Läufen |
 
-**Solange das offen ist, darf der Schalter keinen Stichtag bekommen.**
+**Gelöst durch die Entscheidung vom 31.12.2026:** Neue Bauten bringen kein Wachstum mehr, sondern Wohlstand. Ergebnis mit dem echten Code: Abschnitt 5 und [zwilling-wohlstand-pruefung.md](zwilling-wohlstand-pruefung.md). Ein Stichtag braucht weiterhin eine eigene Freigabe. Der Rest dieses Abschnitts hält den Weg dorthin fest.
 
 ### Ursache
 
@@ -199,7 +199,7 @@ Als Prototyp gerechnet in denselben 36 Läufen über 60 Tage ([Werte](validierun
 
 **Entscheidung von Stephan (31.12.2026):** A und B scheiden aus. Keine Ausnahme von E1, kein Bau ohne messbaren Gegenwert. C wird untersucht; umgesetzt wird erst nach seiner Entscheidung.
 
-### Alternative C: andere Wirkung statt Wachstum (Vorschläge, nichts entschieden)
+### Alternative C: andere Wirkung statt Wachstum (Vorschläge vor der Entscheidung)
 
 **Trägt C überhaupt?** Ja, in allen gemessenen Fällen. In einer Wegwerfkopie wurde nur der Wachstumsbonus auf null gesetzt ([Werte](validierung/zwilling-wirkungen.csv), [Patch](validierung/zwilling-wirkungen.patch)):
 
@@ -238,7 +238,7 @@ Als Prototyp gerechnet in denselben 36 Läufen über 60 Tage ([Werte](validierun
 2. Ein Dorf mit mehreren Zwillingsorten: je Bau ein Punkt, höchstens bis 100? Bei 100 Punkten hätte ein weiterer Bau keinen Nutzen und dürfte nicht verkauft werden.
 3. Bauten, die am Stichtag schon stehen, behalten nach Beschluss ihren Wachstumsbonus. Sie bekämen den Punkt nicht zusätzlich.
 
-**Stand danach:** Stephan hat die Richtung bestätigt (31.12.2026), die Regel noch nicht. Antworten auf diese Fragen: [zwilling-wohlstand-pruefung.md](zwilling-wohlstand-pruefung.md).
+**Entschieden (Stephan, 31.12.2026):** C1 für alle drei Bauten, je Bau ein Punkt, auch über 100 hinaus, nur für neue Bauten. Regel und Umsetzung: [zwilling-wohlstand-pruefung.md](zwilling-wohlstand-pruefung.md).
 
 ### Derselbe Rückstand bei anderen gekauften Wachstumsboni
 
@@ -254,6 +254,6 @@ Als Prototyp gerechnet in denselben 36 Läufen über 60 Tage ([Werte](validierun
 6. **Dorfstraßen** (nicht Handelsstraßen) können an dem Feld unterbrochen sein wie bei jedem Kaufbau.
 7. **Bedienung und Bild** im Browser sind nicht geprüft: Fenster, Meldungen und Aussehen des verlegten Baus.
 8. **Uhrenabweichung:** Geht die Uhr des Servers vor, können Käufe nahe einem eben vergebenen Platz für diese Spanne (höchstens 30 Sekunden) scheitern. Gebucht wird dann nichts.
-9. **Tagesgrenze null im gekoppelten Dorf:** nicht eingehalten, Regel offen (Abschnitt 6). Einen strengen Test für gekoppelte Dörfer gibt es deshalb noch nicht; er wäre heute rot.
+9. **Tagesgrenze null im gekoppelten Dorf:** für neue Zwillingsbauten in den 36 Läufen eingehalten. Offen bleibt sie für andere bezahlte Wachstumsboni ([Befund](wachstumsboni-tagesgrenze.md)).
 10. **Versorgung:** Gerechnet sind Modelldörfer, 60 Tage nach der Zahlung. Längere Zeiträume und andere Abstände sind nicht geprüft.
 11. **Typen:** `src/integrations/supabase/types.ts` kennt die neue Tabelle erst nach dem Migrationslauf.

@@ -13,7 +13,7 @@ import { townCharacter } from "../character";
 import { CIVIC, civicNeed, isCivicStage } from "../civic";
 import { MONUMENT_PRICES_NEW } from "../monument-price";
 import { FOUNTAIN_PRICE, FOUNTAIN_RANK } from "../civic-fountain";
-import { prosperityAt } from "../prosperity";
+import { wohlstandAt } from "../prosperity";
 import { STEINGRUBE, STEINGRUBE_PRICE, materialOf, resourceRates } from "../resources";
 import { sickChance } from "../sickness";
 import { waageFactor } from "../stiftung";
@@ -55,7 +55,7 @@ function messen(location: string, charter: CharterPath, tag: number, dauer: numb
     for (let i = 0; i < 730; i++) { const q = dorftag({ ...f, saison: saisonAn(t0 + i * TAG_MS), bestand: b }, P); b = q.bestand; if (i >= 365) { vorrat = Math.min(vorrat, (q.bestand.getreide + q.bestand.mehl + q.bestand.kaese) / Math.max(1, q.bedarf)); if (q.ungedeckt > 0) mangel++; } }
     return { holz: res.wood.rate, stein: res.stone.rate, holzlager: res.wood.cap, steinlager: res.stone.cap, kontor: 100 * waageFactor(s, bis), vorrat, mangel };
   };
-  const lauf = (bought: NonNullable<Seed["bought"]>) => { const s = dorf(bought), w = [s, ...nbs]; return Array.from({ length: Math.floor(dauer / schritt) }, (_, i) => { const t = jetzt + (i + 1) * schritt * DAY; const x = residentTax(s, w, t); return { ...x, krank: sickChance(s, t), wohl: prosperityAt(s, t, x.population) }; }); };
+  const lauf = (bought: NonNullable<Seed["bought"]>) => { const s = dorf(bought), w = [s, ...nbs]; return Array.from({ length: Math.floor(dauer / schritt) }, (_, i) => { const t = jetzt + (i + 1) * schritt * DAY; const x = residentTax(s, w, t); return { ...x, krank: sickChance(s, t), wohl: wohlstandAt(s, w, t, x.population) }; }); };
   const basis = r.finalBought!.filter((b) => b.at <= jetzt), hat = new Set(basis.map((b) => b.item)), ohne = lauf(basis), ohneFest = fest(basis);
   const rang = Math.max(...Object.entries(r.rankDays).filter(([, d]) => d <= tag).map(([k]) => Number(k)));
   const preis = new Map<string, number>();

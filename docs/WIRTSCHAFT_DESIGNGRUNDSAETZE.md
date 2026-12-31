@@ -1,6 +1,6 @@
 # Samenland – Verbindliche Designgrundsätze des Wirtschaftssystems
 
-**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026; Klarstellung zu Ziel 3 vom 24.12.2026, Klarstellungen zu den Zielen 1, 7, 9 und 10 vom 29.12.2026.
+**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026; Klarstellung zu Ziel 3 vom 24.12.2026, Klarstellungen zu den Zielen 1, 7, 9 und 10 vom 29.12.2026, Klarstellung zu Ziel 2 (Wohlstand über 100) vom 31.12.2026.
 
 > Samenland soll eine gemütliche, dauerhaft lebendige Siedlungssimulation bleiben, in der eine echte und nachvollziehbare Wirtschaft entsteht. Der Spieler kann sein Dorf durch sinnvolle Entscheidungen zu einer Stadt entwickeln. Nahrung, Gesundheit, Wohlstand, Ressourcen, Arbeit und Geld müssen tatsächlich etwas bewirken. Jede Investition muss sich lohnen können. Kein Siedlungscharakter darf als Typ grundsätzlich benachteiligt werden. Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden.
 
@@ -53,6 +53,13 @@ Das ist eine ausdrückliche, verbindliche Priorität.
 Diese Werte dürfen keine bloßen Anzeigen, Beschreibungen oder Pseudomechaniken sein.
 
 Sie müssen sich gegenseitig und die Entwicklung des Dorfes tatsächlich beeinflussen. Die Mechaniken müssen nachvollziehbar sein: Spieler sollen erkennen können, warum sich ihr Dorf entwickelt oder warum eine Entwicklung ausbleibt.
+
+**Klarstellung von Stephan, 31.12.2026 (verbindlich):** Der Wohlstand endet für alle Wirkungen zusammen bei 100. Darüber hinaus zählen ausschließlich zwei ausdrücklich beschlossene Wirkungen, damit diese Käufe auch im Spätspiel einen Gegenwert haben:
+
+- der Punkt des Meisters (P2-B10) und
+- je ein Punkt für jeden neuen, fertigen Zwillingsbau, für beide Partnerdörfer.
+
+Beides wird addiert, ohne gemeinsame Obergrenze. Zwillingsbauten, die schon vor dem Stichtag fertig waren, bekommen keinen nachträglichen Punkt; ihre bisherige Wirkung bleibt. Jede weitere Ausnahme braucht einen eigenen Beschluss.
 
 ### 3. Jede Ausgabe muss einen positiven Spieleffekt haben
 

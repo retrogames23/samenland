@@ -15,7 +15,7 @@
 // versorgung: Käufe auf Hausplätzen in einem gekoppelten Dorf, Schonfrist und 100 wirklich gerechnete Versorgungstage.
 //
 // zwilling: Zwillingsdörfer in zehn Abständen (sieben davon enger als der Mindestabstand von 40 Feldern, weil dort Häuser an der
-//         Straße stehen), Gemeinschaftsbau 1, 20 oder 60 Tage nach dem Zusammenwachsen; verglichen mit derselben Welt samt Wachstumsbonus,
+//         Straße stehen), Gemeinschaftsbau 1, 20 oder 60 Tage nach dem Zusammenwachsen; verglichen mit derselben Welt und derselben Wirkung,
 //         in der der Platz des Baus weit draußen liegt.
 //
 // gruendung: neue Dörfer rund um einen vergebenen Platz, 90 Tage lang, alle drei Dörfer gegen dieselbe Welt mit dem Platz weit draußen;
@@ -261,8 +261,8 @@ const ZW_VERSORGT = [[26, -6], [22, 13], [40, 0]] as const;
 /**
  * Der gemeinsame Bau in gekoppelten Dörfern mit wirklich gerechneten Versorgungstagen: Schonfrist und Anfangsbestand wie im Spiel, Zahlung am zehnten
  * Versorgungstag (oder sobald die Dörfer Zwillinge sind), danach 60 Tage. Beide Dörfer sind gekoppelt, die Welt steht in der Reihenfolge des Servers,
- * und der Platz wird in genau dem Stand gesucht, den die Tage bis dahin ergeben haben. Je Dorf gegen dieselbe Welt mit dem Bau weit draußen (gleicher
- * Wachstumsbonus, kein Feld weg) und gegen dieselbe Welt ohne Zahlung.
+ * und der Platz wird in genau dem Stand gesucht, den die Tage bis dahin ergeben haben. Je Dorf gegen dieselbe Welt mit dem Bau weit draußen (gleiche
+ * Wirkung, kein Feld weg) und gegen dieselbe Welt ohne Zahlung.
  */
 export function zwillingsVersorgung(ort: Lage, gruendung: string, abstand: number, tage = 60): string[] {
   const [x, y] = LOCATIONS[ort]!.at, [dx, dy] = ZW_VERSORGT[abstand]!, t0 = Date.parse(`${gruendung}T00:00:00Z`), out: string[] = []; tausch(true);

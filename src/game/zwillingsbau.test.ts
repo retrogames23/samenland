@@ -6,7 +6,7 @@ import { setRealm } from "./time";
 import { taxBetween } from "./economy";
 import { PLATZTAUSCH_TEST } from "./platztausch";
 import { canPlaceSitz } from "./rittersitz";
-import { allePlaetze, hinterPlatz, mitZwillingen, platzSperrtGruendung, werkSteht, zwillingsbauAuf, zwillingsbauZahlbar, zwillingsbauten, zwillingsplatzFuer, type ZwillingsplatzRow } from "./zwillingsplatz";
+import { allePlaetze, hinterPlatz, mitZwillingen, platzSperrtGruendung, werkSteht, zwillingsbauAuf, zwillingsbauZahlbar, zwillingsbauten, zwillingsplatzFuer, zwillingsPunkte, type ZwillingsplatzRow } from "./zwillingsplatz";
 import { checkFounding } from "./founding-check";
 import { gruendungsLauf } from "../../scripts/platztausch/messung";
 import { LOCATIONS } from "./simulation/profiles";
@@ -98,16 +98,16 @@ describe("Zwillingsbau: ein stehendes Haus weicht nie (Entscheidung Stephan, 31.
     mit(null, () => expect(zwillingsbauZahlbar(voll[0]!, voll[1]!, voll, kauf)).toBe("frei"));
   }, 60_000);
 
-  it("der Wachstumsbonus beginnt mit der Fertigstellung, nicht mit einer Zahlung", () => {
+  it("ein neuer Bau bringt kein Wachstum, sondern ab der Fertigstellung beiden Dörfern einen Wohlstandspunkt (Entscheidung Stephan, 31.12.2026)", () => {
     const leer = paar("grain", 26, -6, 20, null), erste = angestammt(leer).ts + D, zweite = erste + 9 * D, fertig = zweite + WORK_BUILD;
-    // so viel bringt derselbe Bau mit denselben Zahlungen heute (Deckel des Wachstums eingeschlossen): Daran ändert sich nichts
-    const heute = mit(null, () => { const w = paar("grain", 26, -6, 20, erste, zweite); return [0, 1].map((i) => effAge(w[i]!, w, fertig + 10 * D) - effAge(leer[i]!, leer, fertig + 10 * D)); }); expect(Math.min(...heute)).toBeGreaterThan(0);
+    // ohne Stichtag gilt weiter die alte Regel: Wachstum, kein Punkt
+    mit(null, () => { const w = paar("grain", 26, -6, 20, erste, zweite); for (const i of [0, 1]) { expect(effAge(w[i]!, w, fertig + 10 * D)).toBeGreaterThan(effAge(leer[i]!, leer, fertig + 10 * D)); expect(zwillingsPunkte(w[i]!, w, fertig + 10 * D)).toBe(0); } });
     mit(T0, () => {
       const k = suche(leer, erste)!, w = vergeben(paar("grain", 26, -6, 20, erste, zweite), k, erste), nur = vergeben(paar("grain", 26, -6, 20, erste, null), k, erste);
       for (const i of [0, 1]) {
-        for (const t of [erste + D, zweite + D, fertig]) expect(effAge(w[i]!, w, t), "bis zur Fertigstellung").toBe(effAge(leer[i]!, leer, t));
-        expect(effAge(w[i]!, w, fertig + 10 * D) - effAge(leer[i]!, leer, fertig + 10 * D)).toBeCloseTo(heute[i]!, 6);
-        expect(effAge(nur[i]!, nur, fertig + 10 * D), "eine Hälfte allein").toBe(effAge(leer[i]!, leer, fertig + 10 * D));
+        for (const t of [erste + D, zweite + D, fertig, fertig + 10 * D, fertig + 60 * D]) expect(effAge(w[i]!, w, t), "kein Wachstum").toBe(effAge(leer[i]!, leer, t));
+        expect([erste + D, zweite + D, fertig - 1, fertig, fertig + 60 * D].map((t) => zwillingsPunkte(w[i]!, w, t))).toEqual([0, 0, 0, 1, 1]);
+        expect([zwillingsPunkte(nur[i]!, nur, fertig + 60 * D), effAge(nur[i]!, nur, fertig + 10 * D)], "eine Hälfte allein").toEqual([0, effAge(leer[i]!, leer, fertig + 10 * D)]);
       }
       expect(werkSteht(links(w)[0]!, w, null)).toBe(fertig);
       // jeder Zwischenspeicher, der Dörfer nach Inhalt wiedererkennt, unterscheidet die Welt mit und ohne Platz (economy.ts netKey, seedsKey)
@@ -175,7 +175,7 @@ describe("Zwillingsbau: ein stehendes Haus weicht nie (Entscheidung Stephan, 31.
     const leer = paar("grain", 15, 0, 20, null), f = angestammt(leer), kauf = f.ts + 20 * D, alt = f.y * MAP + f.x, t = kauf + 10 * D;
     mit(kauf + WORK_BUILD + 1, () => { const w = paar("grain", 15, 0, 20, kauf); expect(zwillingsbauten(w)).toEqual([]); expect(kindAuf(alt, w, t)).toBe("markethall"); });
     // (eine Hälfte ohne Platz kann es am Stichtag nicht geben: Die Migration bricht dann ab und nimmt danach keine mehr an)
-    mit(kauf + WORK_BUILD + 1, () => { const w = paar("grain", 15, 0, 20, kauf); expect(werkSteht(links(w)[0]!, w, kauf + WORK_BUILD)).toBe(kauf + WORK_BUILD); expect(effAge(w[0]!, w, t)).toBeGreaterThan(effAge(leer[0]!, leer, t)); });
+    mit(kauf + WORK_BUILD + 1, () => { const w = paar("grain", 15, 0, 20, kauf); expect(werkSteht(links(w)[0]!, w, kauf + WORK_BUILD)).toBe(kauf + WORK_BUILD); expect(effAge(w[0]!, w, t)).toBeGreaterThan(effAge(leer[0]!, leer, t)); expect([0, 1].map((i) => zwillingsPunkte(w[i]!, w, t + 100 * D)), "kein nachträglicher Punkt").toEqual([0, 0]); });
   }, 60_000);
 
   it("zusammen mit dem Platztausch: ein Kaufbau auf einem Hausplatz und der Zwillingsbau kosten kein Haus und teilen kein Feld", () => {
@@ -196,17 +196,16 @@ describe("Zwillingsbau: ein stehendes Haus weicht nie (Entscheidung Stephan, 31.
     });
   }, 120_000);
 
-  // Tagesgrenze null (Entscheidung Stephan, 31.12.2026): verglichen wird mit demselben Dorfpaar OHNE den Bau, also auch ohne seinen Wachstumsbonus, an
-  // jedem einzelnen Tag; spätere Aufholung zählt nicht. Gilt hier OHNE Nahrungskopplung. Gekoppelt hält das Spiel sie noch nicht ein; die Regel dafür
-  // ist offen (docs/zwillingsbau-absicherung.md, Abschnitt 6).
-  it.each([["grain", 26, -6], ["workshop", 22, 13], ["gateway", 40, 0]] as const)("ungekoppelt an keinem von 120 Tagen weniger Haushalte als ohne den Bau: %s %i,%i", (ort, dx, dy) => {
+  // Tagesgrenze null (Entscheidung Stephan, 31.12.2026): verglichen wird mit demselben Dorfpaar OHNE den Bau, an
+  // jedem einzelnen Tag; spätere Aufholung zählt nicht. Hier OHNE Nahrungskopplung; mit Kopplung prüft es zwilling-versorgung.pg.test.ts an gebuchten Tagen.
+  it.each([["grain", 26, -6], ["workshop", 22, 13], ["gateway", 40, 0]] as const)("ungekoppelt an jedem von 120 Tagen dieselben Wohnungen und Haushalte wie ohne den Bau, aber mehr Steuer: %s %i,%i", (ort, dx, dy) => {
     mit(T0, () => {
-      const ohne = paar(ort, dx, dy, 0, null), at = angestammt(ohne).ts + D, w = vergeben(paar(ort, dx, dy, 0, at), suche(ohne, at)!, at); let mehr = 0;
+      const ohne = paar(ort, dx, dy, 0, null), at = angestammt(ohne).ts + D, w = vergeben(paar(ort, dx, dy, 0, at), suche(ohne, at)!, at);
       for (let d = 0; d <= 120; d++) for (const i of [0, 1]) {
         const t = at + d * D, stand = (q: Seed[]) => { const n = townTiles(q[i]!, q, t).byKind; return { wohnungen: belegtePlaetze(q[i]!, q, t, n, Infinity)!, haushalte: occupiedHomes(q[i]!, q, t, n).length }; }, a = stand(w), b = stand(ohne);
-        expect(a.wohnungen, `Dorf ${i}, Tag +${d}`).toBeGreaterThanOrEqual(b.wohnungen); expect(a.haushalte, `Dorf ${i}, Tag +${d}`).toBeGreaterThanOrEqual(b.haushalte); mehr += a.haushalte - b.haushalte;
+        expect(a, `Dorf ${i}, Tag +${d}`).toEqual(b);
       }
-      expect(mehr, "der Bonus wirkt").toBeGreaterThan(0);
+      for (const i of [0, 1]) expect(taxBetween(w[i]!, at + 3 * D, at + 120 * D, w), "der Punkt wirkt").toBeGreaterThan(taxBetween(ohne[i]!, at + 3 * D, at + 120 * D, ohne));
     });
   }, 120_000);
   it("eine später gebaute Burg ändert weder den Platz des Zwillingsbaus noch ein umgezogenes oder stehendes Haus", () => {

@@ -1,10 +1,57 @@
-# Zwillingsbau: +1 Wohlstand, vertiefte Prüfung
+# Zwillingsbau: +1 Wohlstand
 
-Stand 31.12.2026, gehört zu PR #293. **Nur Prüfung. Nichts umgesetzt, nichts freigegeben.** Die Richtung ist von Stephan bestätigt, die Regel ist offen. Vorgeschichte: [zwillingsbau-absicherung.md](zwillingsbau-absicherung.md), Abschnitt 6.
+Stand 31.12.2026, umgesetzt in PR #293. **Nicht aktiv:** Der Schalter ist aus (`PLATZTAUSCH_SINCE = null`). Merge, Migration, Stichtag, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe von Stephan. Vorgeschichte: [zwillingsbau-absicherung.md](zwillingsbau-absicherung.md).
+
+## Entscheidung von Stephan (31.12.2026)
+
+1. Jeder **neue, fertige** Zwillingsbau bringt jedem der beiden Partnerdörfer **einen Wohlstandspunkt**. Das gilt für alle drei Bauarten und ersetzt bei neuen Bauten die 5 % Wachstum.
+2. Der Punkt zählt **über 100 hinaus**.
+3. Der Meister (P2-B10) behält seinen eigenen Punkt. Beides wird **addiert**, ohne gemeinsame Obergrenze von 101.
+4. **Alles andere endet weiter bei 100.** Die Ausnahme gilt nur für Meister und Zwillingsbauten.
+5. Bauten, die am Stichtag **schon fertig** sind, bekommen keinen nachträglichen Punkt und behalten ihre bisherige Wirkung.
+
+## Umsetzung
+
+| Stelle | Was sie tut |
+| --- | --- |
+| `zwillingsplatz.ts` `zwillingsPunkte` | zählt die neuen Bauten eines Dorfs, die zu diesem Zeitpunkt stehen. Dieselbe Bedingung wie auf der Karte |
+| `prosperity.ts` `prosperityAt` | alles Übrige, endet wie bisher bei 100 |
+| `prosperity.ts` `wohlstandAt` | `prosperityAt` plus Zwillingspunkte. **Nur diesen Wert** lesen Steuer, Stand der Bewohner, Häuser und Anzeige |
+| `prosperity.ts` `sharesFromProsperity` | rechnet auch über 100 weiter. Bis 100 gleich wie bisher |
+| `world.ts` `twinHours` | 5 % Wachstum nur noch für Bauten nach alter Regel |
+| `Game.tsx` | Zahl zeigt den vollen Wert, Balken enden bei 100 Prozent |
+| `lang/zwillingsbau.ts` | Texte in acht Sprachen, sichtbar erst ab dem Stichtag |
+
+Keine Datenbankänderung: Die Steuer rechnet der Server in TypeScript.
+
+## Tests
+
+- **`zwilling-wohlstand.test.ts`:** null bis drei Bauten bei Grundwert 40, 98,5, 99,5 und 100 · Punkt erst ab Fertigstellung, für beide Dörfer, einzeln je Bau · alter Bau behält Wachstum ohne Punkt · Partner gelöscht · ohne Stichtag kein Punkt · alles Übrige zusammen höchstens 100 in jeder Satzung · kein Haus zahlt weniger · Steuer, Stand und Anzeige mit demselben Wert · Haushalte und frühere Steuertage gleich. Ein Suchlauf stellt sicher, dass keine Stelle im Spiel den Wert ohne die Punkte liest.
+- **`zwillingsbau.test.ts`:** kein Wachstum durch neue Bauten; ohne Kopplung an 121 Tagen in drei Dorfpaaren dieselben Wohnungen und Haushalte wie ohne den Bau, bei höherer Steuer.
+- **Mit Nahrungskopplung:** NGTEXT
+
+### Zusammen mit dem Meister
+
+Der Meister steht noch nicht auf `main`, sondern in PR #291. Beides wurde in einer Wegwerfkopie zusammengeführt und getestet: null bis drei Bauten mit und ohne Meister, in allen vier Satzungen und drei Einwohnerzahlen. **Jeder bringt genau einen Punkt, ein Meister mit drei neuen Bauten erreicht 104.** Vor dem Zeitpunkt des Meisters zählen nur die Zwillingspunkte über 100.
+
+Wer als Zweites gemergt wird, muss angepasst werden:
+
+1. Konflikt in `prosperity.ts`: `prosperityAt` aus #291 nehmen (mit Meister), `wohlstandAt` und `sharesFromProsperity` aus #293. Die Grenze 101 (`WOHLSTAND_MAX`) entfällt.
+2. Konflikt in `economy.ts`: beide Importe, `wohlstandAt` statt `prosperityAt`.
+3. Danach [`zwilling-mit-meister.patch`](vorbereitung/zwilling-mit-meister.patch) anwenden: Kommentare, Tests und acht Texte, die den Meister heute „den einzigen“ Punkt über 100 nennen, dazu der gemeinsame Test `meister-zwilling.test.ts`.
+4. **Tor 7 in `client-protocol.ts` ist doppelt vergeben:** `main` nutzt es seit den Dorffragen, #291 für den Meister. Der Meister braucht die nächste freie Nummer.
+
+An PR #291 wurde nichts geändert.
+
+---
+
+# Prüfung vor der Entscheidung
+
+Stand vor der Entscheidung. „Heute“ meint die Regel ohne den Punkt.
 
 ## 1. Trägt ein Wert über 100?
 
-**Technisch ja, und eng auf den Zwillingsbau begrenzbar. Zwei Punkte braucht es vorher von Stephan:**
+**Technisch ja, und eng auf den Zwillingsbau begrenzbar. Zwei Punkte waren vorher zu entscheiden:**
 
 - **Widerspruch zu P2-B10.** Dort gilt: „Nur dieser Punkt [des Meisters] darf den Wohlstand von 100 auf 101 heben.“ Eine Ausnahme für den Zwillingsbau ändert diesen Beschluss.
 - **101 ist nicht das Ende.** Je Bau ein Punkt heißt 100 + Zahl der Bauten, mit Meister noch einer mehr. Drei Bauten und ein Meister ergeben 104.
@@ -94,7 +141,7 @@ Die Trennung trägt. Sie ist im abgeschalteten Code von #293 schon vorhanden:
 
 | | Regel | Folge |
 | --- | --- | --- |
-| **1, Empfehlung** | Meister und jeder neue Zwillingsbau zählen über 100 hinaus, alles andere endet bei 100 | jeder Kauf wirkt immer. Höchstwert 100 + Meister + Zahl der Bauten. P2-B10 wird ergänzt |
+| **1, so entschieden** | Meister und jeder neue Zwillingsbau zählen über 100 hinaus, alles andere endet bei 100 | jeder Kauf wirkt immer. Höchstwert 100 + Meister + Zahl der Bauten. P2-B10 wird ergänzt |
 | **2** | gemeinsame Obergrenze 101 | P2-B10 bleibt fast unverändert. Bei 100 wirkt nur einer: Mit Meister ist der Zwillingsbau wertlos, ebenso jeder zweite Bau |
 | **3** | Zwillingsbau endet bei 100 | P2-B10 bleibt. Ein Bau bei 100 wäre wirkungslos und müsste gesperrt werden. Auch das gemeinsam zahlende Partnerdorf wäre dann blockiert |
 
