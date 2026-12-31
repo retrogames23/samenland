@@ -1,6 +1,6 @@
 # Grafikauftrag 02: die zwei übrigen Handwerkerhäuser der Kornkammer
 
-**Stand 31.12.2026: durch Stephan freigegeben, Bilder ausstehend.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
+**Stand 31.12.2026: durch Stephan freigegeben, je zwei Fassungen erzeugt und technisch geprüft; Auswahl durch Stephan offen.** Betrifft `grain-handwerker-2` und `grain-handwerker-3`. Das erste Haus der Reihe ist fertig und dient als Malvorbild ([Auftrag 01c](01c-grain-handwerker-neubild.md)).
 
 ## Ziel
 
@@ -86,3 +86,20 @@ Quellengrad **keiner**, wie bei Haus 1: plausible Rekonstruktion, Recherche offe
 Die Schablonen `02-flaechenschablone-haus-2.png` und `-3.png` entstehen mit `scripts/grafik/flaechenschablone_02.py`. Nachgemessen: Grundkanten 0,50, Fluchtung 0,00. Die Bildhälften messen 0,82 und 0,91, weil Tor, Tür und Luken links dunkel sind; der Lehm ist links 1,1-mal so hell wie rechts.
 
 Beim Einbau durch Claude Code: Breite je Bild, Türposition für den Festschmuck, neue Nachtmasken, alte Bilder nach `cohesive/legacy/`, Ansicht im Spiel bei Tag, gespiegelt, Schnee, Nacht, Feuer und Festschmuck.
+
+## Ergebnis der ersten Runde
+
+Claude Chat meldet Tor und Tür als zu niedrig und dunkle Konturen, sonst alles bestanden. Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel:
+
+| | 2a | 2b | traufe-a | traufe-b | Vorgabe |
+|---|---|---|---|---|---|
+| Grundkanten | 0,52 / 0,50 | 0,51 / 0,50 | 0,50 / 0,51 | 0,50 / 0,51 | 0,45 bis 0,55 |
+| Fluchtung | 0,02 | 0,03 | 0,02 | 0,01 | höchstens 0,07 |
+| Bildhälften links zu rechts | 1,09 | 1,04 | 1,31 | 1,39 | höchstens 1,4 |
+| Farbsaum | 0,0 % | 0,0 % | 0,0 % | 0,0 % | höchstens 1 % |
+| Sättigung | 0,56 | 0,56 | 0,52 | 0,53 | 0,25 bis 0,60 |
+| Tor oder Tür bei Breite der Schablone (Messung Claude Chat) | 6,5 | 6,7 | 4,7 | 4,7 | Tor 8, Tür 5,5 |
+
+Vorschlag von Claude Code, nicht entschieden: 2a und traufe-a ohne weitere Runde übernehmen und etwas größer zeichnen, Haus 2 mit 27, Haus 3 mit rund 26 Einheiten. Errechnet: Tür von Haus 3 rund 5,2 wie beim abgenommenen Haus 1, Tor von Haus 2 rund 7,1 bei einer Figur von 5. Das Tor bliebe unter dem Richtwert 8 der Stilvorlage. Die Konturen entsprechen denen von Haus 1.
+
+Nicht bestellt und ohne Quelle: Kopfstreben an den Pfosten, vorstehende Balkenköpfe, Eisenbeschläge.
