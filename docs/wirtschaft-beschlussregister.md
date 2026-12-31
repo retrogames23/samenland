@@ -75,6 +75,8 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 - **Quelle:** Stephan, 09. und 10.12.2026, im Chat zum Wachstumsumbau; hier am 27.12.2026 nachgetragen.
 - **Ebenen:** B ja · I nein, gemessen in der [Kaufwirkungsmatrix](kaufwirkungsmatrix.md), Abschnitt 6. Der [Platztausch](hausplatz-kaeufe.md) liegt abgeschaltet zur unabhängigen Prüfung vor (PR #293, 31.12.2026) und ist keine freigegebene Regel.
 - **Zwillingsbau (Stephan, 31.12.2026):** Ein bereits stehendes Haus darf einem Zwillingsbau niemals weichen. Der Bau bekommt einen anderen geeigneten Platz; gibt es keinen, wird er nicht gebaut. B ja · I in PR #293, abgeschaltet · V nein · F nein.
+- **Zwillingsbau, bezahlte Hälfte ohne Platz (Stephan, 31.12.2026):** Sie bleibt vorgemerkt. Wird innerhalb einer Frist kein Platz verfügbar, kommt der Betrag vollständig zurück, auch bei voller Truhe ohne Verlust. Die Länge der Frist ist offen, vorgeschlagen sind 14 Tage ab dem Stichtag ([Bericht](zwillingsbau-absicherung.md)). B ja, ohne Frist · I nein · V nein · F nein.
+- **Zwillingsbau, Wachstumsbonus (Stephan, 31.12.2026):** Er beginnt erst, wenn der Bau tatsächlich steht. Laufende Boni fertiger Bauten bleiben unverändert. B ja · I nein · V nein · F nein.
 
 ### P2-B02 – Familiengrößen
 
