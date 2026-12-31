@@ -240,28 +240,28 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "gateway-handwerker": {
-  "day": "4b94b14c93d50c64",
-  "night": "672f353ae69ce0f9",
+  "day": "2402cbc13b7ff409",
+  "night": "fffcc155a410befb",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe C visuell abgenommen"
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-handwerker-2": {
-  "day": "a5bee090ce9e07eb",
-  "night": "141704b2afa088d0",
+  "day": "d2e7de3f3063d56f",
+  "night": "8bce873109009b8d",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-handwerker-3": {
-  "day": "1de4505a2aafeeb3",
-  "night": "9abda481826d1521",
+  "day": "8155565022655a1c",
+  "night": "3120605fd4e65355",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-hut": {
   "day": "5a3991b4a2c1a1b8",
