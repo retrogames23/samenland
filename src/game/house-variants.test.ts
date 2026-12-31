@@ -14,11 +14,11 @@ describe("house variants", () => {
     for (let i = 0; i < 200; i++) seen.add(variantSlot(i / 200));
     expect([...seen].sort()).toEqual([0, 1, 2]);
   });
-  it("the repainted craftsman's houses have their own widths", () => {
+  it("the repainted houses have their own widths", () => {
     // the drawn width without the ±4 % per tile: HOME_GROW 1.15
-    const width = (slot: number, style?: "workshop" | "gateway") => {
+    const width = (slot: number, style?: "workshop" | "gateway", kind: "handwerker" | "cottage" = "handwerker") => {
       const v = Array.from({ length: 200 }, (_, i) => i / 200).find((x) => variantSlot(x) === slot)!;
-      return spriteBox("handwerker", v, style)!.w / (1.15 * (0.96 + v * 0.08));
+      return spriteBox(kind, v, style)!.w / (1.15 * (0.96 + v * 0.08));
     };
     expect(width(0)).toBeCloseTo(25, 6);
     expect(width(1)).toBeCloseTo(23.5, 6);
@@ -29,5 +29,8 @@ describe("house variants", () => {
     expect(width(0, "gateway")).toBeCloseTo(22.1, 6);
     expect(width(1, "gateway")).toBeCloseTo(23.5, 6);
     expect(width(2, "gateway")).toBeCloseTo(25, 6);
+    expect(width(0, "gateway", "cottage")).toBeCloseTo(20.5, 6);
+    expect(width(1, "gateway", "cottage")).toBeCloseTo(19.8, 6);
+    expect(width(2, "gateway", "cottage")).toBeCloseTo(21.5, 6); // the painting that stays keeps the width of the kind
   });
 });

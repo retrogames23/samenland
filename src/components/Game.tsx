@@ -292,7 +292,7 @@ import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, 
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_PRICE, chestLevel, chestCap, chestSize, chestBlock } from "@/game/economy";
 import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
-import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
+import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, resOf, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
 import { COMMONS_TEXT } from "@/game/lang/commons";
@@ -2182,8 +2182,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     }
     const data = r.row;
     setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
-    // Begegnungspaket: a paid resource answer was booked into the store by the database
-    if (packAnswer(event, choice)?.res && data.cost > 0) void refreshResources();
+    // Begegnungspaket, Dorffragen: a resource answer was booked into the store by the database
+    if (resOf({ event, choice, cost: data.cost, at: Date.parse(data.created_at) }, my.realm)) void refreshResources();
     if (event === "nursery" && choice !== "pass") { startSapling(); } else setMsg(t.enc.done);
   };
   const twinsOfMine = my ? twinLinks(my, seeds, clock()).map((l) => (l.a.id === my.id ? l.b : l.a)) : [];
