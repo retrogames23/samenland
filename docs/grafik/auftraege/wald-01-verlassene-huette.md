@@ -1,6 +1,6 @@
 # Grafikauftrag Wald 01: die verlassene Hütte
 
-**Stand 01.01.2027: vorbereitet, noch kein Bild erzeugt.** Für eine spätere Szene am Wegrand im Wald: anklopfen, eintreten, Spuren lesen, weiterziehen. Die Szene selbst ist noch nicht gebaut und braucht eine eigene Freigabe.
+**Stand 01.01.2027: beide Bilder im ersten Versuch erzeugt, durch Claude Chat und technisch geprüft, von Stephan zum Einbau freigegeben.** Für eine spätere Szene am Wegrand im Wald: anklopfen, eintreten, Spuren lesen, weiterziehen.
 
 Gebraucht werden zwei Bilder:
 
@@ -69,6 +69,12 @@ Annahme ohne Beleg: Lehmfachwerk mit Reet für eine Waldhütte um 1500. Wem sie 
 ## Rückgabe
 
 `huette-a1.png` und `huette-innen-b1.png` in voller Größe, unbearbeitet, als ein ZIP.
+
+## Ergebnis
+
+Eingebaut sind `huette-a1` als `src/assets/sprites/wayside/forest-hut.webp` (480 × 461, im Spiel 20 Einheiten breit) und `huette-innen-b1` als `vignette/hut-inside.webp` (768 × 480, rechts auf 16:10 zugeschnitten, damit der Haken bleibt). Gemini bietet kein 16:10 an.
+
+Nachgemessen am freigestellten Bild: Steigung 0,52 und 0,50, Licht links zu rechts 1,23, kein Farbsaum. Vermerkt: dunkle Umrisslinien, Eisenbänder und Eisengriff, Reet in Lagen, im Innenbild sitzt die Tür in der Längswand statt im Giebel.
 
 ## Technik
 

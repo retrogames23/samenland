@@ -4,8 +4,8 @@
 import { hash, terrain, isWater, townDist, radiusOf, effAge } from "./world";
 import type { Seed } from "./world";
 
-export type WayFig = "walker" | "cart" | "rider" | "deer" | "boar";
-export type WayTree = "talk" | "beast" | "theriak";
+export type WayFig = "walker" | "cart" | "rider" | "deer" | "boar" | "hut";
+export type WayTree = "talk" | "beast" | "theriak" | "huette";
 export const WAYSIDE = {
   pilger: { fig: "walker", tree: "talk" }, spielmann: { fig: "walker", tree: "talk" }, kraemer: { fig: "walker", tree: "talk", carry: "bundle" },
   moench: { fig: "walker", tree: "talk" }, torf: { fig: "walker", tree: "talk", carry: "log" }, schaefer: { fig: "walker", tree: "talk" },
@@ -15,6 +15,7 @@ export const WAYSIDE = {
   koehler: { fig: "walker", tree: "talk", carry: "log" }, scholar: { fig: "walker", tree: "talk", carry: "bundle" },
   hirschkalb: { fig: "deer", tree: "beast" }, frischling: { fig: "boar", tree: "beast" }, rothirsch: { fig: "deer", tree: "beast" }, bache: { fig: "boar", tree: "beast" },
   theriak: { fig: "walker", tree: "theriak", carry: "bundle" },
+  huette: { fig: "hut", tree: "huette" },
 } as const satisfies Record<string, { fig: WayFig; tree: WayTree; carry?: "bundle" | "log" }>;
 export type WayKey = keyof typeof WAYSIDE;
 /** Painted scene prop beside the figure (render.ts WAY_PROPS), display only. */
@@ -23,34 +24,42 @@ export const WAY_PROP: Partial<Record<WayKey, WayProp>> = {
   pilger: "cross", moench: "cross", brief: "letter", hirschkalb: "snare", frischling: "snare", koehler: "kiln", torf: "peat", kraemer: "basket",
 };
 export const WAY_KEYS = Object.keys(WAYSIDE) as WayKey[];
+/** The figures that turn up anywhere in the open; a hut has its fixed place (huts.ts). */
+const WAY_ROAMING = WAY_KEYS.filter((k) => WAYSIDE[k].fig !== "hut");
 /** Dialogue graph: each node lists the follow-up nodes; leaving is always possible on top. */
 export const WAY_GRAPH: Record<WayTree, Record<string, string[]>> = {
   talk: { start: ["a", "b"], a: ["a1"], b: ["b1"], a1: [], b1: [] },
   beast: { start: ["a", "b"], a: [], b: [] },
   theriak: { start: ["inhalt", "probe", "dulden", "fort"], inhalt: ["drei", "dulden", "fort"], drei: ["dulden", "fort"], probe: ["dulden", "fort"], dulden: [], fort: [] },
+  huette: { start: ["klopfen", "rein"], klopfen: ["rein"], rein: ["schuesseln", "feuer", "haken"], schuesseln: ["feuer", "haken", "wer"], feuer: ["schuesseln", "haken", "wer"], haken: ["schuesseln", "feuer", "wer"],
+    wer: ["paar", "gast", "egal"], paar: ["zu", "offen"], gast: ["zu", "offen"], egal: ["zu", "offen"], zu: [], offen: [] },
 };
 /** What a figure remembers: the answer given → the greeting of the next meeting, which leads on to `<greeting>a`. */
 export const WAY_AGAIN: Partial<Record<WayKey, Record<string, "r1" | "r2">>> = {
   theriak: { dulden: "r1", fort: "r2" }, pilger: { a: "r1" }, kraeuter: { b1: "r1" }, fuhrmann: { a: "r1" },
-  hirtenkind: { a1: "r1" }, koehler: { b1: "r1" }, brief: { a: "r1", b: "r2" },
+  hirtenkind: { a1: "r1" }, koehler: { b1: "r1" }, brief: { a: "r1", b: "r2" }, huette: { zu: "r1", offen: "r2" },
 };
 const againOf = (key: WayKey, answer: string | undefined) => {
   const t = WAY_AGAIN[key];
   return t && answer !== undefined && Object.hasOwn(t, answer) ? t[answer]! : null;
 };
 /** The node a conversation opens with: the first greeting, or the one of a figure that remembers the mayor. */
-export const wayStart = (key: WayKey, mem: WayMemory): string => againOf(key, mem.said?.[key]) ?? "start";
-/** The answers offered after a node. */
-export const wayNext = (key: WayKey, node: string): readonly string[] =>
-  node === "r1" || node === "r2" ? [`${node}a`] : WAY_GRAPH[WAYSIDE[key].tree][node] ?? [];
+export const wayStart = (key: WayKey, mem: WayMemory, place?: string): string => againOf(key, mem.said?.[memKey(key, place)]) ?? "start";
+/** The answers offered after a node, without those already given in this conversation. */
+export const wayNext = (key: WayKey, node: string, path: readonly string[] = []): readonly string[] =>
+  node === "r1" || node === "r2" ? [`${node}a`] : (WAY_GRAPH[WAYSIDE[key].tree][node] ?? []).filter((k) => !path.includes(k));
 /** The last answer of this conversation the figure will remember, or null. */
 export const wayKept = (key: WayKey, path: readonly string[]): string | null =>
   [...path].reverse().find((n) => againOf(key, n)) ?? null;
 export const WAY_CELL = 28, WAY_WINDOW_H = 3, WAY_CHANCE = 0.35, WAY_PAUSE_H = 2, WAY_REPEAT_D = 14, WAY_SEE = 16;
 const H = 3600e3;
 
-export type WayMemory = { last: number; met: Partial<Record<WayKey, number>>; said?: Partial<Record<WayKey, string>> };
-export type Wayside = { key: WayKey; x: number; y: number; id: string };
+export type WayMemory = { last: number; met: Partial<Record<string, number>>; said?: Partial<Record<string, string>> };
+/** `place` names the spot where an encounter keeps its own memory (each forest hut, huts.ts). */
+export type Wayside = { key: WayKey; x: number; y: number; id: string; place?: string };
+function memKey(key: WayKey, place?: string) { return place ? `${key}:${place}` : key; }
+/** When this encounter was last met (-Infinity: never). */
+export const wayMet = (mem: WayMemory, key: WayKey, place?: string): number => mem.met[memKey(key, place)] ?? -Infinity;
 
 /** The encounter waiting near the strolling mayor, or null (rare: cooldown, chance per cell and window, no repeats for 14 days). */
 export function waysideNear(mx: number, my: number, now: number, mem: WayMemory, ok: (x: number, y: number) => boolean): Wayside | null {
@@ -60,7 +69,7 @@ export function waysideNear(mx: number, my: number, now: number, mem: WayMemory,
   let best: Wayside | null = null, bd = Infinity;
   for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) {
     if (hash(cx * 7 + w, cy * 13 - w, 911) >= WAY_CHANCE) continue;
-    const fresh = WAY_KEYS.filter((k) => now - (mem.met[k] ?? -Infinity) >= WAY_REPEAT_D * 24 * H);
+    const fresh = WAY_ROAMING.filter((k) => now - wayMet(mem, k) >= WAY_REPEAT_D * 24 * H);
     if (!fresh.length) continue;
     const key = fresh[Math.floor(hash(cx, cy, 917 + w) * fresh.length) % fresh.length]!;
     const x = cx * WAY_CELL + 3 + Math.floor(hash(cx, cy, 919 + w) * (WAY_CELL - 6)), y = cy * WAY_CELL + 3 + Math.floor(hash(cx, cy, 923 + w) * (WAY_CELL - 6));
@@ -101,16 +110,19 @@ export function readWayMem(uid: string | null): WayMemory {
   return { last: 0, met: {} };
 }
 /** The conversation is over: the figure was met, and remembers the answer worth remembering (an earlier one stays otherwise). */
-export function markMet(uid: string | null, key: WayKey, now: number, path: readonly string[] = []): WayMemory {
-  const m = readWayMem(uid), kept = wayKept(key, path); m.last = now; m.met[key] = now;
-  if (kept) m.said = { ...m.said, [key]: kept };
+export function markMet(uid: string | null, key: WayKey, now: number, path: readonly string[] = [], place?: string): WayMemory {
+  const m = readWayMem(uid), kept = wayKept(key, path); m.last = now; m.met[memKey(key, place)] = now;
+  if (kept) m.said = { ...m.said, [memKey(key, place)]: kept };
   try { localStorage.setItem(`${MEM_KEY}:${uid ?? ""}`, JSON.stringify(m)); } catch { /* storage blocked */ }
   return m;
 }
 
+/** Scenes of the hut told from outside its door. */
+const HUT_OUTSIDE = new Set(["start", "klopfen", "zu", "offen", "r1", "r1a", "r2", "r2a"]);
 /** Woodcut vignette shown atop the wayside parchment (display only). */
-export type WayVignette = "walker" | "cart" | "rider" | "beast" | "craft" | "fawn" | "piglet" | "stag" | "sow";
-export function vignetteOf(k: WayKey): WayVignette {
+export type WayVignette = "walker" | "cart" | "rider" | "beast" | "craft" | "fawn" | "piglet" | "stag" | "sow" | "hut" | "hutInside";
+export function vignetteOf(k: WayKey, node = "start"): WayVignette {
+  if (k === "huette") return HUT_OUTSIDE.has(node) ? "hut" : "hutInside";
   const f = WAYSIDE[k].fig;
   // one animal per scene, matching the text: snared fawn / snared piglet, free stag, sow with litter
   if (k === "hirschkalb") return "fawn";

@@ -268,7 +268,7 @@ const sprites: Partial<Record<Kind, Sprite>> = {
   station: { url: station, night: stationLight, crop: [0, 0, 416, 480], width: 27, base: 4 },
   suburb: { url: patrician, night: patricianLight, crop: [0, 0, 340, 480], width: 20, base: 4 },
   farmhouse: { url: farmhouse, night: farmhouseLight, crop: [0, 0, 480, 449], width: 22, base: 6.5 },
-  cottage: { url: cottage, night: cottageLight, crop: [0, 0, 480, 385], width: 21.5, base: 4.4 },
+  cottage: { url: cottage, night: cottageLight, crop: [0, 0, 480, 466], width: 21.5, base: 4.4 },
   barn: { url: barn, night: barnLight, crop: [0, 0, 475, 480], width: 15, base: 5 },
   church: { url: church, night: churchLight, crop: [0, 0, 428, 480], width: 32, base: 5 },
   mill: { url: mill, night: millLight, crop: [0, 0, 477, 779], width: 16, base: 4 },
@@ -381,7 +381,7 @@ export const VARIANT_COUNT = 3;
 type VariantKind = (typeof VARIANT_KINDS)[number];
 const variants: Record<VariantKind, Record<"grain" | HouseStyle, Styled[]>> = {
   farmhouse: { grain: [{ day: grainFarmhouse2, night: grainFarmhouse2Light, crop: [0, 0, 480, 450] }, { day: grainFarmhouse3, night: grainFarmhouse3Light, crop: [0, 0, 480, 452] }], workshop: [{ day: workshopFarmhouse2, night: workshopFarmhouse2Light, crop: [0, 0, 480, 479] }, { day: workshopFarmhouse3, night: workshopFarmhouse3Light, crop: [0, 0, 480, 452] }], gateway: [{ day: gatewayFarmhouse2, night: gatewayFarmhouse2Light, crop: [0, 0, 480, 341] }, { day: gatewayFarmhouse3, night: gatewayFarmhouse3Light, crop: [0, 0, 480, 453] }] },
-  cottage: { grain: [{ day: grainCottage2, night: grainCottage2Light, crop: [0, 0, 480, 356] }, { day: grainCottage3, night: grainCottage3Light, crop: [0, 0, 480, 397] }], workshop: [{ day: workshopCottage2, night: workshopCottage2Light, crop: [0, 0, 475, 480] }, { day: workshopCottage3, night: workshopCottage3Light, crop: [0, 0, 480, 471] }], gateway: [{ day: gatewayCottage2, night: gatewayCottage2Light, crop: [0, 0, 480, 469] }, { day: gatewayCottage3, night: gatewayCottage3Light, crop: [0, 0, 480, 395], mirror: true }] },
+  cottage: { grain: [{ day: grainCottage2, night: grainCottage2Light, crop: [0, 0, 478, 480] }, { day: grainCottage3, night: grainCottage3Light, crop: [0, 0, 480, 458] }], workshop: [{ day: workshopCottage2, night: workshopCottage2Light, crop: [0, 0, 475, 480] }, { day: workshopCottage3, night: workshopCottage3Light, crop: [0, 0, 480, 471] }], gateway: [{ day: gatewayCottage2, night: gatewayCottage2Light, crop: [0, 0, 480, 469] }, { day: gatewayCottage3, night: gatewayCottage3Light, crop: [0, 0, 480, 395], mirror: true }] },
   handwerker: { grain: [{ day: grainHandwerker2, night: grainHandwerker2Light, crop: [0, 0, 480, 424] }, { day: grainHandwerker3, night: grainHandwerker3Light, crop: [0, 0, 480, 453] }], workshop: [{ day: workshopHandwerker2, night: workshopHandwerker2Light, crop: [0, 0, 480, 444] }, { day: workshopHandwerker3, night: workshopHandwerker3Light, crop: [0, 0, 480, 453] }], gateway: [{ day: gatewayHandwerker2, night: gatewayHandwerker2Light, crop: [0, 0, 480, 449] }, { day: gatewayHandwerker3, night: gatewayHandwerker3Light, crop: [0, 0, 480, 424] }] },
   patrician: { grain: [{ day: grainPatrician2, night: grainPatrician2Light, crop: [0, 0, 346, 480] }, { day: grainPatrician3, night: grainPatrician3Light, crop: [0, 0, 344, 480] }], workshop: [{ day: workshopPatrician2, night: workshopPatrician2Light, crop: [0, 0, 275, 480] }, { day: workshopPatrician3, night: workshopPatrician3Light, crop: [0, 0, 269, 480] }], gateway: [{ day: gatewayPatrician2, night: gatewayPatrician2Light, crop: [0, 0, 264, 480] }, { day: gatewayPatrician3, night: gatewayPatrician3Light, crop: [0, 0, 271, 480] }] },
 };
@@ -412,7 +412,7 @@ const HOME_GROW = 1.15;
 const scaleOf = (kind: Kind, variant: number) => HOME_SIZE.has(kind) ? HOME_GROW * (0.96 + variant * 0.08) : 0.97 + variant * 0.06;
 /** Own world width of single paintings whose doors would otherwise not suit the villagers (docs/grafik/STILVORLAGE.md, S2);
  *  every other painting keeps the width of its kind. Keys as in paintingKey. */
-const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 25, "grain-handwerker-2": 23.5, "grain-handwerker-3": 22.5, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 22.1, "gateway-handwerker-2": 23.5, "gateway-handwerker-3": 25, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8, "workshop-cottage": 18.9, "workshop-cottage-2": 19, "workshop-cottage-3": 19.7, farmhouse: 23.6, "grain-farmhouse-2": 22.8, "grain-farmhouse-3": 23, "workshop-farmhouse": 22.8, "workshop-farmhouse-2": 22.2, "workshop-farmhouse-3": 22.8, "gateway-farmhouse": 23, "gateway-farmhouse-3": 22.8 };
+const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 25, "grain-handwerker-2": 23.5, "grain-handwerker-3": 22.5, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 22.1, "gateway-handwerker-2": 23.5, "gateway-handwerker-3": 25, cottage: 18.4, "grain-cottage-2": 19.3, "grain-cottage-3": 19.3, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8, "workshop-cottage": 18.9, "workshop-cottage-2": 19, "workshop-cottage-3": 19.7, farmhouse: 23.6, "grain-farmhouse-2": 22.8, "grain-farmhouse-3": 23, "workshop-farmhouse": 22.8, "workshop-farmhouse-2": 22.2, "workshop-farmhouse-3": 22.8, "gateway-farmhouse": 23, "gateway-farmhouse-3": 22.8 };
 const widthOf = (sprite: Sprite, kind: Kind, style: HouseStyle | undefined, variant: number) => (PAINTING_WIDTH[paintingKey(kind, style, variant)] ?? sprite.width) * scaleOf(kind, variant);
 export function spriteBox(kind: Kind, variant: number, style?: HouseStyle): { w: number; h: number; base: number } | null {
   style = draftStyle(kind, style, variant);
@@ -452,7 +452,7 @@ function shadowOf(im: HTMLImageElement): HTMLCanvasElement | null {
   }
   shadows.set(im, cv); return cv;
 }
-function drawGroundShadow(c: CanvasRenderingContext2D, im: HTMLImageElement, left: number, top: number, width: number, height: number) {
+export function drawGroundShadow(c: CanvasRenderingContext2D, im: HTMLImageElement, left: number, top: number, width: number, height: number) {
   const sh = shadowOf(im); if (!sh) return;
   const k = width / im.naturalWidth, band = height * 0.3, a = c.globalAlpha;
   c.globalAlpha = a * 0.55;

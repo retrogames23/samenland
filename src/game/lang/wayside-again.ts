@@ -1,6 +1,7 @@
 import type { Lang } from "../i18n";
 import type { WayKey } from "../wayside";
 import { WAYSIDE_TEXT } from "./wayside";
+import { HUT_TEXT } from "./forest-hut";
 
 /**
  * The theriac pedlar, and what wayside figures say when they meet the mayor again (WAY_AGAIN in ../wayside.ts).
@@ -375,6 +376,7 @@ export const WAYSIDE_MORE: Record<Lang, More> = {
 
 /** Title and every line of one figure: its first conversation (wayside.ts) and what it says when it knows the mayor. */
 export function wayText(lang: Lang, key: WayKey): { title: string; nodes: Lines } {
+  if (key === "huette") return HUT_TEXT[lang];
   const more = WAYSIDE_MORE[lang];
   if (key === "theriak") return more.theriak;
   const first = WAYSIDE_TEXT[lang].enc[key as keyof (typeof WAYSIDE_TEXT)[Lang]["enc"]] as { title: string; nodes: Lines };
