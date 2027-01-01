@@ -1,6 +1,6 @@
 # Grafikauftrag 09: drei Bauernhäuser der Kornkammer
 
-**Stand 1.1.2027: vorbereitet, noch nicht durch Stephan freigegeben. Noch keine Bilder erzeugt.** Betrifft `grain-farmhouse`, `grain-farmhouse-2` und `grain-farmhouse-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `grain-farmhouse`, `grain-farmhouse-2` und `grain-farmhouse-3` (Kornkammer).
 
 ## Ziel
 
@@ -15,10 +15,10 @@ Das Bauernhaus ist nach der Zählung in der [Stilvorlage](../STILVORLAGE.md) (Ab
 
 **Was gegenüber heute entfällt:** Gemüse- und Kräuterbeete mit Flechtzaun, Fass, Harken, Holzschuppen, Ziegelschornstein, Dachaufsatz, Glasfenster, Fensterläden, rot gestrichenes Fachwerk, kräftig orange Wände, Pferdeköpfe und violette Säume. Tore und Türen wachsen auf das Maß der Stilvorlage: Das Tor von `grain-farmhouse` misst heute 4,7 und das von `grain-farmhouse-2` 5,3 statt 8 Einheiten, dessen Haustür 3,7 statt 5,5.
 
-## Vorschläge, von Stephan zu entscheiden
+## Entschieden durch Stephan am 1.1.2027
 
-1. **Alle drei Häuser neu.** Die Stilvorlage sieht das nur für `grain-farmhouse` vor, `-2` und `-3` sollten vorerst bleiben. Dagegen spricht: Tor und Haustür von `-2` sind zu klein, `-3` hat rotes Fachwerk, Glasfenster, Dachaufsatz und Beet und wäre neben den neuen Häusern der einzige bunte Ausreißer.
-2. **Die Dachkorrektur von `grain-farmhouse-2` entfällt.** Sie ist freigegeben, das Bild steht noch aus. Wird das Haus ersetzt, braucht es sie nicht mehr. Die Korrekturen von `grain-cottage-2` und `-3` bleiben.
+1. **Alle drei Häuser neu.** Die Stilvorlage sah das nur für `grain-farmhouse` vor, `-2` und `-3` sollten vorerst bleiben. Gründe für die Änderung: Tor und Haustür von `-2` sind zu klein, `-3` hat rotes Fachwerk, Glasfenster, Dachaufsatz und Beet und wäre neben den neuen Häusern der einzige bunte Ausreißer.
+2. **Die Dachkorrektur von `grain-farmhouse-2` entfällt.** Sie war freigegeben, das Bild stand noch aus. Weil das Haus ersetzt wird, braucht es sie nicht mehr. Die Korrekturen von `grain-cottage-2` und `-3` bleiben.
 3. **Scheune aus Brettern an Haus 3**, damit es sich nicht nur am Walm von Haus 1 unterscheidet.
 4. **Kein Schornstein, kein Garten, keine Pferdeköpfe, kein Beiwerk**, wie bei den anderen neuen Häusern. Die Pferdeköpfe sind ein bekanntes Zeichen niederdeutscher Häuser; für 1500 liegt hier kein Beleg vor.
 
