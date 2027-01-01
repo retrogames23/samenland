@@ -42,7 +42,7 @@ export function gekoppelteZeilen(a: Zeilenauftrag & { grund?: Grundstand | null 
     const vorher: Seed = neu.length ? { ...da, zuzug: [...(da.zuzug ?? []), ...neu] } : da, welt = neu.length ? teileWachstum(roh.map((s) => (s === da ? vorher : s)), roh) : roh;
     if (tag === vonTag && !nach) { const e9 = anfangsbestandFuer({ dorf: vorher, welt, stichtag }); zeilen.push(startzeile(dorf, e9)); bestand = e9.bestand; }
     const rechne = (d: Seed, w: Seed[]) => versorgungstag({ dorf: d, welt: w, tag, bestand }), ungedeckt = (b: ReturnType<typeof rechne>) => b.ergebnis.ungedeckt;
-    const g = grunddorfGilt(tagesende(dorf, tag)) ? grundtag({ dorf: vorher, welt, tag, bestand, grund, stichtag, rechne, ungedeckt }) : null;
+    const g = grunddorfGilt(tagesende(dorf, tag)) ? grundtag({ dorf: vorher, welt, tag, bestand, grund, rechne, ungedeckt }) : null;
     const { dorf: heute, welt: weltHeute, zuzug: z, tag: beleg } = g ?? tagMitZuzug({ dorf: vorher, welt, tag, bestand, bisher: vorher.zuzug?.at(-1)?.n ?? null }, rechne, ungedeckt);
     if (g) grund = g.grund;
     const eintrag = heute === vorher ? null : { haushalte: z.haushalte, bau: z.bau };

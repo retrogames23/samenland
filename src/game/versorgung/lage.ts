@@ -32,7 +32,7 @@ export function versorgungslage(a: { dorf: Pick<Seed, "id" | "created_at">; stan
   const bestand = { ...leererBestand(), getreide: stand.getreide, mehl: stand.mehl, kaese: stand.kaese };
   const rechne = (d: Seed, w: Seed[]) => versorgungstag({ dorf: d, welt: w, tag, bestand }), ungedeckt = (b: ReturnType<typeof rechne>) => b.ergebnis.ungedeckt, grund = a.grund ?? null;
   pruefeGrundstand(dorf, stand.tag, grund);
-  const { zuzug, tag: beleg } = grunddorfGilt(tagesende(dorf, tag)) ? grundtag({ dorf, welt, tag, bestand, grund, stichtag: 0, rechne, ungedeckt })   // der Stichtag zählt nur am ersten Tag (E9)
+  const { zuzug, tag: beleg } = grunddorfGilt(tagesende(dorf, tag)) ? grundtag({ dorf, welt, tag, bestand, grund, rechne, ungedeckt })
     : tagMitZuzug({ dorf, welt, tag, bestand, bisher: dorf.zuzug.at(-1)!.n }, rechne, ungedeckt);
   // das Dorf, wie es heute ist, im Normaljahr weiter – ohne neue Familien, Gäste und Hochwasser (dieselbe Vorschau wie die Zuzugsregel, ohne Reserve)
   const fest = dauerhaft(tageseingabe({ dorf, welt, tag, bestand: leererBestand() }).eingabe), P = parameterSatz(), mitte = tagesmitte(dorf, tag);

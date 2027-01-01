@@ -1,6 +1,6 @@
 /**
  * Offline-Werkzeug (docs/ft4-e1-grunddorf.md): Hält die Regelfassung 3 die Tagesgrenze null? Dasselbe Dorf mit und ohne genau einen Kauf
- * (oder eine bezahlte Antwort), Tag für Tag. Nichts im Spiel benutzt diese Datei.
+ * (oder eine bezahlte Antwort), Tag für Tag. Auf einem Zweig mit Ersatzwirkungen, Handelsabgabe und Stiftung gelten auch diese ab Kopplungsbeginn. Nichts im Spiel benutzt diese Datei.
  *   npx tsx scripts/grunddorf/grenze.ts <Lage> <Gründung> <Tage bis zum Kauf, negativ: vor Kopplungsbeginn> <Satzung> <Kopplungsbeginn|-> <Käufe> [Prüftage=60] [Regel=3|2] [Ausbau=jung|satt] [Ertrag=1]
  *   RESERVE=0.25: eine andere Reserve der Vorschau am Grunddorf als GRUND_RESERVE.
  * Käufe mit Komma, + verbindet Stufen, „@frage:antwort:preis“ ist eine Antwort. Haushalte zählen zweifach: belegte Plätze (`n`) und Bewohner
@@ -12,6 +12,7 @@ import { setRealm } from "../../src/game/time";
 import { dorftag, type Bestand } from "../../src/game/versorgung/dorftag";
 import { GRUNDDORF_TEST } from "../../src/game/versorgung/grunddorf-ab";
 import { grundtag, type Grundstand } from "../../src/game/versorgung/grunddorf";
+import { KOPPLUNGSSTART_TEST } from "../../src/game/versorgung/kopplungsstart";
 import { parameterSatz, pruefSatz, wert, type Parameter } from "../../src/game/versorgung/parameter";
 import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe } from "../../src/game/versorgung/versorgungstag";
 import { gekoppelterTag } from "../../src/game/versorgung/zuzug";
@@ -21,13 +22,15 @@ type Stand = { zuzug: Seed["zuzug"]; n: number | null; bestand: Bestand; grund: 
 type Tag = Stand & { mangel: boolean; gehalten: boolean; ohne: number };
 const D = 864e5, [ort, gruendung, nach, satzung, beginn, liste, pruef = "60", regel = "3", ausbau = "jung", ertrag = "1"] = process.argv.slice(2) as string[];
 if (!LOCATIONS[ort!] || !liste) { console.error("Aufruf: siehe Kopf der Datei"); process.exit(2); }
-setRealm("europe"); if (regel === "3") GRUNDDORF_TEST.ab = 0; if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
+setRealm("europe");  if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
 const P0 = parameterSatz(), P: Parameter = ertrag === "1" ? P0 : pruefSatz(Object.fromEntries(Object.keys(P0).filter((k) => k.startsWith("saison_")).map((k) => [k, wert(P0, k as never) * Number(ertrag)])) as Parameter);
 const TAGE = Number(pruef), [x, y] = LOCATIONS[ort!]!.at, t0 = Date.parse(`${gruendung}T00:00:00Z`), ab = beginn === "-" ? t0 - 60 * D : Date.parse(`${beginn}T00:00:00Z`);
 const grundlage = ["hunter", "fisher", "herbs", "granary", "backhaus", ...(ausbau === "satt" ? ["healer", "dairy", "beginen", "badestube", "library"] : []), "granary2", "backhaus2", "smokehouse"];
 const bis = grundlage.filter((i) => !liste!.split(/[,+]/).includes(i)).map((item, i) => ({ item, at: t0 + (i + 1) * 0.5 * D }));
 const nachbarn = [[40, 0], [-40, 0], [0, 41], [0, -41]].map(([a, b], i) => ({ id: `n${i}`, name: `n${i}`, owner: "", user_id: null, x: x! + a!, y: y! + b!, hue: 0, realm: "europe", created_at: new Date(t0 - (30 + i) * D).toISOString(), bought: [] }));
 const s0 = { id: "s", name: "s", owner: "s", user_id: "s", x, y, hue: 0, realm: "europe", created_at: new Date(t0).toISOString(), charter: { path: satzung, at: t0 + D }, bought: bis, roads: nachbarn.map((n) => ({ target: n.id, at: t0 + D })) };
+// Regelfassung 3 und alles, was denselben Zeitpunkt hat (kopplungsstart.ts), ab Kopplungsbeginn
+if (regel === "3") { GRUNDDORF_TEST.ab = 0; KOPPLUNGSSTART_TEST.ab = ab; }
 const welt = (s: object) => inGruendungsfolge([s, ...nachbarn] as unknown as Seed[]), S = (w: Seed[]) => w.find((s) => s.id === "s")!;
 const mit = (w: Seed[], v: Pick<Stand, "zuzug">) => (v.zuzug ? w.map((s) => (s.id === "s" ? { ...s, zuzug: v.zuzug! } : s)) : w);
 const rechne = (w0: Seed[], v: Stand, d: number): Tag => {
@@ -36,7 +39,7 @@ const rechne = (w0: Seed[], v: Stand, d: number): Tag => {
   if (d === start && zahltag <= start) v = { ...v, bestand: anfangsbestandFuer({ dorf: S(w0), welt: w0, stichtag: ab }).bestand };
   const w = mit(w0, v), dorf = S(w);
   if (regel === "2") { const q = gekoppelterTag({ dorf, welt: w, tag: d, bestand: v.bestand, bisher: v.n }, P); return { zuzug: q.dorf.zuzug, bestand: q.ergebnis.bestand, n: q.zuzug.haushalte, grund: null, mangel: q.ergebnis.ungedeckt > 0, gehalten: false, ohne: 0 }; }
-  const q = grundtag({ dorf, welt: w, tag: d, bestand: v.bestand, grund: v.grund, stichtag: ab, ertrag: P, ungedeckt: (e) => e.ungedeckt,
+  const q = grundtag({ dorf, welt: w, tag: d, bestand: v.bestand, grund: v.grund, ertrag: P, ungedeckt: (e) => e.ungedeckt,
     rechne: (a, b) => dorftag(tageseingabe({ dorf: a, welt: inGruendungsfolge(b), tag: d, bestand: v.bestand }).eingabe, P) });
   return { zuzug: q.dorf.zuzug, bestand: q.tag.bestand, n: q.zuzug.haushalte, grund: q.grund, mangel: q.tag.ungedeckt > 0, gehalten: q.gehalten, ohne: q.ohneWohnung };
 };
