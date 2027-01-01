@@ -112,7 +112,7 @@ export async function grundstand(dorf: { id: string; created_at: string }, stand
   const { data, error } = await untyped.rpc("grunddorfstand", { _seed: dorf.id });
   if (error) throw new Versorgungsfehler("datenbank", `Versorgung: Grunddorf nicht lesbar (${error.message})`);
   const g = (data ?? {}) as Grundstand, ganz = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
-  if (![g.tag, g.bau, g.getreide, g.mehl, g.kaese].every(ganz) || !Array.isArray(g.verlauf) || !g.verlauf.length || !g.verlauf.every((v) => Array.isArray(v) && v.length === 2 && v.every(ganz))) throw new Versorgungsfehler("datenbank", "Versorgung: Grunddorf unvollständig");
+  if (![g.tag, g.haushalte, g.bau, g.getreide, g.mehl, g.kaese].every(ganz) || !Array.isArray(g.verlauf) || !g.verlauf.length || !g.verlauf.every((v) => Array.isArray(v) && v.length === 3 && v.every(ganz))) throw new Versorgungsfehler("datenbank", "Versorgung: Grunddorf unvollständig");
   return g;
 }
 

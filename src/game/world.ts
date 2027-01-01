@@ -3373,6 +3373,7 @@ export function careMissing(s: Seed, now: number) {
 }
 /** Soft ceiling: a neglected town levels off just below the next era and resumes as soon as care is bought. */
 function careCeiling(s: Seed, now: number, v: number) {
+  if (s.grund) return v;   // the trial village (versorgung/grunddorf.ts) grows as if cared for, whatever was bought: its number is the same with and without a purchase
   const st = careStage(s, now);
   if (st >= 5) return v;
   const ceil = STAGES[st + 1]!.from, c0 = ceil * 0.9;
@@ -3477,6 +3478,11 @@ export function teileWachstum(neu: Seed[], alt: Seed[]): Seed[] {
   let b = baseMemo.get(alt); if (!b) { b = []; baseMemo.set(alt, b); }
   ageMemo.set(neu, a); baseMemo.set(neu, b);
   return neu;
+}
+/** The trial world of versorgung/grunddorf.ts: the hour two towns touch stays that of the real world; growth hours are its own (no care ceiling). */
+export function grundWachstum(neu: Seed[], alt: Seed[]): Seed[] {
+  if (neu.length !== alt.length || neu.some((s, i) => s.id !== alt[i]!.id)) throw new Error("grundWachstum: not the same villages");
+  sinceMemo.set(neu, sinceMap(alt)); return neu;
 }
 /** First moment (minute precision) the outskirts of both towns touch; null if not within three years. Pure. */
 export function twinSince(l: Link, seeds: Seed[]): number | null {
