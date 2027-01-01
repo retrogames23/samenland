@@ -344,20 +344,20 @@
   "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 09), im Spiel bei Nacht durch Stephan abgenommen"
  },
  "grain-handwerker-2": {
-  "day": "951712a896b88f20",
-  "night": "adb497bd46c0ea0c",
+  "day": "1f9c2ae856476143",
+  "night": "ddfe567f65b64b2b",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-12-31: 2026-12-31: neues Tagbild, Schein in der Oeffnung; von Stephan anhand der Spielaufnahme abgenommen"
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "grain-handwerker-3": {
-  "day": "d56f8b61042fd937",
-  "night": "64c5c3e02eb6fef6",
+  "day": "fdfc1d42b83a65ea",
+  "night": "d8ff1247eea9771e",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-12-31: 2026-12-31: neues Tagbild, Schein in der Oeffnung; von Stephan anhand der Spielaufnahme abgenommen"
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "grain-patrician-2": {
   "day": "7cdb248de401eea5",
@@ -416,12 +416,12 @@
   "note": "2026-11-10: Gruppe F: im echten Spiel-Renderpfad geprüft, unverändert"
  },
  "handwerker": {
-  "day": "d65d71628708b1c9",
-  "night": "705cd28be8a369a8",
+  "day": "ab2c8fa0e22419e0",
+  "night": "453d7fec81749319",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-12-31: neues Tagbild 3a, Schein in der offenen Werkstattluke; von Stephan anhand der Spielaufnahme abgenommen"
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "harbor": {
   "day": "20a92edd2e483370",

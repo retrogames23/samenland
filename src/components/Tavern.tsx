@@ -13,6 +13,13 @@ export const CHAT_MAX = 500;
 const seenKey = (uid: string | null) => `${SEEN}:${uid ?? "anon"}`;
 const readSeen = (uid: string | null): Record<string, number> => { try { return JSON.parse(localStorage.getItem(seenKey(uid)) ?? localStorage.getItem(SEEN) ?? "{}"); } catch { return {}; } };
 
+/** Stores read marks on the account. The request of supabase-js leaves only with `.then` (or await): a bare `void …upsert()` never sends it. */
+const keepReads = (userId: string, marks: [string, number][]) => {
+  if (!marks.length) return;
+  supabase.from("chat_reads").upsert(marks.map(([channel, at]) => ({ user_id: userId, channel, seen_at: new Date(at).toISOString() })), { onConflict: "user_id,channel" })
+    .then(({ error }) => { if (error) console.warn("Chat read marks could not sync", error.code); });
+};
+
 /** IRC-style tavern chat: one room per map, letters between mayors, blocking. Always mounted to count unread. */
 export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang, onUnread, overview, pickText }: {
   t: Dict; open: boolean; onClose: () => void; peer?: string | null; userId: string | null; my: Seed | undefined; seeds: Seed[]; realm: string; lang: string; onUnread: (n: number) => void;
@@ -56,8 +63,12 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
     let live = true;
     supabase.from("chat_reads").select("channel, seen_at").then(({ data }) => {
       if (!live) return;
-      setReadsReady(true);
+      // account marks unreadable and none in this browser: nobody knows what was read, so no dot rather than every old letter
+      setReadsReady(!!data || Object.keys(local).length > 0);
       if (!data) return;
+      // marks this browser knows better than the account (also those from before they were really stored there)
+      const kept = new Map(data.map((r) => [r.channel, Date.parse(r.seen_at)]));
+      keepReads(userId, Object.entries(readSeen(userId)).filter(([c, at]) => c.length <= 64 && Number.isFinite(at) && at > (kept.get(c) ?? 0)));
       setSeen((cur) => {
         const m = { ...cur };
         for (const r of data) m[r.channel] = Math.max(m[r.channel] ?? 0, Date.parse(r.seen_at));
@@ -117,7 +128,7 @@ export function Tavern({ t, open, onClose, peer, userId, my, seeds, realm, lang,
     const next = { ...readSeen(userId), ...seen, [k]: last };
     setSeen(next);
     try { localStorage.setItem(seenKey(userId), JSON.stringify(next)); } catch { /* account copy below */ }
-    if (userId) void supabase.from("chat_reads").upsert({ user_id: userId, channel: k, seen_at: new Date(last).toISOString() }, { onConflict: "user_id,channel" });
+    if (userId) keepReads(userId, [[k, last]]);
   }, [open, chan, shown, seen, userId, waiting]);
   // opened by tapping another mayor in the world: go straight to that letter channel
   useEffect(() => { if (open && peer && peer !== userId) { setChan({ peer }); setPicked(true); } }, [open, peer]); // eslint-disable-line react-hooks/exhaustive-deps
