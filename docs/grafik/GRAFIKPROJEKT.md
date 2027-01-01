@@ -1,6 +1,6 @@
 # Grafikprojekt: zentrale Übersicht
 
-Stand: 30.12.2026, `main` bei `0e6605e`. Paket 1 ist auf dem Branch `claude/practical-hypatia-i6q9yn` umgesetzt (Abschnitt 5.1). Keine Änderung an Grafiken, Spielmechanik oder Datenbank.
+Stand: 31.12.2026, `main` bei `0d494ae8`, veröffentlicht. Paket 1 ist gemergt und veröffentlicht (Abschnitt 5.1). Keine Änderung an Grafiken, Spielmechanik oder Datenbank.
 
 - **Bestand je Datei:** [`asset-bestand.tsv`](asset-bestand.tsv) (735 Bilder unter `src/assets`, erzeugt mit `scripts/grafik/bestand.py`)
 - **Verwendung je Gebäude:** [`../assets-inventar.md`](../assets-inventar.md)
@@ -18,7 +18,18 @@ Freigegeben heißt immer: freigegeben wofür. Eine freigegebene Korrektur ist no
 
 | Arbeit | Belegter Stand | Nächster Schritt | Bei wem |
 |---|---|---|---|
-| [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | Freigabe zum Beginn durch Stephan am 30.12.2026; umgesetzt, lokal geprüft, PR offen; Review offen, nicht freigegeben, nicht gemergt | Review durch ChatGPT | ChatGPT, dann Stephan |
+| [PR #288](https://github.com/retrogames23/samenland/pull/288) Paket 1: Bildaufbau und Ladelast | gemergt am 30.12.2026 (`6d7cc1aa`), CI grün, Merge durch Stephan freigegeben; Review durch ChatGPT nicht erfolgt; veröffentlicht am 31.12.2026 (Stand `62d9f005`, Angabe Lovable); nicht am Gerät geprüft | Prüfung am Telefon, Entscheidung zur Veröffentlichung | Stephan |
+| Paket 2: [Stil- und Perspektivvorlage](STILVORLAGE.md) | durch Stephan am 30.12.2026 freigegeben (S1 bis S6); gemergt 31.12.2026 mit [PR 292](https://github.com/retrogames23/samenland/pull/292) | – | – |
+| Probebild `grain-handwerker`: [Auftrag 01](auftraege/01-grain-handwerker.md) | Grafikauftrag durch Stephan freigegeben, als plausible Rekonstruktion (Quellengrad keiner, Recherche offen); erste Runde erstellt und technisch geprüft: Perspektive erfüllt, Licht, Farbe, Konturen und Türhöhe nicht; zweite Runde (01b) erstellt und technisch geprüft: Farbe besser, Licht, Konturen und Türhöhe weiter nicht erfüllt; dritte Runde ([01c](auftraege/01c-grain-handwerker-neubild.md)) erstellt und technisch geprüft: 3a durch Stephan ausgewählt, Lichtgrenze auf 1,4 gesetzt; 3a auf dem Arbeitszweig integriert, Größe und Nachtlicht durch Stephan abgenommen; durch ChatGPT reviewed ([PR 292](https://github.com/retrogames23/samenland/pull/292)), Befunde eingearbeitet; gemergt 31.12.2026 (`5ad06f71`), veröffentlicht am 31.12.2026 (Stand `62d9f005`, Angabe Lovable) | Entscheidung über Veröffentlichung, Ansicht auf Telefon und Tablet | Stephan / Claude Chat |
+| `grain-handwerker-2` und `-3`: [Auftrag 02](auftraege/02-grain-handwerker-2-und-3.md) | Grafikauftrag vorbereitet und am 31.12.2026 durch Stephan freigegeben, als plausible Rekonstruktion (Quellengrad keiner, Recherche offen); je zwei Fassungen erstellt und technisch geprüft: Perspektive, Licht und Farbe erfüllt, Tor und Tür niedriger als die Schablone; 2a und traufe-a durch Stephan ausgewählt und integriert, Größe und Nachtlicht durch Stephan abgenommen; Review durch ChatGPT nicht erfolgt (Verzicht durch Stephan); gemergt 31.12.2026 mit [PR 294](https://github.com/retrogames23/samenland/pull/294) (`ec7bcff7`), veröffentlicht am 31.12.2026 (Stand `62d9f005`, Angabe Lovable) | Entscheidung über Veröffentlichung, Ansicht auf Telefon und Tablet | Stephan |
+| Handwerkerhäuser der Hügel, `workshop-handwerker` bis `-3`: [Auftrag 03](auftraege/03-workshop-handwerker.md) | Grafikauftrag vorbereitet und am 31.12.2026 durch Stephan freigegeben, mit Schieferdach und Schmiede ohne Schornstein; je zwei Fassungen erstellt und technisch geprüft; 1a, 2b und 3b durch Stephan ausgewählt und integriert, Größe und Nachtlicht durch Stephan freigegeben, mit PR 297 am 31.12.2026 gemergt (Review durch ChatGPT auf Entscheidung von Stephan entfallen), veröffentlicht am 31.12.2026 (Stand `62d9f005`, Angabe Lovable); Recherche begonnen: Schiefer Quellengrad C (städtisch, nur Suchauszug), übriges ohne Quelle | Blick auf einem echten Telefon und Tablet | Stephan |
+| Handwerkerhäuser der Küste, `gateway-handwerker` bis `-3`: [Auftrag 04](auftraege/04-gateway-handwerker.md) | Grafikauftrag vorbereitet und am 31.12.2026 durch Stephan freigegeben, mit Backsteinwänden unter Reet, Haus 2 ganz aus Backstein; je zwei Fassungen erstellt und technisch geprüft; 1a, 2b und 3a durch Stephan ausgewählt, integriert, abgenommen und am 31.12.2026 gemergt (PR 300, `91b46b65`, ohne ChatGPT-Review nach Entscheidung Stephan), veröffentlicht am 31.12.2026 (Stand `62d9f005`, Angabe Lovable); Recherche begonnen: Backstein im Fachwerk Quellengrad C (städtisch, nur Suchauszug), übriges ohne Quelle | Blick auf einem echten Telefon und Tablet | Stephan |
+| Häuschen der Küste, `gateway-cottage` und `-2`: [Auftrag 05](auftraege/05-gateway-cottage.md) | Grafikauftrag vorbereitet und am 31.12.2026 durch Stephan freigegeben, mit zwei Flächenschablonen und erstmals einer Materialtafel; Recherche ohne Beleg für 1500; je zwei Fassungen erstellt und technisch geprüft; 1a und 2b integriert, Größe und Nachtlicht am 31.12.2026 durch Stephan abgenommen, gemergt (PR 303, ohne ChatGPT-Review auf Entscheidung von Stephan), am 31.12.2026 veröffentlicht (`fcb7998e`, laut Lovable) | – | – |
+| Bauernhaus der Küste mit Walm, `gateway-farmhouse`: [Auftrag 06](auftraege/06-gateway-farmhouse.md) | Grafik erstellt (1a, 1b); am 31.12.2026 nachgemessen, alle Werte im Rahmen; 1a von Stephan gewählt und auf dem Arbeitszweig integriert (Breite 23); Größe und Nachtlicht am 31.12.2026 durch Stephan freigegeben; Review durch ChatGPT von Stephan erlassen; gemergt am 31.12.2026 (PR 307, `0d494ae8`); veröffentlicht am 31.12.2026 (Stand `0d494ae8`, Angabe Lovable) | Ansicht am echten Telefon und Tablet | Stephan |
+| Bauernhaus der Küste längs, `gateway-farmhouse-3`: [Auftrag 06b](auftraege/06b-gateway-farmhouse-3.md) | Grafik erstellt: 2a bis 2c nicht bestanden (Tor zu niedrig), 2d mit Tor 8,2 Einheiten (Messwert von Claude Chat); 2d von Stephan gewählt; rechte Wand um 16 % aufgehellt, Licht links zu rechts jetzt 1,37 statt 1,53 (höchstens 1,4); auf dem Arbeitszweig integriert (Breite 22,8); Größe und Nachtlicht am 31.12.2026 durch Stephan freigegeben; Review durch ChatGPT von Stephan erlassen; gemergt am 31.12.2026 (PR 307, `0d494ae8`); veröffentlicht am 31.12.2026 (Stand `0d494ae8`, Angabe Lovable) | Ansicht am echten Telefon und Tablet | Stephan |
+| Häuschen der Hügel, `workshop-cottage` bis `-3`: [Auftrag 07](auftraege/07-workshop-cottage.md) | Grafikauftrag vorbereitet am 31.12.2026, mit drei Flächenschablonen und je Haus eigener Materialtafel; Recherche ohne Beleg für 1500; am 31.12.2026 durch Stephan mit allen vier Vorschlägen freigegeben; je zwei Fassungen erstellt und technisch geprüft: 1a, 1b, 3a, 3b bestanden, Haus 2 nicht (Tür zu niedrig); 1b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert (Breiten 18,9 und 19,7), im Spiel bei Tag, Schnee und Nacht angesehen, Größe und Nachtlicht am 31.12.2026 durch Stephan abgenommen; [Auftrag 07b](auftraege/07b-workshop-cottage-2.md) für Haus 2: 2d am 31.12.2026 durch Stephan ausgewählt, mit Breite 19 integriert, Größe und Nachtlicht abgenommen; alle drei am 31.12.2026 gemergt (PR 314, `44903429`, ohne ChatGPT-Review auf Entscheidung von Stephan); veröffentlicht, laut Lovable enthalten im Stand `91a23f68` (festgestellt am 1.1.2027) | Ansicht auf echtem Telefon und Tablet | Stephan |
+| Bauernhäuser der Hügel, `workshop-farmhouse` bis `-3`: [Auftrag 08](auftraege/08-workshop-farmhouse.md) | Grafikauftrag vorbereitet am 31.12.2026, mit drei Flächenschablonen und den Materialtafeln aus Auftrag 07; Recherche ohne Beleg für 1500; am 31.12.2026 durch Stephan mit allen vier Vorschlägen freigegeben; je zwei Fassungen erstellt und technisch geprüft: 1a und 1b bestanden, 3a und 3b bis auf Platten an First und Graten, Haus 2 nicht (Haustür zu niedrig); [Auftrag 08b](auftraege/08b-workshop-farmhouse-2.md) für Haus 2 am 31.12.2026 durch Stephan freigegeben; 1a, `2c-tuer` (Haustür mit Freigabe von Stephan nachbearbeitet) und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert (Breiten 22,8, 22,2, 22,8), im Spiel bei Tag, Schnee und Nacht angesehen; Größe und Nachtlicht am 1.1.2027 durch Stephan abgenommen; nicht gemergt | Entscheidung über Review durch ChatGPT und Merge | Stephan |
+| Schnee nur auf Dachflächen (`src/game/roof-areas.ts`) | durch Stephan am 31.12.2026 beauftragt; Dachflächen für 120 Bilder von Hand festgelegt und einzeln eingeschneit angesehen; im Spiel am Testdorf geprüft; keine Grafik geändert; Review durch ChatGPT nicht erfolgt; Merge durch Stephan freigegeben, gemergt 31.12.2026 mit [PR 295](https://github.com/retrogames23/samenland/pull/295) (`e4de54c6`), veröffentlicht am 31.12.2026 (Stand `62d9f005`, Angabe Lovable) | Entscheidung über Veröffentlichung, Ansicht auf Telefon und Tablet | Stephan |
 | Schornstein entfernen: `grain-cottage-2`, `grain-cottage-3`, `grain-farmhouse-2` | Korrektur durch Stephan freigegeben; Grafik noch nicht geliefert | drei PNG-Dateien liefern, danach Montage | Stephan / Claude Chat |
 | [PR #102](https://github.com/retrogames23/samenland/pull/102) Prüfhilfe Vollbelegung der Schaukästen | Entwurf, 5 Dateien, 679 Commits hinter `main`, konfliktfrei; kein CI-Lauf auf heutigem Stand | `main` einmergen, prüfen, dass nichts davon im Produktions-Build landet | Claude Code |
 | [PR #273](https://github.com/retrogames23/samenland/pull/273) Beginenhof ohne violette Säume | offen, CI grün, Sichtvermerk offen | Review durch ChatGPT | ChatGPT, dann Stephan |
@@ -38,8 +49,9 @@ Die Karte ist parallel projiziert, viele Häuser sind mit Fluchtpunkt gemalt. Ge
 
 - 114 Bilder messbar. 48 haben d ≥ 0,15; ohne Brunnen, Steinbruch, Hafen und Ähnliches, wo die Schätzung nicht trägt, bleiben etwa 40 Gebäude.
 - Am stärksten: `workshop-patrician-2` 0,48; `grain-handwerker` 0,44; `workshop-fachwerk` und `seat3` 0,38; `grain-patrician-3` und `gateway-fachwerk` 0,35; `workshop-steinhaus` und `gateway-handwerker-3` 0,32; `badestube` 0,31. Gasthaus (`inn`) 0,23.
-- Brauchbare Vorbilder, fast parallel: `church`, `cathedral`, `beginenhof`, `townhall`, `grain-cottage`, `grain-farmhouse-2`, `gateway-farmhouse`, `workshop-hut`, `backhaus`.
-- Auch der Kamerawinkel weicht ab: `gateway-steinhaus` und `guildhall` haben Grundkanten mit Steigung über 0,7, `exchange` etwa 0,3, die Karte 0,5. Solche Bilder lassen sich nicht örtlich korrigieren.
+- Brauchbare Vorbilder, fast parallel: `church`, `cathedral`, `beginenhof`, `townhall`, `grain-farmhouse-2`, `gateway-farmhouse`, `workshop-hut`, `backhaus`.
+- Auch der Kamerawinkel weicht ab: `gateway-steinhaus` und `guildhall` haben Grundkanten mit Steigung über 0,7, `exchange` etwa 0,3, die Karte 0,5. Solche Bilder lassen sich nicht örtlich korrigieren. `grain-cottage` ist parallel, aber zur Karte gedreht (0,28).
+- Das Spiel spiegelt 59 % der Häuser zur Straße, ihr gemaltes Licht kommt dann von rechts (Vorlage, S1).
 
 ### 3.2 Farbe, Licht, Kanten
 
@@ -57,7 +69,7 @@ Die Karte ist parallel projiziert, viele Häuser sind mit Fluchtpunkt gemalt. Ge
 
 - **Fluss:** nur kurze helle Sicheln, keine erkennbare Fließrichtung; breite orange Sandstreifen auch im Binnenland; eckige Ufer.
 - **Flut:** eine halbdurchsichtige Raute je Kachel mit sichtbaren Kanten, der Fluss selbst bleibt unverändert; Faschinen liegen als Einzelbündel ohne Verbindung.
-- **Schnee:** Helligkeitsschwelle je Pixel (`season-art.ts`), daher gesprenkelte Dächer und verrauschte Nadelbäume; Boden graugrün, Gärten schneefrei. Die Wundereiche bleibt im Winter sommergrün, weil `WONDER_ART` ohne Jahreszeit gezeichnet wird.
+- **Schnee:** Dächer mit waagerechter Schneekante, weißen Wänden und Sprenkeln – korrigiert mit PR 295 (Abschnitt 2). Offen: verrauschte Nadelbäume; einzeln stehende Holzschuppen ohne Schnee; Boden graugrün, Gärten schneefrei. Die Wundereiche bleibt im Winter sommergrün, weil `WONDER_ART` ohne Jahreszeit gezeichnet wird.
 - **Feuer:** Flammen stehen auf oder hinter dem First, das Haus bleibt sonst unversehrt.
 
 ### 3.5 Innenräume
@@ -122,7 +134,7 @@ Der Boden wird also nicht schneller fertig, der Weg dahin fällt nur kaum noch a
 - **Fingerabdrücke:** Tests zu Spital, Waage und Ladeliste schlagen bei jedem Bildtausch an.
 - **Regeln:** Felder und Häuser tragen Haushalte und Steuern. Das Grafikprojekt ändert nur ihre Darstellung.
 
-## 7. Arbeitspakete (Vorschlag; freigegeben ist bisher nur der Beginn von Paket 1)
+## 7. Arbeitspakete (Vorschlag; freigegeben sind bisher Paket 1 und die Vorlage zu Paket 2)
 
 | Nr. | Paket | Neue Bilder | Voraussetzung |
 |---|---|---|---|
@@ -136,11 +148,58 @@ Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. D
 
 ## 8. Offene Entscheidungen und fehlende Unterlagen
 
-1. Reihenfolge der Pakete 2 bis 5 freigeben.
+1. Reihenfolge der Pakete 3 bis 5 freigeben.
 2. Violette Säume der drei Dachkorrekturen: Die Vorgabe „außerhalb der Maske bitgleich“ lässt sie stehen. Eigene spätere Korrektur oder Maske erweitern?
 3. Fehlend, weder im Repository noch in Google Drive gefunden: Planfassungen bis F8, historische Recherche, technische Vorlagen der drei Dachkorrekturen.
 
 ## 9. Änderungsprotokoll
 
-- 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet.
+- 1.1.2027: Langhaus `2c-tuer` ausgewählt und integriert, Haustür mit Freigabe von Stephan nachbearbeitet. Alle drei Bauernhäuser durch Stephan abgenommen.
+- 1.1.2027: Häuschen der Hügel (PR 314) sind laut Lovable online, enthalten im veröffentlichten Stand `91a23f68`.
+- 31.12.2026: Bauernhäuser der Hügel 1a und 3a ausgewählt und integriert, Auftrag 08b freigegeben.
+- 31.12.2026: Auftrag 08: sechs Bilder nachgemessen, Auftrag 08b für das Langhaus vorbereitet.
+- 31.12.2026: Auftrag 08 (Bauernhäuser der Hügel) vorbereitet und durch Stephan freigegeben.
+- 31.12.2026: PR 314 mit den drei Häuschen der Hügel gemergt (`44903429`), nicht veröffentlicht.
+- 31.12.2026: Haus mit Kammer (2d) durch Stephan abgenommen, Pull Request für alle drei Häuschen.
+- 31.12.2026: Auftrag 07b: 2c und 2d nachgemessen, 2d als Vorschlag eingesetzt.
+- 31.12.2026: Häuschen der Hügel 1b und 3a: Größe und Nachtlicht durch Stephan abgenommen.
+- 31.12.2026: Häuschen der Hügel 1b und 3a integriert, Auftrag 07b durch Stephan freigegeben.
+- 31.12.2026: Auftrag 07: sechs Bilder geliefert und nachgemessen, Auftrag 07b für Haus 2 vorbereitet.
+- 31.12.2026: Auftrag 07 durch Stephan freigegeben (Schiefer auch auf dem Häuschen, Haus 3 mit Lehmfachwerk, kein Schornstein, Garten oder Beiwerk).
+- 31.12.2026: Auftrag 07 für die drei Häuschen der Hügel vorbereitet, noch nicht freigegeben.
+- 31.12.2026: `main` (`0d494ae8`) nach Freigabe durch Stephan und zwölf bestandenen Prüfungen über Lovable veröffentlicht; damit sind die beiden Bauernhäuser der Küste online.
+- 31.12.2026: PR 307 mit zwei Bauernhäusern der Küste gemergt (`0d494ae8`).
+- 31.12.2026: Bauernhaus der Küste längs: Größe und Nachtlicht durch Stephan freigegeben, ebenso der Merge von PR 307 ohne Review durch ChatGPT.
+- 31.12.2026: Bauernhaus der Küste längs (2d, rechte Wand aufgehellt) integriert.
+- 31.12.2026: Bilder zu Auftrag 06b geprüft, 2d empfohlen, Auswahl offen.
+- 31.12.2026: Bauernhaus der Küste mit Walm: Größe und Nachtlicht durch Stephan freigegeben.
+- 31.12.2026: Bauernhaus der Küste mit Walm (1a) integriert; Auftrag 06b durch Stephan freigegeben.
+- 31.12.2026: Bilder zu Auftrag 06 geprüft: 1a empfohlen, Haus 2 nicht bestanden; Auftrag 06b vorbereitet.
+- 31.12.2026: Auftrag 06 für zwei Bauernhäuser der Küste vorbereitet und durch Stephan freigegeben.
+- 31.12.2026: Häuschen der Küste veröffentlicht, mit der Veröffentlichung von `fcb7998e` aus anderer Arbeit (laut Lovable).
+- 31.12.2026: PR 303 (Häuschen der Küste) gemergt.
+- 31.12.2026: Häuschen der Küste 1a und 2b auf dem Arbeitszweig integriert und durch Stephan abgenommen.
+- 31.12.2026: Auftrag 05 für zwei Häuschen der Küste vorbereitet und durch Stephan freigegeben.
+- 31.12.2026: `main` (`62d9f005`) nach Freigabe durch Stephan über Lovable veröffentlicht. Damit sind die PRs 292, 294, 295, 297 und 300 online. Vorher war laut Lovable schon `89b1f1d3` online, also ohne PR 300; die früheren Vermerke „nicht veröffentlicht“ gelten für den Zeitpunkt des Merges.
+- 31.12.2026: Alle neun neuen Handwerkerhäuser in nachgestellter Telefon- (iPhone 13) und Tabletgröße (iPad Mini) im Browser angesehen, Tag und Nacht; dazu Pfingstbirken und Feuer in Rechnergröße. Kein Fehler gefunden. Hochwasser nur mit erzwungener Kennung an den Häusern (Wellenlinien), nicht mit echter Wasserfläche gesehen. Nicht geprüft: echte Geräte und Bildrate.
+- 31.12.2026: Auftrag 04: Größe und Nachtlicht durch Stephan abgenommen, PR 300 gemergt (`91b46b65`), nicht veröffentlicht.
+- 31.12.2026: Auftrag 04: 1a, 2b und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert.
+- 31.12.2026: Auftrag 04 für die drei Handwerkerhäuser der Küste vorbereitet und durch Stephan freigegeben, drei Flächenschablonen.
+- 31.12.2026: PR 297 (Handwerkerhäuser der Hügel) gemergt, `dec02fa0`, nicht veröffentlicht.
+- 31.12.2026: Auftrag 03: 1a, 2b und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert; Skript zur Maskenabnahme repariert (seit PR 295 unter `bun` nicht lauffähig).
+- 31.12.2026: Auftrag 03 für die drei Handwerkerhäuser der Hügel vorbereitet und durch Stephan freigegeben, drei Flächenschablonen.
+- 31.12.2026: PR 295 (Schnee nur auf Dachflächen) nach Freigabe durch Stephan ohne Review gemergt (`e4de54c6`), nicht veröffentlicht.
+- 31.12.2026: PR 294 nach Freigabe durch Stephan ohne Review gemergt (`ec7bcff7`), nicht veröffentlicht.
+- 31.12.2026: Vier Bilder zu Auftrag 02 geprüft, 2a und traufe-a durch Stephan ausgewählt, auf dem Arbeitszweig integriert, Größe und Nachtlicht abgenommen.
+- 31.12.2026: Auftrag 02 für die zwei übrigen Handwerkerhäuser der Kornkammer vorbereitet und durch Stephan freigegeben, zwei Flächenschablonen.
+- 31.12.2026: PR 292 nach Freigabe durch Stephan gemergt (`5ad06f71`), nicht veröffentlicht.
+- 31.12.2026: Review durch ChatGPT: Lichtgrenze in der Perspektivschablone auf 1,4 nachgezogen, Test für die Einzelbreite, Festschmuck, Feuer und Spiegelung im Spiel angesehen.
+- 31.12.2026: Größe und Nachtlicht von 3a durch Stephan abgenommen, Pull Request freigegeben.
+- 30.12.2026: Beschluss Stephan: Fassung 3a, Lichtgrenze 1,4. 3a auf dem Arbeitszweig integriert.
+- 30.12.2026: Runde 3 des Probebilds geprüft; Malweise, Perspektive und Tür erfüllt, Licht nicht. Auswahl offen.
+- 30.12.2026: Runde 2 des Probebilds geprüft, nicht übernommen; Auftrag 01c mit Flächenschablone ohne Umrisslinien vorbereitet.
+- 30.12.2026: Drei Fassungen des Probebilds geprüft, nicht übernommen; Auftrag 01b für die Malweise vorbereitet.
+- 30.12.2026: Stilvorlage durch Stephan freigegeben; Grafikauftrag 01 (Probebild) vorbereitet und durch Stephan freigegeben.
+- 30.12.2026: Paket 2 begonnen: Entwurf der Stil- und Perspektivvorlage mit Schablone und Prüfskript.
+- 30.12.2026: Paket 1 auf dem Branch umgesetzt, PR #288 geöffnet und nach grüner CI gemergt (`6d7cc1aa`), ohne Review durch ChatGPT.
 - 30.12.2026: Bestandsaufnahme angelegt.

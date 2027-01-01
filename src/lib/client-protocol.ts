@@ -17,6 +17,7 @@ import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { FT2_1_SINCE } from "@/game/ft2-1";
 import { FT2_4_SINCE } from "@/game/ft2-4";
 import { FT2_3_FIRST } from "@/game/ft2-3";
+import { DORFFRAGEN_SINCE } from "@/game/dorffragen";
 import { FT2_5_SINCE } from "@/game/ft2-5";
 import { MEISTER_SINCE } from "@/game/meister";
 import { OEFFENTLICH_AB } from "@/game/versorgung/kopplung";
@@ -50,9 +51,10 @@ export const RELOAD_TARGET = { to: "/", reloadDocument: true } as const;
  *   4  FT2-3               from FT2_3_FIRST (the first map midnight of its day, Asia; the new code knows every map's own)
  *   5  FT4 E1              from OEFFENTLICH_AB (public maps coupled to the food supply; an older tab would not read the admissions)
  *   6  Geldpaket           from GELDPAKET_SINCE (same instant as row 5, but its own release: tabs of release 5 lack the rules)
- *   7  P2-B10 Meister      from MEISTER_SINCE (2027-01-19): old tabs would show 800 Mark and be charged 2,400
- *   8  FT2-5               from FT2_5_SINCE; the row exists only once the instant is set: a build without it must go on calling itself
- *                           release 7, otherwise its tabs would never reload when the date comes
+ *   7  Dorffragen          from DORFFRAGEN_SINCE
+ *   8  P2-B10 Meister      from MEISTER_SINCE (2027-01-19): old tabs would show 800 Mark and be charged 2,400
+ *   9  FT2-5               from FT2_5_SINCE; the row exists only once the instant is set: a build without it must go on calling itself
+ *                           release 8, otherwise its tabs would never reload when the date comes
  * The current client sends the highest number, so it is never outdated (no reload loop).
  */
 export const RELEASE_GATES: readonly (readonly [release: number, since: number | null])[] = [
@@ -62,8 +64,9 @@ export const RELEASE_GATES: readonly (readonly [release: number, since: number |
   [4, FT2_3_FIRST],
   [5, OEFFENTLICH_AB],
   [6, GELDPAKET_SINCE],
-  ...(MEISTER_SINCE === null ? [] : [[7, MEISTER_SINCE] as const]),
-  ...(FT2_5_SINCE === null ? [] : [[8, FT2_5_SINCE] as const]),
+  [7, DORFFRAGEN_SINCE],
+  ...(MEISTER_SINCE === null ? [] : [[8, MEISTER_SINCE] as const]),
+  ...(FT2_5_SINCE === null ? [] : [[9, FT2_5_SINCE] as const]),
 ];
 export const CLIENT_RELEASE = RELEASE_GATES[RELEASE_GATES.length - 1]![0];
 export const releaseOutdated = (rel: number | undefined, now: number): boolean =>

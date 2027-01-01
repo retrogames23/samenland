@@ -20,7 +20,7 @@
 | `src/game/geldpaket.ts` `kaufWohlstand` | Bei den Gelehrten hat der Meister ab 09.01. schon einen Punkt aus dem Geldpaket. Ab dem Stichtag ersetzt ihn der neue. Nie zwei |
 | `src/game/economy.ts` `rankPrice` | 800 davor, 2.400 ab dem Stichtag. `RANK_PRICE` bleibt bei 800 und ist die Grundlage des Materials |
 | `docs/sql/p2-b10/` | Vorlage für Preis und Material in der Datenbank, Rücknahme, lesende Zustandsprüfung. Nicht im Journal |
-| `src/lib/client-protocol.ts` | Am Stichtag laden alte Tabs neu, sonst zeigten sie 800 und zahlten 2.400 Mark (Tor 7) |
+| `src/lib/client-protocol.ts` | Am Stichtag laden alte Tabs neu, sonst zeigten sie 800 und zahlten 2.400 Mark (Tor 8) |
 | Texte, acht Sprachen | siehe unten |
 
 **Kein Datensatz ändert sich.** Der Wohlstand wird jedes Mal aus der Liste der Käufe gerechnet. Ein alter Meister zählt deshalb ab dem Stichtag von selbst mit. Die Datenbank erlaubt ihn je Dorf einmal, die Rechnung zählt ihn einmal.
@@ -47,7 +47,9 @@
 - Ein zweiter Lauf mit demselben Datum tut nichts, mit einem anderen bricht er ab.
 - Mit Besitzer-Dörfern muss der Lauf mindestens sechs Stunden vor dem Stichtag liegen. Die Rücknahme geht nur davor.
 
-**Reihenfolge:** Nahrungslauf (0237, 0238) → P2-B07 ([PR #266](https://github.com/retrogames23/samenland/pull/266)) → P2-B10. Die Vorlage von #266 kennt `purchase_guard` nur im heutigen Stand und bräche nach P2-B10 ab. Diese hier läuft mit und ohne #266; beides ist getestet.
+**Zur Reihenfolge (01.01.2027):** Der Nahrungslauf ist verschoben, 0237 und 0238 sind für die Dorffragen verbraucht. Die nächste freie Nummer ist 0239. Technisch hängen #266 und P2-B10 nicht am Nahrungslauf. Ob sie vor ihm laufen, entscheidet Stephan; bis dahin gilt die Reihenfolge darunter.
+
+**Reihenfolge nach dem Beschluss vom 30.12.2026:** Nahrungslauf → P2-B07 ([PR #266](https://github.com/retrogames23/samenland/pull/266)) → P2-B10. Die Vorlage von #266 kennt `purchase_guard` nur im heutigen Stand und bräche nach P2-B10 ab. Diese hier läuft mit und ohne #266; beides ist getestet.
 
 ## Stichtag
 
@@ -55,7 +57,7 @@
 
 - Er liegt nach dem Nahrungslauf (09.01., Ausweichtermin 12.01.) und gut zehn Tage nach dem Geldpaket. So lassen sich die Wirkungen getrennt messen.
 - Das Datum steht an zwei Stellen: `MEISTER_SINCE` und Migrationsvorlage. Ein Test vergleicht sie.
-- Alte Tabs: Tor 7. FT2-5 bekommt deshalb Tor 8, sobald es ein Datum hat.
+- Alte Tabs: Tor 8 (Tor 7 haben seit 31.12.2026 die Dorffragen). FT2-5 bekommt deshalb Tor 9, sobald es ein Datum hat.
 
 Ablauf, jeder Schritt mit eigener Freigabe:
 

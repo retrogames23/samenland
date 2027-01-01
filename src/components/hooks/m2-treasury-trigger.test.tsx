@@ -7,7 +7,7 @@
 // wird, sondern ob der bestätigte Kassenstand, den der Spieler sieht, danach stimmt.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { Seed } from "@/game/world";
@@ -18,7 +18,7 @@ import { detachSeed, snapRows, withoutSeed } from "@/game/realtime";
 import { princelyClaims, type PrincelyRow } from "@/game/princely";
 import { wonderClaims } from "@/game/wonders";
 import { confirmedBalance } from "@/lib/treasury-confirmed";
-import { treasurySignature } from "@/lib/treasury-signature";
+import { NOTHING_LATE, SyncTrigger, treasurySignature } from "@/lib/treasury-signature";
 
 const settle = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (f: unknown) => f }));
@@ -163,7 +163,8 @@ const answerFor = (v: string) => ({
 });
 
 /** The lists and the wiring of Game.tsx: map-wide state, the signature in a memo, the sync on the signature. */
-function useGame(start: { seeds: Seed[]; lists: Lists; mine: string }) {
+const MAP = "europe";
+function useGame(start: { seeds: Seed[]; lists: Lists; mine: string; late?: boolean }) {
   const [seeds, setSeeds] = useState(start.seeds);
   const [mine, setMine] = useState(start.mine);
   const [purchases, setPurchases] = useState(start.lists.purchases);
@@ -177,7 +178,9 @@ function useGame(start: { seeds: Seed[]; lists: Lists; mine: string }) {
     () => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }),
     [my?.id, purchases, gifts, encounters, works, moves, claims],
   );
-  const sync = useTreasurySync(my, USER, [treasurySig]);
+  const [late, setLate] = useState(start.late ? NOTHING_LATE : { g: MAP, m: MAP, c: MAP });
+  const trigger = useRef(new SyncTrigger());
+  const sync = useTreasurySync(my, USER, [trigger.current.key(my?.id, MAP, treasurySig, late)]);
   // the same reducers as the realtime handlers and loads of Game.tsx
   const add =
     <R extends { id: string }>(set: (f: (s: R[]) => R[]) => void) =>
@@ -218,6 +221,12 @@ function useGame(start: { seeds: Seed[]; lists: Lists; mine: string }) {
     rename: (sid: string, name: string) =>
       setSeeds((s) => s.map((x) => (x.id === sid ? ({ ...x, name } as Seed) : x))),
     setMine,
+    /** the lists a map load brings after the village: rows and arrival in one step, as Game.tsx sets them */
+    arrive: (l: Partial<Pick<Lists, "gifts" | "moves" | "claims">>) => {
+      if (l.gifts) (setGifts(l.gifts), setLate((x) => ({ ...x, g: MAP })));
+      if (l.moves) (setMoves(l.moves), setLate((x) => ({ ...x, m: MAP })));
+      if (l.claims) (setClaims(l.claims), setLate((x) => ({ ...x, c: MAP })));
+    },
   };
 }
 
@@ -742,6 +751,88 @@ describe("M2 ändert die Auslöser, nicht den Takt (seit M1: der Takt läuft nur
   });
 });
 
+describe("Laden der Karte: Geschenke, Umzüge und Belohnungen kommen nach dem Dorf an", () => {
+  function load() {
+    server.purchases.push(purchase(ME, 120));
+    server.gifts.push(gift(NB, ME, 50), gift(ME, NB, 10));
+    server.claims.push(claim(ME, 40));
+    server.moves.push({ id: "mv1", seed_id: ME, cost: 50 } as (typeof server.moves)[number]);
+    return renderHook(() =>
+      useGame({
+        seeds: [seed(ME, USER), seed(NB, "user-2")],
+        lists: { purchases: [...server.purchases], gifts: [], encounters: [], works: [], moves: [], claims: [] },
+        mine: ME,
+        late: true,
+      }),
+    );
+  }
+  const arriveAll = (h: ReturnType<typeof load>) => {
+    act(() => h.result.current.arrive({ moves: [...server.moves] }));
+    act(() => h.result.current.arrive({ gifts: [...server.gifts] }));
+    act(() => h.result.current.arrive({ claims: [...server.claims] }));
+  };
+
+  it("ein Abgleich statt zwei, und er zeigt schon den ganzen Stand", async () => {
+    const h = load();
+    await flush();
+    arriveAll(h);
+    await flush();
+    expect(syncs()).toBe(1);
+    expect(shown(h)).toBe(START - 120 + 50 - 10 + 40 - 50);
+  });
+
+  it("danach löst jede neue eigene Zeile dieser Quellen sofort aus", async () => {
+    const h = load();
+    await flush();
+    arriveAll(h);
+    await flush();
+    const g = gift(NB, ME, 70);
+    server.gifts.push(g);
+    act(() => h.result.current.rt.gift(g));
+    await flush();
+    expect(syncs()).toBe(2);
+    const c = claim(ME, 25);
+    server.claims.push(c);
+    act(() => h.result.current.addClaims([c]));
+    await flush();
+    expect(syncs()).toBe(3);
+  });
+
+  it("dieselbe Karte noch einmal gelesen: ein inzwischen eingegangenes Geschenk löst aus, gleiche Zeilen nicht", async () => {
+    const h = load();
+    await flush();
+    arriveAll(h);
+    await flush();
+    act(() => h.result.current.arrive({ gifts: server.gifts.map((x) => ({ ...x })) }));
+    await flush();
+    expect(syncs()).toBe(1);
+    server.gifts.push(gift(NB, ME, 70));
+    act(() => h.result.current.arrive({ gifts: [...server.gifts] }));
+    await flush();
+    expect(syncs()).toBe(2);
+  });
+
+  it("kommt eine Liste nie an, löst eine neue eigene Zeile trotzdem aus", async () => {
+    const h = load();
+    await flush();
+    const g = gift(NB, ME, 70);
+    server.gifts.push(g);
+    act(() => h.result.current.rt.gift(g));
+    await flush();
+    expect(syncs()).toBe(2);
+  });
+
+  it("ein anderes Dorf beginnt von vorn: die alte Karte gilt für die neue nicht als angekommen", () => {
+    const t = new SyncTrigger();
+    const all = { g: "europe", m: "europe", c: "europe" };
+    expect(t.key(ME, "europe", "p1:9|g1:5|e0:0|w0:0|m0:0|c0:0", all)).toBe("p1:9|g-|e0:0|w0:0|m-|c-");
+    expect(t.key(ME, "europe", "p1:9|g2:8|e0:0|w0:0|m0:0|c0:0", all)).toBe("p1:9|g2:8|e0:0|w0:0|m-|c-");
+    expect(t.key(NB, "asia", "p0:0|g0:0|e0:0|w0:0|m0:0|c0:0", all)).toBe("p0:0|g-|e0:0|w0:0|m-|c-");
+    expect(t.key(NB, "asia", "p0:0|g3:7|e0:0|w0:0|m0:0|c0:0", { ...all, g: "asia" })).toBe("p0:0|g-|e0:0|w0:0|m-|c-");
+    expect(t.key(null, null, "", all)).toBe("");
+  });
+});
+
 // Game.tsx is mounted by no component test: this reads its source, so the wiring used above cannot change unnoticed.
 describe("Verdrahtung in Game.tsx und useTreasurySync", () => {
   const game = readFileSync(resolve(process.cwd(), "src/components/Game.tsx"), "utf8");
@@ -753,7 +844,11 @@ describe("Verdrahtung in Game.tsx und useTreasurySync", () => {
     expect(game).toContain(
       "const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);",
     );
-    expect(game).toContain("useTreasurySync(my, userId, [treasurySig])");
+    expect(game).toContain("useTreasurySync(my, userId, [syncTrigger.current.key(my?.id, my?.realm, treasurySig, late)])");
+    // each late list reports its arrival together with its rows
+    expect(game).toMatch(/setMoves\(rows as MoveRow\[\]\); setLate\(\(l\) => \(\{ \.\.\.l, m: realmRef\.current \}\)\);/);
+    expect(game).toMatch(/setGifts\(.*\); setLate\(\(l\) => \(\{ \.\.\.l, g: r \}\)\);/);
+    expect(game).toMatch(/setClaimsReady\(true\); setLate\(\(l\) => \(\{ \.\.\.l, c: r \}\)\);/);
     expect(game).not.toMatch(/useTreasurySync\(my, userId, \[purchases/);
   });
   it("der Abgleich hängt an der Dorf-ID statt am Dorf-Objekt; der Takt ist 60 s und läuft seit M1 über useVisiblePoll", () => {

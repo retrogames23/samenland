@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { VARIANT_KINDS, VARIANT_COUNT, variantSlot, variantPaintingCount } from "./building-sprites";
+import { VARIANT_KINDS, VARIANT_COUNT, spriteBox, variantSlot, variantPaintingCount } from "./building-sprites";
 
 describe("house variants", () => {
   it("farmhouse, cottage, craftsman and merchant houses get three paintings per style", () => {
@@ -13,5 +13,33 @@ describe("house variants", () => {
     const seen = new Set<number>();
     for (let i = 0; i < 200; i++) seen.add(variantSlot(i / 200));
     expect([...seen].sort()).toEqual([0, 1, 2]);
+  });
+  it("the repainted houses have their own widths", () => {
+    // the drawn width without the ±4 % per tile: HOME_GROW 1.15
+    const width = (slot: number, style?: "workshop" | "gateway", kind: "handwerker" | "cottage" | "farmhouse" = "handwerker") => {
+      const v = Array.from({ length: 200 }, (_, i) => i / 200).find((x) => variantSlot(x) === slot)!;
+      return spriteBox(kind, v, style)!.w / (1.15 * (0.96 + v * 0.08));
+    };
+    expect(width(0)).toBeCloseTo(25, 6);
+    expect(width(1)).toBeCloseTo(23.5, 6);
+    expect(width(2)).toBeCloseTo(22.5, 6);
+    expect(width(0, "workshop")).toBeCloseTo(21.7, 6);
+    expect(width(1, "workshop")).toBeCloseTo(22.6, 6);
+    expect(width(2, "workshop")).toBeCloseTo(21, 6);
+    expect(width(0, "gateway")).toBeCloseTo(22.1, 6);
+    expect(width(1, "gateway")).toBeCloseTo(23.5, 6);
+    expect(width(2, "gateway")).toBeCloseTo(25, 6);
+    expect(width(0, "gateway", "cottage")).toBeCloseTo(20.5, 6);
+    expect(width(1, "gateway", "cottage")).toBeCloseTo(19.8, 6);
+    expect(width(2, "gateway", "cottage")).toBeCloseTo(21.5, 6); // the painting that stays keeps the width of the kind
+    expect(width(0, "workshop", "cottage")).toBeCloseTo(18.9, 6);
+    expect(width(1, "workshop", "cottage")).toBeCloseTo(19, 6);
+    expect(width(2, "workshop", "cottage")).toBeCloseTo(19.7, 6);
+    expect(width(0, "workshop", "farmhouse")).toBeCloseTo(22.8, 6);
+    expect(width(1, "workshop", "farmhouse")).toBeCloseTo(22.2, 6);
+    expect(width(2, "workshop", "farmhouse")).toBeCloseTo(22.8, 6);
+    expect(width(0, "gateway", "farmhouse")).toBeCloseTo(23, 6);
+    expect(width(1, "gateway", "farmhouse")).toBeCloseTo(22, 6);
+    expect(width(2, "gateway", "farmhouse")).toBeCloseTo(22.8, 6);
   });
 });

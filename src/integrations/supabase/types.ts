@@ -51,6 +51,7 @@ export type Database = {
         Row: {
           choice: string
           event: string
+          frage: boolean
           growth: number
           hours: number
           min_cost: number
@@ -59,6 +60,7 @@ export type Database = {
         Insert: {
           choice: string
           event: string
+          frage?: boolean
           growth: number
           hours: number
           min_cost?: number
@@ -66,6 +68,7 @@ export type Database = {
         Update: {
           choice?: string
           event?: string
+          frage?: boolean
           growth?: number
           hours?: number
           min_cost?: number
@@ -2482,6 +2485,25 @@ export type Database = {
       client_gate_lead: { Args: Record<PropertyKey, never>; Returns: string }
       client_gate_open: { Args: { _seed: string }; Returns: boolean }
       client_protocol_min: { Args: Record<PropertyKey, never>; Returns: number }
+      dorffragen_answer: {
+        Args: { _choice: string; _event: string }
+        Returns: {
+          cost: number
+          stone: number
+          wood: number
+        }[]
+      }
+      dorffragen_resources: {
+        Args: {
+          _paid: boolean
+          _ref: string
+          _seed: string
+          _stone: number
+          _wood: number
+        }
+        Returns: undefined
+      }
+      dorffragen_since: { Args: { _realm: string }; Returns: string }
       dorftag_book: {
         Args: {
           _nach_tag: number

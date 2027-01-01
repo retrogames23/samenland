@@ -221,9 +221,10 @@ function raidLedger(s: Seed, now: number): [number, number][] {
 
 /**
  * Taxes that actually reached the chest: day by day, entries booked before the settlement count, and from
- * CHEST_SINCE on the day's tax only fills the room left below the chest cap. Mirrors DB village_capped_tax.
+ * CHEST_SINCE on the day's tax only fills the room left below the chest cap. Mirrors DB village_capped_tax_fast: a day with a
+ * stored receipt counts with the receipt (`receipts`, binding, also 0), only the days before the first receipt are assessed here.
  */
-export function cappedTax(s: Seed, purchases: Purchase[], now: number, gifts: Gift[] = [], claims: QuestClaim[] = [], before = Infinity) {
+export function cappedTax(s: Seed, purchases: Purchase[], now: number, gifts: Gift[] = [], claims: QuestClaim[] = [], before = Infinity, receipts?: Readonly<Record<number, number>>) {
   const c0 = Date.parse(s.created_at);
   const days = Math.floor((now - c0) / 86400000);
   const byDay = new Map<number, number>();
@@ -237,7 +238,7 @@ export function cappedTax(s: Seed, purchases: Purchase[], now: number, gifts: Gi
     run += byDay.get(d - 1) ?? 0;
     const at = c0 + d * 86400000;
     if (at >= before) break; // the day exactly at the walk start belongs to the walk (full network)
-    let a = taxOnDay(s, d);
+    let a = receipts?.[d] ?? taxOnDay(s, d);
     if (at >= CHEST_SINCE && s.user_id) a = Math.min(a, Math.max(0, chestCap(s.id, mine, at) - run));
     run += a; tax += a;
   }
@@ -245,11 +246,11 @@ export function cappedTax(s: Seed, purchases: Purchase[], now: number, gifts: Gi
 }
 
 /** Pre-rule balance formula: taxes capped day by day, dowries after CHEST_SINCE capped once, other income uncapped. */
-function legacyTreasury(s: Seed, purchases: Purchase[], now: number, gifts: Gift[] = [], claims: QuestClaim[] = [], before = Infinity) {
+function legacyTreasury(s: Seed, purchases: Purchase[], now: number, gifts: Gift[] = [], claims: QuestClaim[] = [], before = Infinity, receipts?: Readonly<Record<number, number>>) {
   const spent = purchases.filter((p) => p.seed_id === s.id).reduce((a, p) => a + p.cost, 0);
   const ev = (s.decisions ?? []).reduce((a, d) => a + d.cost, 0);
   const tw = (s.works ?? []).reduce((a, w) => a + w.cost, 0);
-  const base = START_TALER + cappedTax(s, purchases, now, gifts, claims, before) - spent - ev - tw + giftBalance(s.id, gifts) + questEarned(claims, s.id);
+  const base = START_TALER + cappedTax(s, purchases, now, gifts, claims, before, receipts) - spent - ev - tw + giftBalance(s.id, gifts) + questEarned(claims, s.id);
   const dOld = Date.parse(s.created_at) < CHEST_SINCE ? dowryEarned(s, Math.min(now, CHEST_SINCE)) : 0;
   let dNew = dowryEarned(s, now) - dOld;
   if (s.user_id) dNew = Math.min(dNew, Math.max(0, chestCap(s.id, purchases, now) - base - dOld));
@@ -279,7 +280,7 @@ export function walkChest(start: number, events: ChestEvent[], capAt: (t: number
 /** `receipts` (settlement day → income) are the stored tax_receipts: a booked day is binding (also 0), only unbooked days
  *  are forecast via taxOnDay. The result stays a forecast — the authoritative chest is DB village_balance (accounting.balance). */
 export function treasury(s: Seed, purchases: Purchase[], now: number, gifts: Gift[] = [], claims: QuestClaim[] = [], since = CAP_ALL_SINCE, seeds?: Seed[], receipts?: Readonly<Record<number, number>>) {
-  if (!s.user_id || now < since) return legacyTreasury(s, purchases, now, gifts, claims);
+  if (!s.user_id || now < since) return legacyTreasury(s, purchases, now, gifts, claims, undefined, receipts);
   const { start, ev, capAt } = chestEvents(s, purchases, now, gifts, claims, since, seeds, receipts);
   return walkChest(start, ev, capAt);
 }
@@ -287,7 +288,7 @@ export function treasury(s: Seed, purchases: Purchase[], now: number, gifts: Gif
 function chestEvents(s: Seed, purchases: Purchase[], now: number, gifts: Gift[], claims: QuestClaim[], since: number, seeds?: Seed[], receipts?: Readonly<Record<number, number>>) {
   const T = since, pre = (iso: string) => Date.parse(iso) < T;
   const pre0 = { ...s, decisions: (s.decisions ?? []).filter((d) => d.at < T), works: (s.works ?? []).filter((w) => w.at < T), moves: (s.moves ?? []).filter((m) => m.at < T) };
-  const start = legacyTreasury(pre0, purchases.filter((p) => pre(p.created_at)), T, gifts.filter((g) => pre(g.created_at)), claims.filter((c) => pre(c.created_at)), T);
+  const start = legacyTreasury(pre0, purchases.filter((p) => pre(p.created_at)), T, gifts.filter((g) => pre(g.created_at)), claims.filter((c) => pre(c.created_at)), T, receipts);
   const ev: ChestEvent[] = [];
   const c0 = Date.parse(s.created_at);
   for (let d = Math.max(1, Math.ceil((T - c0) / 86400000)); c0 + d * 86400000 <= now; d++) ev.push({ t: c0 + d * 86400000, r: 0, v: receipts?.[d] ?? taxOnDay(s, d, seeds), k: `d${d}`, src: "tax" });
@@ -309,7 +310,7 @@ export type ChestLine = { t: number; src: NonNullable<ChestEvent["src"]>; ref: s
  * older than the walk: its balance under the earlier rules at that instant).
  */
 export function chestBook(s: Seed, purchases: Purchase[], now: number, gifts: Gift[] = [], claims: QuestClaim[] = [], since = CAP_ALL_SINCE, seeds?: Seed[], receipts?: Readonly<Record<number, number>>): { start: number; lines: ChestLine[]; balance: number } {
-  if (!s.user_id || now < since) return { start: legacyTreasury(s, purchases, now, gifts, claims), lines: [], balance: legacyTreasury(s, purchases, now, gifts, claims) };
+  if (!s.user_id || now < since) { const balance = legacyTreasury(s, purchases, now, gifts, claims, undefined, receipts); return { start: balance, lines: [], balance }; }
   const { start, ev, capAt } = chestEvents(s, purchases, now, gifts, claims, since, seeds, receipts);
   const lines: ChestLine[] = [];
   let bal = start;
