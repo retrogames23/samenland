@@ -231,6 +231,7 @@ describe("eigene Bildebene", () => {
       "src/game/chronicle.ts", // wohin die Kamera fliegt
       "src/game/economy-world.ts", // reicht die Burgkacheln an die Standortsuche weiter (mitBurgen), sonst nichts
       "src/game/goods.ts", // Arbeitsorte im Gebäudefenster
+      "src/game/huts.ts", // verlassene Hütten: wo eine gezeichnet wird
       "src/game/inspect.ts", // Antippen
       "src/game/lang/sitz.ts", // nur der Typ der Fehlercodes
       "src/game/people.ts", // Laufwege der gezeichneten Leute
