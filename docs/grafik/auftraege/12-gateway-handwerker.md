@@ -119,14 +119,21 @@ Vollständig gelesen (PDF von Stephan, 1.1.2027): Jens Auer, „Two ships under 
 
 - **Stützt für das späte 17. Jahrhundert:** Schiffbau in Dörfern am Stettiner Haff, auch ohne das Recht zum Bau größerer Schiffe (Abs. 23 und 24, nach Bierhals 1941); Außenplanken aus gesägter Eiche (Abs. 15).
 - **Sagt nichts** über Werkstatt, Schuppen oder Bohlenlager an Land und nichts über die Zeit um 1500. Er belegt daher weder das Gebäude noch seine Form.
-- **Nächste Quelle:** Paul Bierhals, „Zur Geschichte der bäuerlichen Schiffahrt in Pommern vom 16. bis 18. Jahrhundert“, Monatsblätter der Gesellschaft für Pommersche Geschichte und Altertumskunde 55, 1941, S. 16–25. Nicht eingesehen.
+
+Ebenfalls vollständig gelesen (PDF von Stephan, 1.1.2027): Paul Bierhals, „Zur Geschichte der bäuerlichen Schiffahrt in Pommern vom 16. bis 18. Jahrhundert“, Monatsblätter der Gesellschaft für Pommersche Geschichte und Altertumskunde 55, 1941, S. 16–25, aus Akten des Staatsarchivs Stettin.
+
+- **Für unsere Zeit belegt:** 1508 verbot Herzog Bogislaw X. den Bauern zweier Küstendörfer bei Rügenwalde den Seehandel mit ihren Schuten; eigene Fische und eigener Bedarf blieben erlaubt (S. 16). Um 1516 klagte die Stadt über „große ungewöhnliche“ Schuten, die nach Danzig, Lübeck, Rostock und Wismar fuhren. 1535 verschifften Fischer aus vier Dörfern Fisch, Korn und Butter vom Strand, nach eigener Angabe mit nicht zu großen Booten.
+- **Erst später belegt:** Schiffszimmerleute in Altwarp und Stepenitz, 1690 (S. 19). In Stepenitz wurden nach einer Befragung von 1714 früher keine Schiffe gebaut, nur einige Holzkähne gehalten (S. 21).
+- **Schiffsform:** im 16. Jahrhundert meist „Schute“ genannt, Takelung bis ins 18. Jahrhundert wohl meist einmastig mit Sprietsegel (S. 25). Brauchbar für spätere Bilder von Booten und Strand.
+- **Sagt nichts** über Werkstatt, Schuppen, Bohlenlager oder Wandbau und nicht, wer die Schuten um 1500 baute und wo.
 
 | Bauteil | Grad | Grundlage |
 |---|---|---|
 | Fachwerk mit Backsteinfeldern | C | städtisch, auf das Dorf übertragen, nur Suchauszug, siehe [Auftrag 04](04-gateway-handwerker.md) |
 | Backstein am Dorfhaus um 1500, Haus ganz aus Backstein | keiner | Festlegung des Ortscharakters, von Stephan am 31.12.2026 entschieden |
-| Bootsbau im Dorf | keiner für 1500 | für das späte 17. Jahrhundert belegt (Auer 2021, nach Bierhals 1941), für 1500 Annahme |
-| Werkstattgebäude mit Tor und Bohlenlager | keiner | Annahme; Auer 2021 beschreibt kein Gebäude |
+| Bauern und Fischer mit Booten und Schuten in Küstendörfern | A | Bierhals 1941, S. 16 (1508, 1535) für Hinterpommern, Pommern als Teil der Bezugsregion gerechnet |
+| Bootsbauer als Handwerker im Dorf | C | erst für 1690 genannt (Schiffszimmerleute in Altwarp und Stepenitz, Bierhals 1941, S. 19; dazu Auer 2021), für 1500 übertragen |
+| Werkstattgebäude mit Tor und Bohlenlager | keiner | Annahme; Auer 2021 und Bierhals 1941 beschreiben kein Gebäude |
 | Reetdach, Bretter im Giebeldreieck, Werkstattluke, Brennholzanbau, Reetwulst am First | keiner | Stilvorlage S5 und Annahmen aus Auftrag 04 |
 
 ## Technik
