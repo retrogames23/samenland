@@ -1667,6 +1667,13 @@
       "when": 1798794937827,
       "tag": "0240_apply_0239_ausgang_gedaechtnis",
       "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1798836219151,
+      "tag": "0241_p2_b07_rangpruefung",
+      "breakpoints": true
     }
   ]
 }
