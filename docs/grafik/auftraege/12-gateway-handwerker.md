@@ -1,6 +1,6 @@
 # Grafikauftrag 12: drei Handwerkerhäuser der Küste, Neufassung
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erstellt und technisch geprüft, Auswahl durch Stephan offen.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt).
 
 ## Ziel
 
@@ -135,6 +135,14 @@ Ebenfalls vollständig gelesen (PDF von Stephan, 1.1.2027): Paul Bierhals, „Zu
 | Bootsbauer als Handwerker im Dorf | C | erst für 1690 genannt (Schiffszimmerleute in Altwarp und Stepenitz, Bierhals 1941, S. 19; dazu Auer 2021), für 1500 übertragen |
 | Werkstattgebäude mit Tor und Bohlenlager | keiner | Annahme; Auer 2021 und Bierhals 1941 beschreiben kein Gebäude |
 | Reetdach, Bretter im Giebeldreieck, Werkstattluke, Brennholzanbau, Reetwulst am First | keiner | Stilvorlage S5 und Annahmen aus Auftrag 04 |
+
+## Ergebnis, 1.1.2027
+
+Sechs Bilder von Claude Chat mit Gemini Neon, nicht nachbearbeitet. Freigestellt und nachgemessen: Maße, Saum, Steigung, Fluchtung, Vorderecke und Sättigung bei allen im Rahmen. Das Helligkeitsverhältnis links zu rechts meldet das Prüfskript bei 1a und 1b als abweichend (0,92), bei den übrigen liegt es im Rahmen (1,12 bis 1,37).
+
+- **1a, 1b:** Der offene Torraum läuft unten in einen hellen, fransigen Boden aus. 1b hat zusätzlich Stufen im Reet. Empfehlung: 1a, Torraum bis zur Bodenlinie dunkel gefüllt.
+- **2a, 2b:** beide bestanden, fast gleichwertig. Empfehlung: 2b, Backsteine kleiner und näher an den Nachbarhäusern.
+- **3a, 3b:** zweiter Balken und Backstein über der Tür, Scharniere am Laden. Empfehlung: 3b, Tür bis an den großen Balken verlängert, Scharniere entfernt.
 
 ## Technik
 
