@@ -1674,6 +1674,13 @@
       "when": 1798836219151,
       "tag": "0241_p2_b07_rangpruefung",
       "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1798836273092,
+      "tag": "0242_p2_b10_meister",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,7 @@
  * EIN Zeitpunkt für alle Karten, geprüft gegen den Zeitpunkt der Rechnung: Steuertage davor bleiben nach der alten Regel, auch wenn sie erst
  * später gebucht werden. Bis dahin gilt für den Meister der Gelehrten der Punkt des Geldpakets (geldpaket.ts), danach dieser hier – nie beide.
  * Preis und Material prüft die Datenbank (meister_since, purchase_guard, purchase_material) mit demselben Zeitpunkt:
- * Vorlage docs/sql/p2-b10/migration_vorlage.sql, nicht im Journal. Beide immer zusammen setzen, nie nach dem Zeitpunkt ändern.
+ * Migration drizzle/migrations/0242_p2_b10_meister.sql. Beide immer zusammen setzen, nie nach dem Zeitpunkt ändern.
  * Stichtag 19.01.2027, 00:00 UTC, bestätigt von Stephan am 30.12.2026. Merge, Migration und Veröffentlichung brauchen je seine eigene Freigabe;
  * stehen Migration und Code nicht beide vor dem Stichtag, muss er vorher neu gesetzt werden. Ohne Karte gilt nichts.
  * Keine Abhängigkeit von anderem Spielcode (kein Importkreis).

@@ -1,5 +1,5 @@
-// P2-B10 (docs/meister.md): Preis des Meisterrechts 2.400 statt 800 Mark ab dem Stichtag, Material unverändert. Prüft die Vorlage docs/sql/p2-b10
-// gegen das vollständige Schema; sie steht nicht im Journal. Der Code ist die Vergleichsgröße (rankPrice, materialOf).
+// P2-B10 (docs/meister.md): Preis des Meisterrechts 2.400 statt 800 Mark ab dem Stichtag, Material unverändert. Prüft die Migration 0242
+// gegen das vollständige Schema bis 0240, ohne und mit P2-B07. Der Code ist die Vergleichsgröße (rankPrice, materialOf).
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -7,15 +7,16 @@ import { rankPrice } from "@/game/economy";
 import { MEISTER_SINCE, MEISTER_TEST } from "@/game/meister";
 import { materialOf } from "@/game/resources";
 import type { CharterPath } from "@/game/world";
-import { buildFullSchema, dropDatabase, journalTags } from "./full-schema.testkit";
+import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: P2-B10 DB tests must run");
 const d = BASE ? describe : describe.skip, DB = `b10_${process.pid}_${Date.now()}`, DAY = 864e5;
 const datei = (f: string) => readFileSync(new globalThis.URL(`../../docs/sql/p2-b10/${f}`, import.meta.url), "utf8");
 const tag = (n: number) => new Date(Math.floor(Date.now() / DAY + n) * DAY).toISOString().replace("T", " ").replace(".000Z", "+00");
+const TAG = "0242_p2_b10_meister", TAG07 = "0241_p2_b07_rangpruefung", DAVOR = "0240_apply_0239_ausgang_gedaechtnis", M = migration(TAG);
 const T_VORLAGE = "2027-01-19 00:00:00+00";
-const vorlage = (t: string) => datei("migration_vorlage.sql").replaceAll(T_VORLAGE, t);
+const vorlage = (t: string) => M.replaceAll(T_VORLAGE, t);
 const err = (p: PromiseLike<unknown>) => Promise.resolve(p).then(() => "ok", (e: Error) => e.message);
 /** P2-B07 (PR #266, docs/p2-b07-rangpruefung.md) ändert dieselbe Funktion an anderer Stelle. */
 const B07: [string, string] = ["  IF mkey IS NOT NULL AND mstep = 1 THEN\n    need_rank := CASE mkey", "  IF mkey IS NOT NULL AND mstep = 1 AND public.monument_paid(NEW.seed_id, NEW.item) = 0 THEN\n    need_rank := CASE mkey"];
@@ -23,7 +24,7 @@ let n = 0; const uid = () => `00000000-0000-0000-0000-${(0xb10000 + ++n).toStrin
 
 d("P2-B10 Meisterrecht: Preis und Material (vollständiges Schema)", () => {
   let sql: postgres.Sql; type V = { id: string; owner: string };
-  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, DB), { max: 1, onnotice: () => {} }); }, 180000);
+  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, DB, DAVOR), { max: 1, onnotice: () => {} }); }, 180000);
   afterAll(async () => { await sql.end(); await dropDatabase(BASE!, DB); });
   afterEach(() => { delete MEISTER_TEST["lab"]; });
   const alsBesitzer = <R>(f: (tx: postgres.TransactionSql) => Promise<R>) => sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; return f(tx); });
@@ -50,9 +51,9 @@ d("P2-B10 Meisterrecht: Preis und Material (vollständiges Schema)", () => {
   const b07 = async (an: boolean) => { const f = (await sql`select pg_get_functiondef('public.purchase_guard()'::regprocedure) f`)[0]!["f"] as string; await sql.unsafe(an ? f.replace(...B07) : f.replace(B07[1], B07[0])); };
   const zurueck = () => alsBesitzer(async (tx) => { await tx`update public.seeds set user_id = null`; }).then(() => sql.unsafe(datei("ruecknahme_vorlage.sql")));
 
-  it("die Vorlage steht nicht im Journal und nennt genau einmal denselben Stichtag wie der Code: 19.01.2027, 00:00 UTC; nur ein UTC-Tagesbeginn wird angenommen", async () => {
-    expect(journalTags().some((t) => t.includes("p2_b10"))).toBe(false); expect(MEISTER_SINCE).toBe(Date.UTC(2027, 0, 19));
-    expect(datei("migration_vorlage.sql").match(/timestamptz '\d{4}[^']*'/g)).toEqual([`timestamptz '${T_VORLAGE}'`]); expect(Date.parse(T_VORLAGE.replace(" ", "T").replace("+00", "Z"))).toBe(MEISTER_SINCE);
+  it("die Migration steht im Journal direkt nach 0241 und nennt genau einmal denselben Stichtag wie der Code: 19.01.2027, 00:00 UTC; nur ein UTC-Tagesbeginn wird angenommen", async () => {
+    const t = journalTags(), i = t.indexOf(DAVOR); expect(t.slice(i + 1, i + 3)).toEqual([TAG07, TAG]); expect(t.filter((x) => x.includes("p2_b10"))).toEqual([TAG]); expect(MEISTER_SINCE).toBe(Date.UTC(2027, 0, 19));
+    expect(M.match(/timestamptz '\d{4}[^']*'/g)).toEqual([`timestamptz '${T_VORLAGE}'`]); expect(Date.parse(T_VORLAGE.replace(" ", "T").replace("+00", "Z"))).toBe(MEISTER_SINCE);
     const a = await stand();
     expect(await err(sql.unsafe(vorlage("2030-01-01 05:00:00+00")))).toMatch(/kein UTC-Tagesbeginn/); expect(await stand()).toBe(a); expect((await lies()).zustand).toBe("davor");
   }, 60000);
@@ -90,7 +91,7 @@ d("P2-B10 Meisterrecht: Preis und Material (vollständiges Schema)", () => {
     expect(await err(sql.unsafe(datei("ruecknahme_vorlage.sql")))).toMatch(/Stichtag ist vorbei/); await zurueck(); expect(await stand()).toBe(a); if (mitB07) await b07(false);
   }, 120000);
 
-  it("weicht eine der Funktionen ab, ändert die Vorlage nichts", async () => {
+  it("weicht eine der Funktionen ab, ändert die Migration nichts", async () => {
     await alsBesitzer((tx) => tx`update public.seeds set user_id = null`);
     for (const f of ["purchase_guard", "purchase_material"]) {
       const def = (await sql`select pg_get_functiondef(p.oid) f from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = ${f}`)[0]!["f"] as string;
