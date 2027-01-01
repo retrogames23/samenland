@@ -1,6 +1,6 @@
 # Grafikauftrag 14: sechs Stadthäuser, zwei je Ortscharakter
 
-**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben. Runde 1 erstellt, geprüft und integriert: 1b mit matter getöntem Dach, 3b ohne die vier Bänder an den Luken, 4b unverändert; Abnahme im Spiel durch Stephan offen. Runde 2 (Haus 2, 5 und 6) vorbereitet und an Claude Chat übergeben, noch keine Bilder.** Betrifft `townhouse` und `townhouse2`, heute je ein Bild für alle drei Orte.
+**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben. Runde 1 erstellt, geprüft und integriert: 1b mit matter getöntem Dach, 3b ohne die vier Bänder an den Luken, 4b unverändert; im Spiel durch Stephan abgenommen, nicht gemergt. Runde 2 (Haus 2, 5 und 6) vorbereitet und an Claude Chat übergeben, noch keine Bilder.** Betrifft `townhouse` und `townhouse2`, heute je ein Bild für alle drei Orte.
 
 ## Ziel
 

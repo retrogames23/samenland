@@ -763,9 +763,9 @@
   "day": "bec02415c18387d7",
   "night": "6251f9f68dfb85c8",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: Auftrag 14: neues Bild, Stubenfenster hell, Luken nur durch Ritzen; Abnahme durch Stephan offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 1: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "townhouse2": {
   "day": "95ba22ba1b667d71",
@@ -979,17 +979,17 @@
   "day": "76f56aa5fecf330b",
   "night": "d7968096e75480d5",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: Auftrag 14: neues Bild, Stubenfenster hell, Luken nur durch Ritzen; Abnahme durch Stephan offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 1: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "workshop-townhouse2": {
   "day": "adf537d8547a6e52",
   "night": "b5965a86ce2b81a3",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: Auftrag 14: neues Bild, Stubenfenster hell, Luken nur durch Ritzen; Abnahme durch Stephan offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 1: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "workshop-villa": {
   "day": "89aace950cdd2934",
