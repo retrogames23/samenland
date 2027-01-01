@@ -1,6 +1,6 @@
 # Grafikauftrag 14: sechs Stadthäuser, zwei je Ortscharakter
 
-**Stand 1.1.2027: vorbereitet, Freigabe durch Stephan offen, keine Bilder erzeugt.** Betrifft `townhouse` und `townhouse2`, heute je ein Bild für alle drei Orte.
+**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben, Runde 1 (Haus 1, 3 und 4) an Claude Chat übergeben, noch keine Bilder.** Betrifft `townhouse` und `townhouse2`, heute je ein Bild für alle drei Orte.
 
 ## Ziel
 
@@ -17,7 +17,7 @@ Die beiden Stadthäuser sind die häufigsten städtischen Häuser und sehen heut
 | Breite im Register | 22,8 | 22,8 | 22,8 | 20,8 | 19,2 | 22,8 |
 | Höhe im Spiel, heute 37 und 32 | 32 | 31 | 31 | 31 | 31 | 31 |
 
-## Vorschläge, Entscheidung durch Stephan offen
+## Vorschläge, am 1.1.2027 durch Stephan angenommen
 
 1. **Ziegel statt Reet auf den Stadthäusern der Kornkammer.** Das weicht vom Ortscharakter „Fachwerk und Reet“ ab, der für die Dorfhäuser weiter gilt. Dafür spricht, dass Reet aus Städten verbannt wurde, in Flensburg laut [IG Baupflege](https://www.igbaupflege.de/de/lexikon/konstruktion-dach/dach.php) schon im 14. Jahrhundert, und dass Fachwerk- und Patrizierhaus der Kornkammer bereits Ziegeldächer haben.
 2. **Kleine Bleiglasfenster im Erdgeschoss**, im Obergeschoss nur Luken. Hinter den Fenstern liegt die beheizte Stube, oben der Speicher. So unterscheiden sich Stadthäuser auf den ersten Blick von Dorfhäusern.
