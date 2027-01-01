@@ -19,7 +19,7 @@ Beide Bilder blieben in [Auftrag 05](05-gateway-cottage.md) und [Auftrag 06](06-
 
 1. **Beide neu malen**, obwohl die Stilvorlage sie bisher als Vorbild für Reet, Backstein und Eiche nennt und behalten wollte. Nach dem Einbau treten dort die neuen Küstenhäuser an ihre Stelle.
 2. **Häuschen:** Tür weiter in der langen Seite, rechts ein voller Walm. Damit unterscheidet es sich von den beiden anderen Häuschen. Netz und Fass an der Wand entfallen, ein Netz hängt schon an `gateway-cottage`.
-3. **Bauernhaus:** Giebel mit großem Tor wie heute, aber alle Felder aus Backstein und das Giebeldreieck aus Brettern. Zaun, Pferdeköpfe am First, Torbogen, Lehmfelder und Giebelluken entfallen.
+3. **Bauernhaus:** Giebel mit großem Tor wie heute, aber alle Felder aus Backstein und das Giebeldreieck aus Brettern. Zaun, Pferdeköpfe am First, Torbogen, Lehmfelder und Giebelluken entfallen. Offen ist die Dachform: Historisch näher an 1500 wäre ein Walm wie bei `gateway-farmhouse`, der gerade Giebel hält die drei Bauernhäuser besser auseinander.
 4. **Größe wie die Nachbarn:** Häuschen 20 (die anderen 20,5 und 19,8), Bauernhaus 22,9 (die anderen 23 und 22,8).
 
 ## Reihenfolge
@@ -92,15 +92,24 @@ Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noc
 
 ## Historische Grundlage
 
-Plausible Rekonstruktion, Recherche offen. Zwei Suchen am 1.1.2027 (Dachform des Hallenhauses um 1500 in Mecklenburg und Holstein; Fischerkaten der Ostseeküste im 16. Jahrhundert) ergaben **keinen Beleg für ein bestimmtes Haus um 1500**. Gesehen wurden nur Suchauszüge. Ein Merkblatt des [Museumsdorfs Volksdorf](https://www.museumsdorf-volksdorf.de/.cm4all/uproc.php/0/Museumsdorf/H%C3%A4user/Bauform_Fachhallenhaus.pdf?cdp=a) nennt laut Suchauszug das Walmdach als typisch für das Hallenhaus; die Datei war von hier aus nicht abrufbar, Zeitstellung ungeprüft.
+Plausible Rekonstruktion, Recherche offen. Zwei Suchen am 1.1.2027 (Dachform des Hallenhauses um 1500 in Mecklenburg und Holstein; Fischerkaten der Ostseeküste im 16. Jahrhundert) ergaben **keinen Beleg für ein bestimmtes Haus um 1500**. Gesehen wurden dort nur Suchauszüge.
+
+Vollständig gelesen am 1.1.2027: das Merkblatt „Die Bauformen“ des [Museumsdorfs Volksdorf](https://www.museumsdorf-volksdorf.de/.cm4all/uproc.php/0/Museumsdorf/H%C3%A4user/Bauform_Fachhallenhaus.pdf?cdp=a) (Geest bei Hamburg, Autor unbekannt, keine Einzelnachweise, erhaltene Häuser höchstens 400 Jahre alt). Für uns wichtig:
+
+- **Gegen den geraden Giebel:** Das Dach war ursprünglich an allen vier Seiten gleich weit heruntergezogen, mit einem Ausschnitt für das Tor. Erst im 16. und 17. Jahrhundert wurden die Giebelwände höher.
+- **Gegen den Backstein:** Die Felder der Außenwände waren bis zum 18. Jahrhundert mit Lehmflechtwerk gefüllt, erst danach mit Backstein.
+- **Gegen die Pferdeköpfe:** Sie gehören nach Niedersachsen, in der Holsteiner Geest waren sie nicht üblich.
+- **Für das Haus ohne Schornstein** und für das große Tor im Giebel.
+- **Gegen den fehlenden Steinsockel:** Wände standen auf Findlingen.
 
 | Bauteil | Grad | Grundlage |
 |---|---|---|
 | Fachwerk mit Backsteinfeldern | C | städtisch, auf das Dorf übertragen, nur Suchauszug, siehe [Auftrag 04](04-gateway-handwerker.md) |
-| Backstein am Dorfhaus um 1500 | keiner | Festlegung des Ortscharakters, von Stephan am 31.12.2026 entschieden |
-| Hallenhaus mit Tor im Giebel | keiner für 1500 | wie [Auftrag 06](06-gateway-farmhouse.md) |
-| Gerader Bretter-Giebel am Bauernhaus | keiner | Annahme, wie `gateway-farmhouse-3`; der Suchauszug nennt eher das Walmdach |
-| Walm und Tür in der langen Seite am Häuschen | keiner | Annahme, heutige Anordnung |
+| Backstein am Dorfhaus um 1500 | keiner, Merkblatt spricht dagegen | Festlegung des Ortscharakters, von Stephan am 31.12.2026 entschieden |
+| Hallenhaus mit Tor im Giebel, kein Schornstein | C | Merkblatt, späterer Bestand |
+| Gerader Bretter-Giebel am Bauernhaus | keiner, Merkblatt spricht dagegen | Annahme, wie `gateway-farmhouse-3` |
+| Walm am Häuschen | C | Merkblatt, vom Bauernhaus übertragen |
+| Tür in der langen Seite, kein Steinsockel | keiner | Annahme, wie heute und wie die Nachbarn |
 | Luken, Reetwulst am First | keiner | Annahme |
 
 ## Technik
