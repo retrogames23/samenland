@@ -1840,7 +1840,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!pendingAll(p.seed, p.seed.decisions ?? [], nw, effAge(p.seed, seeds, nw), townRank(p.seed, seeds, Math.floor(nw / 5000) * 5000))) return false;
     setSnooze({}); setEncOpen(true); return true;
   };
-  /** Innkeeper, smith and miller of another village have more to say than one sentence (game/village-talk.ts); false: nothing new. */
+  /** Innkeeper, smith, miller and baker of another village have more to say than one sentence (game/village-talk.ts); false: nothing new. */
   const openTalk = (p: Person, nw: number) => {
     const trade = tradeOfJob(p.job);
     if (!trade || !walk || wayNode || audience || p.sick || p.seed.id === mine || p.role === "guest" || p.role === "mayor") return false;
@@ -1893,7 +1893,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     return false;
   };
   const knock = (ins: Inspect) => {
-    // inn, smithy and mill of another village: whoever works inside answers
+    // inn, smithy, mill and bakery of another village: whoever works inside answers
     if (tradeOfHouse(ins.kind) && ins.build === null && ins.seed.id !== mine && mayorNear(ins.x, ins.y) && !isNight()) {
       const nw = clock(), tw = townOf(ins.seed, seeds, nw);
       if (tw.people.some((o) => o.work?.[0] === ins.x && o.work[1] === ins.y && tradeOfJob(o.job) && poseOf(o, tw, seeds, nw).act === "work" && openTalk(o, nw))) return true;

@@ -1,10 +1,10 @@
-/** Conversations with innkeeper, smith and miller of other players' villages during the mayor's stroll.
+/** Conversations with innkeeper, smith, miller and baker of other players' villages during the mayor's stroll.
  *  Purely atmospheric — no money, growth or tax; what was said lives only in this browser, per account, village and trade. */
 import type { Job } from "./people";
 import type { Kind } from "./world";
 
-export type Trade = "wirt" | "schmied" | "mueller";
-export const TRADES: readonly Trade[] = ["wirt", "schmied", "mueller"];
+export type Trade = "wirt" | "schmied" | "mueller" | "baecker";
+export const TRADES: readonly Trade[] = ["wirt", "schmied", "mueller", "baecker"];
 /** The three answers; `r<answer>` is the greeting at the next meeting. */
 export const ANSWERS = ["a", "b", "c"] as const;
 export type Answer = (typeof ANSWERS)[number];
@@ -12,8 +12,8 @@ export type TalkNode = "start" | Answer | `r${Answer}`;
 export const TALK_AGAIN_D = 7;
 const DAY = 864e5;
 
-const OF_JOB: Partial<Record<Job, Trade>> = { innkeeper: "wirt", smith: "schmied", miller: "mueller" };
-const OF_HOUSE: Partial<Record<Kind, Trade>> = { inn: "wirt", herberge: "wirt", smithy: "schmied", hammerworks: "schmied", mill: "mueller", watermill: "mueller", millrow: "mueller" };
+const OF_JOB: Partial<Record<Job, Trade>> = { innkeeper: "wirt", smith: "schmied", miller: "mueller", baker: "baecker" };
+const OF_HOUSE: Partial<Record<Kind, Trade>> = { inn: "wirt", herberge: "wirt", smithy: "schmied", hammerworks: "schmied", mill: "mueller", watermill: "mueller", millrow: "mueller", bakery: "baecker", backhaus: "baecker" };
 export const tradeOfJob = (job: Job): Trade | null => OF_JOB[job] ?? null;
 /** The trade at work in a house: tapping it asks for whoever works inside. */
 export const tradeOfHouse = (kind: Kind): Trade | null => OF_HOUSE[kind] ?? null;
