@@ -114,7 +114,7 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Dokumentierter Inhalt:** Bei der ersten Stufe eines Monuments wird der Rang nur bei der ersten Rate geprüft.
 - **Gültigkeit:** gilt; am 14.12.2026 ausdrücklich als entschieden geführt.
-- **Ebenen:** B ja · I als Migration 0241 eingereiht (01.01.2027, [Paket](p2-b07-rangpruefung.md)), nicht gemergt und nicht eingespielt; Lauf gemeinsam mit P2-B10 und vor der Nahrungskopplung (Stephan, 01.01.2027). Bis dahin prüft `monument_deposit_price` (Migration 0172) den Rang bei **jeder** Rate der ersten Stufe.
+- **Ebenen:** B ja · I ja ([Paket](p2-b07-rangpruefung.md)) · G ja, PR #266 · M ja, Migration 0241 am 01.01.2027 gemeinsam mit P2-B10 · V nein (Oberfläche) · A die Datenbankregel seit dem Lauf · F nein.
 - **Folge im Spiel:** Sinkt der Rang nach der ersten Rate, lassen sich weitere Raten nicht zahlen. Ob das vorkommt, ist nicht gemessen.
 
 ### P2-B08 – Kapazität Backhaus 2 und 3
@@ -137,7 +137,7 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 - **Festgelegt von Stephan, 30.12.2026:** Jeder Meister bringt +1 Wohlstand in allen vier Satzungen, ab einem gemeinsamen Stichtag auch für schon gekaufte. Nur dieser Punkt darf den Wohlstand von 100 auf 101 heben. Preis 2.400 Mark, Material unverändert 20 Holz und 13 Stein. Die Texte versprechen beim Meister keine höhere Mitgift.
 - **Stichtag, bestätigt von Stephan am 30.12.2026:** 19.01.2027, 00:00 UTC (01:00 Uhr in Berlin), für alle Karten.
 - **Gültigkeit:** gilt.
-- **Ebenen:** B ja · I ja, mit Stichtag ([Umsetzung](meister.md), PR #291) · G nein · M nein, als Migration 0242 eingereiht (01.01.2027) · V nein · A nein · F nein.
+- **Ebenen:** B ja · I ja, mit Stichtag ([Umsetzung](meister.md), PR #291) · G ja · M ja, Migration 0242 am 01.01.2027 · V nein · A nein · F nein.
 
 ### P2-B11 – Stiftungspreis
 

@@ -518,7 +518,7 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 30.12.2026 | Öffentliche Nahrungskopplung zum 09.01.2027, 00:00 UTC. | Der Lauf bleibt an den `lab`-Nachweis und den frischen Export vom 06.01. gebunden und braucht eine eigene Freigabe ([Ablauf](ft4-e1-oeffentlich.md)). |
 | 30.12.2026 | „Kein Kauf kostet Haushalte“, E6 Stufe 2 (Nahrung wirkt auf Krankheit) und Handel zwischen Dörfern sind spätere, eigene Pakete. | Bleiben offen. Die Designziele 2, 3 und 6 gelten im Abschlussbericht deshalb nur als teilweise erfüllt. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
-| 30.12.2026 | P2-B10: Der Meister bringt in jeder Satzung +1 Wohlstand, ab einem gemeinsamen Stichtag auch schon gekaufte; nur er darf 101 erreichen. Preis 2.400 Mark, Material 20 Holz und 13 Stein. Keine Mitgift mehr in den Texten. | Umgesetzt (PR #291), Stichtag 19.01.2027, 00:00 UTC, von Stephan bestätigt ([Unterlage](meister.md)). Nicht gemergt, migriert, veröffentlicht oder aktiv. |
+| 30.12.2026 | P2-B10: Der Meister bringt in jeder Satzung +1 Wohlstand, ab einem gemeinsamen Stichtag auch schon gekaufte; nur er darf 101 erreichen. Preis 2.400 Mark, Material 20 Holz und 13 Stein. Keine Mitgift mehr in den Texten. | Umgesetzt (PR #291), Stichtag 19.01.2027, 00:00 UTC, von Stephan bestätigt ([Unterlage](meister.md)). Gemergt und migriert am 01.01.2027 (Migration 0242), nicht veröffentlicht, nicht aktiv. |
 | 30.12.2026 | Designziel 7, neue Fassung: Steuern dürfen die Haupteinnahmequelle sein und bleiben; ihr Anteil ist kein Abnahmekriterium. Ersetzt den Steuerteil vom 29.12.2026. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. |
 | 30.12.2026 | Die Designziele 2, 3, 6 und 7 haben oberste Priorität. | Gilt für die Reihenfolge der weiteren Arbeit. „Kein Kauf kostet Haushalte“, E6 Stufe 2 und Handel zwischen Dörfern bleiben eigene Pakete, deren Umsetzung einzeln freigegeben wird. Der Nahrungslauf behält Vorrang. |
 
@@ -604,14 +604,14 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Standortvergleich mit allen heutigen Regeln samt Nahrungskopplung neu simuliert (27.12.2026, 3.7).
 - [ ] Grenzwert für den Standortvergleich und Küstenform entscheiden (3.7).
 
-- [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): als Migration 0241 eingereiht in PR #266 (Freigabe Stephan, 01.01.2027), nicht gemergt, nicht eingespielt. Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
+- [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): als Migration 0241 eingereiht in PR #266 (Freigabe Stephan, 01.01.2027). **Gemergt und eingespielt am 01.01.2027; die Datenbankregel gilt seitdem. Oberfläche nicht veröffentlicht, nicht abgenommen.** Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
   1. Nicht mehr abhängig von der Nahrungskopplung: ein gemeinsamer Lauf, erst P2-B07, dann P2-B10, bis 18.01.2027, 18:00 UTC (Stephan, 01.01.2027; [Ablauf](p2-b07-rangpruefung.md)).
   2. Die beiden betroffenen Funktionen in der Produktion lesend mit den erwarteten Prüfsummen vergleichen. **Erledigt 01.01.2027, 20:37 UTC: `davor`.** Direkt vor dem Lauf noch einmal.
   3. Aus der Vorlage eine Migration mit der nächsten freien Nummer und Journaleintrag machen; volle CI. **Erledigt 01.01.2027: 0241**, P2-B10 als 0242 in PR #291.
-  4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
-  5. Migration einspielen und nachprüfen.
+  4. Merge. **Erledigt 01.01.2027:** #266 `618da160`, #291 `aa3bec59`.
+  5. Migration einspielen und nachprüfen. **Erledigt 01.01.2027, 21:13 UTC**, beide Abfragen `danach` ([Beleg](lovable-datenbankmigrationen.md), Abschnitt 5).
   6. Veröffentlichen und die Oberfläche prüfen.
-- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Meister: am 30.12.2026 entschieden und umgesetzt, [Unterlage](meister.md); Stichtag 19.01.2027, 00:00 UTC; als Migration 0242 eingereiht in PR #291; Merge, Lauf und Veröffentlichung offen, Reihenfolge **#266, dann P2-B10**, beide vor der Nahrung (Stephan, 01.01.2027), ein Lauf bis 18.01.2027, 18:00 UTC). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
+- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Meister: am 30.12.2026 entschieden und umgesetzt, [Unterlage](meister.md); Stichtag 19.01.2027, 00:00 UTC; PR #291 gemergt und Migration 0242 eingespielt am 01.01.2027; **Veröffentlichung offen, nötig vor dem 19.01.2027, 00:00 UTC**). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
 
 ### G6 – FT5 Systemablösung
 
@@ -758,3 +758,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 01.01.2027 | Veröffentlichungen `e91f483f`, `fdf4fb97`, `187dab57`, `bffc7814`, `c4246432` und `bd65d908` (#316, #317, #320 bis #330) in 2.1 nachgetragen, alle durch Stephan. Migration 0239 (Gedächtnis des Ausgangs) mit Begleitmigration 0240 eingespielt, Freigabe Stephan; keine Wirtschaftsregel. Keine Abnahme. |
 | 01.01.2027 | Veröffentlichungen `4a5aadbb` (#333, #334) und `10ce5870` (#335 bis #337) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 01.01.2027 | P2-B07 als Migration 0241 (PR #266) und P2-B10 als Migration 0242 (PR #291) eingereiht, Freigabe Stephan. Gemeinsamer Lauf auf PostgreSQL 16 und 17 automatisiert geprüft. Produktion um 20:37 UTC rein lesend geprüft: beide Abfragen `davor`, Prüfsummen wie erwartet ([Beleg](p2-b07-rangpruefung.md)). Kein Merge, kein Migrationslauf, keine Veröffentlichung, keine Aktivierung, keine Abnahme. |
+| 01.01.2027 | #266 (`618da160`) und #291 (`aa3bec59`) gemergt, CI auf `main` grün. Migrationen 0241 und 0242 mit Begleitmigration 0243 um 21:13 UTC eingespielt, beides Freigabe Stephan. Davor und danach lesend geprüft, keine unerwartete Änderung ([Beleg](lovable-datenbankmigrationen.md), Abschnitt 5). P2-B07 gilt in der Datenbank seit dem Lauf, P2-B10 ab 19.01.2027, 00:00 UTC. Keine Veröffentlichung, keine Abnahme. |

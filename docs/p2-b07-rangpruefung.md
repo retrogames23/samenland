@@ -1,11 +1,11 @@
 # P2-B07 – Rang bei Monumenten nur bei der ersten Rate
 
-Stand 01.01.2027. Dieser Zweig enthält `main` `781b0f34`. Beschlossen am 10.12.2026, bestätigt am 14. und 27.12.2026 (Stephan). **Als Migration 0241 eingereiht (Freigabe Stephan, 01.01.2027), nicht gemergt, nicht eingespielt, nicht veröffentlicht.**
+Stand 01.01.2027. Beschlossen am 10.12.2026, bestätigt am 14. und 27.12.2026 (Stephan). **Gemergt (PR #266, `618da160`) und als Migration 0241 eingespielt am 01.01.2027, 21:13 UTC. Die Datenbankregel gilt seitdem. Oberfläche nicht veröffentlicht, nicht abgenommen.** Nie erneut einspielen, die Datei nie ändern.
 
 - **Regel:** Wer die erste Rate einer ersten Monumentstufe bezahlt hat, kann sie fertig bezahlen, auch wenn der Ort danach an Rang verliert. Die erste Rate und der Kauf ohne Raten verlangen den Rang wie bisher. Spätere Stufen prüften ihn schon bisher nicht.
 - **Datenbank:** [Migration 0241](../drizzle/migrations/0241_p2_b07_rangpruefung.sql) mit [Rücknahme](sql/p2-b07/ruecknahme_vorlage.sql). Eine Bedingung in `monument_deposit_price` und eine in `purchase_guard`, denn auch die abschließende Stufenzeile prüfte den Rang.
-- **Im Journal erst mit dem Merge.** Solange der PR offen ist, läuft 0241 bei keinem Lovable-Lauf mit. **Ab dem Merge läuft sie beim nächsten Lauf mit, gleich wofür er gestartet wird.** Auf die Nahrungskopplung wartet sie nicht.
-- **Oberfläche:** Ein begonnenes Monument bleibt nach einem Rangverlust in der Liste. Bis zur Migration lehnt die Datenbank weitere Raten der ersten Stufe weiter ab, und das Spiel nennt den nötigen Rang.
+- **Im Journal** der Produktion mit ID 240.
+- **Oberfläche:** Ein begonnenes Monument bleibt nach einem Rangverlust in der Liste. Bis zur Veröffentlichung fehlt es dort noch, obwohl die Datenbank die Raten schon annimmt.
 - **Bedeutung:** In 30 Simulationsläufen verlor kein Dorf je einen Rang ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md)). Diese Läufe enthalten aber keinen Nachbarn, der sein Dorf aufgibt. Im Spiel fällt damit der gemeinsame Handelsweg weg (`rank.ts` zählt nur bestehende Wege), und Handelsstadt oder Hansestadt können verloren gehen. Wie oft das vorkommt, ist nicht gemessen.
 - **Tests:** `src/lib/p2-b07.pg.test.ts` (die Regel) und `src/lib/p2-b07-p2-b10.pg.test.ts` (der gemeinsame Lauf), beide gegen das vollständige Schema.
 
@@ -15,16 +15,16 @@ Stand 01.01.2027. Dieser Zweig enthält `main` `781b0f34`. Beschlossen am 10.12.
 
 **Frist:** Lauf bis **18.01.2027, 18:00 UTC**, Veröffentlichung vor dem 19.01.2027, 00:00 UTC. Beides gibt der Stichtag des Meisters vor; P2-B07 hat keinen eigenen und gilt ab dem Lauf.
 
-**Nummern:** 0241 P2-B07 (dieser PR), 0242 P2-B10 (PR #291). Die Begleitmigration, voraussichtlich 0243, legt Lovable beim Lauf selbst an ([Anleitung](lovable-datenbankmigrationen.md), Abschnitt 2). Sie gehört in keinen PR.
+**Nummern:** 0241 P2-B07 (dieser PR), 0242 P2-B10 (PR #291). Die Begleitmigration 0243 hat Lovable beim Lauf selbst angelegt ([Anleitung](lovable-datenbankmigrationen.md), Abschnitt 2).
 
 | Nr. | Schritt | Freigabe |
 | --- | --- | --- |
-| 1 | In der Produktion lesen: [zustand.sql](sql/p2-b07/zustand.sql) muss zweimal `davor` melden, die Abfrage aus #291 (`docs/sql/p2-b10/zustand.sql`) `davor` mit `p2_b07 = false`. Sonst stoppen | **erledigt am 01.01.2027, 20:37 UTC**, siehe unten; direkt vor Schritt 4 noch einmal, eigene (lesend) |
+| 1 | In der Produktion lesen: [zustand.sql](sql/p2-b07/zustand.sql) muss zweimal `davor` melden, die Abfrage aus #291 (`docs/sql/p2-b10/zustand.sql`) `davor` mit `p2_b07 = false`. Sonst stoppen | **erledigt am 01.01.2027, 20:37 UTC**, siehe unten; direkt vor dem Lauf um 21:12 UTC wiederholt, gleiches Ergebnis |
 | 2 | Beide als Migrationen einreihen, Tests umstellen, volle CI | **erledigt am 01.01.2027** (Freigabe Stephan) |
-| 3 | Merge: erst #266, direkt danach #291. Ab hier laufen sie bei jedem Lovable-Lauf mit; dazwischen keinen Lauf starten und bis nach Schritt 5 nichts veröffentlichen | eigene |
-| 4 | Ein Lauf mit beiden Migrationen und der Begleitmigration, in einer Transaktion | eigene |
-| 5 | Wieder lesen: [zustand.sql](sql/p2-b07/zustand.sql) zweimal `danach` mit `p2_b10 = true`, die Abfrage aus #291 `danach` mit `p2_b07 = true` und Stichtag 19.01.2027 | eigene (lesend) |
-| 6 | Veröffentlichen, Liste „Projekte“ im Spiel ansehen | eigene |
+| 3 | Merge: erst #266, direkt danach #291. Ab hier laufen sie bei jedem Lovable-Lauf mit; dazwischen keinen Lauf starten und bis nach Schritt 5 nichts veröffentlichen | **erledigt am 01.01.2027**: `618da160`, `aa3bec59` |
+| 4 | Ein Lauf mit beiden Migrationen und der Begleitmigration, in einer Transaktion | **erledigt am 01.01.2027, 21:13 UTC** ([Protokoll](lovable-datenbankmigrationen.md), Abschnitt 5) |
+| 5 | Wieder lesen: [zustand.sql](sql/p2-b07/zustand.sql) zweimal `danach` mit `p2_b10 = true`, die Abfrage aus #291 `danach` mit `p2_b07 = true` und Stichtag 19.01.2027 | **erledigt am 01.01.2027, 21:15 UTC**: genau so |
+| 6 | Veröffentlichen, Liste „Projekte“ im Spiel ansehen | eigene, **offen** |
 
 **Der Wert `katalog` in der Abfrage aus #291 ändert sich bei diesem Lauf, das ist richtig.** Er umfasst auch `monument_deposit_price`, und diese Funktion ändert P2-B07. Die Forderung „nachher gleich“ gilt nur, wenn P2-B10 allein läuft. Im Test waren genau vier Funktionen anders: `monument_deposit_price`, `purchase_guard`, `purchase_material`, `meister_since`.
 

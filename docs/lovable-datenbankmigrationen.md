@@ -507,10 +507,44 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 - Keine Veröffentlichung durch den Lauf; Stephan hat danach veröffentlicht: `c4246432` (`published_commit_sha`, gelesen 01.01.2027, 09:44 UTC).
 - Für den nächsten Lauf: `when` muss später liegen als 1798794937827, die nächste freie Nummer auf `main` ist 0241.
 
+**01.01.2027 – 0241 und 0242 mit Begleitmigration 0243 (P2-B07 und P2-B10)**
+
+- Fachlich, unverändert gegenüber der geprüften Fassung: `0241_p2_b07_rangpruefung.sql` über PR #266, `0242_p2_b10_meister.sql` über PR #291 nach
+  `main` (Stand des Laufs `aa3bec59`; volle CI und Main Guard grün). Freigabe Stephan 01.01.2027.
+- Begleitend: `0243_apply_0241_0242.sql`, Inhalt exakt `SELECT 1;` (Lovable-Commit `134b68f6`).
+- Lauf zwischen 21:13:51 und 21:13:59 UTC, im ersten Anlauf.
+
+| ID | Datei | Hash | `when` |
+|---|---|---|---|
+| 240 | 0241 | `0b1503089645c424739bff15feec88faa8e66c8fb14588276fc4efe9cd7b3aec` | 1798836219151 |
+| 241 | 0242 | `91d60ed6650b455dddca9758396b6a2381f1e890b26380c116d2e96a3fea172a` | 1798836273092 |
+| 242 | 0243 | `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` | 1798838035510 |
+
+Eigene Leseabfrage direkt vorher (21:12 UTC) und nachher (21:15 UTC), zusätzlich zu Lovables Rohausgaben:
+
+| | Vorher | Nachher |
+|---|---|---|
+| Einträge, letzte ID | 238, 239 | 241, 242 |
+| Ausstehend | genau 0241 und 0242 | nichts |
+| `docs/sql/p2-b07/zustand.sql` | zweimal `davor` | zweimal `danach`, `p2_b10 = true` |
+| `docs/sql/p2-b10/zustand.sql` | `davor`, `p2_b07 = false` | `danach`, `p2_b07 = true`, Stichtag 19.01.2027, 00:00 UTC |
+| `monument_deposit_price` | `9f0fa98467caa1353b2577ae0d8efb96` | `464d1321bd442043b366a6401de89521` |
+| `purchase_guard` | `b881509d785080a8fe7fac9a8e130171` | `45b93753cc3710c3df04e59fe8dcab7b` |
+| `purchase_material` | `6a4af51f841db4212a46473300a5fd9d` | `89d9b7213a9446ba978ea00f33655704` |
+| `meister_since` | nicht vorhanden | `7283e6a6052d660ca8dfeb04c965066b`, nur `service_role` |
+| Alles Übrige in `public` (Funktionen, Tabellen, Spalten, Regeln, Trigger, Rechte) | `d4faf546d63a0e961ce711baa0457bf6` | gleich |
+
+- Eigentümer, `SECURITY DEFINER`, `search_path` und Rechte der drei vorhandenen Funktionen sind gleich geblieben.
+- `economy_integrity_check()` nachher: 26 Prüfungen, 0 Fehler. Stichtag der Versorgung unverändert (nur `lab`, 05.01.2027).
+- Lovable ergänzte `src/integrations/supabase/types.ts` um die Funktion `meister_since`.
+- Keine Veröffentlichung: `published_commit_sha` vorher und nachher `781b0f34`.
+- Für den nächsten Lauf: `when` muss später liegen als 1798838035510, die nächste freie Nummer auf `main` ist 0244.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
+| 0241, 0242 (+ 0243) | ausgeführt und nachkontrolliert, 01.01.2027; P2-B07 gilt in der Datenbank seit dem Lauf, P2-B10 ab 19.01.2027, Wirkung danach noch zu prüfen; Code nicht veröffentlicht | Lauf oben; Lovable-Commit `134b68f6`; IDs 240–242; `docs/p2-b07-rangpruefung.md`, `docs/meister.md` |
 | 0239 (+ 0240) | ausgeführt, Vorher und Nachher durch Lovable geprüft, 01.01.2027; Code veröffentlicht am selben Tag; Abgleich zwischen zwei Geräten im Spiel offen | Lauf oben; Lovable-Commit `c4246432`; IDs 238, 239; `docs/ausgang-gedaechtnis.md` |
 | 0237 (+ 0238) | ausgeführt, Vorher und Nachher durch Lovable geprüft, 31.12.2026; Start 03.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code veröffentlicht am selben Tag | Lauf oben; Lovable-Commit `fcb7998e`; IDs 236, 237; `docs/dorffragen.md` |
 | 0234, 0235 (+ 0236) | ausgeführt und nachkontrolliert, 30.12.2026; Zeitpunkt 09.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code veröffentlicht am selben Tag | Lauf oben; Lovable-Commit `36608538`; IDs 233–235; `docs/geldpaket.md` |
@@ -533,7 +567,7 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf (01.01.2027): Produktion bei ID 239 (0240), 238 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf (01.01.2027): Produktion bei ID 242 (0243), 241 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag

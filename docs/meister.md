@@ -1,6 +1,6 @@
 # P2-B10: Meister (Zunftrang 3)
 
-**Beschluss Stephan, 30.12.2026.** Umgesetzt im Code und als Migration 0242 eingereiht (Freigabe Stephan, 01.01.2027). **Stichtag 19.01.2027, 00:00 UTC. Nicht gemergt, nicht eingespielt, nicht veröffentlicht, nicht aktiv, nicht abgenommen.** Messung: [meister-wohlstand.md](meister-wohlstand.md).
+**Beschluss Stephan, 30.12.2026.** **Stichtag 19.01.2027, 00:00 UTC. Gemergt (PR #291, `aa3bec59`) und als Migration 0242 eingespielt am 01.01.2027, 21:13 UTC. Nicht veröffentlicht, nicht aktiv, nicht abgenommen.** Die Datei nie ändern, nie erneut einspielen. Messung: [meister-wohlstand.md](meister-wohlstand.md).
 
 ## Regel
 
@@ -51,7 +51,7 @@
 **Reihenfolge, Beschluss Stephan vom 01.01.2027:** P2-B07 ([PR #266](https://github.com/retrogames23/samenland/pull/266)) → P2-B10 → öffentliche Nahrungskopplung. Das ersetzt die Reihenfolge vom 30.12.2026, nach der der Nahrungslauf zuerst kam. Freigegeben sind Einplanung und Einreihen, nicht Merge oder Migrationslauf.
 
 - 0241 aus #266 kennt `purchase_guard` nur im heutigen Stand und bräche nach P2-B10 ab. 0242 läuft mit und ohne 0241; beides ist getestet.
-- Im Journal: 0241 für #266, **0242 für P2-B10**. Die Begleitmigration, voraussichtlich 0243, legt Lovable beim Lauf selbst an. Dieser PR enthält deshalb #266; nach dessen Merge zeigt er nur noch P2-B10.
+- Im Journal: 0241 für #266, **0242 für P2-B10**. Die Begleitmigration 0243 hat Lovable beim Lauf selbst angelegt.
 
 ## Stichtag
 
@@ -63,10 +63,10 @@
 
 Ablauf, jeder Schritt mit eigener Freigabe:
 
-1. Merge von PR #266.
-2. Direkt danach Merge von PR #291. Dazwischen keinen Lovable-Lauf starten.
-3. Beide `zustand.sql` lesen, 0241 und 0242 in einem Lauf einspielen, beide erneut lesen. **Spätestens 18.01.2027, 18:00 UTC.** Ab dem Merge laufen sie bei jedem Lovable-Lauf mit, gleich wofür er gestartet wird.
-4. Code vor dem Stichtag veröffentlichen.
+1. Merge von PR #266. **Erledigt 01.01.2027.**
+2. Direkt danach Merge von PR #291. Dazwischen keinen Lovable-Lauf starten. **Erledigt 01.01.2027.**
+3. Beide `zustand.sql` lesen, 0241 und 0242 in einem Lauf einspielen, beide erneut lesen. **Erledigt 01.01.2027, 21:13 UTC**, danach beide `danach` ([Protokoll](lovable-datenbankmigrationen.md), Abschnitt 5).
+4. Code vor dem Stichtag veröffentlichen. **Offen.**
 
 **Beides muss vor dem Stichtag stehen.** Läuft nur die Migration, kostet der Meister ab dem Stichtag 2.400 Mark, ohne den Punkt zu bringen. Ist nur der Code veröffentlicht, zeigt das Spiel 2.400 Mark und den Punkt, bucht aber 800. Mit dem Datum im Code wirkt jede Veröffentlichung dieses Stands am 19.01. von selbst. Verschiebt sich die Migration, muss das Datum vorher an beiden Stellen geändert und der Code neu veröffentlicht werden.
 
