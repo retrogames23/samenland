@@ -55,6 +55,10 @@ Stiftungen von vor dem Zeitpunkt zählen nicht zu den fünf, außer sie waren no
 - `src/lib/stiftung-abgabe.pg.test.ts` gegen das volle Schema: neun Zahlungsstände mit voller und leerer Truhe; Wiederholung bucht nichts; beide Bauten zugleich; ältere, neue und abgeschlossene bleiben; Spieler können keine Rückzahlung auslösen; sieben Stände der Grenze, Code und Datenbank gleich; Rücknahme stellt den Stand davor genau her.
 - `StiftungCard.test.tsx`: Betrag, Preis, Stand und Sperre der Karte.
 
+## Gemessen mit der Kopplung
+
+Zwei Stiftungen, die am Zeitpunkt noch laufen und deren Rest gutgeschrieben wird, kosteten in sechs Dörfern über 150 bis 270 Tage an keinem Tag einen Haushalt ([Messung](ft4-e1-grunddorf.md)).
+
 ## Offen
 
 - **Nach der fünften Stiftung enden die 15 %.** Ist die letzte Stiftungszeit abgelaufen, lassen sich weniger Krankheit und der günstigere Kontor nicht mehr verlängern, weil keine weitere Stiftung verkauft wird. Die Abgabe bleibt. Das folgt aus der Grenze je Dorf; soll die Verlängerung möglich bleiben, braucht es eine eigene Entscheidung.
