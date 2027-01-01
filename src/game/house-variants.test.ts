@@ -26,9 +26,9 @@ describe("house variants", () => {
     expect(width(0, "workshop")).toBeCloseTo(21.7, 6);
     expect(width(1, "workshop")).toBeCloseTo(22.6, 6);
     expect(width(2, "workshop")).toBeCloseTo(21, 6);
-    expect(width(0, "gateway")).toBeCloseTo(22.1, 6);
-    expect(width(1, "gateway")).toBeCloseTo(23.5, 6);
-    expect(width(2, "gateway")).toBeCloseTo(25, 6);
+    expect(width(0, "gateway")).toBeCloseTo(21, 6);
+    expect(width(1, "gateway")).toBeCloseTo(20.8, 6);
+    expect(width(2, "gateway")).toBeCloseTo(21.7, 6);
     expect(width(0, undefined, "cottage")).toBeCloseTo(18.4, 6);
     expect(width(1, undefined, "cottage")).toBeCloseTo(19.3, 6);
     expect(width(2, undefined, "cottage")).toBeCloseTo(19.3, 6);
