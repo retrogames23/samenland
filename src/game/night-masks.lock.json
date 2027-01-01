@@ -880,12 +880,12 @@
   "note": "2026-12-31: neues Bild (Auftrag 08), Nachtlicht durch die Fugen der Luken und des Tors"
  },
  "workshop-farmhouse-2": {
-  "day": "98958a168d686eb4",
-  "night": "60636b57d36212bc",
+  "day": "621b40a8effc876e",
+  "night": "32907818cdb4f11d",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: neues Bild (Auftrag 08b), Nachtlicht durch die Fugen der Luken und des Tors, unter der Haustür"
  },
  "workshop-farmhouse-3": {
   "day": "79fa0eac51b56154",
