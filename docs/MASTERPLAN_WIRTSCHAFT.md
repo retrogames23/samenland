@@ -1,8 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
-**Stand:** 31.12.2026  
-**Geprüfter Hauptstand:** `main` · `4490342950c5e0feca135a92f34d67b6c3a07fb7` (Merge #314)  
-**Veröffentlichter Stand:** `4490342950c5e0feca135a92f34d67b6c3a07fb7`, Einzelheiten in 2.1  
+**Stand:** 01.01.2027  
+**Geprüfter Hauptstand:** `main` · `bd65d90870a61ed529c55b8b677876b980f01015` (Merge #330)  
+**Veröffentlichter Stand:** `bd65d90870a61ed529c55b8b677876b980f01015`, Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (für den geplanten, nicht freigegebenen öffentlichen Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -124,8 +124,16 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `80465f54` | 31.12.2026, zwischen 17:27 und 17:50 | `published_commit_sha` laut Lovable, gelesen 17:50 UTC | #304 (nur Dokumente), #305 (Sicherheitsupdates: Vite, `seroval` und weitere Pakete); keine Wirtschaftsregel |
 | `afe565d1` | 31.12.2026, zwischen 18:18 und 18:43 | `published_commit_sha` laut Lovable, gelesen 18:51 UTC; Korrektur um 18:43 UTC im Spiel gesehen | #306 (Truhenbuch: Startwert vom 12.11. aus den gebuchten Steuerbelegen); nur Anzeige, keine Wirtschaftsregel |
 | `44903429` | 31.12.2026, zwischen 22:34 und 22:37 | `published_commit_sha` laut Lovable, gelesen 23:44 UTC; um 22:34 UTC lieferte samenland.app noch die Fassung davor, ab 22:37 UTC die neue | #307 (Bauernhäuser der Küste), #308 (nur Dokumente), #309 bis #313 und #315 (Buchungshinweis, Truhe sofort mit neuem Preis, „Anmelden“ nur ohne Anmeldung, „…“ statt 0, früherer Kassenabgleich, schnellerer Siedlungsplan), #314 (Häuschen der Hügel). Stephan hat an diesem Abend mehrmals veröffentlicht; die Zwischenstände sind nur durch die Messungen im Spiel belegt, nicht mit Commit und Uhrzeit. Keine Wirtschaftsregel, keine Migration |
+| `e91f483f` | 01.01.2027, zwischen 01:54 und 02:08 | `published_commit_sha` laut Lovable, gelesen 02:08 UTC | #316 (Laden: ein Kassenabgleich statt zwei), #317 und #321 (Bauernhäuser der Hügel und der Kornkammer), #320 (Theriakkrämer am Weg, Gedächtnis der Wegfiguren). Ein früherer Zwischenstand mit #316 ist nicht mit Commit belegt. Keine Wirtschaftsregel, keine Migration |
+| `fdf4fb97` | 01.01.2027, zwischen 02:11 und 02:41 | `published_commit_sha` laut Lovable, gelesen 02:41 UTC | #322 (verlassene Hütten im Wald). Keine Wirtschaftsregel, keine Migration |
+| `187dab57` | 01.01.2027, zwischen 02:50 und 04:03 | `published_commit_sha` laut Lovable, gelesen 04:03 UTC | #323 und #325 (Gespräche in fremden Dörfern), #324 (Häuschen der Kornkammer). Keine Wirtschaftsregel, keine Migration |
+| `bffc7814` | 01.01.2027, zwischen 04:03 und 09:23 | `published_commit_sha` laut Lovable, gelesen 09:23 UTC | #326 (Bilder zu den Gesprächen). Keine Wirtschaftsregel, keine Migration |
+| `c4246432` | 01.01.2027, zwischen 09:23 und 09:44 | `published_commit_sha` laut Lovable, gelesen 09:44 UTC | #327 (Umhängetasche), #328 (Handwerkerhäuser der Kornkammer), #329 (Gedächtnis des Ausgangs am Konto) und der Migrationslauf 0239 und 0240. Keine Wirtschaftsregel |
+| `bd65d908` | 01.01.2027, zwischen 09:44 und 12:06 | `published_commit_sha` laut Lovable, gelesen 12:06 UTC | #330 (gelesene Nachrichten bleiben gelesen). Keine Wirtschaftsregel, keine Migration |
 
-**Stand 31.12.2026, 23:44 UTC:** `main` = `44903429`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Altenland) im Spiel geprüft: Laden, Truhe gleich Truhenbuch, Häuser und Wege im sichtbaren Ausschnitt unverändert. Andere Dörfer sind nicht geprüft.
+**Stand 01.01.2027, 12:06 UTC:** `main` = `bd65d908`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Im angemeldeten Spiel nicht geprüft: Umhängetasche, Abgleich zwischen zwei Geräten und gelesene Nachrichten.
+
+Davor: **Stand 31.12.2026, 23:44 UTC:** `main` = `44903429`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Altenland) im Spiel geprüft: Laden, Truhe gleich Truhenbuch, Häuser und Wege im sichtbaren Ausschnitt unverändert. Andere Dörfer sind nicht geprüft.
 
 Davor: **Stand 31.12.2026, 18:51 UTC:** `main` = `afe565d1`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Roggenfeld) im Spiel geprüft: bestehende Anmeldung, Dorf, Truhenbuch gleich Truhe, ein Kauf (Freimarkt, 150 Mark) richtig gebucht. Andere Dörfer und eine frische Anmeldung sind nicht geprüft.
 
@@ -738,3 +746,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Dorffragen: PR #302 gemergt (`df27cf09`), 0237 mit Begleitmigration 0238 eingespielt und nachgeprüft (`fcb7998e`), beides mit Freigabe von Stephan; danach von Stephan veröffentlicht. Abschnitte 2.1, 2.2, 4 und G5 nachgezogen, ebenso die Veröffentlichungen `89b1f1d3` und `202f9c6f`. Noch nicht aktiv, keine Abnahme. |
 | 31.12.2026 | Veröffentlichungen `80465f54` (#304, #305) und `afe565d1` (#306) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 31.12.2026 | Veröffentlichung `44903429` (#307 bis #315) in 2.1 nachgetragen, durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
+| 01.01.2027 | Veröffentlichungen `e91f483f`, `fdf4fb97`, `187dab57`, `bffc7814`, `c4246432` und `bd65d908` (#316, #317, #320 bis #330) in 2.1 nachgetragen, alle durch Stephan. Migration 0239 (Gedächtnis des Ausgangs) mit Begleitmigration 0240 eingespielt, Freigabe Stephan; keine Wirtschaftsregel. Keine Abnahme. |

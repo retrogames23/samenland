@@ -414,13 +414,14 @@ d("Paket C – Rechte, Integrität, Client-Wege (vollständiges Schema, Supabase
         if (c.grund.trim().length < 10) wrong.push(`${n}: Grund fehlt`);
       }
       expect(wrong).toEqual([]);
-      // the stock, exactly (journal up to 0211): 72 executable functions = 25 client RPCs, 24 trigger functions, 12 formulas,
-      // 11 readers. It was 73 before 0199 (village_estate_tax) and 0200 (tax_receipt_start), 71 from 0200 to 0210; 0211 adds the
+      // the stock, exactly (journal up to 0239): 73 executable functions = 26 client RPCs, 24 trigger functions, 12 formulas,
+      // 11 readers. It was 73 before 0199 (village_estate_tax) and 0200 (tax_receipt_start), 71 from 0200 to 0210; 0239 adds
+      // the client RPC stroll_memory_keep, 0211 added the
       // formula ft2_4_since (resource_cap, executable by anon, reads it). A change in either direction is
       // a decision: enter the new function with its reason, or take the revoked one out of the registry — and correct this.
       const art = (a: string) => Object.values(EXECUTABLE_NOT_CALLED).filter((c) => c.art === a).length;
       expect({ ausführbar: fns.length, clientRpcs: fns.filter((f) => f.name in CLIENT_RPCS).length, trigger: art("trigger"), rechenregel: art("rechenregel"), lesend: art("lesend") })
-        .toEqual({ ausführbar: 72, clientRpcs: 25, trigger: 24, rechenregel: 12, lesend: 11 });
+        .toEqual({ ausführbar: 73, clientRpcs: 26, trigger: 24, rechenregel: 12, lesend: 11 });
       expect(fns.map((f) => f.name).filter((n) => n === "village_estate_tax" || n === "tax_receipt_start")).toEqual([]);
     });
 

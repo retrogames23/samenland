@@ -4,7 +4,8 @@ import { WoodButton } from "@/components/hud/Panel";
 import { ESC_LEVEL, pushEscapeLayer } from "@/components/escape-layers";
 import type { Lang } from "@/game/i18n";
 import { SATCHEL } from "@/game/lang/satchel";
-import { give, ITEMS, keepSatchel, offersAt, readSatchel, take, thanked, thanksDue, type Offer, type Partner } from "@/game/satchel";
+import { give, ITEMS, keepSatchel, offersAt, readSatchel, take, thanked, thanksDue, thingsIn, type Offer, type Partner } from "@/game/satchel";
+import { ITEM_PICTURE } from "@/game/satchel-pictures";
 import { clock } from "@/game/time";
 
 /** Giving and taking inside a conversation: `said` replaces the line of the conversation until the next answer. */
@@ -12,10 +13,10 @@ export function useExchange(uid: string | null, lang: Lang, partner: Partner, no
   const T = SATCHEL[lang];
   const [first] = useState(() => (partner.who === "huette" ? null : thanksDue(readSatchel(uid), partner, clock())));
   const [said, setSaid] = useState<string | null>(first && T.gifts[first.gift].thanks);
-  useEffect(() => { if (first) keepSatchel(uid, thanked(readSatchel(uid), partner, first.item)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (first) keepSatchel(uid, thanked(readSatchel(uid), partner, first.item, clock())); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const act = (o: Offer) => {
     const s = readSatchel(uid), now = clock();
-    keepSatchel(uid, o.kind === "take" ? take(s, partner, o.item, now) : o.kind === "give" ? give(s, partner, o.item, now) : thanked(s, partner, o.item));
+    keepSatchel(uid, o.kind === "take" ? take(s, partner, o.item, now) : o.kind === "give" ? give(s, partner, o.item, now) : thanked(s, partner, o.item, now));
     setSaid(o.kind === "take" ? T.items[o.item].say : o.kind === "give" ? T.gifts[o.gift].say : T.gifts[o.gift].thanks);
   };
   const buttons = offersAt(readSatchel(uid), partner, node, clock()).map((o) => (
@@ -30,7 +31,7 @@ export function useExchange(uid: string | null, lang: Lang, partner: Partner, no
 export function SatchelBag({ uid, lang }: { uid: string | null; lang: Lang }) {
   const [open, setOpen] = useState(false), T = SATCHEL[lang];
   useEffect(() => (open ? pushEscapeLayer(() => setOpen(false), ESC_LEVEL.over) : undefined), [open]);
-  const has = open ? readSatchel(uid).has : [];
+  const has = open ? thingsIn(readSatchel(uid)) : [];
   return (
     <>
       <WoodButton label={T.title} active={open} onClick={() => setOpen(!open)} className="pointer-events-auto h-9 px-3"><span className="text-xs">👝 {T.title}</span></WoodButton>
@@ -41,7 +42,7 @@ export function SatchelBag({ uid, lang }: { uid: string | null; lang: Lang }) {
           <ul className="mt-3 grid grid-cols-2 gap-2">
             {ITEMS.map((_, n) => { const i = has[n]; return (
               <li key={n} className={`min-h-24 rounded border px-2 py-2 text-sm ${i ? "border-ink/40 bg-ink/5" : "grid place-items-center border-dashed border-ink/25 text-ink/50"}`}>
-                {i ? <><div className="font-semibold">{T.items[i].name}</div><p className="mt-1 text-xs italic leading-snug">{T.items[i].note}</p></> : T.empty}
+                {i ? <><img src={ITEM_PICTURE[i]} alt="" width={192} height={192} className="mx-auto mb-1 block size-16 sm:size-20" /><div className="text-center font-semibold">{T.items[i].name}</div><p className="mt-1 text-xs italic leading-snug">{T.items[i].note}</p></> : T.empty}
               </li>
             ); })}
           </ul>
