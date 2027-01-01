@@ -1,6 +1,6 @@
 # Grafikauftrag 12: drei Handwerkerhäuser der Küste, Neufassung
 
-**Stand 1.1.2027: vorbereitet, Freigabe durch Stephan offen, keine Bilder erzeugt.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt).
 
 ## Ziel
 
@@ -14,7 +14,7 @@ Die drei heutigen Bilder stammen aus [Auftrag 04](04-gateway-handwerker.md), sin
 | Rechts | lange Wand, Luke, Bohlenstapel unter Reetdach | Giebel mit Luke, oben Bretter | lange Wand, Brennholz unter Bretterdach |
 | Breite im Register, heute und neu | 22,1 → 21 | 23,5 → 20,8 | 25 → 21,7 |
 
-## Vorschläge, Entscheidung durch Stephan offen
+## Entschieden durch Stephan am 1.1.2027
 
 1. **Alle drei neu malen**, obwohl sie erst am 31.12.2026 abgenommen wurden.
 2. **Aufbau wie heute:** Bootsbauer mit Tor und Bohlenstapel, Traufhaus ganz aus Backstein, Giebelhaus mit Brennholz.
