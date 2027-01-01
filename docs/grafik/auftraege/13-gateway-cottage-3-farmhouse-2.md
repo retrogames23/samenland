@@ -1,6 +1,6 @@
 # Grafikauftrag 13: drittes Häuschen und zweites Bauernhaus der Küste
 
-**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, je zwei Fassungen erzeugt und technisch geprüft, Auswahl durch Stephan offen.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1b und 2b (gestaucht) durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Abnahme offen.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
 
 ## Ziel
 
@@ -102,6 +102,14 @@ Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noc
 Türhöhen laut Messwerten von Claude Chat. Eigene Probe: 2b auf 89 % der Breite gestaucht ergibt am Boden 0,50/0,50. Das Licht (links zu rechts) liegt bei 1a und 1b mit 1,43 und 1,41 knapp über der Grenze von 1,4, Ursache ist der dunklere Walm. Die gemessene Fluchtung von 0,22 bei 1b bestätigt sich im vergrößerten Bild nicht, dort laufen die Kanten parallel.
 
 Empfehlung: 1b unverändert und 2b gestaucht.
+
+## Integration am 1.1.2027
+
+- `gateway-cottage-3` (1b, 480×456, Registerbreite 20) und `gateway-farmhouse-2` (2b, auf 89 % der Breite gestaucht, 480×462, Registerbreite 22,9). Nichts neu gemalt.
+- Beim Freistellen wurden graue Reste des Hintergrunds zwischen den Reethalmen entfernt und der äußerste Rand mit dem Ton des Reets dahinter gefüllt.
+- Die zusätzliche Spiegelung von `gateway-cottage-3` im Register entfällt: Im neuen Bild liegt die Tür links und damit zur Straße, wie bei `gateway-cottage-2`.
+- Neue Nachtmasken (Status offen), Dachflächen, Türpositionen und Breitentest. Alte Bilder unter `cohesive/legacy/…-2027-01-01.webp`.
+- Im Spiel angesehen: Tag, gespiegelt, Schnee, Nacht, Weihnachten (Testdorf an der Küste). Nicht auf echten Geräten.
 
 ## Historische Grundlage
 

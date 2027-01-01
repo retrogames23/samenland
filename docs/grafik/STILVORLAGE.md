@@ -35,7 +35,7 @@ Die Vorlage gilt für neue und ersetzte Gebäudebilder der Karte. Spital und Waa
 
 Zur Eichung liefert der konstruierte Hauskörper der Schablone 0,50 und 0,00.
 
-Zur Eingangsseite: Laut `faceFlip` (`world.ts`) zeigt ein ungespiegeltes Haus seine linke Wand zur Straße. `grain-cottage`, `workshop-cottage`, `workshop-cottage-2`, `gateway-cottage`, `gateway-cottage-2` und die sechs Giebelhäuser für Hügel und Küste haben den Eingang rechts, `gateway-cottage-3` wird im Register zusätzlich gedreht. Ihre Türen dürften also von der Straße weg zeigen. Das ist aus dem Code abgeleitet und noch nicht im Spiel gesichtet.
+Zur Eingangsseite: Laut `faceFlip` (`world.ts`) zeigt ein ungespiegeltes Haus seine linke Wand zur Straße. `grain-cottage`, `workshop-cottage`, `workshop-cottage-2`, `gateway-cottage`, `gateway-cottage-2` und die sechs Giebelhäuser für Hügel und Küste haben den Eingang rechts. (Die zusätzliche Drehung von `gateway-cottage-3` ist mit dem neuen Bild aus Auftrag 13 entfallen.) Ihre Türen dürften also von der Straße weg zeigen. Das ist aus dem Code abgeleitet und noch nicht im Spiel gesichtet.
 
 ### 2.2 Licht und Schatten
 
@@ -66,7 +66,7 @@ Die Figur ist 5 Welteinheiten groß. Ein Haus ist gegenüber der Wirklichkeit ve
 | Bauteil | Vorgabe | Heute, am Bild abgelesen (etwa ±10 %) |
 |---|---|---|
 | Haustür | 5,5 | `workshop-farmhouse-3` 2,6; `grain-farmhouse-2` 3,7; `grain-hut` 3,9; `workshop-cottage-2` 5,7 |
-| Einfahrtstor | 8 | `grain-farmhouse` 4,7; `grain-farmhouse-2` und `gateway-farmhouse-2` 5,3 |
+| Einfahrtstor | 8 | `grain-farmhouse` 4,7; `grain-farmhouse-2` und `gateway-farmhouse-2` 5,3 (alte Bilder, inzwischen ersetzt) |
 | Vollgeschoss | 7 bis 8 | – |
 
 Die Feinheit schwankt ebenfalls: 10 Bildpunkte je Einheit beim Giebelhaus, 25 bei der Hütte. Mit S3 rückt das zusammen, ohne größere Dateien.
@@ -99,7 +99,7 @@ Kein Bild erfüllt alle Regeln. Von 54 geprüften Wohnhäusern und Speichern lie
 | Perspektive und Licht | `beginenhof` | violetter Saum, gemalter Hof |
 | Perspektive | `church`, `cathedral` | Licht stärker seitlich |
 | Ländliches Haus | `grain-farmhouse-2` | Schornstein entfällt, Tor zu klein |
-| Reet und Backstein auf dem Land | `gateway-farmhouse-2`, `gateway-cottage-3` | Saum, Zaun |
+| Reet und Backstein auf dem Land | `gateway-farmhouse-2`, `gateway-cottage-3`, seit Auftrag 13 in neuer Fassung | – |
 | Bruchstein und Schiefer | `workshop-farmhouse-3` | Türen viel zu klein |
 
 `grain-cottage` nannte die Bestandsaufnahme als Vorbild. Es ist parallel, aber schräg zur Karte gedreht (0,28 statt 0,5) und fällt deshalb weg.
@@ -127,7 +127,7 @@ Häufigkeit aus neun berechneten Dörfern (je drei pro Ortscharakter, 330 Tage a
 | 6 | Fachwerkhaus, Steinhaus, Giebelhaus, Patrizierhof (18) | Fluchtung bis 0,48, falscher Kamerawinkel, zu hoch | S3, Recherche |
 | 7 | Sonderbauten: `seat3`, `inn`, `badestube`, `guildhall`, `exchange`, `orangery`, `bigstore`, `herbhut`, `harvesthall` | Fluchtung oder Kamerawinkel | Einzelprüfung |
 
-Vorerst bleiben: `gateway-farmhouse-2`, `gateway-cottage-3`, `grain-hut`, `gateway-hut`, `workshop-hut`, Kirchen, Rathaus, Beginenhof, Spital, Waage.
+Vorerst bleiben (`gateway-farmhouse-2` und `gateway-cottage-3` sind mit [Auftrag 13](auftraege/13-gateway-cottage-3-farmhouse-2.md) neu gemalt): `grain-hut`, `gateway-hut`, `workshop-hut`, Kirchen, Rathaus, Beginenhof, Spital, Waage.
 
 ## 6. Grenzen
 
