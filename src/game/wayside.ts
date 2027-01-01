@@ -1,10 +1,11 @@
-/** Wayside encounters on the mayor's stroll: pure placement from (map cell, time window); only "met" marks live in browser storage.
+/** Wayside encounters on the mayor's stroll: pure placement from (map cell, time window); only "met" marks and what a figure
+ *  remembers of the mayor live in browser storage.
  *  Purely atmospheric — no money, growth, tax or settlers are touched. */
 import { hash, terrain, isWater, townDist, radiusOf, effAge } from "./world";
 import type { Seed } from "./world";
 
 export type WayFig = "walker" | "cart" | "rider" | "deer" | "boar";
-export type WayTree = "talk" | "beast";
+export type WayTree = "talk" | "beast" | "theriak";
 export const WAYSIDE = {
   pilger: { fig: "walker", tree: "talk" }, spielmann: { fig: "walker", tree: "talk" }, kraemer: { fig: "walker", tree: "talk", carry: "bundle" },
   moench: { fig: "walker", tree: "talk" }, torf: { fig: "walker", tree: "talk", carry: "log" }, schaefer: { fig: "walker", tree: "talk" },
@@ -13,6 +14,7 @@ export const WAYSIDE = {
   deichbauer: { fig: "walker", tree: "talk" }, jaeger: { fig: "walker", tree: "talk" }, hirtenkind: { fig: "walker", tree: "talk" },
   koehler: { fig: "walker", tree: "talk", carry: "log" }, scholar: { fig: "walker", tree: "talk", carry: "bundle" },
   hirschkalb: { fig: "deer", tree: "beast" }, frischling: { fig: "boar", tree: "beast" }, rothirsch: { fig: "deer", tree: "beast" }, bache: { fig: "boar", tree: "beast" },
+  theriak: { fig: "walker", tree: "theriak", carry: "bundle" },
 } as const satisfies Record<string, { fig: WayFig; tree: WayTree; carry?: "bundle" | "log" }>;
 export type WayKey = keyof typeof WAYSIDE;
 /** Painted scene prop beside the figure (render.ts WAY_PROPS), display only. */
@@ -25,11 +27,29 @@ export const WAY_KEYS = Object.keys(WAYSIDE) as WayKey[];
 export const WAY_GRAPH: Record<WayTree, Record<string, string[]>> = {
   talk: { start: ["a", "b"], a: ["a1"], b: ["b1"], a1: [], b1: [] },
   beast: { start: ["a", "b"], a: [], b: [] },
+  theriak: { start: ["inhalt", "probe", "dulden", "fort"], inhalt: ["drei", "dulden", "fort"], drei: ["dulden", "fort"], probe: ["dulden", "fort"], dulden: [], fort: [] },
 };
-export const WAY_CELL = 28, WAY_WINDOW_H = 3, WAY_CHANCE = 0.35, WAY_PAUSE_H = 4, WAY_REPEAT_D = 14, WAY_SEE = 16;
+/** What a figure remembers: the answer given → the greeting of the next meeting, which leads on to `<greeting>a`. */
+export const WAY_AGAIN: Partial<Record<WayKey, Record<string, "r1" | "r2">>> = {
+  theriak: { dulden: "r1", fort: "r2" }, pilger: { a: "r1" }, kraeuter: { b1: "r1" }, fuhrmann: { a: "r1" },
+  hirtenkind: { a1: "r1" }, koehler: { b1: "r1" }, brief: { a: "r1", b: "r2" },
+};
+const againOf = (key: WayKey, answer: string | undefined) => {
+  const t = WAY_AGAIN[key];
+  return t && answer !== undefined && Object.hasOwn(t, answer) ? t[answer]! : null;
+};
+/** The node a conversation opens with: the first greeting, or the one of a figure that remembers the mayor. */
+export const wayStart = (key: WayKey, mem: WayMemory): string => againOf(key, mem.said?.[key]) ?? "start";
+/** The answers offered after a node. */
+export const wayNext = (key: WayKey, node: string): readonly string[] =>
+  node === "r1" || node === "r2" ? [`${node}a`] : WAY_GRAPH[WAYSIDE[key].tree][node] ?? [];
+/** The last answer of this conversation the figure will remember, or null. */
+export const wayKept = (key: WayKey, path: readonly string[]): string | null =>
+  [...path].reverse().find((n) => againOf(key, n)) ?? null;
+export const WAY_CELL = 28, WAY_WINDOW_H = 3, WAY_CHANCE = 0.35, WAY_PAUSE_H = 2, WAY_REPEAT_D = 14, WAY_SEE = 16;
 const H = 3600e3;
 
-export type WayMemory = { last: number; met: Partial<Record<WayKey, number>> };
+export type WayMemory = { last: number; met: Partial<Record<WayKey, number>>; said?: Partial<Record<WayKey, string>> };
 export type Wayside = { key: WayKey; x: number; y: number; id: string };
 
 /** The encounter waiting near the strolling mayor, or null (rare: cooldown, chance per cell and window, no repeats for 14 days). */
@@ -77,11 +97,13 @@ export const WAY_HINT_MS = 12_000;
 
 const MEM_KEY = "samenland-wayside";
 export function readWayMem(uid: string | null): WayMemory {
-  try { const v = JSON.parse(localStorage.getItem(`${MEM_KEY}:${uid ?? ""}`) ?? "null"); if (v && typeof v.last === "number") return v; } catch { /* storage blocked */ }
+  try { const v = JSON.parse(localStorage.getItem(`${MEM_KEY}:${uid ?? ""}`) ?? "null"); if (v && typeof v.last === "number" && v.met) return v; } catch { /* storage blocked */ }
   return { last: 0, met: {} };
 }
-export function markMet(uid: string | null, key: WayKey, now: number): WayMemory {
-  const m = readWayMem(uid); m.last = now; m.met[key] = now;
+/** The conversation is over: the figure was met, and remembers the answer worth remembering (an earlier one stays otherwise). */
+export function markMet(uid: string | null, key: WayKey, now: number, path: readonly string[] = []): WayMemory {
+  const m = readWayMem(uid), kept = wayKept(key, path); m.last = now; m.met[key] = now;
+  if (kept) m.said = { ...m.said, [key]: kept };
   try { localStorage.setItem(`${MEM_KEY}:${uid ?? ""}`, JSON.stringify(m)); } catch { /* storage blocked */ }
   return m;
 }
