@@ -5,6 +5,7 @@ import { ESC_LEVEL, pushEscapeLayer } from "@/components/escape-layers";
 import type { Lang } from "@/game/i18n";
 import { SATCHEL } from "@/game/lang/satchel";
 import { give, ITEMS, keepSatchel, offersAt, readSatchel, take, thanked, thanksDue, thingsIn, type Offer, type Partner } from "@/game/satchel";
+import { ITEM_PICTURE } from "@/game/satchel-pictures";
 import { clock } from "@/game/time";
 
 /** Giving and taking inside a conversation: `said` replaces the line of the conversation until the next answer. */
@@ -41,7 +42,7 @@ export function SatchelBag({ uid, lang }: { uid: string | null; lang: Lang }) {
           <ul className="mt-3 grid grid-cols-2 gap-2">
             {ITEMS.map((_, n) => { const i = has[n]; return (
               <li key={n} className={`min-h-24 rounded border px-2 py-2 text-sm ${i ? "border-ink/40 bg-ink/5" : "grid place-items-center border-dashed border-ink/25 text-ink/50"}`}>
-                {i ? <><div className="font-semibold">{T.items[i].name}</div><p className="mt-1 text-xs italic leading-snug">{T.items[i].note}</p></> : T.empty}
+                {i ? <><img src={ITEM_PICTURE[i]} alt="" width={192} height={192} className="mx-auto mb-1 block size-16 sm:size-20" /><div className="text-center font-semibold">{T.items[i].name}</div><p className="mt-1 text-xs italic leading-snug">{T.items[i].note}</p></> : T.empty}
               </li>
             ); })}
           </ul>
