@@ -15,7 +15,7 @@ Die aktive Karte ist Modulzustand:
 | `src/game/time.ts` | `tz`, `fmt`, `hours`, `cache`, `lab` | Realm-Uhr (Stunde, Wochentag, Tagesbeginn, Spieljahr), Labor-Schalter |
 | `src/game/biome.ts` | `biome` | wählt die Inselform |
 | `src/game/world.ts` | `geo`, `tcache`, `riverField`, `oceanMask` und rund 45 weitere Zwischenspeicher | Gelände, Flüsse, Küste, Straßen, Ortsform, Häuser |
-| `disasters.ts`, `character.ts`, `commons.ts`, `weddings.ts`, `goods.ts`, `economy.ts`, `moving-family.ts`, `weather.ts`, `people.ts` | je eigene Zwischenspeicher | abgeleitet aus Gelände, Uhr oder beidem |
+| `disasters.ts`, `character.ts`, `commons.ts`, `weddings.ts`, `goods.ts`, `economy.ts`, `moving-family.ts`, `weather.ts`, `people.ts`, `huts.ts` | je eigene Zwischenspeicher | abgeleitet aus Gelände, Uhr oder beidem |
 
 Ein Browser-Tab zeigt eine Karte und setzt sie einmal. Ein Server-Isolate bedient alle Karten, und seine Anfragen wechseln sich an jedem `await` ab. Daraus folgten zwei Fehler:
 
@@ -120,7 +120,7 @@ Zu viel zu leeren kostet Rechenzeit, zu wenig liefert falsche Ergebnisse. Die Li
 | `src/game/time.ts` | `inRealm` (mit `SyncComputation`), `asRealm`, `isRealm`, `onRealmSwitch`, `realmGuard`, `realmDepth`, `DEFAULT_REALM`; alle Leser des Kartenzustands gehen durch eine Prüfung; `setRealm` bleibt für Browser, Tests und Simulation |
 | `src/game/biome.ts` | Leser des Bioms gehen durch dieselbe Prüfung. Es gibt keinen ungeprüften Lesezugriff auf das aktive Biom |
 | `src/game/world.ts` | `voidWorld`: vollständige Leerung; `worldSwitched(realm)` meldet sie bei `onRealmSwitch` an und merkt sich die Geografie aus der übergebenen Karte und der Tabelle `BIOME_OF`; `setRealmProbe` (Messsonde, standardmäßig aus) |
-| `disasters.ts`, `character.ts`, `commons.ts`, `weddings.ts`, `goods.ts`, `economy.ts`, `moving-family.ts`, `weather.ts`, `people.ts` | je eine Anmeldung bei `onRealmSwitch` |
+| `disasters.ts`, `character.ts`, `commons.ts`, `weddings.ts`, `goods.ts`, `economy.ts`, `moving-family.ts`, `weather.ts`, `people.ts`, `huts.ts` | je eine Anmeldung bei `onRealmSwitch` |
 | `treasury.server.ts` | `calculateTreasuryOnce`, `settleWeddings`, `certifyRank`, `bookNothilfe`, `settleBeforeSpendById` rechnen in `inRealm`; `realmOf` |
 | `encounter.server.ts`, `market.server.ts`, `wedding-audit.server.ts`, `wedding-sweep.server.ts`, `resources.server.ts`, `civic-place.server.ts`, `routes/api/public/build-mail.ts` | rechnen in `inRealm`; Module werden vor dem Abschnitt geladen |
 | `pg-supabase.testkit.ts` | Testersatz kennt `insert(...).select().single()` und `upsert` mit Überschreiben und setzt den Rollen-Anspruch des Servers, den die Wächter über `auth.role()` lesen (nur Tests) |

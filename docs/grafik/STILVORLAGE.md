@@ -122,12 +122,12 @@ Häufigkeit aus neun berechneten Dörfern (je drei pro Ortscharakter, 330 Tage a
 | 1 | Probebild `grain-handwerker` | Fluchtung 0,44 | Fassung 3a aus [Auftrag 01c](auftraege/01c-grain-handwerker-neubild.md) auf dem Arbeitszweig integriert und gemergt, nicht veröffentlicht |
 | 2 | Handwerkerhaus, übrige 8 | Fluchtung bis 0,32; an der Küste falscher Haustyp | S5 |
 | 3 | Stadthaus, 2 je Ort | überall dasselbe Bild, Schornsteinaufsätze, Gauben, Blumenkästen | S3, S4, Recherche; kleine Änderung am Register |
-| 4 | Häuschen: `workshop-cottage`, `-2`, `-3`, `gateway-cottage`, `-2`, `grain-cottage` | häufigster Typ; Ziergärten, Eingangsseite, Schieflage | Recherche |
-| 5 | Bauernhaus: `workshop-farmhouse`, `-2`, `-3`, `grain-farmhouse`, `gateway-farmhouse`, `-3` | Türmaße, gemalte Höfe | Recherche |
+| 4 | Häuschen: `workshop-cottage`, `-2`, `-3`, `gateway-cottage`, `-2`, `grain-cottage`, `-2`, `-3` (die beiden letzten nach Entscheidung von Stephan am 1.1.2027) | häufigster Typ; Ziergärten, Eingangsseite, Schieflage | Recherche |
+| 5 | Bauernhaus: `workshop-farmhouse`, `-2`, `-3`, `grain-farmhouse`, `-2`, `-3` (die beiden letzten nach Entscheidung von Stephan am 1.1.2027), `gateway-farmhouse`, `-3` | Türmaße, gemalte Höfe | Recherche |
 | 6 | Fachwerkhaus, Steinhaus, Giebelhaus, Patrizierhof (18) | Fluchtung bis 0,48, falscher Kamerawinkel, zu hoch | S3, Recherche |
 | 7 | Sonderbauten: `seat3`, `inn`, `badestube`, `guildhall`, `exchange`, `orangery`, `bigstore`, `herbhut`, `harvesthall` | Fluchtung oder Kamerawinkel | Einzelprüfung |
 
-Vorerst bleiben: `grain-farmhouse-2`, `-3`, `grain-cottage-2`, `-3`, `gateway-farmhouse-2`, `gateway-cottage-3`, `grain-hut`, `gateway-hut`, `workshop-hut`, Kirchen, Rathaus, Beginenhof, Spital, Waage. Bei `grain-cottage-3` fällt nach der Dachkorrektur noch eine sichtbare Fluchtung auf (0,22); die freigegebene Korrektur bleibt davon unberührt.
+Vorerst bleiben: `gateway-farmhouse-2`, `gateway-cottage-3`, `grain-hut`, `gateway-hut`, `workshop-hut`, Kirchen, Rathaus, Beginenhof, Spital, Waage.
 
 ## 6. Grenzen
 

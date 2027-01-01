@@ -9,6 +9,7 @@ import { weddingDates, weddingJoy } from "./weddings";
 import { hasTrait } from "./traits";
 import { pathHeading } from "./motion";
 import { courtSolid } from "./court";
+import { hutSolid } from "./huts";
 import { markSolid } from "./mark-map";
 import { sitzAt, sitze, sitzStand } from "./sitz-ebene";
 import { linksView, structureView, tileOrigin, tileView } from "./burg-ansicht";
@@ -1015,7 +1016,7 @@ function free(t: Town, x: number, y: number, seeds: Seed[]): boolean {
   const st = structureView(x, y, seeds, t.now);
   // the carp pond of a dry-land fishery is painted on a neighbour tile of the hut and is neither structure nor water
   // terrain: without this the mayor and the villagers walked across it
-  const ok = !courtSolid(x, y) && !markSolid(x, y) && !sitzAt(x, y) && !pondTiles(seeds).has(y * MAP + x) && !paintedSolid.has(y * MAP + x) && (st ? WALK.has(st.kind) || (FLAT.has(st.kind) && st.kind !== "hay") : buildable(terrain(x, y)));
+  const ok = !courtSolid(x, y) && !markSolid(x, y) && !hutSolid(x, y, seeds, t.now) && !sitzAt(x, y) && !pondTiles(seeds).has(y * MAP + x) && !paintedSolid.has(y * MAP + x) && (st ? WALK.has(st.kind) || (FLAT.has(st.kind) && st.kind !== "hay") : buildable(terrain(x, y)));
   t.freeC.set(k, ok);
   return ok;
 }

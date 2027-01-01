@@ -48,3 +48,18 @@ Zu jung oder unsicher und weggelassen: Gravensteiner (1669), Finkenwerder Herbst
 
 Die Stangenbohnen in den Gemüsegärten sind durch Erbsen am Reisig ersetzt: Gartenbohnen kamen erst im 16. Jahrhundert aus Amerika und sind für
 Deutschland ab 1534 nachgewiesen (bmluk.gv.at, Gartenbohne). Dass Erbsen um 1500 in Norddeutschland wuchsen, ist Allgemeinwissen.
+
+## Der Theriakkrämer am Weg
+
+Stephan, 01.01.2027. Texte: `src/game/lang/wayside-again.ts`. Nichts ist zu kaufen, nichts wirkt auf Kasse, Gesundheit oder Wachstum.
+
+| Aussage | Stand | Beleg |
+|---|---|---|
+| Theriak aus Venedig galt als der beste | bestätigt | historywalksvenice.com |
+| Theriak als geprüfte Ware um 1500 | bestätigt: Nürnberger Apothekerordnung 1529, Verkauf nur mit dem Zeichen der Stadt | journals.ub.uni-heidelberg.de, mittgnm |
+| Falscher Theriak wurde verkauft | bestätigt für **1451**: In Hildesheim verkaufte einer ein selbst gemischtes Mittel „vor dryakel“, es war „valsch gud“ | dwds.de, DWB „triakel“ (Hildesheimer Urkundenbuch 7, 2) |
+| Händler hießen Theriakkrämer und priesen laut an | bestätigt für das 16. Jh.: „triackerskrämer“ bei Eberlin von Günzburg (Jahr steht dort nicht; er schrieb ab etwa 1521, aus dem Gedächtnis), dann 1574 und 1582. **Ein Beleg des Wortes vor 1500 fehlt** | dwds.de, DWB „triakel“ 4 |
+| Genau 64 Zutaten | verbreitete Angabe zum klassischen Rezept; die Zahl schwankte | de.wikipedia.org, Theriak |
+
+„Quacksalber“ ist erst für 1570 bezeugt (wissen.de, Wahrig) und steht deshalb in keinem dieser Texte. Der Ruf und die Antworten des Krämers sind erfunden.
+Der Wörterbuchartikel wurde am 01.01.2027 gelesen, das Übrige nur in Suchauszügen, keine Fachliteratur; die Übersetzungen hat kein Muttersprachler gelesen.
