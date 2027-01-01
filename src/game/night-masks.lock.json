@@ -128,12 +128,12 @@
   "note": "2026-11-10: Gruppe E: unverändert, visuell abgenommen"
  },
  "farmhouse": {
-  "day": "8957647d990af398",
-  "night": "5ea86ed74d788069",
+  "day": "4340a3ca07e32ef2",
+  "night": "214aadf0766c6751",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-08: Fenster sitzen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 09), Nachtlicht durch die Fugen der Luken und des Tors"
  },
  "fence": {
   "day": "4ba7f92c0b9e0480",
@@ -328,20 +328,20 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "grain-farmhouse-2": {
-  "day": "938af2e5885285ec",
-  "night": "89326feadd9bba37",
+  "day": "9da473d2bf50830b",
+  "night": "1d148e1f1afdf0cd",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 09), Nachtlicht durch die Fugen der Luken und des Tors"
  },
  "grain-farmhouse-3": {
-  "day": "caad523c5e5ee24c",
-  "night": "f3c2026a583a6022",
+  "day": "b18ae24af8e654f4",
+  "night": "e50cdfffea4b681b",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 09), Nachtlicht durch die Fugen der Luken und des Tors"
  },
  "grain-handwerker-2": {
   "day": "951712a896b88f20",

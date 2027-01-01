@@ -1,6 +1,6 @@
 # Grafikauftrag 09: drei Bauernhäuser der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `grain-farmhouse`, `grain-farmhouse-2` und `grain-farmhouse-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und nachgemessen; 1a, 2b (Torwand aufgehellt) und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Abnahme im Spiel offen.** Betrifft `grain-farmhouse`, `grain-farmhouse-2` und `grain-farmhouse-3` (Kornkammer).
 
 ## Ziel
 
@@ -111,6 +111,24 @@ Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noc
 ## Rückgabe
 
 `bauernhaus-kornkammer-1a.png` und `-1b.png`, `-2a.png` und `-2b.png`, `-3a.png` und `-3b.png` in voller Größe, dazu die Originaldateien und die Messwerte.
+
+## Ergebnis
+
+Je zwei Fassungen, alle mit Neon. Torhöhe nach Messung von Claude Chat, übrige Werte mit `bildpruefung.py` nachgemessen.
+
+| | 1a | 1b | 2a | 2b | 3a | 3b | Vorgabe |
+|---|---|---|---|---|---|---|---|
+| Tor gegen Schablone | 94 % | 67 % | 72 % | 93 % | 93 % | 71 % | mindestens 91 % |
+| Fluchtung | 0,03 | 0,01 | 0,06 | 0,06 | 0,00 | 0,05 | höchstens 0,07 |
+| Licht links zu rechts (Wände) | 1,16 | 1,28 | 1,42 | 1,50 | 1,23 | 1,29 | höchstens 1,4 |
+
+Grundkanten (0,47 bis 0,51), Sättigung und Farbsaum sind bei allen sechs im Rahmen.
+
+- **Eingebaut:** 1a als `grain-farmhouse` (480 × 449, Breite 23,6), 2b als `grain-farmhouse-2` (480 × 450, Breite 22,8), 3a als `grain-farmhouse-3` (480 × 452, Breite 23).
+- **2b nachbearbeitet, mit Freigabe von Stephan:** nur die rechte Wand mit dem Tor ist 13 % heller, Licht danach 1,37. Gleiche Korrektur wie in [Auftrag 06b](06b-gateway-farmhouse-3.md).
+- **3a unverändert:** Beide Luken haben Eisenbeschläge, obwohl der Text sie ausschließt. Sie bleiben auf Entscheidung von Stephan, die Handwerkerhäuser der Kornkammer haben dieselben.
+- Zusätzliche waagerechte Balken neben dem Tor bei allen drei, nicht in der Schablone.
+- Nachts fällt schwaches Licht durch die Fugen der Luken und des Tors. Die alten Bilder und Nachtmasken liegen mit `-2027-01-01` in `cohesive/legacy/`.
 
 ## Historische Grundlage
 
