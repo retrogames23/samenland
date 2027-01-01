@@ -307,17 +307,17 @@
   "day": "5795077c6e5f4b42",
   "night": "941127f696b1f0b8",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: Auftrag 14, Runde 2: neues Bild, Ansicht im Spiel durch Stephan offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 2: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "gateway-townhouse2": {
   "day": "fc4f9b2277bc5382",
   "night": "a87c3e1b812423c7",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: Auftrag 14, Runde 2: neues Bild, Ansicht im Spiel durch Stephan offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 2: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "gateway-villa": {
   "day": "9214f15c740f12e0",
@@ -771,9 +771,9 @@
   "day": "62d05d6e2445b771",
   "night": "46de1dba2bd261bf",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: Auftrag 14, Runde 2: neues Bild, Ansicht im Spiel durch Stephan offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 2: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "university": {
   "day": "600e0fd248ab9fef",
