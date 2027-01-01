@@ -150,6 +150,7 @@ import { VillageTalk } from "@/components/VillageTalk";
 import { WaysideTalk } from "@/components/WaysideTalk";
 import { SatchelBag } from "@/components/Satchel";
 import { readSatchel, worthAVisit } from "@/game/satchel";
+import { useStrollMemory } from "@/components/hooks/useStrollMemory";
 import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
@@ -2500,6 +2501,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [wayNode, setWayNode] = useState<string | null>(null);
   const [talk, setTalk] = useState<{ village: string; trade: Trade; who: number; sex: "m" | "f"; start: TalkNode | "gast" } | null>(null);
   useEffect(() => { if (!walk) setTalk(null); }, [walk]);
+  useStrollMemory(userId, walk);
   const wayRef = useRef<Wayside | null>(null);
   const wayPath = useRef<string[]>([]); // the answers given in the open conversation
   /** "Something stirs by the wayside": shown once for each encounter that comes into sight during the stroll. */
