@@ -10,9 +10,10 @@
  *   Grunddorf   Dasselbe Dorf mit denselben Käufen und ihren Wirkungen, aber kein Bau hat einen Platz belegt (Seed.grund). Gäste, Waisen,
  *               Wanderschaft und Brände zählen nicht: Wer zugelassen ist, isst. Es führt einen eigenen Rechenvorrat.
  *
- * Entscheidung je Dorftag: Die Prüfung E1 (zuzug.ts zuzugstag, unverändert samt 20 % Reserve und zwei Jahren Vorschau) läuft am Grunddorf.
- * Lässt sie Familien zu, muss auch das wirkliche Dorf sie ernähren können: seine eigene Vorschau ab seinem gebuchten Vorrat muss zwei
- * Jahre ohne Mangel bleiben, und der Tag selbst muss gedeckt sein. Sonst zieht niemand zu; E1 geht vor. Gebucht wird nur der wirkliche Tag.
+ * Entscheidung je Dorftag: Die Prüfung E1 (zuzug.ts zuzugstag, zwei Jahre Vorschau ohne Mangel samt Reserve) läuft zuerst am
+ * Grunddorf, mit 30 % Reserve statt 20 %. Lässt sie Familien zu, muss das wirkliche Dorf ab seinem gebuchten Vorrat dieselbe Prüfung mit den
+ * vollen 20 % bestehen, und der Tag selbst muss gedeckt sein. Sonst ziehen nur so viele zu, wie es ernährt; E1 geht vor.
+ * Die 10 Punkte Abstand sorgen dafür, dass der Vorrat des wirklichen Dorfs (Gäste, Waisen, verschobene Mahlzeiten) die Prüfung nicht entscheidet. Gebucht wird nur der wirkliche Tag.
  * Der Rechenvorrat des Grunddorfs steht im Beleg daneben (beleg.grund) und wird nie gegessen, verrechnet oder gutgeschrieben.
  *
  * Folge: Zwei Dörfer, die sich nur in einem Kauf ohne Wirkung auf Nahrung, Tragfähigkeit und Wachstum unterscheiden, haben dasselbe
@@ -26,7 +27,7 @@ import { dorftag, esserZahl, type Bestand, type Ergebnis } from "./dorftag";
 import { grunddorfGilt } from "./grunddorf-ab";
 import { parameterSatz, type Parameter } from "./parameter";
 import { anfangsbestand, inGruendungsfolge, tageseingabe, tagesende, tagesmitte, versorgungAb } from "./versorgungstag";
-import { dauerhaft, mitZulassung, versorgt, VORSCHAU_TAGE, wohnungssuche, zuzugstag, type Grenze, type Zuzugstag } from "./zuzug";
+import { dauerhaft, mitZulassung, versorgt, wohnungssuche, zuzugstag, type Grenze, type Zuzugstag } from "./zuzug";
 
 /** Der Rechenvorrat (Hundertstel) und das Bauziel des Grunddorfs am Ende eines Tages, wie sie im Beleg stehen. */
 export type Grundbeleg = Readonly<{ bau: number; getreide: number; mehl: number; kaese: number }>;
@@ -76,6 +77,8 @@ export type Grundtag<T> = Readonly<{ dorf: Seed; welt: Seed[]; zuzug: Zuzugstag;
   /** Familien, für die im wirklichen Dorf heute keine Wohnung steht */
   ohneWohnung: number }>;
 
+/** Reserve der Vorschau am Grunddorf. Offener Wert (Stephan): 20 % reichen nicht, dann entscheidet an einzelnen Tagen der wirkliche Vorrat. */
+export const GRUND_RESERVE = 0.3;
 const vorrat = (b: Pick<Bestand, "getreide" | "mehl" | "kaese">) => ({ getreide: b.getreide, mehl: b.mehl, kaese: b.kaese });
 
 /** Der Teil des Stands, der im Beleg der Tageszeile steht. */
@@ -112,7 +115,7 @@ export function grundtag<T>(e: Grundeingabe<T>): Grundtag<T> {
 
   let n = bisher, bauG = gBau, kurve = bisher, grenze: Grenze = "kurve", gehalten = false, gTag = null as ReturnType<typeof rechneGrund> | null;
   if (!erster) {
-    const z = zuzugstag({ dorf: g, welt: gw, tag, bestand: gAnfang!, bisher });
+    const z = zuzugstag({ dorf: g, welt: gw, tag, bestand: gAnfang!, bisher, reserve: GRUND_RESERVE });
     kurve = z.kurve; grenze = z.grenze;
     if (z.haushalte > bisher) {
       const t = rechneGrund(z.haushalte, z.bau, gAnfang);
@@ -129,10 +132,10 @@ export function grundtag<T>(e: Grundeingabe<T>): Grundtag<T> {
     const bau = suche.bauFuer(m), zuzug: Zuzugstag = { tag, haushalte: m, bisher, bau, kurve, grenze }, d = mitZulassung(dorf, zuzug), w = ersetze(e.welt, dorf, d);
     return { dorf: d, welt: w, zuzug };
   };
-  const satt = (w: ReturnType<typeof wirklich>) => versorgt(tageseingabe({ dorf: w.dorf, welt: inGruendungsfolge(w.welt), tag, bestand: e.bestand }).eingabe, e.bestand, mitte, VORSCHAU_TAGE, 0);
+  const satt = (w: ReturnType<typeof wirklich>) => versorgt(tageseingabe({ dorf: w.dorf, welt: inGruendungsfolge(w.welt), tag, bestand: e.bestand }).eingabe, e.bestand, mitte);
   let w = wirklich(n), t: T | null = null;
   if (n > bisher) {
-    // E1 am wirklichen Dorf: die eigene Vorschau und der Tag selbst. Die Reserve für Gäste steckt schon in der Prüfung des Grunddorfs.
+    // E1 am wirklichen Dorf, ungekürzt: die eigene Vorschau mit 20 % Reserve und der Tag selbst.
     const gut = (x: typeof w) => { if (!satt(x)) return false; t = e.rechne(x.dorf, x.welt); return e.ungedeckt(t) === 0; };
     if (!gut(w)) {
       gehalten = true; let ja = bisher, nein = n, beste: { w: typeof w; t: T } | null = null;

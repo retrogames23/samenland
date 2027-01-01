@@ -76,6 +76,8 @@ export type Zuzugseingabe = Readonly<{
   bestand: Bestand;
   /** Haushalte am Ende des Vortags; null am ersten Versorgungstag: Wer da wohnt, wohnt dort (E9 rechnet mit ihnen). */
   bisher: number | null;
+  /** Reserve der Vorschau; fehlt sie, gilt winterreserveAnteil (20 %). Nur das Grunddorf rechnet strenger (grunddorf.ts). */
+  reserve?: number;
 }>;
 
 /** Das Dorf mit einer weiteren Zulassung ab dem Ende des Tages; unveränderte Zahlen brauchen keinen Eintrag. */
@@ -122,7 +124,7 @@ export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   merke(bau, frei);
   const fertig = (haushalte: number, grenze: Grenze): Zuzugstag => ({ tag, haushalte, bisher, bau: bauFuer(haushalte), kurve, grenze });
   const wohnt = (n: number) => Math.min(n, mitBau(bauFuer(n)));
-  const geht = (n: number) => { const { d, w } = probe(n, bauFuer(n)); return versorgt(tageseingabe({ dorf: d, welt: w, tag, bestand: leererBestand() }).eingabe, z.bestand, tagesmitte(dorf, tag)); };
+  const geht = (n: number) => { const { d, w } = probe(n, bauFuer(n)); return versorgt(tageseingabe({ dorf: d, welt: w, tag, bestand: leererBestand() }).eingabe, z.bestand, tagesmitte(dorf, tag), VORSCHAU_TAGE, z.reserve); };
   if (kurve <= bisher) return fertig(bisher, "kurve");
   const hoechstens = wohnt(kurve), voll: Grenze = hoechstens < kurve ? "wohnung" : "kurve";
   if (hoechstens <= bisher) return fertig(bisher, "wohnung");

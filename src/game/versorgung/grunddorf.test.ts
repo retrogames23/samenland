@@ -6,11 +6,11 @@ import { LOCATIONS } from "../simulation/profiles";
 import { inRealm } from "../time";
 import { clearPlanCaches, fertigeBauten, specialSites, structureAt, teileWachstum, type Seed } from "../world";
 import { dorftag, leererBestand, type Bestand } from "./dorftag";
-import { grundtagSim, pruefeGrundstand, type Grundstand } from "./grunddorf";
+import { GRUND_RESERVE, grundtagSim, pruefeGrundstand, type Grundstand } from "./grunddorf";
 import { GRUNDDORF_SINCE, GRUNDDORF_TEST, grunddorfGilt } from "./grunddorf-ab";
-import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe, tagesende } from "./versorgungstag";
-import { parameterSatz } from "./parameter";
-import { gekoppelterTag } from "./zuzug";
+import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe, tagesende, tagesmitte } from "./versorgungstag";
+import { parameterSatz, wert } from "./parameter";
+import { gekoppelterTag, versorgt } from "./zuzug";
 
 const TAG = 864e5, t0 = Date.UTC(2027, 8, 20), [x, y] = LOCATIONS["grain"]!.at, AB = Date.UTC(2027, 11, 1), start = ersterTag({ created_at: new Date(t0).toISOString() }, AB), kauf = t0 + (start + 3.3) * TAG;
 const nachbarn = [[40, 0], [-40, 0], [0, 41], [0, -41]].map(([a, b], i) => ({ id: `n${i}`, name: `n${i}`, owner: "", user_id: null, x: x + a!, y: y + b!, hue: 0, realm: "europe", created_at: new Date(t0 - (30 + i) * TAG).toISOString(), bought: [] }));
@@ -92,6 +92,20 @@ describe("E1 bleibt", () => {
     }
     expect(zugelassen).toBeGreaterThan(0); expect(gehalten).toBe(zugelassen);
   }, 60000);
+  it("die Reserve ist ungekürzt: Jede Zulassung besteht die eigene Vorschau des wirklichen Dorfs mit vollen 20 %, das Grunddorf rechnet strenger", () => {
+    expect(GRUND_RESERVE).toBeGreaterThan(wert(parameterSatz(), "winterreserveAnteil"));
+    an(); const w0 = welt("woodcamp", "healer"); let v = anfang(w0), zugelassen = 0;
+    for (let d = start; d < start + 9; d++) {
+      // halber Vorrat: Hier entscheidet das wirkliche Dorf und nicht das Grunddorf
+      for (const teil of [1, 0.5]) {
+        const bestand = { ...v.bestand, getreide: Math.round(v.bestand.getreide * teil) }, r = tagDrei(w0, { ...v, bestand }, d); if (r.zuzug.haushalte <= r.zuzug.bisher) continue;
+        const m = mit(w0, r.dorf.zuzug); expect(versorgt(tageseingabe({ dorf: S(m), welt: inGruendungsfolge(m), tag: d, bestand }).eingabe, bestand, tagesmitte(S(m), d))).toBe(true);
+        zugelassen++;
+      }
+      v = tagDrei(w0, v, d).stand;
+    }
+    expect(zugelassen).toBeGreaterThan(0);
+  }, 90000);
   it("Übergang: Der erste Tag nach alter Regel beginnt beim gebuchten Vorrat und Bauziel; ein Stand, der nicht zum gebuchten Tag passt, ist ein Fehler", () => {
     const w0 = welt(); let v = anfang(w0); for (let d = start; d < start + 3; d++) v = tagZwei(w0, v, d).stand;
     const ab = tagesende(S(w0), start + 3); an(ab); const r = tagDrei(w0, v, start + 3);
