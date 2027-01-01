@@ -1,6 +1,6 @@
 # Grafikauftrag 14: sechs Stadthäuser, zwei je Ortscharakter
 
-**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben, Runde 1 (Haus 1, 3 und 4) an Claude Chat übergeben, noch keine Bilder.** Betrifft `townhouse` und `townhouse2`, heute je ein Bild für alle drei Orte.
+**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben, Runde 1 (Haus 1, 3 und 4) an Claude Chat übergeben. Sechs Bilder erstellt (Modell Neon) und technisch geprüft, Auswahl durch Stephan offen. Vorgeschlagen: 1b mit matter getöntem Dach, 3b ohne die vier Bänder an den Luken, 4b unverändert.** Betrifft `townhouse` und `townhouse2`, heute je ein Bild für alle drei Orte.
 
 ## Ziel
 
