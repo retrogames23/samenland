@@ -29,6 +29,9 @@ describe("house variants", () => {
     expect(width(0, "gateway")).toBeCloseTo(22.1, 6);
     expect(width(1, "gateway")).toBeCloseTo(23.5, 6);
     expect(width(2, "gateway")).toBeCloseTo(25, 6);
+    expect(width(0, undefined, "cottage")).toBeCloseTo(18.4, 6);
+    expect(width(1, undefined, "cottage")).toBeCloseTo(19.3, 6);
+    expect(width(2, undefined, "cottage")).toBeCloseTo(19.3, 6);
     expect(width(0, "gateway", "cottage")).toBeCloseTo(20.5, 6);
     expect(width(1, "gateway", "cottage")).toBeCloseTo(19.8, 6);
     expect(width(2, "gateway", "cottage")).toBeCloseTo(21.5, 6); // the painting that stays keeps the width of the kind

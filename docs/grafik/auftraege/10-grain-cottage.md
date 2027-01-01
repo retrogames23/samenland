@@ -1,6 +1,6 @@
 # Grafikauftrag 10: drei Häuschen der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft, Auswahl durch Stephan offen, nichts integriert.** Betrifft `grain-cottage`, `grain-cottage-2` und `grain-cottage-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 1b, 2b und 3a durch Stephan ausgewählt und unverändert auf dem Arbeitszweig integriert, Abnahme im Spiel offen.** Betrifft `grain-cottage`, `grain-cottage-2` und `grain-cottage-3` (Kornkammer).
 
 ## Ziel
 
@@ -126,7 +126,9 @@ Je zwei Fassungen, alle mit Gemini Neon. Nachgemessen mit `bildpruefung.py`, fre
 - **1b:** dunkle Bänder an beiden Luken rechts, obwohl der Text sie ausschließt.
 - **3a:** Walm heller als das Hauptdach, wie beim Bauernhaus `grain-farmhouse-3`.
 - Alle sechs haben dünne dunkle Linien; der Lehm rechts ist dunkler als im Text.
-- **Empfehlung:** 1b, 2b und 3a unverändert.
+- **Eingebaut, auf Entscheidung von Stephan unverändert:** 1b als `grain-cottage` (480 × 466, Breite 18,4), 2b als `grain-cottage-2` (478 × 480, Breite 19,3), 3a als `grain-cottage-3` (480 × 458, Breite 19,3). Die Bänder an 1b bleiben, die Handwerkerhäuser und `grain-farmhouse-3` haben dieselben.
+- Nachts fällt schwaches Licht durch die Fugen der Luken und unter der Tür; Bodenluke und Kammer bleiben dunkel. Die alten Bilder und Nachtmasken liegen mit `-2027-01-01` in `cohesive/legacy/`.
+- Im Spiel angesehen: Tag, gespiegelt, Schnee mit Festschmuck, Nacht. Nicht angesehen: Feuer, Hochwasser, Pfingstschmuck, Telefon und Tablet.
 
 ## Historische Grundlage
 

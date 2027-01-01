@@ -88,12 +88,12 @@
   "note": "2026-11-08: Bestand gesichtet (Prüfansicht + Lichtflächen-Analyse)"
  },
  "cottage": {
-  "day": "677da7c626d0a6fc",
-  "night": "812fa4567fc429f0",
+  "day": "ca2161af7eee3eff",
+  "night": "2ac5bcf237eccf6f",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe G: neu auf echte Fensteröffnungen aufgebaut, im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 10), Nachtlicht durch die Fugen der Luken und unter der Tür"
  },
  "dairy": {
   "day": "f9a4f1344d42f412",
@@ -312,20 +312,20 @@
   "note": "2026-11-09: Gruppe C visuell abgenommen"
  },
  "grain-cottage-2": {
-  "day": "ecf6092611476939",
-  "night": "f1b4d8fbe39275a2",
+  "day": "b524313199eaad17",
+  "night": "d19264b3e9de3445",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 10), Nachtlicht durch die Fugen der Luken und unter der Tür"
  },
  "grain-cottage-3": {
-  "day": "d5986c8e3a2dc5f7",
-  "night": "4281acac7bc6c727",
+  "day": "4c4a8b330479551f",
+  "night": "cf29d1b618fcf716",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 10), Nachtlicht durch die Fugen der Luken und unter der Tür"
  },
  "grain-farmhouse-2": {
   "day": "9da473d2bf50830b",
