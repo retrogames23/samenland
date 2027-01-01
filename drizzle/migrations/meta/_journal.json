@@ -1667,6 +1667,27 @@
       "when": 1798794937827,
       "tag": "0240_apply_0239_ausgang_gedaechtnis",
       "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1798836219151,
+      "tag": "0241_p2_b07_rangpruefung",
+      "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1798836273092,
+      "tag": "0242_p2_b10_meister",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1798838035510,
+      "tag": "0243_apply_0241_0242",
+      "breakpoints": true
     }
   ]
 }

@@ -112,7 +112,7 @@ Zwei Reihen (31.12.2026), die zweite mit 24 Läufen zu den Fragen der Stadt:
 - Die Migration ist eine Anweisung mit strenger Zustandsprüfung. Sie bricht ab, wenn der Stichtag weniger als sechs Stunden voraus ist und
   es Dörfer mit Besitzer gibt.
 - Alte Tabs lädt Tor 7 am Stichtag neu. Es liegt zeitlich vor den Toren 4 bis 6; Tabs mit älterem Stand laden
-  also schon am 03.01.2027 neu. FT2-5 bekommt damit Tor 8.
+  also schon am 03.01.2027 neu. Tor 8 bekommt der Meister ([P2-B10](meister.md)), FT2-5 damit Tor 9.
 
 ## Ablauf
 

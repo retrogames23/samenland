@@ -14,7 +14,7 @@ Stand 27.12.2026, gemessen auf `main` `d44fb969` (seit dem 28.12.2026 `1618568d`
 | 4 Wachstum erreichbar | zwei Handelswege für die Hansestadt | ja | ja | ja | Hansestadt an Tag 440 bis 580 | größtes Dorf 408 Bürger, Kleinstadt noch keine | erste Kleinstadt und Handelsstadt live |
 | 5 Standortgerechtigkeit | gleichwertig als Typ | ja | ja | ja | höchstens 100 Tage Abstand bei gleicher Spielweise | keine | Schwelle bestätigen, Vergleich mit echten Dörfern |
 | 6 Geschlossene Ressourcenwirtschaft | ein Bestand je Ressource | Holz, Stein, Geld, Nahrung ja; Handel zwischen Dörfern nein | ja | Holz, Stein, Geld ja; Nahrung nein | Erhaltung täglich geprüft | Integritätsprüfung 26 × 0 | Kopplung live; Handelsregeln |
-| 7 Geldschwemme beseitigt | an der Ursache, nicht durch Verfall; Steuern verdrängen andere Einnahmequellen nicht | Geldpaket (#286) offen | nein | nein | Verfall 3 bis 10 % aktiv, 32 bis 37 % Gelegenheit; mit #286 höchstens 0,5 % | aktiv 6 %, nicht aktiv 22 % | Regeln mit Nutzen aktiv, danach Neumessung |
+| 7 Geldschwemme beseitigt | an der Ursache, nicht durch Verfall; Steuern dürfen Haupteinnahme sein | Geldpaket (#286) offen | nein | nein | Verfall 3 bis 10 % aktiv, 32 bis 37 % Gelegenheit; mit #286 höchstens 0,5 % | aktiv 6 %, nicht aktiv 22 % | Regeln mit Nutzen aktiv, danach Neumessung |
 | 8 Regelmäßig sinnvolle Entscheidungen | ja | teilweise | teilweise | teilweise | als Dorf nach den Grundbauten nur Spital und Waage | wie Modell | lohnender Kauf in jedem Rang |
 | 9 Cozy statt Zwang | ja; Aktivität darf belohnt, Abwesenheit nicht bestraft werden | ja | ja | ja | ab Tag 150 abwesend: Hansestadt 60 bis 90 Tage später | keine | Kopplung live ohne Rückschritt |
 | 10 Alle Spielweisen | Gelegenheit, regelmäßig, viel; nicht zwingend gleich schnell | ja | ja | ja | alle drei erreichen die Hansestadt | nur Summen, keine Spielweise zuordenbar | Verfall bei Gelegenheit senken |
@@ -23,7 +23,7 @@ Stand 27.12.2026, gemessen auf `main` `d44fb969` (seit dem 28.12.2026 `1618568d`
 
 - **Ziel 1:** Der Spieler darf sein Dorf jederzeit freiwillig aufgeben. Der Grundsatz schützt vor automatischem Verfall und Kollaps durch die Spielmechanik, nicht vor dieser bewussten Entscheidung.
 - **Ziele 1, 9 und 10:** Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden. Gelegenheitsspieler dürfen langsamer wachsen und Entwicklungsmöglichkeiten später erreichen. Längere Abwesenheit führt nicht zu automatischem Verfall, Rückschritt, Kollaps oder Verlust des Dorfes, und das Spiel verlangt keine tägliche Aktivität.
-- **Ziel 7:** Steuern dürfen die wirtschaftliche Bedeutung aller anderen Einnahmequellen nicht verdrängen. Sie dürfen wichtig und verlässlich bleiben, daneben muss es mehrere tatsächlich relevante Einnahme- und Entwicklungsmöglichkeiten geben. Eine feste Prozentgrenze für den Steueranteil ist nicht beschlossen.
+- **Ziel 7, neue Fassung vom 30.12.2026:** Steuern dürfen die Haupteinnahmequelle sein und bleiben. Ihr Anteil ist kein Mangel und kein Abnahmekriterium. Andere Einnahmen müssen wirken, aber keinen bestimmten Anteil erreichen.
 
 Stand, Messwerte und die Vorschläge in Abschnitt 2 sind dadurch unverändert.
 
