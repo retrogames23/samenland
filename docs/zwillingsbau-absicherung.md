@@ -1,6 +1,8 @@
 # Zwillingsbau: Sperre zuerst
 
-Stand 31.12.2026, umgesetzt in PR #293. **Nicht aktiv:** Der Schalter ist aus (`PLATZTAUSCH_SINCE = null`), die Migration ist nur eine Vorlage außerhalb des Journals. Merge, Migrationslauf, Stichtag, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe von Stephan.
+Stand 01.01.2027, umgesetzt in PR #293. **Nicht aktiv:** Der Schalter ist aus, die Migration ist nur eine Vorlage außerhalb des Journals. Merge, Migrationslauf, Stichtag, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe von Stephan.
+
+**Gemeinsamer Stichtag mit der Nahrungskopplung** (Entscheidung Stephan, 01.01.2027): Der Zwillingsbau hat keinen eigenen Termin mehr. Er liest denselben Zeitpunkt wie Zuzug, Ersatzwirkungen, Handelsabgabe und Stiftung (`src/game/versorgung/kopplungsstart.ts`). Eine Zwischenphase, in der der alte Wachstumsbonus neben der Kopplung weiterläuft, ist damit ausgeschlossen: Der Server koppelt eine öffentliche Karte nur genau zu diesem Zeitpunkt.
 
 ## 1. Entscheidung von Stephan (31.12.2026)
 
@@ -75,7 +77,7 @@ Die Prüfung des Servers sieht jetzt alle Plätze im Umkreis von 300 statt 150 F
 | ab dem Stichtag | nur noch mit reserviertem Platz |
 
 - **Alte Clients** schreiben direkt in die Tabelle. Die erste Hälfte wird abgelehnt, es wird nichts abgebucht. Die zweite Hälfte auf einem schon reservierten Platz geht durch, weil sie rechtmäßig ist.
-- **Reihenfolge später:** Migration mit eingesetztem Stichtag, Prüfung mit `zustand.sql`, dann Veröffentlichung mit demselben `PLATZTAUSCH_SINCE` und einem Tor in `client-protocol.ts`, beides vor dem Stichtag.
+- **Reihenfolge später:** Migration mit eingesetztem Stichtag, Prüfung mit `zustand.sql`, dann Veröffentlichung mit demselben `KOPPLUNGSSTART` und einem Tor in `client-protocol.ts`, beides vor dem Stichtag.
 - **Kommt vorher eine Zahlung herein,** bricht die Migration ab. Dann ist es wieder eine Produktfrage.
 - **Rücknahme:** nur, solange kein Platz vergeben ist.
 

@@ -55,7 +55,7 @@ Der Hausplatz behält seine Stelle in der Baureihenfolge, seine Hausart, die Gr�
 
 ## 6. Umsetzung und Messung
 
-**Abgeschaltet** (`PLATZTAUSCH_SINCE = null`): `src/game/platztausch.ts`, `planTausch` in `src/game/world.ts`. Ohne Stichtag rechnet jedes Dorf wie bisher.
+**Abgeschaltet.** Seit 01.01.2027 ohne eigenen Stichtag: Der Platztausch gilt ab dem gemeinsamen Zeitpunkt der Nahrungskopplung (`versorgung/kopplungsstart.ts`, leer). Dateien: `src/game/platztausch.ts`, `planTausch` in `src/game/world.ts`. Ohne Stichtag rechnet jedes Dorf wie bisher.
 
 **Nachrechnen** (rund 9 Minuten auf 4 Kernen, nur Modelldörfer):
 

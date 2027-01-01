@@ -1,7 +1,7 @@
 -- VORLAGE, NICHT EINGEREIHT: Zwillingsbau, „Sperre zuerst“ (Produktentscheidung Stephan, 31.12.2026; docs/zwillingsbau-absicherung.md).
 -- Liegt absichtlich außerhalb von drizzle/migrations: Was auf main im Journal steht, läuft beim nächsten Lauf des Workers mit.
 -- Zum Einreihen braucht es Stephans Freigabe, die nächste freie Nummer, eine Begleitmigration und den Stichtag. Er ersetzt den Platzhalter
--- unten und steht zugleich als PLATZTAUSCH_SINCE in src/game/platztausch.ts. Mit dem Platzhalter bricht die Datei ab und ändert nichts.
+-- unten und ist der gemeinsame Zeitpunkt KOPPLUNGSSTART in src/game/versorgung/kopplungsstart.ts. Mit dem Platzhalter bricht die Datei ab und ändert nichts.
 --
 -- EINE Anweisung (ein DO-Block), unteilbar, ohne EXCEPTION-Zweig. Setzt 0162, 0195, 0205, 0230 und 0232 voraus.
 -- ZUERST sperrt sie twin_works und prüft, ob es bezahlte Hälften gibt. Gibt es auch nur eine: Abbruch, nichts geändert.

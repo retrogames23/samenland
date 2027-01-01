@@ -1,5 +1,6 @@
 // Zwillingsbau und Nahrung (docs/zwillingsbau-absicherung.md, Abschnitt 5): vollständige Versorgungstage zweier gekoppelter Zwillingsdörfer, gebucht vom
 // echten Hintergrundlauf gegen ein Wegwerf-PostgreSQL mit vollem Schema – vor der Zahlung, mit einer bezahlten Hälfte und mit fertigem Bau.
+// Kopplung und Zwillingsbau beginnen zum selben Zeitpunkt (versorgung/kopplungsstart.ts), nach Regelfassung 3 und mit allen neuen Wirkungen.
 // Platz und Zahlungen entstehen über den echten Serverweg payTwinWork. BUILD_MAIL_TEST_PG=postgres://… ; nie eine geteilte oder die der Produktion.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,7 @@ import { buildFullSchema, dropDatabase } from "./full-schema.testkit";
 import { ohneSchonfrist } from "./schonfrist.testkit";
 import { economyWorldAt, type EconomyWorld } from "@/game/economy-world";
 import { townTiles } from "@/game/households";
-import { PLATZTAUSCH_TEST } from "@/game/platztausch";
+import { KOPPLUNGSSTART_TEST } from "@/game/versorgung/kopplungsstart";
 import { inRealm } from "@/game/time";
 import { KOPPLUNG_TEST } from "@/game/versorgung/kopplung";
 import { clearPlanCaches, planDemandCfg, WORK_BUILD } from "@/game/world";
@@ -31,7 +32,7 @@ type Tag = { tag: number; ende: number; versorgung: Record<string, unknown>; ste
 
 d("Zwillingsbau und Versorgungstag (vollständiges Schema, echtes PostgreSQL)", () => {
   const DB = `zwvers_${process.pid}_${Date.now()}`;
-  const plan = planDemandCfg.since;
+  const plan = planDemandCfg.since, T = Math.floor(Date.now() / 1000) * 1000 - 12 * TAG;
   let sql: postgres.Sql;
   const fixture = <T,>(f: (tx: postgres.TransactionSql) => Promise<T>) => sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; return f(tx); });
   // feste Kennungen: Aus der Kennung würfelt das Spiel Straßen, Zäune und Felder; zufällige gäben in jedem Lauf ein anderes Dorf
@@ -53,11 +54,11 @@ d("Zwillingsbau und Versorgungstag (vollständiges Schema, echtes PostgreSQL)", 
   beforeAll(async () => {
     planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches(); // der Bedarfsplan gilt schon, wie im Spiel, sobald gekoppelt wird
     sql = postgres(await buildFullSchema(BASE!, DB), { max: 8, onnotice: () => {} }); pg.sql = sql; await ohneSchonfrist(sql);
-    const seit = Math.floor(Date.now() / TAG) * TAG - 30 * TAG;
-    await sql.unsafe(readFileSync("docs/sql/zwillingsbau/migration_vorlage.sql", "utf8").replace("'__STICHTAG__'", `'${iso(seit)}'`));
-    PLATZTAUSCH_TEST["europe"] = seit; KOPPLUNG_TEST.add("europe"); resetWeddingSwitchCache();
+    await sql.unsafe(readFileSync("docs/sql/ft4-grunddorf/vorlage.sql", "utf8"));
+    await sql.unsafe(readFileSync("docs/sql/zwillingsbau/migration_vorlage.sql", "utf8").replace("'__STICHTAG__'", `'${iso(T)}'`));
+    KOPPLUNGSSTART_TEST.ab = T; KOPPLUNG_TEST.add("europe"); resetWeddingSwitchCache();
   }, 180_000);
-  afterAll(async () => { delete PLATZTAUSCH_TEST["europe"]; KOPPLUNG_TEST.clear(); planDemandCfg.since = plan; clearPlanCaches(); await sql?.end(); if (BASE) await dropDatabase(BASE, DB); });
+  afterAll(async () => { KOPPLUNGSSTART_TEST.ab = null; KOPPLUNG_TEST.clear(); planDemandCfg.since = plan; clearPlanCaches(); await sql?.end(); if (BASE) await dropDatabase(BASE, DB); });
 
   it.each([["400", 400], ["090", 90]] as const)("Dörfer von %s Tagen: gebucht wird vor der Zahlung, mit einer Hälfte und mit fertigem Bau dasselbe wie in der Kontrollwelt", async (kennung, alter) => {
     await fixture(async (tx) => { for (const t of ["versorgung_tage", "tax_receipts", "twin_works", "twin_sites", "twin_votes", "first_roads", "purchases", "seeds"]) await tx.unsafe(`delete from public.${t}`); });
@@ -68,16 +69,16 @@ d("Zwillingsbau und Versorgungstag (vollständiges Schema, echtes PostgreSQL)", 
     });
     const r = await payTwinWork(a.user, a.id, b.id, "hall"); if (!r.ok) throw new Error(r.error);
     await vergehen(3); expect(await payTwinWork(b.user, b.id, a.id, "hall")).toMatchObject({ ok: true }); await vergehen(6);
-    const T = Date.now() - 12 * TAG;
     await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'europe' THEN timestamptz '${iso(T)}' END $$`);
     await fixture((tx) => tx`insert into public.tax_cutover (singleton, at) values (true, ${iso(T - 2 * TAG)}) on conflict (singleton) do update set at = excluded.at`);
     const roh = await loadEconomyInput("europe"), jetzt = Date.now(), zahl = roh.works.map((w) => Date.parse((w as unknown as { created_at: string }).created_at)).sort((p, q) => p - q);
     const ab = Date.parse(roh.zwillinge![0]!.created_at), fertig = zahl[1]! + WORK_BUILD;
     /** dieselbe Rechnung wie der Lauf, Tag für Tag, auf einer anderen Welt */
     const rechne = (input: EconomyWorld, id: string): Tag[] => {
-      const out: Tag[] = []; let w: EconomyWorld = { ...input, zulassungen: [], gebuchtBis: {} }, nach: Parameters<typeof rechneDorftag>[0]["nach"] = null;
+      const out: Tag[] = []; let grund: NonNullable<ReturnType<typeof rechneDorftag>>["grund"] = null, w: EconomyWorld = { ...input, zulassungen: [], gebuchtBis: {} }, nach: Parameters<typeof rechneDorftag>[0]["nach"] = null;
       for (;;) {
-        const t = inRealm("europe", () => rechneDorftag({ id, input: w, stichtag: T, jetzt, nach })); if (!t) return out;
+        const t = inRealm("europe", () => rechneDorftag({ id, input: w, stichtag: T, jetzt, nach, grund })); if (!t) return out;
+        expect(t.zeilen.at(-1)!.regel).toBe(3); grund = t.grund;
         const z = t.zeilen.at(-1)!; nach = { tag: z.tag, getreide: z.getreide, mehl: z.mehl, kaese: z.kaese };
         w = { ...w, zulassungen: [...w.zulassungen!, ...t.neu], gebuchtBis: { [id]: z.tag } };
         out.push({ tag: z.tag, ende: Date.parse(z.bis), versorgung: JSON.parse(JSON.stringify(z)), steuer: { population: t.steuer.population, households: t.steuer.households, income: t.steuer.income } });

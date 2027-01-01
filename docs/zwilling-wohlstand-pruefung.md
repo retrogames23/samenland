@@ -1,6 +1,6 @@
 # Zwillingsbau: +1 Wohlstand
 
-Stand 31.12.2026, umgesetzt in PR #293. **Nicht aktiv:** Der Schalter ist aus (`PLATZTAUSCH_SINCE = null`). Merge, Migration, Stichtag, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe von Stephan. Vorgeschichte: [zwillingsbau-absicherung.md](zwillingsbau-absicherung.md).
+Stand 01.01.2027, umgesetzt in PR #293. **Nicht aktiv:** Der Schalter ist aus; er ist seit 01.01.2027 derselbe wie für die Nahrungskopplung (`versorgung/kopplungsstart.ts`). Merge, Migration, Stichtag, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe von Stephan. Vorgeschichte: [zwillingsbau-absicherung.md](zwillingsbau-absicherung.md).
 
 ## Entscheidung von Stephan (31.12.2026)
 
@@ -30,18 +30,13 @@ Keine Datenbankänderung: Die Steuer rechnet der Server in TypeScript.
 - **`zwillingsbau.test.ts`:** kein Wachstum durch neue Bauten; ohne Kopplung an 121 Tagen in drei Dorfpaaren dieselben Wohnungen und Haushalte wie ohne den Bau, bei höherer Steuer.
 - **Mit Nahrungskopplung:** 36 Dorfläufe über je 60 Tage, drei Lagen, Gründung im Januar und im September ([Werte](validierung/zwilling-wohlstand-null-grenze.csv)). An keinem der 2.160 Dorftage weniger Haushalte als ohne den Bau, kein Mangel, 68 bis 526 Mark mehr Steuer je Dorf, im Mittel 250. Dazu bucht `zwilling-versorgung.pg.test.ts` echte Tage in PostgreSQL und vergleicht jeden Tag streng mit dem Dorf ohne Bau.
 
+### Zusammen mit der Nahrungskopplung
+
+`zwilling-versorgung.pg.test.ts` startet beides zum selben Zeitpunkt, nach Regelfassung 3 und mit allen neuen Wirkungen, und bucht echte Dorftage in PostgreSQL: vor der Zahlung, mit einer Hälfte und mit fertigem Bau, für zwei Paare (90 und 400 Tage alt). An jedem Tag dieselben Haushalte und Bewohner wie ohne den Bau, nie weniger Steuer, kein Mangel. `gemeinsamer-zeitpunkt.test.ts` belegt auf allen Karten, dass die fünf Regeln in derselben Millisekunde beginnen und ein abweichender Stichtag einer Karte abgelehnt wird.
+
 ### Zusammen mit dem Meister
 
-Der Meister steht noch nicht auf `main`, sondern in PR #291. Beides wurde in einer Wegwerfkopie zusammengeführt und getestet: null bis drei Bauten mit und ohne Meister, in allen vier Satzungen und drei Einwohnerzahlen. **Jeder bringt genau einen Punkt, ein Meister mit drei neuen Bauten erreicht 104.** Vor dem Zeitpunkt des Meisters zählen nur die Zwillingspunkte über 100.
-
-Wer als Zweites gemergt wird, muss angepasst werden:
-
-1. Konflikt in `prosperity.ts`: `prosperityAt` aus #291 nehmen (mit Meister), `wohlstandAt` und `sharesFromProsperity` aus #293. Die Grenze 101 (`WOHLSTAND_MAX`) entfällt.
-2. Konflikt in `economy.ts`: beide Importe, `wohlstandAt` statt `prosperityAt`.
-3. Danach [`zwilling-mit-meister.patch`](vorbereitung/zwilling-mit-meister.patch) anwenden: Kommentare, Tests und acht Texte, die den Meister heute „den einzigen“ Punkt über 100 nennen, dazu der gemeinsame Test `meister-zwilling.test.ts`.
-4. **Tor 7 in `client-protocol.ts` ist doppelt vergeben:** `main` nutzt es seit den Dorffragen, #291 für den Meister. Der Meister braucht die nächste freie Nummer.
-
-An PR #291 wurde nichts geändert.
+Der Zweig enthält seit 01.01.2027 auch PR #291, weil beide dieselben Zeilen ändern. Jeder Bau und der Meister bringen genau einen Punkt, ein Meister mit drei neuen Bauten erreicht 104. Vor dem Zeitpunkt des Meisters zählen nur die Zwillingspunkte über 100. Die Grenze 101 aus #291 entfällt hier, und die Texte nennen den Meister nicht mehr als einzigen Punkt über 100.
 
 ---
 
@@ -135,7 +130,7 @@ Die Trennung trägt. Sie ist im abgeschalteten Code von #293 schon vorhanden:
 - `neueRegel` entscheidet aus den gebuchten Zahlungen und dem Stichtag. Das Ergebnis kann sich später nicht ändern.
 - **Alt** (stand am Stichtag): behält 5 % Wachstum, kein Punkt.
 - **Neu:** hat einen gespeicherten Bauplatz, bekommt den Punkt ab Fertigstellung und kein Wachstum. Nie beides.
-- **Offene Folge:** Alte Bauten behalten einen Wachstumsbonus. Mit Nahrungskopplung kann er denselben Rückstand auslösen wie bisher gemessen. Das gehört zur [Frage der übrigen Boni](wachstumsboni-tagesgrenze.md).
+- **Folge:** Alte Bauten behalten einen Wachstumsbonus. Es gibt keinen: Bis 31.12.2026 wurde nie eine Hälfte bezahlt, und die Migration bricht ab, sobald es eine gibt.
 
 ## 5. Alternativen für die Grenze
 
