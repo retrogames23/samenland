@@ -137,7 +137,7 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 - **Festgelegt von Stephan, 30.12.2026:** Jeder Meister bringt +1 Wohlstand in allen vier Satzungen, ab einem gemeinsamen Stichtag auch für schon gekaufte. Nur dieser Punkt darf den Wohlstand von 100 auf 101 heben. Preis 2.400 Mark, Material unverändert 20 Holz und 13 Stein. Die Texte versprechen beim Meister keine höhere Mitgift.
 - **Stichtag, bestätigt von Stephan am 30.12.2026:** 19.01.2027, 00:00 UTC (01:00 Uhr in Berlin), für alle Karten.
 - **Gültigkeit:** gilt.
-- **Ebenen:** B ja · I ja, mit Stichtag ([Umsetzung](meister.md), PR #291) · G nein · M nein, Vorlage in `docs/sql/p2-b10` · V nein · A nein · F nein.
+- **Ebenen:** B ja · I ja, mit Stichtag ([Umsetzung](meister.md), PR #291) · G nein · M nein, als Migration 0242 eingereiht (01.01.2027) · V nein · A nein · F nein.
 
 ### P2-B11 – Stiftungspreis
 
