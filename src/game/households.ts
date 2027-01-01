@@ -39,7 +39,8 @@ function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: numbe
   const land = (8 + Math.max(farm, FEED_FIELD * catchment(r))) * w;
   return Math.max(FEED_BASE, Math.floor(Math.min(WILD_MAX * w, land) + land * (FEED_FOOD_ITEM * food + FEED_HEALTH_ITEM * health)));
 }
-export const foodCapacity = (s: Seed, byKind: Map<Kind, unknown[]>, now: number, r = 0) => capacityAt(s, byKind, now, r, foodCatchment);
+// the trial village of versorgung/grunddorf.ts has no limit: it says how many families the food carries, the real village keeps its own capacity
+export const foodCapacity = (s: Seed, byKind: Map<Kind, unknown[]>, now: number, r = 0) => s.grund ? Infinity : capacityAt(s, byKind, now, r, foodCatchment);
 // AP3-3: the demand plan may cap its housing demand by this capacity (planDemandCfg.demand = "tragf"); no farm tiles are
 // passed — the catchment term always exceeds the farm term, so the value is the same and the plan needs no map to ask for it
 // FT4 E1: a village coupled to its food supply builds only for the households the supply has let in (bauziel)
@@ -244,7 +245,7 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   const kindAt = new Map(all.map(h => [h.home.join(","), h])), used = new Set<string>(), out: Household[] = [];
   let n = 0;
   for (const c of cutoverRoster(s, seeds)) {
-    if (s.grund && n >= cap) break;   // the trial village counts exactly as many households as the real one has
+    if (s.grund && n >= cap) break;   // the trial village counts exactly as many households as it admitted
     const t = c.home.join(","), h = kindAt.get(t);
     // the house is gone (a bought building took its place). AP3-10 (O1): a founding house changes its kind with the stage
     // (hut → farmhouse → townhouse) and is still the same house — its family stays, as under the old rule
