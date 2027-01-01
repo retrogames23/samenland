@@ -875,25 +875,25 @@
   "day": "3580bee044263e17",
   "night": "761ee2e6fdb555a5",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: neues Bild (Auftrag 08), Nachtlicht durch die Fugen der Luken und des Tors"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-farmhouse-2": {
   "day": "621b40a8effc876e",
   "night": "32907818cdb4f11d",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: neues Bild (Auftrag 08b), Nachtlicht durch die Fugen der Luken und des Tors, unter der Haustür"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-farmhouse-3": {
   "day": "79fa0eac51b56154",
   "night": "395f53f2e1fb4039",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2026-12-31: neues Bild (Auftrag 08), Nachtlicht durch die Fugen der Luken und des Tors"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-handwerker": {
   "day": "e7c1beeea483aec8",
