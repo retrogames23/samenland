@@ -2,6 +2,7 @@ import { householdsOf, type Household } from "./households";
 import { estateAt, estateOf, sharesAt, ESTATE_TAX, sickLoss } from "./prosperity";
 import { withChainMemo, type Seed } from "./world";
 import { sickChance } from "./sickness";
+import { abgabeMark } from "./handelsabgabe";
 
 /** Legacy assessment by plain wealth shares (kept for callers/tests that pass wealth only). */
 export function assessHomes(homes: Household[], wealth: number) {
@@ -26,6 +27,5 @@ function residentTaxRaw(s: Seed, seeds: Seed[], at: number) {
   const homes = householdsOf(s, seeds, at);
   const population = homes.reduce((n, h) => n + h.size, 0);
   const assessed = assessHomesWith(homes, taxSharesAt(s, seeds, at, population).shares);
-  const trade = s.charter?.path === "trade" && s.charter.at <= at ? Math.floor(0.15 * population) : 0;
-  return { population, households: homes.length, assessed, income: assessed - sickLoss(assessed, sickChance(s, at)) + trade };
+  return { population, households: homes.length, assessed, income: assessed - sickLoss(assessed, sickChance(s, at)) + abgabeMark(s, at, population) };
 }

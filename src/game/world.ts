@@ -15,6 +15,7 @@ import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGe
 import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
 import { stiftGrowthHours } from "./stiftungszeit";
+import { handelsabgabeActive, handelsabgabeSince } from "./handelsabgabe-ab";
 import { tileHits, canBurn } from "./disasters";
 import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook } from "./prosperity";
 import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
@@ -106,7 +107,7 @@ function voidWorld() {
   lmRefugeMemo.clear(); rfMemo = new WeakMap(); spotList = new WeakMap();
   scaches.clear(); lastCache = null; lastSeeds = null; lastTick = -1; lastLab = -1; soloMemo = new WeakMap(); pickMemo = new WeakMap();
   charCache.clear(); linkCache = []; linkKey = ""; roadIdx = new Map(); pathCache.clear(); linkSets.clear(); lkMemo = new WeakMap();
-  refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap();
+  refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap(); guthabenMemo = new WeakMap();
   sinceStore.clear(); sinceMemo = new WeakMap(); siteMemo = new WeakMap(); midMemo = new WeakMap(); twLazy = new WeakMap();
   ringQuick = new WeakMap(); shoreMemo.clear(); pondCache.clear(); slotAges = null;
   planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); planFromMemo = new WeakMap(); planLast = new WeakMap();
@@ -1894,7 +1895,7 @@ export const lighthouseDone = (s: Seed, now: number) =>
   lightBusy.has(s.id) || !(s.bought ?? []).some((b) => b.at <= now && monumentOf(b.item) === "lighthouse") ? 0 : stepsDone(s, "lighthouse", now);
 const coastal = (o: Seed) => townCharacter(o).main === "gateway";
 /** Leuchtturm step 2 (finished, own gateway town): every own road loses only half its distance penalty beyond MIN_SEED_DISTANCE. */
-export const seaDist = (s: Seed, _o: Seed, d: number, now: number) => d > MIN_SEED_DISTANCE && coastal(s) && lighthouseDone(s, now) >= 2 ? MIN_SEED_DISTANCE + (d - MIN_SEED_DISTANCE) / 2 : d;
+export const seaDist = (s: Seed, _o: Seed, d: number, now: number, bauten = true) => bauten && d > MIN_SEED_DISTANCE && coastal(s) && lighthouseDone(s, now) >= 2 ? MIN_SEED_DISTANCE + (d - MIN_SEED_DISTANCE) / 2 : d;
 /** Sea and river ways that count like finished trade roads for the settlement rank (max SEA_WAYS_MAX):
  *  finished lighthouse step 1, finished fish hall/salt quay (coastal harbour), finished fisher's hut on water (inland harbour). */
 export const SEA_WAYS_MAX = 2;
@@ -1931,7 +1932,7 @@ export const operaDone = (s: Seed, now: number) => {
 /** Artushof: step 3 doubles WAY_COMPLEMENT and lifts the ceiling +0.03 (max 0.63), step 4 +0.05 (max 0.65). */
 export const OPERA_WAY = 0.1, OPERA_CEIL = [0, 0, 0, 0.03, 0.05] as const, OPERA_CEIL_MAX = [0.6, 0.6, 0.6, 0.63, 0.65] as const;
 export const operaMerchants = (s: Seed, now: number) => (operaDone(s, now) >= 2 ? 2 : 0);
-export const transitShare = (s: Seed, now: number) => { const n = schuettingDone(s, now); return n >= 4 ? 0.85 : n >= 2 ? 0.8 : TRANSIT_SHARE; };
+export const transitShare = (s: Seed, now: number, bauten = true) => { const n = bauten ? schuettingDone(s, now) : 0; return n >= 4 ? 0.85 : n >= 2 ? 0.8 : TRANSIT_SHARE; };
 /** Erntedankhalle step 1 (physically finished): counts as one more supply building for the care gate only —
  *  never foodCapacity, production or stock. */
 /** While a hall's own build chain is evaluated (its sawmill check reads effAge → care gate), the hall does not count
@@ -2936,9 +2937,9 @@ export const COMPLEMENT_MIN = 0.6, COMPLEMENT_MAX = 1.5, KONTOR_BONUS = 0.15;
 /** 0.6 for twins in character, rising to 1.5 for a perfect fit. */
 export const complement = (a: Seed, b: Seed) => COMPLEMENT_MIN + (COMPLEMENT_MAX - COMPLEMENT_MIN) * Math.min(4, matches(a, b)) / 4;
 /** Trade factor town `s` gets from a road to `o`: complement, +15 % with a Hansekontor era (Handelsstadt+, real age); trade charter lifts the cap. */
-export function tradeFactor(s: Seed, o: Seed, now: number) {
+export function tradeFactor(s: Seed, o: Seed, now: number, bauten = true) {
   let f = complement(s, o);
-  const od = operaDone(s, now);
+  const od = bauten ? operaDone(s, now) : 0;
   if (townCharacter(s).main !== townCharacter(o).main) f += WAY_COMPLEMENT + (od >= 3 ? OPERA_WAY : 0);
   if (stageOf(ageHours(s, now)) >= 4) f += KONTOR_BONUS;
   if (od >= 4) f += OPERA_TRADE;
@@ -2947,15 +2948,15 @@ export function tradeFactor(s: Seed, o: Seed, now: number) {
 }
 
 /** Raw trade rate (sum of all roads, markets, transit and hub routes) before the soft cap. */
-function rawTrade(s: Seed, seeds: Seed[], now: number) {
+function rawTrade(s: Seed, seeds: Seed[], now: number, bauten = true) {
   let trade = 0;
   for (const l of links(seeds)) {
     if (now < l.since || (l.a.id !== s.id && l.b.id !== s.id)) continue;
     const o = l.a.id === s.id ? l.b : l.a;
-    trade += bonusOf(seaDist(s, o, l.d, now), ageHours(o, now)) * tradeFactor(s, o, now) * roadProgress(l, now);
+    trade += bonusOf(seaDist(s, o, l.d, now, bauten), ageHours(o, now)) * tradeFactor(s, o, now, bauten) * roadProgress(l, now);
     if (roadProgress(l, now) >= 1 && marketHours(now)) trade += MARKET_BONUS;
   }
-  for (const r of transitRoutes(s, seeds)) if (now > r.since) trade += r.bonus(now);
+  for (const r of transitRoutes(s, seeds)) if (now > r.since) trade += r.bonus(now, bauten);
   for (const r of hubRoutes(s, seeds)) if (now > r.since) trade += hubBonus(s);
   return trade;
 }
@@ -2964,8 +2965,10 @@ function rawTrade(s: Seed, seeds: Seed[], now: number) {
 export function speedParts(s: Seed, seeds: Seed[], now: number) {
   const bless = isBlessed(s, now) ? BLESS_BONUS : 0;
   const farm = s.charter?.path === "farm" && now > s.charter.at ? FARM_BONUS : 0;
-  const raw = rawTrade(s, seeds, now), cap = tradeCapOf(s, now), trade = softTrade(raw, cap);
-  return { bless, farm, trade, raw, cap, toll: tollWealth(raw, trade) };
+  // with the trade levy (handelsabgabe.ts, switched off) the trade buildings no longer speed up growth; the Wegezoll still counts the roads as
+  // they improve them, so nobody's toll falls
+  const bauten = handelswachstum(s, now), voll = rawTrade(s, seeds, now), raw = bauten ? voll : rawTrade(s, seeds, now, false), cap = tradeCapOf(s, now, bauten), trade = softTrade(raw, cap);
+  return { bless, farm, trade, raw, cap, toll: tollWealth(voll, bauten ? trade : softTrade(voll, cap)) };
 }
 /** Current growth speed multiplier: 1 + sum of all bonuses. */
 export function speedOf(s: Seed, seeds: Seed[], now: number) {
@@ -3038,7 +3041,8 @@ export function effAgeBound(s: Seed, seeds: Seed[], now: number) {
   let base = age + bless + boonHours(s.decisions ?? [], now, s.realm) + stiftGrowthHours(s, now);
   if (s.charter?.path === "farm" && now > s.charter.at) base += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const ceil = Math.max(TRADE_CAP, ...OPERA_CEIL_MAX);
-  let h = base + Math.max(0, base) * ceil + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
+  // the frozen hours of the trade buildings (handelsguthaben) are at most the trade share of an earlier, smaller base
+  let h = base + Math.max(0, base) * (ceil + (hatHandelsguthaben(s, now) ? ceil : 0)) + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
   const rate = TWIN_BONUS + Math.max(...Object.values(PACT_GROWTH)) + WORK_BONUS;
   let tw = 0;
   for (const l of linksOfSeed(seeds, s.id)) {
@@ -3080,23 +3084,45 @@ function effAgeBase(s: Seed, seeds: Seed[], now: number) {
   if (v === undefined) { baseMemoCfg.misses++; v = effAgeBaseRaw(s, seeds, now); c.m.set(s.id, v); }
   return v;
 }
+/** Do the trade buildings (Markthalle, Börse, Oper, Leuchtturm) speed up growth at `now`? Until the trade levy begins (handelsabgabe-ab.ts). */
+export const handelswachstum = (s: { realm?: string | null }, now: number) => !handelsabgabeActive(s.realm, now);
+const HANDELSBAU = (item: string) => item === "markethall" || ["exchange", "opera", "lighthouse"].includes(monumentOf(item) ?? "");
+/** Does the village have trade buildings from before the levy, whose growth hours are frozen? */
+function hatHandelsguthaben(s: Seed, now: number): boolean {
+  const ab = handelsabgabeSince(s.realm); return ab !== null && now >= ab && (s.bought ?? []).some((b) => b.at < ab && HANDELSBAU(b.item));
+}
+let guthabenMemo = new WeakMap<Seed[], Map<string, number>>();
+/** Growth hours (before GROWTH_PACE) the trade buildings had added up to the instant of the levy: kept for good, never growing. */
+function handelsguthaben(s: Seed, seeds: Seed[], now: number): number {
+  if (!hatHandelsguthaben(s, now)) return 0;
+  const ab = handelsabgabeSince(s.realm)!, busy = lightBusy.has(s.id) || exBusy.has(s.id) || operaBusy.has(s.id), k = `${s.id}|${ab}`;
+  let m = guthabenMemo.get(seeds); if (!m) guthabenMemo.set(seeds, m = new Map());
+  let v = busy ? undefined : m.get(k);
+  if (v === undefined) { v = Math.max(0, handelsstunden(s, seeds, ab, true).extra - handelsstunden(s, seeds, ab, false).extra); if (!busy) m.set(k, v); }
+  return v;
+}
 function effAgeBaseRaw(s: Seed, seeds: Seed[], now: number) {
+  const { base, extra } = handelsstunden(s, seeds, now, handelswachstum(s, now));
+  return careCeiling(s, now, (base + extra + handelsguthaben(s, seeds, now) + mentorHours(s, seeds, now)) * GROWTH_PACE);
+}
+/** Own growth hours and those from trade; `bauten`: with the effect of the trade buildings. */
+function handelsstunden(s: Seed, seeds: Seed[], now: number, bauten: boolean): { base: number; extra: number } {
   let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm) + stiftGrowthHours(s, now);
   if (s.charter?.path === "farm" && now > s.charter.at) h += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const base = h;
   for (const l of links(seeds)) {
     if (now < l.since || (l.a.id !== s.id && l.b.id !== s.id)) continue;
     const o = l.a.id === s.id ? l.b : l.a;
-    h += bonusOf(seaDist(s, o, l.d, now), ageHours(o, now)) * tradeFactor(s, o, now) * (now - l.since) / 3.6e6;
+    h += bonusOf(seaDist(s, o, l.d, now, bauten), ageHours(o, now)) * tradeFactor(s, o, now, bauten) * (now - l.since) / 3.6e6;
     // Saturday markets: 8 of 168 hours a week at MARKET_BONUS, spread evenly so growth stays smooth
     h += MARKET_BONUS * (8 / 168) * (now - l.since) / 3.6e6;
   }
   // trade passed on through a neighbour (A–B–C) and transit trade through own hub
-  for (const r of transitRoutes(s, seeds)) if (now > r.since) h += r.bonus(now) * (now - r.since) / 3.6e6;
+  for (const r of transitRoutes(s, seeds)) if (now > r.since) h += r.bonus(now, bauten) * (now - r.since) / 3.6e6;
   for (const r of hubRoutes(s, seeds)) if (now > r.since) h += hubBonus(s) * (now - r.since) / 3.6e6;
   // neighbour bonuses: full value up to TRADE_CAP of the town's own age, then a soft curve up to the town's ceiling
-  const extra = base > 0 ? base * softTrade(Math.max(0, h - base) / base, tradeCapOf(s, now)) : 0;
-  return careCeiling(s, now, (base + extra + mentorHours(s, seeds, now)) * GROWTH_PACE);
+  const extra = base > 0 ? base * softTrade(Math.max(0, h - base) / base, tradeCapOf(s, now, bauten)) : 0;
+  return { base, extra };
 }
 /** Trade counts in full up to TRADE_CAP; above it, extra trade only approaches the town's ceiling (soft curve, never a wall). */
 export const TRADE_CAP = 0.35;
@@ -3104,10 +3130,11 @@ export const TRADE_CAP = 0.35;
 export const TRADE_CEIL = 0.4, CEIL_GATEWAY = 0.05, CEIL_CHARTER = 0.1, CEIL_MARKET = 0.05, TRADE_CEIL_MAX = 0.6;
 /** Wegezoll: every 10 points of trade beyond what growth can absorb give TOLL_PER wealth, at most TOLL_MAX. */
 export const TOLL_PER = 5, TOLL_MAX = 20;
-export function tradeCapOf(s: Seed, now: number) {
+export function tradeCapOf(s: Seed, now: number, bauten = handelswachstum(s, now)) {
   let c = TRADE_CEIL;
   if (s.user_id && townCharacter(s).main === "gateway") c += CEIL_GATEWAY;
   if (s.charter?.path === "trade" && now > s.charter.at) c += CEIL_CHARTER;
+  if (!bauten) return Math.min(OPERA_CEIL_MAX[0], c);
   if ((s.bought ?? []).some((b) => b.item === "markethall" && b.at <= now)) c += CEIL_MARKET;
   c += LIGHTHOUSE_CEIL[Math.min(3, lighthouseDone(s, now))]!;
   if (schuettingDone(s, now) >= 3) c += EXCHANGE_CEIL;
@@ -3130,7 +3157,7 @@ export const GATEWAY_HUB = 1.5;
 export const hubBonus = (s: Seed) => TRANSIT_HUB * (s.user_id && townCharacter(s).main === "gateway" ? GATEWAY_HUB : 1);
 const roadDoneAt = (l: Link) => l.doneAt;
 const other = (l: Link, id: string) => (l.a.id === id ? l.b : l.a);
-export type Transit = { to: Seed; via: Seed; since: number; d: number; bonus: (now: number) => number };
+export type Transit = { to: Seed; via: Seed; since: number; d: number; bonus: (now: number, bauten?: boolean) => number };
 /** Exact memo of transitRoutes/hubRoutes per seeds array AND per links() result: both are pure in (s, seeds) and read
  *  only the link set and the queried Seed object (keyed by object, so a changed copy never reuses a closure) (no `now`), so a new seeds array or any new link set recomputes. Results are frozen (never mutated). */
 type RouteMemo = { ls: Link[]; t: Map<Seed, readonly Transit[]>; h: Map<Seed, readonly { since: number }[]> };
@@ -3167,7 +3194,7 @@ export function transitRoutesRaw(s: Seed, seeds: Seed[]): Transit[] {
       const since = Math.max(roadDoneAt(l1), roadDoneAt(l2)), d = l1.d + l2.d;
       const prev = best.get(to.id);
       if (prev && prev.since <= since) continue;
-      best.set(to.id, { to, via, since, d, bonus: (now) => bonusOf(Math.min(BONUS_DIST, d), ageHours(to, now)) * tradeFactor(s, to, now) * transitShare(s, now) * ((coastal(s) || coastal(via) || coastal(to)) && lighthouseDone(s, now) >= 3 ? LIGHTHOUSE_TRANSIT : 1) });
+      best.set(to.id, { to, via, since, d, bonus: (now, bauten = true) => bonusOf(Math.min(BONUS_DIST, d), ageHours(to, now)) * tradeFactor(s, to, now, bauten) * transitShare(s, now, bauten) * (bauten && (coastal(s) || coastal(via) || coastal(to)) && lighthouseDone(s, now) >= 3 ? LIGHTHOUSE_TRANSIT : 1) });
     }
   }
   return [...best.values()];
@@ -3255,7 +3282,7 @@ export function tradePartners(s: Seed, seeds: Seed[], now: number) {
   return links(seeds).filter((l) => now >= l.since && (l.a.id === s.id || l.b.id === s.id)).map((l) => {
     const o = l.a.id === s.id ? l.b : l.a, theirs = tradeProfile(o, now);
     return {
-      seed: o, factor: tradeFactor(s, o, now), bonus: bonusOf(seaDist(s, o, l.d, now), ageHours(o, now)) * tradeFactor(s, o, now),
+      seed: o, factor: tradeFactor(s, o, now, handelswachstum(s, now)), bonus: bonusOf(seaDist(s, o, l.d, now, handelswachstum(s, now)), ageHours(o, now)) * tradeFactor(s, o, now, handelswachstum(s, now)),
       buy: theirs.exports.filter((g) => mine.imports.includes(g)), sell: mine.exports.filter((g) => theirs.imports.includes(g)),
     };
   });
