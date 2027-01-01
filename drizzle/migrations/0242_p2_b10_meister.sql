@@ -1,15 +1,15 @@
--- P2-B10 (Beschluss Stephan 30.12.2026; docs/meister.md): Ab dem Stichtag T kostet das Meisterrecht (rank3) 2.400 statt 800 Mark.
--- VORLAGE, nicht im Journal und NICHT eingespielt. Sie wird erst mit Stephans Freigabe zur Migration NNNN_p2_b10_meister.sql (nächste freie
--- Nummer, späteres `when`), nach P2-B07 (#266) und vor der Nahrungskopplung (Stephan 01.01.2027): dessen Vorlage kennt purchase_guard nur in der
--- Fassung davor und bräche sonst ab. Diese hier kennt beide Fassungen.
+-- 0242 P2-B10 (Beschluss Stephan 30.12.2026; docs/meister.md, Prüfpaket docs/sql/p2-b10): Ab dem Stichtag T kostet das Meisterrecht (rank3) 2.400 statt 800 Mark.
+-- Läuft nur mit Stephans Freigabe, gemeinsam mit und nach 0241 (P2-B07, PR #266) und vor der Nahrungskopplung (Stephan 01.01.2027): 0241 kennt
+-- purchase_guard nur in der Fassung davor und bräche sonst ab. Diese hier kennt beide Fassungen.
 -- T = 2027-01-19 00:00 UTC, bestätigt von Stephan am 30.12.2026. Spiegel: src/game/meister.ts MEISTER_SINCE; beide nur zusammen ändern.
 -- PRODUKTIV SPÄTESTENS 2027-01-18 18:00 UTC.
 --
 -- Das Material bleibt bei 20 Holz und 13 Stein: purchase_material rechnet beim Meister vom bisherigen Preis 800. Der Wohlstandspunkt steht nur im
 -- Code (prosperity.ts). Kein Datensatz, kein bestehendes Recht ändert sich; vor T gilt überall der alte Preis.
 -- Zustände: davor -> ersetzt; danach mit demselben T -> nichts getan, Hinweis; alles andere -> Abbruch ohne Änderung.
--- Schranke: Gibt es Dörfer mit Besitzer, muss der Lauf mindestens 6 Stunden vor T liegen. Rücknahme nur vor T: ruecknahme_vorlage.sql.
--- EINE Anweisung, kein EXCEPTION-Teil. Diese Datei NICHT teilen, keine Trennmarke einfügen. Test: src/lib/p2-b10.pg.test.ts.
+-- Schranke: Gibt es Dörfer mit Besitzer, muss der Lauf mindestens 6 Stunden vor T liegen. Rücknahme nur vor T: docs/sql/p2-b10/ruecknahme_vorlage.sql.
+-- EINE Anweisung, kein EXCEPTION-Teil. Diese Datei NICHT teilen, keine Trennmarke einfügen. Tests: src/lib/p2-b10.pg.test.ts,
+-- src/lib/p2-b07-p2-b10.pg.test.ts.
 DO $samenland_p2_b10$
 DECLARE
   t CONSTANT timestamptz := timestamptz '2027-01-19 00:00:00+00';   -- der Stichtag, ein UTC-Tagesbeginn

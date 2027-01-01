@@ -134,8 +134,10 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 ### P2-B10 – Zunftrang 3
 
 - **Dokumentierter Inhalt:** Wirkung behalten, Preis erhöhen.
-- **Gültigkeit:** gilt; der neue Preis wurde nie festgelegt.
-- **Ebenen:** B ja · I nein. `RANK_PRICE.rank3` steht auf 800 Mark. **30.12.2026:** Der Meister der Gelehrten bekommt +1 Wohlstand ([Geldpaket](geldpaket.md)); der Preis bleibt offen.
+- **Festgelegt von Stephan, 30.12.2026:** Jeder Meister bringt +1 Wohlstand in allen vier Satzungen, ab einem gemeinsamen Stichtag auch für schon gekaufte. Nur dieser Punkt darf den Wohlstand von 100 auf 101 heben. Preis 2.400 Mark, Material unverändert 20 Holz und 13 Stein. Die Texte versprechen beim Meister keine höhere Mitgift.
+- **Stichtag, bestätigt von Stephan am 30.12.2026:** 19.01.2027, 00:00 UTC (01:00 Uhr in Berlin), für alle Karten.
+- **Gültigkeit:** gilt.
+- **Ebenen:** B ja · I ja, mit Stichtag ([Umsetzung](meister.md), PR #291) · G nein · M nein, als Migration 0242 eingereiht (01.01.2027) · V nein · A nein · F nein.
 
 ### P2-B11 – Stiftungspreis
 
@@ -279,7 +281,6 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 **Erst beim jeweiligen Paket nötig, heute keine Frage:**
 
 - **B02:** Schwellen 1.080 / 3.270 / 5.490 Wachstumsstunden
-- **B10:** neuer Preis für Zunftrang 3
 - **B14:** genauer Umfang der Änderung an D11
 - **E6:** Schwellen und Regeln der dritten Mangelstufe
 

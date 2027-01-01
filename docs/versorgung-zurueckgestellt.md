@@ -1,5 +1,7 @@
 # Versorgung (0227, 0228) zurückgestellt: Ritteraufgaben zuerst
 
+> **Überholt durch die Beschlüsse vom 31.12.2026 und 01.01.2027:** Der 09.01.2027 und die Frist 07.01. sind hinfällig, ein neues Datum gibt es nicht. Die Nummern 0241 und 0242 sind für #266 und P2-B10 vorgesehen ([meister.md](meister.md)), nicht für die Versorgung. Bis zu einem neuen Beschluss nichts nach diesem Ablauf einreihen.
+
 **Beschluss Stephan, 29.12.2026 („Ritter vorziehen“):** Die Rittermigrationen 0230, 0231 und 0232 laufen **vor** 0227 und 0228. Das ändert nur die
 Reihenfolge. Stichtag 09.01.2027, `lab`-Nachweis, frischer Export und alle STOPP-Regeln der Versorgung bleiben, wie sie sind
 ([ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md)).

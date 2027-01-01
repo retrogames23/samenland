@@ -1,7 +1,5 @@
 // P2-B07 (PR #266, Migration 0241) und P2-B10 (PR #291, Migration 0242) in einem Lauf gegen das vollständige Schema bis 0240 (docs/p2-b07-rangpruefung.md).
 // Läuft in der CI auf PostgreSQL 16 und 17. Beide Migrationen ändern purchase_guard.
-// Solange 0242 nicht auf diesem Zweig ist, liegen die drei Dateien aus #291 unter p2-b10.fixture (Byte für Byte, Stand 166a2404), nur für diesen Test:
-// nie einspielen, nie ins Journal übernehmen. PR #291 entfernt die Kopie und nimmt die Originale.
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,10 +14,10 @@ const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: P2-B07/P2-B10 DB tests must run");
 const d = BASE ? describe : describe.skip, DB = `b0710_${process.pid}_${Date.now()}`, DAY = 864e5;
 const pfad = (p: string) => fileURLToPath(new globalThis.URL(p, import.meta.url));
-const B10 = pfad("./p2-b10.fixture/"), B07 = pfad("../../docs/sql/p2-b07/");
+const B10 = pfad("../../docs/sql/p2-b10/"), B07 = pfad("../../docs/sql/p2-b07/");
 const lies = (dir: string, f: string) => readFileSync(join(dir, `${f}.sql`), "utf8");
 const TAG07 = "0241_p2_b07_rangpruefung", TAG10 = "0242_p2_b10_meister", DAVOR = "0240_apply_0239_ausgang_gedaechtnis";
-const M07 = migration(TAG07), R07 = lies(B07, "ruecknahme_vorlage"), M10 = lies(B10, "migration_vorlage"), R10 = lies(B10, "ruecknahme_vorlage");
+const M07 = migration(TAG07), R07 = lies(B07, "ruecknahme_vorlage"), M10 = migration(TAG10), R10 = lies(B10, "ruecknahme_vorlage");
 const STICHTAG = "2027-01-19 00:00:00+00", tag = (n: number) => new Date(Math.floor(Date.now() / DAY + n) * DAY).toISOString().slice(0, 10) + " 00:00:00+00";
 /** P2-B10 mit Besitzer-Dörfern läuft nur bis sechs Stunden vor dem Stichtag: bis dahin das Original, danach dieselbe Datei mit einem späteren Tag. */
 const M10_OFFEN = Date.now() < Date.UTC(2027, 0, 18, 17) ? M10 : M10.replaceAll(STICHTAG, tag(30));
@@ -84,6 +82,9 @@ d("P2-B07 und P2-B10 in einem Lauf (Originaldateien, vollständiges Schema bis 0
   };
   const eingetragen = async () => (await sql`select count(*)::int c from drizzle.__drizzle_migrations`)[0]!["c"];
 
+  it("beide stehen im Journal direkt nach 0240, 0241 vor 0242, mit steigender Zeitkennung", () => {
+    const e = JOURNAL.entries.slice(BIS - 1, BIS + 2); expect(e.map((x) => x.tag)).toEqual([DAVOR, TAG07, TAG10]); expect(e.map((x) => x.idx)).toEqual([240, 241, 242]); expect(e[0]!.when < e[1]!.when && e[1]!.when < e[2]!.when).toBe(true);
+  });
   it("Prüfsummen: das aktuelle Schema hat genau die Fassungen, die beide Migrationen erwarten, und danach genau die vorgesehenen", async () => {
     expect(await summen()).toEqual(SUMMEN.davor); await erwarte(...DAVOR_Z);
     const a = await stand(); await sql.unsafe(M07); const b = await stand(); expect(await summen()).toEqual(SUMMEN.nurB07); await erwarte(["danach", "danach", false], ["davor", true]); expect(anders(a, b)).toEqual(["monument_deposit_price", "purchase_guard"]);

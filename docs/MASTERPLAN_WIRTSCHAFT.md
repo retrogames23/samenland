@@ -15,7 +15,7 @@
 
 ### 0.1 Oberste Produktgrundlage
 
-Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellungen vom 24.12.2026 (Ziel 3) und 29.12.2026 (Ziele 1, 7, 9 und 10). Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
+Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellungen vom 24.12.2026 (Ziel 3) und 29.12.2026 (Ziele 1, 9 und 10), neue Fassung zu den Steuern vom 30.12.2026 (Ziel 7). Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
 
 - Sie haben **uneingeschränkt Vorrang** vor einzelnen Produktbeschlüssen, Chat-Aussagen, technischen Entscheidungen, Parametern, bestehendem Code, gemergten PRs und älteren Plänen. Es kommt nicht darauf an, welche Quelle jünger ist.
 - **Nur Stephan ändert sie**, durch eine ausdrückliche Produktentscheidung über die Grundsätze selbst. Die Änderung gilt für die Arbeit erst, wenn sie im Grundlagendokument steht.
@@ -80,7 +80,7 @@ Die folgenden Punkte verdichten die zehn verbindlichen Designziele. Wortlaut und
 - Jede Ausgabe hat einen echten positiven spielmechanischen Nutzen; insbesondere darf ihre **eigene Wirkung** das Wachstum nicht verschlechtern. **Opportunitätskosten sind erlaubt:** Fehlt das Geld dadurch bei einer anderen Investition und wächst das Dorf deshalb langsamer, ist das eine strategische Abwägung und kein Verstoß (Klarstellung vom 24.12.2026).
 - Produktion, Bestand, Arbeit, Verbrauch, Nahrung, Lager, Handel und Geld bilden eine echte, geschlossene Wirtschaft. Je Ressource gibt es einen verbindlichen Bestand.
 - Die drei Standorttypen Ebene, Hügelland und Küste haben unterschiedliche, aber langfristig gleichwertige Entwicklungsmöglichkeiten. Eine Hansestadt setzt zwei geeignete Handelswege voraus.
-- Steuern dürfen die wirtschaftliche Bedeutung aller anderen Einnahmequellen nicht verdrängen. Sie dürfen wichtig und verlässlich bleiben; eine feste Prozentgrenze ist nicht beschlossen (Klarstellung vom 29.12.2026).
+- Steuern dürfen die Haupteinnahmequelle sein und bleiben; ihr Anteil ist kein Mangel und kein Abnahmekriterium. Andere Einnahmen müssen wirken, aber keinen bestimmten Anteil erreichen (Fassung vom 30.12.2026).
 - Unterschiedliche Spielaktivität darf deutlich unterschiedliche Entwicklungsgeschwindigkeit erzeugen; Gelegenheitsspieler dürfen langsamer wachsen. Längere Abwesenheit darf nicht zu automatischem Verfall, Rückschritt, Kollaps oder Verlust des Dorfes führen.
 
 ### 1.2 Arbeitsprioritäten
@@ -518,6 +518,9 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 30.12.2026 | Öffentliche Nahrungskopplung zum 09.01.2027, 00:00 UTC. | Der Lauf bleibt an den `lab`-Nachweis und den frischen Export vom 06.01. gebunden und braucht eine eigene Freigabe ([Ablauf](ft4-e1-oeffentlich.md)). |
 | 30.12.2026 | „Kein Kauf kostet Haushalte“, E6 Stufe 2 (Nahrung wirkt auf Krankheit) und Handel zwischen Dörfern sind spätere, eigene Pakete. | Bleiben offen. Die Designziele 2, 3 und 6 gelten im Abschlussbericht deshalb nur als teilweise erfüllt. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
+| 30.12.2026 | P2-B10: Der Meister bringt in jeder Satzung +1 Wohlstand, ab einem gemeinsamen Stichtag auch schon gekaufte; nur er darf 101 erreichen. Preis 2.400 Mark, Material 20 Holz und 13 Stein. Keine Mitgift mehr in den Texten. | Umgesetzt (PR #291), Stichtag 19.01.2027, 00:00 UTC, von Stephan bestätigt ([Unterlage](meister.md)). Nicht gemergt, migriert, veröffentlicht oder aktiv. |
+| 30.12.2026 | Designziel 7, neue Fassung: Steuern dürfen die Haupteinnahmequelle sein und bleiben; ihr Anteil ist kein Abnahmekriterium. Ersetzt den Steuerteil vom 29.12.2026. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. |
+| 30.12.2026 | Die Designziele 2, 3, 6 und 7 haben oberste Priorität. | Gilt für die Reihenfolge der weiteren Arbeit. „Kein Kauf kostet Haushalte“, E6 Stufe 2 und Handel zwischen Dörfern bleiben eigene Pakete, deren Umsetzung einzeln freigegeben wird. Der Nahrungslauf behält Vorrang. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
 
@@ -608,7 +611,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
   4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
   5. Migration einspielen und nachprüfen.
   6. Veröffentlichen und die Oberfläche prüfen.
-- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Zunftrang 3, Preis offen). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
+- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Meister: am 30.12.2026 entschieden und umgesetzt, [Unterlage](meister.md); Stichtag 19.01.2027, 00:00 UTC; als Migration 0242 eingereiht in PR #291; Merge, Lauf und Veröffentlichung offen, Reihenfolge **#266, dann P2-B10**, beide vor der Nahrung (Stephan, 01.01.2027), ein Lauf bis 18.01.2027, 18:00 UTC). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
 
 ### G6 – FT5 Systemablösung
 
@@ -743,6 +746,8 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 30.12.2026 | FT4 E1 (2.2, 3.5) und E9 (3.4, G0, G1) nach Karten getrennt: `lab` 05.01.2027 eingespielt; öffentlich kein Stichtag, 09.01.2027 nur geplant; ausstehende Freigaben aufgeführt. `94c1d73b` als Stand von `main` eingetragen. Verwandte Seiten und `AGENTS.md` angeglichen. Keine neue Voraussetzung, keine Freigabe, keine Abnahme. |
 | 30.12.2026 | Veröffentlichung von `35a4477e` eingetragen (Freigabe Stephan), mit Rittergeschichte und Rittersitz. Keine Migration, keine Aktivierung, keine Abnahme; Regeln der Wirtschaft unverändert. |
 | 30.12.2026 | Vier Entscheidungen von Stephan eingetragen (Abschnitt 4): Geldpaket, vier leere Käufe, 09.01.2027 für die öffentliche Nahrung, drei spätere Pakete. PR #286 vereint #254 und #267. Keine Abnahme, keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung. Gesamtsimulation mit dem Geldpaket: 30 Läufe, kein Nahrungsmangel, Verfall bei regelmäßigem Spiel höchstens 0,3 % statt 3 bis 10 % ([Werte](geldpaket.md)). |
+| 30.12.2026 | P2-B10 als Beschluss von Stephan eingetragen: Meister +1 Wohlstand in allen Satzungen, auch rückwirkend ab einem Stichtag, als einziger bis 101; 2.400 Mark; Material unverändert ([Unterlage](meister.md)). Umgesetzt in PR #291, Migration nur als Vorlage. Danach Stichtag 19.01.2027, 00:00 UTC, bestätigt und eingetragen. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung, keine Abnahme. |
+| 30.12.2026 | Neue Fassung von Designziel 7 zu den Steuern (Stephan) im Grundlagendokument, hier und in den [Zehn Designzielen](zehn-designziele.md) eingetragen. Ziele 2, 3, 6 und 7 haben oberste Priorität. Messwerte und Abnahmen unverändert. |
 | 30.12.2026 | Geldpaket (PR #286) um die dreifache Truhe ergänzt (Migration 0235) und 30 Läufe wiederholt: Bei Gelegenheit, regelmäßigem Spiel und Vielspielern verfällt ab dem Zeitpunkt nichts mehr, kein Mangeltag, kein Rangverlust ([Werte](geldpaket.md)). Nur simuliert. Keine Abnahme, keine Freigabe von Termin, Merge, Migration oder Veröffentlichung. |
 | 30.12.2026 | Faktor 3 der Gemeindetruhe als Beschluss von Stephan eingetragen (Abschnitt 4 und [Beschlussregister](wirtschaft-beschlussregister.md)), Merge von PR #286 freigegeben. Damit stehen 0234 und 0235 aus. Zeitpunkt, Migration, Veröffentlichung und Aktivierung nicht freigegeben. Keine Abnahme. |
 | 30.12.2026 | PR #286 gemergt (`d8f99598`). Stephan gibt den Zeitpunkt 09.01.2027 für das Geldpaket und den Migrationslauf frei. 0234 und 0235 mit Begleitmigration 0236 eingespielt und nachgeprüft (`36608538`). Derselbe Stand ist mit Freigabe von Stephan veröffentlicht (Angabe Lovable). Noch nicht aktiv, keine Abnahme. |

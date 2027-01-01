@@ -204,6 +204,6 @@ describe("Modell der gebauten Regeln: Stiftungen", () => {
     expect(b.stift[0]!.kontor).toBeGreaterThan(0);
   });
   it("Standardannahmen stehen an einer Stelle und sind Annahmen, keine Regeln", () => {
-    expect(BUILT_DEFAULTS).toEqual({ civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true, geldpaket: false });
+    expect(BUILT_DEFAULTS).toEqual({ civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true, geldpaket: false, meister: false });
   });
 });
