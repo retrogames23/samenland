@@ -1,6 +1,6 @@
 # Grafikauftrag 15: drei Fachwerkhäuser, eines je Ortscharakter
 
-**Stand 1.1.2027: recherchiert und vorbereitet, Freigabe durch Stephan offen. Noch keine Bilder.** Betrifft `fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`.
+**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben. Noch keine Bilder.** Betrifft `fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`.
 
 ## Ziel
 
@@ -17,7 +17,7 @@ Nur das heutige Bild der Kornkammer zeigt ein Fachwerkhaus. In den Hügeln steht
 | Schmuck | Treppenfries | keiner | keiner |
 | Höhe der Schablone (Stadthäuser 31 bis 32) | 34 | 33 | 33 |
 
-## Vorschläge, Freigabe durch Stephan offen
+## Vorschläge, durch Stephan angenommen
 
 1. **Alle drei Häuser sind echtes Fachwerk.** Die Orte unterscheiden sich durch Füllung, Sockel, Dach und Stellung zur Straße.
 2. **Zwei niedrige, vorkragende Obergeschosse über dem Erdgeschoss.** Das ist ein Geschoss mehr, als S3 für Stadthäuser erlaubt, also eine Ausnahme nur für dieses Haus. Dafür sprechen der Spieltext „dreistöckiges Fachwerkhaus mit vorkragenden Etagen“ und die Braunschweiger Häuser. Durch die niedrigen Geschosse wird es nur ein bis zwei Einheiten höher als die Stadthäuser.
