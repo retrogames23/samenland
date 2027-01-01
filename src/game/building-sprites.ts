@@ -278,7 +278,7 @@ const sprites: Partial<Record<Kind, Sprite>> = {
   townhouse2: { url: townhouse2, night: townhouse2Light, crop: [0, 0, 291, 480], width: 17, base: 4 },
   fachwerk: { url: fachwerk, night: fachwerkLight, crop: [0, 0, 480, 413], width: 23, base: 4 },
   steinhaus: { url: steinhaus, night: steinhausLight, crop: [0, 0, 334, 480], width: 19, base: 4 },
-  handwerker: { url: handwerker, night: handwerkerLight, crop: [0, 0, 480, 424], width: 21, base: 4 },
+  handwerker: { url: handwerker, night: handwerkerLight, crop: [0, 0, 480, 447], width: 21, base: 4 },
   patrician: { url: patrician, night: patricianLight, crop: [0, 0, 340, 480], width: 23, base: 4 },
   villa: { url: villa, night: villaLight, crop: [0, 0, 480, 406], width: 26, base: 4 },
   tenement: { url: tenement, night: tenementLight, crop: [0, 0, 480, 461], width: 26, base: 4 },
@@ -412,7 +412,7 @@ const HOME_GROW = 1.15;
 const scaleOf = (kind: Kind, variant: number) => HOME_SIZE.has(kind) ? HOME_GROW * (0.96 + variant * 0.08) : 0.97 + variant * 0.06;
 /** Own world width of single paintings whose doors would otherwise not suit the villagers (docs/grafik/STILVORLAGE.md, S2);
  *  every other painting keeps the width of its kind. Keys as in paintingKey. */
-const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 25, "grain-handwerker-2": 20.5, "grain-handwerker-3": 20, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 22.1, "gateway-handwerker-2": 23.5, "gateway-handwerker-3": 25, cottage: 18.4, "grain-cottage-2": 19.3, "grain-cottage-3": 19.3, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8, "workshop-cottage": 18.9, "workshop-cottage-2": 19, "workshop-cottage-3": 19.7, farmhouse: 23.6, "grain-farmhouse-2": 22.8, "grain-farmhouse-3": 23, "workshop-farmhouse": 22.8, "workshop-farmhouse-2": 22.2, "workshop-farmhouse-3": 22.8, "gateway-farmhouse": 23, "gateway-farmhouse-3": 22.8 };
+const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 21, "grain-handwerker-2": 20.5, "grain-handwerker-3": 20, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 22.1, "gateway-handwerker-2": 23.5, "gateway-handwerker-3": 25, cottage: 18.4, "grain-cottage-2": 19.3, "grain-cottage-3": 19.3, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8, "workshop-cottage": 18.9, "workshop-cottage-2": 19, "workshop-cottage-3": 19.7, farmhouse: 23.6, "grain-farmhouse-2": 22.8, "grain-farmhouse-3": 23, "workshop-farmhouse": 22.8, "workshop-farmhouse-2": 22.2, "workshop-farmhouse-3": 22.8, "gateway-farmhouse": 23, "gateway-farmhouse-3": 22.8 };
 const widthOf = (sprite: Sprite, kind: Kind, style: HouseStyle | undefined, variant: number) => (PAINTING_WIDTH[paintingKey(kind, style, variant)] ?? sprite.width) * scaleOf(kind, variant);
 export function spriteBox(kind: Kind, variant: number, style?: HouseStyle): { w: number; h: number; base: number } | null {
   style = draftStyle(kind, style, variant);

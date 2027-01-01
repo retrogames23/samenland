@@ -1,6 +1,6 @@
 # Grafikauftrag 11: drei Handwerkerhäuser der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 2b (Tor dunkel gefüllt) und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert; 1b wird durch Claude Chat korrigiert. Abnahme im Spiel offen.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 2b (Tor dunkel gefüllt) und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert; 1b nach Korrektur der Tür durch Claude Chat ebenfalls integriert. Abnahme im Spiel durch Stephan offen.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
 
 ## Ziel
 
@@ -123,7 +123,7 @@ Je zwei Fassungen, alle mit Gemini Neon. Nachgemessen mit `bildpruefung.py`, fre
 - **Haus 1, beide nicht bestanden:** zweiter Balken und Lehmfeld über der Tür, Eisen am Laden.
 - **2a nicht bestanden:** Eisenbänder an der Luke, kleines Reetdach in Stufen.
 - **2b:** Der dunkle Raum läuft unten ins Hintergrundgrau aus und muss beim Einbau bis zum Boden dunkel gefüllt werden (erprobt); die grauen Felder zwischen den Speichen werden durchsichtig.
-- **Eingebaut auf Entscheidung von Stephan:** 2b mit dieser Füllung als `grain-handwerker-2` (480 × 460, Breite 20,5), 3b unverändert als `grain-handwerker-3` (480 × 468, Breite 20). Die Werkstatt 1b folgt nach der Korrektur von Tür und Scharnieren durch Claude Chat; bis dahin bleibt das bisherige `grain-handwerker`.
+- **Eingebaut auf Entscheidung von Stephan:** 2b mit dieser Füllung als `grain-handwerker-2` (480 × 460, Breite 20,5), 3b unverändert als `grain-handwerker-3` (480 × 468, Breite 20). Die Werkstatt 1b kam mit korrigierter Tür und ohne Scharniere von Claude Chat zurück (geändert nur Tür und Laden, Tür nach Angabe von Claude Chat rund 95 % der Schablonenhöhe) und ist als `grain-handwerker` (480 × 447, Breite 21) eingebaut.
 - Nachts liegt schwaches Licht im offenen Tor und in der Werkstattluke, dazu in den Fugen der geschlossenen Luken. Die alten Bilder und Nachtmasken liegen mit `-2027-01-01` in `cohesive/legacy/`.
 
 ## Historische Grundlage

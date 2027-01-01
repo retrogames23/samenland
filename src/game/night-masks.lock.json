@@ -416,12 +416,12 @@
   "note": "2026-11-10: Gruppe F: im echten Spiel-Renderpfad geprüft, unverändert"
  },
  "handwerker": {
-  "day": "d65d71628708b1c9",
-  "night": "705cd28be8a369a8",
+  "day": "ab2c8fa0e22419e0",
+  "night": "453d7fec81749319",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-12-31: neues Tagbild 3a, Schein in der offenen Werkstattluke; von Stephan anhand der Spielaufnahme abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 11), schwaches Licht in der offenen Werkstattluke, durch die Fugen der Luke"
  },
  "harbor": {
   "day": "20a92edd2e483370",

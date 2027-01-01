@@ -21,7 +21,7 @@ export const DOORS: Record<string, readonly Door[]> = {
   townhouse2: [[48, 76, 322, 420, 0.4]],
   fachwerk: [[128, 166, 290, 370, 0.25]],
   steinhaus: [[62, 108, 322, 410, 0.42]],
-  handwerker: [[131, 163, 313, 400, 0.48]],
+  handwerker: [[138, 173, 311, 427, 0.48]],
   patrician: [[70, 108, 360, 445, 0.42]],
   suburb: [[70, 108, 360, 445, 0.42]], // same art as the patrician house
   villa: [[103, 145, 272, 318, 0.4]],
