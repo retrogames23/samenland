@@ -50,6 +50,8 @@ export type RitterProps = {
   startWalk: () => void;
   rideTo: (x: number, y: number) => void;
   guideTo: (x: number, y: number) => void;
+  /** Shows the march on the map, seen from the own village. */
+  showMark: () => void;
   onChronicle: (events: readonly { at: number; text: string }[]) => void;
   onEvent: () => void;
   /** Steht der Rittersitz dieses Dorfs schon? */
@@ -481,6 +483,11 @@ function Journal({
                   🐎 {u.ride}
                 </Button>
                 <p className="text-xs text-ink/70">{u.rideHint}</p>
+                {!p.walk && (
+                  <Button type="button" variant="outline" onClick={act(p.showMark)}>
+                    🗺️ {u.show}
+                  </Button>
+                )}
               </>
             )}
             {!p.walk && !place && (
