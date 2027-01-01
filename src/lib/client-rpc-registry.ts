@@ -51,6 +51,7 @@ export const CLIENT_RPCS: Record<string, ClientPath> = {
   send_letter: { geld: "keins", pending: false, schutz: "nur angemeldet" },
   survey_submit: { geld: "keins", pending: false, schutz: "nur angemeldet" },
   touch_activity: { geld: "keins", pending: false, schutz: "nur angemeldet" },
+  stroll_memory_keep: { geld: "keins", pending: false, schutz: "nur angemeldet, nur die eigene Zeile (auth.uid), höchstens 256 KB; reine Atmosphäre, nichts im Spiel rechnet damit (0239)" },
   update_mayor: { geld: "keins", pending: false, schutz: "nur das eigene Dorf" },
   survey_open: { geld: "lesend", pending: false, schutz: "STABLE, nur lesend" },
   village_last_seen: { geld: "lesend", pending: false, schutz: "STABLE, nur lesend" },
