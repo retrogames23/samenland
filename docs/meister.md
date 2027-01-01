@@ -50,7 +50,7 @@
 **Reihenfolge, Beschluss Stephan vom 01.01.2027:** P2-B07 ([PR #266](https://github.com/retrogames23/samenland/pull/266)) → P2-B10 → öffentliche Nahrungskopplung. Das ersetzt die Reihenfolge vom 30.12.2026, nach der der Nahrungslauf zuerst kam. Freigegeben ist die Einplanung, nicht Merge oder Migrationslauf.
 
 - Die Vorlage von #266 kennt `purchase_guard` nur im heutigen Stand und bräche nach P2-B10 ab. Diese hier läuft mit und ohne #266; beides ist getestet, zuletzt am 01.01.2027 mit `main`, #266 und diesem Zweig zusammen.
-- Letzter Journaleintrag ist 0238. Erwartet sind 0239 für #266, 0240 für P2-B10 und 0241 für die Begleitmigration, alle drei in einem Lauf. Vergeben werden die Nummern erst beim Einreihen.
+- Letzter Journaleintrag ist 0240 (Stand 01.01.2027, nach dem Lauf des Ausgangs-Gedächtnisses). Erwartet sind 0241 für #266, 0242 für P2-B10 und 0243 für die Begleitmigration, alle drei in einem Lauf. Vergeben werden die Nummern erst beim Einreihen.
 
 ## Stichtag
 
