@@ -23,7 +23,7 @@
  * Gebucht wird nur der wirkliche Tag. Der Stand des Grunddorfs steht im Beleg daneben (beleg.grund) und wird nie gegessen, verrechnet oder gutgeschrieben.
  */
 import { belegtePlaetze, townTiles } from "../households";
-import { grundWachstum, planGebaut, teileWachstum, type Seed } from "../world";
+import { grundWachstum, planGebaut, teileKacheln, teileWachstum, type Seed } from "../world";
 import { onRealmSwitch } from "../time";
 import { dorftag, type Bestand, type Ergebnis } from "./dorftag";
 import { GRUNDDORF_TEST, grunddorfGilt } from "./grunddorf-ab";
@@ -69,8 +69,8 @@ export type Grundtag<T> = Readonly<{ dorf: Seed; welt: Seed[]; zuzug: Zuzugstag;
   /** Familien, für die im wirklichen Dorf heute keine Wohnung steht */
   ohneWohnung: number }>;
 
-/** Reserve der Vorschau am Grunddorf. Offener Wert (Stephan): 20 % reichen nicht, dann entscheidet an einzelnen Tagen der wirkliche Vorrat. */
-export const GRUND_RESERVE = 0.3;
+/** Reserve der Vorschau am Grunddorf, nach Messung gewählt (Auftrag Stephan 01.01.2027: der niedrigere Wert bei gleicher Sicherheit; docs/ft4-e1-grunddorf.md). */
+export const GRUND_RESERVE = 0.25;
 const vorrat = (b: Pick<Bestand, "getreide" | "mehl" | "kaese">) => ({ getreide: b.getreide, mehl: b.mehl, kaese: b.kaese });
 
 /** Der Teil des Stands, der im Beleg der Tageszeile steht. */
@@ -89,6 +89,8 @@ export function grundtag<T>(e: Grundeingabe<T>): Grundtag<T> {
   const { tag } = e, welt = inGruendungsfolge(e.welt), dorf = e.dorf, bis = tagesende(dorf, tag), mitte = tagesmitte(dorf, tag), P = e.ertrag ?? parameterSatz();
   const zuvor = dorf.zuzug?.at(-1), erster = !zuvor, gw0 = grundwelt(welt), g0 = gw0[welt.indexOf(dorf)]!;
   const ersetze = (w: Seed[], alt: Seed, neu: Seed) => (alt === neu ? w : teileWachstum(w.map((s) => (s === alt ? neu : s)), w));
+  // die Probewelten dieses Tages unterscheiden sich nur in Haushaltszahl und Bauziel: jeder Plan wird einmal gelegt (households.ts townTiles)
+  for (const w of [e.welt, welt, gw0]) teileKacheln(w);
   const byKind = townTiles(dorf, welt, bis).byKind, da = belegtePlaetze(dorf, welt, bis, byKind, Infinity);
   if (da === null) throw new Error("Zuzug: Das Dorf folgt noch nicht der bedarfsabhängigen Planung");
   // am ersten Tag wohnt, wer da wohnt; danach zählt die Zulassung, auch wenn heute eine Wohnung fehlt
