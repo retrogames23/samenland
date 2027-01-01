@@ -9,6 +9,8 @@ import { saisonAn } from "./eingabe";
 import { parameterSatz } from "./parameter";
 import { tagesende, tagesmitte, TAG_MS, tageseingabe, versorgungstag } from "./versorgungstag";
 import type { Versorgungsstand } from "./versorgungszeilen";
+import { grundtag, pruefeGrundstand, type Grundstand } from "./grunddorf";
+import { grunddorfGilt } from "./grunddorf-ab";
 import { dauerhaft, tagMitZuzug, type Grenze } from "./zuzug";
 
 /** So weit schaut die Anzeige voraus; reicht die Nahrung so lange, heißt das „über ein Jahr“. */
@@ -24,11 +26,14 @@ export type Versorgungslage = Readonly<{
   neue: number; grenzeZuzug: Grenze;
 }>;
 
-export function versorgungslage(a: { dorf: Pick<Seed, "id" | "created_at">; stand: Versorgungsstand; weltAm: (tagesende: number) => Seed[] }): Versorgungslage {
+export function versorgungslage(a: { dorf: Pick<Seed, "id" | "created_at">; stand: Versorgungsstand; /** nur Regelfassung 3 (grunddorf.ts) */ grund?: Grundstand | null; weltAm: (tagesende: number) => Seed[] }): Versorgungslage {
   const { stand } = a, tag = stand.tag + 1, welt = a.weltAm(tagesende(a.dorf, tag)), dorf = welt.find((s) => s.id === a.dorf.id);
   if (!dorf?.zuzug?.length) throw new Error("Versorgungslage: Dorf ohne Zulassung");
   const bestand = { ...leererBestand(), getreide: stand.getreide, mehl: stand.mehl, kaese: stand.kaese };
-  const { zuzug, tag: beleg } = tagMitZuzug({ dorf, welt, tag, bestand, bisher: dorf.zuzug.at(-1)!.n }, (d, w) => versorgungstag({ dorf: d, welt: w, tag, bestand }), (b) => b.ergebnis.ungedeckt);
+  const rechne = (d: Seed, w: Seed[]) => versorgungstag({ dorf: d, welt: w, tag, bestand }), ungedeckt = (b: ReturnType<typeof rechne>) => b.ergebnis.ungedeckt, grund = a.grund ?? null;
+  pruefeGrundstand(dorf, stand.tag, grund);
+  const { zuzug, tag: beleg } = grunddorfGilt(tagesende(dorf, tag)) ? grundtag({ dorf, welt, tag, bestand, grund, stichtag: 0, rechne, ungedeckt })   // der Stichtag zählt nur am ersten Tag (E9)
+    : tagMitZuzug({ dorf, welt, tag, bestand, bisher: dorf.zuzug.at(-1)!.n }, rechne, ungedeckt);
   // das Dorf, wie es heute ist, im Normaljahr weiter – ohne neue Familien, Gäste und Hochwasser (dieselbe Vorschau wie die Zuzugsregel, ohne Reserve)
   const fest = dauerhaft(tageseingabe({ dorf, welt, tag, bestand: leererBestand() }).eingabe), P = parameterSatz(), mitte = tagesmitte(dorf, tag);
   let b = bestand, reichtTage: number | null = null;

@@ -1,0 +1,100 @@
+/** FT4 E1, Regelfassung 3 (grunddorf.ts, docs/ft4-e1-grunddorf.md): Zuzug am Dorf ohne verdrängte Plätze, Buchung am wirklichen Dorf. Abgeschaltet. */
+import { execSync } from "node:child_process";
+import { afterEach, describe, expect, it } from "vitest";
+import { belegtePlaetze, householdsOf, townTiles } from "../households";
+import { LOCATIONS } from "../simulation/profiles";
+import { inRealm } from "../time";
+import { clearPlanCaches, fertigeBauten, specialSites, structureAt, teileWachstum, type Seed } from "../world";
+import { dorftag, leererBestand, type Bestand } from "./dorftag";
+import { grundtagSim, pruefeGrundstand, type Grundstand } from "./grunddorf";
+import { GRUNDDORF_SINCE, GRUNDDORF_TEST, grunddorfGilt } from "./grunddorf-ab";
+import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe, tagesende } from "./versorgungstag";
+import { parameterSatz } from "./parameter";
+import { gekoppelterTag } from "./zuzug";
+
+const TAG = 864e5, t0 = Date.UTC(2027, 8, 20), [x, y] = LOCATIONS["grain"]!.at, AB = Date.UTC(2027, 11, 1), start = ersterTag({ created_at: new Date(t0).toISOString() }, AB), kauf = t0 + (start + 3.3) * TAG;
+const nachbarn = [[40, 0], [-40, 0], [0, 41], [0, -41]].map(([a, b], i) => ({ id: `n${i}`, name: `n${i}`, owner: "", user_id: null, x: x + a!, y: y + b!, hue: 0, realm: "europe", created_at: new Date(t0 - (30 + i) * TAG).toISOString(), bought: [] }));
+const dorf = (...mehr: string[]) => ({ id: "s", name: "s", owner: "s", user_id: "s", x, y, hue: 0, realm: "europe", created_at: new Date(t0).toISOString(), charter: { path: "farm", at: t0 + TAG },
+  bought: [...["hunter", "fisher", "herbs", "granary", "backhaus", "granary2", "backhaus2", "smokehouse"].map((item, i) => ({ item, at: t0 + (i + 1) * 0.5 * TAG })), ...mehr.map((item) => ({ item, at: kauf }))], roads: nachbarn.map((n) => ({ target: n.id, at: t0 + TAG })) });
+const welt = (...mehr: string[]) => inGruendungsfolge([dorf(...mehr), ...nachbarn] as unknown as Seed[]), S = (w: Seed[]) => w.find((s) => s.id === "s")!;
+type Stand = { zuzug: Seed["zuzug"]; n: number | null; bestand: Bestand; grund: Grundstand | null };
+const mit = (w: Seed[], z: Seed["zuzug"]) => (z ? w.map((s) => (s.id === "s" ? { ...s, zuzug: z } : s)) : w);
+const tagDrei = (w0: Seed[], v: Stand, tag: number) => { const w = mit(w0, v.zuzug), q = grundtagSim({ dorf: S(w), welt: w, tag, bestand: v.bestand, grund: v.grund, stichtag: AB }); return { ...q, stand: { zuzug: q.dorf.zuzug, n: q.zuzug.haushalte, bestand: q.ergebnis.bestand, grund: q.grund } as Stand }; };
+const tagZwei = (w0: Seed[], v: Stand, tag: number) => { const w = mit(w0, v.zuzug), q = gekoppelterTag({ dorf: S(w), welt: w, tag, bestand: v.bestand, bisher: v.n }); return { ...q, stand: { zuzug: q.dorf.zuzug, n: q.zuzug.haushalte, bestand: q.ergebnis.bestand, grund: null } as Stand }; };
+const anfang = (w: Seed[]): Stand => ({ zuzug: undefined, n: null, bestand: anfangsbestandFuer({ dorf: S(w), welt: w, stichtag: AB }).bestand, grund: null });
+/** belegte Plätze am Ende jedes Tages */
+const reihe = (w: Seed[], tage: number, rechne: typeof tagZwei) => { let v = anfang(w); const plaetze: number[] = []; for (let d = start; d < start + tage; d++) { v = rechne(w, v, d).stand; const m = mit(w, v.zuzug), t = t0 + d * TAG; plaetze.push(belegtePlaetze(S(m), m, t, townTiles(S(m), m, t).byKind)!); } return { plaetze, v }; };
+const an = (ab = 0) => { GRUNDDORF_TEST.ab = ab; clearPlanCaches(); };
+afterEach(() => { GRUNDDORF_TEST.ab = null; clearPlanCaches(); });
+
+describe("abgeschaltet", () => {
+  it("kein Zeitpunkt, und nur Tests und Werkzeuge setzen einen", () => {
+    expect(GRUNDDORF_SINCE).toBeNull(); expect(grunddorfGilt(8e15)).toBe(false);
+    const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx GRUNDDORF_TEST src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.tsx?$/.test(f)).sort();
+    expect(nutzer).toEqual(["src/game/simulation/engine.ts", "src/game/versorgung/grunddorf-ab.ts", "src/game/versorgung/kalibrierung/zuzug-lauf.ts"]);
+    expect(execSync("grep -rlE --include=*.ts --include=*.tsx 'grund: true' src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.ts$/.test(f))).toEqual(["src/game/versorgung/grunddorf.ts"]);
+  });
+  it("ungekoppelte Dörfer und Tage vor dem Zeitpunkt: Häuser, Haushalte und Plan sind mit Regel 3 dieselben", () => {
+    const w = welt("woodcamp", "healer"), t = t0 + 75 * TAG, alt = householdsOf(S(w), w, t); an(); expect(householdsOf(S(w), w, t)).toEqual(alt);
+    const g = mit(w, [{ at: t - TAG, n: 60, bau: 200 }]); an(t + 1); const vor = householdsOf(S(g), g, t); GRUNDDORF_TEST.ab = null; clearPlanCaches(); expect(householdsOf(S(g), g, t)).toEqual(vor);
+  });
+});
+
+describe("Grunddorf", () => {
+  it("dieselben Käufe und Wirkungen, aber kein Bau belegt einen Platz; die Arbeitsstätten stehen weiter; das wirkliche Dorf ändert sich nicht", () => {
+    const w = welt("woodcamp", "healer"), s = S(w), t = t0 + 90 * TAG, gw = teileWachstum(w.map((q) => ({ ...q, grund: true as const })), w), g = S(gw), vorher = townTiles(s, w, t).byKind;
+    expect(specialSites(g).size).toBe(0); expect(g.bought).toEqual(s.bought);
+    const bauten = fertigeBauten(g, gw, t); expect(bauten.map((b) => b.kind).sort()).toEqual(fertigeBauten(s, w, t).map((b) => b.kind).sort()); expect(bauten.length).toBeGreaterThan(5);
+    for (const b of bauten) { expect(structureAt(b.at[0], b.at[1], w, t)!.kind).toBe(b.kind); expect(townTiles(g, gw, t).byKind.get(b.kind)).toContainEqual(b.at); }
+    expect(townTiles(s, w, t).byKind).toEqual(vorher);
+  });
+});
+
+describe("Tagesgrenze null", () => {
+  it("ein Kauf, der nach alter Regel drei Familien kostet, kostet nach neuer an keinem Tag eine", () => {
+    const ohne = welt(), kaeufe = ["woodcamp", "healer"].map((k) => welt(k)), T = 12;
+    const alt = reihe(ohne, T, tagZwei).plaetze, altMit = kaeufe.map((w) => reihe(w, T, tagZwei).plaetze);
+    for (const r of altMit) expect(Math.min(...r.map((n, i) => n - alt[i]!)), "der Fehler, den die Regel behebt").toBeLessThan(0);
+    an(); const neu = reihe(ohne, T, tagDrei).plaetze, neuMit = kaeufe.map((w) => reihe(w, T, tagDrei).plaetze);
+    for (const r of neuMit) expect(Math.min(...r.map((n, i) => n - neu[i]!))).toBe(0);
+    expect(neu.at(-1)!).toBeGreaterThanOrEqual(neu[0]!);
+  }, 120000);
+  it("wer zugelassen ist, wohnt im Dorf: Fehlt eine Wohnung, kommt die Familie bei Nachbarn unter, bis der Plan gebaut hat", () => {
+    const w = welt("healer"), t = t0 + 80 * TAG, voll = belegtePlaetze(S(w), w, t, townTiles(S(w), w, t).byKind, Infinity)!, g = mit(w, [{ at: t - TAG, n: voll + 3, bau: 0 }]);
+    const eng = belegtePlaetze(S(g), g, t, townTiles(S(g), g, t).byKind)!; expect(eng).toBeLessThan(voll + 3);
+    an(); const k = townTiles(S(g), g, t).byKind, h = householdsOf(S(g), g, t); expect(belegtePlaetze(S(g), g, t, k)).toBe(voll + 3); expect(belegtePlaetze(S(g), g, t, k, Infinity)).toBeLessThan(voll + 3);
+    expect(new Set(h.map((q) => `${q.home}|${q.unit ?? 0}`)).size).toBe(h.length); expect(h.every((q) => q.size > 0)).toBe(true);
+  });
+});
+
+describe("E1 bleibt", () => {
+  it("gebucht wird nur der wirkliche Tag: dieselbe Rechnung wie ohne Grunddorf, Erhaltung je Ware, der Rechenvorrat geht nirgends ein", () => {
+    an(); const w0 = welt("woodcamp"); let v = anfang(w0);
+    for (let d = start; d < start + 5; d++) {
+      const r = tagDrei(w0, v, d), m = mit(w0, r.dorf.zuzug), e = dorftag(tageseingabe({ dorf: S(m), welt: inGruendungsfolge(m), tag: d, bestand: v.bestand }).eingabe, parameterSatz());
+      expect(r.ergebnis.bestand).toEqual(e.bestand); expect(r.ergebnis.esser).toBe(e.esser);
+      const fremd = tagDrei(w0, { ...v, grund: v.grund && { ...v.grund, getreide: v.grund.getreide * 2 } }, d); if (fremd.zuzug.haushalte === r.zuzug.haushalte) expect(fremd.ergebnis).toEqual(r.ergebnis);
+      v = r.stand;
+    }
+  }, 60000);
+  it("kann das wirkliche Dorf die Familien nicht ernähren, zieht niemand zu, auch wenn das Grunddorf satt ist; niemand geht", () => {
+    an(); const w0 = welt("woodcamp"); let v = anfang(w0), gehalten = 0, zugelassen = 0;
+    for (let d = start; d < start + 9; d++) {
+      const satt = tagDrei(w0, v, d), leer = tagDrei(w0, { ...v, bestand: leererBestand() }, d);
+      if (satt.zuzug.haushalte > satt.zuzug.bisher && v.n !== null) { zugelassen++; expect(leer.zuzug.haushalte).toBe(leer.zuzug.bisher); expect(leer.zuzug.grenze).toBe("nahrung"); gehalten += +leer.gehalten; expect(satt.ergebnis.ungedeckt).toBe(0); }
+      expect(leer.zuzug.haushalte).toBeGreaterThanOrEqual(leer.zuzug.bisher); v = satt.stand;
+    }
+    expect(zugelassen).toBeGreaterThan(0); expect(gehalten).toBe(zugelassen);
+  }, 60000);
+  it("Übergang: Der erste Tag nach alter Regel beginnt beim gebuchten Vorrat und Bauziel; ein Stand, der nicht zum gebuchten Tag passt, ist ein Fehler", () => {
+    const w0 = welt(); let v = anfang(w0); for (let d = start; d < start + 3; d++) v = tagZwei(w0, v, d).stand;
+    const ab = tagesende(S(w0), start + 3); an(ab); const r = tagDrei(w0, v, start + 3);
+    expect(r.grund.verlauf).toEqual([[start + 3, r.grund.bau]]); expect(r.grund.bau).toBeGreaterThanOrEqual(v.zuzug!.at(-1)!.bau!); expect(r.zuzug.haushalte).toBeGreaterThanOrEqual(v.n!);
+    const s = S(w0); pruefeGrundstand(s, start + 2, null); pruefeGrundstand(s, start + 3, r.grund); pruefeGrundstand(s, null, null);
+    expect(() => pruefeGrundstand(s, start + 3, null)).toThrow(/passen nicht/); expect(() => pruefeGrundstand(s, start + 2, r.grund)).toThrow(/passen nicht/); expect(() => pruefeGrundstand(s, start + 4, r.grund)).toThrow(/passen nicht/);
+  }, 60000);
+  it("deterministisch: dieselben Eingaben geben dasselbe, auch in einem anderen Kartenkontext gerechnet", () => {
+    an(); const w0 = welt("healer"), v = anfang(w0), a = tagDrei(w0, v, start), b = tagDrei(w0, v, start); expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+    expect(JSON.stringify(inRealm("europe", () => tagDrei(w0, v, start)))).toBe(JSON.stringify(a));
+  });
+});

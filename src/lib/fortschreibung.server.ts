@@ -11,10 +11,11 @@ import { inRealm, type Realm } from "@/game/time";
 import { gekoppelteKarten, istGekoppelt } from "@/game/versorgung/kopplung";
 import { ersterTag, tagesende, vollendeteTage } from "@/game/versorgung/versorgungstag";
 import type { Versorgungsstand, Versorgungszeile } from "@/game/versorgung/versorgungszeilen";
+import type { Grundstand } from "@/game/versorgung/grunddorf";
 import { gekoppelteZeilen, zulassungenIn } from "@/game/versorgung/zulassungen";
 import { allIn, allPages } from "./fetch-all";
 import { calculateTreasury, WeddingSettlementError, worldRevOf, WORLD_STALE } from "./treasury.server";
-import { letzterStand, versorgungStichtag } from "./versorgung.server";
+import { grundstand, letzterStand, versorgungStichtag } from "./versorgung.server";
 
 // zuzug_staende und dorftag_book gibt es noch nicht (docs/sql/ft4-e1/bedarf.sql, keine Migration)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,15 +39,15 @@ export async function ladeZuzug(karte: string): Promise<Zuzugsstaende> {
 }
 
 type Steuerzeile = { day: number; population: number; households: number; income: number; assessed_at: string; version: number };
-type Dorftag = { zeilen: Versorgungszeile[]; steuer: Steuerzeile; neu: Zulassungszeile[] };
+type Dorftag = { zeilen: Versorgungszeile[]; steuer: Steuerzeile; neu: Zulassungszeile[]; grund: Grundstand | null };
 /** Der nächste fällige Dorftag, rein gerechnet; null = nichts fällig. W2: Versorgung und Steuer lesen dasselbe Dorf derselben Welt. */
-export function rechneDorftag(a: { id: string; input: EconomyWorld; stichtag: number; jetzt: number; nach: Versorgungsstand | null }): Dorftag | null {
+export function rechneDorftag(a: { id: string; input: EconomyWorld; stichtag: number; jetzt: number; nach: Versorgungsstand | null; grund?: Grundstand | null }): Dorftag | null {
   const dorf = a.input.seeds.find((s) => s.id === a.id);
   if (!dorf) throw new Error("Zuzug: Dorf fehlt");
-  const r = gekoppelteZeilen({ dorf, stichtag: a.stichtag, jetzt: a.jetzt, nach: a.nach, hoechstens: 1, weltAm: (t) => economyWorldAt(a.input, t) });
+  const r = gekoppelteZeilen({ dorf, stichtag: a.stichtag, jetzt: a.jetzt, nach: a.nach, grund: a.grund ?? null, hoechstens: 1, weltAm: (t) => economyWorldAt(a.input, t) });
   const tag = r.zeilen.at(-1); if (!tag || !r.stand) return null;
   const t = residentTax(r.stand.dorf, r.stand.welt, tagesende(dorf, tag.tag));
-  return { zeilen: r.zeilen, neu: zulassungenIn(a.id, r.zeilen), steuer: { day: tag.tag, population: t.population, households: t.households, income: t.income, assessed_at: tag.bis, version: 1 } };
+  return { zeilen: r.zeilen, grund: r.grund ?? null, neu: zulassungenIn(a.id, r.zeilen), steuer: { day: tag.tag, population: t.population, households: t.households, income: t.income, assessed_at: tag.bis, version: 1 } };
 }
 
 const ANTWORTEN = ["gebucht", "aus", "besetzt", "ueberholt", "welt_veraltet", "quarantaene", "nichts_faellig", "kein_dorf"];
@@ -66,10 +67,12 @@ export async function schreibeFort(a: { id: string; input: EconomyWorld; stichta
     let stand = await letzterStand(id);
     // Zulassungen und Stand kommen aus zwei Abfragen: Bucht ein anderer Lauf dazwischen, passen sie nicht zusammen
     if ((stand?.tag ?? null) !== (input.gebuchtBis?.[id] ?? null)) return aus("weiter");
+    let grund = await grundstand(a.input.seeds.find((s) => s.id === id)!, stand);
+    if (grund && grund.tag !== stand?.tag) return aus("weiter");   // wie oben: ein anderer Lauf war dazwischen
     for (;;) {
       // der erste Tag wird immer gebucht: Auch wenn schon das Laden die Frist aufbraucht, kommt das Dorf mit jedem Aufruf voran
       const t0 = Date.now(); if (tage && t0 + laengster * 1.5 >= ende) return aus("weiter");
-      const d = inRealm(karte, () => rechneDorftag({ id, input, stichtag, jetzt, nach: stand }));
+      const d = inRealm(karte, () => rechneDorftag({ id, input, stichtag, jetzt, nach: stand, grund }));
       if (!d) return aus("fertig");
       const { data, error } = await untyped.rpc("dorftag_book", { _seed: id, _rows: d.zeilen, _steuer: d.steuer, _world_rev: rev, _nach_tag: stand?.tag ?? null });
       if (error) { if (String(error.message).includes(WORLD_STALE)) throw new WeddingSettlementError("world_stale", "Village day from an outdated world"); throw new Error(`Buchung gescheitert (${error.message})`); }
@@ -79,7 +82,7 @@ export async function schreibeFort(a: { id: string; input: EconomyWorld; stichta
       if (status === "besetzt" || status === "ueberholt" || status === "nichts_faellig") return aus("weiter");
       if (status !== "gebucht") throw new Error(`nicht gebucht (${status})`);
       const z = d.zeilen.at(-1)!;
-      stand = { tag: z.tag, getreide: z.getreide, mehl: z.mehl, kaese: z.kaese };
+      grund = d.grund; stand = { tag: z.tag, getreide: z.getreide, mehl: z.mehl, kaese: z.kaese };
       input = { ...input, zulassungen: [...(input.zulassungen ?? []), ...d.neu], gebuchtBis: { ...input.gebuchtBis, [id]: z.tag } };
       tage++; laengster = Math.max(laengster, Date.now() - t0);
     }

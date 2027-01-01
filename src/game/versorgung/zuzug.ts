@@ -44,10 +44,10 @@ export const dauerhaft = (e: Eingabe): Omit<Eingabe, "bestand" | "saison"> => ({
 });
 
 /** Bleibt das Dorf auf diesem Stand ab dem Tag mit der Mitte `mitte` im Normaljahr `tage` lang ohne ungedeckten Bedarf, Reserve eingerechnet? */
-export function versorgt(eingabe: Eingabe, bestand: Bestand, mitte: number, tage = VORSCHAU_TAGE): boolean {
+export function versorgt(eingabe: Eingabe, bestand: Bestand, mitte: number, tage = VORSCHAU_TAGE, reserve = RESERVE): boolean {
   const dorf = dauerhaft(eingabe);
   // die Reserve isst mit, arbeitet nicht und hebt die Getreidegrenze nicht (Rolle Gast)
-  const fest = { ...dorf, personen: [...dorf.personen, ...Array.from({ length: Math.ceil(dorf.personen.length * RESERVE) }, () => esserDerReserve)] };
+  const fest = { ...dorf, personen: [...dorf.personen, ...Array.from({ length: Math.ceil(dorf.personen.length * reserve) }, () => esserDerReserve)] };
   let b = bestand;
   for (let i = 0; i < tage; i++) {
     const r = dorftag({ ...fest, saison: saisonAn(mitte + i * TAG_MS), bestand: b }, P);
@@ -84,6 +84,28 @@ export function mitZulassung(dorf: Seed, z: Pick<Zuzugstag, "tag" | "haushalte" 
   return z0?.n === z.haushalte && z0.bau === z.bau ? dorf : { ...dorf, zuzug: [...l, { at: tagesende(dorf, z.tag), n: z.haushalte, bau: z.bau }] };
 }
 
+/**
+ * Wohnungen und Bauziel eines Dorfs am Ende des Tages: wie viele Plätze bei einem Bauziel belegbar sind (mitBau) und das
+ * kleinste Bauziel ab `bau`, bei dem `n` Wohnungen stehen, höchstens `plan` (bauFuer). Haushalte und Bauziel sind nicht dieselbe
+ * Zahl: Gründungshäuser zählt der Plan nicht mit, und ein Haus kann mehrere Wohnungen haben.
+ */
+export function wohnungssuche(a: { dorf: Seed; welt: Seed[]; tag: number; bisher: number; bau: number; plan: number }) {
+  const { dorf, welt, tag, bisher, bau, plan } = a, bis = tagesende(dorf, tag);
+  // Probe: das Dorf, wie es mit `n` Haushalten und dem Bauziel `b` dastünde – der Plan baut die fehlenden Häuser am selben Tag
+  const probe = (n: number, b: number) => { const d = mitZulassung(dorf, { tag, haushalte: n, bau: b }); return { d, w: teileWachstum(welt.map((s) => (s === dorf ? d : s)), welt) }; };
+  const wohnungen = new Map<number, number>(), mitBau = (b: number) => {
+    let n = wohnungen.get(b); if (n === undefined) { const { d, w } = probe(bisher, b); wohnungen.set(b, n = belegtePlaetze(d, w, bis, townTiles(d, w, bis).byKind, Infinity)!); } return n;
+  };
+  const merke = (b: number, n: number) => void wohnungen.set(b, n);
+  const bauFuer = (n: number) => {
+    const frei = mitBau(bau); if (n <= frei) return bau;
+    let zuWenig = bau, genug = Math.min(plan, bau + n - frei); if (mitBau(genug) < n) { zuWenig = genug; genug = plan; }
+    while (genug - zuWenig > 1) { const m = Math.floor((zuWenig + genug) / 2); if (mitBau(m) < n) zuWenig = m; else genug = m; }
+    return genug;
+  };
+  return { probe, mitBau, merke, bauFuer };
+}
+
 /** Die Zuzugsentscheidung eines Dorftags. Deterministisch; `dorf` und `welt` sind der Stand am Tagesende. */
 export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   const { dorf, tag } = z, welt = inGruendungsfolge(z.welt), bis = tagesende(dorf, tag), byKind = townTiles(dorf, welt, bis).byKind;
@@ -95,20 +117,9 @@ export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   // von der heutigen Größe aus so viele Wachstumsstunden weiter, wie dieser Tag gebracht hat; mindestens eine Familie
   const takt = z.bisher === null ? bisher : Math.max(bisher + 1, aufKurve(kurveBSince(bisher) + alter - effAge(dorf, welt, bis - TAG_MS)));
   const tragf = foodCapacity(dorf, byKind, bis, radiusOf(alter)), kurve = Math.min(aufKurve(alter), takt, tragf);
-  // Probe: das Dorf, wie es mit `n` Haushalten und dem Bauziel `b` dastünde – der Plan baut die fehlenden Häuser am selben Tag
-  const probe = (n: number, b: number) => { const d = mitZulassung(dorf, { tag, haushalte: n, bau: b }); return { d, w: teileWachstum(welt.map((s) => (s === dorf ? d : s)), welt) }; };
-  const wohnungen = new Map<number, number>([[bau, frei]]), mitBau = (b: number) => {
-    let n = wohnungen.get(b); if (n === undefined) { const { d, w } = probe(bisher, b); wohnungen.set(b, n = belegtePlaetze(d, w, bis, townTiles(d, w, bis).byKind, Infinity)!); } return n;
-  };
-  // Das kleinste Bauziel, bei dem `n` Wohnungen stehen, höchstens der Bedarf des Plans ohne Kopplung. Haushalte und Bauziel sind
-  // nicht dieselbe Zahl: Gründungshäuser zählt der Plan nicht mit, und ein Haus kann mehrere Wohnungen haben.
-  const plan = Math.max(bau, Math.floor(Math.min(aufKurve(alter), tragf)));
-  const bauFuer = (n: number) => {
-    if (n <= frei) return bau;
-    let zuWenig = bau, genug = Math.min(plan, bau + n - frei); if (mitBau(genug) < n) { zuWenig = genug; genug = plan; }
-    while (genug - zuWenig > 1) { const m = Math.floor((zuWenig + genug) / 2); if (mitBau(m) < n) zuWenig = m; else genug = m; }
-    return genug;
-  };
+  // höchstens der Bedarf des Plans ohne Kopplung
+  const plan = Math.max(bau, Math.floor(Math.min(aufKurve(alter), tragf))), { probe, mitBau, merke, bauFuer } = wohnungssuche({ dorf, welt, tag, bisher, bau, plan });
+  merke(bau, frei);
   const fertig = (haushalte: number, grenze: Grenze): Zuzugstag => ({ tag, haushalte, bisher, bau: bauFuer(haushalte), kurve, grenze });
   const wohnt = (n: number) => Math.min(n, mitBau(bauFuer(n)));
   const geht = (n: number) => { const { d, w } = probe(n, bauFuer(n)); return versorgt(tageseingabe({ dorf: d, welt: w, tag, bestand: leererBestand() }).eingabe, z.bestand, tagesmitte(dorf, tag)); };
