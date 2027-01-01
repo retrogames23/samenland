@@ -46,7 +46,7 @@ describe("zoomed out to the whole map", () => {
   it("the encounter is looked for from the mayor's pose, not from the figures last painted (none are painted there)", () => {
     const tick = game.slice(game.indexOf("const tick = () => {\n      if (wayNode) return;"), game.indexOf("tick(); const h = setInterval(tick, 2000);"));
     expect(tick).toContain("const mq = poseOf(mp, tw, sd, nw);");
-    expect(tick).toContain("waysideNear(mq.x, mq.y, nw, readWayMem(userId)");
+    expect(tick).toContain("hutNear(mq.x, mq.y, nw, mem, sd) ?? waysideNear(mq.x, mq.y, nw, mem,");
     expect(tick).not.toContain("lastPeople");
   });
   it("the overview draws the speech bubble at the encounter's place and reports it for tapping", () => {

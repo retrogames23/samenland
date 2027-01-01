@@ -143,8 +143,10 @@ import { storyAt } from "@/game/mark-paint";
 import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_PROP, vignetteOf, wayNext, wayStart, type Wayside } from "@/game/wayside";
 import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
 import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
+import { hutNear } from "@/game/huts";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
 import { wayText } from "@/game/lang/wayside-again";
+import { HUT_UI } from "@/game/lang/forest-hut";
 import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
@@ -2506,7 +2508,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const nw = clock(), tw = townOf(own, sd, nw), mp = tw.people.find((q) => q.role === "mayor"); if (!mp) return;
       const mq = poseOf(mp, tw, sd, nw);
       // chance encounters stay out of the march: its people have their own scenes
-      const w = waysideNear(mq.x, mq.y, nw, readWayMem(userId), (x, y) => !inMark(x, y) && freeLand(x, y, sd, nw));
+      const mem = readWayMem(userId), w = hutNear(mq.x, mq.y, nw, mem, sd) ?? waysideNear(mq.x, mq.y, nw, mem, (x, y) => !inMark(x, y) && freeLand(x, y, sd, nw));
       if (w?.id !== wayRef.current?.id || w?.key !== wayRef.current?.key) {
         wayRef.current = w; setWay(w);
         setWayside(w ? { x: w.x, y: w.y, fig: WAYSIDE[w.key].fig, carry: (WAYSIDE[w.key] as { carry?: string }).carry, prop: WAY_PROP[w.key], sd: Math.abs((w.x * 977 + w.y * 131) | 0) } : null);
@@ -2514,18 +2516,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     };
     tick(); const h = setInterval(tick, 2000); return () => clearInterval(h);
   }, [walk, mine, userId, wayNode]);
-  const wayLeave = () => { const w = wayRef.current; if (w) markMet(userId, w.key, clock(), wayPath.current); wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); };
+  const wayLeave = () => { const w = wayRef.current; if (w) markMet(userId, w.key, clock(), wayPath.current, w.place); wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); };
   /** Tapped the wayside figure: talk when the mayor stands close, otherwise walk over first. */
   const wayTap = (e: React.PointerEvent) => {
     const w = wayRef.current, f = lastWayside[0]; if (!w || !f) return false;
     const r = canvasRef.current!.getBoundingClientRect(), c = cam.current;
     const wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
-    if (Math.hypot(f.x - wx, f.y - 3 - wy) > Math.max(6, 22 / c.zoom)) return false;
+    if (Math.hypot(f.x - wx, f.y - 3 - wy) > Math.max(w.key === "huette" ? 12 : 6, 22 / c.zoom)) return false;
     const me = lastPeople.find((o) => o.q.p.role === "mayor" && o.q.p.seed.id === mine);
-    if (me && Math.hypot(me.q.x - w.x, me.q.y - w.y) <= 3.5) { wayPath.current = []; setWayNode(wayStart(w.key, readWayMem(userId))); return true; }
+    if (me && Math.hypot(me.q.x - w.x, me.q.y - w.y) <= 3.5) { wayPath.current = []; setWayNode(wayStart(w.key, readWayMem(userId), w.place)); return true; }
     const my = seeds.find((x) => x.id === mine);
     if (my) { const nw = clock(), tw = townOf(my, seeds, nw), mp = tw.people.find((q) => q.role === "mayor"); if (mp) commandMayor(mp, tw, seeds, nw, [w.x + 1, w.y]); }
-    setMsg(WAYSIDE_TEXT[lang].ui.far);
+    setMsg(w.key === "huette" ? HUT_UI[lang].far : WAYSIDE_TEXT[lang].ui.far);
     return true;
   };
   useEffect(() => { if (!walk) { courtGoal.current = null; courtNear.current = false; setNearCourt(false); setAudience(null); errNear.current = null; setNearErrand(null); if (accoladeWant.current) accoladeEnd.current(); } }, [walk]);
@@ -4007,7 +4009,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {walk && wayHint && way && !wayNode && (
         <button type="button" data-walk data-testid="way-hint" onClick={wayGo} className="pointer-events-auto absolute inset-x-0 top-[6%] z-40 mx-auto flex w-fit max-w-[88vw] items-center gap-3 rounded-md border-2 border-wood bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
-          <span aria-hidden>💬</span><span>{WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
+          <span aria-hidden>💬</span><span>{way.key === "huette" ? HUT_UI[lang].near : WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
         </button>
       )}
       {homeNote && (
@@ -4047,16 +4049,16 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {walk && way && wayNode && (() => {
         const W = WAYSIDE_TEXT[lang], e = wayText(lang, way.key), n = e.nodes[wayNode];
-        const next = wayNext(way.key, wayNode);
+        const next = wayNext(way.key, wayNode, wayPath.current), pic = vignetteOf(way.key, wayNode);
         return (
           <div data-walk role="dialog" aria-label={e.title} className="parchment absolute inset-x-0 top-[10%] z-50 mx-auto max-h-[80dvh] w-[min(28rem,92vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
-            <img src={WAY_VIGNETTE[vignetteOf(way.key)]} alt="" width={768} height={480} className="parchment-art -mx-5 -mt-4 mb-1 block aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none object-cover object-[50%_15%]" />
+            <img src={WAY_VIGNETTE[pic]} alt="" width={768} height={480} className={`parchment-art -mx-5 -mt-4 mb-1 block aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none ${pic === "hut" ? "object-contain p-4" : "object-cover object-[50%_15%]"}`} />
             <div className="text-center font-display text-2xl leading-none">{e.title}</div>
             <div className="mx-auto my-2 h-px w-2/3 bg-ink/30" />
             <p className="text-sm italic leading-relaxed">{n?.say}</p>
             <div className="mt-3 flex flex-col gap-2">
               {next.map((k) => { const o = e.nodes[k]; return <Button key={k} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-start" onClick={() => { wayPath.current.push(k); setWayNode(k); }}>{o?.ask}</Button>; })}
-              <button type="button" onClick={wayLeave} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink">{W.ui.leave}</button>
+              <button type="button" onClick={wayLeave} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink">{way.key === "huette" ? HUT_UI[lang].leave : W.ui.leave}</button>
             </div>
           </div>
         );

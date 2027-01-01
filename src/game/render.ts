@@ -56,7 +56,7 @@ import { FLOW_BLOCK, STREAKS, flowBlock, flowBlockIfReady, flowBuild, flowCacheS
 import { SEA_FAR, coastDist, crescent, isSea, onshore, seaBlock, seaBlockIfReady, seaPrepare, sheenDir, sheenIndex, surfFront, surfOffsetD, swellPhase, waterBuild, waterCacheStats, waterConcept, waterFrameGap, waterQuality, waterQualityLevel, type SeaBlock } from "./water-look";
 import { seasonKey, seasonAt } from "./season";
 import { treeKind } from "./biome";
-import { drawBuildingSprite, drawBuildingNight, hasNightSprite, spriteBox, setSpriteTime, type HouseStyle } from "./building-sprites";
+import { drawGroundShadow, drawBuildingSprite, drawBuildingNight, hasNightSprite, spriteBox, setSpriteTime, type HouseStyle } from "./building-sprites";
 import { townCharacter } from "./character";
 import { texture, textureAlt, drawNature, texSample, allTexturesReady, natureReady, setNatureTime, boatImage, sheepImage, sheepWalkImage, cartImage, cartBackImage, cartAxisImage, wagonImage, fieldRowImage, rowSurface, rowImagesReady, type RowKind, oxWalkImage, planksPattern, riderImage, horseImage, stallImage, type Tex } from "./nature-sprites";
 import { townOf, onFireTile, feastRoute, townPosesSmooth, sickHome, isHomeKind, mayorGoal, steeredMayor, remoteMayor, ownMayorSid, setPaintedSolid, type Pose, type Person } from "./people";
@@ -132,6 +132,8 @@ import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, clearBaked, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
+import forestHutU from "@/assets/sprites/wayside/forest-hut.webp";
+import { hutClearing, hutsIn } from "./huts";
 import { isCivicKind, isPlacedSite, placedBehind, gardenUnderFlank } from "./world";
 import { APPLE_H, appleTreeOn } from "./apple-tree";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
@@ -1352,6 +1354,8 @@ function drawCart(c: C, x: number, y: number, dx: number, dy: number, _bob: numb
 /** Wayside encounter waiting by the stroll (set by Game.tsx from wayside.ts); its world position is reported for tapping. */
 let waysideNow: { x: number; y: number; fig: string; carry?: string | undefined; prop?: string | undefined; sd: number } | null = null;
 /** Painted encounter props: url + drawn width in world px, feet at the anchor (sprites end at their base). */
+/** Forest hut: width and depth of its front corner below the tile centre, in world pixels (a little smaller than a cottage). */
+const HUT_W = 20, HUT_BASE = 4.6;
 const WAY_PROPS: Record<string, { u: string; w: number; dx: number; dy: number }> = {
   cross: { u: wayCross.url, w: 7, dx: -9, dy: -2 }, letter: { u: wayLetter.url, w: 8, dx: 7, dy: 3 },
   snare: { u: waySnare.url, w: 9, dx: -6, dy: 1 }, kiln: { u: wayKiln.url, w: 26, dx: -18, dy: -4 },
@@ -2743,8 +2747,9 @@ function roofInFront(x: number, y: number, seeds: Seed[], now: number): boolean 
   return false;
 }
 /** May wild trees stand on this tile? Not in the walls of a building in front of it (roofInFront), and not directly in
- *  front of a building the player bought and placed (placedBehind) — it stood hidden behind the foliage (12/2026). */
-const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFront(x, y, seeds, now) && !placedBehind(x, y, seeds, now);
+ *  front of a building the player bought and placed (placedBehind) — it stood hidden behind the foliage (12/2026), nor
+ *  around a forest hut (huts.ts). */
+const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFront(x, y, seeds, now) && !placedBehind(x, y, seeds, now) && !hutClearing(x, y);
 /** Wild trees, bushes, crags and ore rocks of one tile — the single source for every zoom level. */
 /** No wild nature (trees, crags, boulders) on this tile: estate lawns, and dug carp ponds, which have no structure
  *  of their own (sparePlanted reports null) and so used to get the tile's wild tree drawn into the water. */
@@ -5232,8 +5237,16 @@ export function draw(
   for (const f of markScene().spots) { const [fx, fy] = iso(f.x, f.y); if (fx > cs0x - 40 && fx < cs1x + 40 && fy > cs0y - 40 && fy < cs1y + 40) storySpots.push({ x: fx, y: fy, id: "umgebung", tile: [f.x, f.y], important: f.important }); }
   for (const f of markScene().spots) if (!f.important) { const [fx, fy] = iso(f.x, f.y); roadProp(fx, fy, 1, (cx) => drawWonderGlimmer(cx, fx, fy + 12, t), true); } // something to look at
 
+  // abandoned huts stand in the woods for good; the shadow lies under the walls, the roof takes snow
+  for (const h of hutsIn(x0 - 3, y0 - 3, x1 + 3, y1 + 3, seeds, now)) {
+    const im = huntIm("forest-hut", forestHutU, "forest-hut"); if (!im) break;
+    const [hx, hy] = iso(h.x, h.y), hh = HUT_W * im.naturalHeight / im.naturalWidth;
+    roadProp(hx, hy, 1, (cx) => { drawGroundShadow(cx, im, hx - HUT_W / 2, hy + HUT_BASE - hh, HUT_W, hh); cx.drawImage(seasonalImage(im), hx - HUT_W / 2, hy + HUT_BASE - hh, HUT_W, hh); });
+  }
+
   lastWayside.length = 0;
-  if (waysideNow) {
+  if (waysideNow?.fig === "hut") { const [wx, wy] = iso(waysideNow.x, waysideNow.y); if (wx > cs0x - 40 && wx < cs1x + 40 && wy > cs0y - 40 && wy < cs1y + 40) lastWayside.push({ x: wx, y: wy - 4 }); }
+  else if (waysideNow) {
     const w = waysideNow, [wx, wy] = iso(w.x, w.y);
     if (wx > cs0x - 40 && wx < cs1x + 40 && wy > cs0y - 40 && wy < cs1y + 40) {
       const id = `way:${w.sd}`;
