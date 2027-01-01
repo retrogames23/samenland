@@ -57,5 +57,6 @@ Stiftungen von vor dem Zeitpunkt zählen nicht zu den fünf, außer sie waren no
 
 ## Offen
 
+- **Nach der fünften Stiftung enden die 15 %.** Ist die letzte Stiftungszeit abgelaufen, lassen sich weniger Krankheit und der günstigere Kontor nicht mehr verlängern, weil keine weitere Stiftung verkauft wird. Die Abgabe bleibt. Das folgt aus der Grenze je Dorf; soll die Verlängerung möglich bleiben, braucht es eine eigene Entscheidung.
 - **Gegenwert:** Wie lange eine Stiftung braucht, bis sie sich bezahlt macht, steht in der [Vorlage](handelsbauten-stiftung-alternativen.md).
 - **Der Stichtag** gehört zur Nahrungskopplung. Es gibt keinen.
