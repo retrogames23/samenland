@@ -1,11 +1,11 @@
 # P2-B07 – Rang bei Monumenten nur bei der ersten Rate
 
-Stand 01.01.2027. Beschlossen am 10.12.2026, bestätigt am 14. und 27.12.2026 (Stephan). **Gemergt (PR #266, `618da160`) und als Migration 0241 eingespielt am 01.01.2027, 21:13 UTC. Die Datenbankregel gilt seitdem. Oberfläche nicht veröffentlicht, nicht abgenommen.** Nie erneut einspielen, die Datei nie ändern.
+Stand 01.01.2027. Beschlossen am 10.12.2026, bestätigt am 14. und 27.12.2026 (Stephan). **Gemergt (PR #266, `618da160`) und als Migration 0241 eingespielt am 01.01.2027, 21:13 UTC. Die Datenbankregel gilt seitdem. Oberfläche veröffentlicht am selben Tag (`134b68f6`), nicht abgenommen.** Nie erneut einspielen, die Datei nie ändern.
 
 - **Regel:** Wer die erste Rate einer ersten Monumentstufe bezahlt hat, kann sie fertig bezahlen, auch wenn der Ort danach an Rang verliert. Die erste Rate und der Kauf ohne Raten verlangen den Rang wie bisher. Spätere Stufen prüften ihn schon bisher nicht.
 - **Datenbank:** [Migration 0241](../drizzle/migrations/0241_p2_b07_rangpruefung.sql) mit [Rücknahme](sql/p2-b07/ruecknahme_vorlage.sql). Eine Bedingung in `monument_deposit_price` und eine in `purchase_guard`, denn auch die abschließende Stufenzeile prüfte den Rang.
 - **Im Journal** der Produktion mit ID 240.
-- **Oberfläche:** Ein begonnenes Monument bleibt nach einem Rangverlust in der Liste. Bis zur Veröffentlichung fehlt es dort noch, obwohl die Datenbank die Raten schon annimmt.
+- **Oberfläche:** Ein begonnenes Monument bleibt nach einem Rangverlust in der Liste.
 - **Bedeutung:** In 30 Simulationsläufen verlor kein Dorf je einen Rang ([Abnahmematrix](wirtschaftsumbau-abnahmematrix.md)). Diese Läufe enthalten aber keinen Nachbarn, der sein Dorf aufgibt. Im Spiel fällt damit der gemeinsame Handelsweg weg (`rank.ts` zählt nur bestehende Wege), und Handelsstadt oder Hansestadt können verloren gehen. Wie oft das vorkommt, ist nicht gemessen.
 - **Tests:** `src/lib/p2-b07.pg.test.ts` (die Regel) und `src/lib/p2-b07-p2-b10.pg.test.ts` (der gemeinsame Lauf), beide gegen das vollständige Schema.
 
@@ -24,7 +24,7 @@ Stand 01.01.2027. Beschlossen am 10.12.2026, bestätigt am 14. und 27.12.2026 (S
 | 3 | Merge: erst #266, direkt danach #291. Ab hier laufen sie bei jedem Lovable-Lauf mit; dazwischen keinen Lauf starten und bis nach Schritt 5 nichts veröffentlichen | **erledigt am 01.01.2027**: `618da160`, `aa3bec59` |
 | 4 | Ein Lauf mit beiden Migrationen und der Begleitmigration, in einer Transaktion | **erledigt am 01.01.2027, 21:13 UTC** ([Protokoll](lovable-datenbankmigrationen.md), Abschnitt 5) |
 | 5 | Wieder lesen: [zustand.sql](sql/p2-b07/zustand.sql) zweimal `danach` mit `p2_b10 = true`, die Abfrage aus #291 `danach` mit `p2_b07 = true` und Stichtag 19.01.2027 | **erledigt am 01.01.2027, 21:15 UTC**: genau so |
-| 6 | Veröffentlichen, Liste „Projekte“ im Spiel ansehen | eigene, **offen** |
+| 6 | Veröffentlichen, Liste „Projekte“ im Spiel ansehen | **veröffentlicht am 01.01.2027, 21:22 UTC**; Ansehen offen |
 
 **Der Wert `katalog` in der Abfrage aus #291 ändert sich bei diesem Lauf, das ist richtig.** Er umfasst auch `monument_deposit_price`, und diese Funktion ändert P2-B07. Die Forderung „nachher gleich“ gilt nur, wenn P2-B10 allein läuft. Im Test waren genau vier Funktionen anders: `monument_deposit_price`, `purchase_guard`, `purchase_material`, `meister_since`.
 

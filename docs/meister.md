@@ -1,6 +1,6 @@
 # P2-B10: Meister (Zunftrang 3)
 
-**Beschluss Stephan, 30.12.2026.** **Stichtag 19.01.2027, 00:00 UTC. Gemergt (PR #291, `aa3bec59`) und als Migration 0242 eingespielt am 01.01.2027, 21:13 UTC. Nicht veröffentlicht, nicht aktiv, nicht abgenommen.** Die Datei nie ändern, nie erneut einspielen. Messung: [meister-wohlstand.md](meister-wohlstand.md).
+**Beschluss Stephan, 30.12.2026.** **Stichtag 19.01.2027, 00:00 UTC. Gemergt (PR #291, `aa3bec59`) und als Migration 0242 eingespielt am 01.01.2027, 21:13 UTC. Veröffentlicht am selben Tag (`134b68f6`). Aktiv ab dem Stichtag, nicht abgenommen.** Die Datei nie ändern, nie erneut einspielen. Messung: [meister-wohlstand.md](meister-wohlstand.md).
 
 ## Regel
 
@@ -66,7 +66,7 @@ Ablauf, jeder Schritt mit eigener Freigabe:
 1. Merge von PR #266. **Erledigt 01.01.2027.**
 2. Direkt danach Merge von PR #291. Dazwischen keinen Lovable-Lauf starten. **Erledigt 01.01.2027.**
 3. Beide `zustand.sql` lesen, 0241 und 0242 in einem Lauf einspielen, beide erneut lesen. **Erledigt 01.01.2027, 21:13 UTC**, danach beide `danach` ([Protokoll](lovable-datenbankmigrationen.md), Abschnitt 5).
-4. Code vor dem Stichtag veröffentlichen. **Offen.**
+4. Code vor dem Stichtag veröffentlichen. **Erledigt 01.01.2027, 21:22 UTC**, `134b68f6`.
 
 **Beides muss vor dem Stichtag stehen.** Läuft nur die Migration, kostet der Meister ab dem Stichtag 2.400 Mark, ohne den Punkt zu bringen. Ist nur der Code veröffentlicht, zeigt das Spiel 2.400 Mark und den Punkt, bucht aber 800. Mit dem Datum im Code wirkt jede Veröffentlichung dieses Stands am 19.01. von selbst. Verschiebt sich die Migration, muss das Datum vorher an beiden Stellen geändert und der Code neu veröffentlicht werden.
 

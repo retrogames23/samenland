@@ -537,14 +537,14 @@ Eigene Leseabfrage direkt vorher (21:12 UTC) und nachher (21:15 UTC), zusätzlic
 - Eigentümer, `SECURITY DEFINER`, `search_path` und Rechte der drei vorhandenen Funktionen sind gleich geblieben.
 - `economy_integrity_check()` nachher: 26 Prüfungen, 0 Fehler. Stichtag der Versorgung unverändert (nur `lab`, 05.01.2027).
 - Lovable ergänzte `src/integrations/supabase/types.ts` um die Funktion `meister_since`.
-- Keine Veröffentlichung: `published_commit_sha` vorher und nachher `781b0f34`.
+- Keine Veröffentlichung durch den Lauf (`published_commit_sha` vorher und nachher `781b0f34`). Danach mit eigener Freigabe veröffentlicht: `134b68f6`, 21:22 UTC.
 - Für den nächsten Lauf: `when` muss später liegen als 1798838035510, die nächste freie Nummer auf `main` ist 0244.
 
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
-| 0241, 0242 (+ 0243) | ausgeführt und nachkontrolliert, 01.01.2027; P2-B07 gilt in der Datenbank seit dem Lauf, P2-B10 ab 19.01.2027, Wirkung danach noch zu prüfen; Code nicht veröffentlicht | Lauf oben; Lovable-Commit `134b68f6`; IDs 240–242; `docs/p2-b07-rangpruefung.md`, `docs/meister.md` |
+| 0241, 0242 (+ 0243) | ausgeführt und nachkontrolliert, 01.01.2027; P2-B07 gilt in der Datenbank seit dem Lauf, P2-B10 ab 19.01.2027, Wirkung danach noch zu prüfen; Code veröffentlicht am selben Tag | Lauf oben; Lovable-Commit `134b68f6`; IDs 240–242; `docs/p2-b07-rangpruefung.md`, `docs/meister.md` |
 | 0239 (+ 0240) | ausgeführt, Vorher und Nachher durch Lovable geprüft, 01.01.2027; Code veröffentlicht am selben Tag; Abgleich zwischen zwei Geräten im Spiel offen | Lauf oben; Lovable-Commit `c4246432`; IDs 238, 239; `docs/ausgang-gedaechtnis.md` |
 | 0237 (+ 0238) | ausgeführt, Vorher und Nachher durch Lovable geprüft, 31.12.2026; Start 03.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code veröffentlicht am selben Tag | Lauf oben; Lovable-Commit `fcb7998e`; IDs 236, 237; `docs/dorffragen.md` |
 | 0234, 0235 (+ 0236) | ausgeführt und nachkontrolliert, 30.12.2026; Zeitpunkt 09.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code veröffentlicht am selben Tag | Lauf oben; Lovable-Commit `36608538`; IDs 233–235; `docs/geldpaket.md` |
