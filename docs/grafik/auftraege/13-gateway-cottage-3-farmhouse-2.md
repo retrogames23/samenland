@@ -1,6 +1,6 @@
 # Grafikauftrag 13: drittes Häuschen und zweites Bauernhaus der Küste
 
-**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1b und 2b (gestaucht) durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht am 1.1.2027 durch Stephan abgenommen. Kein ChatGPT-Review auf Entscheidung von Stephan. Nicht gemergt, nicht veröffentlicht.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1b und 2b (gestaucht) durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht am 1.1.2027 durch Stephan abgenommen. Kein ChatGPT-Review auf Entscheidung von Stephan. Gemergt mit [PR 339](https://github.com/retrogames23/samenland/pull/339) als `781b0f34`, nicht veröffentlicht.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
 
 ## Ziel
 
