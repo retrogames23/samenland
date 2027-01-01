@@ -21,6 +21,7 @@
 import { belegtePlaetze, foodCapacity, townTiles } from "../households";
 import { effAge, planGebaut, radiusOf, specialSites, teileWachstum, type Seed } from "../world";
 import { kurveB } from "../growth-curve";
+import { onRealmSwitch } from "../time";
 import { dorftag, esserZahl, type Bestand, type Ergebnis } from "./dorftag";
 import { grunddorfGilt } from "./grunddorf-ab";
 import { parameterSatz, type Parameter } from "./parameter";
@@ -32,7 +33,9 @@ export type Grundbeleg = Readonly<{ bau: number; getreide: number; mehl: number;
 /** Stand des Grunddorfs nach dem letzten gebuchten Tag und seine Bauziele: [Tag, Bauziel] je Tag, an dem es sich änderte. */
 export type Grundstand = Grundbeleg & Readonly<{ tag: number; verlauf: readonly (readonly [tag: number, bau: number])[] }>;
 
-const grundwelten = new WeakMap<Seed[], Seed[]>();
+let grundwelten = new WeakMap<Seed[], Seed[]>();
+// der Inhalt teilt Wachstumsstunden mit der wirklichen Welt und hängt am Land der Karte
+onRealmSwitch(() => { grundwelten = new WeakMap(); });
 /** Die Welt, in der kein gekaufter Bau einen Platz belegt. Wachstumsstunden hängen nicht an Plätzen und werden geteilt. */
 function grundwelt(welt: Seed[]): Seed[] {
   let g = grundwelten.get(welt);
