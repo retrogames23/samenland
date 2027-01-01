@@ -5,54 +5,50 @@
  * weniger. Der Vorrat verschiebt sich um diese Mahlzeiten und mit ihm der nächste Zuzug: An einzelnen Tagen hat das Dorf MIT dem Kauf
  * weniger Haushalte als ohne. Das verletzt die Tagesgrenze null (docs/wachstumsboni-alternativen.md).
  *
+ * Ein Kauf, der Platz für mehr Haushalte gibt (Heiler, Bibliothek), lässt Familien früher kommen. Sie essen früher mit, der Vorrat ist
+ * kleiner, und im Spätwinter pausiert der Zuzug, während das Dorf ohne den Kauf weiter wächst und vorbeizieht.
+ *
  * Zwei Rechnungen nebeneinander:
  *   Dorf        Das wirkliche Dorf mit seinem gebuchten Vorrat. Unverändert: wirkliche Esser samt Gästen und Waisen, Felder, Berufe.
- *   Grunddorf   Dasselbe Dorf mit denselben Käufen und ihren Wirkungen, aber kein Bau hat einen Platz belegt (Seed.grund). Gäste, Waisen,
- *               Wanderschaft und Brände zählen nicht: Wer zugelassen ist, isst. Es führt einen eigenen Rechenvorrat.
+ *   Grunddorf   Ein Vergleichsdorf am selben Ort: Kein Bau belegt einen Platz (Seed.grund), keine Tragfähigkeit und kein Pflegedeckel begrenzen
+ *               es. Gäste, Waisen, Wanderschaft und Brände zählen nicht. Es hat eine eigene Haushaltszahl, ein Bauziel und einen Rechenvorrat.
  *
- * Entscheidung je Dorftag: Die Prüfung E1 (zuzug.ts zuzugstag, zwei Jahre Vorschau ohne Mangel samt Reserve) läuft zuerst am
- * Grunddorf, mit 30 % Reserve statt 20 %. Lässt sie Familien zu, muss das wirkliche Dorf ab seinem gebuchten Vorrat dieselbe Prüfung mit den
- * vollen 20 % bestehen, und der Tag selbst muss gedeckt sein. Sonst ziehen nur so viele zu, wie es ernährt; E1 geht vor.
- * Die 10 Punkte Abstand sorgen dafür, dass der Vorrat des wirklichen Dorfs (Gäste, Waisen, verschobene Mahlzeiten) die Prüfung nicht entscheidet. Gebucht wird nur der wirkliche Tag.
- * Der Rechenvorrat des Grunddorfs steht im Beleg daneben (beleg.grund) und wird nie gegessen, verrechnet oder gutgeschrieben.
- *
- * Folge: Zwei Dörfer, die sich nur in einem Kauf ohne Wirkung auf Nahrung, Tragfähigkeit und Wachstum unterscheiden, haben dasselbe
- * Grunddorf und damit an jedem Tag dieselbe Zulassung, solange die wirklichen Vorschauen aufgehen und genug Bauland da ist.
+ * Entscheidung je Dorftag:
+ *   1. Die Prüfung E1 (zuzug.ts zuzugstag, zwei Jahre Vorschau ohne Mangel samt Reserve GRUND_RESERVE) entscheidet am Grunddorf, wie viele
+ *      Haushalte die Nahrung an diesem Ort trägt: die Obergrenze M. Käufe, die Platz belegen, Platz geben oder den Pflegedeckel heben, ändern M nicht.
+ *   2. Das wirkliche Dorf wächst bis zum kleinsten aus M, Kurve B, Takt und eigener Tragfähigkeit. Jeder dieser Werte ist mit einem solchen Kauf
+ *      mindestens so groß wie ohne. Deshalb hat das Dorf mit dem Kauf an keinem Tag weniger Haushalte.
+ *   3. Es muss dabei ab seinem gebuchten Vorrat dieselbe Prüfung mit den vollen 20 % bestehen, und der Tag selbst muss gedeckt sein. Sonst ziehen
+ *      nur so viele zu, wie es ernährt; E1 geht vor. Das ist die einzige verbleibende Lücke (`gehalten`), die Reserve in 1 soll sie schließen.
+ * Gebucht wird nur der wirkliche Tag. Der Stand des Grunddorfs steht im Beleg daneben (beleg.grund) und wird nie gegessen, verrechnet oder gutgeschrieben.
  */
-import { belegtePlaetze, foodCapacity, townTiles } from "../households";
-import { effAge, planGebaut, radiusOf, teileWachstum, type Seed } from "../world";
-import { kurveB } from "../growth-curve";
+import { belegtePlaetze, townTiles } from "../households";
+import { grundWachstum, planGebaut, teileWachstum, type Seed } from "../world";
 import { onRealmSwitch } from "../time";
-import { dorftag, esserZahl, type Bestand, type Ergebnis } from "./dorftag";
+import { dorftag, type Bestand, type Ergebnis } from "./dorftag";
 import { GRUNDDORF_TEST, grunddorfGilt } from "./grunddorf-ab";
 import { parameterSatz, type Parameter } from "./parameter";
-import { anfangsbestand, inGruendungsfolge, tageseingabe, tagesende, tagesmitte, versorgungAb } from "./versorgungstag";
-import { dauerhaft, mitZulassung, versorgt, wohnungssuche, zuzugstag, type Grenze, type Zuzugstag } from "./zuzug";
+import { inGruendungsfolge, tageseingabe, tagesende, tagesmitte } from "./versorgungstag";
+import { dauerhaft, mitZulassung, tagesgrenze, versorgt, wohnungssuche, zuzugstag, type Grenze, type Zuzugstag } from "./zuzug";
 
-/** Der Rechenvorrat (Hundertstel) und das Bauziel des Grunddorfs am Ende eines Tages, wie sie im Beleg stehen. */
-export type Grundbeleg = Readonly<{ bau: number; getreide: number; mehl: number; kaese: number }>;
-/** Stand des Grunddorfs nach dem letzten gebuchten Tag und seine Bauziele: [Tag, Bauziel] je Tag, an dem es sich änderte. */
-export type Grundstand = Grundbeleg & Readonly<{ tag: number; verlauf: readonly (readonly [tag: number, bau: number])[] }>;
+/** Haushalte, Bauziel und Rechenvorrat (Hundertstel) des Grunddorfs am Ende eines Tages, wie sie im Beleg stehen. */
+export type Grundbeleg = Readonly<{ haushalte: number; bau: number; getreide: number; mehl: number; kaese: number }>;
+/** Stand des Grunddorfs nach dem letzten gebuchten Tag und sein Verlauf: [Tag, Haushalte, Bauziel] je Tag, an dem sich etwas änderte. */
+export type Grundstand = Grundbeleg & Readonly<{ tag: number; verlauf: readonly (readonly [tag: number, haushalte: number, bau: number])[] }>;
 
 let grundwelten = new WeakMap<Seed[], Seed[]>();
 // der Inhalt teilt Wachstumsstunden mit der wirklichen Welt und hängt am Land der Karte
 onRealmSwitch(() => { grundwelten = new WeakMap(); });
-/** Die Welt, in der kein gekaufter Bau einen Platz belegt. Wachstumsstunden hängen nicht an Plätzen und werden geteilt. */
+/** Die Welt, in der kein gekaufter Bau einen Platz belegt und kein Pflegedeckel das Wachstum bremst. */
 function grundwelt(welt: Seed[]): Seed[] {
   let g = grundwelten.get(welt);
-  if (!g) grundwelten.set(welt, g = teileWachstum(welt.map((s) => ({ ...s, grund: true as const })), welt));
+  if (!g) grundwelten.set(welt, g = grundWachstum(welt.map((s) => ({ ...s, grund: true as const })), welt));
   return g;
 }
-/** Zulassungen des Grunddorfs: dieselben Haushalte wie im wirklichen Dorf, dazu sein eigenes Bauziel ab dem ersten Tag mit Grunddorf. */
+/** Zulassungen des Grunddorfs: bis zu seinem ersten Tag die des wirklichen Dorfs, danach seine eigenen. */
 export function grundzulassungen(dorf: Seed, verlauf: Grundstand["verlauf"]): NonNullable<Seed["zuzug"]> {
-  const echt = dorf.zuzug ?? [], ab = verlauf.length ? tagesende(dorf, verlauf[0]![0]) : Infinity;
-  const out = echt.filter((z) => z.at < ab), zeiten = new Set([...echt.filter((z) => z.at >= ab).map((z) => z.at), ...verlauf.map(([t]) => tagesende(dorf, t))]);
-  let n = out.at(-1)?.n ?? 0, bau = out.at(-1)?.bau ?? 0;
-  for (const at of [...zeiten].sort((a, b) => a - b)) {
-    n = echt.find((z) => z.at === at)?.n ?? n; bau = verlauf.find(([t]) => tagesende(dorf, t) === at)?.[1] ?? bau;
-    out.push({ at, n, bau });
-  }
-  return out;
+  const ab = verlauf.length ? tagesende(dorf, verlauf[0]![0]) : Infinity;
+  return [...(dorf.zuzug ?? []).filter((z) => z.at < ab), ...verlauf.map(([t, n, bau]) => ({ at: tagesende(dorf, t), n, bau }))];
 }
 
 export type Grundeingabe<T> = Readonly<{
@@ -60,12 +56,8 @@ export type Grundeingabe<T> = Readonly<{
   dorf: Seed; welt: Seed[]; tag: number;
   /** gebuchter Vorrat am Anfang des Tages */
   bestand: Bestand;
-  /** Stand des Grunddorfs; null: noch keiner – am ersten Versorgungstag E9, sonst beginnt er beim gebuchten Vorrat */
+  /** Stand des Grunddorfs; null: noch keiner – er beginnt beim Vorrat des wirklichen Dorfs (am ersten Versorgungstag E9) */
   grund: Grundstand | null;
-  /** Stichtag der Karte: bestimmt den Monat des Anfangsvorrats E9 */
-  stichtag: number;
-  /** nur Simulation mit eigenem erstem Versorgungstag (SimConfig.zuzug.ab): Monat (UTC, 0–11), für den das wirkliche Dorf E9 bekam */
-  startmonat?: number;
   /** die Tagesrechnung des wirklichen Dorfs (Buchung oder Simulation) und ihr ungedeckter Bedarf */
   rechne: (dorf: Seed, welt: Seed[]) => T; ungedeckt: (t: T) => number;
   /** nur Prüfläufe: Ertrag des Tages (Missjahr) im Grunddorf */
@@ -82,14 +74,14 @@ export const GRUND_RESERVE = 0.3;
 const vorrat = (b: Pick<Bestand, "getreide" | "mehl" | "kaese">) => ({ getreide: b.getreide, mehl: b.mehl, kaese: b.kaese });
 
 /** Der Teil des Stands, der im Beleg der Tageszeile steht. */
-export const grundbeleg = (g: Grundstand): Grundbeleg => ({ bau: g.bau, ...vorrat(g) });
+export const grundbeleg = (g: Grundstand): Grundbeleg => ({ haushalte: g.haushalte, bau: g.bau, ...vorrat(g) });
 /**
  * Passt der gelesene Stand zum letzten gebuchten Tag? Ein Tag nach Regelfassung 3 hat einen Stand des Grunddorfs, ein früherer keinen.
  * Alles andere ist eine beschädigte Historie und nie ein neuer Anfang: Sonst finge der Rechenvorrat still von vorn an.
  */
 export function pruefeGrundstand(dorf: Pick<Seed, "id" | "created_at">, nachTag: number | null, grund: Grundstand | null): void {
   const soll = nachTag !== null && grunddorfGilt(tagesende(dorf, nachTag));
-  if (soll !== (grund !== null) || (grund && (grund.tag !== nachTag || !grund.verlauf.length || grund.verlauf.at(-1)![1] !== grund.bau))) throw new Error("Versorgung: gebuchter Stand und Grunddorf passen nicht zusammen");
+  if (soll !== (grund !== null) || (grund && (grund.tag !== nachTag || !grund.verlauf.length || grund.verlauf.at(-1)![1] !== grund.haushalte || grund.verlauf.at(-1)![2] !== grund.bau))) throw new Error("Versorgung: gebuchter Stand und Grunddorf passen nicht zusammen");
 }
 
 /** Ein Dorftag nach Regelfassung 3: Zuzug am Grunddorf, Prüfung und Buchung am wirklichen Dorf. Deterministisch. */
@@ -103,25 +95,36 @@ export function grundtag<T>(e: Grundeingabe<T>): Grundtag<T> {
   const bisher = zuvor?.n ?? da, verlauf = e.grund?.verlauf ?? [];
   const gBau = e.grund?.bau ?? zuvor?.bau ?? planGebaut(g0, gw0, bis);
   const gZuzug = erster ? undefined : grundzulassungen(dorf, verlauf), g: Seed = gZuzug ? { ...g0, zuzug: gZuzug } : g0, gw = ersetze(gw0, g0, g);
+  const reserve = GRUNDDORF_TEST.reserve ?? GRUND_RESERVE, gBisher = e.grund?.haushalte ?? bisher;
 
+  // Derselbe Vorrat wie im wirklichen Dorf, nie ein eigener Anfangsvorrat: Sonst ließe die Obergrenze mehr Familien zu, als dort satt werden.
+  const gAnfang: Bestand = e.grund ? { ...e.bestand, ...vorrat(e.grund) } : e.bestand;
   /** Tagesrechnung des Grunddorfs: nur Bewohner, mit Hochwasser und Ertrag des Tages. */
-  const rechneGrund = (n: number, bau: number, bestand: Bestand | null): { ergebnis: Ergebnis; bestand: Bestand } => {
-    const d = mitZulassung(g, { tag, haushalte: n, bau }), w = ersetze(gw, g, d), { eingabe } = tageseingabe({ dorf: d, welt: w, tag, bestand: bestand ?? { getreide: 0, mehl: 0, kaese: 0, brot: 0, fisch: 0, wild: 0 } });
-    const fest = { ...eingabe, personen: dauerhaft(eingabe).personen };
-    const start = bestand ?? anfangsbestand(esserZahl(fest.personen).esser, e.startmonat ?? new Date(versorgungAb(dorf, e.stichtag)).getUTCMonth());
-    return { ergebnis: dorftag({ ...fest, bestand: start }, P), bestand: start };
+  const rechneGrund = (n: number, bau: number): Ergebnis => {
+    const d = mitZulassung(g, { tag, haushalte: n, bau }), { eingabe } = tageseingabe({ dorf: d, welt: ersetze(gw, g, d), tag, bestand: gAnfang });
+    return dorftag({ ...eingabe, personen: dauerhaft(eingabe).personen }, P);
   };
-  const gAnfang: Bestand | null = e.grund ? { ...e.bestand, ...vorrat(e.grund) } : erster ? null : e.bestand;
 
-  let n = bisher, bauG = gBau, kurve = bisher, grenze: Grenze = "kurve", gehalten = false, gTag = null as ReturnType<typeof rechneGrund> | null;
+  // 1. Die Obergrenze: das Grunddorf
+  let m = gBisher, bauG = gBau, gGrenze: Grenze = "kurve", gTag = null as Ergebnis | null;
   if (!erster) {
-    const z = zuzugstag({ dorf: g, welt: gw, tag, bestand: gAnfang!, bisher, reserve: GRUNDDORF_TEST.reserve ?? GRUND_RESERVE, tagGedeckt: (m, bau) => { const t = rechneGrund(m, bau, gAnfang), gut = t.ergebnis.ungedeckt === 0; if (gut) gTag = t; return gut; } });
-    kurve = z.kurve; grenze = z.grenze; n = z.haushalte; bauG = z.bau;
+    const z = zuzugstag({ dorf: g, welt: gw, tag, bestand: gAnfang, bisher: gBisher, reserve, tagGedeckt: (h, bau) => { const t = rechneGrund(h, bau), gut = t.ungedeckt === 0; if (gut) gTag = t; return gut; } });
+    gGrenze = z.grenze; m = Math.max(gBisher, z.haushalte); bauG = z.bau;
+  } else {
+    // Am ersten Tag zieht niemand zu. Das Grunddorf beginnt mit so vielen Haushalten, wie dort wohnen könnten und vom wirklichen Vorrat satt würden,
+    // mindestens denen, die da sind.
+    const wohnungen = belegtePlaetze(g0, gw0, bis, townTiles(g0, gw0, bis).byKind, Infinity)!;
+    const satt = (h: number) => { const d = mitZulassung(g0, { tag, haushalte: h, bau: gBau }), w = ersetze(gw0, g0, d), t = rechneGrund(h, gBau);
+      if (t.ungedeckt > 0 || !versorgt(tageseingabe({ dorf: d, welt: w, tag, bestand: gAnfang }).eingabe, gAnfang, mitte, undefined, reserve)) return false; gTag = t; return true; };
+    if (wohnungen > bisher && !satt(m = wohnungen)) { let nein = m; m = bisher; gTag = null; while (nein - m > 1) { const h = Math.floor((m + nein) / 2); if (satt(h)) m = h; else nein = h; } }
   }
 
+  // 2. Das wirkliche Dorf: bis zur Obergrenze, soweit Kurve B, Takt und seine eigene Tragfähigkeit es erlauben
+  const { kurve, bedarf } = tagesgrenze(dorf, welt, tag, byKind, bisher, erster);
+  let n = erster ? bisher : Math.max(bisher, Math.min(kurve, m)), grenze: Grenze = kurve <= m ? "kurve" : gGrenze, gehalten = false;
+
   // Das wirkliche Dorf baut für dieselben Haushalte, höchstens bis zum Bedarf des Plans. Wer noch keine Wohnung hat, kommt bei Nachbarn unter.
-  const alter = effAge(dorf, welt, bis), bau0 = zuvor?.bau ?? planGebaut(dorf, welt, bis);
-  const plan = Math.max(bau0, Math.floor(Math.min(Math.ceil(kurveB(alter) - 1e-9), foodCapacity(dorf, byKind, bis, radiusOf(alter)))));
+  const bau0 = zuvor?.bau ?? planGebaut(dorf, welt, bis), plan = Math.max(bau0, bedarf);
   const suche = wohnungssuche({ dorf, welt, tag, bisher, bau: bau0, plan }); suche.merke(bau0, da);
   const wirklich = (m: number) => {
     const bau = suche.bauFuer(m), zuzug: Zuzugstag = { tag, haushalte: m, bisher, bau, kurve, grenze }, d = mitZulassung(dorf, zuzug), w = ersetze(e.welt, dorf, d);
@@ -134,16 +137,16 @@ export function grundtag<T>(e: Grundeingabe<T>): Grundtag<T> {
     const gut = (x: typeof w) => { if (!satt(x)) return false; t = e.rechne(x.dorf, x.welt); return e.ungedeckt(t) === 0; };
     if (!gut(w)) {
       // jede Zahl einzeln, von oben: Mehr Familien können satt werden, wo weniger es nicht würden (zuzug.ts tagGedeckt)
-      gehalten = true; grenze = "nahrung"; gTag = null; let m = n - 1;
-      while (m > bisher && !gut(w = wirklich(m))) m--;
-      n = m; if (m === bisher) { w = wirklich(m); t = null; } w = { ...w, zuzug: { ...w.zuzug, grenze } };
+      gehalten = true; grenze = "nahrung"; n--;
+      while (n > bisher && !gut(w = wirklich(n))) n--;
+      if (n === bisher) { w = wirklich(n); t = null; } w = { ...w, zuzug: { ...w.zuzug, grenze } };
     }
   }
   t ??= e.rechne(w.dorf, w.welt);
-  gTag ??= rechneGrund(n, bauG, gAnfang);
-  const letzter = verlauf.at(-1)?.[1];
+  gTag ??= rechneGrund(m, bauG);
+  const letzter = verlauf.at(-1);
   return { ...w, tag: t, gehalten, ohneWohnung: Math.max(0, n - suche.mitBau(w.zuzug.bau)),
-    grund: { tag, bau: bauG, ...vorrat(gTag.ergebnis.bestand), verlauf: letzter === bauG ? verlauf : [...verlauf, [tag, bauG]] } };
+    grund: { tag, haushalte: m, bau: bauG, ...vorrat(gTag.bestand), verlauf: letzter?.[1] === m && letzter[2] === bauG ? verlauf : [...verlauf, [tag, m, bauG]] } };
 }
 
 /** Derselbe Tag für die Simulation: wirkliches Dorf mit dorftag gerechnet, wie zuzug.ts gekoppelterTag. */

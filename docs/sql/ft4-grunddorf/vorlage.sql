@@ -11,11 +11,11 @@ DO $samenland_grunddorf$
 DECLARE
   quelle CONSTANT text := $q$
   WITH t AS (
-    SELECT v.tag, v.beleg -> 'grund' AS g, lag(v.beleg #> '{grund,bau}') OVER (ORDER BY v.tag) AS davor
+    SELECT v.tag, v.beleg -> 'grund' AS g, lag(jsonb_build_array(v.beleg #> '{grund,haushalte}', v.beleg #> '{grund,bau}')) OVER (ORDER BY v.tag) AS davor
       FROM public.versorgung_tage v WHERE v.seed_id = _seed AND v.beleg ? 'grund'
   )
   SELECT CASE WHEN l.g IS NULL THEN NULL ELSE l.g || jsonb_build_object('tag', l.tag, 'verlauf',
-           (SELECT jsonb_agg(jsonb_build_array(t.tag, t.g -> 'bau') ORDER BY t.tag) FROM t WHERE t.davor IS DISTINCT FROM t.g -> 'bau')) END
+           (SELECT jsonb_agg(jsonb_build_array(t.tag, t.g -> 'haushalte', t.g -> 'bau') ORDER BY t.tag) FROM t WHERE t.davor IS DISTINCT FROM jsonb_build_array(t.g -> 'haushalte', t.g -> 'bau'))) END
     FROM (SELECT v.tag, v.beleg -> 'grund' AS g FROM public.versorgung_tage v WHERE v.seed_id = _seed ORDER BY v.tag DESC LIMIT 1) l
 $q$;
   f oid := to_regprocedure('public.grunddorfstand(uuid)'); rolle text;

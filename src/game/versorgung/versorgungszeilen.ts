@@ -32,7 +32,7 @@ export type Tagbeleg = Readonly<{ bewohner: number; waisen: number; grenze: numb
   /** nur FT4 E1 (zulassungen.ts): neue Zulassung ab dem Ende dieses Tags; fehlt, wenn sich nichts ändert */
   zuzug?: Readonly<{ haushalte: number; bau: number }>;
   /** nur Regelfassung 3: Bauziel und Rechenvorrat des Grunddorfs am Ende dieses Tags (grunddorf.ts). Kein Vorrat des Dorfs: wird nie gegessen oder verrechnet */
-  grund?: Readonly<{ bau: number; getreide: number; mehl: number; kaese: number }> }>;
+  grund?: Readonly<{ haushalte: number; bau: number; getreide: number; mehl: number; kaese: number }> }>;
 type Spalten = Readonly<{ tag: number; bis: string; getreide: number; mehl: number; kaese: number; esser: number; gaeste: number; bedarf: number; ungedeckt: number; regel: number }>;
 /** Eine Zeile, wie versorgung_book sie erwartet (Spalten von versorgung_tage ohne seed_id und gebucht_am). */
 export type Versorgungszeile = (Spalten & Readonly<{ art: "start"; beleg: Startbeleg }>) | (Spalten & Readonly<{ art: "tag"; beleg: Tagbeleg }>);
@@ -164,7 +164,7 @@ export function pruefeZeilen(r: Pruefrahmen, zeilen: readonly Versorgungszeile[]
       if (tagesende(r.dorf, z.tag) > r.jetzt) faul(z, "tag noch nicht vollendet");
       if (z.bedarf !== Math.round((z.esser * wert(P, "mahlzeitenJeEsser") + z.gaeste * wert(P, "mahlzeitenJeGast")) * HUNDERTSTEL)) faul(z, "bedarf");
       const g = z.beleg.grund;
-      if ((g !== undefined) !== (z.regel === REGEL_GRUNDDORF) || (g && !(["bau", "getreide", "mehl", "kaese"] as const).every((k) => Number.isSafeInteger(g[k]) && g[k] >= 0))) faul(z, "grunddorf");
+      if ((g !== undefined) !== (z.regel === REGEL_GRUNDDORF) || (g && !(["haushalte", "bau", "getreide", "mehl", "kaese"] as const).every((k) => Number.isSafeInteger(g[k]) && g[k] >= 0))) faul(z, "grunddorf");
     }
     vor = z;
   }
