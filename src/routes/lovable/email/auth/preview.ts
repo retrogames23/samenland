@@ -1,25 +1,8 @@
 import * as React from 'react'
 import { render } from '@react-email/render'
 import { createFileRoute } from '@tanstack/react-router'
-import { SignupEmail } from '@/lib/email-templates/signup'
-import { InviteEmail } from '@/lib/email-templates/invite'
-import { MagicLinkEmail } from '@/lib/email-templates/magic-link'
-import { RecoveryEmail } from '@/lib/email-templates/recovery'
-import { EmailChangeEmail } from '@/lib/email-templates/email-change'
-import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
-
-const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
-  signup: SignupEmail,
-  invite: InviteEmail,
-  magiclink: MagicLinkEmail,
-  recovery: RecoveryEmail,
-  email_change: EmailChangeEmail,
-  reauthentication: ReauthenticationEmail,
-}
-
-// Configuration
-const SITE_NAME = "Samenland"
-const ROOT_DOMAIN = "samenland.app"
+import { AuthMail, type AuthMailProps } from '@/lib/email-templates/auth-mail'
+import type { AuthMailKind } from '@/game/lang/auth-mail'
 
 // Sample data for preview mode ONLY (not used in actual email sending).
 // URLs are baked in at scaffold time from the project's real data.
@@ -28,36 +11,13 @@ const ROOT_DOMAIN = "samenland.app"
 // even if the project's domain has changed since the template was scaffolded.
 const SAMPLE_PROJECT_URL = "https://samenland.lovable.app"
 const SAMPLE_EMAIL = "user@example.test"
-const SAMPLE_DATA: Record<string, object> = {
-  signup: {
-    siteName: SITE_NAME,
-    siteUrl: SAMPLE_PROJECT_URL,
-    recipient: SAMPLE_EMAIL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  magiclink: {
-    siteName: SITE_NAME,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  recovery: {
-    siteName: SITE_NAME,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  invite: {
-    siteName: SITE_NAME,
-    siteUrl: SAMPLE_PROJECT_URL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  email_change: {
-    siteName: SITE_NAME,
-    oldEmail: SAMPLE_EMAIL,
-    email: SAMPLE_EMAIL,
-    newEmail: SAMPLE_EMAIL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  reauthentication: {
-    token: '123456',
-  },
+const SAMPLE_DATA: Record<AuthMailKind, Omit<AuthMailProps, 'kind' | 'lang'>> = {
+  signup: { url: SAMPLE_PROJECT_URL, email: SAMPLE_EMAIL },
+  invite: { url: SAMPLE_PROJECT_URL, email: SAMPLE_EMAIL },
+  magiclink: { url: SAMPLE_PROJECT_URL, email: SAMPLE_EMAIL },
+  recovery: { url: SAMPLE_PROJECT_URL, email: SAMPLE_EMAIL },
+  email_change: { url: SAMPLE_PROJECT_URL, email: SAMPLE_EMAIL },
+  reauthentication: { code: '123456' },
 }
 
 export const Route = createFileRoute("/lovable/email/auth/preview")({
@@ -91,17 +51,15 @@ export const Route = createFileRoute("/lovable/email/auth/preview")({
           )
         }
 
-        const EmailTemplate = EMAIL_TEMPLATES[type]
-
-        if (!EmailTemplate) {
+        if (!Object.hasOwn(SAMPLE_DATA, type)) {
           return Response.json(
             { error: `Unknown email type: ${type}` },
             { status: 400 }
           )
         }
 
-        const sampleData = SAMPLE_DATA[type] || {}
-        const html = await render(React.createElement(EmailTemplate, sampleData))
+        const kind = type as AuthMailKind
+        const html = await render(React.createElement(AuthMail, { kind, lang: 'de', ...SAMPLE_DATA[kind] }))
 
         return new Response(html, {
           status: 200,
