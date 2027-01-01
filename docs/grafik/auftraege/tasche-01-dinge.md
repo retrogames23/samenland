@@ -1,6 +1,6 @@
 # Grafikauftrag Tasche 01: Brot, Theriak, Weidenrinde, Pilgerzeichen
 
-**Stand 01.01.2027: geliefert und eingebaut** (`src/assets/sprites/satchel/`, `src/game/satchel-pictures.ts`; freigestellt, Rand entfärbt, auf 192 × 192 verkleinert, sonst unverändert). Vier kleine Gegenstände für die Umhängetasche (`src/game/satchel.ts`). Hingenommen: die Weidenrinde zeigt drei statt vier Streifen, das Wachs auf der Büchse ist ein leeres Siegel statt eines Tropfens.
+**Stand 01.01.2027: geliefert, eingebaut (#335) und veröffentlicht (`10ce5870`)** (`src/assets/sprites/satchel/`, `src/game/satchel-pictures.ts`; freigestellt, Rand entfärbt, auf 192 × 192 verkleinert, sonst unverändert). Vier kleine Gegenstände für die Umhängetasche (`src/game/satchel.ts`). Hingenommen: die Weidenrinde zeigt drei statt vier Streifen, das Wachs auf der Büchse ist ein leeres Siegel statt eines Tropfens.
 
 Im Spiel sind sie etwa so groß wie ein Daumennagel. **Der Umriss muss sofort erkennbar sein**, feine Einzelheiten gehen verloren.
 
