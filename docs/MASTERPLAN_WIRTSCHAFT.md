@@ -164,6 +164,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT4 E1 Regelfassung 3, Grunddorf (Teil B) | Auftrag zum Bau 01.01.2027; Reserve 30 %, Einlieger, Ersatzbau und das Wachstum der Handelsbauten **offen** | Draft [#318](https://github.com/retrogames23/samenland/pull/318), abgeschaltet | nur [Vorlage](sql/ft4-grunddorf/vorlage.sql) | – | nein, kein Stichtag | – | offen |
 | Dorffragen: feste Preise und Wirkungen | ja (31.12.2026) | #302 | 0237/0238 | `fcb7998e` | **noch nicht**, ab 03.01.2027 | erst danach prüfbar | offen |
 | Ersatzwirkungen für Wachstumsboni (Teil A) | Auftrag zum Bau 01.01.2027; Werte bestätigt, Kaufpause gestrichen (Stephan, 01.01.2027) | Draft [#319](https://github.com/retrogames23/samenland/pull/319), abgeschaltet | nur [Vorlage](sql/ersatzwirkungen/vorlage.sql) | – | nein, kein Stichtag | – | offen |
+| Handelsabgabe: Markthalle, Börse, Oper, Leuchtturm | ja (Stephan, 01.01.2027), [Regel](handelsabgabe.md) | Draft [#331](https://github.com/retrogames23/samenland/pull/331), abgeschaltet | keine | – | nein, kein Stichtag | – | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
 **Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Ab dem 05.01.2027 rechnet nur die Testkarte `lab` gekoppelt, und dort nur der Zuzug.
