@@ -147,6 +147,8 @@ import { hutNear } from "@/game/huts";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
 import { wayText } from "@/game/lang/wayside-again";
 import { HUT_UI } from "@/game/lang/forest-hut";
+import { keepTalk, readTalk, talkStart, tradeOfHouse, tradeOfJob, type Answer, type TalkNode, type Trade } from "@/game/village-talk";
+import { VillageTalk } from "@/components/VillageTalk";
 import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
@@ -1838,6 +1840,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!pendingAll(p.seed, p.seed.decisions ?? [], nw, effAge(p.seed, seeds, nw), townRank(p.seed, seeds, Math.floor(nw / 5000) * 5000))) return false;
     setSnooze({}); setEncOpen(true); return true;
   };
+  /** Innkeeper, smith and miller of another village have more to say than one sentence (game/village-talk.ts); false: nothing new. */
+  const openTalk = (p: Person, nw: number) => {
+    const trade = tradeOfJob(p.job);
+    if (!trade || !walk || wayNode || audience || p.sick || p.seed.id === mine || p.role === "guest" || p.role === "mayor") return false;
+    const start = talkStart(readTalk(userId), p.seed.id, trade, p.id, nw);
+    if (!start) return false;
+    if (start !== "start") keepTalk(userId, p.seed.id, trade, p.id, null, nw);
+    setTalk({ village: p.seed.id, trade, who: p.id, sex: p.sex, start }); return true;
+  };
   const speak = (p: Person) => {
     if (p.role === "mayor") return;
     const nw = clock(), tw = townOf(p.seed, seeds, nw), q = poseOf(p, tw, seeds, nw);
@@ -1845,6 +1856,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     // foreign folk stay silent unless our mayor stands before them in person
     if (!own && !mayorNear(q.x, q.y)) return;
     const child = p.role === "child" || p.age < 14, night = isNight() || q.act === "sleep";
+    if (!night && openTalk(p, nw)) return;
     const myT = seeds.find((x) => x.id === mine)?.name ?? "";
     const head = (x: string) => ownHead(x, lang, p.seed.mayor_gender as "m" | "w" | "d" | null, townRank(p.seed, seeds, Math.floor(nw / 5000) * 5000));
     const text = head(addr(own ? banter(lang, { who: "own", traits: traitsOf(p.id), child, sick: !!p.sick, night, wedding: q.act === "wedding" || (q.act === "fete" && weddingLive(p.seed, nw) != null) }, bVars(p.seed.name))
@@ -1881,6 +1893,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     return false;
   };
   const knock = (ins: Inspect) => {
+    // inn, smithy and mill of another village: whoever works inside answers
+    if (tradeOfHouse(ins.kind) && ins.build === null && ins.seed.id !== mine && mayorNear(ins.x, ins.y) && !isNight()) {
+      const nw = clock(), tw = townOf(ins.seed, seeds, nw);
+      if (tw.people.some((o) => o.work?.[0] === ins.x && o.work[1] === ins.y && tradeOfJob(o.job) && poseOf(o, tw, seeds, nw).act === "work" && openTalk(o, nw))) return true;
+    }
     if (!isHomeKind(ins.kind) || ins.build !== null) return false;
     const nw = clock(), tw = townOf(ins.seed, seeds, nw);
     const home = ins.residents.some((p) => { const a = poseOf(p, tw, seeds, nw).act; return a === "home" || a === "sleep" || a === "sick"; });
@@ -2480,6 +2497,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // ---- wayside encounters on the stroll: rare, derived placement; only "met" marks are kept in this browser ----
   const [way, setWay] = useState<Wayside | null>(null);
   const [wayNode, setWayNode] = useState<string | null>(null);
+  const [talk, setTalk] = useState<{ village: string; trade: Trade; who: number; sex: "m" | "f"; start: TalkNode } | null>(null);
+  useEffect(() => { if (!walk) setTalk(null); }, [walk]);
   const wayRef = useRef<Wayside | null>(null);
   const wayPath = useRef<string[]>([]); // the answers given in the open conversation
   /** "Something stirs by the wayside": shown once for each encounter that comes into sight during the stroll. */
@@ -3210,6 +3229,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (supportOpen) return setSupportOpen(false);
       if (bugOpen) return setBugOpen(false);
       if (wayNode) return wayLeave();
+      if (talk) return setTalk(null);
       if (herald) return setHerald(false); if (thanks) return setThanks(false);
       if (imprint) return setImprint(false);
       if (inviteOpen) return setInviteOpen(false);
@@ -4002,7 +4022,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {ritterVillage && my && (
         <Suspense fallback={null}>
-          <RitterStory key={my.id} lang={lang} locale={LOCALE[lang]} village={my.id} anrede={ritterAnrede} api={ritterApi} walk={walk} covered={panelOpen || !!wayNode || !!audience || accolading || !!knightFest || (ui2 && !!area)}
+          <RitterStory key={my.id} lang={lang} locale={LOCALE[lang]} village={my.id} anrede={ritterAnrede} api={ritterApi} walk={walk} covered={panelOpen || !!wayNode || !!talk || !!audience || accolading || !!knightFest || (ui2 && !!area)}
             barH={barH} atCourt={nearCourt} square={story.current.square} home={story.current.home} hour={story.current.hour} dayStart={story.current.dayStart} measurer={story.current.measurer}
             send={storySend.current} startWalk={startWalk} rideTo={story.current.rideTo} guideTo={story.current.guideTo} onChronicle={story.current.onChronicle} onEvent={() => tap()} sitz={sitzRows.some((r) => r.seed_id === my.id)} onSitz={sitzStart} />
         </Suspense>
@@ -4047,6 +4067,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <WoodButton label={COURT[lang].ask} onClick={() => { setAudience(audienceHost(worldHour(clock()))); jingle("fanfare"); }} className="h-11 px-4"><span className="text-sm font-semibold">👑 {COURT[lang].ask}</span></WoodButton>
         </div>
       )}
+      {walk && talk && <VillageTalk key={`${talk.village}:${talk.trade}`} lang={lang} trade={talk.trade} sex={talk.sex} start={talk.start} onAnswer={(a: Answer) => keepTalk(userId, talk.village, talk.trade, talk.who, a, clock())} onLeave={() => setTalk(null)} />}
       {walk && way && wayNode && (() => {
         const W = WAYSIDE_TEXT[lang], e = wayText(lang, way.key), n = e.nodes[wayNode];
         const next = wayNext(way.key, wayNode, wayPath.current), pic = vignetteOf(way.key, wayNode);

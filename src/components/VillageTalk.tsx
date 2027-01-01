@@ -1,0 +1,24 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import type { Lang } from "@/game/i18n";
+import { VILLAGE_TALK } from "@/game/lang/village-talk";
+import { WAYSIDE_TEXT } from "@/game/lang/wayside";
+import { ANSWERS, type Answer, type TalkNode, type Trade } from "@/game/village-talk";
+
+/** A conversation with somebody of another village: one question, three answers, one reply (game/village-talk.ts). */
+export function VillageTalk({ lang, trade, sex, start, onAnswer, onLeave }: {
+  lang: Lang; trade: Trade; sex: "m" | "f"; start: TalkNode; onAnswer: (a: Answer) => void; onLeave: () => void;
+}) {
+  const [node, setNode] = useState(start), t = VILLAGE_TALK[lang][trade];
+  return (
+    <div data-walk role="dialog" aria-label={t.title[sex]} className="parchment absolute inset-x-0 top-[10%] z-50 mx-auto max-h-[80dvh] w-[min(28rem,92vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
+      <div className="text-center font-display text-2xl leading-none">{t.title[sex]}</div>
+      <div className="mx-auto my-2 h-px w-2/3 bg-ink/30" />
+      <p className="text-sm italic leading-relaxed">{t.say[node]}</p>
+      <div className="mt-3 flex flex-col gap-2">
+        {node === "start" && ANSWERS.map((a) => <Button key={a} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-start" onClick={() => { setNode(a); onAnswer(a); }}>{t.ask[a]}</Button>)}
+        <button type="button" onClick={onLeave} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink">{WAYSIDE_TEXT[lang].ui.leave}</button>
+      </div>
+    </div>
+  );
+}
