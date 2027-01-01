@@ -6,7 +6,8 @@ import { Panel } from "@/components/hud/Panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEscapeLayer, ESC_LEVEL } from "@/components/escape-layers";
-import type { Dict } from "@/game/i18n";
+import type { Dict, Lang } from "@/game/i18n";
+import { authReturn } from "@/lib/auth-mail-lang";
 
 type A = Dict["account"];
 
@@ -28,12 +29,12 @@ function Shell({ title, close, closeLabel, children }: { title: string; close: (
 }
 
 /** Request a reset link (inside the sign-in dialog). */
-export function ForgotForm({ a, initialEmail, emailLabel, back }: { a: A; initialEmail: string; emailLabel: string; back: () => void }) {
+export function ForgotForm({ a, lang, initialEmail, emailLabel, back }: { a: A; lang: Lang; initialEmail: string; emailLabel: string; back: () => void }) {
   const [email, setEmail] = useState(initialEmail);
   const [state, setState] = useState<"idle" | "busy" | "sent" | "fail">("idle");
   const send = async () => {
     setState("busy");
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: authReturn(window.location.origin, lang) });
     setState(error ? "fail" : "sent");
   };
   return (
@@ -95,7 +96,7 @@ export function ChangePasswordDialog({ a, closeLabel, close }: { a: A; closeLabe
   );
 }
 
-export function ChangeEmailDialog({ a, closeLabel, close }: { a: A; closeLabel: string; close: () => void }) {
+export function ChangeEmailDialog({ a, lang, closeLabel, close }: { a: A; lang: Lang; closeLabel: string; close: () => void }) {
   const [current, setCurrent] = useState("");
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
@@ -103,7 +104,7 @@ export function ChangeEmailDialog({ a, closeLabel, close }: { a: A; closeLabel: 
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setCurrent(data.user?.email ?? "")); }, []);
   const send = async () => {
     setState("busy"); setErr(null);
-    const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: window.location.origin });
+    const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: authReturn(window.location.origin, lang) });
     if (error) { setState("idle"); setErr(error.message || a.fail); } else setState("sent");
   };
   return (
