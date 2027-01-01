@@ -2,7 +2,7 @@ import { weddingLive } from "./weddings";
 import { seasonAt, type Season } from "./season";
 import type { Seed } from "./world";
 import { frageAt } from "./dorffragen";
-import { besucherPauseBis, ersatzAt, ersatzActive, ersatzSince } from "./ersatzwirkung";
+import { ersatzAt, ersatzActive, ersatzSince } from "./ersatzwirkung";
 /**
  * Daily encounters ("Schulzen-Entscheidungen"): which encounter a village meets on a UTC day is a pure
  * function of (seed id, day); only the chosen answer is stored. Effects are temporary boons derived from
@@ -274,9 +274,9 @@ export function resourcePauseUntil(decisions: Decision[], realm: string | null |
   return until > now ? until : null;
 }
 
-/** Until when a pause closes this answer (null: open): the deals of merchant and fair, or the paid gifts of visitors (ersatzwirkung.ts). */
+/** Until when a pause closes this answer (null: open): only the material deals of merchant and fair; the replacement effects (ersatzwirkung.ts) know none. */
 export function pauseBis(event: string, choice: string, decisions: Decision[], realm: string | null | undefined, now: number): number | null {
-  const e = ersatzAt(event, choice, realm, now); if (e) return e.besucher ? besucherPauseBis(decisions, realm, now) : null;
+  if (ersatzAt(event, choice, realm, now)) return null;
   return answerAt(event, choice, realm, now)?.res && packAnswer(event, choice) ? resourcePauseUntil(decisions, realm, now) : null;
 }
 

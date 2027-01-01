@@ -58,7 +58,7 @@ export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, 
     const a = answerAt(e, c, my.realm, nowE)!;
     if (a.fx && full) return pt.full;
     const p = pauseBis(e, c, ds, my.realm, nowE);
-    if (p !== null) return (ersatzAt(e, c, my.realm, nowE) ? et : pt).pause(Math.max(1, Math.ceil((p - nowE) / 864e5)));
+    if (p !== null) return pt.pause(Math.max(1, Math.ceil((p - nowE) / 864e5)));
     if (a.res && a.cost > 0 && store && fitting(a.res, store) <= 0) return pt.storeFull; // a free gift is never refused, what does not fit is lost
     return null;
   };

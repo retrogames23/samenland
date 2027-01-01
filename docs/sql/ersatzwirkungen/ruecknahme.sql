@@ -4,13 +4,13 @@ DO $ruecknahme$
 DECLARE g regprocedure := to_regprocedure('public.encounter_guard()'); d text; a integer; e integer;
 BEGIN
   PERFORM set_config('lock_timeout', '5s', true);
-  IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = g) IS DISTINCT FROM 'e9c1a0a9d1c110cf7f502be15af8ed39' THEN RAISE EXCEPTION 'Rücknahme Ersatzwirkungen: nicht genau eingespielt – nichts geändert'; END IF;
+  IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = g) IS DISTINCT FROM '8205df38630bba7be27de63a7b05cd90' THEN RAISE EXCEPTION 'Rücknahme Ersatzwirkungen: nicht genau eingespielt – nichts geändert'; END IF;
   IF EXISTS (SELECT 1 FROM (SELECT DISTINCT s.realm FROM public.seeds s UNION SELECT 'europe') r WHERE now() >= public.ersatz_since(r.realm)) THEN RAISE EXCEPTION 'Rücknahme Ersatzwirkungen: der Stichtag ist erreicht – nichts geändert'; END IF;
   d := pg_get_functiondef(g);
   d := replace(d, 'df boolean; fa record; er boolean; ea record;', 'df boolean; fa record;');
   d := replace(d, '  IF boon AND NOT er AND (', '  IF boon AND (');
   a := position('  -- Ersatzwirkungen: ab' in d); e := position('  NEW.cost := price; NEW.created_at := now();' in d); d := left(d, a - 1) || substr(d, e);
-  a := position('  IF er AND ea.besucher' in d); e := position('  RETURN NEW;' || chr(10) || 'END' in d); d := left(d, a - 1) || substr(d, e);
+  a := position('  IF er AND ea.wood' in d); e := position('  RETURN NEW;' || chr(10) || 'END' in d); d := left(d, a - 1) || substr(d, e);
   EXECUTE d;
   CREATE OR REPLACE FUNCTION public.active_boons(_seed uuid, _at timestamptz)
    RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'

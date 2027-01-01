@@ -67,7 +67,7 @@ d("Vorlage Ersatzwirkungen", () => {
   it("M2 Preise und Gaben gleich wie in ersatzwirkung.ts, auch für jede Antwort ohne Ersatz", async () => {
     for (const [e, cs] of Object.entries(ENCOUNTERS)) for (const c of Object.keys(cs)) {
       const a = ERSATZ[e]?.[c], db = (await sql`select * from public.ersatz_answer(${e}, ${c})`)[0];
-      expect(db ? { ...db } : null, `${e}:${c}`).toEqual(a ? { cost: a.cost, wood: a.res?.wood ?? 0, stone: a.res?.stone ?? 0, besucher: !!a.besucher } : null);
+      expect(db ? { ...db } : null, `${e}:${c}`).toEqual(a ? { cost: a.cost, wood: a.res?.wood ?? 0, stone: a.res?.stone ?? 0 } : null);
     }
   });
   it("A0 eingespielt, aber ohne Stichtag: alles wie bisher", async () => {
@@ -86,13 +86,10 @@ d("Vorlage Ersatzwirkungen", () => {
     const o = await village("europe"); await stand(o, null);
     expect(await book(o, "harvest", "feast")).toBe(20); expect([await boons(o), await gifts(o)]).toEqual([1, []]);
   });
-  it("W2 die Pause gilt nur für bezahlte Gaben von Besuchern; Fragen und kostenlose Antworten bleiben offen", async () => {
+  it("W2 keine Pause und keine andere Kaufsperre: bezahlte Gaben von Besuchern folgen so dicht aufeinander, wie Besucher kommen; die Material-Angebote behalten ihre eigene Pause", async () => {
     const v = await village(); await stand(v, null);
-    expect(await book(v, "journeyman", "host")).toBe(30); await pass(v, 7);
-    expect(await book(v, "harvest", "feast")).toContain("resource pause");
-    expect(await book(v, "widow", "alms")).toBe(0); await pass(v, 7);
-    expect(await book(v, "zaun", "holz")).toBe(15); await pass(v, 154);
-    expect(await book(v, "monk", "copy")).toBe(45);
+    for (const [e, c] of [["journeyman", "host"], ["harvest", "feast"], ["widow", "shelter"], ["monk", "copy"], ["merchant", "inn"], ["fair", "visit"]] as const) { expect(await book(v, e, c), `${e}:${c}`).toBe(ERSATZ[e]![c]!.cost); await pass(v, 7); }
+    expect(await book(v, "merchant", "market")).toBe(60); await pass(v, 7); expect(await book(v, "fair", "stall")).toContain("resource pause");
   });
   it("W3 volles Lager: eine bezahlte Gabe wird ohne Buchung abgelehnt, eine kostenlose nie; sechs frühere Boni sperren nichts mehr", async () => {
     const v = await village(); await stand(v, 0);

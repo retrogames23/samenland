@@ -1,6 +1,6 @@
 # Ersatzwirkungen statt gekaufter Wachstumsboni
 
-Stand 01.01.2027. Auftrag Stephan („Ersatzwirkungen und neuer Zuzugs-/Vorratsrechenweg vorbereiten“, Teil A). **Gebaut und abgeschaltet.** Kein Stichtag, keine Migration, nicht veröffentlicht. Alle Zahlen sind mein Vorschlag aus dem Papier vom 31.12.2026 und brauchen vor einer Aktivierung Stephans Entscheidung.
+Stand 01.01.2027. Auftrag Stephan („Ersatzwirkungen und neuer Zuzugs-/Vorratsrechenweg vorbereiten“, Teil A). **Gebaut und abgeschaltet.** Kein Stichtag, keine Migration, nicht veröffentlicht. **Werte von Stephan am 01.01.2027 bestätigt**, ohne Kaufpause. Sie stehen fest in [`ersatzwirkungen-werte.csv`](validierung/ersatzwirkungen-werte.csv); ein Test vergleicht sie mit dem Code und mit der gemessenen Tabelle der Gegenwerte.
 
 ## Warum
 
@@ -19,7 +19,7 @@ Betroffen sind genau die 44 Antworten, die heute Wachstum bringen: 27 bezahlte (
 Die Tabelle je Antwort steht an einer Stelle: [`ersatzwirkung.ts`](../src/game/ersatzwirkung.ts) (`ERSATZ`), für die Datenbank gespiegelt in der [Vorlage](sql/ersatzwirkungen/vorlage.sql).
 
 - **Kostenlose Antworten** bringen auch kein Wachstum mehr, sondern eine kleinere Gabe. Sonst läge der Zahlende zurück. Nach Abzug des Preises bringt jede bezahlte Antwort mehr Material als jede kostenlose auf dieselbe Frage.
-- **Besucher** kommen bis zu viermal am Tag. Damit sie kein zweites Holzfällerlager werden, liegen zwischen zwei bezahlten Gaben von Besuchern mindestens 7 Tage. Hochzeitsfest und Dorffragen haben ihren eigenen Takt. Diese Pause ist eine neue Grenze; die Sperre ab sechs Wachstumsboni entfällt dafür.
+- **Keine Kaufpause** (Entscheidung Stephan 01.01.2027): Die vorgeschlagenen 7 Tage zwischen zwei bezahlten Gaben von Besuchern sind gestrichen, und keine andere Sperre ersetzt sie. Wer jeden Besucher bezahlt, kommt auf 11 bis 27 bezahlte Gaben in 30 Tagen und dabei auf 165 bis 449 Mark Überschuss. Begrenzt ist das nur durch das Lager und dadurch, wie oft Besucher kommen. Die Sperre ab sechs Wachstumsboni entfällt ebenfalls, weil es keine mehr gibt. Die Material-Angebote von Händler und Jahrmarkt behalten ihre eigene Pause von 14 Tagen.
 - **Erntefest:** 20 Mark für 7 Holz und 3 Tage +5 Wohlstand.
 
 ### Abweichungen vom Papier vom 31.12.2026
@@ -32,9 +32,9 @@ Niemand verliert, was er bezahlt hat:
 
 1. Jede Wachstumsstunde, die bis zum Stichtag verdient ist, bleibt für immer.
 2. Der Rest eines noch laufenden Bonus wird **im Augenblick des Stichtags auf einmal gutgeschrieben**. Danach wächst aus Boni nichts mehr nach.
-3. Eine frühere Antwort bekommt keine neue Wirkung und löst keine Pause aus.
+3. Eine frühere Antwort bekommt keine neue Wirkung.
 
-Der Stichtag muss derselbe Augenblick sein wie der Beginn der Kopplung, für jede Karte. Sonst gäbe es Kopplung mit Wachstumsboni oder umgekehrt.
+Der Stichtag ist kein eigener: `ERSATZ_SINCE` leitet sich aus dem gemeinsamen Zeitpunkt der Kopplung ab (`versorgung/kopplungsstart.ts`), für jede Karte.
 
 ## Messungen
 
@@ -84,9 +84,7 @@ Reihenfolge bei einer späteren Freigabe: Vorlage einspielen, prüfen, Code mit 
 
 ## Nicht enthalten
 
-- **Stiftung:** bringt weiter Wachstumsstunden und kann damit die Grenze verletzen. [Eigenes Papier](stiftung-mit-kopplung.md), keine Umsetzung.
-- **Zwillingsbau:** neue Bauten nach PR #293.
-- **Handelsbauten** (Markthalle, Leuchtturm, Schütting, Oper) bringen weiter Wachstum, wo sie den Handel heben. Mit Teil B sind 29 Vergleiche gemessen, **3 davon mit 2 Rückstandstagen und bis zu 2 Haushalten** (Markthalle, Börse, Oper am Tor zur Welt; [#318](https://github.com/retrogames23/samenland/pull/318)). Auch sie brauchen vor einer Kopplung eine Entscheidung ([Vorlage](handelsbauten-stiftung-alternativen.md), dort auch die Bewertung der Gaben und der Pause).
+Stiftung, Handelsbauten und Zwillingsbau haben eigene, darauf aufbauende Draft-PRs mit demselben Zeitpunkt ([Reihenfolge](reihenfolge-offene-prs.md)).
 
 ## Grenzen
 

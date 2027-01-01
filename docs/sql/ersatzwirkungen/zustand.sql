@@ -4,7 +4,7 @@
 BEGIN TRANSACTION READ ONLY;
 SELECT CASE
     WHEN q.waechter = 'bb7e54da10302f88ea0f473e9722b699' AND q.boni = 'd896ab7fb6bdf1fb92f822a88e49812b' AND q.neu = 0 THEN 'davor'
-    WHEN q.waechter = 'e9c1a0a9d1c110cf7f502be15af8ed39' AND q.boni = '482a529ef83acd6785a20b856595fda7' AND q.neu = 2 THEN CASE WHEN q.schalter = '270ddf7e6aaa6b64415346ade04cb218' THEN 'danach' ELSE 'aktiv' END
+    WHEN q.waechter = '8205df38630bba7be27de63a7b05cd90' AND q.boni = '482a529ef83acd6785a20b856595fda7' AND q.neu = 2 THEN CASE WHEN q.schalter = '270ddf7e6aaa6b64415346ade04cb218' THEN 'danach' ELSE 'aktiv' END
     ELSE 'abweichend' END AS zustand, q.*,
   (SELECT count(*) FROM public.encounters) AS antworten,
   (SELECT md5(coalesce(string_agg(e.id::text || e.event || e.choice || e.cost::text || e.created_at::text, ',' ORDER BY e.id), '')) FROM public.encounters e) AS antworten_pruefsumme,

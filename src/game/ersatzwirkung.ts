@@ -13,36 +13,36 @@
  *
  * Rules every row keeps (ersatzwirkung.test.ts): what an answer that costs Mark gives is worth more than its price, and the gain is
  * larger than that of every other answer to the same encounter – at the Kontor base price of 4 Mark for wood and 6 for stone.
+ *
+ * No pause between paid answers and no other limit on buying (decision Stephan 2027-01-01): visitors come as often as before, the store cap is the only bound.
  */
-/** One instant for every map; null = off. It belongs to the coupling of move-in and food and needs Stephan's release. */
-export const ERSATZ_SINCE: number | null = null;
+import { KOPPLUNGSSTART, kopplungsstart } from "./versorgung/kopplungsstart";
+/** The common instant of the food coupling (versorgung/kopplungsstart.ts), the same on every map; null = off. Never an instant of its own. */
+export const ERSATZ_SINCE: number | null = KOPPLUNGSSTART;
 /** Only for tests and tools: an instant per map. Production never writes here. */
 export const ERSATZ_TEST: Record<string, number> = {};
-export const ersatzSince = (realm: string | null | undefined): number | null => (realm ? (ERSATZ_TEST[realm] ?? ERSATZ_SINCE) : null);
+export const ersatzSince = (realm: string | null | undefined): number | null => (realm ? (ERSATZ_TEST[realm] ?? kopplungsstart()) : null);
 export const ersatzActive = (realm: string | null | undefined, at: number): boolean => { const t = ersatzSince(realm); return t !== null && at >= t; };
 
 /** Wohlstand points while a feast or a pious work is remembered (`freude`); never more than once at a time, and never past 100. */
 export const FREUDE_PUNKTE = 5;
-/** Days between two paid gifts of visitors (`besucher`): they come up to four times a day and must not become a second woodcamp. */
-export const ERSATZ_PAUSE_DAYS = 7;
 export type ErsatzAnswer = {
   cost: number; res?: { wood: number; stone: number };
   /** hours with FREUDE_PUNKTE more Wohlstand */ freude?: number;
   /** hours in which nobody falls ill */ gesund?: number;
-  /** a visitor: shares the pause ERSATZ_PAUSE_DAYS */ besucher?: true;
 };
 const holz = (wood: number, stone = 0) => ({ wood, stone });
 export const ERSATZ: Readonly<Record<string, Readonly<Record<string, ErsatzAnswer>>>> = {
-  journeyman: { host: { cost: 30, res: holz(6, 3), besucher: true }, settle: { cost: 80, res: holz(16, 8), besucher: true } },
-  ruin: { shrine: { cost: 60, res: holz(6, 10), freude: 120, besucher: true } },
-  widow: { shelter: { cost: 40, res: holz(14), gesund: 168, besucher: true } },
-  monk: { copy: { cost: 45, res: holz(9, 5), freude: 120, besucher: true } },
+  journeyman: { host: { cost: 30, res: holz(6, 3) }, settle: { cost: 80, res: holz(16, 8) } },
+  ruin: { shrine: { cost: 60, res: holz(6, 10), freude: 120 } },
+  widow: { shelter: { cost: 40, res: holz(14), gesund: 168 } },
+  monk: { copy: { cost: 45, res: holz(9, 5), freude: 120 } },
   wedding: { feast: { cost: 60, res: holz(21), freude: 120 } },
-  surveyor: { map: { cost: 40, res: holz(5, 6), besucher: true } },
-  orphan: { adopt: { cost: 20, res: holz(7), gesund: 168, besucher: true } },
-  merchant: { inn: { cost: 15, res: holz(6), besucher: true } },
-  fair: { visit: { cost: 20, res: holz(7), freude: 72, besucher: true } },
-  harvest: { feast: { cost: 20, res: holz(7), freude: 72, besucher: true } },
+  surveyor: { map: { cost: 40, res: holz(5, 6) } },
+  orphan: { adopt: { cost: 20, res: holz(7), gesund: 168 } },
+  merchant: { inn: { cost: 15, res: holz(6) } },
+  fair: { visit: { cost: 20, res: holz(7), freude: 72 } },
+  harvest: { feast: { cost: 20, res: holz(7), freude: 72 } },
   // the questions of the village (dorffragen.ts), at most one in seven days
   hutewald: { mast: { cost: 0, gesund: 72 } },
   backtag: { bake: { cost: 20, res: holz(7) } },
@@ -86,8 +86,3 @@ export const freudeBis = (s: Dorf, at: number) => laeuft(s, at, "freude");
 export const gesundBis = (s: Dorf, at: number) => laeuft(s, at, "gesund");
 /** Extra Wohlstand points at `at` (prosperity.ts). */
 export const freudePunkte = (s: Dorf, at: number): number => (freudeBis(s, at) !== null ? FREUDE_PUNKTE : 0);
-/** The moment the next paid gift of a visitor is possible (null: at once). */
-export function besucherPauseBis(decisions: readonly { event: string; choice: string; at: number }[], realm: string | null | undefined, now: number): number | null {
-  let last = -Infinity; for (const d of decisions) if (d.at <= now && ersatzAt(d.event, d.choice, realm, d.at)?.besucher) last = Math.max(last, d.at);
-  const bis = last + ERSATZ_PAUSE_DAYS * 864e5; return bis > now ? bis : null;
-}

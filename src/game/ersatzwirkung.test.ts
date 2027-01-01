@@ -1,8 +1,9 @@
 // Ersatzwirkungen (ersatzwirkung.ts, switched off): worth of every answer, switch, transition, and no influence on households, growth or food.
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { DORFFRAGEN } from "./dorffragen";
-import { activeBoons, answerAt, boonHours, boonOf, boonsFull, choiceOf, choicesOf as choicesOfEvent, packAnswer, pauseBis, resOf, type Decision } from "./encounters";
-import { ERSATZ, ERSATZ_PAUSE_DAYS, ERSATZ_SINCE, ERSATZ_TEST, FREUDE_PUNKTE, ersatzSince, freudeBis, gesundBis } from "./ersatzwirkung";
+import { activeBoons, answerAt, boonHours, boonOf, boonsFull, choiceOf, choicesOf as choicesOfEvent, packAnswer, pauseBis, pendingEncounter, resOf, type Decision } from "./encounters";
+import { ERSATZ, ERSATZ_SINCE, ERSATZ_TEST, FREUDE_PUNKTE, ersatzSince, freudeBis, gesundBis } from "./ersatzwirkung";
 import { economyChapter } from "./economy-notice";
 import { LANGS } from "./i18n";
 import { ERSATZ_T } from "./lang/ersatzwirkung";
@@ -60,13 +61,21 @@ describe("Ersatzwirkungen", () => {
     expect(resOf(d("steg", "carpenter", AB, 50), R)).toEqual(ERSATZ["steg"]!["carpenter"]!.res);
     expect(boonHours(alt, AB + D, "asia")).toBeCloseTo(voll - 120 * 0.08, 9); // a map without the instant: as before
   });
-  it("visitors share one pause for paid gifts; the questions of the village and the material deals keep their own rules", () => {
+  it("no pause between paid answers (decision Stephan 2027-01-01); the material deals of merchant and fair keep their own", () => {
     ERSATZ_TEST[R] = AB;
-    const ds = [d("journeyman", "host", AB + H, 30)], t = AB + 2 * D;
-    expect(pauseBis("monk", "copy", ds, R, t)).toBe(AB + H + ERSATZ_PAUSE_DAYS * D);
-    expect(pauseBis("monk", "copy", ds, R, AB + H + ERSATZ_PAUSE_DAYS * D)).toBeNull();
-    for (const [e, c] of [["monk", "teach"], ["zaun", "holz"], ["wedding", "feast"], ["merchant", "market"]] as const) expect(pauseBis(e, c, ds, R, t), `${e}:${c}`).toBeNull();
-    expect(pauseBis("monk", "copy", [d("journeyman", "host", AB - 1, 30)], R, AB)).toBeNull(); // an old answer starts no pause
+    const ds = rows.filter((r) => r.cost > 0).map((r, i) => d(r.e, r.c, AB + i * H, r.cost)), t = AB + 2 * D;
+    for (const r of rows) expect(pauseBis(r.e, r.c, ds, R, t), r.k).toBeNull();
+    expect(pauseBis("merchant", "market", ds, R, t)).toBeNull(); expect(pauseBis("fair", "stall", [...ds, d("merchant", "market", AB + D, 60)], R, t)).toBe(AB + 15 * D);
+  });
+  // The values Stephan released on 2027-01-01 (docs/validierung/ersatzwirkungen-gegenwert.csv): price, wood, stone, hours of +5 Wohlstand, hours without sickness, and the surplus
+  // at the Kontor base price. A change here is a new decision, not a correction.
+  it("keeps every released value and its measured worth", () => {
+    const fest = readFileSync(new URL("../../docs/validierung/ersatzwirkungen-werte.csv", import.meta.url), "utf8").trim().split("\n").filter((l) => !l.startsWith("#")).slice(1);
+    expect(rows.map((r) => [r.k, r.cost, r.res?.wood ?? 0, r.res?.stone ?? 0, r.freude ?? 0, r.gesund ?? 0, gewinn(r.cost, r.res)].join(";")).sort()).toEqual([...fest].sort());
+    // the measured table of worth per place and day was made with exactly these values
+    const gemessen = readFileSync(new URL("../../docs/validierung/ersatzwirkungen-gegenwert.csv", import.meta.url), "utf8").trim().split("\n").filter((l) => !l.startsWith("#")).slice(1).map((l) => l.split(";"));
+    expect(gemessen.length).toBeGreaterThan(300);
+    for (const [, , k, preis, material, , , gegenwert, ueberschuss] of gemessen) { const [e, c] = k!.split(":") as [string, string], a = ERSATZ[e]![c]!; expect([Number(preis), Number(material)], k).toEqual([a.cost, mark(a.res)]); if (a.cost > 0) { expect(Number(gegenwert), k).toBeGreaterThan(a.cost); expect(Number(ueberschuss), k).toBe(Number(gegenwert) - a.cost); } }
   });
 });
 
@@ -91,21 +100,20 @@ describe("Ersatzwirkungen in a village", () => {
     expect(householdsOf(leer, [leer], AB).length).toBeGreaterThan(40);
     for (let i = 0; i < 12; i++) expect(bild(voll, AB + (i * 1.3 + 0.2) * D), String(i)).toBe(bild(leer, AB + (i * 1.3 + 0.2) * D));
   });
-  it("the server refuses a second paid gift within the pause and answers the same as the window", () => {
+  it("the server accepts a second paid gift a day after the first, as the window offers it", () => {
     setRealm(R); ERSATZ_TEST[R] = AB;
-    const s = dorf([]); let offen: { t: number; e: string } | null = null;
-    for (let i = 0; i < 4000 && !offen; i++) { const t = AB + 8 * D + i * H; for (const e of ["journeyman", "widow", "monk", "surveyor", "merchant", "fair", "harvest"]) { const c = Object.keys(ERSATZ[e]!)[0]!; if (verifyEncounterChoice(s, [s], t, e, c) === null) { offen = { t, e }; break; } } }
-    expect(offen).not.toBeNull();
-    const c = Object.keys(ERSATZ[offen!.e]!)[0]!, mit = dorf([d(offen!.e === "widow" ? "monk" : "widow", offen!.e === "widow" ? "copy" : "shelter", offen!.t - 20 * H, 40)]);
-    expect(pauseBis(offen!.e, c, mit.decisions as Decision[], R, offen!.t)).not.toBeNull();
-    expect(["pause", "stale"]).toContain(verifyEncounterChoice(mit, [mit], offen!.t, offen!.e, c));
+    // which visitor comes follows from the answers so far: villages with a different number of earlier ones, the last a paid gift 20 hours ago
+    const t = AB + 30 * D; let n = 0;
+    for (let k = 0; k < 60; k++) { const s = dorf([...Array.from({ length: k }, (_, i) => d("tinker", "pass", AB - (i + 2) * D)), d("monk", "copy", t - 20 * H, 45)]), e = pendingEncounter(s, s.decisions!, t); if (!e || e === "wedding" || !ERSATZ[e]) continue;
+      const c = Object.keys(ERSATZ[e]!)[0]!, v = verifyEncounterChoice(s, [s], t, e, c); expect(v, `${e}:${c}`).not.toBe("pause"); if (v === null) n++; }   // "stale": a question of the season goes first
+    expect(n).toBeGreaterThan(0);
   });
 });
 
 describe("texts", () => {
   it("eight languages; the guide follows the instant", () => {
     for (const l of LANGS) {
-      const t = ERSATZ_T[l]; expect(t.freude(5, 3), l).toMatch(/5.*3|3.*5/); for (const x of [t.gesund(7), t.pause(7), t.stein(7)]) expect(x, l).toContain("7");
+      const t = ERSATZ_T[l]; expect(t.freude(5, 3), l).toMatch(/5.*3|3.*5/); for (const x of [t.gesund(7), t.stein(7)]) expect(x, l).toContain("7");
       const has = (at: number) => economyChapter(l, R, at)[1].some((s) => s[0] === t.guide[0]);
       expect(has(AB), l).toBe(false); ERSATZ_TEST[R] = AB; expect([has(AB - 1), has(AB)], l).toEqual([false, true]); delete ERSATZ_TEST[R];
     }
