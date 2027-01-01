@@ -1,0 +1,25 @@
+// The templates that belong to the common instant of the food coupling (and P2-B10, which runs earlier) against the complete schema: they do not
+// get in each other's way in either order, a second run changes nothing, and everything stays switched off. BUILD_MAIL_TEST_PG=postgres://…
+import { readFileSync } from "node:fs";
+import postgres from "postgres";
+import { describe, expect, it } from "vitest";
+import { buildFullSchema, dropDatabase } from "./full-schema.testkit";
+
+const BASE = process.env["BUILD_MAIL_TEST_PG"];
+if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: the template tests must run");
+const d = BASE ? describe : describe.skip, lies = (p: string) => readFileSync(new globalThis.URL(`../../docs/sql/${p}.sql`, import.meta.url), "utf8");
+const VORLAGEN = ["p2-b10/migration_vorlage", "ersatzwirkungen/vorlage", "ft4-grunddorf/vorlage", "stiftung-abgabe/vorlage", "zwillingsbau/migration_vorlage"];
+const text = (p: string) => lies(p).replace("'__STICHTAG__'", `'${new Date((Math.floor(Date.now() / 864e5) + 30) * 864e5).toISOString()}'`);
+
+d("Vorlagen der gemeinsamen Kopplung", () => {
+  it.each([["in der geplanten Reihenfolge", VORLAGEN], ["in umgekehrter Reihenfolge", [...VORLAGEN].reverse()]])("laufen nacheinander %s, auch ein zweites Mal ohne Wirkung", async (_, folge) => {
+    const DB = `vorl_${process.pid}_${Date.now()}`, sql = postgres(await buildFullSchema(BASE!, DB), { max: 1, onnotice: () => {} });
+    try {
+      const abdruck = async () => (await sql`select md5(string_agg(p.oid::regprocedure::text || md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text)) h from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'`)[0]!["h"];
+      for (const v of folge) await sql.unsafe(text(v)); const danach = await abdruck();
+      for (const v of folge) await sql.unsafe(text(v)); expect(await abdruck()).toBe(danach);
+      for (const v of ["ersatzwirkungen", "stiftung-abgabe"]) { const r = ((await sql.unsafe(lies(`${v}/zustand`)).simple()) as unknown as Record<string, unknown>[][]).flat().find((z) => z && "zustand" in z)!; expect(r, v).toMatchObject({ zustand: "danach", fremde_rechte: "0" }); }
+      expect(await sql`select public.ersatz_since('europe') a, public.stift_abgabe_since('europe') b, public.versorgung_since('europe') c`).toEqual([{ a: null, b: null, c: null }]);
+    } finally { await sql.end(); await dropDatabase(BASE!, DB); }
+  }, 200000);
+});
