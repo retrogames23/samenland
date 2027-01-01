@@ -64,10 +64,26 @@ Ablauf, jeder Schritt mit eigener Freigabe:
 
 1. PR #266 auf aktuellem `main`, mit eigener Migrationsnummer und Freigabe.
 2. Merge von PR #291.
-3. Vorlage als Migration mit der nächsten freien Nummer einreihen. `zustand.sql` lesen, Migration laufen lassen, `zustand.sql` erneut lesen. **Spätestens 18.01.2027, 18:00 UTC.**
+3. Vorlage als Migration mit der nächsten freien Nummer einreihen; dabei die Tests umstellen (siehe „Nach dem Einreihen“). `zustand.sql` lesen, Migration laufen lassen, `zustand.sql` erneut lesen. **Spätestens 18.01.2027, 18:00 UTC.**
 4. Code vor dem Stichtag veröffentlichen.
 
 **Beides muss vor dem Stichtag stehen.** Läuft nur die Migration, kostet der Meister ab dem Stichtag 2.400 Mark, ohne den Punkt zu bringen. Ist nur der Code veröffentlicht, zeigt das Spiel 2.400 Mark und den Punkt, bucht aber 800. Mit dem Datum im Code wirkt jede Veröffentlichung dieses Stands am 19.01. von selbst. Verschiebt sich die Migration, muss das Datum vorher an beiden Stellen geändert und der Code neu veröffentlicht werden.
+
+### Der gemeinsame Lauf mit #266
+
+Geprüft am 01.01.2027 mit `main`, #266 und diesem PR zusammen, in einer Transaktion und mit Wiederholung (PostgreSQL 16).
+
+| | Was gilt |
+| --- | --- |
+| **Vorher** | `docs/sql/p2-b07/zustand.sql` zeigt zweimal `davor`, `docs/sql/p2-b10/zustand.sql` zeigt `davor`, `p2_b07 = false` |
+| **Nachher** | `docs/sql/p2-b10/zustand.sql` zeigt `danach`, **`p2_b07 = true`**. Diese Abfrage ist für `purchase_guard` maßgeblich |
+| **Fehlalarm** | Die Abfrage aus #266 (Stand `5240811e`) meldet nach dem gemeinsamen Lauf für `purchase_guard` **zu Unrecht `abweichend`**, weil sie P2-B10 nicht kennt. Nur `monument_deposit_price` muss dort `danach` zeigen. Kein Grund für eine Rücknahme |
+| **Rücknahme** | nur rückwärts: erst P2-B10, dann #266. Die von P2-B10 geht nur vor dem 19.01.2027; danach gibt es auch für #266 keine fertige |
+| **Zu spät** | Liegt der Lauf weniger als sechs Stunden vor dem Stichtag, bricht P2-B10 ab und nimmt #266 mit zurück. Beide Einträge ständen dann weiter im Journal und blockierten jeden Lovable-Lauf, bis das Datum neu gesetzt ist |
+
+**Nach dem Einreihen** bauen die Datenbanktests das Schema schon mit den neuen Migrationen auf. `p2-b07.pg.test.ts` und `p2-b10.pg.test.ts` müssen es deshalb nur bis 0240 aufbauen, und die Prüfung „steht nicht im Journal“ entfällt. Sonst ist die CI rot.
+
+**Bekannt, nicht geändert:** Den Preis setzt die Datenbank. Wer in den Sekunden vor Mitternacht UTC bei angezeigten 800 Mark klickt, kann schon 2.400 zahlen.
 
 ## Messgrundlage
 

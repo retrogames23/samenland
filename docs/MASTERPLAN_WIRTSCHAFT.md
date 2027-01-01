@@ -611,7 +611,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
   4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
   5. Migration einspielen und nachprüfen.
   6. Veröffentlichen und die Oberfläche prüfen.
-- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Meister: am 30.12.2026 entschieden und umgesetzt, [Unterlage](meister.md); Stichtag 19.01.2027, 00:00 UTC; Merge, Migration und Veröffentlichung offen, Reihenfolge #290, #266, dann P2-B10, Lauf bis 18.01.2027, 18:00 UTC). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
+- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Meister: am 30.12.2026 entschieden und umgesetzt, [Unterlage](meister.md); Stichtag 19.01.2027, 00:00 UTC; Merge, Migration und Veröffentlichung offen, Reihenfolge **#266, dann P2-B10**, beide vor der Nahrung (Stephan, 01.01.2027), ein Lauf bis 18.01.2027, 18:00 UTC). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
 
 ### G6 – FT5 Systemablösung
 
