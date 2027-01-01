@@ -507,6 +507,7 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 30.12.2026 | Öffentliche Nahrungskopplung zum 09.01.2027, 00:00 UTC. | Der Lauf bleibt an den `lab`-Nachweis und den frischen Export vom 06.01. gebunden und braucht eine eigene Freigabe ([Ablauf](ft4-e1-oeffentlich.md)). |
 | 30.12.2026 | „Kein Kauf kostet Haushalte“, E6 Stufe 2 (Nahrung wirkt auf Krankheit) und Handel zwischen Dörfern sind spätere, eigene Pakete. | Bleiben offen. Die Designziele 2, 3 und 6 gelten im Abschlussbericht deshalb nur als teilweise erfüllt. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
+| 01.01.2027 | **Reihenfolge der Läufe:** erst P2-B07 (#266), dann P2-B10 (#291), beide vor der öffentlichen Nahrungskopplung. Gilt statt der Reihenfolge vom 30.12.2026. | Nur Einplanung freigegeben, kein Merge und kein Lauf ([Übersicht](reihenfolge-offene-prs.md)) |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
 
@@ -740,3 +741,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Veröffentlichungen `80465f54` (#304, #305) und `afe565d1` (#306) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 31.12.2026 | Veröffentlichung `44903429` (#307 bis #315) in 2.1 nachgetragen, durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 01.01.2027 | [Ersatzwirkungen](ersatzwirkungen.md) gebaut und abgeschaltet (Teil A), [Vorlage zur Stiftung](stiftung-mit-kopplung.md) (Teil C) und [Reihenfolge der offenen PRs](reihenfolge-offene-prs.md) (Teil D). Werte, Stiftung und Reihenfolge offen. Keine Regel geändert, keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung, keine Abnahme. |
+| 01.01.2027 | **Beschluss Stephan:** Reihenfolge #266, dann #291, beide vor der öffentlichen Nahrungskopplung (ersetzt die Reihenfolge vom 30.12.2026); nur Vorbereitung, kein Merge, keine Migration. Dazu [Entscheidungsvorlage Handelsbauten und Stiftung](handelsbauten-stiftung-alternativen.md): Messung und Varianten, alles offen. Keine Regel geändert, keine Abnahme. |

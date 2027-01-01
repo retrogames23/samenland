@@ -2,6 +2,8 @@
 
 Stand 01.01.2027. Auftrag Stephan, Teil C: nur messen und vorlegen. **Keine Regel geändert, nichts umgesetzt.** P2-B11 bis B14 und das Geldpaket (09.01.2027) gelten unverändert.
 
+> **Fortgeführt am 01.01.2027** in der [Entscheidungsvorlage Handelsbauten und Stiftung](handelsbauten-stiftung-alternativen.md): mehr Dorfgrößen, eine weitere Variante, berichtigte Ursachen. Wo beide abweichen, gilt das neuere Papier, auch bei der Empfehlung.
+
 ## Kurz
 
 1. **Die Stiftung trägt ihren Preis nicht.** Ihr Wachstum bringt im ersten Jahr rund 2.000 bis 2.800 Mark Steuer, egal wie groß das Dorf ist. Ihr Preis wächst aber mit: von rund 3.900 Mark (Dorftag 75) auf 15.000 (Tag 200) und 31.000 (Tag 400).
@@ -17,7 +19,7 @@ Stand 01.01.2027. Auftrag Stephan, Teil C: nur messen und vorlegen. **Keine Rege
 | Mit Kopplung begrenzt die Nahrung | Dorf vom 20.09.2027, Stiftung an Tag 40: 18 Dorfstunden mehr, **kein** zusätzlicher Haushalt in 60 Tagen. |
 | Früherer Zuzug verbraucht Vorrat früher | 1 von 26 früheren Vergleichen mit Rückstand: 10 Tage, bis zu 2 Haushalte ([Werte](https://github.com/retrogames23/samenland/blob/claude/platztausch/docs/validierung/wachstumsboni-tagesgrenze.csv)). Ein Bericht vom 26.12.2026 nennt für Herbstgründungen bis zu 70 Tage ([Abschnitt 2](stiftung-wachstum.md)). |
 
-**Auch der neue Rechenweg (Teil B) hält die Tagesgrenze bei der Stiftung nicht.** In 7 Vergleichen gab es einen Tag mit 2 Haushalten Rückstand: Tor zur Welt, gegründet am 20.09.2027, Stiftung 75 Tage nach Beginn ([Werte](validierung/stiftung-tagesgrenze.csv)). Vor einer Kopplung muss die Wachstumswirkung deshalb ersetzt werden. Dazu kommt ein Kauf, der viel kostet und gerade dann nichts bringt, wenn das Dorf ihn braucht. Das widerspricht dem Grundsatz „Jede Ausgabe muss einen Gegenwert haben“.
+**Auch der neue Rechenweg (Teil B) hält die Tagesgrenze bei der Stiftung nicht.** In 7 Vergleichen gab es einen Tag mit 2 Haushalten Rückstand: Tor zur Welt, gegründet am 20.09.2027, Stiftung 75 Tage nach Beginn ([Werte](validierung/stiftung-tagesgrenze.csv)). **Nachtrag:** Dieser eine Fall kam aus einem Fehler in der Suche. Spätere Messungen in einem großen Dorf zeigen aber echte Rückstände von bis zu 20 Tagen. Vor einer Kopplung muss die Wachstumswirkung deshalb ersetzt werden. Dazu kommt ein Kauf, der viel kostet und gerade dann nichts bringt, wenn das Dorf ihn braucht. Das widerspricht dem Grundsatz „Jede Ausgabe muss einen Gegenwert haben“.
 
 ## Messung
 

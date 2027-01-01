@@ -1,0 +1,539 @@
+# scripts/grunddorf/grenze.ts (PR #318) in einer Wegwerfkopie, Regelfassung 3, 60 Tage nach dem Kauf, 01.01.2027
+fassung;gruendung;lage;satzung;ausbau;ertrag;kopplung_ab;kauf_tag;regel;kauf;rueckstandstage;groesster;erster_tag;nur_sichtbar;haushaltstage_mehr;stunden_mehr;mangeltage;gehalten;ohne_wohnung
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;markethall;0;0;;0;0;72.3;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;71.5;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;opera1+opera2+opera3+opera4;0;0;;0;0;80.2;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;spital1+stift:spital:1;0;0;;0;0;17.6;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;34.5;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;markethall;0;0;;0;0;83.2;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;83.2;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;opera1+opera2+opera3+opera4;0;0;;0;0;84.8;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;spital1+stift:spital:1;0;0;;0;0;17.4;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;33.9;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;markethall;0;0;;0;0;85.7;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;85.7;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;opera1+opera2+opera3+opera4;0;0;;0;0;85.5;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;spital1+stift:spital:1;0;0;;0;0;17.4;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;33.9;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;healer;0;0;;0;142;0.0;0;0;32
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;badestube;0;0;;0;142;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;firehouse;0;0;;0;0;0.0;0;0;29
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;guard;0;0;;0;0;0.0;0;0;29
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;school;0;0;;0;0;0.0;0;0;29
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;woodcamp;0;0;;0;0;0.0;0;0;29
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;library;0;0;;0;142;0.0;0;0;32
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;beginen;0;0;;0;142;0.0;0;0;32
+lueckenlos, ohne Zusatzhaus;2027-09-20;gateway;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;gateway;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;gateway;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;gateway;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;gateway;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;gateway;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;gateway;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;gateway;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-06-04;grain;culture;jung;1;-;12;3;healer;0;0;;0;348;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-06-04;grain;culture;jung;1;-;12;3;badestube;0;0;;0;348;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-06-04;grain;culture;jung;1;-;12;3;firehouse;0;0;;0;0;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-06-04;grain;culture;jung;1;-;12;3;guard;0;0;;0;0;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-06-04;grain;culture;jung;1;-;12;3;school;0;0;;0;0;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-06-04;grain;culture;jung;1;-;12;3;woodcamp;0;0;;0;0;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-06-04;grain;culture;jung;1;-;12;3;library;0;0;;0;348;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-06-04;grain;culture;jung;1;-;12;3;beginen;0;0;;0;348;0.0;0;0;31
+lueckenlos, ohne Zusatzhaus;2027-09-20;grain;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;grain;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;grain;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;grain;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;grain;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;grain;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;grain;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;grain;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-06-04;workshop;culture;jung;1;-;12;3;healer;0;0;;0;393;0.0;0;0;46
+lueckenlos, ohne Zusatzhaus;2027-06-04;workshop;culture;jung;1;-;12;3;badestube;0;0;;0;393;0.0;0;0;46
+lueckenlos, ohne Zusatzhaus;2027-06-04;workshop;culture;jung;1;-;12;3;firehouse;0;0;;0;0;0.0;0;0;25
+lueckenlos, ohne Zusatzhaus;2027-06-04;workshop;culture;jung;1;-;12;3;guard;0;0;;0;0;0.0;0;0;25
+lueckenlos, ohne Zusatzhaus;2027-06-04;workshop;culture;jung;1;-;12;3;school;0;0;;0;0;0.0;0;0;25
+lueckenlos, ohne Zusatzhaus;2027-06-04;workshop;culture;jung;1;-;12;3;woodcamp;0;0;;0;0;0.0;0;0;25
+lueckenlos, ohne Zusatzhaus;2027-06-04;workshop;culture;jung;1;-;12;3;library;0;0;;0;393;0.0;0;0;46
+lueckenlos, ohne Zusatzhaus;2027-06-04;workshop;culture;jung;1;-;12;3;beginen;0;0;;0;393;0.0;0;0;47
+lueckenlos, ohne Zusatzhaus;2027-09-20;workshop;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;workshop;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;workshop;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;workshop;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;workshop;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;workshop;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;workshop;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-20;workshop;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-06-04;gateway;culture;jung;1;-;12;3;healer;54;3;2027-08-03;0;-15;0.0;0;29;1
+lueckenlos, ohne Unterbringung;2027-06-04;gateway;culture;jung;1;-;12;3;badestube;0;0;;0;70;0.0;0;28;0
+lueckenlos, ohne Unterbringung;2027-06-04;gateway;culture;jung;1;-;12;3;firehouse;54;3;2027-08-03;0;-70;0.0;0;29;1
+lueckenlos, ohne Unterbringung;2027-06-04;gateway;culture;jung;1;-;12;3;guard;54;3;2027-08-03;0;-70;0.0;0;29;1
+lueckenlos, ohne Unterbringung;2027-06-04;gateway;culture;jung;1;-;12;3;school;54;3;2027-08-03;0;-70;0.0;0;29;1
+lueckenlos, ohne Unterbringung;2027-06-04;gateway;culture;jung;1;-;12;3;woodcamp;54;3;2027-08-03;0;-70;0.0;0;29;1
+lueckenlos, ohne Unterbringung;2027-06-04;gateway;culture;jung;1;-;12;3;library;54;3;2027-08-03;0;-15;0.0;0;29;1
+lueckenlos, ohne Unterbringung;2027-06-04;gateway;culture;jung;1;-;12;3;beginen;55;6;2027-08-03;0;-99;0.0;0;29;2
+lueckenlos, ohne Unterbringung;2027-09-20;gateway;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;gateway;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;gateway;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;gateway;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;gateway;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;gateway;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;gateway;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;gateway;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-06-04;grain;culture;jung;1;-;12;3;healer;47;3;2027-08-03;0;196;0.0;0;26;1
+lueckenlos, ohne Unterbringung;2027-06-04;grain;culture;jung;1;-;12;3;badestube;0;0;;0;275;0.0;0;26;0
+lueckenlos, ohne Unterbringung;2027-06-04;grain;culture;jung;1;-;12;3;firehouse;0;0;;0;0;0.0;0;26;0
+lueckenlos, ohne Unterbringung;2027-06-04;grain;culture;jung;1;-;12;3;guard;0;0;;0;0;0.0;0;26;0
+lueckenlos, ohne Unterbringung;2027-06-04;grain;culture;jung;1;-;12;3;school;0;0;;0;0;0.0;0;26;0
+lueckenlos, ohne Unterbringung;2027-06-04;grain;culture;jung;1;-;12;3;woodcamp;47;3;2027-08-03;0;-59;0.0;0;26;1
+lueckenlos, ohne Unterbringung;2027-06-04;grain;culture;jung;1;-;12;3;library;0;0;;0;275;0.0;0;26;0
+lueckenlos, ohne Unterbringung;2027-06-04;grain;culture;jung;1;-;12;3;beginen;47;3;2027-08-03;0;196;0.0;0;26;1
+lueckenlos, ohne Unterbringung;2027-09-20;grain;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;grain;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;grain;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;grain;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;grain;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;grain;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;grain;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;grain;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-06-04;workshop;culture;jung;1;-;12;3;healer;30;3;2027-08-08;0;270;0.0;0;42;0
+lueckenlos, ohne Unterbringung;2027-06-04;workshop;culture;jung;1;-;12;3;badestube;30;3;2027-08-08;0;270;0.0;0;42;0
+lueckenlos, ohne Unterbringung;2027-06-04;workshop;culture;jung;1;-;12;3;firehouse;30;3;2027-08-08;0;-38;0.0;0;22;0
+lueckenlos, ohne Unterbringung;2027-06-04;workshop;culture;jung;1;-;12;3;guard;30;3;2027-08-08;0;-38;0.0;0;22;0
+lueckenlos, ohne Unterbringung;2027-06-04;workshop;culture;jung;1;-;12;3;school;30;3;2027-08-08;0;-38;0.0;0;22;0
+lueckenlos, ohne Unterbringung;2027-06-04;workshop;culture;jung;1;-;12;3;woodcamp;30;3;2027-08-08;0;-38;0.0;0;22;0
+lueckenlos, ohne Unterbringung;2027-06-04;workshop;culture;jung;1;-;12;3;library;30;3;2027-08-08;0;270;0.0;0;42;0
+lueckenlos, ohne Unterbringung;2027-06-04;workshop;culture;jung;1;-;12;3;beginen;33;9;2027-08-07;0;111;0.0;0;42;0
+lueckenlos, ohne Unterbringung;2027-09-20;workshop;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;workshop;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;workshop;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;workshop;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;workshop;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;workshop;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;workshop;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Unterbringung;2027-09-20;workshop;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 20 %;2027-06-04;gateway;culture;jung;1;-;12;3;healer;0;0;;0;142;0.0;0;0;32
+lueckenlos, Reserve 20 %;2027-06-04;gateway;culture;jung;1;-;12;3;badestube;0;0;;0;142;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-06-04;gateway;culture;jung;1;-;12;3;firehouse;0;0;;0;0;0.0;0;0;29
+lueckenlos, Reserve 20 %;2027-06-04;gateway;culture;jung;1;-;12;3;guard;0;0;;0;0;0.0;0;0;29
+lueckenlos, Reserve 20 %;2027-06-04;gateway;culture;jung;1;-;12;3;school;0;0;;0;0;0.0;0;0;29
+lueckenlos, Reserve 20 %;2027-06-04;gateway;culture;jung;1;-;12;3;woodcamp;0;0;;0;0;0.0;0;0;29
+lueckenlos, Reserve 20 %;2027-06-04;gateway;culture;jung;1;-;12;3;library;0;0;;0;142;0.0;0;0;32
+lueckenlos, Reserve 20 %;2027-06-04;gateway;culture;jung;1;-;12;3;beginen;0;0;;0;142;0.0;0;0;32
+lueckenlos, Reserve 20 %;2027-09-20;gateway;farm;jung;1;-;75;3;healer;2;2;2028-03-03;0;2;0.0;0;0;0
+lueckenlos, Reserve 20 %;2027-09-20;gateway;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;6;0
+lueckenlos, Reserve 20 %;2027-09-20;gateway;farm;jung;1;-;75;3;firehouse;2;2;2028-03-03;0;2;0.0;0;0;0
+lueckenlos, Reserve 20 %;2027-09-20;gateway;farm;jung;1;-;75;3;guard;2;2;2028-03-03;0;2;0.0;0;0;0
+lueckenlos, Reserve 20 %;2027-09-20;gateway;farm;jung;1;-;75;3;school;2;2;2028-03-03;0;2;0.0;0;0;0
+lueckenlos, Reserve 20 %;2027-09-20;gateway;farm;jung;1;-;75;3;woodcamp;2;2;2028-03-03;0;2;0.0;0;0;0
+lueckenlos, Reserve 20 %;2027-09-20;gateway;farm;jung;1;-;75;3;library;2;2;2028-03-03;0;2;0.0;0;0;0
+lueckenlos, Reserve 20 %;2027-09-20;gateway;farm;jung;1;-;75;3;beginen;2;1;2028-02-29;0;3;0.0;0;1;0
+lueckenlos, Reserve 20 %;2027-06-04;grain;culture;jung;1;-;12;3;healer;0;0;;0;348;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-06-04;grain;culture;jung;1;-;12;3;badestube;0;0;;0;348;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-06-04;grain;culture;jung;1;-;12;3;firehouse;0;0;;0;0;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-06-04;grain;culture;jung;1;-;12;3;guard;0;0;;0;0;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-06-04;grain;culture;jung;1;-;12;3;school;0;0;;0;0;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-06-04;grain;culture;jung;1;-;12;3;woodcamp;0;0;;0;0;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-06-04;grain;culture;jung;1;-;12;3;library;0;0;;0;348;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-06-04;grain;culture;jung;1;-;12;3;beginen;0;0;;0;348;0.0;0;0;31
+lueckenlos, Reserve 20 %;2027-09-20;grain;farm;jung;1;-;75;3;healer;6;1;2028-01-23;0;-2;0.0;0;14;0
+lueckenlos, Reserve 20 %;2027-09-20;grain;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;14;0
+lueckenlos, Reserve 20 %;2027-09-20;grain;farm;jung;1;-;75;3;firehouse;2;1;2028-02-11;0;-1;0.0;0;16;0
+lueckenlos, Reserve 20 %;2027-09-20;grain;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;14;0
+lueckenlos, Reserve 20 %;2027-09-20;grain;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;14;0
+lueckenlos, Reserve 20 %;2027-09-20;grain;farm;jung;1;-;75;3;woodcamp;6;1;2028-01-23;0;-2;0.0;0;14;0
+lueckenlos, Reserve 20 %;2027-09-20;grain;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;14;0
+lueckenlos, Reserve 20 %;2027-09-20;grain;farm;jung;1;-;75;3;beginen;4;1;2028-02-21;0;1;0.0;0;12;0
+lueckenlos, Reserve 20 %;2027-06-04;workshop;culture;jung;1;-;12;3;healer;0;0;;0;393;0.0;0;0;46
+lueckenlos, Reserve 20 %;2027-06-04;workshop;culture;jung;1;-;12;3;badestube;0;0;;0;393;0.0;0;0;46
+lueckenlos, Reserve 20 %;2027-06-04;workshop;culture;jung;1;-;12;3;firehouse;0;0;;0;0;0.0;0;0;25
+lueckenlos, Reserve 20 %;2027-06-04;workshop;culture;jung;1;-;12;3;guard;0;0;;0;0;0.0;0;0;25
+lueckenlos, Reserve 20 %;2027-06-04;workshop;culture;jung;1;-;12;3;school;0;0;;0;0;0.0;0;0;25
+lueckenlos, Reserve 20 %;2027-06-04;workshop;culture;jung;1;-;12;3;woodcamp;0;0;;0;0;0.0;0;0;25
+lueckenlos, Reserve 20 %;2027-06-04;workshop;culture;jung;1;-;12;3;library;0;0;;0;393;0.0;0;0;46
+lueckenlos, Reserve 20 %;2027-06-04;workshop;culture;jung;1;-;12;3;beginen;0;0;;0;393;0.0;0;0;47
+lueckenlos, Reserve 20 %;2027-09-20;workshop;farm;jung;1;-;75;3;healer;10;2;2028-02-09;0;-6;0.0;0;42;0
+lueckenlos, Reserve 20 %;2027-09-20;workshop;farm;jung;1;-;75;3;badestube;10;2;2028-02-09;0;-6;0.0;0;42;0
+lueckenlos, Reserve 20 %;2027-09-20;workshop;farm;jung;1;-;75;3;firehouse;11;2;2028-02-09;0;-7;0.0;0;44;0
+lueckenlos, Reserve 20 %;2027-09-20;workshop;farm;jung;1;-;75;3;guard;10;2;2028-02-09;0;-6;0.0;0;42;0
+lueckenlos, Reserve 20 %;2027-09-20;workshop;farm;jung;1;-;75;3;school;10;2;2028-02-09;0;-6;0.0;0;42;0
+lueckenlos, Reserve 20 %;2027-09-20;workshop;farm;jung;1;-;75;3;woodcamp;10;2;2028-02-09;0;-6;0.0;0;42;0
+lueckenlos, Reserve 20 %;2027-09-20;workshop;farm;jung;1;-;75;3;library;10;2;2028-02-09;0;-6;0.0;0;42;0
+lueckenlos, Reserve 20 %;2027-09-20;workshop;farm;jung;1;-;75;3;beginen;9;1;2028-02-10;0;26;0.0;0;14;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;2071;159.2;0;0;24
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;598;159.2;0;0;24
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;764;198.5;0;0;22
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;77;17.6;0;0;32
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;136;35.2;0;0;31
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;4853;178.4;0;0;0
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;659;178.4;0;0;0
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;730;198.1;0;0;0
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;61;17.4;0;0;0
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;106;34.8;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;markethall;27;6;2028-01-16;0;-1;195.7;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;27;6;2028-01-16;0;-1;195.7;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;28;8;2028-01-16;0;-44;206.3;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;1;2;2028-01-26;0;7;17.6;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;20;2;2028-02-01;0;-29;35.1;0;0;0
+lueckenlos;2026-01-10;gateway;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;3;246.6;0;0;15
+lueckenlos;2026-01-10;gateway;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;3;246.6;0;0;15
+lueckenlos;2026-01-10;gateway;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;9;307.4;0;0;12
+lueckenlos;2026-01-10;gateway;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;0;17.6;0;0;0
+lueckenlos;2026-01-10;gateway;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;35.2;0;0;0
+lueckenlos;2026-01-10;grain;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;0;276.4;0;0;0
+lueckenlos;2026-01-10;grain;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;276.4;0;0;0
+lueckenlos;2026-01-10;grain;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;0;306.7;0;0;0
+lueckenlos;2026-01-10;grain;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;0;17.4;0;0;0
+lueckenlos;2026-01-10;grain;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;34.8;0;0;0
+lueckenlos;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;0;303.0;0;0;60
+lueckenlos;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;303.0;0;0;60
+lueckenlos;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;0;319.5;0;0;60
+lueckenlos;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;0;17.6;0;0;0
+lueckenlos;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;35.1;0;0;0
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;markethall;0;0;;0;695;154.1;0;12;40
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;578;154.1;0;0;40
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;opera1+opera2+opera3+opera4;0;0;;0;724;192.1;0;0;38
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1;0;0;;0;74;17.6;0;0;47
+lueckenlos;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;119;35.2;0;0;46
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;markethall;0;0;;0;5696;172.7;0;0;0
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;642;172.7;0;0;0
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;opera1+opera2+opera3+opera4;0;0;;0;711;191.7;0;0;0
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1;0;0;;0;59;17.4;0;0;0
+lueckenlos;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;103;34.8;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;markethall;10;6;2028-01-18;0;141;189.4;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;exchange1+exchange2+exchange3+exchange4;10;6;2028-01-18;0;141;189.4;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;opera1+opera2+opera3+opera4;12;8;2028-01-18;0;117;199.7;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1;4;1;2028-01-26;0;13;17.6;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1+stift:spital:2;6;3;2028-01-25;0;9;35.1;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;40;3;markethall;0;0;;0;0;60.3;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;40;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;60.3;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;40;3;opera1+opera2+opera3+opera4;0;0;;0;0;67.7;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;40;3;spital1+stift:spital:1;0;0;;0;0;18.8;0;0;0
+lueckenlos;2027-09-20;gateway;farm;jung;1;-;40;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;37.6;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;40;3;markethall;0;0;;0;0;68.3;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;40;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;68.3;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;40;3;opera1+opera2+opera3+opera4;0;0;;0;0;70.0;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;40;3;spital1+stift:spital:1;0;0;;0;0;18.3;0;0;0
+lueckenlos;2027-09-20;grain;farm;jung;1;-;40;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;36.7;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;40;3;markethall;0;0;;0;0;70.3;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;40;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;70.3;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;40;3;opera1+opera2+opera3+opera4;0;0;;0;0;70.7;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;40;3;spital1+stift:spital:1;0;0;;0;0;18.3;0;0;0
+lueckenlos;2027-09-20;workshop;farm;jung;1;-;40;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;36.7;0;0;0
+lueckenlos;2027-09-04;gateway;craft;satt;1;-;110;3;markethall;0;0;;0;0;91.9;0;0;0
+lueckenlos;2027-09-04;gateway;craft;satt;1;-;110;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;91.9;0;0;0
+lueckenlos;2027-09-04;gateway;craft;satt;1;-;110;3;opera1+opera2+opera3+opera4;0;0;;0;0;94.8;0;0;0
+lueckenlos;2027-09-04;gateway;craft;satt;1;-;110;3;spital1+stift:spital:1;0;0;;0;0;17.0;0;0;0
+lueckenlos;2027-09-04;gateway;craft;satt;1;-;110;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;34.0;0;0;0
+lueckenlos;2027-09-04;grain;craft;satt;1;-;110;3;markethall;0;0;;0;0;95.7;0;0;0
+lueckenlos;2027-09-04;grain;craft;satt;1;-;110;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;95.7;0;0;0
+lueckenlos;2027-09-04;grain;craft;satt;1;-;110;3;opera1+opera2+opera3+opera4;0;0;;0;0;96.0;0;0;0
+lueckenlos;2027-09-04;grain;craft;satt;1;-;110;3;spital1+stift:spital:1;0;0;;0;0;16.5;0;0;0
+lueckenlos;2027-09-04;grain;craft;satt;1;-;110;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;32.9;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;markethall;20;3;2028-03-17;0;-26;96.1;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;exchange1+exchange2+exchange3+exchange4;20;3;2028-03-17;0;-26;96.1;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;opera1+opera2+opera3+opera4;20;3;2028-03-17;0;-26;96.2;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;spital1+stift:spital:1;0;0;;0;0;16.5;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;32.9;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;markethall;2;1;2028-04-02;0;513;67.9;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;190;67.9;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;opera1+opera2+opera3+opera4;0;0;;0;216;76.2;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;spital1+stift:spital:1;0;0;;0;58;18.8;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;95;36.4;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;markethall;0;0;;0;929;76.8;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;219;76.8;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;opera1+opera2+opera3+opera4;0;0;;0;221;78.7;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;spital1+stift:spital:1;0;0;;0;56;18.3;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;93;35.8;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;markethall;0;0;;0;1797;79.1;0;0;21
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;226;79.1;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;opera1+opera2+opera3+opera4;0;0;;0;225;79.5;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;spital1+stift:spital:1;0;0;;0;55;18.3;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;92;35.8;0;0;0
+lueckenlos;2027-06-04;gateway;culture;jung;1;-;12;3;markethall;0;0;;0;399;43.8;0;0;32
+lueckenlos;2027-06-04;gateway;culture;jung;1;-;12;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;199;43.8;0;0;27
+lueckenlos;2027-06-04;gateway;culture;jung;1;-;12;3;opera1+opera2+opera3+opera4;0;0;;0;284;48.0;0;0;26
+lueckenlos;2027-06-04;gateway;culture;jung;1;-;12;3;spital1+stift:spital:1;0;0;;0;176;16.9;0;0;27
+lueckenlos;2027-06-04;gateway;culture;jung;1;-;12;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;229;33.9;0;0;27
+lueckenlos;2027-06-04;grain;culture;jung;1;-;12;3;markethall;0;0;;0;727;48.4;0;0;29
+lueckenlos;2027-06-04;grain;culture;jung;1;-;12;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;183;48.4;0;0;29
+lueckenlos;2027-06-04;grain;culture;jung;1;-;12;3;opera1+opera2+opera3+opera4;0;0;;0;239;49.2;0;0;28
+lueckenlos;2027-06-04;grain;culture;jung;1;-;12;3;spital1+stift:spital:1;0;0;;0;81;16.5;0;0;30
+lueckenlos;2027-06-04;grain;culture;jung;1;-;12;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;155;32.9;0;0;29
+lueckenlos;2027-06-04;workshop;culture;jung;1;-;12;3;markethall;0;0;;0;644;49.4;0;0;46
+lueckenlos;2027-06-04;workshop;culture;jung;1;-;12;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;198;49.4;0;0;22
+lueckenlos;2027-06-04;workshop;culture;jung;1;-;12;3;opera1+opera2+opera3+opera4;0;0;;0;202;49.5;0;0;24
+lueckenlos;2027-06-04;workshop;culture;jung;1;-;12;3;spital1+stift:spital:1;0;0;;0;66;16.5;0;0;22
+lueckenlos;2027-06-04;workshop;culture;jung;1;-;12;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;128;32.9;0;0;21
+lueckenlos;2027-12-04;gateway;trade;jung;0.8;-;30;3;markethall;0;0;;0;1213;38.7;0;0;24
+lueckenlos;2027-12-04;gateway;trade;jung;0.8;-;30;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;181;38.7;0;0;6
+lueckenlos;2027-12-04;gateway;trade;jung;0.8;-;30;3;opera1+opera2+opera3+opera4;0;0;;0;370;60.4;0;0;5
+lueckenlos;2027-12-04;gateway;trade;jung;0.8;-;30;3;spital1+stift:spital:1;0;0;;0;270;18.9;0;0;7
+lueckenlos;2027-12-04;gateway;trade;jung;0.8;-;30;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;331;37.8;0;0;7
+lueckenlos;2027-12-04;grain;trade;jung;0.8;-;30;3;markethall;0;0;;0;1884;45.4;0;0;7
+lueckenlos;2027-12-04;grain;trade;jung;0.8;-;30;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;197;45.4;0;0;7
+lueckenlos;2027-12-04;grain;trade;jung;0.8;-;30;3;opera1+opera2+opera3+opera4;0;0;;0;221;58.1;0;0;7
+lueckenlos;2027-12-04;grain;trade;jung;0.8;-;30;3;spital1+stift:spital:1;0;0;;0;96;19.0;0;0;8
+lueckenlos;2027-12-04;grain;trade;jung;0.8;-;30;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;152;37.9;0;0;8
+lueckenlos;2027-12-04;workshop;trade;jung;0.8;-;30;3;markethall;0;0;;0;1212;55.0;0;0;42
+lueckenlos;2027-12-04;workshop;trade;jung;0.8;-;30;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;161;55.0;0;0;7
+lueckenlos;2027-12-04;workshop;trade;jung;0.8;-;30;3;opera1+opera2+opera3+opera4;0;0;;0;202;61.9;0;0;6
+lueckenlos;2027-12-04;workshop;trade;jung;0.8;-;30;3;spital1+stift:spital:1;0;0;;0;66;19.4;0;0;8
+lueckenlos;2027-12-04;workshop;trade;jung;0.8;-;30;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;108;38.8;0;0;8
+lueckenlos;2027-02-10;gateway;trade;jung;1;-;90;3;markethall;0;0;;0;3637;62.5;0;0;25
+lueckenlos;2027-02-10;gateway;trade;jung;1;-;90;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;146;62.5;0;0;0
+lueckenlos;2027-02-10;gateway;trade;jung;1;-;90;3;opera1+opera2+opera3+opera4;0;0;;0;215;78.1;0;0;0
+lueckenlos;2027-02-10;gateway;trade;jung;1;-;90;3;spital1+stift:spital:1;0;0;;0;52;17.6;0;0;0
+lueckenlos;2027-02-10;gateway;trade;jung;1;-;90;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;88;35.2;0;0;0
+lueckenlos;2027-02-10;grain;trade;jung;1;-;90;3;markethall;0;0;;0;3883;70.1;0;0;0
+lueckenlos;2027-02-10;grain;trade;jung;1;-;90;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;176;70.1;0;0;0
+lueckenlos;2027-02-10;grain;trade;jung;1;-;90;3;opera1+opera2+opera3+opera4;0;0;;0;211;77.9;0;0;0
+lueckenlos;2027-02-10;grain;trade;jung;1;-;90;3;spital1+stift:spital:1;0;0;;0;50;17.4;0;0;0
+lueckenlos;2027-02-10;grain;trade;jung;1;-;90;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;86;34.8;0;0;0
+lueckenlos;2027-02-10;workshop;trade;jung;1;-;90;3;markethall;0;0;;0;3943;76.9;0;0;0
+lueckenlos;2027-02-10;workshop;trade;jung;1;-;90;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;198;76.9;0;0;0
+lueckenlos;2027-02-10;workshop;trade;jung;1;-;90;3;opera1+opera2+opera3+opera4;0;0;;0;222;81.2;0;0;0
+lueckenlos;2027-02-10;workshop;trade;jung;1;-;90;3;spital1+stift:spital:1;0;0;;0;48;17.6;0;0;0
+lueckenlos;2027-02-10;workshop;trade;jung;1;-;90;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;86;35.1;0;0;0
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;1071;0.0;0;0;33
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;33
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;33
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;33
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;33
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;4259;0.0;0;1;0
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;0;0.0;0;0;3
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;3
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;3
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-09-04;workshop;craft;satt;1;-;110;3;markethall;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-09-04;workshop;craft;satt;1;-;110;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-09-04;workshop;craft;satt;1;-;110;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-09-04;workshop;craft;satt;1;-;110;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-09-04;workshop;craft;satt;1;-;110;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;gateway;farm;jung;1;-;60;3;markethall;0;0;;0;502;0.0;0;0;0
+ohne_wachstum;2027-10-20;gateway;farm;jung;1;-;60;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;gateway;farm;jung;1;-;60;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;gateway;farm;jung;1;-;60;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;gateway;farm;jung;1;-;60;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;grain;farm;jung;1;-;60;3;markethall;0;0;;0;921;0.0;0;0;0
+ohne_wachstum;2027-10-20;grain;farm;jung;1;-;60;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;grain;farm;jung;1;-;60;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;grain;farm;jung;1;-;60;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;grain;farm;jung;1;-;60;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;workshop;farm;jung;1;-;60;3;markethall;0;0;;0;1724;0.0;0;0;22
+ohne_wachstum;2027-10-20;workshop;farm;jung;1;-;60;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;workshop;farm;jung;1;-;60;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;workshop;farm;jung;1;-;60;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-10-20;workshop;farm;jung;1;-;60;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-06-04;gateway;culture;jung;1;-;12;3;markethall;0;0;;0;142;0.0;0;0;32
+ohne_wachstum;2027-06-04;gateway;culture;jung;1;-;12;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;29
+ohne_wachstum;2027-06-04;gateway;culture;jung;1;-;12;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;29
+ohne_wachstum;2027-06-04;gateway;culture;jung;1;-;12;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;29
+ohne_wachstum;2027-06-04;gateway;culture;jung;1;-;12;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;29
+ohne_wachstum;2027-06-04;grain;culture;jung;1;-;12;3;markethall;0;0;;0;451;0.0;0;0;31
+ohne_wachstum;2027-06-04;grain;culture;jung;1;-;12;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;31
+ohne_wachstum;2027-06-04;grain;culture;jung;1;-;12;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;31
+ohne_wachstum;2027-06-04;grain;culture;jung;1;-;12;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;31
+ohne_wachstum;2027-06-04;grain;culture;jung;1;-;12;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;31
+ohne_wachstum;2027-06-04;workshop;culture;jung;1;-;12;3;markethall;0;0;;0;393;0.0;0;0;46
+ohne_wachstum;2027-06-04;workshop;culture;jung;1;-;12;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;25
+ohne_wachstum;2027-06-04;workshop;culture;jung;1;-;12;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;25
+ohne_wachstum;2027-06-04;workshop;culture;jung;1;-;12;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;23
+ohne_wachstum;2027-06-04;workshop;culture;jung;1;-;12;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;23
+ohne_wachstum;2027-12-04;gateway;trade;jung;0.8;-;30;3;markethall;0;0;;0;944;0.0;0;0;26
+ohne_wachstum;2027-12-04;gateway;trade;jung;0.8;-;30;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;7
+ohne_wachstum;2027-12-04;gateway;trade;jung;0.8;-;30;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;7
+ohne_wachstum;2027-12-04;gateway;trade;jung;0.8;-;30;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;7
+ohne_wachstum;2027-12-04;gateway;trade;jung;0.8;-;30;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;7
+ohne_wachstum;2027-12-04;grain;trade;jung;0.8;-;30;3;markethall;0;0;;0;1575;0.0;0;0;9
+ohne_wachstum;2027-12-04;grain;trade;jung;0.8;-;30;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;9
+ohne_wachstum;2027-12-04;grain;trade;jung;0.8;-;30;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;9
+ohne_wachstum;2027-12-04;grain;trade;jung;0.8;-;30;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;9
+ohne_wachstum;2027-12-04;grain;trade;jung;0.8;-;30;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;9
+ohne_wachstum;2027-12-04;workshop;trade;jung;0.8;-;30;3;markethall;0;0;;0;939;0.0;0;0;44
+ohne_wachstum;2027-12-04;workshop;trade;jung;0.8;-;30;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;8
+ohne_wachstum;2027-12-04;workshop;trade;jung;0.8;-;30;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;8
+ohne_wachstum;2027-12-04;workshop;trade;jung;0.8;-;30;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;8
+ohne_wachstum;2027-12-04;workshop;trade;jung;0.8;-;30;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;8
+halbierend;2027-09-04;workshop;craft;satt;1;-;110;3;markethall;20;2;2028-03-17;0;-24;96.1;0;0;0
+halbierend;2027-09-04;workshop;craft;satt;1;-;110;3;exchange1+exchange2+exchange3+exchange4;20;2;2028-03-17;0;-24;96.1;0;0;0
+halbierend;2027-09-04;workshop;craft;satt;1;-;110;3;opera1+opera2+opera3+opera4;20;2;2028-03-17;0;-24;96.2;0;0;0
+halbierend;2027-09-04;workshop;craft;satt;1;-;110;3;spital1+stift:spital:1;0;0;;0;0;16.5;0;0;0
+halbierend;2027-09-04;workshop;craft;satt;1;-;110;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;32.9;0;0;0
+halbierend;2027-10-20;gateway;farm;jung;1;-;60;3;markethall;1;1;2028-04-03;0;511;67.9;0;0;0
+halbierend;2027-10-20;gateway;farm;jung;1;-;60;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;190;67.9;0;0;0
+halbierend;2027-10-20;gateway;farm;jung;1;-;60;3;opera1+opera2+opera3+opera4;0;0;;0;216;76.2;0;0;0
+halbierend;2027-10-20;gateway;farm;jung;1;-;60;3;spital1+stift:spital:1;0;0;;0;58;18.8;0;0;0
+halbierend;2027-10-20;gateway;farm;jung;1;-;60;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;95;36.4;0;0;0
+ohne_wachstum;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;markethall;0;0;;0;0;0.0;0;0;60
+ohne_wachstum;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;60
+ohne_wachstum;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;60
+ohne_wachstum;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-01-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;markethall;0;0;;0;303;0.0;0;2;49
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;49
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;49
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;48
+ohne_wachstum;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;48
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;markethall;0;0;;0;4911;0.0;0;1;0
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;grain;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;markethall;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;gateway;trade;jung;1;-;90;3;markethall;0;0;;0;3431;0.0;0;0;23
+ohne_wachstum;2027-02-10;gateway;trade;jung;1;-;90;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;gateway;trade;jung;1;-;90;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;gateway;trade;jung;1;-;90;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;gateway;trade;jung;1;-;90;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;grain;trade;jung;1;-;90;3;markethall;0;0;;0;3575;0.0;0;0;0
+ohne_wachstum;2027-02-10;grain;trade;jung;1;-;90;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;grain;trade;jung;1;-;90;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;grain;trade;jung;1;-;90;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;grain;trade;jung;1;-;90;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;workshop;trade;jung;1;-;90;3;markethall;0;0;;0;3582;0.0;0;0;0
+ohne_wachstum;2027-02-10;workshop;trade;jung;1;-;90;3;exchange1+exchange2+exchange3+exchange4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;workshop;trade;jung;1;-;90;3;opera1+opera2+opera3+opera4;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;workshop;trade;jung;1;-;90;3;spital1+stift:spital:1;0;0;;0;0;0.0;0;0;0
+ohne_wachstum;2027-02-10;workshop;trade;jung;1;-;90;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;0.0;0;0;0
+halbierend;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;markethall;27;6;2028-01-16;0;-1;195.7;0;0;0
+halbierend;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;exchange1+exchange2+exchange3+exchange4;27;6;2028-01-16;0;-1;195.7;0;0;0
+halbierend;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;opera1+opera2+opera3+opera4;28;8;2028-01-16;0;-44;206.3;0;0;0
+halbierend;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1;1;2;2028-01-26;0;7;17.6;0;0;0
+halbierend;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;spital1+stift:spital:1+stift:spital:2;20;2;2028-02-01;0;-29;35.1;0;0;0
+lueckenlos;2027-06-04;gateway;culture;jung;1;-;12;3;healer+badestube+firehouse+guard+school+woodcamp+library+beginen+ropewalk+smokehouse+dyehouse;0;0;;0;142;0.0;0;0;33
+lueckenlos, ohne Zusatzhaus;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;healer;0;0;;0;3515;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;badestube;0;0;;0;3515;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;library;0;0;;0;3515;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;beginen;0;0;;0;3515;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;healer;0;0;;0;3365;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;badestube;0;0;;0;3365;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;library;0;0;;0;3365;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2026-10-10;gateway;trade;satt;1;2027-01-09;330;3;beginen;0;0;;0;3365;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-06-04;gateway;culture;jung;1;-;12;3;healer+badestube+firehouse+guard+school+woodcamp+library+beginen+ropewalk+smokehouse+dyehouse;0;0;;0;142;0.0;0;0;33
+lueckenlos, Reserve 25 %;2027-09-20;gateway;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;gateway;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;gateway;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;gateway;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;gateway;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;gateway;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;gateway;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;gateway;farm;jung;1;-;75;3;beginen;0;0;;2;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;grain;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;grain;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;grain;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;grain;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;grain;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;grain;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;grain;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;grain;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;workshop;farm;jung;1;-;75;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;workshop;farm;jung;1;-;75;3;badestube;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;workshop;farm;jung;1;-;75;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;workshop;farm;jung;1;-;75;3;guard;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;workshop;farm;jung;1;-;75;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;workshop;farm;jung;1;-;75;3;woodcamp;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;workshop;farm;jung;1;-;75;3;library;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-20;workshop;farm;jung;1;-;75;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-04;workshop;craft;satt;1;-;110;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-04;workshop;craft;satt;1;-;110;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-04;workshop;craft;satt;1;-;110;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, ohne Zusatzhaus;2027-09-04;workshop;craft;satt;1;-;110;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;healer;0;0;;0;1156;0.0;0;0;0
+lueckenlos, Reserve 25 %;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;beginen;0;0;;0;1156;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-04;workshop;craft;satt;1;-;110;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-04;workshop;craft;satt;1;-;110;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-04;workshop;craft;satt;1;-;110;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-09-04;workshop;craft;satt;1;-;110;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-10-20;gateway;farm;jung;1;-;60;3;healer;0;0;;0;819;0.0;0;0;5
+lueckenlos, Reserve 25 %;2027-10-20;gateway;farm;jung;1;-;60;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-10-20;gateway;farm;jung;1;-;60;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-10-20;gateway;farm;jung;1;-;60;3;beginen;0;0;;0;819;0.0;0;0;16
+lueckenlos, Reserve 25 %;2027-10-20;workshop;farm;jung;0.8;-;60;3;healer;0;0;;0;1278;0.0;0;0;22
+lueckenlos, Reserve 25 %;2027-10-20;workshop;farm;jung;0.8;-;60;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-10-20;workshop;farm;jung;0.8;-;60;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos, Reserve 25 %;2027-10-20;workshop;farm;jung;0.8;-;60;3;beginen;0;0;;0;1278;0.0;0;0;23
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;healer;0;0;;0;520;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-12-01;20;3;beginen;0;0;;0;520;0.0;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;healer;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-09-04;workshop;craft;satt;1;-;110;3;beginen;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;0.8;-;60;3;healer;1;1;2028-04-03;0;990;0.0;0;0;22
+lueckenlos;2027-10-20;workshop;farm;jung;0.8;-;60;3;firehouse;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;0.8;-;60;3;school;0;0;;0;0;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;0.8;-;60;3;beginen;1;1;2028-04-03;0;990;0.0;0;0;23
+halbierend;2027-10-20;workshop;farm;jung;0.8;-;60;3;healer;1;1;2028-04-03;0;990;0.0;0;0;22
+halbierend;2027-10-20;workshop;farm;jung;0.8;-;60;3;beginen;1;1;2028-04-03;0;990;0.0;0;0;23
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;healer;0;0;;0;3307;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;badestube;0;0;;0;3307;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;library;0;0;;0;3307;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;beginen;0;0;;0;3307;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;backhaus;0;0;;0;463;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;hunter;0;0;;0;3792;0.0;0;0;0
+lueckenlos;2026-10-10;workshop;trade;satt;1;2027-01-09;330;3;fisher;0;0;;0;3792;0.0;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;healer;0;0;;0;1976;0.0;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;badestube;0;0;;0;1976;0.0;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;library;0;0;;0;1976;0.0;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;beginen;0;0;;0;1976;0.0;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;backhaus;0;0;;0;211;0.0;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;hunter;0;0;;0;2731;0.0;0;0;0
+lueckenlos;2027-10-20;gateway;farm;jung;1;-;60;3;fisher;0;0;;0;2731;0.0;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;healer;0;0;;0;1915;0.0;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;badestube;0;0;;0;1915;0.0;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;library;0;0;;0;1915;0.0;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;beginen;0;0;;0;1915;0.0;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;backhaus;0;0;;0;199;0.0;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;hunter;0;0;;0;2629;0.0;0;0;0
+lueckenlos;2027-10-20;grain;farm;jung;1;-;60;3;fisher;0;0;;0;2629;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;healer;0;0;;0;1914;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;badestube;0;0;;0;1914;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;library;0;0;;0;1914;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;beginen;0;0;;0;1914;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;backhaus;0;0;;0;199;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;hunter;0;0;;0;2628;0.0;0;0;0
+lueckenlos;2027-10-20;workshop;farm;jung;1;-;60;3;fisher;0;0;;0;2628;0.0;0;0;0

@@ -86,7 +86,7 @@ Reihenfolge bei einer späteren Freigabe: Vorlage einspielen, prüfen, Code mit 
 
 - **Stiftung:** bringt weiter Wachstumsstunden und kann damit die Grenze verletzen. [Eigenes Papier](stiftung-mit-kopplung.md), keine Umsetzung.
 - **Zwillingsbau:** neue Bauten nach PR #293.
-- **Handelsbauten** (Markthalle, Leuchtturm, Schütting, Oper) bringen weiter Wachstum, wo sie den Handel heben. Mit Teil B sind 29 Vergleiche gemessen, **3 davon mit 2 Rückstandstagen und bis zu 2 Haushalten** (Markthalle, Börse, Oper am Tor zur Welt; [#318](https://github.com/retrogames23/samenland/pull/318)). Auch sie brauchen vor einer Kopplung eine Entscheidung.
+- **Handelsbauten** (Markthalle, Leuchtturm, Schütting, Oper) bringen weiter Wachstum, wo sie den Handel heben. Mit Teil B sind 29 Vergleiche gemessen, **3 davon mit 2 Rückstandstagen und bis zu 2 Haushalten** (Markthalle, Börse, Oper am Tor zur Welt; [#318](https://github.com/retrogames23/samenland/pull/318)). Auch sie brauchen vor einer Kopplung eine Entscheidung ([Vorlage](handelsbauten-stiftung-alternativen.md), dort auch die Bewertung der Gaben und der Pause).
 
 ## Grenzen
 
