@@ -20,11 +20,11 @@
  * Grunddorf und damit an jedem Tag dieselbe Zulassung, solange die wirklichen Vorschauen aufgehen und genug Bauland da ist.
  */
 import { belegtePlaetze, foodCapacity, townTiles } from "../households";
-import { effAge, planGebaut, radiusOf, specialSites, teileWachstum, type Seed } from "../world";
+import { effAge, planGebaut, radiusOf, teileWachstum, type Seed } from "../world";
 import { kurveB } from "../growth-curve";
 import { onRealmSwitch } from "../time";
 import { dorftag, esserZahl, type Bestand, type Ergebnis } from "./dorftag";
-import { grunddorfGilt } from "./grunddorf-ab";
+import { GRUNDDORF_TEST, grunddorfGilt } from "./grunddorf-ab";
 import { parameterSatz, type Parameter } from "./parameter";
 import { anfangsbestand, inGruendungsfolge, tageseingabe, tagesende, tagesmitte, versorgungAb } from "./versorgungstag";
 import { dauerhaft, mitZulassung, versorgt, wohnungssuche, zuzugstag, type Grenze, type Zuzugstag } from "./zuzug";
@@ -115,18 +115,13 @@ export function grundtag<T>(e: Grundeingabe<T>): Grundtag<T> {
 
   let n = bisher, bauG = gBau, kurve = bisher, grenze: Grenze = "kurve", gehalten = false, gTag = null as ReturnType<typeof rechneGrund> | null;
   if (!erster) {
-    const z = zuzugstag({ dorf: g, welt: gw, tag, bestand: gAnfang!, bisher, reserve: GRUND_RESERVE });
-    kurve = z.kurve; grenze = z.grenze;
-    if (z.haushalte > bisher) {
-      const t = rechneGrund(z.haushalte, z.bau, gAnfang);
-      if (t.ergebnis.ungedeckt > 0) grenze = "mangel";
-      else { n = z.haushalte; bauG = z.bau; gTag = t; }
-    } else bauG = z.bau;
+    const z = zuzugstag({ dorf: g, welt: gw, tag, bestand: gAnfang!, bisher, reserve: GRUNDDORF_TEST.reserve ?? GRUND_RESERVE, tagGedeckt: (m, bau) => { const t = rechneGrund(m, bau, gAnfang), gut = t.ergebnis.ungedeckt === 0; if (gut) gTag = t; return gut; } });
+    kurve = z.kurve; grenze = z.grenze; n = z.haushalte; bauG = z.bau;
   }
 
-  // Das wirkliche Dorf baut für dieselben Haushalte. Jeder Bau kann einen Platz belegen; so viel darf das Bauziel über dem Plan liegen.
+  // Das wirkliche Dorf baut für dieselben Haushalte, höchstens bis zum Bedarf des Plans. Wer noch keine Wohnung hat, kommt bei Nachbarn unter.
   const alter = effAge(dorf, welt, bis), bau0 = zuvor?.bau ?? planGebaut(dorf, welt, bis);
-  const plan = Math.max(bau0, Math.floor(Math.min(Math.ceil(kurveB(alter) - 1e-9), foodCapacity(dorf, byKind, bis, radiusOf(alter)))) + specialSites(dorf).size);
+  const plan = Math.max(bau0, Math.floor(Math.min(Math.ceil(kurveB(alter) - 1e-9), foodCapacity(dorf, byKind, bis, radiusOf(alter)))));
   const suche = wohnungssuche({ dorf, welt, tag, bisher, bau: bau0, plan }); suche.merke(bau0, da);
   const wirklich = (m: number) => {
     const bau = suche.bauFuer(m), zuzug: Zuzugstag = { tag, haushalte: m, bisher, bau, kurve, grenze }, d = mitZulassung(dorf, zuzug), w = ersetze(e.welt, dorf, d);
@@ -138,9 +133,10 @@ export function grundtag<T>(e: Grundeingabe<T>): Grundtag<T> {
     // E1 am wirklichen Dorf, ungekürzt: die eigene Vorschau mit 20 % Reserve und der Tag selbst.
     const gut = (x: typeof w) => { if (!satt(x)) return false; t = e.rechne(x.dorf, x.welt); return e.ungedeckt(t) === 0; };
     if (!gut(w)) {
-      gehalten = true; let ja = bisher, nein = n, beste: { w: typeof w; t: T } | null = null;
-      while (nein - ja > 1) { const m = Math.floor((ja + nein) / 2), x = wirklich(m); if (gut(x)) { ja = m; beste = { w: x, t: t! }; } else nein = m; }
-      n = ja; grenze = "nahrung"; gTag = null; w = beste ? { ...beste.w, zuzug: { ...beste.w.zuzug, grenze } } : { ...wirklich(bisher), zuzug: { ...wirklich(bisher).zuzug, grenze } }; t = beste?.t ?? null;
+      // jede Zahl einzeln, von oben: Mehr Familien können satt werden, wo weniger es nicht würden (zuzug.ts tagGedeckt)
+      gehalten = true; grenze = "nahrung"; gTag = null; let m = n - 1;
+      while (m > bisher && !gut(w = wirklich(m))) m--;
+      n = m; if (m === bisher) { w = wirklich(m); t = null; } w = { ...w, zuzug: { ...w.zuzug, grenze } };
     }
   }
   t ??= e.rechne(w.dorf, w.welt);

@@ -4,13 +4,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { belegtePlaetze, householdsOf, townTiles } from "../households";
 import { LOCATIONS } from "../simulation/profiles";
 import { inRealm } from "../time";
-import { clearPlanCaches, fertigeBauten, specialSites, structureAt, teileWachstum, type Seed } from "../world";
+import { clearPlanCaches, fertigeBauten, planGebaut, specialSites, structureAt, teileWachstum, type Seed } from "../world";
 import { dorftag, leererBestand, type Bestand } from "./dorftag";
 import { GRUND_RESERVE, grundtagSim, pruefeGrundstand, type Grundstand } from "./grunddorf";
 import { GRUNDDORF_SINCE, GRUNDDORF_TEST, grunddorfGilt } from "./grunddorf-ab";
 import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe, tagesende, tagesmitte } from "./versorgungstag";
 import { parameterSatz, wert } from "./parameter";
-import { gekoppelterTag, versorgt } from "./zuzug";
+import { gekoppelterTag, versorgt, zuzugstag } from "./zuzug";
+import { KOPPLUNGSSTART, KOPPLUNGSSTART_TEST, kopplungsstart, startPasst } from "./kopplungsstart";
+import { versorgungslage } from "./lage";
+import { rosterOf } from "../people";
+import { residentTax } from "../resident-tax";
 
 const TAG = 864e5, t0 = Date.UTC(2027, 8, 20), [x, y] = LOCATIONS["grain"]!.at, AB = Date.UTC(2027, 11, 1), start = ersterTag({ created_at: new Date(t0).toISOString() }, AB), kauf = t0 + (start + 3.3) * TAG;
 const nachbarn = [[40, 0], [-40, 0], [0, 41], [0, -41]].map(([a, b], i) => ({ id: `n${i}`, name: `n${i}`, owner: "", user_id: null, x: x + a!, y: y + b!, hue: 0, realm: "europe", created_at: new Date(t0 - (30 + i) * TAG).toISOString(), bought: [] }));
@@ -31,8 +35,13 @@ describe("abgeschaltet", () => {
   it("kein Zeitpunkt, und nur Tests und Werkzeuge setzen einen", () => {
     expect(GRUNDDORF_SINCE).toBeNull(); expect(grunddorfGilt(8e15)).toBe(false);
     const nutzer = execSync("grep -rl --include=*.ts --include=*.tsx GRUNDDORF_TEST src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.tsx?$/.test(f)).sort();
-    expect(nutzer).toEqual(["src/game/simulation/engine.ts", "src/game/versorgung/grunddorf-ab.ts", "src/game/versorgung/kalibrierung/zuzug-lauf.ts"]);
+    expect(nutzer).toEqual(["src/game/simulation/engine.ts", "src/game/versorgung/grunddorf-ab.ts", "src/game/versorgung/grunddorf.ts", "src/game/versorgung/kalibrierung/zuzug-lauf.ts"]);
     expect(execSync("grep -rlE --include=*.ts --include=*.tsx 'grund: true' src || true", { encoding: "utf8" }).split("\n").filter((f) => f && !/\.test\.ts$/.test(f))).toEqual(["src/game/versorgung/grunddorf.ts"]);
+  });
+  it("ein gemeinsamer Zeitpunkt: aus; eine öffentliche Karte darf nur genau zu ihm gekoppelt werden, sonst bucht der Server nichts", () => {
+    expect([KOPPLUNGSSTART, kopplungsstart(), KOPPLUNGSSTART_TEST.alteRegel]).toEqual([null, null, false]);
+    const t = Date.UTC(2027, 5, 1); expect([startPasst("europe", null), startPasst("lab", Date.UTC(2027, 0, 5)), startPasst("europe", t)]).toEqual([true, true, false]);
+    KOPPLUNGSSTART_TEST.ab = t; expect([startPasst("europe", t), startPasst("europe", t - 1), startPasst("asia", t + 1), grunddorfGilt(t), grunddorfGilt(t - 1)]).toEqual([true, false, false, true, false]); KOPPLUNGSSTART_TEST.ab = null;
   });
   it("ungekoppelte Dörfer und Tage vor dem Zeitpunkt: Häuser, Haushalte und Plan sind mit Regel 3 dieselben", () => {
     const w = welt("woodcamp", "healer"), t = t0 + 75 * TAG, alt = householdsOf(S(w), w, t); an(); expect(householdsOf(S(w), w, t)).toEqual(alt);
@@ -64,6 +73,46 @@ describe("Tagesgrenze null", () => {
     const eng = belegtePlaetze(S(g), g, t, townTiles(S(g), g, t).byKind)!; expect(eng).toBeLessThan(voll + 3);
     an(); const k = townTiles(S(g), g, t).byKind, h = householdsOf(S(g), g, t); expect(belegtePlaetze(S(g), g, t, k)).toBe(voll + 3); expect(belegtePlaetze(S(g), g, t, k, Infinity)).toBeLessThan(voll + 3);
     expect(new Set(h.map((q) => `${q.home}|${q.unit ?? 0}`)).size).toBe(h.length); expect(h.every((q) => q.size > 0)).toBe(true);
+  });
+});
+
+describe("Suche: keine zulässige Haushaltszahl wird übersprungen", () => {
+  // Tor zur Welt, gegründet am 20.09.2027, Markthalle 75 Tage nach Beginn. Am 26.01.2028 reicht die Nahrung für 150 und 152 Haushalte nicht, für 151 schon:
+  // Mit der nächsten Familie kommt der fehlende Bauer. Die halbierende Suche blieb bei 149, und das Dorf lag mit Markthalle hinter demselben Dorf ohne sie.
+  const [gx, gy] = LOCATIONS["gateway"]!.at, TAGE = 128;
+  const tor = () => { const a = welt(), dx = gx - x, dy = gy - y; return inGruendungsfolge(a.map((s) => ({ ...s, x: s.x + dx, y: s.y + dy, ...(s.id === "s" ? { bought: [...s.bought!, { item: "markethall", at: t0 + (TAGE - 128 + 46 + 75.3) * TAG }], zuzug: [{ at: t0 + (TAGE - 1) * TAG, n: 149, bau: 177 }] } : {}) }))); };
+  const bestand = { ...leererBestand(), getreide: 3616789 }, grund: Grundstand = { tag: TAGE - 1, bau: 95, getreide: 3614974, mehl: 0, kaese: 0, verlauf: [[TAGE - 1, 95]] };
+  it("die Zulässigkeit springt: 150 nein, 151 ja, 152 nein; die Halbierung bleibt bei 149, die neue Suche findet 151, Regelfassung 2 rechnet wie bisher", () => {
+    an(); const w = tor(), gw = teileWachstum(w.map((q) => ({ ...q, grund: true as const, ...(q.id === "s" ? { zuzug: [{ ...q.zuzug![0]!, bau: 95 }] } : {}) })), w), e = { dorf: S(gw), welt: gw, tag: TAGE, bestand: { ...bestand, getreide: grund.getreide }, bisher: 149, reserve: 0.3 };
+    const geprueft: number[] = [], neu = zuzugstag({ ...e, tagGedeckt: (n) => { geprueft.push(n); return true; } });
+    expect([zuzugstag(e).haushalte, neu.haushalte, neu.kurve, neu.grenze]).toEqual([149, 151, 152, "nahrung"]); expect(geprueft).toEqual([151]);
+    const ohne150 = zuzugstag({ ...e, tagGedeckt: (n) => n !== 151 }); expect([ohne150.haushalte, ohne150.grenze]).toEqual([149, "mangel"]);   // 150 besteht die Vorschau nicht
+  }, 60000);
+  it("der ganze Dorftag lässt dieselben 151 zu, und der Tag ist gedeckt", () => {
+    an(); const w = tor(), r = grundtagSim({ dorf: S(w), welt: w, tag: TAGE, bestand, grund, stichtag: AB });
+    expect([r.zuzug.bisher, r.zuzug.haushalte, r.gehalten, r.ergebnis.ungedeckt]).toEqual([149, 151, false, 0]);
+  }, 60000);
+});
+
+describe("Unterbringung bei Nachbarn im eigenen Dorf", () => {
+  it("Haushalte, Esser, Steuer und Versorgungsvorschau zählen dieselben Familien; jede wohnt auf einem Haus des eigenen Dorfs, keine bei den Nachbardörfern", () => {
+    an(); const w0 = welt("woodcamp", "healer", "badestube", "library"); let v = anfang(w0), eng = 0;
+    for (let d = start; d < start + 12; d++) {
+      const r = tagDrei(w0, v, d), m = mit(w0, r.dorf.zuzug), s = S(m), t = tagesende(s, d), k = townTiles(s, m, t).byKind, h = householdsOf(s, m, t), p = rosterOf(s, m, t).people;
+      expect(belegtePlaetze(s, m, t, k), `Tag ${d}`).toBe(Math.max(r.zuzug.haushalte, 0)); eng += +(r.ohneWohnung > 0); expect(r.ohneWohnung).toBe(Math.max(0, r.zuzug.haushalte - belegtePlaetze(s, m, t, k, Infinity)!));
+      const eigene = new Set([...k.values()].flat().map(String)); expect(h.every((q) => eigene.has(String(q.home)))).toBe(true);
+      for (const n of m) if (n.id !== "s") expect(householdsOf(n, m, t)).toEqual(householdsOf(w0.find((q) => q.id === n.id)!, w0, t));
+      const e = tageseingabe({ dorf: s, welt: inGruendungsfolge(m), tag: d, bestand: v.bestand }).eingabe, bewohner = e.personen.filter((q) => q.rolle !== "gast" && q.rolle !== "waise").length;
+      expect(r.ergebnis.esser).toBe(e.personen.filter((q) => q.rolle !== "gast").length); expect(bewohner).toBe(p.filter((q) => q.role !== "mayor").length);
+      expect(residentTax(s, m, t).population).toBe(h.reduce((n, q) => n + q.size, 0));
+      if (d > start) { const b = v.bestand, lage = versorgungslage({ dorf: S(w0), stand: { tag: d - 1, getreide: b.getreide, mehl: b.mehl, kaese: b.kaese }, grund: v.grund, weltAm: () => mit(w0, v.zuzug) }); expect([lage.neue, lage.grenzeZuzug]).toEqual([r.zuzug.haushalte - r.zuzug.bisher, r.zuzug.grenze]); }
+      v = r.stand;
+    }
+    expect(eng, "der Fall kommt vor").toBeGreaterThan(0);
+  }, 120000);
+  it("kein zusätzliches Wohnhaus je Bau: Bei gleichem Bauziel baut der Plan nach Regelfassung 3 genau dieselben Häuser wie vorher", () => {
+    const w = welt("woodcamp", "healer", "badestube", "library"), t = t0 + 80 * TAG, g = mit(w, [{ at: t - TAG, n: 999, bau: 1e6 }]), bild = () => [planGebaut(S(g), g, t), townTiles(S(g), g, t).byKind];
+    const alt = bild(); an(); expect(bild()).toEqual(alt);
   });
 });
 

@@ -9,6 +9,7 @@ import { economyWorldAt, type EconomyWorld } from "@/game/economy-world";
 import { inRealm, type Realm } from "@/game/time";
 import type { Grundstand } from "@/game/versorgung/grunddorf";
 import { grunddorfGilt } from "@/game/versorgung/grunddorf-ab";
+import { startPasst } from "@/game/versorgung/kopplungsstart";
 import { tagesende } from "@/game/versorgung/versorgungstag";
 import { versorgungszeilen, type Versorgungsstand, type Versorgungszeile } from "@/game/versorgung/versorgungszeilen";
 import { activeQuarantine, loadWorldRev, realmOf, worldRevOf } from "./treasury.server";
@@ -33,6 +34,12 @@ export async function versorgungStichtag(realm: Realm): Promise<number | null> {
   if (data === null) return null;
   const t = typeof data === "string" ? Date.parse(data) : NaN;
   if (!Number.isFinite(t)) throw new Error("Versorgung: Schalter liefert keinen Zeitpunkt");
+  // Die neuen Regeln beginnen mit der Kopplung oder gar nicht. Weicht der Zeitpunkt im Code ab, bucht der Server ab dem Stichtag nichts, statt
+  // gekoppelt mit den alten Wachstumsboni zu rechnen. Davor nur eine Meldung: Code und Migration kommen nacheinander.
+  if (!startPasst(realm, t)) {
+    const meldung = "Versorgung: Stichtag der Karte und Zeitpunkt der neuen Regeln (kopplungsstart.ts) passen nicht zusammen";
+    if (Date.now() >= t) throw new Error(meldung); console.error(meldung, realm);
+  }
   return t;
 }
 

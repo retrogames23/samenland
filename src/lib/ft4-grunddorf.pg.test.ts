@@ -22,6 +22,7 @@ const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, b
 vi.mock("@/game/versorgung/kopplung", async (echt) => (await import("./kopplung.testkit")).nurLab(await echt()));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { loadEconomyInput, resetWeddingSwitchCache } = await import("./treasury.server");
+(await import("@/game/versorgung/kopplungsstart")).KOPPLUNGSSTART_TEST.alteRegel = true;   // hier rechnet eine öffentliche Karte nach Regelfassung 2
 const { hintergrundlauf } = await import("./fortschreibung.server");
 const { ladeVersorgungslage } = await import("./versorgungslage.server");
 

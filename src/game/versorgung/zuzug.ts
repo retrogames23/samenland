@@ -78,6 +78,12 @@ export type Zuzugseingabe = Readonly<{
   bisher: number | null;
   /** Reserve der Vorschau; fehlt sie, gilt winterreserveAnteil (20 %). Nur das Grunddorf rechnet strenger (grunddorf.ts). */
   reserve?: number;
+  /**
+   * Nur Regelfassung 3: jede Zahl einzeln prüfen, von oben nach unten, und den Tag selbst dazu (`tagGedeckt`). Ohne dieses Feld halbiert die
+   * Suche den Bereich wie bisher (Regelfassung 2, `lab`). Das kann eine zulässige Zahl überspringen: Reicht die Nahrung für 150 Haushalte
+   * nicht, kann sie für 151 reichen, weil die nächste Familie den fehlenden Bauern mitbringt.
+   */
+  tagGedeckt?: (haushalte: number, bau: number) => boolean;
 }>;
 
 /** Das Dorf mit einer weiteren Zulassung ab dem Ende des Tages; unveränderte Zahlen brauchen keinen Eintrag. */
@@ -128,6 +134,11 @@ export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   if (kurve <= bisher) return fertig(bisher, "kurve");
   const hoechstens = wohnt(kurve), voll: Grenze = hoechstens < kurve ? "wohnung" : "kurve";
   if (hoechstens <= bisher) return fertig(bisher, "wohnung");
+  if (z.tagGedeckt) {
+    let mangel = false;
+    for (let m = hoechstens; m > bisher; m--) if (geht(m)) { if (z.tagGedeckt(m, bauFuer(m))) return fertig(m, m === hoechstens ? voll : mangel ? "mangel" : "nahrung"); mangel = true; }
+    return fertig(bisher, mangel ? "mangel" : "nahrung");
+  }
   if (geht(hoechstens)) return fertig(hoechstens, voll);
   let ja = bisher, nein = hoechstens;
   while (nein - ja > 1) { const m = Math.floor((ja + nein) / 2); if (geht(m)) ja = m; else nein = m; }

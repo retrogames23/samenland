@@ -11,7 +11,6 @@ import { townCharacter, resetCharacters, type TownWay } from "./character";
 import { biomeKey, BIOME_OF, type Biome } from "./biome";
 import { marketBoost } from "./freimarkt";
 import { bauhuetteDone } from "./vorhaben";
-import { grunddorfGilt } from "./versorgung/grunddorf-ab";
 import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGen, onRealmSwitch, type Realm } from "./time";
 import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
@@ -992,7 +991,7 @@ type PlanTab = { horizon: number; lots: Map<number, PlanLot>; old: Map<number, K
  *  `lots` by place in the building order, `old` by tile (what the table took for standing at the cutover). `groups`: the
  *  dwellings they would have held, by hour of the loss, for the count in lotBuilt. See planLostOf. */
 type PlanLost = { lots: Map<number, number>; old: Map<number, number>; groups: { age: number; ns: number[]; cum: number[][] }[]; sig: string };
-export type Plan = { from: number; buffer: number; cap: number; capT: number[]; hart: boolean; sig: string; tab: PlanTab; age: number; s: Seed; seeds: Seed[]; lost: PlanLost; /** FT4 E1 rule 3: homes the plan may build beyond curve B for lots that buildings took, from growth hour `ersatzAb` on (planErsatz) */ ersatz?: number; ersatzAb?: number };
+export type Plan = { from: number; buffer: number; cap: number; capT: number[]; hart: boolean; sig: string; tab: PlanTab; age: number; s: Seed; seeds: Seed[]; lost: PlanLost };
 /** Tragfähigkeit des Ortes (households.ts foodCapacity; dort registriert, um einen Importkreis zu vermeiden). Sie hängt im
  *  heutigen Code nicht von der Aufteilung in Häuser und Felder ab (Einzugsgebiet π·r² überwiegt die Feldfläche immer). */
 let planCapHook: ((s: Seed, now: number, r: number) => number) | null = null;
@@ -1044,19 +1043,9 @@ function villagePlanRaw(s: Seed, seeds: Seed[], age: number, now: number): Plan 
     planTabs.set(key, tab);
   }
   const lost = planLostOf(s, seeds, tab, from, nb);
-  const er = planErsatz(s, seeds, now), sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${capT.length}|${hart ? 1 : 0}|${yl?.sig ?? ""}|${lost.sig}${er ? `|e${er.ersatz}@${er.ersatzAb}` : ""}`;
-  return { from, buffer, cap, capT, hart, sig, tab, age, s, seeds, lost, ...er };
+  const sig = `${from}|${buffer}|${planDemandCfg.inner}|${cap}|${capT.length}|${hart ? 1 : 0}|${yl?.sig ?? ""}|${lost.sig}`;
+  return { from, buffer, cap, capT, hart, sig, tab, age, s, seeds, lost };
 }
-/**
- * FT4 E1, rule 3 (versorgung/grunddorf.ts, switched off): a building that took a house's lot must not cost the village a household.
- * Founding houses and landmarks are no lots of the plan, so the plan does not miss them; from the first day of rule 3 it may
- * therefore build one home more than curve B asks for per building. Seed.zuzug.bau stays the limit: nobody moves in because of it.
- */
-function planErsatz(s: Seed, seeds: Seed[], now: number): { ersatz: number; ersatzAb: number } | null {
-  const z = s.zuzug?.find((e) => e.at <= now && grunddorfGilt(e.at));
-  return z ? { ersatz: specialSites(s).size, ersatzAb: effAge(s, seeds, z.at) } : null;
-}
-const planBedarf = (pl: Plan, t: number, cap: number) => planDemand(t, pl.buffer, cap, pl.hart, pl.ersatz && t >= pl.ersatzAb! ? pl.ersatz : 0);
 /** Capacity the village had at the moment it reached each of the SLOT_RADII it has passed (fixed once passed). */
 /** AP3-10 (E4): the memo is kept per content of the village list (seedsKey: purchases, charter, blessings … of every
  *  village — the moment a radius was reached and the capacity of that moment follow from them), like keptPaths keys its
@@ -1231,8 +1220,8 @@ function planYield(s: Seed, seeds: Seed[], nb: PlanNb): PlanYield | undefined {
  *  Näherung aus Radius und Versorgungsbauten, keine Nahrungsbilanz) begrenzt ihn.
  *  Produktregel (hart = true): min(ceil(Kurve B · (1 + Puffer)), cap) — cap ist harte Obergrenze, Puffer = 0.
  *  Nur für Tests/Vergleiche (hart = false, „plus“): ceil(min(Kurve B, cap) · (1 + Puffer)) — Puffer über der Tragfähigkeit. */
-export const planDemand = (age: number, buffer: number, cap = Infinity, hart = false, ersatz = 0) =>
-  hart ? Math.min(Math.ceil(kurveB(age) * (1 + buffer) - 1e-9), Math.floor(cap)) + ersatz : Math.ceil(Math.min(kurveB(age), cap) * (1 + buffer) - 1e-9);
+export const planDemand = (age: number, buffer: number, cap = Infinity, hart = false) =>
+  hart ? Math.min(Math.ceil(kurveB(age) * (1 + buffer) - 1e-9), Math.floor(cap)) : Math.ceil(Math.min(kurveB(age), cap) * (1 + buffer) - 1e-9);
 const PLAN_OPEN: ReadonlySet<Kind> = new Set<Kind>(["field", "pasture", "garden", "hay", "fence"]);
 /** Growth hours at which the SLOT_RADII are reached (a house takes a further family from there on, density.ts). */
 let slotAges: number[] | null = null;
@@ -1249,8 +1238,8 @@ function lotBuilt(pl: Plan, e: PlanLot, age: number): boolean {
   // the past is judged with the capacity of its own time (capT: at the moment each radius was reached), so that what
   // was built — and in which order — never changes afterwards when the capacity grows.
   // AP3-10 (E1/E3): dwellings of places before this one that are lost do not count from the hour they were lost
-  if (pl.tab.oldHomes[era]! + e.before[era]! - (any ? lostBefore(L, e.n, lim, era) : 0) < planBedarf(pl, lim, capAt(pl, lim))) return true;
-  for (let j = era - 1; j >= 0; j--) { const t = T[j]!; if (t < e.prov) break; if (pl.tab.oldHomes[j]! + e.before[j]! - (any ? lostBefore(L, e.n, t, j) : 0) < planBedarf(pl, t, pl.capT[j] ?? pl.cap)) return true; }
+  if (pl.tab.oldHomes[era]! + e.before[era]! - (any ? lostBefore(L, e.n, lim, era) : 0) < planDemand(lim, pl.buffer, capAt(pl, lim), pl.hart)) return true;
+  for (let j = era - 1; j >= 0; j--) { const t = T[j]!; if (t < e.prov) break; if (pl.tab.oldHomes[j]! + e.before[j]! - (any ? lostBefore(L, e.n, t, j) : 0) < planDemand(t, pl.buffer, pl.capT[j] ?? pl.cap, pl.hart)) return true; }
   return false;
 }
 /**
@@ -1266,7 +1255,7 @@ export function planGebaut(s: Seed, seeds: Seed[], now: number): number {
     const lim = Math.min(pl.age, e.cross); let era = 0; while (era < T.length && T[era]! <= lim) era++;
     n = Math.max(n, pl.tab.oldHomes[era]! + e.before[era]! - (L.groups.length ? lostBefore(L, e.n, lim, era) : 0) + 1);
   }
-  return Math.min(n, planBedarf(pl, pl.age, pl.cap));
+  return Math.min(n, planDemand(pl.age, pl.buffer, pl.cap, pl.hart));
 }
 /** Dwellings (counted with the floors of era `era`) of the places before place `n` that were lost by growth hour `t`. */
 function lostBefore(L: PlanLost, n: number, t: number, era: number): number {
