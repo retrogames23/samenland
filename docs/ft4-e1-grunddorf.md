@@ -46,7 +46,7 @@ Ohne diesen Teil blieb ein Rückstand von bis zu drei Tagen, weil eine zugelasse
 - **Einlieger:** Eine zugelassene Familie ohne eigene Wohnung kommt bei Nachbarn unter, bis der Plan ihr Haus gebaut hat. Sie isst, arbeitet und zahlt Steuer wie jede andere.
 - **Ersatzbau:** Der Plan darf für jeden eigenen Bau ein Wohnhaus mehr vorsehen.
 
-Das kommt regelmäßig vor: In den gemessenen jungen Dörfern waren an 16 bis 41 Tagen Familien ohne eigene Wohnung, im größeren Dorf vom Oktober 2026 an keinem. In dieser Zeit wohnen mehr Familien im Dorf, als es Wohnungen gibt. **Das ist eine neue Regel, die das Papier vom 31.12.2026 nicht nannte.** Sie ist mit abgeschaltet und braucht Stephans Entscheidung.
+Das kommt regelmäßig vor: In den gemessenen jungen Dörfern waren an 16 bis 41 Tagen Familien ohne eigene Wohnung. **Berichtigt am 01.01.2027:** In Dörfern vom Oktober 2026, die ab Januar 2027 gekoppelt wachsen, sind es 63 bis 221 von 361 Tagen, im Mittel 15 bis 17 Familien, höchstens 23 und nie mehr als 7 % der Haushalte. Die frühere Angabe „an keinem“ galt nur für kurze Vergleiche. In dieser Zeit wohnen mehr Familien im Dorf, als es Wohnungen gibt. **Das ist eine neue Regel, die das Papier vom 31.12.2026 nicht nannte.** Sie ist mit abgeschaltet und braucht Stephans Entscheidung.
 
 ## Was unverändert bleibt
 
@@ -67,7 +67,9 @@ Dasselbe Dorf mit und ohne genau einen Kauf, Tag für Tag verglichen ([Werte](va
 
 Drei Lagen, sechs Gründungszeiten von Oktober 2026 bis Dezember 2027, vier Satzungen, Erträge 100, 80 und 50 %, je 45 bis 60 Tage nach dem Kauf. Die härtesten Fälle der alten Regel (Heiler 14 Tage, Feuerwehr 11, später Kopplungsbeginn 27 Tage) haben jetzt keinen Rückstandstag.
 
-**Die drei Fälle mit Rückstand:** Tor zur Welt, gegründet am 20.09.2027, Kauf 75 Tage nach Beginn. Markthalle, Börse und Oper kosten dort an **2 Tagen bis zu 2 Haushalte**. Diese Bauten bringen rund 70 bis 80 zusätzliche Wachstumsstunden in 60 Tagen, weil sie den Handel heben. Die Familien kommen früher, essen früher mit, und Ende Januar fehlt der Vorrat für die nächsten. Das ist derselbe Grund wie bei den Begegnungsboni, nicht der belegte Hausplatz. Solange ein Kauf Familien früher bringt und Nahrung nicht erfunden wird, habe ich keinen Rechenweg gefunden, der das ausschließt.
+**Die drei Fälle mit Rückstand:** Tor zur Welt, gegründet am 20.09.2027, Kauf 75 Tage nach Beginn. Markthalle, Börse und Oper kosten dort an **2 Tagen bis zu 2 Haushalte**. Diese Bauten bringen rund 70 bis 80 zusätzliche Wachstumsstunden in 60 Tagen, weil sie den Handel heben.
+
+**Ursache, berichtigt am 01.01.2027:** In diesen drei Fällen liegt es an der Suche nach der größten zulässigen Haushaltszahl (`zuzug.ts`, `grunddorf.ts`). Sie halbiert den Bereich und setzt voraus: Reicht die Nahrung für 150 Haushalte nicht, dann auch nicht für 151. Das stimmt nicht immer, denn die nächste Familie kann den fehlenden Bauern mitbringen. Prüft man jede Zahl, verschwinden diese drei Fälle. In größeren Dörfern bleiben aber Rückstände durch das Wachstum selbst, bis zu 28 Tage ([Entscheidungsvorlage](https://github.com/retrogames23/samenland/blob/claude/ersatzwirkungen/docs/handelsbauten-stiftung-alternativen.md)). Die Suche ist hier noch nicht geändert.
 
 **Die Tagesgrenze null ist damit für alle Käufe ohne Wachstum in jeder Messung gehalten, für Handelsbauten und Stiftung nicht.** Bei der Stiftung gab es in 7 Vergleichen einen Rückstandstag ([Vorlage](https://github.com/retrogames23/samenland/blob/claude/ersatzwirkungen/docs/stiftung-mit-kopplung.md)). Was mit dem Wachstum der Handelsbauten geschieht, muss Stephan entscheiden.
 
@@ -89,7 +91,7 @@ In Missjahren mangelt es nach beiden Regeln; niemand zieht dann zu. Das Grunddor
 
 ## Verbleibende Lücke
 
-**Ein Beweis für jeden denkbaren Fall ist das nicht.** Lässt das Grunddorf Familien zu und kann das wirkliche Dorf sie nicht ernähren, zieht niemand zu (Schritt 3), und dann könnte ein Kauf doch einen Tag kosten. E1 und Tagesgrenze null widersprechen sich in diesem Augenblick, und E1 gewinnt. Dazwischen liegen 10 Punkte Reserve. In allen Vergleichen und Jahresläufen mit normalem Ertrag kam an keinem Tag vor, dass E1 Familien zurückhielt, die das Grunddorf zugelassen hätte. Das Werkzeug zählt solche Tage (`gehalten`).
+**Ein Beweis für jeden denkbaren Fall ist das nicht.** Nachtrag vom 01.01.2027: Heiler und Beginenhof hatten in einer weiteren Messung (Werkbank, gegründet 20.10.2027, Ertrag 80 %) je einen Tag mit einem Haushalt Rückstand. Bei normalem Ertrag trat das nicht auf; Missjahre gibt es im Spiel nicht. Lässt das Grunddorf Familien zu und kann das wirkliche Dorf sie nicht ernähren, zieht niemand zu (Schritt 3), und dann könnte ein Kauf doch einen Tag kosten. E1 und Tagesgrenze null widersprechen sich in diesem Augenblick, und E1 gewinnt. Dazwischen liegen 10 Punkte Reserve. In allen Vergleichen und Jahresläufen mit normalem Ertrag kam an keinem Tag vor, dass E1 Familien zurückhielt, die das Grunddorf zugelassen hätte. Das Werkzeug zählt solche Tage (`gehalten`).
 
 Nicht gemessen sind Tor zur Welt mit dem Dorf vom Oktober 2026, andere Karten, Dörfer über 400 Haushalte und mehrere Käufe auf einmal über lange Zeit.
 
