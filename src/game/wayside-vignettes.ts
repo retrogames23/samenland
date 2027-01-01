@@ -7,5 +7,7 @@ import piglet from "@/assets/sprites/wayside/vignette/piglet.webp.asset.json";
 import stag from "@/assets/sprites/wayside/vignette/stag.webp.asset.json";
 import sow from "@/assets/sprites/wayside/vignette/sow.webp.asset.json";
 import craft from "@/assets/sprites/wayside/vignette/craft.webp.asset.json";
+import hut from "@/assets/sprites/wayside/forest-hut.webp";
+import hutInside from "@/assets/sprites/wayside/vignette/hut-inside.webp";
 import type { WayVignette } from "./wayside";
-export const WAY_VIGNETTE: Record<WayVignette, string> = { walker: walker.url, cart: cart.url, rider: rider.url, beast: beast.url, fawn: fawn.url, piglet: piglet.url, stag: stag.url, sow: sow.url, craft: craft.url };
+export const WAY_VIGNETTE: Record<WayVignette, string> = { walker: walker.url, cart: cart.url, rider: rider.url, beast: beast.url, fawn: fawn.url, piglet: piglet.url, stag: stag.url, sow: sow.url, craft: craft.url, hut, hutInside };
