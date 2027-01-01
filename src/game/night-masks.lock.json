@@ -243,25 +243,25 @@
   "day": "b29ca37db51f5d2f",
   "night": "8cf5cb690206c3e5",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 12), schwaches Licht im offenen Tor oder in der offenen Luke"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 12: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 1.1.2027"
  },
  "gateway-handwerker-2": {
   "day": "a219aa580768903f",
   "night": "92fa82de4bfccc39",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 12), schwaches Licht in der offenen Luke und durch die Fugen der Laeden"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 12: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 1.1.2027"
  },
  "gateway-handwerker-3": {
   "day": "cdeb7efffc9a812c",
   "night": "97ff2a1be3bd8e7e",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 12), schwaches Licht im offenen Tor oder in der offenen Luke"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 12: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 1.1.2027"
  },
  "gateway-hut": {
   "day": "5a3991b4a2c1a1b8",

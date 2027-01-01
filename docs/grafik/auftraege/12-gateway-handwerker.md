@@ -1,6 +1,6 @@
 # Grafikauftrag 12: drei Handwerkerhäuser der Küste, Neufassung
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erstellt und technisch geprüft, 1a und 3b (von Claude Chat korrigiert) und 2b integriert. Abnahme im Spielbild durch Stephan offen.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erstellt und technisch geprüft, 1a und 3b (von Claude Chat korrigiert) und 2b integriert. Größe und Nachtlicht am 1.1.2027 durch Stephan im Spielbild abgenommen.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt).
 
 ## Ziel
 
