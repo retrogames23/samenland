@@ -200,12 +200,12 @@
   "note": "2026-12-31: Auftrag 05: Größe und Nachtlicht durch Stephan abgenommen"
  },
  "gateway-cottage-3": {
-  "day": "14a798fabe4a6d6f",
-  "night": "c7632cfa3ed7ce1e",
+  "day": "616d20865854891a",
+  "night": "6eae8ef1117115d0",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Durch Stephan am 1.1.2027 abgenommen (Auftrag 13)"
  },
  "gateway-fachwerk": {
   "day": "47b6019297905fd8",
@@ -224,12 +224,12 @@
   "note": "2026-12-31: Auftrag 06, 1a: von Stephan am 31.12.2026 abgenommen"
  },
  "gateway-farmhouse-2": {
-  "day": "7b8142ed61cf9310",
-  "night": "931f5d4c4c2efabd",
+  "day": "7075f94ebe18bcb7",
+  "night": "83159384e5621f09",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Durch Stephan am 1.1.2027 abgenommen (Auftrag 13)"
  },
  "gateway-farmhouse-3": {
   "day": "d1e472d8ac95c03e",
