@@ -72,6 +72,7 @@ function zeige(
   const api = createRef<Api | null>() as { current: Api | null };
   const rideTo = vi.fn();
   const guideTo = vi.fn();
+  const showMark = vi.fn();
   const chronik = vi.fn();
   const onSitz = vi.fn();
   const anrede = {
@@ -103,6 +104,7 @@ function zeige(
       startWalk={() => {}}
       rideTo={rideTo}
       guideTo={guideTo}
+      showMark={showMark}
       onChronicle={chronik}
       onEvent={() => {}}
       sitz={o.sitz ?? false}
@@ -110,7 +112,7 @@ function zeige(
     />
   );
   const r = render(ui(true));
-  return { ...r, ui, send, api, rideTo, guideTo, chronik, onSitz };
+  return { ...r, ui, send, api, rideTo, guideTo, showMark, chronik, onSitz };
 }
 /** Zum Dorfplatz gehen und den Besuch ansprechen. */
 async function sprich(api: { current: Api | null }) {
@@ -226,6 +228,12 @@ describe("Rittergeschichte im Spiel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Rittergeschichte" }));
     expect(screen.getByText("Geleitbrief des Fürsten")).toBeTruthy();
     expect(x.chronik).toHaveBeenLastCalledWith([{ at: 1e12, text: "Der erste Brief des Fürsten" }]);
+    expect(screen.queryByText(/Auf der Karte zeigen/)).toBeNull(); // im Spaziergang folgt die Karte dem Schulzen
+    x.rerender(x.ui(false));
+    fireEvent.click(screen.getByText(/Auf der Karte zeigen/));
+    expect(x.showMark).toHaveBeenCalledTimes(1);
+    expect(x.rideTo).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Rittergeschichte" }));
     fireEvent.click(screen.getByText(/In die Mark reiten/));
     expect(x.rideTo).toHaveBeenCalledWith(543 + 5, 591 + 22);
   });
