@@ -1,6 +1,6 @@
 # Offene PRs: Abhängigkeiten, Reihenfolge, Migrationsnummern
 
-Stand 01.01.2027, `main` = `10ce5870`. Kein PR ist gemergt, keine Migration eingereiht. Nach jedem Merge neu prüfen.
+Stand 01.01.2027, `main` = `6ac7cd7e`. Kein PR ist gemergt, keine Migration eingereiht. Nach jedem Merge neu prüfen.
 
 ## Lage
 
@@ -40,4 +40,4 @@ Stand 01.01.2027, `main` = `10ce5870`. Kein PR ist gemergt, keine Migration eing
 
 ## Konflikte
 
-Alle sechs Zweige enthalten den Stand `10ce5870` und lassen sich ohne Konflikt übernehmen. Zwischen #291 und den übrigen gab es Konflikte (`prosperity.ts`, `economy.ts`, `Game.tsx`, Grundsätze, Beschlussregister); sie sind in #293 gelöst. Der PR #293 zeigt deshalb auch die Änderungen von #291, bis dieser gemergt ist.
+Alle sechs Zweige enthalten den Stand `6ac7cd7e` und lassen sich ohne Konflikt übernehmen. Zwischen #291 und den übrigen gab es Konflikte (`prosperity.ts`, `economy.ts`, `Game.tsx`, Grundsätze, Beschlussregister); sie sind in #293 gelöst. Der PR #293 zeigt deshalb auch die Änderungen von #291, bis dieser gemergt ist.
