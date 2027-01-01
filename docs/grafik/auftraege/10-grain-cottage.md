@@ -1,6 +1,6 @@
 # Grafikauftrag 10: drei Häuschen der Kornkammer
 
-**Stand 1.1.2027: vorbereitet, wartet auf Freigabe durch Stephan. Noch keine Bilder erzeugt.** Betrifft `grain-cottage`, `grain-cottage-2` und `grain-cottage-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `grain-cottage`, `grain-cottage-2` und `grain-cottage-3` (Kornkammer).
 
 ## Ziel
 
@@ -15,9 +15,7 @@ Das Häuschen ist nach der Zählung in der [Stilvorlage](../STILVORLAGE.md) (Abs
 
 **Was gegenüber heute entfällt:** zwei Schornsteine, Glasfenster, Läden, weißer Putz und orange Wände, Backofen, Holzstapel und offener Schuppen, Türstufe, Stangen am First und violette Säume. Bei `grain-cottage` liegt der Eingang außerdem auf der rechten Seite, laut Code also von der Straße weg, und das Haus steht schräg zur Karte (0,28 statt 0,5).
 
-## Von Stephan zu entscheiden
-
-Empfehlung jeweils: ja.
+## Entschieden durch Stephan am 1.1.2027
 
 1. **Alle drei Häuser neu.** Die Stilvorlage sah das nur für `grain-cottage` vor, `-2` und `-3` sollten vorerst bleiben. Neben den neuen Bauernhäusern fallen beide durch Farbe, Kontrast, Schornstein und Glasfenster auf. Die Dachkorrekturen dieser zwei Häuser entfallen damit.
 2. **Giebeldreieck aus Brettern an Haus 1**, damit es sich vom Bauernhaus mit Lehmgiebel unterscheidet.
