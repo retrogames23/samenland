@@ -145,13 +145,13 @@ Der Boden wird also nicht schneller fertig, der Weg dahin fällt nur kaum noch a
 | 4 | Fluss, Ufer und Flut als zusammenhängende Fläche | vielleicht | Paket 1 |
 | 5 | Schnee und Feuer | ja, wenige | Paket 2 für Dachflächen |
 
-Die drei Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. Die Schaukästen folgen, sobald die Planfassung vorliegt.
+Die beiden Dachkorrekturen laufen unabhängig davon, sobald die Dateien da sind. Die Schaukästen folgen, sobald die Planfassung vorliegt.
 
 ## 8. Offene Entscheidungen und fehlende Unterlagen
 
 1. Reihenfolge der Pakete 3 bis 5 freigeben.
-2. Violette Säume der drei Dachkorrekturen: Die Vorgabe „außerhalb der Maske bitgleich“ lässt sie stehen. Eigene spätere Korrektur oder Maske erweitern?
-3. Fehlend, weder im Repository noch in Google Drive gefunden: Planfassungen bis F8, historische Recherche, technische Vorlagen der drei Dachkorrekturen.
+2. Violette Säume der beiden Dachkorrekturen: Die Vorgabe „außerhalb der Maske bitgleich“ lässt sie stehen. Eigene spätere Korrektur oder Maske erweitern?
+3. Fehlend, weder im Repository noch in Google Drive gefunden: Planfassungen bis F8, historische Recherche, technische Vorlagen der beiden Dachkorrekturen.
 
 ## 9. Änderungsprotokoll
 
