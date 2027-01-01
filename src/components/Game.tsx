@@ -310,6 +310,7 @@ import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { authReturn } from "@/lib/auth-mail-lang";
 import { ForgotForm, RecoveryDialog, ChangePasswordDialog, ChangeEmailDialog } from "@/components/dialogs/AccountDialogs";
 import { firstFreeSite, placeTap, footprint, footTileFree, goodSpots } from "@/game/placement";
 import { canMoveTo, moveBlock, moveCost, itemOfKind, treeGuard } from "@/game/relocate";
@@ -2232,7 +2233,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: window.location.origin },
+        options: { emailRedirectTo: authReturn(window.location.origin, lang) },
       });
       if (error) return setMsg(error.message);
       if (!data.session) setMsg(t.checkMail);
@@ -5115,7 +5116,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
       {acct === "recovery" && <RecoveryDialog a={t.account} closeLabel={t.hud.close} close={() => setAcct(null)} />}
       {acct === "pw" && userId && <ChangePasswordDialog a={t.account} closeLabel={t.hud.close} close={() => setAcct(null)} />}
-      {acct === "mail" && userId && <ChangeEmailDialog a={t.account} closeLabel={t.hud.close} close={() => setAcct(null)} />}
+      {acct === "mail" && userId && <ChangeEmailDialog lang={lang} a={t.account} closeLabel={t.hud.close} close={() => setAcct(null)} />}
       {authOpen && !userId && (
         <div className="absolute inset-0 z-40 grid place-items-center bg-foreground/30 p-4" onClick={() => setAuthOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm">
@@ -5125,7 +5126,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <button type="button" aria-label={t.hud.close} onClick={() => setAuthOpen(false)} className="hit absolute end-0 top-0 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{t.tagline}</p>
-              {forgot ? <ForgotForm a={t.account} initialEmail={auth.email} emailLabel={t.email} back={() => setForgot(false)} /> : <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); emailAuth(); }}>
+              {forgot ? <ForgotForm lang={lang} a={t.account} initialEmail={auth.email} emailLabel={t.email} back={() => setForgot(false)} /> : <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); emailAuth(); }}>
                 <div className="flex gap-2">
                   <Button type="button" size="sm" variant="secondary" className="flex-1" onClick={() => oauth("google")}>{t.google}</Button>
                   <Button type="button" size="sm" variant="secondary" className="flex-1" onClick={() => oauth("apple")}>{t.apple}</Button>
