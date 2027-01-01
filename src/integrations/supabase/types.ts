@@ -2595,6 +2595,7 @@ export type Database = {
         Args: { _realm: string; _x: number; _y: number }
         Returns: boolean
       }
+      meister_since: { Args: { _realm: string }; Returns: string }
       monument_base_price: { Args: { _item: string }; Returns: number }
       monument_deposit_price: {
         Args: { _amount: number; _item: string; _seed: string }
