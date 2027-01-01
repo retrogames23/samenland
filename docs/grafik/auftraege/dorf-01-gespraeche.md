@@ -1,6 +1,6 @@
 # Grafikauftrag Dorf 01: Gaststube, Schmiede, Mühle, Backstube
 
-**Stand 01.01.2027: Auftrag erstellt, noch keine Bilder.** Vier Bilder für die Gespräche in fremden Dörfern (`src/game/village-talk.ts`). Sie stehen im Pergamentfenster über dem Text. Bis sie da sind, läuft das Gespräch ohne Bild.
+**Stand 01.01.2027: vier Bilder erzeugt, durch Claude Chat und technisch geprüft, eingebaut.** Vier Bilder für die Gespräche in fremden Dörfern (`src/game/village-talk.ts`). Sie stehen im Pergamentfenster über dem Text.
 
 Die Menschen fehlen mit Absicht: Ob dort ein Mann oder eine Frau steht, entscheidet das Spiel.
 
@@ -75,3 +75,16 @@ Annahme ohne Beleg im Einzelnen: einfache ländliche Ausstattung in Norddeutschl
 ## Rückgabe
 
 `gaststube-a1.png`, `schmiede-b1.png`, `muehle-c1.png` und `backstube-d1.png` in voller Größe, unbearbeitet, als ein ZIP.
+
+## Ergebnis
+
+Eingebaut als `src/assets/sprites/wayside/vignette/<name>-inside.webp` (768 × 480), nur zugeschnitten, nicht retuschiert. Gemini lieferte 2720 × 1530.
+
+| Bild | Datei | Ausschnitt (links, oben, Breite) | Vermerkt |
+|---|---|---|---|
+| `gaststube-a1` | `inn` | 0, 0, 2448 | nur rechts beschnitten, damit das Fass ganz bleibt |
+| `schmiede-b2` | `smithy` | 1020, 560, 1152 | eng um den Amboss, damit der Riss zu sehen ist; Ambossform wirkt jünger als 1500 |
+| `muehle-c2` | `mill` | 272, 0, 2448 | nur links beschnitten |
+| `backstube-d1` | `bakery` | 150, 60, 2250 | zwei leere Plätze statt einem; der Ausschnitt lässt eine Kritzelei am unteren Rand weg |
+
+Zurückgestellt: `schmiede-b1` (wirkt wie ein Foto), `muehle-c1` (Zeichen an einer Schachtel), `backstube-d2` (Lücke am Bildrand).
