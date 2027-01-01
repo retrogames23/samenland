@@ -1,6 +1,6 @@
 # Grafikauftrag 13: drittes Häuschen und zweites Bauernhaus der Küste
 
-**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, noch keine Bilder erzeugt.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, je zwei Fassungen erzeugt und technisch geprüft, Auswahl durch Stephan offen.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
 
 ## Ziel
 
@@ -89,6 +89,19 @@ Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noc
 ## Rückgabe
 
 `kuestenhaus-neu-1a.png` und `-1b.png`, `-2a.png` und `-2b.png` in voller Größe, dazu die Originaldateien und die Messwerte.
+
+## Ergebnis, technische Prüfung am 1.1.2027
+
+| Bild | Prüfliste | Befund |
+|---|---|---|
+| 1a | nicht bestanden | Tür 88 % hoch, steht auf der Schwelle |
+| 1b | bestanden | Tür 97 %, bis zum Boden; zusätzliche Hölzer um die Luken |
+| 2a | nicht bestanden | Tor 93 %; je zwei Eisenbänder an beiden Stallluken |
+| 2b | nicht bestanden | Tor 85 %; ganzes Haus rund 12 % zu breit, Steigung am Boden 0,44 bis 0,45 |
+
+Türhöhen laut Messwerten von Claude Chat. Eigene Probe: 2b auf 89 % der Breite gestaucht ergibt am Boden 0,50/0,50. Das Licht (links zu rechts) liegt bei 1a und 1b mit 1,43 und 1,41 knapp über der Grenze von 1,4, Ursache ist der dunklere Walm. Die gemessene Fluchtung von 0,22 bei 1b bestätigt sich im vergrößerten Bild nicht, dort laufen die Kanten parallel.
+
+Empfehlung: 1b unverändert und 2b gestaucht.
 
 ## Historische Grundlage
 
