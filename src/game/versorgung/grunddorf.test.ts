@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { belegtePlaetze, householdsOf, townTiles } from "../households";
 import { LOCATIONS } from "../simulation/profiles";
 import { inRealm } from "../time";
-import { clearPlanCaches, fertigeBauten, planGebaut, specialSites, structureAt, teileWachstum, type Seed } from "../world";
+import { clearPlanCaches, fertigeBauten, planGebaut, specialSites, structureAt, teileKacheln, teileWachstum, type Seed } from "../world";
 import { dorftag, leererBestand, type Bestand } from "./dorftag";
 import { GRUND_RESERVE, grundtagSim, pruefeGrundstand, type Grundstand } from "./grunddorf";
 import { GRUNDDORF_SINCE, GRUNDDORF_TEST, grunddorfGilt } from "./grunddorf-ab";
@@ -51,6 +51,21 @@ describe("abgeschaltet", () => {
 });
 
 describe("Grunddorf", () => {
+  it("geteilte Kacheln: Probewelten mit demselben Bauziel legen den Plan einmal, und jede Antwort ist die der vollen Rechnung", () => {
+    an(); const t = t0 + 120 * TAG;
+    for (const grund of [false, true]) for (const kaeufe of [["woodcamp", "healer"], ["markethall", "library", "beginen"]]) {
+      const w0 = mit(welt(...kaeufe), [{ at: t - 9 * TAG, n: 60, bau: 90 }]), w = grund ? teileWachstum(w0.map((q) => ({ ...q, grund: true as const })), w0) : w0; teileKacheln(w);
+      const plaene = new Set<unknown>(), ziele = [90, 90, 120, 90, 120, 170, 170, 91];
+      ziele.forEach((bau, i) => {
+        const neu = [...S(w).zuzug!, { at: t - TAG, n: 60 + 17 * i, bau }], probe = teileWachstum(mit(w, neu), w), frei = structuredClone(probe), da = townTiles(S(probe), probe, t), voll = townTiles(S(frei), frei, t);
+        plaene.add(da); expect([[...da.byKind], da.sites, da.r]).toEqual([[...voll.byKind], voll.sites, voll.r]);
+        const a = rosterOf(S(probe), probe, t, da), b = rosterOf(S(frei), frei, t); expect(a.people.map((p) => [p.role, p.job, p.home])).toEqual(b.people.map((p) => [p.role, p.job, p.home]));
+        // ein anderer Augenblick ist ein anderer Plan
+        expect([...townTiles(S(probe), probe, t - 2 * TAG).byKind]).toEqual([...townTiles(S(frei), frei, t - 2 * TAG).byKind]);
+      });
+      expect(plaene.size).toBe(new Set(ziele).size);
+    }
+  }, 60000);
   it("dieselben Käufe und Wirkungen, aber kein Bau belegt einen Platz; die Arbeitsstätten stehen weiter; das wirkliche Dorf ändert sich nicht", () => {
     const w = welt("woodcamp", "healer"), s = S(w), t = t0 + 90 * TAG, gw = teileWachstum(w.map((q) => ({ ...q, grund: true as const })), w), g = S(gw), vorher = townTiles(s, w, t).byKind;
     expect(specialSites(g).size).toBe(0); expect(g.bought).toEqual(s.bought);
