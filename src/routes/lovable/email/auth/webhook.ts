@@ -1,19 +1,22 @@
 import * as React from 'react'
-import { createAuthEmailHandler } from '@lovable.dev/email-js'
+import { createAuthEmailHandler, type AuthEmailHookData } from '@lovable.dev/email-js'
 import { createFileRoute } from '@tanstack/react-router'
-import { SignupEmail } from '@/lib/email-templates/signup'
-import { InviteEmail } from '@/lib/email-templates/invite'
-import { MagicLinkEmail } from '@/lib/email-templates/magic-link'
-import { RecoveryEmail } from '@/lib/email-templates/recovery'
-import { EmailChangeEmail } from '@/lib/email-templates/email-change'
-import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
+import { AuthMail, authMailSubject } from '@/lib/email-templates/auth-mail'
+import type { AuthMailKind } from '@/game/lang/auth-mail'
+import { langOfAuthUrl } from '@/lib/auth-mail-lang'
 
 // Configuration
 const SITE_NAME = "Samenland"
 const SENDER_DOMAIN = "notify.samenland.app"
-const ROOT_DOMAIN = "samenland.app"
 const FROM_DOMAIN = "samenland.app"
-const SITE_URL = `https://${ROOT_DOMAIN}`
+
+const mail = (kind: AuthMailKind) => (data: AuthEmailHookData) => {
+  const lang = langOfAuthUrl(data.url) ?? langOfAuthUrl(data.callback_url)
+  return {
+    subject: authMailSubject(kind, lang),
+    element: React.createElement(AuthMail, { kind, lang, url: data.url, token: data.token, oldEmail: data.old_email, newEmail: data.new_email }),
+  }
+}
 
 // The SDK handler owns verification, dispatch, and retry semantics; this file
 // owns only the email decisions: subjects, templates, and per-type props.
@@ -28,57 +31,12 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
           senderDomain: SENDER_DOMAIN,
           sendUrl: process.env['LOVABLE_SEND_URL'],
           emails: {
-            signup: {
-              subject: 'Confirm your email',
-              render: (data) =>
-                React.createElement(SignupEmail, {
-                  siteName: SITE_NAME,
-                  siteUrl: SITE_URL,
-                  recipient: data.email,
-                  confirmationUrl: data.url,
-                }),
-            },
-            invite: {
-              subject: "You've been invited",
-              render: (data) =>
-                React.createElement(InviteEmail, {
-                  siteName: SITE_NAME,
-                  siteUrl: SITE_URL,
-                  confirmationUrl: data.url,
-                }),
-            },
-            magiclink: {
-              subject: 'Your login link',
-              render: (data) =>
-                React.createElement(MagicLinkEmail, {
-                  siteName: SITE_NAME,
-                  confirmationUrl: data.url,
-                }),
-            },
-            recovery: {
-              subject: 'Reset your password',
-              render: (data) =>
-                React.createElement(RecoveryEmail, {
-                  siteName: SITE_NAME,
-                  confirmationUrl: data.url,
-                }),
-            },
-            email_change: {
-              subject: 'Confirm your new email',
-              render: (data) =>
-                React.createElement(EmailChangeEmail, {
-                  siteName: SITE_NAME,
-                  oldEmail: data.old_email ?? '',
-                  email: data.email,
-                  newEmail: data.new_email ?? '',
-                  confirmationUrl: data.url,
-                }),
-            },
-            reauthentication: {
-              subject: 'Your verification code',
-              render: (data) =>
-                React.createElement(ReauthenticationEmail, { token: data.token ?? '' }),
-            },
+            signup: mail('signup'),
+            invite: mail('invite'),
+            magiclink: mail('magiclink'),
+            recovery: mail('recovery'),
+            email_change: mail('email_change'),
+            reauthentication: mail('reauthentication'),
           },
         })
         return handler(request)
