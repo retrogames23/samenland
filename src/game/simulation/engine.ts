@@ -194,7 +194,7 @@ function simulateRun(cfg: SimConfig): SimResult {
       nahrung ??= cfg.zuzug.ab === undefined ? anfangsbestandFuer({ dorf: seed, welt: seeds, stichtag: 0 }).bestand
         : anfangsbestand(tageseingabe({ dorf: seed, welt: seeds, tag: day, bestand: leererBestand() }).eingabe.personen.filter((p) => p.rolle !== "gast").length, new Date(now - DAY).getUTCMonth());
       // rule 3 (Grunddorf) only where a test or tool sets GRUNDDORF_TEST; such runs must not use the result cache
-      const t3: ReturnType<typeof grundtagSim> | null = grunddorfGilt(now) ? grundtagSim({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, grund, stichtag: 0, ...(cfg.zuzug.ab === undefined ? {} : { startmonat: new Date(now - DAY).getUTCMonth() }) }, cfg.zuzug.ertrag?.(day)) : null;
+      const t3: ReturnType<typeof grundtagSim> | null = grunddorfGilt(now) ? grundtagSim({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, grund }, cfg.zuzug.ertrag?.(day)) : null;
       if (t3) grund = t3.grund;
       const t: Pick<ReturnType<typeof gekoppelterTag>, "dorf" | "zuzug" | "ergebnis"> = t3 ?? gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null }, cfg.zuzug.ertrag?.(day));
       if (t.dorf !== seed) put({ zuzug: t.dorf.zuzug! });

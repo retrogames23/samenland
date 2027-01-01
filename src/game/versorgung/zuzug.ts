@@ -114,6 +114,16 @@ export function wohnungssuche(a: { dorf: Seed; welt: Seed[]; tag: number; bisher
   return { probe, mitBau, merke, bauFuer };
 }
 
+const aufKurve = (h: number) => Math.ceil(kurveB(h) - 1e-9);
+/** Obergrenze des Tages ohne Nahrung und Wohnung: Kurve B, der Takt von `bisher` aus (null: erster Tag, niemand zieht zu) und die Tragfähigkeit; dazu der Bedarf des Plans. */
+export function tagesgrenze(dorf: Seed, welt: Seed[], tag: number, byKind: ReturnType<typeof townTiles>["byKind"], bisher: number, erster: boolean): { kurve: number; bedarf: number } {
+  const bis = tagesende(dorf, tag), alter = effAge(dorf, welt, bis);
+  // von der heutigen Größe aus so viele Wachstumsstunden weiter, wie dieser Tag gebracht hat; mindestens eine Familie
+  const takt = erster ? bisher : Math.max(bisher + 1, aufKurve(kurveBSince(bisher) + alter - effAge(dorf, welt, bis - TAG_MS)));
+  const tragf = foodCapacity(dorf, byKind, bis, radiusOf(alter));
+  return { kurve: Math.min(aufKurve(alter), takt, tragf), bedarf: Math.floor(Math.min(aufKurve(alter), tragf)) };
+}
+
 /** Die Zuzugsentscheidung eines Dorftags. Deterministisch; `dorf` und `welt` sind der Stand am Tagesende. */
 export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   const { dorf, tag } = z, welt = inGruendungsfolge(z.welt), bis = tagesende(dorf, tag), byKind = townTiles(dorf, welt, bis).byKind;
@@ -121,12 +131,9 @@ export function zuzugstag(z: Zuzugseingabe): Zuzugstag {
   if (bisher === null) throw new Error("Zuzug: Das Dorf folgt noch nicht der bedarfsabhängigen Planung");
   // Was am ersten Versorgungstag gebaut ist, bleibt: Das Bauziel beginnt beim gebauten Stand und sinkt nie.
   const bau = dorf.zuzug?.at(-1)?.bau ?? planGebaut(dorf, welt, bis), frei = belegtePlaetze(dorf, welt, bis, byKind, Infinity)!;
-  const alter = effAge(dorf, welt, bis), aufKurve = (h: number) => Math.ceil(kurveB(h) - 1e-9);
-  // von der heutigen Größe aus so viele Wachstumsstunden weiter, wie dieser Tag gebracht hat; mindestens eine Familie
-  const takt = z.bisher === null ? bisher : Math.max(bisher + 1, aufKurve(kurveBSince(bisher) + alter - effAge(dorf, welt, bis - TAG_MS)));
-  const tragf = foodCapacity(dorf, byKind, bis, radiusOf(alter)), kurve = Math.min(aufKurve(alter), takt, tragf);
+  const { kurve, bedarf } = tagesgrenze(dorf, welt, tag, byKind, bisher, z.bisher === null);
   // höchstens der Bedarf des Plans ohne Kopplung
-  const plan = Math.max(bau, Math.floor(Math.min(aufKurve(alter), tragf))), { probe, mitBau, merke, bauFuer } = wohnungssuche({ dorf, welt, tag, bisher, bau, plan });
+  const plan = Math.max(bau, bedarf), { probe, mitBau, merke, bauFuer } = wohnungssuche({ dorf, welt, tag, bisher, bau, plan });
   merke(bau, frei);
   const fertig = (haushalte: number, grenze: Grenze): Zuzugstag => ({ tag, haushalte, bisher, bau: bauFuer(haushalte), kurve, grenze });
   const wohnt = (n: number) => Math.min(n, mitBau(bauFuer(n)));
