@@ -1,13 +1,13 @@
-# Grafikauftrag Dorf 01: Gaststube, Schmiede, Mühle
+# Grafikauftrag Dorf 01: Gaststube, Schmiede, Mühle, Backstube
 
-**Stand 01.01.2027: Auftrag erstellt, noch keine Bilder.** Drei Bilder für die Gespräche in fremden Dörfern (`src/game/village-talk.ts`). Sie stehen im Pergamentfenster über dem Text. Bis sie da sind, läuft das Gespräch ohne Bild.
+**Stand 01.01.2027: Auftrag erstellt, noch keine Bilder.** Vier Bilder für die Gespräche in fremden Dörfern (`src/game/village-talk.ts`). Sie stehen im Pergamentfenster über dem Text. Bis sie da sind, läuft das Gespräch ohne Bild.
 
 Die Menschen fehlen mit Absicht: Ob dort ein Mann oder eine Frau steht, entscheidet das Spiel.
 
-| | Bild A | Bild B | Bild C |
-|---|---|---|---|
-| Raum | Gaststube | Schmiede | Mühle |
-| Der Text nennt | Bier, ein undichtes Fass | ein Pflugeisen mit Riss | ein Maß für Mehl |
+| | Bild A | Bild B | Bild C | Bild D |
+|---|---|---|---|---|
+| Raum | Gaststube | Schmiede | Mühle | Backstube |
+| Der Text nennt | Bier, ein undichtes Fass | ein Pflugeisen mit Riss | ein Maß für Mehl | ein fehlendes Brot, immer das kleinste |
 
 Annahme ohne Beleg im Einzelnen: einfache ländliche Ausstattung in Norddeutschland um 1500.
 
@@ -15,7 +15,7 @@ Annahme ohne Beleg im Einzelnen: einfache ländliche Ausstattung in Norddeutschl
 
 1. Für jedes Bild ein neuer Chat. `1-Malweise.png` hochladen, den passenden Text einfügen.
 2. Mit der Liste unten prüfen. Nicht bestanden: ein zweiter Versuch im neuen Chat, danach aufhören und beide zurückgeben. Nicht nachbearbeiten.
-3. Alle drei Bilder sollen nebeneinander wie aus einer Hand wirken.
+3. Alle vier Bilder sollen nebeneinander wie aus einer Hand wirken.
 
 ## Text A, die Gaststube
 
@@ -53,13 +53,25 @@ Annahme ohne Beleg im Einzelnen: einfache ländliche Ausstattung in Norddeutschl
 >
 > **Nicht zeichnen:** Menschen, Tiere, Schrift, Zahlen, Waage, Zahnräder aus Metall, Papiertüten, Glasfenster, Laterne, Kerze, Mais, Brot, Rahmen, Rand.
 
+## Text D, die Backstube
+
+> Male ein neues Bild: eine kleine Backstube in Norddeutschland um 1500, früh am Morgen, ohne Menschen. Blick in den Raum auf Augenhöhe. Querformat 16:10, bis zum Rand ausgemalt.
+>
+> **Das hochgeladene Bild zeigt nur Malweise, Farben und Feinheit.** Übernimm davon weder den Raum noch die Gegenstände.
+>
+> Hinten ein gewölbter Backofen aus Lehm und Feldsteinen mit offener Öffnung, darin schwache Glut. Daneben lehnt ein langer hölzerner Brotschieber. Links ein hölzerner Backtrog mit Teig. **Vorn liegt auf einem langen Holzbrett eine Reihe runder, dunkler Roggenbrote, der Größe nach geordnet.** Am kleinen Ende der Reihe ist ein Platz leer: Dort liegt nur ein runder Abdruck aus Mehl und ein paar Krümel. Durch eine halb offene Brettertür fällt erstes Morgenlicht herein. Fachwerkwände, Balken, Erdboden.
+>
+> **Stimmung:** warm, still, ein wenig geheimnisvoll. **Malweise:** warm, fein, gedämpftes Braun und Ocker. Keine Umrisslinien, kein Comic, kein Foto.
+>
+> **Nicht zeichnen:** Menschen, Tiere, Fußspuren, Schrift, helles Weißbrot, Brezeln, Kuchen, Baguettes, Blechformen, Ofentür aus Gusseisen, Papiertüten, Glasfenster, Laterne, Kerze, Kartoffeln, Mais, Tomaten, Rahmen, Rand.
+
 ## Vor der Rückgabe prüfen
 
 - Kein Mensch, keine Schrift, nichts, das es um 1500 nicht gab
-- A: Das Fass tropft erkennbar. B: Der Riss im Pflugeisen ist auch verkleinert zu sehen. C: Das Maß steht vorn und ist voll
+- A: Das Fass tropft erkennbar. B: Der Riss im Pflugeisen ist auch verkleinert zu sehen. C: Das Maß steht vorn und ist voll. D: Die Lücke in der Brotreihe fällt auf
 - Das Wichtige liegt nicht am Rand: Das Spiel schneidet auf 16:10 zu und blendet die Ränder aus
-- Gleiche Malweise in allen drei Bildern
+- Gleiche Malweise in allen vier Bildern
 
 ## Rückgabe
 
-`gaststube-a1.png`, `schmiede-b1.png` und `muehle-c1.png` in voller Größe, unbearbeitet, als ein ZIP.
+`gaststube-a1.png`, `schmiede-b1.png`, `muehle-c1.png` und `backstube-d1.png` in voller Größe, unbearbeitet, als ein ZIP.

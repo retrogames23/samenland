@@ -11,7 +11,7 @@ import type { Seed } from "./world";
 const NOW = Date.parse("2027-01-05T09:30:00Z"), DAY = 864e5;
 beforeEach(() => localStorage.clear());
 
-describe("talk with innkeeper, smith and miller", () => {
+describe("talk with innkeeper, smith, miller and baker", () => {
   it("asks once, remembers the answer after seven days, and then the story is told", () => {
     const at = (t: number, v = "v1", who = 7) => talkStart(readTalk("u"), v, "wirt", who, t);
     expect(at(NOW)).toBe("start"); keepTalk("u", "v1", "wirt", 7, "b", NOW);
@@ -30,7 +30,7 @@ describe("talk with innkeeper, smith and miller", () => {
       expect(new Set(Object.values(x.say)).size).toBe(7);
     }
   });
-  it("finds somebody at work behind the door of inn, smithy and mill of a grown village", () => {
+  it("finds somebody at work behind the door of inn, smithy, mill and bakery of a grown village", () => {
     const s = { id: "a", x: 500, y: 500, realm: "europe", name: "A", owner: "B", hue: 1, user_id: "u", created_at: new Date(NOW - 320 * DAY).toISOString(), bought: ["bakery", "granary", "well2", "herbs", "healer", "infirmary", "school"].map((item, i) => ({ item, at: NOW - (300 - i) * DAY })) } as unknown as Seed;
     const tw = townOf(s, [s], NOW), found = new Set<string>();
     for (const p of tw.people) {
