@@ -7,6 +7,10 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { economyWorldAt, type EconomyWorld } from "@/game/economy-world";
 import { inRealm, type Realm } from "@/game/time";
+import type { Grundstand } from "@/game/versorgung/grunddorf";
+import { grunddorfGilt } from "@/game/versorgung/grunddorf-ab";
+import { startPasst } from "@/game/versorgung/kopplungsstart";
+import { tagesende } from "@/game/versorgung/versorgungstag";
 import { versorgungszeilen, type Versorgungsstand, type Versorgungszeile } from "@/game/versorgung/versorgungszeilen";
 import { activeQuarantine, loadWorldRev, realmOf, worldRevOf } from "./treasury.server";
 
@@ -30,6 +34,12 @@ export async function versorgungStichtag(realm: Realm): Promise<number | null> {
   if (data === null) return null;
   const t = typeof data === "string" ? Date.parse(data) : NaN;
   if (!Number.isFinite(t)) throw new Error("Versorgung: Schalter liefert keinen Zeitpunkt");
+  // Die neuen Regeln beginnen mit der Kopplung oder gar nicht. Weicht der Zeitpunkt im Code ab, bucht der Server ab dem Stichtag nichts, statt
+  // gekoppelt mit den alten Wachstumsboni zu rechnen. Davor nur eine Meldung: Code und Migration kommen nacheinander.
+  if (!startPasst(realm, t)) {
+    const meldung = "Versorgung: Stichtag der Karte und Zeitpunkt der neuen Regeln (kopplungsstart.ts) passen nicht zusammen";
+    if (Date.now() >= t) throw new Error(meldung); console.error(meldung, realm);
+  }
   return t;
 }
 
@@ -90,6 +100,20 @@ export async function letzterStand(id: string): Promise<Versorgungsstand | null>
   const { tag, getreide, mehl, kaese } = (data ?? {}) as Versorgungsstand;
   if (![tag, getreide, mehl, kaese].every((x) => Number.isSafeInteger(x) && x >= 0)) throw new Versorgungsfehler("datenbank", "Versorgung: letzter Stand unvollständig");
   return { tag, getreide, mehl, kaese };
+}
+
+/**
+ * Stand des Grunddorfs (Regelfassung 3, abgeschaltet) nach dem letzten gebuchten Tag, über die Lesefunktion `grunddorfstand`
+ * (docs/sql/ft4-grunddorf, keine Migration). Solange der letzte Tag nach früherer Regel gebucht ist, wird nichts gefragt: null.
+ * Ein nötiger, aber fehlender oder unvollständiger Stand ist ein Fehler und nie ein neuer Anfang.
+ */
+export async function grundstand(dorf: { id: string; created_at: string }, stand: Versorgungsstand | null): Promise<Grundstand | null> {
+  if (!stand || !grunddorfGilt(tagesende(dorf, stand.tag))) return null;
+  const { data, error } = await untyped.rpc("grunddorfstand", { _seed: dorf.id });
+  if (error) throw new Versorgungsfehler("datenbank", `Versorgung: Grunddorf nicht lesbar (${error.message})`);
+  const g = (data ?? {}) as Grundstand, ganz = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
+  if (![g.tag, g.bau, g.getreide, g.mehl, g.kaese].every(ganz) || !Array.isArray(g.verlauf) || !g.verlauf.length || !g.verlauf.every((v) => Array.isArray(v) && v.length === 2 && v.every(ganz))) throw new Versorgungsfehler("datenbank", "Versorgung: Grunddorf unvollständig");
+  return g;
 }
 
 /** Antworten von versorgung_book (docs/ft3-3-p1-buchung.md, Abschnitt 4). */

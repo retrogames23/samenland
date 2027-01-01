@@ -17,6 +17,7 @@ import { clock, cacheTick, worldHour, worldWeekday, workClock, workDone, realmGe
 import { labVersion } from "./lab-ctl";
 import { boonHours, type Decision } from "./encounters";
 import { stiftGrowthHours } from "./stiftungszeit";
+import { handelsabgabeActive, handelsabgabeSince } from "./handelsabgabe-ab";
 import { tileHits, canBurn } from "./disasters";
 import { estateOf, estateHouse, RESIDENTIAL, setMonumentHook, setUniversityHook, setZwillingsHook } from "./prosperity";
 import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
@@ -24,7 +25,7 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[]; /** tiles of the Rittersitze near by (sitz-ebene.ts mitBurgen), sorted; only for villages that own something which finds its own place: an unplaced Steingrube or a fishery's carp pond */ burgen?: readonly number[]; /** reserved places of joint buildings with a twin town (DB twin_sites, zwillingsplatz.ts mitZwillingen); only from the instant of the Platztausch on */ zwilling?: readonly { partner: string; work: WorkKind; x: number; y: number; at: number }[] };
+export type Seed = { /** only versorgung/grunddorf.ts: this village as if none of its buildings had taken a lot — a trial world of the move-in decision, never drawn, taxed or stored */ grund?: true; civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[]; /** tiles of the Rittersitze near by (sitz-ebene.ts mitBurgen), sorted; only for villages that own something which finds its own place: an unplaced Steingrube or a fishery's carp pond */ burgen?: readonly number[]; /** reserved places of joint buildings with a twin town (DB twin_sites, zwillingsplatz.ts mitZwillingen); only from the instant of the Platztausch on */ zwilling?: readonly { partner: string; work: WorkKind; x: number; y: number; at: number }[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
 /** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
  *  (DB road_archive, migration 0189) counts only before `until`. */
@@ -108,7 +109,7 @@ function voidWorld() {
   lmRefugeMemo.clear(); rfMemo = new WeakMap(); spotList = new WeakMap();
   scaches.clear(); lastCache = null; lastSeeds = null; lastTick = -1; lastLab = -1; soloMemo = new WeakMap(); pickMemo = new WeakMap();
   charCache.clear(); linkCache = []; linkKey = ""; roadIdx = new Map(); pathCache.clear(); linkSets.clear(); lkMemo = new WeakMap();
-  refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap();
+  refugeMemo.clear(); ageMemo = new WeakMap(); settleMemo = new WeakMap(); bySeedMemo = new WeakMap(); baseMemo = new WeakMap(); routeMemo = new WeakMap(); guthabenMemo = new WeakMap();
   sinceStore.clear(); sinceMemo = new WeakMap(); siteMemo = new WeakMap(); midMemo = new WeakMap(); twLazy = new WeakMap();
   ringQuick = new WeakMap(); shoreMemo.clear(); pondCache.clear(); slotAges = null;
   planTabs.clear(); planOwnTabs.clear(); planNbMemo = new WeakMap(); planCapMemo = new Map(); planFromMemo = new WeakMap(); planLast = new WeakMap();
@@ -1348,7 +1349,7 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
   const note = (k: number, t: number) => { if (!tab.lots.has(k) && !tab.old.has(k)) return; put(k, ageAt(t)); if (!(t >= (bau.get(k) ?? Infinity))) bau.set(k, t); };
   if (from > 0) for (const k of cutoverGone(s, seeds, tab)) if (tab.lots.has(k) || tab.old.has(k)) put(k, from);
   for (const n of nb.list.length ? [s, ...nb.list] : [s]) {
-    if (!n.bought?.length && !n.civic?.length) continue;
+    if (s.grund || (!n.bought?.length && !n.civic?.length)) continue;
     for (const [k, site] of specialSites(n)) if (!site.auto) note(k, site.at);
     // a first site that a later one on the same tile has replaced in that list was there from its own hour on
     const items = (n.bought ?? []).filter((b) => SPECIAL_KIND[b.item]), seen = new Set<string>();
@@ -1366,7 +1367,7 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
       const first = (ws: { partner: string | null; at: number }[] | undefined, id: string) => { let v = Infinity; for (const w of ws ?? []) if (w.partner === id && w.at < v) v = w.at; return v; };
       const wa = first(l.a.works, l.b.id), wb0 = first(l.b.works, l.a.id), wb = wb0 === Infinity && wa !== Infinity && !l.b.user_id ? wa : wb0;
       const mid = l.tiles[m], pa = l.tiles[m - 1], pb = l.tiles[m + 1];
-      if (wa !== Infinity && wb !== Infinity && mid && pa && pb && !l.water[m] && !neueRegel(l)) {
+      if (!s.grund && wa !== Infinity && wb !== Infinity && mid && pa && pb && !l.water[m] && !neueRegel(l)) {
         const px = -Math.sign(pb[1] - pa[1]) * 2, py = Math.sign(pb[0] - pa[0]) * 2, x = mid[0] + (px || 2), y = mid[1] + py;
         if (buildable(terrain(x, y))) note(y * MAP + x, Math.max(t, Math.max(wa, wb) + WORK_BUILD));
       }
@@ -2013,7 +2014,7 @@ export const lighthouseDone = (s: Seed, now: number) =>
   lightBusy.has(s.id) || !(s.bought ?? []).some((b) => b.at <= now && monumentOf(b.item) === "lighthouse") ? 0 : stepsDone(s, "lighthouse", now);
 const coastal = (o: Seed) => townCharacter(o).main === "gateway";
 /** Leuchtturm step 2 (finished, own gateway town): every own road loses only half its distance penalty beyond MIN_SEED_DISTANCE. */
-export const seaDist = (s: Seed, _o: Seed, d: number, now: number) => d > MIN_SEED_DISTANCE && coastal(s) && lighthouseDone(s, now) >= 2 ? MIN_SEED_DISTANCE + (d - MIN_SEED_DISTANCE) / 2 : d;
+export const seaDist = (s: Seed, _o: Seed, d: number, now: number, bauten = true) => bauten && d > MIN_SEED_DISTANCE && coastal(s) && lighthouseDone(s, now) >= 2 ? MIN_SEED_DISTANCE + (d - MIN_SEED_DISTANCE) / 2 : d;
 /** Sea and river ways that count like finished trade roads for the settlement rank (max SEA_WAYS_MAX):
  *  finished lighthouse step 1, finished fish hall/salt quay (coastal harbour), finished fisher's hut on water (inland harbour). */
 export const SEA_WAYS_MAX = 2;
@@ -2050,7 +2051,7 @@ export const operaDone = (s: Seed, now: number) => {
 /** Artushof: step 3 doubles WAY_COMPLEMENT and lifts the ceiling +0.03 (max 0.63), step 4 +0.05 (max 0.65). */
 export const OPERA_WAY = 0.1, OPERA_CEIL = [0, 0, 0, 0.03, 0.05] as const, OPERA_CEIL_MAX = [0.6, 0.6, 0.6, 0.63, 0.65] as const;
 export const operaMerchants = (s: Seed, now: number) => (operaDone(s, now) >= 2 ? 2 : 0);
-export const transitShare = (s: Seed, now: number) => { const n = schuettingDone(s, now); return n >= 4 ? 0.85 : n >= 2 ? 0.8 : TRANSIT_SHARE; };
+export const transitShare = (s: Seed, now: number, bauten = true) => { const n = bauten ? schuettingDone(s, now) : 0; return n >= 4 ? 0.85 : n >= 2 ? 0.8 : TRANSIT_SHARE; };
 /** Erntedankhalle step 1 (physically finished): counts as one more supply building for the care gate only —
  *  never foodCapacity, production or stock. */
 /** While a hall's own build chain is evaluated (its sawmill check reads effAge → care gate), the hall does not count
@@ -2242,7 +2243,9 @@ function sameRows(r: unknown[], s: Seed): boolean {
   return r[i] === (s.burgen?.join() ?? null);
 }
 const NO_BOUGHT: NonNullable<Seed["bought"]> = [];
+const NO_SITES: Map<number, Site> = new Map();
 export function specialSites(s: Seed): Map<number, Site> {
+  if (s.grund) return NO_SITES;
   const quick = s.bought ? siteQuick.get(s.bought) : undefined;
   if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && sameRows(quick.rows, s)) return quick.m;
   const items = (s.bought ?? []).filter((b) => SPECIAL_KIND[b.item]);
@@ -2344,6 +2347,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
   tup(s.civicRoads?.map((c) => (c.until === undefined ? String(c.at) : `${c.at}-${c.until}`))),
   tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
+  ...(s.grund ? ["grund"] : []),   // only the trial world of versorgung/grunddorf.ts
   ...(s.burgen ? [`b${s.burgen.join()}`] : []),   // likewise: every other key stays as it was
   ...(s.zuzug ? [`z${tup(s.zuzug.map((z) => `${z.at}@${z.n}@${z.bau}`))}`] : []),   // only coupled villages: every other key stays as it was
   ...(s.zwilling ? [`w${tup(s.zwilling.map((z) => `${z.partner}@${z.work}@${z.x}.${z.y}@${z.at}`))}`] : []),   // likewise
@@ -2439,6 +2443,30 @@ function gridOf(p: Pick, seeds: Seed[], now: number): Map<number, number[]> {
   return grid;
 }
 const NO_PICK: number[] = [];
+/** What stands on a bought, moved or Gemeindebau site at `now`; null: nothing (yet, or no longer). */
+function siteStructure(s: Seed, seeds: Seed[], sp: Site, x: number, y: number, now: number): Structure | null {
+  if (now < sp.at || (sp.until != null && now >= sp.until)) return null;
+  // a Gemeindebau tile shows the stage that stands or rises (civicView); no build bonus or work clock applies
+  if (isCivicKind(sp.kind)) {
+    const site = (s.civic ?? []).find((c) => c.x === x && c.y === y);
+    return site ? { seed: s, v: hash(x, y, 5), ...civicView(s, site, now) } : null;
+  }
+  // the fire-order rack gives way once the fire-hook shed is bought
+  if (sp.kind === "firerack" && (s.bought ?? NO_BOUGHT).some((b) => b.item === "firehouse" && b.at <= now)) return null;
+  if (sp.kind === "square") return { kind: "square", seed: s, v: hash(x, y, 5) };
+  const mk = sp.mv ? undefined : MONUMENT_BY_KIND.get(sp.kind);
+  const mill = sawmillUp(s, seeds, now);
+  const p0 = mk ? monumentProgress(s, now, mk) : (workClock(now) - workClock(sp.at)) / (sp.kind === "quarry" ? QUARRY_BUILD : specialBuild(s, mill, sp.at));
+  // Freimarkt carpenters may finish a running site early (marketBoost inside specialDone)
+  const p = !mk && p0 < 1 && specialDone(s, seeds, sp.at, sp.kind) <= now ? 1 : p0;
+  const doneAt = p < 1 ? (mk ? monumentDone(s, seeds, mk) ?? undefined : specialDone(s, seeds, sp.at, sp.kind)) : undefined;
+  return { kind: sp.kind, seed: s, v: hash(x, y, 5), ...(p < 1 ? { build: p, doneAt } : {}) };
+}
+/** The finished bought buildings of a village with their places, also of a trial village (Seed.grund) whose map does not show them. */
+export function fertigeBauten(s: Seed, seeds: Seed[], now: number): { kind: Kind; at: [number, number] }[] {
+  const echt = s.grund ? { ...s } : s; delete echt.grund;
+  return [...specialSites(echt)].flatMap(([k, sp]) => { const x = k % MAP, y = Math.floor(k / MAP), st = siteStructure(s, seeds, sp, x, y, now); return st && st.build === undefined ? [{ kind: st.kind, at: [x, y] as [number, number] }] : []; });
+}
 export function structureAt(x: number, y: number, seeds: Seed[], now: number): Structure | null {
   // labVersion: a fire or flood set off on the test map's control desk shows at once, not with the next minute
   const tick = cacheTick(now), lab = labVersion();
@@ -2470,23 +2498,8 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     if (now < Date.parse(s.created_at)) continue;
     if (!s.bought?.length && !s.civic?.length) continue;
     const sp = specialSites(s).get(ck);
-    if (!sp || now < sp.at || (sp.until != null && now >= sp.until)) continue;
-    // a Gemeindebau tile shows the stage that stands or rises (civicView); no build bonus or work clock applies
-    if (isCivicKind(sp.kind)) {
-      const site = (s.civic ?? []).find((c) => c.y * MAP + c.x === ck);
-      if (site) { best = { seed: s, v: hash(x, y, 5), ...civicView(s, site, now) }; scache.set(ck, best); return best; }
-      continue;
-    }
-    // the fire-order rack gives way once the fire-hook shed is bought
-    if (sp.kind === "firerack" && (s.bought ?? NO_BOUGHT).some((b) => b.item === "firehouse" && b.at <= now)) continue;
-    if (sp.kind === "square") { best = { kind: "square", seed: s, v: hash(x, y, 5) }; scache.set(ck, best); return best; }
-    const mk = sp.mv ? undefined : MONUMENT_BY_KIND.get(sp.kind);
-    const mill = sawmillUp(s, seeds, now);
-    const p0 = mk ? monumentProgress(s, now, mk) : (workClock(now) - workClock(sp.at)) / (sp.kind === "quarry" ? QUARRY_BUILD : specialBuild(s, mill, sp.at));
-    // Freimarkt carpenters may finish a running site early (marketBoost inside specialDone)
-    const p = !mk && p0 < 1 && specialDone(s, seeds, sp.at, sp.kind) <= now ? 1 : p0;
-    const doneAt = p < 1 ? (mk ? monumentDone(s, seeds, mk) ?? undefined : specialDone(s, seeds, sp.at, sp.kind)) : undefined;
-    best = { kind: sp.kind, seed: s, v: hash(x, y, 5), ...(p < 1 ? { build: p, doneAt } : {}) };
+    best = sp ? siteStructure(s, seeds, sp, x, y, now) : null;
+    if (!sp || !best) continue;
     if (sp.auto) { autoQuarry ??= best; best = null; continue; }
     scache.set(ck, best);
     return best;
@@ -2537,7 +2550,8 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     const rd = roadAt(x, y, seeds, now);
     if (rd) best = { kind: rd.bridge ? "bridge" : isTwin(rd.link, seeds, now) ? "street" : "road", seed: rd.link.a, v: hash(x, y, 5) };
   }
-  if (best && best.build === undefined) {
+  // the trial village of a move-in decision knows neither fires nor painted ranks: whoever is admitted counts (versorgung/grunddorf.ts)
+  if (best && best.build === undefined && !best.seed.grund) {
     const hits = tileHits(best.seed, now), hit = hits.get(ck), haus = her === ck ? hit : hits.get(her);
     if (hit?.flood) best = { ...best, flood: true, wet: hit.wet ?? 1 };
     if (hit?.silt) best = { ...best, silt: hit.silt };
@@ -2548,7 +2562,7 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     }
   }
   // Paint prosperity without changing household capacity or construction history.
-  if (best && best.build === undefined && !best.fire && RESIDENTIAL.has(best.kind) && best.seed.user_id) {
+  if (best && best.build === undefined && !best.fire && RESIDENTIAL.has(best.kind) && best.seed.user_id && !best.seed.grund) {
     const sh = estateHook?.(best.seed, seeds, now);
     // shares unknown while the rank is being derived: return the unpainted house without caching it
     if (!sh) return best;
@@ -3058,9 +3072,9 @@ export const COMPLEMENT_MIN = 0.6, COMPLEMENT_MAX = 1.5, KONTOR_BONUS = 0.15;
 /** 0.6 for twins in character, rising to 1.5 for a perfect fit. */
 export const complement = (a: Seed, b: Seed) => COMPLEMENT_MIN + (COMPLEMENT_MAX - COMPLEMENT_MIN) * Math.min(4, matches(a, b)) / 4;
 /** Trade factor town `s` gets from a road to `o`: complement, +15 % with a Hansekontor era (Handelsstadt+, real age); trade charter lifts the cap. */
-export function tradeFactor(s: Seed, o: Seed, now: number) {
+export function tradeFactor(s: Seed, o: Seed, now: number, bauten = true) {
   let f = complement(s, o);
-  const od = operaDone(s, now);
+  const od = bauten ? operaDone(s, now) : 0;
   if (townCharacter(s).main !== townCharacter(o).main) f += WAY_COMPLEMENT + (od >= 3 ? OPERA_WAY : 0);
   if (stageOf(ageHours(s, now)) >= 4) f += KONTOR_BONUS;
   if (od >= 4) f += OPERA_TRADE;
@@ -3069,15 +3083,15 @@ export function tradeFactor(s: Seed, o: Seed, now: number) {
 }
 
 /** Raw trade rate (sum of all roads, markets, transit and hub routes) before the soft cap. */
-function rawTrade(s: Seed, seeds: Seed[], now: number) {
+function rawTrade(s: Seed, seeds: Seed[], now: number, bauten = true) {
   let trade = 0;
   for (const l of links(seeds)) {
     if (now < l.since || (l.a.id !== s.id && l.b.id !== s.id)) continue;
     const o = l.a.id === s.id ? l.b : l.a;
-    trade += bonusOf(seaDist(s, o, l.d, now), ageHours(o, now)) * tradeFactor(s, o, now) * roadProgress(l, now);
+    trade += bonusOf(seaDist(s, o, l.d, now, bauten), ageHours(o, now)) * tradeFactor(s, o, now, bauten) * roadProgress(l, now);
     if (roadProgress(l, now) >= 1 && marketHours(now)) trade += MARKET_BONUS;
   }
-  for (const r of transitRoutes(s, seeds)) if (now > r.since) trade += r.bonus(now);
+  for (const r of transitRoutes(s, seeds)) if (now > r.since) trade += r.bonus(now, bauten);
   for (const r of hubRoutes(s, seeds)) if (now > r.since) trade += hubBonus(s);
   return trade;
 }
@@ -3086,8 +3100,10 @@ function rawTrade(s: Seed, seeds: Seed[], now: number) {
 export function speedParts(s: Seed, seeds: Seed[], now: number) {
   const bless = isBlessed(s, now) ? BLESS_BONUS : 0;
   const farm = s.charter?.path === "farm" && now > s.charter.at ? FARM_BONUS : 0;
-  const raw = rawTrade(s, seeds, now), cap = tradeCapOf(s, now), trade = softTrade(raw, cap);
-  return { bless, farm, trade, raw, cap, toll: tollWealth(raw, trade) };
+  // with the trade levy (handelsabgabe.ts, switched off) the trade buildings no longer speed up growth; the Wegezoll still counts the roads as
+  // they improve them, so nobody's toll falls
+  const bauten = handelswachstum(s, now), voll = rawTrade(s, seeds, now), raw = bauten ? voll : rawTrade(s, seeds, now, false), cap = tradeCapOf(s, now, bauten), trade = softTrade(raw, cap);
+  return { bless, farm, trade, raw, cap, toll: tollWealth(voll, bauten ? trade : softTrade(voll, cap)) };
 }
 /** Current growth speed multiplier: 1 + sum of all bonuses. */
 export function speedOf(s: Seed, seeds: Seed[], now: number) {
@@ -3160,7 +3176,8 @@ export function effAgeBound(s: Seed, seeds: Seed[], now: number) {
   let base = age + bless + boonHours(s.decisions ?? [], now, s.realm) + stiftGrowthHours(s, now);
   if (s.charter?.path === "farm" && now > s.charter.at) base += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const ceil = Math.max(TRADE_CAP, ...OPERA_CEIL_MAX);
-  let h = base + Math.max(0, base) * ceil + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
+  // the frozen hours of the trade buildings (handelsguthaben) are at most the trade share of an earlier, smaller base
+  let h = base + Math.max(0, base) * (ceil + (hatHandelsguthaben(s, now) ? ceil : 0)) + Math.min(age, MENTOR_SPAN) * MENTOR_RATE;
   const rate = TWIN_BONUS + Math.max(...Object.values(PACT_GROWTH)) + WORK_BONUS;
   let tw = 0;
   for (const l of linksOfSeed(seeds, s.id)) {
@@ -3202,23 +3219,45 @@ function effAgeBase(s: Seed, seeds: Seed[], now: number) {
   if (v === undefined) { baseMemoCfg.misses++; v = effAgeBaseRaw(s, seeds, now); c.m.set(s.id, v); }
   return v;
 }
+/** Do the trade buildings (Markthalle, Börse, Oper, Leuchtturm) speed up growth at `now`? Until the trade levy begins (handelsabgabe-ab.ts). */
+export const handelswachstum = (s: { realm?: string | null }, now: number) => !handelsabgabeActive(s.realm, now);
+const HANDELSBAU = (item: string) => item === "markethall" || ["exchange", "opera", "lighthouse"].includes(monumentOf(item) ?? "");
+/** Does the village have trade buildings from before the levy, whose growth hours are frozen? */
+function hatHandelsguthaben(s: Seed, now: number): boolean {
+  const ab = handelsabgabeSince(s.realm); return ab !== null && now >= ab && (s.bought ?? []).some((b) => b.at < ab && HANDELSBAU(b.item));
+}
+let guthabenMemo = new WeakMap<Seed[], Map<string, number>>();
+/** Growth hours (before GROWTH_PACE) the trade buildings had added up to the instant of the levy: kept for good, never growing. */
+function handelsguthaben(s: Seed, seeds: Seed[], now: number): number {
+  if (!hatHandelsguthaben(s, now)) return 0;
+  const ab = handelsabgabeSince(s.realm)!, busy = lightBusy.has(s.id) || exBusy.has(s.id) || operaBusy.has(s.id), k = `${s.id}|${ab}`;
+  let m = guthabenMemo.get(seeds); if (!m) guthabenMemo.set(seeds, m = new Map());
+  let v = busy ? undefined : m.get(k);
+  if (v === undefined) { v = Math.max(0, handelsstunden(s, seeds, ab, true).extra - handelsstunden(s, seeds, ab, false).extra); if (!busy) m.set(k, v); }
+  return v;
+}
 function effAgeBaseRaw(s: Seed, seeds: Seed[], now: number) {
+  const { base, extra } = handelsstunden(s, seeds, now, handelswachstum(s, now));
+  return careCeiling(s, now, (base + extra + handelsguthaben(s, seeds, now) + mentorHours(s, seeds, now)) * GROWTH_PACE);
+}
+/** Own growth hours and those from trade; `bauten`: with the effect of the trade buildings. */
+function handelsstunden(s: Seed, seeds: Seed[], now: number, bauten: boolean): { base: number; extra: number } {
   let h = ageHours(s, now) + blessHours(s, now) + boonHours(s.decisions ?? [], now, s.realm) + stiftGrowthHours(s, now);
   if (s.charter?.path === "farm" && now > s.charter.at) h += (now - s.charter.at) / 3.6e6 * FARM_BONUS;
   const base = h;
   for (const l of links(seeds)) {
     if (now < l.since || (l.a.id !== s.id && l.b.id !== s.id)) continue;
     const o = l.a.id === s.id ? l.b : l.a;
-    h += bonusOf(seaDist(s, o, l.d, now), ageHours(o, now)) * tradeFactor(s, o, now) * (now - l.since) / 3.6e6;
+    h += bonusOf(seaDist(s, o, l.d, now, bauten), ageHours(o, now)) * tradeFactor(s, o, now, bauten) * (now - l.since) / 3.6e6;
     // Saturday markets: 8 of 168 hours a week at MARKET_BONUS, spread evenly so growth stays smooth
     h += MARKET_BONUS * (8 / 168) * (now - l.since) / 3.6e6;
   }
   // trade passed on through a neighbour (A–B–C) and transit trade through own hub
-  for (const r of transitRoutes(s, seeds)) if (now > r.since) h += r.bonus(now) * (now - r.since) / 3.6e6;
+  for (const r of transitRoutes(s, seeds)) if (now > r.since) h += r.bonus(now, bauten) * (now - r.since) / 3.6e6;
   for (const r of hubRoutes(s, seeds)) if (now > r.since) h += hubBonus(s) * (now - r.since) / 3.6e6;
   // neighbour bonuses: full value up to TRADE_CAP of the town's own age, then a soft curve up to the town's ceiling
-  const extra = base > 0 ? base * softTrade(Math.max(0, h - base) / base, tradeCapOf(s, now)) : 0;
-  return careCeiling(s, now, (base + extra + mentorHours(s, seeds, now)) * GROWTH_PACE);
+  const extra = base > 0 ? base * softTrade(Math.max(0, h - base) / base, tradeCapOf(s, now, bauten)) : 0;
+  return { base, extra };
 }
 /** Trade counts in full up to TRADE_CAP; above it, extra trade only approaches the town's ceiling (soft curve, never a wall). */
 export const TRADE_CAP = 0.35;
@@ -3226,10 +3265,11 @@ export const TRADE_CAP = 0.35;
 export const TRADE_CEIL = 0.4, CEIL_GATEWAY = 0.05, CEIL_CHARTER = 0.1, CEIL_MARKET = 0.05, TRADE_CEIL_MAX = 0.6;
 /** Wegezoll: every 10 points of trade beyond what growth can absorb give TOLL_PER wealth, at most TOLL_MAX. */
 export const TOLL_PER = 5, TOLL_MAX = 20;
-export function tradeCapOf(s: Seed, now: number) {
+export function tradeCapOf(s: Seed, now: number, bauten = handelswachstum(s, now)) {
   let c = TRADE_CEIL;
   if (s.user_id && townCharacter(s).main === "gateway") c += CEIL_GATEWAY;
   if (s.charter?.path === "trade" && now > s.charter.at) c += CEIL_CHARTER;
+  if (!bauten) return Math.min(OPERA_CEIL_MAX[0], c);
   if ((s.bought ?? []).some((b) => b.item === "markethall" && b.at <= now)) c += CEIL_MARKET;
   c += LIGHTHOUSE_CEIL[Math.min(3, lighthouseDone(s, now))]!;
   if (schuettingDone(s, now) >= 3) c += EXCHANGE_CEIL;
@@ -3252,7 +3292,7 @@ export const GATEWAY_HUB = 1.5;
 export const hubBonus = (s: Seed) => TRANSIT_HUB * (s.user_id && townCharacter(s).main === "gateway" ? GATEWAY_HUB : 1);
 const roadDoneAt = (l: Link) => l.doneAt;
 const other = (l: Link, id: string) => (l.a.id === id ? l.b : l.a);
-export type Transit = { to: Seed; via: Seed; since: number; d: number; bonus: (now: number) => number };
+export type Transit = { to: Seed; via: Seed; since: number; d: number; bonus: (now: number, bauten?: boolean) => number };
 /** Exact memo of transitRoutes/hubRoutes per seeds array AND per links() result: both are pure in (s, seeds) and read
  *  only the link set and the queried Seed object (keyed by object, so a changed copy never reuses a closure) (no `now`), so a new seeds array or any new link set recomputes. Results are frozen (never mutated). */
 type RouteMemo = { ls: Link[]; t: Map<Seed, readonly Transit[]>; h: Map<Seed, readonly { since: number }[]> };
@@ -3289,7 +3329,7 @@ export function transitRoutesRaw(s: Seed, seeds: Seed[]): Transit[] {
       const since = Math.max(roadDoneAt(l1), roadDoneAt(l2)), d = l1.d + l2.d;
       const prev = best.get(to.id);
       if (prev && prev.since <= since) continue;
-      best.set(to.id, { to, via, since, d, bonus: (now) => bonusOf(Math.min(BONUS_DIST, d), ageHours(to, now)) * tradeFactor(s, to, now) * transitShare(s, now) * ((coastal(s) || coastal(via) || coastal(to)) && lighthouseDone(s, now) >= 3 ? LIGHTHOUSE_TRANSIT : 1) });
+      best.set(to.id, { to, via, since, d, bonus: (now, bauten = true) => bonusOf(Math.min(BONUS_DIST, d), ageHours(to, now)) * tradeFactor(s, to, now, bauten) * transitShare(s, now, bauten) * (bauten && (coastal(s) || coastal(via) || coastal(to)) && lighthouseDone(s, now) >= 3 ? LIGHTHOUSE_TRANSIT : 1) });
     }
   }
   return [...best.values()];
@@ -3377,7 +3417,7 @@ export function tradePartners(s: Seed, seeds: Seed[], now: number) {
   return links(seeds).filter((l) => now >= l.since && (l.a.id === s.id || l.b.id === s.id)).map((l) => {
     const o = l.a.id === s.id ? l.b : l.a, theirs = tradeProfile(o, now);
     return {
-      seed: o, factor: tradeFactor(s, o, now), bonus: bonusOf(seaDist(s, o, l.d, now), ageHours(o, now)) * tradeFactor(s, o, now),
+      seed: o, factor: tradeFactor(s, o, now, handelswachstum(s, now)), bonus: bonusOf(seaDist(s, o, l.d, now, handelswachstum(s, now)), ageHours(o, now)) * tradeFactor(s, o, now, handelswachstum(s, now)),
       buy: theirs.exports.filter((g) => mine.imports.includes(g)), sell: mine.exports.filter((g) => theirs.imports.includes(g)),
     };
   });
@@ -3557,7 +3597,7 @@ export function twinSites(seeds: Seed[], now: number) {
     put(m, "well"); put(m - 1, "square"); put(m + 1, "square");
     if (marketHours(now)) { put(m - 2, "market"); put(m + 2, "market"); }
     const w = workOf(l.a, l.b, now);
-    if (w.work && w.done !== null && now >= w.done && !neueRegel(l)) {
+    if (w.work && w.done !== null && now >= w.done && !l.a.grund && !neueRegel(l)) {
       const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!;
       const px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
       put(m, WORK_KIND[w.work], px || 2, py);
@@ -3609,7 +3649,7 @@ export function twinSiteGet(ck: number, seeds: Seed[], now: number) {
       put(m, "well"); put(m - 1, "square"); put(m + 1, "square");
       if (marketHours(t)) { put(m - 2, "market"); put(m + 2, "market"); }
       const w = workOf(l.a, l.b, t);
-      if (w.work && w.done !== null && t >= w.done && !neueRegel(l)) {
+      if (w.work && w.done !== null && t >= w.done && !l.a.grund && !neueRegel(l)) {
         const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!;
         const px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
         put(m, WORK_KIND[w.work], px || 2, py);
@@ -3784,7 +3824,7 @@ function ringTiles(s: Seed): Map<number, { at: number; until?: number }[]> | nul
 }
 /** Whether tile key `ck` lies right behind a 2×2 ensemble of `s` that stands at `now` (never before RING_SINCE). */
 export function ringLocked(s: Seed, ck: number, now: number): boolean {
-  if (now < RING_SINCE || !s.bought?.length) return false;
+  if (now < RING_SINCE || !s.bought?.length || s.grund) return false;
   const spans = ringTiles(s)?.get(ck);
   return !!spans && spans.some((v) => now >= v.at && (v.until == null || now < v.until));
 }

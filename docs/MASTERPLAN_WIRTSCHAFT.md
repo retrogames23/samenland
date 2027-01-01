@@ -1,6 +1,6 @@
 # Masterplan Wirtschaftsumbau
 
-**Stand:** 31.12.2026  
+**Stand:** 01.01.2027  
 **Geprüfter Hauptstand:** `main` · `4490342950c5e0feca135a92f34d67b6c3a07fb7` (Merge #314)  
 **Veröffentlichter Stand:** `4490342950c5e0feca135a92f34d67b6c3a07fb7`, Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (für den geplanten, nicht freigegebenen öffentlichen Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
@@ -161,7 +161,9 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT3-3 P3 Kassenabgleich | ja | #225 | 0219/0220 | `2b1de2c` | **noch nicht**, `lab` ab 05.01.2027 | – | offen |
 | FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **ja**, E9 am 29.12.2026 abgenommen |
 | FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256, #257, #274 | 0221–0226; 0227 und 0228 zurückgestellt | `e76ca6b3` | Öffentliche Karten: **noch nicht aktiv**, kein Stichtag gesetzt. `lab`: Stichtag 05.01.2027, 00:00 UTC, eingespielt (0223); ab diesem Zeitpunkt wird `lab` gekoppelt. Öffentlich verschoben (31.12.2026), kein Termin | `lab`: ab 06.01.2027 prüfbar. Öffentliche Karten: erst nach der Aktivierung | FT4 offen; E9 ja (Zeile darüber) |
+| FT4 E1 Regelfassung 3, Grunddorf (Teil B) | Auftrag zum Bau 01.01.2027; Reserve 30 %, Einlieger, Ersatzbau und das Wachstum der Handelsbauten **offen** | Draft [#318](https://github.com/retrogames23/samenland/pull/318), abgeschaltet | nur [Vorlage](sql/ft4-grunddorf/vorlage.sql) | – | nein, kein Stichtag | – | offen |
 | Dorffragen: feste Preise und Wirkungen | ja (31.12.2026) | #302 | 0237/0238 | `fcb7998e` | **noch nicht**, ab 03.01.2027 | erst danach prüfbar | offen |
+| Ersatzwirkungen für Wachstumsboni (Teil A) | Auftrag zum Bau 01.01.2027; Werte **offen** | Draft [#319](https://github.com/retrogames23/samenland/pull/319), abgeschaltet | nur [Vorlage](sql/ersatzwirkungen/vorlage.sql) | – | nein, kein Stichtag | – | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
 **Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Ab dem 05.01.2027 rechnet nur die Testkarte `lab` gekoppelt, und dort nur der Zuzug.
@@ -510,6 +512,7 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 30.12.2026 | P2-B10: Der Meister bringt in jeder Satzung +1 Wohlstand, ab einem gemeinsamen Stichtag auch schon gekaufte; nur er darf 101 erreichen. Preis 2.400 Mark, Material 20 Holz und 13 Stein. Keine Mitgift mehr in den Texten. | Umgesetzt (PR #291), Stichtag 19.01.2027, 00:00 UTC, von Stephan bestätigt ([Unterlage](meister.md)). Nicht gemergt, migriert, veröffentlicht oder aktiv. |
 | 30.12.2026 | Designziel 7, neue Fassung: Steuern dürfen die Haupteinnahmequelle sein und bleiben; ihr Anteil ist kein Abnahmekriterium. Ersetzt den Steuerteil vom 29.12.2026. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. |
 | 30.12.2026 | Die Designziele 2, 3, 6 und 7 haben oberste Priorität. | Gilt für die Reihenfolge der weiteren Arbeit. „Kein Kauf kostet Haushalte“, E6 Stufe 2 und Handel zwischen Dörfern bleiben eigene Pakete, deren Umsetzung einzeln freigegeben wird. Der Nahrungslauf behält Vorrang. |
+| 01.01.2027 | **Reihenfolge der Läufe:** erst P2-B07 (#266), dann P2-B10 (#291), beide vor der öffentlichen Nahrungskopplung. Gilt statt der Reihenfolge vom 30.12.2026. | Nur Einplanung freigegeben, kein Merge und kein Lauf ([Übersicht](reihenfolge-offene-prs.md)) |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
 
@@ -747,3 +750,6 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Beschluss von Stephan: Jeder neue, fertige Zwillingsbau bringt beiden Dörfern +1 Wohlstand statt Wachstum, auch über 100 hinaus und zusätzlich zum Meister; P2-B10 und Designziel 2 ergänzt ([Regel](zwilling-wohlstand-pruefung.md)). In PR #293 umgesetzt, abgeschaltet, kein Stichtag, nicht gemergt, nicht migriert, nicht veröffentlicht. Offen: bezahlte Wachstumsboni gegen die Tagesgrenze null ([Befund](wachstumsboni-tagesgrenze.md)). |
 | 31.12.2026 | Beschluss von Stephan: Öffentliche Nahrungskopplung verschoben. Messung ergänzt: Auch gewöhnliche Käufe verletzen mit Kopplung die Tagesgrenze, wenn sie ein Wohnhaus verdrängen; der Platztausch behebt es nicht. Ersatzwirkungen, Zielarchitektur und Weg vorgeschlagen ([Bericht](wachstumsboni-alternativen.md)). PR #290 als überholt gekennzeichnet. Keine Regel geändert, keine Freigabe. |
 | 31.12.2026 | Veröffentlichung `44903429` (#307 bis #315) in 2.1 nachgetragen, durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
+| 01.01.2027 | [Regelfassung 3, Grunddorf](ft4-e1-grunddorf.md), gebaut und abgeschaltet (Teil B). Die öffentliche Nahrungskopplung bleibt verschoben, ohne neues Datum. Gemessen: kein Mangeltag bei normalem Ertrag; Tagesgrenze null gehalten außer bei Handelsbauten und Stiftung. Reserve 30 %, Einlieger und Ersatzbau offen. Keine beschlossene Regel geändert, keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung, keine Abnahme. |
+| 01.01.2027 | [Ersatzwirkungen](ersatzwirkungen.md) gebaut und abgeschaltet (Teil A), [Vorlage zur Stiftung](stiftung-mit-kopplung.md) (Teil C) und [Reihenfolge der offenen PRs](reihenfolge-offene-prs.md) (Teil D). Werte, Stiftung und Reihenfolge offen. Keine Regel geändert, keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung, keine Abnahme. |
+| 01.01.2027 | **Beschluss Stephan:** Reihenfolge #266, dann #291, beide vor der öffentlichen Nahrungskopplung (ersetzt die Reihenfolge vom 30.12.2026); nur Vorbereitung, kein Merge, keine Migration. Dazu [Entscheidungsvorlage Handelsbauten und Stiftung](handelsbauten-stiftung-alternativen.md): Messung und Varianten, alles offen. Keine Regel geändert, keine Abnahme. |

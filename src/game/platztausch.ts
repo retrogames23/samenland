@@ -9,10 +9,14 @@
  * Stephan, 31.12.2026): zwillingsplatz.ts, derselbe Schalter. Die Migration dazu (docs/sql/zwillingsbau) muss VOR dem Stichtag eingespielt sein und
  * denselben Zeitpunkt nennen (twin_site_since).
  * Er gilt nur für Plätze, die ab dem Stichtag belegt werden; frühere bleiben, wie sie sind (world.ts planTausch).
+ * Kein eigener Zeitpunkt (Entscheidung Stephan 01.01.2027): Er gilt genau ab dem gemeinsamen Start der Nahrungskopplung, damit der alte
+ * Wachstumsbonus des Zwillingsbaus nie neben der Kopplung läuft (versorgung/kopplungsstart.ts).
  * NICHT GESETZT: Stichtag, Merge und Veröffentlichung brauchen je Stephans Freigabe. Ohne Karte gilt nichts.
  * Mit dem Stichtag braucht es ein eigenes Tor in client-protocol.ts, sonst zeigen alte Tabs andere Häuser als der Server.
  */
-export const PLATZTAUSCH_SINCE: number | null = null;
+import { KOPPLUNGSSTART, kopplungsstart } from "./versorgung/kopplungsstart";
+
+export const PLATZTAUSCH_SINCE: number | null = KOPPLUNGSSTART;
 /** Nur für Tests und Messungen: Zeitpunkt je Karte. Danach clearPlanCaches (world.ts) aufrufen. */
 export const PLATZTAUSCH_TEST: Record<string, number> = {};
-export const platztauschSince = (realm: string | null | undefined): number | null => (realm ? (PLATZTAUSCH_TEST[realm] ?? PLATZTAUSCH_SINCE) : null);
+export const platztauschSince = (realm: string | null | undefined): number | null => (realm ? (PLATZTAUSCH_TEST[realm] ?? kopplungsstart()) : null);

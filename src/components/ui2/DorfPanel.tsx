@@ -9,7 +9,7 @@ export function DorfPanel(p: {
   lang: Lang; name: string; stages: string[]; rank: number; rankHint: string;
   bars: { label: string; have: number; want: number }[]; stalled?: { title: string; lines: string[]; action: { label: string; onClick: () => void } } | undefined;
   attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string }; attrNote: string;
-  residents: number; /** null: not known yet (no confirmed answer of the server) */ cash: number | null; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
+  residents: number; /** null: not known yet (no confirmed answer of the server) */ cash: number | null; cap: number; daily: number; /** the part of `daily` from the trade levy (handelsabgabe.ts); null while the rule is off */ levy?: { label: string; mark: number } | null; money: (n: number) => string; fmt: (n: number) => string;
   tabs: { k: string; label: string }[]; /** opens the chest book (Truhenbuch) */ book?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined; /** real food of the village (FoodCard); absent = the map is not coupled */ food?: ReactNode | undefined;
   tab: "lage" | "bauten"; onTab: (t: never) => void; stock: ReactNode;
   closeLabel: string; onClose: () => void; swipe?: Parameters<typeof Panel>[0]["swipe"];
@@ -54,6 +54,7 @@ export function DorfPanel(p: {
           <div style={{ marginTop: 8 }}>
             <KV label={u.room}>{p.cash === null ? "…" : u.chestRoom(p.money(Math.max(0, p.cap - Math.max(0, p.cash))))}</KV>
             <KV label={u.tax}>{u.perDay(p.fmt(p.daily))}</KV>
+            {p.levy && p.levy.mark > 0 && <KV label={p.levy.label}>{u.perDay(p.fmt(p.levy.mark))}</KV>}
           </div>
           {p.resources && <div style={{ marginTop: 8 }}>{p.resources}</div>}
         </Card>

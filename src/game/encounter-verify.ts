@@ -4,7 +4,7 @@
  * accepts an answer only for that encounter. Atmosphere, draw, prices and texts are untouched: this module only
  * compares. Prices stay the job of the DB encounter_guard.
  */
-import { ENCOUNTERS, answerAt, boonsFull, packAnswer, resourcePauseUntil } from "./encounters";
+import { ENCOUNTERS, answerAt, boonsFull, pauseBis } from "./encounters";
 import { pendingAll } from "./commons";
 import { effAge, type Seed } from "./world";
 import { townRank } from "./rank";
@@ -61,7 +61,7 @@ export function verifyEncounterChoice(
       // Begegnungspaket: the same refusals the DB guard gives, answered before anything is booked
       const a = answerAt(event, choice, seed.realm, now), ds = seed.decisions ?? [];
       if (a?.fx && boonsFull(ds, seed.realm, now)) return "full";
-      if (a?.res && packAnswer(event, choice) && resourcePauseUntil(ds, seed.realm, now) !== null) return "pause";
+      if (pauseBis(event, choice, ds, seed.realm, now) !== null) return "pause";
       return null;
     }
   return "stale";

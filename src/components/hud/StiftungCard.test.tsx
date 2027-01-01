@@ -44,6 +44,12 @@ describe("Stiftungskarte: genau ein Zustand mit Grund, Betrag oder Datum", () =>
     const v = show(ov({ neu: true, price: 3500 }));
     expect(v.waage).toContain("Stiftbar, sobald Waagehaus bezahlt ist"); expect(v.spital).toContain("Stufe öffnen (Preis 3.500 Mark)"); expect(v.spital).toContain("7 × letzte Tagessteuer"); expect(v.container.textContent).toContain("um 10 % schneller wachsen");
   });
+  it("Abgabe statt Wachstum: Betrag, Preis, Stand «3 von 5»; kein Wort von Wachstum oder Winter; die fünfte vergeben: kein Knopf und der Grund, auch unter Vorrang", () => {
+    const v = show(ov({ neu: true, abgabe: true, wirksam: 3 })); expect(v.container.textContent).toContain("dauerhaft 0,02 Mark je Bewohner und Tag"); expect(v.container.textContent).toContain("3 von 5 Stiftungen wirken");
+    expect(v.spital).toContain("4 × letzte Tagessteuer"); expect(v.spital).toContain("Krankheitsrisiko zusätzlich ×0,85"); expect(v.waage).toContain("Stiftbar, sobald Waagehaus bezahlt ist"); expect(v.container.textContent).not.toMatch(/schneller|Winter|Siebenfache|7 ×/); cleanup();
+    const voll = show(ov({ neu: true, abgabe: true, wirksam: 5, spital: bau({ lock: "max" }), waage: bau({ lock: "max" }) }));
+    for (const b of [voll.spital, voll.waage]) expect(b).toContain("Alle fünf Stiftungen dieses Dorfes sind vergeben"); expect(voll.container.querySelectorAll("button").length).toBe(0);
+  });
   it("Baustellen-Vorrang: «Ruht: erst den Krankensaal bezahlen, noch 3.400 Mark»", () => {
     const v = show(ov({ vorrang: { item: "spital2", rest: 3400 }, spital: bau({ lock: "vorrang" }) }));
     expect(v.spital).toContain("Ruht: erst Kapelle bezahlen, noch 3.400 Mark");

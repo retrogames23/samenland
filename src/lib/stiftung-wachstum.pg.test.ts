@@ -12,6 +12,7 @@ import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-sc
 const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null }));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { loadEconomyInput, resetWeddingSwitchCache } = await import("./treasury.server");
+(await import("@/game/versorgung/kopplungsstart")).KOPPLUNGSSTART_TEST.alteRegel = true;   // hier rechnet eine öffentliche Karte nach Regelfassung 2
 const { schreibeFort } = await import("./fortschreibung.server");
 const { KOPPLUNG_TEST } = await import("@/game/versorgung/kopplung");
 
