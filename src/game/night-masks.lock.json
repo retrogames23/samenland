@@ -872,28 +872,28 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "workshop-farmhouse": {
-  "day": "9fb15dcc80febe2f",
-  "night": "442d3ec8f8456caa",
+  "day": "3580bee044263e17",
+  "night": "761ee2e6fdb555a5",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-farmhouse-2": {
-  "day": "98958a168d686eb4",
-  "night": "60636b57d36212bc",
+  "day": "621b40a8effc876e",
+  "night": "32907818cdb4f11d",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-farmhouse-3": {
-  "day": "1a611d762acfe1ac",
-  "night": "7276b1b5d315d404",
+  "day": "79fa0eac51b56154",
+  "night": "395f53f2e1fb4039",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-handwerker": {
   "day": "e7c1beeea483aec8",
