@@ -13,7 +13,7 @@ export type StiftBauView = {
   until: string | null;
   endowed: boolean;
   /** Why no new stage can be opened (in the order stift_open checks); null = may be opened. */
-  lock: "bau" | "vorrang" | "open" | "pause" | "full" | "tax" | null;
+  lock: "bau" | "max" | "vorrang" | "open" | "pause" | "full" | "tax" | null;
   lock_from: string | null;
   stage: {
     nr: number;
@@ -41,6 +41,10 @@ export type StiftOverview = {
   price?: number;
   /** the new rule applies (migration 0234: price, access, growth); missing = no */
   neu?: boolean;
+  /** lasting levy instead of growth (stiftungszeit.ts stiftAbgabe, template docs/sql/stiftung-abgabe); missing = no */
+  abgabe?: boolean;
+  /** stages that bring the levy so far, both Bauten together */
+  wirksam?: number;
   vorrang?: { item: string; rest: number } | null;
   quota?: { wood: number; stone: number };
   reserved?: { wood: number; stone: number };

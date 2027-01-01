@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LOCALE, type Lang } from "@/game/i18n";
+import { STIFT_ABGABE_T } from "@/game/lang/stiftabgabe";
 import { STIFT_T } from "@/game/lang/stiftung";
 import { STIFT_BAUTEN, STIFT_DAYS, stiftRestDays, type StiftBau } from "@/game/stiftung";
 import type { StiftBauView, StiftOverview } from "@/components/hooks/useStiftung";
@@ -25,7 +26,8 @@ export function StiftungCard(p: {
   onDeposit: (bau: StiftBau, n: number, amount: number) => void;
   onClose: (bau: StiftBau, max: number) => void;
 }) {
-  const t = p.stift.neu ? { ...STIFT_T[p.lang], ...STIFT_T[p.lang].neu } : STIFT_T[p.lang];
+  const levy = p.stift.abgabe ? STIFT_ABGABE_T[p.lang] : null;
+  const t = { ...STIFT_T[p.lang], ...(p.stift.neu ? STIFT_T[p.lang].neu : {}), ...(levy ? { intro: levy.intro, lockTax: levy.lockTax, priceHint: levy.priceHint } : {}) };
   const [amount, setAmount] = useState<Partial<Record<StiftBau, string>>>({});
   const [confirm, setConfirm] = useState<StiftBau | null>(null);
   const now = p.stift.now ? Date.parse(p.stift.now) : Date.now();
@@ -185,6 +187,7 @@ export function StiftungCard(p: {
       );
     }
     // no open stage: why a new one cannot be opened, or the opening with its price
+    if (v.lock === "max" && levy) return <div className="mt-1 font-semibold">✓ {levy.lockMax}</div>;
     if (v.lock === "vorrang" && vor)
       return (
         <div className="mt-1 font-semibold">
@@ -217,7 +220,8 @@ export function StiftungCard(p: {
     <div className="rounded-md border border-brass/60 bg-brass/10 p-2">
       <div className="font-semibold">🕯 {t.title}</div>
       <div className="text-xs text-muted-foreground">{t.intro}</div>
-      {p.stift.neu && <div className="text-xs">🌱 {STIFT_T[p.lang].neu.growth} {STIFT_T[p.lang].neu.winter}</div>}
+      {levy && <div className="text-xs">⚖ {levy.levy(p.stift.wirksam ?? 0)}</div>}
+      {p.stift.neu && !levy && <div className="text-xs">🌱 {STIFT_T[p.lang].neu.growth} {STIFT_T[p.lang].neu.winter}</div>}
       <ul className="mt-1 space-y-1.5">
         {STIFT_BAUTEN.map((bau) => {
           const v = p.stift[bau];

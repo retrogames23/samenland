@@ -169,7 +169,8 @@ import { MONUMENT_PLUS, BUILDING_PLUS } from "@/game/lang/monument-plus";
 import { FT1_PLUS } from "@/game/lang/versorgung-ft1";
 import { FT2_1_TEXT } from "@/game/lang/ft2-1";
 import { ft21Active } from "@/game/ft2-1";
-import { HANDELS_T, handelsText } from "@/game/lang/handelsabgabe";
+import { STIFT_ABGABE_T } from "@/game/lang/stiftabgabe";
+import { handelsText } from "@/game/lang/handelsabgabe";
 import { abgabeMark } from "@/game/handelsabgabe";
 import { handelsabgabeActive } from "@/game/handelsabgabe-ab";
 import { FT2_4_TEXT, ausbauStepText, ft24Date } from "@/game/lang/ft2-4";
@@ -3127,7 +3128,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     } finally { civicBusy.current = false; }
   });
   /** Stiftungen (P4): every payment is this deliberate click — the database books nothing on its own (stift_deposit, stift_close). */
-  const stiftErr = (m: string) => setMsg(isSettlementPending(m) ? pendingMsg() : stiftErrorText(STIFT_T[lang], m));
+  const stiftErr = (m: string) => setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("stage limit") ? STIFT_ABGABE_T[lang].lockMax : stiftErrorText(STIFT_T[lang], m));
   const stiftDo = booking(async (run: () => Promise<boolean>) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
@@ -4585,7 +4586,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
-            residents={residents} cash={chestKnown ? cash : null} cap={chestCap(my.id, purchases, now)} daily={pop} levy={handelsabgabeActive(my.realm, now) ? { label: HANDELS_T[lang].row, mark: abgabeMark(my, now, residents) } : null} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            residents={residents} cash={chestKnown ? cash : null} cap={chestCap(my.id, purchases, now)} daily={pop} levy={handelsabgabeActive(my.realm, now) ? { label: STIFT_ABGABE_T[lang].row, mark: abgabeMark(my, now, residents) } : null} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             attrNote={UI2[lang].attrNote} food={foodLage && <FoodCard lang={lang} lage={foodLage} fmt={(n) => n.toLocaleString(LOCALE[lang])} />}
             book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}

@@ -24,6 +24,7 @@
  * end booked by then decides — a later close never changes an earlier day.
  *
  * New rule from stiftNeuSince(realm) on (the Geldpaket, geldpaket.ts): price, access and growth, see stiftungszeit.ts.
+ * Lasting levy instead of growth from stiftAbgabeSince(realm) on (switched off): see stiftungszeit.ts.
  */
 import type { Seed } from "./world";
 import type { TownWay } from "./character";
@@ -40,8 +41,12 @@ import {
   stiftEndowed,
   stiftNeu,
   stiftPrice,
+  stiftAbgabe,
+  stiftAbgabeSince,
   stiftRest,
   stiftSince,
+  stiftTeuer,
+  STIFT_STUFEN_MAX,
   type StiftBau,
 } from "./stiftungszeit";
 
@@ -120,6 +125,8 @@ export type StiftRow = {
 export type StiftOpenLock =
   | { why: "inactive" }
   | { why: "bau" }
+  /** levy rule: all STIFT_STUFEN_MAX stages of the village are made or open */
+  | { why: "max" }
   | { why: "vorrang"; item: string; rest: number }
   | { why: "open" }
   | { why: "pause"; from: number }
@@ -139,6 +146,8 @@ export function stiftOpenLock(a: {
   // new rule (stiftNeu): fully paid is enough, the Bau need not stand yet
   const neu = stiftNeu(a.realm, a.now);
   if (!civicDone(a.seed, `${a.bau}1`, a.now) && !(neu && a.civic.some((c) => c.item === `${a.bau}1` && c.funded_at))) return { why: "bau" };
+  const ab = stiftAbgabeSince(a.realm), stufe = (r: StiftRow) => !r.done_at || (ab !== null && Date.parse(r.done_at) >= ab);
+  if (stiftAbgabe(a.realm, a.now) && !a.rows.some((r) => r.bau === a.bau && !r.done_at) && a.rows.filter(stufe).length >= STIFT_STUFEN_MAX) return { why: "max" };
   const v = stiftVorrang(a.civic);
   if (v) return { why: "vorrang", item: v.item, rest: Math.max(0, v.price - a.civicPaid) };
   const mine = a.rows.filter((r) => r.bau === a.bau);
@@ -148,6 +157,6 @@ export function stiftOpenLock(a: {
   const rest = stiftRest(a.seed, a.bau, a.now);
   if (rest > STIFT_OPEN_REST_MS)
     return { why: "full", rest, from: a.now + (rest - STIFT_OPEN_REST_MS) };
-  if (a.lastTax == null || stiftPrice(a.lastTax, neu) < 1) return { why: "tax" };
+  if (a.lastTax == null || stiftPrice(a.lastTax, stiftTeuer(a.realm, a.now)) < 1) return { why: "tax" };
   return null;
 }
