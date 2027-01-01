@@ -91,9 +91,9 @@
   "day": "ca2161af7eee3eff",
   "night": "2ac5bcf237eccf6f",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 10), Nachtlicht durch die Fugen der Luken und unter der Tür"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: 2027-01-01: Größe und Nachtlicht durch Stephan im Spiel abgenommen (Auftrag 10)"
  },
  "dairy": {
   "day": "f9a4f1344d42f412",
@@ -315,17 +315,17 @@
   "day": "b524313199eaad17",
   "night": "d19264b3e9de3445",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 10), Nachtlicht durch die Fugen der Luken und unter der Tür"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: 2027-01-01: Größe und Nachtlicht durch Stephan im Spiel abgenommen (Auftrag 10)"
  },
  "grain-cottage-3": {
   "day": "4c4a8b330479551f",
   "night": "cf29d1b618fcf716",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 10), Nachtlicht durch die Fugen der Luken und unter der Tür"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: 2027-01-01: Größe und Nachtlicht durch Stephan im Spiel abgenommen (Auftrag 10)"
  },
  "grain-farmhouse-2": {
   "day": "9da473d2bf50830b",
