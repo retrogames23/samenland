@@ -1,6 +1,6 @@
 # Grafikauftrag 09: drei Bauernhäuser der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und nachgemessen; 1a, 2b (Torwand aufgehellt) und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert; Größe und Nachtlicht am 1.1.2027 durch Stephan abgenommen, nicht gemergt.** Betrifft `grain-farmhouse`, `grain-farmhouse-2` und `grain-farmhouse-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und nachgemessen; 1a, 2b (Torwand aufgehellt) und 3a durch Stephan ausgewählt und auf dem Arbeitszweig integriert; Größe und Nachtlicht am 1.1.2027 durch Stephan abgenommen, mit [PR #321](https://github.com/retrogames23/samenland/pull/321) als `e91f483f` gemergt (ohne Review durch ChatGPT, Entscheidung Stephan). Nicht veröffentlicht.** Betrifft `grain-farmhouse`, `grain-farmhouse-2` und `grain-farmhouse-3` (Kornkammer).
 
 ## Ziel
 
