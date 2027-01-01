@@ -1,6 +1,6 @@
 # Grafikauftrag 14: sechs Stadthäuser, zwei je Ortscharakter
 
-**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben, Runde 1 (Haus 1, 3 und 4) an Claude Chat übergeben. Sechs Bilder erstellt (Modell Neon) und technisch geprüft, Auswahl durch Stephan offen. Vorgeschlagen: 1b mit matter getöntem Dach, 3b ohne die vier Bänder an den Luken, 4b unverändert.** Betrifft `townhouse` und `townhouse2`, heute je ein Bild für alle drei Orte.
+**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben. Runde 1 erstellt, geprüft und integriert: 1b mit matter getöntem Dach, 3b ohne die vier Bänder an den Luken, 4b unverändert; Abnahme im Spiel durch Stephan offen. Runde 2 (Haus 2, 5 und 6) vorbereitet und an Claude Chat übergeben, noch keine Bilder.** Betrifft `townhouse` und `townhouse2`, heute je ein Bild für alle drei Orte.
 
 ## Ziel
 
@@ -96,15 +96,100 @@ Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noc
 >
 > **Ausgabe:** ein einzelnes Haus vollständig im Bild, mit etwas Rand, auf einfarbigem mittlerem Grau `#808080` ohne Verlauf.
 
-## Runde 2, Teile der Häuser 2, 5 und 6
+## Runde 2
 
-Die vollen Texte entstehen nach der Auswahl von Haus 1, mit dessen Dach auf der Materialtafel.
+Auf den drei Materialtafeln liegt jetzt das Dach des eingebauten Hauses 1, für Haus 2 und 5 gespiegelt.
 
-- **Haus 2:** Giebel zur Straße. Unten links zwei kleine Fenster, rechts eine Brettertür. Obergeschoss aus Fachwerk, an beiden Seiten vorragend auf Knaggen, mit einer Luke. Im Giebeldreieck eine Speicherluke. Lange Wand mit einer Luke. Sockel aus Feldsteinen.
-- **Haus 5:** Backstein. Giebelwand mit fünf Stufen vor dem Dach. Unten links zwei kleine Fenster, leicht rechts der Mitte eine Tür mit rundem Backsteinbogen. Darüber drei Luken, im Giebel eine Speicherluke zwischen zwei Blendnischen. Lange Wand mit einer Luke.
-- **Haus 6:** Lange Seite zur Straße. Erdgeschoss aus Backstein mit Brettertür und zwei kleinen Fenstern. Obergeschoss aus Fachwerk mit Backsteinfeldern, vorragend auf Knaggen, mit zwei Luken. Giebel aus Fachwerk mit Backsteinfeldern.
+Jedes Haus in einem eigenen neuen Chat. **Zuerst Haus 2**, danach Haus 5 und 6. Je Haus beide Bilder aus seinem Ordner in dieser Reihenfolge hochladen:
 
-## Vor der Rückgabe prüfen
+1. `1-Schablone.png`: glatte Farbflächen ohne Umrisslinien
+2. `2-Material.jpg`: die Materialtafel, je Haus eine andere. Oben liegen diesmal die Dachziegel
+
+Die heutigen Stadthäuser **nicht** als Vorbild hochladen. Seitenverhältnis 3:4 wie in Runde 1. Für alle Bilder das Gemini-Modell Neon verwenden und in den Messwerten nennen.
+
+Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noch eine Fassung im neuen Chat. Nicht bestanden: ein zweiter Versuch im neuen Chat, danach mit diesem Haus aufhören und beide Bilder mit Messwerten zurückgeben. Die anderen Häuser trotzdem erzeugen. Nicht nachbearbeiten. Nur dünne dunkle Linien sind kein Grund abzubrechen, bitte in den Messwerten vermerken.
+
+### Text für Haus 2, Giebelhaus der Kornkammer
+
+> Male ein neues Bild: das Haus eines Bürgers aus Fachwerk, mit dem Giebel zur Straße, in einer kleinen Landstadt in der norddeutschen Tiefebene um 1500, als fein gemaltes Gebäude für ein Aufbauspiel. Ein schlichtes, gepflegtes, zweigeschossiges Haus.
+>
+> **Bild 1 ist nur ein Bauplan aus Farbflächen.** Übernimm daraus Blickwinkel, Parallelprojektion, Maße, Dachform und die Lage aller Teile. Die glatten Flächen selbst dürfen im fertigen Bild nicht mehr zu sehen sein: Jede Fläche wird vollständig mit gemaltem Material gefüllt.
+>
+> **Bild 2 ist nur eine Materialtafel**, kein Gebäude: oben Dachziegel, unten Feldsteine für die linke und die rechte Wand, Lehm und Holz. Male die Flächen aus Bild 1 mit diesen Materialien und in dieser Feinheit. Die Rechtecke und ihre Anordnung kommen im Bild nicht vor.
+>
+> **Die Teile in Bild 1:** steiles Ziegeldach mit leichtem Überstand. Der First läuft von links vorn nach rechts hinten, die große Dachfläche liegt rechts. Unter allen Wänden ein niedriger Sockel aus Feldsteinen. Darüber Eichenfachwerk aus senkrechten und waagerechten Balken, die Felder mit Lehm verstrichen. Das Obergeschoss ragt links und rechts ein wenig über das Erdgeschoss vor und ruht auf kurzen, schlichten, schrägen Eichenknaggen. Links die Giebelwand. Unten links zwei kleine bleiverglaste Fenster in einem gemeinsamen Eichenrahmen, rechts davon eine schlichte Brettertür in einem geraden Eichenrahmen, bis zum Boden. Im Obergeschoss eine kleine geschlossene Holzluke, darüber im spitzen Giebeldreieck noch eine. Rechts die lange Wand: unten eine kleine geschlossene Holzluke, im Obergeschoss keine Öffnung. Kein Anbau.
+>
+> **Material wie in Bild 2:** Das Dach ist wie auf der Materialtafel mit alten Hohlziegeln gedeckt: schmale, gewölbte Ziegel in ruhigen Bahnen vom First zur Traufe, in Größe, Form und Farbe wie auf der Tafel, matt rotbraun mit wenigen graubraunen Ziegeln, über das ganze Dach gleichmäßig. Kein Orangerot, keine hellen Glanzstreifen, keine schwarzen Fugen, keine sich wiederholenden Stellen. Den First deckt eine schlichte Reihe gleicher Hohlziegel. Der Sockel besteht aus rundlichen, graubraunen Feldsteinen mit weichen braunen Fugen. Der Lehm ist matt und erdig, sandfarben, leicht uneben, mit höchstens wenigen feinen Rissen, kein weißer Putz. Die Fenster sind klein und unbeleuchtet: viele kleine, matte, graugrüne Scheiben in dünnen Bleistegen, ohne helle Spiegelung, ohne Sprossenkreuz, ohne Fensterläden. Die Bretter haben weiche, schmale Fugen in einem etwas dunkleren Braun, nicht schwarz.
+>
+> **Malweise:** warm, plastisch, fein. Kanten entstehen nur dort, wo helle und dunkle Farbe aufeinandertreffen. Keine Umrisslinien um Balken, Steine, Dachplatten, Bretter, Tür, Fenster oder Luken, keine Tuschelinien, kein Comic.
+>
+> **Licht und Farbe wie Bild 1:** Beide Wände sind fast gleich hell, die rechte nur ganz wenig dunkler und nicht im Schatten. Weiches Tageslicht von oben, sanfte Schatten unter Dachrand und Obergeschoss, kein schräger Schattenwurf auf den Wänden. Ziegeldach im Mittel `#96543a`, Lehm links `#d9bd8a`, rechts `#cfb381`, Eiche `#8a5e38`.
+>
+> **Nicht zeichnen:** Tor, zweite Tür, Türbogen, Backstein, Treppengiebel, Reet, Schiefer, Walm, Balkenköpfe unter dem Geschossbalken, drittes Geschoss, Erker, Balkon, Dachgaube, Schornstein, Rauchloch, Schrägstreben, Andreaskreuze, Zierfachwerk, Schnitzereien, Inschriften, Wappen, Eisenbänder, Scharniere, Beschläge, Ring oder Klinke an Tür, Tor und Luken, große Fenster, weiße Fensterrahmen, bunte Fensterläden, Blumenkästen, weißer Putz, Farbanstrich, Türstufe, Treppe, Verkaufsladen, Waren, Kran, Seil, Ranken, Zaun, Fässer, Säcke, Kisten, Bank, Werkzeug, Fackel, Laterne, Schild, Schrift, Feuer, Lichtschein, Dachrinne, loses Beiwerk, Moos, Menschen, Tiere, Boden, Schatten auf dem Boden, Hintergrund.
+>
+> **Ausgabe:** ein einzelnes Haus vollständig im Bild, mit etwas Rand, auf einfarbigem mittlerem Grau `#808080` ohne Verlauf.
+
+### Text für Haus 5, Treppengiebelhaus der Küste
+
+> Male ein neues Bild: das Haus eines Bürgers aus Backstein, mit einem schlichten Treppengiebel zur Straße, in einer kleinen Hafenstadt an der norddeutschen Küste um 1500, als fein gemaltes Gebäude für ein Aufbauspiel. Ein schlichtes, gepflegtes, zweigeschossiges Haus.
+>
+> **Bild 1 ist nur ein Bauplan aus Farbflächen.** Übernimm daraus Blickwinkel, Parallelprojektion, Maße, Dachform und die Lage aller Teile. Die glatten Flächen selbst dürfen im fertigen Bild nicht mehr zu sehen sein: Jede Fläche wird vollständig mit gemaltem Material gefüllt.
+>
+> **Bild 2 ist nur eine Materialtafel**, kein Gebäude: oben Dachziegel, unten Backstein für die linke Wand, Backstein für die rechte Wand und Holz. Male die Flächen aus Bild 1 mit diesen Materialien und in dieser Feinheit. Die Rechtecke und ihre Anordnung kommen im Bild nicht vor.
+>
+> **Die Teile in Bild 1:** steiles Ziegeldach hinter dem Giebel. Der First läuft von links vorn nach rechts hinten, die große Dachfläche liegt rechts. Beide Geschosse sind ganz aus Backstein, in einer glatten Wand ohne Vorsprung und ohne Balken. Links die Giebelwand. Sie steht als Mauer ein Stück über das Dach hinaus und steigt auf jeder Seite in gleichen, geraden Stufen zur obersten Stufe in der Mitte an, genau so viele Stufen wie in Bild 1. Die Stufen sind oben flach mit Backstein abgedeckt. Unten links zwei kleine bleiverglaste Fenster in einem gemeinsamen Eichenrahmen, rechts davon eine schlichte Brettertür unter einem einfachen **runden Bogen aus Backstein**, bis zum Boden. Im Obergeschoss drei kleine geschlossene Holzluken nebeneinander. Im Giebel in der Mitte eine kleine geschlossene Holzluke, links und rechts davon je eine flache, leere Nische im Backstein. Rechts die lange Wand, ganz aus Backstein, mit einer kleinen geschlossenen Holzluke. Kein Anbau.
+>
+> **Material wie in Bild 2:** Das Dach ist wie auf der Materialtafel mit alten Hohlziegeln gedeckt: schmale, gewölbte Ziegel in ruhigen Bahnen vom First zur Traufe, in Größe, Form und Farbe wie auf der Tafel, matt rotbraun mit wenigen graubraunen Ziegeln, über das ganze Dach gleichmäßig. Kein Orangerot, keine hellen Glanzstreifen, keine schwarzen Fugen, keine sich wiederholenden Stellen. Den First deckt eine schlichte Reihe gleicher Hohlziegel. Der Backstein ist matt und warm rotbraun, in regelmäßigen Lagen mit hellen, schmalen Fugen, kleine Steine wie auf der Tafel, ohne Glanz, ohne schwarze Fugen, ohne Muster aus dunklen Steinen. Die Fenster sind klein und unbeleuchtet: viele kleine, matte, graugrüne Scheiben in dünnen Bleistegen, ohne helle Spiegelung, ohne Sprossenkreuz, ohne Fensterläden. Die Bretter haben weiche, schmale Fugen in einem etwas dunkleren Braun, nicht schwarz.
+>
+> **Malweise:** warm, plastisch, fein. Kanten entstehen nur dort, wo helle und dunkle Farbe aufeinandertreffen. Keine Umrisslinien um Balken, Steine, Dachplatten, Bretter, Tür, Fenster oder Luken, keine Tuschelinien, kein Comic.
+>
+> **Licht und Farbe wie Bild 1:** Beide Wände sind fast gleich hell, die rechte nur ganz wenig dunkler und nicht im Schatten. Weiches Tageslicht von oben, sanfte Schatten unter Dachrand und Obergeschoss, kein schräger Schattenwurf auf den Wänden. Ziegeldach im Mittel `#96543a`, Backstein links `#a5643f`, rechts `#945a39`, Eiche `#8a5e38`.
+>
+> **Nicht zeichnen:** Tor, zweite Tür, Fachwerk, Lehmfelder, Balken zwischen den Geschossen, Knaggen, Sockel aus Stein, Türmchen, Pfeiler, Kugeln oder Figuren auf dem Giebel, geschwungener Giebel, Maßwerk, glasierte Steine, Reet, Schiefer, drittes Geschoss, Erker, Balkon, Dachgaube, Schornstein, Rauchloch, Schrägstreben, Andreaskreuze, Zierfachwerk, Schnitzereien, Inschriften, Wappen, Eisenbänder, Scharniere, Beschläge, Ring oder Klinke an Tür, Tor und Luken, große Fenster, weiße Fensterrahmen, bunte Fensterläden, Blumenkästen, weißer Putz, Farbanstrich, Türstufe, Treppe, Verkaufsladen, Waren, Kran, Seil, Ranken, Zaun, Fässer, Säcke, Kisten, Bank, Werkzeug, Fackel, Laterne, Schild, Schrift, Feuer, Lichtschein, Dachrinne, loses Beiwerk, Moos, Menschen, Tiere, Boden, Schatten auf dem Boden, Hintergrund.
+>
+> **Ausgabe:** ein einzelnes Haus vollständig im Bild, mit etwas Rand, auf einfarbigem mittlerem Grau `#808080` ohne Verlauf.
+
+### Text für Haus 6, Traufhaus der Küste
+
+> Male ein neues Bild: das Haus eines Handwerkers mit Erdgeschoss aus Backstein und Obergeschoss aus Fachwerk, mit der langen Seite zur Straße, in einer kleinen Hafenstadt an der norddeutschen Küste um 1500, als fein gemaltes Gebäude für ein Aufbauspiel. Ein schlichtes, gepflegtes, zweigeschossiges Haus.
+>
+> **Bild 1 ist nur ein Bauplan aus Farbflächen.** Übernimm daraus Blickwinkel, Parallelprojektion, Maße, Dachform und die Lage aller Teile. Die glatten Flächen selbst dürfen im fertigen Bild nicht mehr zu sehen sein: Jede Fläche wird vollständig mit gemaltem Material gefüllt.
+>
+> **Bild 2 ist nur eine Materialtafel**, kein Gebäude: oben Dachziegel, unten Backstein für die linke Wand, Backstein für die rechte Wand und Holz. Male die Flächen aus Bild 1 mit diesen Materialien und in dieser Feinheit. Die Rechtecke und ihre Anordnung kommen im Bild nicht vor.
+>
+> **Die Teile in Bild 1:** steiles Ziegeldach mit leichtem Überstand. Der First läuft von links hinten nach rechts vorn, die große Dachfläche liegt links. Das Erdgeschoss ist ganz aus Backstein, ohne Balken in der Wand. Das Obergeschoss ragt links und rechts ein wenig über das Erdgeschoss vor und ruht auf kurzen, schlichten, schrägen Eichenknaggen. Es besteht aus Eichenfachwerk aus senkrechten und waagerechten Balken, **alle Felder sind mit Backstein gefüllt**. Links die lange Wand. Unten von links nach rechts: eine schlichte Brettertür in einem geraden Eichenrahmen, bis zum Boden; zwei kleine bleiverglaste Fenster in Eichenrahmen. Im Obergeschoss zwei kleine geschlossene Holzluken. Rechts die Giebelwand: unten Backstein mit einer kleinen geschlossenen Holzluke, darüber das vorragende Obergeschoss, darüber das spitze Giebeldreieck aus Fachwerk und Backstein mit einem waagerechten und drei senkrechten Balken. Kein Anbau.
+>
+> **Material wie in Bild 2:** Das Dach ist wie auf der Materialtafel mit alten Hohlziegeln gedeckt: schmale, gewölbte Ziegel in ruhigen Bahnen vom First zur Traufe, in Größe, Form und Farbe wie auf der Tafel, matt rotbraun mit wenigen graubraunen Ziegeln, über das ganze Dach gleichmäßig. Kein Orangerot, keine hellen Glanzstreifen, keine schwarzen Fugen, keine sich wiederholenden Stellen. Den First deckt eine schlichte Reihe gleicher Hohlziegel. Der Backstein ist matt und warm rotbraun, in regelmäßigen Lagen mit hellen, schmalen Fugen, kleine Steine wie auf der Tafel, ohne Glanz, ohne schwarze Fugen, ohne Muster aus dunklen Steinen. Die Fenster sind klein und unbeleuchtet: viele kleine, matte, graugrüne Scheiben in dünnen Bleistegen, ohne helle Spiegelung, ohne Sprossenkreuz, ohne Fensterläden. Die Bretter haben weiche, schmale Fugen in einem etwas dunkleren Braun, nicht schwarz.
+>
+> **Malweise:** warm, plastisch, fein. Kanten entstehen nur dort, wo helle und dunkle Farbe aufeinandertreffen. Keine Umrisslinien um Balken, Steine, Dachplatten, Bretter, Tür, Fenster oder Luken, keine Tuschelinien, kein Comic.
+>
+> **Licht und Farbe wie Bild 1:** Beide Wände sind fast gleich hell, die rechte nur ganz wenig dunkler und nicht im Schatten. Weiches Tageslicht von oben, sanfte Schatten unter Dachrand und Obergeschoss, kein schräger Schattenwurf auf den Wänden. Ziegeldach im Mittel `#96543a`, Backstein links `#a5643f`, rechts `#945a39`, Eiche `#8a5e38`.
+>
+> **Nicht zeichnen:** Tor, zweite Tür, Türbogen, Lehmfelder, Sockel aus Stein, Treppengiebel, Reet, Schiefer, Walm, Bretter im Giebel, schräg oder im Muster gesetzte Backsteine, Balkenköpfe unter dem Geschossbalken, drittes Geschoss, Erker, Balkon, Dachgaube, Schornstein, Rauchloch, Schrägstreben, Andreaskreuze, Zierfachwerk, Schnitzereien, Inschriften, Wappen, Eisenbänder, Scharniere, Beschläge, Ring oder Klinke an Tür, Tor und Luken, große Fenster, weiße Fensterrahmen, bunte Fensterläden, Blumenkästen, weißer Putz, Farbanstrich, Türstufe, Treppe, Verkaufsladen, Waren, Kran, Seil, Ranken, Zaun, Fässer, Säcke, Kisten, Bank, Werkzeug, Fackel, Laterne, Schild, Schrift, Feuer, Lichtschein, Dachrinne, loses Beiwerk, Moos, Menschen, Tiere, Boden, Schatten auf dem Boden, Hintergrund.
+>
+> **Ausgabe:** ein einzelnes Haus vollständig im Bild, mit etwas Rand, auf einfarbigem mittlerem Grau `#808080` ohne Verlauf.
+
+### Runde 2 vor der Rückgabe prüfen
+
+- Steigung an Boden, Geschossbalken, Traufe und First 0,45 bis 0,55, Unterschied höchstens 0,07
+- Linke Bildhälfte höchstens 1,4-mal so hell wie die rechte
+- Genau **zwei Geschosse und ein Giebeldreieck**, Breite und Höhe im gleichen Verhältnis wie in der Schablone (höchstens 5 % Abweichung)
+- Tür mindestens 91 % so hoch wie in der Schablone, bis zum Boden
+- Dach wie auf der Tafel: schmale Ziegel in Bahnen, matt rotbraun, nicht orangerot; die Reihen laufen am Dachrand entlang, nicht waagerecht
+- Haus 2: Obergeschoss ragt vor und ruht auf kurzen Knaggen; zwei Fenster, eine Tür und zwei Luken links, eine Luke rechts
+- Haus 5: gleich viele Stufen wie in der Schablone, glatte Backsteinwand ohne Balken, runder Türbogen, zwei leere Nischen neben der Giebelluke
+- Haus 6: unten Backstein ohne Fachwerk, oben Fachwerk mit Backstein in **allen** Feldern
+- Nicht gespiegelt: bei Haus 2 und 5 liegt die große Dachfläche rechts, bei Haus 6 links
+- Fenster klein, matt und dunkel, ohne Licht, ohne Läden
+- Keine dunklen Konturen; dünne Linien vermerken
+- Nichts von der Materialtafel als einzelnes Stück sichtbar
+- Keine Bänder oder Scharniere an Luken und Türen, keine Balkenköpfe unter dem Geschossbalken, kein Schornstein, keine Gaube, kein Blumenkasten, kein Schild, keine Fackel, kein loses Beiwerk
+
+### Rückgabe Runde 2
+
+`stadthaus-2a.png` und `-2b.png`, `-5a.png` und `-5b.png`, `-6a.png` und `-6b.png` in voller Größe, dazu die Originaldateien und die Messwerte.
+
+## Runde 1 vor der Rückgabe prüfen
 
 - Steigung an Boden, Geschossbalken, Traufe und First 0,45 bis 0,55, Unterschied höchstens 0,07
 - Linke Bildhälfte höchstens 1,4-mal so hell wie die rechte
@@ -120,7 +205,7 @@ Die vollen Texte entstehen nach der Auswahl von Haus 1, mit dessen Dach auf der 
 - Nichts von der Materialtafel als einzelnes Stück sichtbar
 - Kein Schornstein, keine Gaube, kein Blumenkasten, kein Schild, keine Fackel, keine Eisenbeschläge, kein loses Beiwerk
 
-## Rückgabe
+## Rückgabe Runde 1
 
 `stadthaus-1a.png` und `-1b.png`, `-3a.png` und `-3b.png`, `-4a.png` und `-4b.png` in voller Größe, dazu die Originaldateien und die Messwerte.
 
@@ -149,6 +234,8 @@ Gegen die heutigen Bilder sprechen vor allem die vier Geschosse. Der alte Stand 
 
 ## Technik
 
-Die Schablonen `14-flaechenschablone-haus-1.png` bis `-6.png` entstehen mit `scripts/grafik/flaechenschablone_14.py` (`korn-traufe`, `korn-giebel`, `huegel-traufe`, `huegel-giebel`, `kueste-giebel`, `kueste-traufe`). Haustüren sind rund 5,6, das Tor 8 Einheiten hoch. Materialtafeln: `14-materialtafel-haus-1.jpg` ist der untere Teil der Tafel aus [Auftrag 09](09-grain-farmhouse.md); Haus 3 nutzt `07-materialtafel-haus-3.jpg`, Haus 4 `07-materialtafel-haus-1.jpg` aus [Auftrag 07](07-workshop-cottage.md).
+Die Schablonen `14-flaechenschablone-haus-1.png` bis `-6.png` entstehen mit `scripts/grafik/flaechenschablone_14.py` (`korn-traufe`, `korn-giebel`, `huegel-traufe`, `huegel-giebel`, `kueste-giebel`, `kueste-traufe`). Haustüren sind rund 5,6, das Tor 8 Einheiten hoch. Materialtafeln: `14-materialtafel-haus-1.jpg` ist der untere Teil der Tafel aus [Auftrag 09](09-grain-farmhouse.md); Haus 3 nutzt `07-materialtafel-haus-3.jpg`, Haus 4 `07-materialtafel-haus-1.jpg` aus [Auftrag 07](07-workshop-cottage.md). Die Tafeln `14-materialtafel-haus-2.jpg`, `-haus-5.jpg` und `-haus-6.jpg` tragen das Dach von Haus 1; der Backstein stammt aus Auftrag 12.
+
+Eingebaut am 1.1.2027: `townhouse` (Breite 22,8), `workshop-townhouse` (22,8) und `workshop-townhouse2` (20,8). Das frühere Bild von `townhouse` heißt jetzt `gateway-townhouse` und gilt an der Küste weiter, bis Haus 5 und 6 da sind. `townhouse2` zeigt in Kornkammer und Küste vorläufig das frühere Bild. Die Stubenfenster leuchten nachts hell, die Luken nur durch die Ritzen; die Speicherluke von Haus 4 bleibt dunkel.
 
 Beim Einbau durch Claude Code: Das Register bekommt `townhouse` und `townhouse2` in `STYLE_OF` und `styled` für `workshop` und `gateway`; die Kornkammer nutzt die Grundbilder. Nur das Bild ändert sich, Einwohner, Steuern und Bauregeln nicht. Bis alle sechs Bilder da sind, behalten Orte ohne eigenes Bild das heutige. Dazu Breite je Bild, Türposition für den Festschmuck, Dachfläche für den Schnee, Nachtmasken, alte Bilder nach `cohesive/legacy/`, Ansicht im Spiel bei Tag, gespiegelt, Schnee und Nacht. Ein Dorf lädt nur die Bilder seines Ortscharakters.
