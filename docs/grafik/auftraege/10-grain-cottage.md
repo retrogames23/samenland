@@ -1,6 +1,6 @@
 # Grafikauftrag 10: drei Häuschen der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 1b, 2b und 3a durch Stephan ausgewählt und unverändert auf dem Arbeitszweig integriert, Größe und Nachtlicht am 1.1.2027 durch Stephan abgenommen. Gemergt mit PR 324 (`813eda4e`), nicht veröffentlicht.** Betrifft `grain-cottage`, `grain-cottage-2` und `grain-cottage-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 1b, 2b und 3a durch Stephan ausgewählt und unverändert auf dem Arbeitszweig integriert, Größe und Nachtlicht am 1.1.2027 durch Stephan abgenommen. Gemergt mit PR 324 (`813eda4e`), laut Lovable veröffentlicht (Stand `bffc7814`, geprüft am 1.1.2027).** Betrifft `grain-cottage`, `grain-cottage-2` und `grain-cottage-3` (Kornkammer).
 
 ## Ziel
 

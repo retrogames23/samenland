@@ -101,6 +101,7 @@ import { sitzAt, sitze, type SitzRow } from "./sitz-ebene";
 import { lageStand, linksView, rawLink, setBaeume, structureView, tileView } from "./burg-ansicht";
 import sitzU from "@/assets/sprites/mark/rittersitz.webp";
 import sitzNightU from "@/assets/sprites/mark/rittersitz-night.webp";
+import { MARK_H, MARK_W, markCorner } from "./mark-field";
 import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece, type StorySpot } from "./mark-paint";
 import wellU from "@/assets/sprites/cohesive/well.webp";
 import abbeyU from "@/assets/sprites/mark/abbey.webp";
@@ -1972,6 +1973,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
   c.font = `700 ${Math.round(18 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`; c.textAlign = "center";
   const placed: [number, number][] = [];
   const cl = drawCourtLabel(c, cam, w, h, z, dpr, 7 * TH * z + 12 * dpr, 18); if (cl) placed.push(cl);
+  const ml = drawMarkLabel(c, cam, w, h, z, dpr, 18); if (ml) placed.push(ml);
   c.font = `700 ${Math.round(18 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`;
   const order = [...seeds].sort((a, b) => viewAge(b, seeds, now) - viewAge(a, seeds, now));
   for (const s of order) {
@@ -3627,12 +3629,23 @@ let courtName = "Fürstenhof";
 /** Map label of the prince's seat in the player's language (set by the UI). */
 export function setCourtLabel(n: string) { courtName = n; }
 function drawCourtLabel(c: C, cam: Camera, w: number, h: number, z: number, dpr: number, lift: number, size: number) {
-  const cc = courtCenter(); const [ix, iy] = iso(cc.x, cc.y);
+  const cc = courtCenter();
+  return drawPlaceLabel(c, courtName, cc.x, cc.y, cam, w, h, z, dpr, lift, size);
+}
+let markName = "Brookmark";
+/** Map label of the march in the player's language (set by the UI). Everybody sees it: the march is part of the land. */
+export function setMarkLabel(n: string) { markName = n; }
+function drawMarkLabel(c: C, cam: Camera, w: number, h: number, z: number, dpr: number, size: number) {
+  const k = markCorner();
+  return k ? drawPlaceLabel(c, markName, k[0] + MARK_W / 2, k[1] + MARK_H / 2, cam, w, h, z, dpr, 0, size) : null;
+}
+function drawPlaceLabel(c: C, name: string, x: number, y: number, cam: Camera, w: number, h: number, z: number, dpr: number, lift: number, size: number) {
+  const [ix, iy] = iso(x, y);
   const sx = (ix - cam.x) * z + w / 2, sy = (iy - cam.y) * z + h / 2 - lift;
   if (sx < -200 || sx > w + 200 || sy < -50 || sy > h + 50) return null;
   c.font = `italic 700 ${Math.round(size * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`; c.textAlign = "center"; c.lineJoin = "round";
-  c.lineWidth = 4 * dpr; c.strokeStyle = "rgba(246,238,220,0.9)"; c.strokeText(courtName, sx, sy);
-  c.fillStyle = hsl(345, 45, 30); c.fillText(courtName, sx, sy);
+  c.lineWidth = 4 * dpr; c.strokeStyle = "rgba(246,238,220,0.9)"; c.strokeText(name, sx, sy);
+  c.fillStyle = hsl(345, 45, 30); c.fillText(name, sx, sy);
   return [sx, sy] as [number, number];
 }
 // ---------------- the march of the knight story (mark-map.ts, mark-paint.ts) ----------------
@@ -5617,6 +5630,7 @@ export function draw(
     c.fillStyle = INK; c.fillText(sd.name, sx, sy);
   }
   drawCourtLabel(c, cam, w, h, z, dpr, 110 * z + 8 * dpr, 22);
+  drawMarkLabel(c, cam, w, h, z, dpr, 22);
   // twin towns get a joint ribbon label between them
   c.font = `600 ${Math.round(17 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`;
   for (const l of worldLinks) {

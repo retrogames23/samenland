@@ -56,5 +56,6 @@ Die Steuer rechnet nur der Server in TypeScript. Es gibt deshalb keine Migration
 
 ## Offen
 
+- **Kauf kurz vor dem Zeitpunkt:** Wer Markthalle oder Börse in den letzten Tagen davor kauft, kann im ersten Winter noch Haushalte verlieren ([Messung](ft4-e1-grunddorf.md)). Entscheidung Stephan, spätestens mit dem Datum.
 - **Gegenwert:** Der Ertrag hängt an der Einwohnerzahl. Die Messwerte stehen in der [Vorlage](handelsbauten-stiftung-alternativen.md). In kleinen Dörfern dauert es lange, bis ein Bau sich über die Abgabe allein bezahlt.
 - **Leuchtturm Stufe 2** hat danach keine eigene Wirkung mehr, sie ist nur noch Bauabschnitt. Der Text sagt das so.
