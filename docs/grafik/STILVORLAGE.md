@@ -120,7 +120,7 @@ Häufigkeit aus neun berechneten Dörfern (je drei pro Ortscharakter, 330 Tage a
 |---|---|---|---|
 | 0 | keine neuen: violette Säume an den Häusern entfernen, die bleiben; Eingangsseite im Spiel prüfen | Fehler ohne Neuzeichnung | Freigabe, da freigegebene Bilder betroffen |
 | 1 | Probebild `grain-handwerker` | Fluchtung 0,44 | Fassung 3a aus [Auftrag 01c](auftraege/01c-grain-handwerker-neubild.md) auf dem Arbeitszweig integriert und gemergt, nicht veröffentlicht |
-| 2 | Handwerkerhaus, übrige 8 | Fluchtung bis 0,32; an der Küste falscher Haustyp | S5 |
+| 2 | Handwerkerhaus, übrige 8; Kornkammer alle 3 in Neufassung (Entscheidung Stephan 1.1.2027, [Auftrag 11](auftraege/11-grain-handwerker.md)) | Fluchtung bis 0,32; an der Küste falscher Haustyp | S5 |
 | 3 | Stadthaus, 2 je Ort | überall dasselbe Bild, Schornsteinaufsätze, Gauben, Blumenkästen | S3, S4, Recherche; kleine Änderung am Register |
 | 4 | Häuschen: `workshop-cottage`, `-2`, `-3`, `gateway-cottage`, `-2`, `grain-cottage`, `-2`, `-3` (die beiden letzten nach Entscheidung von Stephan am 1.1.2027) | häufigster Typ; Ziergärten, Eingangsseite, Schieflage | Recherche |
 | 5 | Bauernhaus: `workshop-farmhouse`, `-2`, `-3`, `grain-farmhouse`, `-2`, `-3` (die beiden letzten nach Entscheidung von Stephan am 1.1.2027), `gateway-farmhouse`, `-3` | Türmaße, gemalte Höfe | Recherche |

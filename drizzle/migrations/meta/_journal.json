@@ -1653,6 +1653,20 @@
       "when": 1798735597149,
       "tag": "0238_apply_0237_dorffragen",
       "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1798794281481,
+      "tag": "0239_ausgang_gedaechtnis",
+      "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1798794937827,
+      "tag": "0240_apply_0239_ausgang_gedaechtnis",
+      "breakpoints": true
     }
   ]
 }

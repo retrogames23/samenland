@@ -1,5 +1,6 @@
 /** Conversations with innkeeper, smith, miller and baker of other players' villages during the mayor's stroll.
- *  Purely atmospheric — no money, growth or tax; what was said lives only in this browser, per account, village and trade. */
+ *  Purely atmospheric — no money, growth or tax; what was said lives in this browser, per account, village and trade (shared between devices: stroll-memory.ts). */
+import { strollChanged } from "./stroll-changed";
 import type { Job } from "./people";
 import type { Kind } from "./world";
 
@@ -32,11 +33,23 @@ export function talkStart(mem: TalkMemory, village: string, trade: Trade, who: n
 
 const KEY = "samenland-talk";
 export function readTalk(uid: string | null): TalkMemory {
-  try { const v = JSON.parse(localStorage.getItem(`${KEY}:${uid ?? ""}`) ?? "null"); if (v && typeof v === "object" && !Array.isArray(v)) return v; } catch { /* storage blocked */ }
+  try { return talkOf(JSON.parse(localStorage.getItem(`${KEY}:${uid ?? ""}`) ?? "null")); } catch { /* storage blocked */ }
   return {};
+}
+/** A memory from storage or from the account; anything else is an empty one. */
+export const talkOf = (v: unknown): TalkMemory => (v && typeof v === "object" && !Array.isArray(v) ? (v as TalkMemory) : {});
+export function keepTalks(uid: string | null, m: TalkMemory): void {
+  try { localStorage.setItem(`${KEY}:${uid ?? ""}`, JSON.stringify(m)); } catch { /* storage blocked */ }
+  strollChanged();
+}
+/** What two devices remember: of each spot the later conversation. */
+export function mergeTalk(a: TalkMemory, b: TalkMemory): TalkMemory {
+  const out = { ...a };
+  for (const [k, m] of Object.entries(b)) if (m && m.at > (out[k]?.at ?? -Infinity)) out[k] = m;
+  return out;
 }
 /** An answer was given (`said`), or the next meeting has taken place (null). */
 export function keepTalk(uid: string | null, village: string, trade: Trade, who: number, said: Answer | null, now: number): void {
   const m = readTalk(uid); m[spot(village, trade)] = { at: now, who, said };
-  try { localStorage.setItem(`${KEY}:${uid ?? ""}`, JSON.stringify(m)); } catch { /* storage blocked */ }
+  keepTalks(uid, m);
 }

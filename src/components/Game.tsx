@@ -140,15 +140,17 @@ import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address
 import { COURT } from "@/game/lang/court";
 import { setWayside, lastWayside, storySpots, WAY_MARK } from "@/game/render";
 import { storyAt } from "@/game/mark-paint";
-import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_PROP, vignetteOf, wayNext, wayStart, type Wayside } from "@/game/wayside";
+import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_PROP, wayStart, type Wayside } from "@/game/wayside";
 import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
-import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
 import { hutNear } from "@/game/huts";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
-import { wayText } from "@/game/lang/wayside-again";
 import { HUT_UI } from "@/game/lang/forest-hut";
 import { keepTalk, readTalk, talkStart, tradeOfHouse, tradeOfJob, type Answer, type TalkNode, type Trade } from "@/game/village-talk";
 import { VillageTalk } from "@/components/VillageTalk";
+import { WaysideTalk } from "@/components/WaysideTalk";
+import { SatchelBag } from "@/components/Satchel";
+import { readSatchel, worthAVisit } from "@/game/satchel";
+import { useStrollMemory } from "@/components/hooks/useStrollMemory";
 import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
@@ -1869,9 +1871,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const openTalk = (p: Person, nw: number) => {
     const trade = tradeOfJob(p.job);
     if (!trade || !walk || wayNode || audience || p.sick || p.seed.id === mine || p.role === "guest" || p.role === "mayor") return false;
-    const start = talkStart(readTalk(userId), p.seed.id, trade, p.id, nw);
+    const start = talkStart(readTalk(userId), p.seed.id, trade, p.id, nw) ?? (worthAVisit(readSatchel(userId), { who: trade, place: `${p.seed.id}:${p.id}` }, nw) ? "gast" : null);
     if (!start) return false;
-    if (start !== "start") keepTalk(userId, p.seed.id, trade, p.id, null, nw);
+    if (start !== "start" && start !== "gast") keepTalk(userId, p.seed.id, trade, p.id, null, nw);
     setTalk({ village: p.seed.id, trade, who: p.id, sex: p.sex, start }); return true;
   };
   const speak = (p: Person) => {
@@ -2545,8 +2547,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // ---- wayside encounters on the stroll: rare, derived placement; only "met" marks are kept in this browser ----
   const [way, setWay] = useState<Wayside | null>(null);
   const [wayNode, setWayNode] = useState<string | null>(null);
-  const [talk, setTalk] = useState<{ village: string; trade: Trade; who: number; sex: "m" | "f"; start: TalkNode } | null>(null);
+  const [talk, setTalk] = useState<{ village: string; trade: Trade; who: number; sex: "m" | "f"; start: TalkNode | "gast" } | null>(null);
   useEffect(() => { if (!walk) setTalk(null); }, [walk]);
+  useStrollMemory(userId, walk);
   const wayRef = useRef<Wayside | null>(null);
   const wayPath = useRef<string[]>([]); // the answers given in the open conversation
   /** "Something stirs by the wayside": shown once for each encounter that comes into sight during the stroll. */
@@ -4120,23 +4123,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <WoodButton label={COURT[lang].ask} onClick={() => { setAudience(audienceHost(worldHour(clock()))); jingle("fanfare"); }} className="h-11 px-4"><span className="text-sm font-semibold">👑 {COURT[lang].ask}</span></WoodButton>
         </div>
       )}
-      {walk && talk && <VillageTalk key={`${talk.village}:${talk.trade}`} lang={lang} trade={talk.trade} sex={talk.sex} start={talk.start} onAnswer={(a: Answer) => keepTalk(userId, talk.village, talk.trade, talk.who, a, clock())} onLeave={() => setTalk(null)} />}
-      {walk && way && wayNode && (() => {
-        const W = WAYSIDE_TEXT[lang], e = wayText(lang, way.key), n = e.nodes[wayNode];
-        const next = wayNext(way.key, wayNode, wayPath.current), pic = vignetteOf(way.key, wayNode);
-        return (
-          <div data-walk role="dialog" aria-label={e.title} className="parchment absolute inset-x-0 top-[10%] z-50 mx-auto max-h-[80dvh] w-[min(28rem,92vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
-            <img src={WAY_VIGNETTE[pic]} alt="" width={768} height={480} className={`parchment-art -mx-5 -mt-4 mb-1 block aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none ${pic === "hut" ? "object-contain p-4" : "object-cover object-[50%_15%]"}`} />
-            <div className="text-center font-display text-2xl leading-none">{e.title}</div>
-            <div className="mx-auto my-2 h-px w-2/3 bg-ink/30" />
-            <p className="text-sm italic leading-relaxed">{n?.say}</p>
-            <div className="mt-3 flex flex-col gap-2">
-              {next.map((k) => { const o = e.nodes[k]; return <Button key={k} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-start" onClick={() => { wayPath.current.push(k); setWayNode(k); }}>{o?.ask}</Button>; })}
-              <button type="button" onClick={wayLeave} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink">{way.key === "huette" ? HUT_UI[lang].leave : W.ui.leave}</button>
-            </div>
-          </div>
-        );
-      })()}
+      {walk && talk && <VillageTalk key={`${talk.village}:${talk.trade}`} uid={userId} place={`${talk.village}:${talk.who}`} lang={lang} trade={talk.trade} sex={talk.sex} start={talk.start} onAnswer={(a: Answer) => keepTalk(userId, talk.village, talk.trade, talk.who, a, clock())} onLeave={() => setTalk(null)} />}
+      {walk && way && wayNode && <WaysideTalk key={way.id} uid={userId} lang={lang} way={way} node={wayNode} path={wayPath.current} onNode={(k) => { wayPath.current.push(k); setWayNode(k); }} onLeave={wayLeave} />}
       {knightFest && (() => { const v = seeds.find((x) => x.id === knightFest.seedId); const K = KNIGHT_FEST[lang]; return (
         <KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={closeKnightFest}>
           <p className="text-center font-display text-xl leading-snug text-ink">{K.body(v?.owner || v?.name || "", v?.name ?? "", PRINCELY[lang].sir(knightFest.female))}</p>
@@ -4167,6 +4155,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <X className="h-4 w-4" /><span className="text-xs">{t.hud.walkExit}</span>
           </WoodButton>
           {camLoose && <WoodButton label={t.hud.walkFollow} onClick={() => { fling.current = { vx: 0, vy: 0, t: performance.now() }; camFree.current = false; }} className="pointer-events-auto h-9 gap-1.5 px-3"><Crown className="h-4 w-4" /><span className="text-xs">{t.hud.walkFollow}</span></WoodButton>}
+          <SatchelBag uid={userId} lang={lang} />
           {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { if (rideHome()) return; clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
         </div>
       )}
