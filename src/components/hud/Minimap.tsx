@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Realm } from "@/game/time";
+import { MARK_H, MARK_W, markCorner } from "@/game/mark-field";
 import { MAP, terrain, type Seed } from "@/game/world";
 import { WORLD_WINDOW, strollWindow, winClamp, winHas, winPx, winTile } from "@/game/minimap-window";
 
@@ -37,6 +38,8 @@ export function Minimap({ realm, seeds, mine, view, onJump, marks, near }: { rea
     const g = cv.getContext("2d")!, W = cv.width, k = W / span, w = { x0, y0, span };
     g.imageSmoothingEnabled = false;
     g.drawImage(bg.current, 0, 0, W, W);
+    const march = markCorner(); // the march of the knight story: a red frame, so its place is known before anybody rides there
+    if (march) { const [mx, my] = winPx(w, W, march[0], march[1]); g.fillStyle = "rgba(138,42,42,0.22)"; g.strokeStyle = "#8a2a2a"; g.lineWidth = 2.5; g.fillRect(mx, my, MARK_W * k, MARK_H * k); g.strokeRect(mx, my, MARK_W * k, MARK_H * k); }
     const dot = near ? 1.6 : 1; // few villages on the neighbourhood map: larger dots
     for (const s of seeds) {
       const own = s.id === mine, inside = winHas(w, s.x, s.y);

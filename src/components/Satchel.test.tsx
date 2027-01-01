@@ -4,7 +4,8 @@ import { createRoot } from "react-dom/client";
 import { beforeEach, expect, it, vi } from "vitest";
 import { SATCHEL } from "@/game/lang/satchel";
 import { VILLAGE_TALK } from "@/game/lang/village-talk";
-import { EMPTY_SATCHEL, keepSatchel, readSatchel, thingsIn } from "@/game/satchel";
+import { EMPTY_SATCHEL, ITEMS, keepSatchel, readSatchel, thingsIn } from "@/game/satchel";
+import { ITEM_PICTURE } from "@/game/satchel-pictures";
 import { clock } from "@/game/time";
 import { SatchelBag } from "./Satchel";
 import { VillageTalk } from "./VillageTalk";
@@ -40,4 +41,12 @@ it("a bowl filled two weeks ago is found empty in the hut", async () => {
   keepSatchel("me", { ...EMPTY_SATCHEL, gave: { "huette:1:2/brot": clock() - 14 * D } });
   const a = await show(<WaysideTalk uid="me" lang="de" way={{ key: "huette", x: 0, y: 0, id: "h", place: "1:2" }} node="r1a" path={[]} onNode={vi.fn()} onLeave={vi.fn()} />);
   await a.tap(T.look); expect(a.box.textContent).toContain("Haselnuss"); await a.end();
+});
+it("every thing in the satchel shows its own picture, an empty place none", async () => {
+  expect(new Set(ITEMS.map((i) => ITEM_PICTURE[i])).size).toBe(ITEMS.length);
+  const shown = async () => { const bag = await show(<SatchelBag uid="me" lang="de" />); await bag.tap(T.title); const p = [...bag.box.querySelectorAll("li")].map((li) => [li.querySelector("img")?.getAttribute("src") ?? null, li.textContent]); await bag.end(); return p; };
+  expect((await shown()).map(([src]) => src)).toEqual([null, null, null, null]);
+  keepSatchel("me", { ...EMPTY_SATCHEL, got: Object.fromEntries(ITEMS.map((i, n) => [i, clock() - (9 - n)])) });
+  const full = await shown();
+  ITEMS.forEach((i, n) => { expect(full[n]![0]).toBe(ITEM_PICTURE[i]); expect(full[n]![1]).toContain(T.items[i].name); });
 });

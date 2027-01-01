@@ -138,6 +138,9 @@ import { MayorEditor } from "@/components/MayorEditor";
 import { MAYOR } from "@/game/lang/mayor";
 import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address";
 import { COURT } from "@/game/lang/court";
+import { MARK_TEXT } from "@/game/lang/mark";
+import { MARK_H, MARK_W, markCorner } from "@/game/mark-field";
+import { dropRide, endRide, flightAt, startRide, stepRide, type Flight, type Ride } from "@/game/mark-ride";
 import { setWayside, lastWayside, storySpots, WAY_MARK } from "@/game/render";
 import { storyAt } from "@/game/mark-paint";
 import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_PROP, wayStart, type Wayside } from "@/game/wayside";
@@ -151,7 +154,7 @@ import { WaysideTalk } from "@/components/WaysideTalk";
 import { SatchelBag } from "@/components/Satchel";
 import { readSatchel, worthAVisit } from "@/game/satchel";
 import { useStrollMemory } from "@/components/hooks/useStrollMemory";
-import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
+import { setCourtLabel, setMarkLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
@@ -506,6 +509,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => {
     document.documentElement.lang = lang;
     setCourtLabel(COURT[lang].name);
+    setMarkLabel(MARK_TEXT[lang].name);
     document.documentElement.dir = RTL[lang] ? "rtl" : "ltr";
   }, [lang]);
   const mine = seeds.find((s) => userId && s.user_id === userId)?.id ?? null;
@@ -958,6 +962,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     target.current = { zoom: Math.max(target.current.zoom, zoom), ax: (cv?.width ?? 0) / 2, ay: (cv?.height ?? 0) / 2 };
   };
   /** Soft camera flight to a tile; zoom only ever moves closer (never pulls a close view back out). */
+  /** The ride to the march, and the flight of the view that shows where it lies (mark-ride.ts). */
+  const ride = useRef<Ride | null>(null), flight = useRef<Flight | null>(null);
+  const [riding, setRiding] = useState(false);
+  const lookAlong = (v: { x: number; y: number; zoom: number }) => {
+    const [x, y] = iso(v.x, v.y), cv = canvasRef.current;
+    cam.current.x = x; cam.current.y = y; target.current = { zoom: v.zoom, ax: (cv?.width ?? 0) / 2, ay: (cv?.height ?? 0) / 2 };
+  };
   const glideTo = (x: number, y: number, zoom: number) => {
     const [gx, gy] = iso(x, y);
     camFree.current = true; fling.current = { vx: 0, vy: 0, t: performance.now() }; glide.current = { x: gx, y: gy };
@@ -1711,10 +1722,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           const nw = clock(), tw = townOf(my, S.seeds, nw), me = tw.people.find((q) => q.role === "mayor");
           if (me) {
             setMounted(knights.current.has(my.id));
-            if (keys.size) camFree.current = false;
+            // the ride to the march (mark-ride.ts): it steers the mayor and, between the two places, the view
+            const rd = ride.current;
+            if (rd) {
+              const f = stepRide(rd, dt, { me, town: tw, seeds: S.seeds, now: nw });
+              if (f.view) lookAlong(f.view); camFree.current = !!f.view;
+              if (f.done) { ride.current = null; setRiding(false); }
+            }
+            if (keys.size && !rd) camFree.current = false;
             // steer only while a key is held; one idle call on release stops the stride, so a later
             // click order is never overwritten by a lingering drive (which used to cancel every click)
-            if (keys.size) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
+            if (rd) walkDriven = false;
+            else if (keys.size) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
             else if (walkDriven) { driveMayor(me, tw, S.seeds, nw, 0, 0, dt / 1000); walkDriven = false; }
             const q = poseOf(me, tw, S.seeds, nw), [ix, iy] = iso(q.x, q.y), k = 1 - Math.exp(-dt / 220);
             const aw = accoladeWant.current;
@@ -1771,6 +1790,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         return;
       }
       walkDriven = false;
+      { const f = flight.current;
+        if (f && (keys.size || drag.current || glide.current)) flight.current = null;
+        else if (f) { f.ms += dt; const v = flightAt(f); lookAlong(v); if (v.done) flight.current = null; } }
       { const g = glide.current;
         if (g && (keys.size || drag.current)) glide.current = null;
         else if (g) { const k = 1 - Math.exp(-dt / 160); cam.current.x += (g.x - cam.current.x) * k; cam.current.y += (g.y - cam.current.y) * k; if (Math.hypot(g.x - cam.current.x, g.y - cam.current.y) < 0.5) glide.current = null; } }
@@ -2120,11 +2142,36 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     hour: () => worldHour(clock()),
     dayStart: () => worldDayStart(clock()),
     measurer: () => { const s = storyNow(), has = (...j: string[]) => !!s?.tw.people.some((q) => j.includes(q.job)); return has("sawyer", "crafter") ? "carpenter" as const : has("smith") ? "smith" as const : "elder" as const; },
-    rideTo: (x: number, y: number) => { const s = storyNow(); if (!s?.mayor) return; setTab(null); setWho(null); setPlace(null); setPlacing(null); setMounted(true); placeMayor(s.mayor, x, y, [1, 0]); const [ix, iy] = iso(x, y); cam.current.x = ix; cam.current.y = iy; camFree.current = false; setWalk(true); },
+    rideTo: (x: number, y: number) => {
+      const s = storyNow(); if (!s?.mayor) return;
+      setTab(null); setWho(null); setPlace(null); setPlacing(null);
+      const w = { me: s.mayor, town: s.tw, seeds: st.current.seeds, now: s.nw }, q = poseOf(w.me, w.town, w.seeds, w.now), [ix, iy] = iso(q.x, q.y);
+      if (Math.hypot(ix - cam.current.x, iy - cam.current.y) > 900) { cam.current.x = ix; cam.current.y = iy; }
+      flight.current = null; glide.current = null; fling.current = { vx: 0, vy: 0, t: performance.now() };
+      ride.current = startRide(w, [x, y], Math.max(LOOK_TOWN, Math.min(LOOK_PERSON, target.current.zoom)), window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      camFree.current = false; setRiding(true); setWalk(true);
+    },
+    showMark: () => {
+      const s = storyNow(), k = markCorner(); if (!s || !k) return;
+      const wide = canvasRef.current?.clientWidth ?? 1000, b: [number, number] = [k[0] + MARK_W / 2, k[1] + MARK_H / 2], z1 = Math.min(1.2, Math.max(0.5, wide / 2100));
+      setTab(null); setWho(null); setPlace(null); setPlacing(null); camFree.current = true; glide.current = null; fling.current = { vx: 0, vy: 0, t: performance.now() };
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { lookAlong({ x: b[0], y: b[1], zoom: z1 }); return; }
+      flight.current = { a: [s.me.x, s.me.y], b, z0: Math.max(MIN_ZOOM, Math.min(LOOK_TOWN, target.current.zoom)), z1, ms: 0 };
+    },
     guideTo: (x: number, y: number) => { const s = storyNow(); if (s?.mayor && commandMayor(s.mayor, s.tw, st.current.seeds, s.nw, [x, y])) camFree.current = false; },
     onChronicle: (ev: readonly { at: number; text: string }[]) => { storyEvents.current = ev; },
   });
   useEffect(() => { setOwnMayor(my?.id ?? null); }, [my?.id]);
+  const stopRide = () => { if (ride.current) { ride.current = null; dropRide(); setRiding(false); } };
+  /** Cuts the ride short: he stands at the fork at once. */
+  const skipRide = () => {
+    const r = ride.current, s = storyNow(); if (!r || !s?.mayor) return;
+    endRide(r, { me: s.mayor, town: s.tw, seeds: st.current.seeds, now: s.nw });
+    lookAlong({ x: r.goal[0], y: r.goal[1], zoom: r.zoom });
+    camFree.current = false; ride.current = null; setRiding(false);
+  };
+  useEffect(() => { if (!walk) stopRide(); }, [walk]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (ride.current) { ride.current = null; dropRide(); } flight.current = null; }, [realm, my?.id]);
   useEffect(() => { setStrollHold(walk); if (wasWalk.current && !walk) { if (my) { const nw = clock(), tw = townOf(my, seeds, nw), me = tw.people.find((q) => q.role === "mayor"); if (me) parkMayor(me, tw, seeds, nw); } target.current = { ...target.current, zoom: Math.min(maxZoom(false), target.current.zoom) }; } wasWalk.current = walk; }, [walk]);
   const findMayor = () => {
     if (!my) return; const nw = clock(), tw = townOf(my, seeds, nw), me = tw.people.find((q) => q.role === "mayor"); if (!me) return focus(my.x, my.y);
@@ -4031,7 +4078,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <Suspense fallback={null}>
           <RitterStory key={my.id} lang={lang} locale={LOCALE[lang]} village={my.id} anrede={ritterAnrede} api={ritterApi} walk={walk} covered={panelOpen || !!wayNode || !!talk || !!audience || accolading || !!knightFest || (ui2 && !!area)}
             barH={barH} atCourt={nearCourt} square={story.current.square} home={story.current.home} hour={story.current.hour} dayStart={story.current.dayStart} measurer={story.current.measurer}
-            send={storySend.current} startWalk={startWalk} rideTo={story.current.rideTo} guideTo={story.current.guideTo} onChronicle={story.current.onChronicle} onEvent={() => tap()} sitz={sitzRows.some((r) => r.seed_id === my.id)} onSitz={sitzStart} />
+            send={storySend.current} startWalk={startWalk} rideTo={story.current.rideTo} guideTo={story.current.guideTo} showMark={story.current.showMark} onChronicle={story.current.onChronicle} onEvent={() => tap()} sitz={sitzRows.some((r) => r.seed_id === my.id)} onSitz={sitzStart} />
         </Suspense>
       )}
       {walk && wayHint && way && !wayNode && (
@@ -4105,9 +4152,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <WoodButton label={t.hud.walkExit} onClick={() => setWalk(false)} className="pointer-events-auto h-11 gap-1.5 px-4">
             <X className="h-4 w-4" /><span className="text-xs">{t.hud.walkExit}</span>
           </WoodButton>
+          {riding ? <WoodButton label={MARK_TEXT[lang].skip} onClick={skipRide} className="pointer-events-auto h-11 px-4"><span className="text-xs">🐎 {MARK_TEXT[lang].skip}</span></WoodButton> : <>
           {camLoose && <WoodButton label={t.hud.walkFollow} onClick={() => { fling.current = { vx: 0, vy: 0, t: performance.now() }; camFree.current = false; }} className="pointer-events-auto h-9 gap-1.5 px-3"><Crown className="h-4 w-4" /><span className="text-xs">{t.hud.walkFollow}</span></WoodButton>}
           <SatchelBag uid={userId} lang={lang} />
           {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { if (rideHome()) return; clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
+          </>}
         </div>
       )}
       <LoadingScreen title="Samenland" lines={t.loading} onDone={openGuide} />
