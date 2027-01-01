@@ -575,7 +575,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [ ] Grenzwert für den Standortvergleich und Küstenform entscheiden (3.7).
 
 - [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): vorbereitet in PR #266, bleibt offen und ungemergt (Stephan, 28.12.2026). Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
-  1. Der Nahrungslauf (0237 und 0238 aus PR #290, früher 0227 und 0228, samt Begleitmigration) ist eingespielt und nachgeprüft.
+  1. Nicht mehr abhängig von der Nahrungskopplung: ein gemeinsamer Lauf, erst P2-B07, dann P2-B10, bis 18.01.2027, 18:00 UTC (Stephan, 01.01.2027; [Ablauf](p2-b07-rangpruefung.md)).
   2. Die beiden betroffenen Funktionen in der Produktion lesend mit den erwarteten Prüfsummen vergleichen.
   3. Erst dann aus der Vorlage eine Migration mit der nächsten freien Nummer und Journaleintrag machen; volle CI.
   4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.

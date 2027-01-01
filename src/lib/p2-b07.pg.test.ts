@@ -51,4 +51,41 @@ d("P2-B07 Rangprüfung nur bei der ersten Rate (vollständiges Schema)", () => {
     await sql.unsafe(datei("ruecknahme_vorlage.sql")); const def = (await sql`select pg_get_functiondef('public.monument_deposit_price(uuid, text, integer)'::regprocedure) d`)[0]!["d"] as string;
     await sql.unsafe(def.replace("'unknown item'", "'unknown  item'")); const a = await stand(); expect(await err(sql.unsafe(datei("migration_vorlage.sql")))).toMatch(/weicht ab/); expect(await stand()).toBe(a); expect(await zustand()).toEqual(["abweichend", "davor"]); await sql.unsafe(def);
   }, 60000);
+
+  // P2-B10 (PR #291) ändert dieselbe Funktion an anderer Stelle. Seine Vorlage liegt nicht auf diesem Zweig; nachgestellt sind ihre drei Änderungen.
+  // Die Prüfsummen 45b9…, 662a… und 89d9… in zustand.sql sind die, die jene Vorlage selbst verlangt: Stimmt die Nachstellung nicht, ist dieser Test rot.
+  const PREIS = ["WHEN 'rank3' THEN 800\n", "WHEN 'rank3' THEN coalesce((SELECT CASE WHEN now() >= public.meister_since(s.realm) THEN 2400 END FROM public.seeds s WHERE s.id = NEW.seed_id), 800)\n"] as const;
+  const STOFF = ["coalesce(public.monument_base_price(NEW.item), NEW.cost)", "coalesce(public.monument_base_price(NEW.item), CASE WHEN NEW.item = 'rank3' THEN 800 END, NEW.cost)"] as const;
+  const ersetze = async (fn: string, alt: string, neu: string) => { const f = (await sql`select pg_get_functiondef(${fn}::regprocedure) d`)[0]!["d"] as string; expect(f).toContain(alt); await sql.unsafe(f.replaceAll(alt, neu)); };
+  const GUARD = "public.purchase_guard()", STOFFE = "public.purchase_material()";
+  const schalter = (an: boolean) => sql.unsafe(an ? "create function public.meister_since(_realm text) returns timestamptz language sql immutable set search_path to 'public' as $$SELECT CASE WHEN coalesce(_realm, '') <> '' THEN timestamptz '2027-01-19 00:00:00+00' END$$" : "drop function public.meister_since(text)");
+  const b10 = async (an: boolean) => { if (an) await schalter(true); await ersetze(GUARD, PREIS[an ? 0 : 1], PREIS[an ? 1 : 0]); await ersetze(STOFFE, STOFF[an ? 0 : 1], STOFF[an ? 1 : 0]); if (!an) await schalter(false); };
+  const lies = async () => (await sql.unsafe(datei("zustand.sql"))).map((r) => [r["zustand"], r["p2_b10"]]);
+
+  it("gemeinsamer Lauf mit P2-B10: nach beiden meldet die Prüfabfrage zweimal danach, auch nach einer Wiederholung; Rücknahme nur rückwärts und auf den Stand davor", async () => {
+    await sql.unsafe(datei("ruecknahme_vorlage.sql")); const davor = await stand(); expect(await lies()).toEqual([["davor", null], ["davor", false]]);
+    await sql.unsafe(datei("migration_vorlage.sql")); const nurB07 = await stand(); expect(await lies()).toEqual([["danach", null], ["danach", false]]);
+    await b10(true); const beide = await stand(); expect(await lies()).toEqual([["danach", null], ["danach", true]]);
+    await sql.unsafe(datei("migration_vorlage.sql")); expect(await stand()).toBe(beide); expect(await lies()).toEqual([["danach", null], ["danach", true]]);
+    // die Rücknahme von P2-B07 geht nicht, solange P2-B10 darüber liegt
+    expect(await err(sql.unsafe(datei("ruecknahme_vorlage.sql")))).toMatch(/purchase_guard fehlt oder weicht ab/); expect(await stand()).toBe(beide);
+    await b10(false); expect(await stand()).toBe(nurB07); expect(await lies()).toEqual([["danach", null], ["danach", false]]);
+    await sql.unsafe(datei("ruecknahme_vorlage.sql")); expect(await stand()).toBe(davor); expect(await lies()).toEqual([["davor", null], ["davor", false]]);
+  }, 120000);
+  it("echte Abweichungen nach dem gemeinsamen Lauf fallen auf: fremde Änderung, halber P2-B10-Stand, fehlender Schalter, halbes P2-B07, fehlende Funktion", async () => {
+    await sql.unsafe(datei("migration_vorlage.sql")); await b10(true); const beide = await stand();
+    const probe = async (kaputt: () => Promise<unknown>, heil: () => Promise<unknown>, erwartet: string[]) => { await kaputt(); expect(await zustand()).toEqual(erwartet); await heil(); expect(await stand()).toBe(beide); expect(await zustand()).toEqual(["danach", "danach"]); };
+    // der Preis des Meisters ist ein anderer als beschlossen; alles Übrige stimmt
+    await probe(() => ersetze(GUARD, "THEN 2400 END", "THEN 2500 END"), () => ersetze(GUARD, "THEN 2500 END", "THEN 2400 END"), ["danach", "abweichend"]);
+    await probe(() => ersetze(STOFFE, STOFF[1], STOFF[0]), () => ersetze(STOFFE, STOFF[0], STOFF[1]), ["danach", "abweichend"]);
+    await probe(() => ersetze(GUARD, PREIS[1], PREIS[0]), () => ersetze(GUARD, PREIS[0], PREIS[1]), ["danach", "abweichend"]);
+    await probe(() => schalter(false), () => schalter(true), ["danach", "abweichend"]);
+    await probe(() => ersetze("public.monument_deposit_price(uuid, text, integer)", "mstep = 1 AND n = 1", "mstep = 1"), () => ersetze("public.monument_deposit_price(uuid, text, integer)", "IF mstep = 1 THEN\n    need_rank", "IF mstep = 1 AND n = 1 THEN\n    need_rank"), ["davor", "danach"]);
+    await sql.unsafe("alter function public.monument_deposit_price(uuid, text, integer) rename to weg"); expect(await zustand()).toEqual(["fehlt", "danach"]); await sql.unsafe("alter function public.weg(uuid, text, integer) rename to monument_deposit_price");
+    await b10(false);
+  }, 120000);
+  it("falsche Reihenfolge: P2-B10 zuerst meldet abweichend, und die Vorlage bricht ab, ohne etwas zu ändern", async () => {
+    await sql.unsafe(datei("ruecknahme_vorlage.sql")); await b10(true); const a = await stand(); expect(await lies()).toEqual([["davor", null], ["abweichend", true]]);
+    expect(await err(sql.unsafe(datei("migration_vorlage.sql")))).toMatch(/purchase_guard fehlt oder weicht ab/); expect(await stand()).toBe(a); await b10(false); expect(await zustand()).toEqual(["davor", "davor"]);
+  }, 60000);
 });
