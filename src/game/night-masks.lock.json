@@ -248,12 +248,12 @@
   "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "gateway-handwerker-2": {
-  "day": "d2e7de3f3063d56f",
-  "night": "8bce873109009b8d",
+  "day": "a219aa580768903f",
+  "night": "92fa82de4bfccc39",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-12-31: Auftrag 04: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 12), schwaches Licht in der offenen Luke und durch die Fugen der Laeden"
  },
  "gateway-handwerker-3": {
   "day": "8155565022655a1c",

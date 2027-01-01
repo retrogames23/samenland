@@ -1,6 +1,6 @@
 # Grafikauftrag 12: drei Handwerkerhäuser der Küste, Neufassung
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erstellt und technisch geprüft, Auswahl durch Stephan offen.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Je zwei Fassungen erstellt und technisch geprüft, 2b durch Stephan ausgewählt und integriert, 1a und 3b zur Korrektur bei Claude Chat. Abnahme im Spielbild offen.** Betrifft `gateway-handwerker`, `gateway-handwerker-2` und `gateway-handwerker-3` (Tor zur Welt).
 
 ## Ziel
 
@@ -143,6 +143,8 @@ Sechs Bilder von Claude Chat mit Gemini Neon, nicht nachbearbeitet. Freigestellt
 - **1a, 1b:** Der offene Torraum läuft unten in einen hellen, fransigen Boden aus. 1b hat zusätzlich Stufen im Reet. Empfehlung: 1a, Torraum bis zur Bodenlinie dunkel gefüllt.
 - **2a, 2b:** beide bestanden, fast gleichwertig. Empfehlung: 2b, Backsteine kleiner und näher an den Nachbarhäusern.
 - **3a, 3b:** zweiter Balken und Backstein über der Tür, Scharniere am Laden. Empfehlung: 3b, Tür bis an den großen Balken verlängert, Scharniere entfernt.
+
+**Integriert:** 2b als `gateway-handwerker-2` (480 × 470, Breite 20,8), Nachtmaske „offen“, im Spielbild bei Tag, Nacht und Schnee angesehen; für die Aufnahme wurden Häuschen auf das Haus umgesetzt, weil im Prüfdorf keines stand.
 
 ## Technik
 
