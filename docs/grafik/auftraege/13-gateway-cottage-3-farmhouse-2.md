@@ -1,6 +1,6 @@
 # Grafikauftrag 13: drittes Häuschen und zweites Bauernhaus der Küste
 
-**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1b und 2b (gestaucht) durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Abnahme offen.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, je zwei Fassungen erzeugt und technisch geprüft; 1b und 2b (gestaucht) durch Stephan ausgewählt und auf dem Arbeitszweig integriert. Größe und Nachtlicht am 1.1.2027 durch Stephan abgenommen. Kein ChatGPT-Review auf Entscheidung von Stephan. Nicht gemergt, nicht veröffentlicht.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
 
 ## Ziel
 
@@ -108,7 +108,7 @@ Empfehlung: 1b unverändert und 2b gestaucht.
 - `gateway-cottage-3` (1b, 480×456, Registerbreite 20) und `gateway-farmhouse-2` (2b, auf 89 % der Breite gestaucht, 480×462, Registerbreite 22,9). Nichts neu gemalt.
 - Beim Freistellen wurden graue Reste des Hintergrunds zwischen den Reethalmen entfernt und der äußerste Rand mit dem Ton des Reets dahinter gefüllt.
 - Die zusätzliche Spiegelung von `gateway-cottage-3` im Register entfällt: Im neuen Bild liegt die Tür links und damit zur Straße, wie bei `gateway-cottage-2`.
-- Neue Nachtmasken (Status offen), Dachflächen, Türpositionen und Breitentest. Alte Bilder unter `cohesive/legacy/…-2027-01-01.webp`.
+- Neue Nachtmasken (abgenommen), Dachflächen, Türpositionen und Breitentest. Alte Bilder unter `cohesive/legacy/…-2027-01-01.webp`.
 - Im Spiel angesehen: Tag, gespiegelt, Schnee, Nacht, Weihnachten (Testdorf an der Küste). Nicht auf echten Geräten.
 
 ## Historische Grundlage
