@@ -1,6 +1,6 @@
 # Masterplan Wirtschaftsumbau
 
-**Stand:** 31.12.2026  
+**Stand:** 01.01.2027  
 **Geprüfter Hauptstand:** `main` · `4490342950c5e0feca135a92f34d67b6c3a07fb7` (Merge #314)  
 **Veröffentlichter Stand:** `4490342950c5e0feca135a92f34d67b6c3a07fb7`, Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (für den geplanten, nicht freigegebenen öffentlichen Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
@@ -162,6 +162,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT3-3 P4 / E9-Prüfung | Kriterien ja | #226 (Werkzeug, Prüfunterlagen, Bemessung) | – | –, läuft nur offline | – | – | **ja**, E9 am 29.12.2026 abgenommen |
 | FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256, #257, #274 | 0221–0226; 0227 und 0228 zurückgestellt | `e76ca6b3` | Öffentliche Karten: **noch nicht aktiv**, kein Stichtag gesetzt. `lab`: Stichtag 05.01.2027, 00:00 UTC, eingespielt (0223); ab diesem Zeitpunkt wird `lab` gekoppelt. Öffentlich geplant 09.01.2027, 00:00 UTC, nicht freigegeben | `lab`: ab 06.01.2027 prüfbar. Öffentliche Karten: erst nach der Aktivierung | FT4 offen; E9 ja (Zeile darüber) |
 | Dorffragen: feste Preise und Wirkungen | ja (31.12.2026) | #302 | 0237/0238 | `fcb7998e` | **noch nicht**, ab 03.01.2027 | erst danach prüfbar | offen |
+| Ersatzwirkungen für Wachstumsboni (Teil A) | Auftrag zum Bau 01.01.2027; Werte **offen** | Draft [#319](https://github.com/retrogames23/samenland/pull/319), abgeschaltet | nur [Vorlage](sql/ersatzwirkungen/vorlage.sql) | – | nein, kein Stichtag | – | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
 
 **Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Ab dem 05.01.2027 rechnet nur die Testkarte `lab` gekoppelt, und dort nur der Zuzug.
@@ -738,3 +739,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Dorffragen: PR #302 gemergt (`df27cf09`), 0237 mit Begleitmigration 0238 eingespielt und nachgeprüft (`fcb7998e`), beides mit Freigabe von Stephan; danach von Stephan veröffentlicht. Abschnitte 2.1, 2.2, 4 und G5 nachgezogen, ebenso die Veröffentlichungen `89b1f1d3` und `202f9c6f`. Noch nicht aktiv, keine Abnahme. |
 | 31.12.2026 | Veröffentlichungen `80465f54` (#304, #305) und `afe565d1` (#306) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 31.12.2026 | Veröffentlichung `44903429` (#307 bis #315) in 2.1 nachgetragen, durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
+| 01.01.2027 | [Ersatzwirkungen](ersatzwirkungen.md) gebaut und abgeschaltet (Teil A), [Vorlage zur Stiftung](stiftung-mit-kopplung.md) (Teil C) und [Reihenfolge der offenen PRs](reihenfolge-offene-prs.md) (Teil D). Werte, Stiftung und Reihenfolge offen. Keine Regel geändert, keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung, keine Abnahme. |

@@ -1,0 +1,18 @@
+# npx tsx scripts/grunddorf/grenze.ts auf einem Stand mit Teil A und B · Regelfassung 2 und 3 · 60 Tage · Wachstum der Stiftung nach heutiger Regel · 01.01.2027
+gruendung;lage;satzung;ausbau;ertrag;kopplung_ab;kauf_tag;regel;kauf;rueckstandstage;groesster;erster_tag;nur_h;haushaltstage_mehr;stunden_mehr;mangeltage;gehalten;ohne_wohnung
+2027-02-10;gateway;trade;jung;1;-;90;2;spital1+stift:spital:1;0;0;;0;52;17.6;0;0;0
+2027-02-10;gateway;trade;jung;1;-;90;2;spital1;0;0;;0;0;0.0;0;0;0
+2027-02-10;gateway;trade;jung;1;-;90;3;spital1+stift:spital:1;0;0;;0;52;17.6;0;0;0
+2027-02-10;gateway;trade;jung;1;-;90;3;spital1;0;0;;0;0;0.0;0;0;0
+2027-06-10;workshop;craft;jung;1;-;90;2;spital1+stift:spital:1+stift:spital:2;0;0;;0;57;32.9;0;0;0
+2027-06-10;workshop;craft;jung;1;-;90;2;spital1+stift:spital:1;0;0;;0;30;16.5;0;0;0
+2027-06-10;workshop;craft;jung;1;-;90;2;spital1;0;0;;0;0;0.0;0;0;0
+2027-06-10;workshop;craft;jung;1;-;90;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;56;32.9;0;0;0
+2027-06-10;workshop;craft;jung;1;-;90;3;spital1+stift:spital:1;0;0;;0;26;16.5;0;0;0
+2027-06-10;workshop;craft;jung;1;-;90;3;spital1;0;0;;0;0;0.0;0;0;0
+2027-09-20;grain;farm;jung;1;-;40;2;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;36.7;0;0;0
+2027-09-20;grain;farm;jung;1;-;40;2;spital1+stift:spital:1;0;0;;0;0;18.3;0;0;0
+2027-09-20;grain;farm;jung;1;-;40;2;spital1;0;0;;0;0;0.0;0;0;0
+2027-09-20;grain;farm;jung;1;-;40;3;spital1+stift:spital:1+stift:spital:2;0;0;;0;0;36.7;0;0;0
+2027-09-20;grain;farm;jung;1;-;40;3;spital1+stift:spital:1;0;0;;0;0;18.3;0;0;0
+2027-09-20;grain;farm;jung;1;-;40;3;spital1;0;0;;0;0;0.0;0;0;0
