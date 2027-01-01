@@ -1,6 +1,6 @@
 # Grafikauftrag 13: drittes Häuschen und zweites Bauernhaus der Küste
 
-**Stand 1.1.2027: vorbereitet, Freigabe durch Stephan offen, keine Bilder erzeugt.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
+**Stand 1.1.2027: durch Stephan mit allen vier Vorschlägen und geradem Giebel am Bauernhaus freigegeben, noch keine Bilder erzeugt.** Betrifft `gateway-cottage-3` und `gateway-farmhouse-2` (Tor zur Welt).
 
 ## Ziel
 
@@ -15,11 +15,11 @@ Beide Bilder blieben in [Auftrag 05](05-gateway-cottage.md) und [Auftrag 06](06-
 | Dach | Reet, rechts ganz abgewalmt | Reet, gerader Giebel mit Brettern |
 | Breite im Register, heute und neu | 21,5 → 20 | 22 → 22,9 |
 
-## Vorschläge, Entscheidung durch Stephan offen
+## Vorschläge, durch Stephan am 1.1.2027 freigegeben
 
 1. **Beide neu malen**, obwohl die Stilvorlage sie bisher als Vorbild für Reet, Backstein und Eiche nennt und behalten wollte. Nach dem Einbau treten dort die neuen Küstenhäuser an ihre Stelle.
 2. **Häuschen:** Tür weiter in der langen Seite, rechts ein voller Walm. Damit unterscheidet es sich von den beiden anderen Häuschen. Netz und Fass an der Wand entfallen, ein Netz hängt schon an `gateway-cottage`.
-3. **Bauernhaus:** Giebel mit großem Tor wie heute, aber alle Felder aus Backstein und das Giebeldreieck aus Brettern. Zaun, Pferdeköpfe am First, Torbogen, Lehmfelder und Giebelluken entfallen. Offen ist die Dachform: Historisch näher an 1500 wäre ein Walm wie bei `gateway-farmhouse`, der gerade Giebel hält die drei Bauernhäuser besser auseinander.
+3. **Bauernhaus:** Giebel mit großem Tor wie heute, aber alle Felder aus Backstein und das Giebeldreieck aus Brettern. Zaun, Pferdeköpfe am First, Torbogen, Lehmfelder und Giebelluken entfallen. Der gerade Giebel ist in Kenntnis des Merkblatts entschieden: Historisch näher an 1500 wäre ein Walm wie bei `gateway-farmhouse`, der gerade Giebel hält die drei Bauernhäuser besser auseinander.
 4. **Größe wie die Nachbarn:** Häuschen 20 (die anderen 20,5 und 19,8), Bauernhaus 22,9 (die anderen 23 und 22,8).
 
 ## Reihenfolge
