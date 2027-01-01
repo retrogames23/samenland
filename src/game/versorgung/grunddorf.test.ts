@@ -30,7 +30,7 @@ const anfang = (w: Seed[]): Stand => ({ zuzug: undefined, n: null, bestand: anfa
 const reihe = (w: Seed[], tage: number, rechne: typeof tagZwei) => { let v = anfang(w); const plaetze: number[] = []; for (let d = start; d < start + tage; d++) { v = rechne(w, v, d).stand; const m = mit(w, v.zuzug), t = t0 + d * TAG; plaetze.push(belegtePlaetze(S(m), m, t, townTiles(S(m), m, t).byKind)!); } return { plaetze, v }; };
 const anfangszahl = belegtePlaetze(S(welt()), welt(), t0 + (start - 1) * TAG, townTiles(S(welt()), welt(), t0 + (start - 1) * TAG).byKind, Infinity)!;
 const an = (ab = 0) => { GRUNDDORF_TEST.ab = ab; clearPlanCaches(); };
-afterEach(() => { GRUNDDORF_TEST.ab = null; clearPlanCaches(); });
+afterEach(() => { GRUNDDORF_TEST.ab = null; delete GRUNDDORF_TEST.reserve; clearPlanCaches(); });
 
 describe("abgeschaltet", () => {
   it("kein Zeitpunkt, und nur Tests und Werkzeuge setzen einen", () => {
@@ -108,9 +108,11 @@ describe("Suche: keine zulässige Haushaltszahl wird übersprungen", () => {
     expect([zuzugstag(e).haushalte, neu.haushalte, neu.kurve, neu.grenze]).toEqual([149, 151, 152, "nahrung"]); expect(geprueft).toEqual([151]);
     const ohne150 = zuzugstag({ ...e, tagGedeckt: (n) => n !== 151 }); expect([ohne150.haushalte, ohne150.grenze]).toEqual([149, "mangel"]);   // 150 besteht die Vorschau nicht
   }, 60000);
-  it("der ganze Dorftag lässt dieselben 151 zu, und der Tag ist gedeckt", () => {
-    an(); const w = tor(), r = grundtagSim({ dorf: S(w), welt: w, tag: TAGE, bestand, grund });
-    expect([r.zuzug.bisher, r.zuzug.haushalte, r.gehalten, r.ergebnis.ungedeckt]).toEqual([149, 151, false, 0]);
+  it("der ganze Dorftag lässt mit der Reserve dieses Falls (30 %) dieselben 151 zu, mit der geltenden eine Familie mehr; der Tag ist gedeckt", () => {
+    for (const [reserve, n] of [[0.3, 151], [GRUND_RESERVE, 152]] as const) {
+      an(); GRUNDDORF_TEST.reserve = reserve; const w = tor(), r = grundtagSim({ dorf: S(w), welt: w, tag: TAGE, bestand, grund });
+      expect([r.zuzug.bisher, r.zuzug.haushalte, r.gehalten, r.ergebnis.ungedeckt]).toEqual([149, n, false, 0]);
+    }
   }, 60000);
 });
 
