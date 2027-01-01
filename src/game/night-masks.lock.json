@@ -303,6 +303,22 @@
   "decision": "approved",
   "note": "2026-11-09: Gruppe C visuell abgenommen"
  },
+ "gateway-townhouse": {
+  "day": "5795077c6e5f4b42",
+  "night": "941127f696b1f0b8",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 2: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
+ },
+ "gateway-townhouse2": {
+  "day": "fc4f9b2277bc5382",
+  "night": "a87c3e1b812423c7",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 2: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
+ },
  "gateway-villa": {
   "day": "9214f15c740f12e0",
   "night": "d5ab049e58bfc7db",
@@ -744,20 +760,20 @@
   "note": "2026-11-09: Gruppe A visuell abgenommen (Opern-Giebel: Blendnischen, dunkel)"
  },
  "townhouse": {
-  "day": "212ad17a2a7c1b30",
-  "night": "1d3c1adc660a3694",
+  "day": "bec02415c18387d7",
+  "night": "6251f9f68dfb85c8",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Referenzmaske – Referenzstil"
+  "note": "2027-01-01: Auftrag 14, Runde 1: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "townhouse2": {
-  "day": "95ba22ba1b667d71",
-  "night": "8fd40b5b1d3ee114",
+  "day": "62d05d6e2445b771",
+  "night": "46de1dba2bd261bf",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe G: gezielt korrigiert, im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Auftrag 14, Runde 2: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "university": {
   "day": "600e0fd248ab9fef",
@@ -958,6 +974,22 @@
   "visual": "inspected",
   "decision": "approved",
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+ },
+ "workshop-townhouse": {
+  "day": "76f56aa5fecf330b",
+  "night": "d7968096e75480d5",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 1: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
+ },
+ "workshop-townhouse2": {
+  "day": "adf537d8547a6e52",
+  "night": "b5965a86ce2b81a3",
+  "technical": "pass",
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: Auftrag 14, Runde 1: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "workshop-villa": {
   "day": "89aace950cdd2934",

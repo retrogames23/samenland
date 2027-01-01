@@ -16,7 +16,7 @@ describe("house variants", () => {
   });
   it("the repainted houses have their own widths", () => {
     // the drawn width without the ±4 % per tile: HOME_GROW 1.15
-    const width = (slot: number, style?: "workshop" | "gateway", kind: "handwerker" | "cottage" | "farmhouse" = "handwerker") => {
+    const width = (slot: number, style?: "workshop" | "gateway", kind: "handwerker" | "cottage" | "farmhouse" | "townhouse" | "townhouse2" = "handwerker") => {
       const v = Array.from({ length: 200 }, (_, i) => i / 200).find((x) => variantSlot(x) === slot)!;
       return spriteBox(kind, v, style)!.w / (1.15 * (0.96 + v * 0.08));
     };
@@ -47,5 +47,11 @@ describe("house variants", () => {
     expect(width(0, "gateway", "farmhouse")).toBeCloseTo(23, 6);
     expect(width(1, "gateway", "farmhouse")).toBeCloseTo(22.9, 6);
     expect(width(2, "gateway", "farmhouse")).toBeCloseTo(22.8, 6);
+    expect(width(0, undefined, "townhouse")).toBeCloseTo(22.8, 6);
+    expect(width(0, "workshop", "townhouse")).toBeCloseTo(22.8, 6);
+    expect(width(0, "workshop", "townhouse2")).toBeCloseTo(20.8, 6);
+    expect(width(0, undefined, "townhouse2")).toBeCloseTo(22.8, 6);
+    expect(width(0, "gateway", "townhouse")).toBeCloseTo(19.1, 6);
+    expect(width(0, "gateway", "townhouse2")).toBeCloseTo(22.8, 6);
   });
 });
