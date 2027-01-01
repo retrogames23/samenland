@@ -70,9 +70,9 @@ Reine Materialgaben sind immer gleich viel wert, Wohlstand wächst mit dem Dorf.
 
 - **Mit dem neuen Rechenweg (Teil B, `docs/ft4-e1-grunddorf.md`)** essen Gäste in der Zuzugsprüfung nicht mit:
 
-**Nachtrag 01.01.2027:** Diese Vergleiche liefen höchstens 60 Tage und mit einer älteren Fassung von Teil B. Über den ganzen Winter und mit allen neuen Regeln zusammen ist neu gemessen ([Grunddorf](ft4-e1-grunddorf.md)).
+**Nachtrag 01.01.2027:** Diese Vergleiche liefen höchstens 60 Tage und mit einer älteren Fassung von Teil B. Über 150 Tage, mit der endgültigen Fassung und allen neuen Regeln zusammen: acht bezahlte Antworten (Erntefest, Hochzeitsfest, Witwe, Brot fürs Spital, Absondern, Hansetag, Geselle, Waise) in drei Dörfern, 24 Vergleiche, **kein Rückstandstag, kein Mangeltag** ([Grunddorf](ft4-e1-grunddorf.md)).
 
-Alle 82 Vergleiche: **kein Rückstandstag, kein Mangeltag** ([Werte](validierung/ersatzwirkungen-mit-grunddorf.csv)). Gemessen mit der endgültigen Fassung von Teil B (Reserve 30 % / 20 %). In der Kornkammer alle 27 bezahlten Antworten, in Werkbank und Tor zur Welt je 14, dazu 27 Antworten, die schon vor Beginn der Kopplung bezahlt waren.
+Alle 82 Vergleiche: **kein Rückstandstag, kein Mangeltag** ([Werte](validierung/ersatzwirkungen-mit-grunddorf.csv)). Gemessen mit der damaligen Fassung von Teil B (Reserve 30 % / 20 %). In der Kornkammer alle 27 bezahlten Antworten, in Werkbank und Tor zur Welt je 14, dazu 27 Antworten, die schon vor Beginn der Kopplung bezahlt waren.
 
 **Deshalb gilt: Teil A allein genügt nicht. A und B gehören in denselben Start.**
 

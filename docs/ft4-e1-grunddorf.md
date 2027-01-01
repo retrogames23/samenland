@@ -12,7 +12,7 @@ Die Tagesgrenze null verlangt: Ein Kauf darf an keinem einzelnen Tag dazu führe
 | **Platz und Pflege** | Ein Bau belegt einen Hausplatz, oder er gibt Platz für mehr Familien (Heiler, Bibliothek). Familien kommen früher und essen früher mit. Der Vorrat ist kleiner, im Spätwinter pausiert der Zuzug, und das Dorf ohne den Kauf zieht vorbei. | Grunddorf, siehe unten |
 | **Gekauftes Wachstum** | Begegnungen, Handelsbauten, Stiftung und Zwillingsbau bringen Wachstumsstunden, mit derselben Folge. | andere Wirkungen: [#319](https://github.com/retrogames23/samenland/pull/319), [#331](https://github.com/retrogames23/samenland/pull/331), [#332](https://github.com/retrogames23/samenland/pull/332), [#293](https://github.com/retrogames23/samenland/pull/293) |
 
-**Berichtigt am 01.01.2027:** Frühere Fassungen dieses Papiers meldeten in 206 Vergleichen keinen Rückstand für Käufe ohne Wachstum. Diese Vergleiche liefen 45 bis 60 Tage und endeten vor dem Spätwinter. Über 150 Tage lag die Werkbank mit Heiler bis zu 33 Tage und 6 Haushalte zurück. Deshalb ist die Rechnung neu gebaut, und jede Messung läuft jetzt 150 Tage.
+**Berichtigt am 01.01.2027:** Frühere Fassungen dieses Papiers meldeten in 206 Vergleichen keinen Rückstand für Käufe ohne Wachstum. Diese Vergleiche liefen 45 bis 60 Tage und endeten vor dem Spätwinter. Über 150 Tage lag die Werkbank mit Heiler bis zu 33 Tage und 6 Haushalte zurück. Deshalb ist die Rechnung neu gebaut, und jede gültige Messung der Tagesgrenze läuft jetzt 150 oder 300 Tage.
 
 ## Der Rechenweg
 
@@ -46,18 +46,31 @@ Jede Zeile nach Regelfassung 3 trägt Vorrat, Zulassung und Grund, dazu Haushalt
 
 ## Messung
 
-**Strikte Tagesgrenze, 150 Tage, alle neuen Wirkungen zusammen** (Stapel bis [#293](https://github.com/retrogames23/samenland/pull/293)). Dasselbe Dorf mit und ohne genau einen Kauf, jeder einzelne Spieltag. Drei Lagen, vier Satzungen, Käufe im Februar, März, Mai, Juni und Dezember, Dörfer von 330 bis 975 Haushalten am Ende. [Alle Werte](validierung/grunddorf-150-tage.csv)
+**Strikte Tagesgrenze, alle neuen Wirkungen zusammen** (Stapel bis [#293](https://github.com/retrogames23/samenland/pull/293)). Dasselbe Dorf mit und ohne genau einen Kauf oder genau eine bezahlte Antwort, jeder einzelne Spieltag. Drei Lagen, vier Satzungen, Käufe im Februar, März, Mai, Juni und Dezember, Dörfer von 330 bis 1.071 Haushalten am Ende. [Alle Werte](validierung/grunddorf-150-tage.csv)
 
-| Reserve im Grunddorf | Vergleiche | Tage mit Rückstand | Mangeltage | Tage, an denen das eigene Dorf die Obergrenze nicht trug |
-| --- | --- | --- | --- | --- |
-| **25 %** | 48 | 0 | 0 | 0, außer bei zwei Käufen mit Markthalle (siehe unten) |
-| 20 % | 20 | 0 | 0 | auch ohne Kauf 17 Tage, mit Heiler 4, mit Stiftungen 16 |
+| Reserve im Grunddorf | Prüftage | Vergleiche | Tage mit Rückstand | Mangeltage | Vergleiche, in denen das eigene Dorf die Obergrenze zeitweise nicht trug |
+| --- | --- | --- | --- | --- | --- |
+| **25 %** | 150 | 72 (davon 24 bezahlte Antworten) | 0 | 0 | 2 (65 und 85 Tage) |
+| **25 %** | 300 | 11 | 0 | 0 | 3 (10, 90 und 106 Tage) |
+| 20 % | 150 | 20 | 0 | 0 | ja, auch ohne Kauf (17 Tage); Heiler 4, Stiftungen 16 |
+| 30 % | 150 | 2, nur das größte Dorf | 0 | 0 | 0 |
+| 30 % | 300 | 1, nur das größte Dorf | 0 | 0 | 0 |
 
-**Warum 25 % und nicht 20 %:** Die Tagesgrenze hält nur sicher, solange die gemeinsame Obergrenze den Zuzug bestimmt. Bei 20 % rechnet das Grunddorf so knapp wie das wirkliche Dorf. In Tor zur Welt (375 Haushalte) trug das wirkliche Dorf die Obergrenze dann an bis zu 17 Tagen nicht. Ein Rückstand entstand nicht, aber der Schutz hing in diesen Tagen am Zufall. Bei 25 % kam das im selben Dorf nicht vor.
+Die letzte Spalte ist wichtig: Die Tagesgrenze ist durch den Aufbau der Rechnung nur geschützt, solange die gemeinsame Obergrenze den Zuzug bestimmt. An den anderen Tagen hält sie nur, weil das Dorf mit dem Kauf genug Vorsprung hat.
 
-**Warum nicht 30 %:** Messung läuft noch.
+**Warum 25 % und nicht 20 %:** Bei 20 % rechnet das Grunddorf so knapp wie das wirkliche Dorf. In Tor zur Welt (375 Haushalte) trug schon das Dorf **ohne** Kauf die Obergrenze an 17 Tagen nicht. Bei 25 % kam das im selben Dorf nicht vor, und in keinem gemessenen Dorf ohne Kauf.
 
-**Die zwei Ausnahmen bei 25 %:** Im größten Dorf (Tor zur Welt, voll ausgebaut, je nach fehlenden Bauten 702 bis 975 Haushalte) trug das wirkliche Dorf die Obergrenze an 65 Tagen nicht (Markthalle) und an 85 Tagen nicht (acht Bauten zusammen, darunter die Markthalle). Die Markthalle bringt Nahrung und hebt damit die Obergrenze selbst. Das Dorf blieb nur unter seiner eigenen, höheren Grenze. Gegenüber dem Dorf ohne Kauf fehlte an keinem Tag ein Haushalt; ohne Kauf gab es dort keinen solchen Tag.
+**Wo 25 % knapp wird:**
+
+| Dorf | Kauf | Tage ohne den festen Schutz | kleinster Vorsprung an diesen Tagen |
+| --- | --- | --- | --- |
+| Tor zur Welt, voll ausgebaut, rund 1.000 Haushalte | Markthalle | 90 von 300 (März bis Juni) | **6 Haushalte** (1.002 gegen 996) |
+| dasselbe Dorf mit acht fehlenden Bauten | acht Bauten zusammen, darunter die Markthalle | 106 von 300 (Februar bis August) | 245 Haushalte |
+| Werkbank, 777 Haushalte am Ende | dieselben acht Bauten | 10 von 300 (August) | 213 Haushalte |
+
+Die Markthalle bringt Nahrung und hebt damit die Obergrenze selbst. Das Dorf blieb dann unter seiner eigenen, höheren Grenze. Gegenüber dem Dorf ohne Kauf fehlte an keinem Tag ein Haushalt.
+
+**25 % oder 30 %:** Im größten Dorf gab es mit 30 % keinen einzigen Tag ohne den festen Schutz. Der Preis ist dort klein: 1.065 statt 1.071 Haushalte nach 300 Tagen. Gemessen ist 30 % in der endgültigen Fassung aber nur in diesem Dorf. Der Entwurf bleibt bei **25 %**, weil auch damit in 83 Vergleichen kein Tag Rückstand entstand. Gleich viel Abstand wie 30 % hat er im größten Dorf nicht. Vor einem Datum gehört deshalb eine Rechnung mit den wirklichen größten Dörfern dazu (frischer Export, eigene Freigabe); zeigt sie einen Rückstand, ist 30 % der nächste Wert.
 
 Ältere Werte mit 45 bis 60 Prüftagen: [grunddorf-tagesgrenze.csv](validierung/grunddorf-tagesgrenze.csv) (Reserve 30 und 20 %). Sie enden vor dem Spätwinter und sind kein Nachweis.
 
@@ -66,9 +79,10 @@ Jede Zeile nach Regelfassung 3 trägt Vorrat, Zulassung und Grund, dazu Haushalt
 | Messung | Fälle | Mangeltage |
 | --- | --- | --- |
 | Vielspieler, alle zwölf Gründungsmonate, drei Lagen, vier Satzungen, 160 Tage | 144 | 0 |
-| Jahresläufe und Gelegenheitsspieler | Messung läuft | – |
+| Gelegenheitsspieler, Gründung Februar bis Mai, drei Lagen, Bauern und Kultur, 160 Tage | 24 | 0 |
+| Jahresläufe, 365 Tage | 11 | 0 |
 
-**Lange Wachstumspause nach einer Gründung im August:** 69 bis 84 Tage ohne neuen Haushalt, im Juli 38 bis 51, im Oktober 9 bis 23, in allen anderen Monaten höchstens 7. Das ist keine Folge der neuen Rechnung: Mit Regelfassung 2 sind es in denselben drei Dörfern 65 bis 80 Tage statt 70 bis 84. Wahrscheinliche Ursache: Ihre Versorgung beginnt nach der Schonfrist Mitte September. Der beschlossene Anfangsvorrat (E9) ist für Juni bis September null, und vor dem Winter kommt nur noch wenig Ernte herein. E1 lässt deshalb lange niemanden zu. E9 ist beschlossen und hier nicht geändert.
+**Lange Wachstumspause nach einer Gründung im August:** 69 bis 84 Tage ohne neuen Haushalt, im Juli 38 bis 51 (in einem Jahreslauf 113, mit Regelfassung 2 dort 104), im Oktober 9 bis 23, in allen anderen Monaten höchstens 7. Das ist keine Folge der neuen Rechnung: Mit Regelfassung 2 sind es in denselben drei Dörfern 65 bis 80 Tage statt 70 bis 84. Wahrscheinliche Ursache: Ihre Versorgung beginnt nach der Schonfrist Mitte September. Der beschlossene Anfangsvorrat (E9) ist für Juni bis September null, und vor dem Winter kommt nur noch wenig Ernte herein. E1 lässt deshalb lange niemanden zu. E9 ist beschlossen und hier nicht geändert.
 
 **Ohne Schonfrist gäbe es Mangel.** Begänne die Versorgung am Gründungstag, hätte ein Dorf (Kornkammer, Bauern, Gründung im April) zwischen Tag 45 und 57 zwölf bis dreizehn Mangeltage. Ältere Jahresläufe ohne Schonfrist und mit 30 % Reserve: [Werte](validierung/grunddorf-jahreslaeufe.csv). Ursache ist eine bestehende Regel des Rechenkerns, nicht das Grunddorf: Sobald die erste Mühle einen Müller hat, zählt Getreide als Brot, und das Dorf bestellt nur noch halb so viele Felder. Die nächste Ernte fällt kleiner aus. Die Vorschau rechnet mit den Bauten von heute und sieht die erste Mühle nicht voraus. Mit Schonfrist trat das in keinem Fall auf. Der Rechenkern ist nicht geändert. **Die Schonfrist ist damit eine Voraussetzung** für die öffentliche Kopplung.
 
@@ -81,7 +95,7 @@ Jede Zeile nach Regelfassung 3 trägt Vorrat, Zulassung und Grund, dazu Haushalt
 
 ## Verbleibende Lücke
 
-**Ein Beweis für jeden denkbaren Fall ist das nicht.** Lässt das Grunddorf Familien zu und kann das wirkliche Dorf sie nicht ernähren, zieht niemand zu (Schritt 3). Dann könnte ein Kauf doch einen Tag kosten. E1 und Tagesgrenze widersprechen sich in diesem Augenblick, und E1 gewinnt. Das Werkzeug zählt solche Tage (`gehalten`). Solche Tage kamen bei 25 % nur in einem Dorf mit über 700 Haushalten und nur mit der Markthalle vor, ohne Rückstand. Nicht gemessen sind andere Karten; über 600 Haushalte ist nur dieses eine Dorf im Einzelvergleich geprüft.
+**Ein Beweis für jeden denkbaren Fall ist das nicht.** Lässt das Grunddorf Familien zu und kann das wirkliche Dorf sie nicht ernähren, zieht niemand zu (Schritt 3). Dann könnte ein Kauf doch einen Tag kosten. E1 und Tagesgrenze widersprechen sich in diesem Augenblick, und E1 gewinnt. Das Werkzeug zählt solche Tage (`gehalten`). Solche Tage kamen bei 25 % in 5 von 83 Vergleichen vor, immer mit der Markthalle und in großen Dörfern, ohne Rückstand. Andere Karten sind nicht im Einzelvergleich gemessen, Dörfer um 1.000 Haushalte nur mit Tor zur Welt.
 
 ## Offen für Stephan: Käufe kurz VOR dem gemeinsamen Zeitpunkt
 
@@ -108,7 +122,18 @@ Das wird hier **nicht** durch eine Ausnahme gelöst. Über den Umgang damit ents
 
 ## Kosten
 
-Messung läuft noch.
+Lasttest mit 277 künstlichen Dörfern auf sieben Karten, alle älter als die Schonfrist, jedes einmal am Tag fällig, eigene PostgreSQL-Datenbank:
+
+| | Regelfassung 2, Lauf alle 5 Minuten | **Regelfassung 3, alle 5 Minuten** | Regelfassung 3, alle 15 Minuten |
+| --- | --- | --- | --- |
+| Zeit je gebuchtem Dorftag im Durchschnitt | 1,15 s | **1,42 s** | 1,70 s |
+| längster Lauf nach dem Start | 5,6 s | **5,4 s** | 7,8 s |
+| höchstens wartende Dörfer nach einem Lauf | 0 | **0** | 32 |
+| Fehler, halbe Buchungen, Lücken | 0 | **0** | 0 |
+
+**Ein Lauf alle 5 Minuten reicht, alle 15 Minuten nicht.** Mit 15 Minuten warteten in den ersten 13 Stunden durchgehend Dörfer auf ihren Tag, und auch danach blieb kaum Luft. Gebucht wurde alles, nur später. Der Wechsel auf 5 Minuten ist schon als eigener Schritt vorgesehen ([Öffentliche Kopplung](ft4-e1-oeffentlich.md)) und gehört vor den gemeinsamen Zeitpunkt. Ein erster Lasttest mit veraltetem Programmstand ist ungültig und hier nicht verwendet.
+
+Ein einzelnes Dorf mit 700 bis 975 Haushalten braucht 4 bis 5 Sekunden je Tag. Ein Lauf bucht den ersten fälligen Tag eines Dorfs immer zu Ende; kein Dorf bleibt deshalb hängen.
 
 ## Datenbank
 

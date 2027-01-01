@@ -60,7 +60,7 @@ statt 13,7 s, mit bitgleichen Zeilen.
 | Nr. | Was | Umfang |
 | --- | --- | --- |
 | 1 | Migration | zwei neue Funktionen, nur für den Server: `zuzug_staende` (lesen) und `dorftag_book` (buchen). Keine Tabelle, keine geänderte Funktion. Wortlaut: `docs/sql/ft4-e1/bedarf.sql` |
-| 2 | Zeitplan | `/api/public/supply-sweep` alle 15 Minuten, wie `build-mail` |
+| 2 | Zeitplan | `/api/public/supply-sweep` alle 15 Minuten, wie `build-mail`. **Vor einer öffentlichen Kopplung alle 5 Minuten:** Mit 277 Dörfern und Regelfassung 3 reichen 15 Minuten nicht ([Lasttest 01.01.2027](ft4-e1-grunddorf.md#kosten)) |
 | 3 | Aktivierung | Karte in `kopplung.ts` und Stichtag `versorgung_since`, gemeinsam und im zulässigen Zeitfenster. Der Stichtag muss beim Einspielen in der Zukunft liegen: Ein Tag, dessen Steuer schon allein gebucht ist, lässt sich nicht mehr gemeinsam buchen |
 
 Jeder Schritt braucht eine eigene Freigabe.
