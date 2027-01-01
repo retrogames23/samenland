@@ -1,6 +1,6 @@
 # Grafikauftrag 11: drei Handwerkerhäuser der Kornkammer
 
-**Stand 1.1.2027: vorbereitet, Freigabe durch Stephan offen. Keine Bilder erzeugt.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
 
 ## Ziel
 
@@ -13,7 +13,7 @@ Die drei heutigen Bilder stammen aus [Auftrag 01c](01c-grain-handwerker-neubild.
 | Rechts | lange Wand, Luke, Brennholz unter Bretterdach | lange Wand, Luke, zwei Räder unter Reetdach | Giebel mit Luke |
 | Breite im Register, heute und neu | 25 → 21 | 23,5 → 20,5 | 22,5 → 20 |
 
-## Vorschläge, durch Stephan zu entscheiden
+## Entschieden durch Stephan am 1.1.2027
 
 1. **Alle drei neu malen**, obwohl sie erst am 31.12.2026 abgenommen wurden. Eine reine Farbkorrektur am Dach würde den gelben Ton mildern, nicht aber Flecken und dunkle Linien.
 2. **Aufbau wie heute:** Werkstattluke mit Brennholz, Wagnerei mit zwei Rädern, Traufhaus ohne Anbau.
