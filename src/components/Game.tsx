@@ -140,10 +140,11 @@ import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address
 import { COURT } from "@/game/lang/court";
 import { setWayside, lastWayside, storySpots, WAY_MARK } from "@/game/render";
 import { storyAt } from "@/game/mark-paint";
-import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
+import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_PROP, vignetteOf, wayNext, wayStart, type Wayside } from "@/game/wayside";
 import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
 import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
+import { wayText } from "@/game/lang/wayside-again";
 import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
@@ -2480,6 +2481,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [way, setWay] = useState<Wayside | null>(null);
   const [wayNode, setWayNode] = useState<string | null>(null);
   const wayRef = useRef<Wayside | null>(null);
+  const wayPath = useRef<string[]>([]); // the answers given in the open conversation
   /** "Something stirs by the wayside": shown once for each encounter that comes into sight during the stroll. */
   const [wayHint, setWayHint] = useState(false);
   const wayHinted = useRef<string | null>(null);
@@ -2514,7 +2516,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     };
     tick(); const h = setInterval(tick, 2000); return () => clearInterval(h);
   }, [walk, mine, userId, wayNode]);
-  const wayLeave = () => { const w = wayRef.current; if (w) markMet(userId, w.key, clock()); wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); };
+  const wayLeave = () => { const w = wayRef.current; if (w) markMet(userId, w.key, clock(), wayPath.current); wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); };
   /** Tapped the wayside figure: talk when the mayor stands close, otherwise walk over first. */
   const wayTap = (e: React.PointerEvent) => {
     const w = wayRef.current, f = lastWayside[0]; if (!w || !f) return false;
@@ -2522,7 +2524,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
     if (Math.hypot(f.x - wx, f.y - 3 - wy) > Math.max(6, 22 / c.zoom)) return false;
     const me = lastPeople.find((o) => o.q.p.role === "mayor" && o.q.p.seed.id === mine);
-    if (me && Math.hypot(me.q.x - w.x, me.q.y - w.y) <= 3.5) { setWayNode("start"); return true; }
+    if (me && Math.hypot(me.q.x - w.x, me.q.y - w.y) <= 3.5) { wayPath.current = []; setWayNode(wayStart(w.key, readWayMem(userId))); return true; }
     const my = seeds.find((x) => x.id === mine);
     if (my) { const nw = clock(), tw = townOf(my, seeds, nw), mp = tw.people.find((q) => q.role === "mayor"); if (mp) commandMayor(mp, tw, seeds, nw, [w.x + 1, w.y]); }
     setMsg(WAYSIDE_TEXT[lang].ui.far);
@@ -4048,8 +4050,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </div>
       )}
       {walk && way && wayNode && (() => {
-        const W = WAYSIDE_TEXT[lang], e = W.enc[way.key], n = e.nodes[wayNode as keyof typeof e.nodes] as { say: string } | undefined;
-        const next = WAY_GRAPH[WAYSIDE[way.key].tree][wayNode] ?? [];
+        const W = WAYSIDE_TEXT[lang], e = wayText(lang, way.key), n = e.nodes[wayNode];
+        const next = wayNext(way.key, wayNode);
         return (
           <div data-walk role="dialog" aria-label={e.title} className="parchment absolute inset-x-0 top-[10%] z-50 mx-auto max-h-[80dvh] w-[min(28rem,92vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
             <img src={WAY_VIGNETTE[vignetteOf(way.key)]} alt="" width={768} height={480} className="parchment-art -mx-5 -mt-4 mb-1 block aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none object-cover object-[50%_15%]" />
@@ -4057,7 +4059,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <div className="mx-auto my-2 h-px w-2/3 bg-ink/30" />
             <p className="text-sm italic leading-relaxed">{n?.say}</p>
             <div className="mt-3 flex flex-col gap-2">
-              {next.map((k) => { const o = e.nodes[k as keyof typeof e.nodes] as { ask?: string }; return <Button key={k} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-start" onClick={() => setWayNode(k)}>{o.ask}</Button>; })}
+              {next.map((k) => { const o = e.nodes[k]; return <Button key={k} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-start" onClick={() => { wayPath.current.push(k); setWayNode(k); }}>{o?.ask}</Button>; })}
               <button type="button" onClick={wayLeave} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink">{W.ui.leave}</button>
             </div>
           </div>
