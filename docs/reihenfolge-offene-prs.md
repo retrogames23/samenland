@@ -41,7 +41,7 @@ Stand 01.01.2027, `main` = `187dab57`. Kein PR ist gemergt, keine Migration eing
 | #318 und #319 | im Spielcode keine; zusammen übersetzt und gemessen. Nur das Änderungsprotokoll im Masterplan (je eine Zeile am Ende) |
 | #266 mit allen | keine |
 | #291 und #293 | `AGENTS.md`, Designgrundsätze, `docs/ft2-5.md`, Beschlussregister, `Game.tsx`, `economy.ts`, `prosperity.ts`, `client-protocol.ts` und Test |
-| #291 und #319 | `prosperity.ts`, Textdateien |
+| #291 und #319 | `prosperity.ts`, `Game.tsx` |
 | #293 und #318 | Masterplan, `households.ts`, `world.ts`, `versorgung.test.ts` |
 | #293 und #319 | Masterplan |
 
