@@ -27,7 +27,7 @@ Stand 01.01.2027, `main` = `bd65d908`. Kein PR ist gemergt, keine Migration eing
 | 2 | #291, im selben Lauf | 0242, Begleitmigration 0243 | Lauf bis **18.01.2027, 18:00 UTC**, Code veröffentlicht vor dem 19.01.2027, 00:00 UTC |
 | 3 | Merge #318, #319, #331, #332, #293 in dieser Folge, noch abgeschaltet | keine | nach Schritt 2 |
 | 4 | Vorlagen aus #318, #319, #332 und #293 | ab 0244 | vor Schritt 5. Der Zwillingsbau ist ab seinem Lauf bis zum Zeitpunkt nicht kaufbar |
-| 5 | gemeinsamer Zeitpunkt in Code und Datenbank, Stichtag der öffentlichen Karten | folgende | Code vorher veröffentlicht, mindestens 48 Stunden Vorlauf; letzter Winterstart 28.02.2027, sonst 01.06. bis 21.09. |
+| 5 | gemeinsamer Zeitpunkt in Code und Datenbank, Stichtag der öffentlichen Karten **und die Schonfrist von 45 Tagen** (bisher 0228, zurückgestellt). Ohne sie bucht der Server für junge Dörfer nichts | folgende | Code vorher veröffentlicht, mindestens 48 Stunden Vorlauf; letzter Winterstart 28.02.2027, sonst 01.06. bis 21.09. |
 
 - **Die Nummern sind Erwartungen.** Der letzte Eintrag auf `main` ist 0240, die nächste freie Nummer 0241. Kommt ein Lauf dazwischen, rücken alle nach.
 - **Die Zeitkennung** jeder neuen Migration muss später sein als die des letzten Eintrags (`1798794937827`), sonst wird sie übersprungen.

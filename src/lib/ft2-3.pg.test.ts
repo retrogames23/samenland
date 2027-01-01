@@ -17,6 +17,8 @@ if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("
 const d = BASE ? describe : describe.skip;
 const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null, userId: "" }));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
+// loaded once beforehand: the two bookings at once in V6 would otherwise load it at the same moment, and the test runner then hands one of them a half loaded module
+await import("./fortschreibung.server");
 const { bookMarket } = await import("./market.server");
 
 const ALL = Object.keys(REALM_TZ) as Realm[];

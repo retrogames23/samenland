@@ -114,6 +114,7 @@ function voidWorld() {
   planLostMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap();
   if (chainMemo) { chainMemo = new WeakMap(); memoRealm = realmGen(); }
   resetCourt(); resetWonders(); resetCharacters();
+  tileFamily = new WeakMap();
   for (const f of geoHooks) f();
 }
 /** Founded villages (realm maps besides Europe) whose ground must stay dry, buildable lowland. */
@@ -2292,7 +2293,7 @@ export const PICK_SLOTS = 16;
  *  via the midpoint index; false restores the previous reference paths. Counters are diagnostics only. */
 export const pickCfg = { cheap: true, lazyTwin: true, distPre: true, slots: PICK_SLOTS, gridSeeds: 0, twinLinks: 0, twinCells: 0, gridBuilds: 0, preSkips: 0 };
 /** Test helper: forget cached structureAt results so a reference and an optimised pass never share entries. */
-export function clearStructureCaches() { scaches.clear(); lastCache = null; lastSeeds = null; }
+export function clearStructureCaches() { tileFamily = new WeakMap(); scaches.clear(); lastCache = null; lastSeeds = null; }
 function picksOf(seeds: Seed[], now: number): Pick {
   let slots = pickMemo.get(seeds); if (!slots) { slots = []; pickMemo.set(seeds, slots); }
   const i = slots.findIndex((c) => c.now === now);
@@ -3342,8 +3343,15 @@ export function teileWachstum(neu: Seed[], alt: Seed[]): Seed[] {
   let a = ageMemo.get(alt); if (!a) { a = []; ageMemo.set(alt, a); }
   let b = baseMemo.get(alt); if (!b) { b = []; baseMemo.set(alt, b); }
   ageMemo.set(neu, a); baseMemo.set(neu, b);
+  const k = tileFamily.get(alt); if (k) tileFamily.set(neu, k);
   return neu;
 }
+/** Tiles of one village in the trial worlds of ONE move-in decision (households.ts townTiles). Filled only for worlds named by
+ *  teileKacheln and those derived from them by teileWachstum; it goes with them. */
+let tileFamily = new WeakMap<Seed[], Map<string, unknown>>();
+/** `welt` and every trial world made from it (teileWachstum) share their tiles: they differ in Seed.zuzug alone. */
+export function teileKacheln(welt: Seed[]): void { if (!tileFamily.has(welt)) tileFamily.set(welt, new Map()); }
+export const geteilteKacheln = (welt: Seed[]) => tileFamily.get(welt);
 /** The trial world of versorgung/grunddorf.ts: the hour two towns touch stays that of the real world; growth hours are its own (no care ceiling). */
 export function grundWachstum(neu: Seed[], alt: Seed[]): Seed[] {
   if (neu.length !== alt.length || neu.some((s, i) => s.id !== alt[i]!.id)) throw new Error("grundWachstum: not the same villages");
