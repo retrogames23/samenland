@@ -63,6 +63,8 @@ export type Grundeingabe<T> = Readonly<{
   grund: Grundstand | null;
   /** Stichtag der Karte: bestimmt den Monat des Anfangsvorrats E9 */
   stichtag: number;
+  /** nur Simulation mit eigenem erstem Versorgungstag (SimConfig.zuzug.ab): Monat (UTC, 0–11), für den das wirkliche Dorf E9 bekam */
+  startmonat?: number;
   /** die Tagesrechnung des wirklichen Dorfs (Buchung oder Simulation) und ihr ungedeckter Bedarf */
   rechne: (dorf: Seed, welt: Seed[]) => T; ungedeckt: (t: T) => number;
   /** nur Prüfläufe: Ertrag des Tages (Missjahr) im Grunddorf */
@@ -103,7 +105,7 @@ export function grundtag<T>(e: Grundeingabe<T>): Grundtag<T> {
   const rechneGrund = (n: number, bau: number, bestand: Bestand | null): { ergebnis: Ergebnis; bestand: Bestand } => {
     const d = mitZulassung(g, { tag, haushalte: n, bau }), w = ersetze(gw, g, d), { eingabe } = tageseingabe({ dorf: d, welt: w, tag, bestand: bestand ?? { getreide: 0, mehl: 0, kaese: 0, brot: 0, fisch: 0, wild: 0 } });
     const fest = { ...eingabe, personen: dauerhaft(eingabe).personen };
-    const start = bestand ?? anfangsbestand(esserZahl(fest.personen).esser, new Date(versorgungAb(dorf, e.stichtag)).getUTCMonth());
+    const start = bestand ?? anfangsbestand(esserZahl(fest.personen).esser, e.startmonat ?? new Date(versorgungAb(dorf, e.stichtag)).getUTCMonth());
     return { ergebnis: dorftag({ ...fest, bestand: start }, P), bestand: start };
   };
   const gAnfang: Bestand | null = e.grund ? { ...e.bestand, ...vorrat(e.grund) } : erster ? null : e.bestand;

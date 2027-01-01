@@ -68,6 +68,12 @@ describe("Tagesgrenze null", () => {
 });
 
 describe("E1 bleibt", () => {
+  it("Grunddorf und wirkliches Dorf beginnen mit dem Anfangsvorrat desselben Monats, auch in der Simulation mit eigenem ersten Tag", () => {
+    an(); const w0 = welt(), v = anfang(w0), r = tagDrei(w0, v, start); expect(v.bestand.getreide).toBeGreaterThan(0);
+    expect(Math.abs(r.grund.getreide - r.ergebnis.bestand.getreide)).toBeLessThan(0.02 * v.bestand.getreide);
+    const auf = (startmonat: number) => grundtagSim({ dorf: S(w0), welt: w0, tag: start, bestand: v.bestand, grund: null, stichtag: AB, startmonat }).grund.getreide;
+    expect(auf(11)).toBe(r.grund.getreide); expect(auf(9)).toBeLessThan(auf(11));
+  }, 60000);
   it("gebucht wird nur der wirkliche Tag: dieselbe Rechnung wie ohne Grunddorf, Erhaltung je Ware, der Rechenvorrat geht nirgends ein", () => {
     an(); const w0 = welt("woodcamp"); let v = anfang(w0);
     for (let d = start; d < start + 5; d++) {
