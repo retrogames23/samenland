@@ -1,6 +1,6 @@
 # Gedächtnis des Ausgangs am Konto
 
-**Stand 01.01.2027:** gebaut, Migration 0239 vorbereitet, nicht eingespielt, nicht veröffentlicht. Auftrag Stephan 01.01.2027.
+**Stand 01.01.2027:** gemergt (PR #329), Migration 0239 mit Begleitmigration 0240 eingespielt und durch Lovable nachgeprüft, Code veröffentlicht (`c4246432`). Auftrag und Freigabe Stephan 01.01.2027. Offen: Abgleich zwischen zwei Geräten im Spiel prüfen. 0239 nie erneut einspielen, die Datei nie ändern. Lauf: `docs/lovable-datenbankmigrationen.md`, Abschnitt 5.
 
 Was jemand beim Ausgang geantwortet, getroffen und verschenkt hat, stand bisher nur im Browser. Jetzt teilen es alle Geräte eines Kontos: Begegnungen am Weg und Hütten (`wayside.ts`), Gespräche in fremden Dörfern (`village-talk.ts`) und die Umhängetasche (`satchel.ts`).
 
@@ -18,7 +18,7 @@ Was jemand beim Ausgang geantwortet, getroffen und verschenkt hat, stand bisher 
 
 Tabelle `stroll_memory`: eine Zeile je Konto, höchstens 256 KB. Lesen darf jeder nur die eigene Zeile, schreiben nur die Funktion. Die Zeile verschwindet mit dem Konto. Bestehende Tabellen, Funktionen und Rechte bleiben unverändert.
 
-## Ablauf
+## Ablauf (erledigt am 01.01.2027)
 
 1. Freigabe von Stephan für genau 0239. Erst dann den PR mergen.
 2. `docs/sql/0239/zustand.sql` lesend: alle fünf Zeilen `vorhanden = false`. Keine andere Migration steht aus.
