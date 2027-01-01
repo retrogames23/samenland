@@ -120,6 +120,17 @@ sehen. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply;
 - **Karte `lab`** hat kein Mark-Feld und deshalb keine Rittergeschichte.
 - **Andere Spieler** sehen den eigenen Schulzen auf seinem Spaziergang wie bisher live, also auch in der Mark. Vom Fortschritt sehen sie nichts.
 
+## Der Weg in die Mark
+
+Meldung eines Spielers vom 01.01.2027: Man werde „gebeamt“, und den Ort gebe es auf der Karte nicht. Es gab ihn, aber ohne Namen. Auftrag Stephan vom
+selben Tag, drei Teile, nur Anzeige:
+
+- **Name.** „Brookmark“ steht über dem Feld (`lang/mark.ts`, `render.ts` drawMarkLabel), für alle Spieler. Die Übersichtskarte zeigt das Feld als roten Rahmen.
+- **Auf der Karte zeigen.** Der Knopf im Tagebuch führt den Blick vom eigenen Dorf zur Mark.
+- **Ritt statt Sprung** (`mark-ride.ts`). Der Ritter reitet los, der Blick zieht über das Land, er reitet vom Westrand zur Weggabelung. Rund 15 Sekunden,
+  abkürzbar. Der ganze Weg dauerte 3 bis 13 Minuten, höchstens 30, und braucht auf Boddenholm meist Brücken; deshalb ist die Mitte gerafft. Wer im
+  System weniger Bewegung verlangt, sieht nur die Ankunft.
+
 ## Orte und Koordinaten
 
 Drei Listen, die verschiedene Fragen beantworten:
