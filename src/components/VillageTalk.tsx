@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import type { Lang } from "@/game/i18n";
 import { VILLAGE_TALK } from "@/game/lang/village-talk";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
+import { TALK_PICTURE } from "@/game/village-talk-pictures";
 import { ANSWERS, type Answer, type TalkNode, type Trade } from "@/game/village-talk";
 
 /** A conversation with somebody of another village: one question, three answers, one reply (game/village-talk.ts). */
@@ -12,6 +13,7 @@ export function VillageTalk({ lang, trade, sex, start, onAnswer, onLeave }: {
   const [node, setNode] = useState(start), t = VILLAGE_TALK[lang][trade];
   return (
     <div data-walk role="dialog" aria-label={t.title[sex]} className="parchment absolute inset-x-0 top-[10%] z-50 mx-auto max-h-[80dvh] w-[min(28rem,92vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
+      <img src={TALK_PICTURE[trade]} alt="" width={768} height={480} className="parchment-art -mx-5 -mt-4 mb-1 block aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none object-cover" />
       <div className="text-center font-display text-2xl leading-none">{t.title[sex]}</div>
       <div className="mx-auto my-2 h-px w-2/3 bg-ink/30" />
       <p className="text-sm italic leading-relaxed">{t.say[node]}</p>
