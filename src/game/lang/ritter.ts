@@ -13,6 +13,8 @@ export type RitterUi = {
   done: string;
   ride: string;
   rideHint: string;
+  /** Shows on the map where the march lies. */
+  show: string;
   stroll: string;
   guide: string;
   talk: (who: string) => string;
@@ -39,6 +41,7 @@ export const RITTER_UI: Record<Lang, RitterUi> = {
     done: "Abgeschlossen",
     ride: "In die Mark reiten",
     rideHint: "Ihr steht dann an der Weggabelung, dem Eingang der Mark.",
+    show: "Auf der Karte zeigen",
     stroll: "Spaziergang beginnen",
     guide: "Dorthin gehen",
     talk: (who) => `Sprechen: ${who}`,
@@ -69,6 +72,7 @@ export const RITTER_UI: Record<Lang, RitterUi> = {
     done: "Completed",
     ride: "Ride to the march",
     rideHint: "You will stand at the fork, the entrance to the march.",
+    show: "Show on the map",
     stroll: "Start the stroll",
     guide: "Go there",
     talk: (who) => `Talk: ${who}`,
@@ -99,6 +103,7 @@ export const RITTER_UI: Record<Lang, RitterUi> = {
     done: "Accompli",
     ride: "Chevaucher vers la marche",
     rideHint: "Vous arriverez à la croisée des chemins, l'entrée de la marche.",
+    show: "Montrer sur la carte",
     stroll: "Commencer la promenade",
     guide: "S'y rendre",
     talk: (who) => `Parler : ${who}`,
@@ -129,6 +134,7 @@ export const RITTER_UI: Record<Lang, RitterUi> = {
     done: "Completado",
     ride: "Cabalgar a la marca",
     rideHint: "Llegaréis a la bifurcación, la entrada de la marca.",
+    show: "Mostrar en el mapa",
     stroll: "Empezar el paseo",
     guide: "Ir allí",
     talk: (who) => `Hablar: ${who}`,
@@ -158,6 +164,7 @@ export const RITTER_UI: Record<Lang, RitterUi> = {
     done: "اكتملت",
     ride: "اركب إلى التخم",
     rideHint: "ستقف عند مفترق الطريق، مدخل التخم.",
+    show: "أظهره على الخريطة",
     stroll: "ابدأ النزهة",
     guide: "اذهب إلى هناك",
     talk: (who) => `تحدّث: ${who}`,
@@ -188,6 +195,7 @@ export const RITTER_UI: Record<Lang, RitterUi> = {
     done: "पूर्ण",
     ride: "सीमांत की ओर सवारी करें",
     rideHint: "आप दोराहे पर पहुँचेंगे, जो सीमांत का प्रवेश है।",
+    show: "नक़्शे पर दिखाएँ",
     stroll: "सैर शुरू करें",
     guide: "वहाँ जाएँ",
     talk: (who) => `बात करें: ${who}`,
@@ -218,6 +226,7 @@ export const RITTER_UI: Record<Lang, RitterUi> = {
     done: "已完成",
     ride: "骑马前往边地",
     rideHint: "你将来到岔路口，那里是边地的入口。",
+    show: "在地图上显示",
     stroll: "开始散步",
     guide: "前往那里",
     talk: (who) => `交谈：${who}`,
@@ -247,6 +256,7 @@ export const RITTER_UI: Record<Lang, RitterUi> = {
     done: "完了",
     ride: "辺境へ馬を走らせる",
     rideHint: "辺境の入口である分かれ道に着きます。",
+    show: "地図で見る",
     stroll: "散歩を始める",
     guide: "そこへ行く",
     talk: (who) => `話す：${who}`,
