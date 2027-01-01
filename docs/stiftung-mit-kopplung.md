@@ -17,7 +17,7 @@ Stand 01.01.2027. Auftrag Stephan, Teil C: nur messen und vorlegen. **Keine Rege
 | Mit Kopplung begrenzt die Nahrung | Dorf vom 20.09.2027, Stiftung an Tag 40: 18 Dorfstunden mehr, **kein** zusätzlicher Haushalt in 60 Tagen. |
 | Früherer Zuzug verbraucht Vorrat früher | 1 von 26 früheren Vergleichen mit Rückstand: 10 Tage, bis zu 2 Haushalte ([Werte](https://github.com/retrogames23/samenland/blob/claude/platztausch/docs/validierung/wachstumsboni-tagesgrenze.csv)). Ein Bericht vom 26.12.2026 nennt für Herbstgründungen bis zu 70 Tage ([Abschnitt 2](stiftung-wachstum.md)). |
 
-**Mit dem neuen Rechenweg (Teil B) ist die Tagesgrenze wahrscheinlich kein zwingender Grund mehr.** In drei Dörfern mit ein oder zwei Stiftungen gab es in 60 Tagen keinen Rückstand ([Werte](validierung/stiftung-tagesgrenze.csv)). Dieselben drei hatten ihn auch nach der bisherigen Regel nicht; die früheren Fälle mit Rückstand sind mit Teil B nicht nachgerechnet. Es bleibt aber ein Kauf, der viel kostet und gerade dann nichts bringt, wenn das Dorf ihn braucht. Das widerspricht dem Grundsatz „Jede Ausgabe muss einen Gegenwert haben“.
+**Auch der neue Rechenweg (Teil B) hält die Tagesgrenze bei der Stiftung nicht.** In 7 Vergleichen gab es einen Tag mit 2 Haushalten Rückstand: Tor zur Welt, gegründet am 20.09.2027, Stiftung 75 Tage nach Beginn ([Werte](validierung/stiftung-tagesgrenze.csv)). Vor einer Kopplung muss die Wachstumswirkung deshalb ersetzt werden. Dazu kommt ein Kauf, der viel kostet und gerade dann nichts bringt, wenn das Dorf ihn braucht. Das widerspricht dem Grundsatz „Jede Ausgabe muss einen Gegenwert haben“.
 
 ## Messung
 
@@ -56,7 +56,7 @@ Modelldorf eines regelmäßig spielenden Schulzen mit Spital und Waage ([Werte](
 | **A, empfohlen** | +1 Wohlstand dauerhaft je Stiftung, höchstens 5 je Bau; die 15 % bleiben | 4 Tagessteuern | trägt sich in 9 bis 15 Monaten an Tag 200; verständlich; berührt weder Haushalte noch Nahrung | ändert B11 und B13; danach braucht die Stiftung ein Ende oder eine andere Wirkung |
 | B | wie A | 7 Tagessteuern | B11 bleibt | trägt sich an Tag 200 erst nach 15 bis 27 Monaten |
 | C | +10 % Steuern, 14 Tage | 4 Tagessteuern | einfach, wächst mit dem Dorf, kein Ende nötig | gibt nur ein Drittel zurück, wirkt wie eine Geldmaschine |
-| D | Wachstum bleibt, mit Teil B | 7 Tagessteuern | keine neue Regel | teurer Kauf ohne Nutzen, solange die Nahrung begrenzt |
+| D | Wachstum bleibt | 7 Tagessteuern | keine neue Regel | **mit Kopplung nicht zulässig:** verletzt die Tagesgrenze null |
 
 Die Zeiten sind Preis geteilt durch den Tageswert am Messtag. Wächst das Dorf weiter, geht es schneller; steht es bei 100 Wohlstand, gar nicht mehr.
 

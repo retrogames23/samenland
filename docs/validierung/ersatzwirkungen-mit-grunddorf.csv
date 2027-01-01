@@ -1,4 +1,4 @@
-# npx tsx scripts/grunddorf/grenze.ts auf einem Stand mit Teil A und B · Regelfassung 3 · 45 bis 50 Tage · kauf_tag -2 = vor Beginn der Kopplung bezahlt · 01.01.2027
+# npx tsx scripts/grunddorf/grenze.ts auf einem Stand mit Teil A (#319) und B (#318) · Regelfassung 3 · 45 bis 50 Tage · kauf_tag -2 = vor Beginn der Kopplung bezahlt · 01.01.2027
 gruendung;lage;satzung;ausbau;ertrag;kopplung_ab;kauf_tag;regel;kauf;rueckstandstage;groesster;erster_tag;nur_h;haushaltstage_mehr;stunden_mehr;mangeltage;gehalten;ohne_wohnung
 2027-02-10;gateway;trade;jung;1;-;40;3;@backtag:bake:20;0;0;;0;0;0.0;0;0;0
 2027-02-10;gateway;trade;jung;1;-;40;3;@fair:visit:20;0;0;;0;0;0.0;0;0;0

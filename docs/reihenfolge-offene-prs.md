@@ -1,6 +1,6 @@
 # Offene PRs: Abhängigkeiten, Reihenfolge, Migrationsnummern
 
-Stand 01.01.2027, `main` = `08948827`. Kein PR ist gemergt, keine Migration eingereiht. Nach jedem Merge neu prüfen.
+Stand 01.01.2027, `main` = `187dab57`. Kein PR ist gemergt, keine Migration eingereiht. Nach jedem Merge neu prüfen.
 
 ## Lage
 
@@ -30,6 +30,7 @@ Stand 01.01.2027, `main` = `08948827`. Kein PR ist gemergt, keine Migration eing
 - **Die Zeitkennung** jeder neuen Migration muss später sein als die des letzten Eintrags (`1798735597149`), sonst wird sie übersprungen.
 - **Jeder Lauf nimmt alles mit, was auf `main` im Journal steht.** Deshalb enthält ein Merge nur Migrationen des nächsten freigegebenen Laufs.
 - **#318, #319 und die Nahrungskopplung bekommen denselben Stichtag.** Einzeln eingeschaltet hält keiner die Tagesgrenze.
+- **Vor Schritt 6 fehlt noch eine Produktentscheidung:** Auch mit #318 und #319 können Handelsbauten (Markthalle, Börse, Oper) und Stiftung einzelne Rückstandstage bringen, weil sie weiter Wachstum geben.
 
 **Abweichung, die Stephan entscheiden muss:** Am 30.12.2026 war festgelegt: erst der Nahrungslauf, dann #266, dann #291. Der Nahrungslauf ist seitdem verschoben, der Meister hat aber einen festen Termin. Bleibt die alte Reihenfolge, verpasst der Meister den 19.01. und braucht vorher ein neues Datum.
 
