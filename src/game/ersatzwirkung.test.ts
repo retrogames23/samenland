@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { DORFFRAGEN } from "./dorffragen";
-import { activeBoons, answerAt, boonHours, boonOf, boonsFull, choiceOf, choicesOf as choicesOfEvent, packAnswer, pauseBis, pendingEncounter, resOf, type Decision } from "./encounters";
+import { activeBoons, answerAt, boonHours, boonOf, boonsFull, choiceOf, choicesOf as choicesOfEvent, packAnswer, pauseBis, resOf, type Decision } from "./encounters";
 import { ERSATZ, ERSATZ_SINCE, ERSATZ_TEST, FREUDE_PUNKTE, ersatzSince, freudeBis, gesundBis } from "./ersatzwirkung";
 import { economyChapter } from "./economy-notice";
 import { LANGS } from "./i18n";
@@ -12,7 +12,7 @@ import { householdsOf } from "./households";
 import { prosperityAt } from "./prosperity";
 import { residentTax } from "./resident-tax";
 import { sickChance } from "./sickness";
-import { verifyEncounterChoice } from "./encounter-verify";
+import { openEncounterAt, verifyEncounterChoice } from "./encounter-verify";
 import { setRealm } from "./time";
 import { effAge, type Seed } from "./world";
 
@@ -102,11 +102,14 @@ describe("Ersatzwirkungen in a village", () => {
   });
   it("the server accepts a second paid gift a day after the first, as the window offers it", () => {
     setRealm(R); ERSATZ_TEST[R] = AB;
-    // which visitor comes follows from the answers so far: villages with a different number of earlier ones, the last a paid gift 20 hours ago
-    const t = AB + 30 * D; let n = 0;
-    for (let k = 0; k < 60; k++) { const s = dorf([...Array.from({ length: k }, (_, i) => d("tinker", "pass", AB - (i + 2) * D)), d("monk", "copy", t - 20 * H, 45)]), e = pendingEncounter(s, s.decisions!, t); if (!e || e === "wedding" || !ERSATZ[e]) continue;
-      const c = Object.keys(ERSATZ[e]!)[0]!, v = verifyEncounterChoice(s, [s], t, e, c); expect(v, `${e}:${c}`).not.toBe("pause"); if (v === null) n++; }   // "stale": a question of the season goes first
-    expect(n).toBeGreaterThan(0);
+    // villages with a different number of earlier answers meet different visitors; each paid one a day ago and answered a question of the village before that
+    const gesehen = new Set<string>(), t = AB + 8 * D;
+    for (let k = 0; k < 40; k++) {
+      const s = dorf([d("werber", "pass", AB - 25 * D), ...Array.from({ length: k }, (_, i) => d("tinker", "pass", AB - (i / 2 + 2) * D)).reverse(), d("zaun", "holz", t - 30 * H, 15), d("monk", "copy", t - 24 * H, 45)]), e = openEncounterAt(s, [s], t), paid = e ? Object.entries(ERSATZ[e] ?? {}).find(([, a]) => a.cost > 0) : undefined;
+      if (!e || !paid || e === "wedding") continue;
+      expect(verifyEncounterChoice(s, [s], t, e, paid[0]), `${e}:${paid[0]}`).toBeNull(); gesehen.add(e);
+    }
+    expect(gesehen.size).toBeGreaterThan(3);
   });
 });
 
