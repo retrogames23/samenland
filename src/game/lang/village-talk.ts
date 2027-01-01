@@ -1,7 +1,7 @@
 import type { Lang } from "../i18n";
 import type { Answer, TalkNode, Trade } from "../village-talk";
 
-/** Innkeeper, smith and miller of other villages (../village-talk.ts). No line gives away whether the mayor or the speaker
+/** Innkeeper, smith, miller and baker of other villages (../village-talk.ts). No line gives away whether the mayor or the speaker
  *  is a man or a woman; only the title follows the resident (m / f). Nothing here promises an effect in the game. */
 export type TalkText = { title: { m: string; f: string }; ask: Record<Answer, string>; say: Record<TalkNode, string> };
 type T = Record<Trade, TalkText>;
@@ -23,6 +23,10 @@ export const VILLAGE_TALK: Record<Lang, T> = {
       ["Und, betrügt Ihr?", "„Nein. Aber das glaubt nur, wer selbst einmal gemahlen hat.“", "„Heute fragt Ihr gar nicht. Glaubt Ihr mir, oder habt Ihr aufgegeben?“"],
       ["Ich frage nicht.", "„Das ist neu. Oder war es nur höflich?“", "„Ihr habt damals nicht gefragt. Das hat mich drei Nächte beschäftigt.“"],
       ["Zeigt mir Euer Maß.", "„Hier, messt nach. Darauf warte ich, seit ich hier mahle.“", "„Seit Ihr nachgemessen habt, grüßt mich sogar der Pfarrer wieder.“"]),
+    baecker: talk("Der Bäcker", "Die Bäckerin", "„Jeden Morgen fehlt mir ein Brot. Immer nur eines. Und immer das kleinste.“",
+      ["Legt Euch auf die Lauer.", "„Das habe ich schon. Ich weiß, wer es ist. Das macht es ja so schwer.“", "„Ich habe mich wieder auf die Lauer gelegt. Und mich dann schlafend gestellt.“"],
+      ["Backt eines mehr.", "„Das tue ich längst. Seitdem fehlen zwei.“", "„Jetzt fehlt keines mehr. Dafür war heute früh der Hof gefegt.“"],
+      ["Vielleicht hat jemand Hunger.", "„Ja. Aber wenn ich es anspreche, kommt morgen keiner mehr.“", "„Das kleinste Brot backe ich jetzt etwas größer. Bisher hat sich niemand beschwert.“"]),
   },
   en: {
     wirt: talk("The Innkeeper", "The Innkeeper", "“A visitor from elsewhere! Sit down. What news from your village?”",
@@ -37,6 +41,10 @@ export const VILLAGE_TALK: Record<Lang, T> = {
       ["Well, do you?", "“No. But only those who have milled themselves believe it.”", "“You're not asking today. Do you believe me, or have you given up?”"],
       ["I am not asking.", "“That's new. Or were you only being polite?”", "“You didn't ask, that time. It kept me busy for three nights.”"],
       ["Show me your measure.", "“Here, check it. I've been waiting for that ever since I started milling here.”", "“Since you checked my measure, even the priest greets me again.”"]),
+    baecker: talk("The Baker", "The Baker", "“Every morning I am one loaf short. Only ever one. And always the smallest.”",
+      ["Lie in wait.", "“I already have. I know who it is. That is what makes it so hard.”", "“I lay in wait again. And then I pretended to be asleep.”"],
+      ["Bake one more.", "“I have been doing that for a while. Since then, two go missing.”", "“None go missing now. But this morning the yard had been swept.”"],
+      ["Perhaps someone is hungry.", "“Yes. But if I speak of it, nobody will come tomorrow.”", "“I bake the smallest loaf a little bigger now. Nobody has complained so far.”"]),
   },
   fr: {
     wirt: talk("L'aubergiste", "L'aubergiste", "« De la visite ! Asseyez-vous. Que dit-on dans votre village ? »",
@@ -51,6 +59,10 @@ export const VILLAGE_TALK: Record<Lang, T> = {
       ["Alors, trichez-vous ?", "« Non. Mais pour le croire, il faut avoir moulu soi-même. »", "« Aujourd'hui, vous ne demandez rien. Me croyez-vous, ou avez-vous abandonné ? »"],
       ["Je ne demande rien.", "« Voilà qui est nouveau. Ou était-ce seulement par politesse ? »", "« Vous n'aviez rien demandé, l'autre fois. J'y ai pensé trois nuits durant. »"],
       ["Montrez-moi votre mesure.", "« Tenez, vérifiez. J'attends cela depuis que je mouds ici. »", "« Depuis que vous avez vérifié ma mesure, même le curé me salue de nouveau. »"]),
+    baecker: talk("Le boulanger", "La boulangère", "« Chaque matin, il me manque un pain. Un seul, toujours. Et toujours le plus petit. »",
+      ["Faites le guet.", "« C'est déjà fait. Je sais qui c'est. C'est bien ce qui rend la chose si difficile. »", "« J'ai de nouveau fait le guet. Et puis j'ai fait semblant de dormir. »"],
+      ["Faites-en un de plus.", "« C'est ce que je fais depuis longtemps. Depuis, il en manque deux. »", "« Il n'en manque plus aucun. Mais ce matin, la cour était balayée. »"],
+      ["Quelqu'un a peut-être faim.", "« Oui. Mais si j'en parle, demain plus personne ne viendra. »", "« Le plus petit pain, je le fais maintenant un peu plus gros. Personne ne s'est plaint jusqu'ici. »"]),
   },
   es: {
     wirt: talk("El mesonero", "La mesonera", "«¡Visita de fuera! Sentaos. ¿Qué se cuenta en vuestra aldea?»",
@@ -65,6 +77,10 @@ export const VILLAGE_TALK: Record<Lang, T> = {
       ["¿Y la hacéis?", "«No. Pero eso solo lo cree quien ha molido alguna vez.»", "«Hoy no preguntáis nada. ¿Me creéis, o habéis desistido?»"],
       ["No pregunto.", "«Eso es nuevo. ¿O fue solo cortesía?»", "«Aquella vez no preguntasteis. Le di vueltas tres noches.»"],
       ["Mostradme vuestra medida.", "«Aquí está, comprobadla. Lo espero desde que muelo aquí.»", "«Desde que comprobasteis mi medida, hasta el cura vuelve a saludarme.»"]),
+    baecker: talk("El panadero", "La panadera", "«Cada mañana me falta un pan. Siempre uno solo. Y siempre el más pequeño.»",
+      ["Poneos al acecho.", "«Ya lo hice. Sé quién es. Eso es lo que lo hace tan difícil.»", "«Volví a ponerme al acecho. Y luego fingí dormir.»"],
+      ["Coced uno más.", "«Hace tiempo que lo hago. Desde entonces faltan dos.»", "«Ya no falta ninguno. Pero esta mañana el patio estaba barrido.»"],
+      ["Quizá alguien tenga hambre.", "«Sí. Pero si lo menciono, mañana ya no vendrá nadie.»", "«Ahora hago el pan más pequeño un poco más grande. Hasta hoy nadie se ha quejado.»"]),
   },
   ar: {
     wirt: talk("صاحب النُّزل", "صاحبة النُّزل", "«زيارة من بعيد! اجلسوا. ما أخبار قريتكم؟»",
@@ -79,6 +95,10 @@ export const VILLAGE_TALK: Record<Lang, T> = {
       ["وهل تغشون؟", "«لا. لكن لا يصدق ذلك إلا من طحن بنفسه.»", "«اليوم لا تسألون. هل تصدقونني أم يئستم؟»"],
       ["لن أسأل.", "«هذا جديد. أم كان مجرد تهذيب؟»", "«لم تسألوا يومها. شغلني ذلك ثلاث ليالٍ.»"],
       ["أروني مكيالكم.", "«تفضلوا، تحققوا منه. أنتظر ذلك منذ بدأت الطحن هنا.»", "«منذ أن تحققتم من مكيالي، عاد حتى الكاهن يلقي عليّ التحية.»"]),
+    baecker: talk("الخبّاز", "الخبّازة", "«كل صباح ينقصني رغيف. رغيف واحد دائمًا. ودائمًا أصغرها.»",
+      ["اكمنوا له.", "«فعلت ذلك من قبل. أعرف من هو. وهذا ما يجعل الأمر صعبًا.»", "«كمنت له مرة أخرى. ثم تظاهرت بالنوم.»"],
+      ["اخبزوا رغيفًا إضافيًا.", "«أفعل ذلك منذ زمن. ومنذ ذلك الحين ينقصني رغيفان.»", "«لم يعد ينقصني شيء. لكن الفناء كان مكنوسًا هذا الصباح.»"],
+      ["لعل أحدًا جائع.", "«نعم. لكن إن تحدثت عن الأمر فلن يأتي أحد غدًا.»", "«صرت أخبز أصغر رغيف أكبر قليلًا. لم يشتكِ أحد حتى الآن.»"]),
   },
   hi: {
     wirt: talk("सराय का मालिक", "सराय की मालकिन", "“बाहर से मेहमान! बैठिए। आपके गाँव की क्या ख़बर है?”",
@@ -93,6 +113,10 @@ export const VILLAGE_TALK: Record<Lang, T> = {
       ["तो, होता है?", "“नहीं। पर यह वही मानता है जिसने ख़ुद कभी पीसा हो।”", "“आज आप पूछते ही नहीं। मुझ पर भरोसा हो गया, या आपने हार मान ली?”"],
       ["मुझे नहीं पूछना।", "“यह नई बात है। या यह केवल शिष्टाचार था?”", "“उस बार आपने नहीं पूछा। यह बात तीन रात मेरे मन में घूमती रही।”"],
       ["अपना माप दिखाइए।", "“यह लीजिए, जाँच लीजिए। जब से यहाँ चक्की मेरे हाथ में है, मुझे इसी का इंतज़ार है।”", "“जब से आपने मेरा माप जाँचा है, पादरी भी मुझे फिर से नमस्कार करते हैं।”"]),
+    baecker: talk("नानबाई", "नानबाइन", "“हर सुबह मेरी एक रोटी कम निकलती है। हमेशा बस एक। और हमेशा सबसे छोटी।”",
+      ["घात लगाकर देखिए।", "“वह भी कर लिया। मुझे पता है कि वह कौन है। इसीलिए तो यह इतना कठिन है।”", "“मैंने फिर से घात लगाई। और फिर सोने का बहाना किया।”"],
+      ["एक रोटी ज़्यादा बनाइए।", "“यह तो कब से हो रहा है। तब से दो कम निकलती हैं।”", "“अब एक भी कम नहीं होती। पर आज सुबह आँगन में झाड़ू लगी हुई थी।”"],
+      ["शायद कोई भूखा है।", "“हाँ। पर मेरे मुँह खोलते ही कल से कोई नहीं आएगा।”", "“सबसे छोटी रोटी अब थोड़ी बड़ी बनती है। अब तक किसी ने शिकायत नहीं की।”"]),
   },
   zh: {
     wirt: talk("客栈掌柜", "客栈女掌柜", "“外乡来客！请坐。您村里有什么消息？”",
@@ -107,6 +131,10 @@ export const VILLAGE_TALK: Record<Lang, T> = {
       ["那您做了吗？", "“没有。不过只有自己磨过面的人才信。”", "“今天您倒不问了。是信我了，还是死心了？”"],
       ["我不问。", "“这倒新鲜。还是只是客气？”", "“那回您没有问。这事让我琢磨了三个晚上。”"],
       ["让我看看您的量斗。", "“给，您量吧。自从在这儿磨面，我就等着这一天。”", "“自从您量过以后，连神父都又跟我打招呼了。”"]),
+    baecker: talk("面包师", "女面包师", "“每天早上我都少一个面包。总是只少一个，而且总是最小的那个。”",
+      ["躲起来守着。", "“守过了。我知道是谁。难就难在这里。”", "“我又守了一夜，然后装作睡着了。”"],
+      ["多烤一个。", "“早就这么做了。从那以后，少的是两个。”", "“现在一个也不少了。不过今天一早，院子被人扫干净了。”"],
+      ["也许有人挨饿。", "“是啊。可我一说破，明天就没人来了。”", "“最小的那个面包，我现在烤得大一点。到今天还没人抱怨。”"]),
   },
   ja: {
     wirt: talk("宿屋の主人", "宿屋の女主人", "「よそからのお客とは！お座りください。そちらの村の様子はいかがです？」",
@@ -121,5 +149,9 @@ export const VILLAGE_TALK: Record<Lang, T> = {
       ["それで、ごまかしているのですか？", "「いいえ。でも信じるのは、自分で粉を挽いたことのある人だけです。」", "「今日はお尋ねになりませんね。信じてくださったのですか、それともあきらめたのですか？」"],
       ["尋ねません。", "「それは珍しい。それとも、ただの礼儀でしたか？」", "「あのとき、お尋ねになりませんでしたね。三晩も考えてしまいました。」"],
       ["升を見せてください。", "「どうぞ、量ってみてください。ここで挽き始めてから、ずっと待っていたのです。」", "「あなたが量ってくださってから、司祭様までまた挨拶してくれます。」"]),
+    baecker: talk("パン職人", "女パン職人", "「毎朝、パンが一つ足りないのです。いつも一つだけ。それも、いつも一番小さいのが。」",
+      ["見張ってみなさい。", "「もうやりました。誰なのかは知っています。だからこそ難しいのです。」", "「また見張りました。そして、眠っているふりをしました。」"],
+      ["一つ多く焼きなさい。", "「とっくにそうしています。それからは二つ足りません。」", "「もう一つもなくなりません。その代わり、今朝は庭が掃いてありました。」"],
+      ["誰かがおなかをすかせているのかもしれません。", "「ええ。でも口に出せば、明日からは誰も来なくなります。」", "「一番小さいパンを、今は少し大きく焼いています。今のところ、誰からも苦情はありません。」"]),
   },
 };
