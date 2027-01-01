@@ -1,5 +1,7 @@
 # Stiftung mit Nahrungskopplung: Messung und Entscheidungsvorlage
 
+> **Überholt seit 01.01.2027.** Stephan hat entschieden: Die Stiftung bringt eine dauerhafte Abgabe statt Wachstum ([Regel und Übergang](https://github.com/retrogames23/samenland/blob/claude/stiftung-abgabe/docs/stiftung-abgabe.md), PR #332). Dieses Papier bleibt als Herleitung.
+
 Stand 01.01.2027. Auftrag Stephan, Teil C: nur messen und vorlegen. **Keine Regel geändert, nichts umgesetzt.** P2-B11 bis B14 und das Geldpaket (09.01.2027) gelten unverändert.
 
 > **Fortgeführt am 01.01.2027** in der [Entscheidungsvorlage Handelsbauten und Stiftung](handelsbauten-stiftung-alternativen.md): mehr Dorfgrößen, eine weitere Variante, berichtigte Ursachen. Wo beide abweichen, gilt das neuere Papier, auch bei der Empfehlung.
