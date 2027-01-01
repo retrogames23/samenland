@@ -8,6 +8,7 @@
  */
 import type { Seed } from "../world";
 import { leererBestand, WAREN, LAGERWAREN, HUNDERTSTEL, type Bestand, type Ware } from "./dorftag";
+import { grunddorfGilt } from "./grunddorf-ab";
 import { parameterSatz, wert } from "./parameter";
 import { anfangsbestandFuer, ANFANG_VERBRAUCHSTAGE, breibedarfJeTag, ersterTag, tagesende, versorgungAb, versorgungskette, vollendeteTage, type Tagesbeleg } from "./versorgungstag";
 
@@ -16,6 +17,10 @@ import { anfangsbestandFuer, ANFANG_VERBRAUCHSTAGE, breibedarfJeTag, ersterTag, 
  * 1 = FT3-3 ohne Kopplung (nie gebucht); 2 = FT4 E1, mit der ersten gekoppelten Karte (docs/ft4-e1-lab.md).
  */
 export const REGEL = 2;
+/** 3 = Zuzug nach dem Grunddorf (grunddorf.ts), abgeschaltet: erst ab dem Zeitpunkt in grunddorf-ab.ts, sonst bleibt es bei REGEL. */
+export const REGEL_GRUNDDORF = 3;
+/** Regelfassung der Zeile, deren Dorftag zu diesem Zeitpunkt endet. */
+export const regelAm = (tagesende: number): number => (grunddorfGilt(tagesende) ? REGEL_GRUNDDORF : REGEL);
 /** Höchstzahl der Zeilen je Aufruf der Datenbank (0215). */
 export const ZEILEN_HOECHSTENS = 32;
 /** Versorgungstage je Aufruf, wie die Steuer im Kassenabgleich (treasury.server.ts BATCH); der Rest folgt beim nächsten Mal. */
@@ -25,7 +30,9 @@ type Bewegung = Readonly<{ erzeugt: number; aus: number; ein: number; verbraucht
 export type Startbeleg = Readonly<{ monat: number; tage: number; jeTag: number }>;
 export type Tagbeleg = Readonly<{ bewohner: number; waisen: number; grenze: number; milch: number; waren: Readonly<Record<Ware, Bewegung>>;
   /** nur FT4 E1 (zulassungen.ts): neue Zulassung ab dem Ende dieses Tags; fehlt, wenn sich nichts ändert */
-  zuzug?: Readonly<{ haushalte: number; bau: number }> }>;
+  zuzug?: Readonly<{ haushalte: number; bau: number }>;
+  /** nur Regelfassung 3: Bauziel und Rechenvorrat des Grunddorfs am Ende dieses Tags (grunddorf.ts). Kein Vorrat des Dorfs: wird nie gegessen oder verrechnet */
+  grund?: Readonly<{ bau: number; getreide: number; mehl: number; kaese: number }> }>;
 type Spalten = Readonly<{ tag: number; bis: string; getreide: number; mehl: number; kaese: number; esser: number; gaeste: number; bedarf: number; ungedeckt: number; regel: number }>;
 /** Eine Zeile, wie versorgung_book sie erwartet (Spalten von versorgung_tage ohne seed_id und gebucht_am). */
 export type Versorgungszeile = (Spalten & Readonly<{ art: "start"; beleg: Startbeleg }>) | (Spalten & Readonly<{ art: "tag"; beleg: Tagbeleg }>);
@@ -41,7 +48,7 @@ export function tageszeile(b: Tagesbeleg): Versorgungszeile {
   const waren = Object.fromEntries(WAREN.map((w) => [w, { erzeugt: e.erzeugt[w], aus: e.verarbeitetAus[w], ein: e.verarbeitetEin[w], verbraucht: e.verbraucht[w], verdorben: e.verdorben[w] }])) as Record<Ware, Bewegung>;
   return {
     tag: b.tag, art: "tag", bis: zeit(b.bis), getreide: b.ende.getreide, mehl: b.ende.mehl, kaese: b.ende.kaese,
-    esser: e.esser, gaeste: e.gaeste, bedarf: e.bedarf, ungedeckt: e.ungedeckt, regel: REGEL,
+    esser: e.esser, gaeste: e.gaeste, bedarf: e.bedarf, ungedeckt: e.ungedeckt, regel: regelAm(b.bis),
     beleg: { bewohner: b.bewohner, waisen: b.waisen, grenze: e.getreidegrenze, milch: e.milch.verarbeitet, waren },
   };
 }
@@ -50,7 +57,7 @@ export function tageszeile(b: Tagesbeleg): Versorgungszeile {
 export function startzeile(dorf: Dorf, a: ReturnType<typeof anfangsbestandFuer>): Versorgungszeile {
   return {
     tag: a.tag - 1, art: "start", bis: zeit(tagesende(dorf, a.tag - 1)), getreide: a.bestand.getreide, mehl: 0, kaese: 0,
-    esser: a.esser, gaeste: 0, bedarf: 0, ungedeckt: 0, regel: REGEL,
+    esser: a.esser, gaeste: 0, bedarf: 0, ungedeckt: 0, regel: regelAm(tagesende(dorf, a.tag - 1)),
     beleg: { monat: a.monat + 1, tage: ANFANG_VERBRAUCHSTAGE[a.monat]!, jeTag: breibedarfJeTag(a.esser) },
   };
 }
@@ -148,7 +155,7 @@ export function pruefeZeilen(r: Pruefrahmen, zeilen: readonly Versorgungszeile[]
     const f = zeilenfehler(z, vor);
     if (f) faul(z, f);
     if (z.bis !== zeit(tagesende(r.dorf, z.tag))) faul(z, "tagesende");
-    if (z.regel !== REGEL) faul(z, "regelfassung");
+    if (z.regel !== regelAm(tagesende(r.dorf, z.tag))) faul(z, "regelfassung");
     if (z.art === "start") {
       if (z.tag !== erster - 1) faul(z, "tag des anfangsbestands");
       const monat = new Date(versorgungAb(r.dorf, r.stichtag)).getUTCMonth();
@@ -156,6 +163,8 @@ export function pruefeZeilen(r: Pruefrahmen, zeilen: readonly Versorgungszeile[]
     } else {
       if (tagesende(r.dorf, z.tag) > r.jetzt) faul(z, "tag noch nicht vollendet");
       if (z.bedarf !== Math.round((z.esser * wert(P, "mahlzeitenJeEsser") + z.gaeste * wert(P, "mahlzeitenJeGast")) * HUNDERTSTEL)) faul(z, "bedarf");
+      const g = z.beleg.grund;
+      if ((g !== undefined) !== (z.regel === REGEL_GRUNDDORF) || (g && !(["bau", "getreide", "mehl", "kaese"] as const).every((k) => Number.isSafeInteger(g[k]) && g[k] >= 0))) faul(z, "grunddorf");
     }
     vor = z;
   }

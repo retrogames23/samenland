@@ -4,7 +4,7 @@ import { inRealm, type Realm } from "@/game/time";
 import { versorgungslage, type Versorgungslage } from "@/game/versorgung/lage";
 import { ersterTag, vollendeteTage } from "@/game/versorgung/versorgungstag";
 import { loadEconomyInput } from "./treasury.server";
-import { letzterStand, versorgungStichtag } from "./versorgung.server";
+import { grundstand, letzterStand, versorgungStichtag } from "./versorgung.server";
 
 /** schonfrist: das Dorf ist noch ausgenommen, `tage` volle Dorftage lang; null: nichts gebucht, es gibt nichts zu zeigen. */
 export type Lage =
@@ -29,10 +29,12 @@ export async function ladeVersorgungslage(
   }
   // Stand und Zulassungen kommen aus zwei Abfragen: Bucht ein Lauf dazwischen, zeigt erst der nächste Aufruf etwas
   if (input.gebuchtBis?.[id] !== stand.tag) return null;
+  const grund = await grundstand(dorf, stand);
+  if (grund && grund.tag !== stand.tag) return null;
   return {
     art: "lage",
     ...inRealm(karte, () =>
-      versorgungslage({ dorf, stand, weltAm: (t) => economyWorldAt(input, t) }),
+      versorgungslage({ dorf, stand, grund, weltAm: (t) => economyWorldAt(input, t) }),
     ),
   };
 }

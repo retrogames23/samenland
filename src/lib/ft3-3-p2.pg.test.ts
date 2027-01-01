@@ -22,6 +22,7 @@ const d = BASE ? describe : describe.skip;
 const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null }));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { loadEconomyInput, calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
+(await import("@/game/versorgung/kopplungsstart")).KOPPLUNGSSTART_TEST.alteRegel = true;   // hier rechnet eine öffentliche Karte nach Regelfassung 2
 const { versorgungStichtag, versorgungVorbereiten } = await import("./versorgung.server");
 
 const H = 3.6e6, TAG = 24 * H, iso = (t: number) => new Date(t).toISOString();
@@ -97,6 +98,17 @@ d("FT3-3 P2: Schalter lesen und Buchungszeilen vorbereiten (vollständiges Schem
     pg.before = mitschrift;
     await sql.unsafe("create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT 'infinity'::timestamptz $$");
     await expect(versorgungVorbereiten({ id: v.id, input, nach: null })).rejects.toThrow(/keinen Zeitpunkt/);
+  });
+  it("S4 keine Zwischenphase: Weicht der Zeitpunkt der neuen Regeln vom Stichtag einer öffentlichen Karte ab, bucht der Server ab dem Stichtag nichts; `lab` ist ausgenommen", async () => {
+    const { KOPPLUNGSSTART_TEST: start } = await import("@/game/versorgung/kopplungsstart"), T = Math.floor(Date.now()) - 3 * TAG, log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await stichtag(T); start.alteRegel = false;
+    try {
+      await expect(versorgungStichtag("europe")).rejects.toThrow(/passen nicht zusammen/); start.ab = T - 1; await expect(versorgungStichtag("europe")).rejects.toThrow(/passen nicht zusammen/);
+      start.ab = T; expect(await versorgungStichtag("europe")).toBe(T);
+      start.ab = null; const bald = Math.floor(Date.now()) + TAG; await stichtag(bald); log.mockClear(); expect(await versorgungStichtag("europe")).toBe(bald); expect(log).toHaveBeenCalledTimes(1);
+      await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2026-12-05 00:00:00+00' END $$`);
+      expect(await versorgungStichtag("lab")).toBe(Date.UTC(2026, 11, 5)); expect(await versorgungStichtag("europe")).toBeNull();
+    } finally { start.ab = null; start.alteRegel = true; log.mockRestore(); }
   });
   it("S3 der Schalter gilt je Karte: Europa an, ein Dorf auf einer anderen Karte bleibt aus", async () => {
     const T = Math.floor(Date.now()) - 3 * TAG, a = await village(), b = await village({ realm: "asia" });

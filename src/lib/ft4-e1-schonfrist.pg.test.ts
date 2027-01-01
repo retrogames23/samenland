@@ -18,6 +18,7 @@ const d = BASE ? describe : describe.skip;
 const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null }));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { loadEconomyInput, calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
+(await import("@/game/versorgung/kopplungsstart")).KOPPLUNGSSTART_TEST.alteRegel = true;   // hier rechnet eine öffentliche Karte nach Regelfassung 2
 const { hintergrundlauf, rechneDorftag, schreibeFort } = await import("./fortschreibung.server");
 
 const STUFEN = [{ nr: "0225", MIG: "0225_ft4_e1_schonfrist", VOR: "0224_apply_0223_ft4_e1_lab_stichtag", vorher: [], tage: 30 }, { nr: "0228", MIG: FRIST_45, VOR: "0226_apply_0225_ft4_e1_schonfrist", vorher: [STICHTAG], tage: 45 }] as const, TAG = 864e5, iso = (t: number) => new Date(t).toISOString();

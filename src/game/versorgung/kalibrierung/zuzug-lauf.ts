@@ -6,8 +6,10 @@
 import { simulate } from "../../simulation/engine";
 import { PROFILES } from "../../simulation/profiles";
 import type { SimConfig } from "../../simulation/types";
+import { GRUNDDORF_TEST } from "../grunddorf-ab";
 import { parameterSatz, pruefSatz, wert, type Parameter } from "../parameter";
 
+if (process.env["GRUNDDORF"]) GRUNDDORF_TEST.ab = 0;   // Regelfassung 3 (docs/ft4-e1-grunddorf.md)
 const P = parameterSatz(), miss = (f: number) => pruefSatz(Object.fromEntries(Object.keys(P).filter((k) => k.startsWith("saison_")).map((k) => [k, wert(P, k as never) * f])) as Parameter);
 for (const auftrag of process.argv.slice(2)) {
   const [profil, satzung, ort, monat, tage, ertrag = "1", ab = "1"] = auftrag.split(",") as [string, string, string, string, string, string?, string?], jahr1 = ertrag === "1" || ertrag === "ohne" ? P : miss(Number(ertrag));
