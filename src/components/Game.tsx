@@ -2346,6 +2346,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   /** List price of a placeable purchase (bought building, monument step or Steingrube), without Kontor material. */
   /** D15: full price of a monument step for this village and what its instalments (`<step>:r<n>`) have already paid. */
   const monPrice = (step: string) => monumentStepPrice(step, my?.bought, my?.realm, clock());
+  /** P2-B07: begonnen (Stufe oder erste Rate bezahlt) – der Rang sperrt das Monument danach nicht mehr */
+  const monBegun = (key: string) => purchases.some((p) => p.seed_id === my?.id && (p.item === `${key}1` || p.item === `${key}1:r1`));
   const monPaid = (step: string) => monumentPaid(purchases.filter((p) => p.seed_id === my?.id), step);
   const monRest = (step: string) => Math.max(0, monPrice(step) - monPaid(step).paid);
   const placePrice = (item: string) => isCivicChain(item) || item === SITZ ? 0 : item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
@@ -3165,7 +3167,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     try {
       tap();
       if (!await prepareSpend()) return;
-      // step 1 needs the settlement rank like the purchase itself: the server certifies it before the guard reads it
+      // the first instalment of step 1 needs the settlement rank like the purchase itself: the server certifies it before the guard reads it
       if (needRankOf(step) > 0) { try { await certifyFn({ data: { seed: my.id } }); } catch { return setMsg(t.buyFail); } }
       const n = monPaid(step).n + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: monumentDeposit(step, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
@@ -3679,7 +3681,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <StiftungCard key="stift" lang={lang} stift={stift} stageName={(item) => (isCivicStage(item) ? CIVIC_T[lang].stages[item][0] : item)} taler={t.taler} cash={cash}
               pending={!!res.pending} onOpen={(bau) => void stiftOpenNow(bau)} onDeposit={(bau, n, amount) => void stiftPay(bau, n, amount)} onClose={(bau, max) => void stiftCloseNow(bau, max)} />
           )}
-          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && !monBegun(k) && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
             <div key={`lock-${key}`} className="rounded-md border border-brass/40 bg-brass/5 p-2 opacity-60">
               <div className="flex items-center gap-2">
                 {spriteUrl(MONUMENT_DEFS[key].kind) && <img src={spriteUrl(MONUMENT_DEFS[key].kind)} alt="" loading="lazy" className="h-12 w-10 shrink-0 object-contain grayscale" />}
@@ -3692,7 +3694,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
             </div>
           ))}
-          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => (myStage >= MONUMENTS[k].rank || monBegun(k)) && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
             const steps = monumentSteps(key), mt = t.monuments[key]!;
             const paid = purchases.filter((p) => p.seed_id === my.id && steps.includes(p.item));
             const next = nextMonumentStep(paid.map((p) => p.item), key);
