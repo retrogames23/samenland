@@ -452,7 +452,7 @@ function shadowOf(im: HTMLImageElement): HTMLCanvasElement | null {
   }
   shadows.set(im, cv); return cv;
 }
-function drawGroundShadow(c: CanvasRenderingContext2D, im: HTMLImageElement, left: number, top: number, width: number, height: number) {
+export function drawGroundShadow(c: CanvasRenderingContext2D, im: HTMLImageElement, left: number, top: number, width: number, height: number) {
   const sh = shadowOf(im); if (!sh) return;
   const k = width / im.naturalWidth, band = height * 0.3, a = c.globalAlpha;
   c.globalAlpha = a * 0.55;

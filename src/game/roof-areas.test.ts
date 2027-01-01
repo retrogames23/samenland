@@ -22,7 +22,7 @@ function sizeOf(path: string): [number, number] {
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
 const fileOf = (name: string) => {
-  for (const dir of ["cohesive/", "mark/", ""]) {
+  for (const dir of ["cohesive/", "mark/", "wayside/", ""]) {
     const p = `src/assets/sprites/${dir}${name}.webp`;
     try {
       readFileSync(p);
