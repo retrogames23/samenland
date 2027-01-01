@@ -11,6 +11,7 @@ import path from "node:path";
 import postgres from "postgres";
 import { KOPPLUNG_TEST } from "@/game/versorgung/kopplung";
 import { KOPPLUNGSSTART_TEST } from "@/game/versorgung/kopplungsstart";
+import { schonfristCfg } from "@/game/versorgung/versorgungstag";
 import type { Realm } from "@/game/time";
 import { clearPlanCaches, planDemandCfg } from "@/game/world";
 import { hintergrundlauf } from "@/lib/fortschreibung.server";
@@ -44,7 +45,8 @@ const verbinde = (url: string, latenz: number, abbruchNach: number) => {
     finally { const ms = performance.now() - t0, m = ops.get(text) ?? { zahl: 0, ms: 0, hoechstens: 0 }; m.zahl++; m.ms += ms; m.hoechstens = Math.max(m.hoechstens, ms); ops.set(text, m); } };
   return { sql, ops };
 };
-const vorbereiten = () => { stelleUhr(); planDemandCfg.since = STICHTAG - 19 * TAG; clearPlanCaches(); for (const [k] of KARTEN) KOPPLUNG_TEST.add(k);
+const vorbereiten = () => { stelleUhr(); schonfristCfg.tage = 0; // ohne Schonfrist, auch in der Datenbank (aufbau): alle Dörfer sind zugleich dran
+  planDemandCfg.since = STICHTAG - 19 * TAG; clearPlanCaches(); for (const [k] of KARTEN) KOPPLUNG_TEST.add(k);
   // Regelfassung 3 mit allen neuen Wirkungen ab dem Stichtag, oder mit REGEL=2 die bisherige
   if (process.env["REGEL"] === "2") KOPPLUNGSSTART_TEST.alteRegel = true; else KOPPLUNGSSTART_TEST.ab = STICHTAG; };
 
@@ -56,6 +58,7 @@ async function aufbau(url: string, wurzel: string) {
   await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm <> 'lab' THEN timestamptz '${iso(STICHTAG)}' END $$`);
   await sql.unsafe(readFileSync(path.join(wurzel, "docs/sql/ft4-grunddorf/vorlage.sql"), "utf8"));
   await sql.unsafe(readFileSync(path.join(wurzel, "docs/sql/zwillingsbau/migration_vorlage.sql"), "utf8").replace("'__STICHTAG__'", `'${iso((Math.floor(EchteUhr.now() / TAG) + 30) * TAG)}'`));
+  for (const d of ["0228", "0225"]) await sql.unsafe(readFileSync(path.join(wurzel, `docs/sql/${d}/ruecknahme.sql`), "utf8"));
   let n = 0; const uuid = (art: number) => `${art.toString(16).padStart(8, "0")}-0000-4000-8000-${(++n).toString(16).padStart(12, "0")}`, zaehler: Record<string, number> = {}, alle: { id: string; c: number }[] = [];
   const fuege = async (tabelle: string, l: Record<string, unknown>[]) => { zaehler[tabelle] = (zaehler[tabelle] ?? 0) + l.length; if (!l.length) return; const sp = Object.keys(l[0]!).join(", ");
     for (let i = 0; i < l.length; i += 500) await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx.unsafe(`insert into public.${tabelle} (${sp}) select ${sp} from jsonb_populate_recordset(null::public.${tabelle}, $1::jsonb)`, [l.slice(i, i + 500)] as never[]); }); };
