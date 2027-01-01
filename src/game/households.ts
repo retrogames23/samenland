@@ -6,7 +6,7 @@ import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./m
 import { fountainDone } from "./civic-fountain";
 import { ft1FoodUnits } from "./versorgung-ft1";
 import { grunddorfGilt } from "./versorgung/grunddorf-ab";
-import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, fertigeBauten, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
+import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, fertigeBauten, setPlanCapHook, geteilteKacheln, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -46,7 +46,19 @@ export const foodCapacity = (s: Seed, byKind: Map<Kind, unknown[]>, now: number,
 // FT4 E1: a village coupled to its food supply builds only for the households the supply has let in (bauziel)
 setPlanCapHook((s, now, r) => Math.min(foodCapacity(s, new Map(), now, r), bauziel(s, now)));
 
-export function townTiles(s: Seed, seeds: Seed[], now: number) {
+/**
+ * The trial worlds of one move-in decision (versorgung/grunddorf.ts) differ in Seed.zuzug alone, and the town plan reads of it only the
+ * building target (bauziel) — never the number of households. Worlds with the same targets therefore have the same tiles; each plan is
+ * laid out once (grunddorf-kacheln.test.ts compares every answer with the full computation).
+ */
+export function townTiles(s: Seed, seeds: Seed[], now: number): ReturnType<typeof legeKacheln> {
+  const m = geteilteKacheln(seeds) as Map<string, ReturnType<typeof legeKacheln>> | undefined; if (!m) return legeKacheln(s, seeds, now);
+  const ziele = (z: Seed) => z.zuzug!.filter((e, i, l) => !i || l[i - 1]!.bau !== e.bau).map((e) => `${e.at}@${e.bau}`).join(",");
+  const key = `${s.id}|${now}|${seeds.map((z) => (z.zuzug?.length ? `${z.id}:${ziele(z)}` : "")).join("|")}`;
+  let t = m.get(key); if (!t) m.set(key, t = legeKacheln(s, seeds, now));
+  return t;
+}
+function legeKacheln(s: Seed, seeds: Seed[], now: number) {
   const rad = radiusOf(effAge(s, seeds, now)), r = reachOf(s, rad);
   let x0 = Math.floor(s.x - r - 2), x1 = Math.ceil(s.x + r + 2), y0 = Math.floor(s.y - r - 2), y1 = Math.ceil(s.y + r + 2);
   const byKind = new Map<Kind, HomeTile[]>(), sites: HomeTile[] = [];
