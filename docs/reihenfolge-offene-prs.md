@@ -1,17 +1,21 @@
 # Offene PRs: Abhängigkeiten, Reihenfolge, Migrationsnummern
 
-Stand 01.01.2027, `main` = `bffc7814`. Kein PR ist gemergt, keine Migration eingereiht. Nach jedem Merge neu prüfen.
+Stand 01.01.2027, `main` = `bd65d908`. Kein PR ist gemergt, keine Migration eingereiht. Nach jedem Merge neu prüfen.
 
 ## Lage
 
-| PR | Inhalt | Stand | Migration | Hängt ab von |
+| PR | Inhalt | Stand | Datenbank | Baut auf |
 | --- | --- | --- | --- | --- |
-| [#266](https://github.com/retrogames23/samenland/pull/266) | P2-B07, Ratenzahlung | kein Draft, Arbeit einer anderen Sitzung, `5240811e`, unverändert. Volle CI am 01.01.2027 erneut ausgeführt: grün. Dazu lokal mit `main` `bffc7814` zusammengeführt: kein Konflikt, Typprüfung, Build, 4.011 Logiktests und 868 Datenbanktests (PostgreSQL 16) grün | 1 (Vorlage) | nichts |
-| [#291](https://github.com/retrogames23/samenland/pull/291) | P2-B10, Meister, 19.01.2027 | Draft, auf aktuellem `main`, CI grün; Meister hat Tor 8, weil Tor 7 die Dorffragen haben | 1 (Vorlage) | **#266 zuerst** |
-| [#293](https://github.com/retrogames23/samenland/pull/293) | Platztausch und Zwillingsbau | Draft, abgeschaltet, `e661a242` | 1 (Vorlage) | nichts; die Tagesgrenze mit Nahrung nur zusammen mit #318 |
-| [#318](https://github.com/retrogames23/samenland/pull/318) | Teil B, Grunddorf | Draft, abgeschaltet | keine | nichts |
-| [#319](https://github.com/retrogames23/samenland/pull/319) | Teil A, Ersatzwirkungen | Draft, abgeschaltet | 1 (Vorlage) | #318 |
-| [#290](https://github.com/retrogames23/samenland/pull/290) | alte Nahrungskopplung zum 09.01. | Draft, **überholt, nicht mergen**: Nummern 0237/0238 vergeben, Zeitkennungen liegen vor dem letzten Eintrag und würden übersprungen | – | wird durch eine neue Einreihung ersetzt |
+| [#266](https://github.com/retrogames23/samenland/pull/266) | P2-B07, Ratenzahlung | kein Draft, Arbeit einer anderen Sitzung, `5240811e`, unverändert; ohne Konflikt mit `main` | Vorlage | `main` |
+| [#291](https://github.com/retrogames23/samenland/pull/291) | P2-B10, Meister, 19.01.2027 | Draft, auf aktuellem `main` | Vorlage | `main`; **#266 läuft zuerst** |
+| [#318](https://github.com/retrogames23/samenland/pull/318) | Zuzug nach Regelfassung 3, Grunddorf | Draft, abgeschaltet | Vorlage (eine Lesefunktion) | `main` |
+| [#319](https://github.com/retrogames23/samenland/pull/319) | Ersatzwirkungen der Begegnungen | Draft, abgeschaltet | Vorlage | #318 |
+| [#331](https://github.com/retrogames23/samenland/pull/331) | Handelsabgabe | Draft, abgeschaltet | keine | #319 |
+| [#332](https://github.com/retrogames23/samenland/pull/332) | Stiftung mit Abgabe | Draft, abgeschaltet | Vorlage | #331 |
+| [#293](https://github.com/retrogames23/samenland/pull/293) | Platztausch und Zwillingsbau mit +1 Wohlstand | Draft, abgeschaltet | Vorlage | #332 **und #291** (wegen des Meisters über 100) |
+| [#290](https://github.com/retrogames23/samenland/pull/290) | alte Nahrungskopplung zum 09.01. | Draft, **überholt, nicht mergen** | – | wird durch eine neue Einreihung ersetzt |
+
+**Ein Zeitpunkt für alles:** #318, #319, #331, #332 und #293 lesen denselben Schalter (`src/game/versorgung/kopplungsstart.ts`, leer = aus). Keine dieser Regeln hat einen eigenen Termin. Eine öffentliche Karte lässt sich nur genau zu diesem Zeitpunkt koppeln, sonst bucht der Server nichts. So läuft kein alter Wachstumsbonus neben der Kopplung weiter.
 
 **Warum #266 vor #291:** Beide ändern dieselbe Datenbankfunktion (`purchase_guard`). Die Vorlage von #266 kennt nur den heutigen Stand und bricht nach #291 ab, ohne etwas zu ändern. Die Vorlage von #291 kennt beide Stände.
 
@@ -19,32 +23,21 @@ Stand 01.01.2027, `main` = `bffc7814`. Kein PR ist gemergt, keine Migration eing
 
 | Schritt | Was | Erwartete Nummer | Frist |
 | --- | --- | --- | --- |
-| 1 | #266 | 0239 | vor Schritt 2 |
-| 2 | #291, im selben Lauf wie Schritt 1 | 0240, Begleitmigration 0241 | Lauf bis **18.01.2027, 18:00 UTC**, Code veröffentlicht vor dem 19.01.2027, 00:00 UTC |
-| 3 | #318 | keine | – |
-| 4 | #319 mit Stichtag | 0242, Begleitmigration 0243 | vor Schritt 6 |
-| 5 | #293. **Mindestens der Zwillingsbau mit +1 Wohlstand muss spätestens mit Schritt 6 gelten:** nach heutiger Regel gibt er 5 % Wachstum | 0244, Begleitmigration 0245 | vor Schritt 6 |
-| 6 | Nahrungskopplung neu einreihen (Stichtag, Schonfrist) | 0246 und 0247, Begleitmigration 0248 | mindestens 48 Stunden vor dem Start; letzter Winterstart 28.02.2027, sonst ab 01.06. |
+| 1 | #266 | 0241 | vor Schritt 2 |
+| 2 | #291, im selben Lauf | 0242, Begleitmigration 0243 | Lauf bis **18.01.2027, 18:00 UTC**, Code veröffentlicht vor dem 19.01.2027, 00:00 UTC |
+| 3 | Merge #318, #319, #331, #332, #293 in dieser Folge, noch abgeschaltet | keine | nach Schritt 2 |
+| 4 | Vorlagen aus #318, #319, #332 und #293 | ab 0244 | vor Schritt 5. Der Zwillingsbau ist ab seinem Lauf bis zum Zeitpunkt nicht kaufbar |
+| 5 | gemeinsamer Zeitpunkt in Code und Datenbank, Stichtag der öffentlichen Karten | folgende | Code vorher veröffentlicht, mindestens 48 Stunden Vorlauf; letzter Winterstart 28.02.2027, sonst 01.06. bis 21.09. |
 
-- **Die Nummern sind Erwartungen.** Vergeben werden sie erst beim Einreihen. Der letzte Eintrag auf `main` ist 0238, die nächste freie Nummer 0239. Fällt ein Schritt weg oder kommt ein anderer dazwischen, rücken alle folgenden nach.
-- **Die Zeitkennung** jeder neuen Migration muss später sein als die des letzten Eintrags (`1798735597149`), sonst wird sie übersprungen.
-- **Jeder Lauf nimmt alles mit, was auf `main` im Journal steht.** Deshalb enthält ein Merge nur Migrationen des nächsten freigegebenen Laufs.
-- **#318, #319 und die Nahrungskopplung bekommen denselben Stichtag.** Einzeln eingeschaltet hält keiner die Tagesgrenze.
-- **Vor Schritt 6 fehlen Produktentscheidungen** zu Handelsbauten, Stiftung und den offenen Werten aus #318 und #319 ([Vorlage](handelsbauten-stiftung-alternativen.md)).
+- **Die Nummern sind Erwartungen.** Der letzte Eintrag auf `main` ist 0240, die nächste freie Nummer 0241. Kommt ein Lauf dazwischen, rücken alle nach.
+- **Die Zeitkennung** jeder neuen Migration muss später sein als die des letzten Eintrags (`1798794937827`), sonst wird sie übersprungen.
+- **Jeder Lauf nimmt alles mit, was auf `main` im Journal steht.** Die Vorlagen stehen deshalb außerhalb.
+- **Die Vorlagen stören sich nicht:** In beiden Reihenfolgen nacheinander eingespielt, ein zweiter Lauf ändert nichts (`src/lib/kopplung-vorlagen.pg.test.ts` in #293).
 
-**Beschluss Stephan, 01.01.2027:** erst #266, dann #291, beide vor der öffentlichen Nahrungskopplung. Das ersetzt die Reihenfolge vom 30.12.2026. Freigegeben ist die Vorbereitung, nicht Merge oder Migrationslauf.
+**Beschluss Stephan, 01.01.2027:** erst #266, dann #291, beide vor der öffentlichen Nahrungskopplung. Freigegeben ist die Vorbereitung, nicht Merge oder Migrationslauf.
 
-**Release-Tore** (`client-protocol.ts`): 1 bis 7 sind vergeben, 8 gehört dem Meister, 9 bekommt FT2-5, sobald es einen Termin hat. Tor 5 zeigt noch auf den hinfälligen Kopplungstermin 09.01.2027. Die Kopplung braucht ein neues, höheres Tor mit ihrem neuen Datum.
+**Release-Tore** (`client-protocol.ts`): 1 bis 7 sind vergeben, 8 gehört dem Meister, 9 bekommt FT2-5, sobald es einen Termin hat. Tor 5 zeigt noch auf den hinfälligen Kopplungstermin 09.01.2027. Der gemeinsame Zeitpunkt braucht ein neues, höheres Tor.
 
-## Konflikte zwischen den PRs
+## Konflikte
 
-| Paar | Dateien mit Konflikt |
-| --- | --- |
-| #318 und #319 | im Spielcode keine; zusammen übersetzt und gemessen. Nur das Änderungsprotokoll im Masterplan (je eine Zeile am Ende) |
-| #266 mit allen | keine |
-| #291 und #293 | `AGENTS.md`, Designgrundsätze, `docs/ft2-5.md`, Beschlussregister, `Game.tsx`, `economy.ts`, `prosperity.ts`, `client-protocol.ts` und Test |
-| #291 und #319 | `prosperity.ts`, `Game.tsx` |
-| #293 und #318 | Masterplan, `households.ts`, `world.ts`, `versorgung.test.ts` |
-| #293 und #319 | Masterplan |
-
-Wer später gemergt wird, übernimmt vorher `main` und löst die Konflikte im eigenen Zweig; danach läuft die CI auf diesem Stand. Fachlich widersprechen sich die Stellen nicht: Beide Seiten fügen je einen eigenen Schalter oder Eintrag hinzu. Ausnahme ist `households.ts` zwischen #293 und #318: Dort muss nach dem Zusammenführen die Tagesgrenze mit beiden Regeln neu gemessen werden.
+Alle sechs Zweige enthalten den Stand `bd65d908` und lassen sich ohne Konflikt übernehmen. Zwischen #291 und den übrigen gab es Konflikte (`prosperity.ts`, `economy.ts`, `Game.tsx`, Grundsätze, Beschlussregister); sie sind in #293 gelöst. Der PR #293 zeigt deshalb auch die Änderungen von #291, bis dieser gemergt ist.
