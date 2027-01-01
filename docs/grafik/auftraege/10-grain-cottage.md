@@ -1,6 +1,6 @@
 # Grafikauftrag 10: drei Häuschen der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `grain-cottage`, `grain-cottage-2` und `grain-cottage-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft, Auswahl durch Stephan offen, nichts integriert.** Betrifft `grain-cottage`, `grain-cottage-2` und `grain-cottage-3` (Kornkammer).
 
 ## Ziel
 
@@ -110,6 +110,23 @@ Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noc
 ## Rückgabe
 
 `haeuschen-kornkammer-1a.png` und `-1b.png`, `-2a.png` und `-2b.png`, `-3a.png` und `-3b.png` in voller Größe, dazu die Originaldateien und die Messwerte.
+
+## Ergebnis
+
+Je zwei Fassungen, alle mit Gemini Neon. Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Türhöhe nach Claude Chat:
+
+| | 1a | 1b | 2a | 2b | 3a | 3b | Vorgabe |
+|---|---|---|---|---|---|---|---|
+| Tür gegen Schablone | **65 %** | 93 % | **79 %** | 92 % | 92 % | **71 %** | mindestens 91 % |
+| Fluchtung | 0,02 | 0,02 | 0,06 | 0,01 | 0,03 | 0,02 | höchstens 0,07 |
+| Licht links zu rechts (Wände) | 1,27 | 1,30 | 1,24 | 1,27 | 1,30 | 1,28 | höchstens 1,4 |
+
+- Grundkanten (0,49 bis 0,52), Sättigung und Farbsaum sind bei allen sechs im Rahmen.
+- **Nicht bestanden:** 1a, 2a und 3b, über der Tür sitzen ein zweiter Balken und ein Lehmfeld.
+- **1b:** dunkle Bänder an beiden Luken rechts, obwohl der Text sie ausschließt.
+- **3a:** Walm heller als das Hauptdach, wie beim Bauernhaus `grain-farmhouse-3`.
+- Alle sechs haben dünne dunkle Linien; der Lehm rechts ist dunkler als im Text.
+- **Empfehlung:** 1b, 2b und 3a unverändert.
 
 ## Historische Grundlage
 
