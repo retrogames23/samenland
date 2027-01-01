@@ -1,8 +1,8 @@
-// P2-B07 (PR #266) und P2-B10 (PR #291) in einem Lauf, mit den Originalvorlagen beider PRs gegen das vollständige Schema (docs/p2-b07-rangpruefung.md).
+// P2-B07 (PR #266, Migration 0241) und P2-B10 (PR #291, Migration 0242) in einem Lauf gegen das vollständige Schema bis 0240 (docs/p2-b07-rangpruefung.md).
 // Läuft in der CI auf PostgreSQL 16 und 17. Beide Migrationen ändern purchase_guard.
-// Solange #291 nicht auf diesem Zweig ist, liegen seine drei Dateien Byte für Byte unter p2-b10.fixture (Stand 166a2404). Gibt es docs/sql/p2-b10,
-// gelten die Originale, und die Kopie kann weg. Die Kopie ist nur für diesen Test: nie einspielen, nie ins Journal übernehmen.
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// Solange 0242 nicht auf diesem Zweig ist, liegen die drei Dateien aus #291 unter p2-b10.fixture (Byte für Byte, Stand 166a2404), nur für diesen Test:
+// nie einspielen, nie ins Journal übernehmen. PR #291 entfernt die Kopie und nimmt die Originale.
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,18 +10,21 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { buildFullSchema, dropDatabase, journalTags } from "./full-schema.testkit";
+import { buildFullSchema, dropDatabase, migration } from "./full-schema.testkit";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: P2-B07/P2-B10 DB tests must run");
 const d = BASE ? describe : describe.skip, DB = `b0710_${process.pid}_${Date.now()}`, DAY = 864e5;
 const pfad = (p: string) => fileURLToPath(new globalThis.URL(p, import.meta.url));
-const ORIGINAL = pfad("../../docs/sql/p2-b10/"), B10 = existsSync(ORIGINAL) ? ORIGINAL : pfad("./p2-b10.fixture/"), B07 = pfad("../../docs/sql/p2-b07/");
+const B10 = pfad("./p2-b10.fixture/"), B07 = pfad("../../docs/sql/p2-b07/");
 const lies = (dir: string, f: string) => readFileSync(join(dir, `${f}.sql`), "utf8");
-const M07 = lies(B07, "migration_vorlage"), R07 = lies(B07, "ruecknahme_vorlage"), M10 = lies(B10, "migration_vorlage"), R10 = lies(B10, "ruecknahme_vorlage");
+const TAG07 = "0241_p2_b07_rangpruefung", TAG10 = "0242_p2_b10_meister", DAVOR = "0240_apply_0239_ausgang_gedaechtnis";
+const M07 = migration(TAG07), R07 = lies(B07, "ruecknahme_vorlage"), M10 = lies(B10, "migration_vorlage"), R10 = lies(B10, "ruecknahme_vorlage");
 const STICHTAG = "2027-01-19 00:00:00+00", tag = (n: number) => new Date(Math.floor(Date.now() / DAY + n) * DAY).toISOString().slice(0, 10) + " 00:00:00+00";
 /** P2-B10 mit Besitzer-Dörfern läuft nur bis sechs Stunden vor dem Stichtag: bis dahin das Original, danach dieselbe Datei mit einem späteren Tag. */
 const M10_OFFEN = Date.now() < Date.UTC(2027, 0, 18, 17) ? M10 : M10.replaceAll(STICHTAG, tag(30));
+/** Die Begleitmigration legt Lovable beim Lauf selbst an (docs/lovable-datenbankmigrationen.md, Abschnitt 2); hier nachgestellt. */
+const BEGLEIT: [string, string] = ["0243_apply_0241_0242", "SELECT 1;"];
 /** Prüfsummen (md5 von prosrc) der vier Funktionen. Weicht eine ab, erst klären, was sich geändert hat – nie nur die Zahl austauschen. */
 const SUMMEN = {
   davor: { rate: "9f0fa98467caa1353b2577ae0d8efb96", kauf: "b881509d785080a8fe7fac9a8e130171", material: "6a4af51f841db4212a46473300a5fd9d", schalter: false },
@@ -29,15 +32,12 @@ const SUMMEN = {
   beide: { rate: "464d1321bd442043b366a6401de89521", kauf: "45b93753cc3710c3df04e59fe8dcab7b", material: "89d9b7213a9446ba978ea00f33655704", schalter: true },
 };
 const fehler = (p: PromiseLike<unknown>) => Promise.resolve(p).then(() => "ok", (e: Error & { cause?: Error }) => e.cause?.message ?? e.message);
-/** Das Journal ohne die beiden Migrationen selbst: So gilt der Test auch noch, wenn sie eingereiht sind. */
-const ALLE = journalTags(), ERSTE = ALLE.findIndex((t) => /p2_b07|p2_b10/.test(t)), DAVOR = ERSTE < 0 ? ALLE : ALLE.slice(0, ERSTE);
-
-d(`P2-B07 und P2-B10 in einem Lauf (Originalvorlagen, vollständiges Schema bis ${DAVOR.at(-1)})`, () => {
+d("P2-B07 und P2-B10 in einem Lauf (Originaldateien, vollständiges Schema bis 0240)", () => {
   let sql: postgres.Sql, n = 0; const ordner: string[] = [];
   const ROH = `${DB}_roh`, uid = () => `00000000-0000-0000-0000-${(0xb71000 + ++n).toString(16).padStart(12, "0")}`;
   const admin = async (q: string) => { const a = postgres(BASE!, { max: 1, onnotice: () => {} }); try { await a.unsafe(q); } finally { await a.end(); } };
   // ein fertiges Schema, jeder Test bekommt davon eine frische Kopie
-  beforeAll(async () => { await buildFullSchema(BASE!, ROH, DAVOR.at(-1)); }, 180000);
+  beforeAll(async () => { await buildFullSchema(BASE!, ROH, DAVOR); }, 180000);
   beforeEach(async () => {
     await sql?.end(); await admin(`drop database if exists ${DB} with (force)`); await admin(`create database ${DB} template ${ROH}`); await admin(`alter database ${DB} set timezone to 'UTC'`);
     const u = new globalThis.URL(BASE!); u.pathname = `/${DB}`; sql = postgres(u.toString(), { max: 1, onnotice: () => {} });
@@ -73,17 +73,18 @@ d(`P2-B07 und P2-B10 in einem Lauf (Originalvorlagen, vollständiges Schema bis 
 
   /** Ein Lauf wie bei Lovable: drizzle migrate() führt alle offenen Einträge in EINER Transaktion aus; die bisherigen gelten als eingespielt. */
   const vorbereitet = async () => sql.unsafe(`create schema if not exists drizzle; create table if not exists drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint); insert into drizzle.__drizzle_migrations (hash, created_at) values ('bisher', ${letzter()})`);
-  const journal = () => JSON.parse(readFileSync(pfad("../../drizzle/migrations/meta/_journal.json"), "utf8")) as { entries: { idx: number; version: string; when: number; tag: string; breakpoints: boolean }[] };
-  const letzter = () => journal().entries[DAVOR.length - 1]!.when;
+  type Eintrag = { idx: number; version: string; when: number; tag: string; breakpoints: boolean };
+  const JOURNAL = JSON.parse(readFileSync(pfad("../../drizzle/migrations/meta/_journal.json"), "utf8")) as { entries: Eintrag[] }, BIS = JOURNAL.entries.findIndex((e) => e.tag === DAVOR) + 1;
+  const letzter = () => JOURNAL.entries[BIS - 1]!.when;
+  /** Der Migrationsordner mit genau diesen offenen Einträgen nach 0240. Steht ein Eintrag im Journal, gilt seine eigene Zeitkennung. */
   const offen = (dateien: [string, string][]) => {
-    const o = mkdtempSync(join(tmpdir(), "p2-lauf-")), j = journal(); ordner.push(o); cpSync(pfad("../../drizzle/migrations"), o, { recursive: true });
-    j.entries = j.entries.slice(0, DAVOR.length); let when = letzter();
-    dateien.forEach(([name, q], i) => { const t = `${String(DAVOR.length + i).padStart(4, "0")}_${name}`; writeFileSync(join(o, `${t}.sql`), q); j.entries.push({ idx: DAVOR.length + i, version: "7", when: ++when, tag: t, breakpoints: true }); });
-    writeFileSync(join(o, "meta/_journal.json"), JSON.stringify(j)); return () => migrate(drizzle(sql), { migrationsFolder: o });
+    const o = mkdtempSync(join(tmpdir(), "p2-lauf-")); ordner.push(o); cpSync(pfad("../../drizzle/migrations"), o, { recursive: true }); let when = letzter();
+    const neu = dateien.map(([tag, q]): Eintrag => { writeFileSync(join(o, `${tag}.sql`), q); when = Math.max(when + 1, JOURNAL.entries.find((e) => e.tag === tag)?.when ?? 0); return { idx: Number(tag.slice(0, 4)), version: "7", when, tag, breakpoints: true }; });
+    writeFileSync(join(o, "meta/_journal.json"), JSON.stringify({ ...JOURNAL, entries: [...JOURNAL.entries.slice(0, BIS), ...neu] })); return () => migrate(drizzle(sql), { migrationsFolder: o });
   };
   const eingetragen = async () => (await sql`select count(*)::int c from drizzle.__drizzle_migrations`)[0]!["c"];
 
-  it("Prüfsummen: das aktuelle Schema hat genau die Fassungen, die beide Vorlagen erwarten, und danach genau die vorgesehenen", async () => {
+  it("Prüfsummen: das aktuelle Schema hat genau die Fassungen, die beide Migrationen erwarten, und danach genau die vorgesehenen", async () => {
     expect(await summen()).toEqual(SUMMEN.davor); await erwarte(...DAVOR_Z);
     const a = await stand(); await sql.unsafe(M07); const b = await stand(); expect(await summen()).toEqual(SUMMEN.nurB07); await erwarte(["danach", "danach", false], ["davor", true]); expect(anders(a, b)).toEqual(["monument_deposit_price", "purchase_guard"]);
     await sql.unsafe(M10); expect(await summen()).toEqual(SUMMEN.beide); expect(anders(b, await stand())).toEqual(["meister_since", "purchase_guard", "purchase_material"]); expect((await zustaende()).seit).toContain(STICHTAG);
@@ -93,7 +94,7 @@ d(`P2-B07 und P2-B10 in einem Lauf (Originalvorlagen, vollständiges Schema bis 
   it("richtige Reihenfolge mit einem Besitzer-Dorf: ein Lauf, vorher davor, nachher danach; die Wiederholung ändert nichts; begonnene Monumente lassen sich nach einem Rangverlust fertig bezahlen", async () => {
     const v = await dorf(4); expect(await rate(v, "cathedral1:r1", 1000)).toBe("ok"); await rang(v, 3); expect(await rate(v, "cathedral1:r2", 1000)).toMatch(/rank too low/);
     await vorbereitet(); const a = await stand(), vor = await zustaende(); expect(vor).toMatchObject({ b07: DAVOR_Z[0], b10: DAVOR_Z[1] });
-    const lauf = offen([["p2_b07_rangpruefung", M07], ["p2_b10_meister", M10_OFFEN], ["apply_p2_b07_p2_b10", "SELECT 1;"]]); await lauf();
+    const lauf = offen([[TAG07, M07], [TAG10, M10_OFFEN], BEGLEIT]); await lauf();
     const b = await stand(), nach = await zustaende(); expect(nach).toMatchObject({ b07: DANACH_Z[0], b10: DANACH_Z[1] }); expect(await summen()).toEqual(SUMMEN.beide); expect(await eingetragen()).toBe(4);
     expect(anders(a, b)).toEqual(["meister_since", "monument_deposit_price", "purchase_guard", "purchase_material"]);
     // der Katalogwert aus #291 ändert sich, weil P2-B07 monument_deposit_price ändert (so steht es in beiden Unterlagen)
@@ -112,14 +113,14 @@ d(`P2-B07 und P2-B10 in einem Lauf (Originalvorlagen, vollständiges Schema bis 
 
   it("falsche Reihenfolge: P2-B07 bricht ab, der ganze Lauf geht zurück; steht nur P2-B10, meldet die Abfrage aus #266 abweichend", async () => {
     await vorbereitet(); const a = await stand();
-    expect(await fehler(offen([["p2_b10_meister", M10], ["p2_b07_rangpruefung", M07], ["apply", "SELECT 1;"]])())).toMatch(/P2-B07: purchase_guard fehlt oder weicht ab/);
+    expect(await fehler(offen([["0241_p2_b10_meister", M10], ["0242_p2_b07_rangpruefung", M07], BEGLEIT])())).toMatch(/P2-B07: purchase_guard fehlt oder weicht ab/);
     expect(anders(a, await stand())).toEqual([]); expect(await eingetragen()).toBe(1); await erwarte(...DAVOR_Z);
     await sql.unsafe(M10); await erwarte(["davor", "abweichend", true], ["danach", false]);
   }, 60000);
 
   it("zu spät, weniger als sechs Stunden vor dem Stichtag mit einem Besitzer-Dorf: der ganze Lauf geht zurück, auch P2-B07", async () => {
     await dorf(4); await vorbereitet(); const a = await stand();
-    expect(await fehler(offen([["p2_b07_rangpruefung", M07], ["p2_b10_meister", M10.replaceAll(STICHTAG, tag(0))], ["apply", "SELECT 1;"]])())).toMatch(/nicht mindestens 6 Stunden/);
+    expect(await fehler(offen([[TAG07, M07], [TAG10, M10.replaceAll(STICHTAG, tag(0))], BEGLEIT])())).toMatch(/nicht mindestens 6 Stunden/);
     expect(anders(a, await stand())).toEqual([]); expect(await eingetragen()).toBe(1); await erwarte(...DAVOR_Z);
   }, 60000);
 
@@ -130,7 +131,7 @@ d(`P2-B07 und P2-B10 in einem Lauf (Originalvorlagen, vollständiges Schema bis 
       ["public.purchase_material()", /P2-B10: purchase_material/, ["davor", "davor", false], ["abweichend", false]]];
     for (const [f, grund, b07, b10] of FREMD) {
       const def = (await sql`select pg_get_functiondef(${f}::regprocedure) q`)[0]!["q"] as string; expect(def).toContain("\nBEGIN\n"); await sql.unsafe(def.replace("\nBEGIN\n", "\nBEGIN\n  -- fremd\n")); const a = await stand();
-      await erwarte(b07, b10); expect(await fehler(offen([["p2_b07_rangpruefung", M07], ["p2_b10_meister", M10], ["apply", "SELECT 1;"]])())).toMatch(grund); expect(anders(a, await stand())).toEqual([]); expect(await eingetragen()).toBe(1); await sql.unsafe(def);
+      await erwarte(b07, b10); expect(await fehler(offen([[TAG07, M07], [TAG10, M10], BEGLEIT])())).toMatch(grund); expect(anders(a, await stand())).toEqual([]); expect(await eingetragen()).toBe(1); await sql.unsafe(def);
     }
     await erwarte(...DAVOR_Z);
   }, 60000);

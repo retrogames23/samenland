@@ -601,10 +601,10 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Standortvergleich mit allen heutigen Regeln samt Nahrungskopplung neu simuliert (27.12.2026, 3.7).
 - [ ] Grenzwert für den Standortvergleich und Küstenform entscheiden (3.7).
 
-- [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): vorbereitet in PR #266, bleibt offen und ungemergt (Stephan, 28.12.2026). Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
+- [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): als Migration 0241 eingereiht in PR #266 (Freigabe Stephan, 01.01.2027), nicht gemergt, nicht eingespielt. Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
   1. Nicht mehr abhängig von der Nahrungskopplung: ein gemeinsamer Lauf, erst P2-B07, dann P2-B10, bis 18.01.2027, 18:00 UTC (Stephan, 01.01.2027; [Ablauf](p2-b07-rangpruefung.md)).
-  2. Die beiden betroffenen Funktionen in der Produktion lesend mit den erwarteten Prüfsummen vergleichen.
-  3. Erst dann aus der Vorlage eine Migration mit der nächsten freien Nummer und Journaleintrag machen; volle CI.
+  2. Die beiden betroffenen Funktionen in der Produktion lesend mit den erwarteten Prüfsummen vergleichen. **Erledigt 01.01.2027, 20:37 UTC: `davor`.** Direkt vor dem Lauf noch einmal.
+  3. Aus der Vorlage eine Migration mit der nächsten freien Nummer und Journaleintrag machen; volle CI. **Erledigt 01.01.2027: 0241**, P2-B10 als 0242 in PR #291.
   4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
   5. Migration einspielen und nachprüfen.
   6. Veröffentlichen und die Oberfläche prüfen.
@@ -752,3 +752,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Veröffentlichung `44903429` (#307 bis #315) in 2.1 nachgetragen, durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 01.01.2027 | Veröffentlichungen `e91f483f`, `fdf4fb97`, `187dab57`, `bffc7814`, `c4246432` und `bd65d908` (#316, #317, #320 bis #330) in 2.1 nachgetragen, alle durch Stephan. Migration 0239 (Gedächtnis des Ausgangs) mit Begleitmigration 0240 eingespielt, Freigabe Stephan; keine Wirtschaftsregel. Keine Abnahme. |
 | 01.01.2027 | Veröffentlichungen `4a5aadbb` (#333, #334) und `10ce5870` (#335 bis #337) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
+| 01.01.2027 | P2-B07 als Migration 0241 (PR #266) und P2-B10 als Migration 0242 (PR #291) eingereiht, Freigabe Stephan. Gemeinsamer Lauf auf PostgreSQL 16 und 17 automatisiert geprüft. Produktion um 20:37 UTC rein lesend geprüft: beide Abfragen `davor`, Prüfsummen wie erwartet ([Beleg](p2-b07-rangpruefung.md)). Kein Merge, kein Migrationslauf, keine Veröffentlichung, keine Aktivierung, keine Abnahme. |

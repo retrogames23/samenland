@@ -1,19 +1,20 @@
-// P2-B07 (docs/p2-b07-rangpruefung.md): Rang nur bei der ersten Rate. Prüft die Vorlage docs/sql/p2-b07 gegen das vollständige Schema; sie steht nicht im Journal. Der gemeinsame Lauf mit P2-B10: p2-b07-p2-b10.pg.test.ts.
+// P2-B07 (docs/p2-b07-rangpruefung.md): Rang nur bei der ersten Rate. Prüft die Migration 0241 gegen das vollständige Schema bis 0240. Der gemeinsame Lauf mit P2-B10: p2-b07-p2-b10.pg.test.ts.
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildFullSchema, dropDatabase } from "./full-schema.testkit";
+import { buildFullSchema, dropDatabase, journalTags, migration } from "./full-schema.testkit";
 
 const BASE = process.env["BUILD_MAIL_TEST_PG"];
 if (!BASE && (process.env["CI"] || process.env["REQUIRE_PG"])) throw new Error("BUILD_MAIL_TEST_PG missing: P2-B07 DB tests must run");
 const d = BASE ? describe : describe.skip, DB = `b07_${process.pid}_${Date.now()}`;
 const datei = (f: string) => readFileSync(new globalThis.URL(`../../docs/sql/p2-b07/${f}`, import.meta.url), "utf8");
+const TAG = "0241_p2_b07_rangpruefung", DAVOR = "0240_apply_0239_ausgang_gedaechtnis", M = migration(TAG);
 const err = (p: PromiseLike<unknown>) => Promise.resolve(p).then(() => "ok", (e: Error) => e.message);
 let n = 0; const uid = () => `00000000-0000-0000-0000-${(0xb07000 + ++n).toString(16).padStart(12, "0")}`;
 
 d("P2-B07 Rangprüfung nur bei der ersten Rate (vollständiges Schema)", () => {
   let sql: postgres.Sql; type V = { id: string; owner: string; x: number; y: number };
-  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, DB), { max: 2, onnotice: () => {} }); }, 180000);
+  beforeAll(async () => { sql = postgres(await buildFullSchema(BASE!, DB, DAVOR), { max: 2, onnotice: () => {} }); }, 180000);
   afterAll(async () => { await sql.end(); await dropDatabase(BASE!, DB); });
   const dorf = async (rank: number): Promise<V> => {
     const id = uid(), owner = uid(), x = 100 + (n % 80) * 5, y = 200;
@@ -33,12 +34,13 @@ d("P2-B07 Rangprüfung nur bei der ersten Rate (vollständiges Schema)", () => {
 
   const zustand = async () => (await sql.unsafe(datei("zustand.sql"))).map((r) => r["zustand"]);
 
-  it("davor: Nach einem Rangverlust lässt sich die begonnene erste Stufe nicht weiter bezahlen; Vorlage ändert genau zwei Funktionen, zweiter Lauf ohne Wirkung, Rücknahme auf den Stand davor", async () => {
+  it("steht im Journal direkt nach 0240", () => { const t = journalTags(); expect(t[t.indexOf(DAVOR) + 1]).toBe(TAG); });
+  it("davor: Nach einem Rangverlust lässt sich die begonnene erste Stufe nicht weiter bezahlen; die Migration ändert genau zwei Funktionen, zweiter Lauf ohne Wirkung, Rücknahme auf den Stand davor", async () => {
     const v = await dorf(4); expect(await err(kauf(v, "cathedral1:r1", 1000))).toBe("ok"); await rang(v, 3); expect(await err(kauf(v, "cathedral1:r2", 1000))).toMatch(/rank too low/);
     expect(await zustand()).toEqual(["davor", "davor"]);
-    const a = await stand(); await sql.unsafe(datei("migration_vorlage.sql")); const b = await stand(); expect(await zustand()).toEqual(["danach", "danach"]); expect(b.split(",").filter((x, i) => x !== a.split(",")[i])).toHaveLength(2);
-    await sql.unsafe(datei("migration_vorlage.sql")); expect(await stand()).toBe(b); expect(await err(kauf(v, "cathedral1:r2", 1000))).toBe("ok");
-    await sql.unsafe(datei("ruecknahme_vorlage.sql")); expect(await stand()).toBe(a); await sql.unsafe(datei("migration_vorlage.sql")); expect(await stand()).toBe(b);
+    const a = await stand(); await sql.unsafe(M); const b = await stand(); expect(await zustand()).toEqual(["danach", "danach"]); expect(b.split(",").filter((x, i) => x !== a.split(",")[i])).toHaveLength(2);
+    await sql.unsafe(M); expect(await stand()).toBe(b); expect(await err(kauf(v, "cathedral1:r2", 1000))).toBe("ok");
+    await sql.unsafe(datei("ruecknahme_vorlage.sql")); expect(await stand()).toBe(a); await sql.unsafe(M); expect(await stand()).toBe(b);
   }, 120000);
   it("danach: erste Rate und Kauf ohne Raten verlangen den Rang; begonnen geht es bis zur fertigen Stufe weiter; Reihenfolge, Betrag und Rest prüft die Datenbank wie bisher", async () => {
     const klein = await dorf(3); expect(await err(kauf(klein, "cathedral1:r1", 1000))).toMatch(/rank too low/); expect(await err(kauf(klein, "cathedral1:r2", 1000))).toMatch(/previous step open/);
@@ -47,8 +49,8 @@ d("P2-B07 Rangprüfung nur bei der ersten Rate (vollständiges Schema)", () => {
     expect(await err(kauf(v, "cathedral1:r1", 1000))).not.toBe("ok"); expect(await err(kauf(v, "cathedral1:r3", 1000))).toMatch(/previous step open/); expect(await err(kauf(v, "cathedral1:r2", 27001))).toMatch(/bad amount/);
     expect(await err(kauf(v, "cathedral1:r2", 20000))).toBe("ok"); expect(await err(kauf(v, "cathedral1", 7000))).toBe("ok"); expect(await err(kauf(v, "university1:r1", 1000))).toMatch(/rank too low/);
   }, 120000);
-  it("weicht eine Funktion ab, ändert die Vorlage nichts", async () => {
+  it("weicht eine Funktion ab, ändert die Migration nichts", async () => {
     await sql.unsafe(datei("ruecknahme_vorlage.sql")); const def = (await sql`select pg_get_functiondef('public.monument_deposit_price(uuid, text, integer)'::regprocedure) d`)[0]!["d"] as string;
-    await sql.unsafe(def.replace("'unknown item'", "'unknown  item'")); const a = await stand(); expect(await err(sql.unsafe(datei("migration_vorlage.sql")))).toMatch(/weicht ab/); expect(await stand()).toBe(a); expect(await zustand()).toEqual(["abweichend", "davor"]); await sql.unsafe(def);
+    await sql.unsafe(def.replace("'unknown item'", "'unknown  item'")); const a = await stand(); expect(await err(sql.unsafe(M))).toMatch(/weicht ab/); expect(await stand()).toBe(a); expect(await zustand()).toEqual(["abweichend", "davor"]); await sql.unsafe(def);
   }, 60000);
 });

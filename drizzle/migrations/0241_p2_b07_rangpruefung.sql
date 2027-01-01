@@ -1,10 +1,9 @@
--- P2-B07 (beschlossen 10.12.2026, bestätigt 14.12. und 27.12.2026; docs/p2-b07-rangpruefung.md): Der Rang für die erste Stufe eines Monuments
--- wird nur bei der ersten Rate geprüft. VORLAGE, nicht im Journal und NICHT eingespielt. Sie wird nur mit Stephans Freigabe zur Migration
--- NNNN_p2_b07_rangpruefung.sql (nächste freie Nummer, späteres `when`), vor P2-B10 (PR #291) und unabhängig von der Nahrungskopplung.
+-- 0241 P2-B07 (beschlossen 10.12.2026, bestätigt 14.12. und 27.12.2026; docs/p2-b07-rangpruefung.md, Prüfpaket docs/sql/p2-b07): Der Rang für die
+-- erste Stufe eines Monuments wird nur bei der ersten Rate geprüft. Läuft nur mit Stephans Freigabe, gemeinsam mit und vor 0242 (P2-B10, PR #291).
 -- EINE Anweisung (ein DO-Block). Zwei Stellen: die Ratenprüfung und der Kauf der Stufenzeile nach begonnener Ratenzahlung. Ohne Raten gekaufte
 -- erste Stufen prüfen den Rang wie bisher. Kein Preis, kein Datensatz, kein Recht ändert sich.
--- Zustände: davor -> ersetzt; danach -> nichts getan, Hinweis; alles andere -> Abbruch ohne Änderung. Rücknahme: ruecknahme_vorlage.sql.
--- Test: src/lib/p2-b07.pg.test.ts. Diese Datei NICHT teilen, keine Trennmarke einfügen.
+-- Zustände: davor -> ersetzt; danach -> nichts getan, Hinweis; alles andere -> Abbruch ohne Änderung. Rücknahme: docs/sql/p2-b07/ruecknahme_vorlage.sql.
+-- Tests: src/lib/p2-b07.pg.test.ts, src/lib/p2-b07-p2-b10.pg.test.ts. Diese Datei NICHT teilen, keine Trennmarke einfügen.
 DO $samenland_p2_b07$
 DECLARE
   rate_alt CONSTANT text := '  IF mstep = 1 THEN' || chr(10) || '    need_rank := CASE mkey';
