@@ -1,6 +1,6 @@
 # Grafikauftrag 08b: Langhaus der Hügel
 
-**Stand 31.12.2026: durch Stephan freigegeben. Noch keine Bilder erzeugt.** Nachtrag zu [Auftrag 08](08-workshop-farmhouse.md), nur Haus 2 (`workshop-farmhouse-2`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
+**Stand 31.12.2026: durch Stephan freigegeben. 1.1.2027: Fassung `2c-tuer` durch Stephan ausgewählt und auf dem Arbeitszweig integriert, Abnahme im Spiel offen.** Nachtrag zu [Auftrag 08](08-workshop-farmhouse.md), nur Haus 2 (`workshop-farmhouse-2`). Ziel, Entscheidungen, historische Grundlage und Technik gelten unverändert.
 
 ## Warum noch einmal
 
@@ -46,6 +46,12 @@ Neuer Chat, Gemini-Modell Neon, beide Bilder in dieser Reihenfolge hochladen: `1
 ## Rückgabe
 
 `bauernhaus-huegel-2c.png` und `-2d.png` in voller Größe, dazu die Originaldateien und die Messwerte.
+
+## Ergebnis
+
+Eingebaut ist `2c-tuer`. Sie beruht auf 2c, dort war die Haustür zu niedrig. **Das Bild ist mit Freigabe von Stephan außerhalb dieses Projekts nachbearbeitet:** Die Türbretter reichen jetzt bis an den Balken, der Rest ist laut Stephan unverändert (Angabe Stephan: rund 94 % der Schablone, etwa 5,7 Einheiten). Das unbearbeitete 2c, die Messwerte und eine etwaige Fassung 2d liegen hier nicht vor, ein eigener Vergleich war deshalb nicht möglich.
+
+Nachgemessen am eingebauten Bild: 480 × 479, Breite 22,2, Türblatt etwa 5,5 Einheiten, Licht links zu rechts 1,30, Steigung 0,50. Vermerkt: helles Plattenpaar kehrt im Dach wieder, eigene flache Plattenreihe am First. Beim Freistellen wurde das Bild nicht verändert.
 
 ## Technik
 
