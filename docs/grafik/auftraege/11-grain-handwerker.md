@@ -1,6 +1,6 @@
 # Grafikauftrag 11: drei Handwerkerhäuser der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 2b (Tor dunkel gefüllt) und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert; 1b nach Korrektur der Tür durch Claude Chat ebenfalls integriert. Abnahme im Spiel durch Stephan offen.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 2b (Tor dunkel gefüllt) und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert; 1b nach Korrektur der Tür durch Claude Chat ebenfalls integriert. Größe und Nachtlicht am 1.1.2027 durch Stephan im Spiel abgenommen; nicht gemergt, nicht veröffentlicht.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
 
 ## Ziel
 

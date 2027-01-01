@@ -347,17 +347,17 @@
   "day": "1f9c2ae856476143",
   "night": "ddfe567f65b64b2b",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 11), schwaches Licht in der offenen Luke oder im Tor, durch die Fugen der Luken"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "grain-handwerker-3": {
   "day": "fdfc1d42b83a65ea",
   "night": "d8ff1247eea9771e",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 11), schwaches Licht in der offenen Luke oder im Tor, durch die Fugen der Luken"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "grain-patrician-2": {
   "day": "7cdb248de401eea5",
@@ -419,9 +419,9 @@
   "day": "ab2c8fa0e22419e0",
   "night": "453d7fec81749319",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 11), schwaches Licht in der offenen Werkstattluke, durch die Fugen der Luke"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "harbor": {
   "day": "20a92edd2e483370",
