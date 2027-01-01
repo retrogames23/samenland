@@ -1,8 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
 **Stand:** 01.01.2027  
-**Geprüfter Hauptstand:** `main` · `bd65d90870a61ed529c55b8b677876b980f01015` (Merge #330)  
-**Veröffentlichter Stand:** `bd65d90870a61ed529c55b8b677876b980f01015`, Einzelheiten in 2.1  
+**Geprüfter Hauptstand:** `main` · `10ce587030d23f4c561c9435ffc40d83cb8d68bd` (Merge #337)  
+**Veröffentlichter Stand:** `10ce587030d23f4c561c9435ffc40d83cb8d68bd`, Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (für den geplanten, nicht freigegebenen öffentlichen Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -130,8 +130,12 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `bffc7814` | 01.01.2027, zwischen 04:03 und 09:23 | `published_commit_sha` laut Lovable, gelesen 09:23 UTC | #326 (Bilder zu den Gesprächen). Keine Wirtschaftsregel, keine Migration |
 | `c4246432` | 01.01.2027, zwischen 09:23 und 09:44 | `published_commit_sha` laut Lovable, gelesen 09:44 UTC | #327 (Umhängetasche), #328 (Handwerkerhäuser der Kornkammer), #329 (Gedächtnis des Ausgangs am Konto) und der Migrationslauf 0239 und 0240. Keine Wirtschaftsregel |
 | `bd65d908` | 01.01.2027, zwischen 09:44 und 12:06 | `published_commit_sha` laut Lovable, gelesen 12:06 UTC | #330 (gelesene Nachrichten bleiben gelesen). Keine Wirtschaftsregel, keine Migration |
+| `4a5aadbb` | 01.01.2027, zwischen 12:17 und 12:28 | `published_commit_sha` laut Lovable, gelesen 12:28 UTC | #333 (Doku) und #334 (Konto-Mails in der Sprache des Spielers und im Aussehen von Samenland). Keine Wirtschaftsregel, keine Migration |
+| `10ce5870` | 01.01.2027, zwischen 17:20 und 17:23 | `published_commit_sha` laut Lovable, gelesen 17:23 UTC | #335 (Bilder in der Umhängetasche), #336 (Name der Mark auf der Karte, Ritt statt Sprung) und #337 (neue Handwerkerhäuser der Küste). Keine Wirtschaftsregel, keine Migration |
 
-**Stand 01.01.2027, 12:06 UTC:** `main` = `bd65d908`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Im angemeldeten Spiel nicht geprüft: Umhängetasche, Abgleich zwischen zwei Geräten und gelesene Nachrichten.
+**Stand 01.01.2027, 17:23 UTC:** `main` = `10ce5870`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün (die CI lief beim Veröffentlichen noch und war um 17:27 UTC fertig). Im angemeldeten Spiel nicht geprüft: Umhängetasche samt Bildern, Abgleich zwischen zwei Geräten, gelesene Nachrichten, Ritt in die Mark und eine echte Konto-Mail.
+
+Davor: **Stand 01.01.2027, 12:06 UTC:** `main` = `bd65d908`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Im angemeldeten Spiel nicht geprüft: Umhängetasche, Abgleich zwischen zwei Geräten und gelesene Nachrichten.
 
 Davor: **Stand 31.12.2026, 23:44 UTC:** `main` = `44903429`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Altenland) im Spiel geprüft: Laden, Truhe gleich Truhenbuch, Häuser und Wege im sichtbaren Ausschnitt unverändert. Andere Dörfer sind nicht geprüft.
 
@@ -747,3 +751,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Veröffentlichungen `80465f54` (#304, #305) und `afe565d1` (#306) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 31.12.2026 | Veröffentlichung `44903429` (#307 bis #315) in 2.1 nachgetragen, durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 01.01.2027 | Veröffentlichungen `e91f483f`, `fdf4fb97`, `187dab57`, `bffc7814`, `c4246432` und `bd65d908` (#316, #317, #320 bis #330) in 2.1 nachgetragen, alle durch Stephan. Migration 0239 (Gedächtnis des Ausgangs) mit Begleitmigration 0240 eingespielt, Freigabe Stephan; keine Wirtschaftsregel. Keine Abnahme. |
+| 01.01.2027 | Veröffentlichungen `4a5aadbb` (#333, #334) und `10ce5870` (#335 bis #337) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |

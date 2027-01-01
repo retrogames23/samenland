@@ -123,7 +123,7 @@ sehen. Rücknahme vor dem ersten Fortschritt: `DROP FUNCTION public.story_apply;
 ## Der Weg in die Mark
 
 Meldung eines Spielers vom 01.01.2027: Man werde „gebeamt“, und den Ort gebe es auf der Karte nicht. Es gab ihn, aber ohne Namen. Auftrag Stephan vom
-selben Tag, drei Teile, nur Anzeige:
+selben Tag, drei Teile, nur Anzeige. Gemergt mit #336 und veröffentlicht am 01.01.2027 (`10ce5870`); im angemeldeten Spiel noch nicht geprüft:
 
 - **Name.** „Brookmark“ steht über dem Feld (`lang/mark.ts`, `render.ts` drawMarkLabel), für alle Spieler. Die Übersichtskarte zeigt das Feld als roten Rahmen.
 - **Auf der Karte zeigen.** Der Knopf im Tagebuch führt den Blick vom eigenen Dorf zur Mark.
