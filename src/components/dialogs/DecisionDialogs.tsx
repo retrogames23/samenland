@@ -7,7 +7,9 @@ import { DICT, TOWN_CHARACTER, type Lang } from "@/game/i18n";
 import { clock } from "@/game/time";
 import { townRank } from "@/game/rank";
 import { townOf, poseOf, jobKey, type Person } from "@/game/people";
-import { BOON_LIMIT, ENCOUNTERS, activeBoons, answerAt, boonOf, boonsFull, encounterPack, packAnswer, resOf, resourcePauseUntil, type Decision } from "@/game/encounters";
+import { BOON_LIMIT, ENCOUNTERS, activeBoons, answerAt, boonOf, boonsFull, encounterPack, pauseBis, resOf, type Decision } from "@/game/encounters";
+import { FREUDE_PUNKTE, ersatzActive, ersatzAt, freudeBis, gesundBis } from "@/game/ersatzwirkung";
+import { ERSATZ_T } from "@/game/lang/ersatzwirkung";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { DORFFRAGEN_T } from "@/game/lang/dorffragen";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
@@ -41,17 +43,22 @@ export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, 
   // Begegnungspaket: price and effect as offered to this village now (encounters.ts answerAt), the limit of six
   // running boons and the pause between resource deals — the same refusals the server and the database give
   const nowE = clock(), pt = ENCOUNTER_PACK[lang], ft = DORFFRAGEN_T[lang], ds = my.decisions ?? [];
-  const full = boonsFull(ds, my.realm, nowE), pauseUntil = resourcePauseUntil(ds, my.realm, nowE), running = activeBoons(ds, my.realm, nowE);
+  const full = boonsFull(ds, my.realm, nowE), running = activeBoons(ds, my.realm, nowE);
+  // Ersatzwirkungen (ersatzwirkung.ts, switched off): material, Wohlstand and health instead of growth
+  const et = ERSATZ_T[lang], neu = ersatzActive(my.realm, nowE), freude = freudeBis(my, nowE), gesund = gesundBis(my, nowE);
+  const gabe = (r: { wood: number; stone: number }) => (r.stone ? (r.wood ? pt.res(r.wood, r.stone) : et.stein(r.stone)) : ft.wood(r.wood));
+  const beigabe = (a: { freude?: number; gesund?: number } | undefined) => [a?.freude ? et.freude(FREUDE_PUNKTE, a.freude / 24) : "", a?.gesund ? et.gesund(a.gesund / 24) : ""];
   const fxText = (e: string, c: string) => {
     const a = answerAt(e, c, my.realm, nowE)!;
-    if (a.res) return a.res.stone ? pt.res(a.res.wood, a.res.stone) : ft.wood(a.res.wood);
+    if (a.res || a.freude || a.gesund) return [a.res ? gabe(a.res) : "", ...beigabe(a)].filter(Boolean).join(" · ");
     return a.fx ? `${t.enc.growth(Math.round(a.fx.growth * 100))} · ${t.enc.lasts(a.fx.h)}` : "";
   };
   /** Why an answer is closed (null: open). */
   const closed = (e: string, c: string): string | null => {
     const a = answerAt(e, c, my.realm, nowE)!;
     if (a.fx && full) return pt.full;
-    if (a.res && packAnswer(e, c) && pauseUntil !== null) return pt.pause(Math.max(1, Math.ceil((pauseUntil - nowE) / 864e5)));
+    const p = pauseBis(e, c, ds, my.realm, nowE);
+    if (p !== null) return (ersatzAt(e, c, my.realm, nowE) ? et : pt).pause(Math.max(1, Math.ceil((p - nowE) / 864e5)));
     if (a.res && a.cost > 0 && store && fitting(a.res, store) <= 0) return pt.storeFull; // a free gift is never refused, what does not fit is lost
     return null;
   };
@@ -65,7 +72,7 @@ export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, 
   /** What an answer cost and brought, for the chronicle. */
   const outcome = (d: Decision): string => {
     const b = boonOf(d, my.realm), r = resOf(d, my.realm);
-    return [d.cost > 0 ? ft.paid(t.taler(d.cost)) : d.cost < 0 ? t.enc.gain(-d.cost) : "", b ? `${t.enc.growth(Math.round(b.growth * 100))}, ${t.enc.lasts(b.h)}` : "", r ? ft.upTo(r.stone ? pt.res(r.wood, r.stone) : ft.wood(r.wood)) : ""].filter(Boolean).join(" · ");
+    return [d.cost > 0 ? ft.paid(t.taler(d.cost)) : d.cost < 0 ? t.enc.gain(-d.cost) : "", b ? `${t.enc.growth(Math.round(b.growth * 100))}, ${t.enc.lasts(b.h)}` : "", r ? ft.upTo(gabe(r)) : "", ...beigabe(ersatzAt(d.event, d.choice, my.realm, d.at))].filter(Boolean).join(" · ");
   };
   const created = Date.parse(my.created_at);
   return (
@@ -111,7 +118,11 @@ export function EncounterDialog({ t, lang, my, seeds, slow, cash, store, later, 
           </div>
         </>
       )}
-      {(running.length > 0 || encounterPack(my.realm, nowE)) && <div className="mt-4 rounded-md border border-brass/50 bg-brass/10 p-2 text-xs">
+      {neu && (freude !== null || gesund !== null) && <ul className="mt-4 rounded-md border border-brass/50 bg-brass/10 p-2 text-xs text-muted-foreground">
+        {freude !== null && <li>{et.laeuftFreude(FREUDE_PUNKTE, pt.left((freude - nowE) / 3.6e6))}</li>}
+        {gesund !== null && <li>{et.laeuftGesund(pt.left((gesund - nowE) / 3.6e6))}</li>}
+      </ul>}
+      {!neu && (running.length > 0 || encounterPack(my.realm, nowE)) && <div className="mt-4 rounded-md border border-brass/50 bg-brass/10 p-2 text-xs">
         <div className="font-semibold text-wood">{encounterPack(my.realm, nowE) ? pt.running(running.length, BOON_LIMIT) : pt.running(running.length, running.length)}</div>
         {running.length === 0 ? <div className="text-muted-foreground">{pt.none}</div> : (
           <ul className="mt-1 space-y-0.5 text-muted-foreground">

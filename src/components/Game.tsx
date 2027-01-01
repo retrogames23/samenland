@@ -275,6 +275,8 @@ import { FOUNDING } from "@/game/lang/founding";
 import { foundingCheck } from "@/game/founding-roads";
 import { seedMove, zulassungenAus, type Zulassungszeile } from "@/game/economy-world";
 import { istGekoppelt } from "@/game/versorgung/kopplung";
+import { ersatzAt } from "@/game/ersatzwirkung";
+import { ERSATZ_T } from "@/game/lang/ersatzwirkung";
 import { zulassungenDerKarte } from "@/lib/zuzug.functions";
 import { useVersorgungslage } from "@/components/hooks/useVersorgungslage";
 import { FoodCard } from "@/components/ui2/FoodCard";
@@ -290,7 +292,7 @@ import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, 
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_PRICE, chestLevel, chestCap, chestSize, chestBlock } from "@/game/economy";
 import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
-import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, resOf, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
+import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, pauseBis, resOf, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
 import { COMMONS_TEXT } from "@/game/lang/commons";
@@ -2168,7 +2170,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       { const pt = ENCOUNTER_PACK[lang];
         if (r?.code === "full") return setMsg(pt.full);
         if (r?.code === "store") return setMsg(pt.storeFull);
-        if (r?.code === "pause") { const u = resourcePauseUntil(my.decisions ?? [], my.realm, clock()); return setMsg(pt.pause(u ? Math.max(1, Math.ceil((u - clock()) / 864e5)) : RES_PAUSE_DAYS)); } }
+        if (r?.code === "pause") { const u = pauseBis(event, choice, my.decisions ?? [], my.realm, clock()); return setMsg((ersatzAt(event, choice, my.realm, clock()) ? ERSATZ_T[lang] : pt).pause(u ? Math.max(1, Math.ceil((u - clock()) / 864e5)) : RES_PAUSE_DAYS)); } }
       return setMsg(r?.code === "pending" ? pendingMsg() : r?.code === "poor" ? t.poor : `${t.enc.fail} (${r?.code ?? fault ?? "server"})`);
     }
     const data = r.row;

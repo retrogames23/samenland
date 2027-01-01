@@ -2,6 +2,7 @@ import { stepsPaid, stepsDone, cathedralDone, CATHEDRAL_WINTER, CATHEDRAL_SICK, 
 import { monumentEffects } from "./monument-price";
 import { seasonAt } from "./season";
 import { festJoy } from "./weddings";
+import { gesundBis } from "./ersatzwirkung";
 import { CULTURE_SICK, BEGINEN_SICK } from "./prosperity";
 import { badestubeWinter } from "./gemeinwesen";
 import { STIFT_FACTOR, stiftEndowed } from "./stiftungszeit";
@@ -27,7 +28,7 @@ export const SPITAL2_SICK = 0.9;
  * so every further investment still lowers sickness (no floor that swallows it). Wedding joy: 0.
  */
 export function sickChance(s: Seed, at: number): number {
-  if (festJoy(s, at)) return 0;
+  if (festJoy(s, at) || gesundBis(s, at) !== null) return 0;
   const own = (i: string) => (s.bought ?? []).some((b) => b.item === i && b.at <= at);
   const st = (k: Parameters<typeof stepsPaid>[1]) => stepsPaid(s, k, at);
   // D15 (from monumentSince): the Klostergarten heals beside a herb hut too (its own HERBS_SICK from step 2), and the

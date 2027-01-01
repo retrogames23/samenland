@@ -2,6 +2,7 @@ import { weddingLive } from "./weddings";
 import { seasonAt, type Season } from "./season";
 import type { Seed } from "./world";
 import { frageAt } from "./dorffragen";
+import { besucherPauseBis, ersatzAt, ersatzActive, ersatzSince } from "./ersatzwirkung";
 /**
  * Daily encounters ("Schulzen-Entscheidungen"): which encounter a village meets on a UTC day is a pure
  * function of (seed id, day); only the chosen answer is stored. Effects are temporary boons derived from
@@ -234,8 +235,9 @@ export const PACK_ANSWERS: Readonly<Record<string, Readonly<Record<string, PackA
 export const RES_PAUSE_DAYS = 14;
 export const packAnswer = (event: string, choice: string): PackAnswer | undefined => PACK_ANSWERS[event]?.[choice];
 /** Price and effect of an answer as offered to a village at a moment (the pack answers and the Dorffragen only from their instant). */
-export function answerAt(event: string, choice: string, realm: string | null | undefined, at: number): { cost: number; fx: Boon | null; res: { wood: number; stone: number } | null } | undefined {
+export function answerAt(event: string, choice: string, realm: string | null | undefined, at: number): { cost: number; fx: Boon | null; res: { wood: number; stone: number } | null; /** hours, ersatzwirkung.ts */ freude?: number; gesund?: number } | undefined {
   const c = choiceOf(event, choice); if (!c) return undefined;
+  const e = ersatzAt(event, choice, realm, at); if (e) return { cost: e.cost, fx: null, res: e.res ?? null, ...(e.freude ? { freude: e.freude } : {}), ...(e.gesund ? { gesund: e.gesund } : {}) };
   const f = frageAt(event, choice, realm, at); if (f) return { cost: f.cost, fx: f.fx ?? null, res: f.res ?? null };
   const p = encounterPack(realm, at) ? packAnswer(event, choice) : undefined;
   const fx = c.fx as { h?: number; growth?: number };
@@ -245,6 +247,7 @@ export function answerAt(event: string, choice: string, realm: string | null | u
 export const packCounts = (d: Pick<Decision, "cost" | "at">, p: PackAnswer, realm: string | null | undefined) => d.at >= encounterPackSince(realm) && d.cost >= p.cost;
 /** The growth boon a stored decision carries: the table's, a Dorffrage's given from its instant on, or a pack answer's when it counts (packCounts). */
 export function boonOf(d: Pick<Decision, "event" | "choice" | "cost" | "at">, realm: string | null | undefined): Boon | null {
+  if (ersatzAt(d.event, d.choice, realm, d.at)) return null;   // other effect, no growth (ersatzwirkung.ts)
   const fx = choiceOf(d.event, d.choice)?.fx as { h?: number; growth?: number } | undefined;
   if (fx?.growth && fx.h) return { h: fx.h, growth: fx.growth };
   const f = frageAt(d.event, d.choice, realm, d.at); if (f) return f.fx ?? null;
@@ -253,11 +256,13 @@ export function boonOf(d: Pick<Decision, "event" | "choice" | "cost" | "at">, re
 }
 /** The growth boons running at `now`, oldest first (DB active_boons counts the same rows). */
 export const activeBoons = (decisions: Decision[], realm: string | null | undefined, now: number) =>
+  ersatzActive(realm, now) ? [] :   // the rest of every running boon was credited at that instant (boonHours)
   decisions.filter((d) => { const b = boonOf(d, realm); return !!b && d.at <= now && now < d.at + b.h * 3.6e6; }).sort((x, y) => x.at - y.at);
 /** Six boons run and the limit is in force: no further answer with a growth boon may be taken. */
 export const boonsFull = (decisions: Decision[], realm: string | null | undefined, now: number) => encounterPack(realm, now) && activeBoons(decisions, realm, now).length >= BOON_LIMIT;
 /** Wood and stone a stored decision brought at most (what did not fit into the store is not noted here). */
 export function resOf(d: Pick<Decision, "event" | "choice" | "cost" | "at">, realm: string | null | undefined): { wood: number; stone: number } | null {
+  const e = ersatzAt(d.event, d.choice, realm, d.at); if (e) return e.res ?? null;
   const p = packAnswer(d.event, d.choice);
   return frageAt(d.event, d.choice, realm, d.at)?.res ?? (p?.res && packCounts(d, p, realm) ? p.res : null);
 }
@@ -269,13 +274,21 @@ export function resourcePauseUntil(decisions: Decision[], realm: string | null |
   return until > now ? until : null;
 }
 
-/** Extra growth hours accumulated from encounter boons (monotonic, like the blessing). */
+/** Until when a pause closes this answer (null: open): the deals of merchant and fair, or the paid gifts of visitors (ersatzwirkung.ts). */
+export function pauseBis(event: string, choice: string, decisions: Decision[], realm: string | null | undefined, now: number): number | null {
+  const e = ersatzAt(event, choice, realm, now); if (e) return e.besucher ? besucherPauseBis(decisions, realm, now) : null;
+  return answerAt(event, choice, realm, now)?.res && packAnswer(event, choice) ? resourcePauseUntil(decisions, realm, now) : null;
+}
+
+/** Extra growth hours accumulated from encounter boons (monotonic, like the blessing). From ersatzSince on (ersatzwirkung.ts, switched
+ *  off) the rest of a boon still running then is credited at once: what was paid for is kept in full, and no growth runs on after it. */
 export function boonHours(decisions: Decision[], now: number, realm: string | null | undefined) {
+  const ab = ersatzSince(realm), rest = ab !== null && now >= ab;
   let h = 0;
   for (const d of decisions) {
     const fx = boonOf(d, realm);
     if (!fx || d.at > now) continue;
-    h += Math.min(now - d.at, fx.h * 3.6e6) / 3.6e6 * fx.growth;
+    h += (rest ? fx.h * 3.6e6 : Math.min(now - d.at, fx.h * 3.6e6)) / 3.6e6 * fx.growth;
   }
   return h;
 }
