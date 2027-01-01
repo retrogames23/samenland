@@ -62,7 +62,7 @@ describe("cache catalogue: every module cache is reset on a map switch or review
   /** file (path below src/game) → names that are deliberately NOT reset, with the reason */
   const REVIEWED: Record<string, Record<string, string>> = {
     "time.ts": { hours: "replaced in apply() together with the time zone" },
-    "world.ts": { NO_SITES: "constant empty answer of specialSites for the trial village of versorgung/grunddorf.ts; never written" },
+    "world.ts": { NO_SITES: "constant empty answer of specialSites for the Grunddorf of FT4 E1; never written" },
     "character.ts": { cache: "emptied by resetCharacters, registered with onRealmSwitch" },
     "people.ts": { remote: "positions of other players' mayors received over realtime in the browser; no derived terrain" },
     "stiftungszeit.ts": { spanCache: "folded from purchase rows alone, keyed by the rows array; no terrain, no realm clock" },
