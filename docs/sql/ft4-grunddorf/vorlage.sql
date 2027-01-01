@@ -1,6 +1,6 @@
 -- VORLAGE, KEINE MIGRATION: FT4 E1 Regelfassung 3 (docs/ft4-e1-grunddorf.md) – Lesefunktion grunddorfstand(uuid).
 -- Steht absichtlich nicht im Journal. Erst mit Stephans gesonderter Freigabe wird daraus eine Migration mit der dann nächsten freien Nummer
--- (docs/lovable-datenbankmigrationen.md). Sie muss VOR dem Tag eingespielt sein, ab dem GRUNDDORF_SINCE gilt; ohne sie bucht der Server ab
+-- (docs/lovable-datenbankmigrationen.md). Sie muss VOR dem Tag eingespielt sein, ab dem KOPPLUNGSSTART (src/game/versorgung/kopplungsstart.ts) gilt; ohne sie bucht der Server ab
 -- dem zweiten Tag nach neuer Regel nichts (Fehler im Protokoll, kein halber Tag).
 --
 -- Wirkung: legt genau eine Lesefunktion an, nur für service_role. Keine Tabelle, keine Spalte, keine Zeile, kein Stichtag, keine bestehende
