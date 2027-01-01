@@ -1,6 +1,6 @@
 # Grafikauftrag 11: drei Handwerkerhäuser der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 2b (Tor dunkel gefüllt) und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert; 1b nach Korrektur der Tür durch Claude Chat ebenfalls integriert. Größe und Nachtlicht am 1.1.2027 durch Stephan im Spiel abgenommen; gemergt am 1.1.2027 mit [retrogames23/samenland#328](https://github.com/retrogames23/samenland/pull/328) (`6e97dbb1`), ohne ChatGPT-Prüfung auf Entscheidung von Stephan; nicht veröffentlicht.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft; 2b (Tor dunkel gefüllt) und 3b durch Stephan ausgewählt und auf dem Arbeitszweig integriert; 1b nach Korrektur der Tür durch Claude Chat ebenfalls integriert. Größe und Nachtlicht am 1.1.2027 durch Stephan im Spiel abgenommen; gemergt am 1.1.2027 mit [retrogames23/samenland#328](https://github.com/retrogames23/samenland/pull/328) (`6e97dbb1`), ohne ChatGPT-Prüfung auf Entscheidung von Stephan; veröffentlicht, enthalten im Stand `363670ca` laut Lovable.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
 
 ## Ziel
 
