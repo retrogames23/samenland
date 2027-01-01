@@ -50,8 +50,8 @@ describe("house variants", () => {
     expect(width(0, undefined, "townhouse")).toBeCloseTo(22.8, 6);
     expect(width(0, "workshop", "townhouse")).toBeCloseTo(22.8, 6);
     expect(width(0, "workshop", "townhouse2")).toBeCloseTo(20.8, 6);
-    expect(width(0, undefined, "townhouse2")).toBeCloseTo(17, 6); // former art until round 2 of order 14
-    expect(width(0, "gateway", "townhouse")).toBeCloseTo(17, 6);
-    expect(width(0, "gateway", "townhouse2")).toBeCloseTo(17, 6);
+    expect(width(0, undefined, "townhouse2")).toBeCloseTo(22.8, 6);
+    expect(width(0, "gateway", "townhouse")).toBeCloseTo(19.1, 6);
+    expect(width(0, "gateway", "townhouse2")).toBeCloseTo(22.8, 6);
   });
 });

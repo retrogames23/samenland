@@ -189,6 +189,8 @@ import townHill2 from "@/assets/sprites/cohesive/workshop-townhouse2.webp";
 import townHill2Light from "@/assets/sprites/cohesive/night/workshop-townhouse2.webp";
 import townCoast from "@/assets/sprites/cohesive/gateway-townhouse.webp";
 import townCoastLight from "@/assets/sprites/cohesive/night/gateway-townhouse.webp";
+import townCoast2 from "@/assets/sprites/cohesive/gateway-townhouse2.webp";
+import townCoast2Light from "@/assets/sprites/cohesive/night/gateway-townhouse2.webp";
 
 import grainFarmhouse2 from "@/assets/sprites/cohesive/grain-farmhouse-2.webp";
 import grainFarmhouse2Light from "@/assets/sprites/cohesive/night/grain-farmhouse-2.webp";
@@ -281,7 +283,7 @@ const sprites: Partial<Record<Kind, Sprite>> = {
   inn: { url: inn, night: innLight, crop: [0, 0, 480, 427], width: 26, base: 5 },
   bakery: { url: bakery, night: bakeryLight, crop: [0, 0, 480, 422], width: 23, base: 5 },
   townhouse: { url: townhouse, night: townhouseLight, crop: [0, 0, 394, 480], width: 17, base: 4 },
-  townhouse2: { url: townhouse2, night: townhouse2Light, crop: [0, 0, 291, 480], width: 17, base: 4 },
+  townhouse2: { url: townhouse2, night: townhouse2Light, crop: [0, 0, 412, 480], width: 17, base: 4 },
   fachwerk: { url: fachwerk, night: fachwerkLight, crop: [0, 0, 480, 413], width: 23, base: 4 },
   steinhaus: { url: steinhaus, night: steinhausLight, crop: [0, 0, 334, 480], width: 19, base: 4 },
   handwerker: { url: handwerker, night: handwerkerLight, crop: [0, 0, 480, 447], width: 21, base: 4 },
@@ -380,7 +382,7 @@ const styled: Record<HouseStyle, Record<StyleSlot, Styled>> = {
     hut: { day: hutCoast, night: hutCoastLight, crop: [0, 0, 448, 480] }, handwerker: { day: craftCoast, night: craftCoastLight, crop: [0, 0, 480, 457] }, farmhouse: { day: farmCoast, night: farmCoastLight, crop: [0, 0, 480, 452] }, barn: { day: barnCoast, night: barnCoastLight, crop: [0, 0, 480, 334] },
     steinhaus: { day: steinCoast, night: steinCoastLight, crop: [0, 0, 338, 480] }, villa: { day: villaCoast, night: villaCoastLight, crop: [0, 0, 480, 410] },
     // the harbour towns keep the former town houses until their own brick ones are painted (docs/grafik/auftraege/14-stadthaus.md)
-    townhouse: { day: townCoast, night: townCoastLight, crop: [0, 0, 252, 480] }, townhouse2: { day: townhouse2, night: townhouse2Light, crop: [0, 0, 291, 480] } },
+    townhouse: { day: townCoast, night: townCoastLight, crop: [0, 0, 345, 480] }, townhouse2: { day: townCoast2, night: townCoast2Light, crop: [0, 0, 422, 480] } },
 };
 const styledBase = (kind: Kind, style?: HouseStyle) => { const k = style ? STYLE_OF[kind] : undefined; return k && style ? styled[style][k] : undefined; };
 /** Alternative paintings of the commonest homes, per building style ("grain" = classic plains art). Slot 0 is always the
@@ -421,7 +423,7 @@ const HOME_GROW = 1.15;
 const scaleOf = (kind: Kind, variant: number) => HOME_SIZE.has(kind) ? HOME_GROW * (0.96 + variant * 0.08) : 0.97 + variant * 0.06;
 /** Own world width of single paintings whose doors would otherwise not suit the villagers (docs/grafik/STILVORLAGE.md, S2);
  *  every other painting keeps the width of its kind. Keys as in paintingKey. */
-const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 21, "grain-handwerker-2": 20.5, "grain-handwerker-3": 20, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 21, "gateway-handwerker-2": 20.8, "gateway-handwerker-3": 21.7, cottage: 18.4, "grain-cottage-2": 19.3, "grain-cottage-3": 19.3, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8, "gateway-cottage-3": 20, "workshop-cottage": 18.9, "workshop-cottage-2": 19, "workshop-cottage-3": 19.7, farmhouse: 23.6, "grain-farmhouse-2": 22.8, "grain-farmhouse-3": 23, "workshop-farmhouse": 22.8, "workshop-farmhouse-2": 22.2, "workshop-farmhouse-3": 22.8, "gateway-farmhouse": 23, "gateway-farmhouse-2": 22.9, "gateway-farmhouse-3": 22.8, townhouse: 22.8, "workshop-townhouse": 22.8, "workshop-townhouse2": 20.8 };
+const PAINTING_WIDTH: Readonly<Record<string, number>> = { handwerker: 21, "grain-handwerker-2": 20.5, "grain-handwerker-3": 20, "workshop-handwerker": 21.7, "workshop-handwerker-2": 22.6, "workshop-handwerker-3": 21, "gateway-handwerker": 21, "gateway-handwerker-2": 20.8, "gateway-handwerker-3": 21.7, cottage: 18.4, "grain-cottage-2": 19.3, "grain-cottage-3": 19.3, "gateway-cottage": 20.5, "gateway-cottage-2": 19.8, "gateway-cottage-3": 20, "workshop-cottage": 18.9, "workshop-cottage-2": 19, "workshop-cottage-3": 19.7, farmhouse: 23.6, "grain-farmhouse-2": 22.8, "grain-farmhouse-3": 23, "workshop-farmhouse": 22.8, "workshop-farmhouse-2": 22.2, "workshop-farmhouse-3": 22.8, "gateway-farmhouse": 23, "gateway-farmhouse-2": 22.9, "gateway-farmhouse-3": 22.8, townhouse: 22.8, townhouse2: 22.8, "workshop-townhouse": 22.8, "workshop-townhouse2": 20.8, "gateway-townhouse": 19.1, "gateway-townhouse2": 22.8 };
 const widthOf = (sprite: Sprite, kind: Kind, style: HouseStyle | undefined, variant: number) => (PAINTING_WIDTH[paintingKey(kind, style, variant)] ?? sprite.width) * scaleOf(kind, variant);
 export function spriteBox(kind: Kind, variant: number, style?: HouseStyle): { w: number; h: number; base: number } | null {
   style = draftStyle(kind, style, variant);

@@ -304,20 +304,20 @@
   "note": "2026-11-09: Gruppe C visuell abgenommen"
  },
  "gateway-townhouse": {
-  "day": "212ad17a2a7c1b30",
-  "night": "1d3c1adc660a3694",
+  "day": "5795077c6e5f4b42",
+  "night": "941127f696b1f0b8",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2027-01-01: unverändertes früheres Bild samt Maske, am 9. und 10.11.2026 als townhouse und townhouse2 abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: Auftrag 14, Runde 2: neues Bild, Ansicht im Spiel durch Stephan offen"
  },
  "gateway-townhouse2": {
-  "day": "95ba22ba1b667d71",
-  "night": "8fd40b5b1d3ee114",
+  "day": "fc4f9b2277bc5382",
+  "night": "a87c3e1b812423c7",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2027-01-01: unverändertes früheres Bild samt Maske, am 9. und 10.11.2026 als townhouse und townhouse2 abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: Auftrag 14, Runde 2: neues Bild, Ansicht im Spiel durch Stephan offen"
  },
  "gateway-villa": {
   "day": "9214f15c740f12e0",
@@ -768,12 +768,12 @@
   "note": "2027-01-01: Auftrag 14, Runde 1: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "townhouse2": {
-  "day": "95ba22ba1b667d71",
-  "night": "8fd40b5b1d3ee114",
+  "day": "62d05d6e2445b771",
+  "night": "46de1dba2bd261bf",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe G: gezielt korrigiert, im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-01: Auftrag 14, Runde 2: neues Bild, Ansicht im Spiel durch Stephan offen"
  },
  "university": {
   "day": "600e0fd248ab9fef",
