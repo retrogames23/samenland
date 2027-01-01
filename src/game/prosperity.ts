@@ -2,6 +2,7 @@ import type { Seed, Kind, CivicRoad } from "./world";
 import { monumentEffects, UNIVERSITY_PROSPER } from "./monument-price";
 import { gemeindebauWohlstand } from "./gemeindebau-wohlstand";
 import { kaufWohlstand } from "./geldpaket";
+import { meisterActive, meisterPunkt, WOHLSTAND_GRENZE } from "./meister";
 
 /** Civic prosperity is deliberately independent of population, stocks and world geometry.
  * The database mirrors this ledger, so a building never earns taxes before it was paid for.
@@ -64,7 +65,7 @@ const WORKS_FULL = 20, CIT_HALF = 1500;
 /** Punkte der fertigen neuen Zwillingsbauten (zwillingsplatz.ts zwillingsPunkte), angemeldet von world.ts. */
 let zwillingsbauten: ((s: Seed, seeds: Seed[], at: number) => number) | null = null;
 export const setZwillingsHook = (f: typeof zwillingsbauten) => { zwillingsbauten = f; };
-/** Alles, was den Wohlstand hebt, AUSSER den Zwillingsbauten; endet bei 100. Den Wohlstand des Dorfs gibt wohlstandAt – nur ihn lesen
+/** Alles, was den Wohlstand hebt, AUSSER den Zwillingsbauten; endet bei 100, mit dem Meister bei 101. Den Wohlstand des Dorfs gibt wohlstandAt – nur ihn lesen
  *  Steuer, Stände, Häuser und Anzeige (zwilling-wohlstand.test.ts hält die Aufrufer fest). */
 export function prosperityAt(s: Seed, at: number, citizens: number): number {
   const own = new Set((s.bought ?? []).filter((b) => b.at <= at).map((b) => b.item));
@@ -77,10 +78,12 @@ export function prosperityAt(s: Seed, at: number, citizens: number): number {
   const uni = monumentEffects(s.realm, at) && own.has("university1") ? UNIVERSITY_PROSPER[Math.min(4, universitySteps?.(s, at) ?? 0)]! : 0;
   // Geldpaket (geldpaket.ts): Spital und Waage +2 je fertiger Stufe, vier Käufe ohne bisherige Wirkung je +1
   const path = s.charter && s.charter.at <= at ? s.charter.path : undefined;
-  return Math.min(100, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own) + kaufWohlstand(s.realm, at, own, path));
+  // P2-B10 (meister.ts): alles Übrige endet wie bisher bei 100; nur der Punkt des Meisters kommt hier darüber hinaus dazu (höchstens 101); die Zwillingsbauten zählt wohlstandAt dazu
+  return Math.min(WOHLSTAND_GRENZE, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own) + kaufWohlstand(s.realm, at, own, path, meisterActive(s.realm, at)))
+    + meisterPunkt(s.realm, at, own, path);
 }
 /** Der Wohlstand des Dorfs. Produktentscheidung Stephan, 31.12.2026 (docs/zwilling-wohlstand-pruefung.md): Jeder neue, fertige Zwillingsbau bringt
- *  beiden Dörfern einen Punkt, auch über 100 hinaus und ohne gemeinsame Obergrenze mit dem Meister (P2-B10). Alles andere endet vorher bei 100. */
+ *  beiden Dörfern einen Punkt, auch über 100 hinaus und ohne gemeinsame Obergrenze mit dem Meister (P2-B10): beide werden addiert. Alles andere endet vorher bei 100. */
 export const wohlstandAt = (s: Seed, seeds: Seed[], at: number, citizens: number): number => prosperityAt(s, at, citizens) + (zwillingsbauten?.(s, seeds, at) ?? 0);
 /** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. No ceiling here: what may pass
  *  100 is decided in prosperityAt and wohlstandAt. Above about 118 nobody is ordinary any more and only the wealthy still grow. */

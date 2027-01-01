@@ -5,7 +5,8 @@ import { WAYSIDE_HINT } from "./lang/wayside-hint";
 
 // 8.12.2026: the wayside encounters worked but went unnoticed — a small figure somewhere within 16 tiles, no word about
 // it. Now the stroll says so once ("something stirs by the wayside", a tap walks the mayor over) and the figure carries
-// a speech bubble. How often and where encounters appear is unchanged.
+// a speech bubble. Since 1.1.2027 (Stephan) two hours
+// instead of four lie between two meetings.
 const w = (id: string, key = "pilger"): Wayside => ({ key: key as Wayside["key"], x: 10, y: 10, id });
 
 describe("the hint for a wayside encounter", () => {
@@ -31,10 +32,10 @@ describe("the hint for a wayside encounter", () => {
   });
 });
 
-describe("nothing about the encounters themselves changes", () => {
-  it("how often, how far and how long between them stay as they were", () => {
-    expect([WAY_CELL, WAY_CHANCE, WAY_SEE, WAY_PAUSE_H, WAY_REPEAT_D]).toEqual([28, 0.35, 16, 4, 14]);
-    // the same place and visitor for the same cell and window as before
+describe("how often encounters appear", () => {
+  it("chance, distance and pause are fixed", () => {
+    expect([WAY_CELL, WAY_CHANCE, WAY_SEE, WAY_PAUSE_H, WAY_REPEAT_D]).toEqual([28, 0.35, 16, 2, 14]);
+    // the same place for the same cell and window as before; the visitor is drawn from one more figure since 1.1.2027
     const now = Date.parse("2026-12-08T08:20:00Z");
     expect(waysideNear(509, 486, now, { last: 0, met: {} }, () => true)).toEqual({ key: "salzfuhre", x: 509, y: 484, id: "166362:18:17" });
   });
@@ -45,7 +46,7 @@ describe("zoomed out to the whole map", () => {
   it("the encounter is looked for from the mayor's pose, not from the figures last painted (none are painted there)", () => {
     const tick = game.slice(game.indexOf("const tick = () => {\n      if (wayNode) return;"), game.indexOf("tick(); const h = setInterval(tick, 2000);"));
     expect(tick).toContain("const mq = poseOf(mp, tw, sd, nw);");
-    expect(tick).toContain("waysideNear(mq.x, mq.y, nw, readWayMem(userId)");
+    expect(tick).toContain("hutNear(mq.x, mq.y, nw, mem, sd) ?? waysideNear(mq.x, mq.y, nw, mem,");
     expect(tick).not.toContain("lastPeople");
   });
   it("the overview draws the speech bubble at the encounter's place and reports it for tapping", () => {

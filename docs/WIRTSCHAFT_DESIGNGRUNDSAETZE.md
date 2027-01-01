@@ -1,6 +1,6 @@
 # Samenland – Verbindliche Designgrundsätze des Wirtschaftssystems
 
-**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026; Klarstellung zu Ziel 3 vom 24.12.2026, Klarstellungen zu den Zielen 1, 7, 9 und 10 vom 29.12.2026, Klarstellung zu Ziel 2 (Wohlstand über 100) vom 31.12.2026.
+**Status:** verbindliche Produktgrundlage, keine unverbindliche Ideensammlung. Festgelegt von Stephan, Stand 23.12.2026; Klarstellung zu Ziel 3 vom 24.12.2026, Klarstellungen zu den Zielen 1, 9 und 10 vom 29.12.2026, neue Fassung zu den Steuern in Ziel 7 vom 30.12.2026, Klarstellung zu Ziel 2 (Wohlstand über 100) vom 31.12.2026.
 
 > Samenland soll eine gemütliche, dauerhaft lebendige Siedlungssimulation bleiben, in der eine echte und nachvollziehbare Wirtschaft entsteht. Der Spieler kann sein Dorf durch sinnvolle Entscheidungen zu einer Stadt entwickeln. Nahrung, Gesundheit, Wohlstand, Ressourcen, Arbeit und Geld müssen tatsächlich etwas bewirken. Jede Investition muss sich lohnen können. Kein Siedlungscharakter darf als Typ grundsätzlich benachteiligt werden. Aktivität darf belohnt werden, Abwesenheit darf nicht bestraft werden.
 
@@ -134,7 +134,7 @@ Ein zentrales Problem des alten Systems war, dass sehr große Teile der Einnahme
 Daraus folgt:
 
 - Einnahmen und Preise müssen grundlegend neu austariert werden.
-- Steuern dürfen die wirtschaftliche Bedeutung aller anderen Einnahmequellen nicht verdrängen.
+- **Steuern dürfen die Haupteinnahmequelle sein und bleiben.** Ihr Anteil an den Einnahmen ist kein Mangel und kein Abnahmekriterium. Andere Einnahmen und Tätigkeiten müssen eine echte Wirkung haben, aber keinen bestimmten Anteil erreichen.
 - Es müssen sinnvolle Investitionsmöglichkeiten entstehen.
 - Early Game und Late Game benötigen unterschiedliche Ausgaben- und Investitionsstrukturen.
 - Geld soll einen spielerischen Zweck haben.
@@ -142,12 +142,7 @@ Daraus folgt:
 
 Das eigentliche Problem ist nicht zu viel Geld allein, sondern das Fehlen sinnvoller Verwendungsmöglichkeiten.
 
-**Klarstellung von Stephan zu den Steuern, 29.12.2026 (verbindlich):**
-
-- Steuern dürfen eine wichtige und verlässliche Einnahmequelle bleiben. Die Wirtschaft muss aber mehrere tatsächlich relevante Einnahme- und Entwicklungsmöglichkeiten bieten.
-- Andere Einnahmequellen, wirtschaftliche Aktivitäten und Investitionen müssen einen erkennbaren Beitrag zur wirtschaftlichen Entwicklung leisten können. Sie dürfen nicht bloß dekorative oder wirtschaftlich bedeutungslose Ergänzungen sein.
-- Die Wirtschaft darf nicht so konstruiert sein, dass nahezu alle Einnahmen aus Steuern stammen und der Spieler deshalb wirtschaftlich kaum andere Möglichkeiten hat.
-- Eine feste Prozentgrenze für den Steueranteil ist nicht beschlossen.
+**Fassung zu den Steuern von Stephan, 30.12.2026 (verbindlich):** Sie ersetzt den früheren Stichpunkt zu den Steuern und die Klarstellung vom 29.12.2026.
 
 ### 8. Regelmäßige sinnvolle Entscheidungen schaffen
 

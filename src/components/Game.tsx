@@ -2,7 +2,7 @@ import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { loadWithRetry } from "@/lib/retry-load";
-import { treasurySignature } from "@/lib/treasury-signature";
+import { NOTHING_LATE, SyncTrigger, treasurySignature } from "@/lib/treasury-signature";
 import { MapRefresher, wireWake } from "@/lib/map-refresh";
 import { superviseChannel } from "@/lib/realtime-supervisor";
 import { tradeShown } from "@/game/trade-shown";
@@ -140,10 +140,15 @@ import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address
 import { COURT } from "@/game/lang/court";
 import { setWayside, lastWayside, storySpots, WAY_MARK } from "@/game/render";
 import { storyAt } from "@/game/mark-paint";
-import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
+import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_PROP, vignetteOf, wayNext, wayStart, type Wayside } from "@/game/wayside";
 import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
 import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
+import { hutNear } from "@/game/huts";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
+import { wayText } from "@/game/lang/wayside-again";
+import { HUT_UI } from "@/game/lang/forest-hut";
+import { keepTalk, readTalk, talkStart, tradeOfHouse, tradeOfJob, type Answer, type TalkNode, type Trade } from "@/game/village-talk";
+import { VillageTalk } from "@/components/VillageTalk";
 import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
@@ -151,6 +156,8 @@ import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
 import { GEMEINDEBAU_T } from "@/game/lang/gemeindebau";
+import { meisterActive } from "@/game/meister";
+import { MEISTER_T } from "@/game/lang/meister";
 import { GELDPAKET_NOTICE_KEY, geldpaketActive, geldpaketNoticeDue, kaufHebtWohlstand } from "@/game/geldpaket";
 import { GELDPAKET_T } from "@/game/lang/geldpaket";
 import { buildingName } from "@/game/building-name";
@@ -293,7 +300,7 @@ import { buildMySitz } from "@/lib/sitz.functions";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_PRICE, chestLevel, chestCap, chestSize, chestBlock } from "@/game/economy";
-import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
+import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, rankPrice, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, resOf, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
@@ -714,6 +721,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [labOpen, setLabOpen] = useState(false);
   // supporter decorations: only granted rows are stored, placement is derived (src/game/supporter.ts)
   const [support, setSupport] = useState<Map<string, Set<string>>>(new Map());
+  const [late, setLate] = useState(NOTHING_LATE); // which map's late money rows have arrived (SyncTrigger)
   const [mapGen, setMapGen] = useState(0); // bumps when a map's villages are loaded, so per-map reads follow realm switches
   const loadSupport = useCallback(async () => {
     const env = paymentsEnvOrNull(); if (!env) return;
@@ -749,7 +757,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => {
     const ids = mapIds.current; if (!ids.length) { setMoves([]); return; }
     let dead = false;
-    void mapRows(ids, (c) => supabase.from("building_moves").select("id, seed_id, item, x, y, cost, created_at").in("seed_id", c)).then((rows) => { if (!dead) setMoves(rows as MoveRow[]); });
+    void mapRows(ids, (c) => supabase.from("building_moves").select("id, seed_id, item, x, y, cost, created_at").in("seed_id", c)).then((rows) => { if (!dead) { setMoves(rows as MoveRow[]); setLate((l) => ({ ...l, m: realmRef.current })); } });
     return () => { dead = true; };
   }, [mapGen]);
   // Gemeindebau tiles of the loaded map; before migration 0180 the table is missing and the map simply has none
@@ -1301,7 +1309,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       Promise.all([
         mapRows(ids, (c) => supabase.from("gifts").select("id, from_seed, to_seed, kind, amount, note, created_at").in("to_seed", c)),
         mapRows(ids, (c) => supabase.from("gifts").select("id, from_seed, to_seed, kind, amount, note, created_at").in("from_seed", c)),
-      ]).then(([x, y]) => { const m = new Map([...x, ...y].map((g) => [g.id, g])); if (live()) setGifts((o) => mergeRows([...m.values()] as Gift[], o, (g) => keep(g.from_seed, g.to_seed))); });
+      ]).then(([x, y]) => { const m = new Map([...x, ...y].map((g) => [g.id, g])); if (live()) { setGifts((o) => mergeRows([...m.values()] as Gift[], o, (g) => keep(g.from_seed, g.to_seed))); setLate((l) => ({ ...l, g: r })); } });
       // letters touching this map (last 60 days) and only their bodies (RLS: sender/recipient)
       setLetters([]); setBodies({});
       { const since = new Date(Date.now() - 60 * 864e5).toISOString();
@@ -1337,7 +1345,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         syncWonders(meId);
         wonderReady.current = true; setWonderReady(true); setWondersLoaded(true);
         setClaims([...(q.data ?? []), ...visitClaims(vv.data ?? []), ...wonderClaims(wonderRows.current), ...(m.data ?? []).map((x) => ({ id: x.id, seed_id: x.seed_id, quest: `market:${x.day}`, reward: x.reward, created_at: x.created_at }) as QuestClaim), ...referralClaims(rf.data ?? []), ...princelyClaims(princelyRows.current)]);
-        setClaimsReady(true);
+        setClaimsReady(true); setLate((l) => ({ ...l, c: r }));
         // tell the inviter once when a friend has answered the call
         const mine = ss.find((s) => uid && s.user_id === uid);
         const got = (rf.data ?? []).filter((x) => mine && x.referrer_seed === mine.id);
@@ -1853,6 +1861,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!pendingAll(p.seed, p.seed.decisions ?? [], nw, effAge(p.seed, seeds, nw), townRank(p.seed, seeds, Math.floor(nw / 5000) * 5000))) return false;
     setSnooze({}); setEncOpen(true); return true;
   };
+  /** Innkeeper, smith, miller and baker of another village have more to say than one sentence (game/village-talk.ts); false: nothing new. */
+  const openTalk = (p: Person, nw: number) => {
+    const trade = tradeOfJob(p.job);
+    if (!trade || !walk || wayNode || audience || p.sick || p.seed.id === mine || p.role === "guest" || p.role === "mayor") return false;
+    const start = talkStart(readTalk(userId), p.seed.id, trade, p.id, nw);
+    if (!start) return false;
+    if (start !== "start") keepTalk(userId, p.seed.id, trade, p.id, null, nw);
+    setTalk({ village: p.seed.id, trade, who: p.id, sex: p.sex, start }); return true;
+  };
   const speak = (p: Person) => {
     if (p.role === "mayor") return;
     const nw = clock(), tw = townOf(p.seed, seeds, nw), q = poseOf(p, tw, seeds, nw);
@@ -1860,6 +1877,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     // foreign folk stay silent unless our mayor stands before them in person
     if (!own && !mayorNear(q.x, q.y)) return;
     const child = p.role === "child" || p.age < 14, night = isNight() || q.act === "sleep";
+    if (!night && openTalk(p, nw)) return;
     const myT = seeds.find((x) => x.id === mine)?.name ?? "";
     const head = (x: string) => ownHead(x, lang, p.seed.mayor_gender as "m" | "w" | "d" | null, townRank(p.seed, seeds, Math.floor(nw / 5000) * 5000));
     const text = head(addr(own ? banter(lang, { who: "own", traits: traitsOf(p.id), child, sick: !!p.sick, night, wedding: q.act === "wedding" || (q.act === "fete" && weddingLive(p.seed, nw) != null) }, bVars(p.seed.name))
@@ -1896,6 +1914,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     return false;
   };
   const knock = (ins: Inspect) => {
+    // inn, smithy, mill and bakery of another village: whoever works inside answers
+    if (tradeOfHouse(ins.kind) && ins.build === null && ins.seed.id !== mine && mayorNear(ins.x, ins.y) && !isNight()) {
+      const nw = clock(), tw = townOf(ins.seed, seeds, nw);
+      if (tw.people.some((o) => o.work?.[0] === ins.x && o.work[1] === ins.y && tradeOfJob(o.job) && poseOf(o, tw, seeds, nw).act === "work" && openTalk(o, nw))) return true;
+    }
     if (!isHomeKind(ins.kind) || ins.build !== null) return false;
     const nw = clock(), tw = townOf(ins.seed, seeds, nw);
     const home = ins.residents.some((p) => { const a = poseOf(p, tw, seeds, nw).act; return a === "home" || a === "sleep" || a === "sick"; });
@@ -2043,7 +2066,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // M2: the sync follows the village's OWN money rows (count and sum per source), not the map-wide lists — another
   // village's purchase, gift or answer and a reload with the same rows leave the signature as it is
   const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);
-  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent, early } = useTreasurySync(my, userId, [treasurySig]);
+  const syncTrigger = useRef(new SyncTrigger());
+  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent, early } = useTreasurySync(my, userId, [syncTrigger.current.key(my?.id, my?.realm, treasurySig, late)]);
   earlyRef.current = early;
   useEffect(() => {
     // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
@@ -2517,7 +2541,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // ---- wayside encounters on the stroll: rare, derived placement; only "met" marks are kept in this browser ----
   const [way, setWay] = useState<Wayside | null>(null);
   const [wayNode, setWayNode] = useState<string | null>(null);
+  const [talk, setTalk] = useState<{ village: string; trade: Trade; who: number; sex: "m" | "f"; start: TalkNode } | null>(null);
+  useEffect(() => { if (!walk) setTalk(null); }, [walk]);
   const wayRef = useRef<Wayside | null>(null);
+  const wayPath = useRef<string[]>([]); // the answers given in the open conversation
   /** "Something stirs by the wayside": shown once for each encounter that comes into sight during the stroll. */
   const [wayHint, setWayHint] = useState(false);
   const wayHinted = useRef<string | null>(null);
@@ -2544,7 +2571,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const nw = clock(), tw = townOf(own, sd, nw), mp = tw.people.find((q) => q.role === "mayor"); if (!mp) return;
       const mq = poseOf(mp, tw, sd, nw);
       // chance encounters stay out of the march: its people have their own scenes
-      const w = waysideNear(mq.x, mq.y, nw, readWayMem(userId), (x, y) => !inMark(x, y) && freeLand(x, y, sd, nw));
+      const mem = readWayMem(userId), w = hutNear(mq.x, mq.y, nw, mem, sd) ?? waysideNear(mq.x, mq.y, nw, mem, (x, y) => !inMark(x, y) && freeLand(x, y, sd, nw));
       if (w?.id !== wayRef.current?.id || w?.key !== wayRef.current?.key) {
         wayRef.current = w; setWay(w);
         setWayside(w ? { x: w.x, y: w.y, fig: WAYSIDE[w.key].fig, carry: (WAYSIDE[w.key] as { carry?: string }).carry, prop: WAY_PROP[w.key], sd: Math.abs((w.x * 977 + w.y * 131) | 0) } : null);
@@ -2552,18 +2579,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     };
     tick(); const h = setInterval(tick, 2000); return () => clearInterval(h);
   }, [walk, mine, userId, wayNode]);
-  const wayLeave = () => { const w = wayRef.current; if (w) markMet(userId, w.key, clock()); wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); };
+  const wayLeave = () => { const w = wayRef.current; if (w) markMet(userId, w.key, clock(), wayPath.current, w.place); wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); };
   /** Tapped the wayside figure: talk when the mayor stands close, otherwise walk over first. */
   const wayTap = (e: React.PointerEvent) => {
     const w = wayRef.current, f = lastWayside[0]; if (!w || !f) return false;
     const r = canvasRef.current!.getBoundingClientRect(), c = cam.current;
     const wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
-    if (Math.hypot(f.x - wx, f.y - 3 - wy) > Math.max(6, 22 / c.zoom)) return false;
+    if (Math.hypot(f.x - wx, f.y - 3 - wy) > Math.max(w.key === "huette" ? 12 : 6, 22 / c.zoom)) return false;
     const me = lastPeople.find((o) => o.q.p.role === "mayor" && o.q.p.seed.id === mine);
-    if (me && Math.hypot(me.q.x - w.x, me.q.y - w.y) <= 3.5) { setWayNode("start"); return true; }
+    if (me && Math.hypot(me.q.x - w.x, me.q.y - w.y) <= 3.5) { wayPath.current = []; setWayNode(wayStart(w.key, readWayMem(userId), w.place)); return true; }
     const my = seeds.find((x) => x.id === mine);
     if (my) { const nw = clock(), tw = townOf(my, seeds, nw), mp = tw.people.find((q) => q.role === "mayor"); if (mp) commandMayor(mp, tw, seeds, nw, [w.x + 1, w.y]); }
-    setMsg(WAYSIDE_TEXT[lang].ui.far);
+    setMsg(w.key === "huette" ? HUT_UI[lang].far : WAYSIDE_TEXT[lang].ui.far);
     return true;
   };
   useEffect(() => { if (!walk) { courtGoal.current = null; courtNear.current = false; setNearCourt(false); setAudience(null); errNear.current = null; setNearErrand(null); if (accoladeWant.current) accoladeEnd.current(); } }, [walk]);
@@ -3246,6 +3273,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (supportOpen) return setSupportOpen(false);
       if (bugOpen) return setBugOpen(false);
       if (wayNode) return wayLeave();
+      if (talk) return setTalk(null);
       if (herald) return setHerald(false); if (thanks) return setThanks(false);
       if (imprint) return setImprint(false);
       if (inviteOpen) return setInviteOpen(false);
@@ -3335,6 +3363,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const foodNote = (item: string) => (my && zuzugLaeuft(my.realm, zulassungen.length) ? nahrungsnotiz(item, lang, (n) => n.toLocaleString(LOCALE[lang])) : null);
   // Geldpaket (geldpaket.ts): the point of prosperity, shown from its instant on
   const kaufNote = (item: string) => (my && geldpaketActive(my.realm, now) && kaufHebtWohlstand(item, myCharter) ? GELDPAKET_T[lang].kauf : null);
+  // P2-B10 (meister.ts): from its instant on the Meister has his own line under every charter
+  const rangNote = (step: RankStep) => (my && step === "rank3" && meisterActive(my.realm, now) ? MEISTER_T[lang].kauf : kaufNote(step));
   const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
     .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
     .map((it) => {
@@ -3396,7 +3426,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <div className="rounded-md border border-brass/60 bg-brass/15 p-2 text-xs">
               <b>{PATH_ICON[myCharter]} {t.charter.paths[myCharter]![0]}:</b> {t.charter.bonus[myCharter]}
               {my && (() => {
-                const r = rankOf(my, purchases), step: RankStep = r === 1 ? "rank2" : "rank3";
+                const r = rankOf(my, purchases), step: RankStep = r === 1 ? "rank2" : "rank3", rPrice = rankPrice(step, my.realm, now);
                 const roads = roadsFor(my, seeds, now);
                 const blk = rankBlock(my, purchases, myStage, roads);
                 const why = blk === "age" ? t.rank.need.age(t.stages[step === "rank2" ? 2 : 4] ?? "") : blk === "guild" ? t.rank.need.guild : blk === "belfry" ? t.rank.need.belfry : blk === "roads" ? t.rank.need.roads(RANK_ROADS) : "";
@@ -3407,13 +3437,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       {t.rank.ranks.map((n, k) => <span key={k} className={`rounded-full px-2 py-0.5 text-[10px] ${k < r ? "bg-brass/60 font-semibold text-wood" : "bg-ink/10 opacity-60"}`}>{k < r ? "✦" : "○"} {n}</span>)}
                     </div>
                     <ul className="mt-1 space-y-0.5">
-                      {t.rank.perks[myCharter]!.map((p, k) => <li key={k} className={k + 2 <= r ? "text-primary" : "opacity-70"}>{k + 2 <= r ? "✓" : "·"} <b>{t.rank.ranks[k + 1]}:</b> {p}</li>)}
+                      {t.rank.perks[myCharter]!.map((p, k) => <li key={k} className={k + 2 <= r ? "text-primary" : "opacity-70"}>{k + 2 <= r ? "✓" : "·"} <b>{t.rank.ranks[k + 1]}:</b> {p}{k === 1 && meisterActive(my.realm, now) ? ` · ${MEISTER_T[lang].punkt}` : ""}</li>)}
                     </ul>
                     {step === "rank2" && myCharter === "farm" && foodNote("rank2") && <div className="mt-1">{foodNote("rank2")}</div>}
-                    {blk !== "max" && kaufNote(step) && <div className="mt-1">{kaufNote(step)}</div>}
+                    {blk !== "max" && rangNote(step) && <div className="mt-1">{rangNote(step)}</div>}
                     {blk === "max" ? <div className="mt-1 font-semibold text-primary">{t.rank.need.max}</div>
                       : blk ? <div className="mt-1 text-muted-foreground">{t.rank.exam[r]}: {why}</div>
-                      : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < RANK_PRICE[step] + kontorOf(step)} onClick={() => void buy(step)}>{t.rank.exam[r]} · {t.taler(RANK_PRICE[step])}</Button></>}
+                      : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < rPrice + kontorOf(step)} onClick={() => void buy(step)}>{t.rank.exam[r]} · {t.taler(rPrice)}</Button></>}
                   </div>
                 );
               })()}
@@ -4041,14 +4071,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {ritterVillage && my && (
         <Suspense fallback={null}>
-          <RitterStory key={my.id} lang={lang} locale={LOCALE[lang]} village={my.id} anrede={ritterAnrede} api={ritterApi} walk={walk} covered={panelOpen || !!wayNode || !!audience || accolading || !!knightFest || (ui2 && !!area)}
+          <RitterStory key={my.id} lang={lang} locale={LOCALE[lang]} village={my.id} anrede={ritterAnrede} api={ritterApi} walk={walk} covered={panelOpen || !!wayNode || !!talk || !!audience || accolading || !!knightFest || (ui2 && !!area)}
             barH={barH} atCourt={nearCourt} square={story.current.square} home={story.current.home} hour={story.current.hour} dayStart={story.current.dayStart} measurer={story.current.measurer}
             send={storySend.current} startWalk={startWalk} rideTo={story.current.rideTo} guideTo={story.current.guideTo} onChronicle={story.current.onChronicle} onEvent={() => tap()} sitz={sitzRows.some((r) => r.seed_id === my.id)} onSitz={sitzStart} />
         </Suspense>
       )}
       {walk && wayHint && way && !wayNode && (
         <button type="button" data-walk data-testid="way-hint" onClick={wayGo} className="pointer-events-auto absolute inset-x-0 top-[6%] z-40 mx-auto flex w-fit max-w-[88vw] items-center gap-3 rounded-md border-2 border-wood bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
-          <span aria-hidden>💬</span><span>{WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
+          <span aria-hidden>💬</span><span>{way.key === "huette" ? HUT_UI[lang].near : WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
         </button>
       )}
       {homeNote && (
@@ -4086,18 +4116,19 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <WoodButton label={COURT[lang].ask} onClick={() => { setAudience(audienceHost(worldHour(clock()))); jingle("fanfare"); }} className="h-11 px-4"><span className="text-sm font-semibold">👑 {COURT[lang].ask}</span></WoodButton>
         </div>
       )}
+      {walk && talk && <VillageTalk key={`${talk.village}:${talk.trade}`} lang={lang} trade={talk.trade} sex={talk.sex} start={talk.start} onAnswer={(a: Answer) => keepTalk(userId, talk.village, talk.trade, talk.who, a, clock())} onLeave={() => setTalk(null)} />}
       {walk && way && wayNode && (() => {
-        const W = WAYSIDE_TEXT[lang], e = W.enc[way.key], n = e.nodes[wayNode as keyof typeof e.nodes] as { say: string } | undefined;
-        const next = WAY_GRAPH[WAYSIDE[way.key].tree][wayNode] ?? [];
+        const W = WAYSIDE_TEXT[lang], e = wayText(lang, way.key), n = e.nodes[wayNode];
+        const next = wayNext(way.key, wayNode, wayPath.current), pic = vignetteOf(way.key, wayNode);
         return (
           <div data-walk role="dialog" aria-label={e.title} className="parchment absolute inset-x-0 top-[10%] z-50 mx-auto max-h-[80dvh] w-[min(28rem,92vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
-            <img src={WAY_VIGNETTE[vignetteOf(way.key)]} alt="" width={768} height={480} className="parchment-art -mx-5 -mt-4 mb-1 block aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none object-cover object-[50%_15%]" />
+            <img src={WAY_VIGNETTE[pic]} alt="" width={768} height={480} className={`parchment-art -mx-5 -mt-4 mb-1 block aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none ${pic === "hut" ? "object-contain p-4" : "object-cover object-[50%_15%]"}`} />
             <div className="text-center font-display text-2xl leading-none">{e.title}</div>
             <div className="mx-auto my-2 h-px w-2/3 bg-ink/30" />
             <p className="text-sm italic leading-relaxed">{n?.say}</p>
             <div className="mt-3 flex flex-col gap-2">
-              {next.map((k) => { const o = e.nodes[k as keyof typeof e.nodes] as { ask?: string }; return <Button key={k} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-start" onClick={() => setWayNode(k)}>{o.ask}</Button>; })}
-              <button type="button" onClick={wayLeave} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink">{W.ui.leave}</button>
+              {next.map((k) => { const o = e.nodes[k]; return <Button key={k} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-start" onClick={() => { wayPath.current.push(k); setWayNode(k); }}>{o?.ask}</Button>; })}
+              <button type="button" onClick={wayLeave} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink">{way.key === "huette" ? HUT_UI[lang].leave : W.ui.leave}</button>
             </div>
           </div>
         );

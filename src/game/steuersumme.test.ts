@@ -26,14 +26,16 @@ import { residentTax } from "./resident-tax";
 import { setRealm } from "./time";
 import { links, type Seed } from "./world";
 import { GELDPAKET_TEST } from "./geldpaket";
+import { MEISTER_TEST } from "./meister";
 
 const DAY = 864e5;
 const GOLD = {"sums":{"0":[617,2633,10342],"20":[4430,14771,35676],"50":[6061,20618,48781],"88":[5385,17504,36037]},"chest":{"0":{"balance":1200,"lost":11597,"lines":151},"50":{"balance":10000,"lost":33654,"lines":258}},"hits":[480,28,151]} as { sums: Record<string, number[]>; chest: Record<string, { balance: number; lost: number; lines: number }>; hits: number[] };
 let ein: EconomyWorld, welt: Seed[];
 const nr = (i: number) => welt[i]!;
 // GOLD ends after 2027-01-09: it belongs to the map without the Geldpaket (same villages, same amounts), whose own rule is tested in geldpaket.test.ts.
-afterAll(() => { delete GELDPAKET_TEST["europe"]; delete GELDPAKET_TEST["truhe"]; });
-beforeAll(() => { GELDPAKET_TEST["europe"] = GELDPAKET_TEST["truhe"] = Infinity; setRealm("europe"); ein = chronikWelt({ bis: TAG_120 }); welt = economyWorldAt(ein, TAG_120); }, 60000);
+// The same for the Meister from 2027-01-19 (P2-B10): village 50 owns one; his rule and its tax days are tested in meister.test.ts.
+afterAll(() => { delete GELDPAKET_TEST["europe"]; delete GELDPAKET_TEST["truhe"]; delete MEISTER_TEST["europe"]; });
+beforeAll(() => { GELDPAKET_TEST["europe"] = GELDPAKET_TEST["truhe"] = MEISTER_TEST["europe"] = Infinity; setRealm("europe"); ein = chronikWelt({ bis: TAG_120 }); welt = economyWorldAt(ein, TAG_120); }, 60000);
 /** Forget every remembered day, map answer and list (both maps are emptied on a switch). */
 const forget = () => { setRealm("asia"); setRealm("europe"); };
 /** The days of a window one by one, from scratch and each on a list of its own – how it was worked out before. */

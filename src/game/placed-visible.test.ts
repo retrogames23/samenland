@@ -87,7 +87,7 @@ describe("the carp pond of a dry-land fishery", () => {
 describe("renderer wiring (source)", () => {
   const src = readFileSync("src/game/render.ts", "utf8");
   it("both places that draw wild trees near a village ask the same rule, live and baked", () => {
-    expect(src).toContain("const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFront(x, y, seeds, now) && !placedBehind(x, y, seeds, now);");
+    expect(src).toContain("const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFront(x, y, seeds, now) && !placedBehind(x, y, seeds, now) && !hutClearing(x, y);");
     expect(src.match(/natureAt\([^;]*treeFree\(x, y, seeds, now\)/g)).toHaveLength(2);
     expect(src).not.toContain("!roofInFront(x, y, seeds, now), false");
   });

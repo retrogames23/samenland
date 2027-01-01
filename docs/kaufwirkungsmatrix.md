@@ -98,7 +98,7 @@ Dasselbe Dorf mit und ohne diesen einen Kauf, 180 Tage lang. Die Zahlen sind **z
 
 | Kauf | Preis | Dorf | Kleinstadt | Handelsstadt | Hansestadt | Zurück nach Tagen | Kostet zeitweise Haushalte | Weitere Wirkung |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Zunftrang Meister | 800 | – | – | 0 | 0 | – | nein | höhere Mitgift; **Gelehrte: nichts** |
+| Zunftrang Meister | 800 | – | – | 0 | 0 | – | nein | nichts Messbares; ab dem Stichtag von [P2-B10](meister.md) +1 Wohlstand und 2.400 Mark |
 | Bürgerwache | 750 | – | – | −2 bis 18 | −6 bis 1 | – | nein | keine Raubverluste |
 | Marktbrunnen 1 | 4.000 | – | – | 0 | 0 | – | nein | Brände im Kern halbiert |
 | Marktbrunnen 2 | 8.000 | – | – | 0 | 0 | – | nein | Brände im Kern kürzer |

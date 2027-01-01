@@ -29,12 +29,21 @@ describe("house variants", () => {
     expect(width(0, "gateway")).toBeCloseTo(22.1, 6);
     expect(width(1, "gateway")).toBeCloseTo(23.5, 6);
     expect(width(2, "gateway")).toBeCloseTo(25, 6);
+    expect(width(0, undefined, "cottage")).toBeCloseTo(18.4, 6);
+    expect(width(1, undefined, "cottage")).toBeCloseTo(19.3, 6);
+    expect(width(2, undefined, "cottage")).toBeCloseTo(19.3, 6);
     expect(width(0, "gateway", "cottage")).toBeCloseTo(20.5, 6);
     expect(width(1, "gateway", "cottage")).toBeCloseTo(19.8, 6);
     expect(width(2, "gateway", "cottage")).toBeCloseTo(21.5, 6); // the painting that stays keeps the width of the kind
     expect(width(0, "workshop", "cottage")).toBeCloseTo(18.9, 6);
     expect(width(1, "workshop", "cottage")).toBeCloseTo(19, 6);
     expect(width(2, "workshop", "cottage")).toBeCloseTo(19.7, 6);
+    expect(width(0, undefined, "farmhouse")).toBeCloseTo(23.6, 6);
+    expect(width(1, undefined, "farmhouse")).toBeCloseTo(22.8, 6);
+    expect(width(2, undefined, "farmhouse")).toBeCloseTo(23, 6);
+    expect(width(0, "workshop", "farmhouse")).toBeCloseTo(22.8, 6);
+    expect(width(1, "workshop", "farmhouse")).toBeCloseTo(22.2, 6);
+    expect(width(2, "workshop", "farmhouse")).toBeCloseTo(22.8, 6);
     expect(width(0, "gateway", "farmhouse")).toBeCloseTo(23, 6);
     expect(width(1, "gateway", "farmhouse")).toBeCloseTo(22, 6);
     expect(width(2, "gateway", "farmhouse")).toBeCloseTo(22.8, 6);

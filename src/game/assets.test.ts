@@ -59,7 +59,7 @@ describe("sprite preloading takes only pictures the game uses (K3)", () => {
   });
 
   it("the excluded pictures are exactly the unused ones and they stay in the repository", () => {
-    expect(excluded.length).toBe(56);
+    expect(excluded.length).toBe(65);
     expect(excluded.filter((p) => p.endsWith(".png")).sort()).toEqual([
       "src/assets/sprites/cohesive/church.png",
       "src/assets/sprites/cohesive/opera.png",
@@ -68,7 +68,7 @@ describe("sprite preloading takes only pictures the game uses (K3)", () => {
     ]);
     for (const png of excluded.filter((p) => p.endsWith(".png")))
       expect(imported.has(png.replace(/\.png$/, ".webp")), png).toBe(true); // the WebP of the same name is the one in use
-    expect(excluded.filter((p) => p.includes("/legacy/")).length).toBe(28);
+    expect(excluded.filter((p) => p.includes("/legacy/")).length).toBe(37);
     for (const p of excluded) expect(statSync(p).size, p).toBeGreaterThan(0);
   });
 

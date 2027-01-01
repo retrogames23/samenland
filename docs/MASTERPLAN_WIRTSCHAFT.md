@@ -1,8 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
 **Stand:** 31.12.2026  
-**Geprüfter Hauptstand:** `main` · `afe565d13c312736d5df5829f7a75e9aaf778901` (Merge #306)  
-**Veröffentlichter Stand:** `afe565d13c312736d5df5829f7a75e9aaf778901`, Einzelheiten in 2.1  
+**Geprüfter Hauptstand:** `main` · `4490342950c5e0feca135a92f34d67b6c3a07fb7` (Merge #314)  
+**Veröffentlichter Stand:** `4490342950c5e0feca135a92f34d67b6c3a07fb7`, Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (für den geplanten, nicht freigegebenen öffentlichen Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -15,7 +15,7 @@
 
 ### 0.1 Oberste Produktgrundlage
 
-Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellungen vom 24.12.2026 (Ziel 3) und 29.12.2026 (Ziele 1, 7, 9 und 10). Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
+Oberste Grundlage sind die [Verbindlichen Designgrundsätze des Wirtschaftssystems](WIRTSCHAFT_DESIGNGRUNDSAETZE.md), Stand 23.12.2026 mit Klarstellungen vom 24.12.2026 (Ziel 3) und 29.12.2026 (Ziele 1, 9 und 10), neue Fassung zu den Steuern vom 30.12.2026 (Ziel 7). Dort stehen die zehn Designziele, ihre Priorität und die übergreifenden Abnahmekriterien.
 
 - Sie haben **uneingeschränkt Vorrang** vor einzelnen Produktbeschlüssen, Chat-Aussagen, technischen Entscheidungen, Parametern, bestehendem Code, gemergten PRs und älteren Plänen. Es kommt nicht darauf an, welche Quelle jünger ist.
 - **Nur Stephan ändert sie**, durch eine ausdrückliche Produktentscheidung über die Grundsätze selbst. Die Änderung gilt für die Arbeit erst, wenn sie im Grundlagendokument steht.
@@ -80,7 +80,7 @@ Die folgenden Punkte verdichten die zehn verbindlichen Designziele. Wortlaut und
 - Jede Ausgabe hat einen echten positiven spielmechanischen Nutzen; insbesondere darf ihre **eigene Wirkung** das Wachstum nicht verschlechtern. **Opportunitätskosten sind erlaubt:** Fehlt das Geld dadurch bei einer anderen Investition und wächst das Dorf deshalb langsamer, ist das eine strategische Abwägung und kein Verstoß (Klarstellung vom 24.12.2026).
 - Produktion, Bestand, Arbeit, Verbrauch, Nahrung, Lager, Handel und Geld bilden eine echte, geschlossene Wirtschaft. Je Ressource gibt es einen verbindlichen Bestand.
 - Die drei Standorttypen Ebene, Hügelland und Küste haben unterschiedliche, aber langfristig gleichwertige Entwicklungsmöglichkeiten. Eine Hansestadt setzt zwei geeignete Handelswege voraus.
-- Steuern dürfen die wirtschaftliche Bedeutung aller anderen Einnahmequellen nicht verdrängen. Sie dürfen wichtig und verlässlich bleiben; eine feste Prozentgrenze ist nicht beschlossen (Klarstellung vom 29.12.2026).
+- Steuern dürfen die Haupteinnahmequelle sein und bleiben; ihr Anteil ist kein Mangel und kein Abnahmekriterium. Andere Einnahmen müssen wirken, aber keinen bestimmten Anteil erreichen (Fassung vom 30.12.2026).
 - Unterschiedliche Spielaktivität darf deutlich unterschiedliche Entwicklungsgeschwindigkeit erzeugen; Gelegenheitsspieler dürfen langsamer wachsen. Längere Abwesenheit darf nicht zu automatischem Verfall, Rückschritt, Kollaps oder Verlust des Dorfes führen.
 
 ### 1.2 Arbeitsprioritäten
@@ -123,8 +123,11 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `fcb7998e` | 31.12.2026, zwischen 16:47 und 17:04 | `published_commit_sha` laut Lovable, gelesen 17:04 UTC | #302 (Dorffragen, wirkt ab 03.01.2027), #303 (Häuschen der Küste) und der Migrationslauf 0237 und 0238 |
 | `80465f54` | 31.12.2026, zwischen 17:27 und 17:50 | `published_commit_sha` laut Lovable, gelesen 17:50 UTC | #304 (nur Dokumente), #305 (Sicherheitsupdates: Vite, `seroval` und weitere Pakete); keine Wirtschaftsregel |
 | `afe565d1` | 31.12.2026, zwischen 18:18 und 18:43 | `published_commit_sha` laut Lovable, gelesen 18:51 UTC; Korrektur um 18:43 UTC im Spiel gesehen | #306 (Truhenbuch: Startwert vom 12.11. aus den gebuchten Steuerbelegen); nur Anzeige, keine Wirtschaftsregel |
+| `44903429` | 31.12.2026, zwischen 22:34 und 22:37 | `published_commit_sha` laut Lovable, gelesen 23:44 UTC; um 22:34 UTC lieferte samenland.app noch die Fassung davor, ab 22:37 UTC die neue | #307 (Bauernhäuser der Küste), #308 (nur Dokumente), #309 bis #313 und #315 (Buchungshinweis, Truhe sofort mit neuem Preis, „Anmelden“ nur ohne Anmeldung, „…“ statt 0, früherer Kassenabgleich, schnellerer Siedlungsplan), #314 (Häuschen der Hügel). Stephan hat an diesem Abend mehrmals veröffentlicht; die Zwischenstände sind nur durch die Messungen im Spiel belegt, nicht mit Commit und Uhrzeit. Keine Wirtschaftsregel, keine Migration |
 
-**Stand 31.12.2026, 18:51 UTC:** `main` = `afe565d1`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Roggenfeld) im Spiel geprüft: bestehende Anmeldung, Dorf, Truhenbuch gleich Truhe, ein Kauf (Freimarkt, 150 Mark) richtig gebucht. Andere Dörfer und eine frische Anmeldung sind nicht geprüft.
+**Stand 31.12.2026, 23:44 UTC:** `main` = `44903429`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Altenland) im Spiel geprüft: Laden, Truhe gleich Truhenbuch, Häuser und Wege im sichtbaren Ausschnitt unverändert. Andere Dörfer sind nicht geprüft.
+
+Davor: **Stand 31.12.2026, 18:51 UTC:** `main` = `afe565d1`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Danach in einem Dorf (Roggenfeld) im Spiel geprüft: bestehende Anmeldung, Dorf, Truhenbuch gleich Truhe, ein Kauf (Freimarkt, 150 Mark) richtig gebucht. Andere Dörfer und eine frische Anmeldung sind nicht geprüft.
 
 Davor: **Stand 31.12.2026, 17:04 UTC:** `main` = `fcb7998e`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün.
 
@@ -504,6 +507,9 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 30.12.2026 | **Überholt am 31.12.2026.** Öffentliche Nahrungskopplung zum 09.01.2027, 00:00 UTC. | Der Lauf bleibt an den `lab`-Nachweis und den frischen Export vom 06.01. gebunden und braucht eine eigene Freigabe ([Ablauf](ft4-e1-oeffentlich.md)). |
 | 30.12.2026 | „Kein Kauf kostet Haushalte“, E6 Stufe 2 (Nahrung wirkt auf Krankheit) und Handel zwischen Dörfern sind spätere, eigene Pakete. | Bleiben offen. Die Designziele 2, 3 und 6 gelten im Abschlussbericht deshalb nur als teilweise erfüllt. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
+| 30.12.2026 | P2-B10: Der Meister bringt in jeder Satzung +1 Wohlstand, ab einem gemeinsamen Stichtag auch schon gekaufte; nur er darf 101 erreichen. Preis 2.400 Mark, Material 20 Holz und 13 Stein. Keine Mitgift mehr in den Texten. | Umgesetzt (PR #291), Stichtag 19.01.2027, 00:00 UTC, von Stephan bestätigt ([Unterlage](meister.md)). Nicht gemergt, migriert, veröffentlicht oder aktiv. |
+| 30.12.2026 | Designziel 7, neue Fassung: Steuern dürfen die Haupteinnahmequelle sein und bleiben; ihr Anteil ist kein Abnahmekriterium. Ersetzt den Steuerteil vom 29.12.2026. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. |
+| 30.12.2026 | Die Designziele 2, 3, 6 und 7 haben oberste Priorität. | Gilt für die Reihenfolge der weiteren Arbeit. „Kein Kauf kostet Haushalte“, E6 Stufe 2 und Handel zwischen Dörfern bleiben eigene Pakete, deren Umsetzung einzeln freigegeben wird. Der Nahrungslauf behält Vorrang. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
 
@@ -594,7 +600,7 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
   4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
   5. Migration einspielen und nachprüfen.
   6. Veröffentlichen und die Oberfläche prüfen.
-- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Zunftrang 3, Preis offen). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
+- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Meister: am 30.12.2026 entschieden und umgesetzt, [Unterlage](meister.md); Stichtag 19.01.2027, 00:00 UTC; Merge, Migration und Veröffentlichung offen, Reihenfolge #290, #266, dann P2-B10, Lauf bis 18.01.2027, 18:00 UTC). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
 
 ### G6 – FT5 Systemablösung
 
@@ -730,6 +736,8 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 30.12.2026 | Veröffentlichung von `35a4477e` eingetragen (Freigabe Stephan), mit Rittergeschichte und Rittersitz. Keine Migration, keine Aktivierung, keine Abnahme; Regeln der Wirtschaft unverändert. |
 | 31.12.2026 | Platztausch gegen Haushaltsverluste durch Bauten (Designziel 3) als eigener PR #293 zur unabhängigen Prüfung bereitgestellt; keine freigegebene Produktregel, beschlossen ist nur die Grenze null ([Bericht](hausplatz-kaeufe.md)). Abgeschaltet, kein Stichtag. Nicht gemergt, nicht veröffentlicht, nicht aktiv, nicht abgenommen. Nach der ersten Prüfung nachgebessert: Im Modell fehlt nach keinem der gemessenen Käufe mehr ein Haushalt. Entscheidung Stephan, 31.12.2026: Ein Zwillingsbau verdrängt nie ein stehendes Haus, er bekommt einen anderen Platz oder wird nicht gebaut; in #293 umgesetzt, hinter demselben Schalter. Weitere Entscheidung Stephan, 31.12.2026: „Sperre zuerst“ – vor der ersten Zahlung steht der Platz verbindlich fest, ohne Platz keine Zahlung, keine Frist und keine Rückzahlung; der Wachstumsbonus beginnt erst mit dem stehenden Bau ([Beschreibung](zwillingsbau-absicherung.md)). In #293 umgesetzt, abgeschaltet; die Migration ist nur eine Vorlage außerhalb des Journals, nicht eingereiht und nicht gelaufen. Offen: unabhängige Prüfung, Richtung der Steuerabweichung, echte Dörfer. Nach der Prüfung von `76c0301a` nachgebessert: alle Gründungswege, Lesen in Seiten, Versorgungstage mit Zwillingsbau; danach hat Stephan die Null-Grenze als Tagesgrenze bestätigt, auch für den Wachstumsbonus. Gekoppelte Dörfer halten sie noch nicht ein; eine Ausnahme von E1 hat er ausgeschlossen, Varianten für eine andere Wirkung liegen zur Entscheidung vor. Erntefest und Stiftung haben im Modell denselben Rückstand, vor der öffentlichen Kopplung zu entscheiden ([Bericht](zwillingsbau-absicherung.md), Abschnitt 6). |
 | 30.12.2026 | Vier Entscheidungen von Stephan eingetragen (Abschnitt 4): Geldpaket, vier leere Käufe, 09.01.2027 für die öffentliche Nahrung, drei spätere Pakete. PR #286 vereint #254 und #267. Keine Abnahme, keine Freigabe von Merge, Migration, Veröffentlichung oder Aktivierung. Gesamtsimulation mit dem Geldpaket: 30 Läufe, kein Nahrungsmangel, Verfall bei regelmäßigem Spiel höchstens 0,3 % statt 3 bis 10 % ([Werte](geldpaket.md)). |
+| 30.12.2026 | P2-B10 als Beschluss von Stephan eingetragen: Meister +1 Wohlstand in allen Satzungen, auch rückwirkend ab einem Stichtag, als einziger bis 101; 2.400 Mark; Material unverändert ([Unterlage](meister.md)). Umgesetzt in PR #291, Migration nur als Vorlage. Danach Stichtag 19.01.2027, 00:00 UTC, bestätigt und eingetragen. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung, keine Abnahme. |
+| 30.12.2026 | Neue Fassung von Designziel 7 zu den Steuern (Stephan) im Grundlagendokument, hier und in den [Zehn Designzielen](zehn-designziele.md) eingetragen. Ziele 2, 3, 6 und 7 haben oberste Priorität. Messwerte und Abnahmen unverändert. |
 | 30.12.2026 | Geldpaket (PR #286) um die dreifache Truhe ergänzt (Migration 0235) und 30 Läufe wiederholt: Bei Gelegenheit, regelmäßigem Spiel und Vielspielern verfällt ab dem Zeitpunkt nichts mehr, kein Mangeltag, kein Rangverlust ([Werte](geldpaket.md)). Nur simuliert. Keine Abnahme, keine Freigabe von Termin, Merge, Migration oder Veröffentlichung. |
 | 30.12.2026 | Faktor 3 der Gemeindetruhe als Beschluss von Stephan eingetragen (Abschnitt 4 und [Beschlussregister](wirtschaft-beschlussregister.md)), Merge von PR #286 freigegeben. Damit stehen 0234 und 0235 aus. Zeitpunkt, Migration, Veröffentlichung und Aktivierung nicht freigegeben. Keine Abnahme. |
 | 30.12.2026 | PR #286 gemergt (`d8f99598`). Stephan gibt den Zeitpunkt 09.01.2027 für das Geldpaket und den Migrationslauf frei. 0234 und 0235 mit Begleitmigration 0236 eingespielt und nachgeprüft (`36608538`). Derselbe Stand ist mit Freigabe von Stephan veröffentlicht (Angabe Lovable). Noch nicht aktiv, keine Abnahme. |
@@ -738,3 +746,4 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 31.12.2026 | Veröffentlichungen `80465f54` (#304, #305) und `afe565d1` (#306) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 31.12.2026 | Beschluss von Stephan: Jeder neue, fertige Zwillingsbau bringt beiden Dörfern +1 Wohlstand statt Wachstum, auch über 100 hinaus und zusätzlich zum Meister; P2-B10 und Designziel 2 ergänzt ([Regel](zwilling-wohlstand-pruefung.md)). In PR #293 umgesetzt, abgeschaltet, kein Stichtag, nicht gemergt, nicht migriert, nicht veröffentlicht. Offen: bezahlte Wachstumsboni gegen die Tagesgrenze null ([Befund](wachstumsboni-tagesgrenze.md)). |
 | 31.12.2026 | Beschluss von Stephan: Öffentliche Nahrungskopplung verschoben. Messung ergänzt: Auch gewöhnliche Käufe verletzen mit Kopplung die Tagesgrenze, wenn sie ein Wohnhaus verdrängen; der Platztausch behebt es nicht. Ersatzwirkungen, Zielarchitektur und Weg vorgeschlagen ([Bericht](wachstumsboni-alternativen.md)). PR #290 als überholt gekennzeichnet. Keine Regel geändert, keine Freigabe. |
+| 31.12.2026 | Veröffentlichung `44903429` (#307 bis #315) in 2.1 nachgetragen, durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |

@@ -84,6 +84,12 @@ Das sind genau die Zeilen, die `village_balance_walk` für ein Dorf summiert. Gr
 - **Keine Reihenfolge, keine IDs:** Eine inhaltsgleiche Neuladung und der Austausch eines lokalen Eintrags
   (`local-…`) gegen die gespeicherte Zeile ändern nichts.
 
+**Ein Abgleich je Laden statt zwei (seit 01.01.2027 im Code):** Geschenke, Umzüge und Belohnungen kommen erst nach dem
+Dorf im Browser an. Dadurch änderte sich die Signatur bei jedem Laden, und ein zweiter Abgleich begann, obwohl der erste
+diese Zeilen auf dem Server schon mitgerechnet hatte. `SyncTrigger` lässt je Dorf und Quelle nur diese erste Ankunft aus.
+Danach löst jede Änderung aus, auch wenn dieselbe Karte neu gelesen wird. Ein Zugang einer dieser drei Quellen genau
+zwischen dem ersten Abgleich und der Ankunft der Liste erscheint erst mit dem nächsten Minutentakt.
+
 Unverändert: der Minutentakt (bei M2–M4 auch im verborgenen Tab; seit M1 nur im sichtbaren), `coalescedRefresh` (ein laufender, ein folgender Abgleich),
 der Abgleich vor jeder Ausgabe (`prepareSpend`). Ein Auslöser, den die Signatur nicht sähe, könnte deshalb nur die
 Anzeige um höchstens einen Takt verzögern, nie eine Buchung.

@@ -59,7 +59,7 @@ Bestandsdorf mit Kopplung ab dem 09.01.2027 und Neugründungen, bis zur Hansesta
 **Zwei Folgerungen:**
 
 1. **Geld verliert früh an Bedeutung.** Wer ab Tag 150 nie wiederkommt, gibt rund 1,0 bis 1,3 Mio. Mark weniger aus und wird nur 60 bis 90 Tage später Hansestadt. Die meisten späten Ausgaben beschleunigen also wenig. Das berührt auch Designziel 4 (Hansestadt als Entwicklungsziel, nicht als Zeitablauf).
-2. **Die Steuer bestimmt fast alles:** 82 % der echten Einnahmen aktiver Dörfer, im Modell rund 98 %. Designziel 7 will das Gegenteil.
+2. **Die Steuer bestimmt fast alles:** 82 % der echten Einnahmen aktiver Dörfer, im Modell rund 98 %. Designziel 7 wollte damals das Gegenteil; seit der Fassung vom 30.12.2026 ist der Steueranteil kein Mangel mehr.
 
 ## 4. Was ein Kauf bringt
 
