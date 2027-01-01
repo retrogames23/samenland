@@ -25,6 +25,9 @@ import { retiredAt } from "../ft2-1";
 import { marketBig } from "../markttag";
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
 import { Built } from "./built";
+import { angebotstag } from "./angebot";
+import { monumentRang } from "../versuch";
+import { stiftPreisSteuer } from "../handelsabgabe";
 import { diagnose } from "./diagnose";
 import { versorgungsprobe } from "./versorgung-probe";
 import { rankMetrics } from "./rank-metrics";
@@ -56,7 +59,7 @@ export function offerFor(charter: CharterPath, way: TownWay): Offer[] {
   (["chest2", "chest3", "chest4"] as const).forEach((k) => o.push({ item: k, cost: CHEST_PRICE[k], rank: CHEST_STAGE[k], group: "chest" }));
   (["rank2", "rank3"] as const).forEach((k) => o.push({ item: k, cost: RANK_PRICE[k], rank: RANK_STAGE[k], group: "guildrank" }));
   (["title1", "title2", "title3"] as const).forEach((k) => o.push({ item: k, cost: TITLE_PRICE[k], rank: TITLE_STAGE[k], group: "title" }));
-  for (const m of MON_ORDER) MONUMENTS[m].prices.forEach((p, i) => o.push({ item: `${m}${i + 1}`, cost: p, rank: MONUMENTS[m].rank, group: "monument" }));
+  for (const m of MON_ORDER) MONUMENTS[m].prices.forEach((p, i) => o.push({ item: `${m}${i + 1}`, cost: p, rank: monumentRang(m, MONUMENTS[m].rank), group: "monument" }));
   MONUMENTS[WAY_MON[way]].prices.forEach((p, i) => o.push({ item: `${WAY_MON[way]}${i + 1}`, cost: p, rank: MONUMENTS[WAY_MON[way]].rank, group: "way-monument" }));
   return o;
 }
@@ -93,7 +96,7 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
   if (P.ausbau) for (const b of AUSBAU_BASES) for (const k of AUSBAU_STEPS[b]) if (owned.has(b) && !(ctx.at !== undefined && retiredAt(k, "europe", ctx.at)) && rank >= AUSBAU_RANK[k]! && (k.endsWith("2") || owned.has(`${b}2`))) buy(k, AUSBAU_PRICE[k]!);
   if (P.way) for (const it of [...WAY_SMALL, ...WAY_BIG]) if (canBuyWay(it as Item, way) && rank >= (ITEM_RANK[it] ?? 0)) buy(it, ITEMS[it as keyof typeof ITEMS]);
   if (P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
-    if (rank < MONUMENTS[m].rank) continue;
+    if (rank < monumentRang(m, MONUMENTS[m].rank)) continue;
     const i = MONUMENTS[m].prices.findIndex((_, j) => !owned.has(`${m}${j + 1}`));
     if (i >= 0 && !buy(`${m}${i + 1}`, MONUMENTS[m].prices[i]!)) break;
   }
@@ -144,6 +147,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   const zuzug: NonNullable<SimResult["zuzug"]> = [];
   let nahrung: Bestand | null = null, grund: Grundstand | null = null;
   const track: NonNullable<SimResult["track"]> = [];
+  const angebot: NonNullable<SimResult["angebot"]> = [];
   const monPart: Record<string, number> = {};
   const all = offerFor(cfg.charter, way), volume = all.reduce((a, o) => a + o.cost, 0);
 
@@ -186,7 +190,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   // the model always reads the village as it is now: `seed` is replaced, never changed, with every purchase (put)
   if (cfg.built) B = new Built({ get seed() { return seed; }, way, reserve: P.reserve, balance: () => balance, credit, pay, buy: (item, cost) => buy(item, cost),
     mark: (item, at) => { put({ bought: [...seed.bought!, { item, at }] }); } }, cfg.built === true ? {} : cfg.built);
-  const rep: Record<string, number> = {}, repAt: Record<string, number> = {}; let lastTax = 0;
+  const rep: Record<string, number> = {}, repAt: Record<string, number> = {}; let lastTax = 0, preisSteuer = 0;
   let saturation: number | null = null, unlockedDone: number | null = null, pop = 0, hh = 0;
 
   for (day = 1; day <= days; day++) {
@@ -218,7 +222,7 @@ function simulateRun(cfg: SimConfig): SimResult {
     }
     const t = residentTax(seed, [...seeds], now);
     pop = t.population; hh = t.households;
-    credit("tax", t.income); lastTax = t.income;
+    credit("tax", t.income); lastTax = t.income; preisSteuer = stiftPreisSteuer(seed, now, t.income, t.population);
     const weds = weddingDates(seed, now);
     for (const w of weds.slice(wedSeen)) credit("dowry", w.dowry);
     wedSeen = weds.length;
@@ -233,12 +237,12 @@ function simulateRun(cfg: SimConfig): SimResult {
 
       if (cfg.heute && day > 1) credit("market", marketSale(marketBig(seed, seeds, now), now));
 
-      B?.login(day, now, rank, lastTax);
+      B?.login(day, now, rank, preisSteuer);
       const before = bought.length;
       // with a monument plan (D15) the monuments are paid below, not in the purchase round
       chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy, meister: meisterPreis("europe", now), ...(cfg.heute ? { at: now } : {}) });
       if (cfg.monumentPlan && P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
-        if (rank < MONUMENTS[m].rank) continue;
+        if (rank < monumentRang(m, MONUMENTS[m].rank)) continue;
         const i = MONUMENTS[m].prices.findIndex((_, j) => !owned.has(`${m}${j + 1}`)); if (i < 0) continue;
         const item = `${m}${i + 1}`, price = cfg.monumentPlan.prices[item] ?? MONUMENTS[m].prices[i]!;
         if (!cfg.monumentPlan.instalments) { if (!buy(item, price)) break; continue; }
@@ -249,6 +253,8 @@ function simulateRun(cfg: SimConfig): SimResult {
         if ((monPart[item] ?? 0) < total) break;
         mat?.apply(); owned.add(item); put({ bought: [...seed.bought!, { item, at: now }] }); bought.push({ item, day, cost: total });
       }
+      if (B?.o.stiftZuletzt) B.stiften(day, now, preisSteuer);
+      if (B?.o.restlos) B.rest(day, now, preisSteuer);
       // Gemeindevorhaben (vorhaben.ts) — ASSUMPTION: profiles with repeat=true pay each one as soon as its pause is over
       // and the reserve allows; Bauhütte only on a day with a fresh build, paving only for finished roads.
       if (P.repeat) for (const k of VORHABEN_KEYS) {
@@ -258,6 +264,7 @@ function simulateRun(cfg: SimConfig): SimResult {
         if (buy(`${k}${(rep[k] ?? 0) + 1}`, price)) { rep[k] = (rep[k] ?? 0) + 1; repAt[k] = now; }
       }
     }
+    if (cfg.angebot) angebot.push(angebotstag({ seed, now, day, rank, population: pop, login: (day - 1) % P.loginEvery === 0 && decides, balance, owned, charter: cfg.charter, way, monPart, plan: cfg.monumentPlan, all, offen: B?.offen(now, rank, preisSteuer) ?? null }));
     // raids: last event of the moment, loss taken from the chest (never below 0), as in walkChest
     const rs = raids(seed, now);
     for (const r of rs.slice(raidSeen)) if (r.loss > 0) { const l = Math.min(balance, r.loss); balance -= l; dayRaid += l; bySource["raid"] = (bySource["raid"] ?? 0) - l;
@@ -298,7 +305,7 @@ function simulateRun(cfg: SimConfig): SimResult {
     remaining: all.filter((o) => !owned.has(o.item)).map((o) => o.item),
     phases: [phase("bis Hansestadt", 1, h), phase("Hansestadt bis Sättigung", h + 1, Math.max(h, s)), phase("nach Sättigung", Math.max(h, s) + 1, days)],
     daily, ledger, ...(B ? { built: B.result() } : {}), ...(cfg.track ? { track, rankMetrics: Object.fromEntries([2, 3, 4, 5].map((k) => [k, rankMetrics(track, k)])) } : {}),
-    ...(cfg.versorgungAt ? { versorgung } : {}), ...(cfg.zuzug ? { zuzug } : {}),
+    ...(cfg.angebot ? { angebot } : {}), ...(cfg.versorgungAt ? { versorgung } : {}), ...(cfg.zuzug ? { zuzug } : {}),
     ...(cfg.diagnoseAt ? { diagnosis: [...diagnosis, ...(diagnosis.at(-1)?.day === daily.at(-1)!.day ? [] : [diagnose(seed, [...seeds], c0 + daily.at(-1)!.day * DAY, daily.at(-1)!.day)])] } : {}) };
 }
 

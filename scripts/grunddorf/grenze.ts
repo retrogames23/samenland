@@ -2,6 +2,7 @@
  * Offline-Werkzeug (docs/ft4-e1-grunddorf.md): Hält die Regelfassung 3 die Tagesgrenze null? Dasselbe Dorf mit und ohne genau einen Kauf
  * (oder eine bezahlte Antwort), Tag für Tag. Auf einem Zweig mit Ersatzwirkungen, Handelsabgabe und Stiftung gelten auch diese ab Kopplungsbeginn. Nichts im Spiel benutzt diese Datei.
  *   npx tsx scripts/grunddorf/grenze.ts <Lage> <Gründung> <Tage bis zum Kauf, negativ: vor Kopplungsbeginn> <Satzung> <Kopplungsbeginn|-> <Käufe> [Prüftage=60] [Regel=3|2] [Ausbau=jung|satt] [Ertrag=1]
+ *   STIFTFREI=1: Versuch A (src/game/versuch.ts), jede Stiftung zählt. STEUER=1: dazu Bewohner und Tagessteuer jeden Tag. TAGESWERTE=<Datei>: jeder Tag mit und ohne Kauf.
  *   RESERVE=0.25: eine andere Reserve der Vorschau am Grunddorf als GRUND_RESERVE.
  * Käufe mit Komma, + verbindet Stufen, „@frage:antwort:preis“ ist eine Antwort. Haushalte zählen zweifach: belegte Plätze (`n`) und Bewohner
  * samt Wanderschaft und Bränden (`h`); Rückstand ist, was in beiden fehlt. nur_h: Tage, an denen nur `h` fehlt (Brand oder Wanderer trifft andere).
@@ -16,13 +17,16 @@ import { KOPPLUNGSSTART_TEST } from "../../src/game/versorgung/kopplungsstart";
 import { parameterSatz, pruefSatz, wert, type Parameter } from "../../src/game/versorgung/parameter";
 import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe } from "../../src/game/versorgung/versorgungstag";
 import { gekoppelterTag } from "../../src/game/versorgung/zuzug";
+import { appendFileSync } from "node:fs";
+import { residentTax } from "../../src/game/resident-tax";
+import { VERSUCH } from "../../src/game/versuch";
 import { effAge, type Seed } from "../../src/game/world";
 
 type Stand = { zuzug: Seed["zuzug"]; n: number | null; bestand: Bestand; grund: Grundstand | null };
 type Tag = Stand & { mangel: boolean; gehalten: boolean; ohne: number };
 const D = 864e5, [ort, gruendung, nach, satzung, beginn, liste, pruef = "60", regel = "3", ausbau = "jung", ertrag = "1"] = process.argv.slice(2) as string[];
 if (!LOCATIONS[ort!] || !liste) { console.error("Aufruf: siehe Kopf der Datei"); process.exit(2); }
-setRealm("europe");  if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
+setRealm("europe"); if (process.env["STIFTFREI"] === "1") VERSUCH.stiftFrei = true; const STEUER = process.env["STEUER"] === "1", DATEI = process.env["TAGESWERTE"]; if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
 const P0 = parameterSatz(), P: Parameter = ertrag === "1" ? P0 : pruefSatz(Object.fromEntries(Object.keys(P0).filter((k) => k.startsWith("saison_")).map((k) => [k, wert(P0, k as never) * Number(ertrag)])) as Parameter);
 const TAGE = Number(pruef), [x, y] = LOCATIONS[ort!]!.at, t0 = Date.parse(`${gruendung}T00:00:00Z`), ab = beginn === "-" ? t0 - 60 * D : Date.parse(`${beginn}T00:00:00Z`);
 const grundlage = ["hunter", "fisher", "herbs", "granary", "backhaus", ...(ausbau === "satt" ? ["healer", "dairy", "beginen", "badestube", "library"] : []), "granary2", "backhaus2", "smokehouse"];
@@ -43,7 +47,7 @@ const rechne = (w0: Seed[], v: Stand, d: number): Tag => {
     rechne: (a, b) => dorftag(tageseingabe({ dorf: a, welt: inGruendungsfolge(b), tag: d, bestand: v.bestand }).eingabe, P) });
   return { zuzug: q.dorf.zuzug, bestand: q.tag.bestand, n: q.zuzug.haushalte, grund: q.grund, mangel: q.tag.ungedeckt > 0, gehalten: q.gehalten, ohne: q.ohneWohnung };
 };
-const zahl = (w: Seed[], t: number) => { const s = S(w); return { n: belegtePlaetze(s, w, t, townTiles(s, w, t).byKind)!, h: householdsOf(s, w, t).length }; };
+const zahl = (w: Seed[], t: number) => { const s = S(w); const st = STEUER ? residentTax(s, w, t) : null; return { n: belegtePlaetze(s, w, t, townTiles(s, w, t).byKind)!, h: householdsOf(s, w, t).length, b: st?.population ?? 0, m: st?.income ?? 0 }; };
 const leer = welt(s0), start = ersterTag(S(leer), ab), zahltag = start + 1 + Number(nach), at = t0 + (zahltag - 1) * D + 0.3 * D;
 let vor: Stand = { zuzug: undefined, n: null, bestand: anfangsbestandFuer({ dorf: S(leer), welt: leer, stichtag: ab }).bestand, grund: null }, vorMangel = 0, vorGehalten = 0, vorOhne = 0;
 const T0 = Date.now();
@@ -51,17 +55,20 @@ for (let d = start; d < zahltag; d++) { const q = rechne(leer, vor, d); vorMange
 const ohne: { v: Tag; z: ReturnType<typeof zahl> }[] = [];
 { let v: Stand = vor; for (let d = zahltag; d < zahltag + TAGE; d++) { const q = rechne(leer, v, d); v = q; ohne.push({ v: q, z: zahl(mit(leer, q), t0 + d * D) }); } }
 const jeTag = ((Date.now() - T0) / (zahltag - start + TAGE)).toFixed(0), e = ohne.at(-1)!;
-console.log("gruendung;lage;satzung;ausbau;ertrag;kopplung_ab;kauf_tag;regel;kauf;rueckstandstage;groesster;erster_tag;nur_h;haushaltstage_mehr;stunden_mehr;mangeltage;gehalten;ohne_wohnung");
+console.log("gruendung;lage;satzung;ausbau;ertrag;kopplung_ab;kauf_tag;regel;kauf;rueckstandstage;groesster;erster_tag;nur_h;haushaltstage_mehr;stunden_mehr;mangeltage;gehalten;ohne_wohnung" + (STEUER ? ";kleinster_abstand;abstand_tag;bewohner_tage;bewohner_max;steuer_tage;steuer_max;steuer_erster;steuer_mehr" : ""));
 console.log(`# ohne Kauf: ${e.z.n} Haushalte am Ende, Mangeltage ${vorMangel + ohne.filter((o) => o.v.mangel).length}, gehalten ${vorGehalten + ohne.filter((o) => o.v.gehalten).length}, ohne Wohnung ${vorOhne + ohne.filter((o) => o.v.ohne).length}, ${jeTag} ms je Tag`);
 for (const k of liste!.split(",")) {
   const frage = k.startsWith("@") ? k.slice(1).split(":") : null;
   const w0 = welt(frage ? { ...s0, decisions: [{ event: frage[0], choice: frage[1], cost: Number(frage[2]), at }] } : { ...s0, bought: [...bis, ...k.split("+").map((item, i) => ({ item, at: at + i }))] });
-  let v: Stand = vor, tage = 0, max = 0, nurH = 0, mehr = 0, erster = "", mangel = 0, gehalten = 0, knapp = 0;
+  let v: Stand = vor, tage = 0, max = 0, nurH = 0, mehr = 0, erster = "", mangel = 0, gehalten = 0, knapp = 0, min = Infinity, minTag = "", bT = 0, bM = 0, sT = 0, sM = 0, sE = "", sSum = 0; const zeilen: string[] = [];
   for (let d = zahltag; d < zahltag + TAGE; d++) {
     const q = rechne(w0, v, d), t = t0 + d * D, o = ohne[d - zahltag]!, p = zahl(mit(w0, q), t), u = Math.min(p.h - o.z.h, p.n - o.z.n); v = q;
     mehr += p.n - o.z.n; mangel += +q.mangel; gehalten += +q.gehalten; knapp += +(q.ohne > 0);
+    const tagName = new Date(t).toISOString().slice(0, 10); if (p.n - o.z.n < min) { min = p.n - o.z.n; minTag = tagName; }
+    if (p.b < o.z.b) { bT++; bM = Math.max(bM, o.z.b - p.b); } if (p.m < o.z.m) { sT++; sM = Math.max(sM, o.z.m - p.m); sE ||= tagName; } sSum += p.m - o.z.m;
+    if (DATEI) zeilen.push([gruendung, ort, satzung, nach, k, d, tagName, o.z.n, p.n, o.z.h, p.h, o.z.b, p.b, o.z.m, p.m].join(";"));
     if (p.n < o.z.n) { tage++; max = Math.max(max, o.z.n - p.n); erster ||= new Date(t).toISOString().slice(0, 10); } else if (u < 0) nurH++;
   }
   const te = t0 + (zahltag + TAGE - 1) * D;
-  console.log([gruendung, ort, satzung, ausbau, ertrag, beginn, nach, regel, k, tage, max, erster, nurH, mehr, (effAge(S(w0), w0, te) - effAge(S(leer), leer, te)).toFixed(1), mangel, gehalten, knapp].join(";"));
+  console.log([gruendung, ort, satzung, ausbau, ertrag, beginn, nach, regel, k, tage, max, erster, nurH, mehr, (effAge(S(w0), w0, te) - effAge(S(leer), leer, te)).toFixed(1), mangel, gehalten, knapp, ...(STEUER ? [min, minTag, bT, bM, sT, sM, sE, sSum] : [])].join(";")); if (DATEI) appendFileSync(DATEI, zeilen.join("\n") + "\n");
 }
