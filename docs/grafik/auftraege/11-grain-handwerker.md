@@ -1,6 +1,6 @@
 # Grafikauftrag 11: drei Handwerkerhäuser der Kornkammer
 
-**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Noch keine Bilder erzeugt.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
+**Stand 1.1.2027: durch Stephan freigegeben, mit allen vier Vorschlägen. Sechs Bilder erzeugt und technisch geprüft, Auswahl durch Stephan offen, nichts integriert.** Betrifft `grain-handwerker`, `grain-handwerker-2` und `grain-handwerker-3` (Kornkammer).
 
 ## Ziel
 
@@ -108,6 +108,22 @@ Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noc
 ## Rückgabe
 
 `handwerkerhaus-kornkammer-neu-1a.png` und `-1b.png`, `-2a.png` und `-2b.png`, `-3a.png` und `-3b.png` in voller Größe, dazu die Originaldateien und die Messwerte.
+
+## Ergebnis
+
+Je zwei Fassungen, alle mit Gemini Neon. Nachgemessen mit `bildpruefung.py`, freigestellt auf 480 Pixel; Höhe von Tür und Tor nach Claude Chat:
+
+| | 1a | 1b | 2a | 2b | 3a | 3b | Vorgabe |
+|---|---|---|---|---|---|---|---|
+| Tür oder Tor gegen Schablone | **72 %** | **69 %** | 98 % | 96 % | 92 % | 92 % | mindestens 91 % |
+| Fluchtung | 0,04 | 0,05 | 0,06 | 0,01 | 0,03 | 0,04 | höchstens 0,07 |
+| Licht links zu rechts (Wände) | 1,26 | 1,31 | 0,91 | 0,90 | 1,18 | 1,17 | höchstens 1,4 |
+
+- Grundkanten (0,49 bis 0,53), Sättigung und Farbsaum sind bei allen sechs im Rahmen. Bei 2a und 2b ist links dunkler, weil das offene Tor dunkel ist.
+- **Haus 1, beide nicht bestanden:** zweiter Balken und Lehmfeld über der Tür, Eisen am Laden.
+- **2a nicht bestanden:** Eisenbänder an der Luke, kleines Reetdach in Stufen.
+- **2b:** Der dunkle Raum läuft unten ins Hintergrundgrau aus und muss beim Einbau bis zum Boden dunkel gefüllt werden (erprobt); die grauen Felder zwischen den Speichen werden durchsichtig.
+- **Empfehlung:** 2b mit dieser Füllung, 3b unverändert, 1b nach Korrektur der Tür und der zwei Scharniere durch Claude Chat.
 
 ## Historische Grundlage
 
