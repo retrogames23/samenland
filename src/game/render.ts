@@ -32,7 +32,7 @@ import flowerTuftUrl from "@/assets/sprites/flower-tuft.webp";
 import pastureCloverUrl from "@/assets/sprites/pasture-clover.webp";
 import gardenCabbageUrl from "@/assets/sprites/garden-cabbage.webp";
 import gardenLeekUrl from "@/assets/sprites/garden-leek.webp";
-import gardenBeansUrl from "@/assets/sprites/garden-beans.webp";
+import gardenPeasUrl from "@/assets/sprites/garden-peas.webp";
 import pastureTussockUrl from "@/assets/sprites/pasture-tussock.webp";
 import maypoleUrl from "@/assets/sprites/maypole.webp";
 import fireRackUrl from "@/assets/sprites/fire-rack.webp";
@@ -48,7 +48,7 @@ import { freimarktOpen } from "./freimarkt";
 import { abbeyLit, houseLit, candleFlicker, lampStrength } from "./night";
 import { sunTimes, viewNight as nightLevel, viewGlow as duskGlow } from "./sun";
 const sunNow = () => sunTimes(clock());
-import { setArtTime, seasonalImage, standIns } from "./season-art";
+import { setArtTime, seasonalImage, setRoof, standIns } from "./season-art";
 import { chunkKey, nearerBake, pickChunk, type BakeWish, nextShown, freeOldest } from "./ground-chunks";
 import { meanTone, underlayPixels, type Rgb } from "./ground-underlay";
 import { flatQ } from "./field-rows";
@@ -56,7 +56,7 @@ import { FLOW_BLOCK, STREAKS, flowBlock, flowBlockIfReady, flowBuild, flowCacheS
 import { SEA_FAR, coastDist, crescent, isSea, onshore, seaBlock, seaBlockIfReady, seaPrepare, sheenDir, sheenIndex, surfFront, surfOffsetD, swellPhase, waterBuild, waterCacheStats, waterConcept, waterFrameGap, waterQuality, waterQualityLevel, type SeaBlock } from "./water-look";
 import { seasonKey, seasonAt } from "./season";
 import { treeKind } from "./biome";
-import { drawBuildingSprite, drawBuildingNight, hasNightSprite, spriteBox, setSpriteTime, type HouseStyle } from "./building-sprites";
+import { drawGroundShadow, drawBuildingSprite, drawBuildingNight, hasNightSprite, spriteBox, setSpriteTime, type HouseStyle } from "./building-sprites";
 import { townCharacter } from "./character";
 import { texture, textureAlt, drawNature, texSample, allTexturesReady, natureReady, setNatureTime, boatImage, sheepImage, sheepWalkImage, cartImage, cartBackImage, cartAxisImage, wagonImage, fieldRowImage, rowSurface, rowImagesReady, type RowKind, oxWalkImage, planksPattern, riderImage, horseImage, stallImage, type Tex } from "./nature-sprites";
 import { townOf, onFireTile, feastRoute, townPosesSmooth, sickHome, isHomeKind, mayorGoal, steeredMayor, remoteMayor, ownMayorSid, setPaintedSolid, type Pose, type Person } from "./people";
@@ -101,6 +101,7 @@ import { sitzAt, sitze, type SitzRow } from "./sitz-ebene";
 import { lageStand, linksView, rawLink, setBaeume, structureView, tileView } from "./burg-ansicht";
 import sitzU from "@/assets/sprites/mark/rittersitz.webp";
 import sitzNightU from "@/assets/sprites/mark/rittersitz-night.webp";
+import { MARK_H, MARK_W, markCorner } from "./mark-field";
 import { drawMarkFlood, drawMarkGround, drawMarkSteg, markPieceAt, markScene, markTouches, type MarkFigure, type MarkPiece, type StorySpot } from "./mark-paint";
 import wellU from "@/assets/sprites/cohesive/well.webp";
 import abbeyU from "@/assets/sprites/mark/abbey.webp";
@@ -132,7 +133,10 @@ import { heraldVisit, HERALD_RIDE_S, type PrincelyRow } from "./princely";
 import { pBegin, pEnd, pCount, pEvict, pCache, canvasBytes, pFB, pFE, pOps, perfFine, perfOn } from "./perf-probe";
 import { bakedOf, bakedBufferBytes, bakedBytes, bakedSource, clearBaked, evictToBudget, freeCanvas, releaseBaked, snapshotBaked, type Baked } from "./baked-image";
 import { drawBurntSite } from "./burnt-site";
+import forestHutU from "@/assets/sprites/wayside/forest-hut.webp";
+import { hutClearing, hutsIn } from "./huts";
 import { isCivicKind, isPlacedSite, placedBehind, gardenUnderFlank } from "./world";
+import { APPLE_H, appleTreeOn } from "./apple-tree";
 import { SEAT_KINDS, onGeoChange, hash, vnoise, riverDistAt, specialSites, soloSeeds, faceFlip, MIRROR_KINDS, terrain, resourceAt, isWater, MAP, FLAT, FOOT2, links, roadProgress, acreOf, ageHours, viewAge, radiusOf, reachOf, isBlessed, signTile, pondTiles, tradeProfile, complement, type TradeGood, type Signpost, type Planting, type Seed, type Link, type Structure, type Kind } from "./world";
 
 export const TW = 32, TH = 16;
@@ -577,7 +581,7 @@ export function robberAt(s: Seed, now: number): [number, number, boolean] | null
   return [s.x + Math.cos(b) * d, s.y + Math.sin(b) * d, ph >= 0.5];
 }
 const huntIms: Record<string, HTMLImageElement> = {};
-const huntIm = (k: string, u: string) => { if (typeof Image === "undefined") return null; let i = huntIms[k]; if (!i) { i = new Image(); i.src = u; huntIms[k] = i; } return i.complete && i.naturalWidth ? i : null; };
+const huntIm = (k: string, u: string, roof?: string) => { if (typeof Image === "undefined") return null; let i = huntIms[k]; if (!i) { i = new Image(); i.src = u; huntIms[k] = i; setRoof(i, roof); } return i.complete && i.naturalWidth ? i : null; };
 /** Draw frame f (0-3) of a 4-frame sheet, feet at (X,Y), facing right unless flip. */
 const bodyShift = new WeakMap<HTMLImageElement, number[]>();
 /** Horizontal offset (fraction of frame width) that puts each walk frame's body on one axis.
@@ -736,6 +740,11 @@ function drawStructure(c: C, s: Structure, cx: number, cy: number, x: number, y:
 function seasonalTrace(c: C, s: Structure, cx: number, cy: number, x: number, y: number, t: number, L: Light[]) {
   const sd = x * 1000 + y, now = renderNow, k = s.kind;
   if (k === "field") { const n = sheafDays(acreOf(x, y, s.seed).id, now) ? sheavesOn(sd, now) || 1 : 0; for (let i = 0; i < n; i++) prop(c, "sheaf", cx + (hash(x, y, 90 + i) - 0.5) * 12, cy + (hash(x, y, 95 + i) - 0.5) * 5, 3.2); return; }
+  const apple = k === "garden" ? appleTreeOn(x, y, renderSeeds, now) : null;
+  if (apple) {
+    drawRareTree(c, cx + apple[0], cy + apple[1], "apple", 500, now, t, sd, APPLE_H);
+    lastApples.push({ x: cx + apple[0], y: cy + apple[1], tx: x, ty: y });
+  }
   if (k === "garden" && springWork(now) && hash(x, y, 82) < 0.5) { prop(c, "wattle", cx + 5, cy + 3, 8); return; }
   if (k === "well") { const look = troughLook(now); prop(c, look === "snow" ? "iceTrough" : look === "ice" ? "troughIce" : "troughWater", cx + 6, cy + 3, 5); return; }
   if (isHomeKind(k)) {
@@ -1346,6 +1355,8 @@ function drawCart(c: C, x: number, y: number, dx: number, dy: number, _bob: numb
 /** Wayside encounter waiting by the stroll (set by Game.tsx from wayside.ts); its world position is reported for tapping. */
 let waysideNow: { x: number; y: number; fig: string; carry?: string | undefined; prop?: string | undefined; sd: number } | null = null;
 /** Painted encounter props: url + drawn width in world px, feet at the anchor (sprites end at their base). */
+/** Forest hut: width and depth of its front corner below the tile centre, in world pixels (a little smaller than a cottage). */
+const HUT_W = 20, HUT_BASE = 4.6;
 const WAY_PROPS: Record<string, { u: string; w: number; dx: number; dy: number }> = {
   cross: { u: wayCross.url, w: 7, dx: -9, dy: -2 }, letter: { u: wayLetter.url, w: 8, dx: 7, dy: 3 },
   snare: { u: waySnare.url, w: 9, dx: -6, dy: 1 }, kiln: { u: wayKiln.url, w: 26, dx: -18, dy: -4 },
@@ -1353,6 +1364,8 @@ const WAY_PROPS: Record<string, { u: string; w: number; dx: number; dy: number }
 };
 export const setWayside = (w: typeof waysideNow) => { waysideNow = w; };
 export const lastWayside: { x: number; y: number }[] = [];
+/** Apple trees painted in this frame (foot in world pixels, garden tile): a tap on the crown opens the garden. */
+export const lastApples: { x: number; y: number; tx: number; ty: number }[] = [];
 export const lastTraders: { x: number; y: number; from: string; to: string; good: TradeGood | null; cart: boolean; walker?: Walker; stall?: boolean; free?: boolean }[] = [];
 export const lastPeople: { x: number; y: number; q: Pose }[] = [];
 // slot pool behind lastPeople: entries are reused across frames instead of allocating one per villager per frame
@@ -1960,6 +1973,7 @@ function drawOverview(c: C, w: number, h: number, dpr: number, cam: Camera, seed
   c.font = `700 ${Math.round(18 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`; c.textAlign = "center";
   const placed: [number, number][] = [];
   const cl = drawCourtLabel(c, cam, w, h, z, dpr, 7 * TH * z + 12 * dpr, 18); if (cl) placed.push(cl);
+  const ml = drawMarkLabel(c, cam, w, h, z, dpr, 18); if (ml) placed.push(ml);
   c.font = `700 ${Math.round(18 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`;
   const order = [...seeds].sort((a, b) => viewAge(b, seeds, now) - viewAge(a, seeds, now));
   for (const s of order) {
@@ -2545,8 +2559,8 @@ function acrePath(c: C, cx: number, cy: number, hx: number, hy: number, outer: b
   return q;
 }
 type AgriSpec = { kind: "field" | "garden" | "pasture"; ripe: boolean; look?: Look | undefined; along: boolean; outer: boolean[]; winter: boolean; hx: number; hy: number; k2: number; strips?: boolean };
-/** Furrows, plants, wattle, bean poles, tufts and troughs — everything except the textured base fill. */
-let gCabbage: HTMLImageElement | null = null, gLeek: HTMLImageElement | null = null, gBeans: HTMLImageElement | null = null;
+/** Furrows, plants, wattle, pea sticks, tufts and troughs — everything except the textured base fill. */
+let gCabbage: HTMLImageElement | null = null, gLeek: HTMLImageElement | null = null, gPeas: HTMLImageElement | null = null;
 let pastureClover: HTMLImageElement | null = null, pastureTussock: HTMLImageElement | null = null;
 function agriDetail(c: C, cx: number, cy: number, a: AgriSpec) {
   const pp = P(cx, cy), { hx: x, hy: y, ripe, along, outer } = a;
@@ -2609,10 +2623,10 @@ function agriDetail(c: C, cx: number, cy: number, a: AgriSpec) {
       c.strokeStyle = "#7a5a36"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(A[0], A[1] - 0.45); c.lineTo(Bq[0], Bq[1] - 0.45); c.stroke();
       c.strokeStyle = "rgba(200,165,110,0.6)"; c.lineWidth = 0.22; c.beginPath(); c.moveTo(A[0], A[1] - 0.7); c.lineTo(Bq[0], Bq[1] - 0.7); c.stroke();
     }
-    if (hash(x, y, 670) > 0.62 && !a.winter && gBeans) {
-      const [bx, by] = pp((hash(x, y, 671) - 0.5) * 0.4, (hash(x, y, 672) - 0.5) * 0.4), w = 3.4, hgt = w * gBeans.height / gBeans.width;
+    if (hash(x, y, 670) > 0.62 && !a.winter && gPeas) {
+      const [bx, by] = pp((hash(x, y, 671) - 0.5) * 0.4, (hash(x, y, 672) - 0.5) * 0.4), w = 3.7, hgt = w * gPeas.height / gPeas.width;
       c.fillStyle = "rgba(25,18,10,0.22)"; c.beginPath(); c.ellipse(bx + 1.2, by + 0.3, 2.2, 0.6, 0, 0, 7); c.fill();
-      c.drawImage(gBeans, bx - w / 2, by - hgt * 0.97, w, hgt);
+      c.drawImage(gPeas, bx - w / 2, by - hgt * 0.97, w, hgt);
     }
   } else {
     const row = fieldRowImage(ripe), grows = a.look === undefined || a.look === "green" || a.look === "ripe";
@@ -2672,13 +2686,13 @@ const agriSprites = new Map<string, HTMLCanvasElement>();
 /** Set when an agri detail sprite could not be built yet (art loading): the flat chunk being baked is then not complete. */
 let agriMiss = false;
 function agriSprite(a: AgriSpec, key: string): HTMLCanvasElement | null {
-  gCabbage = huntIm("gCab", gardenCabbageUrl); gLeek = huntIm("gLeek", gardenLeekUrl); gBeans = huntIm("gBeans", gardenBeansUrl);
+  gCabbage = huntIm("gCab", gardenCabbageUrl); gLeek = huntIm("gLeek", gardenLeekUrl); gPeas = huntIm("gPeas", gardenPeasUrl);
   pastureClover = huntIm("pClover", pastureCloverUrl); pastureTussock = huntIm("pTussock", pastureTussockUrl);
   let cv = agriSprites.get(key);
   if (cv) return cv;
   // plant art not loaded yet: draw nothing cached (the fill is still shown) and retry next frame
   if (a.kind !== "pasture" && !a.winter && !a.strips && !fieldRowImage(a.kind === "field" && a.ripe)) { agriMiss = true; return null; }
-  if (a.kind === "garden" && !a.winter && !(gCabbage && gLeek && gBeans)) { agriMiss = true; return null; }
+  if (a.kind === "garden" && !a.winter && !(gCabbage && gLeek && gPeas)) { agriMiss = true; return null; }
   if (a.kind === "pasture" && !(pastureClover && pastureTussock)) { agriMiss = true; return null; }
   cv = document.createElement("canvas"); cv.width = AGRI_W * AGRI_S; cv.height = AGRI_H * AGRI_S;
   const g = cv.getContext("2d")!; g.setTransform(AGRI_S, 0, 0, AGRI_S, 0, 0);
@@ -2735,8 +2749,9 @@ function roofInFront(x: number, y: number, seeds: Seed[], now: number): boolean 
   return false;
 }
 /** May wild trees stand on this tile? Not in the walls of a building in front of it (roofInFront), and not directly in
- *  front of a building the player bought and placed (placedBehind) — it stood hidden behind the foliage (12/2026). */
-const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFront(x, y, seeds, now) && !placedBehind(x, y, seeds, now);
+ *  front of a building the player bought and placed (placedBehind) — it stood hidden behind the foliage (12/2026), nor
+ *  around a forest hut (huts.ts). */
+const treeFree = (x: number, y: number, seeds: Seed[], now: number) => !roofInFront(x, y, seeds, now) && !placedBehind(x, y, seeds, now) && !hutClearing(x, y);
 /** Wild trees, bushes, crags and ore rocks of one tile — the single source for every zoom level. */
 /** No wild nature (trees, crags, boulders) on this tile: estate lawns, and dug carp ponds, which have no structure
  *  of their own (sparePlanted reports null) and so used to get the tile's wild tree drawn into the water. */
@@ -3614,12 +3629,23 @@ let courtName = "Fürstenhof";
 /** Map label of the prince's seat in the player's language (set by the UI). */
 export function setCourtLabel(n: string) { courtName = n; }
 function drawCourtLabel(c: C, cam: Camera, w: number, h: number, z: number, dpr: number, lift: number, size: number) {
-  const cc = courtCenter(); const [ix, iy] = iso(cc.x, cc.y);
+  const cc = courtCenter();
+  return drawPlaceLabel(c, courtName, cc.x, cc.y, cam, w, h, z, dpr, lift, size);
+}
+let markName = "Brookmark";
+/** Map label of the march in the player's language (set by the UI). Everybody sees it: the march is part of the land. */
+export function setMarkLabel(n: string) { markName = n; }
+function drawMarkLabel(c: C, cam: Camera, w: number, h: number, z: number, dpr: number, size: number) {
+  const k = markCorner();
+  return k ? drawPlaceLabel(c, markName, k[0] + MARK_W / 2, k[1] + MARK_H / 2, cam, w, h, z, dpr, 0, size) : null;
+}
+function drawPlaceLabel(c: C, name: string, x: number, y: number, cam: Camera, w: number, h: number, z: number, dpr: number, lift: number, size: number) {
+  const [ix, iy] = iso(x, y);
   const sx = (ix - cam.x) * z + w / 2, sy = (iy - cam.y) * z + h / 2 - lift;
   if (sx < -200 || sx > w + 200 || sy < -50 || sy > h + 50) return null;
   c.font = `italic 700 ${Math.round(size * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`; c.textAlign = "center"; c.lineJoin = "round";
-  c.lineWidth = 4 * dpr; c.strokeStyle = "rgba(246,238,220,0.9)"; c.strokeText(courtName, sx, sy);
-  c.fillStyle = hsl(345, 45, 30); c.fillText(courtName, sx, sy);
+  c.lineWidth = 4 * dpr; c.strokeStyle = "rgba(246,238,220,0.9)"; c.strokeText(name, sx, sy);
+  c.fillStyle = hsl(345, 45, 30); c.fillText(name, sx, sy);
   return [sx, sy] as [number, number];
 }
 // ---------------- the march of the knight story (mark-map.ts, mark-paint.ts) ----------------
@@ -3684,7 +3710,7 @@ function drawMarkPiece(c: C, p: MarkPiece, cx: number, cy: number, t: number, sd
     haus("gatehouse", 0);
   } else if (p.art === "klausur") {
     // the front corner of the painting stands on the front corner of the 4 × 4 block (one tile left, three half tiles down)
-    const im = huntIm("mark-abbey", abbeyU), house = huntIm("mark-abbey-night", abbeyNightU), church = huntIm("mark-abbey-church-night", abbeyChurchNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
+    const im = huntIm("mark-abbey", abbeyU, "abbey"), house = huntIm("mark-abbey-night", abbeyNightU), church = huntIm("mark-abbey-church-night", abbeyChurchNightU), fx = cx - TW / 2, fy = cy + 2 * TH;
     if (im) {
       const w = 107, h = (w * im.naturalHeight) / im.naturalWidth, at = [fx - w * 0.498, fy - h, w, h] as const;
       c.drawImage(seasonalImage(im), ...at);
@@ -3737,7 +3763,7 @@ function fountainFrames(im: HTMLImageElement) {
 /** Rittersitz: one painting over 2 × 2 tiles, windows lit by the hours of an inn (dusk to about a quarter to one), front tile at (cx,cy). Width against 5.4px figures: half the prince's castle. */
 const SITZ_W = 56;
 function sitzBox(cx: number, cy: number) {
-  const im = huntIm("rittersitz", sitzU), h = im ? (SITZ_W * im.naturalHeight) / im.naturalWidth : SITZ_W;
+  const im = huntIm("rittersitz", sitzU, "rittersitz"), h = im ? (SITZ_W * im.naturalHeight) / im.naturalWidth : SITZ_W;
   return { im, at: [cx - SITZ_W * 0.56, cy + TH / 2 + 2 - h, SITZ_W, h] as const };
 }
 function drawSitz(c: C, r: SitzRow, cx: number, cy: number, t: number, night = false) {
@@ -4405,21 +4431,23 @@ function drawCow(c: C, x: number, y: number, now: number, sd: number, i: number)
   c.restore();
 }
 
-/** Rare orchard trees from the nurseryman: grow from staked sapling to full crown over ~3 weeks and follow the shared seasons. */
-function drawRareTree(c: C, x: number, y: number, kind: "cherry" | "quince", ageH: number, now: number, t: number, sd: number) {
+/** Rare orchard trees from the nurseryman, and the apple trees of the gardens (apple-tree.ts, always full-grown): grow from staked sapling to full crown over ~3 weeks and follow the shared seasons. */
+function drawRareTree(c: C, x: number, y: number, kind: "cherry" | "quince" | "apple", ageH: number, now: number, t: number, sd: number, full = 15) {
   const g = Math.min(1, 0.35 + Math.max(0, ageH) / 500), w = seasonAt(now);
-  const leaf = folkImage(kind === "cherry" ? "treeCherry" : "treeQuince"), bare = folkImage("treeFruitBare"), bloom = folkImage("treeCherryBloom");
+  const leaf = folkImage(kind === "cherry" ? "treeCherry" : kind === "apple" ? "treeApple" : "treeQuince"), bare = folkImage("treeFruitBare"), bloom = folkImage(kind === "apple" ? "treeAppleBloom" : "treeCherryBloom");
   if (!leaf || !bare) return;
-  const h = 15 * g, sway = Math.sin(t / 1400 + sd) * 0.012 * g, flip = hash(sd, 3, 61) < 0.5;
+  const h = full * g, sway = Math.sin(t / 1400 + sd) * 0.012 * g, flip = hash(sd, 3, 61) < 0.5;
   c.save();
   c.fillStyle = "rgba(40,50,25,0.22)"; c.beginPath(); c.ellipse(x, y + 0.4, 5.5 * g, 2.2 * g, 0, 0, 7); c.fill();
   c.translate(x, y + 0.6); if (flip) c.scale(-1, 1); c.transform(1, 0, sway, 1, 0, 0);
-  const put = (im: HTMLImageElement | HTMLCanvasElement, a: number) => { if (a <= 0.02) return; c.globalAlpha = Math.min(1, a); const ww = (h * im.width) / im.height; c.drawImage(im, -ww / 2, -h, ww, h); };
-  const bl = kind === "cherry" && bloom ? w.spring : 0;
+  const put = (im: HTMLImageElement | HTMLCanvasElement, a: number, k = 1, low = 0) => { if (a <= 0.02) return; c.globalAlpha = Math.min(1, a); const hh = h * k, ww = (hh * im.width) / im.height; c.drawImage(im, -ww / 2, h * low - hh, ww, hh); };
+  // the two apple paintings share one frame, 3 % taller than the bare tree under them, with 1 % below its foot
+  const [k, low] = kind === "apple" ? [1.03, 0.01] : [1, 0];
+  const bl = kind !== "quince" && bloom ? w.spring : 0;
   put(bare, 1);
   // autumn: same cached leaf recolour as wild trees (gold/rust), crown thins as leaves fall
-  put(seasonalImage(leaf, "leaf"), (1 - w.winter) * (1 - bl) * (1 - w.autumn * 0.25));
-  if (bloom) put(bloom, bl * (1 - w.winter));
+  put(seasonalImage(leaf, "leaf"), (1 - w.winter) * (1 - bl) * (1 - w.autumn * 0.25), k, low);
+  if (bloom) put(bloom, bl * (1 - w.winter), k, low);
   c.restore();
 }
 
@@ -4808,7 +4836,7 @@ export function draw(
   now: number, hover: [number, number] | null, ghostOk: boolean | null,
 ) {
   renderNow = now; renderSeeds = seeds; syncMask(seeds); setArtTime(now); setNatureTime(now); setPlanted(plantings); pondsNow = pondTiles(seeds);
-  lastPeople.length = 0; lastTraders.length = 0; lastSources.length = 0;
+  lastPeople.length = 0; lastTraders.length = 0; lastSources.length = 0; lastApples.length = 0;
   signpostMap(seeds);
   if (cam.zoom < OVERVIEW_BELOW) { pBegin("overview"); try { return drawOverview(c, w, h, dpr, cam, seeds, now); } finally { pEnd(); } }
   pBegin("near.setup");
@@ -5222,8 +5250,16 @@ export function draw(
   for (const f of markScene().spots) { const [fx, fy] = iso(f.x, f.y); if (fx > cs0x - 40 && fx < cs1x + 40 && fy > cs0y - 40 && fy < cs1y + 40) storySpots.push({ x: fx, y: fy, id: "umgebung", tile: [f.x, f.y], important: f.important }); }
   for (const f of markScene().spots) if (!f.important) { const [fx, fy] = iso(f.x, f.y); roadProp(fx, fy, 1, (cx) => drawWonderGlimmer(cx, fx, fy + 12, t), true); } // something to look at
 
+  // abandoned huts stand in the woods for good; the shadow lies under the walls, the roof takes snow
+  for (const h of hutsIn(x0 - 3, y0 - 3, x1 + 3, y1 + 3, seeds, now)) {
+    const im = huntIm("forest-hut", forestHutU, "forest-hut"); if (!im) break;
+    const [hx, hy] = iso(h.x, h.y), hh = HUT_W * im.naturalHeight / im.naturalWidth;
+    roadProp(hx, hy, 1, (cx) => { drawGroundShadow(cx, im, hx - HUT_W / 2, hy + HUT_BASE - hh, HUT_W, hh); cx.drawImage(seasonalImage(im), hx - HUT_W / 2, hy + HUT_BASE - hh, HUT_W, hh); });
+  }
+
   lastWayside.length = 0;
-  if (waysideNow) {
+  if (waysideNow?.fig === "hut") { const [wx, wy] = iso(waysideNow.x, waysideNow.y); if (wx > cs0x - 40 && wx < cs1x + 40 && wy > cs0y - 40 && wy < cs1y + 40) lastWayside.push({ x: wx, y: wy - 4 }); }
+  else if (waysideNow) {
     const w = waysideNow, [wx, wy] = iso(w.x, w.y);
     if (wx > cs0x - 40 && wx < cs1x + 40 && wy > cs0y - 40 && wy < cs1y + 40) {
       const id = `way:${w.sd}`;
@@ -5594,6 +5630,7 @@ export function draw(
     c.fillStyle = INK; c.fillText(sd.name, sx, sy);
   }
   drawCourtLabel(c, cam, w, h, z, dpr, 110 * z + 8 * dpr, 22);
+  drawMarkLabel(c, cam, w, h, z, dpr, 22);
   // twin towns get a joint ribbon label between them
   c.font = `600 ${Math.round(17 * dpr)}px Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif`;
   for (const l of worldLinks) {

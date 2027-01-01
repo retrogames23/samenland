@@ -25,7 +25,7 @@ const de: T = {
   choices: {
     "brot:busse": "Buße an die Stadtkasse, das leichte Brot wird beschlagnahmt", "brot:spital": "Milde: Der Bäcker backt zur Wiedergutmachung Brot für das Spital",
     "stoerer:zunft": "Der Rat lässt das Werkzeug einziehen und schützt das Amt", "stoerer:dulden": "Duldung gegen eine Abgabe an die Stadt",
-    "bier:zoll": "Auswärtiges Bier mit Akzise belegen, die eigenen Brauer schützen", "bier:frei": "Freien Ausschank erlauben, Standgeld kassieren",
+    "bier:zoll": "Auswärtiges Bier mit Akzise belegen, die eigenen Brauer schützen", "bier:frei": "Freien Ausschank erlauben",
     "torschluss:zu": "Das Tor bleibt bis zum Morgen zu", "torschluss:nachzoll": "Einlass gegen ordentlichen Nachzoll",
     "wache:pflicht": "Jeder Bürger wacht selbst", "wache:loskauf": "Ersatzmann gegen Wachtgeld erlauben, das Geld geht an Mauer und Büchsen",
     "kaper:geleit": "Ein bewaffnetes Geleitschiff ausrüsten", "kaper:selbst": "Die Schiffer sollen selbst für ihren Schutz sorgen",
@@ -64,7 +64,7 @@ const en: T = {
   choices: {
     "brot:busse": "A fine to the town chest, the light bread is confiscated", "brot:spital": "Mercy: the baker makes amends with bread for the hospital",
     "stoerer:zunft": "The council seizes his tools and protects the guild", "stoerer:dulden": "Tolerate him against a fee to the town",
-    "bier:zoll": "Put an excise on foreign beer, protect our brewers", "bier:frei": "Allow free pouring, collect stall money",
+    "bier:zoll": "Put an excise on foreign beer, protect our brewers", "bier:frei": "Allow free pouring",
     "torschluss:zu": "The gate stays shut until morning", "torschluss:nachzoll": "Admit them against a proper late toll",
     "wache:pflicht": "Every burgher keeps watch himself", "wache:loskauf": "Allow substitutes for watch money, spent on wall and guns",
     "kaper:geleit": "Fit out an armed escort ship", "kaper:selbst": "The skippers must see to their own protection",
@@ -103,7 +103,7 @@ const fr: T = {
   choices: {
     "brot:busse": "Amende à la caisse de la ville, le pain léger est saisi", "brot:spital": "Clémence : le boulanger répare par du pain pour l'hôpital",
     "stoerer:zunft": "Le conseil saisit ses outils et protège le métier", "stoerer:dulden": "Le tolérer contre une taxe à la ville",
-    "bier:zoll": "Taxer la bière étrangère, protéger nos brasseurs", "bier:frei": "Permettre la vente libre, percevoir le droit d'étal",
+    "bier:zoll": "Taxer la bière étrangère, protéger nos brasseurs", "bier:frei": "Permettre la vente libre",
     "torschluss:zu": "La porte reste close jusqu'au matin", "torschluss:nachzoll": "Les laisser entrer contre un péage de nuit",
     "wache:pflicht": "Chaque bourgeois fait le guet lui-même", "wache:loskauf": "Permettre un remplaçant contre l'argent du guet",
     "kaper:geleit": "Armer un navire d'escorte", "kaper:selbst": "Les patrons veilleront eux-mêmes à leur sûreté",
@@ -142,7 +142,7 @@ const es: T = {
   choices: {
     "brot:busse": "Multa para la caja de la ciudad, se decomisa el pan ligero", "brot:spital": "Clemencia: el panadero repara con pan para el hospital",
     "stoerer:zunft": "El concejo le retira las herramientas y protege al gremio", "stoerer:dulden": "Tolerarlo a cambio de un tributo a la ciudad",
-    "bier:zoll": "Gravar la cerveza forastera, proteger a nuestros cerveceros", "bier:frei": "Permitir la venta libre, cobrar el derecho de puesto",
+    "bier:zoll": "Gravar la cerveza forastera, proteger a nuestros cerveceros", "bier:frei": "Permitir la venta libre",
     "torschluss:zu": "La puerta sigue cerrada hasta el alba", "torschluss:nachzoll": "Dejarlos entrar con un peaje nocturno",
     "wache:pflicht": "Cada vecino hace su propia guardia", "wache:loskauf": "Permitir sustitutos a cambio de dinero de guardia",
     "kaper:geleit": "Armar un barco de escolta", "kaper:selbst": "Que los patrones cuiden de sí mismos",
@@ -181,7 +181,7 @@ const ar: T = {
   choices: {
     "brot:busse": "غرامة لخزينة المدينة ومصادرة الخبز الخفيف", "brot:spital": "رحمة: يخبز الخبّاز للمستشفى تعويضاً",
     "stoerer:zunft": "يصادر المجلس أدواته ويحمي النقابة", "stoerer:dulden": "التسامح معه مقابل رسم للمدينة",
-    "bier:zoll": "فرض ضريبة على الجعة الغريبة وحماية جعّارينا", "bier:frei": "السماح بالبيع الحر وجباية رسم البسطة",
+    "bier:zoll": "فرض ضريبة على الجعة الغريبة وحماية جعّارينا", "bier:frei": "السماح بالبيع الحر",
     "torschluss:zu": "تبقى البوابة مغلقة حتى الصباح", "torschluss:nachzoll": "إدخالهم مقابل رسم ليلي منظّم",
     "wache:pflicht": "كل مواطن يحرس بنفسه", "wache:loskauf": "السماح ببديل مقابل مال الحراسة",
     "kaper:geleit": "تجهيز سفينة حراسة مسلحة", "kaper:selbst": "على الربابنة حماية أنفسهم",
@@ -220,7 +220,7 @@ const hi: T = {
   choices: {
     "brot:busse": "नगर कोष में जुर्माना, हल्की रोटी ज़ब्त", "brot:spital": "दया: नानबाई अस्पताल के लिए रोटी पकाकर भरपाई करे",
     "stoerer:zunft": "परिषद औज़ार ज़ब्त कर संघ की रक्षा करे", "stoerer:dulden": "नगर को शुल्क देकर उसे सहन करें",
-    "bier:zoll": "बाहरी बियर पर कर लगाएँ, अपने शराब बनाने वालों को बचाएँ", "bier:frei": "खुली बिक्री की अनुमति, दुकान-शुल्क वसूलें",
+    "bier:zoll": "बाहरी बियर पर कर लगाएँ, अपने शराब बनाने वालों को बचाएँ", "bier:frei": "खुली बिक्री की अनुमति दें",
     "torschluss:zu": "फाटक सुबह तक बंद रहे", "torschluss:nachzoll": "उचित रात्रि महसूल पर भीतर आने दें",
     "wache:pflicht": "हर नागरिक स्वयं पहरा दे", "wache:loskauf": "पहरा-धन के बदले बदली की अनुमति",
     "kaper:geleit": "सशस्त्र रक्षक जहाज़ तैयार करें", "kaper:selbst": "मल्लाह अपनी रक्षा स्वयं करें",
@@ -259,7 +259,7 @@ const zh: T = {
   choices: {
     "brot:busse": "罚款入城库，没收不足量的面包", "brot:spital": "宽恕：面包师为济贫院烤面包以作弥补",
     "stoerer:zunft": "议会没收其工具，保护行会", "stoerer:dulden": "缴纳一笔费用后予以容忍",
-    "bier:zoll": "对外地啤酒征税，保护本地酿酒人", "bier:frei": "允许自由售卖，收取摊位费",
+    "bier:zoll": "对外地啤酒征税，保护本地酿酒人", "bier:frei": "允许自由售卖",
     "torschluss:zu": "城门关到天明", "torschluss:nachzoll": "收取正当的夜间通行税后放行",
     "wache:pflicht": "每位市民亲自守夜", "wache:loskauf": "允许缴纳守夜钱雇人代班",
     "kaper:geleit": "装备一艘武装护航船", "kaper:selbst": "船长们自行保护",
@@ -298,7 +298,7 @@ const ja: T = {
   choices: {
     "brot:busse": "町の金庫へ罰金、軽いパンは没収", "brot:spital": "情け：パン屋は施療院にパンを焼いて償う",
     "stoerer:zunft": "参事会が道具を取り上げ、組合を守る", "stoerer:dulden": "町への負担金と引き換えに黙認する",
-    "bier:zoll": "よそのビールに税をかけ、土地の醸造人を守る", "bier:frei": "自由な販売を許し、出店料を取る",
+    "bier:zoll": "よそのビールに税をかけ、土地の醸造人を守る", "bier:frei": "自由な販売を許す",
     "torschluss:zu": "門は朝まで閉めたまま", "torschluss:nachzoll": "正規の夜間通行税で通す",
     "wache:pflicht": "市民は皆自ら夜警に立つ", "wache:loskauf": "夜警金と引き換えに代人を認める",
     "kaper:geleit": "武装した護衛船を整える", "kaper:selbst": "船長たちが自ら身を守る",

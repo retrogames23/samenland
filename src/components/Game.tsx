@@ -2,7 +2,7 @@ import { remoteIsle } from "@/game/island";
 import { dropSeedId, withoutSeed, detachSeed, withoutKeys, LoadGate, applySign, mergeRows, onIds, snapRows, refreshMap } from "@/game/realtime";
 import { allIn, allPages, allEither } from "@/lib/fetch-all";
 import { loadWithRetry } from "@/lib/retry-load";
-import { treasurySignature } from "@/lib/treasury-signature";
+import { NOTHING_LATE, SyncTrigger, treasurySignature } from "@/lib/treasury-signature";
 import { MapRefresher, wireWake } from "@/lib/map-refresh";
 import { superviseChannel } from "@/lib/realtime-supervisor";
 import { tradeShown } from "@/game/trade-shown";
@@ -42,7 +42,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { supabase } from "@/integrations/supabase/client";
 import { wonders, wonderClaims, firstFinder, daysSince, ownSites, WONDER_REACH, type WonderFind } from "@/game/wonders";
 import { wonderLook, wonderName, type WonderLook } from "@/game/wonder-look";
-import { draw, drawSitzGhost, sitzHit, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
+import { draw, drawSitzGhost, sitzHit, renderStats, iso, toTile, MIN_ZOOM, lastPeople, lastTraders, lastApples, lastSources, peopleFocus, signFocus, prewarmOverview, setBakeHold, setSignposts, setWonderFound, setWonderReady, setKnights, signpostMap, type Camera } from "@/game/render";
 /** Stroll position kept across reloads (browser only, never stored on the server). */
 /** Knight story: its rules, scenes and texts are loaded only for the owner of a knighted village (story/, ritter/). */
 const RitterStory = lazy(() => import("@/components/ritter/RitterStory"));
@@ -94,7 +94,7 @@ import { IslandRegister, type RegisterRow } from "@/components/hud/IslandRegiste
 type MoveRow = { id: string; seed_id: string; item: string; x: number; y: number; cost: number; created_at: string };
 type LetterRow = { id: string; from_seed: string; to_seed: string; created_at: string };
 import { chronicle, chronicleEvents, FEST_GAP, CHRON_LETTER, CHRON_BANNER, type Chronicle, type ChronEvent } from "@/game/chronicle";
-import { scribeGreeting } from "@/lib/chronicle.functions";
+import { scribeGreeting } from "@/game/lang/scribe";
 import { deleteAccount } from "@/lib/account.functions";
 import { certifyMyRank, callNothilfe } from "@/lib/treasury.functions";
 import { certifyMyFounding } from "@/lib/founding.functions";
@@ -105,6 +105,8 @@ import { SETTLEMENT_T } from "@/game/lang/settlement";
 import { CLIENT_PROTOCOL } from "@/lib/client-protocol";
 import { fresh } from "@/lib/fresh-auth";
 import { callFault, type CallFault } from "@/lib/server-call";
+import { useBooking } from "@/components/hooks/useBooking";
+import { BookingNote } from "@/components/hud/BookingNote";
 import { useTreasurySync } from "@/components/hooks/useTreasurySync";
 import { useVisiblePoll } from "@/components/hooks/useVisiblePoll";
 import { confirmedBalance, paysFromChest } from "@/lib/treasury-confirmed";
@@ -136,13 +138,23 @@ import { MayorEditor } from "@/components/MayorEditor";
 import { MAYOR } from "@/game/lang/mayor";
 import { ownHead, addressMayor, mayorWord, titleForm } from "@/game/lang/address";
 import { COURT } from "@/game/lang/court";
+import { MARK_TEXT } from "@/game/lang/mark";
+import { MARK_H, MARK_W, markCorner } from "@/game/mark-field";
+import { dropRide, endRide, flightAt, startRide, stepRide, type Flight, type Ride } from "@/game/mark-ride";
 import { setWayside, lastWayside, storySpots, WAY_MARK } from "@/game/render";
 import { storyAt } from "@/game/mark-paint";
-import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_GRAPH, WAY_PROP, vignetteOf, type Wayside } from "@/game/wayside";
+import { waysideNear, freeLand, readWayMem, markMet, wayHintDue, WAY_HINT_MS, WAYSIDE, WAY_PROP, wayStart, type Wayside } from "@/game/wayside";
 import { WAYSIDE_HINT } from "@/game/lang/wayside-hint";
-import { WAY_VIGNETTE } from "@/game/wayside-vignettes";
+import { hutNear } from "@/game/huts";
 import { WAYSIDE_TEXT } from "@/game/lang/wayside";
-import { setCourtLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
+import { HUT_UI } from "@/game/lang/forest-hut";
+import { keepTalk, readTalk, talkStart, tradeOfHouse, tradeOfJob, type Answer, type TalkNode, type Trade } from "@/game/village-talk";
+import { VillageTalk } from "@/components/VillageTalk";
+import { WaysideTalk } from "@/components/WaysideTalk";
+import { SatchelBag } from "@/components/Satchel";
+import { readSatchel, worthAVisit } from "@/game/satchel";
+import { useStrollMemory } from "@/components/hooks/useStrollMemory";
+import { setCourtLabel, setMarkLabel, setSupportOwned, decorOn, decorPlace, dogSpots, iso as dogIso, setHeraldRows, setHeraldQuiet, heraldSpots, isPlantedRare } from "@/game/render";
 import { DOG } from "@/game/lang/dog";
 import { SupportBox } from "@/components/SupportBox";
 import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
@@ -192,6 +204,9 @@ import { renameDaysLeft, renameReadyAt } from "@/game/rename";
 import { paymentsEnvOrNull } from "@/lib/stripe";
 import { PRINCELY } from "@/game/lang/princely";
 import { FIRE_HIT } from "@/game/lang/fire-name";
+import { edictLore, LORE_HEAD } from "@/game/lang/edict-lore";
+import { APPLE_H, appleTreeOn } from "@/game/apple-tree";
+import { nameLore, placeLore } from "@/game/lang/local-lore";
 import { HERALD, edictText, DECREE_HEAD, DECREE_STATUS, DECREE_STANDING_TEXT } from "@/game/lang/edicts";
 import { VISIT_REACH, visitCounts, visitList, visitZone, visitArrives } from "@/game/visit-reach";
 import { VISIT_REACH_TEXT } from "@/game/lang/visit-reach";
@@ -285,7 +300,7 @@ import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, 
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_PRICE, chestLevel, chestCap, chestSize, chestBlock } from "@/game/economy";
 import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
-import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, packAnswer, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
+import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, resOf, resourcePauseUntil, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
 import { COMMONS_TEXT } from "@/game/lang/commons";
@@ -294,6 +309,7 @@ import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { authReturn } from "@/lib/auth-mail-lang";
 import { ForgotForm, RecoveryDialog, ChangePasswordDialog, ChangeEmailDialog } from "@/components/dialogs/AccountDialogs";
 import { firstFreeSite, placeTap, footprint, footTileFree, goodSpots } from "@/game/placement";
 import { canMoveTo, moveBlock, moveCost, itemOfKind, treeGuard } from "@/game/relocate";
@@ -469,6 +485,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
+  const earlyRef = useRef<(seed: string) => void>(() => {}); // useTreasurySync early(), for the map load
   /** the player's own village, wherever it stands — one account plants exactly one seed */
   const [home, setHome] = useState<Seed | null>(null);
   const [lang, setLang] = useState<Lang>("de");
@@ -489,6 +506,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => {
     document.documentElement.lang = lang;
     setCourtLabel(COURT[lang].name);
+    setMarkLabel(MARK_TEXT[lang].name);
     document.documentElement.dir = RTL[lang] ? "rtl" : "ltr";
   }, [lang]);
   const mine = seeds.find((s) => userId && s.user_id === userId)?.id ?? null;
@@ -702,6 +720,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [labOpen, setLabOpen] = useState(false);
   // supporter decorations: only granted rows are stored, placement is derived (src/game/supporter.ts)
   const [support, setSupport] = useState<Map<string, Set<string>>>(new Map());
+  const [late, setLate] = useState(NOTHING_LATE); // which map's late money rows have arrived (SyncTrigger)
   const [mapGen, setMapGen] = useState(0); // bumps when a map's villages are loaded, so per-map reads follow realm switches
   const loadSupport = useCallback(async () => {
     const env = paymentsEnvOrNull(); if (!env) return;
@@ -737,7 +756,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   useEffect(() => {
     const ids = mapIds.current; if (!ids.length) { setMoves([]); return; }
     let dead = false;
-    void mapRows(ids, (c) => supabase.from("building_moves").select("id, seed_id, item, x, y, cost, created_at").in("seed_id", c)).then((rows) => { if (!dead) setMoves(rows as MoveRow[]); });
+    void mapRows(ids, (c) => supabase.from("building_moves").select("id, seed_id, item, x, y, cost, created_at").in("seed_id", c)).then((rows) => { if (!dead) { setMoves(rows as MoveRow[]); setLate((l) => ({ ...l, m: realmRef.current })); } });
     return () => { dead = true; };
   }, [mapGen]);
   // Gemeindebau tiles of the loaded map; before migration 0180 the table is missing and the map simply has none
@@ -940,6 +959,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     target.current = { zoom: Math.max(target.current.zoom, zoom), ax: (cv?.width ?? 0) / 2, ay: (cv?.height ?? 0) / 2 };
   };
   /** Soft camera flight to a tile; zoom only ever moves closer (never pulls a close view back out). */
+  /** The ride to the march, and the flight of the view that shows where it lies (mark-ride.ts). */
+  const ride = useRef<Ride | null>(null), flight = useRef<Flight | null>(null);
+  const [riding, setRiding] = useState(false);
+  const lookAlong = (v: { x: number; y: number; zoom: number }) => {
+    const [x, y] = iso(v.x, v.y), cv = canvasRef.current;
+    cam.current.x = x; cam.current.y = y; target.current = { zoom: v.zoom, ax: (cv?.width ?? 0) / 2, ay: (cv?.height ?? 0) / 2 };
+  };
   const glideTo = (x: number, y: number, zoom: number) => {
     const [gx, gy] = iso(x, y);
     camFree.current = true; fling.current = { vx: 0, vy: 0, t: performance.now() }; glide.current = { x: gx, y: gy };
@@ -1256,6 +1282,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const a = await allRows(() => supabase.from("seeds").select("*").eq("realm", r), "chrono");
       perfMark("seeds-end");
       if (!live()) return;
+      // the chest needs only the village's id: ask now, not after the whole map is read and drawn
+      { const me = uid ? a.data.find((x) => x.user_id === uid) : undefined; if (me) earlyRef.current(me.id); }
       const ids = a.data.map((x) => x.id);
       mapIds.current = ids;
       setMapGen((n) => n + 1);
@@ -1285,7 +1313,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       Promise.all([
         mapRows(ids, (c) => supabase.from("gifts").select("id, from_seed, to_seed, kind, amount, note, created_at").in("to_seed", c)),
         mapRows(ids, (c) => supabase.from("gifts").select("id, from_seed, to_seed, kind, amount, note, created_at").in("from_seed", c)),
-      ]).then(([x, y]) => { const m = new Map([...x, ...y].map((g) => [g.id, g])); if (live()) setGifts((o) => mergeRows([...m.values()] as Gift[], o, (g) => keep(g.from_seed, g.to_seed))); });
+      ]).then(([x, y]) => { const m = new Map([...x, ...y].map((g) => [g.id, g])); if (live()) { setGifts((o) => mergeRows([...m.values()] as Gift[], o, (g) => keep(g.from_seed, g.to_seed))); setLate((l) => ({ ...l, g: r })); } });
       // letters touching this map (last 60 days) and only their bodies (RLS: sender/recipient)
       setLetters([]); setBodies({});
       { const since = new Date(Date.now() - 60 * 864e5).toISOString();
@@ -1321,7 +1349,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         syncWonders(meId);
         wonderReady.current = true; setWonderReady(true); setWondersLoaded(true);
         setClaims([...(q.data ?? []), ...visitClaims(vv.data ?? []), ...wonderClaims(wonderRows.current), ...(m.data ?? []).map((x) => ({ id: x.id, seed_id: x.seed_id, quest: `market:${x.day}`, reward: x.reward, created_at: x.created_at }) as QuestClaim), ...referralClaims(rf.data ?? []), ...princelyClaims(princelyRows.current)]);
-        setClaimsReady(true);
+        setClaimsReady(true); setLate((l) => ({ ...l, c: r }));
         // tell the inviter once when a friend has answered the call
         const mine = ss.find((s) => uid && s.user_id === uid);
         const got = (rf.data ?? []).filter((x) => mine && x.referrer_seed === mine.id);
@@ -1691,10 +1719,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           const nw = clock(), tw = townOf(my, S.seeds, nw), me = tw.people.find((q) => q.role === "mayor");
           if (me) {
             setMounted(knights.current.has(my.id));
-            if (keys.size) camFree.current = false;
+            // the ride to the march (mark-ride.ts): it steers the mayor and, between the two places, the view
+            const rd = ride.current;
+            if (rd) {
+              const f = stepRide(rd, dt, { me, town: tw, seeds: S.seeds, now: nw });
+              if (f.view) lookAlong(f.view); camFree.current = !!f.view;
+              if (f.done) { ride.current = null; setRiding(false); }
+            }
+            if (keys.size && !rd) camFree.current = false;
             // steer only while a key is held; one idle call on release stops the stride, so a later
             // click order is never overwritten by a lingering drive (which used to cancel every click)
-            if (keys.size) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
+            if (rd) walkDriven = false;
+            else if (keys.size) { driveMayor(me, tw, S.seeds, nw, dx + dy, dy - dx, dt / 1000); walkDriven = true; }
             else if (walkDriven) { driveMayor(me, tw, S.seeds, nw, 0, 0, dt / 1000); walkDriven = false; }
             const q = poseOf(me, tw, S.seeds, nw), [ix, iy] = iso(q.x, q.y), k = 1 - Math.exp(-dt / 220);
             const aw = accoladeWant.current;
@@ -1751,6 +1787,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         return;
       }
       walkDriven = false;
+      { const f = flight.current;
+        if (f && (keys.size || drag.current || glide.current)) flight.current = null;
+        else if (f) { f.ms += dt; const v = flightAt(f); lookAlong(v); if (v.done) flight.current = null; } }
       { const g = glide.current;
         if (g && (keys.size || drag.current)) glide.current = null;
         else if (g) { const k = 1 - Math.exp(-dt / 160); cam.current.x += (g.x - cam.current.x) * k; cam.current.y += (g.y - cam.current.y) * k; if (Math.hypot(g.x - cam.current.x, g.y - cam.current.y) < 0.5) glide.current = null; } }
@@ -1826,6 +1865,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!pendingAll(p.seed, p.seed.decisions ?? [], nw, effAge(p.seed, seeds, nw), townRank(p.seed, seeds, Math.floor(nw / 5000) * 5000))) return false;
     setSnooze({}); setEncOpen(true); return true;
   };
+  /** Innkeeper, smith, miller and baker of another village have more to say than one sentence (game/village-talk.ts); false: nothing new. */
+  const openTalk = (p: Person, nw: number) => {
+    const trade = tradeOfJob(p.job);
+    if (!trade || !walk || wayNode || audience || p.sick || p.seed.id === mine || p.role === "guest" || p.role === "mayor") return false;
+    const start = talkStart(readTalk(userId), p.seed.id, trade, p.id, nw) ?? (worthAVisit(readSatchel(userId), { who: trade, place: `${p.seed.id}:${p.id}` }, nw) ? "gast" : null);
+    if (!start) return false;
+    if (start !== "start" && start !== "gast") keepTalk(userId, p.seed.id, trade, p.id, null, nw);
+    setTalk({ village: p.seed.id, trade, who: p.id, sex: p.sex, start }); return true;
+  };
   const speak = (p: Person) => {
     if (p.role === "mayor") return;
     const nw = clock(), tw = townOf(p.seed, seeds, nw), q = poseOf(p, tw, seeds, nw);
@@ -1833,6 +1881,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     // foreign folk stay silent unless our mayor stands before them in person
     if (!own && !mayorNear(q.x, q.y)) return;
     const child = p.role === "child" || p.age < 14, night = isNight() || q.act === "sleep";
+    if (!night && openTalk(p, nw)) return;
     const myT = seeds.find((x) => x.id === mine)?.name ?? "";
     const head = (x: string) => ownHead(x, lang, p.seed.mayor_gender as "m" | "w" | "d" | null, townRank(p.seed, seeds, Math.floor(nw / 5000) * 5000));
     const text = head(addr(own ? banter(lang, { who: "own", traits: traitsOf(p.id), child, sick: !!p.sick, night, wedding: q.act === "wedding" || (q.act === "fete" && weddingLive(p.seed, nw) != null) }, bVars(p.seed.name))
@@ -1869,6 +1918,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     return false;
   };
   const knock = (ins: Inspect) => {
+    // inn, smithy, mill and bakery of another village: whoever works inside answers
+    if (tradeOfHouse(ins.kind) && ins.build === null && ins.seed.id !== mine && mayorNear(ins.x, ins.y) && !isNight()) {
+      const nw = clock(), tw = townOf(ins.seed, seeds, nw);
+      if (tw.people.some((o) => o.work?.[0] === ins.x && o.work[1] === ins.y && tradeOfJob(o.job) && poseOf(o, tw, seeds, nw).act === "work" && openTalk(o, nw))) return true;
+    }
     if (!isHomeKind(ins.kind) || ins.build !== null) return false;
     const nw = clock(), tw = townOf(ins.seed, seeds, nw);
     const home = ins.residents.some((p) => { const a = poseOf(p, tw, seeds, nw).act; return a === "home" || a === "sleep" || a === "sick"; });
@@ -2016,7 +2070,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // M2: the sync follows the village's OWN money rows (count and sum per source), not the map-wide lists — another
   // village's purchase, gift or answer and a reload with the same rows leave the signature as it is
   const treasurySig = useMemo(() => treasurySignature(my?.id, { purchases, gifts, encounters, works, moves, claims }), [my?.id, purchases, gifts, encounters, works, moves, claims]);
-  const { accounting, setAccounting, refreshAccounting, refreshTreasury } = useTreasurySync(my, userId, [treasurySig]);
+  const syncTrigger = useRef(new SyncTrigger());
+  const { accounting, setAccounting, refreshAccounting, refreshTreasury, spent, early } = useTreasurySync(my, userId, [syncTrigger.current.key(my?.id, my?.realm, treasurySig, late)]);
+  earlyRef.current = early;
   useEffect(() => {
     // only a new answer for this village with different roads changes the seed list (a failed sync keeps the last known ones)
     if (!accounting || !my || accounting.seed !== my.id) return;
@@ -2058,6 +2114,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (confirmedBalance(r, my?.id) != null) return true;
     setMsg(r?.pending ? pendingMsg() : t.buyFail); return false;
   };
+  // every paid action runs inside `booking`: BookingNote shows from the click on that the server is still at work
+  const { busy: isBooking, booking } = useBooking();
   const startWalk = () => { if (!my) return; setTab(null); setWho(null); setPlace(null); setPlacing(null); setWalk(true); };
   const wasWalk = useRef(false);
   // ---- knight story (components/ritter): this file only says where the mayor is and carries out what the story asks for
@@ -2081,11 +2139,36 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     hour: () => worldHour(clock()),
     dayStart: () => worldDayStart(clock()),
     measurer: () => { const s = storyNow(), has = (...j: string[]) => !!s?.tw.people.some((q) => j.includes(q.job)); return has("sawyer", "crafter") ? "carpenter" as const : has("smith") ? "smith" as const : "elder" as const; },
-    rideTo: (x: number, y: number) => { const s = storyNow(); if (!s?.mayor) return; setTab(null); setWho(null); setPlace(null); setPlacing(null); setMounted(true); placeMayor(s.mayor, x, y, [1, 0]); const [ix, iy] = iso(x, y); cam.current.x = ix; cam.current.y = iy; camFree.current = false; setWalk(true); },
+    rideTo: (x: number, y: number) => {
+      const s = storyNow(); if (!s?.mayor) return;
+      setTab(null); setWho(null); setPlace(null); setPlacing(null);
+      const w = { me: s.mayor, town: s.tw, seeds: st.current.seeds, now: s.nw }, q = poseOf(w.me, w.town, w.seeds, w.now), [ix, iy] = iso(q.x, q.y);
+      if (Math.hypot(ix - cam.current.x, iy - cam.current.y) > 900) { cam.current.x = ix; cam.current.y = iy; }
+      flight.current = null; glide.current = null; fling.current = { vx: 0, vy: 0, t: performance.now() };
+      ride.current = startRide(w, [x, y], Math.max(LOOK_TOWN, Math.min(LOOK_PERSON, target.current.zoom)), window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      camFree.current = false; setRiding(true); setWalk(true);
+    },
+    showMark: () => {
+      const s = storyNow(), k = markCorner(); if (!s || !k) return;
+      const wide = canvasRef.current?.clientWidth ?? 1000, b: [number, number] = [k[0] + MARK_W / 2, k[1] + MARK_H / 2], z1 = Math.min(1.2, Math.max(0.5, wide / 2100));
+      setTab(null); setWho(null); setPlace(null); setPlacing(null); camFree.current = true; glide.current = null; fling.current = { vx: 0, vy: 0, t: performance.now() };
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { lookAlong({ x: b[0], y: b[1], zoom: z1 }); return; }
+      flight.current = { a: [s.me.x, s.me.y], b, z0: Math.max(MIN_ZOOM, Math.min(LOOK_TOWN, target.current.zoom)), z1, ms: 0 };
+    },
     guideTo: (x: number, y: number) => { const s = storyNow(); if (s?.mayor && commandMayor(s.mayor, s.tw, st.current.seeds, s.nw, [x, y])) camFree.current = false; },
     onChronicle: (ev: readonly { at: number; text: string }[]) => { storyEvents.current = ev; },
   });
   useEffect(() => { setOwnMayor(my?.id ?? null); }, [my?.id]);
+  const stopRide = () => { if (ride.current) { ride.current = null; dropRide(); setRiding(false); } };
+  /** Cuts the ride short: he stands at the fork at once. */
+  const skipRide = () => {
+    const r = ride.current, s = storyNow(); if (!r || !s?.mayor) return;
+    endRide(r, { me: s.mayor, town: s.tw, seeds: st.current.seeds, now: s.nw });
+    lookAlong({ x: r.goal[0], y: r.goal[1], zoom: r.zoom });
+    camFree.current = false; ride.current = null; setRiding(false);
+  };
+  useEffect(() => { if (!walk) stopRide(); }, [walk]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (ride.current) { ride.current = null; dropRide(); } flight.current = null; }, [realm, my?.id]);
   useEffect(() => { setStrollHold(walk); if (wasWalk.current && !walk) { if (my) { const nw = clock(), tw = townOf(my, seeds, nw), me = tw.people.find((q) => q.role === "mayor"); if (me) parkMayor(me, tw, seeds, nw); } target.current = { ...target.current, zoom: Math.min(maxZoom(false), target.current.zoom) }; } wasWalk.current = walk; }, [walk]);
   const findMayor = () => {
     if (!my) return; const nw = clock(), tw = townOf(my, seeds, nw), me = tw.people.find((q) => q.role === "mayor"); if (!me) return focus(my.x, my.y);
@@ -2159,9 +2242,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return setMsg(r?.code === "pending" ? pendingMsg() : r?.code === "poor" ? t.poor : `${t.enc.fail} (${r?.code ?? fault ?? "server"})`);
     }
     const data = r.row;
-    setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data]));
-    // Begegnungspaket: a paid resource answer was booked into the store by the database
-    if (packAnswer(event, choice)?.res && data.cost > 0) void refreshResources();
+    setEncounters((s) => (s.some((x) => x.id === data.id) ? s : [...s, data])); spent(data.cost);
+    // Begegnungspaket, Dorffragen: a resource answer was booked into the store by the database
+    if (resOf({ event, choice, cost: data.cost, at: Date.parse(data.created_at) }, my.realm)) void refreshResources();
     if (event === "nursery" && choice !== "pass") { startSapling(); } else setMsg(t.enc.done);
   };
   const twinsOfMine = my ? twinLinks(my, seeds, clock()).map((l) => (l.a.id === my.id ? l.b : l.a)) : [];
@@ -2172,13 +2255,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (error || !data) return setMsg(t.twin.fail);
     setVotes((v) => [...v, data]); bell(0); setPactOpen(false);
   };
-  const payWork = async (o: Seed, work: WorkKind) => {
+  const payWork = booking(async (o: Seed, work: WorkKind) => {
     if (!my || !userId) return;
     if (!await prepareSpend()) return;
     const { data, error } = await retryOnPending(() => supabase.from("twin_works").insert({ seed_id: my.id, partner_id: o.id, user_id: userId, work }).select("id, seed_id, partner_id, work, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("not enough money") ? t.twin.poor : t.twin.fail); }
-    setWorks((w) => [...w, data]); tap();
-  };
+    setWorks((w) => [...w, data]); spent(data.cost); tap();
+  });
   const myStats = my ? townStats(my, seeds, clock()) : null;
   const switchLang = (l: Lang) => {
     setLang(l);
@@ -2193,7 +2276,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: window.location.origin },
+        options: { emailRedirectTo: authReturn(window.location.origin, lang) },
       });
       if (error) return setMsg(error.message);
       if (!data.session) setMsg(t.checkMail);
@@ -2250,8 +2333,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   };
   useEffect(() => { if (splashDone()) openGuide(); }, []);
   const [chronBanner, setChronBanner] = useState(false);
-  const [scribe, setScribe] = useState<string | null | undefined>(undefined);
-  const askScribe = useServerFn(scribeGreeting);
   const chronDone = useRef<string | null>(null);
   const myCharterPath = (s: typeof my) => s?.charter?.path;
   const titleOfPath = (s: typeof my, k: number) => { const path = myCharterPath(s); const male = path ? t.office.names[path]?.[k] : undefined; return male && path ? titleForm(lang, s?.mayor_gender as "m" | "w" | "d" | null, path, k, male) : male; };
@@ -2284,11 +2365,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (gap < CHRON_BANNER) return;
     const c = withStory(withKnight(chronicle(my, seeds, last, now), knightAt.current.get(my.id)), storyEvents.current);
     setChron(c);
-    if (gap >= CHRON_LETTER) {
-      setChronOpen(true);
-      const facts = [...c.events.filter((e) => e.code !== "season").slice(-8).map(chronLine), t.chron.pop(c.popFrom, c.popTo), t.chron.taler(c.taler)];
-      askScribe({ data: { lang, town: my.name, days: Math.floor(gap / 864e5), facts } }).then((r) => setScribe(r.text)).catch(() => setScribe(null));
-    } else { setChronBanner(true); setScribe(null); }
+    if (gap >= CHRON_LETTER) setChronOpen(true);
+    else setChronBanner(true);
   }, [owner, my?.id, seeds.length]);
   // Live celebrations: while the player watches, newly derived milestones open an illustrated parchment.
   const [fest, setFest] = useState<ChronEvent[]>([]);
@@ -2471,7 +2549,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // ---- wayside encounters on the stroll: rare, derived placement; only "met" marks are kept in this browser ----
   const [way, setWay] = useState<Wayside | null>(null);
   const [wayNode, setWayNode] = useState<string | null>(null);
+  const [talk, setTalk] = useState<{ village: string; trade: Trade; who: number; sex: "m" | "f"; start: TalkNode | "gast" } | null>(null);
+  useEffect(() => { if (!walk) setTalk(null); }, [walk]);
+  useStrollMemory(userId, walk);
   const wayRef = useRef<Wayside | null>(null);
+  const wayPath = useRef<string[]>([]); // the answers given in the open conversation
   /** "Something stirs by the wayside": shown once for each encounter that comes into sight during the stroll. */
   const [wayHint, setWayHint] = useState(false);
   const wayHinted = useRef<string | null>(null);
@@ -2498,7 +2580,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const nw = clock(), tw = townOf(own, sd, nw), mp = tw.people.find((q) => q.role === "mayor"); if (!mp) return;
       const mq = poseOf(mp, tw, sd, nw);
       // chance encounters stay out of the march: its people have their own scenes
-      const w = waysideNear(mq.x, mq.y, nw, readWayMem(userId), (x, y) => !inMark(x, y) && freeLand(x, y, sd, nw));
+      const mem = readWayMem(userId), w = hutNear(mq.x, mq.y, nw, mem, sd) ?? waysideNear(mq.x, mq.y, nw, mem, (x, y) => !inMark(x, y) && freeLand(x, y, sd, nw));
       if (w?.id !== wayRef.current?.id || w?.key !== wayRef.current?.key) {
         wayRef.current = w; setWay(w);
         setWayside(w ? { x: w.x, y: w.y, fig: WAYSIDE[w.key].fig, carry: (WAYSIDE[w.key] as { carry?: string }).carry, prop: WAY_PROP[w.key], sd: Math.abs((w.x * 977 + w.y * 131) | 0) } : null);
@@ -2506,18 +2588,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     };
     tick(); const h = setInterval(tick, 2000); return () => clearInterval(h);
   }, [walk, mine, userId, wayNode]);
-  const wayLeave = () => { const w = wayRef.current; if (w) markMet(userId, w.key, clock()); wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); };
+  const wayLeave = () => { const w = wayRef.current; if (w) markMet(userId, w.key, clock(), wayPath.current, w.place); wayRef.current = null; setWay(null); setWayNode(null); setWayside(null); };
   /** Tapped the wayside figure: talk when the mayor stands close, otherwise walk over first. */
   const wayTap = (e: React.PointerEvent) => {
     const w = wayRef.current, f = lastWayside[0]; if (!w || !f) return false;
     const r = canvasRef.current!.getBoundingClientRect(), c = cam.current;
     const wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
-    if (Math.hypot(f.x - wx, f.y - 3 - wy) > Math.max(6, 22 / c.zoom)) return false;
+    if (Math.hypot(f.x - wx, f.y - 3 - wy) > Math.max(w.key === "huette" ? 12 : 6, 22 / c.zoom)) return false;
     const me = lastPeople.find((o) => o.q.p.role === "mayor" && o.q.p.seed.id === mine);
-    if (me && Math.hypot(me.q.x - w.x, me.q.y - w.y) <= 3.5) { setWayNode("start"); return true; }
+    if (me && Math.hypot(me.q.x - w.x, me.q.y - w.y) <= 3.5) { wayPath.current = []; setWayNode(wayStart(w.key, readWayMem(userId), w.place)); return true; }
     const my = seeds.find((x) => x.id === mine);
     if (my) { const nw = clock(), tw = townOf(my, seeds, nw), mp = tw.people.find((q) => q.role === "mayor"); if (mp) commandMayor(mp, tw, seeds, nw, [w.x + 1, w.y]); }
-    setMsg(WAYSIDE_TEXT[lang].ui.far);
+    setMsg(w.key === "huette" ? HUT_UI[lang].far : WAYSIDE_TEXT[lang].ui.far);
     return true;
   };
   useEffect(() => { if (!walk) { courtGoal.current = null; courtNear.current = false; setNearCourt(false); setAudience(null); errNear.current = null; setNearErrand(null); if (accoladeWant.current) accoladeEnd.current(); } }, [walk]);
@@ -2726,7 +2808,6 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (!my) return;
     const now = clock();
     setChron((c) => c ?? { ...withStory(withKnight(chronicle(my, seeds, now - 7 * 864e5, now), knightAt.current.get(my.id)), storyEvents.current), manual: true });
-    setScribe((x) => (x === undefined ? null : x));
     setChronBanner(false); setChronOpen(true);
     localStorage.setItem(`samenland-chron-read-${my.id}`, String(now)); setChronRead(now);
   }
@@ -2739,7 +2820,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const chronOf = useRef<string | null>(null);
   useEffect(() => {
     const prev = chronOf.current; chronOf.current = my?.id ?? null;
-    if (prev && prev !== my?.id) { setChron(null); setChronOpen(false); setChronBanner(false); setScribe(undefined); }
+    if (prev && prev !== my?.id) { setChron(null); setChronOpen(false); setChronBanner(false); }
   }, [my?.id]);
   const chronNews = useMemo(() => {
     if (!owner || !my || chronRead == null || seeds.length === 0) return false;
@@ -2800,13 +2881,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const rankHint = need && parts.length ? t.nextRank(t.stages[myRank + 1] ?? "", parts) : "";
     return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, rankHint, rankBars, rankProg, care };
   }, [my, seeds, purchases, slow, accounting, t]);
+  // no confirmed answer yet (just loaded, a failed sync): the chest is unknown. `cash` stays 0 so nothing can be bought, but no
+  // display may call that an empty chest or money that is missing
+  const chestKnown = !!my && confirmedBalance(accounting, my.id) != null;
+  const cashText = chestKnown ? Math.max(0, cash).toLocaleString(LOCALE[lang]) : "…";
   // Truhenbuch: recounted from rows this tab already holds, and only while the book is open (no request of its own)
   const [bookOpen, setBookOpen] = useState(false);
   const chestLedger = useMemo(() => (bookOpen && my && accounting?.seed === my.id && accounting.receipts ? chestBook(my, purchases, clock(), gifts, claims, CAP_ALL_SINCE, seeds, accounting.receipts) : null), [bookOpen, my, accounting, purchases, gifts, claims, seeds]);
   // "come back later": purse too thin for anything new while builders still work — say so once per session
   const [waitShut, setWaitShut] = useState(false);
   const waitDone = (() => {
-    if (!owner || !my || !at) return null;
+    if (!owner || !my || !at || !chestKnown) return null;
     const cheapest = Math.min(...(Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, my ? wayOf(my) : undefined) && !at.has(it) && (ITEM_RANK[it] ?? 0) <= myStage).map((it) => ITEMS[it]));
     if (cash >= cheapest) return null;
     const ends = [...specialSites(my).values()].map((s) => specialDone(my, seeds, s.at, s.kind)).filter((e) => e > slow);
@@ -2892,15 +2977,15 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setBlessings((s) => [...s, data]);
     setMsg(t.blessed(my.name));
   };
-  const sendGift = async (to: Seed, kind: GiftKind, note = 0) => {
+  const sendGift = booking(async (to: Seed, kind: GiftKind, note: number = 0) => {
     if (!my || !userId) return;
     tap();
     if (!await prepareSpend()) return;
     const { data, error } = await retryOnPending(() => supabase.from("gifts").insert({ from_seed: my.id, to_seed: to.id, user_id: userId, kind, note }).select("id, from_seed, to_seed, kind, amount, note, created_at").single(), dbPending, syncSettlement);
     if (error || !data) return setMsg(dbPending({ error }) ? pendingMsg() : t.gifts.fail);
-    setGifts((q) => (q.some((x) => x.id === data.id) ? q : [...q, data as Gift]));
+    setGifts((q) => (q.some((x) => x.id === data.id) ? q : [...q, data as Gift])); spent(data.amount);
     setMsg(kind === "thanks" ? t.gifts.thanked(to.name) : t.gifts.sent(to.name));
-  };
+  });
   const saveSign = async (to: Seed) => {
     if (!my) return;
     const cur = signs.find((x) => x.seed_id === my.id && x.target_id === to.id);
@@ -2912,7 +2997,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     setSigns((s) => [...s.filter((x) => x.id !== data.id), data as Signpost]);
     setMsg(t.signSaved);
   };
-  const buy = async (item: string, x?: number, y?: number) => {
+  const buy = booking(async (item: string, x?: number, y?: number) => {
     if (!my) return;
     if (x != null && y != null) {
       const err = treeGuard(canPlaceSpecial, plantings)(item, x, y, my, seeds, clock());
@@ -2948,13 +3033,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       return rollback(m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : t.buyFail);
     }
     setPurchases((s) => [...s.filter((x) => x.id !== data.id && x.id !== tmpId), data]);
-    const fresh = isAusbau(item) ? await refreshAccounting() : null;
+    const left = spent(data.cost);
     if (item === STEINGRUBE) { jingle("coins"); setMsg(RESOURCE_T[lang].paid); } else if (isFreimarkt(item)) { jingle("fanfare"); setMsg(FREIMARKT[lang].paidMsg); } else if (isAusbau(item)) {
       const at = AUSBAU[lang], base = AUSBAU_BASES.find((b) => AUSBAU_STEPS[b].includes(item)) ?? "backhaus";
-      const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - data.cost);
+      const balance = left ?? Math.max(0, cash - data.cost);
       jingle("coins"); setMsg(at.paidMsg(at.names[base], at.steps[item]![0], ausbauStepText(item, lang, my.realm, clock()) ?? "", t.taler(data.cost), t.taler(balance)));
     } else if (vorhabenOf(item)) { jingle("coins"); setMsg(VORHABEN_T[lang].paid(VORHABEN_T[lang].items[vorhabenOf(item)!].title)); } else if (isFountain(item)) { jingle("fanfare"); setMsg(FOUNTAIN[lang].paidMsg(FOUNTAIN[lang].steps[FOUNTAIN_STEPS.indexOf(item)]!)); } else if (/^chest[2-4]$/.test(item)) { jingle("coins"); setMsg(`${CHEST[lang].title}: ${CHEST[lang].levels[+item.slice(5) - 1]}`); } else if (/^title[1-3]$/.test(item)) { jingle("stage"); bell(0); setMsg(t.office.fest); } else if (item === "rank2" || item === "rank3") { jingle("fanfare"); bell(0); setMsg(t.rank.sealed(t.rank.ranks[item === "rank2" ? 1 : 2]!)); } else { const mk = monumentOf(item); jingle(mk ? "fanfare" : "coins"); setMsg(mk ? `${t.monuments[mk]!.title} · ${t.monument.step(+item.slice(mk.length), monumentSteps(mk).length)}` : t.bought(t.items[item]![0])); }
-  };
+  });
   /** Gemeindebauten (P2, civic.ts): open a stage with a Kontor budget, then pay it in instalments; the database
    *  checks rank, site, budget, order and money and books the daily material pull itself. */
   const civicBusy = useRef(false);
@@ -2967,7 +3052,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const [civicRaise, setCivicRaise] = useState("");
   const civicErr = (m: string) => { const ct = CIVIC_T[lang].errors; if (isSettlementPending(m)) return setMsg(pendingMsg()); setMsg(m.includes("place missing") || m.includes("place expired") || m.includes("place taken") || m.includes("seat reserved") ? ct.place : m.includes("rank too low") ? ct.rank : m.includes("previous stage open") ? ct.after : m.includes("site busy") ? ct.busy : m.includes("not enough money") ? ct.money : m.includes("bad budget") ? ct.budget : m.includes("material complete") ? ct.done : ct.fail); };
   /** Raise the Kontor limit of the open stage (DB civic_raise_budget books the open days with the old limit first). */
-  const civicRaiseBudget = async (stage: CivicStage, budget: number) => {
+  const civicRaiseBudget = booking(async (stage: CivicStage, budget: number) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
     try {
@@ -2977,8 +3062,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (error) return civicErr(error.message ?? "");
       setCivicRaise(""); jingle("coins"); await refreshResources(); await refreshCivic();
     } finally { civicBusy.current = false; }
-  };
-  const civicOpen = async (stage: CivicStage, budget: number) => {
+  });
+  const civicOpen = booking(async (stage: CivicStage, budget: number) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
     try {
@@ -2989,7 +3074,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (error) return civicErr(error.message ?? "");
       jingle("coins"); await refreshCivic();
     } finally { civicBusy.current = false; }
-  };
+  });
   /** G0: a chain stands on a tile the player chooses. Opening a stage of a chain without a tile first asks for it on
    *  the map; the server certifies the tile (civic-place.server.ts) and civic_open / civic_place redeem the certificate. */
   const civicPlaceFn = fresh(useServerFn(certifyMyCivicPlace));
@@ -3034,7 +3119,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       setMsg(sitzErr(res.error));
     } catch { setSitzAsk(null); setMsg(SITZ_UI[lang].failed); } finally { sitzBusy.current = false; }
   };
-  const civicPlaceAt = async (chain: CivicChain, x: number, y: number) => {
+  const civicPlaceAt = booking(async (chain: CivicChain, x: number, y: number) => {
     if (!my || civicBusy.current) return;
     const local = placeErr(chain, false, plantings, x, y, my, seeds, clock());
     if (local) return setMsg((t.place as unknown as Record<string, string>)[local] ?? t.place.ground);
@@ -3061,8 +3146,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       }
       setMsg(null); jingle("coins"); await refreshCivic(); await refreshCivicSites();
     } finally { civicBusy.current = false; }
-  };
-  const civicPay = async (stage: CivicStage, amount: number) => {
+  });
+  const civicPay = booking(async (stage: CivicStage, amount: number) => {
     if (!my || civicBusy.current || amount < 1) return;
     civicBusy.current = true;
     try {
@@ -3071,12 +3156,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const n = purchases.filter((p) => p.seed_id === my.id && isCivicInstalment(stage, p.item)).length + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: civicDeposit(stage, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
       if (error || !data) return civicErr(error?.message ?? "");
-      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
+      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]); spent(data.cost);
       setCivicRate(""); jingle("coins"); await refreshCivic();
     } finally { civicBusy.current = false; }
-  };
+  });
   /** D15: one instalment towards a monument step — a deliberate click, any amount up to the rest (DB monument_deposit_price). */
-  const monPay = async (step: string, amount: number) => {
+  const monPay = booking(async (step: string, amount: number) => {
     if (!my || civicBusy.current || amount < 1) return;
     civicBusy.current = true;
     try {
@@ -3087,18 +3172,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const n = monPaid(step).n + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: monumentDeposit(step, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
       if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("rank too low") ? t.needStage(t.stages[needRankOf(step)] ?? "") : m.includes("not enough money") ? t.poor : t.buyFail); }
-      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]);
+      setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]); spent(data.cost);
       setMonRate((r) => ({ ...r, [step]: "" })); jingle("coins");
     } finally { civicBusy.current = false; }
-  };
+  });
   /** Stiftungen (P4): every payment is this deliberate click — the database books nothing on its own (stift_deposit, stift_close). */
   const stiftErr = (m: string) => setMsg(isSettlementPending(m) ? pendingMsg() : stiftErrorText(STIFT_T[lang], m));
-  const stiftDo = async (run: () => Promise<boolean>) => {
+  const stiftDo = booking(async (run: () => Promise<boolean>) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
     // read the card again after a refusal too (stiftAttempt): resources first — that books the open days — then the overview
     try { tap(); await stiftAttempt(run, () => jingle("coins"), async () => { await refreshResources(); await refreshCivic(); await refreshStiftung(); }); } finally { civicBusy.current = false; }
-  };
+  });
   const stiftOpenNow = (bau: StiftBau) => stiftDo(async () => {
     if (!await prepareSpend()) return false;
     const { error } = await stiftOpen(bau);
@@ -3110,20 +3195,20 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     // a pending answer stored nothing; the same deposit number makes a repeated request book once
     const { data, error } = await retryOnPending(() => stiftDeposit(bau, n, amount), dbPending, syncSettlement);
     if (error || !data) { stiftErr(error?.message ?? ""); return false; }
-    setPurchases((s) => [...s.filter((x) => x.id !== data.row.id), data.row]);
+    setPurchases((s) => [...s.filter((x) => x.id !== data.row.id), data.row]); spent(data.row.cost);
     return true;
   });
   const stiftCloseNow = (bau: StiftBau, max: number) => stiftDo(async () => {
     if (!await prepareSpend()) return false;
     const { data, error } = await retryOnPending(() => stiftClose(bau, max), dbPending, syncSettlement);
     if (error || !data) { stiftErr(error?.message ?? ""); return false; }
-    setPurchases((s) => [...s.filter((x) => !data.rows.some((r) => r.id === x.id)), ...data.rows]);
+    setPurchases((s) => [...s.filter((x) => !data.rows.some((r) => r.id === x.id)), ...data.rows]); spent(data.rows.reduce((a, r) => a + r.cost, 0));
     setMsg(STIFT_T[lang].done(Math.ceil((Date.parse(data.until) - Date.parse(data.done)) / 864e5)));
     return true;
   });
   /** Zimmerleute-Nothilfe: the server recomputes the ruin and books it; nothing is trusted from the client. */
   const aidBusy = useRef(false);
-  const callAid = async (kind: "f" | "w", at: number) => {
+  const callAid = booking(async (kind: "f" | "w", at: number) => {
     if (!my || aidBusy.current) return;
     aidBusy.current = true; tap();
     try {
@@ -3134,13 +3219,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (!r) return setMsg(t.buyFail);
       if (!r.ok) return setMsg(r.code === "pending" ? pendingMsg() : r.code === "poor" ? t.poor : r.code === "already" ? nt.already : r.code === "noRuin" ? nt.noRuin : r.code === "rank" ? t.needStage(t.stages[NOTHILFE_RANK] ?? "") : t.buyFail);
       setPurchases((s) => [...s.filter((x) => x.id !== r.row.id), r.row]);
-      const fresh = await refreshAccounting();
-      const balance = fresh?.seed === my.id ? fresh.balance : Math.max(0, cash - r.row.cost);
+      const balance = spent(r.row.cost) ?? Math.max(0, cash - r.row.cost);
       jingle("coins"); setMsg(nt.ok(r.row.cost, Math.max(1, Math.ceil(r.left / 3.6e6)), t.taler(balance)));
     } finally { aidBusy.current = false; }
-  };
+  });
   /** Umsetzen: pay the carters, then the building is rebuilt on the chosen spot (the old one is cleared at once). */
-  const relocate = async (item: string, x: number, y: number) => {
+  const relocate = booking(async (item: string, x: number, y: number) => {
     if (!my) return;
     const err = treeGuard(canMoveTo, plantings)(item, x, y, my, seeds, clock());
     if (err) return setMsg(t.place[err as "far" | "ground" | "taken" | "shore" | "road" | "ring"]);
@@ -3156,10 +3240,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const m = error?.message ?? "";
       return rollback(isSettlementPending(m) ? pendingMsg() : m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
     }
-    setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]);
+    setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]); spent(data.cost);
     void refreshTreasury();
     jingle("coins"); setMsg(RELOCATE[lang].done(t.items[item]![0]));
-  };
+  });
   useEffect(() => {
     if (!placing || !coarse) { setGhost(null); return; }
     const own = seeds.find((x) => x.id === mine); if (!own) return;
@@ -3198,6 +3282,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       if (supportOpen) return setSupportOpen(false);
       if (bugOpen) return setBugOpen(false);
       if (wayNode) return wayLeave();
+      if (talk) return setTalk(null);
       if (herald) return setHerald(false); if (thanks) return setThanks(false);
       if (imprint) return setImprint(false);
       if (inviteOpen) return setInviteOpen(false);
@@ -3297,7 +3382,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         notes: [GEMEINWESEN_ALL.includes(it) && gemeinwesenActive(my.realm, now) ? GEMEINWESEN_T[lang] : "", it === "badestube" && gemeinwesenActive(my.realm, now) ? BADESTUBE_WINTER_T[lang] : "", foodNote(it) ?? "", kaufNote(it) ?? ""].filter(Boolean),
         material: <MaterialLine q={matQuote(it)} lang={lang} taler={t.taler} />,
         state: locked ? "locked" as const : gap > 0 ? "short" as const : "ok" as const,
-        shortText: gap > 0 ? UI2[lang].missing(t.taler(gap)) : undefined,
+        shortText: gap > 0 ? (chestKnown ? UI2[lang].missing(t.taler(gap)) : "…") : undefined,
         lockText: locked ? t.needStage(t.stages[rank] ?? "") : undefined, group: locked ? t.needStage(t.stages[rank] ?? "") : undefined,
         onBuild: () => { if (!SPECIAL_KIND[it]) { void buy(it); return; } setPlacing(it); setTab(null); setMsg(t.place.pick(t.items[it]![0])); focus(my.x, my.y); },
       };
@@ -3316,7 +3401,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             const step = CHEST_STEPS[Math.min(lvl - 1, 2)]!, fill = Math.min(1, Math.max(0, cash) / cap);
             return (
               <div className="rounded-md border border-brass/60 bg-brass/10 p-2 text-xs">
-                <div className="flex items-center justify-between font-semibold"><span>🧰 {ct.title} · {ct.levels[lvl - 1]}</span><span>{Math.max(0, cash)} / {cap}</span></div>
+                <div className="flex items-center justify-between font-semibold"><span>🧰 {ct.title} · {ct.levels[lvl - 1]}</span><span>{cashText} / {cap}</span></div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/10"><div className={`h-full ${fill >= 1 ? "bg-destructive" : "bg-brass"}`} style={{ width: `${fill * 100}%` }} /></div>
                 <div className="mt-1 text-muted-foreground">{fill >= 1 ? ct.full : ct.intro}</div>
                 {blk === "max" ? <div className="mt-1 font-semibold text-primary">{ct.max}</div>
@@ -3932,7 +4017,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               {owner && my && nbs.some((o) => o.id === s.id) && (() => { const used = sentToday(my.id, gifts, now), hurt = tileHits(s, now).size > 0; return (<>
                 <Button size="sm" variant="secondary" className="ml-2 mb-1" disabled={used || cash < GIFT_TALER} onClick={() => sendGift(s, "gift")}>{t.gifts.give(GIFT_TALER)}</Button>
                 {hurt && <Button size="sm" className="ml-2 mb-1" disabled={used || cash < AID_TALER} onClick={() => sendGift(s, "aid")}>{t.gifts.aid(AID_TALER)}</Button>}
-                {(used || cash < GIFT_TALER) && <span className="mb-1 ml-2 block text-[11px] italic text-muted-foreground">{used ? t.gifts.once : t.gifts.poor}</span>}
+                {(used || (chestKnown && cash < GIFT_TALER)) && <span className="mb-1 ml-2 block text-[11px] italic text-muted-foreground">{used ? t.gifts.once : t.gifts.poor}</span>}
               </>); })()}
 </>); }} />;
       })()}
@@ -3990,14 +4075,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       )}
       {ritterVillage && my && (
         <Suspense fallback={null}>
-          <RitterStory key={my.id} lang={lang} locale={LOCALE[lang]} village={my.id} anrede={ritterAnrede} api={ritterApi} walk={walk} covered={panelOpen || !!wayNode || !!audience || accolading || !!knightFest || (ui2 && !!area)}
+          <RitterStory key={my.id} lang={lang} locale={LOCALE[lang]} village={my.id} anrede={ritterAnrede} api={ritterApi} walk={walk} covered={panelOpen || !!wayNode || !!talk || !!audience || accolading || !!knightFest || (ui2 && !!area)}
             barH={barH} atCourt={nearCourt} square={story.current.square} home={story.current.home} hour={story.current.hour} dayStart={story.current.dayStart} measurer={story.current.measurer}
-            send={storySend.current} startWalk={startWalk} rideTo={story.current.rideTo} guideTo={story.current.guideTo} onChronicle={story.current.onChronicle} onEvent={() => tap()} sitz={sitzRows.some((r) => r.seed_id === my.id)} onSitz={sitzStart} />
+            send={storySend.current} startWalk={startWalk} rideTo={story.current.rideTo} guideTo={story.current.guideTo} showMark={story.current.showMark} onChronicle={story.current.onChronicle} onEvent={() => tap()} sitz={sitzRows.some((r) => r.seed_id === my.id)} onSitz={sitzStart} />
         </Suspense>
       )}
       {walk && wayHint && way && !wayNode && (
         <button type="button" data-walk data-testid="way-hint" onClick={wayGo} className="pointer-events-auto absolute inset-x-0 top-[6%] z-40 mx-auto flex w-fit max-w-[88vw] items-center gap-3 rounded-md border-2 border-wood bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
-          <span aria-hidden>💬</span><span>{WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
+          <span aria-hidden>💬</span><span>{way.key === "huette" ? HUT_UI[lang].near : WAYSIDE_HINT[lang].near}</span><span className="rounded bg-foreground/10 px-2 py-0.5 text-xs">{WAYSIDE_HINT[lang].go}</span>
         </button>
       )}
       {homeNote && (
@@ -4035,22 +4120,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <WoodButton label={COURT[lang].ask} onClick={() => { setAudience(audienceHost(worldHour(clock()))); jingle("fanfare"); }} className="h-11 px-4"><span className="text-sm font-semibold">👑 {COURT[lang].ask}</span></WoodButton>
         </div>
       )}
-      {walk && way && wayNode && (() => {
-        const W = WAYSIDE_TEXT[lang], e = W.enc[way.key], n = e.nodes[wayNode as keyof typeof e.nodes] as { say: string } | undefined;
-        const next = WAY_GRAPH[WAYSIDE[way.key].tree][wayNode] ?? [];
-        return (
-          <div data-walk role="dialog" aria-label={e.title} className="parchment absolute inset-x-0 top-[10%] z-50 mx-auto max-h-[80dvh] w-[min(28rem,92vw)] overflow-y-auto overflow-x-hidden rounded-md px-5 py-4 text-ink shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
-            <img src={WAY_VIGNETTE[vignetteOf(way.key)]} alt="" width={768} height={480} className="parchment-art -mx-5 -mt-4 mb-1 block aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none object-cover object-[50%_15%]" />
-            <div className="text-center font-display text-2xl leading-none">{e.title}</div>
-            <div className="mx-auto my-2 h-px w-2/3 bg-ink/30" />
-            <p className="text-sm italic leading-relaxed">{n?.say}</p>
-            <div className="mt-3 flex flex-col gap-2">
-              {next.map((k) => { const o = e.nodes[k as keyof typeof e.nodes] as { ask?: string }; return <Button key={k} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-start" onClick={() => setWayNode(k)}>{o.ask}</Button>; })}
-              <button type="button" onClick={wayLeave} className="hit relative mt-1 self-center font-display text-lg text-ink/70 underline decoration-ink/30 underline-offset-4 hover:text-ink">{W.ui.leave}</button>
-            </div>
-          </div>
-        );
-      })()}
+      {walk && talk && <VillageTalk key={`${talk.village}:${talk.trade}`} uid={userId} place={`${talk.village}:${talk.who}`} lang={lang} trade={talk.trade} sex={talk.sex} start={talk.start} onAnswer={(a: Answer) => keepTalk(userId, talk.village, talk.trade, talk.who, a, clock())} onLeave={() => setTalk(null)} />}
+      {walk && way && wayNode && <WaysideTalk key={way.id} uid={userId} lang={lang} way={way} node={wayNode} path={wayPath.current} onNode={(k) => { wayPath.current.push(k); setWayNode(k); }} onLeave={wayLeave} />}
       {knightFest && (() => { const v = seeds.find((x) => x.id === knightFest.seedId); const K = KNIGHT_FEST[lang]; return (
         <KnightFest walk={walk} image={ART[knightFest.female ? "accolade-f" : "accolade"]} title={K.title} later={t.fest.close} onLater={closeKnightFest}>
           <p className="text-center font-display text-xl leading-snug text-ink">{K.body(v?.owner || v?.name || "", v?.name ?? "", PRINCELY[lang].sir(knightFest.female))}</p>
@@ -4058,11 +4129,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         </KnightFest>
       ); })()}
       {walk && audience && (
-        <div data-walk role="dialog" aria-label={COURT[lang].ask} className="absolute inset-x-0 top-[12%] z-50 mx-auto w-[min(26rem,90vw)] rounded-md border-2 border-wood bg-card px-5 py-4 text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
+        <div data-walk role="dialog" aria-label={COURT[lang].ask} className="absolute inset-x-0 top-[12%] z-50 mx-auto w-[min(26rem,90vw)] max-h-[80dvh] overflow-y-auto rounded-md border-2 border-wood bg-card px-5 py-4 text-foreground shadow-[var(--shadow-panel)] animate-in fade-in zoom-in-95">
           <div className="text-center font-display text-lg font-bold">{COURT[lang][audience]}</div>
           <p className="mt-2 text-sm italic leading-relaxed">{audience === "prince" ? addr(COURT[lang].princeSays([honour(my), my?.owner ?? ""].filter(Boolean).join(" "))) : audience === "herald" ? addr(COURT[lang].heraldSays([honour(my), my?.owner ?? ""].filter(Boolean).join(" "))) : COURT[lang].closedSays}</p>
           {audience !== "closed" && my && my.user_id === userId && (<>
             {decree && <p className="mt-3 text-sm italic leading-relaxed">{decree}</p>}
+            {decree && (() => { const o = openTaskOf(princelyRows.current, my.id), lore = o && edictLore(lang, o); return lore ? <div data-testid="edict-lore" className="mt-3 rounded-md border border-brass/50 bg-brass/10 p-2 text-sm"><div className="text-xs font-semibold text-wood">{LORE_HEAD[lang]}</div>{lore}</div> : null; })()}
             {!decree && <Button type="button" size="sm" className="mt-3 w-full" onClick={() => askDecree(my.id)}>📜 {PRINCELY[lang].ask}</Button>}
             {(() => { const o = openTaskOf(princelyRows.current, my.id); return o && o.task !== "court" && decree && decree !== PRINCELY[lang].swapped && decree !== PRINCELY[lang].wait ? <Button type="button" size="sm" variant="outline" className="mt-2 w-full" onClick={() => swapDecree(my.id)}>🔄 {PRINCELY[lang].swap}</Button> : null; })()}
             {audience === "prince" && !knights.current.has(my.id) && favourOf(princelyRows.current, my.id) >= PRINCELY_COUNT && <Button type="button" size="sm" className="mt-2 w-full" onClick={() => kneel(my.id, (my as { mayor_gender?: string | null }).mayor_gender === "w")}>⚔️ {PRINCELY[lang].kneel}</Button>}
@@ -4079,8 +4151,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
           <WoodButton label={t.hud.walkExit} onClick={() => setWalk(false)} className="pointer-events-auto h-11 gap-1.5 px-4">
             <X className="h-4 w-4" /><span className="text-xs">{t.hud.walkExit}</span>
           </WoodButton>
+          {riding ? <WoodButton label={MARK_TEXT[lang].skip} onClick={skipRide} className="pointer-events-auto h-11 px-4"><span className="text-xs">🐎 {MARK_TEXT[lang].skip}</span></WoodButton> : <>
           {camLoose && <WoodButton label={t.hud.walkFollow} onClick={() => { fling.current = { vx: 0, vy: 0, t: performance.now() }; camFree.current = false; }} className="pointer-events-auto h-9 gap-1.5 px-3"><Crown className="h-4 w-4" /><span className="text-xs">{t.hud.walkFollow}</span></WoodButton>}
+          <SatchelBag uid={userId} lang={lang} />
           {mayorAway() && <WoodButton label={t.hud.walkHome} onClick={() => { if (rideHome()) return; clearMayorOrder(); setWalk(false); }} className="pointer-events-auto h-9 px-3"><span className="text-xs">🏠 {t.hud.walkHome}</span></WoodButton>}
+          </>}
         </div>
       )}
       <LoadingScreen title="Samenland" lines={t.loading} onDone={openGuide} />
@@ -4228,6 +4303,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 const wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
                 const tr = lastTraders.find((f) => Math.hypot(f.x - wx, f.y - 3 - wy) < Math.max(4, 16 / c.zoom));
                 if (tr) { tap(pan); setWho(null); setPlace(null); if (tr.stall && tr.free) return setMsg(FREIMARKT[lang].stall(tr.to)); if (tr.stall) return setMsg(t.market.stall(tr.from, tr.good ? t.trade.goods[tr.good] ?? tr.good : "–", tr.to)); if (tr.walker) { const w = tr.walker; return setMsg(t.walker(w.kind, w.name, w.kind === "bridal" ? w.sex : t.job[w.craft]?.[w.sex === "f" ? 0 : 1] ?? w.craft, tr.from, tr.to)); } return setMsg(t.trade.trader(tr.cart, tr.good ? t.trade.goods[tr.good] ?? tr.good : "–", tr.from, tr.to)); } }
+              // the crown of an apple tree stands over the tile behind it: a tap on it means its garden
+              if (who?.role !== "mayor") {
+                const r = canvasRef.current!.getBoundingClientRect(), c = cam.current;
+                const wx = (e.clientX - r.left - r.width / 2) / c.zoom + c.x, wy = (e.clientY - r.top - r.height / 2) / c.zoom + c.y;
+                const tree = [...lastApples].reverse().find((a) => Math.hypot(a.x - wx, a.y - APPLE_H * 0.6 - wy) < APPLE_H * 0.4);
+                const garden = tree && inspectAt(tree.tx, tree.ty, seeds, clock());
+                if (garden?.kind === "garden") { tap(pan); setWho(null); return setPlace(garden); }
+              }
               const [tx, ty] = tileAt(e);
               { const g = twinGateAt(tx, ty, seeds, clock());
                 if (g) { tap(pan); setWho(null); setPlace(null); const p = pactOf(g.a, g.b, seeds, clock());
@@ -4292,7 +4375,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <>
               <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums md:gap-2 md:text-sm">
                 {(() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return (
-                <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${Math.max(0, cash)} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
+                <span className={`flex items-center gap-1 md:gap-1.5 ${full ? "text-destructive" : ""}`} title={`${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}: ${cashText} / ${t.taler(cap)}${full ? ` – ${CHEST[lang].full}` : ""}`}>
                   <span aria-hidden className="hidden h-5 w-5 place-items-center rounded-full border border-wood bg-[radial-gradient(circle_at_35%_30%,var(--color-coin-shine),var(--color-brass)_55%,var(--color-coin-edge))] text-wood shadow-[inset_0_-1px_0_var(--color-coin-edge)] @[69rem]:grid">
                     {/* stylised Lübeck mark: the double-headed eagle */}
                     <svg viewBox="0 0 20 20" className="h-[78%] w-[78%]" fill="currentColor">
@@ -4301,7 +4384,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       <path d="M8 6.2h4l.6 2.4 5.6-1.8-1.2 2.6 1 .4-2.2 1.6.6.6-3.2.8-.8 2.4 1.6 2.6h-1.6L10 15.8l-1.4 2H7l1.6-2.6-.8-2.4-3.2-.8.6-.6-2.2-1.6 1-.4-1.2-2.6 5.6 1.8z" />
                     </svg>
                   </span>
-                  {Math.max(0, cash).toLocaleString(LOCALE[lang])}<span className="font-normal text-muted-foreground"><span className="@[69rem]:hidden"> {t.talerShort}</span><span className="hidden @[69rem]:inline">/</span><span className="hidden @[69rem]:inline"> {t.taler(cap)}</span></span>
+                  {cashText}<span className="font-normal text-muted-foreground"><span className="@[69rem]:hidden"> {t.talerShort}</span><span className="hidden @[69rem]:inline">/</span><span className="hidden @[69rem]:inline"> {t.taler(cap)}</span></span>
                 </span>); })()}
                 <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} />
                 <span className="hidden whitespace-nowrap text-xs font-normal text-primary @[55rem]:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
@@ -4363,12 +4446,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             guest={!my} title={my ? my.name : "Samenland"} crest={my ? <CharacterShield seed={my} /> : undefined}
             sub={my ? `${t.stages[myRank] ?? ""} · ${TOWN_CHARACTER[lang].names[wayOf(my)]}` : t.taglineShort}
             progress={my ? rankProg : null} progressLabel={my && t.stages[myRank + 1] ? OUTLOOK[lang].next(t.stages[myRank + 1]!) : ""}
-            chest={my ? (() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return { cash: Math.max(0, cash).toLocaleString(LOCALE[lang]), cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
+            chest={my ? (() => { const cap = chestCap(my.id, purchases, now), full = cash >= cap; return { cash: cashText, cap: t.taler(cap), full, title: `${CHEST[lang].title} · ${CHEST[lang].levels[chestLevel(my.id, purchases) - 1]}${full ? ` – ${CHEST[lang].full}` : ""}` }; })() : undefined}
             resources={my ? <ResourceBar res={res} lang={lang} timeZone={REALM_TZ[realm]} taler={t.taler} /> : undefined}
             warn={my && care ? { label: UI2[lang].stalled, onClick: () => { setTab(null); setArea("dorf"); } } : undefined}
             date={[gameDate(now, LOCALE[lang]), `${t.seasons[season]} · ${new Date(now).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] })}`]}
             onIdentity={() => { setTab(null); setArea(area === "dorf" ? null : "dorf"); }} identityLabel={UI2[lang].openDorf}
-            onSignIn={() => setAuthOpen(true)} signIn={t.signIn}
+            onSignIn={userId ? undefined : () => setAuthOpen(true)} signIn={t.signIn}
             extra={my && weddingJoy(my, now) ? <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} /> : undefined}
             onHelp={() => setGuideOpen(true)} help={t.guide.menu}
             onSettings={() => { if (!settings) { setWho(null); setPlace(null); } setSettings(!settings); }} settings={t.hud.settings} settingsOpen={settings}
@@ -4540,7 +4623,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
             attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
-            residents={residents} cash={cash} cap={chestCap(my.id, purchases, now)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+            residents={residents} cash={chestKnown ? cash : null} cap={chestCap(my.id, purchases, now)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
             attrNote={UI2[lang].attrNote} food={foodLage && <FoodCard lang={lang} lage={foodLage} fmt={(n) => n.toLocaleString(LOCALE[lang])} />}
             book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
@@ -4578,9 +4661,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             })()}
             {tab === "towns" && my && wtab === "hof" && (() => {
               const U = UI2[lang], rows = princelyRows.current.filter((r) => r.seed_id === my.id);
-              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)), hint: r.task === "visit" && !r.done_at ? reachLine(my) : standingLine(r, my.id) });
+              const line = (r: PrincelyRow) => ({ step: r.step, text: (r.task !== "court" ? edictText(lang, r.step) : null) ?? PRINCELY[lang].task[r.task as PrincelyKind] ?? r.task, reward: U.reward(t.taler(r.reward)), lore: edictLore(lang, r), hint: r.task === "visit" && !r.done_at ? reachLine(my) : standingLine(r, my.id) });
               const o = rows.find((r) => !r.done_at);
-              return <Hof open={o ? line(o) : null} done={rows.filter((r) => r.done_at).sort((a2, b2) => b2.step - a2.step).map(line)} total={PRINCELY_COUNT} text={{ now: U.hNow, none: U.hNone, past: U.hPast, count: U.hCount, fulfilled: U.hDone }} />;
+              return <Hof open={o ? line(o) : null} done={rows.filter((r) => r.done_at).sort((a2, b2) => b2.step - a2.step).map(line)} total={PRINCELY_COUNT} text={{ now: U.hNow, none: U.hNone, past: U.hPast, count: U.hCount, fulfilled: U.hDone, lore: LORE_HEAD[lang] }} />;
             })()}
             <div className="u-legacy">{drawer}</div>
           </Panel2>
@@ -4909,6 +4992,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <Button type="button" size="sm" className="mt-3 w-full" onClick={() => askDecree(my.id)}>📜 {HERALD[lang].ask}</Button>
               <Button type="button" size="sm" variant="outline" className="mt-2 w-full" onClick={() => { setQuietFor(my.id, true); setDecree(HERALD[lang].paused); }}>🌙 {HERALD[lang].pause}</Button>
             </>}
+          {decree && decree !== HERALD[lang].paused && (() => { const o = openTaskOf(princelyRows.current, my.id), lore = o && edictLore(lang, o); return lore ? <div data-testid="edict-lore" className="mt-3 rounded-md border border-brass/50 bg-brass/10 p-2 text-sm"><div className="text-xs font-semibold text-wood">{LORE_HEAD[lang]}</div>{lore}</div> : null; })()}
           {decree && decree !== HERALD[lang].paused && openTaskOf(princelyRows.current, my.id) && <p className="mt-2 text-xs italic text-muted-foreground">{HERALD[lang].read}</p>}
           <p className="mt-2 text-xs text-muted-foreground">{PRINCELY[lang].favour(favourOf(princelyRows.current, my.id), PRINCELY_COUNT)}</p>
         </Parchment>
@@ -5045,7 +5129,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         <Dock value={chron.manual ? dock({ dorf: "chronik" }) : null}><Parchment title={`${t.chron.title} · ${my.name}`} later={t.chron.close} onLater={() => setChronOpen(false)}>
           {!chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.away(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
           {chron.manual && <p className="text-center text-sm text-ink/70">{t.chron.recent(Math.max(1, Math.round((chron.to - chron.from) / 864e5)))}</p>}
-          {!chron.manual && <p className="mt-3 text-center font-display text-xl leading-snug text-ink">{scribe === undefined ? <span className="animate-pulse text-ink/60">{t.chron.writing}</span> : scribe ?? addr(t.chron.greet)}</p>}
+          {!chron.manual && <p className="mt-3 text-center font-display text-xl leading-snug text-ink">{addr(scribeGreeting(lang, chron) ?? t.chron.greet)}</p>}
           <div className="mt-4 flex justify-center gap-4 font-display text-lg text-ink">
             <span>{t.chron.pop(chron.popFrom, chron.popTo)}</span><span>{t.chron.taler(chron.taler)}</span>
           </div>
@@ -5079,7 +5163,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
       {acct === "recovery" && <RecoveryDialog a={t.account} closeLabel={t.hud.close} close={() => setAcct(null)} />}
       {acct === "pw" && userId && <ChangePasswordDialog a={t.account} closeLabel={t.hud.close} close={() => setAcct(null)} />}
-      {acct === "mail" && userId && <ChangeEmailDialog a={t.account} closeLabel={t.hud.close} close={() => setAcct(null)} />}
+      {acct === "mail" && userId && <ChangeEmailDialog lang={lang} a={t.account} closeLabel={t.hud.close} close={() => setAcct(null)} />}
       {authOpen && !userId && (
         <div className="absolute inset-0 z-40 grid place-items-center bg-foreground/30 p-4" onClick={() => setAuthOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm">
@@ -5089,7 +5173,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 <button type="button" aria-label={t.hud.close} onClick={() => setAuthOpen(false)} className="hit absolute end-0 top-0 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{t.tagline}</p>
-              {forgot ? <ForgotForm a={t.account} initialEmail={auth.email} emailLabel={t.email} back={() => setForgot(false)} /> : <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); emailAuth(); }}>
+              {forgot ? <ForgotForm lang={lang} a={t.account} initialEmail={auth.email} emailLabel={t.email} back={() => setForgot(false)} /> : <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); emailAuth(); }}>
                 <div className="flex gap-2">
                   <Button type="button" size="sm" variant="secondary" className="flex-1" onClick={() => oauth("google")}>{t.google}</Button>
                   <Button type="button" size="sm" variant="secondary" className="flex-1" onClick={() => oauth("apple")}>{t.apple}</Button>
@@ -5174,7 +5258,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             </div>
           );
         })()}
-        {msg && (
+        {isBooking && <BookingNote text={SETTLEMENT_T[lang].booking} overWindow={!!tab} />}
+        {msg && !isBooking && (
           <div role="status" className={`pointer-events-auto flex w-full items-start gap-2 rounded-md border-2 border-wood bg-card py-2 ps-3 pe-1.5 text-foreground shadow-[var(--shadow-panel)] md:w-auto ${tab ? "max-md:fixed max-md:inset-x-2 max-md:z-40 max-md:w-auto" : ""}`} style={tab ? { bottom: "calc(var(--dock-bottom, 0px) + 4.5rem)" } : undefined}>
             <span className="min-w-0 flex-1">{msg}</span>
             <button type="button" aria-label={t.hud.close} onClick={() => setMsg(null)} className="hit relative grid h-6 w-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
@@ -5216,6 +5301,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                     {carer && <div>{t.person.sickBy("")}{kl(carer)}</div>}
                     {sickOne && <div>{t.person.caresFor("")}{kl(sickOne)}</div>}
                     <div className="font-['Caveat'] text-base leading-tight">{t.person.thoughts[th]}</div>
+                    {nameLore(lang, who.last) && <div data-testid="name-lore" className="italic text-muted-foreground">{nameLore(lang, who.last)}</div>}
                   </div>
                 );
               })()}
@@ -5272,6 +5358,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               ) : (
                 <div className="mt-1 space-y-1 text-sm">
                   {t.purpose[ins.kind] && <div>{t.purpose[ins.kind]}</div>}
+                  {(() => { const lore = placeLore(lang, ins.kind, ins.seed, !!appleTreeOn(ins.x, ins.y, seeds, clock())); return lore && <div data-testid="place-lore" className="text-xs italic text-muted-foreground">{lore}</div>; })()}
                   {ins.residents.some(p => p.estate) && <div className="text-xs text-muted-foreground">{PROSPERITY[lang].household(ins.residents.reduce((sum, p) => sum + (p.estate && !p.sick ? ESTATE_TAX[p.estate] : 0), 0))}</div>}
                   {ins.residents.length > 0 && <div className="text-xs"><div className="font-semibold">{t.residents}</div>{list(ins.residents)}</div>}
                   {(() => { const pk = paintedKind(ins, seeds, clock()); return STUBE_KINDS.has(pk) && <Button type="button" size="sm" variant="outline" className="mt-1" onClick={() => { setStube({ ...ins, kind: pk }); setPlace(null); }}><Search className="me-1 h-4 w-4" />{STUBE[lang].look}</Button>; })()}

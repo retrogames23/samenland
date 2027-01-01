@@ -9,7 +9,7 @@ Live: **https://samenland.app**
 ## Features
 
 - **Real-time, deterministic growth** – towns are a pure function of their seed position and founding time, so every player sees exactly the same town, even offline.
-- **Shared multiplayer maps** – four regional realms, each with its own clock; neighbouring towns connect by trade roads and slowly grow together.
+- **Shared multiplayer maps** – eleven maps in four regions of the world (Europe, US East, US West, Asia), each on its region's clock; neighbouring towns connect by trade roads and slowly grow together.
 - **Living villagers** – every resident has a home, a craft, a daily routine, Sundays, weddings, illness and feasts, all derived from the shared clock.
 - **Historical setting** – Northern Germany c. 1500: church feasts, three-field rotation, guilds, the prince's court, fires, floods and raids.
 - **Day, night, seasons and weather** – real sunrise/sunset times per realm, seasonal art and atmospheric weather.
@@ -26,12 +26,12 @@ Live: **https://samenland.app**
 
 ## Getting started
 
-Requirements: Node.js 20+ (or [Bun](https://bun.sh)).
+Requirements: Node.js 22.12+ (or [Bun](https://bun.sh)); `bun.lock` is the lockfile, and CI uses Bun.
 
 ```sh
 git clone <this-repository-url>
 cd samenland
-npm install        # or: bun install
+bun install        # or: npm install (ignores bun.lock)
 npm run dev        # starts the dev server on http://localhost:8080
 npm test           # runs the test suite
 ```

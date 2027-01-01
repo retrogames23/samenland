@@ -88,12 +88,12 @@
   "note": "2026-11-08: Bestand gesichtet (Prüfansicht + Lichtflächen-Analyse)"
  },
  "cottage": {
-  "day": "677da7c626d0a6fc",
-  "night": "812fa4567fc429f0",
+  "day": "ca2161af7eee3eff",
+  "night": "2ac5bcf237eccf6f",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe G: neu auf echte Fensteröffnungen aufgebaut, im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: 2027-01-01: Größe und Nachtlicht durch Stephan im Spiel abgenommen (Auftrag 10)"
  },
  "dairy": {
   "day": "f9a4f1344d42f412",
@@ -128,12 +128,12 @@
   "note": "2026-11-10: Gruppe E: unverändert, visuell abgenommen"
  },
  "farmhouse": {
-  "day": "8957647d990af398",
-  "night": "5ea86ed74d788069",
+  "day": "4340a3ca07e32ef2",
+  "night": "214aadf0766c6751",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-08: Fenster sitzen"
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 09), im Spiel bei Nacht durch Stephan abgenommen"
  },
  "fence": {
   "day": "4ba7f92c0b9e0480",
@@ -184,28 +184,28 @@
   "note": "2026-11-08: visuell geprüft: Scheune ohne Fenster"
  },
  "gateway-cottage": {
-  "day": "575d52c3e9ef885e",
-  "night": "43993b6ab38453a0",
+  "day": "6cf92563da9164b2",
+  "night": "3ac6034a83409692",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 05: Größe und Nachtlicht durch Stephan abgenommen"
  },
  "gateway-cottage-2": {
-  "day": "8af1b02bee9135a2",
-  "night": "3290c33c64ad4a7a",
+  "day": "e7f0ba7db1f6c721",
+  "night": "2d7f7aedcdc8193b",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 05: Größe und Nachtlicht durch Stephan abgenommen"
  },
  "gateway-cottage-3": {
-  "day": "14a798fabe4a6d6f",
-  "night": "c7632cfa3ed7ce1e",
+  "day": "616d20865854891a",
+  "night": "6eae8ef1117115d0",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Durch Stephan am 1.1.2027 abgenommen (Auftrag 13)"
  },
  "gateway-fachwerk": {
   "day": "47b6019297905fd8",
@@ -216,52 +216,52 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "gateway-farmhouse": {
-  "day": "43aa449ab5ba14d4",
-  "night": "b40388ba68b6c6f5",
+  "day": "ee5c140c9bd389df",
+  "night": "e22c0e2d3dafd2d9",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 06, 1a: von Stephan am 31.12.2026 abgenommen"
  },
  "gateway-farmhouse-2": {
-  "day": "7b8142ed61cf9310",
-  "night": "931f5d4c4c2efabd",
+  "day": "7075f94ebe18bcb7",
+  "night": "83159384e5621f09",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Durch Stephan am 1.1.2027 abgenommen (Auftrag 13)"
  },
  "gateway-farmhouse-3": {
-  "day": "3bbf6fdffb4d77c9",
-  "night": "b96169cfdd411554",
+  "day": "d1e472d8ac95c03e",
+  "night": "fd1cd48a59c9a5cb",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 06b, 2d: von Stephan am 31.12.2026 abgenommen"
  },
  "gateway-handwerker": {
-  "day": "4b94b14c93d50c64",
-  "night": "672f353ae69ce0f9",
+  "day": "b29ca37db51f5d2f",
+  "night": "8cf5cb690206c3e5",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe C visuell abgenommen"
+  "note": "2027-01-01: Auftrag 12: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 1.1.2027"
  },
  "gateway-handwerker-2": {
-  "day": "a5bee090ce9e07eb",
-  "night": "141704b2afa088d0",
+  "day": "a219aa580768903f",
+  "night": "92fa82de4bfccc39",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "note": "2027-01-01: Auftrag 12: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 1.1.2027"
  },
  "gateway-handwerker-3": {
-  "day": "1de4505a2aafeeb3",
-  "night": "9abda481826d1521",
+  "day": "cdeb7efffc9a812c",
+  "night": "97ff2a1be3bd8e7e",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Auftrag 12: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 1.1.2027"
  },
  "gateway-hut": {
   "day": "5a3991b4a2c1a1b8",
@@ -312,52 +312,52 @@
   "note": "2026-11-09: Gruppe C visuell abgenommen"
  },
  "grain-cottage-2": {
-  "day": "ecf6092611476939",
-  "night": "f1b4d8fbe39275a2",
+  "day": "b524313199eaad17",
+  "night": "d19264b3e9de3445",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: 2027-01-01: Größe und Nachtlicht durch Stephan im Spiel abgenommen (Auftrag 10)"
  },
  "grain-cottage-3": {
-  "day": "d5986c8e3a2dc5f7",
-  "night": "4281acac7bc6c727",
+  "day": "4c4a8b330479551f",
+  "night": "cf29d1b618fcf716",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: 2027-01-01: Größe und Nachtlicht durch Stephan im Spiel abgenommen (Auftrag 10)"
  },
  "grain-farmhouse-2": {
-  "day": "938af2e5885285ec",
-  "night": "89326feadd9bba37",
+  "day": "9da473d2bf50830b",
+  "night": "1d148e1f1afdf0cd",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 09), im Spiel bei Nacht durch Stephan abgenommen"
  },
  "grain-farmhouse-3": {
-  "day": "caad523c5e5ee24c",
-  "night": "f3c2026a583a6022",
+  "day": "b18ae24af8e654f4",
+  "night": "e50cdfffea4b681b",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: 2027-01-01: neues Bild (Auftrag 09), im Spiel bei Nacht durch Stephan abgenommen"
  },
  "grain-handwerker-2": {
-  "day": "a92c8ee256c4d0d1",
-  "night": "f4cfe106d0534025",
+  "day": "1f9c2ae856476143",
+  "night": "ddfe567f65b64b2b",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "grain-handwerker-3": {
-  "day": "232b82768b275396",
-  "night": "1fa06569ad3dbc75",
+  "day": "fdfc1d42b83a65ea",
+  "night": "d8ff1247eea9771e",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "grain-patrician-2": {
   "day": "7cdb248de401eea5",
@@ -416,12 +416,12 @@
   "note": "2026-11-10: Gruppe F: im echten Spiel-Renderpfad geprüft, unverändert"
  },
  "handwerker": {
-  "day": "1c1f9d1568dadf3c",
-  "night": "9101c9c43a178605",
+  "day": "ab2c8fa0e22419e0",
+  "night": "453d7fec81749319",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: nach Pilotverfahren neu belichtet, visuell abgenommen"
+  "note": "2027-01-01: 2027-01-01: Stephan, Abnahme im Spiel (Auftrag 11)"
  },
  "harbor": {
   "day": "20a92edd2e483370",
@@ -840,28 +840,28 @@
   "note": "2026-11-08: visuell geprüft: Scheune ohne Fenster, nur Tore"
  },
  "workshop-cottage": {
-  "day": "9e3b3954e50ebb4a",
-  "night": "c38fb70f0cbcf5a4",
+  "day": "de479b4b63282aa6",
+  "night": "0216bc61a6b81ac2",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: 2026-12-31: Größe und Nachtlicht durch Stephan im Spielbild abgenommen (Auftrag 07)"
  },
  "workshop-cottage-2": {
-  "day": "fb71b7b23127448d",
-  "night": "e44256f50c0424ad",
+  "day": "03424d11ad43d8e4",
+  "night": "b7c39aa420d2694b",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: 2026-12-31: Größe und Nachtlicht durch Stephan im Spielbild abgenommen (Auftrag 07b)"
  },
  "workshop-cottage-3": {
-  "day": "337167a08908c05d",
-  "night": "c9fe125f250b3239",
+  "day": "fadf657deb0ea33e",
+  "night": "4b92a74c4f4c7cd3",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: 2026-12-31: Größe und Nachtlicht durch Stephan im Spielbild abgenommen (Auftrag 07)"
  },
  "workshop-fachwerk": {
   "day": "fc2de0f989ed22f3",
@@ -872,52 +872,52 @@
   "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
  },
  "workshop-farmhouse": {
-  "day": "9fb15dcc80febe2f",
-  "night": "442d3ec8f8456caa",
+  "day": "3580bee044263e17",
+  "night": "761ee2e6fdb555a5",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-farmhouse-2": {
-  "day": "98958a168d686eb4",
-  "night": "60636b57d36212bc",
+  "day": "621b40a8effc876e",
+  "night": "32907818cdb4f11d",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-farmhouse-3": {
-  "day": "1a611d762acfe1ac",
-  "night": "7276b1b5d315d404",
+  "day": "79fa0eac51b56154",
+  "night": "395f53f2e1fb4039",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2027-01-01: Stephan, 1.1.2027: Nachtlicht im Spiel angesehen und abgenommen"
  },
  "workshop-handwerker": {
-  "day": "1b9dc914448990b7",
-  "night": "7123f88a9d62cb36",
+  "day": "e7c1beeea483aec8",
+  "night": "db9421b14c79dde1",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe C visuell abgenommen"
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-handwerker-2": {
-  "day": "c487e8dcbbed59b5",
-  "night": "c078655432ef718d",
+  "day": "4a11ba474504ed2c",
+  "night": "65d950493066fdf7",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-handwerker-3": {
-  "day": "c7070c2979e9c59e",
-  "night": "19e065bdc7c9858b",
+  "day": "0eb15f7e5a606b25",
+  "night": "54e0d0ba83694d2f",
   "technical": "pass",
   "visual": "inspected",
   "decision": "approved",
-  "note": "2026-11-09: Gruppe D visuell abgenommen"
+  "note": "2026-12-31: Auftrag 03: Größe und Nachtlicht durch Stephan im Spielbild abgenommen, 31.12.2026"
  },
  "workshop-hut": {
   "day": "ab2bfedd3976e868",

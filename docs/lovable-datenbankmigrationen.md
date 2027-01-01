@@ -466,10 +466,53 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
   eigener Freigabe veröffentlicht (`36608538`, 30.12.2026, Angabe Lovable).
 - Für den nächsten Lauf: `when` muss später liegen als 1798654647999.
 
+**31.12.2026 – 0237 mit Begleitmigration 0238 (Dorffragen)**
+
+- Fachlich, unverändert gegenüber der geprüften Fassung: `0237_dorffragen.sql`, über PR #302 nach `main` (Stand des Laufs `df27cf09`; volle CI
+  grün auf `a8ed4d15`, gleicher Inhalt). Freigabe Stephan 31.12.2026.
+- Begleitend: `0238_apply_0237_dorffragen.sql`, Inhalt exakt `SELECT 1;` (Lovable-Commit `fcb7998e`, CI und Main Guard grün).
+- Lauf zwischen 16:45:59 und 16:46:47 UTC, im ersten Anlauf.
+
+| ID | Datei | Hash | `when` |
+|---|---|---|---|
+| 236 | 0237 | `e9f55c5511cb5a98b2299db97ff639aed4d6af236f86a24e4abe2160b4e7e053` | 1798734095110 |
+| 237 | 0238 | `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` | 1798735597149 |
+
+- Vorher 234 Einträge, letzte ID 235; ausstehend genau 0237. Nachher 236 Einträge, nichts ausstehend, Zeilen bis ID 235 unverändert.
+- `docs/sql/0237/zustand.sql`: vorher `davor`, nachher `danach`, `fremde_rechte` 0. 5.374 gespeicherte Antworten, Prüfsumme vorher und nachher gleich
+  (`18c52655a39d65996532a317741e27b3`).
+- Grundlage sind Lovables Rohausgaben; **keine eigene Leseabfrage**. `economy_integrity_check()` lief nicht. `dorffragen_since` durfte Lovable nicht
+  ausführen und las den Quelltext: 03.01.2027, 00:00 UTC für jede Karte, ohne Karte NULL.
+- Lovable ergänzte `src/integrations/supabase/types.ts` um die Spalte `frage` und drei Funktionen.
+- Keine Veröffentlichung durch den Lauf; Stephan hat danach veröffentlicht: `fcb7998e` (`published_commit_sha`, gelesen 31.12.2026, 17:04 UTC).
+- Für den nächsten Lauf: `when` muss später liegen als 1798735597149, die nächste freie Nummer auf `main` ist 0239.
+
+**01.01.2027 – 0239 mit Begleitmigration 0240 (Gedächtnis des Ausgangs)**
+
+- Fachlich, unverändert gegenüber der geprüften Fassung: `0239_ausgang_gedaechtnis.sql`, über PR #329 nach `main` (Stand des Laufs `c9a1981f`; volle CI
+  grün auf `1e45b773`, gleicher Inhalt). Freigabe Stephan 01.01.2027.
+- Begleitend: `0240_apply_0239_ausgang_gedaechtnis.sql`, Inhalt exakt `SELECT 1;` (Lovable-Commit `c4246432`, CI und Main Guard grün).
+- Lauf zwischen 09:15:33 und 09:15:40 UTC, im ersten Anlauf.
+
+| ID | Datei | Hash | `when` |
+|---|---|---|---|
+| 238 | 0239 | `9e1ad97263494277f6c575ae6081f6c1d059d198317e045b6e79668c39bcee48` | 1798794281481 |
+| 239 | 0240 | `17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a` | 1798794937827 |
+
+- Vorher 236 Einträge, letzte ID 237; ausstehend genau 0239. Nachher 238 Einträge, nichts ausstehend, Zeilen bis ID 237 unverändert.
+- `docs/sql/0239/zustand.sql`: vorher alle fünf Zeilen `vorhanden = false`, nachher alle fünf `vorhanden` und `passt`. Über `psql` fehlte Lovable ein
+  Leserecht auf `auth`; dieselbe Abfrage lief vollständig über das Lesewerkzeug. Keine Rechte geändert, kein Inhalt von `stroll_memory` gelesen.
+- Grundlage sind Lovables Rohausgaben; **keine eigene Leseabfrage**. `economy_integrity_check()` lief nicht.
+- Lovable ergänzte `src/integrations/supabase/types.ts` um die Tabelle `stroll_memory` und die Funktion `stroll_memory_keep`.
+- Keine Veröffentlichung durch den Lauf; Stephan hat danach veröffentlicht: `c4246432` (`published_commit_sha`, gelesen 01.01.2027, 09:44 UTC).
+- Für den nächsten Lauf: `when` muss später liegen als 1798794937827, die nächste freie Nummer auf `main` ist 0241.
+
 ### Was belegt ist und was nur vorhanden ist
 
 | Migrationen | Stand | Beleg |
 |---|---|---|
+| 0239 (+ 0240) | ausgeführt, Vorher und Nachher durch Lovable geprüft, 01.01.2027; Code veröffentlicht am selben Tag; Abgleich zwischen zwei Geräten im Spiel offen | Lauf oben; Lovable-Commit `c4246432`; IDs 238, 239; `docs/ausgang-gedaechtnis.md` |
+| 0237 (+ 0238) | ausgeführt, Vorher und Nachher durch Lovable geprüft, 31.12.2026; Start 03.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code veröffentlicht am selben Tag | Lauf oben; Lovable-Commit `fcb7998e`; IDs 236, 237; `docs/dorffragen.md` |
 | 0234, 0235 (+ 0236) | ausgeführt und nachkontrolliert, 30.12.2026; Zeitpunkt 09.01.2027 gesetzt, Wirkung danach noch zu prüfen; Code veröffentlicht am selben Tag | Lauf oben; Lovable-Commit `36608538`; IDs 233–235; `docs/geldpaket.md` |
 | 0223 (+ 0224) | ausgeführt und nachkontrolliert, 26.12.2026; Stichtag nur für `lab`, 05.01.2027, Wirkung danach noch zu prüfen | Lauf oben; Lovable-Commit `9715bc4`; 0223 = ID 225, 0224 = ID 226; `docs/ft4-e1-lab.md` |
 | 0221 (+ 0222) | ausgeführt und nachkontrolliert, 26.12.2026; keine Karte gekoppelt, Versorgung nicht aktiviert | Lauf oben; Lovable-Commit `db3e87d`; 0221 = ID 223, 0222 = ID 224; `docs/ft4-e1-migration.md` |
@@ -490,7 +533,7 @@ seiner Zählung unter „bestanden“; hier gilt sie nur als Indiz.
 | 0180, 0182, 0184 (+ 0181, 0183, 0185, 0186) | Lauf am 02.12.2026 18:34 UTC ausgelöst; in der Produktion ausgeführt; Nachkontrolle, einzelner Journaleintrag und Veröffentlichung hier nicht dokumentiert | Lovable-Commit `703ebc7` („Migrationslauf 0180–0186 ausgelöst“); ihre Funktionen stehen im Leseexport vom 06.12.2026. 0182 und 0184 wurden am 04.12.2026 (Commit `f31f94c`) nach dem Lauf präzisiert: historisch veränderte Dateien, weder repariert noch erneut ausgeführt. Einzelheiten im Abschnitt „Aktueller Stand“ von `docs/g0-platzierung.md`, `docs/p6-aktivierung.md`, `docs/begegnungspaket.md` |
 | alle früheren | historisch vorhanden; vor dem Lauf von 0193 stand nichts aus | einzelne Stände in `AGENTS.md` und den jeweiligen Dokumenten |
 
-Stand nach dem letzten Lauf (30.12.2026): Produktion bei ID 235 (0236), 234 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
+Stand nach dem letzten Lauf (01.01.2027): Produktion bei ID 239 (0240), 238 Einträge, keine ausstehende Migration. Diese Zeile veraltet mit dem
 nächsten Lauf – maßgeblich ist immer die lesende Prüfung des Produktionsjournals.
 
 ## 6. Vorlage für einen Lovable-Auftrag

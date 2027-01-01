@@ -226,10 +226,12 @@ describe("eigene Bildebene", () => {
     expect(wer.sort()).toEqual([
       "src/components/Game.tsx",
       "src/game/animals.ts", // Tiere der Anzeige
+      "src/game/apple-tree.ts", // gemalte Apfelbäume der Gärten
       "src/game/burg-ansicht.ts", // Lageschicht: verlegt nur das Bild
       "src/game/chronicle.ts", // wohin die Kamera fliegt
       "src/game/economy-world.ts", // reicht die Burgkacheln an die Standortsuche weiter (mitBurgen), sonst nichts
       "src/game/goods.ts", // Arbeitsorte im Gebäudefenster
+      "src/game/huts.ts", // verlassene Hütten: wo eine gezeichnet wird
       "src/game/inspect.ts", // Antippen
       "src/game/lang/sitz.ts", // nur der Typ der Fehlercodes
       "src/game/people.ts", // Laufwege der gezeichneten Leute

@@ -37,9 +37,9 @@ Auf einem neuen Zweig vom aktuellen `main`, mit der Zeitkennung des jüngsten Ei
 node scripts/versorgung-einreihen.cjs <when des jüngsten Eintrags>
 ```
 
-Nach dem Ritterlauf ist das 1798629849378 (0233), nach dem Lauf des Geldpakets **1798654647999** (0236); vor dem Einreihen neu lesen.
+Nach dem Ritterlauf ist das 1798629849378 (0233), nach dem Lauf des Geldpakets 1798654647999 (0236), nach dem Lauf der Dorffragen 1798735597149 (0238), nach dem Lauf vom 01.01.2027 **1798794937827** (0240); vor dem Einreihen neu lesen.
 
-Beide Dateien bekommen die nächsten zwei freien Nummern (0234 und 0235; nach dem Lauf des Geldpakets 0237 und 0238) und neue Zeitkennungen; der Inhalt bleibt. Texte und
+Beide Dateien bekommen die nächsten zwei freien Nummern (0234 und 0235; nach dem Lauf des Geldpakets 0237 und 0238; nach dem Lauf der Dorffragen am 31.12.2026 0239 und 0240; nach dem Lauf des Ausgangs am 01.01.2027 **0241 und 0242**) und neue Zeitkennungen; der Inhalt bleibt. Texte und
 Meldungen in den Dateien nennen also weiter 0227 und 0228, ebenso `docs/sql/0227`, `0228` und `0227-0228`. Das Werkzeug bricht ab, wenn auf `main`
 noch etwas aussteht, die Zeitkennung nicht die der Produktion ist, eine Datei nicht
 den geprüften Hash hat oder eine der zwei Nummern schon belegt ist. Es ändert alles oder nichts: Scheitert ein Schritt, stellt es den alten Zustand

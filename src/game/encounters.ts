@@ -1,6 +1,7 @@
 import { weddingLive } from "./weddings";
 import { seasonAt, type Season } from "./season";
 import type { Seed } from "./world";
+import { frageAt } from "./dorffragen";
 /**
  * Daily encounters ("Schulzen-Entscheidungen"): which encounter a village meets on a UTC day is a pure
  * function of (seed id, day); only the chosen answer is stored. Effects are temporary boons derived from
@@ -232,19 +233,21 @@ export const PACK_ANSWERS: Readonly<Record<string, Readonly<Record<string, PackA
 /** Days between two resource deals of one village — one pause for merchant and fair together; only a booked deal starts it. */
 export const RES_PAUSE_DAYS = 14;
 export const packAnswer = (event: string, choice: string): PackAnswer | undefined => PACK_ANSWERS[event]?.[choice];
-/** Price and effect of an answer as offered to a village at a moment (the pack answers only from their instant). */
+/** Price and effect of an answer as offered to a village at a moment (the pack answers and the Dorffragen only from their instant). */
 export function answerAt(event: string, choice: string, realm: string | null | undefined, at: number): { cost: number; fx: Boon | null; res: { wood: number; stone: number } | null } | undefined {
   const c = choiceOf(event, choice); if (!c) return undefined;
+  const f = frageAt(event, choice, realm, at); if (f) return { cost: f.cost, fx: f.fx ?? null, res: f.res ?? null };
   const p = encounterPack(realm, at) ? packAnswer(event, choice) : undefined;
   const fx = c.fx as { h?: number; growth?: number };
   return { cost: p ? p.cost : c.cost, fx: p ? p.fx ?? null : fx.growth && fx.h ? { h: fx.h, growth: fx.growth } : null, res: p?.res ?? null };
 }
 /** A stored decision is an answer of the pack: given from the pack's instant on this map on and paid (DB: created_at >= encounter_pack_since(realm) AND cost >= min_cost). */
 export const packCounts = (d: Pick<Decision, "cost" | "at">, p: PackAnswer, realm: string | null | undefined) => d.at >= encounterPackSince(realm) && d.cost >= p.cost;
-/** The growth boon a stored decision carries: the table's, or a pack answer's when it counts (packCounts). */
+/** The growth boon a stored decision carries: the table's, a Dorffrage's given from its instant on, or a pack answer's when it counts (packCounts). */
 export function boonOf(d: Pick<Decision, "event" | "choice" | "cost" | "at">, realm: string | null | undefined): Boon | null {
   const fx = choiceOf(d.event, d.choice)?.fx as { h?: number; growth?: number } | undefined;
   if (fx?.growth && fx.h) return { h: fx.h, growth: fx.growth };
+  const f = frageAt(d.event, d.choice, realm, d.at); if (f) return f.fx ?? null;
   const p = packAnswer(d.event, d.choice);
   return p?.fx && packCounts(d, p, realm) ? p.fx : null;
 }
@@ -253,6 +256,11 @@ export const activeBoons = (decisions: Decision[], realm: string | null | undefi
   decisions.filter((d) => { const b = boonOf(d, realm); return !!b && d.at <= now && now < d.at + b.h * 3.6e6; }).sort((x, y) => x.at - y.at);
 /** Six boons run and the limit is in force: no further answer with a growth boon may be taken. */
 export const boonsFull = (decisions: Decision[], realm: string | null | undefined, now: number) => encounterPack(realm, now) && activeBoons(decisions, realm, now).length >= BOON_LIMIT;
+/** Wood and stone a stored decision brought at most (what did not fit into the store is not noted here). */
+export function resOf(d: Pick<Decision, "event" | "choice" | "cost" | "at">, realm: string | null | undefined): { wood: number; stone: number } | null {
+  const p = packAnswer(d.event, d.choice);
+  return frageAt(d.event, d.choice, realm, d.at)?.res ?? (p?.res && packCounts(d, p, realm) ? p.res : null);
+}
 /** The moment the village may strike its next resource deal (null: at once) — the pause after the last deal OF THE PACK, at merchant or fair alike (paid rows from before the pack start none). */
 export function resourcePauseUntil(decisions: Decision[], realm: string | null | undefined, now: number): number | null {
   let last = -Infinity;

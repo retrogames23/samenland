@@ -264,8 +264,8 @@ const ja: T = {
 };
 
 export const LIFE_TEXT: Record<Lang, T> = { de, en, fr, es, ar, hi, zh, ja };
-/** Fill the real villagers into a village-life text. */
+/** Fill the real villagers into a village-life text, wherever they are named (a name may occur more than once). */
 export const fillLife = (text: string, a: string | null, b: string | null, lang: Lang) => {
   const s = (LIFE_TEXT[lang] ?? LIFE_TEXT.en).someone;
-  return text.replace("{a}", a ?? s[0]).replace("{b}", b ?? s[1]);
+  return text.replace(/\{([ab])\}/g, (_, k: string) => (k === "a" ? a ?? s[0] : b ?? s[1]));
 };
