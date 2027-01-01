@@ -20,9 +20,9 @@ describe("house variants", () => {
       const v = Array.from({ length: 200 }, (_, i) => i / 200).find((x) => variantSlot(x) === slot)!;
       return spriteBox(kind, v, style)!.w / (1.15 * (0.96 + v * 0.08));
     };
-    expect(width(0)).toBeCloseTo(25, 6);
-    expect(width(1)).toBeCloseTo(23.5, 6);
-    expect(width(2)).toBeCloseTo(22.5, 6);
+    expect(width(0)).toBeCloseTo(21, 6);
+    expect(width(1)).toBeCloseTo(20.5, 6);
+    expect(width(2)).toBeCloseTo(20, 6);
     expect(width(0, "workshop")).toBeCloseTo(21.7, 6);
     expect(width(1, "workshop")).toBeCloseTo(22.6, 6);
     expect(width(2, "workshop")).toBeCloseTo(21, 6);

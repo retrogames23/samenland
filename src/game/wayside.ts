@@ -1,6 +1,7 @@
 /** Wayside encounters on the mayor's stroll: pure placement from (map cell, time window); only "met" marks and what a figure
- *  remembers of the mayor live in browser storage.
+ *  remembers of the mayor live in browser storage (shared between devices: stroll-memory.ts).
  *  Purely atmospheric — no money, growth, tax or settlers are touched. */
+import { strollChanged } from "./stroll-changed";
 import { hash, terrain, isWater, townDist, radiusOf, effAge } from "./world";
 import type { Seed } from "./world";
 
@@ -106,14 +107,26 @@ export const WAY_HINT_MS = 12_000;
 
 const MEM_KEY = "samenland-wayside";
 export function readWayMem(uid: string | null): WayMemory {
-  try { const v = JSON.parse(localStorage.getItem(`${MEM_KEY}:${uid ?? ""}`) ?? "null"); if (v && typeof v.last === "number" && v.met) return v; } catch { /* storage blocked */ }
+  try { return wayMemOf(JSON.parse(localStorage.getItem(`${MEM_KEY}:${uid ?? ""}`) ?? "null")); } catch { /* storage blocked */ }
   return { last: 0, met: {} };
+}
+/** A memory from storage or from the account; anything else is an empty one. */
+export const wayMemOf = (v: unknown): WayMemory => { const m = v as WayMemory | null; return m && typeof m.last === "number" && m.met && typeof m.met === "object" ? m : { last: 0, met: {} }; };
+export function keepWayMem(uid: string | null, m: WayMemory): void {
+  try { localStorage.setItem(`${MEM_KEY}:${uid ?? ""}`, JSON.stringify(m)); } catch { /* storage blocked */ }
+  strollChanged();
+}
+/** What two devices remember: the later meeting counts, with the answer given there (or the one still known). */
+export function mergeWayMem(a: WayMemory, b: WayMemory): WayMemory {
+  const met = { ...a.met }, said = { ...b.said, ...a.said };
+  for (const [k, t] of Object.entries(b.met)) if (t! > (met[k] ?? -Infinity)) { met[k] = t; if (b.said?.[k]) said[k] = b.said[k]; }
+  return { last: Math.max(a.last, b.last), met, ...(Object.keys(said).length ? { said } : {}) };
 }
 /** The conversation is over: the figure was met, and remembers the answer worth remembering (an earlier one stays otherwise). */
 export function markMet(uid: string | null, key: WayKey, now: number, path: readonly string[] = [], place?: string): WayMemory {
   const m = readWayMem(uid), kept = wayKept(key, path); m.last = now; m.met[memKey(key, place)] = now;
   if (kept) m.said = { ...m.said, [memKey(key, place)]: kept };
-  try { localStorage.setItem(`${MEM_KEY}:${uid ?? ""}`, JSON.stringify(m)); } catch { /* storage blocked */ }
+  keepWayMem(uid, m);
   return m;
 }
 

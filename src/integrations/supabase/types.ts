@@ -1677,6 +1677,28 @@ export type Database = {
           },
         ]
       }
+      stroll_memory: {
+        Row: {
+          data: NonNullable<Json>
+          rev: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          rev: number
+          updated_at: string
+          user_id: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          rev?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       supporter_rewards: {
         Row: {
           amount_cents: number
@@ -2770,6 +2792,10 @@ export type Database = {
           _version: number
         }
         Returns: Json
+      }
+      stroll_memory_keep: {
+        Args: { _data: Json; _rev: number }
+        Returns: number
       }
       survey_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       survey_submit: {
