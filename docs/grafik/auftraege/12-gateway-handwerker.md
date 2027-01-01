@@ -113,13 +113,20 @@ Zuerst nur **ein** Bild erzeugen und mit der Liste unten prüfen. Bestanden: noc
 
 ## Historische Grundlage
 
-Plausible Rekonstruktion, Recherche offen. Zwei Suchen am 1.1.2027 (Werkstatt eines Bootsbauers an der Ostsee um 1500; ältestes ländliches Fachwerk mit Backstein in Schleswig-Holstein und Mecklenburg) ergaben **keinen Beleg für eine Bootsbauerwerkstatt oder für Backstein am Dorfhaus um 1500**. Gesehen wurden nur Suchauszüge. Mögliche nächste Quelle ist ein Beitrag in [Archaeonautica 21](https://journals.openedition.org/archaeonautica/1534?lang=en), der laut Suchauszug ländlichen Schiffbau in Westpommern behandelt; Zeitstellung und Inhalt sind nicht geprüft.
+Plausible Rekonstruktion, Recherche offen. Zwei Suchen am 1.1.2027 (Werkstatt eines Bootsbauers an der Ostsee um 1500; ältestes ländliches Fachwerk mit Backstein in Schleswig-Holstein und Mecklenburg) ergaben **keinen Beleg für eine Bootsbauerwerkstatt oder für Backstein am Dorfhaus um 1500**. Gesehen wurden dabei nur Suchauszüge.
+
+Vollständig gelesen (PDF von Stephan, 1.1.2027): Jens Auer, „Two ships under rocks: a glimpse into rural shipbuilding in western Pomerania“, [Archaeonautica 21, 2021, S. 219–224](https://doi.org/10.4000/archaeonautica.1534). Der Aufsatz behandelt zwei 1715 versenkte Klinkerschiffe aus Eichen, die um 1700 gefällt wurden (1699–1704 und 1691–1706).
+
+- **Stützt für das späte 17. Jahrhundert:** Schiffbau in Dörfern am Stettiner Haff, auch ohne das Recht zum Bau größerer Schiffe (Abs. 23 und 24, nach Bierhals 1941); Außenplanken aus gesägter Eiche (Abs. 15).
+- **Sagt nichts** über Werkstatt, Schuppen oder Bohlenlager an Land und nichts über die Zeit um 1500. Er belegt daher weder das Gebäude noch seine Form.
+- **Nächste Quelle:** Paul Bierhals, „Zur Geschichte der bäuerlichen Schiffahrt in Pommern vom 16. bis 18. Jahrhundert“, Monatsblätter der Gesellschaft für Pommersche Geschichte und Altertumskunde 55, 1941, S. 16–25. Nicht eingesehen.
 
 | Bauteil | Grad | Grundlage |
 |---|---|---|
 | Fachwerk mit Backsteinfeldern | C | städtisch, auf das Dorf übertragen, nur Suchauszug, siehe [Auftrag 04](04-gateway-handwerker.md) |
 | Backstein am Dorfhaus um 1500, Haus ganz aus Backstein | keiner | Festlegung des Ortscharakters, von Stephan am 31.12.2026 entschieden |
-| Bootsbauerwerkstatt mit Tor und Bohlenlager | keiner | Annahme, passend zu Hafenorten |
+| Bootsbau im Dorf | keiner für 1500 | für das späte 17. Jahrhundert belegt (Auer 2021, nach Bierhals 1941), für 1500 Annahme |
+| Werkstattgebäude mit Tor und Bohlenlager | keiner | Annahme; Auer 2021 beschreibt kein Gebäude |
 | Reetdach, Bretter im Giebeldreieck, Werkstattluke, Brennholzanbau, Reetwulst am First | keiner | Stilvorlage S5 und Annahmen aus Auftrag 04 |
 
 ## Technik
