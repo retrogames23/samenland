@@ -1,6 +1,9 @@
 -- P2-B10 – lesende Zustandsprüfung, vor und nach einem einzeln freigegebenen Lauf. Ändert nichts, nennt kein Dorf.
 -- zustand: 'davor', 'danach', 'abweichend' -> anhalten, Stephan. p2_b07: ob purchase_guard schon die Fassung von PR #266 hat.
--- katalog: vorher aufheben, nachher muss er gleich sein (alles in public außer den drei Funktionen dieser Migration).
+-- Gemeinsamer Lauf, erst P2-B07 (#266), dann P2-B10 (docs/meister.md): vorher 'davor' mit p2_b07 = false, nachher 'danach' mit p2_b07 = true.
+-- Dazu docs/sql/p2-b07/zustand.sql aus #266 lesen: vorher zweimal 'davor', nachher zweimal 'danach'.
+-- katalog: alles in public außer den drei Funktionen dieser Migration. Läuft P2-B10 allein: vorher aufheben, nachher muss er gleich sein.
+-- Im gemeinsamen Lauf ändert er sich zu Recht, weil P2-B07 monument_deposit_price ändert; dort ist er kein Grund anzuhalten.
 BEGIN TRANSACTION READ ONLY;
 SET LOCAL search_path TO public;
 SELECT CASE WHEN x.k IN ('b881509d785080a8fe7fac9a8e130171', '68f9a107b112ed33a20f5afa1571eb1e') AND x.m = '6a4af51f841db4212a46473300a5fd9d' AND x.s IS NULL THEN 'davor'

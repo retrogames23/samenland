@@ -75,9 +75,9 @@ Geprüft am 01.01.2027 mit `main`, #266 und diesem PR zusammen, in einer Transak
 
 | | Was gilt |
 | --- | --- |
-| **Vorher** | `docs/sql/p2-b07/zustand.sql` zeigt zweimal `davor`, `docs/sql/p2-b10/zustand.sql` zeigt `davor`, `p2_b07 = false` |
-| **Nachher** | `docs/sql/p2-b10/zustand.sql` zeigt `danach`, **`p2_b07 = true`**. Diese Abfrage ist für `purchase_guard` maßgeblich |
-| **Fehlalarm** | Die Abfrage aus #266 (Stand `5240811e`) meldet nach dem gemeinsamen Lauf für `purchase_guard` **zu Unrecht `abweichend`**, weil sie P2-B10 nicht kennt. Nur `monument_deposit_price` muss dort `danach` zeigen. Kein Grund für eine Rücknahme |
+| **Vorher** | `docs/sql/p2-b07/zustand.sql` (#266, ab Stand `2e54136f`) zeigt zweimal `davor`, `docs/sql/p2-b10/zustand.sql` zeigt `davor`, `p2_b07 = false` |
+| **Nachher** | `docs/sql/p2-b07/zustand.sql` zeigt zweimal `danach`, bei `purchase_guard` mit `p2_b10 = true`. `docs/sql/p2-b10/zustand.sql` zeigt `danach`, `p2_b07 = true` und den Stichtag 19.01.2027. Zeigt eine der beiden etwas anderes: stoppen |
+| **Wert `katalog`** | Er ändert sich im gemeinsamen Lauf zu Recht, weil er auch `monument_deposit_price` umfasst und #266 diese Funktion ändert. Gleich bleiben muss er nur, wenn P2-B10 allein läuft |
 | **Rücknahme** | nur rückwärts: erst P2-B10, dann #266. Die von P2-B10 geht nur vor dem 19.01.2027; danach gibt es auch für #266 keine fertige |
 | **Zu spät** | Liegt der Lauf weniger als sechs Stunden vor dem Stichtag, bricht P2-B10 ab und nimmt #266 mit zurück. Beide Einträge ständen dann weiter im Journal und blockierten jeden Lovable-Lauf, bis das Datum neu gesetzt ist |
 
