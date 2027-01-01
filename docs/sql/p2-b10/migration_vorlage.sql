@@ -1,6 +1,6 @@
 -- P2-B10 (Beschluss Stephan 30.12.2026; docs/meister.md): Ab dem Stichtag T kostet das Meisterrecht (rank3) 2.400 statt 800 Mark.
 -- VORLAGE, nicht im Journal und NICHT eingespielt. Sie wird erst mit Stephans Freigabe zur Migration NNNN_p2_b10_meister.sql (nächste freie
--- Nummer, späteres `when`), frühestens nach dem Nahrungslauf (0237, 0238) und nach P2-B07 (#266): dessen Vorlage kennt purchase_guard nur in der
+-- Nummer, späteres `when`), nach P2-B07 (#266) und vor der Nahrungskopplung (Stephan 01.01.2027): dessen Vorlage kennt purchase_guard nur in der
 -- Fassung davor und bräche sonst ab. Diese hier kennt beide Fassungen.
 -- T = 2027-01-19 00:00 UTC, bestätigt von Stephan am 30.12.2026. Spiegel: src/game/meister.ts MEISTER_SINCE; beide nur zusammen ändern.
 -- PRODUKTIV SPÄTESTENS 2027-01-18 18:00 UTC.

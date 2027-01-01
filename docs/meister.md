@@ -47,21 +47,22 @@
 - Ein zweiter Lauf mit demselben Datum tut nichts, mit einem anderen bricht er ab.
 - Mit Besitzer-Dörfern muss der Lauf mindestens sechs Stunden vor dem Stichtag liegen. Die Rücknahme geht nur davor.
 
-**Zur Reihenfolge (01.01.2027):** Der Nahrungslauf ist verschoben, 0237 und 0238 sind für die Dorffragen verbraucht. Die nächste freie Nummer ist 0239. Technisch hängen #266 und P2-B10 nicht am Nahrungslauf. Ob sie vor ihm laufen, entscheidet Stephan; bis dahin gilt die Reihenfolge darunter.
+**Reihenfolge, Beschluss Stephan vom 01.01.2027:** P2-B07 ([PR #266](https://github.com/retrogames23/samenland/pull/266)) → P2-B10 → öffentliche Nahrungskopplung. Das ersetzt die Reihenfolge vom 30.12.2026, nach der der Nahrungslauf zuerst kam. Freigegeben ist die Einplanung, nicht Merge oder Migrationslauf.
 
-**Reihenfolge nach dem Beschluss vom 30.12.2026:** Nahrungslauf → P2-B07 ([PR #266](https://github.com/retrogames23/samenland/pull/266)) → P2-B10. Die Vorlage von #266 kennt `purchase_guard` nur im heutigen Stand und bräche nach P2-B10 ab. Diese hier läuft mit und ohne #266; beides ist getestet.
+- Die Vorlage von #266 kennt `purchase_guard` nur im heutigen Stand und bräche nach P2-B10 ab. Diese hier läuft mit und ohne #266; beides ist getestet, zuletzt am 01.01.2027 mit `main`, #266 und diesem Zweig zusammen.
+- Letzter Journaleintrag ist 0238. Erwartet sind 0239 für #266, 0240 für P2-B10 und 0241 für die Begleitmigration, alle drei in einem Lauf. Vergeben werden die Nummern erst beim Einreihen.
 
 ## Stichtag
 
 **Dienstag, 19.01.2027, 00:00 UTC (01:00 Uhr in Berlin), für alle Karten. Bestätigt von Stephan am 30.12.2026.** Damit ist nur das Datum entschieden, nicht Merge, Migration, Veröffentlichung oder Aktivierung.
 
-- Er liegt nach dem Nahrungslauf (09.01., Ausweichtermin 12.01.) und gut zehn Tage nach dem Geldpaket. So lassen sich die Wirkungen getrennt messen.
+- Er liegt zehn Tage nach dem Geldpaket. So lassen sich die Wirkungen getrennt messen.
 - Das Datum steht an zwei Stellen: `MEISTER_SINCE` und Migrationsvorlage. Ein Test vergleicht sie.
 - Alte Tabs: Tor 8 (Tor 7 haben seit 31.12.2026 die Dorffragen). FT2-5 bekommt deshalb Tor 9, sobald es ein Datum hat.
 
 Ablauf, jeder Schritt mit eigener Freigabe:
 
-1. Nahrungslauf (#290), danach #266.
+1. PR #266 auf aktuellem `main`, mit eigener Migrationsnummer und Freigabe.
 2. Merge von PR #291.
 3. Vorlage als Migration mit der nächsten freien Nummer einreihen. `zustand.sql` lesen, Migration laufen lassen, `zustand.sql` erneut lesen. **Spätestens 18.01.2027, 18:00 UTC.**
 4. Code vor dem Stichtag veröffentlichen.
