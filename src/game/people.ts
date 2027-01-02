@@ -260,9 +260,9 @@ export function rosterOf(s: Seed, seeds: Seed[], now: number, tiles = townTiles(
   const people: RosterPerson[] = [];
   const yrs = (now - Date.parse(s.created_at)) / 3.15576e10;
   const feld = familienfeld(s, seeds, now);
-  for (const { home, size, unit = 0 } of households) {
+  for (const { home, size, unit = 0, gast } of households) {
     const key = dwellingKey(home[0], home[1], unit);
-    const f = feld(home), hh = (i: number) => hash(f[0]!, f[1]!, 400 + i + unit * 40);
+    const f = gast?.von ?? feld(home), hh = (i: number) => hash(f[0]!, f[1]!, 400 + i + (gast?.unit ?? unit) * 40);
     // household founders cluster young (median ~30), older heads are the exception
     const pa = 22 + Math.floor(hh(2) ** 1.8 * 30);
     for (let m = 0; m < size; m++) {
@@ -347,9 +347,9 @@ function buildTown(s: Seed, seeds: Seed[], now: number): Town {
   const taken = new Set<string>();
   let next = 0;
   const feld = familienfeld(s, seeds, now);
-  for (const { home, size, unit = 0 } of households) {
+  for (const { home, size, unit = 0, gast } of households) {
     const key = dwellingKey(home[0], home[1], unit);
-    const f = feld(home), hh = (i: number) => hash(f[0]!, f[1]!, 400 + i + unit * 40);
+    const f = gast?.von ?? feld(home), hh = (i: number) => hash(f[0]!, f[1]!, 400 + i + (gast?.unit ?? unit) * 40);
     const last = (unit === 0 ? newcomers.get(`${home[0]},${home[1]}`) : undefined) ?? pick(S, hh(1));
     const since = age - bornAt(home[0], home[1], s, seeds);
     let arrive: Person["arrive"] = null;

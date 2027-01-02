@@ -992,7 +992,8 @@ export const planDemandCfg: { since: number; buffer: number; inner: "open" | "ga
  *  has a road and lies within reach, whatever its own turn, `reich` = the hour it lies within reach at all (planTausch). */
 type PlanLot = { prov: number; frei: number; reich: number; before: number[]; n: number; kind: Kind | null; cross: number };
 type PlanTab = { horizon: number; lots: Map<number, PlanLot>; old: Map<number, Kind | null>; oldHomes: number[];
-  /** tiles that carry a house moved there (planTausch) */ neu?: { tiles: ReadonlySet<number>; /** tile → the tile its house was planned on */ her: ReadonlyMap<number, number>; sig: string } };
+  /** tiles that carry a house moved there (planTausch) */ neu?: { tiles: ReadonlySet<number>; /** tile → the tile its house was planned on */ her: ReadonlyMap<number, number>; sig: string;
+    /** by place in the building order: a house whose new ground is ready only later than its turn, as it was laid out first (`von`: that tile) */ wart: ReadonlyMap<number, PlanLot & { von: number }> } };
 /** AP3-10 (E1/E3, O2): places of the table that are no dwelling of this village (any more), each from a growth hour on —
  *  `lots` by place in the building order, `old` by tile (what the table took for standing at the cutover). `groups`: the
  *  dwellings they would have held, by hour of the loss, for the count in lotBuilt. See planLostOf. */
@@ -1259,12 +1260,18 @@ function lotBuilt(pl: Plan, e: PlanLot, age: number): boolean {
 export function planGebaut(s: Seed, seeds: Seed[], now: number): number {
   const pl = villagePlan(s, seeds, effAge(s, seeds, now), now); if (!pl) return 0;
   const T = SLOT_AGES(), L = pl.lost; let n = 0;
-  for (const e of pl.tab.lots.values()) {
+  for (const e of planOrte(pl)) {
     if (!lotBuilt(pl, e, pl.age)) continue;
     const lim = Math.min(pl.age, e.cross); let era = 0; while (era < T.length && T[era]! <= lim) era++;
     n = Math.max(n, pl.tab.oldHomes[era]! + e.before[era]! - (L.groups.length ? lostBefore(L, e.n, lim, era) : 0) + 1);
   }
   return Math.min(n, planDemand(pl.age, pl.buffer, pl.cap, pl.hart));
+}
+/** The lots of the plan with the hour of their turn: a house that waits for its new ground (Platztausch) counts from the hour it was due. */
+function* planOrte(pl: Plan): Iterable<PlanLot> {
+  const wart = pl.tab.neu?.wart;
+  for (const e of pl.tab.lots.values()) if (!wart?.has(e.n)) yield e;
+  if (wart) yield* wart.values();
 }
 /** Dwellings (counted with the floors of era `era`) of the places before place `n` that were lost by growth hour `t`. */
 function lostBefore(L: PlanLost, n: number, t: number, era: number): number {
@@ -1404,17 +1411,23 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
  * its kind and its hour, so the count of dwellings is the one the village would have had without the building. The buildings are
  * taken one after the other by their instant, and only those that stand by `age`: a later one never changes the table before it.
  * A lot is moved only while nothing is built on it, and only to ground that is free then (no building, not lost to a neighbour)
- * and that has a road by the hour the lot was due. Without such ground the place is lost as before (planLostOf).
+ * and that has a road by the hour the lot was due. Is there none, the house comes later and its families lodge with a neighbour
+ * from the hour it was due until it stands (`wart`, homeOrder `gaeste`), so the building costs no household at any hour.
+ * A village founded later takes the land beyond the middle line (planLostOf, point 4): a moved lot not built by then whose first
+ * place lies on this side of the line moves once more. So does a moved house whose ground a twin-town site takes.
+ * Only what is known at the instant of a move decides it (neighbours and roads of that instant), so a later founding changes no move of the past.
  */
 const NO_TAUSCH = "";
-let planTauschMemo = new WeakMap<PlanTab, { seeds: Seed[]; since: number; ev: { k: number; t: number; age: number }[]; done: Map<number, { tab: PlanTab; sig: string }> }>();
+let planTauschMemo = new WeakMap<PlanTab, { seeds: Seed[]; since: number; ev: { k: number; t: number; age: number; dorf?: Seed }[]; done: Map<number, { tab: PlanTab; sig: string }> }>();
 function planTausch(s: Seed, seeds: Seed[], base: PlanTab, from: number, nb: PlanNb, age: number): { tab: PlanTab; sig: string } {
   const since = platztauschSince(s.realm);
   if (since === null) return { tab: base, sig: NO_TAUSCH };
   let memo = planTauschMemo.get(base);
   if (!memo || memo.seeds !== seeds || memo.since !== since) {
     const ev = [...planLostOf(s, seeds, base, from, nb).bau!].filter(([k, t]) => t >= since && !(base.old.has(k) && base.old.get(k) != null && !PLAN_OPEN.has(base.old.get(k)!)))
-      .map(([k, t]) => ({ k, t, age: Math.max(from, 0, effAge(s, seeds, t)) })).sort((a, b) => a.t - b.t || a.k - b.k);
+      .map(([k, t]): { k: number; t: number; age: number; dorf?: Seed } => ({ k, t, age: Math.max(from, 0, effAge(s, seeds, t)) }));
+    if (ev.length) for (const n of nb.list) { const t = Date.parse(n.created_at); if (t >= since && !planPrior(n, s)) ev.push({ k: -1, t, age: Math.max(from, 0, effAge(s, seeds, t)), dorf: n }); }
+    ev.sort((a, b) => a.t - b.t || a.k - b.k || (a.dorf && b.dorf && a.dorf.id < b.dorf.id ? -1 : 1));
     planTauschMemo.set(base, memo = { seeds, since, ev, done: new Map() });
   }
   const ev = memo.ev; let n = 0; while (n < ev.length && ev[n]!.age <= age) n++;
@@ -1424,20 +1437,19 @@ function planTausch(s: Seed, seeds: Seed[], base: PlanTab, from: number, nb: Pla
   let i = 0, cur = { tab: base, sig: NO_TAUSCH };
   for (const [m, c] of memo.done) if (m < n && m > i) { i = m; cur = c; }
   const spots = landmarkSpots(s);
-  for (; i < n; i++) {
-    const { k, t, age: A } = ev[i]!, e = cur.tab.lots.get(k);
-    if (!e || !e.kind || !PLAN_HOMES.has(e.kind)) continue;
-    const L = planLostOf(s, seeds, cur.tab, from, nb), g = L.lots.get(e.n);
-    if (g !== undefined && g < A) continue; // lost before for another reason
-    if (e.prov <= A) { // due already: is a house standing (or rising) there?
-      const cap = planDemandCfg.demand === "tragf" && planCapHook ? planCapHook(s, t, radiusOf(A)) : Infinity;
-      const pl: Plan = { from, buffer: planDemandCfg.buffer, cap, capT: planCapHook && cap !== Infinity ? planCapPast(s, seeds, A, t) : [], hart: planDemandCfg.capMode === "hart", sig: "", tab: cur.tab, age: A, s, seeds, lost: L };
-      if (lotBuilt(pl, e, A - 1e-9)) continue;
-    }
+  /** Does the plan have a building on lot `e` of `tab` at growth hour `A` (instant `t`)? */
+  const steht = (tab: PlanTab, L: PlanLost, e: PlanLot, A: number, t: number) => {
+    if (e.prov > A) return false;
+    const cap = planDemandCfg.demand === "tragf" && planCapHook ? planCapHook(s, t, radiusOf(A)) : Infinity;
+    return lotBuilt({ from, buffer: planDemandCfg.buffer, cap, capT: planCapHook && cap !== Infinity ? planCapPast(s, seeds, A, t) : [], hart: planDemandCfg.capMode === "hart", sig: "", tab, age: A, s, seeds, lost: L }, e, A);
+  };
+  const umzug = (tab: PlanTab, L: PlanLost, k: number, A: number, t: number): PlanTab => {
     const x = k % MAP, y = (k / MAP) | 0, rA = radiusOf(A);
     // a landmark whose place a building holds stands on a refuge tile (refugesNow): that tile is not free either
-    const weicht = refugesNow(s, seeds, t, { home: (q) => PLAN_HOMES.has(base.old.get(q)!), neu: cur.tab.neu });
-    const lots = new Map(cur.tab.lots), old = new Map(cur.tab.old), tiles = new Set(cur.tab.neu?.tiles), her = new Map(cur.tab.neu?.her); let sig = "", move = e, von = her.get(k) ?? k;
+    const weicht = refugesNow(s, seeds, t, { home: (q) => PLAN_HOMES.has(base.old.get(q)!), neu: tab.neu });
+    const nachbarn = nb.list.filter((q) => Date.parse(q.created_at) <= t), fremd = (f: number) => nachbarn.some((q) => beyondLine(s, q, f % MAP, (f / MAP) | 0, townDist(f % MAP, (f / MAP) | 0, s)));
+    const lots = new Map(tab.lots), old = new Map(tab.old), tiles = new Set(tab.neu?.tiles), her = new Map(tab.neu?.her), wart = new Map(tab.neu?.wart); let sig = "", move = lots.get(k)!, von = her.get(k) ?? k;
+    const wartet = () => { if (!wart.has(move.n)) wart.set(move.n, { ...move, von }); };
     lots.delete(k); her.delete(k);
     // castle tiles (Seed.burgen) are NOT left out: a castle never changes where a village's houses stand in the calculation, burg-ansicht.ts
     // draws them beside it — and a castle built later would otherwise move a lot in the past
@@ -1447,13 +1459,13 @@ function planTausch(s: Seed, seeds: Seed[], base: PlanTab, from: number, nb: Pla
       let best = -1, bd = Infinity;
       const look = (f: number, gone: number | undefined) => {
         const fx = f % MAP, fy = (f / MAP) | 0, d = (fx - x) ** 2 + (fy - y) ** 2;
-        if (d > bd || (d === bd && f > best) || (gone !== undefined && gone <= A) || spots.has(`${fx - s.x},${fy - s.y}`) || weicht?.has(f) || nb.twin.has(f) || inMark(fx, fy) || onRoadCourse(fx, fy, seeds, t)) return;
+        if (d > bd || (d === bd && f > best) || (gone !== undefined && gone <= A) || spots.has(`${fx - s.x},${fy - s.y}`) || weicht?.has(f) || (nb.twin.get(f) ?? Infinity) <= t || inMark(fx, fy) || onRoadCourse(fx, fy, seeds, t)) return;
         bd = d; best = f;
       };
       const amWeg = (f: number) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && pathAt((f % MAP) + a, ((f / MAP) | 0) + b, s, A, rA)) return true; return false; };
       const open = (kind: Kind | null) => !kind || PLAN_OPEN.has(kind);
       for (const [f, l] of lots) if (l.frei <= move.prov && l.cross === Infinity && open(l.kind)) look(f, L.lots.get(l.n));
-      for (const [f, kind] of old) if (open(kind) && townDist(f % MAP, (f / MAP) | 0, s) <= rA + 0.5 && amWeg(f) && !nb.list.some((q) => beyondLine(s, q, f % MAP, (f / MAP) | 0, townDist(f % MAP, (f / MAP) | 0, s)))) look(f, L.old.get(f));
+      for (const [f, kind] of old) if (open(kind) && townDist(f % MAP, (f / MAP) | 0, s) <= rA + 0.5 && amWeg(f) && !fremd(f)) look(f, L.old.get(f));
       if (best >= 0) { old.delete(best); lots.set(best, move); tiles.add(best); her.set(best, von); sig += `${k}>${best};`; break; }
       for (const [f, l] of lots) if (l.frei <= move.prov && l.prov > move.prov && l.prov > A && l.cross === Infinity && PLAN_HOMES.has(l.kind!)) look(f, L.lots.get(l.n));
       if (best < 0) {
@@ -1462,15 +1474,39 @@ function planTausch(s: Seed, seeds: Seed[], base: PlanTab, from: number, nb: Pla
         const offen = [...lots].filter(([, l]) => l.cross === Infinity && open(l.kind) && l.frei > move.prov && l.frei < Infinity).sort((a, b) => a[1].frei - b[1].frei || a[0] - b[0]);
         for (let q = 0; q < offen.length && best < 0; q++) if (offen[q]![1].reich <= move.prov) look(offen[q]![0], L.lots.get(offen[q]![1].n));
         if (best >= 0) { lots.set(best, move); tiles.add(best); her.set(best, von); sig += `${k}>${best}!;`; break; }
-        // nothing within reach either: the ground that is ready first, and the house is built then
+        // nothing within reach either: the ground that is ready first. The house is built then; until then its families lodge with a neighbour
         for (let q = 0; q < offen.length && best < 0; q++) look(offen[q]![0], L.lots.get(offen[q]![1].n));
+        wartet();
         if (best >= 0) { lots.set(best, { ...move, prov: lots.get(best)!.frei }); tiles.add(best); her.set(best, von); sig += `${k}>${best}~;`; }
-        else lots.set(k, move); // no ground at all: this place is lost, as before
+        else sig += `${k}>-;`; // no ground at all yet (the table ends before it): they lodge for as long as that is so
         break;
       }
       const next = lots.get(best)!, nextVon = her.get(best) ?? best; lots.set(best, move); tiles.add(best); her.set(best, von); sig += `${k}>${best}+`; move = next; von = nextVon;
     }
-    if (sig) { const all = `${cur.sig || "|t"}${sig}`; cur = { tab: { ...cur.tab, lots, old, neu: { tiles, her, sig: all } }, sig: all }; }
+    return { ...tab, lots, old, neu: { tiles, her, wart, sig: `${tab.neu?.sig ?? "|t"}${sig}` } };
+  };
+  for (; i < n; i++) {
+    const { k, t, age: A, dorf } = ev[i]!; let tab = cur.tab;
+    if (dorf) {
+      // the land beyond the line to a village founded now is lost where nothing stands: a moved lot whose own first place is not lost by that moves back to this side
+      const line = (f: number) => beyondLine(s, dorf, f % MAP, (f / MAP) | 0, townDist(f % MAP, (f / MAP) | 0, s));
+      const moved = [...tab.neu?.her ?? []].filter(([f]) => line(f)).map(([f]) => ({ f, n: tab.lots.get(f)?.n ?? -1 })).sort((a, b) => a.n - b.n);
+      for (const { f, n: nr } of moved) {
+        const e = tab.lots.get(f); if (!e || e.n !== nr || !PLAN_HOMES.has(e.kind!)) continue;
+        const L = planLostOf(s, seeds, tab, from, nb), g = L.lots.get(nr), w = tab.neu!.wart.get(nr);
+        if ((g !== undefined && g < A) || steht(tab, NO_LOST, e, A, t)) continue;
+        if (!line(tab.neu!.her.get(f)!) || (w && steht(tab, NO_LOST, w, A, t))) tab = umzug(tab, L, f, A, t);
+      }
+    } else {
+      const e = tab.lots.get(k);
+      if (!e || !e.kind || !PLAN_HOMES.has(e.kind)) continue;
+      const L = planLostOf(s, seeds, tab, from, nb), g = L.lots.get(e.n);
+      if (g !== undefined && g < A) continue; // lost before for another reason
+      // a house standing (or rising) there: lost as before — but not one that stands there only because a building took its first place
+      if (!tab.neu?.her.has(k) && steht(tab, L, e, A - 1e-9, t)) continue;
+      tab = umzug(tab, L, k, A, t);
+    }
+    if (tab !== cur.tab) cur = { tab, sig: tab.neu!.sig };
   }
   if (memo.done.size >= 4) memo.done.delete(memo.done.keys().next().value!);
   memo.done.set(n, cur);
@@ -3956,18 +3992,27 @@ export const __twinTestHooks = { effAgeBase, twinHours };
 export const SLOT_RADII = [12, 18, 24, 30] as const;
 /** Growth hours from which the founding houses are townhouses (stage 3, forSeed). */
 const CORE_TOWN = STAGES[3]!.from;
+/** Platztausch: a house due by now whose new ground is not ready. Its families lodge with a neighbour (households.ts). `von`: its first tile, `nr`: fixed
+ *  number among the waiting houses of the village, `late`: due by the hour the founding houses become townhouses. */
+export type PlanGast = { von: [number, number]; kind: Kind; nr: number; key: readonly [number, number]; era: number; late: boolean };
+/** Platztausch: tiles of barns the plan would have built by now if no building had taken them since. The farm beside one keeps its farmhand. */
+function scheunenplaetze(pl: Plan): readonly number[] {
+  const since = platztauschSince(pl.s.realm), out: number[] = []; if (since === null) return out;
+  for (const [k, t] of pl.lost.bau ?? []) { const e = pl.tab.lots.get(k); if (t >= since && e?.kind === "barn" && lotBuilt({ ...pl, lost: NO_LOST }, e, pl.age)) out.push(k); }
+  return out;
+}
 /** Order of a village's homes for the household roster (households.ts) once the demand plan holds for it at `now`; null
  *  while the old rule holds. `key`: homes that stood at the cutover keep their old order (by distance, class 0); every lot
  *  built later follows in its building order (class 2), and a lived-in landmark finished after the cutover takes its place
  *  among them by the hour it was finished (behind every lot built by then, AP3-10 E5) — a new house is always last.
  *  `era`: how many of the SLOT_RADII the village had passed when the house came to stand. `coreLate`: see below (O1). */
-export function homeOrder(s: Seed, seeds: Seed[], now: number): { key: (x: number, y: number) => readonly [number, number]; era: (x: number, y: number) => number; eras: number; coreLate: { era: number; stood: (x: number, y: number) => boolean } | null } | null {
+export function homeOrder(s: Seed, seeds: Seed[], now: number): { key: (x: number, y: number) => readonly [number, number]; era: (x: number, y: number) => number; eras: number; coreLate: { era: number; stood: (x: number, y: number) => boolean } | null; gaeste: PlanGast[]; scheunen: readonly number[] } | null {
   const age = effAge(s, seeds, now), pl = villagePlan(s, seeds, age, now);
   if (!pl) return null;
   const T = SLOT_RADII.map((R) => birthAt(R)).filter((t) => t <= age), eraOf = (a: number) => T.filter((t) => t <= a).length;
   // AP3-10 (E5): the place in the building order behind every lot that stood at growth hour `h` (the highest such place + ½)
   const behind = new Map<number, number>();
-  const nAt = (h: number) => { let v = behind.get(h); if (v === undefined) { v = -0.5; for (const e of pl.tab.lots.values()) if (e.n + 0.5 > v && lotBuilt(pl, e, h)) v = e.n + 0.5; behind.set(h, v); } return v; };
+  const nAt = (h: number) => { let v = behind.get(h); if (v === undefined) { v = -0.5; for (const e of planOrte(pl)) if (e.n + 0.5 > v && lotBuilt(pl, e, h)) v = e.n + 0.5; behind.set(h, v); } return v; };
   const raw = (x: number, y: number): readonly [number, number] => {
     // a lived-in landmark on its refuge tile keeps the hour of its own site (Platztausch)
     const w = weichtVon(s, seeds, y * MAP + x, now); if (w && w.at > pl.from) return [1, w.at];
@@ -3983,7 +4028,12 @@ export function homeOrder(s: Seed, seeds: Seed[], now: number): { key: (x: numbe
   // AP3-10 (O1): a founding house becomes a townhouse at stage 3 (CORE_TOWN hours). A further dwelling it gains by that —
   // one the radius alone would have given a townhouse earlier — comes to stand only then: `coreLate` tells the roster
   // the era of that hour and which homes stood by then (it is placed behind them, ahead of everything built later).
-  const coreLate = pl.from < CORE_TOWN && age >= CORE_TOWN ? { era: eraOf(CORE_TOWN), stood: (x: number, y: number) => { const c = raw(x, y); return c[0] === 0 ? true : c[0] === 1 ? c[1] <= CORE_TOWN : planStoodAt(pl, x, y, CORE_TOWN); } } : null;
-  return { key: cls, eras: T.length, coreLate, era: (x, y) => { const c = raw(x, y); return c[0] === 0 ? eraOf(pl.from) : c[0] === 1 ? eraOf(c[1]) : T.filter((t) => !planStoodAt(pl, x, y, t)).length; } };
+  // Platztausch: a house that had to wait for its new ground counts from the hour it was due, as if it had stood there (`wart`)
+  const wart = pl.tab.neu?.wart, stood = (x: number, y: number, t: number) => { const w = wart?.size ? wart.get(planOrder(pl, x, y) ?? -1) : undefined; return w ? lotBuilt(pl, w, t) : planStoodAt(pl, x, y, t); };
+  const gaeste: PlanGast[] = [];
+  if (wart) { let i = 0; for (const w of wart.values()) { const nr = i++; if (!lotBuilt(pl, w, age)) continue; let da = false; for (const f of pl.tab.neu!.tiles) { const e = pl.tab.lots.get(f); if (e?.n === w.n && lotBuilt(pl, e, age)) da = true; }
+    if (!da) gaeste.push({ von: [w.von % MAP, (w.von / MAP) | 0], kind: w.kind!, nr, key: [2, w.n], era: T.filter((t) => !lotBuilt(pl, w, t)).length, late: age >= CORE_TOWN && lotBuilt(pl, w, CORE_TOWN) }); } }
+  const coreLate = pl.from < CORE_TOWN && age >= CORE_TOWN ? { era: eraOf(CORE_TOWN), stood: (x: number, y: number) => { const c = raw(x, y); return c[0] === 0 ? true : c[0] === 1 ? c[1] <= CORE_TOWN : stood(x, y, CORE_TOWN); } } : null;
+  return { key: cls, eras: T.length, coreLate, gaeste, scheunen: scheunenplaetze(pl), era: (x, y) => { const c = raw(x, y); return c[0] === 0 ? eraOf(pl.from) : c[0] === 1 ? eraOf(c[1]) : T.filter((t) => !stood(x, y, t)).length; } };
 }
 onRealmSwitch(worldSwitched);

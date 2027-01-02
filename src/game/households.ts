@@ -6,7 +6,7 @@ import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./m
 import { fountainDone } from "./civic-fountain";
 import { ft1FoodUnits } from "./versorgung-ft1";
 import { grunddorfGilt } from "./versorgung/grunddorf-ab";
-import { familienfeld, isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, fertigeBauten, setPlanCapHook, geteilteKacheln, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
+import { familienfeld, isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type PlanGast, type Seed, type Kind, homeOrder, seedsKey, fertigeBauten, setPlanCapHook, geteilteKacheln, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -109,11 +109,15 @@ let siteTilesOf = new WeakMap<Map<Kind, HomeTile[]>, HomeTile[]>();
 
 /** A farmhouse with its own barn beside it keeps a farmhand or maid (Gesinde). */
 export const YARD_HAND = 1;
-const hasYardBarn = (h: HomeTile, barns: Set<string>) => {
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && barns.has(`${h[0] + i},${h[1] + j}`)) return true;
+const hasYardBarn = (h: readonly number[], barns: Set<string>) => {
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && barns.has(`${h[0]! + i},${h[1]! + j}`)) return true;
   return false;
 };
-export type Household = { home: HomeTile; kind: Kind; size: number; unit?: number };
+/** `gast`: the family waits for its own house and lodges here (Platztausch); it is drawn from the first tile and floor of that house. */
+export type Household = { home: HomeTile; kind: Kind; size: number; unit?: number; gast?: { von: HomeTile; unit: number } };
+/** Units of lodgers from a waiting house: far above every floor of a house and every lodger of rule 3. */
+const GAST_UNIT = 32;
+type Haus = { home: HomeTile; kind: Kind; gast?: PlanGast };
 /** FT4 E1: households the supply allows at `now` (Seed.zuzug, versorgung/zuzug.ts). Infinity without an entry: no coupling. */
 export function zugelassen(s: Seed, now: number): number {
   let n = Infinity;
@@ -233,8 +237,11 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   homes.sort((a, b) => { const p = keys.get(a.home)!, q = keys.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; });
   // FT4 E1: the supply only ever closes the end of the sequence; the households of the cutover below are never cut
   const cap = Math.min(foodCapacity(s, byKind, now, r), hoechstens), way = townCharacter(s).main, barns = new Set((byKind.get("barn") ?? []).map(t => t.join(",")));
-  const feld = familienfeld(s, seeds, now), family = (home: HomeTile, kind: Kind, unit: number): Household => {
-    const range = HOME_SIZES[kind], f = feld(home), size = (range ? range[0] + Math.floor(hash(f[0]!, f[1]!, 400 + unit * 40) * (range[1] - range[0] + 1)) : 0) + (unit === 0 && kind === "farmhouse" && hasYardBarn(home, barns) ? YARD_HAND : 0);
+  for (const k of order.scheunen) barns.add(`${k % MAP},${Math.floor(k / MAP)}`);
+  const feld = familienfeld(s, seeds, now), family = (home: HomeTile, kind: Kind, unit: number, gast?: PlanGast): Household => {
+    // a moved house keeps the family, and the farmhand, of its first tile (Platztausch)
+    const range = HOME_SIZES[kind], f = gast ? gast.von : feld(home), size = (range ? range[0] + Math.floor(hash(f[0]!, f[1]!, 400 + unit * 40) * (range[1] - range[0] + 1)) : 0) + (unit === 0 && kind === "farmhouse" && hasYardBarn(f, barns) ? YARD_HAND : 0);
+    if (gast) return { home, kind, size, unit: GAST_UNIT + gast.nr * MAX_SLOTS + unit, gast: { von: gast.von, unit } };
     return unit ? { home, kind, size, unit } : { home, kind, size };
   };
   // AP3-3c: a house of this village that is being built or rebuilt (after a fire or flood) keeps its place in the sequence:
@@ -246,7 +253,10 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
     if (k && HOME_SIZES[k]) { pending.push({ home: t, kind: k }); keys.set(t, order.key(t[0], t[1])); }
   }
   const away = new Set(pending.map(p => p.home.join(",")));
-  const all = pending.length ? [...homes, ...pending].sort((a, b) => { const p = keys.get(a.home)!, q = keys.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; }) : homes;
+  // Platztausch: a house due by now whose new ground is not ready yet takes its place in the sequence all the same; its families lodge in the nearest house
+  const gaeste: Haus[] = order.gaeste.map((g) => { const [x, y] = g.von; let wirt = homes[0]?.home ?? pending[0]?.home ?? [s.x, s.y], best = Infinity; for (const h of homes) { const d = (h.home[0] - x) ** 2 + (h.home[1] - y) ** 2; if (d < best) { best = d; wirt = h.home; } } const home: HomeTile = [wirt[0]!, wirt[1]!]; keys.set(home, g.key); return { home, kind: g.kind, gast: g }; });
+  const name = (h: Haus) => (h.gast ? `gast${h.gast.nr}` : h.home.join(","));
+  const all: Haus[] = pending.length || gaeste.length ? [...homes, ...pending, ...gaeste].sort((a, b) => { const p = keys.get(a.home)!, q = keys.get(b.home)!; return p[0] - q[0] || p[1] - q[1] || a.home[0] - b.home[0] || a.home[1] - b.home[1]; }) : homes;
   // AP3-15 (C): a family that sets out (wander.ts leaversOf) leaves the same house for the whole of its journey. The house is
   // drawn among the homes that stood when it set out — the head of `all` (homeOrder.stoodAt), houses under (re)construction
   // included — never by an index into today's list, which every new house would shift (the family back home mid-journey,
@@ -254,7 +264,7 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   // AP3-16: one dwelling per wanderer (leaveDwelling), keyed "x,y|unit"
   const vacant = new Set<string>();
   if (leave) for (const w of leaversOf(s, seeds, now)) { const k = leaveDwelling(s, seeds, w); if (k) vacant.add(k); }
-  const kindAt = new Map(all.map(h => [h.home.join(","), h])), used = new Set<string>(), out: Household[] = [];
+  const kindAt = new Map(all.map(h => [name(h), h])), used = new Set<string>(), out: Household[] = [];
   let n = 0;
   for (const c of cutoverRoster(s, seeds)) {
     if (s.grund && n >= cap) break;   // the trial village counts exactly as many households as it admitted
@@ -266,15 +276,15 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
     if (!vacant.has(`${t}|${c.unit ?? 0}`) && !away.has(t)) out.push(family(h.home, h.kind, c.unit ?? 0));
   }
   const unitEra = (kind: Kind, unit: number) => { if (dwellingSlots(way, kind, 0) > unit) return 0; for (let j = 0; j < SLOT_RADII.length; j++) if (dwellingSlots(way, kind, SLOT_RADII[j]!) > unit) return j + 1; return SLOT_RADII.length + 1; };
-  const pool: { h: { home: HomeTile; kind: Kind }; unit: number; era: number; grp: number; i: number }[] = [];
+  const pool: { h: Haus; unit: number; era: number; grp: number; i: number }[] = [];
   // AP3-10 (O1): a founding house that became a townhouse at stage 3 gains a dwelling the radius had allowed earlier. It
   // comes to stand at that hour, not at the hour of the radius: behind every home that stood by then (lateAt), so the
   // family moving in takes nobody's place
   const late = order.coreLate; let lateAt = -1;
-  if (late) all.forEach((h, i) => { if (late.stood(h.home[0], h.home[1])) lateAt = i; });
+  if (late) all.forEach((h, i) => { if (h.gast ? h.gast.late : late.stood(h.home[0], h.home[1])) lateAt = i; });
   all.forEach((h, i) => {
-    const slots = dwellingSlots(way, h.kind, r), t = h.home.join(","), he = order.era(h.home[0], h.home[1]);
-    const core = late !== null && isCoreHome(s, h.home[0], h.home[1]);
+    const slots = dwellingSlots(way, h.kind, r), t = name(h), he = h.gast ? h.gast.era : order.era(h.home[0], h.home[1]);
+    const core = late !== null && !h.gast && isCoreHome(s, h.home[0], h.home[1]);
     for (let unit = 0; unit < slots; unit++) if (!used.has(`${t}|${unit}`)) {
       const ue = unitEra(h.kind, unit);
       if (core && unit > 0 && ue <= late!.era) pool.push({ h, unit, era: late!.era, grp: 1, i: lateAt + 0.5 });
@@ -282,11 +292,11 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
     }
   });
   pool.sort((a, b) => a.era - b.era || a.grp - b.grp || a.i - b.i || a.unit - b.unit);
-  for (const p of pool) { if (n >= cap) break; n++; const t = p.h.home.join(","); if (!vacant.has(`${t}|${p.unit}`) && !away.has(t)) out.push(family(p.h.home, p.h.kind, p.unit)); }
+  for (const p of pool) { if (n >= cap) break; n++; const f = family(p.h.home, p.h.kind, p.unit, p.h.gast); if (!vacant.has(`${f.home.join(",")}|${f.unit ?? 0}`) && !away.has(name(p.h))) out.push(f); }
   // FT4 E1, rule 3 (versorgung/grunddorf.ts, switched off): whoever is admitted lives here. A family without a dwelling of its
   // own lodges with a neighbour until the plan has built one, so no building ever costs a household
   if (n < cap && Number.isFinite(hoechstens) && !s.grund && s.zuzug!.some((z) => z.at <= now && grunddorfGilt(z.at))) {
-    const wirte = all.filter((h) => !away.has(h.home.join(",")));
+    const wirte = all.filter((h) => !h.gast && !away.has(h.home.join(",")));
     for (let k = 0; n < cap && wirte.length; k++, n++) { const h = wirte[k % wirte.length]!; out.push(family(h.home, h.kind, dwellingSlots(way, h.kind, r) + Math.floor(k / wirte.length))); }
   }
   return { out, n };

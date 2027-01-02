@@ -6,6 +6,7 @@
  *   VERLAUF=1: je Tag vor dem Kauf Haushalte, Obergrenze des Grunddorfs, angehalten, ohne Wohnung, Getreide im Dorf und im Grunddorf.
  *   PLATZ=nah (Vorgabe) | mitte | rand | haus | auto: wo der Spieler baut. Der Platz ist immer einer, den das Spiel erlaubt (canPlaceSpecial): das nächste erlaubte Feld, eines auf halbem
  *   Weg, eines am Rand; haus = das nächste erlaubte Feld, auf dem im Dorf ohne Kauf binnen 150 Tagen ein Wohnhaus stünde (der ungünstige Fall, der Platztausch muss greifen). auto = ohne Platz gekauft wie in älteren Messungen; das Spiel setzt den Bau dann selbst, im großen Dorf auch auf ein stehendes Haus. Das kann kein Spieler.
+ *   OHNE_TAUSCH=1: Gegenprobe ohne Platztausch. Auf künftigen Hausplätzen muss sie Rückstände zeigen, sonst konnte der Lauf keinen finden.
  *   RESERVE=0.25: eine andere Reserve der Vorschau am Grunddorf als GRUND_RESERVE.
  *   Regel 0: ohne Nahrungskopplung (niemand wird durch Nahrung begrenzt), alle übrigen Regeln des Zeitpunkts gelten. Trennt, ob ein Rückstand aus der Kopplung kommt.
  * Käufe mit Komma, + verbindet Stufen, „@frage:antwort:preis“ ist eine Antwort. Haushalte zählen zweifach: belegte Plätze (`n`) und Bewohner
@@ -22,11 +23,13 @@ import { parameterSatz, pruefSatz, wert, type Parameter } from "../../src/game/v
 import { anfangsbestandFuer, ersterTag, inGruendungsfolge, tageseingabe } from "../../src/game/versorgung/versorgungstag";
 import { gekoppelterTag } from "../../src/game/versorgung/zuzug";
 import { appendFileSync } from "node:fs";
+import { PLATZTAUSCH_TEST } from "../../src/game/platztausch";
 import { residentTax } from "../../src/game/resident-tax";
 import { MAP, SPECIAL_KIND, canPlaceSpecial, effAge, radiusOf, reachOf, specialSites, structureAt, townDist, type Seed } from "../../src/game/world";
 
 type Stand = { zuzug: Seed["zuzug"]; n: number | null; bestand: Bestand; grund: Grundstand | null };
 type Tag = Stand & { mangel: boolean; gehalten: boolean; ohne: number };
+if (process.env["OHNE_TAUSCH"]) PLATZTAUSCH_TEST["europe"] = Infinity;
 const D = 864e5, [ort, gruendung, nach, satzung, beginn, liste, pruef = "60", regel = "3", ausbau = "jung", ertrag = "1"] = process.argv.slice(2) as string[];
 if (!LOCATIONS[ort!] || !liste) { console.error("Aufruf: siehe Kopf der Datei"); process.exit(2); }
 setRealm("europe"); const STEUER = process.env["STEUER"] === "1", VERLAUF = process.env["VERLAUF"] === "1", DATEI = process.env["TAGESWERTE"], PLATZ = process.env["PLATZ"] ?? "nah"; if (!/^(nah|mitte|rand|haus|auto)$/.test(PLATZ)) { console.error("PLATZ: nah, mitte, rand, haus oder auto"); process.exit(2); } if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
@@ -62,8 +65,8 @@ const jeTag = ((Date.now() - T0) / (zahltag - start + TAGE)).toFixed(0), e = ohn
 console.log("gruendung;lage;satzung;ausbau;ertrag;kopplung_ab;kauf_tag;regel;kauf;rueckstandstage;groesster;erster_tag;nur_h;haushaltstage_mehr;stunden_mehr;mangeltage;gehalten;ohne_wohnung" + (STEUER ? ";kleinster_abstand;abstand_tag;bewohner_tage;bewohner_max;steuer_tage;steuer_max;steuer_erster;steuer_mehr" : ""));
 console.log(`# ohne Kauf: ${e.z.n} Haushalte am Ende, Mangeltage ${vorMangel + ohne.filter((o) => o.v.mangel).length}, gehalten ${vorGehalten + ohne.filter((o) => o.v.gehalten).length}, ohne Wohnung ${vorOhne + ohne.filter((o) => o.v.ohne).length}, ${jeTag} ms je Tag`);
 /** Die Käufe mit Plätzen: jeder Bau auf ein Feld, das canPlaceSpecial im Augenblick des Kaufs freigibt, die vorigen Käufe schon gesetzt. Stufen ab 2, Stiftungen und Gemeindebauten brauchen keinen. */
-/** Steht auf dem Feld im Dorf ohne den Kauf später ein Wohnhaus? Gefragt alle zehn Tage. */
-const spaeterHaus = (x: number, y: number) => ohne.some((o, i) => i % 10 === 9 && !!HOME_SIZES[structureAt(x, y, mit(leer, o.v), t0 + (zahltag + i) * D)?.kind as never]);
+/** Steht auf dem Feld im Dorf ohne den Kauf später ein eigenes Wohnhaus (nicht das eines Nachbardorfs)? Gefragt alle zehn Tage. */
+const spaeterHaus = (x: number, y: number) => ohne.some((o, i) => { if (i % 10 !== 9) return false; const b = structureAt(x, y, mit(leer, o.v), t0 + (zahltag + i) * D); return b?.seed.id === S(leer).id && !!HOME_SIZES[b.kind]; });
 const gesetzt = (items: string[], v: Stand) => {
   const r: { item: string; at: number; x?: number; y?: number }[] = [];
   for (const [i, item] of items.entries()) {
