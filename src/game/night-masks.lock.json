@@ -115,9 +115,9 @@
   "day": "8999461a80f5d491",
   "night": "1102d4bdcaa4c916",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, Abnahme im Spiel offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, im Spiel durch Stephan abgenommen"
  },
  "factory": {
   "day": "511a7abcfef7b553",
@@ -211,9 +211,9 @@
   "day": "7cd6fbeba30f409a",
   "night": "8077825fff1b74d9",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, Abnahme im Spiel offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, im Spiel durch Stephan abgenommen"
  },
  "gateway-farmhouse": {
   "day": "ee5c140c9bd389df",
@@ -883,9 +883,9 @@
   "day": "1331322542712118",
   "night": "9f179d511b59ac2a",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, Abnahme im Spiel offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, im Spiel durch Stephan abgenommen"
  },
  "workshop-farmhouse": {
   "day": "3580bee044263e17",

@@ -1,6 +1,6 @@
 # Grafikauftrag 15: drei Fachwerkhäuser, eines je Ortscharakter
 
-**Stand 2.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben (1.1.2027). Sechs Bilder erstellt. 1a, 2b und 3a technisch geprüft, alle Messwerte im Rahmen, durch Stephan ausgewählt und unverändert integriert; Abnahme im Spiel durch Stephan offen. 1b, 2a und 3b fallen wegen gemalter Scharniere durch, 1b auch wegen verglaster Luken, 2a wegen quer laufender Schieferreihen.** Betrifft `fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`.
+**Stand 2.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben (1.1.2027). Sechs Bilder erstellt. 1a, 2b und 3a technisch geprüft, alle Messwerte im Rahmen, durch Stephan ausgewählt, unverändert integriert und im Spiel abgenommen; ohne ChatGPT-Review auf Wunsch von Stephan. 1b, 2a und 3b fallen wegen gemalter Scharniere durch, 1b auch wegen verglaster Luken, 2a wegen quer laufender Schieferreihen.** Betrifft `fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`.
 
 ## Ziel
 
