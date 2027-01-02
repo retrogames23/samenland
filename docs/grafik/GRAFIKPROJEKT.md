@@ -162,6 +162,7 @@ Die Schaukästen folgen, sobald die Planfassung vorliegt.
 
 ## 9. Änderungsprotokoll
 
+- 2.1.2027: Giebelhaus der Kornkammer (Auftrag 14): 2b ersetzt 2a, Abnahme im Spiel durch Stephan offen.
 - 2.1.2027: Sechs Bilder zu Auftrag 15 geprüft; 1a, 2b und 3a durch Stephan ausgewählt, integriert und im Spiel abgenommen.
 - 1.1.2027: Auftrag 15 für drei Fachwerkhäuser vorbereitet und durch Stephan freigegeben. Die heutigen Bilder der Hügel und der Küste zeigen kein Fachwerk.
 - 1.1.2027: Auftrag 14, Runde 2 integriert (2a, 5a, 6a, Auswahl und Abnahme durch Stephan); damit sind alle sechs Stadthäuser neu. PR 341 am 2.1.2027 (deutsche Zeit) als `463a5b89` gemergt, nicht veröffentlicht.

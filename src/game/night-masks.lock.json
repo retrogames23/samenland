@@ -768,12 +768,12 @@
   "note": "2027-01-01: Auftrag 14, Runde 1: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
  },
  "townhouse2": {
-  "day": "62d05d6e2445b771",
-  "night": "46de1dba2bd261bf",
+  "day": "2e8c04f5189a6558",
+  "night": "4ee917c9379d2e47",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2027-01-01: Auftrag 14, Runde 2: Ansicht im Spiel bei Tag, Nacht und Schnee durch Stephan abgenommen"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-02: 2027-01-02: Fassung 2b statt 2a, Abnahme im Spiel offen"
  },
  "university": {
   "day": "600e0fd248ab9fef",
