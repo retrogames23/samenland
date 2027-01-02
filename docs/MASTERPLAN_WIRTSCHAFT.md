@@ -1,8 +1,8 @@
 # Masterplan Wirtschaftsumbau
 
-**Stand:** 01.01.2027  
-**Geprüfter Hauptstand:** `main` · `10ce587030d23f4c561c9435ffc40d83cb8d68bd` (Merge #337)  
-**Veröffentlichter Stand:** `10ce587030d23f4c561c9435ffc40d83cb8d68bd`, Einzelheiten in 2.1  
+**Stand:** 02.01.2027  
+**Geprüfter Hauptstand:** `main` · `134b68f6` (Lauf 0241 bis 0243)  
+**Veröffentlichter Stand:** `134b68f6`, Einzelheiten in 2.1  
 **P4-Prüfwerkzeug und Bemessungsuntersuchung:** in `main` seit 25.12.2026 mit PR [#226](https://github.com/retrogames23/samenland/pull/226), Merge-Commit `113f265f1d33e75e2de9f6922308d675ec72a577`. **E9 ist seit 29.12.2026 formal abgenommen** (für den geplanten, nicht freigegebenen öffentlichen Stichtag 09.01.2027, mit [Einschränkungen](ft3-3-e9-bestandspruefung.md)).  
 **Dokumentstatus:** zentrale, fortlaufend gepflegte Steuerungsgrundlage des Wirtschaftsumbaus; kein zusätzlicher Produktbeschluss.  
 **Art der Prüfung:** Repository, PRs, CI, Projektdokumentation und die am 26.12.2026 freigegebenen Läufe über Lovable. Neu gelesen für diese Fassung: E9 Stufe 1 und 2 sowie die Läufe des Zeitplans, alles nur lesend.
@@ -132,8 +132,12 @@ Aus der Datenbank ist der veröffentlichte Stand nicht ablesbar. Belegt sind nur
 | `bd65d908` | 01.01.2027, zwischen 09:44 und 12:06 | `published_commit_sha` laut Lovable, gelesen 12:06 UTC | #330 (gelesene Nachrichten bleiben gelesen). Keine Wirtschaftsregel, keine Migration |
 | `4a5aadbb` | 01.01.2027, zwischen 12:17 und 12:28 | `published_commit_sha` laut Lovable, gelesen 12:28 UTC | #333 (Doku) und #334 (Konto-Mails in der Sprache des Spielers und im Aussehen von Samenland). Keine Wirtschaftsregel, keine Migration |
 | `10ce5870` | 01.01.2027, zwischen 17:20 und 17:23 | `published_commit_sha` laut Lovable, gelesen 17:23 UTC | #335 (Bilder in der Umhängetasche), #336 (Name der Mark auf der Karte, Ritt statt Sprung) und #337 (neue Handwerkerhäuser der Küste). Keine Wirtschaftsregel, keine Migration |
+| `781b0f34` | 01.01.2027, vor 21:12 | `published_commit_sha` laut Lovable, gelesen 21:12 UTC | #338 (Doku) und #339 (Häuser der Küste). Keine Wirtschaftsregel, keine Migration |
+| `134b68f6` | 01.01.2027, 21:22 | `published_commit_sha` laut Lovable, gelesen nach der Veröffentlichung | #266 (P2-B07), #291 (P2-B10) und der Migrationslauf 0241 bis 0243. Freigabe Stephan |
 
-**Stand 01.01.2027, 17:23 UTC:** `main` = `10ce5870`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün (die CI lief beim Veröffentlichen noch und war um 17:27 UTC fertig). Im angemeldeten Spiel nicht geprüft: Umhängetasche samt Bildern, Abgleich zwischen zwei Geräten, gelesene Nachrichten, Ritt in die Mark und eine echte Konto-Mail.
+**Stand 01.01.2027, 21:22 UTC:** `main` = `134b68f6`, **veröffentlicht ist derselbe Stand** (Freigabe Stephan). CI und Main Guard dort vollständig grün. P2-B07 wirkt, P2-B10 ab 19.01.2027, 00:00 UTC. Im Spiel nicht geprüft: die Liste „Projekte“ nach einem Rangverlust; der Meister erst nach dem Stichtag.
+
+Davor: **Stand 01.01.2027, 17:23 UTC:** `main` = `10ce5870`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün (die CI lief beim Veröffentlichen noch und war um 17:27 UTC fertig). Im angemeldeten Spiel nicht geprüft: Umhängetasche samt Bildern, Abgleich zwischen zwei Geräten, gelesene Nachrichten, Ritt in die Mark und eine echte Konto-Mail.
 
 Davor: **Stand 01.01.2027, 12:06 UTC:** `main` = `bd65d908`, **veröffentlicht ist derselbe Stand** (durch Stephan). CI und Main Guard dort vollständig grün. Im angemeldeten Spiel nicht geprüft: Umhängetasche, Abgleich zwischen zwei Geräten und gelesene Nachrichten.
 
@@ -149,7 +153,7 @@ Davor: **Stand 30.12.2026:** `main` = `35a4477e` (Merge #283), **veröffentlicht
 
 **`94c1d73b` (30.12.2026, 12:51:08 UTC)** kam ohne PR direkt über Lovable auf `main`: Hinweistext bei einer Gründung an der Mark (`Game.tsx`), `@lovable.dev/email-js` 0.8.0 → 0.20.0. Keine Migration, keine Wirkung auf die Wirtschaft. Der Main Guard meldete ihn deshalb als Fehler. Veröffentlicht mit `35a4477e`.
 
-**Produktionsdatenbank:** Zuletzt lief 0237 mit Begleitmigration 0238 (31.12.2026, [Protokoll](lovable-datenbankmigrationen.md)); auf `main` steht nichts aus. 0227 und 0228 sind zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)). Wo dieses Dokument 0227 oder 0228 nennt, sind diese beiden Dateien gemeint; beim Wiedereinreihen bekommen sie neue Nummern, voraussichtlich 0234 und 0235.
+**Produktionsdatenbank:** Zuletzt liefen 0241 und 0242 mit Begleitmigration 0243 (01.01.2027, [Protokoll](lovable-datenbankmigrationen.md)); auf `main` steht nichts aus. 0227 und 0228 sind zurückgestellt und nicht eingespielt ([Ablauf](versorgung-zurueckgestellt.md)). Wo dieses Dokument 0227 oder 0228 nennt, sind diese beiden Dateien gemeint; beim Wiedereinreihen bekommen sie die nächsten freien Nummern, heute 0244 und 0245.
 
 ### 2.2 Pakete
 
@@ -175,6 +179,7 @@ Stand der Ebenen je Paket. „–“ heißt: nicht nötig. Einzelheiten und Bele
 | FT4 E1 Zuzug und Versorgung | ja, samt Umfang (25.12.2026) | #230–#238, #245–#248, #253, #256, #257, #274 | 0221–0226; 0227 und 0228 zurückgestellt | `e76ca6b3` | Öffentliche Karten: **noch nicht aktiv**, kein Stichtag gesetzt. `lab`: Stichtag 05.01.2027, 00:00 UTC, eingespielt (0223); ab diesem Zeitpunkt wird `lab` gekoppelt. Öffentlich geplant 09.01.2027, 00:00 UTC, nicht freigegeben | `lab`: ab 06.01.2027 prüfbar. Öffentliche Karten: erst nach der Aktivierung | FT4 offen; E9 ja (Zeile darüber) |
 | Dorffragen: feste Preise und Wirkungen | ja (31.12.2026) | #302 | 0237/0238 | `fcb7998e` | **noch nicht**, ab 03.01.2027 | erst danach prüfbar | offen |
 | FT5 Ablösung alter Logik | ja, FT5-1 bis FT5-6 | #196 (FT5b-0), #239–#244 | – | `2b1de2c` | ja, mit der Veröffentlichung | Anzeigen und Texte per Test belegt | offen |
+| **A + B:** Stiftungen ohne Obergrenze und Wartezeit; Dom, Universität, Börse und Klostergarten ab Kleinstadt; Sparhinweis | **ja** (Stephan, 02.01.2027), für den abgeschalteten Wirtschaftsumbau | **nein, nicht umgesetzt**; nur als Messversuch in Draft [#342](https://github.com/retrogames23/samenland/pull/342) | nein | nein | nein, kein Stichtag | nein, nur Simulation | offen |
 
 **Wichtig:** Auf den öffentlichen Karten beeinflusst Nahrung weiterhin weder Zuzug noch Gesundheit oder Wohlstand. Ab dem 05.01.2027 rechnet nur die Testkarte `lab` gekoppelt, und dort nur der Zuzug.
 
@@ -518,9 +523,10 @@ Beleg der offenen Fragen: [Entscheidungsvorlage 09.12.2026](validierung/entschei
 | 30.12.2026 | Öffentliche Nahrungskopplung zum 09.01.2027, 00:00 UTC. | Der Lauf bleibt an den `lab`-Nachweis und den frischen Export vom 06.01. gebunden und braucht eine eigene Freigabe ([Ablauf](ft4-e1-oeffentlich.md)). |
 | 30.12.2026 | „Kein Kauf kostet Haushalte“, E6 Stufe 2 (Nahrung wirkt auf Krankheit) und Handel zwischen Dörfern sind spätere, eigene Pakete. | Bleiben offen. Die Designziele 2, 3 und 6 gelten im Abschlussbericht deshalb nur als teilweise erfüllt. |
 | 26.12.2026 | Keine Prüfung durch Muttersprachler. | Es zählen die automatischen Sprach- und Konsistenzprüfungen. |
-| 30.12.2026 | P2-B10: Der Meister bringt in jeder Satzung +1 Wohlstand, ab einem gemeinsamen Stichtag auch schon gekaufte; nur er darf 101 erreichen. Preis 2.400 Mark, Material 20 Holz und 13 Stein. Keine Mitgift mehr in den Texten. | Umgesetzt (PR #291), Stichtag 19.01.2027, 00:00 UTC, von Stephan bestätigt ([Unterlage](meister.md)). Nicht gemergt, migriert, veröffentlicht oder aktiv. |
+| 30.12.2026 | P2-B10: Der Meister bringt in jeder Satzung +1 Wohlstand, ab einem gemeinsamen Stichtag auch schon gekaufte; nur er darf 101 erreichen. Preis 2.400 Mark, Material 20 Holz und 13 Stein. Keine Mitgift mehr in den Texten. | Umgesetzt (PR #291), Stichtag 19.01.2027, 00:00 UTC, von Stephan bestätigt ([Unterlage](meister.md)). Gemergt, migriert (0242) und veröffentlicht (`134b68f6`) am 01.01.2027; aktiv ab dem Stichtag, nicht abgenommen. |
 | 30.12.2026 | Designziel 7, neue Fassung: Steuern dürfen die Haupteinnahmequelle sein und bleiben; ihr Anteil ist kein Abnahmekriterium. Ersetzt den Steuerteil vom 29.12.2026. | Im [Grundlagendokument](WIRTSCHAFT_DESIGNGRUNDSAETZE.md) eingetragen. |
 | 30.12.2026 | Die Designziele 2, 3, 6 und 7 haben oberste Priorität. | Gilt für die Reihenfolge der weiteren Arbeit. „Kein Kauf kostet Haushalte“, E6 Stufe 2 und Handel zwischen Dörfern bleiben eigene Pakete, deren Umsetzung einzeln freigegeben wird. Der Nahrungslauf behält Vorrang. |
+| 02.01.2027 | **A + B gegen den erzwungenen Geldverfall, verbindliche Produktregel für den abgeschalteten Wirtschaftsumbau:** (A) Stiftungen ohne Obergrenze und ohne Wartezeit, statt höchstens fünf je Dorf. (B) Dom, Universität, Börse und Klostergarten ab Kleinstadt, statt ab Handelsstadt. Dazu ein verständlicher Hinweis, dass Stiftungen langfristige Investitionen sind und Geld für größere Bauvorhaben zurückgehalten werden sollte. **Verworfen: C** (Stiftungspreis ohne frühere Stiftungseinnahmen). | **Nicht implementiert, nicht aktiviert.** Inhalt und Ebenen im [Beschlussregister](wirtschaft-beschlussregister.md), Messung in der [Entscheidungsvorlage](versuch-geldverfall.md). Umsetzung, Merge, Migration, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe. Der Familienstand beim Umzug ist **nicht** mitentschieden. |
 
 Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tabelle ist ein Index, keine zweite Regelquelle. Alle Beschlüsse stehen unter dem Vorbehalt der Designgrundsätze (0.2).
 
@@ -604,14 +610,17 @@ Die Beschlüsse sind in den verknüpften Paketdokumenten auszuführen. Diese Tab
 - [x] Standortvergleich mit allen heutigen Regeln samt Nahrungskopplung neu simuliert (27.12.2026, 3.7).
 - [ ] Grenzwert für den Standortvergleich und Küstenform entscheiden (3.7).
 
-- [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): als Migration 0241 eingereiht in PR #266 (Freigabe Stephan, 01.01.2027), nicht gemergt, nicht eingespielt. Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
+- [ ] **P2-B07** (Rangprüfung nur bei der ersten Rate): als Migration 0241 eingereiht in PR #266 (Freigabe Stephan, 01.01.2027). **Gemergt und eingespielt am 01.01.2027; die Datenbankregel gilt seitdem. Oberfläche veröffentlicht am selben Tag (`134b68f6`), nicht abgenommen.** Die Oberfläche darf nicht ohne die Datenbankregel veröffentlicht werden. Reihenfolge, jeder Schritt mit eigener Freigabe:
   1. Nicht mehr abhängig von der Nahrungskopplung: ein gemeinsamer Lauf, erst P2-B07, dann P2-B10, bis 18.01.2027, 18:00 UTC (Stephan, 01.01.2027; [Ablauf](p2-b07-rangpruefung.md)).
   2. Die beiden betroffenen Funktionen in der Produktion lesend mit den erwarteten Prüfsummen vergleichen. **Erledigt 01.01.2027, 20:37 UTC: `davor`.** Direkt vor dem Lauf noch einmal.
   3. Aus der Vorlage eine Migration mit der nächsten freien Nummer und Journaleintrag machen; volle CI. **Erledigt 01.01.2027: 0241**, P2-B10 als 0242 in PR #291.
-  4. Merge. Ab hier läuft die Migration bei jedem Lovable-Lauf mit, und bis Schritt 5 darf nichts veröffentlicht werden.
-  5. Migration einspielen und nachprüfen.
-  6. Veröffentlichen und die Oberfläche prüfen.
-- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Meister: am 30.12.2026 entschieden und umgesetzt, [Unterlage](meister.md); Stichtag 19.01.2027, 00:00 UTC; als Migration 0242 eingereiht in PR #291; Merge, Lauf und Veröffentlichung offen, Reihenfolge **#266, dann P2-B10**, beide vor der Nahrung (Stephan, 01.01.2027), ein Lauf bis 18.01.2027, 18:00 UTC). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
+  4. Merge. **Erledigt 01.01.2027:** #266 `618da160`, #291 `aa3bec59`.
+  5. Migration einspielen und nachprüfen. **Erledigt 01.01.2027, 21:13 UTC**, beide Abfragen `danach` ([Beleg](lovable-datenbankmigrationen.md), Abschnitt 5).
+  6. Veröffentlichen (**erledigt 01.01.2027**, `134b68f6`) und die Oberfläche prüfen (offen).
+- [x] Produktentscheidung zu A, B und C: am 02.01.2027 getroffen (Abschnitt 4, [Beschlussregister](wirtschaft-beschlussregister.md)).
+- [ ] **A + B samt Hinweis umsetzen**, abgeschaltet im Stapel der Nahrungskopplung, erst nach Freigabe. Anzupassen sind die Stiftung (#332: Grenze, Pause, Stiftungszeit, Abgabeformel, Übergang, Migrationsvorlage, Unterlage), der Rang der vier Großbauten samt Rangprüfung, die Oberfläche und die Texte in acht Sprachen. Danach die Null-Grenze an der fertigen Regel neu nachweisen.
+- [ ] **Offene Produktentscheidung Stephan, getrennt von A + B:** Behält eine Familie ihren Stand, wenn ihr Haus durch einen Bau auf ein anderes Feld umzieht (Platztausch, #293)? Befund in der [Entscheidungsvorlage](versuch-geldverfall.md), Abschnitt 2.
+- [ ] Beschlossene, nicht umgesetzte Punkte ohne Arbeitspaket einplanen, jeweils nach Freigabe: P2-B10 (Meister: am 30.12.2026 entschieden und umgesetzt, [Unterlage](meister.md); Stichtag 19.01.2027, 00:00 UTC; PR #291 gemergt und Migration 0242 eingespielt am 01.01.2027; veröffentlicht am selben Tag (`134b68f6`); **offen: Prüfung nach dem Stichtag und Abnahme**). P2-B11 bis B14 (Stiftung): PR #286, nicht aktiv.
 
 ### G6 – FT5 Systemablösung
 
@@ -758,3 +767,6 @@ Fehlt ein Beleg, lautet der Status **OFFEN / NICHT NACHGEWIESEN**. Eine Vermutun
 | 01.01.2027 | Veröffentlichungen `e91f483f`, `fdf4fb97`, `187dab57`, `bffc7814`, `c4246432` und `bd65d908` (#316, #317, #320 bis #330) in 2.1 nachgetragen, alle durch Stephan. Migration 0239 (Gedächtnis des Ausgangs) mit Begleitmigration 0240 eingespielt, Freigabe Stephan; keine Wirtschaftsregel. Keine Abnahme. |
 | 01.01.2027 | Veröffentlichungen `4a5aadbb` (#333, #334) und `10ce5870` (#335 bis #337) in 2.1 nachgetragen, beide durch Stephan. Keine Wirtschaftsregel, keine Migration, keine Abnahme. |
 | 01.01.2027 | P2-B07 als Migration 0241 (PR #266) und P2-B10 als Migration 0242 (PR #291) eingereiht, Freigabe Stephan. Gemeinsamer Lauf auf PostgreSQL 16 und 17 automatisiert geprüft. Produktion um 20:37 UTC rein lesend geprüft: beide Abfragen `davor`, Prüfsummen wie erwartet ([Beleg](p2-b07-rangpruefung.md)). Kein Merge, kein Migrationslauf, keine Veröffentlichung, keine Aktivierung, keine Abnahme. |
+| 01.01.2027 | #266 (`618da160`) und #291 (`aa3bec59`) gemergt, CI auf `main` grün. Migrationen 0241 und 0242 mit Begleitmigration 0243 um 21:13 UTC eingespielt, beides Freigabe Stephan. Davor und danach lesend geprüft, keine unerwartete Änderung ([Beleg](lovable-datenbankmigrationen.md), Abschnitt 5). P2-B07 gilt in der Datenbank seit dem Lauf, P2-B10 ab 19.01.2027, 00:00 UTC. Danach mit eigener Freigabe veröffentlicht (`134b68f6`). Keine Abnahme. |
+| 02.01.2027 | Entscheidungsvorlage zur Geldschwemme bis zur Hansestadt ([Unterlage](versuch-geldverfall.md)), Auftrag Stephan. Versuch A + B im Modell: 0 % erzwungener Verfall in zehn Musterdörfern, kein Haushalt Rückstand in 472 Vergleichen. Messung im abgeschalteten Versuchs-PR #342. **Nicht entschieden, keine Regel**; im Stapel gelten weiter höchstens fünf Stiftungen je Dorf und Großbauten ab Handelsstadt. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung, keine Abnahme. |
+| 02.01.2027 | **Beschluss Stephan: A + B als verbindliche Produktregel für den abgeschalteten Wirtschaftsumbau**, dazu der Hinweis an der Stiftung; C verworfen. Eingetragen in 2.2, Abschnitt 4, Abschnitt 5 (G5) und im [Beschlussregister](wirtschaft-beschlussregister.md). Familienstand beim Umzug bleibt getrennt offen. Designgrundsätze unverändert. Nicht implementiert, kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung, keine Abnahme. Berichtigt: Kopf und Produktionsdatenbank (2.1) auf `134b68f6` und 0243. |
