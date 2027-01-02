@@ -1,0 +1,73 @@
+# npx tsx scripts/platztausch/null-grenze.ts <Lage> <0|1|2> <Gründungstag> --ursache · Skript 8fb4594cd0c4c0a1
+gruendung;lage;dx;dy;dorf;rueckstandstage_heute;rueckstandstage_a;rueckstandstage_b;untergrenze_griff_tage;mangeltage_b;haushaltstage_mehr_heute;haushaltstage_mehr_a;haushaltstage_mehr_b;steuer_ohne;steuer_mehr_heute;steuer_mehr_a;steuer_mehr_b
+2027-01-20;gateway;22;13;gruender;0;0;0;0;0;31;0;31;26585;99;0;99
+2027-01-20;gateway;22;13;partner;0;0;0;0;0;36;0;36;27835;113;0;113
+2027-01-20;gateway;26;-6;gruender;0;0;0;0;0;61;0;61;28600;202;0;202
+2027-01-20;gateway;26;-6;partner;0;0;0;0;0;36;0;36;25946;128;0;128
+2027-01-20;gateway;40;0;gruender;0;0;0;0;0;39;0;39;48094;153;0;153
+2027-01-20;gateway;40;0;partner;0;0;0;0;0;39;0;39;47260;118;0;118
+2027-01-20;grain;22;13;gruender;0;0;0;0;0;64;0;64;25206;199;0;199
+2027-01-20;grain;22;13;partner;0;0;0;0;0;31;0;31;26853;118;0;118
+2027-01-20;grain;26;-6;gruender;0;0;0;0;0;43;0;43;26113;121;0;121
+2027-01-20;grain;26;-6;partner;0;0;0;0;0;20;0;20;26893;70;0;70
+2027-01-20;grain;40;0;gruender;0;0;0;0;0;40;0;40;45771;131;0;131
+2027-01-20;grain;40;0;partner;0;0;0;0;0;39;0;39;44667;150;0;150
+2027-01-20;workshop;22;13;gruender;0;0;0;0;0;62;0;62;27283;235;0;235
+2027-01-20;workshop;22;13;partner;0;0;0;0;0;37;0;37;26060;120;0;120
+2027-01-20;workshop;26;-6;gruender;0;0;0;0;0;50;0;50;28391;201;0;201
+2027-01-20;workshop;26;-6;partner;0;0;0;0;0;52;0;52;28454;180;0;180
+2027-01-20;workshop;40;0;gruender;0;0;0;0;0;38;0;38;46953;144;0;144
+2027-01-20;workshop;40;0;partner;0;0;0;0;0;38;0;38;45942;112;0;112
+2027-09-20;gateway;22;13;gruender;0;0;0;0;0;31;0;31;26423;98;0;98
+2027-09-20;gateway;22;13;partner;0;0;0;0;0;36;0;36;27663;113;0;113
+2027-09-20;gateway;26;-6;gruender;0;0;0;0;0;26;0;26;27890;73;0;73
+2027-09-20;gateway;26;-6;partner;2;0;0;2;0;21;0;23;25253;64;0;72
+2027-09-20;gateway;40;0;gruender;0;0;0;0;0;0;0;0;41271;0;0;0
+2027-09-20;gateway;40;0;partner;0;0;0;0;0;0;0;0;37978;0;0;0
+2027-09-20;grain;22;13;gruender;0;0;0;0;0;32;0;32;24727;118;0;118
+2027-09-20;grain;22;13;partner;0;0;0;0;0;15;0;15;26277;64;0;64
+2027-09-20;grain;26;-6;gruender;1;0;0;1;0;21;0;22;25730;60;0;62
+2027-09-20;grain;26;-6;partner;1;0;0;1;0;0;0;1;25666;0;0;3
+2027-09-20;grain;40;0;gruender;0;0;0;0;0;3;0;3;40397;8;0;8
+2027-09-20;grain;40;0;partner;1;0;0;1;0;3;0;4;38248;-1;0;11
+2027-09-20;workshop;22;13;gruender;0;0;0;0;0;12;0;12;24551;45;0;45
+2027-09-20;workshop;22;13;partner;0;0;0;0;0;6;0;6;23875;19;0;19
+2027-09-20;workshop;26;-6;gruender;0;0;0;0;0;0;0;0;24963;0;0;0
+2027-09-20;workshop;26;-6;partner;0;0;0;0;0;2;0;2;25416;6;0;6
+2027-09-20;workshop;40;0;gruender;0;0;0;0;0;2;0;2;40573;7;0;7
+2027-09-20;workshop;40;0;partner;1;0;0;1;0;1;0;2;36187;2;0;5
+# Rückstandstage, Vorrat und Dorfstand der beiden Welten einzeln ausgetauscht
+# 2027-09-20;gateway;26;-6
+# zw-n Dorftag 99: mit Bau 149, ohne 150; am Morgen 149/149 Haushalte, Getreide 4320424/4322429
+#   Dorf mit Bau, Vorrat mit Bau: 149 Haushalte (nahrung, höchstens 151)
+#   Dorf mit Bau, Vorrat ohne Bau: 150 Haushalte (nahrung, höchstens 151)
+#   Dorf ohne Bau, Vorrat mit Bau: 149 Haushalte (nahrung, höchstens 151)
+#   Dorf ohne Bau, Vorrat ohne Bau: 150 Haushalte (nahrung, höchstens 151)
+# zw-n Dorftag 113: mit Bau 151, ohne 152; am Morgen 151/151 Haushalte, Getreide 3824924/3826589
+#   Dorf mit Bau, Vorrat mit Bau: 151 Haushalte (nahrung, höchstens 153)
+#   Dorf mit Bau, Vorrat ohne Bau: 152 Haushalte (nahrung, höchstens 153)
+#   Dorf ohne Bau, Vorrat mit Bau: 151 Haushalte (nahrung, höchstens 153)
+#   Dorf ohne Bau, Vorrat ohne Bau: 152 Haushalte (nahrung, höchstens 153)
+# 2027-09-20;grain;26;-6
+# zw-n Dorftag 107: mit Bau 134, ohne 135; am Morgen 134/134 Haushalte, Getreide 3740095/3740395
+#   Dorf mit Bau, Vorrat mit Bau: 134 Haushalte (nahrung, höchstens 136)
+#   Dorf mit Bau, Vorrat ohne Bau: 135 Haushalte (nahrung, höchstens 136)
+#   Dorf ohne Bau, Vorrat mit Bau: 134 Haushalte (nahrung, höchstens 136)
+#   Dorf ohne Bau, Vorrat ohne Bau: 135 Haushalte (nahrung, höchstens 136)
+# zw-s Dorftag 118: mit Bau 156, ohne 157; am Morgen 156/156 Haushalte, Getreide 3722499/3725344
+#   Dorf mit Bau, Vorrat mit Bau: 156 Haushalte (nahrung, höchstens 158)
+#   Dorf mit Bau, Vorrat ohne Bau: 157 Haushalte (nahrung, höchstens 158)
+#   Dorf ohne Bau, Vorrat mit Bau: 156 Haushalte (nahrung, höchstens 158)
+#   Dorf ohne Bau, Vorrat ohne Bau: 157 Haushalte (nahrung, höchstens 158)
+# 2027-09-20;grain;40;0
+# zw-n Dorftag 239: mit Bau 239, ohne 240; am Morgen 237/237 Haushalte, Getreide 416539/417139
+#   Dorf mit Bau, Vorrat mit Bau: 239 Haushalte (nahrung, höchstens 242)
+#   Dorf mit Bau, Vorrat ohne Bau: 240 Haushalte (nahrung, höchstens 242)
+#   Dorf ohne Bau, Vorrat mit Bau: 239 Haushalte (nahrung, höchstens 241)
+#   Dorf ohne Bau, Vorrat ohne Bau: 240 Haushalte (nahrung, höchstens 241)
+# 2027-09-20;workshop;40;0
+# zw-n Dorftag 234: mit Bau 208, ohne 211; am Morgen 207/207 Haushalte, Getreide 497167/497167
+#   Dorf mit Bau, Vorrat mit Bau: 208 Haushalte (nahrung, höchstens 212)
+#   Dorf mit Bau, Vorrat ohne Bau: 208 Haushalte (nahrung, höchstens 212)
+#   Dorf ohne Bau, Vorrat mit Bau: 211 Haushalte (kurve, höchstens 211)
+#   Dorf ohne Bau, Vorrat ohne Bau: 211 Haushalte (kurve, höchstens 211)

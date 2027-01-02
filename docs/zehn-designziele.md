@@ -50,7 +50,7 @@ Messbar, von Stephan zu bestätigen. Zahlen mit * sind Vorschläge und nirgends 
 | --- | --- |
 | P2-B07 Rang nur bei der ersten Rate | PR #266, bleibt ungemergt, bis die Datenbankregel freigegeben ist; Schritte im [Masterplan](MASTERPLAN_WIRTSCHAFT.md), Abschnitt G5 |
 | Spital und Waage +2 Wohlstand je Stufe | PR #286, nicht aktiv. Gibt den Bauten Nutzen (Ziel 3); den Verfall (Ziel 7) senken im selben Paket Stiftung und dreifache Truhe (Migration 0235) |
-| **Kein Kauf kostet einen Haushalt** (Grenze null) | späteres, eigenes Paket (Stephan, 30.12.2026). Gemessen: Bauten verdrängen zeitweise 1 bis 4 Haushalte, weil sie einen Hausplatz belegen |
+| **Kein Kauf kostet einen Haushalt** (Grenze null) | späteres, eigenes Paket (Stephan, 30.12.2026). Gemessen: Bauten verdrängen zeitweise 1 bis 4 Haushalte, weil sie einen künftigen Hausplatz belegen. Vorschlag: [Platztausch](hausplatz-kaeufe.md), abgeschaltet, in unabhängiger Prüfung (PR #293), nicht freigegeben |
 | **Balken Nahrung und Gesundheit** zeigen echte Werte oder entfallen (Beschluss 09.12.2026: keine rein dekorativen Kennzahlen) | offen, hängt an der Entscheidung zu den Zunfträngen in Abschnitt 4 |
 | P2-B10 Zunftrang 3: Preis erhöhen | Höhe fehlt |
 | P2-B11 bis B14 Stiftung | PR #286, Migration 0234, nicht aktiv; Winterfolge angenommen (Stephan, 30.12.2026) |

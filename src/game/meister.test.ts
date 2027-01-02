@@ -9,7 +9,8 @@ import { householdsOf } from "./households";
 import { DICT, LANGS } from "./i18n";
 import { BOOK } from "./lang/book";
 import { GELDPAKET_T } from "./lang/geldpaket";
-import { MEISTER_T } from "./lang/meister";
+import { MEISTER_T, meisterGuide } from "./lang/meister";
+import { PLATZTAUSCH_TEST } from "./platztausch";
 import { MEISTER_PREIS, MEISTER_SINCE, MEISTER_TEST, meisterActive, meisterPunkt, meisterSince, WOHLSTAND_MAX } from "./meister";
 import { ESTATE_TAX, PROSPER_WORKS, civicWealth, estateOf, prosperityAt, sharesAt, sharesFromProsperity } from "./prosperity";
 import { rosterOf } from "./people";
@@ -96,8 +97,8 @@ describe("Steuer", () => {
     const a = sharesFromProsperity(100), b = sharesFromProsperity(101); let vor = 0, nach = 0;
     for (let i = 0; i < 4000; i++) { const h = [i % 80, Math.floor(i / 80)] as const, x = ESTATE_TAX[estateOf(a, ...h)], y = ESTATE_TAX[estateOf(b, ...h)]; expect(y).toBeGreaterThanOrEqual(x); vor += x; nach += y; }
     expect(nach).toBeGreaterThan(vor); expect(b.ordinary + b.skilled + b.wealthy).toBeCloseTo(1, 12); expect(b.ordinary).toBeGreaterThan(0);
-    expect([a.skilled, a.wealthy]).toEqual([0.55, 0.25]); expect(sharesFromProsperity(105)).toEqual(b); expect(sharesFromProsperity(-5)).toEqual(sharesFromProsperity(0));
-    expect(sharesAt(dorf([...ALLES, MEISTER], "farm"), T, 1e9).shares.wealthy).toBeCloseTo(0.25 * 1.01 ** 2, 12);
+    expect([a.skilled, a.wealthy]).toEqual([0.55, 0.25]); expect(sharesFromProsperity(105).wealthy, "Zwillingsbauten zählen darüber hinaus weiter").toBeGreaterThan(b.wealthy); expect(sharesFromProsperity(-5)).toEqual(sharesFromProsperity(0));
+    const s = dorf([...ALLES, MEISTER], "farm"); expect(sharesAt(s, [s], T, 1e9).shares.wealthy).toBeCloseTo(0.25 * 1.01 ** 2, 12);
   });
   it("Haushalte, Einwohner, Berufe, Krankheit und Mitgift bleiben gleich", () => {
     for (const p of PFADE) {
@@ -130,6 +131,9 @@ describe("Texte in acht Sprachen", () => {
     expect(new Set(LANGS.flatMap((l) => [MEISTER_T[l].kauf, MEISTER_T[l].guide[1], MEISTER_T[l].buys[1]])).size).toBe(24);
     for (const l of LANGS) {
       const m = MEISTER_T[l], r = (DICT[l] as unknown as P).rank.ranks, buch = (t: number) => economyChapter(l, "europe", t)[1].map((x) => x[1]);
+      // „als einziger“ gilt, bis der neue Zwillingsbau mit dem gemeinsamen Zeitpunkt beginnt; abgeschaltet ändert sich kein Wort
+      const auch = meisterGuide(l, true)[1]; expect(meisterGuide(l, false)).toEqual(m.guide); expect(auch).not.toBe(m.guide[1]);
+      try { PLATZTAUSCH_TEST["europe"] = T + DAY; expect(buch(T + DAY - 1)).toContain(m.guide[1]); expect(buch(T + DAY)).toContain(auch); expect(buch(T + DAY)).not.toContain(m.guide[1]); } finally { delete PLATZTAUSCH_TEST["europe"]; }
       expect(m.punkt).toMatch(/1/); expect(m.kauf).toMatch(/100/); expect(m.kauf).toMatch(/1(?!0)|نقطة واحدة/);
       const zahlen = m.guide[1].replace(/(\d)[.,\s](?=\d{3})/g, "$1").match(/\d+/g)!.map(Number); for (const z of [100, 101, 2400, 20, 13]) expect(zahlen, `${l} ${z}`).toContain(z);
       expect(m.guide[1].toLowerCase()).toContain(r[2]!.toLowerCase()); expect(m.buys[1].toLowerCase()).toContain(r[1]!.toLowerCase()); expect(m.buys[1].toLowerCase()).not.toContain(r[2]!.toLowerCase());

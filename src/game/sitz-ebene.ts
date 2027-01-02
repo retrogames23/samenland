@@ -4,6 +4,7 @@
  * Nur der Browser füllt sie (Game.tsx). Auf dem Server bleibt sie immer leer; die Platzprüfung und mitBurgen bekommen die
  * Zeilen als Argument. Kein Wert hängt vom Gelände ab.
  */
+import { platztauschSince } from "./platztausch";
 import { FOOT2_BACK, MAP, PLAN_NEAR, type Seed } from "./world";
 
 export type SitzRow = { seed_id: string; x: number; y: number; created_at: string };
@@ -33,8 +34,11 @@ export const sitzAt = (x: number, y: number): SitzRow | undefined =>
   tiles.size ? tiles.get(y * MAP + x) : undefined;
 
 /** Kaufbauten, die sich selbst einen Platz suchen, der weiter draußen liegen kann als SITZ_CORE: die Steingrube ohne gewählten
- *  Platz und der Karpfenteich einer Fischerhütte (world.ts oldQuarrySpot, pondSpot). Alle anderen bleiben im Dorfkern. */
+ *  Platz und der Karpfenteich einer Fischerhütte (world.ts oldQuarrySpot, pondSpot). Alle anderen bleiben im Dorfkern.
+ *  Mit dem Stichtag des Platztauschs sucht auch der gemeinsame Zwillingsbau selbst (zwillingsplatz.ts): dann jedes Dorf, damit die
+ *  Vorschau vor der Zahlung dieselben Kacheln auslässt. */
 const suchtSelbst = (s: Seed) =>
+  platztauschSince(s.realm) !== null ||
   !!s.bought?.some(
     (b) => b.item === "fisher" || (b.item === "steingrube" && (b.x == null || b.y == null)),
   );

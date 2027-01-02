@@ -1,5 +1,7 @@
 # Versorgung (0227, 0228) zurückgestellt: Ritteraufgaben zuerst
 
+> **Verschoben (Stephan, 31.12.2026): Der 09.01.2027 entfällt, es gibt keinen neuen Termin.** Datum, Fristen und Nummern unten gelten nicht mehr. Der PR #290 darf nicht gemergt werden: Seine Nummern sind belegt, seine Zeitkennungen veraltet. Gründe und Weg zur Aktivierung: [Wachstumsboni: Alternativen](wachstumsboni-alternativen.md).
+>
 > **Überholt durch die Beschlüsse vom 31.12.2026 und 01.01.2027:** Der 09.01.2027 und die Frist 07.01. sind hinfällig, ein neues Datum gibt es nicht. Die Nummern 0241 und 0242 sind für #266 und P2-B10 vorgesehen ([meister.md](meister.md)), nicht für die Versorgung. Bis zu einem neuen Beschluss nichts nach diesem Ablauf einreihen.
 
 **Beschluss Stephan, 29.12.2026 („Ritter vorziehen“):** Die Rittermigrationen 0230, 0231 und 0232 laufen **vor** 0227 und 0228. Das ändert nur die

@@ -58,3 +58,16 @@ export const MEISTER_T: Record<Lang, { punkt: string; kauf: string; guide: Pair;
     buys: ["職人・風車の並び・鍛造場", "次のそれぞれが繁栄を1ポイント高めます：「自由な農村」と「学びの町」の職人の位、風車の並び、ギルドの鍛造場。以前の購入も数えます。"],
   },
 };
+/** Ab dem gemeinsamen Zeitpunkt (platztausch.ts) zählt auch der neue Zwillingsbau über 100 hinaus: „als einziger“ stimmt dann nicht mehr. */
+const AUCH: Record<Lang, Pair> = {
+  de: ["zählt als einziger über", "zählt auch über"],
+  en: ["This is the only point that counts beyond 100,", "This point counts beyond 100 as well,"],
+  fr: ["C'est le seul point qui compte au-delà", "Ce point compte aussi au-delà"],
+  es: ["Es el único punto que cuenta por", "Este punto cuenta también por"],
+  ar: ["وهي النقطة الوحيدة التي تُحتسب فوق 100،", "وتُحتسب هذه النقطة فوق 100 أيضًا،"],
+  hi: ["केवल यही अंक 100 से ऊपर", "यह अंक 100 से ऊपर भी"],
+  zh: ["只有这1点能超过100，", "这1点可以超过100，"],
+  ja: ["100を超えて数えられるのはこの1ポイントだけで、", "この1ポイントは100を超えても数えられ、"],
+};
+/** Handbuchtext zum Meister; `zwilling`: der neue Zwillingsbau gilt schon. */
+export const meisterGuide = (lang: Lang, zwilling: boolean): Pair => { const [titel, text] = MEISTER_T[lang].guide, [nur, auch] = AUCH[lang]; return [titel, zwilling ? text.replace(nur, auch) : text]; };

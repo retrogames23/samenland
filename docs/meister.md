@@ -6,7 +6,7 @@
 
 1. Jeder Meister bringt +1 Wohlstand, in allen vier Satzungen.
 2. Das gilt ab einem gemeinsamen Stichtag auch für schon gekaufte Meister.
-3. Der Meister kann den Wohlstand von 100 auf 101 heben. Alle anderen Wirkungen enden zusammen weiter bei 100.
+3. Der Meister kann den Wohlstand von 100 auf 101 heben. Alle anderen Wirkungen enden zusammen weiter bei 100. **Ergänzt am 31.12.2026:** Nur neue, fertige Zwillingsbauten kommen ebenfalls darüber hinaus dazu, je ein Punkt ([Regel](zwilling-wohlstand-pruefung.md)).
 4. Er kostet 2.400 statt 800 Mark.
 5. Das Material bleibt bei 20 Holz und 13 Stein.
 6. Die Texte versprechen beim Meister keine höhere Mitgift mehr.
@@ -16,7 +16,7 @@
 | Ort | Was |
 | --- | --- |
 | `src/game/meister.ts` | Stichtag `MEISTER_SINCE`, Punkt, Obergrenzen, Preis |
-| `src/game/prosperity.ts` `prosperityAt` | erst alles Übrige, begrenzt auf 100; danach der Punkt des Meisters. Die Anteile der Fachleute und Wohlhabenden rechnen bis 101 |
+| `src/game/prosperity.ts` `prosperityAt` | erst alles Übrige, begrenzt auf 100; danach der Punkt des Meisters. Die Anteile der Fachleute und Wohlhabenden rechnen auch über 100 weiter |
 | `src/game/geldpaket.ts` `kaufWohlstand` | Bei den Gelehrten hat der Meister ab 09.01. schon einen Punkt aus dem Geldpaket. Ab dem Stichtag ersetzt ihn der neue. Nie zwei |
 | `src/game/economy.ts` `rankPrice` | 800 davor, 2.400 ab dem Stichtag. `RANK_PRICE` bleibt bei 800 und ist die Grundlage des Materials |
 | `drizzle/migrations/0242_p2_b10_meister.sql` | Preis und Material in der Datenbank |

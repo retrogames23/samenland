@@ -1,0 +1,20 @@
+# npx tsx scripts/platztausch/altboni-grenze.ts · Boni und Stiftung, die vor der Kopplung bezahlt wurden, 330 Tage ab Beginn der Kopplung · 31.12.2026
+gruendung;lage;kopplung_ab;art;tage;rueckstandstage;groesster;erster_tag;haushaltstage_mehr;wachstumsstunden_vor_der_kopplung
+2026-10-10;gateway;2027-01-09;abgelaufen;330;0;0;;123;4.7
+2026-10-10;gateway;2027-01-09;laufend;330;0;0;;123;0.7
+2026-10-10;gateway;2027-01-09;stiftung;330;0;0;;278;0.0
+2026-10-10;grain;2027-01-09;abgelaufen;330;0;0;;117;4.7
+2026-10-10;grain;2027-01-09;laufend;330;0;0;;117;0.7
+2026-10-10;grain;2027-01-09;stiftung;330;0;0;;267;0.0
+2026-10-10;workshop;2027-01-09;abgelaufen;330;0;0;;89;4.7
+2026-10-10;workshop;2027-01-09;laufend;330;0;0;;88;0.7
+2026-10-10;workshop;2027-01-09;stiftung;330;0;0;;214;0.0
+2026-12-01;gateway;2027-01-20;abgelaufen;330;0;0;;130;4.7
+2026-12-01;gateway;2027-01-20;laufend;330;0;0;;129;0.7
+2026-12-01;gateway;2027-01-20;stiftung;330;0;0;;300;0.8
+2026-12-01;grain;2027-01-20;abgelaufen;330;0;0;;127;4.7
+2026-12-01;grain;2027-01-20;laufend;330;0;0;;127;0.7
+2026-12-01;grain;2027-01-20;stiftung;330;0;0;;309;0.8
+2026-12-01;workshop;2027-01-20;abgelaufen;330;0;0;;124;4.7
+2026-12-01;workshop;2027-01-20;laufend;330;0;0;;124;0.7
+2026-12-01;workshop;2027-01-20;stiftung;330;0;0;;286;0.8

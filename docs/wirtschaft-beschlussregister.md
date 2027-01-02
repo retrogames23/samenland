@@ -73,7 +73,16 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 
 - **Inhalt:** Kein Kauf darf durch seine eigene Wirkung an irgendeinem Tag einen Haushalt kosten, verglichen mit demselben Dorf ohne ihn. Die Abnahmegrenze ist null; ausgeglichen werden gekaufte und gesperrte Felder durch zusätzliche Siedlungsfläche, nicht Ruinen.
 - **Quelle:** Stephan, 09. und 10.12.2026, im Chat zum Wachstumsumbau; hier am 27.12.2026 nachgetragen.
-- **Ebenen:** B ja · I nein, gemessen in der [Kaufwirkungsmatrix](kaufwirkungsmatrix.md), Abschnitt 6.
+- **Ebenen:** B ja · I nein, gemessen in der [Kaufwirkungsmatrix](kaufwirkungsmatrix.md), Abschnitt 6. Der [Platztausch](hausplatz-kaeufe.md) liegt abgeschaltet zur unabhängigen Prüfung vor (PR #293, 31.12.2026) und ist keine freigegebene Regel.
+- **Zwillingsbau (Stephan, 31.12.2026):** Ein bereits stehendes Haus darf einem Zwillingsbau niemals weichen. Der Bau bekommt einen anderen geeigneten Platz; gibt es keinen, wird er nicht gebaut. B ja · I in PR #293, abgeschaltet · V nein · F nein.
+- **Zwillingsbau, Sperre zuerst (Stephan, 31.12.2026):** Vor der ersten Zahlung stehen ein geeigneter Bauplatz und seine verbindliche Reservierung fest; ohne Platz keine Zahlung. Keine Frist, keine Rückzahlung, keine Änderung der Kassenfunktion. Ersetzt die am selben Tag getroffene Entscheidung, eine Hälfte ohne Platz vorzumerken und zu erstatten ([Beschreibung](zwillingsbau-absicherung.md)). B ja · I in PR #293, abgeschaltet · Migration nur als Vorlage · V nein · F nein.
+- **Zwillingsbau, Wachstumsbonus (Stephan, 31.12.2026):** Boni schon fertiger Bauten bleiben unverändert. Für neue Bauten ist er durch den Wohlstandspunkt **ersetzt** (nächster Beschluss vom selben Tag).
+- **Null-Grenze als Tagesgrenze (Stephan, 31.12.2026):** Ein Kauf darf an keinem einzelnen Spieltag dazu führen, dass das Dorf weniger Haushalte hat als dasselbe Dorf ohne diesen Kauf. Das gilt auch für vorübergehende Rückstände durch den Wachstumsbonus des Zwillingsbaus; spätere Aufholung erfüllt die Grenze nicht. B ja · I für den Zwillingsbau in PR #293 (abgeschaltet), für andere bezahlte Wachstumsboni bei Nahrungskopplung **nein** · V nein · F nein.
+- **Zwillingsbau, Weg zur Tagesgrenze (Stephan, 31.12.2026):** Keine Ausnahme von E1 oder der Nahrungsversorgung (Alternative B) und kein Bau ohne messbaren Gegenwert (Alternative A). B ja.
+- **Zwillingsbau, Wohlstand statt Wachstum (Stephan, 31.12.2026, „Alternative A“):** Jeder neue, fertige Zwillingsbau bringt jedem der beiden Partnerdörfer einen Wohlstandspunkt, auch über 100 hinaus, anstelle der 5 % Wachstum. Er wird zum Punkt des Meisters addiert, ohne gemeinsame Obergrenze von 101 (ergänzt P2-B10). Alles andere endet weiter bei 100. Bauten, die am Stichtag schon fertig sind, behalten ihre Wirkung und bekommen keinen Punkt ([Beschreibung](zwilling-wohlstand-pruefung.md)). B ja · I in PR #293, abgeschaltet · V nein · F nein.
+- **Andere bezahlte Wachstumsboni bei Nahrungskopplung (OFFEN, 31.12.2026):** Alle gemessenen bezahlten Boni, auch Erntefest und Stiftung, verletzen im Modell die Tagesgrenze null, in neuen und in bestehenden Dörfern, gemessen von Oktober bis Februar; Ursache ist der kleinere Vorrat ([Befund](wachstumsboni-tagesgrenze.md)). Keine Ausnahme von der Grenze, keine Regeländerung und keine Kopplung ohne gesonderte Entscheidung (Stephan). B nein.
+- **Öffentliche Nahrungskopplung verschoben (Stephan, 31.12.2026):** Der Termin 09.01.2027 entfällt, weil bezahlte Wachstumsboni die Tagesgrenze null verletzen. Die Grenze bleibt ohne Ausnahme; bisher verfügbare Käufe werden nicht als Ersatzlösung gesperrt; niemand verliert rückwirkend einen bezahlten Gegenwert. Ein neuer Termin ist nicht festgelegt. B ja.
+- **Ersatzwirkungen und Rechenweg des Zuzugs (OFFEN, 31.12.2026):** Auch gewöhnliche Käufe verletzen mit Kopplung die Grenze, wenn sie ein Wohnhaus verdrängen. Vorschläge je Bonus und Zielarchitektur: [Alternativen](wachstumsboni-alternativen.md). B nein.
 
 ### P2-B02 – Familiengrößen
 
@@ -138,6 +147,7 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 - **Stichtag, bestätigt von Stephan am 30.12.2026:** 19.01.2027, 00:00 UTC (01:00 Uhr in Berlin), für alle Karten.
 - **Gültigkeit:** gilt.
 - **Ebenen:** B ja · I ja, mit Stichtag ([Umsetzung](meister.md), PR #291) · G ja · M ja, Migration 0242 am 01.01.2027 · V ja, 01.01.2027 (`134b68f6`) · A ab 19.01.2027 · F nein.
+- **Ergänzung von Stephan, 31.12.2026 (verbindlich):** Der Punkt des Meisters ist nicht mehr der einzige über 100. Jeder neue, fertige Zwillingsbau zählt ebenfalls darüber hinaus, je einer. Meister und Zwillingsbauten werden **addiert**, eine gemeinsame Obergrenze von 101 gibt es nicht: ein Meister und drei Bauten ergeben bis zu 104. Die Ausnahme gilt nur für diese beiden; alles andere endet bei 100. Diese Ergänzung ersetzt den Satz „nur dieser Punkt darf auf 101 heben“ in der Fassung von PR #291. B ja · Zwillingsbau I in PR #293, abgeschaltet · V nein · F nein.
 
 ### P2-B11 – Stiftungspreis
 
@@ -288,7 +298,7 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 - **Dokumentierter Inhalt (15.12.):** Einmalig berechneter Anfangsbestand am Stichtag, keine Mitgift.
 - **Originalwortlaut der Ausgestaltung (AP2, 21.12.):** „Der einmalige Anfangsbestand liegt ausschließlich in Getreide.“ Verbrauchstage Januar bis Dezember: 88, 61, 35, 23, 11, 0, 0, 0, 0, 17, 66, 112.
 - **Beschluss Stephan, 29.12.2026:** November 67 statt 66 Tage; 45 Tage Schonfrist, Verlängerung bis 1. November bei Ende nach dem 10. Oktober ([Bericht](ft4-e1-schonfrist.md)). Veröffentlicht am 29.12.2026 (`e76ca6b3`); wirksam erst mit Migration 0228, die zurückgestellt ist.
-- **Formale Abnahme durch Stephan, 29.12.2026,** für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen und Pflicht zum frischen Export vor 0227 ([Wortlaut der Grenzen](ft3-3-e9-bestandspruefung.md)).
+- **Formale Abnahme durch Stephan, 29.12.2026,** für den 09.01.2027, 00:00 UTC, mit dokumentierten Einschränkungen und Pflicht zum frischen Export vor 0227 ([Wortlaut der Grenzen](ft3-3-e9-bestandspruefung.md)). **Seit dem 31.12.2026 ohne Termin:** Die Kopplung ist verschoben; für ein neues Datum ist E9 neu zu rechnen und neu abzunehmen.
 - **Gültigkeit:** gilt, präzisiert. 21.12.2026: Bemessung A unverändert für Neu- und Bestandsdörfer, kein geschützter Vorrat. 24.12.2026: Abnahmekriterien; der Beschluss vom 21.12. bleibt. Die Simulation in PR #226 ist kein Anlass, ihn zu öffnen.
 - **Ebenen:** B ja · I/G ja (`versorgungstag.ts`, PR #203, #224) · M Prüfung in 0215 · V Buchungspfad `2b1de2c`, heutige Werte `e76ca6b3` · A nein, `lab` ab 05.01.2027 · **F ja, 29.12.2026.**
 

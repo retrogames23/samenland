@@ -298,6 +298,10 @@ import { nahrungsnotiz } from "@/game/lang/nahrung-lage";
 import { keepSame } from "@/lib/same-content";
 import { canPlaceSitz, SITZ, SITZ_REACH } from "@/game/rittersitz";
 import { structureView } from "@/game/burg-ansicht";
+import { allePlaetze, hinterPlatz, mitZwillingen, neueRegel, strasseVon, werkSteht, zwillingsbauZahlbar, type ZwillingsplatzRow } from "@/game/zwillingsplatz";
+import { payMyTwinWork } from "@/lib/zwilling.functions";
+import { ZWILLINGSBAU_FRUEH, ZWILLINGSBAU_GRUENDUNG, ZWILLINGSBAU_KEIN_PLATZ, ZWILLINGSBAU_WIRKUNG } from "@/game/lang/zwillingsbau";
+import { platztauschSince } from "@/game/platztausch";
 import { mitBurgen, setSitze, sitzAt, sitze, sitzTiles, type SitzRow } from "@/game/sitz-ebene";
 import { SITZ_UI } from "@/game/lang/sitz";
 import sitzArt from "@/assets/sprites/mark/rittersitz.webp";
@@ -416,6 +420,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   // Rittersitze of the loaded map (DB ritter_sitze): a painted layer of their own (rittersitz.ts); a Seed only knows the tiles (mitBurgen)
   const [sitzRows, setSitzRows] = useState<SitzRow[]>([]);
   if (typeof window !== "undefined") setSitze(sitzRows);
+  // reserved places of joint buildings of the loaded map (DB twin_sites); read with the payments, so both always match (zwillingsplatz.ts)
+  const [twinSiteRows, setTwinSiteRows] = useState<ZwillingsplatzRow[]>([]);
   const [sitzAsk, setSitzAsk] = useState<[number, number] | null>(null);
   const sitzBusy = useRef(false);
   // FT4 E1: booked admissions of the loaded map (empty on every map that is not coupled)
@@ -487,7 +493,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     });
   }, [rawSeeds, blessings, purchases, charters, firstRoads, encounters, votes, works, gifts, letters, moves, civicSites, ownRoads, zulassungen]);
   // what finds its own place (unplaced Steingrube, carp pond) never finds a castle's tiles; the same list when nothing does
-  const seeds = useMemo(() => mitBurgen(seedsOhneBurgen, sitzRows), [seedsOhneBurgen, sitzRows]);
+  const seeds = useMemo(() => mitZwillingen(mitBurgen(seedsOhneBurgen, sitzRows), twinSiteRows), [seedsOhneBurgen, sitzRows, twinSiteRows]);
   useEffect(() => { setSignposts(signs); }, [signs]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
@@ -838,8 +844,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       mapRows(ids, (c) => supabase.from("purchases").select("id, seed_id, item, cost, created_at, x, y").in("seed_id", c)),
       mapRows(ids, (c) => supabase.from("blessings").select("id, seed_id, created_at").in("seed_id", c)),
       ladeZuzug(r).catch(() => null),   // the map must not depend on it: the last booked state stays
+      ladeZwillingsplaetze(r),
     ])] as const;
-    }, ([ss, ids, [enc, ch, fr, vo, wo, pu, bl, zu]]) => {
+    }, ([ss, ids, [enc, ch, fr, vo, wo, pu, bl, zu, zp]]) => {
       if (realmRef.current !== r) return;
       mapIds.current = ids;
       setSeeds(snapRows(ss, (x) => x.realm === r));
@@ -848,7 +855,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       setEncounters(snapRows(enc, (x) => keep(x.seed_id))); setCharters(snapRows(ch, (x) => keep(x.seed_id)));
       setFirstRoads(snapRows(fr, (x) => keep(x.seed_id, x.target_id)));
       setVotes(snapRows(vo, (x) => keep(x.seed_id, x.partner_id))); setWorks(snapRows(wo, (x) => keep(x.seed_id, x.partner_id)));
-      setPurchases(snapRows(pu as Purchase[], (x) => keep(x.seed_id))); setBlessings(snapRows(bl as typeof blessings, (x) => keep(x.seed_id))); if (zu) setZulassungen(zu);
+      setPurchases(snapRows(pu as Purchase[], (x) => keep(x.seed_id))); setBlessings(snapRows(bl as typeof blessings, (x) => keep(x.seed_id))); if (zu) setZulassungen(zu); setTwinSiteRows((old) => keepSame(old, zp));
     });
   });
   // swaps the map in place (admin realm switch) — no page reload, no splash
@@ -1293,7 +1300,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       const ids = a.data.map((x) => x.id);
       mapIds.current = ids;
       setMapGen((n) => n + 1);
-      const [[b, bl, sg, pu, chq, frq], encRows, voteRows, workRows, zuRows] = await Promise.all([Promise.all([
+      const [[b, bl, sg, pu, chq, frq], encRows, voteRows, workRows, zuRows, zpRows] = await Promise.all([Promise.all([
         mapRows(ids, (c) => supabase.from("plantings").select("*").in("seed_id", c)),
         mapRows(ids, (c) => supabase.from("blessings").select("id, seed_id, created_at").in("seed_id", c)),
         mapRows(ids, (c) => supabase.from("signposts").select("id, seed_id, target_id, user_id, message").in("seed_id", c)),
@@ -1307,9 +1314,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         mapRows(ids, (c) => supabase.from("twin_works").select("id, seed_id, partner_id, work, cost, created_at").in("seed_id", c)),
         // read again once; still failing, the map opens without the admissions and the five-minute read brings them
         ladeZuzug(r).catch(() => new Promise((f) => setTimeout(f, 1000)).then(() => ladeZuzug(r))).catch(() => []),
+        ladeZwillingsplaetze(r),
       ]);
       if (!live()) return;
-      setZulassungen(zuRows);
+      setZulassungen(zuRows); setTwinSiteRows((old) => keepSame(old, zpRows));
       const keep = (...xs: (string | null | undefined)[]) => onIds(mapIds.current, ...xs);
       // full snapshots; inserts racing the queries are held by rtGate and replayed after end()
       setCharters(snapRows(chq.data ?? [], (x) => keep(x.seed_id)));
@@ -1401,9 +1409,20 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const onMap = (...xs: (string | null | undefined)[]) => onIds(mapIds.current, ...xs);
     // events arriving while a map loads are held, then judged against the new map's ids
     const held = (fn: (p: any) => void) => (p: any) => rtGate.current.run(() => fn(p)); // eslint-disable-line @typescript-eslint/no-explicit-any
+    // Reserved places of joint buildings: only once the Platztausch has an instant. The table comes with its migration, and one
+    // subscription to a missing table would disturb the whole channel. The partner's payment has no event of its own and is read with it.
+    const mitZwillingskanal = (c: ReturnType<typeof supabase.channel>) => platztauschSince(realmRef.current) === null ? c
+      : c.on("postgres_changes", { event: "INSERT", schema: "public", table: "twin_sites" }, held((p) => {
+        const n = p.new as ZwillingsplatzRow; if (!onMap(n.a_seed, n.b_seed)) return;
+        setTwinSiteRows((s) => (s.some((x) => x.a_seed === n.a_seed && x.b_seed === n.b_seed) ? s : [...s, n]));
+        const e = rtGate.current.epochNow;
+        supabase.from("twin_works").select("id, seed_id, partner_id, work, cost, created_at").in("seed_id", [n.a_seed, n.b_seed]).then(({ data }) => {
+          if (data && rtGate.current.isCurrent(e)) setWorks((w) => [...w, ...(data as typeof w).filter((r) => !w.some((x) => x.id === r.id))]);
+        });
+      }));
     // M3: the channel is built by a function so it can be built again. realtime-js 2.118.0 ends a channel for good on
     // CLOSED and replays nothing after a reconnect — lib/realtime-supervisor.ts rebuilds it and asks for a re-read.
-    const openWorldChannel = (onStatus: (status: string, err?: unknown) => void) => supabase
+    const openWorldChannel = (onStatus: (status: string, err?: unknown) => void) => mitZwillingskanal(supabase
       .channel(`world-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "seeds" }, held((p) => {
         const n = p.new as Seed; if ((n as { realm?: string }).realm !== realmRef.current) return;
@@ -1417,6 +1436,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         setSeeds((s) => s.filter((x) => x.id !== id)); setHome((h) => (h && h.id === id ? null : h));
         setEncounters((r) => withoutSeed(r, id, "seed_id")); setCharters((r) => withoutSeed(r, id, "seed_id"));
         setFirstRoads((r) => withoutSeed(r, id, "seed_id", "target_id")); setVotes((r) => withoutSeed(r, id, "seed_id", "partner_id"));
+        setTwinSiteRows((r) => withoutSeed(r, id, "a_seed", "b_seed"));
         setWorks((r) => detachSeed(r, id, ["seed_id"], ["partner_id"])); setPurchases((r) => withoutSeed(r, id, "seed_id"));
         setBlessings((r) => withoutSeed(r, id, "seed_id")); setPlantings((r) => withoutSeed(r, id, "seed_id")); setSitzRows((r) => withoutSeed(r, id, "seed_id"));
         setGifts((r) => detachSeed(r, id, [], ["from_seed", "to_seed"])); setSigns((r) => withoutSeed(r, id, "seed_id", "target_id"));
@@ -1471,8 +1491,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
       }))
       .on("postgres_changes", { event: "*", schema: "public", table: "signposts" }, held((p) => {
         setSigns((s) => applySign(s, p, mapIds.current));
-      }))
-      .subscribe(onStatus);
+      }))).subscribe(onStatus);
     const world = superviseChannel({
       open: openWorldChannel,
       close: (c) => supabase.removeChannel(c),
@@ -1992,7 +2011,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         .select()
         .single();
       if (data) setPlantings((p) => [...p, data as Planting]);
-      else if (error?.message?.includes("seat reserved")) setMsg(t.noGrow); // eine eben gebaute Burg (0232)
+      else if (/(seat|site) reserved/.test(error?.message ?? "")) setMsg(t.noGrow); // eine eben gebaute Burg (0232)
     }
   };
 
@@ -2037,7 +2056,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (res.error?.message?.includes("founding stale")) res = { data: null, error: null, refused: "stale" };
     const { data, error } = res;
     setPlanting(false);
-    if (res.refused) { setPlantAsk(null); return setMsg(plantError(t, res.refused)); }
+    if (res.refused) { setPlantAsk(null); return setMsg(res.refused === "bauplatz" ? ZWILLINGSBAU_GRUENDUNG[lang] : plantError(t, res.refused)); }
     // the chosen spot is map-specific and no longer held; the form (town, mayor, address) is kept
     const full = isRealmFull(error);
     setPlantAsk(null);
@@ -2261,9 +2280,32 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     if (error || !data) return setMsg(t.twin.fail);
     setVotes((v) => [...v, data]); bell(0); setPactOpen(false);
   };
+  // reserved tiles and planted trees decide whether there is a place at all (preview; the server decides)
+  const baumfelder = useMemo(() => new Set(plantings.map((p) => p.y * MAP + p.x)), [plantings]);
+  const twinPayFn = fresh(useServerFn(payMyTwinWork));
+  const twinPayBusy = useRef(false);
+  const payWorkOnce = async (o: Seed, work: WorkKind) => {
+    if (!my || !userId || twinPayBusy.current) return;
+    twinPayBusy.current = true;
+    try { await payWork(o, work); } finally { twinPayBusy.current = false; }
+  };
   const payWork = booking(async (o: Seed, work: WorkKind) => {
     if (!my || !userId) return;
     if (!await prepareSpend()) return;
+    const since = platztauschSince(my.realm);
+    if (since !== null) {
+      // "Sperre zuerst": the server reserves the place and books the half in one transaction, or does neither (zwilling.server.ts)
+      const stand = zwillingsbauZahlbar(my, o, seeds, clock(), baumfelder);
+      if (stand === "voll") return setMsg(ZWILLINGSBAU_KEIN_PLATZ[lang]);
+      if (stand === "frueh") return setMsg(ZWILLINGSBAU_FRUEH[lang](new Date(since).toLocaleDateString(lang)));
+      let r: Awaited<ReturnType<typeof twinPayFn>>;
+      try { r = await retryOnPending(() => twinPayFn({ data: { seed: my.id, partner: o.id, work } }), (q) => !q.ok && q.error === "pending", syncSettlement); } catch { return setMsg(t.twin.fail); }
+      if (!r.ok) return setMsg(r.error === "pending" ? pendingMsg() : r.error === "poor" ? t.twin.poor : r.error === "noplace" ? ZWILLINGSBAU_KEIN_PLATZ[lang] : r.error === "early" ? ZWILLINGSBAU_FRUEH[lang](new Date(since).toLocaleDateString(lang)) : t.twin.fail);
+      const { row, site } = r;
+      setTwinSiteRows((s) => (s.some((q) => q.a_seed === site.a_seed && q.b_seed === site.b_seed) ? s : [...s, site]));
+      setWorks((w) => (w.some((q) => q.id === row.id) ? w : [...w, row])); if (!works.some((q) => q.id === row.id)) spent(row.cost); tap();
+      return;
+    }
     const { data, error } = await retryOnPending(() => supabase.from("twin_works").insert({ seed_id: my.id, partner_id: o.id, user_id: userId, work }).select("id, seed_id, partner_id, work, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("not enough money") ? t.twin.poor : t.twin.fail); }
     setWorks((w) => [...w, data]); spent(data.cost); tap();
@@ -3036,7 +3078,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
         if (m.includes("previous step open")) return rollback(item.endsWith("2") ? at.needBase : at.needPrevious);
         if (m.includes("rank too low")) return rollback(t.needStage(t.stages[AUSBAU_RANK[item]!] ?? ""));
       }
-      return rollback(m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : t.buyFail);
+      return rollback(/(seat|site) reserved/.test(m) ? t.place.taken : m.includes("not enough money") ? t.poor : t.buyFail);
     }
     setPurchases((s) => [...s.filter((x) => x.id !== data.id && x.id !== tmpId), data]);
     const left = spent(data.cost);
@@ -3244,7 +3286,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const { data, error } = await retryOnPending(() => supabase.from("building_moves").insert({ seed_id: my.id, user_id: userId!, item, x, y }).select("id, seed_id, item, x, y, cost, created_at").single(), dbPending, syncSettlement);
     if (error || !data) {
       const m = error?.message ?? "";
-      return rollback(isSettlementPending(m) ? pendingMsg() : m.includes("seat reserved") ? t.place.taken : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
+      return rollback(isSettlementPending(m) ? pendingMsg() : /(seat|site) reserved/.test(m) ? t.place.taken : m.includes("not enough money") ? t.poor : m.includes("move cooldown") ? RELOCATE[lang].cooldown : m.includes("move busy") ? RELOCATE[lang].busy : t.buyFail);
     }
     setMoves((s) => [...s.filter((p) => p.id !== data.id && p.id !== tmpId), data as MoveRow]); spent(data.cost);
     void refreshTreasury();
@@ -3968,6 +4010,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             {twinLinks(my, seeds, now).map((l) => {
               const o = l.a.id === my.id ? l.b : l.a, p = pactOf(my, o, seeds, now), pend = pactPending(my, o, seeds, now), w = workOf(my, o, now);
               const mine = (my.votes ?? []).filter((v) => v.partner === o.id).sort((a, b) => b.at - a.at)[0];
+              const strasse = strasseVon(my, o, seeds), steht = strasse ? werkSteht(strasse, seeds, w.done) : w.done, zahlbar = p && w.done === null ? zwillingsbauZahlbar(my, o, seeds, now, baumfelder) : "frei";
               return (
                 <div key={o.id} className="mt-2 space-y-1 rounded border border-border p-2">
                   <div className="font-display text-sm text-foreground">{t.twin.title(my.name, o.name)}</div>
@@ -3980,12 +4023,14 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   {p && (
                     <div className="space-y-1">
                       <div className="text-foreground">{t.twin.workTitle}</div>
-                      {w.done !== null ? <div>{now >= w.done ? t.twin.built(t.twin.works[w.work!]!) : t.twin.building}</div>
+                      {w.done !== null ? <div>{steht !== null && now >= steht ? `${t.twin.built(t.twin.works[w.work!]!)}${strasse && neueRegel(strasse) ? ` · ${ZWILLINGSBAU_WIRKUNG[lang].punkt}` : ""}` : t.twin.building}</div>
+                        : zahlbar === "voll" ? <div>{ZWILLINGSBAU_KEIN_PLATZ[lang]}</div>
+                        : zahlbar === "frueh" ? <div>{ZWILLINGSBAU_FRUEH[lang](new Date(platztauschSince(my.realm)!).toLocaleDateString(lang))}</div>
                         : w.mine ? <div>{t.twin.paid}</div>
                         : <>
-                            <div>{t.twin.workIntro}</div>
+                            <div>{(platztauschSince(my.realm) ?? Infinity) <= now ? ZWILLINGSBAU_WIRKUNG[lang].intro : t.twin.workIntro}</div>
                             {(Object.keys(TWIN_WORKS) as WorkKind[]).filter((k) => !w.work || w.work === k).map((k) => (
-                              <Button key={k} size="sm" variant="secondary" className="mr-1" disabled={!owner || cash < TWIN_WORKS[k]} onClick={() => payWork(o, k)}>{t.twin.works[k]} · {t.twin.pay(TWIN_WORKS[k])}</Button>
+                              <Button key={k} size="sm" variant="secondary" className="mr-1" disabled={!owner || cash < TWIN_WORKS[k]} onClick={() => payWorkOnce(o, k)}>{t.twin.works[k]} · {t.twin.pay(TWIN_WORKS[k])}</Button>
                             ))}
                           </>}
                     </div>
@@ -5414,6 +5459,18 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
 
 // The data API returns at most 1000 rows per request — page through growing tables so no claim is ever missed.
 const mapRows = allIn;
+/** Reserved places of joint buildings (DB twin_sites): nothing is asked before the Platztausch has an instant. Before that instant a
+ *  missing table means none; from it on a failed read fails the load, so no map ever shows a village without its paid places. */
+const ladeZwillingsplaetze = async (realm: string): Promise<ZwillingsplatzRow[]> => {
+  const since = platztauschSince(realm); if (since === null) return [];
+  type Q = { eq: (c: string, v: string) => Q; or: (f: string) => Q; order: (c: string) => Q; limit: (n: number) => Promise<{ data: ZwillingsplatzRow[] | null; error: unknown }> };
+  return allePlaetze(async (nach) => {
+    const q = (supabase as unknown as { from: (t: string) => { select: (c: string) => Q } }).from("twin_sites").select("a_seed, b_seed, work, x, y, created_at").eq("realm", realm);
+    const { data, error } = await (nach ? q.or(hinterPlatz(nach)) : q).order("x").order("y").limit(1000);
+    if (error || !data) { if (Date.now() < since) return null; throw new Error("twin sites unreadable"); }
+    return data;
+  }, 1000);
+};
 /** FT4 E1: booked admissions of a coupled map; every other map asks nothing. */
 const ladeZuzug = async (realm: string): Promise<Zulassungszeile[]> => (istGekoppelt(realm) ? zulassungenDerKarte({ data: { realm } }) : []);
 /** Placement check of the build preview: a bought building (or its relocation), or the tile of a Gemeindebau chain (G0). */

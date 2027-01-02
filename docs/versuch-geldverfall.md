@@ -8,14 +8,14 @@
 > - **C ist verworfen.**
 > - **Getrennt und offen:** der Familienstand beim Umzug eines Hauses.
 >
-> **Noch nicht implementiert, nicht aktiviert.** Maßgeblich ist der Eintrag im [Beschlussregister](wirtschaft-beschlussregister.md). Der Rest dieser Unterlage ist die Messung, auf der der Beschluss beruht.
+> **Seit 02.01.2027 umgesetzt und abgeschaltet** in [#332](https://github.com/retrogames23/samenland/pull/332), nicht aktiviert. Nachweis an der fertigen Regel: [Abschnitt 5](#5-nachweis-an-der-fertigen-regel). Maßgeblich ist der Eintrag im [Beschlussregister](wirtschaft-beschlussregister.md). Der Rest dieser Unterlage ist die Messung, auf der der Beschluss beruht.
 
 Auftrag zur Messung: Stephan, 02.01.2027. Der Versuch steht abgeschaltet im PR [#342](https://github.com/retrogames23/samenland/pull/342) und ist keine Umsetzung der Regel. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung.
 
 ## Kurzfassung
 
 1. **Erzwungener Verfall:** A + B hält ihn in allen zehn Musterdörfern bei 0 %. Der bisherige Stand mit fünf Stiftungen lässt in neun von zehn 24 bis 77 % der Einnahmen verfallen.
-2. **Null-Grenze:** In 472 Vergleichen kostet kein Kauf an irgendeinem Tag einen Haushalt oder Bewohner, auch nicht auf den ungünstigsten erlaubten Bauplätzen und mit Nahrungskopplung.
+2. **Null-Grenze, berichtigt am 02.01.2027:** Die 472 Vergleiche des Versuchs zeigten keinen Rückstand, bewiesen die Grenze aber nicht. Die unabhängige Prüfung fand danach echte Verstöße in jungen Dörfern. Sie sind behoben und neu gemessen ([Abschnitt 5](#5-nachweis-an-der-fertigen-regel)).
 3. **Haushalte und Wachstum:** Wer auf Gebäude spart, hat unter A + B nie weniger Haushalte als unter dem Stand. Wer jede Mark sofort stiftet, hat zeitweise bis zu 21 % weniger, weil ihm das Geld für Gebäude fehlt.
 4. **Hansestadt:** Wer spart, erreicht sie gleich schnell oder 20 Tage früher. Wer alles sofort stiftet, braucht bis zu 90 Tage länger.
 5. **Empfehlung, so beschlossen:** A + B für den abgeschalteten Stapel, zusammen mit einem Sparhinweis an der Stiftung. C verwerfen. An den Regeln ab 09.01.2027 nichts ändern.
@@ -55,6 +55,14 @@ Mark, für die es an dem Tag keine bezahlbare sinnvolle Ausgabe gab, in Prozent 
 - **C schadet:** Die Einnahmen wachsen so schnell, dass Holz und Stein fehlen und wieder Geld verfällt.
 
 ## 2. Null-Grenze
+
+> **Berichtigt am 02.01.2027.** Diese Messung beweist die Null-Grenze nicht:
+> - Die vier Gründungszeiten ergeben dieselben Plätze und dieselben Haushalte. Aus 472 Vergleichen werden so rund 169 verschiedene.
+> - Der „ungünstigste Platz“ war oft der künftige Hausplatz eines Nachbardorfs, bei Käufen um Tag 280 nach der Schonfrist in 56 von 84 Fällen.
+> - Von 180 Vergleichen auf solchen Plätzen hätten nur rund 28 einen Fehler überhaupt zeigen können.
+> - Junge Dörfer waren nicht dabei. Genau dort lag der Fehler.
+>
+> Es gilt [Abschnitt 5](#5-nachweis-an-der-fertigen-regel).
 
 Dasselbe Dorf mit und ohne genau diesen Kauf, 150 Tage lang jeden Tag verglichen. Gekauft wird rund 160 oder 325 Tage nach der Gründung (115 oder 280 Tage nach den 45 Tagen Schonfrist), gegründet im März, Juni, September oder Dezember, in allen drei Lagen.
 
@@ -118,11 +126,52 @@ Tag der Hansestadt, Dörfer mit zwei Wegen:
 - **Betroffen ist auch der Gelegenheitsspieler,** wenn er jedes Mal sofort stiftet: 70 bis 90 Tage.
 - **Die Kleinstadt** erreichen alle Varianten am selben Tag.
 
+## 5. Nachweis an der fertigen Regel
+
+Gemessen am 02.01.2027 auf dem ganzen Stapel (#293), ohne die Versuchsschalter aus #342 ([Werte](validierung/ab-fertige-regel.csv)).
+
+### Null-Grenze, neu gemessen nach der Prüfung
+
+Die unabhängige Prüfung fand Verstöße in jungen Dörfern. Nach der Nachbesserung in #293 zeigt keiner der **13.065 ersten und weiteren Käufe in jungen Dörfern** und keiner der **105 Läufe in älteren Dörfern** (24 davon mit Nahrungskopplung) weniger Haushalte oder Bewohner. Die Gegenproben ohne Platztausch zeigen Rückstände, die Messung kann den Fehler also finden. Aufstellung, Ursachen und Grenzen: [Hausplätze](hausplatz-kaeufe.md), Abschnitt 6.5.
+
+**Das ist eine Messung im Modell, kein Beweis für jeden Fall.** Echte Dörfer sind nicht gerechnet.
+
+Die Steuer kann bei einem umgezogenen Haus weiter sinken: bei Dom oder Klostergarten in Stufe 1 in vier Läufen auch in der Summe, höchstens 748 Mark in 150 Tagen.
+
+### Frühere Messung
+
+186 Vergleiche über 150 Tage (Stiftungen über 90), kein Tag mit weniger Haushalten oder Bewohnern, kein Mangeltag. **181 davon wiederholen Vergleiche aus Abschnitt 2**, die Einschränkungen dort gelten auch hier. Neu waren fünf.
+
+| Was | Nahrungskopplung | Vergleiche |
+| --- | --- | --- |
+| zehn Käufe auf künftigen Hausplätzen (ungünstigster Fall), drei Lagen, vier Gründungszeiten, ein oder zwei Kauftage | ohne | 180, davon vier Großbauten einzeln und alle zusammen |
+| alle vier Großbauten samt allen Stufen und das Holzfällerlager, Küste, künftige Hausplätze | mit | 2 |
+| eine und 30 Stiftungen auf einmal, Kornland und Küste | mit | 4 |
+
+- **Steuer:** In 21 Vergleichen gab es Tage mit etwas weniger Steuer: acht durch umgezogene Häuser (Dom, Klostergarten), dreizehn beim Holzfällerlager. Beides steht in Abschnitt 2 und ist unverändert; der Familienstand beim Umzug ist weiter offen. Stiftungen senkten die Steuer an keinem Tag.
+- **Holzfällerlager:** Auf einem Hausplatz an der Küste mit Kopplung brachte es nur 533 Mark mehr in 150 Tagen. Die 1.170 Mark als kleinster Wert in Abschnitt 2 gelten für die dort gerechneten Fälle.
+
+**Erzwungener Verfall:** 0 Mark in allen zehn Musterdörfern, beim Spieler, der täglich alles ausgibt. Neun Dörfer stimmen an jedem Tag genau mit dem Versuch überein. Das bestehende Küstendorf weicht ab, weil die Großbauten dort erst ab dem gemeinsamen Zeitpunkt früher frei sind, im Versuch waren sie es von Anfang an.
+
+**Nicht neu gerechnet:** die übrigen elf Läufe mit anderen Spielern oder 1.000 Tagen und die Vergleiche auf dem nächsten Feld und am Ortsrand. Dafür gelten die Werte des Versuchs.
+
+## 6. Prüfung gegen die Designgrundsätze
+
+| Ziel | Ergebnis |
+| --- | --- |
+| 1, 9: kein Zwang, kein Verfall durch Abwesenheit | Niemand muss stiften. Die Abgabe bleibt dauerhaft, auch ohne Besuch. Nur die 15 % enden mit der Stiftungszeit, wie bisher |
+| 3: jede Ausgabe wirkt positiv, kein Kauf schadet | Jede Stiftung bringt 0,02 Mark je Bewohner, auch die dreißigste. Null-Grenze nach der Nachbesserung in allen neuen Vergleichen gehalten. Offen bleibt der kleine Steuereffekt bei umgezogenen Häusern |
+| 4, 5: jede Lage kann Hansestadt werden | Alle sieben Musterdörfer, die sie im Versuch erreichten, erreichen sie am selben Tag |
+| 6: Holz und Stein | Jede Stiftung braucht weiter 30 Holz und 20 Stein |
+| 7: Geldschwemme | 0 % erzwungener Verfall bis zur Hansestadt, Steuern bleiben die Hauptquelle |
+| 8: Entscheidungen | Sparen auf Gebäude lohnt sich mehr als sofort zu stiften; der Hinweis sagt es. Im späten Spiel bleibt fast nur die Stiftung |
+| 10: realistische Spielweisen | im Versuch auch für Gelegenheitsspieler 0 %, an echten Spielern nicht gemessen |
+
 ## Nachgewiesen und angenommen
 
 **Im Modell nachgewiesen**
 - 0 % erzwungener Verfall unter A + B in allen 21 gerechneten Läufen.
-- Kein Rückstand an Haushalten oder Bewohnern in 472 Vergleichen.
+- Kein Rückstand an Haushalten oder Bewohnern in den neuen Messungen aus Abschnitt 5, jeweils mit Gegenprobe.
 - Die Ursache des Dom-Steuereffekts, mit Gegenprobe.
 - Die Verzögerung hängt an der Reihenfolge der Ausgaben: Dieselbe Regel, anderer Spieler, keine Verzögerung.
 
@@ -138,7 +187,7 @@ Tag der Hansestadt, Dörfer mit zwei Wegen:
 - **Die Abgabe aus Stiftungen wird groß:** 29 bis 38 % der Einnahmen in neuen Dörfern, wenn jemand täglich alles ausgibt, 9 bis 11 % beim Sparer. Die Steuer bleibt die Hauptquelle.
 - **Eine Stiftung braucht lange, bis sie sich trägt:** im Mittel 290 bis 415 Tage, die letzte bis 773.
 - **Die Handelsstadt verliert** vier Bauten, die es bisher erst dort gibt.
-- **Mit Nahrungskopplung ist weniger geprüft:** auf Bauplätzen nur die Juni-Gründung mit Kauf rund 160 Tage danach. Universität, Börse und Klostergarten einzeln sind auf dem ungünstigsten Platz nur ohne Kopplung gerechnet.
+- **Mit Nahrungskopplung ist weniger geprüft** als ohne (Abschnitt 5). Oper, Handelssatzung und Nahrungsmangel fehlen auf Hausplätzen.
 - **Die größten echten Dörfer** sind vor einer Nahrungskopplung noch nachzurechnen. Das braucht eine eigene Freigabe.
 
 ## Fragen und Antworten
@@ -161,12 +210,12 @@ Tag der Hansestadt, Dörfer mit zwei Wegen:
 
 ## Was bis zur Einführung fehlt
 
-Datenbank und Oberfläche kennen A und B nicht. Nötig sind die Umsetzung in den abgeschalteten PRs, eine Migration, Texte in acht Sprachen samt Hinweis und ein neuer Nachweis der Null-Grenze an der fertigen Regel. Umsetzung, Merge, Migration, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe.
+Umsetzung, Texte und Nachweis liegen in den abgeschalteten PRs. Es fehlen die Migrationen aus den [Vorlagen](grossbauten-kleinstadt.md), ein Stichtag und die Nachrechnung der größten echten Dörfer. Merge, Migration, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe.
 
 ## Berichtigt gegenüber früheren Zwischenständen
 
 - Die Verfallstabelle nannte bei einigen Dörfern den gesamten statt des erzwungenen Verfalls (Unterschied bis 3 Punkte).
-- Frühere Verstöße gegen die Null-Grenze stammten von Bauplätzen, die das Spiel nicht erlaubt. Auf erlaubten Plätzen ließ sich keiner wiederholen.
+- **Die Aussage „Null-Grenze nachgewiesen“ war falsch.** Hier stand, auf erlaubten Plätzen lasse sich kein Verstoß wiederholen. Die unabhängige Prüfung fand auf erlaubten Plätzen in jungen Dörfern 105 in 5.228 ersten Käufen.
 - Der Steuerrückgang beim Holzfällerlager hat nichts mit umgezogenen Häusern zu tun.
 
 ## Werte und Nachrechnen

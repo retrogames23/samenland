@@ -18,6 +18,7 @@ import { inMark } from "./mark-field";
 import { sitzAt, sitze, sitzStand } from "./sitz-ebene";
 import { labVersion } from "./lab-ctl";
 import { cacheTick, onRealmSwitch } from "./time";
+import { zwillingsbauten } from "./zwillingsplatz";
 import {
   buildable,
   FLAT,
@@ -94,7 +95,8 @@ onRealmSwitch(() => {
   planMemo = new WeakMap();
 });
 
-/** Der Platz eines gemeinsamen Zwillingsbaus neben der Straßenmitte, gebaut oder nicht (dieselbe Lage wie twinSites in world.ts). */
+/** Der angestammte Platz eines gemeinsamen Zwillingsbaus neben der Straßenmitte, gebaut oder nicht (dieselbe Lage wie twinSites in world.ts).
+ *  Weicht der Bau aus, steht er nach zwillingsplatz.ts woanders; festeBauten kennt beide. */
 export function werkPlatz(l: Link): Tile | null {
   const m = Math.floor(l.tiles.length / 2);
   if (l.tiles.length < 7 || l.water[m]) return null;
@@ -129,6 +131,7 @@ function festeBauten(seeds: Seed[]): Set<number> {
     const w = werkPlatz(l);
     if (w) out.add(key(...w));
   }
+  for (const b of zwillingsbauten(seeds)) out.add(b.k);
   return out;
 }
 /** 2 = fester Bauplatz, 1 = Siedlungsplanung irgendeines Dorfs, 0 = von niemandem verplant. */

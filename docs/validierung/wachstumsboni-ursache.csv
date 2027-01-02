@@ -1,0 +1,8 @@
+gruendung;lage;dx;dorf;bonus;tag;haushalte_morgens_mit;haushalte_morgens_ohne;getreide_mit_minus_ohne;dorf_mit_vorrat_mit;dorf_mit_vorrat_ohne;dorf_ohne_vorrat_mit;dorf_ohne_vorrat_ohne
+2027-09-20;gateway;26;zw-n;stiftung;99;149;149;-2305;149;150;149;150
+2027-09-20;gateway;26;zw-n;stiftung;113;151;151;-1965;151;152;151;152
+2027-09-20;grain;26;zw-n;begegnung;107;134;134;-300;134;135;134;135
+2027-09-20;grain;26;zw-n;stiftung;107;134;134;-500;134;135;134;135
+2027-09-20;grain;26;zw-s;begegnung;118;156;156;-200;156;157;156;157
+2027-09-20;grain;26;zw-s;stiftung;118;156;156;-2156;156;157;156;157
+2027-09-20;grain;40;zw-n;begegnung;218;202;202;-100;204;205;204;205

@@ -2,6 +2,7 @@ import { canPlant, villagePlan, radiusOf, reachOf, townDist, MAP, planDemandCfg,
 import { dwellingSlots } from "./density";
 import { HOME_SIZES } from "./households";
 import { townCharacter } from "./character";
+import { platzSperrtGruendung } from "./zwillingsplatz";
 
 /**
  * AP3-14 (R2, Lösung L1 – Stephan 17.12.2026): Schutz des langfristigen Baupotenzials bei Neugründungen.
@@ -86,12 +87,13 @@ export const l1Active = (now: number) => planDemandCfg.since < PLAN_DEMAND_OFF &
 /**
  * Prüft eine beantragte Gründung `cand` (Lage, Id und created_at = Gründungszeitpunkt `now`) gegen die Welt `seeds`
  * (ohne `cand`). Erst canPlant (Gelände, Gerichtsplatz, Mindestabstand), dann L1. Fehler:
- * canPlant-Code ("water", "hill", "court", "near:<Name>") oder "land:<Id>" (Dorf, das unter eine Schwelle fiele).
+ * canPlant-Code ("water", "hill", "court", "near:<Name>"), "bauplatz" (vergebener Platz eines Zwillingsbaus, zwillingsplatz.ts) oder "land:<Id>" (Dorf, das unter eine Schwelle fiele).
  */
 export function checkFounding(cand: Seed, seeds: Seed[], now: number): FoundingVerdict {
   const rows: FoundingRow[] = [];
   const err = canPlant(cand.x, cand.y, seeds);
   if (err) return { ok: false, error: err, rows };
+  if (platzSperrtGruendung(cand, seeds)) return { ok: false, error: "bauplatz", rows };
   if (!l1Active(now)) return { ok: true, l1: false, rows };
   const after = [...seeds, cand];
   const pNew = buildPotential(cand, after, now) ?? { homes: 0, citizens: 0 };

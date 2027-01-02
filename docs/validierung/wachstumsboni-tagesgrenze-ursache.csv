@@ -1,0 +1,150 @@
+# wie wachstumsboni-tagesgrenze.csv · je Rückstandstag: Haushalte am Morgen, Getreide-Unterschied (Hundertstel), Zuzug mit Dorfstand/Vorrat (mit/mit, mit/ohne, ohne/mit, ohne/ohne)
+art;gruendung;lage;kopplung_ab;dorf;bonus;dorftag;morgens_mit;morgens_ohne;getreide_differenz;mit_mit;mit_ohne;ohne_mit;ohne_ohne
+T;2026-10-10;gateway;2027-01-09;n;journeyman:host;357;338;338;20;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;journeyman:host;357;338;338;1640;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;journeyman:settle;357;338;338;220;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;journeyman:settle;357;338;338;2960;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;merchant:inn;357;338;338;-400;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;merchant:inn;357;338;338;1020;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;ruin:shrine;357;338;338;-80;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;ruin:shrine;357;338;338;2860;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;widow:shelter;357;338;338;520;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;widow:shelter;357;338;338;1940;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;monk:copy;357;338;338;520;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;monk:copy;357;338;338;1940;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;surveyor:map;357;338;338;520;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;surveyor:map;357;338;338;1940;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;backtag:bake;357;338;338;-300;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;backtag:bake;357;338;338;1120;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;zaun:holz;357;338;338;-300;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;zaun:holz;357;338;338;1120;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;pfingsten:preis;357;338;338;520;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;pfingsten:preis;357;338;338;1940;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;funken:lehm;357;338;338;520;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;funken:lehm;357;338;338;1940;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;n;hansetag:gefolge;357;338;338;940;338;338;338;338
+T;2026-10-10;gateway;2027-01-09;s;hansetag:gefolge;357;338;338;2560;338;338;338;338
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;137;146;146;-1360;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;138;147;148;-1220;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;139;149;150;-1080;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;140;151;152;-740;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;141;151;152;-400;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;142;151;152;-60;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;143;151;152;280;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;144;151;152;620;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;ruin:shrine;145;151;152;960;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;widow:shelter;137;146;146;-1160;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;widow:shelter;138;147;148;-1020;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;widow:shelter;139;149;150;-880;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;widow:shelter;140;151;152;-540;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;widow:shelter;141;151;152;-200;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;widow:shelter;142;151;152;140;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;widow:shelter;143;151;152;480;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;widow:shelter;144;151;152;820;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;widow:shelter;145;151;152;1160;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;monk:copy;137;146;146;-1160;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;monk:copy;138;147;148;-1020;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;monk:copy;139;149;150;-880;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;monk:copy;140;151;152;-540;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;monk:copy;141;151;152;-200;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;monk:copy;142;151;152;140;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;monk:copy;143;151;152;480;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;monk:copy;144;151;152;820;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;monk:copy;145;151;152;1160;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;surveyor:map;137;146;146;-920;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;surveyor:map;138;147;148;-780;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;surveyor:map;139;149;150;-640;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;surveyor:map;140;151;152;-300;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;surveyor:map;141;151;152;40;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;surveyor:map;142;151;152;380;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;surveyor:map;143;151;152;720;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;surveyor:map;144;151;152;1060;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;surveyor:map;145;151;152;1400;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;137;146;146;-680;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;138;147;148;-540;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;139;149;150;-400;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;140;151;152;-60;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;141;151;152;280;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;142;151;152;620;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;143;151;152;960;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;144;151;152;1300;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;pfingsten:preis;145;151;152;1640;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;funken:lehm;137;146;146;-680;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;funken:lehm;138;147;148;-540;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;funken:lehm;139;149;150;-400;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;funken:lehm;140;151;152;-60;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;funken:lehm;141;151;152;280;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;funken:lehm;142;151;152;620;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;funken:lehm;143;151;152;960;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;funken:lehm;144;151;152;1300;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;funken:lehm;145;151;152;1640;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;137;147;146;-6800;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;138;147;148;-6660;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;139;149;150;-6520;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;140;151;152;-6180;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;141;151;152;-5840;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;142;151;152;-5500;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;143;151;152;-5160;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;144;151;152;-4820;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;145;151;152;-4480;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;hansetag:gefolge;146;151;152;-4140;151;153;151;153
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;137;147;146;-16280;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;138;147;148;-16080;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;139;149;150;-15880;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;140;151;152;-15540;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;141;151;152;-15200;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;142;151;152;-14860;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;143;151;152;-14520;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;144;151;152;-14180;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;145;151;152;-13840;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;sechs zugleich;146;151;152;-13500;151;153;151;153
+T;2027-09-20;gateway;Gründung;s;stiftung;137;147;146;-7040;147;148;147;148
+T;2027-09-20;gateway;Gründung;s;stiftung;138;147;148;-6900;149;150;149;150
+T;2027-09-20;gateway;Gründung;s;stiftung;139;149;150;-6760;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;stiftung;140;151;152;-6420;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;stiftung;141;151;152;-6080;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;stiftung;142;151;152;-5740;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;stiftung;143;151;152;-5400;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;stiftung;144;151;152;-5060;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;stiftung;145;151;152;-4720;151;152;151;152
+T;2027-09-20;gateway;Gründung;s;stiftung;146;151;152;-4380;151;153;151;153
+T;2026-10-10;grain;2027-01-09;n;stiftung;378;338;337;7480;338;338;338;338
+T;2026-10-10;grain;2027-01-09;s;stiftung;378;338;337;7680;338;338;338;338
+T;2027-09-20;grain;Gründung;s;journeyman:host;129;132;132;-540;132;133;132;133
+T;2027-09-20;grain;Gründung;s;journeyman:host;132;133;133;-400;133;134;133;134
+T;2027-09-20;grain;Gründung;s;journeyman:settle;129;132;132;-540;132;133;132;133
+T;2027-09-20;grain;Gründung;s;journeyman:settle;132;133;133;-400;133;134;133;134
+T;2027-09-20;grain;Gründung;s;ruin:shrine;129;132;132;-440;132;133;132;133
+T;2027-09-20;grain;Gründung;s;ruin:shrine;132;133;133;-300;133;134;133;134
+T;2027-09-20;grain;Gründung;s;widow:shelter;114;127;127;-440;127;128;127;128
+T;2027-09-20;grain;Gründung;s;monk:copy;129;132;132;-440;132;133;132;133
+T;2027-09-20;grain;Gründung;s;monk:copy;132;133;133;-300;133;134;133;134
+T;2027-09-20;grain;Gründung;s;pfingsten:preis;132;133;133;-200;133;134;133;134
+T;2027-09-20;grain;Gründung;s;funken:lehm;132;133;133;-200;133;134;133;134
+T;2027-09-20;grain;Gründung;s;hansetag:gefolge;129;132;132;-440;132;133;132;133
+T;2027-09-20;grain;Gründung;s;hansetag:gefolge;132;133;133;-300;133;134;133;134
+T;2027-09-20;grain;Gründung;s;sechs zugleich;114;127;127;-1320;127;128;127;128
+T;2027-09-20;grain;Gründung;s;sechs zugleich;129;132;132;-1020;132;133;132;133
+T;2027-09-20;grain;Gründung;s;sechs zugleich;132;133;133;-880;133;134;133;134
+T;2027-09-20;grain;Gründung;s;sechs zugleich;139;137;137;-820;137;137;138;138
+T;2027-09-20;grain;Gründung;s;sechs zugleich;140;137;138;-580;137;138;137;138
+T;2027-09-20;grain;Gründung;s;sechs zugleich;141;137;138;-340;137;138;137;138
+T;2027-09-20;grain;Gründung;s;stiftung;125;131;131;-440;131;132;131;132
+T;2027-09-20;grain;Gründung;s;stiftung;132;133;133;-240;133;134;133;134
+T;2026-10-10;workshop;2027-01-09;n;journeyman:host;387;338;338;4300;338;338;338;338
+T;2026-10-10;workshop;2027-01-09;n;journeyman:settle;387;338;338;6040;338;338;338;338
+T;2026-10-10;workshop;2027-01-09;n;ruin:shrine;387;338;338;4100;338;338;338;338
+T;2026-10-10;workshop;2027-01-09;n;widow:shelter;387;338;338;3480;338;338;338;338
+T;2026-10-10;workshop;2027-01-09;n;monk:copy;387;338;338;3380;338;338;338;338
+T;2026-10-10;workshop;2027-01-09;n;surveyor:map;387;338;338;2460;338;338;338;338
+T;2026-10-10;workshop;2027-01-09;n;pfingsten:preis;387;338;338;3380;338;338;338;338
+T;2026-10-10;workshop;2027-01-09;n;hansetag:gefolge;387;338;338;6140;338;338;338;338
+T;2027-09-20;workshop;Gründung;n;journeyman:host;101;130;130;-340;130;131;130;131
+T;2027-09-20;workshop;Gründung;s;journeyman:host;140;140;140;-100;140;141;140;141
+T;2027-09-20;workshop;Gründung;s;journeyman:settle;140;140;140;-100;140;141;140;141
+T;2027-09-20;workshop;Gründung;s;merchant:inn;140;140;140;-100;140;141;140;141
+T;2027-09-20;workshop;Gründung;n;ruin:shrine;101;130;130;-240;130;131;130;131
+T;2027-09-20;workshop;Gründung;n;hansetag:gefolge;101;130;130;-240;130;131;130;131
+T;2027-09-20;workshop;Gründung;n;sechs zugleich;101;130;130;-820;130;131;130;131
+T;2027-09-20;workshop;Gründung;n;sechs zugleich;122;135;135;-620;135;136;135;136
+T;2027-09-20;workshop;Gründung;n;stiftung;146;143;143;-680;143;144;143;144

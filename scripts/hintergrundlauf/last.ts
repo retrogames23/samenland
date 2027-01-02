@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 import { KOPPLUNG_TEST } from "@/game/versorgung/kopplung";
+import { KOPPLUNGSSTART_TEST } from "@/game/versorgung/kopplungsstart";
 import type { Realm } from "@/game/time";
 import { clearPlanCaches, planDemandCfg } from "@/game/world";
 import { hintergrundlauf } from "@/lib/fortschreibung.server";
@@ -21,6 +22,8 @@ import { zugang } from "./klient";
 const TAG = 864e5, MIN = 60_000, EchteUhr = Date, iso = (t: number) => new EchteUhr(t).toISOString();
 export const STICHTAG = EchteUhr.UTC(2026, 11, 21), BEGINN_STEUER = "2026-10-31T02:43:22.050255Z";
 /** Dörfer je Karte wie im Bestand vom 26.12.2026 (277). Alle sind am Stichtag aus der Schonfrist: der ungünstigste Fall. */
+/** jüngstes Dorf in Tagen, vier Tage nach dem Stichtag: Auch es hat die Schonfrist von 45 Tagen am Stichtag hinter sich. */
+const ALTER_AB = 51;
 const KARTEN: [Realm, number][] = [["europe", 89], ["europe-2", 60], ["europe-3", 60], ["asia", 28], ["us-east", 18], ["europe-4", 16], ["us-west", 6]];
 /** Offene Steuertage am Stichtag, Verteilung wie im Bestand: 145 besuchte, 40 länger nicht besuchte, 92 nie besuchte Dörfer; zusammen 4.421. */
 const offeneTage = (rang: number) => (rang < 92 ? 34 : rang < 131 ? 27 : rang < 132 ? 47 : rang < 229 ? 1 : 2);
@@ -43,19 +46,25 @@ const verbinde = (url: string, latenz: number, abbruchNach: number) => {
     finally { const ms = performance.now() - t0, m = ops.get(text) ?? { zahl: 0, ms: 0, hoechstens: 0 }; m.zahl++; m.ms += ms; m.hoechstens = Math.max(m.hoechstens, ms); ops.set(text, m); } };
   return { sql, ops };
 };
-const vorbereiten = () => { stelleUhr(); planDemandCfg.since = STICHTAG - 19 * TAG; clearPlanCaches(); for (const [k] of KARTEN) KOPPLUNG_TEST.add(k); };
+const vorbereiten = () => { stelleUhr(); planDemandCfg.since = STICHTAG - 19 * TAG; clearPlanCaches(); for (const [k] of KARTEN) KOPPLUNG_TEST.add(k);
+  // Regelfassung 3 mit allen neuen Wirkungen ab dem Stichtag, oder mit REGEL=2 die bisherige
+  if (process.env["REGEL"] === "2") KOPPLUNGSSTART_TEST.alteRegel = true; else KOPPLUNGSSTART_TEST.ab = STICHTAG; };
 
 async function aufbau(url: string, wurzel: string) {
   const u = new URL(url), name = u.pathname.slice(1), admin = new URL(url); if (!/^last_[a-z0-9_]+$/.test(name)) throw new Error("Datenbankname muss mit last_ beginnen"); admin.pathname = "/postgres";
   const a = postgres(admin.toString(), { max: 1, onnotice: () => {} }); await a.unsafe(`drop database if exists ${name} with (force)`); await a.unsafe(`create database ${name}`); await a.unsafe(`alter database ${name} set timezone to 'UTC'`); await a.end();
   const { sql } = verbinde(url, 0, 0), dir = path.join(wurzel, "drizzle/migrations"); await sql.unsafe(PLATFORM);
   for (const e of (JSON.parse(readFileSync(path.join(dir, "meta/_journal.json"), "utf8")) as { entries: { tag: string }[] }).entries) await sql.unsafe(readFileSync(path.join(dir, `${e.tag}.sql`), "utf8"));
+  // Schonfrist von 45 Tagen wie im Code (zurückgestellt, docs/versorgung-zurueckgestellt.md); die Dörfer sind älter (abAlter), damit alle zugleich dran sind
+  for (const d of ["0227_ft4_e1_oeffentlicher_stichtag", "0228_ft4_e1_schonfrist_45"]) await sql.unsafe(readFileSync(path.join(wurzel, `docs/sql/0227-0228/zurueckgestellt/${d}.sql`), "utf8"));
   await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm <> 'lab' THEN timestamptz '${iso(STICHTAG)}' END $$`);
+  await sql.unsafe(readFileSync(path.join(wurzel, "docs/sql/ft4-grunddorf/vorlage.sql"), "utf8"));
+  await sql.unsafe(readFileSync(path.join(wurzel, "docs/sql/zwillingsbau/migration_vorlage.sql"), "utf8").replace("'__STICHTAG__'", `'${iso((Math.floor(EchteUhr.now() / TAG) + 30) * TAG)}'`));
   let n = 0; const uuid = (art: number) => `${art.toString(16).padStart(8, "0")}-0000-4000-8000-${(++n).toString(16).padStart(12, "0")}`, zaehler: Record<string, number> = {}, alle: { id: string; c: number }[] = [];
   const fuege = async (tabelle: string, l: Record<string, unknown>[]) => { zaehler[tabelle] = (zaehler[tabelle] ?? 0) + l.length; if (!l.length) return; const sp = Object.keys(l[0]!).join(", ");
     for (let i = 0; i < l.length; i += 500) await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx.unsafe(`insert into public.${tabelle} (${sp}) select ${sp} from jsonb_populate_recordset(null::public.${tabelle}, $1::jsonb)`, [l.slice(i, i + 500)] as never[]); }); };
   for (const [k, [karte, doerfer]] of KARTEN.entries()) {
-    const w = chronikWelt({ bis: STICHTAG + 4 * TAG, startwert: k + 1, dichte: 0.5, karte, doerfer, abAlter: 39 }), id = new Map(w.seeds.map((s) => [s.id, uuid(k + 1)])), wer = (z: { seed_id: string }) => ({ seed_id: id.get(z.seed_id)!, user_id: id.get(z.seed_id)! });
+    const w = chronikWelt({ bis: STICHTAG + 4 * TAG, startwert: k + 1, dichte: 0.5, karte, doerfer, abAlter: ALTER_AB }), id = new Map(w.seeds.map((s) => [s.id, uuid(k + 1)])), wer = (z: { seed_id: string }) => ({ seed_id: id.get(z.seed_id)!, user_id: id.get(z.seed_id)! });
     await fuege("seeds", w.seeds.map((s) => ({ id: id.get(s.id)!, user_id: id.get(s.id)!, owner: "Test", name: s.name, x: s.x, y: s.y, realm: karte, created_at: s.created_at }))); alle.push(...w.seeds.map((s) => ({ id: id.get(s.id)!, c: Date.parse(s.created_at) })));
     await fuege("purchases", w.purchases.map((z) => ({ id: uuid(90), ...wer(z), item: z.item, cost: 0, created_at: z.created_at }))); await fuege("blessings", w.blessings.map((z) => ({ id: uuid(91), ...wer(z), kind: "bell", created_at: z.created_at })));
     await fuege("charters", w.charters.map((z) => ({ id: uuid(92), ...wer(z), path: z.path, created_at: z.created_at }))); await fuege("encounters", w.encounters.map((z) => ({ id: uuid(93), ...wer(z), event: z.event, choice: z.choice, cost: 0, created_at: z.created_at })));

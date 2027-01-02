@@ -1,7 +1,8 @@
 /**
  * P2-B10 Meister (Zunftrang 3, Kaufzeile `rank3`; Beschluss Stephan 30.12.2026, docs/meister.md):
  *  1. Jeder Meister bringt +1 Wohlstand, in allen vier Satzungen und auch für früher gekaufte Meister.
- *  2. Dieser Punkt – und nur er – zählt über die Obergrenze 100 hinaus: höchstens 101 (prosperity.ts prosperityAt).
+ *  2. Dieser Punkt zählt über die Obergrenze 100 hinaus: höchstens 101 (prosperity.ts prosperityAt). Nur die Punkte neuer Zwillingsbauten
+ *     kommen ebenso darüber hinaus dazu (wohlstandAt, Ergänzung Stephan 31.12.2026); eine gemeinsame Obergrenze gibt es nicht.
  *  3. Er kostet 2.400 Mark statt 800; das Material bleibt bei 20 Holz und 13 Stein (resources.ts INVESTMENT_PRICE).
  *
  * EIN Zeitpunkt für alle Karten, geprüft gegen den Zeitpunkt der Rechnung: Steuertage davor bleiben nach der alten Regel, auch wenn sie erst
@@ -20,7 +21,7 @@ export const meisterActive = (realm: string | null | undefined, at: number): boo
 
 export const MEISTER = "rank3";
 export const MEISTER_WOHLSTAND = 1;
-/** Obergrenze aller übrigen Wohlstandswirkungen zusammen, und der höchste Wert mit Meister. */
+/** Obergrenze aller übrigen Wohlstandswirkungen zusammen, und der höchste Wert mit Meister, ohne Zwillingsbauten. */
 export const WOHLSTAND_GRENZE = 100, WOHLSTAND_MAX = WOHLSTAND_GRENZE + MEISTER_WOHLSTAND;
 /** Der Punkt des Meisters; `own` = die bis `at` gekauften Einträge des Dorfs, jeder höchstens einmal. Ohne Satzung gibt es keinen Zunftrang. */
 export const meisterPunkt = (realm: string | null | undefined, at: number, own: ReadonlySet<string>, path: string | null | undefined): number =>

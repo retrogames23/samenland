@@ -24,7 +24,8 @@ import { HANDELS_T } from "./lang/handelsabgabe";
 import { geldpaketActive } from "./geldpaket";
 import { GELDPAKET_T } from "./lang/geldpaket";
 import { meisterActive } from "./meister";
-import { MEISTER_T } from "./lang/meister";
+import { MEISTER_T, meisterGuide } from "./lang/meister";
+import { platztauschSince } from "./platztausch";
 import type { Lang } from "./i18n";
 import { ECONOMY, stiftNeuText } from "./lang/economy-guide";
 import { monumentSince } from "./monument-price";
@@ -52,7 +53,7 @@ const worksSections = (t: (typeof ECONOMY)[Lang], ft21: Pair | null = null): Pai
 const stiftText = (lang: Lang, realm: string | null | undefined, now: number): Pair => (stiftAbgabe(realm, now) ? [STIFT_ABGABE_T[lang].guide[0], `${STIFT_ABGABE_T[lang].guide[1]} ${STIFT_ABGABE_T[lang].saving}`] : stiftNeu(realm, now) ? stiftNeuText(lang) : ECONOMY[lang].stift);
 /** Geldpaket (geldpaket.ts): Spital and Waage, and the purchases that had no effect before. From P2-B10 on (meister.ts) the Meister has his own section. */
 const geldpaketPairs = (lang: Lang, realm: string | null | undefined, now: number): Pair[] =>
-  (meisterActive(realm, now) ? [GELDPAKET_T[lang].works, MEISTER_T[lang].buys, MEISTER_T[lang].guide] : [GELDPAKET_T[lang].works, GELDPAKET_T[lang].buys]).map(([a, b]) => [a, b]);
+  (meisterActive(realm, now) ? [GELDPAKET_T[lang].works, MEISTER_T[lang].buys, meisterGuide(lang, now >= (platztauschSince(realm) ?? Infinity))] : [GELDPAKET_T[lang].works, GELDPAKET_T[lang].buys]).map(([a, b]) => [a, b]);
 /** Body of the one-time notice of the Geldpaket: what changed at its instant. */
 export const geldpaketNotice = (lang: Lang, realm: string | null | undefined, now: number): Pair[] => [stiftText(lang, realm, now), ...geldpaketPairs(lang, realm, now), [...GELDPAKET_T[lang].truhe]];
 /** Guide chapter: the always-true sections, then what is active on this map. */

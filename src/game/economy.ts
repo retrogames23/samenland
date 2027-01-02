@@ -7,7 +7,7 @@ import type { TownWay } from "./character";
 import { giftBalance, type Gift } from "./gifts";
 import { FOOD_CRAFTS } from "./food-crafts";
 import { MEISTER_PREIS_ALT, meisterPreis } from "./meister";
-import { civicWealth, estateAssessment, sickLoss, sickTaxRate, prosperityAt } from "./prosperity";
+import { civicWealth, estateAssessment, sickLoss, sickTaxRate, wohlstandAt } from "./prosperity";
 import { householdsOf } from "./households";
 import { residentTax } from "./resident-tax";
 import { questEarned, type QuestClaim } from "./quests";
@@ -103,7 +103,7 @@ const taxMemo = new Map<string, number>();
 onRealmSwitch(() => taxMemo.clear());
 /** Fingerprint of every tax-relevant network input (ids, positions, founding, purchases, roads, civic roads, blessings, charter, twin votes/works, aid) — content, not counts, so any change re-assesses. */
 const h32 = (k: string, v: string) => { let h = 2166136261; for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v.charCodeAt(i), 16777619); return k + (h >>> 0).toString(36); };
-const netKey = (seeds: Seed[]) => h32("", seeds.map((o) => JSON.stringify([o.id, o.x, o.y, o.created_at, o.user_id ?? null, o.bought ?? null, o.roads ?? null, o.civicRoads ?? null, o.blessed ?? null, o.charter ?? null, (o as { twins?: unknown }).twins ?? null, o.works ?? null, (o as { aid?: unknown }).aid ?? null, ...(o.zuzug ? [o.zuzug] : [])])).join("|")) + ":" + seeds.length;
+const netKey = (seeds: Seed[]) => h32("", seeds.map((o) => JSON.stringify([o.id, o.x, o.y, o.created_at, o.user_id ?? null, o.bought ?? null, o.roads ?? null, o.civicRoads ?? null, o.blessed ?? null, o.charter ?? null, (o as { twins?: unknown }).twins ?? null, o.works ?? null, (o as { aid?: unknown }).aid ?? null, ...(o.zuzug ? [o.zuzug] : []), ...(o.zwilling ? ["zw", o.zwilling] : [])])).join("|")) + ":" + seeds.length;
 /** One sum over many days (taxBetween): days with the same villages share one list and its fingerprint, so everything the
  *  world remembers per list (roads, growth, building plans) is worked out once and not once a day. Lives for one call only –
  *  nothing changes a village meanwhile. */
@@ -376,8 +376,8 @@ export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: n
   // weddings: a day of joy (health, prosperity) and lasting craft alliances between families
   const joy = festJoy(s, now);
   b.health += joy ? 10 : 0;
-  // Wohlstand comes only from prosperityAt (same source as estates, house paint and resident tax); no side bonuses.
-  return { food: soften(food + b.food), health: soften(health + b.health), wealth: Math.round(prosperityAt(s, now, householdsOf(s, seeds, now).reduce((n, h) => n + h.size, 0))), has };
+  // Wohlstand comes only from wohlstandAt (same source as estates, house paint and resident tax); no side bonuses.
+  return { food: soften(food + b.food), health: soften(health + b.health), wealth: Math.round(wohlstandAt(s, seeds, now, householdsOf(s, seeds, now).reduce((n, h) => n + h.size, 0))), has };
 }
 
 // ---------------- guild ranks (Lehrling · Geselle · Meister) ----------------

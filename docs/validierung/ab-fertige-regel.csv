@@ -1,0 +1,199 @@
+# A + B an der fertigen Regel (PR #293, 02.01.2027), zwei Tabellen: Null-Grenze und Geld. Werkzeuge: scripts/grunddorf/grenze.ts; scripts/geldverfall/lauf.ts aus PR #342 auf dem Stand von #293
+teil;kopplung;platz;gruendung;lage;satzung;ausbau;kauf_ab_versorgungstag;kauf;rueckstandstage;tage_weniger_bewohner;tage_weniger_steuer;hoechstens_steuer;steuer_mehr_summe;mangeltage
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;jung;115;cathedral1;0;0;27;9;-225;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;jung;115;university1;0;0;0;0;1541;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;jung;115;exchange1;0;0;0;0;2996;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;jung;115;orangery1;0;0;27;9;-225;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;85491;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;jung;115;healer;0;0;0;0;48865;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;jung;115;woodcamp;0;0;8;26;1345;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;jung;115;library;0;0;0;0;47919;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;satt;280;university1;0;0;0;0;12233;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;satt;280;exchange1;0;0;0;0;6963;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;118013;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;satt;280;firehouse;0;0;0;0;5829;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;gateway;trade;satt;280;school;0;0;0;0;27261;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;cathedral1;0;0;27;9;-234;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;university1;0;0;0;0;1544;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;exchange1;0;0;0;0;2985;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;orangery1;0;0;27;9;-234;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;85430;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;healer;0;0;0;0;48734;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;woodcamp;0;0;8;31;1350;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;library;0;0;0;0;47566;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;satt;280;university1;0;0;0;0;12238;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;satt;280;exchange1;0;0;0;0;6963;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;117919;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;satt;280;firehouse;0;0;0;0;5822;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;gateway;trade;satt;280;school;0;0;0;0;27261;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;jung;115;cathedral1;0;0;27;9;-233;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;jung;115;university1;0;0;0;0;1535;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;jung;115;exchange1;0;0;0;0;2993;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;jung;115;orangery1;0;0;27;9;-233;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;85050;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;jung;115;healer;0;0;0;0;48520;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;jung;115;woodcamp;0;0;8;23;1345;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;jung;115;library;0;0;0;0;47915;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;satt;280;university1;0;0;0;0;12231;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;satt;280;exchange1;0;0;0;0;6963;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;118021;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;satt;280;firehouse;0;0;0;0;5828;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;gateway;trade;satt;280;school;0;0;0;0;27262;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;jung;115;cathedral1;0;0;27;9;-234;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;jung;115;university1;0;0;0;0;1522;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;jung;115;exchange1;0;0;0;0;2995;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;jung;115;orangery1;0;0;27;9;-234;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;84871;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;jung;115;healer;0;0;0;0;48506;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;jung;115;woodcamp;0;0;8;23;1340;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;jung;115;library;0;0;0;0;47923;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;satt;280;university1;0;0;0;0;12227;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;satt;280;exchange1;0;0;0;0;6963;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;118162;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;satt;280;firehouse;0;0;0;0;5820;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;gateway;trade;satt;280;school;0;0;0;0;27263;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;jung;115;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;jung;115;university1;0;0;0;0;1732;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;jung;115;exchange1;0;0;0;0;2790;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;jung;115;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;77313;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;jung;115;healer;0;0;0;0;39802;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;jung;115;woodcamp;0;0;8;29;1364;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;jung;115;library;0;0;0;0;39825;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;satt;280;university1;0;0;0;0;9871;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;satt;280;exchange1;0;0;0;0;7510;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;175810;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;satt;280;firehouse;0;0;0;0;7490;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;grain;farm;satt;280;school;0;0;0;0;21890;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;jung;115;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;jung;115;university1;0;0;0;0;1745;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;jung;115;exchange1;0;0;0;0;2791;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;jung;115;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;77741;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;jung;115;healer;0;0;0;0;39988;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;jung;115;woodcamp;0;0;8;31;1345;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;jung;115;library;0;0;0;0;39729;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;satt;280;university1;0;0;0;0;9877;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;satt;280;exchange1;0;0;0;0;7509;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;175681;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;satt;280;firehouse;0;0;0;0;7511;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;grain;farm;satt;280;school;0;0;0;0;21892;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;jung;115;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;jung;115;university1;0;0;0;0;1733;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;jung;115;exchange1;0;0;0;0;2790;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;jung;115;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;77168;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;jung;115;healer;0;0;0;0;39539;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;jung;115;woodcamp;0;0;8;21;1343;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;jung;115;library;0;0;0;0;39834;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;satt;280;university1;0;0;0;0;9872;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;satt;280;exchange1;0;0;0;0;7510;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;175843;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;satt;280;firehouse;0;0;0;0;7494;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;grain;farm;satt;280;school;0;0;0;0;21895;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;jung;115;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;jung;115;university1;0;0;0;0;1710;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;jung;115;exchange1;0;0;0;0;2788;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;jung;115;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;77141;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;jung;115;healer;0;0;0;0;39543;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;jung;115;woodcamp;0;0;8;21;1345;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;jung;115;library;0;0;0;0;39879;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;satt;280;university1;0;0;0;0;9871;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;satt;280;exchange1;0;0;0;0;7511;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;176005;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;satt;280;firehouse;0;0;0;0;7471;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;grain;farm;satt;280;school;0;0;0;0;21886;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;jung;115;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;jung;115;university1;0;0;0;0;2651;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;jung;115;exchange1;0;0;0;0;2287;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;jung;115;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;73954;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;jung;115;healer;0;0;0;0;39750;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;jung;115;woodcamp;0;0;6;30;1435;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;jung;115;library;0;0;0;0;39792;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;satt;280;university1;0;0;0;0;8392;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;satt;280;exchange1;0;0;0;0;7370;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;147422;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;satt;280;firehouse;0;0;0;0;6884;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-03-01;workshop;craft;satt;280;school;0;0;0;0;16855;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;jung;115;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;jung;115;university1;0;0;0;0;2665;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;jung;115;exchange1;0;0;0;0;2282;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;jung;115;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;74346;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;jung;115;healer;0;0;0;0;40024;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;jung;115;woodcamp;0;0;8;29;1454;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;jung;115;library;0;0;0;0;39767;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;satt;280;university1;0;0;0;0;8390;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;satt;280;exchange1;0;0;0;0;7370;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;147333;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;satt;280;firehouse;0;0;0;0;6882;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-06-20;workshop;craft;satt;280;school;0;0;0;0;16882;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;jung;115;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;jung;115;university1;0;0;0;0;2658;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;jung;115;exchange1;0;0;0;0;2285;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;jung;115;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;73561;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;jung;115;healer;0;0;0;0;39483;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;jung;115;woodcamp;0;0;6;19;1434;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;jung;115;library;0;0;0;0;39774;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;satt;280;university1;0;0;0;0;8403;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;satt;280;exchange1;0;0;0;0;7370;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;147458;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;satt;280;firehouse;0;0;0;0;6897;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-09-20;workshop;craft;satt;280;school;0;0;0;0;16873;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;jung;115;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;jung;115;university1;0;0;0;0;2675;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;jung;115;exchange1;0;0;0;0;2284;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;jung;115;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;73688;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;jung;115;healer;0;0;0;0;39503;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;jung;115;woodcamp;0;0;6;19;1476;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;jung;115;library;0;0;0;0;39889;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;satt;280;cathedral1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;satt;280;university1;0;0;0;0;8378;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;satt;280;exchange1;0;0;0;0;7370;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;satt;280;orangery1;0;0;0;0;0;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;satt;280;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;147599;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;satt;280;firehouse;0;0;0;0;6870;0
+Null-Grenze;ohne;kuenftiger Hausplatz;2027-12-10;workshop;craft;satt;280;school;0;0;0;0;16868;0
+Null-Grenze;mit;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;cathedral 1-5 + university 1-4 + exchange 1-4 + orangery 1-3;0;0;0;0;26694;0
+Null-Grenze;mit;kuenftiger Hausplatz;2027-06-20;gateway;trade;jung;115;woodcamp;0;0;8;24;533;0
+Null-Grenze;mit;Stiftung (kein Platz);2027-06-20;gateway;trade;jung;115;stift:waage:1;0;0;0;0;1321;0
+Null-Grenze;mit;Stiftung (kein Platz);2027-06-20;gateway;trade;jung;115;spital1 + waage1 + 30 Stiftungen;0;0;0;0;41357;0
+Null-Grenze;mit;Stiftung (kein Platz);2027-06-20;grain;farm;jung;115;stift:waage:1;0;0;0;0;1296;0
+Null-Grenze;mit;Stiftung (kein Platz);2027-06-20;grain;farm;jung;115;spital1 + waage1 + 30 Stiftungen;0;0;0;0;42268;0
+teil;dorf;spieler;tage;hansestadt;einnahmen;verfall;erzwungen;stiftungen_spital;stiftungen_waage;mangeltage
+Geld;korn-0;alles;500;-;1083946;0;0;24;54;0
+Geld;korn-1;alles;600;-;2516818;0;0;31;63;0
+Geld;korn-2-winter;alles;500;500;1793715;0;0;24;49;0
+Geld;korn-2;alles;490;490;1783770;0;0;24;49;0
+Geld;tor-1;alles;550;550;2334844;0;0;27;56;0
+Geld;tor-2-bestand;alles;470;470;1240068;0;0;16;32;0
+Geld;tor-2;alles;490;490;1939139;0;0;23;49;0
+Geld;werk-0;alles;500;-;956823;0;0;24;53;0
+Geld;werk-2-sommer;alles;590;590;2041971;0;0;29;60;0
+Geld;werk-2;alles;590;590;2438168;0;0;30;63;0

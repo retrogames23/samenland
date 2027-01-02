@@ -60,7 +60,7 @@ describe("M3 Verdrahtung in Game.tsx", () => {
 
   it("der Kanal entsteht in einer Funktion, meldet seinen Zustand und wird überwacht; eine Wiederverbindung geht an den Entscheider", () => {
     const open = between(
-      "const openWorldChannel = (onStatus: (status: string, err?: unknown) => void) => supabase",
+      "const openWorldChannel = (onStatus: (status: string, err?: unknown) => void) => mitZwillingskanal(supabase",
       "const world = superviseChannel({",
     );
     expect(open).toContain(".channel(`world-${Math.random().toString(36).slice(2)}`)");

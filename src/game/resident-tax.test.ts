@@ -104,7 +104,7 @@ describe("resident tax from Wohlstand", () => {
     const { sickLoss, sickTaxRate } = await import("./prosperity");
     for (const s of [seed(["herbs", "fisher"]), seed(["herbs", "fisher", "school"])]) {
       const homes = householdsOf(s, [s], at), pop = homes.reduce((n, h) => n + h.size, 0);
-      const assessed = assessHomesWith(homes, sharesAt(s, at, pop).shares);
+      const assessed = assessHomesWith(homes, sharesAt(s, [s], at, pop).shares);
       const r = residentTax(s, [s], at);
       expect(r.assessed).toBe(assessed);
       expect(r.income).toBe(assessed - sickLoss(assessed, Math.max(0.01, sickTaxRate(s, at))));

@@ -17,6 +17,7 @@ import { UI2 } from "@/game/lang/ui2";
 import { ZUZUG_NAHRUNG } from "@/game/lang/zuzug-nahrung";
 import { GELDPAKET_T } from "@/game/lang/geldpaket";
 import { GELDPAKET_NOTICE_KEY, GELDPAKET_TEST } from "@/game/geldpaket";
+import { PLATZTAUSCH_TEST } from "@/game/platztausch";
 import { writeUi2 } from "@/components/ui2/flag";
 
 const ME = "village-me",
@@ -355,6 +356,16 @@ describe("Ausgangslage in der echten Komponente", () => {
       await start(); expect(zuzug.mock.calls.length).toBeGreaterThanOrEqual(2);
       expect(reads("purchases")).toBe(1); expect(settle).toHaveBeenCalledTimes(1);
     } finally { zuzug.mockReset(); zuzug.mockResolvedValue([]); }
+  });
+  it("Zwillingsbau: Erst mit einem Stichtag hört der Kanal auf twin_sites; ein vergebener Platz liest nur die Zahlungen des Paars, nicht die Karte", async () => {
+    await start(); expect(world().handlers.some((h) => h.table === "twin_sites")).toBe(false); expect(reads("twin_sites")).toBe(0); cleanup(); be.st.channels = [];
+    PLATZTAUSCH_TEST["europe"] = NOW - 1000;
+    try {
+      await start(); expect(world().handlers.filter((h) => h.table === "twin_sites").map((h) => h.event)).toEqual(["INSERT"]); expect(reads("twin_sites")).toBeGreaterThan(0);
+      const werke = reads("twin_works"), rest = ["seeds", "purchases", "twin_sites"].map(reads), [a, b] = [ME, NB].sort();
+      await insert("twin_sites", { a_seed: a, b_seed: b, realm: "europe", work: "hall", x: 3, y: 3, created_at: new Date(NOW).toISOString() });
+      expect(reads("twin_works")).toBe(werke + 1); expect(["seeds", "purchases", "twin_sites"].map(reads)).toEqual(rest);
+    } finally { delete PLATZTAUSCH_TEST["europe"]; }
   });
   it("der Kartenkanal trägt alle dreizehn Tabellen und meldet seinen Zustand; der Start liest die Karte einmal und gleicht die Kasse einmal ab", async () => {
     await start();
