@@ -1,6 +1,6 @@
 # Grafikauftrag 15: drei Fachwerkhäuser, eines je Ortscharakter
 
-**Stand 1.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben. Noch keine Bilder.** Betrifft `fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`.
+**Stand 2.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben (1.1.2027). Sechs Bilder erstellt. 1a, 2b und 3a freigestellt und technisch geprüft, alle Messwerte im Rahmen; Auswahl durch Stephan offen, nichts integriert. 1b, 2a und 3b fallen wegen gemalter Scharniere durch, 1b auch wegen verglaster Luken, 2a wegen quer laufender Schieferreihen.** Betrifft `fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`.
 
 ## Ziel
 
@@ -138,6 +138,11 @@ Plausible Rekonstruktion. Gelesen am 1.1.2027: Stadt Braunschweig, [Mittelalterl
 | Backstein in einfachen Lagen | C | Ziermuster sind in Lüneburg erst für die zweite Hälfte des 16. Jahrhunderts genannt (Auf dem Klosterhof 1b) |
 | Keine Figurenknaggen | Gestaltung | belegt (1489), hier weggelassen: im Spiel nicht lesbar und nur an besonders reichen Häusern |
 | Bleiglasfenster, Ziegeldach, kein Schornstein | wie Auftrag 14 | dort eingestuft |
+
+## Lehren für die nächsten Aufträge
+
+- Das Schiefermuster auf `07-materialtafel-haus-3.jpg` passt nur zu Dächern mit der großen Fläche rechts. Für die große Fläche links spiegeln.
+- Scharniere sind trotz Verbot im Text der häufigste Fehler. Auf die nächste Materialtafel gehört das Muster einer glatten Luke ohne Bänder.
 
 ## Technik
 
