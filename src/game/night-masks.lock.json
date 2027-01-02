@@ -112,12 +112,12 @@
   "note": "2026-11-10: Gruppe E: Maske korrigiert und visuell abgenommen"
  },
  "fachwerk": {
-  "day": "ec082358a512f8c1",
-  "night": "3f56759a5a592de5",
+  "day": "8999461a80f5d491",
+  "night": "1102d4bdcaa4c916",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe G: neu auf echte Fensteröffnungen aufgebaut, im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, Abnahme im Spiel offen"
  },
  "factory": {
   "day": "511a7abcfef7b553",
@@ -208,12 +208,12 @@
   "note": "2027-01-01: Durch Stephan am 1.1.2027 abgenommen (Auftrag 13)"
  },
  "gateway-fachwerk": {
-  "day": "47b6019297905fd8",
-  "night": "309b74a8c065cab5",
+  "day": "7cd6fbeba30f409a",
+  "night": "8077825fff1b74d9",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, Abnahme im Spiel offen"
  },
  "gateway-farmhouse": {
   "day": "ee5c140c9bd389df",
@@ -880,12 +880,12 @@
   "note": "2026-12-31: 2026-12-31: Größe und Nachtlicht durch Stephan im Spielbild abgenommen (Auftrag 07)"
  },
  "workshop-fachwerk": {
-  "day": "fc2de0f989ed22f3",
-  "night": "02280f50a2bf341d",
+  "day": "1331322542712118",
+  "night": "9f179d511b59ac2a",
   "technical": "pass",
-  "visual": "inspected",
-  "decision": "approved",
-  "note": "2026-11-10: Gruppe H: im echten Spiel-Renderpfad geprüft"
+  "visual": "uninspected",
+  "decision": "open",
+  "note": "2027-01-02: 2027-01-02: neues Bild aus Auftrag 15, Abnahme im Spiel offen"
  },
  "workshop-farmhouse": {
   "day": "3580bee044263e17",

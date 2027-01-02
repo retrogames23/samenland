@@ -1,6 +1,6 @@
 # Grafikauftrag 15: drei Fachwerkhäuser, eines je Ortscharakter
 
-**Stand 2.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben (1.1.2027). Sechs Bilder erstellt. 1a, 2b und 3a freigestellt und technisch geprüft, alle Messwerte im Rahmen; Auswahl durch Stephan offen, nichts integriert. 1b, 2a und 3b fallen wegen gemalter Scharniere durch, 1b auch wegen verglaster Luken, 2a wegen quer laufender Schieferreihen.** Betrifft `fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`.
+**Stand 2.1.2027: durch Stephan mit allen fünf Vorschlägen freigegeben (1.1.2027). Sechs Bilder erstellt. 1a, 2b und 3a technisch geprüft, alle Messwerte im Rahmen, durch Stephan ausgewählt und unverändert integriert; Abnahme im Spiel durch Stephan offen. 1b, 2a und 3b fallen wegen gemalter Scharniere durch, 1b auch wegen verglaster Luken, 2a wegen quer laufender Schieferreihen.** Betrifft `fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`.
 
 ## Ziel
 
@@ -146,6 +146,8 @@ Plausible Rekonstruktion. Gelesen am 1.1.2027: Stadt Braunschweig, [Mittelalterl
 
 ## Technik
 
-Die Schablonen `15-flaechenschablone-haus-1.png` bis `-3.png` entstehen mit `scripts/grafik/flaechenschablone_15.py` (`korn`, `huegel`, `kueste`). Materialtafeln: Haus 1 `15-materialtafel-haus-1.jpg` (Dach aus `14-materialtafel-haus-6.jpg`, Rest aus `14-materialtafel-haus-1.jpg`), Haus 2 `07-materialtafel-haus-3.jpg`, Haus 3 `14-materialtafel-haus-5.jpg`. Breite im Register rund 23,3, heute 23.
+Die Schablonen `15-flaechenschablone-haus-1.png` bis `-3.png` entstehen mit `scripts/grafik/flaechenschablone_15.py` (`korn`, `huegel`, `kueste`). Materialtafeln: Haus 1 `15-materialtafel-haus-1.jpg` (Dach aus `14-materialtafel-haus-6.jpg`, Rest aus `14-materialtafel-haus-1.jpg`), Haus 2 `07-materialtafel-haus-3.jpg`, Haus 3 `14-materialtafel-haus-5.jpg`. Breite im Register 23,3, früher 23.
+
+Eingebaut am 2.1.2027 als `grain-fachwerk`, `workshop-fachwerk` und `gateway-fachwerk`. Die Stubenfenster leuchten nachts hell, die Luken nur durch die Ritzen; die Giebelluke von Haus 3 bleibt dunkel.
 
 Beim Einbau durch Claude Code: nur Bilder, Breite, Türposition für den Festschmuck, Dachfläche für den Schnee und Nachtmasken; alte Bilder nach `cohesive/legacy/`. Einwohner, Steuern, Bauregeln und Spieltext bleiben. Danach Ansicht im Spiel bei Tag, Schnee und Nacht.
