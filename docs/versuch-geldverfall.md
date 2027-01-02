@@ -8,7 +8,7 @@
 > - **C ist verworfen.**
 > - **Getrennt und offen:** der Familienstand beim Umzug eines Hauses.
 >
-> **Noch nicht implementiert, nicht aktiviert.** Maßgeblich ist der Eintrag im [Beschlussregister](wirtschaft-beschlussregister.md). Der Rest dieser Unterlage ist die Messung, auf der der Beschluss beruht.
+> **Seit 02.01.2027 umgesetzt und abgeschaltet** in [#332](https://github.com/retrogames23/samenland/pull/332), nicht aktiviert. Nachweis an der fertigen Regel: [Abschnitt 5](#5-nachweis-an-der-fertigen-regel). Maßgeblich ist der Eintrag im [Beschlussregister](wirtschaft-beschlussregister.md). Der Rest dieser Unterlage ist die Messung, auf der der Beschluss beruht.
 
 Auftrag zur Messung: Stephan, 02.01.2027. Der Versuch steht abgeschaltet im PR [#342](https://github.com/retrogames23/samenland/pull/342) und ist keine Umsetzung der Regel. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung.
 
@@ -118,6 +118,37 @@ Tag der Hansestadt, Dörfer mit zwei Wegen:
 - **Betroffen ist auch der Gelegenheitsspieler,** wenn er jedes Mal sofort stiftet: 70 bis 90 Tage.
 - **Die Kleinstadt** erreichen alle Varianten am selben Tag.
 
+## 5. Nachweis an der fertigen Regel
+
+Gemessen am 02.01.2027 auf dem ganzen Stapel (#293), ohne die Versuchsschalter aus #342 ([Werte](validierung/ab-fertige-regel.csv)).
+
+**Null-Grenze:** 186 Vergleiche über 150 Tage (Stiftungen über 90), kein Tag mit weniger Haushalten oder Bewohnern, kein Mangeltag.
+
+| Was | Nahrungskopplung | Vergleiche |
+| --- | --- | --- |
+| zehn Käufe auf künftigen Hausplätzen (ungünstigster Fall), drei Lagen, vier Gründungszeiten, ein oder zwei Kauftage | ohne | 180, davon vier Großbauten einzeln und alle zusammen |
+| alle vier Großbauten samt allen Stufen und das Holzfällerlager, Küste, künftige Hausplätze | mit | 2 |
+| eine und 30 Stiftungen auf einmal, Kornland und Küste | mit | 4 |
+
+- **Steuer:** In 21 Vergleichen gab es Tage mit etwas weniger Steuer: acht durch umgezogene Häuser (Dom, Klostergarten), dreizehn beim Holzfällerlager. Beides steht in Abschnitt 2 und ist unverändert; der Familienstand beim Umzug ist weiter offen. Stiftungen senkten die Steuer an keinem Tag.
+- **Holzfällerlager:** Auf einem Hausplatz an der Küste mit Kopplung brachte es nur 533 Mark mehr in 150 Tagen. Die 1.170 Mark als kleinster Wert in Abschnitt 2 gelten für die dort gerechneten Fälle.
+
+**Erzwungener Verfall:** 0 Mark in allen zehn Musterdörfern, beim Spieler, der täglich alles ausgibt. Neun Dörfer stimmen an jedem Tag genau mit dem Versuch überein. Das bestehende Küstendorf weicht ab, weil die Großbauten dort erst ab dem gemeinsamen Zeitpunkt früher frei sind, im Versuch waren sie es von Anfang an.
+
+**Nicht neu gerechnet:** die übrigen elf Läufe mit anderen Spielern oder 1.000 Tagen und die Vergleiche auf dem nächsten Feld und am Ortsrand. Dafür gelten die Werte des Versuchs.
+
+## 6. Prüfung gegen die Designgrundsätze
+
+| Ziel | Ergebnis |
+| --- | --- |
+| 1, 9: kein Zwang, kein Verfall durch Abwesenheit | Niemand muss stiften. Die Abgabe bleibt dauerhaft, auch ohne Besuch. Nur die 15 % enden mit der Stiftungszeit, wie bisher |
+| 3: jede Ausgabe wirkt positiv, kein Kauf schadet | Jede Stiftung bringt 0,02 Mark je Bewohner, auch die dreißigste. Null-Grenze in allen Vergleichen gehalten. Offen bleibt der kleine Steuereffekt bei umgezogenen Häusern |
+| 4, 5: jede Lage kann Hansestadt werden | Alle sieben Musterdörfer, die sie im Versuch erreichten, erreichen sie am selben Tag |
+| 6: Holz und Stein | Jede Stiftung braucht weiter 30 Holz und 20 Stein |
+| 7: Geldschwemme | 0 % erzwungener Verfall bis zur Hansestadt, Steuern bleiben die Hauptquelle |
+| 8: Entscheidungen | Sparen auf Gebäude lohnt sich mehr als sofort zu stiften; der Hinweis sagt es. Im späten Spiel bleibt fast nur die Stiftung |
+| 10: realistische Spielweisen | im Versuch auch für Gelegenheitsspieler 0 %, an echten Spielern nicht gemessen |
+
 ## Nachgewiesen und angenommen
 
 **Im Modell nachgewiesen**
@@ -161,7 +192,7 @@ Tag der Hansestadt, Dörfer mit zwei Wegen:
 
 ## Was bis zur Einführung fehlt
 
-Datenbank und Oberfläche kennen A und B nicht. Nötig sind die Umsetzung in den abgeschalteten PRs, eine Migration, Texte in acht Sprachen samt Hinweis und ein neuer Nachweis der Null-Grenze an der fertigen Regel. Umsetzung, Merge, Migration, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe.
+Umsetzung, Texte und Nachweis liegen in den abgeschalteten PRs. Es fehlen die Migrationen aus den [Vorlagen](grossbauten-kleinstadt.md), ein Stichtag und die Nachrechnung der größten echten Dörfer. Merge, Migration, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe.
 
 ## Berichtigt gegenüber früheren Zwischenständen
 
