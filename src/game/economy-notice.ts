@@ -49,7 +49,7 @@ export const economyActive = (realm: string | null | undefined, now: number): Ec
 /** The sections on wood and stone, in reading order — all shown where wood and stone run (`works`). Text only. */
 // FT2-1 (ft2-1.ts): from ft21Since(realm) the material section names offices of honour as material-free (lang/ft2-1.ts)
 const worksSections = (t: (typeof ECONOMY)[Lang], ft21: Pair | null = null): Pair[] => [t.resources, ft21 ?? t.material, t.kontor, t.ankauf, t.works, t.quota];
-const stiftText = (lang: Lang, realm: string | null | undefined, now: number): Pair => (stiftAbgabe(realm, now) ? [...STIFT_ABGABE_T[lang].guide] : stiftNeu(realm, now) ? stiftNeuText(lang) : ECONOMY[lang].stift);
+const stiftText = (lang: Lang, realm: string | null | undefined, now: number): Pair => (stiftAbgabe(realm, now) ? [STIFT_ABGABE_T[lang].guide[0], `${STIFT_ABGABE_T[lang].guide[1]} ${STIFT_ABGABE_T[lang].saving}`] : stiftNeu(realm, now) ? stiftNeuText(lang) : ECONOMY[lang].stift);
 /** Geldpaket (geldpaket.ts): Spital and Waage, and the purchases that had no effect before. From P2-B10 on (meister.ts) the Meister has his own section. */
 const geldpaketPairs = (lang: Lang, realm: string | null | undefined, now: number): Pair[] =>
   (meisterActive(realm, now) ? [GELDPAKET_T[lang].works, MEISTER_T[lang].buys, MEISTER_T[lang].guide] : [GELDPAKET_T[lang].works, GELDPAKET_T[lang].buys]).map(([a, b]) => [a, b]);

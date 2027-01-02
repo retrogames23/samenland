@@ -62,17 +62,17 @@ export const STIFT_GROWTH = 0.1;
 /**
  * Lasting levy instead of growth (docs/stiftung-abgabe.md, decision Stephan 2027-01-01; SWITCHED OFF, DB template docs/sql/stiftung-abgabe).
  * From the common instant T of the food coupling (stiftAbgabeSince, the same as the trade levy):
- *  - a stage closed from T on brings 0.02 Mark per inhabitant and day for good (handelsabgabe.ts), at most STIFT_STUFEN_MAX such stages per
- *    VILLAGE, both Bauten together; no further one is sold then, so nobody pays for a stage without the effect,
+ *  - a stage closed from T on brings 0.02 Mark per inhabitant and day for good (handelsabgabe.ts). Every one counts: there is no limit, no pause
+ *    between two openings, and neither a running Stiftungszeit nor its length stands in the way (decision A, Stephan 2027-01-02, instead of five
+ *    per village). One open stage per Bau at a time and 30 wood + 20 stone per stage stay,
  *  - a stage opened from T on costs STIFT_TAX_DAYS daily taxes again; one opened before and not closed yet is changed to that price, and what was
  *    paid beyond it is credited (DB stift_umstellen),
  *  - a stage closed before T keeps its growth; what its Stiftungszeit still had to run is credited at once at T (stiftGrowthHours), and it
- *    does not count toward the five.
- * Access (stage 1 paid), Stiftungszeit, sickness and Kontor factor, pause, Vorrang and material stay.
+ *    brings no levy.
+ * Access (stage 1 paid), sickness and Kontor factor, 14 days of Stiftungszeit per stage, Vorrang and material stay.
  */
 export const stiftAbgabeSince = handelsabgabeSince;
 export const stiftAbgabe = handelsabgabeActive;
-export const STIFT_STUFEN_MAX = 5;
 /** Price of a stage opened at `at`: does the sevenfold price of the Geldpaket apply? */
 export const stiftTeuer = (realm: string | null | undefined, at: number) => stiftNeu(realm, at) && !stiftAbgabe(realm, at);
 
@@ -92,9 +92,9 @@ export const stiftPrice = (lastTax: number, teuer = false) => (teuer ? STIFT_TAX
 /** New end of the Stiftungszeit when a stage is closed at `at` (2.1): the 14 days start at the running end, else now. */
 export const stiftExtend = (at: number, until: number | null) =>
   Math.max(at, until ?? at) + STIFT_MS;
-/** May a close at `at` be booked? Never an end further than STIFT_MAX_DAYS away (second guard of the 28-day limit). */
-export const stiftCloseAllowed = (at: number, until: number | null) =>
-  stiftExtend(at, until) <= at + STIFT_MAX_MS;
+/** May a close at `at` be booked? Never an end further than STIFT_MAX_DAYS away (second guard of the 28-day limit); with the levy (`frei`) always. */
+export const stiftCloseAllowed = (at: number, until: number | null, frei = false) =>
+  frei || stiftExtend(at, until) <= at + STIFT_MAX_MS;
 
 /** One closed stage: when it was closed and the end of the Stiftungszeit booked with it. */
 export type StiftSpan = { n: number; at: number; until: number };
@@ -131,13 +131,11 @@ export function stiftUntil(s: Pick<Seed, "bought">, bau: StiftBau, at: number): 
   }
   return until;
 }
-/** Stages closed from the instant of the levy on and by `at`, both Bauten together (DB stift_stufen without the open ones). */
-export function stiftStufen(s: Pick<Seed, "bought" | "realm">, at: number): number {
+/** Stages closed from the instant of the levy on and by `at`, both Bauten together (DB stift_stufen): every one brings the levy. */
+export function stiftWirksam(s: Pick<Seed, "bought" | "realm">, at: number): number {
   const ab = stiftAbgabeSince(s.realm); if (ab === null || at < ab) return 0;
   return STIFT_BAUTEN.reduce((n, b) => n + stiftSpans(s, b).filter((x) => x.at >= ab && x.at <= at).length, 0);
 }
-/** How many of them bring the levy. */
-export const stiftWirksam = (s: Pick<Seed, "bought" | "realm">, at: number): number => Math.min(STIFT_STUFEN_MAX, stiftStufen(s, at));
 /** Is the Bau endowed at `at`? (now < Ende, with the end booked by then — DB stift_endowed_at.) */
 export function stiftEndowed(s: Pick<Seed, "bought">, bau: StiftBau, at: number): boolean {
   const until = stiftUntil(s, bau, at);

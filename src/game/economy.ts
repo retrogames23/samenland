@@ -16,6 +16,7 @@ import { FOUNTAIN_RANK, isFountain } from "./civic-fountain";
 import { FREIMARKT_RANK, isFreimarkt } from "./freimarkt";
 import { vorhabenOf, VORHABEN } from "./vorhaben";
 import { AUSBAU_RANK } from "./ausbau";
+import { grossbauRang } from "./grossbau-ab";
 import { dowryEarned, weddingDates, festJoy, ALLIANCE_MAX, ALLIANCE_WEALTH } from "./weddings";
 import { speedParts, radiusOf, stageOf, effAge, ageHours, links, waterNearby, twinLinks, pactOf, monumentProgress, monumentSteps, monumentOf, MONUMENT_KEYS, type MonumentKey, type Seed, type CharterPath } from "./world";
 
@@ -46,6 +47,8 @@ export const MONUMENT_PRICE: Record<string, number> = Object.fromEntries(
 export type MonumentStep = string;
 /** Settlement rank each monument needs; all its steps are then buyable one after another without waiting. */
 export const MONUMENT_RANK = Object.fromEntries(MONUMENT_KEYS.map((k) => [k, MONUMENTS[k].rank])) as Record<MonumentKey, number>;
+/** The same at an instant: from the common instant of the food coupling on, four of them open at Kleinstadt (grossbau-ab.ts, switched off). */
+export const monumentRank = (k: MonumentKey, realm: string | null | undefined, at: number): number => grossbauRang(k, MONUMENTS[k].rank, realm, at);
 export const MONUMENT_STAGE = MONUMENT_RANK.belfry;
 export const BELFRY_WEALTH = MONUMENTS.belfry.wealth!, BELFRY_HEALTH = MONUMENTS.belfry.health!;
 /** Next step of a monument to pay for, or null when all are paid. */
@@ -466,10 +469,11 @@ export function titleBoons(s: Seed, purchases: { seed_id: string; item: string }
 }
 
 /** Settlement rank a purchase key needs before the server accepts it — mirrors DB purchase_guard need_rank exactly
- *  (monuments: first step only; later steps need the previous one). Age or elapsed time is never part of it. */
-export function needRankOf(item: string): number {
+ *  (monuments: first step only; later steps need the previous one). Age or elapsed time is never part of it. `wann`: map and instant of the
+ *  purchase, for the monuments of grossbau-ab.ts; without it the rank before that rule. */
+export function needRankOf(item: string, wann?: { realm: string | null | undefined; at: number }): number {
   const mk = monumentOf(item);
-  if (mk) return /1$/.test(item) ? MONUMENT_RANK[mk] : 0;
+  if (mk) return /1$/.test(item) ? (wann ? monumentRank(mk, wann.realm, wann.at) : MONUMENT_RANK[mk]) : 0;
   if (item === "fountain1") return FOUNTAIN_RANK;
   if (isFountain(item)) return 0;
   if (isFreimarkt(item)) return FREIMARKT_RANK;

@@ -1,6 +1,6 @@
 import { RANK_NEED, rankInput } from "@/game/rank";
 import { LANDMARKS, STAGES, MONUMENT_KEYS, careMissing, type Seed } from "@/game/world";
-import { ITEMS, MONUMENTS, MONUMENT_RANK, canBuy, canBuyWay, type Item } from "@/game/economy";
+import { ITEMS, MONUMENTS, MONUMENT_RANK, canBuy, canBuyWay, monumentRank, type Item } from "@/game/economy";
 import { ITEM_RANK } from "@/game/disasters";
 import { OUTLOOK } from "@/game/lang/outlook";
 import type { DICT, Lang } from "@/game/i18n";
@@ -13,10 +13,10 @@ export function growthUnlocks(stage: number) {
   const lo = STAGES[stage]?.from ?? Infinity, hi = STAGES[stage + 1]?.from ?? Infinity;
   return [...new Set(LANDMARKS.filter((l) => l.at >= lo && l.at < hi && (stage === 0 ? true : l.at > 0)).map((l) => l.kind))];
 }
-/** What a settlement rank opens in the build menu — rank alone (ITEM_RANK/MONUMENT_RANK), never time. Pure. */
-export function rankUnlocks(rank: number, charter: string | null | undefined, way: TownWay | undefined) {
+/** What a settlement rank opens in the build menu — rank alone (ITEM_RANK/MONUMENT_RANK), never the town's age. `wann`: map and instant, for the rule of grossbau-ab.ts. Pure. */
+export function rankUnlocks(rank: number, charter: string | null | undefined, way: TownWay | undefined, wann?: { realm: string | null | undefined; at: number }) {
   const items = (Object.keys(ITEMS) as Item[]).filter((it) => (ITEM_RANK[it] ?? 0) === rank && canBuy(it, charter as never) && canBuyWay(it, way));
-  const monuments = MONUMENT_KEYS.filter((k) => MONUMENT_RANK[k] === rank && (!MONUMENTS[k].way || MONUMENTS[k].way === way));
+  const monuments = MONUMENT_KEYS.filter((k) => (wann ? monumentRank(k, wann.realm, wann.at) : MONUMENT_RANK[k]) === rank && (!MONUMENTS[k].way || MONUMENTS[k].way === way));
   return { items, monuments };
 }
 /** Both views side by side for one level: growth (time) and purchases (rank) are computed separately. */
@@ -31,7 +31,7 @@ export function Outlook({ t, lang, my, seeds, now, rank, charter, way }: { t: T;
   const care = careMissing(my, now);
   const kn = (k: string) => (t as unknown as { kind: Record<string, string> }).kind[k] ?? k;
   const names = (s: number) => {
-    const u = rankUnlocks(s, charter, way);
+    const u = rankUnlocks(s, charter, way, { realm: my.realm, at: now });
     return {
       grows: growthUnlocks(s).map(kn),
       unlocks: [...u.items.map((it) => t.items[it]?.[0] ?? it), ...u.monuments.map((k) => t.items[`${k}1`]?.[0] ?? k)],

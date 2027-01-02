@@ -212,7 +212,7 @@ Diese Entscheidungen tragen keine B-Nummer. L1 führt sie als Entscheidungen von
 
 ### A + B gegen erzwungenen Geldverfall – beschlossen am 02.01.2027
 
-**Verbindliche Produktregel für den abgeschalteten Wirtschaftsumbau. Noch nicht implementiert, nicht aktiviert.** Ohne B-Nummer. Mit den „Gruppen A und B“ anderer Unterlagen hat der Name nichts zu tun.
+**Verbindliche Produktregel für den abgeschalteten Wirtschaftsumbau. Implementiert und abgeschaltet in [#332](https://github.com/retrogames23/samenland/pull/332), nicht aktiviert.** Ohne B-Nummer. Mit den „Gruppen A und B“ anderer Unterlagen hat der Name nichts zu tun.
 
 | Teil | Beschluss (Stephan) | Ersetzt |
 |---|---|---|
@@ -226,7 +226,7 @@ Diese Entscheidungen tragen keine B-Nummer. L1 führt sie als Entscheidungen von
 - **Unverändert:** vier Tagessteuern als Preis samt den Einnahmen früherer Stiftungen und 0,02 Mark je Bewohner und Tag als Abgabe (Entscheidungen vom 01.01.2027); die Null-Grenze für Haushaltsverluste.
 - **Geltung:** nur zusammen mit dem abgeschalteten Wirtschaftsumbau ([#318](https://github.com/retrogames23/samenland/pull/318), [#319](https://github.com/retrogames23/samenland/pull/319), [#331](https://github.com/retrogames23/samenland/pull/331), [#332](https://github.com/retrogames23/samenland/pull/332), [#293](https://github.com/retrogames23/samenland/pull/293)). Bis zu dessen Aktivierung gelten die veröffentlichten Regeln weiter, auch P2-B11 bis B13 ab 09.01.2027.
 - **Ausdrücklich nicht entschieden:** ob eine Familie beim Umzug ihres Hauses ihren Stand behält (Abschnitt 4).
-- **Ebenen:** B ja · I **nein**, nur als abgeschalteter Messversuch in [#342](https://github.com/retrogames23/samenland/pull/342) · G nein · M nein · V nein · A nein · F nein.
+- **Ebenen:** B ja · I ja, abgeschaltet in [#332](https://github.com/retrogames23/samenland/pull/332) ([Stiftung](stiftung-abgabe.md), [Großbauten](grossbauten-kleinstadt.md)) · G nein · M nein · V nein · A nein · F nein.
 
 ---
 

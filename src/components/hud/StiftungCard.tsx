@@ -105,7 +105,8 @@ export function StiftungCard(p: {
       const pl = v.plan;
       const kontor = pl.kontor.wood + pl.kontor.stone > 0;
       const short = pl.short.wood + pl.short.stone > 0;
-      const after = Math.min(restDays(v), STIFT_DAYS) + STIFT_DAYS;
+      // without the levy a close never adds to more than 14 days; with it the end moves without limit
+      const after = (levy ? restDays(v) : Math.min(restDays(v), STIFT_DAYS)) + STIFT_DAYS;
       const block = p.pending ? (
         <div className="font-semibold">⏳ {t.pending}</div>
       ) : pl.full && v.until ? (
@@ -187,7 +188,6 @@ export function StiftungCard(p: {
       );
     }
     // no open stage: why a new one cannot be opened, or the opening with its price
-    if (v.lock === "max" && levy) return <div className="mt-1 font-semibold">✓ {levy.lockMax}</div>;
     if (v.lock === "vorrang" && vor)
       return (
         <div className="mt-1 font-semibold">
@@ -221,6 +221,7 @@ export function StiftungCard(p: {
       <div className="font-semibold">🕯 {t.title}</div>
       <div className="text-xs text-muted-foreground">{t.intro}</div>
       {levy && <div className="text-xs">⚖ {levy.levy(p.stift.wirksam ?? 0)}</div>}
+      {levy && <div className="text-xs font-semibold">💰 {levy.saving}</div>}
       {p.stift.neu && !levy && <div className="text-xs">🌱 {STIFT_T[p.lang].neu.growth} {STIFT_T[p.lang].neu.winter}</div>}
       <ul className="mt-1 space-y-1.5">
         {STIFT_BAUTEN.map((bau) => {
