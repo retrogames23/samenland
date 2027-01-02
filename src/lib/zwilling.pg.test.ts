@@ -97,11 +97,14 @@ d("Zwillingsbau, Sperre zuerst (vollständiges Schema, echtes PostgreSQL)", () =
   beforeEach(() => { pg.before = null; });
   afterAll(async () => { delete PLATZTAUSCH_TEST["europe"]; await sql?.end(); if (BASE) await dropDatabase(BASE, DB); });
 
+  const INHALT = "21345d6cc29d6afa124f3eb5c517a38b";
   it("M  Platzhalter, bezahlte Hälften, zweiter Lauf, fremder Stand und Rücknahme", async () => {
     const probe = (f: (tx: Tx) => Promise<unknown>) => err(sql.begin(async (tx) => { await f(tx); throw new Error("zurück"); }));
     const teile = async (tx: Tx) => (await tx.unsafe(readFileSync("docs/sql/zwillingsbau/zustand.sql", "utf8"))).map((r) => (r as Record<string, unknown>)["ist"]);
     expect(await probe(async (tx) => { await tx.unsafe(WEG); await tx.unsafe(VORLAGE); })).toMatch(/invalid input syntax.*__STICHTAG__/);
-    await probe(async (tx) => { expect(await teile(tx)).toEqual(["16", "0", "0", "0", String(SEIT.getTime() / 1000)]); await tx.unsafe(WEG); expect(await teile(tx)).toEqual(["0", "0", "0", "0", "(fehlt)"]); });
+    await probe(async (tx) => { expect(await teile(tx)).toEqual(["16", "0", "0", "0", String(SEIT.getTime() / 1000), "1", INHALT]); expect(readFileSync("docs/sql/zwillingsbau/zustand.sql", "utf8")).toContain(`nachher ${INHALT}`);
+      await tx.unsafe((await tx`select pg_get_functiondef('public.twin_site_required()'::regprocedure) d`)[0]!["d"].replace("twin site missing", "twin site  missing")); expect((await teile(tx))[6]).not.toBe(INHALT);
+      await tx.unsafe(WEG); expect(await teile(tx)).toEqual(["0", "0", "0", "0", "(fehlt)", "0", "(fehlt)"]); });
     expect(await probe(async (tx) => { await tx.unsafe(mitStichtag(SEIT)); await tx.unsafe(WEG); await tx.unsafe(mitStichtag(SEIT)); await tx.unsafe(mitStichtag(SEIT)); })).toBe("zurück");
     const [a, b] = [await dorf(900, 900, { realm: "asia" }), await dorf(960, 900, { realm: "asia" })];
     // eine einzige Hälfte, auch eine sehr alte oder eine ohne Partner: Abbruch, und nichts davon steht danach da
@@ -114,7 +117,7 @@ d("Zwillingsbau, Sperre zuerst (vollständiges Schema, echtes PostgreSQL)", () =
         expect(await err(tx.savepoint((t) => t.unsafe(mitStichtag(new Date(Date.now() + 9 * D)))))).toMatch(/1 bezahlte Hälften ohne vergebenen Platz vorhanden\. Nichts geändert/);
         danach = await teile(tx);
       });
-      expect(danach).toEqual(["0", "1", "0", "0", "(fehlt)"]);
+      expect(danach).toEqual(["0", "1", "0", "0", "(fehlt)", "0", "(fehlt)"]);
     }
     // mit Spielerdörfern muss der Stichtag vorausliegen
     expect(await probe(async (tx) => { await tx.unsafe(WEG); await tx.unsafe(mitStichtag(new Date(Date.now() + 6e5))); })).toMatch(/nicht mindestens 15 Minuten voraus/);

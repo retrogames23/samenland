@@ -4,6 +4,8 @@
 -- unten und ist der gemeinsame Zeitpunkt KOPPLUNGSSTART in src/game/versorgung/kopplungsstart.ts. Mit dem Platzhalter bricht die Datei ab und ändert nichts.
 --
 -- EINE Anweisung (ein DO-Block), unteilbar, ohne EXCEPTION-Zweig. Setzt 0162, 0195, 0205, 0230 und 0232 voraus.
+-- Ein eigener Lauf, so spät wie möglich vor dem Stichtag: Ab dem Einspielen bis zum Stichtag ist kein Zwillingsbau kaufbar. Unmittelbar davor mit
+-- zustand.sql die bezahlten Hälften zählen. Steht dort nicht 0, bräche dieser Lauf ab und mit ihm jede andere Migration desselben Laufs.
 -- ZUERST sperrt sie twin_works und prüft, ob es bezahlte Hälften gibt. Gibt es auch nur eine: Abbruch, nichts geändert.
 --
 -- Wirkung, ab dem Einspielen:
@@ -210,6 +212,7 @@ BEGIN
   EXECUTE format('CREATE FUNCTION public.twin_work_pay(_user uuid, _seed uuid, _partner uuid, _work text, _x integer, _y integer, _box integer[], _sig text, _at timestamptz)
     RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '''' SET lock_timeout = ''5s'' AS %L', rumpf);
   REVOKE ALL ON FUNCTION public.twin_site_since(text) FROM PUBLIC, anon, authenticated, service_role;
+  GRANT EXECUTE ON FUNCTION public.twin_site_since(text) TO service_role;   -- der Server vergleicht den Stichtag mit dem Code (src/lib/versorgung.server.ts)
   REVOKE ALL ON FUNCTION public.twin_site_required() FROM PUBLIC, anon, authenticated, service_role;
   REVOKE ALL ON FUNCTION public.twin_site_guard() FROM PUBLIC, anon, authenticated, service_role;
   REVOKE ALL ON FUNCTION public.twin_site_founding() FROM PUBLIC, anon, authenticated, service_role;

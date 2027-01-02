@@ -54,7 +54,9 @@ d("Zwillingsbau und Versorgungstag (vollständiges Schema, echtes PostgreSQL)", 
   beforeAll(async () => {
     planDemandCfg.since = Date.now() - 200 * TAG; clearPlanCaches(); // der Bedarfsplan gilt schon, wie im Spiel, sobald gekoppelt wird
     sql = postgres(await buildFullSchema(BASE!, DB), { max: 8, onnotice: () => {} }); pg.sql = sql; await ohneSchonfrist(sql);
-    await sql.unsafe(readFileSync("docs/sql/ft4-grunddorf/vorlage.sql", "utf8"));
+    for (const v of ["ft4-grunddorf", "ersatzwirkungen", "stiftung-abgabe", "grossbauten-kleinstadt"]) await sql.unsafe(readFileSync(`docs/sql/${v}/vorlage.sql`, "utf8"));
+    // every switch of the common instant, as the server compares them with the code (KOPPLUNGS_SCHALTER)
+    for (const n of ["ersatz_since", "stift_abgabe_since", "grossbau_since"]) await sql.unsafe(`create or replace function public.${n}(_realm text) returns timestamptz language sql immutable set search_path to 'public' as $$ SELECT CASE WHEN _realm IS NOT NULL THEN timestamptz '${iso(T)}' END $$`);
     await sql.unsafe(readFileSync("docs/sql/zwillingsbau/migration_vorlage.sql", "utf8").replace("'__STICHTAG__'", `'${iso(T)}'`));
     KOPPLUNGSSTART_TEST.ab = T; KOPPLUNG_TEST.add("europe"); resetWeddingSwitchCache();
   }, 180_000);
