@@ -42,7 +42,10 @@ Jede Zeile nach Regelfassung 3 trägt Vorrat, Zulassung und Grund, dazu Haushalt
 - **Unterbringung:** Eine zugelassene Familie ohne eigene Wohnung kommt vorübergehend **bei Nachbarn im selben Dorf** unter, bis ihr Haus steht. Niemand zieht in ein anderes Dorf. Sie zählt als Haushalt, isst, arbeitet und zahlt Steuer; Haushaltszahl, Versorgung und Vorschau rechnen mit derselben Zahl.
 - **Zusätzliches Wohnhaus je Bau:** gestrichen. In 69 Vergleichen ohne diese Regel gab es ihretwegen keinen Rückstand.
 - **Ein gemeinsamer Zeitpunkt** für diese Rechnung und alle neuen Wirkungen (`kopplungsstart.ts`, leer). Eine öffentliche Karte lässt sich nur genau zu diesem Zeitpunkt koppeln, sonst bucht der Server nichts.
-- **Reserve im Grunddorf:** **25 %**, gemessen gegen 20 % und 30 %, siehe „Messung“.
+- **Reserve im Grunddorf:** **25 %** als Entwicklungsstand bestätigt, 30 % nicht als Standard übernommen. Keine Freigabe von Kopplung, Migration, Veröffentlichung oder Aktivierung. Drei Bedingungen:
+  1. Die knappen Fälle sind nachvollziehbar belegt, der kleinste Abstand entsteht weder durch Rundung noch durch einen übersehenen Mangeltag. **Erfüllt**, siehe „Die knappen Fälle“.
+  2. **Vor einer Aktivierung** werden die tatsächlich größten Produktionsdörfer mit Markthalle und Handelssatzung gezielt nachgerechnet. Modellvergleiche ersetzen das nicht. **Offen**, siehe „Vor einer Aktivierung“.
+  3. Dabei gilt die Tagesgrenze null mit der vollen Versorgungsreserve von 20 %. Niemand zieht wegen des Rechenwegs zu, dessen Versorgung nicht gesichert ist. Im Modell **erfüllt** und als Test festgehalten, für die Produktionsdörfer **offen**.
 
 ## Messung
 
@@ -51,10 +54,10 @@ Jede Zeile nach Regelfassung 3 trägt Vorrat, Zulassung und Grund, dazu Haushalt
 | Reserve im Grunddorf | Prüftage | Vergleiche | Tage mit Rückstand | Mangeltage | Vergleiche, in denen das eigene Dorf die Obergrenze zeitweise nicht trug |
 | --- | --- | --- | --- | --- | --- |
 | **25 %** | 150 | 72 (davon 24 bezahlte Antworten) | 0 | 0 | 2 (65 und 85 Tage) |
-| **25 %** | 300 | 11 | 0 | 0 | 3 (10, 90 und 106 Tage) |
+| **25 %** | 300 | 11 der 72, verlängert | 0 | 0 | 3 (10, 90 und 106 Tage) |
 | 20 % | 150 | 20 | 0 | 0 | ja, auch ohne Kauf (17 Tage); Heiler 4, Stiftungen 16 |
 | 30 % | 150 | 2, nur das größte Dorf | 0 | 0 | 0 |
-| 30 % | 300 | 1, nur das größte Dorf | 0 | 0 | 0 |
+| 30 % | 300 | 1 der 2, verlängert | 0 | 0 | 0 |
 
 Die letzte Spalte ist wichtig: Die Tagesgrenze ist durch den Aufbau der Rechnung nur geschützt, solange die gemeinsame Obergrenze den Zuzug bestimmt. An den anderen Tagen hält sie nur, weil das Dorf mit dem Kauf genug Vorsprung hat.
 
@@ -70,7 +73,39 @@ Die letzte Spalte ist wichtig: Die Tagesgrenze ist durch den Aufbau der Rechnung
 
 Die Markthalle bringt Nahrung und hebt damit die Obergrenze selbst. Das Dorf blieb dann unter seiner eigenen, höheren Grenze. Gegenüber dem Dorf ohne Kauf fehlte an keinem Tag ein Haushalt.
 
-**25 % oder 30 %:** Im größten Dorf gab es mit 30 % keinen einzigen Tag ohne den festen Schutz. Der Preis ist dort klein: 1.065 statt 1.071 Haushalte nach 300 Tagen. Gemessen ist 30 % in der endgültigen Fassung aber nur in diesem Dorf. Der Entwurf bleibt bei **25 %**, weil auch damit in 83 Vergleichen kein Tag Rückstand entstand. Gleich viel Abstand wie 30 % hat er im größten Dorf nicht. Vor einem Datum gehört deshalb eine Rechnung mit den wirklichen größten Dörfern dazu (frischer Export, eigene Freigabe); zeigt sie einen Rückstand, ist 30 % der nächste Wert.
+**25 % oder 30 %:** Im größten Dorf gab es mit 30 % keinen einzigen Tag ohne den festen Schutz. Der Preis ist dort klein: 1.065 statt 1.071 Haushalte nach 300 Tagen. Gemessen ist 30 % in der endgültigen Fassung aber nur in diesem Dorf. Es bleibt bei **25 %** (Stephan, 01.01.2027): In 72 verschiedenen Vergleichen, elf davon auf 300 Tage verlängert, entstand kein Tag Rückstand. Gleich viel Abstand wie 30 % hat der Wert im größten Dorf nicht.
+
+### Die knappen Fälle
+
+Bei der Kalibrierung waren es fünf Vergleiche. Zwei davon sind die ersten 150 Tage eines längeren Laufs, es bleiben **drei Dorfgeschichten**. Am 01.01.2027 wurden alle drei über 300 Tage noch einmal gerechnet und dabei an jedem Tag von einem zweiten, eigenen Rechenweg geprüft (`scripts/grunddorf/nachweis.ts`). Alle 1.800 Dorftage, mit und ohne Kauf: [Werte](validierung/grunddorf-knappe-faelle.csv)
+
+| Geprüft | Tor zur Welt, Markthalle | Tor zur Welt, acht Bauten | Werkbank, acht Bauten |
+| --- | --- | --- | --- |
+| Tage ohne festen Schutz | 90 (13.03. bis 16.06.2028) | 106 (26.02. bis 04.08.2028) | 10 (22. bis 31.08.2028) |
+| kleinster Vorsprung an diesen Tagen | **6** (11.06.2028) | 245 (15.03.2028) | 213 (31.08.2028) |
+| Tage mit Rückstand, alle 300 Tage | 0 | 0 | 0 |
+| fehlende Mahlzeiten, ohne Rundung | 0 | 0 | 0 |
+| kleinster Vorrat an diesen Tagen | 36 Tage | 22 Tage | 14 Tage |
+| Zuzugstage, mit und ohne Kauf | 270 | 265 | 490 |
+| davon mit Mangel in der Vorschau (zwei Jahre, volle 20 %) | 0 | 0 | 0 |
+| Haushalte am Ende, ohne / mit Kauf | 1.071 / 1.071 | 741 / 1.057 | 466 / 777 |
+
+**Die sechs Haushalte sind kein Rundungsfehler.** Es sind ganze Haushalte. Zugelassene, belegte (am Abend und am Mittag) und bewohnte Haushalte ergeben getrennt gezählt denselben kleinsten Vorsprung von sechs:
+
+| Tag | ohne Markthalle | mit Markthalle | Vorsprung | gemeinsame Obergrenze |
+| --- | --- | --- | --- | --- |
+| 10.06.2028 | 995 | 1.002 | 7 | 1.004 |
+| **11.06.2028** | **996** | **1.002** | **6** | 1.004 |
+| 12.06.2028 | 997 | 1.004 | 7 | 1.006 |
+| 14.06.2028 | 999 | 1.006 | 7 | 1.006, erreicht |
+
+**Ein Mangeltag wurde nicht übersehen.** Der Nachrechner zählt die Mahlzeiten aus dem, was gegessen wurde, ohne die Rundung des Rechenkerns. Diese kann höchstens 3 Hundertstel einer Mahlzeit verdecken; gefunden wurde nichts. Dass er einen Mangel wirklich anzeigt, prüft `grunddorf-nachweis.test.ts`.
+
+**Was der Nachweis nicht sagt:**
+
+- In der Vorschau mit 20 % zusätzlichen Essern sinkt der Vorrat an seinem schlechtesten Tag bis fast auf null. Die Regel lässt so viele Familien zu, wie gerade noch sicher sind. Spielraum über die 20 % hinaus gibt es dann nicht.
+- Die sechs Haushalte sind gemessen, nicht zugesichert. An Tagen ohne festen Schutz verhindert keine Regel, dass der Vorsprung in einem anderen Dorf auf null oder darunter fällt. Deshalb die Prüfung der wirklichen Dörfer vor einer Aktivierung.
+- Der zweite Rechenweg nutzt denselben Rechenkern für den einzelnen Tag (`dorftag`). Eigen sind das Zählen der Mahlzeiten, die Zweijahresvorschau und die Reserve.
 
 Ältere Werte mit 45 bis 60 Prüftagen: [grunddorf-tagesgrenze.csv](validierung/grunddorf-tagesgrenze.csv) (Reserve 30 und 20 %). Sie enden vor dem Spätwinter und sind kein Nachweis.
 
@@ -95,7 +130,21 @@ Die Markthalle bringt Nahrung und hebt damit die Obergrenze selbst. Das Dorf bli
 
 ## Verbleibende Lücke
 
-**Ein Beweis für jeden denkbaren Fall ist das nicht.** Lässt das Grunddorf Familien zu und kann das wirkliche Dorf sie nicht ernähren, zieht niemand zu (Schritt 3). Dann könnte ein Kauf doch einen Tag kosten. E1 und Tagesgrenze widersprechen sich in diesem Augenblick, und E1 gewinnt. Das Werkzeug zählt solche Tage (`gehalten`). Solche Tage kamen bei 25 % in 5 von 83 Vergleichen vor, immer mit der Markthalle und in großen Dörfern, ohne Rückstand. Andere Karten sind nicht im Einzelvergleich gemessen, Dörfer um 1.000 Haushalte nur mit Tor zur Welt.
+**Ein Beweis für jeden denkbaren Fall ist das nicht.** Lässt das Grunddorf Familien zu und kann das wirkliche Dorf sie nicht ernähren, zieht niemand zu (Schritt 3). Dann könnte ein Kauf doch einen Tag kosten. E1 und Tagesgrenze widersprechen sich in diesem Augenblick, und E1 gewinnt. Das Werkzeug zählt solche Tage (`gehalten`). Solche Tage kamen bei 25 % in 3 von 72 verschiedenen Vergleichen vor, immer mit der Markthalle und in großen Dörfern, ohne Rückstand. Andere Karten sind nicht im Einzelvergleich gemessen, Dörfer um 1.000 Haushalte nur mit Tor zur Welt.
+
+## Vor einer Aktivierung: die wirklichen größten Dörfer
+
+Bedingung von Stephan, 01.01.2027. Ohne bestandene Prüfung kein Stichtag.
+
+| | |
+| --- | --- |
+| **Wer** | die tatsächlich größten Produktionsdörfer, gezielt die mit Markthalle und Handelssatzung |
+| **Womit** | frischer, nur lesender Export kurz vor dem Stichtag. Er braucht eine **eigene Freigabe**; Export und Ergebnisse bleiben außerhalb des Repositorys |
+| **Was** | je Dorf mit und ohne die Markthalle und jeden weiteren Kauf, der ihm noch offensteht, jeder Spieltag ab dem geplanten Stichtag, 300 Tage und über den ersten Spätwinter hinaus |
+| **Bestanden** | kein Tag mit weniger Haushalten, kein Mangeltag, und jede Zulassung hält zwei Jahre mit vollen 20 % zusätzlichen Essern. Gezählt vom unabhängigen Nachrechner, nicht nur von der Zuzugsrechnung |
+| **Nicht bestanden** | ein einziger Tag genügt. Dann stoppen und Stephan berichten; eine höhere Reserve wird nicht von selbst eingesetzt |
+
+Das Werkzeug dafür liest heute nur Modelldörfer. Das Einlesen eines Exports gibt es für E9 (`scripts/e9-bestand`); beides muss vor dem Lauf noch verbunden werden.
 
 ## Offen für Stephan: Käufe kurz VOR dem gemeinsamen Zeitpunkt
 
