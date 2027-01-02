@@ -1,4 +1,4 @@
-// Platztausch, drei Lücken der Prüfung vom 02.01.2027 (docs/hausplatz-kaeufe.md, Abschnitt 5): ein Haus, dessen neuer Platz später fertig ist als seine Reihe,
+// Platztausch, Lücken der Prüfung vom 02.01.2027 (docs/hausplatz-kaeufe.md, Abschnitte 5 und 6.5): ein Haus, dessen neuer Platz später fertig ist als seine Reihe,
 // eine überbaute Scheune und ein Nachbardorf, das nach dem Umzug gegründet wird. Kein Kauf kostet zu irgendeiner Stunde einen Haushalt oder einen Bewohner.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dwellingKey } from "./density";
@@ -17,13 +17,13 @@ const welt = ([x, y]: readonly [number, number], bought: Kauf[], dazu: { dx: num
   ...dazu.map((n, i) => ({ id: `n${i}`, name: "n", owner: "", user_id: null, x: x + n.dx, y: y + n.dy, hue: 0, realm: "europe", created_at: iso(n.at), bought: [] })),
 ] as unknown as Seed[];
 const zahl = (w: Seed[], t: number) => {
-  const s = w[0]!, l = householdsOf(s, w, t), keys = l.map((h) => dwellingKey(h.home[0], h.home[1], h.unit));
+  const s = w.find((q) => q.id === "s")!, l = householdsOf(s, w, t), keys = l.map((h) => dwellingKey(h.home[0], h.home[1], h.unit));
   expect(new Set(keys).size, "jede Familie hat ihre eigene Nummer").toBe(keys.length);
   return { n: belegtePlaetze(s, w, t, townTiles(s, w, t).byKind)!, h: l.length, b: l.reduce((a, h) => a + h.size, 0) };
 };
 /** Die Plätze des Plans, auf denen `item` stehen darf und die in 90 Tagen ein Haus (oder eine Scheune) tragen sollen. */
 const plaetze = (w: Seed[], t: number, item: string, arten: (k: string) => boolean) => mit(true, () => { const s = w[0]!, te = t + 90 * D; return [...villagePlan(s, w, effAge(s, w, te), te)!.tab.lots].filter(([k, e]) => e.kind && arten(e.kind) && canPlaceSpecial(item, k % MAP, (k / MAP) | 0, s, w, t) === null).map(([k]) => ({ item, at: t, x: k % MAP, y: (k / MAP) | 0 })); });
-const sig = (w: Seed[], t: number) => villagePlan(w[0]!, w, effAge(w[0]!, w, t), t)!.tab.neu?.sig ?? "";
+const sig = (w: Seed[], t: number) => villagePlan(w.find((q) => q.id === "s")!, w, effAge(w.find((q) => q.id === "s")!, w, t), t)!.tab.neu?.sig ?? "";
 beforeAll(() => { vergiss(); });
 afterAll(() => { delete PLATZTAUSCH_TEST["europe"]; vergiss(); });
 
@@ -47,6 +47,16 @@ describe("Platztausch ohne Lücke", () => {
     expect(gaeste).toBeGreaterThan(0); expect(ohne, "Gegenprobe: ohne Platztausch fehlt ein Haushalt").toBeGreaterThan(0);
   }, 120_000);
 
+  it("ein zweites Haus auf dem Platz eines wartenden: Die Straßenzeit gehört zum Platz, nicht zum Haus", () => {
+    // jung.ts ALLE=1: das wartende Haus gab seinem Platz die frühere Straßenzeit mit; das nächste Haus wurde dorthin gelegt und fehlte drei Stunden
+    const ort = [544, 823] as const, strassen = (q: Seed[]) => [{ ...q[0]!, charter: { path: "culture", at: T0 + D }, roads: q.slice(1).map((n) => ({ target: n.id, at: T0 + D })) } as unknown as Seed, ...q.slice(1)].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    const leer = strassen(welt(ort, [], rund)), at = T0 + 0.3 * D, w = strassen(welt(ort, [{ item: "university1", at, x: 543, y: 826 }], rund)), stunden = Array.from({ length: 36 }, (_, i) => i + 0.02);
+    expect(mit(true, () => canPlaceSpecial("university1", 543, 826, leer.at(-1)!, leer, at))).toBeNull(); expect(mit(true, () => sig(w, at + 60 * D))).toMatch(/~/);
+    const basis = mit(false, () => stunden.map((h) => zahl(leer, at + h * H))), tausch = mit(true, () => stunden.map((h) => zahl(w, at + h * H))), ohne = mit(false, () => stunden.map((h) => zahl(w, at + h * H)));
+    stunden.forEach((h, i) => { for (const q of ["n", "h", "b"] as const) expect(tausch[i]![q], `${q} nach ${h} h`).toBeGreaterThanOrEqual(basis[i]![q]); });
+    expect(ohne.some((q, i) => q.h < basis[i]!.h), "Gegenprobe").toBe(true);
+  }, 60_000);
+
   it("eine überbaute Scheune: Der Hof daneben behält seinen Knecht", () => {
     const leer = welt(grain, [], rund), at = T0 + 5.3 * D, alle = plaetze(leer, at, "woodcamp", (k) => k === "barn"), tage = [1, 4, 8, 15, 25, 40, 60, 90]; expect(alle.length).toBeGreaterThan(0);
     const reihe = (w: Seed[]) => tage.map((d) => zahl(w, at + d * D)), basis = mit(false, () => reihe(leer)); let ohne = 0;
@@ -54,6 +64,9 @@ describe("Platztausch ohne Lücke", () => {
       const m = mit(true, () => reihe(welt(grain, [k], rund))); m.forEach((q, i) => { expect(q.b, `${k.x - grain[0]!},${k.y - grain[1]!} Tag +${tage[i]}`).toBeGreaterThanOrEqual(basis[i]!.b); expect(q.n).toBe(basis[i]!.n); });
       if (mit(false, () => reihe(welt(grain, [k], rund))).some((q, i) => q.b < basis[i]!.b)) ohne++;
     }
+    // die Scheune an der Gründung (ein Wahrzeichen) wird Garten, wenn davor ein Bau mit 2 × 2 Feldern steht
+    const uni = { item: "university1", at: T0 + 0.3 * D, x: grain[0]! - 2, y: grain[1]! + 3 }, t = T0 + 20 * D; expect(mit(true, () => canPlaceSpecial("university1", uni.x, uni.y, leer[0]!, leer, uni.at))).toBeNull();
+    const unberuehrt = mit(false, () => zahl(leer, t)); expect(mit(true, () => zahl(welt(grain, [uni], rund), t))).toEqual(unberuehrt); expect(mit(false, () => zahl(welt(grain, [uni], rund), t)).b).toBeLessThan(unberuehrt.b);
     expect(ohne, "Gegenprobe").toBeGreaterThan(0);
   }, 120_000);
 

@@ -116,7 +116,8 @@ type Zeile = { h: Household; id: string; stand: keyof typeof ESTATE_TAX; wurf: n
 function zeilen(w: Seed[], t: number): { z: Map<string, Zeile>; anteile: { skilled: number; wealthy: number }; steuer: number; veranlagt: number; einwohner: number; st: Stand } {
   const s = w[0]!, tt = townTiles(s, w, t), hh = occupiedHomes(s, w, t, tt.byKind), tax = residentTax(s, w, t), anteile = taxSharesAt(s, w, t, tax.population).shares, pl = W.villagePlan(s, w, W.effAge(s, w, t), t), z = new Map<string, Zeile>();
   for (const h of hh) {
-    const [hx, hy] = h.home, k = hy * W.MAP + hx, her = W.umgezogenVon(s, w, k, t), von = pl?.tab.neu?.her.has(k) ? k : her, n = pl && von === k ? W.planOrder(pl, hx, hy) : null, unit = h.unit ?? 0, r = HOME_SIZES[h.kind]!;
+    const [hx, hy] = h.home, k = hy * W.MAP + hx, gast = h.gast, // wer beim Nachbarn wohnt, bis sein Haus steht, zählt als Familie dieses Hauses
+      her = gast ? gast.von[1]! * W.MAP + gast.von[0]! : W.umgezogenVon(s, w, k, t), von = pl?.tab.neu?.her.has(k) ? k : her, n = gast ? [...pl!.tab.neu!.wart.values()].find((q) => q.von === her)!.n : pl && von === k ? W.planOrder(pl, hx, hy) : null, unit = gast?.unit ?? h.unit ?? 0, r = HOME_SIZES[h.kind]!;
     const wurf = r[0] + Math.floor(W.hash(her % W.MAP, Math.floor(her / W.MAP), 400 + unit * 40) * (r[1] - r[0] + 1));
     z.set(`${n !== null && n >= 0 ? `n${n}` : `${(von % W.MAP) - s.x}/${Math.floor(von / W.MAP) - s.y}`}|${unit}`, { h, id: `${hx},${hy}`, stand: estateOf(anteile, hx, hy), wurf, hof: h.size - wurf });
   }

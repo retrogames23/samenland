@@ -56,6 +56,7 @@ const rechne = (w0: Seed[], v: Stand, d: number): Tag => {
 };
 const zahl = (w: Seed[], t: number) => { const s = S(w); const st = STEUER ? residentTax(s, w, t) : null; return { n: belegtePlaetze(s, w, t, townTiles(s, w, t).byKind)!, h: householdsOf(s, w, t).length, b: st?.population ?? 0, m: st?.income ?? 0 }; };
 const leer = welt(s0), start = ersterTag(S(leer), ab), zahltag = start + 1 + Number(nach), at = t0 + (zahltag - 1) * D + 0.3 * D;
+if (at < t0) { console.error(`Der Kauf läge ${((t0 - at) / D).toFixed(1)} Tage vor der Gründung`); process.exit(1); }
 let vor: Stand = { zuzug: undefined, n: null, bestand: anfangsbestandFuer({ dorf: S(leer), welt: leer, stichtag: ab }).bestand, grund: null }, vorMangel = 0, vorGehalten = 0, vorOhne = 0;
 const T0 = Date.now();
 for (let d = start; d < zahltag; d++) { const q = rechne(leer, vor, d); if (VERLAUF) console.log(['#v', d, new Date(t0 + d * D).toISOString().slice(0, 10), q.n, q.grund?.haushalte, +q.gehalten, q.ohne, Math.round(q.bestand.getreide / 100), Math.round((q.grund?.getreide ?? 0) / 100)].join(';')); vorMangel += +q.mangel; vorGehalten += +q.gehalten; vorOhne += +(q.ohne > 0); vor = q; }

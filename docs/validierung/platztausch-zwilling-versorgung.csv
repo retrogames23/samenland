@@ -1,4 +1,4 @@
-# Skript c5f26319b3fe27e9 · Spielcode 6d6bea479189fdb8 · npx tsx scripts/platztausch/messung.ts
+# Skript d70db8485f523a42 · Spielcode f6266383b62bb0ca · npx tsx scripts/platztausch/messung.ts
 gruendung;lage;dx;dy;dorf;zahlung_dorftag;tage;felder_differenz;tage_feld_weniger;tage_nahrungsgrenze;tage_haushalte_weniger;groesster_rueckstand;tage_weniger_als_ohne_bau;groesster_rueckstand_ohne_bau;haushaltstage_gegen_ohne_bau;ungedeckt_mit;ungedeckt_fern;getreide_differenz_ende
 2027-01-20;grain;26;-6;partner;59;60;-1;58;0;0;0;0;0;0;0;0;0
 2027-01-20;grain;26;-6;gruender;59;60;0;0;0;0;0;0;0;0;0;0;0
@@ -6,7 +6,7 @@ gruendung;lage;dx;dy;dorf;zahlung_dorftag;tage;felder_differenz;tage_feld_wenige
 2027-01-20;grain;22;13;gruender;56;60;0;0;0;0;0;0;0;0;0;0;0
 2027-01-20;grain;40;0;partner;183;60;-1;58;0;0;0;0;0;0;0;0;0
 2027-01-20;grain;40;0;gruender;183;60;0;0;0;0;0;0;0;0;0;0;0
-2027-09-20;grain;26;-6;partner;59;60;-1;58;41;0;0;0;0;0;0;0;0
+2027-09-20;grain;26;-6;partner;59;60;-1;58;40;0;0;0;0;0;0;0;0
 2027-09-20;grain;26;-6;gruender;59;60;0;0;20;0;0;0;0;0;0;0;0
 2027-09-20;grain;22;13;partner;56;60;-1;58;31;0;0;0;0;0;0;0;0
 2027-09-20;grain;22;13;gruender;56;60;0;0;19;0;0;0;0;0;0;0;0

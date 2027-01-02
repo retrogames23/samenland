@@ -1,6 +1,6 @@
 # Warum Bauten Haushalte kosten – Ursache und Lösungsvorschlag
 
-Stand 31.12.2026. Abschnitte 1 bis 3 gemessen auf `70ef8659`, Abschnitt 6 mit dem Skript `scripts/platztausch/messung.ts` auf dem Stand dieses PRs.
+Stand 02.01.2027. Abschnitte 1 bis 3 gemessen auf `70ef8659`, Abschnitt 6 mit `scripts/platztausch/messung.ts`, Abschnitt 6.5 mit `scripts/grunddorf/jung.ts` und `grenze.ts`, beides auf dem Stand dieses PRs.
 
 **Stand der Entscheidung:** Beschlossen ist die Grenze null und der Ausgleich durch zusätzliche Siedlungsfläche ([Beschlussregister](wirtschaft-beschlussregister.md)): Kein Kauf darf an irgendeinem Tag gegenüber demselben Dorf ohne diesen Kauf einen Haushalt kosten. Der Platztausch (Lösung B) ist **keine freigegebene Produktregel**. Er wurde zur unabhängigen Prüfung in einem eigenen PR bereitgestellt (#293) und ist abgeschaltet. Beschlossen ist außerdem (Stephan, 31.12.2026): Ein Zwillingsbau darf nie ein stehendes Haus verdrängen (Abschnitt 6.4). Stichtag, Merge und Veröffentlichung sind nicht freigegeben. Im Spiel ist nichts geändert.
 
@@ -49,7 +49,15 @@ Belegt ein gekaufter oder umgesetzter Bau, ein Gemeindebau, ein Zwillingsbau ode
 1. auf das nächste offene Feld am Weg (Garten oder freies Land), das rechtzeitig erschlossen ist;
 2. sonst auf den Platz eines Hauses, das später an der Reihe ist, und dieses zieht seinerseits weiter;
 3. sonst auf das Feld in Reichweite, das als Nächstes einen Weg bekommt. Das Haus steht rechtzeitig und wartet dort auf den Weg;
-4. nur wenn es auch das nicht gibt, kommt das Haus später. In keinem gemessenen Fall fehlte deshalb ein Haushalt.
+4. gibt es auch das nicht, auf das Feld, das als Nächstes fertig wird. Das Haus wird dann dort gebaut. **Ab der Stunde, zu der es fällig war, wohnen seine Familien bei einem Nachbarn** und zählen dort an ihrer Stelle in der Reihenfolge mit.
+
+Dazu gehört seit 02.01.2027:
+
+- **Scheunen:** Steht ein Bau auf einer künftigen Scheune oder wird die Scheune an der Gründung durch einen großen Bau zum Garten, behält der Hof daneben seinen Knecht.
+- **Spätere Nachbardörfer:** Legt eine Gründung die Grenze neu und liegt ein noch nicht gebautes, umgezogenes Haus dann jenseits, zieht es zurück auf diese Seite.
+- **Zwillingsbauten:** Trifft ein Zwillingsbau ein umgezogenes Haus, zieht es noch einmal um.
+- **Nur was im Augenblick des Umzugs bekannt ist, zählt.** Eine spätere Gründung ändert keinen früheren Umzug.
+- **Die Straßenzeit gehört zum Platz,** nicht zum Haus, das dort hinkommt.
 
 Der Hausplatz behält seine Stelle in der Baureihenfolge, seine Hausart, die Größe seiner Familien sowie Brände und Hochwasser seines ersten Platzes. Stehende Häuser bewegen sich nicht. Ausgeschlossen sind Felder von Mark und Handelsstraßen, Felder jenseits der Grenze zum Nachbardorf und Ausweichplätze verdrängter Wahrzeichen (Mühle, Molkerei).
 
@@ -91,7 +99,7 @@ Weder Reisende noch Zuzug waren die Ursache: „verreist“ ist an allen diesen 
 
 4 Läufe mit allen Bauten an zufälligen Plätzen, je 10 Zeitpunkte bis Tag 295 ([Werte](validierung/platztausch-dorf.csv)). „Unberührt“ ist dasselbe Dorf, dessen Bauten weit außerhalb stehen.
 
-**Haushalte:** mit Platztausch an allen 40 Punkten gleich viele wie unberührt, heute bis zu 5 weniger.
+**Haushalte und Bewohner:** mit Platztausch an allen 40 Punkten gleich viele wie unberührt, heute bis zu 5 Wohnungen weniger. Seit der Nachbesserung vom 02.01.2027 stimmt auch die Bewohnerzahl genau (davor bis zu 2 weniger).
 
 **Der Messpunkt mit 2 Haushalten mehr (Küste, Tag 200) war ein Fehler der Messung.** Im Vergleichsdorf überlappten sich zwei Bauten außerhalb. Das Spiel setzte deshalb das Theater ab Tag 136 selbst in den Ort, auf ein Haus mit 2 Haushalten. Das Skript setzt die Bauten jetzt mit Abstand und bricht ab, wenn einer im Ort steht.
 
@@ -100,29 +108,29 @@ Weder Reisende noch Zuzug waren die Ursache: „verreist“ ist an allen diesen 
 | Steuer mit Platztausch | niedriger | gleich | höher | Spanne |
 | --- | --- | --- | --- | --- |
 | gegen heute, geprüfte Fassung | 14 | 6 | 20 | −2,1 % bis +10 % |
-| gegen heute, jetzt | 10 | 8 | 22 | −2,1 % bis +8 % |
+| gegen heute, jetzt | 11 | 5 | 24 | −2,1 % bis +10 % |
 | gegen unberührt, geprüfte Fassung (falsches Vergleichsdorf) | 25 | 6 | 9 | −1,7 % bis +1,7 % |
-| gegen unberührt, jetzt | 31 | 7 | 2 | −1,8 % bis +0,3 % |
+| gegen unberührt, jetzt | 20 | 18 | 2 | −1,1 % bis +0,5 % |
 
 Das Skript zerlegt jede Differenz Haushalt für Haushalt. Die Teile ergeben zusammen immer die ganze Differenz. Summen über alle 40 Punkte, in Mark:
 
 | Teil | gegen heute | gegen unberührt |
 | --- | --- | --- |
-| andere Haushalte bewohnt | −9 | 0 |
-| Stand der Familie (wird aus dem Feld gewürfelt) | 0 | **−167** |
-| Gesinde (Scheune neben dem Hof) | 0 | −34 |
-| Anteile der Stände im ganzen Dorf | +1 | −5 |
+| andere Haushalte bewohnt | +2 | 0 |
+| Stand der Familie (wird aus dem Feld gewürfelt) | 0 | **−172** |
+| Gesinde (Scheune neben dem Hof) | +15 | 0 |
+| Anteile der Stände im ganzen Dorf | −6 | 0 |
 | Familiengröße, Hausart | 0 | 0 |
-| Rest: Krankheit, Handel, Rundung | +8 | −3 |
-| **Summe** | **0** | **−209** |
+| Rest: Krankheit, Handel, Rundung | +11 | 0 |
+| **Summe** | **+22** | **−172** |
 
-- **Gegen heute** wohnen andere Haushalte im Dorf: Fehlt heute ein Haus, füllt der Plan später mit anderen Häusern auf, deren Größe und Stand anders sind. An einzelnen Punkten macht das bis zu 28 Mark in beide Richtungen aus; in der Summe hebt es sich auf.
-- **Gegen unberührt** ist der Stand der größte Teil. Das Spiel würfelt ihn fest aus dem Feld des Hauses. Ein umgezogenes Haus steht auf einem anderen Feld und kann reicher oder ärmer sein.
+- **Gegen heute** wohnen andere Haushalte im Dorf: Fehlt heute ein Haus, füllt der Plan später mit anderen Häusern auf, deren Größe und Stand anders sind. An einzelnen Punkten macht das zwischen −35 und +20 Mark aus.
+- **Gegen unberührt** ist der Stand der einzige Teil, höchstens −30 Mark an einem Messpunkt. Das Spiel würfelt ihn fest aus dem Feld des Hauses. Ein umgezogenes Haus steht auf einem anderen Feld und kann reicher oder ärmer sein.
 - **Berichtigt:** Die vorige Fassung nannte −11 und −220 Mark und an Tag 250 eine andere verreiste Familie. Das war ein Fehler des Messskripts (Abschnitt 6.4). Es sind dieselben Familien.
 - **Berufe sind keine Ursache:** Die Steuer liest sie nicht.
-- **Nicht belegt:** warum der Stand in diesen Läufen überwiegend sinkt. Vier Läufe reichen nicht, um Zufall von einer festen Richtung zu trennen. Die Posten „Anteile“ und „Rest“ sind nicht weiter zerlegt.
+- **Nicht belegt:** warum der Stand in diesen Läufen überwiegend sinkt. Vier Läufe reichen nicht, um Zufall von einer festen Richtung zu trennen. Der Posten „Rest“ gegen heute ist nicht weiter zerlegt.
 
-Die Steuerregel ist unverändert. Nähme ein umgezogenes Haus auch seinen Stand mit, fiele der größte Posten weg. Das ist nicht gebaut.
+Die Steuerregel ist unverändert. Nähme ein umgezogenes Haus auch seinen Stand mit, bliebe in diesen Läufen keine Differenz. Das ist nicht gebaut.
 
 ### 6.3 Versorgungstage und Schonfrist
 
@@ -168,6 +176,36 @@ Dass die Suche der Straße folgt, ist eine technische Festlegung, kein Beschluss
 - **Burg:** Ein umziehender Hausplatz mied Burgfelder. Eine später gebaute Burg hätte ihn damit nachträglich verschoben. Burgen ändern die Rechnung jetzt nicht mehr, wie beschlossen.
 - **Messskript:** Es schaltete die Regel im selben Prozess um, und ein Zwischenspeicher (welche Familie verreist ist) behielt den alten Stand. Jetzt wird beim Umschalten alles vergessen. Im Spiel wechselt der Schalter nie in einem Prozess.
 
+### 6.5 Nachprüfung vom 02.01.2027
+
+**Die frühere Aussage in Abschnitt 5, in keinem gemessenen Fall fehle ein Haushalt, war falsch.** Die unabhängige Prüfung fand junge Dörfer, in denen ein Kauf einen Haushalt oder Bewohner kostete: 105 von 5.228 ersten Käufen, Median 15 Stunden, höchstens 63. Die Messungen davor sahen ihn nicht, weil sie nur einmal am Tag oder erst in älteren Dörfern verglichen.
+
+**Gefunden und behoben:**
+
+| Ursache | Lösung |
+| --- | --- |
+| Kein Ersatzplatz war rechtzeitig fertig | Die Familien wohnen beim Nachbarn, bis ihr Haus steht |
+| Der Bau stand auf einer künftigen Scheune, der Hof verlor seinen Knecht | Der Hof behält ihn |
+| Ein Nachbardorf wurde später gegründet, die Grenze rückte über ein umgezogenes Haus | Es zieht zurück |
+| Ein zweites Haus kam auf den Platz eines wartenden, der noch keine Straße hatte | Die Straßenzeit bleibt beim Platz |
+| Ein großer Bau machte die Scheune an der Gründung zum Garten | Auch dort bleibt der Knecht |
+
+Die letzten beiden Fehler fand erst diese Nachprüfung, weil sie alle erlaubten Felder statt nur der künftigen Hausplätze prüft.
+
+**Neu gemessen auf der nachgebesserten Fassung** ([Werte](validierung/nullgrenze-nachpruefung.csv)). Nur erfundene Dörfer, jeder Kauf gegen dasselbe Dorf ohne ihn. Haushalte, Wohnungen und Bewohner gezählt.
+
+| Messung | Käufe | mit Rückstand | Gegenprobe ohne Platztausch |
+| --- | --- | --- | --- |
+| junge Dörfer, erster Kauf, **alle erlaubten Felder** (Universität, Tag 0,3, 2,3 und 5,3, 72 Dörfer) | 7.958 | **0** | 18 von 466 (Kauf an Tag 10 und 45) |
+| junge Dörfer, erster Kauf auf künftigem Haus- oder Scheunenplatz (Schule, Tag 0,3 bis 3,3, 36 Dörfer) | 3.193 | **0** | 251 von 783 |
+| junge Dörfer, Kauf nach zwei oder drei früheren auf Hausplätzen (48 Dörfer) | 1.914 | **0** | 45 von 131 |
+| ältere Dörfer ohne Kopplung, Hausplätze des eigenen Dorfs, 150 Tage, drei Lagen, drei Kaufzeiten | 81 | **0** | 17 von 27 (Bewohner) |
+| mit Nahrungskopplung, Hausplätze, 110 oder 120 Tage, drei Lagen, drei Kaufzeiten | 24 | **0** | nicht gerechnet |
+
+- Junge Dörfer sind vier Tage lang alle drei Stunden verglichen, danach alle drei Tage bis Tag 35. Ältere Dörfer und Dörfer mit Kopplung sind einmal am Tag verglichen.
+- **Steuer:** In 33 der 105 Läufe an älteren Dörfern gibt es Tage mit weniger Steuer, höchstens 28 Mark an einem Tag. In vier davon, mit Dom oder Klostergarten in Stufe 1, bleibt auch die Summe über 150 Tage im Minus (−319 Mark an der Küste, −748 in der Werkbank). Ursache dieser vier Fälle ist der Stand der Familie, der beim Umzug neu gewürfelt wird; beim Holzfällerlager verschieben sich Hochzeitstage. Die Entscheidung zum Familienstand ist nicht berührt.
+- **Grenze der Aussage:** Das ist eine Messung im Modell, kein Beweis für jeden Fall. Echte Dörfer sind nicht gerechnet, das braucht eine eigene Freigabe für die Spieldaten. Nicht enthalten: Oper und Rittersitz auf Hausplätzen, Umsetzungen nach dieser Änderung, Nahrungsmangel.
+
 ## 7. Offen
 
 1. **Zwillingsbau:** Zahlung, fester Platz und Übergang sind umgesetzt, aber abgeschaltet; die Migration ist nicht gelaufen. Grenzen: [Beschreibung](zwillingsbau-absicherung.md), Abschnitt 7.
@@ -177,5 +215,5 @@ Dass die Suche der Straße folgt, ist eine technische Festlegung, kein Beschluss
 4. **Steuer:** die überwiegende Richtung nach unten gegen das unberührte Dorf (Abschnitt 6.2).
 5. **Häuser ohne Weg:** In den Restfällen steht ein Haus für einige Zeit ohne Weg. Wie das auf der Karte aussieht, ist nicht geprüft.
 6. **Plätze:** Gemessen wurde an zufälligen erlaubten Plätzen. Spieler bauen anders.
-7. **Alte Tabs:** Mit einem Stichtag braucht es ein Tor in `client-protocol.ts`, damit sie nicht andere Häuser zeigen als der Server.
+7. **Alte Tabs:** erledigt. Das Tor in `client-protocol.ts` entsteht mit dem gemeinsamen Zeitpunkt von selbst.
 8. Stichtag, Merge und Veröffentlichung sind nicht freigegeben.
