@@ -71,7 +71,9 @@ const gesetzt = (items: string[], v: Stand) => {
     const kauf = { item, at: at + i }; if (PLATZ === "auto" || !SPECIAL_KIND[item]) { r.push(kauf); continue; }
     const w = mit(welt({ ...s0, bought: [...bis, ...r] }), v), s = S(w), rad = radiusOf(effAge(s, w, at)), ziel = PLATZ === "nah" || PLATZ === "haus" ? 0 : PLATZ === "mitte" ? rad / 2 : rad, R = Math.ceil(reachOf(s, rad) + 3), felder: { x: number; y: number; d: number }[] = [];
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) felder.push({ x: s.x + dx, y: s.y + dy, d: Math.abs(townDist(s.x + dx, s.y + dy, s) - ziel) });
-    const f = felder.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x).find((q) => canPlaceSpecial(item, q.x, q.y, s, w, at + i) === null && (PLATZ !== "haus" || spaeterHaus(q.x, q.y))); if (!f) throw new Error(`kein Platz für ${item}`);
+    const erlaubt = (q: { x: number; y: number }) => canPlaceSpecial(item, q.x, q.y, s, w, at + i) === null; felder.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
+    // haus: ist kein künftiger Hausplatz mehr frei, das nächste erlaubte Feld; die Ausgabe nennt jeden Platz
+    const f = (PLATZ === "haus" ? felder.find((q) => erlaubt(q) && spaeterHaus(q.x, q.y)) : undefined) ?? felder.find(erlaubt); if (!f) throw new Error(`kein Platz für ${item}`);
     r.push({ ...kauf, x: f.x, y: f.y });
   }
   // wo gebaut wurde, und ob der Bau dort steht
