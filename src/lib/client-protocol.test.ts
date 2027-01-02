@@ -14,6 +14,7 @@ import { DORFFRAGEN_SINCE } from "@/game/dorffragen";
 import { FT2_5_SINCE } from "@/game/ft2-5";
 import { MEISTER_SINCE } from "@/game/meister";
 import { OEFFENTLICH_AB } from "@/game/versorgung/kopplung";
+import { KOPPLUNGSSTART } from "@/game/versorgung/kopplungsstart";
 import { PLAN_DEMAND_SINCE } from "@/game/world";
 import { weddingSwitchSince, WEDDING_SWITCH_SINCE } from "@/game/weddings";
 
@@ -139,8 +140,17 @@ describe("Release FT1 + AP3 – alte Tabs nach dem gemeinsamen Schalterzeitpunkt
     const T = Date.UTC(2027, 0, 19); expect(MEISTER_SINCE).toBe(T); expect(RELEASE_GATES[7]).toEqual([8, T]); expect([releaseOutdated(7, T - 1), releaseOutdated(7, T), releaseOutdated(8, T)]).toEqual([false, true, false]);
   });
   it("R9 FT2-5: Tor 9 gibt es erst mit dem Stichtag – ohne Datum bleibt der Client Release 8, damit seine Tabs am Stichtag neu laden", () => {
-    if (FT2_5_SINCE === null) { expect(CLIENT_RELEASE).toBe(8); expect(RELEASE_GATES).toHaveLength(8); }
-    else { expect(CLIENT_RELEASE).toBe(9); expect(RELEASE_GATES[8]).toEqual([9, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(8, FT2_5_SINCE - 1), releaseOutdated(8, FT2_5_SINCE)]).toEqual([false, true]); }
+    if (FT2_5_SINCE === null && KOPPLUNGSSTART === null) { expect(CLIENT_RELEASE).toBe(8); expect(RELEASE_GATES).toHaveLength(8); }
+    else if (FT2_5_SINCE !== null && KOPPLUNGSSTART === null) { expect(CLIENT_RELEASE).toBe(9); expect(RELEASE_GATES[8]).toEqual([9, FT2_5_SINCE]); expect(FT2_5_SINCE % 864e5).toBe(0); expect([releaseOutdated(8, FT2_5_SINCE - 1), releaseOutdated(8, FT2_5_SINCE)]).toEqual([false, true]); }
+  });
+  it("R10 gemeinsamer Zeitpunkt: Er hat ein eigenes Tor, sobald er gesetzt ist, und jede Nummer gibt es genau einmal, aufsteigend", () => {
+    const nr = RELEASE_GATES.map(([n]) => n); expect(nr).toEqual([...new Set(nr)].sort((a, b) => a - b));
+    expect(RELEASE_GATES.some(([n, t]) => n > 8 && t === KOPPLUNGSSTART)).toBe(KOPPLUNGSSTART !== null);
+  });
+  it("R10 mit Zeitpunkt lädt das Tor die Tabs des heutigen Stands neu, den neuen Client nie", async () => {
+    const T = Date.UTC(2027, 1, 20); vi.resetModules(); vi.doMock("@/game/versorgung/kopplungsstart", async (echt) => ({ ...(await echt<object>()), KOPPLUNGSSTART: T }));
+    try { const m = await import("./client-protocol"); expect(m.CLIENT_RELEASE).toBe(9); expect([m.releaseOutdated(8, T - 1), m.releaseOutdated(8, T), m.releaseOutdated(9, T)]).toEqual([false, true, false]); }
+    finally { vi.doUnmock("@/game/versorgung/kopplungsstart"); vi.resetModules(); }
   });
   it("R2 der Kassenabgleich prüft die Kennung vor jeder Arbeit; der aktuelle Client sendet sie; CLIENT_PROTOCOL bleibt (Datenbankspiegel)", () => {
     const tf = src("lib/treasury.functions.ts"), body = tf.slice(tf.indexOf("export const settleTreasury"), tf.indexOf("export const certifyMyRank"));
