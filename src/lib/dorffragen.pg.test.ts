@@ -44,7 +44,7 @@ d("Migration 0237", () => {
   const kasse = async (v: V) => Number((await sql`select coalesce(sum(cost), 0) c from public.encounters where seed_id = ${v.id}`)[0]!["c"]);
   /** The store up to its cap. */
   const fill = async (v: V, frei = 0) => { await sql`select public.resource_refresh_try(${v.id}, (now() at time zone 'UTC')::date)`;
-    await sql`select public.resource_book(${v.id}, r, floor(public.resource_cap(${v.id}, r, now()) - public.resource_stock(${v.id}, r))::int - ${frei}, 'start', 'test:voll', now()) from unnest(array['wood','stone']) r`; };
+    await sql`select public.resource_book(${v.id}, r, m, 'start', 'test:voll', now()) from (select r, floor(public.resource_cap(${v.id}, r, now()) - public.resource_stock(${v.id}, r))::int - ${frei}::int as m from unnest(array['wood','stone']) r) x where m <> 0`; };
 
   /** Open days booked, the store at 10 wood and 10 stone (a hundred days of production would otherwise fill it). */
   const leer = async (v: V) => { await sql`select public.resource_refresh_try(${v.id}, (now() at time zone 'UTC')::date)`;
