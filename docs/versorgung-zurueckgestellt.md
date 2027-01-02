@@ -1,5 +1,7 @@
 # Versorgung (0227, 0228) zurückgestellt: Ritteraufgaben zuerst
 
+> **Überholt durch die Beschlüsse vom 31.12.2026 und 01.01.2027:** Der 09.01.2027 und die Frist 07.01. sind hinfällig, ein neues Datum gibt es nicht. Die Nummern 0241 und 0242 sind für #266 und P2-B10 vorgesehen ([meister.md](meister.md)), nicht für die Versorgung. Bis zu einem neuen Beschluss nichts nach diesem Ablauf einreihen.
+
 **Beschluss Stephan, 29.12.2026 („Ritter vorziehen“):** Die Rittermigrationen 0230, 0231 und 0232 laufen **vor** 0227 und 0228. Das ändert nur die
 Reihenfolge. Stichtag 09.01.2027, `lab`-Nachweis, frischer Export und alle STOPP-Regeln der Versorgung bleiben, wie sie sind
 ([ft4-e1-oeffentlich.md](ft4-e1-oeffentlich.md)).
@@ -37,16 +39,16 @@ Auf einem neuen Zweig vom aktuellen `main`, mit der Zeitkennung des jüngsten Ei
 node scripts/versorgung-einreihen.cjs <when des jüngsten Eintrags>
 ```
 
-Nach dem Ritterlauf ist das 1798629849378 (0233), nach dem Lauf des Geldpakets 1798654647999 (0236), nach dem Lauf der Dorffragen 1798735597149 (0238), nach dem Lauf vom 01.01.2027 **1798794937827** (0240); vor dem Einreihen neu lesen.
+Nach dem Ritterlauf ist das 1798629849378 (0233), nach dem Lauf des Geldpakets 1798654647999 (0236), nach dem Lauf der Dorffragen 1798735597149 (0238), nach dem Lauf des Ausgangs 1798794937827 (0240), nach dem Lauf von P2-B07 und P2-B10 am 01.01.2027 **1798838035510** (0243); vor dem Einreihen neu lesen.
 
-Beide Dateien bekommen die nächsten zwei freien Nummern (0234 und 0235; nach dem Lauf des Geldpakets 0237 und 0238; nach dem Lauf der Dorffragen am 31.12.2026 0239 und 0240; nach dem Lauf des Ausgangs am 01.01.2027 **0241 und 0242**) und neue Zeitkennungen; der Inhalt bleibt. Texte und
+Beide Dateien bekommen die nächsten zwei freien Nummern (0234 und 0235; nach dem Lauf des Geldpakets 0237 und 0238; nach dem Lauf der Dorffragen am 31.12.2026 0239 und 0240; nach dem Lauf des Ausgangs am 01.01.2027 0241 und 0242; nach dem Lauf von P2-B07 und P2-B10 am selben Tag **0244 und 0245**) und neue Zeitkennungen; der Inhalt bleibt. Texte und
 Meldungen in den Dateien nennen also weiter 0227 und 0228, ebenso `docs/sql/0227`, `0228` und `0227-0228`. Das Werkzeug bricht ab, wenn auf `main`
 noch etwas aussteht, die Zeitkennung nicht die der Produktion ist, eine Datei nicht
 den geprüften Hash hat oder eine der zwei Nummern schon belegt ist. Es ändert alles oder nichts: Scheitert ein Schritt, stellt es den alten Zustand
 wieder her. Wird der Vorgang von außen hart beendet (Stromausfall), hilft das nicht: dann mit `git status` prüfen und die Änderungen verwerfen.
 Die Nummern sind nur die Erwartung; maßgeblich ist das Journal auf `main` nach dem letzten Lauf.
 
-Im Lauf ausstehen dürfen dann genau diese beiden. Das Produktionsjournal hat vorher 231 Einträge, nachher 234; nach dem Lauf des Geldpakets 234 und 237. Die Spalte `katalog` aus
+Im Lauf ausstehen dürfen dann genau diese beiden. Das Produktionsjournal hat vorher 231 Einträge, nachher 234; nach dem Lauf des Geldpakets 234 und 237, nach dem Lauf von P2-B07 und P2-B10 241 und 244. Die Spalte `katalog` aus
 `docs/sql/0227-0228/zustand.sql` hat nach dem Ritterlauf einen anderen Wert als am 29.12.; verglichen wird direkt vor und nach dem Lauf.
 
 ## Prüfungen

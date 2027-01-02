@@ -6,6 +6,7 @@
  * Player behaviour comes only from profiles.ts.
  */
 import { GELDPAKET_TEST } from "../geldpaket";
+import { meisterPreis, MEISTER_TEST } from "../meister";
 import { ITEMS, MONUMENTS, chestSize, CHEST_PRICE, CHEST_STAGE, RANK_PRICE, RANK_STAGE, TITLE_PRICE, titlePrice, TITLE_STAGE, START_TALER, canBuy, canBuyWay, GUILD_OF, type Item } from "../economy";
 import { ITEM_RANK, raids } from "../disasters";
 import { weddingDates } from "../weddings";
@@ -73,7 +74,8 @@ export function bookCredit(balance: number, cap: number, amount: number) {
  *  (minus reserve) cannot pay or the item is owned; it is the only place that changes `owned`. */
 export type PurchaseCtx = { day: number; rank: number; chest: number; profile: Profile; charter: CharterPath; way: TownWay;
   owned: ReadonlySet<string>; buy: (item: string, cost: number, reserve?: number) => boolean;
-  /** SimConfig.heute: the instant of the login, so that rules with a reference date (FT2-1) apply; absent = the rules before FT2-1. */ at?: number };
+  /** SimConfig.heute: the instant of the login, so that rules with a reference date (FT2-1) apply; absent = the rules before FT2-1. */ at?: number;
+  /** Price of the Meister this day (P2-B10, meister.ts); absent = the price before it. */ meister?: number };
 /** One login day's purchase attempts in the fixed engine order (chest → care → guild → guild ranks → titles → civic →
  *  way → monuments). Returns the new chest stage; the caller adopts it exactly once. */
 export function attemptPurchases(ctx: PurchaseCtx): number {
@@ -84,7 +86,7 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
   if (P.guildRanks || P.civic) buy(GUILD_OF[charter], ITEMS[GUILD_OF[charter] as keyof typeof ITEMS]);
   if (P.guildRanks) {
     if (rank >= RANK_STAGE.rank2) buy("rank2", RANK_PRICE.rank2);
-    if (rank >= RANK_STAGE.rank3 && owned.has("belfry4") && owned.has("rank2")) buy("rank3", RANK_PRICE.rank3);
+    if (rank >= RANK_STAGE.rank3 && owned.has("belfry4") && owned.has("rank2")) buy("rank3", ctx.meister ?? RANK_PRICE.rank3);
   }
   if (P.titles) for (const k of ["title1", "title2", "title3"] as const) if (rank >= TITLE_STAGE[k] && (k === "title1" || owned.has(k === "title2" ? "title1" : "title2"))) buy(k, ctx.at === undefined ? TITLE_PRICE[k] : titlePrice(k, "europe", ctx.at));
   if (P.civic) for (const it of CIVIC) if (rank >= (ITEM_RANK[it] ?? 0)) buy(it, ITEMS[it as keyof typeof ITEMS]);
@@ -98,17 +100,23 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
   return chest;
 }
 
-/** The map's caches hold answers of ONE Geldpaket rule. Whoever changes the rule empties them: a run whose rule differs from the run before,
+/** The map's caches hold answers of ONE rule (Geldpaket, Meister). Whoever changes the rule empties them: a run whose rule differs from the run before,
  *  and a tool that reads the village after a run with another rule than the run's (kaufwirkung.ts). The game itself never switches. */
 export const regelwechsel = () => { setRealm("asia"); setRealm("europe"); clearStructureCaches(); };
-let regel: number | null = null;
+let regel: string | null = null;
+const abTag = (v: boolean | number | undefined): number => (v === true ? 0 : typeof v === "number" ? v : Infinity);
 export function simulate(cfg: SimConfig): SimResult {
-  // the switch of the Geldpaket, for this run only (engine map `europe`, locks asked as `lab`): never, unless asked for — not by the calendar
-  const b = cfg.built, g = b && b !== true ? b.geldpaket : false, ab = g === true ? 0 : typeof g === "number" ? g : Infinity, alt = { ...GELDPAKET_TEST };
+  // the switches of the Geldpaket and of P2-B10 (Meister), for this run only (engine map `europe`, locks asked as `lab`): never, unless asked for — not by the calendar
+  const b = cfg.built && cfg.built !== true ? cfg.built : {}, ab = abTag(b.geldpaket), mab = abTag(b.meister), alt = { ...GELDPAKET_TEST }, malt = { ...MEISTER_TEST };
   GELDPAKET_TEST["europe"] = GELDPAKET_TEST["lab"] = GELDPAKET_TEST["truhe"] = ab;
-  if (regel !== ab) { regel = ab; regelwechsel(); }
-  try { return simulateRule(cfg); } finally { for (const k of ["europe", "lab", "truhe"]) { delete GELDPAKET_TEST[k]; if (k in alt) GELDPAKET_TEST[k] = alt[k]!; } }
+  MEISTER_TEST["europe"] = MEISTER_TEST["lab"] = mab;
+  if (regel !== `${ab}|${mab}`) { regel = `${ab}|${mab}`; regelwechsel(); }
+  try { return simulateRule(cfg); } finally {
+    for (const k of ["europe", "lab", "truhe"]) { delete GELDPAKET_TEST[k]; if (k in alt) GELDPAKET_TEST[k] = alt[k]!; }
+    for (const k of ["europe", "lab"]) { delete MEISTER_TEST[k]; if (k in malt) MEISTER_TEST[k] = malt[k]!; }
+  }
 }
+
 function simulateRule(cfg: SimConfig): SimResult {
   // validation only: force one coastal shape rule for this run (world.ts test hook); always restored
   if (!cfg.coastRule) return simulateRun(cfg);
@@ -228,7 +236,7 @@ function simulateRun(cfg: SimConfig): SimResult {
       B?.login(day, now, rank, lastTax);
       const before = bought.length;
       // with a monument plan (D15) the monuments are paid below, not in the purchase round
-      chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy, ...(cfg.heute ? { at: now } : {}) });
+      chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy, meister: meisterPreis("europe", now), ...(cfg.heute ? { at: now } : {}) });
       if (cfg.monumentPlan && P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
         if (rank < MONUMENTS[m].rank) continue;
         const i = MONUMENTS[m].prices.findIndex((_, j) => !owned.has(`${m}${j + 1}`)); if (i < 0) continue;
