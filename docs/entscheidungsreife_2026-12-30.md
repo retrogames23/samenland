@@ -1,5 +1,7 @@
 # Vier offene Themen: entscheidungsreif
 
+> **Überholt durch die Beschlüsse vom 31.12.2026 und 01.01.2027:** Die öffentliche Nahrungskopplung ist verschoben, ohne neues Datum. #266 und P2-B10 warten nicht mehr auf sie. Es gilt #266, dann P2-B10, in einem Lauf bis 18.01.2027, 18:00 UTC ([meister.md](meister.md)). Nummern und Reihenfolge unten sind der Stand vom 30.12.2026.
+
 Stand 30.12.2026, `main` `5d3c4915`. Folgt auf die [Entscheidungsvorlage](entscheidungsvorlage_2026-12-30.md). **Hier ist nichts beschlossen.** Empfehlungen sind Empfehlungen. Nachträglich entschieden: der Meister (P2-B10).
 
 **Vorrang:** Nahrungskopplung und PR #290. Bis zu deren Lauf wird keine andere Migration eingereiht.

@@ -1,6 +1,6 @@
 # Stiftung mit dauerhafter Abgabe
 
-Stand 01.01.2027. Entscheidung Stephan („Umsetzung der neun Entscheidungen“, Nr. 2 und 3). **Gebaut und abgeschaltet.** Kein Stichtag, keine Migration ausgeführt, nicht veröffentlicht, nicht aktiv.
+Stand 02.01.2027. Entscheidungen Stephan: „Umsetzung der neun Entscheidungen“ vom 01.01.2027 (Nr. 2 und 3) und Beschluss A vom 02.01.2027 (keine Obergrenze, keine Wartezeit, [Beschlussregister](wirtschaft-beschlussregister.md)). **Gebaut und abgeschaltet.** Kein Stichtag, keine Migration ausgeführt, nicht veröffentlicht, nicht aktiv.
 
 ## Regel ab dem gemeinsamen Zeitpunkt der Nahrungskopplung
 
@@ -8,17 +8,22 @@ Stand 01.01.2027. Entscheidung Stephan („Umsetzung der neun Entscheidungen“,
 | --- | --- |
 | Wirkung je abgeschlossener Stiftung | **0,02 Mark je Bewohner und Spieltag, dauerhaft** |
 | Preis | vier zuletzt gebuchte Tagessteuern, fest ab dem Öffnen, dazu 30 Holz und 20 Stein wie bisher |
-| **Grenze** | **höchstens fünf wirksame Stiftungen je Dorf, Spital und Waage zusammen** (0,10 Mark) |
-| Stiftungszeit | wie bisher: 14 Tage, am Spital 15 % weniger Krankheit, an der Waage 15 % günstigerer Kontor |
+| **Anzahl** | **ohne Obergrenze.** Je Bau (Spital, Waage) ist immer nur eine Stiftung zugleich offen |
+| **Wartezeit** | **keine.** Die nächste lässt sich gleich nach dem Abschluss öffnen, auch wenn noch Stiftungszeit läuft |
+| Stiftungszeit | 14 Tage je Stiftung, **ohne Grenze hintereinander** (bisher höchstens 28 Tage im Voraus); am Spital 15 % weniger Krankheit, an der Waage 15 % günstigerer Kontor |
 | Wachstum | keines mehr |
 
-**Die Grenze:** Gezählt werden Stiftungen, die ab dem Zeitpunkt abgeschlossen wurden, und offene. Sind es zusammen fünf, lässt sich keine weitere öffnen. So bezahlt niemand eine Stiftung, die nichts mehr bringt. Meine Vorlage hatte fünf je Bau vorgeschlagen; es gilt fünf **je Dorf**.
+**Jede bringt etwas:** Die Abgabe zählt jede ab dem Zeitpunkt abgeschlossene Stiftung. Auch die zehnte oder fünfzigste bringt 0,02 Mark je Bewohner und verlängert die 15 %. Die 15 % selbst werden nicht stärker.
+
+**Was weiter sperrt:** eine offene Stiftung am selben Bau, ein noch nicht voll bezahlter Gemeindebau (Baustellen-Vorrang) und ein Dorf ohne gebuchte Tagessteuer.
+
+**Hinweis an den Spieler:** Auf der Karte steht, sobald die Regel gilt: „Eine Stiftung ist eine langfristige Investition: Was sie kostet, kommt erst nach und nach zurück. Halte Geld zurück, wenn du auf ein größeres Bauvorhaben sparst.“ Derselbe Satz steht im Handbuch, in allen acht Sprachen.
 
 **Formel der Abgabe** (`handelsabgabe.ts`, eine einzige Summe, einmal abgerundet):
 
-`abgerundet((15 Handelssatzung + Handelsbauten + 2 × min(5, Stiftungen)) × Bewohner ÷ 100)`
+`abgerundet((15 Handelssatzung + Handelsbauten + 2 × Stiftungen) × Bewohner ÷ 100)`
 
-Höchstens sind es 0,39 Mark je Bewohner: 0,15 Satzung, 0,14 Handelsbauten, 0,10 Stiftungen.
+Satzung und Handelsbauten bringen zusammen höchstens 0,29 Mark je Bewohner. Dazu kommen 0,02 Mark für jede Stiftung.
 
 **Wohlstand:** Die Stiftung gibt keinen. Keine Wohlstandsgrenze ändert sich.
 
@@ -31,7 +36,7 @@ Höchstens sind es 0,39 Mark je Bewohner: 0,15 Satzung, 0,14 Handelsbauten, 0,10
 | geöffnet zu sieben Tagessteuern, noch nicht abgeschlossen | Neuer Preis = alter Preis × 4 ÷ 7, abgerundet. Eingezahltes zählt weiter. **Was darüber liegt, kommt als Mark zurück.** Nach dem Abschluss wirkt die Abgabe. |
 | geöffnet zu vier Tagessteuern (vor dem 09.01.2027) | Preis bleibt. Nach dem Abschluss wirkt die Abgabe. |
 
-Stiftungen von vor dem Zeitpunkt zählen nicht zu den fünf, außer sie waren noch offen.
+Stiftungen von vor dem Zeitpunkt bringen keine Abgabe, außer sie waren noch offen.
 
 **Die Rückzahlung** bucht die Datenbank beim ersten Buchen des Dorfs nach dem Zeitpunkt, auch wenn niemand die Karte öffnet, und spätestens beim nächsten Schritt an einer Stiftung. Sie geschieht je Stiftung genau einmal. Sie kommt **vollständig an, auch wenn die Truhe voll ist**. Im Kassenbuch steht sie als Zugang „Stiftung“.
 
@@ -43,7 +48,9 @@ Stiftungen von vor dem Zeitpunkt zählen nicht zu den fünf, außer sie waren no
 
 - Neue Spalte `stift_stages.price_alt`: der Preis vor der Umstellung, sonst leer.
 - Vier neue Funktionen, keine davon für Spieler ausführbar.
-- Sieben bestehende Funktionen werden an benannten Stellen ergänzt. Weicht eine vom geprüften Stand ab, bricht die Vorlage ohne Änderung ab.
+- Acht bestehende Funktionen werden an benannten Stellen ergänzt. Weicht eine vom geprüften Stand ab, bricht die Vorlage ohne Änderung ab.
+- Die Tabellenregel `stift_stages_until` verliert ihre obere Grenze von 28 Tagen. Bis zum Stichtag hält `stift_close` sie weiter ein. Die Rücknahme setzt sie wieder ein.
+- Pause, Vorratsgrenze und 28 Tage gelten in der Datenbank nur noch, solange der Stichtag nicht erreicht ist.
 - Die Rückzahlung ist eine negative Einzahlung (`stift:<bau>:<n>:r<m>`). Keine gebuchte Zeile wird geändert.
 - `village_balance_walk` berechnet den Kassenstand. Die Ergänzung betrifft nur negative Stiftungszeilen, und die gibt es heute nicht.
 
@@ -51,9 +58,9 @@ Stiftungen von vor dem Zeitpunkt zählen nicht zu den fünf, außer sie waren no
 
 ## Nachweise
 
-- `src/game/stiftung-abgabe.test.ts`: abgeschaltet = heutige Regel; 0 bis 8 Stiftungen; eine Summe, eine Rundung; 14 Altersstände am Zeitpunkt; Wachstumsstunden fallen in keiner Stunde; kein Wohlstand, kein Haushalt durch die neue Wirkung.
-- `src/lib/stiftung-abgabe.pg.test.ts` gegen das volle Schema: neun Zahlungsstände mit voller und leerer Truhe; Wiederholung bucht nichts; beide Bauten zugleich; ältere, neue und abgeschlossene bleiben; Spieler können keine Rückzahlung auslösen; sieben Stände der Grenze, Code und Datenbank gleich; Rücknahme stellt den Stand davor genau her.
-- `StiftungCard.test.tsx`: Betrag, Preis, Stand und Sperre der Karte.
+- `src/game/stiftung-abgabe.test.ts`: abgeschaltet = heutige Regel samt Pause, Vorratsgrenze und 28 Tagen; 0 bis 40 Stiftungen; 60 Abschlüsse im Stundenabstand ohne Sperre; eine Summe, eine Rundung; 14 Altersstände am Zeitpunkt; Wachstumsstunden fallen in keiner Stunde; kein Wohlstand, kein Haushalt durch die neue Wirkung.
+- `src/lib/stiftung-abgabe.pg.test.ts` gegen das volle Schema: neun Zahlungsstände mit voller und leerer Truhe; Wiederholung bucht nichts; beide Bauten zugleich; ältere, neue und abgeschlossene bleiben; Spieler können keine Rückzahlung auslösen; neun Stiftungen direkt hintereinander, vom Spieler geöffnet, bezahlt und abgeschlossen, jedes Mal mit vollem Material und Preis, Sperren und Enddaten in Code und Datenbank gleich; vor dem Stichtag gelten die alten Sperren; Rücknahme stellt den Stand davor genau her.
+- `StiftungCard.test.tsx`: Betrag, Preis, Stand und Hinweis der Karte.
 
 ## Gemessen mit der Kopplung
 
@@ -61,6 +68,6 @@ Zwei Stiftungen, die am Zeitpunkt noch laufen und deren Rest gutgeschrieben wird
 
 ## Offen
 
-- **Nach der fünften Stiftung enden die 15 %.** Ist die letzte Stiftungszeit abgelaufen, lassen sich weniger Krankheit und der günstigere Kontor nicht mehr verlängern, weil keine weitere Stiftung verkauft wird. Die Abgabe bleibt. Das folgt aus der Grenze je Dorf; soll die Verlängerung möglich bleiben, braucht es eine eigene Entscheidung.
+- **Stiftungen sind im späten Spiel fast die einzige Ausgabe.** Wer alles Geld sofort stiftet, kommt später zur Hansestadt als jemand, der für große Bauten spart; deshalb der Hinweis. Zahlen in der [Messung](versuch-geldverfall.md).
 - **Gegenwert:** Wie lange eine Stiftung braucht, bis sie sich bezahlt macht, steht in der [Vorlage](handelsbauten-stiftung-alternativen.md).
 - **Der Stichtag** gehört zur Nahrungskopplung. Es gibt keinen.

@@ -22,13 +22,11 @@ $s$]),
   IF NEW.seed_id IS DISTINCT$s$, $s$  IF NEW.seed_id IS DISTINCT$s$]),
            ('stift_enter(uuid,text,integer)', '912c519e1094c2d610cbfd2ab449e93c', 'b8a8006fbb53f8b34835a7e509ac5cb6', ARRAY[$s$  PERFORM public.stift_umstellen(_seed);   -- angefangene Stufen zum neuen Preis, ab stift_abgabe_since
   RETURN owner;$s$, $s$  RETURN owner;$s$]),
-           ('stift_open(uuid,text,integer)', 'da101ef8797feaaaf5f1107a1811d630', '4a8f75373b97ab5ae7a357c60cfe05dc', ARRAY[$s$CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7$s$, $s$CASE WHEN public.stift_neu(_seed) THEN 7$s$, $s$  -- Abgabe statt Wachstum: höchstens fünf Stufen je Dorf, Spital und Waage zusammen (eine offene zählt mit)
-  IF public.stift_abgabe(_seed) AND public.stift_stufen(_seed, true) >= 5
-     AND NOT EXISTS (SELECT 1 FROM public.stift_stages s WHERE s.seed_id = _seed AND s.bau = _bau AND s.done_at IS NULL) THEN RAISE EXCEPTION 'stage limit'; END IF;
-  IF public.stift_vorrang(_seed) IS NOT NULL THEN RAISE$s$, $s$  IF public.stift_vorrang(_seed) IS NOT NULL THEN RAISE$s$]),
-           ('stift_overview(uuid,integer)', 'a11d7afee8c3e005657d13df17beaab5', '8fe7c1cc7f68ee6031bc76e0aa0806e1', ARRAY[$s$'price', (CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),
-    'abgabe', public.stift_abgabe(_seed), 'wirksam', least(5, public.stift_stufen(_seed, false)),$s$, $s$'price', (CASE WHEN public.stift_neu(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),$s$, $s$    ELSIF st.nr IS NULL AND public.stift_abgabe(_seed) AND public.stift_stufen(_seed, true) >= 5 THEN lock := 'max';
-    ELSIF vor.item IS NOT NULL THEN lock := 'vorrang';$s$, $s$    ELSIF vor.item IS NOT NULL THEN lock := 'vorrang';$s$]),
+           ('stift_open(uuid,text,integer)', 'da101ef8797feaaaf5f1107a1811d630', '2ed5428806d0c5c1b7da3d744ce78b07', ARRAY[$s$CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7$s$, $s$CASE WHEN public.stift_neu(_seed) THEN 7$s$, $s$  IF NOT public.stift_abgabe(_seed) AND rest > interval '14 days' THEN$s$, $s$  IF rest > interval '14 days' THEN$s$, $s$  -- Abgabe statt Wachstum: beliebig viele Stufen ohne Pause und ohne Grenze der Stiftungszeit; je Bau bleibt eine zugleich offen (oben)
+  IF NOT public.stift_abgabe(_seed) AND EXISTS (SELECT 1 FROM public.stift_stages s WHERE s.seed_id = _seed AND s.bau = _bau AND s.opened_at > now() - interval '7 days') THEN$s$, $s$  IF EXISTS (SELECT 1 FROM public.stift_stages s WHERE s.seed_id = _seed AND s.bau = _bau AND s.opened_at > now() - interval '7 days') THEN$s$]),
+           ('stift_close(uuid,text,integer,integer)', '5e8094b92bd1eaa69df7e1a26abf4f66', '1f79b503bc45b68b8d267753965bdd11', ARRAY[$s$  IF NOT public.stift_abgabe(_seed) AND nu > done + interval '28 days' THEN$s$, $s$  IF nu > done + interval '28 days' THEN$s$]),
+           ('stift_overview(uuid,integer)', 'a11d7afee8c3e005657d13df17beaab5', '26bfad37488271be879d8d3ec737d183', ARRAY[$s$'price', (CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),
+    'abgabe', public.stift_abgabe(_seed), 'wirksam', public.stift_stufen(_seed),$s$, $s$'price', (CASE WHEN public.stift_neu(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),$s$, $s$        'full', NOT public.stift_abgabe(_seed) AND until - now() > interval '14 days');$s$, $s$        'full', until - now() > interval '14 days');$s$, $s$    ELSIF NOT public.stift_abgabe(_seed) AND until - now() > interval '14 days' THEN$s$, $s$    ELSIF until - now() > interval '14 days' THEN$s$, $s$    ELSIF NOT public.stift_abgabe(_seed) AND last_open > now() - interval '7 days' THEN$s$, $s$    ELSIF last_open > now() - interval '7 days' THEN$s$]),
            ('resource_refresh_try(uuid,date)', 'e6b3324e0b6746f2fa4efddeec531c21', '382cb7bbf2ddad9602f3acc3bd475c12', ARRAY[$s$  PERFORM public.stift_umstellen(_seed);   -- angefangene Stiftungen zum neuen Preis, ab stift_abgabe_since
   PERFORM public.resource_book(_seed, 'wood', 60, 'start', 'start', t0);$s$, $s$  PERFORM public.resource_book(_seed, 'wood', 60, 'start', 'start', t0);$s$]),
            ('village_balance_walk(uuid,timestamptz,timestamptz)', '712c338de335a6308e584deaa7c5eb3f', 'e49b761056d16fd15b708421adc1ab3a', ARRAY[$s$    ELSIF e.k LIKE 's%' THEN bal := bal + e.v;   -- Gutschrift einer Stiftung: kommt ganz an, auch über der Grenze
@@ -44,7 +42,8 @@ $s$]),
     EXECUTE d;
     IF (SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.' || r.fn)) <> r.alt THEN RAISE EXCEPTION 'Rücknahme Stiftung mit Abgabe: % weicht ab – nichts geändert', r.fn; END IF;
   END LOOP;
-  DROP FUNCTION public.stift_abgabe_since(text), public.stift_abgabe(uuid), public.stift_stufen(uuid,boolean), public.stift_umstellen(uuid);
+  DROP FUNCTION public.stift_abgabe_since(text), public.stift_abgabe(uuid), public.stift_stufen(uuid), public.stift_umstellen(uuid);
   ALTER TABLE public.stift_stages DROP COLUMN price_alt;
+  ALTER TABLE public.stift_stages DROP CONSTRAINT stift_stages_until, ADD CONSTRAINT stift_stages_until CHECK (until_at IS NULL OR (until_at >= done_at + interval '14 days' AND until_at <= done_at + interval '28 days'));
   DROP TABLE stiftabgabe_plan;
 END $ruecknahme$;

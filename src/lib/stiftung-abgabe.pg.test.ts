@@ -1,11 +1,11 @@
 // Stiftung mit dauerhafter Abgabe (docs/sql/stiftung-abgabe, a template outside the journal) against a throw-away PostgreSQL with the complete
-// schema: price, limit of five per village, and the change of begun stages for many states of payment. BUILD_MAIL_TEST_PG=postgres://…
+// schema: price, any number without a wait (decision A), and the change of begun stages for many states of payment. BUILD_MAIL_TEST_PG=postgres://…
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GELDPAKET_TEST } from "@/game/geldpaket";
 import { HANDELSABGABE_TEST } from "@/game/handelsabgabe-ab";
-import { stiftOpenLock, stiftPrice, stiftTeuer, stiftWirksam, type StiftBau, type StiftRow } from "@/game/stiftung";
+import { stiftOpenLock, stiftPrice, stiftSpans, stiftTeuer, stiftWirksam, type StiftBau, type StiftRow } from "@/game/stiftung";
 import { walkChest } from "@/game/economy";
 import { CLIENT_PROTOCOL as C } from "./client-protocol";
 import { buildFullSchema, dropDatabase } from "./full-schema.testkit";
@@ -90,20 +90,27 @@ d("Vorlage Stiftung mit Abgabe", () => {
     await expect(sql`update public.stift_stages set price = 1, price_alt = 2000 where seed_id = ${b.v}`).rejects.toThrow(/fixed/); await expect(sql`update public.stift_stages set price_alt = null where seed_id = ${b.v}`).rejects.toThrow(/fixed/);
   });
 
-  it("price four daily taxes and at most five per village, Spital and Waage together; open ones count, earlier ones do not; code and database agree", async () => {
-    await an(); const zu = (k: number, bau: StiftBau, nr: number, vorher = false): Stufe => ({ bau, nr, price: 2000, paid: 2000, auf: 20 + k, zu: vorher ? 16 + k : 1 });
-    const offen: Stufe = { bau: "spital", nr: 9, price: 2000, paid: 10, auf: 8 };
-    const faelle: [Stufe[], string | null][] = [[[], null], [[1, 2, 3, 4].map((k) => zu(k, "spital", k)), null], [[1, 2, 3, 4, 5].map((k) => zu(k, "spital", k)), "max"], [[...[1, 2].map((k) => zu(k, "spital", k)), ...[1, 2, 3].map((k) => zu(k, "waage", k))], "max"],
-      [[...[1, 2, 3, 4].map((k) => zu(k, "spital", k)), offen], "max"], [[...[1, 2, 3].map((k) => zu(k, "spital", k)), offen], null], [[1, 2, 3, 4, 5, 6].map((k) => zu(k, "spital", k, true)), null]];
-    for (const [stufen, soll] of faelle) {
-      const v = await dorf(stufen), z = (await spieler(v, `public.stift_overview('${v.v}', ${C})`)) as J & { waage: J }, rows = (await sql`select bau, nr, price, paid, opened_at, funded_at, done_at, until_at, kontor from public.stift_stages where seed_id = ${v.v}`).map((r) => ({ ...r, opened_at: iso(+(r["opened_at"] as Date)), done_at: r["done_at"] && iso(+(r["done_at"] as Date)) })) as unknown as StiftRow[];
-      const bought = (await sql`select item, created_at from public.purchases where seed_id = ${v.v}`).map((r) => ({ item: r["item"] as string, at: +(r["created_at"] as Date) })), seed = { realm: "europe" as const, bought };
-      const name = JSON.stringify(stufen.map((s) => [s.bau, s.zu])), code = stiftOpenLock({ realm: "europe", seed, bau: "waage", rows, civic: [], civicPaid: 0, lastTax: STEUER, now: NOW })?.why ?? null;
-      if (soll === "max") { expect(z.waage["lock"], name).toBe("max"); expect(code, name).toBe("max"); expect(await spieler(v, `public.stift_open('${v.v}', 'waage', ${C})`)).toBe("stage limit"); }
-      else { expect(z.waage["lock"], name).toBe(code); expect(code, name).toBeNull(); expect(await spieler(v, `public.stift_open('${v.v}', 'waage', ${C})`), name).toMatchObject({ price: 2000 }); }
-      expect(z["wirksam"], name).toBe(stiftWirksam(seed, NOW)); expect(z).toMatchObject({ abgabe: true, price: 2000 }); expect(stiftPrice(STEUER, stiftTeuer("europe", NOW))).toBe(2000);
-    }
+  const zeilen = async (v: V) => (await sql`select bau, nr, price, paid, opened_at, funded_at, done_at, until_at, kontor from public.stift_stages where seed_id = ${v.v} order by nr`).map((r) => ({ ...r, opened_at: iso(+(r["opened_at"] as Date)), done_at: r["done_at"] && iso(+(r["done_at"] as Date)) })) as unknown as StiftRow[];
+  const saat = async (v: V) => ({ realm: "europe" as const, bought: (await sql`select item, created_at from public.purchases where seed_id = ${v.v}`).map((r) => ({ item: r["item"] as string, at: +(r["created_at"] as Date) })) });
+  const lage = async (v: V) => (await spieler(v, `public.stift_overview('${v.v}', ${C})`)) as J & { waage: J; spital: J };
+  it("before the instant the limits of today stay: seven days between two openings, at most 28 days of Stiftungszeit; lasting levy and count stay off", async () => {
+    await schalter("stift_abgabe_since", null); const a = await dorf([{ bau: "spital", nr: 1, price: 2000, paid: 2000, auf: 3, zu: 1 }]), z = await lage(a); expect(z.spital["lock"]).toBe("pause"); expect(z).toMatchObject({ abgabe: false }); expect(await spieler(a, `public.stift_open('${a.v}', 'spital', ${C})`)).toBe("too soon");
+    const b = await dorf([{ bau: "spital", nr: 1, price: 2000, paid: 2000, auf: 20, zu: 10 }]); await replika((tx) => tx`update public.stift_stages set until_at = now() + interval '20 days' where seed_id = ${b.v}`); expect((await lage(b)).spital["lock"]).toBe("full"); expect(await spieler(b, `public.stift_open('${b.v}', 'spital', ${C})`)).toBe("store full");
   }, 60000);
+
+  it("any number without waiting: nine stages at one Bau right after each other, opened, paid and closed by the player; code and database agree each time; one open at a time; material and price stay", async () => {
+    await an(); const v = await dorf([]); await replika((tx) => tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${v.v}, 'wood', 400, 'prod', 't-w2', ${iso(NOW - 79 * D)}), (${v.v}, 'stone', 400, 'prod', 't-s2', ${iso(NOW - 79 * D)})`);
+    await tag(v); const lager = async () => Number((await sql`select public.resource_stock(${v.v}, 'wood') w`)[0]!["w"]), holz = await lager(), geld = await kasse(v);
+    for (let nr = 1; nr <= 9; nr++) {
+      const jetzt = Date.now(), code = stiftOpenLock({ realm: "europe", seed: await saat(v), bau: "waage", rows: await zeilen(v), civic: [], civicPaid: 0, lastTax: STEUER, now: jetzt })?.why ?? null, z = await lage(v); expect(code, `${nr}`).toBeNull(); expect(z.waage["lock"], `${nr}`).toBeNull(); expect(z, `${nr}`).toMatchObject({ abgabe: true, wirksam: nr - 1, price: 2000 });
+      expect(await spieler(v, `public.stift_open('${v.v}', 'waage', ${C})`), `${nr}`).toMatchObject({ nr, price: 2000 }); expect(await spieler(v, `public.stift_open('${v.v}', 'waage', ${C})`)).toBe("stage open"); expect((await lage(v)).waage["lock"]).toBe("open");
+      expect(await spieler(v, `public.stift_deposit('${v.v}', 'waage', 1, 2000, ${C})`), `${nr}`).toMatchObject({ funded: true }); expect((await lage(v)).waage["plan"]).toMatchObject({ full: false, store: { wood: 30, stone: 20 } }); expect(await spieler(v, `public.stift_close('${v.v}', 'waage', 0, ${C})`), `${nr}`).toMatchObject({ nr });
+    }
+    expect(holz - await lager()).toBe(9 * 30); expect(geld - await kasse(v)).toBe(9 * 2000); const s = await saat(v), sp = stiftSpans(s, "waage"), db = (await zeilen(v)).map((r) => +new Date(r.until_at!)); expect(db).toHaveLength(9); db.forEach((u, i) => expect(Math.abs(u - sp[i]!.until), `${i}`).toBeLessThan(2)); expect(db[8]! - Date.now()).toBeGreaterThan(125 * D);
+    expect(stiftWirksam(s, Date.now())).toBe(9); expect(await lage(v)).toMatchObject({ wirksam: 9 }); expect(stiftPrice(STEUER, stiftTeuer("europe", NOW))).toBe(2000);
+    // the other Bau is free all the while; stages closed before the instant bring no levy
+    expect(await spieler(v, `public.stift_open('${v.v}', 'spital', ${C})`)).toMatchObject({ nr: 1 }); const alt = await dorf([1, 2, 3].map((k) => ({ bau: "spital", nr: k, price: 2000, paid: 2000, auf: 20 + k, zu: 16 + k }))); expect(await lage(alt)).toMatchObject({ wirksam: 0 }); expect(stiftWirksam(await saat(alt), NOW)).toBe(0);
+  }, 90000);
 
   it("the rollback is refused after the instant", async () => { await an(); await expect(sql.unsafe(skript("ruecknahme"))).rejects.toThrow(/Stichtag ist erreicht/); });
 });

@@ -62,7 +62,7 @@ function messen(location: string, charter: CharterPath, tag: number, dauer: numb
   const basis = r.finalBought!.filter((b) => b.at <= jetzt), hat = new Set(basis.map((b) => b.item)), ohne = lauf(basis), ohneFest = fest(basis);
   const rang = Math.max(...Object.entries(r.rankDays).filter(([, d]) => d <= tag).map(([k]) => Number(k)));
   const preis = new Map<string, number>();
-  for (const o of offerFor(charter, way)) if (o.rank <= rang && !/^(chest|title)/.test(o.item)) preis.set(o.item, o.cost);
+  for (const o of offerFor(charter, way, jetzt)) if (o.rank <= rang && !/^(chest|title)/.test(o.item)) preis.set(o.item, o.cost);
   for (const [m, ps] of Object.entries(MONUMENT_PRICES_NEW)) ps.forEach((p, i) => { if (preis.has(`${m}${i + 1}`)) preis.set(`${m}${i + 1}`, p); });
   for (const [k, p] of Object.entries(AUSBAU_PRICE)) if (!k.startsWith("herberge") && AUSBAU_RANK[k]! <= rang) preis.set(k, p);
   preis.set(STEINGRUBE, STEINGRUBE_PRICE); if (rang >= FOUNTAIN_RANK) for (const [k, p] of Object.entries(FOUNTAIN_PRICE)) preis.set(k, p);

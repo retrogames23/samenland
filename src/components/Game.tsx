@@ -309,7 +309,7 @@ import { buildMySitz } from "@/lib/sitz.functions";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_PRICE, chestLevel, chestCap, chestSize, chestBlock } from "@/game/economy";
-import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, rankPrice, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
+import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, rankPrice, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, monumentRank, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, pauseBis, resOf, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
@@ -2394,6 +2394,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   /** List price of a placeable purchase (bought building, monument step or Steingrube), without Kontor material. */
   /** D15: full price of a monument step for this village and what its instalments (`<step>:r<n>`) have already paid. */
   const monPrice = (step: string) => monumentStepPrice(step, my?.bought, my?.realm, clock());
+  /** P2-B07: begonnen (Stufe oder erste Rate bezahlt) – der Rang sperrt das Monument danach nicht mehr */
+  const monBegun = (key: string) => purchases.some((p) => p.seed_id === my?.id && (p.item === `${key}1` || p.item === `${key}1:r1`));
   const monPaid = (step: string) => monumentPaid(purchases.filter((p) => p.seed_id === my?.id), step);
   const monRest = (step: string) => Math.max(0, monPrice(step) - monPaid(step).paid);
   const placePrice = (item: string) => isCivicChain(item) || item === SITZ ? 0 : item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
@@ -3059,7 +3061,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     const rollback = (m: string) => { setPurchases((s) => s.filter((p) => p.id !== tmpId)); setMsg(m); };
     if (!await prepareSpend()) return rollback(t.buyFail);
     // rank-gated items: the server counts citizens, homes and roads itself before the guard accepts the row
-    const needRank = needRankOf(item);
+    const needRank = needRankOf(item, { realm: my.realm, at: clock() });
     if (needRank > 0) { try { await certifyFn({ data: { seed: my.id } }); } catch { return rollback(t.buyFail); } }
     // the Kontor price depends on the certified location: without it, reload (which certifies) before quoting
     const quote = quoteIn(res?.active && res.site == null && materialOf(item, my.realm, clock()) ? await refreshResources() : res, item);
@@ -3213,17 +3215,17 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     try {
       tap();
       if (!await prepareSpend()) return;
-      // step 1 needs the settlement rank like the purchase itself: the server certifies it before the guard reads it
+      // the first instalment of step 1 needs the settlement rank like the purchase itself: the server certifies it before the guard reads it
       if (needRankOf(step) > 0) { try { await certifyFn({ data: { seed: my.id } }); } catch { return setMsg(t.buyFail); } }
       const n = monPaid(step).n + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: monumentDeposit(step, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
-      if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("rank too low") ? t.needStage(t.stages[needRankOf(step)] ?? "") : m.includes("not enough money") ? t.poor : t.buyFail); }
+      if (error || !data) { const m = error?.message ?? ""; return setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("rank too low") ? t.needStage(t.stages[needRankOf(step, { realm: my.realm, at: clock() })] ?? "") : m.includes("not enough money") ? t.poor : t.buyFail); }
       setPurchases((s) => [...s.filter((x) => x.id !== data.id), data]); spent(data.cost);
       setMonRate((r) => ({ ...r, [step]: "" })); jingle("coins");
     } finally { civicBusy.current = false; }
   });
   /** Stiftungen (P4): every payment is this deliberate click — the database books nothing on its own (stift_deposit, stift_close). */
-  const stiftErr = (m: string) => setMsg(isSettlementPending(m) ? pendingMsg() : m.includes("stage limit") ? STIFT_ABGABE_T[lang].lockMax : stiftErrorText(STIFT_T[lang], m));
+  const stiftErr = (m: string) => setMsg(isSettlementPending(m) ? pendingMsg() : stiftErrorText(STIFT_T[lang], m));
   const stiftDo = booking(async (run: () => Promise<boolean>) => {
     if (!my || civicBusy.current) return;
     civicBusy.current = true;
@@ -3729,7 +3731,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <StiftungCard key="stift" lang={lang} stift={stift} stageName={(item) => (isCivicStage(item) ? CIVIC_T[lang].stages[item][0] : item)} taler={t.taler} cash={cash}
               pending={!!res.pending} onOpen={(bau) => void stiftOpenNow(bau)} onDeposit={(bau, n, amount) => void stiftPay(bau, n, amount)} onClose={(bau, max) => void stiftCloseNow(bau, max)} />
           )}
-          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < monumentRank(k, my.realm, now) && !monBegun(k) && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => monumentRank(a, my.realm, now) - monumentRank(b, my.realm, now)).map((key) => (
             <div key={`lock-${key}`} className="rounded-md border border-brass/40 bg-brass/5 p-2 opacity-60">
               <div className="flex items-center gap-2">
                 {spriteUrl(MONUMENT_DEFS[key].kind) && <img src={spriteUrl(MONUMENT_DEFS[key].kind)} alt="" loading="lazy" className="h-12 w-10 shrink-0 object-contain grayscale" />}
@@ -3739,10 +3741,10 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               {(MONUMENT_PLUS[lang] as Record<string, string>)[key] && monumentEffects(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{(MONUMENT_PLUS[lang] as Record<string, string>)[key]}</div>}
               {key === "harvest" && ft1Active(my.realm, now) && <div className="mt-0.5 text-xs text-muted-foreground">{FT1_PLUS[lang].harvest}</div>}
               {foodNote(key === "harvest" ? "harvest3" : `${key}1`) && <div className="mt-0.5 text-xs text-muted-foreground">{foodNote(key === "harvest" ? "harvest3" : `${key}1`)}</div>}
-              <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
+              <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[monumentRank(key, my.realm, now)] ?? "")}</div>
             </div>
           ))}
-          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => (myStage >= monumentRank(k, my.realm, now) || monBegun(k)) && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
             const steps = monumentSteps(key), mt = t.monuments[key]!;
             const paid = purchases.filter((p) => p.seed_id === my.id && steps.includes(p.item));
             const next = nextMonumentStep(paid.map((p) => p.item), key);

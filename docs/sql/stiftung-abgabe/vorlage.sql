@@ -2,14 +2,15 @@
 -- Stichtag, Übernahme und Lauf brauchen jeweils Stephans Freigabe. Spiegel: src/game/stiftungszeit.ts. Test: src/lib/stiftung-abgabe.pg.test.ts.
 -- Auch eingespielt ändert sie nichts: stift_abgabe_since ist auf jeder Karte NULL (aus). Ein Stichtag ist eine eigene Migration, die nur diese
 -- eine Funktion ersetzt, zusammen mit KOPPLUNGSSTART im Code, für jede Karte derselbe Augenblick, immer ein UTC-Tagesbeginn.
--- Ab dem Stichtag: eine neue Stufe kostet 4 statt 7 Tagessteuern; höchstens fünf Stufen je Dorf; angefangene Stufen bekommen den neuen Preis, und
+-- Ab dem Stichtag: eine neue Stufe kostet 4 statt 7 Tagessteuern; beliebig viele Stufen ohne Wartezeit (je Bau eine zugleich offen, Stiftungszeit ohne Grenze); angefangene Stufen bekommen den neuen Preis, und
 -- was darüber eingezahlt ist, bucht stift_umstellen einmal als negative Einzahlung zurück. Die Gutschrift kommt ganz an, auch bei voller Truhe.
 -- Die Abgabe selbst rechnet nur TypeScript mit der Tagessteuer. Abgeschlossene Stufen, ihre Stiftungszeit und jede gebuchte Zeile bleiben.
 -- Eine Anweisung. Zustand davor -> anwenden, genau eingespielt -> nichts tun, alles andere -> Abbruch.
 DO $stiftabgabe$
-DECLARE r record; d text; i integer; neu integer; spalte boolean; davor integer := 0; danach integer := 0;
+DECLARE r record; d text; i integer; neu integer; spalte boolean; grenze text; davor integer := 0; danach integer := 0;
 BEGIN
   PERFORM set_config('lock_timeout', '5s', true);
+  grenze := (SELECT md5(pg_get_constraintdef(c.oid)) FROM pg_constraint c WHERE c.conrelid = to_regclass('public.stift_stages') AND c.conname = 'stift_stages_until');
   neu := (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('stift_abgabe_since', 'stift_abgabe', 'stift_stufen', 'stift_umstellen'));
   spalte := EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.stift_stages') AND a.attname = 'price_alt' AND NOT a.attisdropped);
   CREATE TEMP TABLE stiftabgabe_plan ON COMMIT DROP AS SELECT * FROM (
@@ -30,13 +31,11 @@ $s$, $s$st record; cnt integer;$s$, $s$st record; cnt integer; summe bigint;$s$]
   IF NEW.seed_id IS DISTINCT$s$]),
            ('stift_enter(uuid,text,integer)', '912c519e1094c2d610cbfd2ab449e93c', 'b8a8006fbb53f8b34835a7e509ac5cb6', ARRAY[$s$  RETURN owner;$s$, $s$  PERFORM public.stift_umstellen(_seed);   -- angefangene Stufen zum neuen Preis, ab stift_abgabe_since
   RETURN owner;$s$]),
-           ('stift_open(uuid,text,integer)', 'da101ef8797feaaaf5f1107a1811d630', '4a8f75373b97ab5ae7a357c60cfe05dc', ARRAY[$s$  IF public.stift_vorrang(_seed) IS NOT NULL THEN RAISE$s$, $s$  -- Abgabe statt Wachstum: höchstens fünf Stufen je Dorf, Spital und Waage zusammen (eine offene zählt mit)
-  IF public.stift_abgabe(_seed) AND public.stift_stufen(_seed, true) >= 5
-     AND NOT EXISTS (SELECT 1 FROM public.stift_stages s WHERE s.seed_id = _seed AND s.bau = _bau AND s.done_at IS NULL) THEN RAISE EXCEPTION 'stage limit'; END IF;
-  IF public.stift_vorrang(_seed) IS NOT NULL THEN RAISE$s$, $s$CASE WHEN public.stift_neu(_seed) THEN 7$s$, $s$CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7$s$]),
-           ('stift_overview(uuid,integer)', 'a11d7afee8c3e005657d13df17beaab5', '8fe7c1cc7f68ee6031bc76e0aa0806e1', ARRAY[$s$    ELSIF vor.item IS NOT NULL THEN lock := 'vorrang';$s$, $s$    ELSIF st.nr IS NULL AND public.stift_abgabe(_seed) AND public.stift_stufen(_seed, true) >= 5 THEN lock := 'max';
-    ELSIF vor.item IS NOT NULL THEN lock := 'vorrang';$s$, $s$'price', (CASE WHEN public.stift_neu(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),$s$, $s$'price', (CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),
-    'abgabe', public.stift_abgabe(_seed), 'wirksam', least(5, public.stift_stufen(_seed, false)),$s$]),
+           ('stift_open(uuid,text,integer)', 'da101ef8797feaaaf5f1107a1811d630', '2ed5428806d0c5c1b7da3d744ce78b07', ARRAY[$s$  IF EXISTS (SELECT 1 FROM public.stift_stages s WHERE s.seed_id = _seed AND s.bau = _bau AND s.opened_at > now() - interval '7 days') THEN$s$, $s$  -- Abgabe statt Wachstum: beliebig viele Stufen ohne Pause und ohne Grenze der Stiftungszeit; je Bau bleibt eine zugleich offen (oben)
+  IF NOT public.stift_abgabe(_seed) AND EXISTS (SELECT 1 FROM public.stift_stages s WHERE s.seed_id = _seed AND s.bau = _bau AND s.opened_at > now() - interval '7 days') THEN$s$, $s$  IF rest > interval '14 days' THEN$s$, $s$  IF NOT public.stift_abgabe(_seed) AND rest > interval '14 days' THEN$s$, $s$CASE WHEN public.stift_neu(_seed) THEN 7$s$, $s$CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7$s$]),
+           ('stift_close(uuid,text,integer,integer)', '5e8094b92bd1eaa69df7e1a26abf4f66', '1f79b503bc45b68b8d267753965bdd11', ARRAY[$s$  IF nu > done + interval '28 days' THEN$s$, $s$  IF NOT public.stift_abgabe(_seed) AND nu > done + interval '28 days' THEN$s$]),
+           ('stift_overview(uuid,integer)', 'a11d7afee8c3e005657d13df17beaab5', '26bfad37488271be879d8d3ec737d183', ARRAY[$s$    ELSIF last_open > now() - interval '7 days' THEN$s$, $s$    ELSIF NOT public.stift_abgabe(_seed) AND last_open > now() - interval '7 days' THEN$s$, $s$    ELSIF until - now() > interval '14 days' THEN$s$, $s$    ELSIF NOT public.stift_abgabe(_seed) AND until - now() > interval '14 days' THEN$s$, $s$        'full', until - now() > interval '14 days');$s$, $s$        'full', NOT public.stift_abgabe(_seed) AND until - now() > interval '14 days');$s$, $s$'price', (CASE WHEN public.stift_neu(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),$s$, $s$'price', (CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),
+    'abgabe', public.stift_abgabe(_seed), 'wirksam', public.stift_stufen(_seed),$s$]),
            ('resource_refresh_try(uuid,date)', 'e6b3324e0b6746f2fa4efddeec531c21', '382cb7bbf2ddad9602f3acc3bd475c12', ARRAY[$s$  PERFORM public.resource_book(_seed, 'wood', 60, 'start', 'start', t0);$s$, $s$  PERFORM public.stift_umstellen(_seed);   -- angefangene Stiftungen zum neuen Preis, ab stift_abgabe_since
   PERFORM public.resource_book(_seed, 'wood', 60, 'start', 'start', t0);$s$]),
            ('village_balance_walk(uuid,timestamptz,timestamptz)', '712c338de335a6308e584deaa7c5eb3f', 'e49b761056d16fd15b708421adc1ab3a', ARRAY[$s$SELECT created_at t, -cost v, 'p'||id k FROM public.purchases$s$, $s$SELECT created_at t, -cost v, CASE WHEN cost < 0 AND item ~ '^stift:' THEN 's' ELSE 'p' END||id k FROM public.purchases$s$, $s$    ELSIF e.v > 0 THEN$s$, $s$    ELSIF e.k LIKE 's%' THEN bal := bal + e.v;   -- Gutschrift einer Stiftung: kommt ganz an, auch über der Grenze
@@ -44,20 +43,22 @@ $s$, $s$st record; cnt integer;$s$, $s$st record; cnt integer; summe bigint;$s$]
   FOR r IN SELECT p.*, (SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.' || p.fn)) AS ist FROM stiftabgabe_plan p LOOP
     davor := davor + (r.ist IS NOT DISTINCT FROM r.alt)::integer; danach := danach + (r.ist IS NOT DISTINCT FROM r.neu)::integer;
   END LOOP;
-  IF danach = 7 AND neu = 4 AND spalte THEN DROP TABLE stiftabgabe_plan; RETURN; END IF;   -- schon eingespielt
-  IF davor <> 7 OR neu <> 0 OR spalte THEN RAISE EXCEPTION 'Stiftung mit Abgabe: unerwarteter Zustand (% von 7 Funktionen wie erwartet, % neue da) – nichts geändert', davor, neu; END IF;
+  IF danach = 8 AND neu = 4 AND spalte AND grenze = 'fee89245eba3cf2b92b49913c8cca277' THEN DROP TABLE stiftabgabe_plan; RETURN; END IF;   -- schon eingespielt
+  IF davor <> 8 OR neu <> 0 OR spalte OR grenze IS DISTINCT FROM 'cef44cfe83a826cfb8cdecf4998ab005' THEN RAISE EXCEPTION 'Stiftung mit Abgabe: unerwarteter Zustand (% von 8 Funktionen wie erwartet, % neue da) – nichts geändert', davor, neu; END IF;
 
   -- der Preis vor der Umstellung; NULL = nie umgestellt
   ALTER TABLE public.stift_stages ADD COLUMN price_alt integer CHECK (price_alt >= 1);
+  -- die Stiftungszeit hat keine obere Grenze mehr; vor dem Stichtag hält stift_close die 28 Tage weiter ein
+  ALTER TABLE public.stift_stages DROP CONSTRAINT stift_stages_until, ADD CONSTRAINT stift_stages_until CHECK (until_at IS NULL OR until_at >= done_at + interval '14 days');
+  IF (SELECT md5(pg_get_constraintdef(c.oid)) FROM pg_constraint c WHERE c.conrelid = 'public.stift_stages'::regclass AND c.conname = 'stift_stages_until') <> 'fee89245eba3cf2b92b49913c8cca277' THEN RAISE EXCEPTION 'Stiftung mit Abgabe: Tabellenregel weicht ab – nichts geändert'; END IF;
 
   CREATE FUNCTION public.stift_abgabe_since(_realm text) RETURNS timestamptz LANGUAGE sql IMMUTABLE SET search_path TO 'public'
   AS $f$ SELECT NULL::timestamptz $f$;
   CREATE FUNCTION public.stift_abgabe(_seed uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
   AS $f$ SELECT coalesce((SELECT now() >= public.stift_abgabe_since(s.realm) FROM public.seeds s WHERE s.id = _seed), false) $f$;
-  -- Stufen, die zur Grenze von fünf zählen: ab dem Stichtag abgeschlossene, auf Wunsch samt den offenen
-  CREATE FUNCTION public.stift_stufen(_seed uuid, _offene boolean) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
-  AS $f$ SELECT count(*)::integer FROM public.stift_stages x JOIN public.seeds s ON s.id = x.seed_id
-     WHERE x.seed_id = _seed AND (x.done_at >= public.stift_abgabe_since(s.realm) OR (_offene AND x.done_at IS NULL)) $f$;
+  -- Stufen mit Abgabe: alle ab dem Stichtag abgeschlossenen, ohne Obergrenze
+  CREATE FUNCTION public.stift_stufen(_seed uuid) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
+  AS $f$ SELECT count(*)::integer FROM public.stift_stages x JOIN public.seeds s ON s.id = x.seed_id WHERE x.seed_id = _seed AND x.done_at >= public.stift_abgabe_since(s.realm) $f$;
   -- Angefangene Stufen zum neuen Preis, je Stufe genau einmal. Nur Stufen zum siebenfachen Preis (ab stift_neu_since geöffnet); ältere kosten schon vier.
   CREATE FUNCTION public.stift_umstellen(_seed uuid) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
   AS $f$
@@ -82,7 +83,7 @@ BEGIN
   END LOOP;
   RETURN summe;
 END $f$;
-  REVOKE ALL ON FUNCTION public.stift_abgabe_since(text), public.stift_abgabe(uuid), public.stift_stufen(uuid,boolean), public.stift_umstellen(uuid) FROM PUBLIC, anon, authenticated;
+  REVOKE ALL ON FUNCTION public.stift_abgabe_since(text), public.stift_abgabe(uuid), public.stift_stufen(uuid), public.stift_umstellen(uuid) FROM PUBLIC, anon, authenticated;
   GRANT EXECUTE ON FUNCTION public.stift_abgabe_since(text) TO service_role;
 
   FOR r IN SELECT * FROM stiftabgabe_plan LOOP

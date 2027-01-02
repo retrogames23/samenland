@@ -1,6 +1,6 @@
 # P2-B10: Meister (Zunftrang 3)
 
-**Beschluss Stephan, 30.12.2026.** Umgesetzt im Code und als Migrationsvorlage. **Stichtag 19.01.2027, 00:00 UTC. Nicht gemergt, keine Migration eingereiht, nicht veröffentlicht, nicht aktiv, nicht abgenommen.** Messung: [meister-wohlstand.md](meister-wohlstand.md).
+**Beschluss Stephan, 30.12.2026.** **Stichtag 19.01.2027, 00:00 UTC. Gemergt (PR #291, `aa3bec59`) und als Migration 0242 eingespielt am 01.01.2027, 21:13 UTC. Veröffentlicht am selben Tag (`134b68f6`). Aktiv ab dem Stichtag, nicht abgenommen.** Die Datei nie ändern, nie erneut einspielen. Messung: [meister-wohlstand.md](meister-wohlstand.md).
 
 ## Regel
 
@@ -19,7 +19,8 @@
 | `src/game/prosperity.ts` `prosperityAt` | erst alles Übrige, begrenzt auf 100; danach der Punkt des Meisters. Die Anteile der Fachleute und Wohlhabenden rechnen auch über 100 weiter |
 | `src/game/geldpaket.ts` `kaufWohlstand` | Bei den Gelehrten hat der Meister ab 09.01. schon einen Punkt aus dem Geldpaket. Ab dem Stichtag ersetzt ihn der neue. Nie zwei |
 | `src/game/economy.ts` `rankPrice` | 800 davor, 2.400 ab dem Stichtag. `RANK_PRICE` bleibt bei 800 und ist die Grundlage des Materials |
-| `docs/sql/p2-b10/` | Vorlage für Preis und Material in der Datenbank, Rücknahme, lesende Zustandsprüfung. Nicht im Journal |
+| `drizzle/migrations/0242_p2_b10_meister.sql` | Preis und Material in der Datenbank |
+| `docs/sql/p2-b10/` | Rücknahme und lesende Zustandsprüfung |
 | `src/lib/client-protocol.ts` | Am Stichtag laden alte Tabs neu, sonst zeigten sie 800 und zahlten 2.400 Mark (Tor 8) |
 | Texte, acht Sprachen | siehe unten |
 
@@ -43,31 +44,49 @@
 
 **Ja, eine.** Preis und Material prüft die Datenbank. Ohne Migration kostet der Meister dort weiter 800 Mark.
 
-- Die Vorlage ändert zwei Funktionen (`purchase_guard`, `purchase_material`) und legt `meister_since` an. Sie schreibt keine Zeile und ändert kein bestehendes Recht. `meister_since` darf nur der Server aufrufen.
+- [0242](../drizzle/migrations/0242_p2_b10_meister.sql) ändert zwei Funktionen (`purchase_guard`, `purchase_material`) und legt `meister_since` an. Sie schreibt keine Zeile und ändert kein bestehendes Recht. `meister_since` darf nur der Server aufrufen.
 - Ein zweiter Lauf mit demselben Datum tut nichts, mit einem anderen bricht er ab.
 - Mit Besitzer-Dörfern muss der Lauf mindestens sechs Stunden vor dem Stichtag liegen. Die Rücknahme geht nur davor.
 
-**Reihenfolge, Beschluss Stephan vom 01.01.2027:** P2-B07 ([PR #266](https://github.com/retrogames23/samenland/pull/266)) → P2-B10 → öffentliche Nahrungskopplung. Das ersetzt die Reihenfolge vom 30.12.2026, nach der der Nahrungslauf zuerst kam. Freigegeben ist die Einplanung, nicht Merge oder Migrationslauf.
+**Reihenfolge, Beschluss Stephan vom 01.01.2027:** P2-B07 ([PR #266](https://github.com/retrogames23/samenland/pull/266)) → P2-B10 → öffentliche Nahrungskopplung. Das ersetzt die Reihenfolge vom 30.12.2026, nach der der Nahrungslauf zuerst kam. Freigegeben sind Einplanung und Einreihen, nicht Merge oder Migrationslauf.
 
-- Die Vorlage von #266 kennt `purchase_guard` nur im heutigen Stand und bräche nach P2-B10 ab. Diese hier läuft mit und ohne #266; beides ist getestet, zuletzt am 01.01.2027 mit `main`, #266 und diesem Zweig zusammen.
-- Letzter Journaleintrag ist 0240 (Stand 01.01.2027, nach dem Lauf des Ausgangs-Gedächtnisses). Erwartet sind 0241 für #266, 0242 für P2-B10 und 0243 für die Begleitmigration, alle drei in einem Lauf. Vergeben werden die Nummern erst beim Einreihen.
+- 0241 aus #266 kennt `purchase_guard` nur im heutigen Stand und bräche nach P2-B10 ab. 0242 läuft mit und ohne 0241; beides ist getestet.
+- Im Journal: 0241 für #266, **0242 für P2-B10**. Die Begleitmigration 0243 hat Lovable beim Lauf selbst angelegt.
 
 ## Stichtag
 
 **Dienstag, 19.01.2027, 00:00 UTC (01:00 Uhr in Berlin), für alle Karten. Bestätigt von Stephan am 30.12.2026.** Damit ist nur das Datum entschieden, nicht Merge, Migration, Veröffentlichung oder Aktivierung.
 
 - Er liegt zehn Tage nach dem Geldpaket. So lassen sich die Wirkungen getrennt messen.
-- Das Datum steht an zwei Stellen: `MEISTER_SINCE` und Migrationsvorlage. Ein Test vergleicht sie.
+- Das Datum steht an zwei Stellen: `MEISTER_SINCE` und Migration 0242. Ein Test vergleicht sie.
 - Alte Tabs: Tor 8 (Tor 7 haben seit 31.12.2026 die Dorffragen). FT2-5 bekommt deshalb Tor 9, sobald es ein Datum hat.
 
 Ablauf, jeder Schritt mit eigener Freigabe:
 
-1. PR #266 auf aktuellem `main`, mit eigener Migrationsnummer und Freigabe.
-2. Merge von PR #291.
-3. Vorlage als Migration mit der nächsten freien Nummer einreihen. `zustand.sql` lesen, Migration laufen lassen, `zustand.sql` erneut lesen. **Spätestens 18.01.2027, 18:00 UTC.**
-4. Code vor dem Stichtag veröffentlichen.
+1. Merge von PR #266. **Erledigt 01.01.2027.**
+2. Direkt danach Merge von PR #291. Dazwischen keinen Lovable-Lauf starten. **Erledigt 01.01.2027.**
+3. Beide `zustand.sql` lesen, 0241 und 0242 in einem Lauf einspielen, beide erneut lesen. **Erledigt 01.01.2027, 21:13 UTC**, danach beide `danach` ([Protokoll](lovable-datenbankmigrationen.md), Abschnitt 5).
+4. Code vor dem Stichtag veröffentlichen. **Erledigt 01.01.2027, 21:22 UTC**, `134b68f6`.
 
 **Beides muss vor dem Stichtag stehen.** Läuft nur die Migration, kostet der Meister ab dem Stichtag 2.400 Mark, ohne den Punkt zu bringen. Ist nur der Code veröffentlicht, zeigt das Spiel 2.400 Mark und den Punkt, bucht aber 800. Mit dem Datum im Code wirkt jede Veröffentlichung dieses Stands am 19.01. von selbst. Verschiebt sich die Migration, muss das Datum vorher an beiden Stellen geändert und der Code neu veröffentlicht werden.
+
+### Der gemeinsame Lauf mit #266
+
+Geprüft am 01.01.2027 mit `main`, #266 und diesem PR zusammen, in einer Transaktion und mit Wiederholung (PostgreSQL 16).
+
+| | Was gilt |
+| --- | --- |
+| **Vorher** | `docs/sql/p2-b07/zustand.sql` (#266, ab Stand `2e54136f`) zeigt zweimal `davor`, `docs/sql/p2-b10/zustand.sql` zeigt `davor`, `p2_b07 = false` |
+| **Nachher** | `docs/sql/p2-b07/zustand.sql` zeigt zweimal `danach`, bei `purchase_guard` mit `p2_b10 = true`. `docs/sql/p2-b10/zustand.sql` zeigt `danach`, `p2_b07 = true` und den Stichtag 19.01.2027. Zeigt eine der beiden etwas anderes: stoppen |
+| **Wert `katalog`** | Er ändert sich im gemeinsamen Lauf zu Recht, weil er auch `monument_deposit_price` umfasst und #266 diese Funktion ändert. Gleich bleiben muss er nur, wenn P2-B10 allein läuft |
+| **Rücknahme** | nur rückwärts: erst P2-B10, dann #266. Die von P2-B10 geht nur vor dem 19.01.2027; danach gibt es auch für #266 keine fertige |
+| **Zu spät** | Liegt der Lauf weniger als sechs Stunden vor dem Stichtag, bricht P2-B10 ab und nimmt #266 mit zurück. Beide Einträge ständen dann weiter im Journal und blockierten jeden Lovable-Lauf, bis das Datum neu gesetzt ist |
+
+**Automatisiert seit 01.01.2027:** `p2-b07-p2-b10.pg.test.ts` führt 0241, 0242 und eine nachgestellte Begleitmigration gemeinsam über drizzle `migrate()` aus, in der CI auf PostgreSQL 16 und 17: richtige und falsche Reihenfolge, Wiederholung, Rücknahme, zu später Lauf, Fehlerzustände. Die Zustandsabfragen meldeten in der Produktion am 01.01.2027, 20:37 UTC, beide `davor` ([Beleg](p2-b07-rangpruefung.md)).
+
+**Beim Einreihen** hat sich nur der Kopfkommentar geändert. Das SQL ab `DO` ist gleich geblieben (SHA-256 `dd82d039df2efc82aca2cd587d531380342449aacb731ca49e53fe962ecebcce`).
+
+**Bekannt, nicht geändert:** Den Preis setzt die Datenbank. Wer in den Sekunden vor Mitternacht UTC bei angezeigten 800 Mark klickt, kann schon 2.400 zahlen.
 
 ## Messgrundlage
 
@@ -103,7 +122,7 @@ Vier Dörfer im Kornland, regelmäßiges Spiel, 420 Tage.
 ## Tests
 
 - `src/game/meister.test.ts`: Kauf bei 98,5, 99, 99,5, 100 und rechnerisch darüber, vier Satzungen, Kaufreihenfolge, keine Doppelzählung, übrige Punkte unverändert, Steuertage vor und nach dem Stichtag, Preis, Material, Texte in acht Sprachen.
-- `src/lib/p2-b10.pg.test.ts`: Vorlage gegen das vollständige Schema, mit und ohne P2-B07, Preis und Material wie im Code, zweiter Kauf abgelehnt, zweiter Lauf, Schranke, Rücknahme.
+- `src/lib/p2-b10.pg.test.ts`: Migration 0242 gegen das vollständige Schema, mit und ohne P2-B07, Preis und Material wie im Code, zweiter Kauf abgelehnt, zweiter Lauf, Schranke, Rücknahme.
 - `src/lib/client-protocol.test.ts` R7: Tor der alten Tabs.
 
 Der Datenbanktest liest den Stand vor der Migration. Wird sie eingereiht, muss er das Schema bis zur Nummer davor aufbauen.

@@ -239,7 +239,7 @@ d("Begegnungspaket (0184)", () => {
     await sql`select public.resource_refresh_try(${v.id}, (now() at time zone 'utc')::date)`;
     const cap = async (r: string) => Number((await sql`select public.resource_cap(${v.id}, ${r}, now()) c`)[0]!["c"]);
     const fill = async (wood: number, stone: number) => { const [w, s] = (await stock(v)) as [number, number], cw = await cap("wood"), cs = await cap("stone");
-      await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) values (${v.id}, 'wood', ${Math.floor(cw) - wood - w}, 'build', ${"f" + ++n}, now()), (${v.id}, 'stone', ${Math.floor(cs) - stone - s}, 'build', ${"g" + n}, now())`; }); };
+      await sql.begin(async (tx) => { await tx`set local session_replication_role = replica`; await tx`insert into public.resource_ledger (seed_id, resource, amount, kind, ref, at) select ${v.id}::uuid, r, m, 'build', ref, now() from (values ('wood', ${Math.floor(cw) - wood - w}::int, ${"f" + ++n}), ('stone', ${Math.floor(cs) - stone - s}::int, ${"g" + n})) x(r, m, ref) where m <> 0`; }); };   // a store that is full already needs no row
     await fill(0, 0);   // full to the brim
     const n0 = await rows(v);
     expect(await book(v, "merchant", "market")).toMatch(/store full/);
