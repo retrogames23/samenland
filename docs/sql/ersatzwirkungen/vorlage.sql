@@ -28,9 +28,10 @@ BEGIN
   PERFORM set_config('lock_timeout', '5s', true);
   IF g IS NULL OR a IS NULL OR to_regprocedure('public.dorffragen_resources(uuid,text,integer,integer,boolean)') IS NULL THEN RAISE EXCEPTION 'Ersatzwirkungen: Voraussetzung fehlt (Dorffragen 0237)'; END IF;
   neu := (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('ersatz_since', 'ersatz_answer'));
-  IF neu = 2 AND (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = g) = '8205df38630bba7be27de63a7b05cd90' AND (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = a) = '482a529ef83acd6785a20b856595fda7' THEN RETURN; END IF;   -- schon eingespielt
+  IF neu = 2 AND (SELECT md5(string_agg(concat_ws('|', p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid), l.lanname, p.prosecdef, p.proretset, p.proconfig, CASE WHEN p.proname LIKE '%\_since' THEN '' ELSE p.provolatile::text || md5(p.prosrc) END), E'\n' ORDER BY p.proname COLLATE "C", p.oid))
+     FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('ersatz_since', 'ersatz_answer')) = 'af62a63bcc0fe878a657eec68f28b38c' AND (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = g) = '8205df38630bba7be27de63a7b05cd90' AND (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = a) = '482a529ef83acd6785a20b856595fda7' THEN RETURN; END IF;   -- schon eingespielt
   IF neu <> 0 OR (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = g) <> 'bb7e54da10302f88ea0f473e9722b699' OR (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = a) <> 'd896ab7fb6bdf1fb92f822a88e49812b' THEN
-    RAISE EXCEPTION 'Ersatzwirkungen: unerwarteter Zustand (Wächter oder active_boons weichen ab) – nichts geändert'; END IF;
+    RAISE EXCEPTION 'Ersatzwirkungen: unerwarteter Zustand (Wächter oder active_boons weichen ab oder neue Funktionen stehen schon da) – nichts geändert'; END IF;
 
   CREATE FUNCTION public.ersatz_since(_realm text) RETURNS timestamptz LANGUAGE sql IMMUTABLE SET search_path TO 'public'
   AS $f$ SELECT NULL::timestamptz $f$;

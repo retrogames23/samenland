@@ -41,8 +41,11 @@ describe("abgeschaltet", () => {
   });
   it("ein gemeinsamer Zeitpunkt: aus; eine öffentliche Karte darf nur genau zu ihm gekoppelt werden, sonst bucht der Server nichts", () => {
     expect([KOPPLUNGSSTART, kopplungsstart(), KOPPLUNGSSTART_TEST.alteRegel]).toEqual([null, null, false]);
-    const t = Date.UTC(2027, 5, 1); expect([startPasst("europe", null), startPasst("lab", Date.UTC(2027, 0, 5)), startPasst("europe", t)]).toEqual([true, true, false]);
-    KOPPLUNGSSTART_TEST.ab = t; expect([startPasst("europe", t), startPasst("europe", t - 1), startPasst("asia", t + 1), grunddorfGilt(t), grunddorfGilt(t - 1)]).toEqual([true, false, false, true, false]); KOPPLUNGSSTART_TEST.ab = null;
+    const t = Date.UTC(2027, 5, 1); expect([startPasst("europe", null, t), startPasst("lab", Date.UTC(2027, 0, 5), t), startPasst("europe", t, t)]).toEqual([true, true, false]);
+    KOPPLUNGSSTART_TEST.ab = t;
+    // ab dem gemeinsamen Zeitpunkt nie ohne Kopplung, auch nicht auf der Testkarte; deren früherer Beginn bleibt erlaubt, ein späterer nicht
+    expect([startPasst("europe", null, t - 1), startPasst("europe", null, t), startPasst("lab", null, t), startPasst("lab", t - 5, t), startPasst("lab", t + 1, t)]).toEqual([true, false, false, true, false]);
+    expect([startPasst("europe", t, t), startPasst("europe", t - 1, t), startPasst("asia", t + 1, t), grunddorfGilt(t), grunddorfGilt(t - 1)]).toEqual([true, false, false, true, false]); KOPPLUNGSSTART_TEST.ab = null;
   });
   it("ungekoppelte Dörfer und Tage vor dem Zeitpunkt: Häuser, Haushalte und Plan sind mit Regel 3 dieselben", () => {
     const w = welt("woodcamp", "healer"), t = t0 + 75 * TAG, alt = householdsOf(S(w), w, t); an(); expect(householdsOf(S(w), w, t)).toEqual(alt);
