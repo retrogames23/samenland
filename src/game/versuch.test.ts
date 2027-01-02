@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { gewoehnlichOffen } from "./simulation/angebot";
 import { MONUMENTS } from "./economy";
 import { abgabeMark, handelsabgabe, stiftAnteil, stiftPreisSteuer } from "./handelsabgabe";
 import { HANDELSABGABE_TEST } from "./handelsabgabe-ab";
@@ -38,5 +39,12 @@ describe("Versuch gegen Geldverfall (abgeschaltet)", () => {
       const mit = dorf(5, path), ohne = dorf(0, path); expect(stiftAnteil(mit, at, pop)).toBe(abgabeMark(mit, at, pop) - abgabeMark(ohne, at, pop)); expect(stiftPreisSteuer(mit, at, 5000, pop)).toBe(5000 - stiftAnteil(mit, at, pop));
     }
     expect(stiftPreisSteuer(dorf(0), at, 5000, 1000)).toBe(5000);
+  });
+  it("Messwerkzeug: offen ist nur, was Rang, Vorstufe und Besitz heute erlauben; kein Monument, kein Ehrenamt", () => {
+    const all = [["chest2", 300, 2, "chest"], ["chest3", 900, 3, "chest"], ["healer", 200, 2, "care"], ["rank3", 800, 3, "guild"], ["title1", 100, 1, "title"], ["cathedral1", 9000, 3, "monument"], ["library", 500, 4, "civic"]]
+      .map(([item, cost, rank, group]) => ({ item, cost, rank, group })) as never;
+    const offen = (rank: number, ...hat: string[]) => gewoehnlichOffen({ now: AB, rank, owned: new Set(hat), all, brunnen: false }).map((o) => o.item);
+    expect(offen(1)).toEqual([]); expect(offen(2)).toEqual(["chest2", "healer"]); expect(offen(3, "chest2")).toEqual(["chest3", "healer"]);
+    expect(offen(4, "chest2", "chest3", "belfry4", "rank2")).toEqual(["healer", "rank3", "library"]);
   });
 });
