@@ -3,6 +3,7 @@
  * (oder eine bezahlte Antwort), Tag für Tag. Auf einem Zweig mit Ersatzwirkungen, Handelsabgabe und Stiftung gelten auch diese ab Kopplungsbeginn. Nichts im Spiel benutzt diese Datei.
  *   npx tsx scripts/grunddorf/grenze.ts <Lage> <Gründung> <Tage bis zum Kauf, negativ: vor Kopplungsbeginn> <Satzung> <Kopplungsbeginn|-> <Käufe> [Prüftage=60] [Regel=3|2] [Ausbau=jung|satt] [Ertrag=1]
  *   STIFTFREI=1: Versuch A (src/game/versuch.ts), jede Stiftung zählt. STEUER=1: dazu Bewohner und Tagessteuer jeden Tag. TAGESWERTE=<Datei>: jeder Tag mit und ohne Kauf.
+ *   VERLAUF=1: je Tag vor dem Kauf Haushalte, Obergrenze des Grunddorfs, angehalten, ohne Wohnung, Getreide im Dorf und im Grunddorf.
  *   RESERVE=0.25: eine andere Reserve der Vorschau am Grunddorf als GRUND_RESERVE.
  * Käufe mit Komma, + verbindet Stufen, „@frage:antwort:preis“ ist eine Antwort. Haushalte zählen zweifach: belegte Plätze (`n`) und Bewohner
  * samt Wanderschaft und Bränden (`h`); Rückstand ist, was in beiden fehlt. nur_h: Tage, an denen nur `h` fehlt (Brand oder Wanderer trifft andere).
@@ -26,7 +27,7 @@ type Stand = { zuzug: Seed["zuzug"]; n: number | null; bestand: Bestand; grund: 
 type Tag = Stand & { mangel: boolean; gehalten: boolean; ohne: number };
 const D = 864e5, [ort, gruendung, nach, satzung, beginn, liste, pruef = "60", regel = "3", ausbau = "jung", ertrag = "1"] = process.argv.slice(2) as string[];
 if (!LOCATIONS[ort!] || !liste) { console.error("Aufruf: siehe Kopf der Datei"); process.exit(2); }
-setRealm("europe"); if (process.env["STIFTFREI"] === "1") VERSUCH.stiftFrei = true; const STEUER = process.env["STEUER"] === "1", DATEI = process.env["TAGESWERTE"]; if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
+setRealm("europe"); if (process.env["STIFTFREI"] === "1") VERSUCH.stiftFrei = true; const STEUER = process.env["STEUER"] === "1", VERLAUF = process.env["VERLAUF"] === "1", DATEI = process.env["TAGESWERTE"]; if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
 const P0 = parameterSatz(), P: Parameter = ertrag === "1" ? P0 : pruefSatz(Object.fromEntries(Object.keys(P0).filter((k) => k.startsWith("saison_")).map((k) => [k, wert(P0, k as never) * Number(ertrag)])) as Parameter);
 const TAGE = Number(pruef), [x, y] = LOCATIONS[ort!]!.at, t0 = Date.parse(`${gruendung}T00:00:00Z`), ab = beginn === "-" ? t0 - 60 * D : Date.parse(`${beginn}T00:00:00Z`);
 const grundlage = ["hunter", "fisher", "herbs", "granary", "backhaus", ...(ausbau === "satt" ? ["healer", "dairy", "beginen", "badestube", "library"] : []), "granary2", "backhaus2", "smokehouse"];
@@ -51,7 +52,7 @@ const zahl = (w: Seed[], t: number) => { const s = S(w); const st = STEUER ? res
 const leer = welt(s0), start = ersterTag(S(leer), ab), zahltag = start + 1 + Number(nach), at = t0 + (zahltag - 1) * D + 0.3 * D;
 let vor: Stand = { zuzug: undefined, n: null, bestand: anfangsbestandFuer({ dorf: S(leer), welt: leer, stichtag: ab }).bestand, grund: null }, vorMangel = 0, vorGehalten = 0, vorOhne = 0;
 const T0 = Date.now();
-for (let d = start; d < zahltag; d++) { const q = rechne(leer, vor, d); vorMangel += +q.mangel; vorGehalten += +q.gehalten; vorOhne += +(q.ohne > 0); vor = q; }
+for (let d = start; d < zahltag; d++) { const q = rechne(leer, vor, d); if (VERLAUF) console.log(['#v', d, new Date(t0 + d * D).toISOString().slice(0, 10), q.n, q.grund?.haushalte, +q.gehalten, q.ohne, Math.round(q.bestand.getreide / 100), Math.round((q.grund?.getreide ?? 0) / 100)].join(';')); vorMangel += +q.mangel; vorGehalten += +q.gehalten; vorOhne += +(q.ohne > 0); vor = q; }
 const ohne: { v: Tag; z: ReturnType<typeof zahl> }[] = [];
 { let v: Stand = vor; for (let d = zahltag; d < zahltag + TAGE; d++) { const q = rechne(leer, v, d); v = q; ohne.push({ v: q, z: zahl(mit(leer, q), t0 + d * D) }); } }
 const jeTag = ((Date.now() - T0) / (zahltag - start + TAGE)).toFixed(0), e = ohne.at(-1)!;
