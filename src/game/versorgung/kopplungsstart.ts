@@ -13,8 +13,18 @@ export const KOPPLUNGSSTART: number | null = null;
 export const KOPPLUNGSSTART_TEST: { ab: number | null; alteRegel: boolean } = { ab: null, alteRegel: false };
 export const kopplungsstart = (): number | null => KOPPLUNGSSTART_TEST.ab ?? KOPPLUNGSSTART;
 /**
- * Passt der Stichtag einer Karte aus der Datenbank (versorgung_since) zu den neuen Regeln im Code? Öffentliche Karten: nur genau derselbe
- * Zeitpunkt. Die Testkarte `lab` beginnt schon am 05.01.2027 mit Regelfassung 2 und wechselt zum gemeinsamen Zeitpunkt.
+ * Die weiteren Schalter der Datenbank, die zum gemeinsamen Zeitpunkt beginnen (je eine Funktion `name(_realm text)` aus den Vorlagen in docs/sql).
+ * Sobald KOPPLUNGSSTART gesetzt ist, vergleicht der Server beim Kassenabgleich jeden mit dem Code: Sonst könnte ein Spieler für eine
+ * Regel bezahlen, die nur auf einer Seite gilt. Jeder PR, der eine solche Funktion bringt, trägt sie hier ein.
  */
-export const startPasst = (karte: string, stichtag: number | null): boolean =>
-  stichtag === null || karte === "lab" || KOPPLUNGSSTART_TEST.alteRegel || stichtag === kopplungsstart();
+export const KOPPLUNGS_SCHALTER: readonly string[] = ["ersatz_since", "stift_abgabe_since", "grossbau_since"];
+/**
+ * Passt der Stichtag einer Karte aus der Datenbank (versorgung_since) zu den neuen Regeln im Code? Öffentliche Karten: nur genau derselbe
+ * Zeitpunkt. Die Testkarte `lab` beginnt schon am 05.01.2027 mit Regelfassung 2 und wechselt zum gemeinsamen Zeitpunkt. Ohne Stichtag passt
+ * eine Karte nur, solange der gemeinsame Zeitpunkt nicht erreicht ist: Die neuen Regeln laufen nie ohne die Kopplung.
+ */
+export const startPasst = (karte: string, stichtag: number | null, jetzt: number): boolean => {
+  const ab = kopplungsstart(); if (KOPPLUNGSSTART_TEST.alteRegel) return true;
+  if (stichtag === null) return ab === null || jetzt < ab;
+  return karte === "lab" ? ab === null || stichtag <= ab : stichtag === ab;
+};

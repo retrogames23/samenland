@@ -51,7 +51,9 @@ d("Vorlage Großbauten ab Kleinstadt", () => {
     expect(await err(kauf(v, "university1:r1", preis + 1))).toMatch(/bad amount/); expect(await err(kauf(v, "university1", preis))).toBe("ok"); expect(await holz()).toBeLessThan(h); expect(Number((await sql`select cost from public.purchases where seed_id = ${v.id} and item = 'university1'`)[0]!["cost"])).toBe(preis);
   }, 60000);
   it("weicht eine Funktion ab, ändert die Vorlage nichts; nach dem Stichtag keine Rücknahme", async () => {
-    expect(await err(sql.unsafe(skript("ruecknahme")))).toMatch(/Stichtag ist erreicht/); await ab("NULL::timestamptz"); await sql.unsafe("create or replace function public.grossbau_since(_realm text) returns timestamptz language sql immutable set search_path to 'public' as $f$ SELECT NULL::timestamptz $f$"); await sql.unsafe(skript("ruecknahme"));
+    expect(await err(sql.unsafe(skript("ruecknahme")))).toMatch(/Stichtag ist erreicht/); await ab("NULL::timestamptz"); await sql.unsafe("create or replace function public.grossbau_since(_realm text) returns timestamptz language sql immutable set search_path to 'public' as $f$ SELECT NULL::timestamptz $f$"); expect(await err(sql.unsafe(skript("ruecknahme")))).toMatch(/schon einmal gesetzt/);
+    // another content of the new function itself is seen as well
+    const rang = (await sql`select pg_get_functiondef('public.grossbau_rang(uuid)'::regprocedure) d`)[0]!["d"] as string; expect((await zustand())["zustand"]).toBe("danach"); await sql.unsafe(rang.replace("THEN 3 ELSE 4", "THEN 3 ELSE 3")); expect((await zustand())["zustand"]).toBe("abweichend"); expect(await err(sql.unsafe(skript("vorlage")))).toMatch(/unerwarteter Zustand/); await sql.unsafe(rang);
     const def = (await sql`select pg_get_functiondef('public.monument_deposit_price(uuid, text, integer)'::regprocedure) d`)[0]!["d"] as string; await sql.unsafe(def.replace("'unknown item'", "'unknown  item'")); const a = await stand(); expect(await err(sql.unsafe(skript("vorlage")))).toMatch(/unerwarteter Zustand/); expect(await stand()).toBe(a); expect((await zustand())["zustand"]).toBe("abweichend");
   }, 60000);
 });

@@ -27,8 +27,14 @@ $s$]),
            ('stift_close(uuid,text,integer,integer)', '5e8094b92bd1eaa69df7e1a26abf4f66', '1f79b503bc45b68b8d267753965bdd11', ARRAY[$s$  IF NOT public.stift_abgabe(_seed) AND nu > done + interval '28 days' THEN$s$, $s$  IF nu > done + interval '28 days' THEN$s$]),
            ('stift_overview(uuid,integer)', 'a11d7afee8c3e005657d13df17beaab5', '26bfad37488271be879d8d3ec737d183', ARRAY[$s$'price', (CASE WHEN public.stift_neu(_seed) AND NOT public.stift_abgabe(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),
     'abgabe', public.stift_abgabe(_seed), 'wirksam', public.stift_stufen(_seed),$s$, $s$'price', (CASE WHEN public.stift_neu(_seed) THEN 7 ELSE 4 END) * coalesce(tax, 0),$s$, $s$        'full', NOT public.stift_abgabe(_seed) AND until - now() > interval '14 days');$s$, $s$        'full', until - now() > interval '14 days');$s$, $s$    ELSIF NOT public.stift_abgabe(_seed) AND until - now() > interval '14 days' THEN$s$, $s$    ELSIF until - now() > interval '14 days' THEN$s$, $s$    ELSIF NOT public.stift_abgabe(_seed) AND last_open > now() - interval '7 days' THEN$s$, $s$    ELSIF last_open > now() - interval '7 days' THEN$s$]),
-           ('resource_refresh_try(uuid,date)', 'e6b3324e0b6746f2fa4efddeec531c21', '382cb7bbf2ddad9602f3acc3bd475c12', ARRAY[$s$  PERFORM public.stift_umstellen(_seed);   -- angefangene Stiftungen zum neuen Preis, ab stift_abgabe_since
-  PERFORM public.resource_book(_seed, 'wood', 60, 'start', 'start', t0);$s$, $s$  PERFORM public.resource_book(_seed, 'wood', 60, 'start', 'start', t0);$s$]),
+           ('resource_refresh_try(uuid,date)', 'e6b3324e0b6746f2fa4efddeec531c21', 'b2403f9ab2eb3217edec4021158440c8', ARRAY[$s$  -- angefangene Stiftungen zum neuen Preis, ab stift_abgabe_since: vor der Frage nach dem Tag, damit eine um Mitternacht vorgehende Serveruhr sie nicht
+  -- um einen Tag verschiebt. Scheitert es, läuft die Buchung des Lagers trotzdem; der nächste Aufruf und jeder Schritt an der Stiftung versuchen es neu
+  BEGIN PERFORM public.stift_umstellen(_seed); EXCEPTION WHEN OTHERS THEN RAISE WARNING 'stift_umstellen: %', SQLERRM; END;
+  SELECT st.through_day INTO thru FROM public.resource_state st WHERE st.seed_id = _seed;
+  IF thru IS NOT NULL AND thru >= _today THEN RETURN 'current'; END IF;
+  SELECT s.created_at$s$, $s$  SELECT st.through_day INTO thru FROM public.resource_state st WHERE st.seed_id = _seed;
+  IF thru IS NOT NULL AND thru >= _today THEN RETURN 'current'; END IF;
+  SELECT s.created_at$s$]),
            ('village_balance_walk(uuid,timestamptz,timestamptz)', '712c338de335a6308e584deaa7c5eb3f', 'e49b761056d16fd15b708421adc1ab3a', ARRAY[$s$    ELSIF e.k LIKE 's%' THEN bal := bal + e.v;   -- Gutschrift einer Stiftung: kommt ganz an, auch über der Grenze
     ELSIF e.v > 0 THEN$s$, $s$    ELSIF e.v > 0 THEN$s$, $s$SELECT created_at t, -cost v, CASE WHEN cost < 0 AND item ~ '^stift:' THEN 's' ELSE 'p' END||id k FROM public.purchases$s$, $s$SELECT created_at t, -cost v, 'p'||id k FROM public.purchases$s$])) v(fn, alt, neu, stellen);
   FOR r IN SELECT p.*, (SELECT md5(f.prosrc) FROM pg_proc f WHERE f.oid = to_regprocedure('public.' || p.fn)) AS ist FROM stiftabgabe_plan p LOOP
@@ -36,6 +42,9 @@ $s$]),
   END LOOP;
   IF EXISTS (SELECT 1 FROM (SELECT DISTINCT s.realm FROM public.seeds s UNION SELECT 'europe') k WHERE now() >= public.stift_abgabe_since(k.realm))
      OR EXISTS (SELECT 1 FROM public.stift_stages x WHERE x.price_alt IS NOT NULL) THEN RAISE EXCEPTION 'Rücknahme Stiftung mit Abgabe: der Stichtag ist erreicht – nichts geändert'; END IF;
+  -- Der Schalter wurde seit dem Einspielen ersetzt (ein Stichtag war gesetzt), auch wenn er heute wieder leer ist: Ob er erreicht war, lässt sich
+  -- nicht mehr sehen. Alle neuen Funktionen stammen sonst aus derselben Transaktion. Dann ist die Rücknahme eine eigene Entscheidung.
+  IF (SELECT count(DISTINCT p.xmin::text) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('stift_abgabe_since', 'stift_abgabe', 'stift_stufen', 'stift_umstellen')) <> 1 THEN RAISE EXCEPTION 'Rücknahme Stiftung mit Abgabe: der Schalter war schon einmal gesetzt – nichts geändert'; END IF;
   FOR r IN SELECT * FROM stiftabgabe_plan LOOP
     d := pg_get_functiondef(to_regprocedure('public.' || r.fn));
     FOR i IN 1 .. array_length(r.stellen, 1) / 2 LOOP d := replace(d, r.stellen[2 * i - 1], r.stellen[2 * i]); END LOOP;

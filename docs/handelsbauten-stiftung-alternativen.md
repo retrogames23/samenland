@@ -2,7 +2,7 @@
 
 Stand 01.01.2027. Auftrag Stephan: untersuchen und vorlegen. **Nichts umgesetzt, keine Regel geändert, keine Migration.** Alle neuen Werte sind Vorschläge.
 
-> **Entschieden am 01.01.2027 (Stephan)** und abgeschaltet gebaut: Handelsabgabe wie empfohlen; Stiftung mit 0,02 Mark, vier Tagessteuern und höchstens fünf **je Dorf** statt je Bau; kein zusätzliches Wohnhaus; keine Kaufpause. Maßgeblich sind die Dokumente der jeweiligen PRs ([Reihenfolge](reihenfolge-offene-prs.md)).
+> **Entschieden am 01.01.2027 (Stephan)** und abgeschaltet gebaut: Handelsabgabe wie empfohlen; Stiftung mit 0,02 Mark, vier Tagessteuern und höchstens fünf **je Dorf** statt je Bau; kein zusätzliches Wohnhaus; keine Kaufpause. Maßgeblich sind die Dokumente der jeweiligen PRs ([Reihenfolge](reihenfolge-offene-prs.md)). **Geändert am 02.01.2027 (Beschluss A):** keine Obergrenze und keine Wartezeit mehr.
 >
 > **Berichtigt am 01.01.2027:** Dieses Papier sagt an mehreren Stellen, ohne Wachstumswirkung habe es keinen Rückstand gegeben. Das stimmt nur für die gemessenen 45 bis 60 Tage. Über 150 Tage lagen damals auch Dörfer mit Heiler oder Bibliothek zurück, im schlimmsten Fall 33 Tage und 6 Haushalte: Diese Bauten geben Platz, Familien kommen früher, essen früher mit, und im Spätwinter pausiert der Zuzug. #318 behebt das mit einer anderen Rechnung ([Grunddorf](ft4-e1-grunddorf.md)).
 

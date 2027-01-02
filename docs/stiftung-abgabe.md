@@ -49,12 +49,14 @@ Stiftungen von vor dem Zeitpunkt bringen keine Abgabe, außer sie waren noch off
 - Neue Spalte `stift_stages.price_alt`: der Preis vor der Umstellung, sonst leer.
 - Vier neue Funktionen, keine davon für Spieler ausführbar.
 - Acht bestehende Funktionen werden an benannten Stellen ergänzt. Weicht eine vom geprüften Stand ab, bricht die Vorlage ohne Änderung ab.
+- Vorlage und Zustandsprüfung vergleichen den **Inhalt** der neuen Funktionen, nicht nur ihre Zahl. Falsche Inhalte, Rechte, eine zusätzliche Fassung oder eine falsche Spalte melden sie als `abweichend`.
+- Die Umstellung läuft vor der Frage, ob der Tag schon gebucht ist. Eine um Mitternacht vorgehende Serveruhr verschiebt die Gutschrift deshalb nicht mehr. Scheitert eine Umstellung an einem fehlerhaften Bestand, läuft die Buchung von Holz und Stein trotzdem weiter; die Datenbank meldet es im Protokoll, und `zustand.sql` zählt solche Stufen (`offene_ohne_umstellung`).
 - Die Tabellenregel `stift_stages_until` verliert ihre obere Grenze von 28 Tagen. Bis zum Stichtag hält `stift_close` sie weiter ein. Die Rücknahme setzt sie wieder ein.
 - Pause, Vorratsgrenze und 28 Tage gelten in der Datenbank nur noch, solange der Stichtag nicht erreicht ist.
 - Die Rückzahlung ist eine negative Einzahlung (`stift:<bau>:<n>:r<m>`). Keine gebuchte Zeile wird geändert.
 - `village_balance_walk` berechnet den Kassenstand. Die Ergänzung betrifft nur negative Stiftungszeilen, und die gibt es heute nicht.
 
-**Reihenfolge bei einer Freigabe:** Vorlage einspielen, prüfen, Stichtag in Datenbank und Code setzen (UTC-Tagesbeginn, derselbe Augenblick), vorher veröffentlichen. Die Rücknahme geht nur vor dem Stichtag.
+**Reihenfolge bei einer Freigabe:** Vorlage einspielen, prüfen, Stichtag in Datenbank und Code setzen (UTC-Tagesbeginn, derselbe Augenblick), vorher veröffentlichen. Die Rücknahme geht nur, solange der Schalter nie gesetzt war. Danach verweigert sie sich, auch wenn er wieder leer ist: Ob er erreicht war, lässt sich dann nicht mehr sehen.
 
 ## Nachweise
 
