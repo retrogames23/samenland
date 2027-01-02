@@ -41,12 +41,12 @@ Mark, für die es an dem Tag keine bezahlbare sinnvolle Ausgabe gab, in Prozent 
 - **In Mark:** Unter dem Stand verfallen 271.000 bis 996.000 Mark je Dorf, im bestehenden Dorf nichts.
 - **Andere Spieler unter A + B:** ebenfalls 0 %, ob sie alle vier Tage kommen (3 Dörfer), auf Gebäude sparen (3) oder große Bauten vorziehen (3).
 - **1.000 Tage ohne Hansestadt:** 0 % bei 6,3 und 8,8 Millionen Mark Einnahmen (2 Dörfer).
-- **A allein** lässt an der Küste bis zu 2 % verfallen, **B allein** hilft kaum.
+- **A allein** lässt an der Küste bis zu 2 % verfallen, **B allein** hilft nur den beiden Dörfern ohne Weg spürbar (5 und 8 % statt 75 und 77 %).
 - **C schadet:** Die Einnahmen wachsen so schnell, dass Holz und Stein fehlen und wieder Geld verfällt.
 
 ## 2. Null-Grenze
 
-Dasselbe Dorf mit und ohne genau diesen Kauf, 150 Tage lang jeden Tag verglichen. Gekauft wird 115 oder 280 Tage nach der Gründung, gegründet im März, Juni, September oder Dezember, in allen drei Lagen.
+Dasselbe Dorf mit und ohne genau diesen Kauf, 150 Tage lang jeden Tag verglichen. Gekauft wird rund 160 oder 325 Tage nach der Gründung (115 oder 280 Tage nach den 45 Tagen Schonfrist), gegründet im März, Juni, September oder Dezember, in allen drei Lagen.
 
 | Bauplatz | Nahrungskopplung | Vergleiche | Tage mit weniger Haushalten | Tage mit weniger Bewohnern | Vergleiche mit Tagen geringerer Steuer |
 | --- | --- | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Dasselbe Dorf mit und ohne genau diesen Kauf, 150 Tage lang jeden Tag verglichen
 | künftiger Hausplatz (ungünstigster Fall) | mit | 9 | 0 | 0 | 2 |
 | Stiftungen (kein Bauplatz) | 12 mit, 9 ohne | 21 | 0 | 0 | 0 |
 
-**Die gekoppelten Läufe auf dem ungünstigsten Platz** (Gründung im Juni, Kauf 115 Tage danach):
+**Die gekoppelten Läufe auf dem ungünstigsten Platz** (Gründung im Juni, Kauf rund 160 Tage danach):
 
 | Kauf | Kornland | Werkbank | Küste |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ Tag der Hansestadt, Dörfer mit zwei Wegen:
 - **Die Abgabe aus Stiftungen wird groß:** 29 bis 38 % der Einnahmen in neuen Dörfern, wenn jemand täglich alles ausgibt, 9 bis 11 % beim Sparer. Die Steuer bleibt die Hauptquelle.
 - **Eine Stiftung braucht lange, bis sie sich trägt:** im Mittel 290 bis 415 Tage, die letzte bis 773.
 - **Die Handelsstadt verliert** vier Bauten, die es bisher erst dort gibt.
-- **Mit Nahrungskopplung ist weniger geprüft:** auf Bauplätzen nur die Juni-Gründung mit Kauf 115 Tage danach. Universität, Börse und Klostergarten einzeln sind auf dem ungünstigsten Platz nur ohne Kopplung gerechnet.
+- **Mit Nahrungskopplung ist weniger geprüft:** auf Bauplätzen nur die Juni-Gründung mit Kauf rund 160 Tage danach. Universität, Börse und Klostergarten einzeln sind auf dem ungünstigsten Platz nur ohne Kopplung gerechnet.
 - **Die größten echten Dörfer** sind vor einer Nahrungskopplung noch nachzurechnen. Das braucht eine eigene Freigabe.
 
 ## Offene Fragen an Stephan
