@@ -43,7 +43,7 @@ d("Vorlage Ersatzwirkungen", () => {
   const gifts = async (v: V) => (await sql`select resource, amount from public.resource_ledger where seed_id = ${v.id} and kind = 'encounter' order by resource desc`).map((r) => `${r["resource"]}:${Number(r["amount"])}`);
   const kasse = async (v: V) => Number((await sql`select coalesce(sum(cost), 0) c from public.encounters where seed_id = ${v.id}`)[0]!["c"]);
   const stand = async (v: V, frei: number | null) => { await sql`select public.resource_refresh_try(${v.id}, (now() at time zone 'UTC')::date)`;
-    await sql`select public.resource_book(${v.id}, r, (case when ${frei === null} then 10 else floor(public.resource_cap(${v.id}, r, now()))::int - ${frei ?? 0} end) - floor(public.resource_stock(${v.id}, r))::int, 'start', 'test:stand', now()) from unnest(array['wood','stone']) r`; };
+    await sql`select public.resource_book(${v.id}, r, m, 'start', 'test:stand', now()) from (select r, (case when ${frei === null} then 10 else floor(public.resource_cap(${v.id}, r, now()))::int - ${frei ?? 0}::int end) - floor(public.resource_stock(${v.id}, r))::int as m from unnest(array['wood','stone']) r) x where m <> 0`; };
   /** As the later activation would: only this one function. Lab since 30 days, every other map off. */
   const an = () => sql.unsafe("create or replace function public.ersatz_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $f$ select case when _realm = 'lab' then now() - interval '30 days' end $f$");
 

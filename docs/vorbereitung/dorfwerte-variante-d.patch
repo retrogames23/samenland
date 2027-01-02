@@ -1,0 +1,229 @@
+diff --git a/src/components/Game.tsx b/src/components/Game.tsx
+index 53cb924e..d74349ba 100644
+--- a/src/components/Game.tsx
++++ b/src/components/Game.tsx
+@@ -157,6 +157,9 @@ import { buildingName } from "@/game/building-name";
+ import { CivicSiteStatus, KontorChoice, KontorStatus } from "@/components/hud/KontorChoice";
+ import { monumentStepPrice, monumentPaid, monumentDeposit, monumentInstalments, monumentEffects } from "@/game/monument-price";
+ import { ECONOMY } from "@/game/lang/economy-guide";
++import { nahrungsbalken } from "@/game/anzeige-werte";
++import { sickChance } from "@/game/sickness";
++import { WERTE, werteHinweis } from "@/game/lang/anzeige-werte";
+ import { ZUZUG_NOTICE_KEY, zuzugLaeuft, zuzugNoticeDue } from "@/game/zuzug-hinweis";
+ import { ZUZUG_NAHRUNG } from "@/game/lang/zuzug-nahrung";
+ import { ECONOMY_NOTICE_ENABLED, ECONOMY_NOTICE_KEY, ECONOMY_NOTICE_P6_KEY, economyActive, economyChapter, economyNotice, economyNoticeKind, economyNoticeP6, geldpaketNotice } from "@/game/economy-notice";
+@@ -2800,6 +2803,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
+     const rankHint = need && parts.length ? t.nextRank(t.stages[myRank + 1] ?? "", parts) : "";
+     return { cash, myRank, myStage, myTown, at, pop, residents, season, nbs, rankHint, rankBars, rankProg, care };
+   }, [my, seeds, purchases, slow, accounting, t]);
++  // Werte neben Bürgerzahl und Kasse (anzeige-werte.ts): Nahrungsbalken nur vor dem öffentlichen Start der Nahrungskopplung, statt Gesundheit das Krankheitsrisiko
++  const mitNahrung = nahrungsbalken(my?.realm, zulassungen.length, slow), risiko = my ? sickChance(my, slow) : null, werteNote = werteHinweis(lang, mitNahrung);
++  const werte = at && risiko !== null ? [...(mitNahrung ? [{ k: "food" as const, label: t.attrs.food, balken: at.food, text: String(at.food) }] : []),
++    { k: "risk" as const, label: WERTE[lang].risiko, balken: null, text: new Intl.NumberFormat(LOCALE[lang], { style: "percent", maximumFractionDigits: 1 }).format(risiko) },
++    { k: "wealth" as const, label: t.attrs.wealth, balken: at.wealth, text: String(at.wealth) }] : [];
+   // Truhenbuch: recounted from rows this tab already holds, and only while the book is open (no request of its own)
+   const [bookOpen, setBookOpen] = useState(false);
+   const chestLedger = useMemo(() => (bookOpen && my && accounting?.seed === my.id && accounting.receipts ? chestBook(my, purchases, clock(), gifts, claims, CAP_ALL_SINCE, seeds, accounting.receipts) : null), [bookOpen, my, accounting, purchases, gifts, claims, seeds]);
+@@ -3678,7 +3686,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
+                 </div>
+               );
+             })()}
+-            {!ui2 && <div className="text-xs text-muted-foreground">{UI2[lang].attrNote}</div>}
++            {!ui2 && <div className="text-xs text-muted-foreground">{werteNote}</div>}
+             <div className="text-xs text-muted-foreground">{t.ritual}</div>
+             {live && (() => { const pct = Math.round(speedParts(my, seeds, now).bless * 100); return (
+               <div className="flex items-center gap-3 rounded-md border border-primary/30 bg-primary/10 p-3">
+@@ -4309,12 +4317,12 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
+                 <span className="hidden whitespace-nowrap text-xs font-normal text-primary @[55rem]:inline" title={(() => { const c = Date.parse(my.created_at), next = c + Math.max(1, Math.ceil((now - c) / 864e5)) * 864e5, m = Math.max(0, Math.round((next - now) / 6e4)); return t.nextTax(new Date(next).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit", timeZone: REALM_TZ[realm] }), `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`); })()}>{t.perDay(pop)}</span>
+               </div>
+               <div className="hidden whitespace-nowrap text-sm @[50rem]:block">{t.people(residents)}</div>
+-              <button type="button" title={UI2[lang].attrNote} aria-label={`${t.attrs.food} ${at.food} · ${t.attrs.health} ${at.health} · ${t.attrs.wealth} ${at.wealth}`} onClick={() => setTab("rituals")} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted md:px-1 @[86rem]:hidden">
+-                {(["food", "health", "wealth"] as const).map((k) => {
+-                  const Icon = k === "food" ? Wheat : k === "health" ? Heart : Coins;
++              <button type="button" title={werteNote} aria-label={werte.map((w) => `${w.label} ${w.text}`).join(" · ")} onClick={() => setTab("rituals")} className="pointer-events-auto flex shrink-0 items-end gap-1 rounded px-0.5 py-1 hover:bg-muted md:px-1 @[86rem]:hidden">
++                {werte.map(({ k, balken, text }) => {
++                  const Icon = k === "food" ? Wheat : k === "risk" ? Heart : Coins;
+                   return (
+                     <span key={k} className="flex flex-col items-center gap-0.5">
+-                      <span className="relative h-4 w-1.5 overflow-hidden rounded bg-muted"><span className={`absolute inset-x-0 bottom-0 rounded bg-primary`} style={{ height: `${Math.min(100, at[k])}%` }} /></span>
++                      {balken === null ? <span className="text-[10px] leading-4">{text}</span> : <span className="relative h-4 w-1.5 overflow-hidden rounded bg-muted"><span className={`absolute inset-x-0 bottom-0 rounded bg-primary`} style={{ height: `${Math.min(100, balken)}%` }} /></span>}
+                       <Icon aria-hidden className="h-2.5 w-2.5 text-muted-foreground" />
+                     </span>
+                   );
+@@ -4323,11 +4331,11 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
+               {my && weddingJoy(my, now) && <JoyRing title={t.fest.joy} text={t.fest.joyText} lang={lang} className="@[86rem]:hidden" />}
+               <div className="hidden shrink-0 gap-3 @[86rem]:flex">
+                 {/* F1: on a wide bar the three big bars open Heute, like the small ones on a narrow bar (this bar is the old interface) */}
+-                <button type="button" data-testid="attrs-wide" title={UI2[lang].attrNote} onClick={() => setTab("rituals")} className="pointer-events-auto -mx-1 flex gap-3 rounded px-1 text-start hover:bg-muted">
+-                {(["food", "health", "wealth"] as const).map((k) => (
+-                  <span key={k} className="block w-24 text-xs">
+-                    <span className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></span>
+-                    <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${Math.min(100, at[k])}%` }} /></span>
++                <button type="button" data-testid="attrs-wide" title={werteNote} onClick={() => setTab("rituals")} className="pointer-events-auto -mx-1 flex gap-3 rounded px-1 text-start hover:bg-muted">
++                {werte.map((w) => (
++                  <span key={w.k} className="block w-24 text-xs">
++                    <span className="flex justify-between gap-1"><span className="truncate">{w.label}</span><span>{w.text}</span></span>
++                    {w.balken !== null && <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${Math.min(100, w.balken)}%` }} /></span>}
+                   </span>
+                 ))}
+                 </button>
+@@ -4541,9 +4549,9 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
+             lang={lang} name={my.name} stages={t.stages} rank={myRank} rankHint={rankHint}
+             bars={rankBars.map((b) => ({ label: OUTLOOK[lang][b.k], have: b.have, want: b.want }))}
+             stalled={care ? { title: UI2[lang].stalled, lines: [care.food > 0 ? OUTLOOK[lang].food(care.food) : "", care.health > 0 ? OUTLOOK[lang].health(care.health) : ""].filter(Boolean), action: { label: t.hud.build, onClick: () => { setArea(null); pick("build"); } } } : undefined}
+-            attrs={{ food: at.food, health: at.health, wealth: at.wealth }} attrLabels={t.attrs}
++            werte={werte}
+             residents={residents} cash={cash} cap={chestCap(my.id, purchases, now)} daily={pop} money={t.taler} fmt={(n) => n.toLocaleString(LOCALE[lang])}
+-            attrNote={UI2[lang].attrNote} food={foodLage && <FoodCard lang={lang} lage={foodLage} fmt={(n) => n.toLocaleString(LOCALE[lang])} />}
++            attrNote={werteNote} food={foodLage && <FoodCard lang={lang} lage={foodLage} fmt={(n) => n.toLocaleString(LOCALE[lang])} />}
+             book={{ label: CHEST_BOOK[lang].title, onClick: () => setBookOpen(true) }}
+             tabs={dorfTabs()} tab={dtab} onTab={dorfTab} stock={stockView}
+             closeLabel={t.hud.close} onClose={() => setArea(null)}
+diff --git a/src/components/game-refresh.test.tsx b/src/components/game-refresh.test.tsx
+index 47b95c07..9d4ad7e4 100644
+--- a/src/components/game-refresh.test.tsx
++++ b/src/components/game-refresh.test.tsx
+@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+ import { DICT } from "@/game/i18n";
+ import { ECONOMY } from "@/game/lang/economy-guide";
++import { werteHinweis } from "@/game/lang/anzeige-werte";
+ import { UI2 } from "@/game/lang/ui2";
+ import { ZUZUG_NAHRUNG } from "@/game/lang/zuzug-nahrung";
+ import { GELDPAKET_T } from "@/game/lang/geldpaket";
+@@ -940,7 +941,9 @@ describe("FT5-3: der Marktverkauf liegt oben in „Heute“, in beiden Oberfläc
+   it("neue Oberfläche: Dorf › Lage ohne Vorratskammer, mit Hinweis unter den Balken; ein Tipp auf Heute führt zum Verkauf", async () => {
+     await start();
+     await click(document.querySelector(".u-nav button"));
+-    expect(document.body.textContent).toContain(UI2.en.attrNote);
++    expect(document.body.textContent).toContain(werteHinweis("en", true));
++    expect(document.body.textContent).toMatch(/Sickness risk\d(\.\d)?%/); // Zahl statt Gesundheitsbalken
++    expect(document.body.textContent).toContain("Food");
+     expect(document.body.textContent).not.toContain("Larder");
+     await click(named(document, UI2.en.today));
+     await sell();
+@@ -949,7 +952,7 @@ describe("FT5-3: der Marktverkauf liegt oben in „Heute“, in beiden Oberfläc
+   it("alte Oberfläche: ein Tipp auf die Balken, schmal wie breit, führt zum Verkauf", async () => {
+     writeUi2(false);
+     await start();
+-    const bars = [...document.querySelectorAll(`button[title="${UI2.en.attrNote}"]`)];
++    const bars = [...document.querySelectorAll(`button[title="${werteHinweis("en", true)}"]`)];
+     expect(bars).toHaveLength(2);
+     await click(bars[1]);
+     expect(card()).toBeTruthy();
+diff --git a/src/components/ui-round2.test.ts b/src/components/ui-round2.test.ts
+index ce4ff7e5..0d019c8a 100644
+--- a/src/components/ui-round2.test.ts
++++ b/src/components/ui-round2.test.ts
+@@ -15,9 +15,9 @@ describe("F1 – the bars of the old interface open Heute, wide and narrow (FT5-
+   it("the big bars sit in a button that opens Heute, where the market sale is; the small button is only hidden where the big ones show", () => {
+     const wide = bar.slice(bar.indexOf('className="hidden shrink-0 gap-3 @[86rem]:flex"'));
+     expect(wide).toContain(
+-      'data-testid="attrs-wide" title={UI2[lang].attrNote} onClick={() => setTab("rituals")}',
++      'data-testid="attrs-wide" title={werteNote} onClick={() => setTab("rituals")}',
+     );
+-    expect(bar.match(/title=\{UI2\[lang\]\.attrNote\}[^\n]*?onClick=\{\(\) => setTab\("rituals"\)\}/g)?.length).toBe(2);
++    expect(bar.match(/title=\{werteNote\}[^\n]*?onClick=\{\(\) => setTab\("rituals"\)\}/g)?.length).toBe(2);
+   });
+ });
+ 
+diff --git a/src/components/ui2/DorfPanel.tsx b/src/components/ui2/DorfPanel.tsx
+index 83f35ebc..53b0e626 100644
+--- a/src/components/ui2/DorfPanel.tsx
++++ b/src/components/ui2/DorfPanel.tsx
+@@ -8,7 +8,7 @@ import { Bar, Btn, Card, Hint, KV, Meter, Panel, Tabs } from "./primitives";
+ export function DorfPanel(p: {
+   lang: Lang; name: string; stages: string[]; rank: number; rankHint: string;
+   bars: { label: string; have: number; want: number }[]; stalled?: { title: string; lines: string[]; action: { label: string; onClick: () => void } } | undefined;
+-  attrs: { food: number; health: number; wealth: number }; attrLabels: { food: string; health: string; wealth: string }; attrNote: string;
++  werte: { k: "food" | "risk" | "wealth"; label: string; balken: number | null; text: string }[]; attrNote: string;
+   residents: number; cash: number; cap: number; daily: number; money: (n: number) => string; fmt: (n: number) => string;
+   tabs: { k: string; label: string }[]; /** opens the chest book (Truhenbuch) */ book?: { label: string; onClick: () => void } | undefined; resources?: ReactNode | undefined; /** real food of the village (FoodCard); absent = the map is not coupled */ food?: ReactNode | undefined;
+   tab: "lage" | "bauten"; onTab: (t: never) => void; stock: ReactNode;
+@@ -41,9 +41,7 @@ export function DorfPanel(p: {
+       <div className="u-grid" data-cols="2">
+         <Card title={u.figures}>
+           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+-            <Meter icon={<Wheat size={16} />} label={p.attrLabels.food} value={p.attrs.food} tone="brass" />
+-            <Meter icon={<Heart size={16} />} label={p.attrLabels.health} value={p.attrs.health} tone="rust" />
+-            <Meter icon={<Crown size={16} />} label={p.attrLabels.wealth} value={p.attrs.wealth} tone="mut" />
++            {p.werte.map((w) => <Meter key={w.k} icon={w.k === "food" ? <Wheat size={16} /> : w.k === "risk" ? <Heart size={16} /> : <Crown size={16} />} label={w.label} value={w.balken} text={w.text} tone={w.k === "food" ? "brass" : w.k === "risk" ? "rust" : "mut"} />)}
+           </div>
+           <div className="u-mut" style={{ marginTop: 8, fontSize: 13 }}>{p.attrNote}</div>
+           <div style={{ marginTop: 8 }}><KV label={u.residents}>{p.fmt(p.residents)}</KV></div>
+diff --git a/src/components/ui2/primitives.tsx b/src/components/ui2/primitives.tsx
+index aa27d558..74778d47 100644
+--- a/src/components/ui2/primitives.tsx
++++ b/src/components/ui2/primitives.tsx
+@@ -8,11 +8,11 @@ export function Bar({ value, max = 100, tone = "brass" }: { value: number; max?:
+   return <div className="u-track" role="presentation"><div className="u-fill" style={{ width: `${pct}%`, background: `var(--u-${tone})` }} /></div>;
+ }
+ 
+-export function Meter({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: "brass" | "green" | "rust" | "mut" }) {
++export function Meter({ icon, label, value, text, tone }: { icon: ReactNode; label: string; /** null = a number without a bar */ value: number | null; text?: string; tone: "brass" | "green" | "rust" | "mut" }) {
+   return (
+     <div>
+-      <div className="u-row" style={{ gap: 6, marginBottom: 4 }}><span className="u-mut" aria-hidden>{icon}</span><span style={{ flex: 1 }}>{label}</span><b>{value}</b></div>
+-      <Bar value={value} tone={tone} />
++      <div className="u-row" style={{ gap: 6, marginBottom: 4 }}><span className="u-mut" aria-hidden>{icon}</span><span style={{ flex: 1 }}>{label}</span><b>{text ?? value}</b></div>
++      {value !== null && <Bar value={value} tone={tone} />}
+     </div>
+   );
+ }
+diff --git a/src/game/anzeige-werte.test.ts b/src/game/anzeige-werte.test.ts
+new file mode 100644
+index 00000000..4fc52d68
+--- /dev/null
++++ b/src/game/anzeige-werte.test.ts
+@@ -0,0 +1,16 @@
++import { describe, expect, it } from "vitest";
++import { nahrungsbalken } from "./anzeige-werte";
++import { LANGS } from "./i18n";
++import { WERTE, werteHinweis } from "./lang/anzeige-werte";
++import { OEFFENTLICH_AB } from "./versorgung/kopplung";
++
++const T = OEFFENTLICH_AB;
++describe("Anzeige der Dorfwerte (Variante D)", () => {
++  it("der Nahrungsbalken bleibt, bis die Kopplung auf der Karte öffentlich läuft", () => {
++    expect([nahrungsbalken("europe", 0, T + 1), nahrungsbalken("europe", 1, T - 1), nahrungsbalken("lab", 1, T - 1), nahrungsbalken("europe", 1, T), nahrungsbalken(null, 1, T)]).toEqual([true, true, true, false, true]);
++  });
++  it("acht Sprachen, eigener Satz zur Nahrung nur solange der Balken steht", () => {
++    expect(Object.keys(WERTE).sort()).toEqual([...LANGS].sort());
++    for (const l of LANGS) { expect(werteHinweis(l, true)).toBe(`${werteHinweis(l, false)} ${WERTE[l].nahrung}`); expect(new Set(LANGS.map((x) => WERTE[x].risiko)).size).toBe(8); }
++  });
++});
+diff --git a/src/game/anzeige-werte.ts b/src/game/anzeige-werte.ts
+new file mode 100644
+index 00000000..4b062a5f
+--- /dev/null
++++ b/src/game/anzeige-werte.ts
+@@ -0,0 +1,9 @@
++/**
++ * Die Werte neben Bürgerzahl und Kasse (Beschluss vom 09.12.2026: keine rein dekorativen Kennzahlen; Variante D). Nur Anzeige: keine Regel, keine Buchung.
++ * Statt des Gesundheitsbalkens steht als Zahl das Krankheitsrisiko, mit dem auch die Steuer rechnet (sickness.ts sickChance). Der Nahrungsbalken
++ * entfällt erst, wenn auf der Karte die Nahrungskopplung läuft und ihr öffentlicher Start vorbei ist.
++ */
++import { OEFFENTLICH_AB } from "./versorgung/kopplung";
++import { zuzugLaeuft } from "./zuzug-hinweis";
++
++export const nahrungsbalken = (realm: string | null | undefined, zulassungen: number, now: number): boolean => !(zuzugLaeuft(realm, zulassungen) && now >= OEFFENTLICH_AB);
+diff --git a/src/game/lang/anzeige-werte.ts b/src/game/lang/anzeige-werte.ts
+new file mode 100644
+index 00000000..38b64301
+--- /dev/null
++++ b/src/game/lang/anzeige-werte.ts
+@@ -0,0 +1,14 @@
++import type { Lang } from "../i18n";
++
++/** Texte zu anzeige-werte.ts: Name und Erklärung des Krankheitsrisikos; `nahrung` nur, solange der Nahrungsbalken noch gezeigt wird. */
++export const WERTE: Record<Lang, { risiko: string; hinweis: string; nahrung: string }> = {
++  de: { risiko: "Krankheitsrisiko", hinweis: "So viele Haushalte sind im Schnitt gerade krank; weniger ist besser. Wer krank ist, zahlt an diesem Tag keine Steuer. Im Winter steigt das Risiko, Heiler und andere Pflege senken es.", nahrung: "Der Balken „Nahrung“ zeigt, was Bauten, Rang und Handelswege beitragen, keinen Vorrat." },
++  en: { risiko: "Sickness risk", hinweis: "This share of households is ill on average right now; lower is better. Whoever is ill pays no tax that day. The risk rises in winter; a healer and other care lower it.", nahrung: "The “Food” bar shows what buildings, rank and trade routes contribute, not a stock." },
++  fr: { risiko: "Risque de maladie", hinweis: "Telle est la part moyenne des foyers malades en ce moment ; moins, c'est mieux. Qui est malade ne paie pas d'impôt ce jour-là. Le risque monte en hiver ; un guérisseur et d'autres soins le réduisent.", nahrung: "La barre « Vivres » montre ce qu'apportent les bâtiments, le rang et les routes commerciales, pas une réserve." },
++  es: { risiko: "Riesgo de enfermedad", hinweis: "Esta es la parte media de los hogares enfermos en este momento; cuanto menos, mejor. Quien está enfermo no paga impuesto ese día. El riesgo sube en invierno; un sanador y otros cuidados lo reducen.", nahrung: "La barra «Alimento» muestra lo que aportan los edificios, el rango y las rutas comerciales, no una reserva." },
++  ar: { risiko: "خطر المرض", hinweis: "هذه نسبة الأسر المريضة الآن في المتوسط، والأقل أفضل. والمريض لا يدفع ضريبة في يوم مرضه. يرتفع الخطر شتاءً، ويخفضه المداوي وسائر الرعاية.", nahrung: "يبيّن شريط «طعام» ما تسهم به المباني والرتبة وطرق التجارة، لا مخزونًا." },
++  hi: { risiko: "बीमारी का जोखिम", hinweis: "इस समय औसतन इतने परिवार बीमार हैं; जितना कम, उतना अच्छा। जो बीमार है वह उस दिन कर नहीं देता। सर्दी में जोखिम बढ़ता है; वैद्य और अन्य देखभाल इसे घटाते हैं।", nahrung: "“खाद्य” की पट्टी दिखाती है कि भवन, दर्जा और व्यापार-मार्ग कितना योगदान देते हैं, कोई भंडार नहीं।" },
++  zh: { risiko: "患病风险", hinweis: "这是目前平均患病住户的比例，越低越好。生病的人当天不纳税。冬季风险上升，医者和其他照护可降低风险。", nahrung: "“食物”条显示建筑、等级和商路的贡献，并不是库存。" },
++  ja: { risiko: "病気のリスク", hinweis: "今、平均してこれだけの割合の世帯が病気です。低いほど良い値です。病気の人はその日、税を納めません。冬は高まり、治療師などの看護で下がります。", nahrung: "「食料」のバーは建物、格、交易路がもたらす分を示し、蓄えではありません。" },
++};
++export const werteHinweis = (lang: Lang, mitNahrung: boolean): string => mitNahrung ? `${WERTE[lang].hinweis} ${WERTE[lang].nahrung}` : WERTE[lang].hinweis;

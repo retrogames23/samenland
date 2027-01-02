@@ -1,0 +1,50 @@
+diff --git a/src/game/economy.ts b/src/game/economy.ts
+index 55466e5a..cb6cda4b 100644
+--- a/src/game/economy.ts
++++ b/src/game/economy.ts
+@@ -376,7 +376,7 @@ export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: n
+ 
+ // ---------------- guild ranks (Lehrling · Geselle · Meister) ----------------
+ /** Rank steps bought as purchases; prices, ages and requirements mirror the database purchase guard. */
+-export const RANK_PRICE = { rank2: 250, rank3: 800 } as const;
++export const RANK_PRICE = { rank2: 250, rank3: 2400 } as const;
+ export type RankStep = keyof typeof RANK_PRICE;
+ /** Settlement rank (townRank) before each exam: Dorf for journeymen, Handelsstadt for masters — mirrors DB need_rank. */
+ export const RANK_STAGE = { rank2: 2, rank3: 4 } as const;
+diff --git a/src/game/geldpaket.ts b/src/game/geldpaket.ts
+index 8a73f72c..94b6640b 100644
+--- a/src/game/geldpaket.ts
++++ b/src/game/geldpaket.ts
+@@ -18,7 +18,7 @@ export const geldpaketActive = (realm: string | null | undefined, at: number): b
+ export const KAUF_WOHLSTAND = 1;
+ /** Bekommt der Kauf bei dieser Satzung den Punkt? Geselle der Bauernmark und der Gelehrten, Meister der Gelehrten, Windmühlenreihe, Hammerwerk. */
+ export const kaufHebtWohlstand = (item: string, path: string | null | undefined): boolean =>
+-  item === "millrow" || item === "hammerworks" || (item === "rank2" && (path === "farm" || path === "culture")) || (item === "rank3" && path === "culture");
++  item === "millrow" || item === "hammerworks" || (item === "rank2" && (path === "farm" || path === "culture")) || (item === "rank3" && !!path);
+ const KAEUFE = ["millrow", "hammerworks", "rank2", "rank3"] as const;
+ /** Wohlstandspunkte aus diesen Käufen; `own` = die bis `at` gekauften Einträge des Dorfs. */
+ export const kaufWohlstand = (realm: string | null | undefined, at: number, own: ReadonlySet<string>, path: string | null | undefined): number =>
+diff --git a/src/game/resources.ts b/src/game/resources.ts
+index bcebd0de..bf04c76f 100644
+--- a/src/game/resources.ts
++++ b/src/game/resources.ts
+@@ -50,6 +50,7 @@ export const MATERIAL_ITEMS: readonly string[] = [
+ export const INVESTMENT_PRICE: Readonly<Record<string, number>> = {
+   ...MONUMENT_PRICE,
+   ...RANK_PRICE,
++  rank3: 800,
+   ...TITLE_PRICE,
+ };
+ export const INVESTMENT_ITEMS: readonly string[] = Object.keys(INVESTMENT_PRICE);
+diff --git a/src/game/simulation/engine.ts b/src/game/simulation/engine.ts
+index 7196c7cd..5db0bd28 100644
+--- a/src/game/simulation/engine.ts
++++ b/src/game/simulation/engine.ts
+@@ -231,6 +231,7 @@ function simulateRun(cfg: SimConfig): SimResult {
+         if (!cfg.monumentPlan.instalments) { if (!buy(item, price)) break; continue; }
+         // instalments: every login pays what lies above the reserve; the step stands once price and material are paid
+         const mat = B ? B.material(item, now) : null, total = price + (mat?.cost ?? 0), paid = monPart[item] ?? 0;
++        if (P.guildRanks && rank >= RANK_STAGE.rank3 && owned.has("belfry4") && owned.has("rank2") && !owned.has("rank3")) break; // spart auf den Meister, statt Raten zu zahlen
+         const amount = Math.min(total - paid, Math.floor(Math.max(0, balance - P.reserve)));
+         if (amount > 0) { pay(`mon:${item}`, amount); monPart[item] = paid + amount; }
+         if ((monPart[item] ?? 0) < total) break;

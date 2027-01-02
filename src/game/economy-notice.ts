@@ -23,6 +23,8 @@ import { handelsabgabeActive } from "./handelsabgabe-ab";
 import { HANDELS_T } from "./lang/handelsabgabe";
 import { geldpaketActive } from "./geldpaket";
 import { GELDPAKET_T } from "./lang/geldpaket";
+import { meisterActive } from "./meister";
+import { MEISTER_T } from "./lang/meister";
 import type { Lang } from "./i18n";
 import { ECONOMY, stiftNeuText } from "./lang/economy-guide";
 import { monumentSince } from "./monument-price";
@@ -48,10 +50,11 @@ export const economyActive = (realm: string | null | undefined, now: number): Ec
 // FT2-1 (ft2-1.ts): from ft21Since(realm) the material section names offices of honour as material-free (lang/ft2-1.ts)
 const worksSections = (t: (typeof ECONOMY)[Lang], ft21: Pair | null = null): Pair[] => [t.resources, ft21 ?? t.material, t.kontor, t.ankauf, t.works, t.quota];
 const stiftText = (lang: Lang, realm: string | null | undefined, now: number): Pair => (stiftAbgabe(realm, now) ? [...STIFT_ABGABE_T[lang].guide] : stiftNeu(realm, now) ? stiftNeuText(lang) : ECONOMY[lang].stift);
-/** Geldpaket (geldpaket.ts): Spital and Waage, and the purchases that had no effect before. */
-const geldpaketPairs = (lang: Lang): Pair[] => [GELDPAKET_T[lang].works, GELDPAKET_T[lang].buys].map(([a, b]) => [a, b]);
+/** Geldpaket (geldpaket.ts): Spital and Waage, and the purchases that had no effect before. From P2-B10 on (meister.ts) the Meister has his own section. */
+const geldpaketPairs = (lang: Lang, realm: string | null | undefined, now: number): Pair[] =>
+  (meisterActive(realm, now) ? [GELDPAKET_T[lang].works, MEISTER_T[lang].buys, MEISTER_T[lang].guide] : [GELDPAKET_T[lang].works, GELDPAKET_T[lang].buys]).map(([a, b]) => [a, b]);
 /** Body of the one-time notice of the Geldpaket: what changed at its instant. */
-export const geldpaketNotice = (lang: Lang, realm: string | null | undefined, now: number): Pair[] => [stiftText(lang, realm, now), ...geldpaketPairs(lang), [...GELDPAKET_T[lang].truhe]];
+export const geldpaketNotice = (lang: Lang, realm: string | null | undefined, now: number): Pair[] => [stiftText(lang, realm, now), ...geldpaketPairs(lang, realm, now), [...GELDPAKET_T[lang].truhe]];
 /** Guide chapter: the always-true sections, then what is active on this map. */
 export function economyChapter(lang: Lang, realm: string | null | undefined, now: number): [string, Pair[]] {
   const t = ECONOMY[lang], a = economyActive(realm, now);
@@ -61,7 +64,7 @@ export function economyChapter(lang: Lang, realm: string | null | undefined, now
   if (handelsabgabeActive(realm, now)) pack.push([...HANDELS_T[lang].guide]);
   // FT2-1 (ft2-1.ts): its section and the material text without offices of honour, only from ft21Since(realm)
   const ft21 = ft21Active(realm, now) ? FT2_1_TEXT[lang] : null;
-  return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t, ft21 ? [...ft21.material] as unknown as Pair : null) : []), ...(a.stift ? [stiftText(lang, realm, now)] : []), ...(geldpaketActive(realm, now) ? geldpaketPairs(lang) : []), ...(ft1Active(realm, now) ? [FT1_PLUS[lang].guide] : []), ...(ft21 ? [[...ft21.guide] as unknown as Pair] : []), ...pack]];
+  return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t, ft21 ? [...ft21.material] as unknown as Pair : null) : []), ...(a.stift ? [stiftText(lang, realm, now)] : []), ...(geldpaketActive(realm, now) ? geldpaketPairs(lang, realm, now) : []), ...(ft1Active(realm, now) ? [FT1_PLUS[lang].guide] : []), ...(ft21 ? [[...ft21.guide] as unknown as Pair] : []), ...pack]];
 }
 /** Notice body: only what changed and is active on this map. */
 export function economyNotice(lang: Lang, realm: string | null | undefined, now: number): Pair[] {

@@ -161,6 +161,8 @@ import { SUPPORT, UKRAINE_URL } from "@/game/lang/support";
 import { FOUNTAIN } from "@/game/lang/fountain";
 import { CIVIC_T } from "@/game/lang/civic";
 import { GEMEINDEBAU_T } from "@/game/lang/gemeindebau";
+import { meisterActive } from "@/game/meister";
+import { MEISTER_T } from "@/game/lang/meister";
 import { GELDPAKET_NOTICE_KEY, geldpaketActive, geldpaketNoticeDue, kaufHebtWohlstand } from "@/game/geldpaket";
 import { GELDPAKET_T } from "@/game/lang/geldpaket";
 import { buildingName } from "@/game/building-name";
@@ -303,7 +305,7 @@ import { buildMySitz } from "@/lib/sitz.functions";
 import { canPlaceCivic, civicChainOf, civicSiteOf, civicSitesAt, civicStagesOf, isCivicChain, type CivicChain, type CivicSiteRow } from "@/game/civic-site";
 import { certifyMyCivicPlace } from "@/lib/civic-place.functions";
 import { CHEST_STAGE, RANK_STAGE, CHEST_STEPS, CHEST_PRICE, chestLevel, chestCap, chestSize, chestBlock } from "@/game/economy";
-import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, RANK_PRICE, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
+import { titleOfSeed, titlePrice, TITLE_STAGE, TITLE_STEPS, TITLE_RANK, TITLE_BONUS, titleOf, titleBlock, rankPrice, RANK_ROADS, rankOf, rankBlock, type RankStep, ITEMS, MONUMENT_PRICE, MONUMENTS, nextMonumentStep, needRankOf, GUILD, canBuy, canBuyWay, WAY_ITEM, dailyTax, attributes, referralClaims, visitClaims, type Item, type Purchase } from "@/game/economy";
 import { ENCOUNTERS, RES_PAUSE_DAYS, choiceOf, pauseBis, resOf, saplingsOwed, type Decision } from "@/game/encounters";
 import { ENCOUNTER_PACK } from "@/game/lang/encounter-pack";
 import { pendingAll, isCommons, commonsVoices, adviceIdx, bakeCost } from "@/game/commons";
@@ -2350,6 +2352,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   /** List price of a placeable purchase (bought building, monument step or Steingrube), without Kontor material. */
   /** D15: full price of a monument step for this village and what its instalments (`<step>:r<n>`) have already paid. */
   const monPrice = (step: string) => monumentStepPrice(step, my?.bought, my?.realm, clock());
+  /** P2-B07: begonnen (Stufe oder erste Rate bezahlt) – der Rang sperrt das Monument danach nicht mehr */
+  const monBegun = (key: string) => purchases.some((p) => p.seed_id === my?.id && (p.item === `${key}1` || p.item === `${key}1:r1`));
   const monPaid = (step: string) => monumentPaid(purchases.filter((p) => p.seed_id === my?.id), step);
   const monRest = (step: string) => Math.max(0, monPrice(step) - monPaid(step).paid);
   const placePrice = (item: string) => isCivicChain(item) || item === SITZ ? 0 : item === STEINGRUBE ? STEINGRUBE_PRICE : (MONUMENT_PRICE[item] != null ? monRest(item) : ITEMS[item as Item]);
@@ -3169,7 +3173,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
     try {
       tap();
       if (!await prepareSpend()) return;
-      // step 1 needs the settlement rank like the purchase itself: the server certifies it before the guard reads it
+      // the first instalment of step 1 needs the settlement rank like the purchase itself: the server certifies it before the guard reads it
       if (needRankOf(step) > 0) { try { await certifyFn({ data: { seed: my.id } }); } catch { return setMsg(t.buyFail); } }
       const n = monPaid(step).n + 1;
       const { data, error } = await retryOnPending(() => supabase.from("purchases").insert({ seed_id: my.id, user_id: userId!, item: monumentDeposit(step, n), cost: amount, x: null, y: null }).select("id, seed_id, item, cost, created_at, x, y").single(), dbPending, syncSettlement);
@@ -3374,6 +3378,8 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
   const foodNote = (item: string) => (my && zuzugLaeuft(my.realm, zulassungen.length) ? nahrungsnotiz(item, lang, (n) => n.toLocaleString(LOCALE[lang])) : null);
   // Geldpaket (geldpaket.ts): the point of prosperity, shown from its instant on
   const kaufNote = (item: string) => (my && geldpaketActive(my.realm, now) && kaufHebtWohlstand(item, myCharter) ? GELDPAKET_T[lang].kauf : null);
+  // P2-B10 (meister.ts): from its instant on the Meister has his own line under every charter
+  const rangNote = (step: RankStep) => (my && step === "rank3" && meisterActive(my.realm, now) ? MEISTER_T[lang].kauf : kaufNote(step));
   const buildEntries = (): BuildEntry[] => !my || !at ? [] : (Object.keys(ITEMS) as Item[]).filter((it) => canBuy(it, myCharter) && canBuyWay(it, wayOf(my)) && !at.has(it))
     .sort((a, b) => (ITEM_RANK[a] ?? 0) - (ITEM_RANK[b] ?? 0) || ITEMS[a] - ITEMS[b])
     .map((it) => {
@@ -3435,7 +3441,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <div className="rounded-md border border-brass/60 bg-brass/15 p-2 text-xs">
               <b>{PATH_ICON[myCharter]} {t.charter.paths[myCharter]![0]}:</b> {t.charter.bonus[myCharter]}
               {my && (() => {
-                const r = rankOf(my, purchases), step: RankStep = r === 1 ? "rank2" : "rank3";
+                const r = rankOf(my, purchases), step: RankStep = r === 1 ? "rank2" : "rank3", rPrice = rankPrice(step, my.realm, now);
                 const roads = roadsFor(my, seeds, now);
                 const blk = rankBlock(my, purchases, myStage, roads);
                 const why = blk === "age" ? t.rank.need.age(t.stages[step === "rank2" ? 2 : 4] ?? "") : blk === "guild" ? t.rank.need.guild : blk === "belfry" ? t.rank.need.belfry : blk === "roads" ? t.rank.need.roads(RANK_ROADS) : "";
@@ -3446,13 +3452,13 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                       {t.rank.ranks.map((n, k) => <span key={k} className={`rounded-full px-2 py-0.5 text-[10px] ${k < r ? "bg-brass/60 font-semibold text-wood" : "bg-ink/10 opacity-60"}`}>{k < r ? "✦" : "○"} {n}</span>)}
                     </div>
                     <ul className="mt-1 space-y-0.5">
-                      {t.rank.perks[myCharter]!.map((p, k) => <li key={k} className={k + 2 <= r ? "text-primary" : "opacity-70"}>{k + 2 <= r ? "✓" : "·"} <b>{t.rank.ranks[k + 1]}:</b> {p}</li>)}
+                      {t.rank.perks[myCharter]!.map((p, k) => <li key={k} className={k + 2 <= r ? "text-primary" : "opacity-70"}>{k + 2 <= r ? "✓" : "·"} <b>{t.rank.ranks[k + 1]}:</b> {p}{k === 1 && meisterActive(my.realm, now) ? ` · ${MEISTER_T[lang].punkt}` : ""}</li>)}
                     </ul>
                     {step === "rank2" && myCharter === "farm" && foodNote("rank2") && <div className="mt-1">{foodNote("rank2")}</div>}
-                    {blk !== "max" && kaufNote(step) && <div className="mt-1">{kaufNote(step)}</div>}
+                    {blk !== "max" && rangNote(step) && <div className="mt-1">{rangNote(step)}</div>}
                     {blk === "max" ? <div className="mt-1 font-semibold text-primary">{t.rank.need.max}</div>
                       : blk ? <div className="mt-1 text-muted-foreground">{t.rank.exam[r]}: {why}</div>
-                      : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < RANK_PRICE[step] + kontorOf(step)} onClick={() => void buy(step)}>{t.rank.exam[r]} · {t.taler(RANK_PRICE[step])}</Button></>}
+                      : <><MaterialLine q={matQuote(step)} lang={lang} taler={t.taler} /><Button size="sm" className="mt-1.5 h-7 w-full" disabled={cash < rPrice + kontorOf(step)} onClick={() => void buy(step)}>{t.rank.exam[r]} · {t.taler(rPrice)}</Button></>}
                   </div>
                 );
               })()}
@@ -3683,7 +3689,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
             <StiftungCard key="stift" lang={lang} stift={stift} stageName={(item) => (isCivicStage(item) ? CIVIC_T[lang].stages[item][0] : item)} taler={t.taler} cash={cash}
               pending={!!res.pending} onOpen={(bau) => void stiftOpenNow(bau)} onDeposit={(bau, n, amount) => void stiftPay(bau, n, amount)} onClose={(bau, max) => void stiftCloseNow(bau, max)} />
           )}
-          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage < MONUMENTS[k].rank && !monBegun(k) && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).sort((a, b) => MONUMENTS[a].rank - MONUMENTS[b].rank).map((key) => (
             <div key={`lock-${key}`} className="rounded-md border border-brass/40 bg-brass/5 p-2 opacity-60">
               <div className="flex items-center gap-2">
                 {spriteUrl(MONUMENT_DEFS[key].kind) && <img src={spriteUrl(MONUMENT_DEFS[key].kind)} alt="" loading="lazy" className="h-12 w-10 shrink-0 object-contain grayscale" />}
@@ -3696,7 +3702,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
               <div className="mt-1 text-xs text-muted-foreground">🔒 {t.needStage(t.stages[MONUMENTS[key].rank] ?? "")}</div>
             </div>
           ))}
-          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => myStage >= MONUMENTS[k].rank && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
+          {bsec("projekte") && my && MONUMENT_KEYS.filter((k) => (myStage >= MONUMENTS[k].rank || monBegun(k)) && (!MONUMENTS[k].way || MONUMENTS[k].way === wayOf(my))).map((key) => {
             const steps = monumentSteps(key), mt = t.monuments[key]!;
             const paid = purchases.filter((p) => p.seed_id === my.id && steps.includes(p.item));
             const next = nextMonumentStep(paid.map((p) => p.item), key);
@@ -4397,7 +4403,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                   const Icon = k === "food" ? Wheat : k === "health" ? Heart : Coins;
                   return (
                     <span key={k} className="flex flex-col items-center gap-0.5">
-                      <span className="relative h-4 w-1.5 overflow-hidden rounded bg-muted"><span className={`absolute inset-x-0 bottom-0 rounded bg-primary`} style={{ height: `${at[k]}%` }} /></span>
+                      <span className="relative h-4 w-1.5 overflow-hidden rounded bg-muted"><span className={`absolute inset-x-0 bottom-0 rounded bg-primary`} style={{ height: `${Math.min(100, at[k])}%` }} /></span>
                       <Icon aria-hidden className="h-2.5 w-2.5 text-muted-foreground" />
                     </span>
                   );
@@ -4410,7 +4416,7 @@ export function Game({ serverTime }: { serverTime?: number } = {}) {
                 {(["food", "health", "wealth"] as const).map((k) => (
                   <span key={k} className="block w-24 text-xs">
                     <span className="flex justify-between gap-1"><span className="truncate">{t.attrs[k]}</span><span>{at[k]}</span></span>
-                    <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${at[k]}%` }} /></span>
+                    <span className="block h-1.5 rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${Math.min(100, at[k])}%` }} /></span>
                   </span>
                 ))}
                 </button>

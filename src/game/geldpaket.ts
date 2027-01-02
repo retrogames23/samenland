@@ -20,9 +20,9 @@ export const KAUF_WOHLSTAND = 1;
 export const kaufHebtWohlstand = (item: string, path: string | null | undefined): boolean =>
   item === "millrow" || item === "hammerworks" || (item === "rank2" && (path === "farm" || path === "culture")) || (item === "rank3" && path === "culture");
 const KAEUFE = ["millrow", "hammerworks", "rank2", "rank3"] as const;
-/** Wohlstandspunkte aus diesen Käufen; `own` = die bis `at` gekauften Einträge des Dorfs. */
-export const kaufWohlstand = (realm: string | null | undefined, at: number, own: ReadonlySet<string>, path: string | null | undefined): number =>
-  geldpaketActive(realm, at) ? KAUF_WOHLSTAND * KAEUFE.filter((k) => own.has(k) && kaufHebtWohlstand(k, path)).length : 0;
+/** Wohlstandspunkte aus diesen Käufen; `own` = die bis `at` gekauften Einträge des Dorfs. `ohneMeister`: der Meister zählt schon nach P2-B10 (meister.ts), hier nicht noch einmal. */
+export const kaufWohlstand = (realm: string | null | undefined, at: number, own: ReadonlySet<string>, path: string | null | undefined, ohneMeister = false): number =>
+  geldpaketActive(realm, at) ? KAUF_WOHLSTAND * KAEUFE.filter((k) => own.has(k) && kaufHebtWohlstand(k, path) && !(ohneMeister && k === "rank3")).length : 0;
 
 /** Fassungsvermögen der Truhe: Faktor für eine Einnahme zum Zeitpunkt `at`. Gleich auf allen Karten; Tests und Simulation: GELDPAKET_TEST["truhe"].
  *  Spiegel: village_balance_walk (Migration 0235). Einnahmen vor dem Zeitpunkt behalten die alte Grenze. */
