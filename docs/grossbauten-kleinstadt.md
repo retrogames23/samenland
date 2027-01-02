@@ -18,7 +18,7 @@ Geändert wird nur dieser Rang. Preise, Baumaterial, Raten, Reihenfolge der Stuf
 
 - `src/game/grossbau-ab.ts`: die vier Bauten, der Rang und der Zeitpunkt. Er ist derselbe Schalter wie bei Handelsabgabe und Stiftung.
 - `monumentRank` und `needRankOf` in `economy.ts` fragen sie. Kaufprüfung, Bauliste, Sperrhinweis und Ausblick im Spiel nutzen diese Stelle, ebenso die Simulation.
-- Datenbank: [`vorlage.sql`](sql/grossbauten-kleinstadt/vorlage.sql) außerhalb des Journals, dazu [lesende Prüfung](sql/grossbauten-kleinstadt/zustand.sql) und [Rücknahme](sql/grossbauten-kleinstadt/ruecknahme.sql). Sie legt zwei Funktionen an, keine davon für Spieler ausführbar, und ersetzt in `purchase_guard` und `monument_deposit_price` genau eine Zeile. Weicht eine der beiden vom geprüften Stand ab, bricht sie ohne Änderung ab. Auch eingespielt ändert sie nichts, denn `grossbau_since` ist auf jeder Karte leer.
+- Datenbank: [`vorlage.sql`](sql/grossbauten-kleinstadt/vorlage.sql) außerhalb des Journals, dazu [lesende Prüfung](sql/grossbauten-kleinstadt/zustand.sql) und [Rücknahme](sql/grossbauten-kleinstadt/ruecknahme.sql). Sie legt zwei Funktionen an, keine davon für Spieler ausführbar, und ersetzt in `purchase_guard` und `monument_deposit_price` genau eine Zeile. Weicht eine der beiden vom geprüften Stand ab, bricht sie ohne Änderung ab. Vorlage und Prüfung vergleichen auch den Inhalt der beiden neuen Funktionen. Auch eingespielt ändert sie nichts, denn `grossbau_since` ist auf jeder Karte leer. Die Rücknahme geht nur, solange dieser Schalter nie gesetzt war.
 
 **Reihenfolge bei einer Freigabe:** Vorlage einspielen, prüfen, Stichtag in Datenbank und Code setzen (UTC-Tagesbeginn, derselbe Augenblick), vorher veröffentlichen. Die Rücknahme geht nur vor dem Stichtag.
 

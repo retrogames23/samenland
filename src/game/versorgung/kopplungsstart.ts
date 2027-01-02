@@ -17,7 +17,7 @@ export const kopplungsstart = (): number | null => KOPPLUNGSSTART_TEST.ab ?? KOP
  * Sobald KOPPLUNGSSTART gesetzt ist, vergleicht der Server beim Kassenabgleich jeden mit dem Code: Sonst könnte ein Spieler für eine
  * Regel bezahlen, die nur auf einer Seite gilt. Jeder PR, der eine solche Funktion bringt, trägt sie hier ein.
  */
-export const KOPPLUNGS_SCHALTER: readonly string[] = ["ersatz_since"];
+export const KOPPLUNGS_SCHALTER: readonly string[] = ["ersatz_since", "stift_abgabe_since", "grossbau_since"];
 /**
  * Passt der Stichtag einer Karte aus der Datenbank (versorgung_since) zu den neuen Regeln im Code? Öffentliche Karten: nur genau derselbe
  * Zeitpunkt. Die Testkarte `lab` beginnt schon am 05.01.2027 mit Regelfassung 2 und wechselt zum gemeinsamen Zeitpunkt. Ohne Stichtag passt

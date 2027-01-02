@@ -13,7 +13,8 @@ BEGIN
   PERFORM set_config('lock_timeout', '5s', true);
   r := (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = rate); k := (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = kauf);
   neu := (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('grossbau_since', 'grossbau_rang'));
-  IF r = 'a6684a6ec4eb8e2e48a6cd292ee4cccf' AND k = 'ba087ff9de3ee5eb5635a2fb3a8013d7' AND neu = 2 THEN RETURN; END IF;   -- schon eingespielt
+  IF r = 'a6684a6ec4eb8e2e48a6cd292ee4cccf' AND k = 'ba087ff9de3ee5eb5635a2fb3a8013d7' AND neu = 2 AND (SELECT md5(string_agg(concat_ws('|', p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid), l.lanname, p.prosecdef, p.proretset, p.proconfig, CASE WHEN p.proname LIKE '%\_since' THEN '' ELSE p.provolatile::text || md5(p.prosrc) END), E'\n' ORDER BY p.proname COLLATE "C", p.oid))
+     FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('grossbau_since', 'grossbau_rang')) = '88720cc3419e7c8ed9a16aef5f05b416' THEN RETURN; END IF;   -- schon eingespielt
   IF r IS DISTINCT FROM '464d1321bd442043b366a6401de89521' OR k IS DISTINCT FROM '45b93753cc3710c3df04e59fe8dcab7b' OR neu <> 0 THEN RAISE EXCEPTION 'Großbauten ab Kleinstadt: unerwarteter Zustand – nichts geändert'; END IF;
 
   CREATE FUNCTION public.grossbau_since(_realm text) RETURNS timestamptz LANGUAGE sql IMMUTABLE SET search_path TO 'public'

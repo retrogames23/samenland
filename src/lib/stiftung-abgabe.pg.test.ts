@@ -112,5 +112,30 @@ d("Vorlage Stiftung mit Abgabe", () => {
     expect(await spieler(v, `public.stift_open('${v.v}', 'spital', ${C})`)).toMatchObject({ nr: 1 }); const alt = await dorf([1, 2, 3].map((k) => ({ bau: "spital", nr: k, price: 2000, paid: 2000, auf: 20 + k, zu: 16 + k }))); expect(await lage(alt)).toMatchObject({ wirksam: 0 }); expect(stiftWirksam(await saat(alt), NOW)).toBe(0);
   }, 90000);
 
-  it("the rollback is refused after the instant", async () => { await an(); await expect(sql.unsafe(skript("ruecknahme"))).rejects.toThrow(/Stichtag ist erreicht/); });
+  it("converts although the day is booked already (a server clock ahead at midnight), and a conversion that fails never stops wood and stone: the step at the Stiftung names the fault", async () => {
+    await an(); const a = await dorf([{ bau: "spital", nr: 1, price: 3500, paid: 2600, auf: 10 }]); await replika((tx) => tx`update public.resource_state set through_day = ${iso(NOW).slice(0, 10)}::date where seed_id = ${a.v}`);
+    const vor = await kasse(a); expect((await tag(a))[0]!["resource_refresh_try"]).toBe("current"); expect(await kasse(a)).toBe(vor + 600); expect(await stufe(a, "spital")).toMatchObject({ price: 2000, paid: 2000 });
+    // a stage whose deposits do not add up to what it says: the credit is refused, everything else goes on
+    const b = await dorf([{ bau: "spital", nr: 1, price: 3500, paid: 2600, auf: 10 }]); await replika((tx) => tx`update public.stift_stages set paid = 2700 where seed_id = ${b.v}`);
+    const [r] = await sql.begin(async (tx) => tx`select public.resource_refresh_try(${b.v}, ${iso(NOW).slice(0, 10)}::date) r, coalesce(current_setting('samenland.stift', true), '') s`);
+    expect(r).toMatchObject({ r: "booked" }); expect(r!["s"]).not.toBe("on"); expect(await stufe(b, "spital")).toMatchObject({ price: 3500, paid: 2700, price_alt: null });
+    expect(await spieler(b, `public.stift_deposit('${b.v}', 'spital', 3, 1, ${C})`)).toBe("bad amount"); expect(Number((await zustand())["offene_ohne_umstellung"])).toBeGreaterThan(0);
+  });
+
+  it("the state check sees other contents, not only missing functions, and the template then refuses", async () => {
+    await schalter("stift_abgabe_since", null); await sql.unsafe("create or replace function public.stift_abgabe_since(_realm text) returns timestamptz language sql immutable set search_path to 'public' as $$ SELECT NULL::timestamptz $$");
+    const def = async (f: string) => (await sql`select pg_get_functiondef(${f}::regprocedure) d`)[0]!["d"] as string, um = await def("public.stift_umstellen(uuid)"), ab = await def("public.stift_abgabe(uuid)"), st = await def("public.stift_stufen(uuid)"), vor = await zustand(); delete vor["jetzt"];
+    for (const [was, falsch, heil] of [["double credit", um.replace("', -zuviel)", "', -2 * zuviel)").replace("|| (m + 1), -zuviel", "|| (m + 1), -2 * zuviel"), um], ["always on", ab.replace(", false)", ", true)"), ab], ["count", st.replace("count(*)", "count(*) + 1"), st], ["rights of the caller", st.replace(" SECURITY DEFINER", ""), st],
+      ["right", "grant execute on function public.stift_umstellen(uuid) to authenticated", "revoke execute on function public.stift_umstellen(uuid) from authenticated"], ["overload", "create function public.stift_abgabe(_x text) returns boolean language sql as 'select true'", "drop function public.stift_abgabe(text)"],
+      ["column rule", "alter table public.stift_stages drop constraint stift_stages_price_alt_check", "alter table public.stift_stages add constraint stift_stages_price_alt_check check (price_alt >= 1)"]] as const) {
+      expect(falsch, was).not.toBe(heil); await sql.unsafe(falsch); expect((await zustand())["zustand"], was).toBe("abweichend"); if (was !== "right") await expect(sql.unsafe(skript("vorlage")), was).rejects.toThrow(/unerwarteter Zustand/); await sql.unsafe(heil);
+    }
+    const danach = await zustand(); delete danach["jetzt"]; expect(danach).toEqual(vor); expect(danach["zustand"]).toBe("danach");
+  });
+
+  it("the rollback is refused after the instant, also when the switch was emptied again", async () => {
+    await an(); await expect(sql.unsafe(skript("ruecknahme"))).rejects.toThrow(/Stichtag ist erreicht/);
+    await replika((tx) => tx`update public.stift_stages set price_alt = null`);   // no stage shows the change any more
+    await sql.unsafe("create or replace function public.stift_abgabe_since(_realm text) returns timestamptz language sql immutable set search_path to 'public' as $$ SELECT NULL::timestamptz $$"); await expect(sql.unsafe(skript("ruecknahme"))).rejects.toThrow(/schon einmal gesetzt/);
+  });
 });

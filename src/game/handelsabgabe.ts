@@ -1,7 +1,7 @@
 /**
  * Trade levy of the trade buildings (docs/handelsabgabe.md, decision Stephan 2027-01-01). SWITCHED OFF (handelsabgabe-ab.ts).
  *
- * Stiftungen closed from the instant on (stiftungszeit.ts, docs/stiftung-abgabe.md) bring 2 hundredths each, at most five per village.
+ * Stiftungen closed from the instant on (stiftungszeit.ts, docs/stiftung-abgabe.md) bring 2 hundredths each, any number of them (decision A, Stephan 2027-01-02).
  *
  * Until the common instant of the food coupling, Markthalle, Börse, Artushof (Oper) and Leuchtturm speed up growth. Bought growth lets
  * families move in earlier and can cost households later, which the daily limit of zero forbids. From the instant on these buildings bring

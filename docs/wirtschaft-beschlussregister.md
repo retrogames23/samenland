@@ -155,7 +155,7 @@ Quelle aller Einträge ist N, sofern keine weitere genannt ist. Am **14.12.2026*
 ### P2-B13 – Wirkung der Stiftung
 
 - **Dokumentierter Inhalt:** 10 % zusätzliches, additives Wachstum je gestiftetem Gebäude.
-- **Geändert am 01.01.2027 (Stephan):** ab dem gemeinsamen Zeitpunkt der Nahrungskopplung stattdessen dauerhaft 0,02 Mark je Bewohner und Spieltag, höchstens fünf Stiftungen je Dorf. Erworbenes Wachstum bleibt. Gebaut und abgeschaltet, kein Stichtag: [Stiftung mit Abgabe](stiftung-abgabe.md).
+- **Geändert am 01.01.2027 (Stephan):** ab dem gemeinsamen Zeitpunkt der Nahrungskopplung stattdessen dauerhaft 0,02 Mark je Bewohner und Spieltag, höchstens fünf Stiftungen je Dorf. Erworbenes Wachstum bleibt. Gebaut und abgeschaltet, kein Stichtag: [Stiftung mit Abgabe](stiftung-abgabe.md). Die Obergrenze entfiel am 02.01.2027 mit Beschluss A, siehe unten.
 - **Gültigkeit:** gilt.
 - **Ebenen:** B ja · I nein. Stiftungen wirken nur auf Krankheitsrisiko und Kontorpreise (je ×0,85). **30.12.2026:** Teil des [Geldpakets](geldpaket.md), PR #286, Migration 0234 eingespielt am 30.12.2026; Zeitpunkt 09.01.2027 freigegeben, nicht aktiv. ([Bericht](stiftung-wachstum.md))
 - **Hinweis:** Die bekannten Rechnungen verwenden +5 % und +10 % bei vier Tagessteuern, nicht die beschlossene Kombination aus B11, B12 und B13. Siehe [Stiftungsprüfung](stiftung-designziel-3.md).
