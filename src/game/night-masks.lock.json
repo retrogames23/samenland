@@ -771,9 +771,9 @@
   "day": "2e8c04f5189a6558",
   "night": "4ee917c9379d2e47",
   "technical": "pass",
-  "visual": "uninspected",
-  "decision": "open",
-  "note": "2027-01-02: 2027-01-02: Fassung 2b statt 2a, Abnahme im Spiel offen"
+  "visual": "inspected",
+  "decision": "approved",
+  "note": "2027-01-02: 2027-01-02: Fassung 2b aus Auftrag 14, im Spiel durch Stephan abgenommen"
  },
  "university": {
   "day": "600e0fd248ab9fef",
