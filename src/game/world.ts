@@ -22,7 +22,7 @@ import { gemeinwesenGate, gemeinwesenActive, GEMEINWESEN } from "./gemeinwesen";
 const ROAD_YIELDS: ReadonlySet<string> = new Set(["field", "garden", "pasture", "hay", "fence"]);
 export const MAP = 1024;
 
-export type Seed = { civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[]; /** tiles of the Rittersitze near by (sitz-ebene.ts mitBurgen), sorted; only for villages that own something which finds its own place: an unplaced Steingrube or a fishery's carp pond */ burgen?: readonly number[] };
+export type Seed = { /** only versorgung/grunddorf.ts: this village as if none of its buildings had taken a lot — a trial world of the move-in decision, never drawn, taxed or stored */ grund?: true;  civicRoads?: CivicRoad[]; /** trusted server only: DB village_world_rev read before the inputs (0189); undefined = database without it */ worldRev?: number; civic?: CivicSite[]; id: string; name: string; owner: string; x: number; y: number; hue: number; created_at: string; renamed_at?: string | null; realm?: Realm; mayor_gender?: string | null; mayor_age?: number | null; mayor_traits?: string[] | null; user_id?: string | null; blessed?: number[]; bought?: { item: string; at: number; x?: number | null; y?: number | null }[]; charter?: { path: CharterPath; at: number }; roads?: { target: string; at: number }[]; decisions?: Decision[]; votes?: { partner: string; pact: PactKind; at: number }[]; works?: { partner: string | null; work: WorkKind; cost: number; at: number }[]; sent?: { to: string | null; kind: "gift" | "aid" | "thanks"; at: number; id: string }[]; letters?: { to: string; at: number; id: string }[]; aid?: number[]; moves?: { item: string; x: number; y: number; at: number; cost?: number }[]; /** FT4 E1 (versorgung/zuzug.ts): households the village may hold from `at` on, oldest first; `bau`: dwellings the demand plan builds for from then on (never falls). absent = not coupled to the food supply */ zuzug?: readonly { at: number; n: number; bau: number }[]; /** tiles of the Rittersitze near by (sitz-ebene.ts mitBurgen), sorted; only for villages that own something which finds its own place: an unplaced Steingrube or a fishery's carp pond */ burgen?: readonly number[] };
 export type Planting = { id: string; seed_id: string; kind: "tree" | "flower" | "lantern" | "cherry" | "quince"; x: number; y: number; created_at: string };
 /** A finished decided road as the civic ledger counts it: from `at` on; an archived road to a village deleted since
  *  (DB road_archive, migration 0189) counts only before `until`. */
@@ -113,6 +113,7 @@ function voidWorld() {
   planLostMemo = new WeakMap(); planHeldMemo = new WeakMap(); planGoneMemo.clear(); siteAgeMemo = new WeakMap();
   if (chainMemo) { chainMemo = new WeakMap(); memoRealm = realmGen(); }
   resetCourt(); resetWonders(); resetCharacters();
+  tileFamily = new WeakMap();
   for (const f of geoHooks) f();
 }
 /** Founded villages (realm maps besides Europe) whose ground must stay dry, buildable lowland. */
@@ -1340,7 +1341,7 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
   const note = (k: number, t: number) => { if (tab.lots.has(k) || tab.old.has(k)) put(k, ageAt(t)); };
   if (from > 0) for (const k of cutoverGone(s, seeds, tab)) if (tab.lots.has(k) || tab.old.has(k)) put(k, from);
   for (const n of nb.list.length ? [s, ...nb.list] : [s]) {
-    if (!n.bought?.length && !n.civic?.length) continue;
+    if (s.grund || (!n.bought?.length && !n.civic?.length)) continue;
     for (const [k, site] of specialSites(n)) if (!site.auto) note(k, site.at);
     // a first site that a later one on the same tile has replaced in that list was there from its own hour on
     const items = (n.bought ?? []).filter((b) => SPECIAL_KIND[b.item]), seen = new Set<string>();
@@ -1358,7 +1359,7 @@ function planLostOf(s: Seed, seeds: Seed[], tab: PlanTab, from: number, nb: Plan
       const first = (ws: { partner: string | null; at: number }[] | undefined, id: string) => { let v = Infinity; for (const w of ws ?? []) if (w.partner === id && w.at < v) v = w.at; return v; };
       const wa = first(l.a.works, l.b.id), wb0 = first(l.b.works, l.a.id), wb = wb0 === Infinity && wa !== Infinity && !l.b.user_id ? wa : wb0;
       const mid = l.tiles[m], pa = l.tiles[m - 1], pb = l.tiles[m + 1];
-      if (wa !== Infinity && wb !== Infinity && mid && pa && pb && !l.water[m]) {
+      if (!s.grund && wa !== Infinity && wb !== Infinity && mid && pa && pb && !l.water[m]) {
         const px = -Math.sign(pb[1] - pa[1]) * 2, py = Math.sign(pb[0] - pa[0]) * 2, x = mid[0] + (px || 2), y = mid[1] + py;
         if (buildable(terrain(x, y))) note(y * MAP + x, Math.max(t, Math.max(wa, wb) + WORK_BUILD));
       }
@@ -2123,7 +2124,9 @@ function sameRows(r: unknown[], s: Seed): boolean {
   return r[i] === (s.burgen?.join() ?? null);
 }
 const NO_BOUGHT: NonNullable<Seed["bought"]> = [];
+const NO_SITES: Map<number, Site> = new Map();
 export function specialSites(s: Seed): Map<number, Site> {
+  if (s.grund) return NO_SITES;
   const quick = s.bought ? siteQuick.get(s.bought) : undefined;
   if (quick && quick.id === s.id && quick.x === s.x && quick.y === s.y && sameRows(quick.rows, s)) return quick.m;
   const items = (s.bought ?? []).filter((b) => SPECIAL_KIND[b.item]);
@@ -2225,6 +2228,7 @@ const seedsKeyRaw = (seeds: Seed[]) => seeds.map((s) => [s.id, s.x, s.y, s.creat
   tup(s.sent?.map((g) => `${g.to}@${g.kind}@${g.at}`)),
   tup(s.civicRoads?.map((c) => (c.until === undefined ? String(c.at) : `${c.at}-${c.until}`))),
   tup(s.civic?.map((c) => `${c.chain}@${c.at}@${c.x}.${c.y}@${c.stage ?? ""}@${c.from ?? ""}@${c.until ?? ""}`)),
+  ...(s.grund ? ["grund"] : []),   // only the trial world of versorgung/grunddorf.ts
   ...(s.burgen ? [`b${s.burgen.join()}`] : []),   // likewise: every other key stays as it was
   ...(s.zuzug ? [`z${tup(s.zuzug.map((z) => `${z.at}@${z.n}@${z.bau}`))}`] : []),   // only coupled villages: every other key stays as it was
 ].join(":")).join(";");
@@ -2288,7 +2292,7 @@ export const PICK_SLOTS = 16;
  *  via the midpoint index; false restores the previous reference paths. Counters are diagnostics only. */
 export const pickCfg = { cheap: true, lazyTwin: true, distPre: true, slots: PICK_SLOTS, gridSeeds: 0, twinLinks: 0, twinCells: 0, gridBuilds: 0, preSkips: 0 };
 /** Test helper: forget cached structureAt results so a reference and an optimised pass never share entries. */
-export function clearStructureCaches() { scaches.clear(); lastCache = null; lastSeeds = null; }
+export function clearStructureCaches() { tileFamily = new WeakMap(); scaches.clear(); lastCache = null; lastSeeds = null; }
 function picksOf(seeds: Seed[], now: number): Pick {
   let slots = pickMemo.get(seeds); if (!slots) { slots = []; pickMemo.set(seeds, slots); }
   const i = slots.findIndex((c) => c.now === now);
@@ -2319,6 +2323,30 @@ function gridOf(p: Pick, seeds: Seed[], now: number): Map<number, number[]> {
   return grid;
 }
 const NO_PICK: number[] = [];
+/** What stands on a bought, moved or Gemeindebau site at `now`; null: nothing (yet, or no longer). */
+function siteStructure(s: Seed, seeds: Seed[], sp: Site, x: number, y: number, now: number): Structure | null {
+  if (now < sp.at || (sp.until != null && now >= sp.until)) return null;
+  // a Gemeindebau tile shows the stage that stands or rises (civicView); no build bonus or work clock applies
+  if (isCivicKind(sp.kind)) {
+    const site = (s.civic ?? []).find((c) => c.x === x && c.y === y);
+    return site ? { seed: s, v: hash(x, y, 5), ...civicView(s, site, now) } : null;
+  }
+  // the fire-order rack gives way once the fire-hook shed is bought
+  if (sp.kind === "firerack" && (s.bought ?? NO_BOUGHT).some((b) => b.item === "firehouse" && b.at <= now)) return null;
+  if (sp.kind === "square") return { kind: "square", seed: s, v: hash(x, y, 5) };
+  const mk = sp.mv ? undefined : MONUMENT_BY_KIND.get(sp.kind);
+  const mill = sawmillUp(s, seeds, now);
+  const p0 = mk ? monumentProgress(s, now, mk) : (workClock(now) - workClock(sp.at)) / (sp.kind === "quarry" ? QUARRY_BUILD : specialBuild(s, mill, sp.at));
+  // Freimarkt carpenters may finish a running site early (marketBoost inside specialDone)
+  const p = !mk && p0 < 1 && specialDone(s, seeds, sp.at, sp.kind) <= now ? 1 : p0;
+  const doneAt = p < 1 ? (mk ? monumentDone(s, seeds, mk) ?? undefined : specialDone(s, seeds, sp.at, sp.kind)) : undefined;
+  return { kind: sp.kind, seed: s, v: hash(x, y, 5), ...(p < 1 ? { build: p, doneAt } : {}) };
+}
+/** The finished bought buildings of a village with their places, also of a trial village (Seed.grund) whose map does not show them. */
+export function fertigeBauten(s: Seed, seeds: Seed[], now: number): { kind: Kind; at: [number, number] }[] {
+  const echt = s.grund ? { ...s } : s; delete echt.grund;
+  return [...specialSites(echt)].flatMap(([k, sp]) => { const x = k % MAP, y = Math.floor(k / MAP), st = siteStructure(s, seeds, sp, x, y, now); return st && st.build === undefined ? [{ kind: st.kind, at: [x, y] as [number, number] }] : []; });
+}
 export function structureAt(x: number, y: number, seeds: Seed[], now: number): Structure | null {
   // labVersion: a fire or flood set off on the test map's control desk shows at once, not with the next minute
   const tick = cacheTick(now), lab = labVersion();
@@ -2350,23 +2378,8 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     if (now < Date.parse(s.created_at)) continue;
     if (!s.bought?.length && !s.civic?.length) continue;
     const sp = specialSites(s).get(ck);
-    if (!sp || now < sp.at || (sp.until != null && now >= sp.until)) continue;
-    // a Gemeindebau tile shows the stage that stands or rises (civicView); no build bonus or work clock applies
-    if (isCivicKind(sp.kind)) {
-      const site = (s.civic ?? []).find((c) => c.y * MAP + c.x === ck);
-      if (site) { best = { seed: s, v: hash(x, y, 5), ...civicView(s, site, now) }; scache.set(ck, best); return best; }
-      continue;
-    }
-    // the fire-order rack gives way once the fire-hook shed is bought
-    if (sp.kind === "firerack" && (s.bought ?? NO_BOUGHT).some((b) => b.item === "firehouse" && b.at <= now)) continue;
-    if (sp.kind === "square") { best = { kind: "square", seed: s, v: hash(x, y, 5) }; scache.set(ck, best); return best; }
-    const mk = sp.mv ? undefined : MONUMENT_BY_KIND.get(sp.kind);
-    const mill = sawmillUp(s, seeds, now);
-    const p0 = mk ? monumentProgress(s, now, mk) : (workClock(now) - workClock(sp.at)) / (sp.kind === "quarry" ? QUARRY_BUILD : specialBuild(s, mill, sp.at));
-    // Freimarkt carpenters may finish a running site early (marketBoost inside specialDone)
-    const p = !mk && p0 < 1 && specialDone(s, seeds, sp.at, sp.kind) <= now ? 1 : p0;
-    const doneAt = p < 1 ? (mk ? monumentDone(s, seeds, mk) ?? undefined : specialDone(s, seeds, sp.at, sp.kind)) : undefined;
-    best = { kind: sp.kind, seed: s, v: hash(x, y, 5), ...(p < 1 ? { build: p, doneAt } : {}) };
+    best = sp ? siteStructure(s, seeds, sp, x, y, now) : null;
+    if (!sp || !best) continue;
     if (sp.auto) { autoQuarry ??= best; best = null; continue; }
     scache.set(ck, best);
     return best;
@@ -2417,7 +2430,8 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     const rd = roadAt(x, y, seeds, now);
     if (rd) best = { kind: rd.bridge ? "bridge" : isTwin(rd.link, seeds, now) ? "street" : "road", seed: rd.link.a, v: hash(x, y, 5) };
   }
-  if (best && best.build === undefined) {
+  // the trial village of a move-in decision knows neither fires nor painted ranks: whoever is admitted counts (versorgung/grunddorf.ts)
+  if (best && best.build === undefined && !best.seed.grund) {
     const hit = tileHits(best.seed, now).get(ck);
     if (hit?.flood) best = { ...best, flood: true, wet: hit.wet ?? 1 };
     if (hit?.silt) best = { ...best, silt: hit.silt };
@@ -2428,7 +2442,7 @@ export function structureAt(x: number, y: number, seeds: Seed[], now: number): S
     }
   }
   // Paint prosperity without changing household capacity or construction history.
-  if (best && best.build === undefined && !best.fire && RESIDENTIAL.has(best.kind) && best.seed.user_id) {
+  if (best && best.build === undefined && !best.fire && RESIDENTIAL.has(best.kind) && best.seed.user_id && !best.seed.grund) {
     const sh = estateHook?.(best.seed, seeds, now);
     // shares unknown while the rank is being derived: return the unpainted house without caching it
     if (!sh) return best;
@@ -3198,6 +3212,7 @@ export function careMissing(s: Seed, now: number) {
 }
 /** Soft ceiling: a neglected town levels off just below the next era and resumes as soon as care is bought. */
 function careCeiling(s: Seed, now: number, v: number) {
+  if (s.grund) return v;   // the trial village (versorgung/grunddorf.ts) grows as if cared for, whatever was bought: its number is the same with and without a purchase
   const st = careStage(s, now);
   if (st >= 5) return v;
   const ceil = STAGES[st + 1]!.from, c0 = ceil * 0.9;
@@ -3301,7 +3316,19 @@ export function teileWachstum(neu: Seed[], alt: Seed[]): Seed[] {
   let a = ageMemo.get(alt); if (!a) { a = []; ageMemo.set(alt, a); }
   let b = baseMemo.get(alt); if (!b) { b = []; baseMemo.set(alt, b); }
   ageMemo.set(neu, a); baseMemo.set(neu, b);
+  const k = tileFamily.get(alt); if (k) tileFamily.set(neu, k);
   return neu;
+}
+/** Tiles of one village in the trial worlds of ONE move-in decision (households.ts townTiles). Filled only for worlds named by
+ *  teileKacheln and those derived from them by teileWachstum; it goes with them. */
+let tileFamily = new WeakMap<Seed[], Map<string, unknown>>();
+/** `welt` and every trial world made from it (teileWachstum) share their tiles: they differ in Seed.zuzug alone. */
+export function teileKacheln(welt: Seed[]): void { if (!tileFamily.has(welt)) tileFamily.set(welt, new Map()); }
+export const geteilteKacheln = (welt: Seed[]) => tileFamily.get(welt);
+/** The trial world of versorgung/grunddorf.ts: the hour two towns touch stays that of the real world; growth hours are its own (no care ceiling). */
+export function grundWachstum(neu: Seed[], alt: Seed[]): Seed[] {
+  if (neu.length !== alt.length || neu.some((s, i) => s.id !== alt[i]!.id)) throw new Error("grundWachstum: not the same villages");
+  sinceMemo.set(neu, sinceMap(alt)); return neu;
 }
 /** First moment (minute precision) the outskirts of both towns touch; null if not within three years. Pure. */
 export function twinSince(l: Link, seeds: Seed[]): number | null {
@@ -3421,7 +3448,7 @@ export function twinSites(seeds: Seed[], now: number) {
     put(m, "well"); put(m - 1, "square"); put(m + 1, "square");
     if (marketHours(now)) { put(m - 2, "market"); put(m + 2, "market"); }
     const w = workOf(l.a, l.b, now);
-    if (w.work && w.done !== null && now >= w.done) {
+    if (w.work && w.done !== null && now >= w.done && !l.a.grund) {
       const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!;
       const px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
       put(m, WORK_KIND[w.work], px || 2, py);
@@ -3472,7 +3499,7 @@ export function twinSiteGet(ck: number, seeds: Seed[], now: number) {
       put(m, "well"); put(m - 1, "square"); put(m + 1, "square");
       if (marketHours(t)) { put(m - 2, "market"); put(m + 2, "market"); }
       const w = workOf(l.a, l.b, t);
-      if (w.work && w.done !== null && t >= w.done) {
+      if (w.work && w.done !== null && t >= w.done && !l.a.grund) {
         const [ax, ay] = l.tiles[m - 1]!, [bx, by] = l.tiles[m + 1]!;
         const px = -Math.sign(by - ay) * 2, py = Math.sign(bx - ax) * 2;
         put(m, WORK_KIND[w.work], px || 2, py);
@@ -3633,7 +3660,7 @@ function ringTiles(s: Seed): Map<number, { at: number; until?: number }[]> | nul
 }
 /** Whether tile key `ck` lies right behind a 2×2 ensemble of `s` that stands at `now` (never before RING_SINCE). */
 export function ringLocked(s: Seed, ck: number, now: number): boolean {
-  if (now < RING_SINCE || !s.bought?.length) return false;
+  if (now < RING_SINCE || !s.bought?.length || s.grund) return false;
   const spans = ringTiles(s)?.get(ck);
   return !!spans && spans.some((v) => now >= v.at && (v.until == null || now < v.until));
 }

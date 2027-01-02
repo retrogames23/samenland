@@ -7,6 +7,10 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { economyWorldAt, type EconomyWorld } from "@/game/economy-world";
 import { inRealm, type Realm } from "@/game/time";
+import type { Grundstand } from "@/game/versorgung/grunddorf";
+import { grunddorfGilt } from "@/game/versorgung/grunddorf-ab";
+import { KOPPLUNGS_SCHALTER, kopplungsstart, startPasst } from "@/game/versorgung/kopplungsstart";
+import { tagesende } from "@/game/versorgung/versorgungstag";
 import { versorgungszeilen, type Versorgungsstand, type Versorgungszeile } from "@/game/versorgung/versorgungszeilen";
 import { activeQuarantine, loadWorldRev, realmOf, worldRevOf } from "./treasury.server";
 
@@ -18,18 +22,43 @@ export type Fehlerart = "datenbank" | "zeilen" | "zeit";
 class Versorgungsfehler extends Error {
   constructor(readonly art: Fehlerart, message: string) { super(message); }
 }
+// versorgungsstand (Migration 0219) und die weiteren Schalter stehen noch nicht in den erzeugten Typen
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const untyped = supabaseAdmin as any;
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Zeitpunkt aus einer Antwort der Datenbank; undefined, wenn die Antwort keiner ist. */
+const zeitpunkt = (data: unknown): number | null | undefined => { if (data === null) return null; const t = typeof data === "string" ? Date.parse(data) : NaN; return Number.isFinite(t) ? t : undefined; };
+/** Geprüfte Karten: alle weiteren Schalter standen zum Zeitpunkt `ab` richtig. Nur der Erfolg wird gemerkt, und nur kurz. */
+const geprueft = new Map<string, number>(), GEPRUEFT_MS = 10 * 6e4;
+/** Nur für Tests. */
+export const schalterNeuPruefen = () => geprueft.clear();
+/** Weitere Schalter des gemeinsamen Zeitpunkts (KOPPLUNGS_SCHALTER), die nicht genau den Zeitpunkt des Codes nennen. Ohne Zeitpunkt keine Abfrage. */
+async function falscheSchalter(realm: Realm): Promise<string[]> {
+  const ab = kopplungsstart(), key = `${realm}|${ab}`; if (ab === null || Date.now() < (geprueft.get(key) ?? 0) + GEPRUEFT_MS) return [];
+  const falsch = (await Promise.all(KOPPLUNGS_SCHALTER.map(async (name) => {
+    // ein fehlender oder unlesbarer Schalter zählt wie ein falscher
+    const { data, error } = await untyped.rpc(name, { _realm: realm }); return !error && zeitpunkt(data) === ab ? [] : [name];
+  }))).flat();
+  if (!falsch.length) geprueft.set(key, Date.now());
+  return falsch;
+}
 /**
  * Stichtag der Karte aus der Datenbankfunktion `versorgung_since` (der eine Schalter, kein zweiter im Code), in
  * Millisekunden; null = nicht aktiviert. Kann der Schalter nicht gelesen werden, ist das ein Fehler und nie „aus“ oder „an“.
  */
 export async function versorgungStichtag(realm: Realm): Promise<number | null> {
-  const { data, error } = await supabaseAdmin.rpc("versorgung_since", { _realm: realm });
+  const [{ data, error }, falsch] = await Promise.all([supabaseAdmin.rpc("versorgung_since", { _realm: realm }), falscheSchalter(realm)]);
   if (error) throw new Error(`Versorgung: Schalter nicht lesbar (${error.message})`);
-  if (data === null) return null;
-  const t = typeof data === "string" ? Date.parse(data) : NaN;
-  if (!Number.isFinite(t)) throw new Error("Versorgung: Schalter liefert keinen Zeitpunkt");
+  const t = zeitpunkt(data), ab = kopplungsstart(), jetzt = Date.now();
+  if (t === undefined) throw new Error("Versorgung: Schalter liefert keinen Zeitpunkt");
+  // Die neuen Regeln beginnen mit der Kopplung und alle zugleich, oder gar nicht. Weicht ein Zeitpunkt ab, bucht der Server ab dem früheren
+  // der beiden nichts, statt mit halben Regeln zu rechnen. Davor nur eine Meldung: Code und Migration kommen nacheinander.
+  const passt = startPasst(realm, t, jetzt);
+  if (!passt || falsch.length) {
+    const meldung = `Versorgung: Stichtag der Karte und Zeitpunkt der neuen Regeln (kopplungsstart.ts) passen nicht zusammen${falsch.length ? ` (${falsch.join(", ")})` : ""}`;
+    if ((!passt && (t === null || jetzt >= t)) || (ab !== null && jetzt >= ab)) throw new Error(meldung); console.error(meldung, realm);
+  }
   return t;
 }
 
@@ -74,10 +103,6 @@ export async function versorgungVorbereiten(a: { id: string; input: EconomyWorld
 
 // --------------------------------------------------------------------------------------------- P3: lesen und buchen
 
-// versorgungsstand (Migration 0219) steht noch nicht in den erzeugten Typen
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const untyped = supabaseAdmin as any;
-
 /**
  * Letzter gebuchter Stand über die Lesefunktion `versorgungsstand` (0219); die Tabelle selbst darf der Server nicht lesen.
  * null nur, wenn die Datenbank ausdrücklich NULL antwortet (noch kein Tag gebucht). Alles andere, auch eine fehlende
@@ -90,6 +115,20 @@ export async function letzterStand(id: string): Promise<Versorgungsstand | null>
   const { tag, getreide, mehl, kaese } = (data ?? {}) as Versorgungsstand;
   if (![tag, getreide, mehl, kaese].every((x) => Number.isSafeInteger(x) && x >= 0)) throw new Versorgungsfehler("datenbank", "Versorgung: letzter Stand unvollständig");
   return { tag, getreide, mehl, kaese };
+}
+
+/**
+ * Stand des Grunddorfs (Regelfassung 3, abgeschaltet) nach dem letzten gebuchten Tag, über die Lesefunktion `grunddorfstand`
+ * (docs/sql/ft4-grunddorf, keine Migration). Solange der letzte Tag nach früherer Regel gebucht ist, wird nichts gefragt: null.
+ * Ein nötiger, aber fehlender oder unvollständiger Stand ist ein Fehler und nie ein neuer Anfang.
+ */
+export async function grundstand(dorf: { id: string; created_at: string }, stand: Versorgungsstand | null): Promise<Grundstand | null> {
+  if (!stand || !grunddorfGilt(tagesende(dorf, stand.tag))) return null;
+  const { data, error } = await untyped.rpc("grunddorfstand", { _seed: dorf.id });
+  if (error) throw new Versorgungsfehler("datenbank", `Versorgung: Grunddorf nicht lesbar (${error.message})`);
+  const g = (data ?? {}) as Grundstand, ganz = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
+  if (![g.tag, g.haushalte, g.bau, g.getreide, g.mehl, g.kaese].every(ganz) || !Array.isArray(g.verlauf) || !g.verlauf.length || !g.verlauf.every((v) => Array.isArray(v) && v.length === 3 && v.every(ganz))) throw new Versorgungsfehler("datenbank", "Versorgung: Grunddorf unvollständig");
+  return g;
 }
 
 /** Antworten von versorgung_book (docs/ft3-3-p1-buchung.md, Abschnitt 4). */

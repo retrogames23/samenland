@@ -5,7 +5,8 @@ import { gemeinwesenCapacity } from "./gemeinwesen";
 import { monumentEffects, DOM_CAPACITY, ORANGERY_FOOD, FOUNTAIN_FOOD } from "./monument-price";
 import { fountainDone } from "./civic-fountain";
 import { ft1FoodUnits } from "./versorgung-ft1";
-import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, setPlanCapHook, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
+import { grunddorfGilt } from "./versorgung/grunddorf-ab";
+import { isCoreHome, cathedralDone, stepsDone, hash, structureAt, twinSiteGet, pickCfg, reachOf, radiusOf, effAge, townDist, landShape, specialSites, twinSites, roadOwnerAt, MAP, type Seed, type Kind, homeOrder, seedsKey, fertigeBauten, setPlanCapHook, geteilteKacheln, planDemandCfg, SLOT_RADII, onGeoChange } from "./world";
 
 export type HomeTile = [number, number];
 export const HOME_SIZES: Partial<Record<Kind, readonly [number, number]>> = { hut: [2, 2], suburb: [2, 4], farmhouse: [2, 4], cottage: [2, 3], townhouse: [2, 4], townhouse2: [2, 4], fachwerk: [2, 5], steinhaus: [2, 5], handwerker: [2, 4], patrician: [2, 5], villa: [2, 4], tenement: [4, 8], inn: [2, 2], bakery: [2, 2] };
@@ -38,13 +39,26 @@ function capacityAt(s: Seed, byKind: Map<Kind, unknown[]>, now: number, r: numbe
   const land = (8 + Math.max(farm, FEED_FIELD * catchment(r))) * w;
   return Math.max(FEED_BASE, Math.floor(Math.min(WILD_MAX * w, land) + land * (FEED_FOOD_ITEM * food + FEED_HEALTH_ITEM * health)));
 }
-export const foodCapacity = (s: Seed, byKind: Map<Kind, unknown[]>, now: number, r = 0) => capacityAt(s, byKind, now, r, foodCatchment);
+// the trial village of versorgung/grunddorf.ts has no limit: it says how many families the food carries, the real village keeps its own capacity
+export const foodCapacity = (s: Seed, byKind: Map<Kind, unknown[]>, now: number, r = 0) => s.grund ? Infinity : capacityAt(s, byKind, now, r, foodCatchment);
 // AP3-3: the demand plan may cap its housing demand by this capacity (planDemandCfg.demand = "tragf"); no farm tiles are
 // passed — the catchment term always exceeds the farm term, so the value is the same and the plan needs no map to ask for it
 // FT4 E1: a village coupled to its food supply builds only for the households the supply has let in (bauziel)
 setPlanCapHook((s, now, r) => Math.min(foodCapacity(s, new Map(), now, r), bauziel(s, now)));
 
-export function townTiles(s: Seed, seeds: Seed[], now: number) {
+/**
+ * The trial worlds of one move-in decision (versorgung/grunddorf.ts) differ in Seed.zuzug alone, and the town plan reads of it only the
+ * building target (bauziel) — never the number of households. Worlds with the same targets therefore have the same tiles; each plan is
+ * laid out once (grunddorf-kacheln.test.ts compares every answer with the full computation).
+ */
+export function townTiles(s: Seed, seeds: Seed[], now: number): ReturnType<typeof legeKacheln> {
+  const m = geteilteKacheln(seeds) as Map<string, ReturnType<typeof legeKacheln>> | undefined; if (!m) return legeKacheln(s, seeds, now);
+  const ziele = (z: Seed) => z.zuzug!.filter((e, i, l) => !i || l[i - 1]!.bau !== e.bau).map((e) => `${e.at}@${e.bau}`).join(",");
+  const key = `${s.id}|${now}|${seeds.map((z) => (z.zuzug?.length ? `${z.id}:${ziele(z)}` : "")).join("|")}`;
+  let t = m.get(key); if (!t) m.set(key, t = legeKacheln(s, seeds, now));
+  return t;
+}
+function legeKacheln(s: Seed, seeds: Seed[], now: number) {
   const rad = radiusOf(effAge(s, seeds, now)), r = reachOf(s, rad);
   let x0 = Math.floor(s.x - r - 2), x1 = Math.ceil(s.x + r + 2), y0 = Math.floor(s.y - r - 2), y1 = Math.ceil(s.y + r + 2);
   const byKind = new Map<Kind, HomeTile[]>(), sites: HomeTile[] = [];
@@ -68,6 +82,8 @@ export function townTiles(s: Seed, seeds: Seed[], now: number) {
     const tiles = byKind.get(kind) ?? [];
     tiles.push([x, y]); byKind.set(kind, tiles);
   }
+  // the trial village (Seed.grund): its buildings take no lot, but they stand and give work
+  if (s.grund) for (const b of fertigeBauten(s, seeds, now)) byKind.set(b.kind, [...(byKind.get(b.kind) ?? []), b.at]);
   siteTilesOf.set(byKind, sites);
   return { r, x0, x1, y0, y1, byKind, sites };
 }
@@ -110,7 +126,7 @@ export function bauziel(s: Seed, now: number): number {
   for (const z of s.zuzug ?? []) if (z.at <= now) n = z.bau;
   return n;
 }
-export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, leave = true, hoechstens = zugelassen(s, now)): Household[] {
+export function occupiedHomes(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, HomeTile[]>, leave = !s.grund, hoechstens = zugelassen(s, now)): Household[] {
   const r = radiusOf(effAge(s, seeds, now));
   const homes = Object.keys(HOME_SIZES).flatMap(k => (byKind.get(k as Kind) ?? []).map(home => ({ home, kind: k as Kind })));
   // AP3-3b: once the demand plan holds for the village, the roster is one fixed sequence (plannedRoster): nobody is moved
@@ -197,7 +213,7 @@ function leaveDwelling(s: Seed, seeds: Seed[], w: Journey): string | null {
 function cutoverRoster(s: Seed, seeds: Seed[]): Household[] {
   const since = planDemandCfg.since;
   if (Date.parse(s.created_at) >= since) return [];
-  const key = `${s.id}|${s.x}|${s.y}|${since}`; let c = cutRosters.get(key);
+  const key = `${s.id}|${s.x}|${s.y}|${since}${s.grund ? "|grund" : ""}`; let c = cutRosters.get(key);
   if (!c) { c = occupiedHomes(s, seeds, since - 1, townTiles(s, seeds, since - 1).byKind); if (cutRosters.size > 400) cutRosters.clear(); cutRosters.set(key, c); }
   return c;
 }
@@ -241,6 +257,7 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   const kindAt = new Map(all.map(h => [h.home.join(","), h])), used = new Set<string>(), out: Household[] = [];
   let n = 0;
   for (const c of cutoverRoster(s, seeds)) {
+    if (s.grund && n >= cap) break;   // the trial village counts exactly as many households as it admitted
     const t = c.home.join(","), h = kindAt.get(t);
     // the house is gone (a bought building took its place). AP3-10 (O1): a founding house changes its kind with the stage
     // (hut → farmhouse → townhouse) and is still the same house — its family stays, as under the old rule
@@ -266,6 +283,12 @@ function plannedRoster(s: Seed, seeds: Seed[], now: number, byKind: Map<Kind, Ho
   });
   pool.sort((a, b) => a.era - b.era || a.grp - b.grp || a.i - b.i || a.unit - b.unit);
   for (const p of pool) { if (n >= cap) break; n++; const t = p.h.home.join(","); if (!vacant.has(`${t}|${p.unit}`) && !away.has(t)) out.push(family(p.h.home, p.h.kind, p.unit)); }
+  // FT4 E1, rule 3 (versorgung/grunddorf.ts, switched off): whoever is admitted lives here. A family without a dwelling of its
+  // own lodges with a neighbour until the plan has built one, so no building ever costs a household
+  if (n < cap && Number.isFinite(hoechstens) && !s.grund && s.zuzug!.some((z) => z.at <= now && grunddorfGilt(z.at))) {
+    const wirte = all.filter((h) => !away.has(h.home.join(",")));
+    for (let k = 0; n < cap && wirte.length; k++, n++) { const h = wirte[k % wirte.length]!; out.push(family(h.home, h.kind, dwellingSlots(way, h.kind, r) + Math.floor(k / wirte.length))); }
+  }
   return { out, n };
 }
 /**

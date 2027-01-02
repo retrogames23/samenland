@@ -18,6 +18,7 @@ const d = BASE ? describe : describe.skip;
 const pg = vi.hoisted(() => ({ sql: null as unknown as import("postgres").Sql, before: null as import("./pg-supabase.testkit").PgBefore | null }));
 vi.mock("@/integrations/supabase/client.server", async () => (await import("./pg-supabase.testkit")).pgSupabase(pg));
 const { calculateTreasury, resetWeddingSwitchCache } = await import("./treasury.server");
+(await import("@/game/versorgung/kopplungsstart")).KOPPLUNGSSTART_TEST.alteRegel = true;   // hier rechnet eine öffentliche Karte nach Regelfassung 2
 const { hintergrundlauf } = await import("./fortschreibung.server");
 
 const VOR = "0226_apply_0225_ft4_e1_schonfrist", WANN = "2027-01-09 00:00:00+00", LAB = "2027-01-05 00:00:00+00", T = Date.UTC(2027, 0, 9);

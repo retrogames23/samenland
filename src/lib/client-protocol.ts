@@ -21,6 +21,7 @@ import { DORFFRAGEN_SINCE } from "@/game/dorffragen";
 import { FT2_5_SINCE } from "@/game/ft2-5";
 import { MEISTER_SINCE } from "@/game/meister";
 import { OEFFENTLICH_AB } from "@/game/versorgung/kopplung";
+import { KOPPLUNGSSTART } from "@/game/versorgung/kopplungsstart";
 
 /** 2 = understands "wedding settlement pending" (Paket B). Raise together with a server change old clients cannot handle. */
 export const CLIENT_PROTOCOL = 2;
@@ -55,6 +56,8 @@ export const RELOAD_TARGET = { to: "/", reloadDocument: true } as const;
  *   8  P2-B10 Meister      from MEISTER_SINCE (2027-01-19): old tabs would show 800 Mark and be charged 2,400
  *   9  FT2-5               from FT2_5_SINCE; the row exists only once the instant is set: a build without it must go on calling itself
  *                           release 8, otherwise its tabs would never reload when the date comes
+ *   9  common instant      from KOPPLUNGSSTART (food coupling, substitute effects, levies, twin building); likewise only once it is set. FT2-5 and this
+ *                           row both wait for a date: the first to get one is 9, the second must then be renumbered to 10 (R10 fails until it is)
  * The current client sends the highest number, so it is never outdated (no reload loop).
  */
 export const RELEASE_GATES: readonly (readonly [release: number, since: number | null])[] = [
@@ -67,6 +70,7 @@ export const RELEASE_GATES: readonly (readonly [release: number, since: number |
   [7, DORFFRAGEN_SINCE],
   ...(MEISTER_SINCE === null ? [] : [[8, MEISTER_SINCE] as const]),
   ...(FT2_5_SINCE === null ? [] : [[9, FT2_5_SINCE] as const]),
+  ...(KOPPLUNGSSTART === null ? [] : [[9, KOPPLUNGSSTART] as const]),
 ];
 export const CLIENT_RELEASE = RELEASE_GATES[RELEASE_GATES.length - 1]![0];
 export const releaseOutdated = (rel: number | undefined, now: number): boolean =>

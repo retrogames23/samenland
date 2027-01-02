@@ -29,6 +29,8 @@ import { diagnose } from "./diagnose";
 import { versorgungsprobe } from "./versorgung-probe";
 import { rankMetrics } from "./rank-metrics";
 import { gekoppelterTag } from "../versorgung/zuzug";
+import { grundtagSim, type Grundstand } from "../versorgung/grunddorf";
+import { grunddorfGilt } from "../versorgung/grunddorf-ab";
 import { anfangsbestand, anfangsbestandFuer, ersterTag, tageseingabe } from "../versorgung/versorgungstag";
 import { leererBestand, type Bestand } from "../versorgung/dorftag";
 import { COAST_AREA_SINCE, clearStructureCaches, coastAreaCfg } from "../world";
@@ -140,7 +142,7 @@ function simulateRun(cfg: SimConfig): SimResult {
   const diagnosis: NonNullable<SimResult["diagnosis"]> = [];
   const versorgung: NonNullable<SimResult["versorgung"]> = [];
   const zuzug: NonNullable<SimResult["zuzug"]> = [];
-  let nahrung: Bestand | null = null;
+  let nahrung: Bestand | null = null, grund: Grundstand | null = null;
   const track: NonNullable<SimResult["track"]> = [];
   const monPart: Record<string, number> = {};
   const all = offerFor(cfg.charter, way), volume = all.reduce((a, o) => a + o.cost, 0);
@@ -199,7 +201,10 @@ function simulateRun(cfg: SimConfig): SimResult {
       // default: the rule of the game (E9 at the end of the Schonfrist); a given `ab` = E9 on that day, also for studies before the Schonfrist ends
       nahrung ??= cfg.zuzug.ab === undefined ? anfangsbestandFuer({ dorf: seed, welt: seeds, stichtag: 0 }).bestand
         : anfangsbestand(tageseingabe({ dorf: seed, welt: seeds, tag: day, bestand: leererBestand() }).eingabe.personen.filter((p) => p.rolle !== "gast").length, new Date(now - DAY).getUTCMonth());
-      const t = gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null }, cfg.zuzug.ertrag?.(day));
+      // rule 3 (Grunddorf) only where a test or tool sets GRUNDDORF_TEST; such runs must not use the result cache
+      const t3: ReturnType<typeof grundtagSim> | null = grunddorfGilt(now) ? grundtagSim({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, grund }, cfg.zuzug.ertrag?.(day)) : null;
+      if (t3) grund = t3.grund;
+      const t: Pick<ReturnType<typeof gekoppelterTag>, "dorf" | "zuzug" | "ergebnis"> = t3 ?? gekoppelterTag({ dorf: seed, welt: seeds, tag: day, bestand: nahrung, bisher: zuzug.at(-1)?.haushalte ?? null }, cfg.zuzug.ertrag?.(day));
       if (t.dorf !== seed) put({ zuzug: t.dorf.zuzug! });
       nahrung = t.ergebnis.bestand;
       zuzug.push({ day, haushalte: t.zuzug.haushalte, kurve: t.zuzug.kurve, bau: t.zuzug.bau, grenze: t.zuzug.grenze, esser: t.ergebnis.esser, bedarf: t.ergebnis.bedarf, ungedeckt: t.ergebnis.ungedeckt, getreide: nahrung.getreide });
