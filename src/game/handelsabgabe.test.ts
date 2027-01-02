@@ -35,7 +35,7 @@ describe("switched off", () => {
 
 describe("the levy", () => {
   it("each building and each finished step once: Markthalle 0.02, Börse 0.02 per step, Oper 0.01 and 0.03, Leuchtturm 0.01 – together 0.14", () => {
-    an(); const s = welt(ALLE(AB - 200 * D))[0]!, t = AB + D; expect(handelsabgabe(s, t)).toEqual({ markthalle: 2, boerse: 8, oper: 3, leuchtturm: 1 });
+    an(); const s = welt(ALLE(AB - 200 * D))[0]!, t = AB + D; expect(handelsabgabe(s, t)).toEqual({ markthalle: 2, boerse: 8, oper: 3, leuchtturm: 1, stiftung: 0 });
     // a repeated row, instalments and steps under construction add nothing
     const doppelt = welt([...ALLE(AB - 200 * D), ["markethall", AB - D], ["exchange1:r1", AB - D], ["opera4:r2", AB - D]])[0]!; expect(handelsabgabe(doppelt, t)).toEqual(handelsabgabe(s, t));
     const b = welt(ALLE(AB + D).filter(([i]) => i.startsWith("exchange") || i.startsWith("opera")))[0]!;

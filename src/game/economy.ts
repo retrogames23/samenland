@@ -1,4 +1,5 @@
 import { truheFaktor } from "./geldpaket";
+import { STIFT_ROW } from "./stiftungszeit";   // not from civic.ts: it reads ITEMS of this file while loading
 import { ft21Active } from "./ft2-1";
 import { isNothilfe, NOTHILFE_RANK } from "./nothilfe";
 import { onRealmSwitch } from "./time";
@@ -15,6 +16,7 @@ import { FOUNTAIN_RANK, isFountain } from "./civic-fountain";
 import { FREIMARKT_RANK, isFreimarkt } from "./freimarkt";
 import { vorhabenOf, VORHABEN } from "./vorhaben";
 import { AUSBAU_RANK } from "./ausbau";
+import { grossbauRang } from "./grossbau-ab";
 import { dowryEarned, weddingDates, festJoy, ALLIANCE_MAX, ALLIANCE_WEALTH } from "./weddings";
 import { speedParts, radiusOf, stageOf, effAge, ageHours, links, waterNearby, twinLinks, pactOf, monumentProgress, monumentSteps, monumentOf, MONUMENT_KEYS, type MonumentKey, type Seed, type CharterPath } from "./world";
 
@@ -45,6 +47,8 @@ export const MONUMENT_PRICE: Record<string, number> = Object.fromEntries(
 export type MonumentStep = string;
 /** Settlement rank each monument needs; all its steps are then buyable one after another without waiting. */
 export const MONUMENT_RANK = Object.fromEntries(MONUMENT_KEYS.map((k) => [k, MONUMENTS[k].rank])) as Record<MonumentKey, number>;
+/** The same at an instant: from the common instant of the food coupling on, four of them open at Kleinstadt (grossbau-ab.ts, switched off). */
+export const monumentRank = (k: MonumentKey, realm: string | null | undefined, at: number): number => grossbauRang(k, MONUMENTS[k].rank, realm, at);
 export const MONUMENT_STAGE = MONUMENT_RANK.belfry;
 export const BELFRY_WEALTH = MONUMENTS.belfry.wealth!, BELFRY_HEALTH = MONUMENTS.belfry.health!;
 /** Next step of a monument to pay for, or null when all are paid. */
@@ -265,13 +269,13 @@ function legacyTreasury(s: Seed, purchases: Purchase[], now: number, gifts: Gift
  * Same-time order: tax 0, dowry 1, other credits 2, debits 3, raids 4, then key.
  */
 export const CAP_ALL_SINCE = Date.parse("2026-11-12T00:00:00Z");
-export type ChestEvent = { t: number; r: number; v: number; k: string; src?: ChestSource | "tax" | "dowry" | "raid"; ref?: string; sub?: string };
+export type ChestEvent = { t: number; r: number; v: number; k: string; src?: ChestSource | "tax" | "dowry" | "raid"; ref?: string; sub?: string; /** a refund: reaches the chest in full, past the cap */ voll?: true };
 export function walkChest(start: number, events: ChestEvent[], capAt: (t: number) => number) {
   let bal = start;
   const sorted = [...events].sort((a, b) => a.t - b.t || a.r - b.r || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
   for (const e of sorted) {
     if (e.r === 4) bal = Math.max(0, bal - e.v);
-    else if (e.v > 0) bal += Math.min(e.v, Math.max(0, capAt(e.t) - bal));
+    else if (e.v > 0 && !e.voll) bal += Math.min(e.v, Math.max(0, capAt(e.t) - bal));
     else bal += e.v;
   }
   return Math.max(0, bal);
@@ -293,7 +297,7 @@ function chestEvents(s: Seed, purchases: Purchase[], now: number, gifts: Gift[],
   const c0 = Date.parse(s.created_at);
   for (let d = Math.max(1, Math.ceil((T - c0) / 86400000)); c0 + d * 86400000 <= now; d++) ev.push({ t: c0 + d * 86400000, r: 0, v: receipts?.[d] ?? taxOnDay(s, d, seeds), k: `d${d}`, src: "tax" });
   for (const w of weddingDates(s, now)) if (w.at > T) ev.push({ t: w.at, r: 1, v: w.dowry, k: `w${w.k}`, src: "dowry" });
-  ledger(s, purchases, gifts, claims).forEach(([t, v, src, ref, sub], i) => { if (t >= T && t <= now && v !== 0) ev.push({ t, r: v > 0 ? 2 : 3, v, k: `l${i}`, src, ref, ...(sub === undefined ? {} : { sub }) }); });
+  ledger(s, purchases, gifts, claims).forEach(([t, v, src, ref, sub], i) => { if (t >= T && t <= now && v !== 0) ev.push({ t, r: v > 0 ? 2 : 3, v, k: `l${i}`, src, ref, ...(sub === undefined ? {} : { sub }), ...(v > 0 && src === "purchase" && STIFT_ROW.test(ref) ? { voll: true as const } : {}) }); });   // a credited overpayment of a Stiftung (DB village_balance_walk: key s…)
   for (const r of raids(s, now)) if (r.at > T && r.loss > 0) ev.push({ t: r.at, r: 4, v: r.loss, k: `r${r.at}`, src: "raid" });
   const mine = purchases.filter((p) => p.seed_id === s.id);
   return { start, ev, capAt: (t: number) => chestCap(s.id, mine, t) };
@@ -317,7 +321,7 @@ export function chestBook(s: Seed, purchases: Purchase[], now: number, gifts: Gi
   for (const e of [...ev].sort((a, b) => a.t - b.t || a.r - b.r || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0))) {
     const before = bal;
     if (e.r === 4) bal = Math.max(0, bal - e.v);
-    else if (e.v > 0) bal += Math.min(e.v, Math.max(0, capAt(e.t) - bal));
+    else if (e.v > 0 && !e.voll) bal += Math.min(e.v, Math.max(0, capAt(e.t) - bal));
     else bal += e.v;
     const amount = e.r === 4 ? -e.v : e.v, booked = bal - before;
     lines.push({ t: e.t, src: e.src ?? "claim", ref: e.ref ?? "", ...(e.sub === undefined ? {} : { sub: e.sub }), amount, booked, lost: amount > 0 ? amount - booked : 0, balance: bal });
@@ -465,10 +469,11 @@ export function titleBoons(s: Seed, purchases: { seed_id: string; item: string }
 }
 
 /** Settlement rank a purchase key needs before the server accepts it — mirrors DB purchase_guard need_rank exactly
- *  (monuments: first step only; later steps need the previous one). Age or elapsed time is never part of it. */
-export function needRankOf(item: string): number {
+ *  (monuments: first step only; later steps need the previous one). Age or elapsed time is never part of it. `wann`: map and instant of the
+ *  purchase, for the monuments of grossbau-ab.ts; without it the rank before that rule. */
+export function needRankOf(item: string, wann?: { realm: string | null | undefined; at: number }): number {
   const mk = monumentOf(item);
-  if (mk) return /1$/.test(item) ? MONUMENT_RANK[mk] : 0;
+  if (mk) return /1$/.test(item) ? (wann ? monumentRank(mk, wann.realm, wann.at) : MONUMENT_RANK[mk]) : 0;
   if (item === "fountain1") return FOUNTAIN_RANK;
   if (isFountain(item)) return 0;
   if (isFreimarkt(item)) return FREIMARKT_RANK;

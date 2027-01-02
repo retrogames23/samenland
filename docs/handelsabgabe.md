@@ -18,7 +18,7 @@ Mark je Bewohner und Spieltag:
 | Leuchtturm | 0,01 | sobald Stufe 3 steht |
 | Handelssatzung (unverändert) | 0,15 | wie heute |
 
-**Formel:** `abgerundet((15 + 2 + 2 × Börsenstufen + Oper + Leuchtturm) × Bewohner ÷ 100)`, jeder Posten nur, wenn es ihn im Dorf gibt. Es wird **einmal** zusammengezählt und **einmal** abgerundet. Ohne Handelssatzung fehlen die 15. Höchstens sind es 0,29 Mark je Bewohner. Bei 1.000 Bewohnern bringen alle vier Bauten mit Satzung 290 Mark am Tag, ohne Satzung 140.
+**Formel:** `abgerundet((15 + 2 + 2 × Börsenstufen + Oper + Leuchtturm) × Bewohner ÷ 100)`, jeder Posten nur, wenn es ihn im Dorf gibt. Es wird **einmal** zusammengezählt und **einmal** abgerundet. Ohne Handelssatzung fehlen die 15. Höchstens sind es 0,29 Mark je Bewohner. Abgeschlossene Stiftungen kommen in derselben Summe dazu, höchstens 0,10 Mark ([Stiftung](stiftung-abgabe.md)). Bei 1.000 Bewohnern bringen alle vier Bauten mit Satzung 290 Mark am Tag, ohne Satzung 140.
 
 Die Abgabe ist Teil der Tagessteuer. Der vertraute Server bucht sie mit dem Steuerbeleg des Tages. Erkrankte mindern sie nicht, wie heute bei der Satzung.
 

@@ -44,6 +44,16 @@ describe("Stiftungskarte: genau ein Zustand mit Grund, Betrag oder Datum", () =>
     const v = show(ov({ neu: true, price: 3500 }));
     expect(v.waage).toContain("Stiftbar, sobald Waagehaus bezahlt ist"); expect(v.spital).toContain("Stufe öffnen (Preis 3.500 Mark)"); expect(v.spital).toContain("7 × letzte Tagessteuer"); expect(v.container.textContent).toContain("um 10 % schneller wachsen");
   });
+  it("Abgabe statt Wachstum: Betrag, Preis, Zahl ohne Obergrenze und der Hinweis, Geld für größere Bauvorhaben zurückzuhalten; kein Wort von Wachstum, Winter oder 28 Tagen", () => {
+    const v = show(ov({ neu: true, abgabe: true, wirksam: 7 })), text = v.container.textContent!; expect(text).toContain("dauerhaft 0,02 Mark je Bewohner und Tag"); expect(text).toContain("Stiftungen mit dauerhafter Abgabe: 7. Ihre Zahl ist nicht begrenzt");
+    expect(text).toContain("Eine Stiftung ist eine langfristige Investition"); expect(text).toContain("Halte Geld zurück, wenn du auf ein größeres Bauvorhaben sparst");
+    expect(v.spital).toContain("4 × letzte Tagessteuer"); expect(v.spital).toContain("Krankheitsrisiko zusätzlich ×0,85"); expect(v.waage).toContain("Stiftbar, sobald Waagehaus bezahlt ist"); expect(text).not.toMatch(/schneller|Winter|Siebenfache|7 ×|28 Tage/); cleanup();
+    expect(show(ov({ neu: true })).container.textContent).not.toContain("langfristige Investition");
+  });
+  it("Abgabe statt Wachstum: die Bestätigung nennt die ganze Stiftungszeit, auch über 28 Tage", () => {
+    const st = { nr: 9, price: 2000, paid: 2000, opened_at: at(-1), funded_at: at(-1), deposits: 2 }, plan = { store: { wood: 30, stone: 20 }, kontor: { wood: 0, stone: 0 }, short: { wood: 0, stone: 0 }, cost: 0, full: false };
+    const v = show(ov({ neu: true, abgabe: true, wirksam: 8, spital: bau({ lock: "open", endowed: true, until: at(40), stage: st, plan }) })); fireEvent.click(v.getByText(/^Stiften/)); expect(v.container.textContent).toContain("Danach ist der Bau 54 Tage gestiftet");
+  });
   it("Baustellen-Vorrang: «Ruht: erst den Krankensaal bezahlen, noch 3.400 Mark»", () => {
     const v = show(ov({ vorrang: { item: "spital2", rest: 3400 }, spital: bau({ lock: "vorrang" }) }));
     expect(v.spital).toContain("Ruht: erst Kapelle bezahlen, noch 3.400 Mark");

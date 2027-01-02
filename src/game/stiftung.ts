@@ -24,6 +24,8 @@
  * end booked by then decides — a later close never changes an earlier day.
  *
  * New rule from stiftNeuSince(realm) on (the Geldpaket, geldpaket.ts): price, access and growth, see stiftungszeit.ts.
+ * Lasting levy instead of growth from stiftAbgabeSince(realm) on (switched off): see stiftungszeit.ts. Pause, rest limit and the 28 days of store
+ * end then; one open stage per Bau stays.
  */
 import type { Seed } from "./world";
 import type { TownWay } from "./character";
@@ -40,8 +42,10 @@ import {
   stiftEndowed,
   stiftNeu,
   stiftPrice,
+  stiftAbgabe,
   stiftRest,
   stiftSince,
+  stiftTeuer,
   type StiftBau,
 } from "./stiftungszeit";
 
@@ -143,11 +147,13 @@ export function stiftOpenLock(a: {
   if (v) return { why: "vorrang", item: v.item, rest: Math.max(0, v.price - a.civicPaid) };
   const mine = a.rows.filter((r) => r.bau === a.bau);
   if (mine.some((r) => !r.done_at)) return { why: "open" };
-  const last = Math.max(-Infinity, ...mine.map((r) => Date.parse(r.opened_at)));
-  if (a.now < last + STIFT_PAUSE_MS) return { why: "pause", from: last + STIFT_PAUSE_MS };
-  const rest = stiftRest(a.seed, a.bau, a.now);
-  if (rest > STIFT_OPEN_REST_MS)
-    return { why: "full", rest, from: a.now + (rest - STIFT_OPEN_REST_MS) };
-  if (a.lastTax == null || stiftPrice(a.lastTax, neu) < 1) return { why: "tax" };
+  if (!stiftAbgabe(a.realm, a.now)) {
+    const last = Math.max(-Infinity, ...mine.map((r) => Date.parse(r.opened_at)));
+    if (a.now < last + STIFT_PAUSE_MS) return { why: "pause", from: last + STIFT_PAUSE_MS };
+    const rest = stiftRest(a.seed, a.bau, a.now);
+    if (rest > STIFT_OPEN_REST_MS)
+      return { why: "full", rest, from: a.now + (rest - STIFT_OPEN_REST_MS) };
+  }
+  if (a.lastTax == null || stiftPrice(a.lastTax, stiftTeuer(a.realm, a.now)) < 1) return { why: "tax" };
   return null;
 }

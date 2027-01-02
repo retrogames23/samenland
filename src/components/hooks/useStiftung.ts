@@ -41,6 +41,10 @@ export type StiftOverview = {
   price?: number;
   /** the new rule applies (migration 0234: price, access, growth); missing = no */
   neu?: boolean;
+  /** lasting levy instead of growth (stiftungszeit.ts stiftAbgabe, template docs/sql/stiftung-abgabe); missing = no */
+  abgabe?: boolean;
+  /** stages that bring the levy so far, both Bauten together */
+  wirksam?: number;
   vorrang?: { item: string; rest: number } | null;
   quota?: { wood: number; stone: number };
   reserved?: { wood: number; stone: number };
@@ -107,7 +111,7 @@ export const STIFT_STALE_MS = 60_000;
 /** Safety margin after a known instant, so the answer read then lies past it on the database clock; also the shortest
  *  wait of the timer, so a clock that disagrees with the database can never make it spin. */
 export const STIFT_DUE_MARGIN_MS = 1000;
-/** Longest single wait: a Stiftungszeit ends up to 28 days ahead, more than a browser timer can hold (2^31 ms). After
+/** Longest single wait: a Stiftungszeit can end 28 days ahead, with the levy any number of days, more than a browser timer can hold (2^31 ms). After
  *  this wait the overview is simply read again and the timer armed anew. */
 export const STIFT_DUE_MAX_WAIT_MS = 24 * 3600_000;
 

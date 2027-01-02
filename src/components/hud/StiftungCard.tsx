@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LOCALE, type Lang } from "@/game/i18n";
+import { STIFT_ABGABE_T } from "@/game/lang/stiftabgabe";
 import { STIFT_T } from "@/game/lang/stiftung";
 import { STIFT_BAUTEN, STIFT_DAYS, stiftRestDays, type StiftBau } from "@/game/stiftung";
 import type { StiftBauView, StiftOverview } from "@/components/hooks/useStiftung";
@@ -25,7 +26,8 @@ export function StiftungCard(p: {
   onDeposit: (bau: StiftBau, n: number, amount: number) => void;
   onClose: (bau: StiftBau, max: number) => void;
 }) {
-  const t = p.stift.neu ? { ...STIFT_T[p.lang], ...STIFT_T[p.lang].neu } : STIFT_T[p.lang];
+  const levy = p.stift.abgabe ? STIFT_ABGABE_T[p.lang] : null;
+  const t = { ...STIFT_T[p.lang], ...(p.stift.neu ? STIFT_T[p.lang].neu : {}), ...(levy ? { intro: levy.intro, lockTax: levy.lockTax, priceHint: levy.priceHint } : {}) };
   const [amount, setAmount] = useState<Partial<Record<StiftBau, string>>>({});
   const [confirm, setConfirm] = useState<StiftBau | null>(null);
   const now = p.stift.now ? Date.parse(p.stift.now) : Date.now();
@@ -103,7 +105,8 @@ export function StiftungCard(p: {
       const pl = v.plan;
       const kontor = pl.kontor.wood + pl.kontor.stone > 0;
       const short = pl.short.wood + pl.short.stone > 0;
-      const after = Math.min(restDays(v), STIFT_DAYS) + STIFT_DAYS;
+      // without the levy a close never adds to more than 14 days; with it the end moves without limit
+      const after = (levy ? restDays(v) : Math.min(restDays(v), STIFT_DAYS)) + STIFT_DAYS;
       const block = p.pending ? (
         <div className="font-semibold">⏳ {t.pending}</div>
       ) : pl.full && v.until ? (
@@ -217,7 +220,9 @@ export function StiftungCard(p: {
     <div className="rounded-md border border-brass/60 bg-brass/10 p-2">
       <div className="font-semibold">🕯 {t.title}</div>
       <div className="text-xs text-muted-foreground">{t.intro}</div>
-      {p.stift.neu && <div className="text-xs">🌱 {STIFT_T[p.lang].neu.growth} {STIFT_T[p.lang].neu.winter}</div>}
+      {levy && <div className="text-xs">⚖ {levy.levy(p.stift.wirksam ?? 0)}</div>}
+      {levy && <div className="text-xs font-semibold">💰 {levy.saving}</div>}
+      {p.stift.neu && !levy && <div className="text-xs">🌱 {STIFT_T[p.lang].neu.growth} {STIFT_T[p.lang].neu.winter}</div>}
       <ul className="mt-1 space-y-1.5">
         {STIFT_BAUTEN.map((bau) => {
           const v = p.stift[bau];

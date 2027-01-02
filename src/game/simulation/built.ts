@@ -22,7 +22,7 @@ import { RESOURCE_START, STEINGRUBE, STEINGRUBE_PRICE, ankaufMark, kontorQuote, 
 import { CIVIC, CIVIC_KEEP, CIVIC_QUOTA, CIVIC_QUOTA_MAX, civicBudgetMax, civicLock, civicNeed, kontorCost, type CivicStage } from "../civic";
 import { FOUNTAIN_PRICE, FOUNTAIN_RANK, fountainDone, nextFountainStep } from "../civic-fountain";
 import { stiftFreeQuota, stiftOpenLock, stiftPlan, waageFactor, type StiftRow } from "../stiftung";
-import { STIFT_BAUTEN, STIFT_NEED, stiftCloseAllowed, stiftEndowed, stiftExtend, stiftMarker, stiftNeu, stiftPrice, stiftUntil, type StiftBau } from "../stiftungszeit";
+import { STIFT_BAUTEN, STIFT_NEED, stiftCloseAllowed, stiftEndowed, stiftExtend, stiftAbgabe, stiftMarker, stiftPrice, stiftTeuer, stiftUntil, type StiftBau } from "../stiftungszeit";
 import type { TownWay } from "../character";
 import type { Seed } from "../world";
 
@@ -179,7 +179,7 @@ export class Built {
     if (!row) {
       const lock = stiftOpenLock({ realm: "lab", seed: this.h.seed, bau, rows: this.stift, civic: this.civicRows(), civicPaid: unpaid?.paid ?? 0, lastTax, now: Math.max(now, Date.UTC(2026, 10, 28)) });
       if (lock !== null) return;
-      row = { bau, nr: this.stift.filter((r) => r.bau === bau).length + 1, price: stiftPrice(lastTax!, stiftNeu("lab", now)), paid: 0, opened_at: new Date(now).toISOString(),
+      row = { bau, nr: this.stift.filter((r) => r.bau === bau).length + 1, price: stiftPrice(lastTax!, stiftTeuer("lab", now)), paid: 0, opened_at: new Date(now).toISOString(),
         funded_at: null, done_at: null, until_at: null, kontor: null, closedDay: null };
       this.stift.push(row);
     }
@@ -190,7 +190,7 @@ export class Built {
       if (!row.funded_at) return;
     }
     const until = stiftUntil(this.h.seed, bau, now);
-    if (!stiftCloseAllowed(now, until)) return;
+    if (!stiftCloseAllowed(now, until, stiftAbgabe("lab", now))) return;
     const reserved = { wood: 0, stone: 0 };
     for (const c of this.civic) if (c.materialDay === null) { reserved.wood += Math.max(0, c.need.wood - c.got.wood); reserved.stone += Math.max(0, c.need.stone - c.got.stone); }
     const plan = stiftPlan(this.stock, stiftFreeQuota(this.quota, reserved), this.h.way, waageFactor(this.h.seed, now));
