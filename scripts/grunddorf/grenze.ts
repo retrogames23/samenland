@@ -4,6 +4,8 @@
  *   npx tsx scripts/grunddorf/grenze.ts <Lage> <Gründung> <Tage bis zum Kauf, negativ: vor Kopplungsbeginn> <Satzung> <Kopplungsbeginn|-> <Käufe> [Prüftage=60] [Regel=3|2|0] [Ausbau=jung|satt] [Ertrag=1]
  *   STIFTFREI=1: Versuch A (src/game/versuch.ts), jede Stiftung zählt. STEUER=1: dazu Bewohner und Tagessteuer jeden Tag. TAGESWERTE=<Datei>: jeder Tag mit und ohne Kauf.
  *   VERLAUF=1: je Tag vor dem Kauf Haushalte, Obergrenze des Grunddorfs, angehalten, ohne Wohnung, Getreide im Dorf und im Grunddorf.
+ *   PLATZ=nah (Vorgabe) | mitte | rand | auto: wo der Spieler baut. Der Platz ist immer einer, den das Spiel erlaubt (canPlaceSpecial): das nächste erlaubte Feld, eines auf halbem
+ *   Weg, eines am Rand. auto = ohne Platz gekauft wie in älteren Messungen; das Spiel setzt den Bau dann selbst, im großen Dorf auch auf ein stehendes Haus. Das kann kein Spieler.
  *   RESERVE=0.25: eine andere Reserve der Vorschau am Grunddorf als GRUND_RESERVE.
  *   Regel 0: ohne Nahrungskopplung (niemand wird durch Nahrung begrenzt), alle übrigen Regeln des Zeitpunkts gelten. Trennt, ob ein Rückstand aus der Kopplung kommt.
  * Käufe mit Komma, + verbindet Stufen, „@frage:antwort:preis“ ist eine Antwort. Haushalte zählen zweifach: belegte Plätze (`n`) und Bewohner
@@ -22,13 +24,13 @@ import { gekoppelterTag } from "../../src/game/versorgung/zuzug";
 import { appendFileSync } from "node:fs";
 import { residentTax } from "../../src/game/resident-tax";
 import { VERSUCH } from "../../src/game/versuch";
-import { effAge, type Seed } from "../../src/game/world";
+import { SPECIAL_KIND, canPlaceSpecial, effAge, radiusOf, reachOf, townDist, type Seed } from "../../src/game/world";
 
 type Stand = { zuzug: Seed["zuzug"]; n: number | null; bestand: Bestand; grund: Grundstand | null };
 type Tag = Stand & { mangel: boolean; gehalten: boolean; ohne: number };
 const D = 864e5, [ort, gruendung, nach, satzung, beginn, liste, pruef = "60", regel = "3", ausbau = "jung", ertrag = "1"] = process.argv.slice(2) as string[];
 if (!LOCATIONS[ort!] || !liste) { console.error("Aufruf: siehe Kopf der Datei"); process.exit(2); }
-setRealm("europe"); if (process.env["STIFTFREI"] === "1") VERSUCH.stiftFrei = true; const STEUER = process.env["STEUER"] === "1", VERLAUF = process.env["VERLAUF"] === "1", DATEI = process.env["TAGESWERTE"]; if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
+setRealm("europe"); if (process.env["STIFTFREI"] === "1") VERSUCH.stiftFrei = true; const STEUER = process.env["STEUER"] === "1", VERLAUF = process.env["VERLAUF"] === "1", DATEI = process.env["TAGESWERTE"], PLATZ = process.env["PLATZ"] ?? "nah"; if (!/^(nah|mitte|rand|auto)$/.test(PLATZ)) { console.error("PLATZ: nah, mitte, rand oder auto"); process.exit(2); } if (process.env["RESERVE"]) GRUNDDORF_TEST.reserve = Number(process.env["RESERVE"]);
 const P0 = parameterSatz(), P: Parameter = ertrag === "1" ? P0 : pruefSatz(Object.fromEntries(Object.keys(P0).filter((k) => k.startsWith("saison_")).map((k) => [k, wert(P0, k as never) * Number(ertrag)])) as Parameter);
 const TAGE = Number(pruef), [x, y] = LOCATIONS[ort!]!.at, t0 = Date.parse(`${gruendung}T00:00:00Z`), ab = beginn === "-" ? t0 - 60 * D : Date.parse(`${beginn}T00:00:00Z`);
 const grundlage = ["hunter", "fisher", "herbs", "granary", "backhaus", ...(ausbau === "satt" ? ["healer", "dairy", "beginen", "badestube", "library"] : []), "granary2", "backhaus2", "smokehouse"];
@@ -60,9 +62,21 @@ const ohne: { v: Tag; z: ReturnType<typeof zahl> }[] = [];
 const jeTag = ((Date.now() - T0) / (zahltag - start + TAGE)).toFixed(0), e = ohne.at(-1)!;
 console.log("gruendung;lage;satzung;ausbau;ertrag;kopplung_ab;kauf_tag;regel;kauf;rueckstandstage;groesster;erster_tag;nur_h;haushaltstage_mehr;stunden_mehr;mangeltage;gehalten;ohne_wohnung" + (STEUER ? ";kleinster_abstand;abstand_tag;bewohner_tage;bewohner_max;steuer_tage;steuer_max;steuer_erster;steuer_mehr" : ""));
 console.log(`# ohne Kauf: ${e.z.n} Haushalte am Ende, Mangeltage ${vorMangel + ohne.filter((o) => o.v.mangel).length}, gehalten ${vorGehalten + ohne.filter((o) => o.v.gehalten).length}, ohne Wohnung ${vorOhne + ohne.filter((o) => o.v.ohne).length}, ${jeTag} ms je Tag`);
+/** Die Käufe mit Plätzen: jeder Bau auf ein Feld, das canPlaceSpecial im Augenblick des Kaufs freigibt, die vorigen Käufe schon gesetzt. Stufen ab 2, Stiftungen und Gemeindebauten brauchen keinen. */
+const gesetzt = (items: string[], v: Stand) => {
+  const r: { item: string; at: number; x?: number; y?: number }[] = [];
+  for (const [i, item] of items.entries()) {
+    const kauf = { item, at: at + i }; if (PLATZ === "auto" || !SPECIAL_KIND[item]) { r.push(kauf); continue; }
+    const w = mit(welt({ ...s0, bought: [...bis, ...r] }), v), s = S(w), rad = radiusOf(effAge(s, w, at)), ziel = PLATZ === "nah" ? 0 : PLATZ === "mitte" ? rad / 2 : rad, R = Math.ceil(reachOf(s, rad) + 3), felder: { x: number; y: number; d: number }[] = [];
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) felder.push({ x: s.x + dx, y: s.y + dy, d: Math.abs(townDist(s.x + dx, s.y + dy, s) - ziel) });
+    const f = felder.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x).find((q) => canPlaceSpecial(item, q.x, q.y, s, w, at + i) === null); if (!f) throw new Error(`kein Platz für ${item}`);
+    r.push({ ...kauf, x: f.x, y: f.y });
+  }
+  return r;
+};
 for (const k of liste!.split(",")) {
   const frage = k.startsWith("@") ? k.slice(1).split(":") : null;
-  const w0 = welt(frage ? { ...s0, decisions: [{ event: frage[0], choice: frage[1], cost: Number(frage[2]), at }] } : { ...s0, bought: [...bis, ...k.split("+").map((item, i) => ({ item, at: at + i }))] });
+  const w0 = welt(frage ? { ...s0, decisions: [{ event: frage[0], choice: frage[1], cost: Number(frage[2]), at }] } : { ...s0, bought: [...bis, ...gesetzt(k.split("+"), vor)] });
   let v: Stand = vor, tage = 0, max = 0, nurH = 0, mehr = 0, erster = "", mangel = 0, gehalten = 0, knapp = 0, min = Infinity, minTag = "", bT = 0, bM = 0, sT = 0, sM = 0, sE = "", sSum = 0; const zeilen: string[] = [];
   for (let d = zahltag; d < zahltag + TAGE; d++) {
     const q = rechne(w0, v, d), t = t0 + d * D, o = ohne[d - zahltag]!, p = zahl(mit(w0, q), t), u = Math.min(p.h - o.z.h, p.n - o.z.n); v = q;
