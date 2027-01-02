@@ -65,6 +65,8 @@ export type SimConfig = {
   /** Rules in force since 21.12.2026 that the older set-ups do not know: free honorary titles and retired Herberge steps
    *  (FT2-1) and one market sale per login day (Markttag Variante G). Needs `start` after that date. Absent = as before. */
   heute?: true;
+  /** One row per day: open offers, what the chest could still pay, income from Stiftungen (simulation/angebot.ts). */
+  angebot?: true;
 };
 
 export type Booking = {
@@ -122,6 +124,8 @@ export type SimResult = {
   /** only with SimConfig.diagnoseAt */
   diagnosis?: import("./diagnose").Diagnosis[];
   versorgung?: import("./versorgung-probe").VersorgungsProbe[];
+  /** only with SimConfig.angebot */
+  angebot?: import("./angebot").Angebotstag[];
   /** only with SimConfig.zuzug: one row per village day, goods in hundredths */
   zuzug?: { day: number; haushalte: number; kurve: number; bau: number; grenze: import("../versorgung/zuzug").Grenze; esser: number; bedarf: number; ungedeckt: number; getreide: number }[];
 };

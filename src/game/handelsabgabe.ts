@@ -14,6 +14,7 @@
  */
 import { handelsabgabeActive } from "./handelsabgabe-ab";
 import { stiftWirksam } from "./stiftungszeit";
+import { VERSUCH } from "./versuch";
 import { lighthouseDone, operaDone, schuettingDone, type Seed } from "./world";
 
 /** Hundredths of a Mark per inhabitant and day. Börse: for each of its four finished steps; Oper: 1 with step 3, 2 more with step 4; Leuchtturm: with step 3. */
@@ -38,3 +39,11 @@ export function abgabeMark(s: Seed, at: number, population: number): number {
   if (!handelsabgabeActive(s.realm, at)) return charter ? Math.floor(0.15 * population) : 0;
   return Math.floor(((charter ? ABGABE.satzung : 0) + abgabeSumme(handelsabgabe(s, at))) * population / 100);
 }
+/** What the Stiftungen alone add to the day's tax at `at` (part of the one rounded sum). */
+export function stiftAnteil(s: Seed, at: number, population: number): number {
+  if (!handelsabgabeActive(s.realm, at)) return 0;
+  const satzung = s.charter?.path === "trade" && s.charter.at <= at ? ABGABE.satzung : 0, a = handelsabgabe(s, at);
+  return abgabeMark(s, at, population) - Math.floor((satzung + abgabeSumme(a) - a.stiftung) * population / 100);
+}
+/** Daily tax the price of a new Stiftung is reckoned from: the booked one; in Versuch C (versuch.ts, off) without what earlier Stiftungen bring. */
+export const stiftPreisSteuer = (s: Seed, at: number, tax: number, population: number): number => (VERSUCH.preisOhneStiftung ? Math.max(0, tax - stiftAnteil(s, at, population)) : tax);

@@ -5,6 +5,7 @@
 import { geldpaketActive, geldpaketSince } from "./geldpaket";
 import { handelsabgabeActive, handelsabgabeSince } from "./handelsabgabe-ab";
 import type { Seed } from "./world";
+import { VERSUCH } from "./versuch";
 import { ECONOMY_NEVER, ECONOMY_PUBLIC_SINCE } from "./economy-since";
 
 /** Every purchase row of a Stiftung (the same as civic.ts STIFT_ROW_RE, without its imports). */
@@ -94,7 +95,7 @@ export const stiftExtend = (at: number, until: number | null) =>
   Math.max(at, until ?? at) + STIFT_MS;
 /** May a close at `at` be booked? Never an end further than STIFT_MAX_DAYS away (second guard of the 28-day limit). */
 export const stiftCloseAllowed = (at: number, until: number | null) =>
-  stiftExtend(at, until) <= at + STIFT_MAX_MS;
+  VERSUCH.stiftFrei || stiftExtend(at, until) <= at + STIFT_MAX_MS;
 
 /** One closed stage: when it was closed and the end of the Stiftungszeit booked with it. */
 export type StiftSpan = { n: number; at: number; until: number };
@@ -137,7 +138,7 @@ export function stiftStufen(s: Pick<Seed, "bought" | "realm">, at: number): numb
   return STIFT_BAUTEN.reduce((n, b) => n + stiftSpans(s, b).filter((x) => x.at >= ab && x.at <= at).length, 0);
 }
 /** How many of them bring the levy. */
-export const stiftWirksam = (s: Pick<Seed, "bought" | "realm">, at: number): number => Math.min(STIFT_STUFEN_MAX, stiftStufen(s, at));
+export const stiftWirksam = (s: Pick<Seed, "bought" | "realm">, at: number): number => (VERSUCH.stiftFrei ? stiftStufen(s, at) : Math.min(STIFT_STUFEN_MAX, stiftStufen(s, at)));
 /** Is the Bau endowed at `at`? (now < Ende, with the end booked by then — DB stift_endowed_at.) */
 export function stiftEndowed(s: Pick<Seed, "bought">, bau: StiftBau, at: number): boolean {
   const until = stiftUntil(s, bau, at);

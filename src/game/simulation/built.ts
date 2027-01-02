@@ -39,6 +39,14 @@ export type BuiltOptions = {
   stiften?: boolean;
   /** Share of the Mark above the reserve paid into an open Stiftung stage on a login day (default 0.5). */
   stiftShare?: number;
+  /** Pay the Stiftungen only after every other purchase of the login day (default false: before the ordinary purchases). */
+  stiftZuletzt?: boolean;
+  /** At the end of a login day put whatever is left above the reserve into open Gemeindebau stages and Stiftungen, again and again while one takes
+   *  money (default false): the player who spends everything the game can take — only then is lost income forced. */
+  restlos?: boolean;
+  /** Save for ordinary purchases (default false): monuments, Gemeindebau stages and Stiftungen leave the price of the cheapest open ordinary purchase
+   *  in the chest until it is bought. Without it a player who pays instalments every day never holds the whole price of a dearer purchase. */
+  spart?: boolean;
   /** Buy the Steingrube and the Marktbrunnen steps when affordable (default true). */
   extras?: boolean;
   /** Geldpaket (geldpaket.ts): from the founding on (true), from an instant (number), or never (default). */
@@ -47,7 +55,7 @@ export type BuiltOptions = {
   meister?: boolean | number;
 };
 export const BUILT_DEFAULTS: Required<BuiltOptions> = {
-  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, extras: true, geldpaket: false, meister: false,
+  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, stiftZuletzt: false, restlos: false, spart: false, extras: true, geldpaket: false, meister: false,
 };
 
 /** What the model needs from the engine: the chest and the village. */
@@ -93,7 +101,9 @@ export class Built {
     this.r = { options: this.o, stock: this.stock, quota: this.quota, ankauf: { mark: 0, days: 0, wood: 0, stone: 0 }, kontor: { purchases: 0, civic: 0, stift: 0 },
       produced: { wood: 0, stone: 0 }, civic: this.civic, stift: { rows: this.stift, closes: { spital: 0, waage: 0 }, deposits: 0, endowedDays: { spital: 0, waage: 0 } }, daily: [] };
   }
-  private spendable() { return Math.max(0, this.h.balance() - this.h.reserve); }
+  /** BuiltOptions.spart: what the engine keeps back today. */
+  hold = 0;
+  private spendable() { return Math.max(0, this.h.balance() - this.h.reserve - this.hold); }
   private ownedAt(at: number) { return new Set((this.h.seed.bought ?? []).filter((b) => b.at <= at).map((b) => b.item)); }
   /** the site in work: funding, material or building (one per village at a time) */
   private site(now: number) { return this.civic.find((c) => c.doneAt === null || c.doneAt > now) ?? null; }
@@ -160,11 +170,10 @@ export class Built {
       }
     }
     if (site && site.fundedAt === null) {
-      const pay = Math.min(site.price - site.paid, Math.floor(this.spendable() * this.o.civicShare));
-      if (pay >= 1) { this.h.pay(`${site.item}:r`, pay); site.paid += pay; if (site.paid >= site.price) { site.fundedAt = now; site.fundedDay = day; } }
+      this.civicRate(site, day, now, this.o.civicShare);
     }
     // --- Stiftungen (P4)
-    if (this.o.stiften) for (const bau of ["waage", "spital"] as const) this.stiftStep(bau, day, now, lastTax);
+    if (!this.o.stiftZuletzt) this.stiften(day, now, lastTax);
     // --- Steingrube, Marktbrunnen
     if (this.o.extras) {
       this.h.buy(STEINGRUBE, STEINGRUBE_PRICE);
@@ -173,7 +182,32 @@ export class Built {
     }
   }
 
-  private stiftStep(bau: StiftBau, day: number, now: number, lastTax: number | null) {
+  private civicRate(site: CivicSim, day: number, now: number, share: number) {
+    const pay = Math.min(site.price - site.paid, Math.floor(this.spendable() * share));
+    if (pay >= 1) { this.h.pay(`${site.item}:r`, pay); site.paid += pay; if (site.paid >= site.price) { site.fundedAt = now; site.fundedDay = day; } }
+  }
+  stiften(day: number, now: number, lastTax: number | null, share = this.o.stiftShare) {
+    if (this.o.stiften) for (const bau of ["waage", "spital"] as const) this.stiftStep(bau, day, now, lastTax, share);
+  }
+  /** BuiltOptions.restlos */
+  rest(day: number, now: number, lastTax: number | null) {
+    const site = this.site(now); if (site && site.fundedAt === null) this.civicRate(site, day, now, 1);
+    for (let vor = Infinity; this.h.balance() < vor && this.spendable() >= 1; ) { vor = this.h.balance(); this.stiften(day, now, lastTax, 1); }
+  }
+  /** Offers open now that take any amount (rest of the running Gemeindebau stage and Stiftungen; price of what could be opened) — SimConfig.angebot. */
+  offen(now: number, rank: number, lastTax: number | null): { gemeindebau: number; stiftung: number } {
+    const unpaid = this.civic.find((c) => c.fundedAt === null) ?? null, started = new Set(this.civic.map((c) => c.item));
+    const next = this.site(now) ? null : this.o.civicOrder.find((s) => !started.has(s) && civicLock(this.h.seed, s, rank, now) === null);
+    let stiftung = 0;
+    for (const bau of STIFT_BAUTEN) {
+      const row = this.stift.find((r) => r.bau === bau && !r.done_at);
+      if (row) { if (!unpaid) stiftung += row.price - row.paid; continue; }
+      if (stiftOpenLock({ realm: "lab", seed: this.h.seed, bau, rows: this.stift, civic: this.civicRows(), civicPaid: unpaid?.paid ?? 0, lastTax, now: Math.max(now, Date.UTC(2026, 10, 28)) }) === null) stiftung += stiftPrice(lastTax!, stiftTeuer("lab", now));
+    }
+    return { gemeindebau: unpaid ? unpaid.price - unpaid.paid : next ? CIVIC[next].price : 0, stiftung };
+  }
+
+  private stiftStep(bau: StiftBau, day: number, now: number, lastTax: number | null, share: number) {
     const unpaid = this.civic.find((c) => c.fundedAt === null) ?? null;
     let row = this.stift.find((r) => r.bau === bau && !r.done_at) ?? null;
     if (!row) {
@@ -185,7 +219,7 @@ export class Built {
     }
     if (!row.funded_at) {
       if (unpaid) return;                                                        // Baustellen-Vorrang: every money row waits
-      const pay = Math.min(row.price - row.paid, Math.floor(this.spendable() * this.o.stiftShare));
+      const pay = Math.min(row.price - row.paid, Math.floor(this.spendable() * share));
       if (pay >= 1) { this.h.pay(`stift:${bau}:${row.nr}:r`, pay); row.paid += pay; this.r.stift.deposits += pay; if (row.paid >= row.price) row.funded_at = new Date(now).toISOString(); }
       if (!row.funded_at) return;
     }
