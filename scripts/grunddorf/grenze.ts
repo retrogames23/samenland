@@ -1,10 +1,11 @@
 /**
  * Offline-Werkzeug (docs/ft4-e1-grunddorf.md): Hält die Regelfassung 3 die Tagesgrenze null? Dasselbe Dorf mit und ohne genau einen Kauf
  * (oder eine bezahlte Antwort), Tag für Tag. Auf einem Zweig mit Ersatzwirkungen, Handelsabgabe und Stiftung gelten auch diese ab Kopplungsbeginn. Nichts im Spiel benutzt diese Datei.
- *   npx tsx scripts/grunddorf/grenze.ts <Lage> <Gründung> <Tage bis zum Kauf, negativ: vor Kopplungsbeginn> <Satzung> <Kopplungsbeginn|-> <Käufe> [Prüftage=60] [Regel=3|2] [Ausbau=jung|satt] [Ertrag=1]
+ *   npx tsx scripts/grunddorf/grenze.ts <Lage> <Gründung> <Tage bis zum Kauf, negativ: vor Kopplungsbeginn> <Satzung> <Kopplungsbeginn|-> <Käufe> [Prüftage=60] [Regel=3|2|0] [Ausbau=jung|satt] [Ertrag=1]
  *   STIFTFREI=1: Versuch A (src/game/versuch.ts), jede Stiftung zählt. STEUER=1: dazu Bewohner und Tagessteuer jeden Tag. TAGESWERTE=<Datei>: jeder Tag mit und ohne Kauf.
  *   VERLAUF=1: je Tag vor dem Kauf Haushalte, Obergrenze des Grunddorfs, angehalten, ohne Wohnung, Getreide im Dorf und im Grunddorf.
  *   RESERVE=0.25: eine andere Reserve der Vorschau am Grunddorf als GRUND_RESERVE.
+ *   Regel 0: ohne Nahrungskopplung (niemand wird durch Nahrung begrenzt), alle übrigen Regeln des Zeitpunkts gelten. Trennt, ob ein Rückstand aus der Kopplung kommt.
  * Käufe mit Komma, + verbindet Stufen, „@frage:antwort:preis“ ist eine Antwort. Haushalte zählen zweifach: belegte Plätze (`n`) und Bewohner
  * samt Wanderschaft und Bränden (`h`); Rückstand ist, was in beiden fehlt. nur_h: Tage, an denen nur `h` fehlt (Brand oder Wanderer trifft andere).
  */
@@ -35,11 +36,12 @@ const bis = grundlage.filter((i) => !liste!.split(/[,+]/).includes(i)).map((item
 const nachbarn = [[40, 0], [-40, 0], [0, 41], [0, -41]].map(([a, b], i) => ({ id: `n${i}`, name: `n${i}`, owner: "", user_id: null, x: x! + a!, y: y! + b!, hue: 0, realm: "europe", created_at: new Date(t0 - (30 + i) * D).toISOString(), bought: [] }));
 const s0 = { id: "s", name: "s", owner: "s", user_id: "s", x, y, hue: 0, realm: "europe", created_at: new Date(t0).toISOString(), charter: { path: satzung, at: t0 + D }, bought: bis, roads: nachbarn.map((n) => ({ target: n.id, at: t0 + D })) };
 // Regelfassung 3 und alles, was denselben Zeitpunkt hat (kopplungsstart.ts), ab Kopplungsbeginn
-if (regel === "3") { GRUNDDORF_TEST.ab = 0; KOPPLUNGSSTART_TEST.ab = ab; }
+if (regel === "3") { GRUNDDORF_TEST.ab = 0; KOPPLUNGSSTART_TEST.ab = ab; } else if (regel === "0") KOPPLUNGSSTART_TEST.ab = ab;
 const welt = (s: object) => inGruendungsfolge([s, ...nachbarn] as unknown as Seed[]), S = (w: Seed[]) => w.find((s) => s.id === "s")!;
 const mit = (w: Seed[], v: Pick<Stand, "zuzug">) => (v.zuzug ? w.map((s) => (s.id === "s" ? { ...s, zuzug: v.zuzug! } : s)) : w);
 const rechne = (w0: Seed[], v: Stand, d: number): Tag => {
   // ein Kauf vor Kopplungsbeginn (negative Tage): bis dahin bucht niemand, der Anfangsbestand gehört zum Dorf mit dem Kauf
+  if (regel === "0") return { ...v, mangel: false, gehalten: false, ohne: 0 };
   if (d < start) return { ...v, mangel: false, gehalten: false, ohne: 0 };
   if (d === start && zahltag <= start) v = { ...v, bestand: anfangsbestandFuer({ dorf: S(w0), welt: w0, stichtag: ab }).bestand };
   const w = mit(w0, v), dorf = S(w);

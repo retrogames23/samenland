@@ -44,6 +44,9 @@ export type BuiltOptions = {
   /** At the end of a login day put whatever is left above the reserve into open Gemeindebau stages and Stiftungen, again and again while one takes
    *  money (default false): the player who spends everything the game can take — only then is lost income forced. */
   restlos?: boolean;
+  /** Save for ordinary purchases (default false): monuments, Gemeindebau stages and Stiftungen leave the price of the cheapest open ordinary purchase
+   *  in the chest until it is bought. Without it a player who pays instalments every day never holds the whole price of a dearer purchase. */
+  spart?: boolean;
   /** Buy the Steingrube and the Marktbrunnen steps when affordable (default true). */
   extras?: boolean;
   /** Geldpaket (geldpaket.ts): from the founding on (true), from an instant (number), or never (default). */
@@ -52,7 +55,7 @@ export type BuiltOptions = {
   meister?: boolean | number;
 };
 export const BUILT_DEFAULTS: Required<BuiltOptions> = {
-  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, stiftZuletzt: false, restlos: false, extras: true, geldpaket: false, meister: false,
+  civicOrder: ["waage1", "spital1", "waage2", "spital2", "spital3"], civicShare: 0.5, stiften: true, stiftShare: 0.5, stiftZuletzt: false, restlos: false, spart: false, extras: true, geldpaket: false, meister: false,
 };
 
 /** What the model needs from the engine: the chest and the village. */
@@ -98,7 +101,9 @@ export class Built {
     this.r = { options: this.o, stock: this.stock, quota: this.quota, ankauf: { mark: 0, days: 0, wood: 0, stone: 0 }, kontor: { purchases: 0, civic: 0, stift: 0 },
       produced: { wood: 0, stone: 0 }, civic: this.civic, stift: { rows: this.stift, closes: { spital: 0, waage: 0 }, deposits: 0, endowedDays: { spital: 0, waage: 0 } }, daily: [] };
   }
-  private spendable() { return Math.max(0, this.h.balance() - this.h.reserve); }
+  /** BuiltOptions.spart: what the engine keeps back today. */
+  hold = 0;
+  private spendable() { return Math.max(0, this.h.balance() - this.h.reserve - this.hold); }
   private ownedAt(at: number) { return new Set((this.h.seed.bought ?? []).filter((b) => b.at <= at).map((b) => b.item)); }
   /** the site in work: funding, material or building (one per village at a time) */
   private site(now: number) { return this.civic.find((c) => c.doneAt === null || c.doneAt > now) ?? null; }

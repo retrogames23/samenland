@@ -2,7 +2,7 @@
  * Offline-Werkzeug (docs/versuch-geldverfall.md): ein Dorf mit einer der Regelvarianten bis zur Hansestadt, höchstens <Tage>. Nichts im Spiel benutzt diese Datei.
  *   npx tsx scripts/geldverfall/lauf.ts <Ausgabeordner> <Variante> <Dorf> <Spieler> [Tage]
  * Variante: stand (abgeschaltete PRs, fünf Stiftungen), a, b, c, ab, abc; januar = ohne Nahrungskopplung und ohne die abgeschalteten PRs.
- * Spieler: alles, alle4, alle14 (geben restlos aus), zuerst (große Bauten vor Stiftungen), sparer (legt zurück, stiftet kaum, baut keine Monumente).
+ * Spieler: alles, alle4, alle14 (geben restlos aus), zuerst (große Bauten vor Stiftungen), klug (wie zuerst, legt vorher das Geld für den nächsten gewöhnlichen Kauf zurück), sparer (legt zurück, stiftet kaum, baut keine Monumente).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { simulate } from "../../src/game/simulation/engine";
@@ -22,13 +22,13 @@ export const DOERFER: Record<string, Dorf> = {
   "tor-2-bestand": { ort: "gateway", satzung: "trade", wege: 2, start: "2026-11-20", tage: 800, ab: 376 },   // Kopplung erst ab 01.12.2027, vorher Stiftungen mit Wachstum
 };
 const [ziel, variante, dorf, spieler, tage] = process.argv.slice(2) as string[], D = DOERFER[dorf!], S: Record<string, object> = {
-  alles: { loginEvery: 1 }, alle4: { loginEvery: 4 }, alle14: { loginEvery: 14 }, zuerst: { loginEvery: 1 }, sparer: { loginEvery: 1, monumentsFrom: null, reserve: 500 } };
+  alles: { loginEvery: 1 }, alle4: { loginEvery: 4 }, alle14: { loginEvery: 14 }, zuerst: { loginEvery: 1 }, klug: { loginEvery: 1 }, sparer: { loginEvery: 1, monumentsFrom: null, reserve: 500 } };
 if (!ziel || !D || !S[spieler!] || !/^(stand|a|b|c|ab|abc|januar)$/.test(variante ?? "")) { console.error("Aufruf: siehe Kopf der Datei"); process.exit(2); }
 if (variante !== "stand" && variante !== "januar") Object.assign(VERSUCH, { stiftFrei: variante!.includes("a"), grossAbKleinstadt: variante!.includes("b"), preisOhneStiftung: variante!.includes("c") });
 const t0 = Date.parse(`${D.start}T00:00:00Z`), T0 = Date.now(); if (variante !== "januar") KOPPLUNGSSTART_TEST.ab = t0 + (D.ab ? D.ab - 1 : 0) * 864e5;
 const r = simulate({ profile: { ...PROFILES.optimierer, key: "optimierer", reserve: 0, wondersPerWeek: 0, visitsPerWeek: 0, princeEvery: null, ausbau: true, ...S[spieler!] } as never,
   charter: D.satzung as never, location: D.ort, start: `${D.start}T00:00:00Z`, days: Number(tage ?? D.tage), stopAfterHanse: 0, neighbourDistance: 40, neighbours: D.wege, heute: true, angebot: true, monumentPlan: d15Plan(),
-  built: { geldpaket: true, meister: true, ...(spieler === "sparer" ? { civicShare: 0.1, stiftShare: 0.02 } : { civicShare: 1, stiftShare: 0.5, restlos: true, stiftZuletzt: spieler === "zuerst" }) }, ...(variante === "januar" ? {} : { zuzug: D.ab ? { ab: D.ab } : {} }) });
+  built: { geldpaket: true, meister: true, ...(spieler === "sparer" ? { civicShare: 0.1, stiftShare: 0.02 } : { civicShare: 1, stiftShare: 0.5, restlos: true, stiftZuletzt: spieler === "zuerst" || spieler === "klug", spart: spieler === "klug" }) }, ...(variante === "januar" ? {} : { zuzug: D.ab ? { ab: D.ab } : {} }) });
 const art = (s: string) => (/^stift:/.test(s) ? "stiftung" : /^(spital|waage)/.test(s) ? "gemeindebau" : /^(mon:)?(cathedral|university|exchange|orangery)/.test(s) ? /(cathedral|university|exchange|orangery)/.exec(s)![1]! : /^(mon:)?(belfry|theater|harvest|guildtower|lighthouse|opera)/.test(s) ? "uebrige_monumente" : /^chest/.test(s) ? "truhe" : s === "raid" ? "raub" : "gewoehnlich");
 const ausgaben: Record<string, number> = {}; for (const b of r.ledger) if (b.kind === "debit") ausgaben[art(b.source)] = (ausgaben[art(b.source)] ?? 0) + b.amount;
 const A = r.angebot!, login = A.filter((a) => a.login), rang: Record<string, object> = {};

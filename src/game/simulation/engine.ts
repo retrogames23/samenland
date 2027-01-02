@@ -25,7 +25,7 @@ import { retiredAt } from "../ft2-1";
 import { marketBig } from "../markttag";
 import { VORHABEN, VORHABEN_KEYS, vorhabenPrice } from "../vorhaben";
 import { Built } from "./built";
-import { angebotstag } from "./angebot";
+import { angebotstag, gewoehnlichOffen } from "./angebot";
 import { monumentRang } from "../versuch";
 import { stiftPreisSteuer } from "../handelsabgabe";
 import { diagnose } from "./diagnose";
@@ -241,6 +241,11 @@ function simulateRun(cfg: SimConfig): SimResult {
       const before = bought.length;
       // with a monument plan (D15) the monuments are paid below, not in the purchase round
       chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy, meister: meisterPreis("europe", now), ...(cfg.heute ? { at: now } : {}) });
+      if (B?.o.spart) {
+        // the cheapest ordinary purchase still open, with its material; one the chest could already pay but that was not bought today is not waited for
+        const preise = gewoehnlichOffen({ now, rank, owned, all, brunnen: true }).map((o) => (o.item === "rank3" ? meisterPreis("europe", now) : o.cost) + (B!.material(o.item, now)?.cost ?? 0)).filter((p) => p > balance && p <= caps[chest]!);
+        B.hold = preise.length ? Math.min(...preise) : 0;
+      }
       if (cfg.monumentPlan && P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
         if (rank < monumentRang(m, MONUMENTS[m].rank)) continue;
         const i = MONUMENTS[m].prices.findIndex((_, j) => !owned.has(`${m}${j + 1}`)); if (i < 0) continue;
@@ -248,7 +253,7 @@ function simulateRun(cfg: SimConfig): SimResult {
         if (!cfg.monumentPlan.instalments) { if (!buy(item, price)) break; continue; }
         // instalments: every login pays what lies above the reserve; the step stands once price and material are paid
         const mat = B ? B.material(item, now) : null, total = price + (mat?.cost ?? 0), paid = monPart[item] ?? 0;
-        const amount = Math.min(total - paid, Math.floor(Math.max(0, balance - P.reserve)));
+        const amount = Math.min(total - paid, Math.floor(Math.max(0, balance - P.reserve - (B?.hold ?? 0))));
         if (amount > 0) { pay(`mon:${item}`, amount); monPart[item] = paid + amount; }
         if ((monPart[item] ?? 0) < total) break;
         mat?.apply(); owned.add(item); put({ bought: [...seed.bought!, { item, at: now }] }); bought.push({ item, day, cost: total });
