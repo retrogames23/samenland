@@ -1,18 +1,28 @@
 # Entscheidungsvorlage: Geldschwemme bis zur Hansestadt, Vorschläge A + B
 
-Auftrag Stephan vom 02.01.2027. **Versuch, keine Spielregel und keine Freigabe.** Alles steht abgeschaltet im Versuchs-PR [#342](https://github.com/retrogames23/samenland/pull/342). Kein Merge, keine Migration, keine Aktivierung.
+> **Entschieden am 02.01.2027 (Stephan): A + B ist verbindliche Produktregel für den abgeschalteten Wirtschaftsumbau.**
+>
+> - **A:** Stiftungen ohne Obergrenze und ohne Wartezeit.
+> - **B:** Dom, Universität, Börse und Klostergarten bereits ab Kleinstadt.
+> - **Dazu:** ein verständlicher Hinweis, dass Stiftungen langfristige Investitionen sind und Geld für größere Bauvorhaben zurückgehalten werden sollte.
+> - **C ist verworfen.**
+> - **Getrennt und offen:** der Familienstand beim Umzug eines Hauses.
+>
+> **Noch nicht implementiert, nicht aktiviert.** Maßgeblich ist der Eintrag im [Beschlussregister](wirtschaft-beschlussregister.md). Der Rest dieser Unterlage ist die Messung, auf der der Beschluss beruht.
+
+Auftrag zur Messung: Stephan, 02.01.2027. Der Versuch steht abgeschaltet im PR [#342](https://github.com/retrogames23/samenland/pull/342) und ist keine Umsetzung der Regel. Kein Merge, keine Migration, keine Veröffentlichung, keine Aktivierung.
 
 ## Kurzfassung
 
-1. **Erzwungener Verfall:** A + B hält ihn in allen zehn Musterdörfern bei 0 %. Der beschlossene Stand mit fünf Stiftungen lässt in neun von zehn 24 bis 77 % der Einnahmen verfallen.
+1. **Erzwungener Verfall:** A + B hält ihn in allen zehn Musterdörfern bei 0 %. Der bisherige Stand mit fünf Stiftungen lässt in neun von zehn 24 bis 77 % der Einnahmen verfallen.
 2. **Null-Grenze:** In 472 Vergleichen kostet kein Kauf an irgendeinem Tag einen Haushalt oder Bewohner, auch nicht auf den ungünstigsten erlaubten Bauplätzen und mit Nahrungskopplung.
 3. **Haushalte und Wachstum:** Wer auf Gebäude spart, hat unter A + B nie weniger Haushalte als unter dem Stand. Wer jede Mark sofort stiftet, hat zeitweise bis zu 21 % weniger, weil ihm das Geld für Gebäude fehlt.
 4. **Hansestadt:** Wer spart, erreicht sie gleich schnell oder 20 Tage früher. Wer alles sofort stiftet, braucht bis zu 90 Tage länger.
-5. **Empfehlung:** A + B für den abgeschalteten Stapel beschließen, zusammen mit einem Sparhinweis an der Stiftung. C verwerfen. An den Regeln ab 09.01.2027 nichts ändern.
+5. **Empfehlung, so beschlossen:** A + B für den abgeschalteten Stapel, zusammen mit einem Sparhinweis an der Stiftung. C verwerfen. An den Regeln ab 09.01.2027 nichts ändern.
 
 ## Worum es geht
 
-| | Regel im Versuch | Beschlossener Stand |
+| | Regel im Versuch | Stand vor dem Beschluss |
 | --- | --- | --- |
 | **A** | Stiftungen ohne Obergrenze und Wartezeit; je Bau eine zugleich offen, 30 Holz und 20 Stein bleiben | höchstens fünf je Dorf |
 | **B** | Dom, Universität, Börse und Klostergarten ab Kleinstadt | ab Handelsstadt |
@@ -131,21 +141,27 @@ Tag der Hansestadt, Dörfer mit zwei Wegen:
 - **Mit Nahrungskopplung ist weniger geprüft:** auf Bauplätzen nur die Juni-Gründung mit Kauf rund 160 Tage danach. Universität, Börse und Klostergarten einzeln sind auf dem ungünstigsten Platz nur ohne Kopplung gerechnet.
 - **Die größten echten Dörfer** sind vor einer Nahrungskopplung noch nachzurechnen. Das braucht eine eigene Freigabe.
 
-## Offene Fragen an Stephan
+## Fragen und Antworten
 
-1. **Gilt A + B als Regel für den Stapel?** Damit entfiele die Obergrenze von fünf Stiftungen.
-2. **Ist die Verzögerung für Spieler, die alles sofort stiften, als eigene Wahl in Ordnung?**
-3. **Soll ein umgezogenes Haus den Stand seiner Familie behalten?** Die Null-Grenze verlangt es nicht, denn sie schützt Haushalte. Ziel 3 spricht dafür, weil ein Kauf sonst die Steuer leicht senken kann.
+| Frage | Antwort von Stephan, 02.01.2027 |
+| --- | --- |
+| Gilt A + B als Regel für den Stapel? | **Ja, verbindlich.** Die Obergrenze von fünf Stiftungen entfällt. |
+| Ist die Verzögerung für Spieler, die alles sofort stiften, als eigene Wahl in Ordnung? | Nicht gesondert beantwortet. Beschlossen ist dazu der Hinweis an der Stiftung. |
+| Soll ein umgezogenes Haus den Stand seiner Familie behalten? | **Offen, ausdrücklich getrennt von A + B.** Die Null-Grenze verlangt es nicht, denn sie schützt Haushalte. Für ein Ja spricht Ziel 3, weil ein Kauf sonst die Steuer leicht senken kann. |
 
-## Empfehlung
+## Empfehlung und Ergebnis
 
-1. **Jetzt nichts ändern.** Die Regeln ab 09.01.2027 ergeben im Modell 0 % in allen zehn Dörfern.
-2. **Den Stapel nicht mit fünf Stiftungen aktivieren.** Das brächte die Geldschwemme zurück.
-3. **A + B für den Stapel beschließen,** zusammen mit einem Hinweis an der Stiftung: was das nächste Gebäude kostet und dass Sparen dafür lohnt.
-4. **C verwerfen.**
-5. **Den Stand der Familie beim Umzug mitnehmen** (Frage 3). Das wäre eine kleine Änderung in [#293](https://github.com/retrogames23/samenland/pull/293).
+| Empfehlung | Ergebnis |
+| --- | --- |
+| Jetzt nichts ändern: Die Regeln ab 09.01.2027 ergeben im Modell 0 % in allen zehn Dörfern | keine Änderung beauftragt |
+| Den Stapel nicht mit fünf Stiftungen aktivieren, das brächte die Geldschwemme zurück | durch A erledigt |
+| A + B für den Stapel, mit Hinweis an der Stiftung | **beschlossen** |
+| C verwerfen | **verworfen** |
+| Den Stand der Familie beim Umzug mitnehmen, kleine Änderung in [#293](https://github.com/retrogames23/samenland/pull/293) | offen |
 
-Ein Beschluss wäre noch keine Einführung: Datenbank und Oberfläche kennen A und B nicht. Dafür braucht es eine Migration, Texte in acht Sprachen, neue Prüfungen und eigene Freigaben.
+## Was bis zur Einführung fehlt
+
+Datenbank und Oberfläche kennen A und B nicht. Nötig sind die Umsetzung in den abgeschalteten PRs, eine Migration, Texte in acht Sprachen samt Hinweis und ein neuer Nachweis der Null-Grenze an der fertigen Regel. Umsetzung, Merge, Migration, Veröffentlichung und Aktivierung brauchen je eine eigene Freigabe.
 
 ## Berichtigt gegenüber früheren Zwischenständen
 

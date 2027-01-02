@@ -1,6 +1,6 @@
 # Beschlussregister Wirtschaftsumbau: P2-B01 bis P2-B17 und E1 bis E9
 
-Stand 24.12.2026 · Codestand `main` `44ba49c` (danach nur Dokumentation) · Teil des [Masterplans](MASTERPLAN_WIRTSCHAFT.md), nachrangig zu den [Designgrundsätzen](WIRTSCHAFT_DESIGNGRUNDSAETZE.md)
+Stand 24.12.2026, zuletzt ergänzt am 02.01.2027 · Codestand `main` `44ba49c` (danach nur Dokumentation) · Teil des [Masterplans](MASTERPLAN_WIRTSCHAFT.md), nachrangig zu den [Designgrundsätzen](WIRTSCHAFT_DESIGNGRUNDSAETZE.md)
 
 **Ergebnis der Recherche:** Alle 26 Beschlüsse sind inhaltlich belegt. Für keinen liegt der ungekürzte Originalwortlaut vor. Kein Eintrag in diesem Register ist ein Ersatz-Wortlaut.
 
@@ -208,6 +208,24 @@ Diese Entscheidungen tragen keine B-Nummer. L1 führt sie als Entscheidungen von
 - **Inhalt (Stephan):** Ab dem gemeinsamen Stichtag des Geldpakets fasst die Gemeindetruhe das Dreifache: 3.600, 12.000, 30.000 und 75.000 Mark. Ziel: Bei Gelegenheitsspielern verfällt ab diesem Zeitpunkt kein Geld mehr an der vollen Truhe. Ohne B-Nummer.
 - **Ebenen:** B ja · I mit PR #286 (`TRUHE_FAKTOR`, Migration 0235) · eingespielt und veröffentlicht am 30.12.2026 · noch nicht aktiv. Stichtag 09.01.2027, freigegeben von Stephan am 30.12.2026. ([Geldpaket](geldpaket.md))
 
+### A + B gegen erzwungenen Geldverfall – beschlossen am 02.01.2027
+
+**Verbindliche Produktregel für den abgeschalteten Wirtschaftsumbau. Noch nicht implementiert, nicht aktiviert.** Ohne B-Nummer. Mit den „Gruppen A und B“ anderer Unterlagen hat der Name nichts zu tun.
+
+| Teil | Beschluss (Stephan) | Ersetzt |
+|---|---|---|
+| **A** | Stiftungen ohne Obergrenze und ohne Wartezeit | höchstens fünf je Dorf (Entscheidung vom 01.01.2027, Unterlage in [#332](https://github.com/retrogames23/samenland/pull/332)) und die Pause von sieben Tagen |
+| **B** | Dom, Universität, Börse und Klostergarten bereits ab Kleinstadt | ab Handelsstadt |
+| **Hinweis** | Spieler erhalten einen verständlichen Hinweis, dass Stiftungen langfristige Investitionen sind und Geld für größere Bauvorhaben zurückgehalten werden sollte | neu |
+| **C** | **verworfen:** Stiftungspreis ohne Berücksichtigung früherer Stiftungseinnahmen | – |
+
+- **Quelle:** Auftrag von Stephan vom 02.01.2027. Grundlage: [Entscheidungsvorlage](versuch-geldverfall.md).
+- **Umfang von A, wie gemessen:** Auch eine noch laufende Stiftungszeit sperrt das Öffnen nicht mehr, und ihre Grenze von 28 Tagen im Voraus entfällt; sonst entstünde daraus wieder eine Wartezeit. Je Bau bleibt eine Stiftung zugleich offen, 30 Holz und 20 Stein je Stiftung bleiben.
+- **Unverändert:** vier Tagessteuern als Preis samt den Einnahmen früherer Stiftungen und 0,02 Mark je Bewohner und Tag als Abgabe (Entscheidungen vom 01.01.2027); die Null-Grenze für Haushaltsverluste.
+- **Geltung:** nur zusammen mit dem abgeschalteten Wirtschaftsumbau ([#318](https://github.com/retrogames23/samenland/pull/318), [#319](https://github.com/retrogames23/samenland/pull/319), [#331](https://github.com/retrogames23/samenland/pull/331), [#332](https://github.com/retrogames23/samenland/pull/332), [#293](https://github.com/retrogames23/samenland/pull/293)). Bis zu dessen Aktivierung gelten die veröffentlichten Regeln weiter, auch P2-B11 bis B13 ab 09.01.2027.
+- **Ausdrücklich nicht entschieden:** ob eine Familie beim Umzug ihres Hauses ihren Stand behält (Abschnitt 4).
+- **Ebenen:** B ja · I **nein**, nur als abgeschalteter Messversuch in [#342](https://github.com/retrogames23/samenland/pull/342) · G nein · M nein · V nein · A nein · F nein.
+
 ---
 
 ## 3. E1 bis E9 – beschlossen am 15.12.2026
@@ -276,7 +294,7 @@ Quelle aller Einträge ist N: Stephan folgte den Empfehlungen des Entscheidungsd
 
 ## 4. Offene Punkte aus dem Register
 
-**Braucht jetzt eine Antwort von Stephan:** nichts. Die letzte Frage, ob die Stiftungspause (B15) noch kommt, ist seit 24.12.2026 beantwortet.
+**Braucht eine Antwort von Stephan:** Behält eine Familie ihren Stand, wenn ihr Haus durch einen Bau auf ein anderes Feld umzieht? Getrennt von A + B, offen seit 02.01.2027 ([Befund](versuch-geldverfall.md), Abschnitt 2). Die Frage nach der Stiftungspause (B15) ist seit 24.12.2026 beantwortet.
 
 **Erst beim jeweiligen Paket nötig, heute keine Frage:**
 
