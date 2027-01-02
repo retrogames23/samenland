@@ -1,4 +1,5 @@
 import type { Seed, Kind, CivicRoad } from "./world";
+import { freudePunkte } from "./ersatzwirkung";
 import { monumentEffects, UNIVERSITY_PROSPER } from "./monument-price";
 import { gemeindebauWohlstand } from "./gemeindebau-wohlstand";
 import { kaufWohlstand } from "./geldpaket";
@@ -74,7 +75,7 @@ export function prosperityAt(s: Seed, at: number, citizens: number): number {
   // Geldpaket (geldpaket.ts): Spital und Waage +2 je fertiger Stufe, vier Käufe ohne bisherige Wirkung je +1
   const path = s.charter && s.charter.at <= at ? s.charter.path : undefined;
   // P2-B10 (meister.ts): alles Übrige endet wie bisher bei 100; nur der Punkt des Meisters kommt darüber hinaus dazu (höchstens 101)
-  return Math.min(WOHLSTAND_GRENZE, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own) + kaufWohlstand(s.realm, at, own, path, meisterActive(s.realm, at)))
+  return Math.min(WOHLSTAND_GRENZE, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own) + kaufWohlstand(s.realm, at, own, path, meisterActive(s.realm, at)) + freudePunkte(s, at))
     + meisterPunkt(s.realm, at, own, path);
 }
 /** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. The value ends at

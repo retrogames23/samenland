@@ -17,6 +17,8 @@ import { encounterPack } from "./encounters";
 import { ENCOUNTER_PACK } from "./lang/encounter-pack";
 import { dorffragenActive } from "./dorffragen";
 import { DORFFRAGEN_T } from "./lang/dorffragen";
+import { ersatzActive } from "./ersatzwirkung";
+import { ERSATZ_T } from "./lang/ersatzwirkung";
 import { geldpaketActive } from "./geldpaket";
 import { GELDPAKET_T } from "./lang/geldpaket";
 import { meisterActive } from "./meister";
@@ -54,8 +56,8 @@ export const geldpaketNotice = (lang: Lang, realm: string | null | undefined, no
 export function economyChapter(lang: Lang, realm: string | null | undefined, now: number): [string, Pair[]] {
   const t = ECONOMY[lang], a = economyActive(realm, now);
   // Begegnungspaket (encounters.ts): its section from the pack's own instant on this map
-  const pack: Pair[] = encounterPack(realm, now) ? [[...ENCOUNTER_PACK[lang].guide] as unknown as Pair] : [];
-  if (dorffragenActive(realm, now)) pack.push([...DORFFRAGEN_T[lang].guide]);
+  const pack: Pair[] = ersatzActive(realm, now) ? [[...ERSATZ_T[lang].guide]] : encounterPack(realm, now) ? [[...ENCOUNTER_PACK[lang].guide] as unknown as Pair] : [];
+  if (dorffragenActive(realm, now) && !ersatzActive(realm, now)) pack.push([...DORFFRAGEN_T[lang].guide]);
   // FT2-1 (ft2-1.ts): its section and the material text without offices of honour, only from ft21Since(realm)
   const ft21 = ft21Active(realm, now) ? FT2_1_TEXT[lang] : null;
   return [t.chapter, [t.quests, t.hud, t.care, ...(a.d15 ? [t.prices, t.rates, t.effects] : []), ...(a.gemeinwesen ? [t.gemeinwesen] : []), ...(a.works ? worksSections(t, ft21 ? [...ft21.material] as unknown as Pair : null) : []), ...(a.stift ? [stiftText(lang, realm, now)] : []), ...(geldpaketActive(realm, now) ? geldpaketPairs(lang, realm, now) : []), ...(ft1Active(realm, now) ? [FT1_PLUS[lang].guide] : []), ...(ft21 ? [[...ft21.guide] as unknown as Pair] : []), ...pack]];
