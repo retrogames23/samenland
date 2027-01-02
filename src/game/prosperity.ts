@@ -2,6 +2,7 @@ import type { Seed, Kind, CivicRoad } from "./world";
 import { monumentEffects, UNIVERSITY_PROSPER } from "./monument-price";
 import { gemeindebauWohlstand } from "./gemeindebau-wohlstand";
 import { kaufWohlstand } from "./geldpaket";
+import { meisterActive, meisterPunkt, WOHLSTAND_GRENZE, WOHLSTAND_MAX } from "./meister";
 
 /** Civic prosperity is deliberately independent of population, stocks and world geometry.
  * The database mirrors this ledger, so a building never earns taxes before it was paid for.
@@ -72,11 +73,14 @@ export function prosperityAt(s: Seed, at: number, citizens: number): number {
   const uni = monumentEffects(s.realm, at) && own.has("university1") ? UNIVERSITY_PROSPER[Math.min(4, universitySteps?.(s, at) ?? 0)]! : 0;
   // Geldpaket (geldpaket.ts): Spital und Waage +2 je fertiger Stufe, vier Käufe ohne bisherige Wirkung je +1
   const path = s.charter && s.charter.at <= at ? s.charter.path : undefined;
-  return Math.min(100, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own) + kaufWohlstand(s.realm, at, own, path));
+  // P2-B10 (meister.ts): alles Übrige endet wie bisher bei 100; nur der Punkt des Meisters kommt darüber hinaus dazu (höchstens 101)
+  return Math.min(WOHLSTAND_GRENZE, 100 * (0.7 * dev + 0.3 * civ) + uni + gemeindebauWohlstand(s.realm, at, own) + kaufWohlstand(s.realm, at, own, path, meisterActive(s.realm, at)))
+    + meisterPunkt(s.realm, at, own, path);
 }
-/** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. */
+/** Estate shares from Wohlstand: skilled linear, wealthy quadratic, so the well-to-do settle late and gradually. The value ends at
+ *  WOHLSTAND_MAX (101); above 100 it comes only from the Meister (prosperityAt). */
 export function sharesFromProsperity(p: number) {
-  const x = Math.max(0, Math.min(100, p)) / 100;
+  const x = Math.max(0, Math.min(WOHLSTAND_MAX, p)) / 100;
   const skilled = 0.55 * x, wealthy = 0.25 * x * x;
   return { ordinary: 1 - skilled - wealthy, skilled, wealthy };
 }

@@ -1,0 +1,182 @@
+diff --git a/src/game/economy.ts b/src/game/economy.ts
+index 55466e5a..3675801e 100644
+--- a/src/game/economy.ts
++++ b/src/game/economy.ts
+@@ -376,7 +376,7 @@ export function attributes(s: Seed, seeds: Seed[], purchases: Purchase[], now: n
+ 
+ // ---------------- guild ranks (Lehrling · Geselle · Meister) ----------------
+ /** Rank steps bought as purchases; prices, ages and requirements mirror the database purchase guard. */
+-export const RANK_PRICE = { rank2: 250, rank3: 800 } as const;
++export const RANK_PRICE = { rank2: 250, rank3: Number(process.env["MM_PREIS"] ?? 800) } as const;
+ export type RankStep = keyof typeof RANK_PRICE;
+ /** Settlement rank (townRank) before each exam: Dorf for journeymen, Handelsstadt for masters — mirrors DB need_rank. */
+ export const RANK_STAGE = { rank2: 2, rank3: 4 } as const;
+diff --git a/src/game/geldpaket.ts b/src/game/geldpaket.ts
+index 8a73f72c..dbdfcea6 100644
+--- a/src/game/geldpaket.ts
++++ b/src/game/geldpaket.ts
+@@ -18,7 +18,7 @@ export const geldpaketActive = (realm: string | null | undefined, at: number): b
+ export const KAUF_WOHLSTAND = 1;
+ /** Bekommt der Kauf bei dieser Satzung den Punkt? Geselle der Bauernmark und der Gelehrten, Meister der Gelehrten, Windmühlenreihe, Hammerwerk. */
+ export const kaufHebtWohlstand = (item: string, path: string | null | undefined): boolean =>
+-  item === "millrow" || item === "hammerworks" || (item === "rank2" && (path === "farm" || path === "culture")) || (item === "rank3" && path === "culture");
++  item === "millrow" || item === "hammerworks" || (item === "rank2" && (path === "farm" || path === "culture")) || (item === "rank3" && !!path && process.env["MM_OHNE"] !== "1");
+ const KAEUFE = ["millrow", "hammerworks", "rank2", "rank3"] as const;
+ /** Wohlstandspunkte aus diesen Käufen; `own` = die bis `at` gekauften Einträge des Dorfs. */
+ export const kaufWohlstand = (realm: string | null | undefined, at: number, own: ReadonlySet<string>, path: string | null | undefined): number =>
+diff --git a/src/game/resources.ts b/src/game/resources.ts
+index bcebd0de..354e57f2 100644
+--- a/src/game/resources.ts
++++ b/src/game/resources.ts
+@@ -50,6 +50,7 @@ export const MATERIAL_ITEMS: readonly string[] = [
+ export const INVESTMENT_PRICE: Readonly<Record<string, number>> = {
+   ...MONUMENT_PRICE,
+   ...RANK_PRICE,
++  rank3: Number(process.env["MM_MATERIAL"] ?? 800),
+   ...TITLE_PRICE,
+ };
+ export const INVESTMENT_ITEMS: readonly string[] = Object.keys(INVESTMENT_PRICE);
+diff --git a/src/game/simulation/bestand.ts b/src/game/simulation/bestand.ts
+new file mode 100644
+index 00000000..f6481f77
+--- /dev/null
++++ b/src/game/simulation/bestand.ts
+@@ -0,0 +1,7 @@
++import { prosperityAt } from "../prosperity"; import { GELDPAKET_SINCE } from "../geldpaket";
++const D = 864e5, T = GELDPAKET_SINCE!;
++for (const path of ["farm", "craft", "trade", "culture"]) {
++  const s = (b: any[]): any => ({ id: "x", realm: "europe", created_at: new Date(T - 300 * D).toISOString(), x: 0, y: 0, charter: { path, at: T - 299 * D }, bought: b });
++  const alt = { item: "rank3", at: T - 40 * D }, neu = { item: "rank3", at: T + 40 * D }, w = (b: any[], t: number) => prosperityAt(s(b), t, 2000) - prosperityAt(s([]), t, 2000);
++  console.log(path, "alt gekauft, Tag vor Stichtag", w([alt], T - 1), "am Stichtag", w([alt], T), "| zweimal in der Liste", w([alt, neu], T + 50 * D), "| neu, vor Kauf", w([neu], T + 39 * D), "nach Kauf", w([neu], T + 41 * D));
++}
+diff --git a/src/game/simulation/engine.ts b/src/game/simulation/engine.ts
+index 7196c7cd..2f33bb96 100644
+--- a/src/game/simulation/engine.ts
++++ b/src/game/simulation/engine.ts
+@@ -5,6 +5,10 @@
+  * the cap valid at that moment; same-time order tax → dowry → other credits → debits → raids, as walkChest).
+  * Player behaviour comes only from profiles.ts.
+  */
++import { withChainMemo } from "../world";
++import { assessHomesWith } from "../resident-tax";
++import { prosperityAt, sharesFromProsperity, sickLoss } from "../prosperity";
++import { sickChance } from "../sickness";
+ import { GELDPAKET_TEST } from "../geldpaket";
+ import { ITEMS, MONUMENTS, chestSize, CHEST_PRICE, CHEST_STAGE, RANK_PRICE, RANK_STAGE, TITLE_PRICE, titlePrice, TITLE_STAGE, START_TALER, canBuy, canBuyWay, GUILD_OF, type Item } from "../economy";
+ import { ITEM_RANK, raids } from "../disasters";
+@@ -32,6 +36,7 @@ import { anfangsbestand, anfangsbestandFuer, ersterTag, tageseingabe } from "../
+ import { leererBestand, type Bestand } from "../versorgung/dorftag";
+ import { COAST_AREA_SINCE, clearStructureCaches, coastAreaCfg } from "../world";
+ 
++const MM = process.env["MM"] ?? "";
+ const DAY = 86400000;
+ /** Quest index → town rank the quest's milestone needs (assumption: other quest conditions are met by then). */
+ export const questRank = (i: number) => (i <= 6 ? 1 : i <= 11 ? 2 : i <= 15 ? 3 : i <= 17 ? 4 : 5);
+@@ -82,7 +87,7 @@ export function attemptPurchases(ctx: PurchaseCtx): number {
+   if (P.guildRanks || P.civic) buy(GUILD_OF[charter], ITEMS[GUILD_OF[charter] as keyof typeof ITEMS]);
+   if (P.guildRanks) {
+     if (rank >= RANK_STAGE.rank2) buy("rank2", RANK_PRICE.rank2);
+-    if (rank >= RANK_STAGE.rank3 && owned.has("belfry4") && owned.has("rank2")) buy("rank3", RANK_PRICE.rank3);
++    if (MM !== "kein" && rank >= RANK_STAGE.rank3 && owned.has("belfry4") && owned.has("rank2")) buy("rank3", RANK_PRICE.rank3);
+   }
+   if (P.titles) for (const k of ["title1", "title2", "title3"] as const) if (rank >= TITLE_STAGE[k] && (k === "title1" || owned.has(k === "title2" ? "title1" : "title2"))) buy(k, ctx.at === undefined ? TITLE_PRICE[k] : titlePrice(k, "europe", ctx.at));
+   if (P.civic) for (const it of CIVIC) if (rank >= (ITEM_RANK[it] ?? 0)) buy(it, ITEMS[it as keyof typeof ITEMS]);
+@@ -205,6 +210,9 @@ function simulateRun(cfg: SimConfig): SimResult {
+     }
+     const t = residentTax(seed, [...seeds], now);
+     pop = t.population; hh = t.households;
++    if (rank >= 4) withChainMemo(() => { const H = householdsOf(seed, [...seeds], now), o: Seed = { ...seed, bought: seed.bought!.filter((b) => b.item !== "rank3") }, m: Seed = { ...o, bought: [...o.bought!, { item: "rank3", at: now }] }, k = sickChance(seed, now);
++      const f = (v: Seed) => { const w = prosperityAt(v, now, pop), a = assessHomesWith(H, sharesFromProsperity(w)); return [w, a - sickLoss(a, k)] as const; }, p0 = f(o), p1 = f(m);
++      ((globalThis as any).MMTAG ??= []).push([day, owned.has("rank3") ? 1 : 0, +p0[0].toFixed(3), +p1[0].toFixed(3), p1[1] - p0[1], p1[1], t.income]); });
+     credit("tax", t.income); lastTax = t.income;
+     const weds = weddingDates(seed, now);
+     for (const w of weds.slice(wedSeen)) credit("dowry", w.dowry);
+@@ -220,12 +228,17 @@ function simulateRun(cfg: SimConfig): SimResult {
+ 
+       if (cfg.heute && day > 1) credit("market", marketSale(marketBig(seed, seeds, now), now));
+ 
+-      B?.login(day, now, rank, lastTax);
++      const offen = MM.startsWith("spart") && P.guildRanks && rank >= RANK_STAGE.rank3 && owned.has("belfry4") && owned.has("rank2") && !owned.has("rank3");
++      if (offen) { (globalThis as any).MMSEIT ??= day; if (MM === "spart-alles") buy("rank3", RANK_PRICE.rank3); }
++      const ruht = offen && MM === "spart-alles" && !owned.has("rank3");
++      if (!ruht) B?.login(day, now, rank, lastTax);
+       const before = bought.length;
+       // with a monument plan (D15) the monuments are paid below, not in the purchase round
+-      chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy, ...(cfg.heute ? { at: now } : {}) });
+-      if (cfg.monumentPlan && P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
++      if (!ruht) chest = attemptPurchases({ day, rank, chest, profile: cfg.monumentPlan ? { ...P, monumentsFrom: null } : P, charter: cfg.charter, way, owned, buy, ...(cfg.heute ? { at: now } : {}) });
++      if (!ruht && cfg.monumentPlan && P.monumentsFrom !== null && day >= P.monumentsFrom) for (const m of [WAY_MON[way], ...MON_ORDER]) {
+         if (rank < MONUMENTS[m].rank) continue;
++        if (process.env["MM_NURTURM"] === "1" && m !== "belfry") continue;
++        if (offen && !owned.has("rank3")) break;
+         const i = MONUMENTS[m].prices.findIndex((_, j) => !owned.has(`${m}${j + 1}`)); if (i < 0) continue;
+         const item = `${m}${i + 1}`, price = cfg.monumentPlan.prices[item] ?? MONUMENTS[m].prices[i]!;
+         if (!cfg.monumentPlan.instalments) { if (!buy(item, price)) break; continue; }
+diff --git a/src/game/simulation/grenze.ts b/src/game/simulation/grenze.ts
+new file mode 100644
+index 00000000..b7d26402
+--- /dev/null
++++ b/src/game/simulation/grenze.ts
+@@ -0,0 +1,23 @@
++import { householdsOf } from "../households";
++import { assessHomesWith } from "../resident-tax";
++import { sharesFromProsperity, sickLoss } from "../prosperity";
++import { LOCATIONS } from "./profiles";
++import { NEIGHBOUR_DISTANCE } from "./validierung";
++const DAY = 864e5, start = Date.UTC(2026, 10, 20);
++// 1. Ab wie vielen Einwohnern sind 100 Punkte möglich? 70*c/(c+1500)+30+Zusatz >= 100
++for (const [n, z] of [["Binnenland, Bauern/Gelehrte (Uni 6, Bau 10, Mühlen oder Hammerwerk 1, Geselle 1)", 18], ["Binnenland Handel/Handwerk, Küste Bauern/Gelehrte", 17], ["Küste Handel/Handwerk", 16], ["Binnenland Bauern/Gelehrte ohne Universität", 12]] as const) {
++  const f = (ziel: number) => { const q = (ziel - 30 - z) / 70; return q >= 1 ? Infinity : Math.ceil(1500 * q / (1 - q)); };
++  console.log(n, "voller Punkt bis", f(99), "Einw.; Wirkung null ab", f(100)); }
++// 2. Kleinste Mehrsteuer über alle Wohlstandswerte an echten Haushalten
++const FED = ["granary", "fisher", "hunter", "dairy", "herbs", "healer", "library", "woodcamp", "guildhall", "markethall", "badestube", "beginen"].map((item, i) => ({ item, at: start + (10 + i) * DAY }));
++for (const ort of ["grain", "workshop", "gateway"]) for (const tag of [280, 400, 650, 800]) {
++  const [x, y] = LOCATIONS[ort]!.at, nb = (id: string, dx: number): any => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(start - 60 * DAY).toISOString() });
++  const s: any = { id: "00000000-sim-g", name: "S", owner: "s", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(start).toISOString(), charter: { path: "farm", at: start + DAY }, bought: FED,
++    roads: [[14, "nb1"], [45, "nb2"]].map(([d, t]: any) => ({ target: t, at: start + d * DAY })), civicRoads: [14, 45].map((d) => ({ at: start + d * DAY })) };
++  const H = householdsOf(s, [s, nb("nb1", NEIGHBOUR_DISTANCE), nb("nb2", -NEIGHBOUR_DISTANCE)], start + tag * DAY);
++  const ein = (p: number, k: number) => { const a = assessHomesWith(H, p > 100 ? (() => { const q = p / 100, sk = .55 * q, w = .25 * q * q; return { ordinary: 1 - sk - w, skilled: sk, wealthy: w }; })() : sharesFromProsperity(p)); return a - sickLoss(a, k); };
++  const d: number[] = [], neg: number[] = [], n = H.reduce((a, h) => a + h.size, 0);
++  for (const k of [0, .02, .09]) for (let p = 50; p <= 99; p += .05) { const v = ein(p + 1, k) - ein(p, k); d.push(v); if (v < 0) neg.push(p); }
++  d.sort((a, b) => a - b); const mw = (lo: number) => { const v = []; for (let p = lo; p < lo + 10 && p <= 99; p += .05) v.push(ein(p + 1, .02) - ein(p, .02)); return Math.round(v.reduce((a, b) => a + b, 0) / v.length); };
++  console.log([ort, tag, n, H.length, "min", d[0], "median", d[d.length >> 1], "max", d.at(-1), "negativ", neg.length, "null%", (100 * d.filter((v) => v === 0).length / d.length).toFixed(1), "Mittel 70-80/80-90/90-99", mw(70), mw(80), mw(90), "bei100:+0, 101 statt 100:", ein(101, .02) - ein(100, .02)].join(" "));
++}
+diff --git a/src/game/simulation/lauf.ts b/src/game/simulation/lauf.ts
+new file mode 100644
+index 00000000..cc0ab3bf
+--- /dev/null
++++ b/src/game/simulation/lauf.ts
+@@ -0,0 +1,18 @@
++import { simulate, regelwechsel } from "./engine";
++import { scenarios } from "./validierung";
++import { PROFILES } from "./profiles";
++import { writeFileSync } from "node:fs";
++
++const [ort, satz, spiel, tage, out] = process.argv.slice(2);
++regelwechsel();
++const s = (scenarios(true) as any[]).find((x) => x.id === "GELDPAKET-bestand-grain-regelmaessig")!;
++const P: any = { ...(PROFILES as any)[spiel!], ausbau: (PROFILES as any)[spiel!].civic };
++if (spiel === "gelegenheit") P.monumentsFrom = 90;
++const basis = s.cfg.profile, t0 = Date.now();
++if (spiel === "regelmaessig") Object.assign(P, basis);
++else for (const k of ["repeat"]) if (k in basis) P[k] = (scenarios(true) as any[]).find((x) => x.id === "GELDPAKET-bestand-grain-gelegenheit")!.cfg.profile[k];
++const r: any = simulate({ ...s.cfg, location: ort, charter: satz, profile: P, days: Number(tage), stopAfterHanse: undefined });
++const start = Date.parse(s.cfg.start), seed: any = { ...{ id: "x", realm: "europe", created_at: s.cfg.start, x: 0, y: 0 }, charter: { path: satz, at: start }, bought: r.finalBought };
++writeFileSync(out!, JSON.stringify({ secs: (Date.now() - t0) / 1e3, rankDays: r.rankDays, seit: (globalThis as any).MMSEIT ?? null, punkt: (globalThis as any).MMTAG ?? [], lager: r.built?.daily ?? null, kauf: r.finalBought.map((b: any) => [b.item, Math.round((b.at - start) / 864e5)]),
++  kosten: r.bought.map((b: any) => [b.item, b.day, b.cost]), zahlungen: r.ledger.filter((l: any) => l.kind === "debit").map((l: any) => [l.day, l.source, l.amount]),
++  daily: r.daily.map((d: any) => [d.day, d.tax, d.income, d.lost, d.population, d.households, d.spent, d.balance]) }));
+diff --git a/src/game/simulation/ueber100.ts b/src/game/simulation/ueber100.ts
+new file mode 100644
+index 00000000..003adcd5
+--- /dev/null
++++ b/src/game/simulation/ueber100.ts
+@@ -0,0 +1,9 @@
++import { householdsOf } from "../households"; import { assessHomesWith } from "../resident-tax"; import { sickLoss } from "../prosperity"; import { LOCATIONS } from "./profiles"; import { NEIGHBOUR_DISTANCE } from "./validierung";
++const DAY = 864e5, start = Date.UTC(2026, 10, 20), sh = (p: number) => { const q = p / 100, sk = .55 * q, w = .25 * q * q; return { ordinary: 1 - sk - w, skilled: sk, wealthy: w }; };
++const FED = ["granary", "fisher", "hunter", "dairy", "herbs", "healer", "library", "woodcamp", "guildhall", "markethall", "badestube", "beginen"].map((item, i) => ({ item, at: start + (10 + i) * DAY }));
++const [ort] = process.argv.slice(2);
++{ const [x, y] = LOCATIONS[ort!]!.at, nb = (id: string, dx: number): any => ({ id, name: id, owner: "nb", x: x + dx, y, hue: 0, realm: "europe", created_at: new Date(start - 60 * DAY).toISOString() });
++  const s: any = { id: "00000000-sim-g", name: "S", owner: "s", x, y, hue: 0, realm: "europe", user_id: "sim", created_at: new Date(start).toISOString(), charter: { path: "farm", at: start + DAY }, bought: FED, roads: [[14, "nb1"], [45, "nb2"]].map(([d, t]: any) => ({ target: t, at: start + d * DAY })), civicRoads: [] };
++  const w = [s, nb("nb1", NEIGHBOUR_DISTANCE), nb("nb2", -NEIGHBOUR_DISTANCE)], D: number[] = [], N: number[] = [];
++  for (let d = 640; d <= 900; d += 4) { const H = householdsOf(s, w, start + d * DAY); N.push(H.reduce((a, h) => a + h.size, 0)); const f = (p: number) => { const a = assessHomesWith(H, sh(p)); return a - sickLoss(a, .02); }; D.push(f(101) - f(100)); }
++  console.log(ort, "Tage", D.length, "Einwohner", N[0], N.at(-1), "min", Math.min(...D), "mittel", D.reduce((a, b) => a + b, 0) / D.length, "max", Math.max(...D)); }
