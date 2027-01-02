@@ -53,6 +53,14 @@ d("Vorlage Ersatzwirkungen", () => {
     await sql.unsafe(skript("vorlage")); danach = await abdruck(); await sql.unsafe(skript("vorlage")); zweimal = await abdruck();
     expect(await zustand()).toMatchObject({ zustand: "danach", fremde_rechte: "0" });
     await sql.unsafe(skript("ruecknahme")); zurueck = await abdruck(); await sql.unsafe(skript("vorlage"));
+    // a new function with other contents, another attribute, an extra one or one more right is seen by the check, and the template refuses; each is undone
+    const def = async (f: string) => (await sql`select pg_get_functiondef(${f}::regprocedure) d`)[0]!["d"] as string, antwort = await def("public.ersatz_answer(text,text)");
+    for (const [was, falsch, heil] of [["price", antwort.replace("'host', 30", "'host', 31"), antwort], ["attribute", antwort.replace("IMMUTABLE", "STABLE"), antwort],
+      ["right", "grant execute on function public.ersatz_answer(text, text) to anon", "revoke execute on function public.ersatz_answer(text, text) from anon"],
+      ["overload", "create function public.ersatz_answer(_event text) returns integer language sql as 'select 1'", "drop function public.ersatz_answer(text)"]] as const) {
+      await sql.unsafe(falsch); expect((await zustand())["zustand"], was).toBe("abweichend"); if (was !== "right") await expect(sql.unsafe(skript("vorlage")), was).rejects.toThrow(/unerwarteter Zustand/); await sql.unsafe(heil);
+    }
+    expect((await zustand())["zustand"]).toBe("danach"); expect(await abdruck()).toBe(danach);
     // the questions of the village need their own instant (0237), which may lie ahead of the test day
     await sql.unsafe("create or replace function public.dorffragen_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $f$ select case when _realm <> '' then now() - interval '60 days' end $f$");
   }, 240000);
@@ -104,4 +112,8 @@ d("Vorlage Ersatzwirkungen", () => {
     await an();
   });
   it("R1 nach einem erreichten Stichtag verweigert sich die Rücknahme", async () => { await village(); await expect(sql.unsafe(skript("ruecknahme"))).rejects.toThrow(/Stichtag ist erreicht/); });
+  it("R2 auch nach dem Zurücksetzen auf NULL verweigert sie sich: Der Schalter wurde seit dem Einspielen ersetzt", async () => {
+    await sql.unsafe("create or replace function public.ersatz_since(_realm text) returns timestamptz language sql immutable set search_path to 'public' as $f$ SELECT NULL::timestamptz $f$");
+    const vor = await abdruck(); await expect(sql.unsafe(skript("ruecknahme"))).rejects.toThrow(/schon einmal gesetzt/); expect(await abdruck()).toBe(vor); await an();
+  });
 });

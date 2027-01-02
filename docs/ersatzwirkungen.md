@@ -78,7 +78,7 @@ Alle 82 Vergleiche: **kein Rückstandstag, kein Mangeltag** ([Werte](validierung
 
 ## Datenbank
 
-[`vorlage.sql`](sql/ersatzwirkungen/vorlage.sql) steht außerhalb des Journals. Sie legt zwei Funktionen an, passt `encounter_guard` und `active_boons` an und ist auch eingespielt wirkungslos: `ersatz_since` ist auf jeder Karte NULL. Ein Stichtag ist eine zweite Migration, die nur diese eine Funktion ersetzt. Wohlstand und Krankheit rechnet nur TypeScript, wie bisher. Dazu [lesende Prüfung](sql/ersatzwirkungen/zustand.sql) und [Rücknahme](sql/ersatzwirkungen/ruecknahme.sql), die nach einem erreichten Stichtag abbricht.
+[`vorlage.sql`](sql/ersatzwirkungen/vorlage.sql) steht außerhalb des Journals. Sie legt zwei Funktionen an, passt `encounter_guard` und `active_boons` an und ist auch eingespielt wirkungslos: `ersatz_since` ist auf jeder Karte NULL. Ein Stichtag ist eine zweite Migration, die nur diese eine Funktion ersetzt. Wohlstand und Krankheit rechnet nur TypeScript, wie bisher. Dazu [lesende Prüfung](sql/ersatzwirkungen/zustand.sql) und [Rücknahme](sql/ersatzwirkungen/ruecknahme.sql), die nach einem erreichten Stichtag abbricht. Vorlage und `zustand.sql` vergleichen auch den **Inhalt** der neuen Funktionen, nicht nur ihre Zahl. Die Rücknahme verweigert sich, sobald der Schalter einmal gesetzt war, auch wenn er wieder leer ist.
 
 Die Vorlage erwartet `encounter_guard` im Stand von 0237. Ändert ein anderer Lauf ihn vorher, bricht sie ab und muss angepasst werden.
 

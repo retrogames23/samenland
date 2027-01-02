@@ -6,6 +6,10 @@ BEGIN
   PERFORM set_config('lock_timeout', '5s', true);
   IF (SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = g) IS DISTINCT FROM '8205df38630bba7be27de63a7b05cd90' THEN RAISE EXCEPTION 'Rücknahme Ersatzwirkungen: nicht genau eingespielt – nichts geändert'; END IF;
   IF EXISTS (SELECT 1 FROM (SELECT DISTINCT s.realm FROM public.seeds s UNION SELECT 'europe') r WHERE now() >= public.ersatz_since(r.realm)) THEN RAISE EXCEPTION 'Rücknahme Ersatzwirkungen: der Stichtag ist erreicht – nichts geändert'; END IF;
+  -- Der Schalter wurde seit dem Einspielen ersetzt (ein Stichtag war gesetzt), auch wenn er heute wieder leer ist: Ob er erreicht war, lässt sich
+  -- nicht mehr sehen. Alle neuen Funktionen stammen sonst aus derselben Transaktion. Dann ist die Rücknahme eine eigene Entscheidung.
+  IF (SELECT count(DISTINCT p.xmin::text) FROM pg_proc p WHERE p.oid IN (to_regprocedure('public.ersatz_since(text)'), to_regprocedure('public.ersatz_answer(text,text)'))) <> 1 THEN
+    RAISE EXCEPTION 'Rücknahme Ersatzwirkungen: der Schalter war schon einmal gesetzt – nichts geändert'; END IF;
   d := pg_get_functiondef(g);
   d := replace(d, 'df boolean; fa record; er boolean; ea record;', 'df boolean; fa record;');
   d := replace(d, '  IF boon AND NOT er AND (', '  IF boon AND (');
