@@ -100,7 +100,7 @@ d("FT3-3 P2: Schalter lesen und Buchungszeilen vorbereiten (vollständiges Schem
     await expect(versorgungVorbereiten({ id: v.id, input, nach: null })).rejects.toThrow(/keinen Zeitpunkt/);
   });
   it("S4 keine Zwischenphase: Weicht der Zeitpunkt der neuen Regeln vom Stichtag einer öffentlichen Karte ab, bucht der Server ab dem Stichtag nichts; `lab` ist ausgenommen", async () => {
-    const { KOPPLUNGSSTART_TEST: start } = await import("@/game/versorgung/kopplungsstart"), T = Math.floor(Date.now()) - 3 * TAG, log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { KOPPLUNGSSTART_TEST: start, KOPPLUNGS_SCHALTER } = await import("@/game/versorgung/kopplungsstart"), namen = KOPPLUNGS_SCHALTER as string[], weitere = namen.splice(0), T = Math.floor(Date.now()) - 3 * TAG, log = vi.spyOn(console, "error").mockImplementation(() => {});
     await stichtag(T); start.alteRegel = false;
     try {
       await expect(versorgungStichtag("europe")).rejects.toThrow(/passen nicht zusammen/); start.ab = T - 1; await expect(versorgungStichtag("europe")).rejects.toThrow(/passen nicht zusammen/);
@@ -108,7 +108,7 @@ d("FT3-3 P2: Schalter lesen und Buchungszeilen vorbereiten (vollständiges Schem
       start.ab = null; const bald = Math.floor(Date.now()) + TAG; await stichtag(bald); log.mockClear(); expect(await versorgungStichtag("europe")).toBe(bald); expect(log).toHaveBeenCalledTimes(1);
       await sql.unsafe(`create or replace function public.versorgung_since(_realm text) returns timestamptz language sql stable set search_path to 'public' as $$ SELECT CASE WHEN _realm = 'lab' THEN timestamptz '2026-12-05 00:00:00+00' END $$`);
       expect(await versorgungStichtag("lab")).toBe(Date.UTC(2026, 11, 5)); expect(await versorgungStichtag("europe")).toBeNull();
-    } finally { start.ab = null; start.alteRegel = true; log.mockRestore(); }
+    } finally { start.ab = null; start.alteRegel = true; namen.push(...weitere); log.mockRestore(); }
   });
   it("S5 gemeinsamer Zeitpunkt: Fehlt der Stichtag der Karte oder nennt ein weiterer Schalter einen anderen Zeitpunkt, bucht der Server ab dem Zeitpunkt nichts, auch nicht auf `lab`; ohne Zeitpunkt fragt er nichts zusätzlich", async () => {
     const k = await import("@/game/versorgung/kopplungsstart"), start = k.KOPPLUNGSSTART_TEST, namen = k.KOPPLUNGS_SCHALTER as string[], bisher = [...namen], log = vi.spyOn(console, "error").mockImplementation(() => {});
